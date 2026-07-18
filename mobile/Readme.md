@@ -1,3 +1,2 @@
-# Docs
-
-MysticOS Documentation.
+# Mobile
+MysticOS mobile applications.
