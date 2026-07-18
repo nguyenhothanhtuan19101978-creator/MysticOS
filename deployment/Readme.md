@@ -1,3 +1,2 @@
-# Docs
-
-MysticOS Documentation.
+# Deployment
+Deployment scripts and configurations.
