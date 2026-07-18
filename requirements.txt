@@ -1,1 +1,3 @@
-# MysticOS Dependencies
+# MysticOS Enterprise AI Operating System
+
+# Core dependencies
