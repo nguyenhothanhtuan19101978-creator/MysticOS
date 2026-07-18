@@ -1,3 +1,3 @@
-# Docs
+# Connectors
 
 MysticOS Documentation.
