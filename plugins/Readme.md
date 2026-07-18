@@ -1,3 +1,2 @@
-# Docs
-
-MysticOS Documentation.
+# Plugins
+Plugin modules for MysticOS.
