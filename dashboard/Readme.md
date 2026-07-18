@@ -1,3 +1,2 @@
-# Docs
-
-MysticOS Documentation.
+# Dashboard
+MysticOS dashboards and UI.tation.
