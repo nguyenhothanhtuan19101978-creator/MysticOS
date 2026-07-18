@@ -1,3 +1,3 @@
-# Docs
+# TESTS
 
 MysticOS Documentation.
