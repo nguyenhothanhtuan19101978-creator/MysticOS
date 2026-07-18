@@ -1,3 +1,2 @@
-# Docs
-
-MysticOS Documentation.
+# Services
+Business services of MysticOS.
