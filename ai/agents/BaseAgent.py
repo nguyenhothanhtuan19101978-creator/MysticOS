@@ -23,5 +23,4 @@ class BaseAgent(ABC):
 
     @abstractmethod
     def execute(self, task):
-        """Execute a task."""
         pass
