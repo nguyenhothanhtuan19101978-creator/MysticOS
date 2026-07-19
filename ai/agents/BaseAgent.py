@@ -8,7 +8,6 @@ from abc import ABC, abstractmethod
 
 
 class BaseAgent(ABC):
-
     def __init__(self, name: str):
         self.name = name
         self.status = "Idle"
@@ -23,4 +22,5 @@ class BaseAgent(ABC):
 
     @abstractmethod
     def execute(self, task):
+        """Execute a task."""
         pass
