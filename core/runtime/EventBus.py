@@ -1,10 +1,3 @@
-"""
-MysticOS Event Bus v1.0
-
-Communication layer between MysticOS components.
-"""
-
-
 class EventBus:
 
     def __init__(self):
@@ -15,21 +8,17 @@ class EventBus:
     def subscribe(self, event, callback):
 
         if event not in self.listeners:
-
             self.listeners[event] = []
 
         self.listeners[event].append(callback)
 
 
-    def emit(self, event, data=None):
+    def publish(self, event, data=None):
 
-        print(
-            f"EVENT: {event}"
-        )
+        print(f"[EventBus] Event: {event}")
 
-        for callback in self.listeners.get(
-            event,
-            []
-        ):
+        if event in self.listeners:
 
-            callback(data)
+            for callback in self.listeners[event]:
+
+                callback(data)
