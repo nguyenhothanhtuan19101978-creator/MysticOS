@@ -1,1 +1,2 @@
-# Docs
+# Documentation
+MysticOS technical documentation.
