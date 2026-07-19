@@ -1,34 +1,22 @@
-# ==========================
 # Python
-# ==========================
 __pycache__/
 *.py[cod]
-*.pyo
-*.pyd
 
-# Virtual Environment
-.venv/
+# Virtual environments
 venv/
-env/
+.venv/
 
-# Build
-build/
-dist/
-*.egg-info/
+# IDE
+.vscode/
+.idea/
+
+# Environment
+.env
+.env.*
 
 # Logs
 *.log
 
-# VS Code
-.vscode/
-
 # OS
-.DS_Store
 Thumbs.db
-
-# Pytest
-.pytest_cache/
-
-# Coverage
-.coverage
-htmlcov/
+.DS_Store
