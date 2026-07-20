@@ -1,0 +1,5 @@
+onClick
+
+↓
+
+startTravel()
