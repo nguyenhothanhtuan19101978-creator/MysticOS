@@ -1,0 +1,87 @@
+.universe-scene{
+    position:fixed;
+    inset:0;
+    overflow:hidden;
+    background:#050816;
+}
+
+.universe-background{
+    position:absolute;
+    inset:0;
+
+    background:
+    radial-gradient(circle at top,#103a52 0%,#050816 60%),
+    radial-gradient(circle at bottom,#08121f 0%,#02040a 100%);
+}
+
+.starfield{
+    position:absolute;
+    inset:0;
+
+    background-image:
+      radial-gradient(white 1px,transparent 1px);
+
+    background-size:40px 40px;
+
+    opacity:.35;
+}
+.portal-node{
+
+    position:absolute;
+
+    left:50%;
+    top:50%;
+
+    transform:translate(-50%,-50%);
+
+    width:220px;
+    height:220px;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    cursor:pointer;
+}
+
+.portal-ring{
+
+    position:absolute;
+
+    inset:0;
+
+    border-radius:50%;
+
+    border:2px solid rgba(34,211,238,.45);
+
+    box-shadow:
+
+        0 0 30px rgba(34,211,238,.35),
+
+        inset 0 0 40px rgba(34,211,238,.15);
+
+}
+
+.portal-core{
+
+    width:140px;
+    height:140px;
+
+    border-radius:50%;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    background:
+
+    radial-gradient(circle,#22d3ee,#0f172a);
+
+    color:white;
+
+    font-weight:700;
+
+    letter-spacing:4px;
+
+    user-select:none;
+}

@@ -1,3 +1,1 @@
-// Universe Feature Entry Point
-
-export {};
+export { default as UniverseScene } from "./components/UniverseScene";
