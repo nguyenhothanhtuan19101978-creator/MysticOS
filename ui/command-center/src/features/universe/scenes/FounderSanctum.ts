@@ -1,4 +1,4 @@
-import type { Scene } from "../../../core/scene";
+import type { Scene } from "../../../core/Scene";
 
 export const FounderSanctum: Scene = {
 
