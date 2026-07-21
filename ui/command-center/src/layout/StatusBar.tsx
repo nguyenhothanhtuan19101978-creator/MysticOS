@@ -1,4 +1,7 @@
-Modules: 8
-AI Agents: 0
-Uptime: 00:02:31
-Security: Enabled
+export default function StatusBar() {
+  return (
+    <footer className="status-bar">
+      Runtime: READY | Modules: 8 | Security: Enabled
+    </footer>
+  );
+}

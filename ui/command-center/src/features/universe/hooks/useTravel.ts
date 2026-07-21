@@ -1,11 +1,8 @@
+import { navigationEngine } from "../../../core/navigation/NavigationEngine";
+
 export function useTravel() {
-  function startTravel(action: () => void) {
-    console.log("Starting travel...");
-
-    // Thực hiện callback
-    action();
-
-    console.log("Travel completed.");
+  function startTravel(sceneId: string) {
+    navigationEngine.enter(sceneId);
   }
 
   return {
