@@ -7,6 +7,17 @@ import {
     workflowRegistry,
     workflowEngine,
 } from "../workflow";
+import {
+    scheduler,
+    schedulerRegistry,
+} from "../scheduler";
+schedulerRegistry.register({
+    id: "heartbeat",
+
+    interval: 5000,
+
+    command: "system.start",
+});
 export const kernel = new Kernel();
 
 export async function bootKernel() {
@@ -77,5 +88,6 @@ workflowRegistry.register({
         },
     ],
 });
+scheduler.start();
 
 await workflowEngine.execute("startup");
