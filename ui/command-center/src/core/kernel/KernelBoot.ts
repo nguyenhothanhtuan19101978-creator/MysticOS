@@ -3,6 +3,10 @@ import { registry } from "../registry";
 import { eventBus } from "../events";
 import { messageBus } from "../communication";
 import { commandBus } from "../communication";
+import {
+    workflowRegistry,
+    workflowEngine,
+} from "../workflow";
 export const kernel = new Kernel();
 
 export async function bootKernel() {
@@ -47,3 +51,31 @@ messageBus.send({
   console.log("MysticOS Kernel ONLINE");
   console.log("=================================");
 }
+workflowRegistry.register({
+    id: "startup",
+
+    name: "MysticOS Startup",
+
+    steps: [
+        {
+            id: "runtime",
+            execute() {
+                console.log("Runtime OK");
+            },
+        },
+        {
+            id: "registry",
+            execute() {
+                console.log("Registry OK");
+            },
+        },
+        {
+            id: "dashboard",
+            execute() {
+                console.log("Dashboard Ready");
+            },
+        },
+    ],
+});
+
+await workflowEngine.execute("startup");
