@@ -62,6 +62,11 @@ messageBus.send({
   console.log("MysticOS Kernel ONLINE");
   console.log("=================================");
 }
+pluginRegistry.register(
+    RevenuePlugin
+);
+
+await pluginManager.startAll();
 workflowRegistry.register({
     id: "startup",
 
@@ -91,3 +96,10 @@ workflowRegistry.register({
 scheduler.start();
 
 await workflowEngine.execute("startup");
+agentRegistry.register(
+    FounderAssistant
+);
+
+await agentRuntime.boot();
+
+await agentRuntime.thinkAll();
