@@ -1,4 +1,5 @@
 import { BuildReport } from "./BuildReport";
+import { ImportValidator } from "./ImportValidator";
 
 export class ArchitectureDoctor {
 
@@ -6,7 +7,11 @@ export class ArchitectureDoctor {
 
         const report = new BuildReport();
 
-        console.log("Architecture Scan...");
+        console.log("🔍 Architecture Scan...");
+
+        const validator = new ImportValidator();
+
+        await validator.validate(report);
 
         return report;
 
