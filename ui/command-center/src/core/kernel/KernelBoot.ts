@@ -41,6 +41,8 @@ import { RevenuePlugin } from "../../plugins/revenue/RevenuePlugin";
 
 import { FounderAssistant } from "../agents/FounderAssistant";
 
+import { graphRegistry } from "../graph";
+
 export const kernel = new Kernel();
 
 export async function bootKernel() {
@@ -68,6 +70,25 @@ export async function bootKernel() {
         version: "0.3.0",
 
     });
+    graphRegistry.registerNode({
+    id: "kernel",
+    label: "Kernel",
+    type: "core",
+    status: "ONLINE",
+});
+
+graphRegistry.registerNode({
+    id: "runtime",
+    label: "Runtime",
+    type: "core",
+    status: "ONLINE",
+});
+
+graphRegistry.registerEdge({
+    id: "kernel-runtime",
+    source: "kernel",
+    target: "runtime",
+});
 
     console.log("Registry ONLINE");
 
