@@ -1,5 +1,11 @@
 import { Kernel } from "./Kernel";
+import {
 
+    planningRegistry,
+
+    planningRuntime,
+
+} from "../planning";
 import { registry } from "../registry";
 
 import { eventBus } from "../events";
@@ -257,7 +263,9 @@ export async function bootKernel() {
     // 10. Decision Engine
     //--------------------------------------------------
 
-    await decisionEngine.evaluate({
+    await decisionEngine.evaluate([
+
+    {
 
         id: "startup",
 
@@ -279,7 +287,9 @@ export async function bootKernel() {
 
         },
 
-    });
+    },
+
+]);
 
     console.log("Decision Engine ONLINE");
 
@@ -293,3 +303,34 @@ export async function bootKernel() {
     console.log("MysticOS Enterprise ONLINE");
     console.log("=================================");
 }
+planningRegistry.register({
+
+    id: "revenue",
+
+    title: "Increase Revenue",
+
+    goal: "Grow monthly revenue",
+
+    priority: 100,
+
+    estimatedHours: 40,
+
+    steps: [
+
+        "Analyze",
+
+        "Forecast",
+
+        "Generate Workflow",
+
+        "Execute",
+
+        "Review",
+
+    ],
+
+});
+
+await planningRuntime.boot();
+
+console.log("Planning Engine ONLINE");

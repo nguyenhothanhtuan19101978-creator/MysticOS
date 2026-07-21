@@ -1,15 +1,13 @@
 import type { Decision } from "./Decision";
 import type { DecisionResult } from "./DecisionResult";
 
-import { calculateDecisionScore }
-from "./DecisionScore";
+import { calculateScore } from "./DecisionScore";
 
 export function evaluateDecision(
     decision: Decision
 ): DecisionResult {
 
-    const score =
-        calculateDecisionScore(decision);
+    const score = calculateScore(decision);
 
     return {
 

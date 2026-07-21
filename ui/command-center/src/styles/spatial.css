@@ -1,0 +1,45 @@
+.spatial-scene{
+
+    width:100vw;
+
+    height:100vh;
+
+    background:#090b16;
+
+    overflow:hidden;
+
+    position:relative;
+
+}
+
+.command-node{
+
+    width:180px;
+
+    padding:20px;
+
+    border-radius:16px;
+
+    background:#1b2035;
+
+    color:white;
+
+    border:1px solid #3d5afe;
+
+    position:absolute;
+
+}
+
+.node-title{
+
+    font-weight:bold;
+
+}
+
+.node-status{
+
+    margin-top:10px;
+
+    color:#00ff88;
+
+}

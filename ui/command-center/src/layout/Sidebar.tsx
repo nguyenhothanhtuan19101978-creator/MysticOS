@@ -1,12 +1,19 @@
-import { useNavigation } from "../core/navigation/NavigationContext";
+import {
+  useNavigation,
+  type SceneId,
+} from "../core/navigation/NavigationContext";
 
-const items = [
-  { id: "command", label: "🏛 Command Center" },
-  { id: "founder", label: "🌌 Founder Sanctum" },
-  { id: "ai", label: "🤖 AI Council" },
-  { id: "knowledge", label: "📚 Knowledge Galaxy" },
-  { id: "revenue", label: "💰 Revenue Hub" },
-  { id: "runtime", label: "⚙ Runtime Monitor" },
+const items: {
+  id: SceneId;
+  label: string;
+}[] = [
+  { id: "command", label: "Command Center" },
+  { id: "founder", label: "Founder Sanctum" },
+  { id: "ai", label: "AI Council" },
+  { id: "knowledge", label: "Knowledge Galaxy" },
+  { id: "revenue", label: "Revenue Hub" },
+  { id: "runtime", label: "Runtime Monitor" },
+  { id: "mission-control", label: "Mission Control" },
 ];
 
 export default function Sidebar() {
@@ -20,7 +27,7 @@ export default function Sidebar() {
           className={`menu-item ${
             currentScene === item.id ? "active" : ""
           }`}
-          onClick={() => navigate(item.id as any)}
+          onClick={() => navigate(item.id)}
         >
           {item.label}
         </div>

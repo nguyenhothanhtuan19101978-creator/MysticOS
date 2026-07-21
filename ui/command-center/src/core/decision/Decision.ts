@@ -10,9 +10,9 @@ export interface Decision {
 
     priority: number;
 
-    risk: number;
-
     reward: number;
+
+    risk: number;
 
     execute(): Promise<void> | void;
 

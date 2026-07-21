@@ -1,36 +1,56 @@
-import type { Decision }
-from "./Decision";
-
-import { evaluateDecision }
-from "./DecisionPolicy";
-
-import { decisionHistory }
-from "./DecisionHistory";
+import type { Decision } from "./Decision";
+import { calculateScore } from "./DecisionScore";
 
 export class DecisionEngine {
 
     async evaluate(
-        decision: Decision
+
+        decisions: Decision[]
+
     ) {
 
-        const result =
-            evaluateDecision(decision);
+        if (!decisions.length) return;
 
-        decisionHistory.add(result);
+        const ranked =
 
-        console.log(result);
+            decisions
 
-        if(result.approved){
+                .map(d => ({
 
-            await decision.execute();
+                    decision: d,
 
-        }
+                    score:
 
-        return result;
+                        calculateScore(d),
+
+                }))
+
+                .sort(
+
+                    (a,b)=>
+
+                        b.score-a.score
+
+                );
+
+        const best = ranked[0];
+
+        console.log(
+
+            "BEST DECISION:",
+
+            best.decision.title,
+
+            best.score
+
+        );
+
+        await best.decision.execute();
 
     }
 
 }
 
 export const decisionEngine =
+
     new DecisionEngine();

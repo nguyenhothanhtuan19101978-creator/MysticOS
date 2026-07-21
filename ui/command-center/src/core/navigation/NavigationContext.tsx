@@ -4,12 +4,20 @@ import type { ReactNode } from "react";
 import { transitionManager } from "./TransitionManager";
 
 export type SceneId =
+
   | "command"
+
   | "founder"
+
   | "ai"
+
   | "knowledge"
+
   | "revenue"
-  | "runtime";
+
+  | "runtime"
+
+  | "mission-control";
 
 interface NavigationContextType {
   currentScene: SceneId;

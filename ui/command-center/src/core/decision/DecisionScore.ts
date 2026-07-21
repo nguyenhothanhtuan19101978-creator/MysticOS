@@ -1,14 +1,21 @@
 import type { Decision } from "./Decision";
 
-export function calculateDecisionScore(
+export function calculateScore(
+
     decision: Decision
+
 ) {
 
     return (
-        decision.confidence * 0.4 +
-        decision.reward * 0.3 +
-        decision.priority * 0.2 -
-        decision.risk * 0.1
+
+        decision.priority * 0.35 +
+
+        decision.reward * 0.35 +
+
+        decision.confidence * 0.20 -
+
+        decision.risk * 0.10
+
     );
 
 }

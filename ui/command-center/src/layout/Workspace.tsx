@@ -7,6 +7,7 @@ import {
   KnowledgeGalaxyScene,
   RevenueHubScene,
   RuntimeMonitorScene,
+  MissionControlScene,
 } from "../scenes";
 
 export default function Workspace() {
@@ -26,6 +27,9 @@ export default function Workspace() {
       return <RevenueHubScene />;
     case "runtime":
       return <RuntimeMonitorScene />;
+    case "mission-control":
+
+      return <MissionControlScene />;
     
     default:
       return <CommandCenterScene />;
