@@ -1,13 +1,19 @@
 export interface Decision {
 
-    id:string;
+    id: string;
 
-    title:string;
+    title: string;
 
-    confidence:number;
+    description?: string;
 
-    reason:string;
+    confidence: number;
 
-    execute:()=>Promise<void>|void;
+    priority: number;
+
+    risk: number;
+
+    reward: number;
+
+    execute(): Promise<void> | void;
 
 }

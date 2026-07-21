@@ -1,5 +1,4 @@
-import type { MysticAgent }
-from "../core/agents";
+import type { MysticAgent } from "./Agent";
 
 export const FounderAssistant:
 MysticAgent = {
@@ -30,5 +29,3 @@ MysticAgent = {
     stop(){}
 
 };
-const revenue =
-memoryBus.recall("today.revenue");

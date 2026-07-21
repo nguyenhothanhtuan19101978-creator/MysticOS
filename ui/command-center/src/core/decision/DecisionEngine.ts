@@ -1,34 +1,36 @@
-import type { Decision } from "./Decision";
+import type { Decision }
+from "./Decision";
 
-class DecisionEngine {
+import { evaluateDecision }
+from "./DecisionPolicy";
+
+import { decisionHistory }
+from "./DecisionHistory";
+
+export class DecisionEngine {
 
     async evaluate(
         decision: Decision
     ) {
 
-        console.log(
-            `[Decision]
-${decision.title}
-(${decision.confidence}%)`
-        );
+        const result =
+            evaluateDecision(decision);
 
-        if(decision.confidence>=70){
+        decisionHistory.add(result);
+
+        console.log(result);
+
+        if(result.approved){
 
             await decision.execute();
 
-            return true;
-
         }
 
-        console.log(
-            "Decision skipped."
-        );
-
-        return false;
+        return result;
 
     }
 
 }
 
 export const decisionEngine =
-new DecisionEngine();
+    new DecisionEngine();
