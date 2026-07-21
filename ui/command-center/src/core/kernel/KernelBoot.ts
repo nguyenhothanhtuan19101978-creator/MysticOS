@@ -1,11 +1,38 @@
 import { Kernel } from "./Kernel";
 import { registry } from "../registry";
 import { eventBus } from "../events";
+import { messageBus } from "../communication";
+import { commandBus } from "../communication";
 export const kernel = new Kernel();
 
 export async function bootKernel() {
   await kernel.boot();
+messageBus.register(
+  "runtime",
+  (payload) => {
+    console.log(
+      "Runtime Message:",
+      payload
+    );
+  }
+);
+commandBus.register(
+  "system.start",
+  () => {
+    console.log("System startup executed.");
+  }
+);
 
+commandBus.execute({
+  name: "system.start",
+});
+messageBus.send({
+  target: "runtime",
+  type: "refresh",
+  payload: {
+    source: "kernel",
+  },
+});
   registry.register({
     id: "kernel",
     version: "0.1.0",

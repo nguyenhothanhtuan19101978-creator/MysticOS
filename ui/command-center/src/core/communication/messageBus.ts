@@ -1,3 +1,5 @@
+import type { Message } from "./types";
+
 type Handler = (payload?: unknown) => void;
 
 class MessageBus {
@@ -7,16 +9,21 @@ class MessageBus {
     this.handlers.set(target, handler);
   }
 
-  send(message: {
-    target: string;
-    type: string;
-    payload?: unknown;
-  }) {
+  send(message: Message) {
     const handler = this.handlers.get(message.target);
 
-    if (handler) {
-      handler(message.payload);
+    if (!handler) {
+      console.warn(
+        `Message target not found: ${message.target}`
+      );
+      return;
     }
+
+    handler(message.payload);
+  }
+
+  listTargets() {
+    return [...this.handlers.keys()];
   }
 }
 

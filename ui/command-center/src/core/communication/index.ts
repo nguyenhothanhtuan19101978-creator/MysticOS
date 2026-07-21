@@ -1,2 +1,2 @@
-export * from "./messageBus";
-export * from "./types";
+export * from "./commandBus";
+export * from "./commandTypes";
