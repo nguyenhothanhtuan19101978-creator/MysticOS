@@ -1,0 +1,10 @@
+{
+  "id": "knowledge-ai",
+  "name": "Knowledge AI",
+  "version": "0.1.0",
+  "author": "MysticOS",
+  "entry": "index.ts",
+  "permissions": [
+    "knowledge.read"
+  ]
+}
