@@ -1,0 +1,45 @@
+.runtime-monitor {
+
+    padding:20px;
+
+}
+
+.runtime-card{
+
+    background:#111827;
+
+    border-radius:12px;
+
+    padding:20px;
+
+    color:white;
+
+    max-width:420px;
+
+}
+
+.runtime-row{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    margin:12px 0;
+
+}
+
+.status-online{
+
+    color:#22c55e;
+
+    font-weight:bold;
+
+}
+
+.status-offline{
+
+    color:#ef4444;
+
+    font-weight:bold;
+
+}

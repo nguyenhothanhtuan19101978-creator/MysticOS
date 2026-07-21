@@ -8,7 +8,8 @@ export type SceneId =
   | "founder"
   | "ai"
   | "knowledge"
-  | "revenue";
+  | "revenue"
+  | "runtime";
 
 interface NavigationContextType {
   currentScene: SceneId;

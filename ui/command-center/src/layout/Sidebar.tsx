@@ -6,6 +6,7 @@ const items = [
   { id: "ai", label: "🤖 AI Council" },
   { id: "knowledge", label: "📚 Knowledge Galaxy" },
   { id: "revenue", label: "💰 Revenue Hub" },
+  { id: "runtime", label: "⚙ Runtime Monitor" },
 ];
 
 export default function Sidebar() {

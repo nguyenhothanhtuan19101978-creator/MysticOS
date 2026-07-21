@@ -6,6 +6,7 @@ import {
   AICouncilScene,
   KnowledgeGalaxyScene,
   RevenueHubScene,
+  RuntimeMonitorScene,
 } from "../scenes";
 
 export default function Workspace() {
@@ -23,7 +24,9 @@ export default function Workspace() {
 
     case "revenue":
       return <RevenueHubScene />;
-
+    case "runtime":
+      return <RuntimeMonitorScene />;
+    
     default:
       return <CommandCenterScene />;
   }

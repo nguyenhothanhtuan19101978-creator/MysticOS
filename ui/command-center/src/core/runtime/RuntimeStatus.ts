@@ -1,6 +1,11 @@
 export interface RuntimeStatus {
+  kernel: "ONLINE" | "OFFLINE";
+  registry: "ONLINE" | "OFFLINE";
+  events: "ONLINE" | "OFFLINE";
+  messageBus: "ONLINE" | "OFFLINE";
+  memory: "ONLINE" | "OFFLINE";
+
   version: string;
-  state: "BOOTING" | "READY" | "RUNNING" | "ERROR";
+
   uptime: number;
-  modules: number;
 }
