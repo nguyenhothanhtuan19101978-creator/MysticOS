@@ -1,33 +1,45 @@
-type Props = {
-
-    title: string;
-
+type CommandNodeData = {
+    label: string;
     status: string;
-
+    type?: string;
 };
 
-export default function CommandNode({
+type Props = {
+    data: CommandNodeData;
+};
 
-    title,
-
-    status,
-
-}: Props) {
+export default function CommandNode({ data }: Props) {
 
     return (
 
-        <div className="command-node">
+        <div
+            className="command-node"
+            style={{
+                padding: "12px",
+                borderRadius: "10px",
+                border: "1px solid #3b82f6",
+                background: "#0f172a",
+                color: "white",
+                minWidth: "180px",
+            }}
+        >
 
-            <div className="node-title">
-
-                {title}
-
+            <div
+                style={{
+                    fontWeight: "bold",
+                    marginBottom: "6px",
+                }}
+            >
+                {data.label}
             </div>
 
-            <div className="node-status">
-
-                {status}
-
+            <div
+                style={{
+                    fontSize: "13px",
+                    opacity: 0.8,
+                }}
+            >
+                {data.status}
             </div>
 
         </div>

@@ -1,9 +1,7 @@
 export interface GraphEdge {
+  id: string;
 
-    id: string;
+  source: string;
 
-    source: string;
-
-    target: string;
-
+  target: string;
 }

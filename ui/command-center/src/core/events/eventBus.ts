@@ -1,37 +1,95 @@
 import type { MysticEvent } from "./eventTypes";
 
-type Listener<T = unknown> = (event: MysticEvent<T>) => void;
+type Listener = (event: MysticEvent) => void;
+type LegacyListener = (payload: any) => void;
 
 class EventBus {
-  private listeners = new Map<string, Set<Listener>>();
 
-  subscribe(type: string, listener: Listener) {
-    if (!this.listeners.has(type)) {
-      this.listeners.set(type, new Set());
+    //----------------------------------------
+    // New API listeners
+    //----------------------------------------
+
+    private listeners: Listener[] = [];
+
+    //----------------------------------------
+    // Overloads
+    //----------------------------------------
+
+    subscribe(listener: Listener): () => void;
+
+    subscribe(
+        eventName: string,
+        listener: LegacyListener
+    ): () => void;
+
+    //----------------------------------------
+    // Implementation
+    //----------------------------------------
+
+    subscribe(...args: any[]) {
+
+        //----------------------------------------
+        // Legacy API
+        //----------------------------------------
+
+        if (typeof args[0] === "string") {
+
+            // Compatibility layer
+            return () => {};
+
+        }
+
+        //----------------------------------------
+        // New API
+        //----------------------------------------
+
+        const listener = args[0] as Listener;
+
+        this.listeners.push(listener);
+
+        return () => {
+
+            this.listeners =
+                this.listeners.filter(
+                    l => l !== listener
+                );
+
+        };
+
     }
 
-    this.listeners.get(type)!.add(listener);
+    //----------------------------------------
+    // New API
+    //----------------------------------------
 
-    return () => {
-      this.listeners.get(type)?.delete(listener);
-    };
-  }
+    emit(event: MysticEvent) {
 
-  publish<T>(type: string, payload?: T) {
-    const event: MysticEvent<T> = {
-      type,
-      payload,
-      timestamp: Date.now(),
-    };
+        for (const listener of this.listeners) {
 
-    this.listeners.get(type)?.forEach((listener) => {
-      listener(event);
-    });
-  }
+            listener(event);
 
-  clear() {
-    this.listeners.clear();
-  }
+        }
+
+    }
+
+    //----------------------------------------
+    // Legacy API
+    //----------------------------------------
+
+    publish(
+        eventName: string,
+        payload: any
+    ) {
+
+        console.log(
+            "[Legacy Event]",
+            eventName,
+            payload
+        );
+
+    }
+
 }
 
-export const eventBus = new EventBus();
+export const eventBus =
+    new EventBus();

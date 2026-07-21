@@ -2,17 +2,13 @@ import { graphRegistry } from "./GraphRegistry";
 
 export class GraphEngine {
 
-    nodes() {
+  nodes() {
+    return graphRegistry.getNodes();
+  }
 
-        return graphRegistry.getNodes();
-
-    }
-
-    edges() {
-
-        return graphRegistry.getEdges();
-
-    }
+  edges() {
+    return graphRegistry.getEdges();
+  }
 
 }
 

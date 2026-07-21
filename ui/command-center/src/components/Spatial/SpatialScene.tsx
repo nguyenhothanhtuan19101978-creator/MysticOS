@@ -1,25 +1,46 @@
-import "./../../styles/spatial.css";
+import ReactFlow, {
+  Background,
+  Controls,
+  MiniMap,
+} from "reactflow";
 
-type Props = {
+import "reactflow/dist/style.css";
 
-    children: React.ReactNode;
+import {
+  createFlowNodes,
+  createFlowEdges,
+} from "./FlowAdapter";
 
+import CommandNode from "./CommandNode";
+
+const nodeTypes = {
+  command: CommandNode,
 };
 
-export default function SpatialScene({
+export default function SpatialScene() {
+  const nodes = createFlowNodes();
 
-    children,
+  const edges = createFlowEdges();
 
-}: Props) {
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+      }}
+    >
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        nodeTypes={nodeTypes}
+        fitView
+      >
+        <Background />
 
-    return (
+        <MiniMap />
 
-        <div className="spatial-scene">
-
-            {children}
-
-        </div>
-
-    );
-
+        <Controls />
+      </ReactFlow>
+    </div>
+  );
 }

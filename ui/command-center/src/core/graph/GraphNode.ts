@@ -1,11 +1,11 @@
+import type { GraphStatus } from "./GraphState";
+
 export interface GraphNode {
+  id: string;
 
-    id: string;
+  label: string;
 
-    label: string;
+  type: string;
 
-    type: string;
-
-    status: string;
-
+  status: GraphStatus;
 }
