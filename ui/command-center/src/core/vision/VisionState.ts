@@ -1,15 +1,9 @@
-export type VisionSource =
-    | "runtime"
-    | "graph"
-    | "workflow"
-    | "kernel"
-    | "system";
+import type {
+    VisionSource,
+    VisionLevel,
+} from "./VisionTypes";
 
-export type VisionLevel =
-    | "info"
-    | "warning"
-    | "error"
-    | "critical";
+import type { CaptureFrame } from "./capture";
 
 export interface VisionState {
 
@@ -22,5 +16,19 @@ export interface VisionState {
     message: string;
 
     timestamp: number;
+
+}
+
+export interface VisionRuntimeState {
+
+    status:
+        | "OFFLINE"
+        | "ONLINE"
+        | "CAPTURING"
+        | "ANALYZING";
+
+    lastFrame?: CaptureFrame;
+
+    lastCapture?: number;
 
 }

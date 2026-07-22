@@ -1,46 +1,45 @@
-import type { VisionState } from "./VisionState";
+import type { CaptureFrame } from "./capture";
+import type { VisionRuntimeState } from "./VisionState";
 
 class VisionManager {
 
-    private states: VisionState[] = [];
+    private state: VisionRuntimeState = {
 
-    //------------------------------------
-    // Add Vision State
-    //------------------------------------
+        status: "OFFLINE",
 
-    report(state: VisionState) {
+    };
 
-        this.states.push(state);
+    updateFrame(frame: CaptureFrame) {
 
-    }
+        this.state.lastFrame = frame;
 
-    //------------------------------------
-    // Read All States
-    //------------------------------------
+        this.state.lastCapture = frame.timestamp;
 
-    getStates(): VisionState[] {
-
-        return [...this.states];
+        this.state.status = "ONLINE";
 
     }
 
-    //------------------------------------
-    // Latest State
-    //------------------------------------
+    setStatus(
+        status: VisionRuntimeState["status"]
+    ) {
 
-    latest(): VisionState | undefined {
-
-        return this.states.at(-1);
+        this.state.status = status;
 
     }
 
-    //------------------------------------
-    // Clear
-    //------------------------------------
+    getState() {
 
-    clear() {
+        return this.state;
 
-        this.states = [];
+    }
+
+    reset() {
+
+        this.state = {
+
+            status: "OFFLINE",
+
+        };
 
     }
 
