@@ -23,27 +23,27 @@ class GraphRegistry {
     }
 
     updateStatus(
-    id: string,
-    status: GraphStatus
-) {
+        id: string,
+        status: GraphStatus
+    ) {
 
-    const node = this.nodes.get(id);
+        const node = this.nodes.get(id);
 
-    if (!node) return;
+        if (!node) return;
 
-    node.status = status;
+        node.status = status;
 
-    liveEventBus.emit({
+        liveEventBus.emit({
 
-        type: "NODE_STATUS_CHANGED",
+            type: "NODE_STATUS_CHANGED",
 
-        nodeId: id,
+            nodeId: id,
 
-        status,
+            status,
 
-    });
+        });
 
-}
+    }
 
     getNode(id: string) {
 
@@ -73,5 +73,4 @@ class GraphRegistry {
 
 }
 
-export const graphRegistry =
-    new GraphRegistry();
+export const graphRegistry = new GraphRegistry();
