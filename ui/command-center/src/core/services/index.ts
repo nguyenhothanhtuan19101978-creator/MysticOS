@@ -6,3 +6,6 @@ export {
 export {
   NavigationService
 } from "./NavigationService";
+export {
+  WorldService
+} from "./WorldService";

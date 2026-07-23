@@ -2,7 +2,8 @@ import { Kernel } from "./Kernel";
 
 import {
   RuntimeService,
-  NavigationService
+  NavigationService,
+  WorldService
 } from "../services";
 
 
@@ -10,9 +11,9 @@ import {
  * MysticOS Bootstrap Engine
  *
  * Responsible for:
- * - Creating Kernel
- * - Registering Services
- * - Starting System
+ * - Create Kernel
+ * - Register Services
+ * - Start System
  */
 export async function bootstrap() {
 
@@ -21,7 +22,7 @@ export async function bootstrap() {
 
 
   /**
-   * Register Core Services
+   * Core Services Registration
    */
 
   kernel.register(
@@ -31,6 +32,11 @@ export async function bootstrap() {
 
   kernel.register(
     new NavigationService()
+  );
+
+
+  kernel.register(
+    new WorldService()
   );
 
 
