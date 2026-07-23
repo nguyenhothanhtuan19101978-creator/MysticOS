@@ -1,39 +1,22 @@
-import type { Service } from "./registryTypes";
-
-class ServiceRegistry {
-
-    private services = new Map<string, Service>();
-
-    register(service: Service) {
-
-        this.services.set(service.id, service);
-
-    }
-
-    resolve<T extends Service>(id: string): T | undefined {
-
-        return this.services.get(id) as T | undefined;
-
-    }
-
-    exists(id: string) {
-
-        return this.services.has(id);
-
-    }
-
-    remove(id: string) {
-
-        this.services.delete(id);
-
-    }
-
-    list() {
-
-        return [...this.services.keys()];
-
-    }
-
+export interface RegistryItem {
+  id: string;
+  version?: string;
 }
 
-export const registry = new ServiceRegistry();
+class MetadataRegistry {
+  private readonly items = new Map<string, RegistryItem>();
+
+  register(item: RegistryItem): void {
+    this.items.set(item.id, item);
+  }
+
+  get(id: string): RegistryItem | undefined {
+    return this.items.get(id);
+  }
+
+  list(): RegistryItem[] {
+    return [...this.items.values()];
+  }
+}
+
+export const registry = new MetadataRegistry();
