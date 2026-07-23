@@ -1,4 +1,5 @@
 import type { IService } from "../kernel/types";
+import { kernel } from "../kernel";
 import { WorldRegistry } from "../world/WorldRegistry";
 
 
@@ -21,6 +22,13 @@ export class WorldService implements IService {
 
   async start(): Promise<void> {
 
+    kernel.eventBus.emit(
+      "world.ready",
+      {
+        world: this.currentWorld
+      }
+    );
+
   }
 
 
@@ -34,27 +42,43 @@ export class WorldService implements IService {
   }
 
 
+
   enterWorld(
     worldId: string
   ): boolean {
 
 
-    const world =
+    const target =
       WorldRegistry.find(
-        item =>
-          item.id === worldId
+        world =>
+          world.id === worldId
       );
 
 
-    if (!world) {
+    if (!target) {
 
       return false;
 
     }
 
 
+    const previous =
+      this.currentWorld;
+
+
     this.currentWorld =
-      world.id;
+      target.id;
+
+
+
+    kernel.eventBus.emit(
+      "world.entered",
+      {
+        from: previous,
+
+        to: target.id
+      }
+    );
 
 
     return true;
@@ -62,11 +86,13 @@ export class WorldService implements IService {
   }
 
 
-  getCurrentWorld() {
+
+  getCurrentWorld(): string {
 
     return this.currentWorld;
 
   }
+
 
 
   getWorlds() {
