@@ -1,5 +1,16 @@
-import MainLayout from "./layout/MainLayout";
+import SceneRuntime from "./core/runtime/SceneRuntime";
+
 
 export default function App() {
-  return <MainLayout />;
+
+  return (
+
+    <div className="mystic-os">
+
+      <SceneRuntime />
+
+    </div>
+
+  );
+
 }

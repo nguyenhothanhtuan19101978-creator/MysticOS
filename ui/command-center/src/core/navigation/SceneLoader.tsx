@@ -1,16 +1,72 @@
-import CommandCenterScene from "../../scenes/CommandCenterScene";
-import KnowledgeGalaxyScene from "../../scenes/KnowledgeGalaxyScene";
-import AICouncilScene from "../../scenes/AICouncilScene";
+import {
+  SceneRegistry
+} from "./SceneRegistry";
 
-export function SceneLoader(scene: string) {
-  switch (scene) {
-    case "knowledge-galaxy":
-      return <KnowledgeGalaxyScene />;
 
-    case "ai-council":
-      return <AICouncilScene />;
+interface Props {
 
-    default:
-      return <CommandCenterScene />;
+  scene:string;
+
+}
+
+
+export default function SceneLoader(
+{
+  scene
+}:Props
+){
+
+
+  const normalized =
+    {
+      command:
+        "command-center",
+
+      ai:
+        "ai-council",
+
+      knowledge:
+        "knowledge-galaxy",
+
+      founder:
+        "founder-sanctum",
+
+      revenue:
+        "revenue-hub",
+
+      runtime:
+        "runtime-monitor"
+
+    }[scene] ?? scene;
+
+
+
+  const Scene =
+    SceneRegistry[normalized];
+
+
+
+  if(!Scene){
+
+    return (
+
+      <div>
+
+        Scene not found:
+        {scene}
+
+      </div>
+
+    );
+
   }
+
+
+
+  return (
+
+    <Scene />
+
+  );
+
 }

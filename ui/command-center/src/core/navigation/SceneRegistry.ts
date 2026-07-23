@@ -1,40 +1,25 @@
-export type SceneId =
-  | "command-center"
-  | "knowledge-galaxy"
-  | "legacy-library"
-  | "ai-council"
-  | "enterprise-city";
+import CommandCenterScene from "../../scenes/CommandCenterScene";
+import KnowledgeGalaxyScene from "../../scenes/KnowledgeGalaxyScene";
+import AICouncilScene from "../../scenes/AICouncilScene";
 
-export interface SceneDefinition {
-  id: SceneId;
-  title: string;
-  description: string;
-}
 
-export const SceneRegistry: SceneDefinition[] = [
-  {
-    id: "command-center",
-    title: "Command Center",
-    description: "Main operating hub"
-  },
-  {
-    id: "knowledge-galaxy",
-    title: "Knowledge Galaxy",
-    description: "Knowledge universe"
-  },
-  {
-    id: "legacy-library",
-    title: "Legacy Library",
-    description: "Historical archive"
-  },
-  {
-    id: "ai-council",
-    title: "AI Council",
-    description: "Council of AI"
-  },
-  {
-    id: "enterprise-city",
-    title: "Enterprise City",
-    description: "Business operations"
-  }
-];
+export type SceneComponent =
+  React.ComponentType;
+
+
+export const SceneRegistry:
+Record<string, SceneComponent> = {
+
+
+  "command-center":
+    CommandCenterScene,
+
+
+  "knowledge-galaxy":
+    KnowledgeGalaxyScene,
+
+
+  "ai-council":
+    AICouncilScene,
+
+};
