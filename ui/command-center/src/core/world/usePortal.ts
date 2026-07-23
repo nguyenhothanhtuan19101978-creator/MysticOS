@@ -1,20 +1,21 @@
-import { useMemo } from "react";
+import {
+  Portal
+} from "./Portal";
 
-import { Portal } from "./Portal";
 
-import { useNavigation } from "../navigation/NavigationContext";
+export function usePortal(
+  target: string
+){
 
-export function usePortal() {
+  return new Portal(
 
-  const {
-    navigate
-  } = useNavigation();
+    `portal-${target}`,
 
-  return useMemo(
+    target,
 
-    () => new Portal(navigate),
+    "🚪",
 
-    [navigate]
+    target
 
   );
 

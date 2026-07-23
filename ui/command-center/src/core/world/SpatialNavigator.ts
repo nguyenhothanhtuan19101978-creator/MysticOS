@@ -1,14 +1,85 @@
-import { Portal } from "./Portal";
-import type { SceneId } from "../navigation/NavigationContext";
+import {
+  Portal
+} from "./Portal";
+
 
 export class SpatialNavigator {
-  private readonly portal: Portal;
 
-  constructor(portal: Portal) {
-    this.portal = portal;
+
+  private currentScene:string;
+
+
+
+  constructor(
+    initialScene:string = "command"
+  ){
+
+    this.currentScene =
+      initialScene;
+
   }
 
-  go(scene: SceneId): void {
-    this.portal.travel(scene);
+
+
+  /**
+   * Travel through portal
+   */
+  navigate(
+    portal:Portal
+  ){
+
+    portal.travel(
+      portal.target
+    );
+
+
+    this.currentScene =
+      portal.target;
+
+
+    console.log(
+      "🌌 Spatial Navigation:",
+      this.currentScene
+    );
+
+
   }
+
+
+
+  /**
+   * Get current scene
+   */
+  getCurrentScene(){
+
+    return this.currentScene;
+
+  }
+
+
+
+  /**
+   * Direct move
+   */
+  moveTo(
+    scene:string
+  ){
+
+    this.currentScene =
+      scene;
+
+
+    console.log(
+      "🚀 Moving to:",
+      scene
+    );
+
+  }
+
+
 }
+
+
+
+export const spatialNavigator =
+  new SpatialNavigator();

@@ -6,7 +6,10 @@ import {
 
 
 mysticKernel.boot();
-
+import {
+ registerExecutive
+}
+from "./core/intelligence/executive/registerExecutive";
 import {
  registerAgents
 }
@@ -54,6 +57,10 @@ import {
 }
 from "./core/ai/council/registerCouncil";
 import {
+ registerIntelligenceSpace
+}
+from "./core/world/registerIntelligenceSpace";
+import {
  registerIntelligence
 }
 from "./core/intelligence/registerIntelligence";
@@ -67,7 +74,9 @@ registerDecisions();
 registerScenes();
 registerCouncil();
 registerIntelligence();
+registerExecutive();
 registerQueries();
+registerIntelligenceSpace();
 async function startMysticOS() {
 
   await bootstrap();

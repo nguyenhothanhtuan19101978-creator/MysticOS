@@ -1,17 +1,43 @@
-import { world } from "./index";
+import {
+  worldGraph
+} from "./WorldGraph";
+
+
 
 export class WorldRuntime {
 
-  start() {
 
-    console.log(
-      "World Runtime ONLINE"
-    );
+  getWorld(){
 
-    console.table(
-      world.getNodes()
+    return worldGraph;
+
+  }
+
+
+
+  findNode(
+    id:string
+  ){
+
+    return worldGraph.getNode(
+      id
     );
 
   }
 
+
+
+  getNodes(){
+
+    return worldGraph.getNodes();
+
+  }
+
+
+
 }
+
+
+
+export const worldRuntime =
+  new WorldRuntime();

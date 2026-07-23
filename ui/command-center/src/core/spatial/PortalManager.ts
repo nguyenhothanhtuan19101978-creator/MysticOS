@@ -36,8 +36,10 @@ class PortalManager {
 
 
   const exists =
-    node.portals.includes(target);
-
+    node.portals.some(
+ portal =>
+ portal.target === target
+);
 
   if(!exists){
 

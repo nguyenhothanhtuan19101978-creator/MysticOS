@@ -1,7 +1,23 @@
-import { WorldGraph } from "./WorldGraph";
+export {
+ WorldGraph,
+ worldGraph
+}
+from "./WorldGraph";
 
-export const world = new WorldGraph();
 
-export * from "./WorldNode";
-export * from "./WorldEdge";
-export * from "./WorldGraph";
+export type {
+ WorldNode
+}
+from "./WorldNode";
+
+
+export type {
+ WorldEdge
+}
+from "./WorldEdge";
+
+
+export type {
+ Portal
+}
+from "./Portal";

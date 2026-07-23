@@ -1,112 +1,76 @@
 import {
-  useSpatial
-} from "../../core/spatial/SpatialContext";
-
-
-import {
-  spatialService
-} from "../../core/spatial/SpatialService";
+  worldGraph
+} from "../../core/world/WorldGraph";
 
 
 
 export default function SpatialPortalMenu(){
 
 
-  const {
-    currentSpace,
-    enterSpace
-  } = useSpatial();
-
-
-
   const portals =
-    spatialService.getCurrentPortals(
-      currentSpace
-    );
+
+    worldGraph
+      .getNodes()
+      .flatMap(
+
+        node =>
+          node.portals
+
+      );
 
 
 
   return (
 
-    <div className="spatial-portal-menu">
+    <div>
 
 
-      <h3>
-        🌌 Current Space
-      </h3>
-
-
-      <div className="current-space">
-
-        {currentSpace}
-
-      </div>
-
-
-
-      <h3>
-        🌀 Available Portals
-      </h3>
+      <h2>
+        🚪 Spatial Portal Gateway
+      </h2>
 
 
 
       {
-        portals.length === 0 ? (
+        portals.map(
 
-          <div>
-
-            No available portals
-
-          </div>
+          portal => (
 
 
-        ) : (
+            <button
+
+              key={
+                portal.id
+              }
 
 
-          portals.map(
-            (portal)=>(
+              onClick={()=>{
 
 
-              <button
-
-                key={portal!.id}
-
-                className="portal-button"
-
-                onClick={()=>{
-
-                  enterSpace(
-                    portal!.id
-                  );
-
-                }}
-
-              >
+                portal.travel(
+                  portal.target
+                );
 
 
-                <span>
-
-                  {portal!.icon}
-
-                </span>
+              }}
 
 
-                <span>
+            >
 
-                  {portal!.title}
+              {portal.icon}
 
-                </span>
+              {" "}
+
+              {portal.title}
 
 
-              </button>
+            </button>
 
-
-            )
 
           )
 
-
         )
+
       }
 
 

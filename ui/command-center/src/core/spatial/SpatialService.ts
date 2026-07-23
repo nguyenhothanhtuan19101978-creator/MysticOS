@@ -1,37 +1,43 @@
 import {
   worldGraph
-} from "../world/WorldGraph";
+}
+from "../world/WorldGraph";
 
 
-class SpatialService {
+export class SpatialService {
 
 
- getCurrentPortals(
-  spaceId:string
- ){
+  getPortals(
+    nodeId:string
+  ){
 
-  const node =
-   worldGraph.getNode(
-    spaceId
-   );
+    const node =
+      worldGraph.getNode(nodeId);
 
 
-  if(!node){
 
-    return [];
+    if(!node){
+
+      return [];
+
+    }
+
+
+
+    return node.portals.map(
+
+      portal =>
+
+      worldGraph.getNode(
+        portal.target
+      )
+
+    )
+    .filter(Boolean);
+
 
   }
 
-
-  return node.portals.map(
-   portalId =>
-    worldGraph.getNode(
-     portalId
-    )
-  )
-  .filter(Boolean);
-
- }
 
 
 }

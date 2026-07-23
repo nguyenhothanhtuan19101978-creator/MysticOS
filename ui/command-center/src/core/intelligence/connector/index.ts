@@ -1,0 +1,4 @@
+export {
+ intelligenceConnector
+}
+from "./IntelligenceConnector";

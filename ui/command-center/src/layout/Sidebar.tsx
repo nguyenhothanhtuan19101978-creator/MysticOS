@@ -1,81 +1,162 @@
-import { useNavigation } from "../core/navigation/NavigationContext";
-import { usePortal } from "../core/world/usePortal";
-import type { SceneId } from "../core/navigation/NavigationContext";
+import {
+  usePortal
+} from "../core/world/usePortal";
+
+
 
 type MenuItem = {
-  id: SceneId;
-  label: string;
-  icon: string;
+
+  id:string;
+
+  title:string;
+
+  icon:string;
+
 };
 
-const items: MenuItem[] = [
+
+
+const menuItems:MenuItem[] = [
+
+
   {
     id:"command-center",
-    label: "Command Center",
-    icon: "🧭",
+    title:"Command Center",
+    icon:"🏛️"
   },
-  {
-    id:"founder-sanctum",
-    label: "Founder Sanctum",
-    icon: "👑",
-  },
-  {
-    id:"ai-council",
-    label: "AI Council",
-    icon: "🤖",
-  },
+
+
   {
     id:"knowledge-galaxy",
-    label: "Knowledge Galaxy",
-    icon: "🌌",
+    title:"Knowledge Galaxy",
+    icon:"📚"
   },
+
+
   {
-    id:"revenue-hub",
-    label: "Revenue Hub",
-    icon: "💰",
+    id:"ai-council",
+    title:"AI Council",
+    icon:"🤖"
   },
+
+
   {
-    id:"runtime-monitor",
-    label: "Runtime Monitor",
-    icon: "⚙️",
+    id:"intelligence-space",
+    title:"Intelligence Space",
+    icon:"🧠"
   },
+
+
   {
-    id: "mission-control",
-    label: "Mission Control",
-    icon: "🚀",
-  },
+    id:"legacy-library",
+    title:"Legacy Library",
+    icon:"📜"
+  }
+
+
 ];
 
-export default function Sidebar() {
-  const { currentScene } = useNavigation();
 
-  const portal = usePortal();
+
+export default function Sidebar(){
+
+
+
+  function enterSpace(
+    id:string
+  ){
+
+
+    const portal =
+      usePortal(id);
+
+
+
+    portal.travel(
+      id
+    );
+
+
+  }
+
+
 
   return (
-    <aside className="sidebar">
-      <div className="sidebar-title">
+
+    <aside>
+
+
+      <h2>
         MysticOS
-      </div>
+      </h2>
 
-      {items.map((item) => (
-        <button
-          key={item.id}
-          className={
-            currentScene === item.id
-              ? "menu-item active"
-              : "menu-item"
-          }
-          onClick={() => portal.travel(item.id)}
-        >
-          <span className="menu-icon">
-            {item.icon}
-          </span>
 
-          <span>
-            {item.label}
-          </span>
-        </button>
-      ))}
+
+      <nav>
+
+
+        {
+          menuItems.map(
+
+            item => (
+
+
+              <button
+
+                key={
+                  item.id
+                }
+
+
+                onClick={()=>{
+
+                  enterSpace(
+                    item.id
+                  );
+
+                }}
+
+
+              >
+
+
+                <span>
+
+                  {
+                    item.icon
+                  }
+
+                </span>
+
+
+                {" "}
+
+
+                <span>
+
+                  {
+                    item.title
+                  }
+
+                </span>
+
+
+              </button>
+
+
+            )
+
+          )
+
+        }
+
+
+      </nav>
+
+
     </aside>
+
   );
+
+
 }

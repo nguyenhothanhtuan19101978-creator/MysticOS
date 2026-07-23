@@ -1,172 +1,425 @@
-import { worldGraph } from "./WorldGraph";
-import type { WorldNode } from "./types";
+import type {
+  WorldNode
+} from "./WorldNode";
 
 
-const worlds: WorldNode[] = [
-
-  {
-    id: "command-center",
-
-    title: "Command Center",
-
-    icon: "🏛",
-
-    type: "space",
-
-    scene: "CommandCenterScene",
-
-    position: {
-      x: 0,
-      y: 0,
-      z: 0
-    },
-
-    portals: [
-      "knowledge-galaxy",
-      "ai-council",
-      "legacy-library"
-    ]
-  },
+import {
+  Portal
+} from "./Portal";
 
 
-  {
-    id: "knowledge-galaxy",
-
-    title: "Knowledge Galaxy",
-
-    icon: "🧠",
-
-    type: "space",
-
-    scene: "KnowledgeGalaxyScene",
-
-    position: {
-      x: 100,
-      y: 0,
-      z: 0
-    },
-
-    portals: [
-      "command-center",
-      "legacy-library"
-    ]
-  },
+import {
+  worldGraph
+} from "./WorldGraph";
 
 
-  {
-    id: "ai-council",
-
-    title: "AI Council Chamber",
-
-    icon: "🤖",
-
-    type: "space",
-
-    scene: "AICouncilScene",
-
-    position: {
-      x: 0,
-      y: 100,
-      z: 0
-    },
-
-    portals: [
-      "command-center",
-      "knowledge-galaxy"
-    ]
-  },
-
-
-  {
-    id: "legacy-library",
-
-    title: "Legacy Library",
-
-    icon: "📚",
-
-    type: "space",
-
-    scene: "LegacyLibraryScene",
-
-    position: {
-      x: -100,
-      y: 0,
-      z: 0
-    },
-
-    portals: [
-      "command-center",
-      "knowledge-galaxy"
-    ]
-  },
-
-
-  {
-    id: "simulation-world",
-
-    title: "Simulation World",
-
-    icon: "🌌",
-
-    type: "space",
-
-    scene: "SimulationScene",
-
-    position: {
-      x: 0,
-      y: -100,
-      z: 0
-    },
-
-    portals: [
-      "command-center"
-    ]
-  },
-
-
-  {
-    id: "intelligence-center",
-
-    title: "Intelligence Center",
-
-    icon: "🔮",
-
-    type: "space",
-
-    scene: "IntelligenceCenterScene",
-
-    position: {
-      x: 200,
-      y: 100,
-      z: 0
-    },
-
-    portals: [
-      "command-center",
-      "ai-council"
-    ]
-  }
-
-];
-
-
-// Register tất cả không gian vào WorldGraph
 
 export function registerWorld(){
 
-  worlds.forEach(
-    (world)=>{
 
-      worldGraph.addNode(world);
 
-    }
+  const commandCenter: WorldNode = {
+
+
+    id:
+    "command-center",
+
+
+    title:
+    "Command Center",
+
+
+    icon:
+    "🏛️",
+
+
+    type:
+    "space",
+
+
+    scene:
+    "command",
+
+
+    position:{
+
+      x:0,
+
+      y:0,
+
+      z:0
+
+    },
+
+
+    portals:[
+
+
+      new Portal(
+
+        "knowledge-galaxy",
+
+        "Knowledge Galaxy",
+
+        "📚",
+
+        "knowledge-galaxy"
+
+      ),
+
+
+      new Portal(
+
+        "ai-council",
+
+        "AI Council",
+
+        "🤖",
+
+        "ai-council"
+
+      ),
+
+
+      new Portal(
+
+        "intelligence-space",
+
+        "Intelligence Space",
+
+        "🧠",
+
+        "intelligence-space"
+
+      )
+
+
+    ]
+
+
+  };
+
+
+
+
+
+  const knowledgeGalaxy: WorldNode = {
+
+
+    id:
+    "knowledge-galaxy",
+
+
+    title:
+    "Knowledge Galaxy",
+
+
+    icon:
+    "🌌",
+
+
+    type:
+    "space",
+
+
+    scene:
+    "knowledge",
+
+
+    position:{
+
+      x:20,
+
+      y:0,
+
+      z:0
+
+    },
+
+
+    portals:[
+
+
+      new Portal(
+
+        "command-center",
+
+        "Command Center",
+
+        "🏛️",
+
+        "command-center"
+
+      ),
+
+
+      new Portal(
+
+        "legacy-library",
+
+        "Legacy Library",
+
+        "📜",
+
+        "legacy-library"
+
+      )
+
+
+    ]
+
+
+  };
+
+
+
+
+
+  const aiCouncil: WorldNode = {
+
+
+    id:
+    "ai-council",
+
+
+    title:
+    "AI Council",
+
+
+    icon:
+    "🤖",
+
+
+    type:
+    "space",
+
+
+    scene:
+    "council",
+
+
+    position:{
+
+      x:-20,
+
+      y:0,
+
+      z:0
+
+    },
+
+
+    portals:[
+
+
+      new Portal(
+
+        "command-center",
+
+        "Command Center",
+
+        "🏛️",
+
+        "command-center"
+
+      ),
+
+
+      new Portal(
+
+        "intelligence-space",
+
+        "Intelligence Space",
+
+        "🧠",
+
+        "intelligence-space"
+
+      )
+
+
+    ]
+
+
+  };
+
+
+
+
+
+  const legacyLibrary: WorldNode = {
+
+
+    id:
+    "legacy-library",
+
+
+    title:
+    "Legacy Library",
+
+
+    icon:
+    "📜",
+
+
+    type:
+    "space",
+
+
+    scene:
+    "library",
+
+
+    position:{
+
+      x:0,
+
+      y:0,
+
+      z:20
+
+    },
+
+
+    portals:[
+
+
+      new Portal(
+
+        "knowledge-galaxy",
+
+        "Knowledge Galaxy",
+
+        "📚",
+
+        "knowledge-galaxy"
+
+      ),
+
+
+      new Portal(
+
+        "command-center",
+
+        "Command Center",
+
+        "🏛️",
+
+        "command-center"
+
+      )
+
+
+    ]
+
+
+  };
+
+
+
+
+
+  const intelligenceSpace: WorldNode = {
+
+
+    id:
+    "intelligence-space",
+
+
+    title:
+    "Intelligence Space",
+
+
+    icon:
+    "🧠",
+
+
+    type:
+    "space",
+
+
+    scene:
+    "intelligence",
+
+
+    position:{
+
+      x:0,
+
+      y:0,
+
+      z:-20
+
+    },
+
+
+    portals:[
+
+
+      new Portal(
+
+        "command-center",
+
+        "Command Center",
+
+        "🏛️",
+
+        "command-center"
+
+      ),
+
+
+      new Portal(
+
+        "ai-council",
+
+        "AI Council",
+
+        "🤖",
+
+        "ai-council"
+
+      )
+
+
+    ]
+
+
+  };
+
+
+
+
+
+  worldGraph.addNode(
+    commandCenter
   );
+
+
+  worldGraph.addNode(
+    knowledgeGalaxy
+  );
+
+
+  worldGraph.addNode(
+    aiCouncil
+  );
+
+
+  worldGraph.addNode(
+    legacyLibrary
+  );
+
+
+  worldGraph.addNode(
+    intelligenceSpace
+  );
+
 
 
   console.log(
-    "🌌 MysticOS Spatial World Registered:",
-    worlds.length,
-    "spaces"
+    "🌌 MysticOS World Registered"
   );
+
 
 }

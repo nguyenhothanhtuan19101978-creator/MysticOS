@@ -1,25 +1,44 @@
-import { world } from "./index";
-import type { SceneId } from "../navigation/NavigationContext";
-
 export class Portal {
-  private readonly navigate: (scene: SceneId) => void;
+
+
+  id:string;
+
+  title:string;
+
+  icon:string;
+
+  target:string;
+
+
 
   constructor(
-    navigate: (scene: SceneId) => void
-  ) {
-    this.navigate = navigate;
+    id:string,
+    title:string,
+    icon:string,
+    target:string
+  ){
+
+    this.id = id;
+
+    this.title = title;
+
+    this.icon = icon;
+
+    this.target = target;
+
   }
 
-  travel(destination: SceneId): void {
-    const node = world.getNode(destination);
 
-    if (!node) {
-      console.warn(`Portal: ${destination} not found`);
-      return;
-    }
 
-    console.log(`Portal -> ${node.title}`);
+  travel(
+    scene:string
+  ){
 
-    this.navigate(destination);
+    console.log(
+      `🚪 Traveling to ${scene}`
+    );
+
   }
+
+
 }

@@ -37,19 +37,17 @@ dispatch(){
 
 
 
- const agent =
-  agentMatcher
-  .findBestAgent(
-   task
-  );
-  const memories =
- memoryRecall.recall(
+ const agent = agentMatcher.findBestAgent(task);
 
+if (!agent) {
+  console.warn("No suitable agent found.");
+  return;
+}
+
+const memories = memoryRecall.recall(
   agent.id,
-
   task.description
-
- );
+);
 
 
 console.log(
