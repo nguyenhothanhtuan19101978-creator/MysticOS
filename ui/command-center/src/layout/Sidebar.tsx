@@ -7,13 +7,15 @@ const items: {
   id: SceneId;
   label: string;
 }[] = [
-  { id: "command", label: "Command Center" },
-  { id: "founder", label: "Founder Sanctum" },
-  { id: "ai", label: "AI Council" },
-  { id: "knowledge", label: "Knowledge Galaxy" },
-  { id: "revenue", label: "Revenue Hub" },
-  { id: "runtime", label: "Runtime Monitor" },
+  { id: "command-center", label: "Command Center" },
+  { id: "founder-sanctum", label: "Founder Sanctum" },
+  { id: "ai-council", label: "AI Council" },
+  { id: "knowledge-galaxy", label: "Knowledge Galaxy" },
+  { id: "revenue-hub", label: "Revenue Hub" },
+  { id: "runtime-monitor", label: "Runtime Monitor" },
   { id: "mission-control", label: "Mission Control" },
+  { id: "legacy-library", label: "Legacy Library" },
+  { id: "enterprise-city", label: "Enterprise City" },
 ];
 
 export default function Sidebar() {

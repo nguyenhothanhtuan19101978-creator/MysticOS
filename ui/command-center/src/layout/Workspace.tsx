@@ -14,23 +14,25 @@ export default function Workspace() {
   const { currentScene } = useNavigation();
 
   switch (currentScene) {
-    case "founder":
+    case "founder-sanctum":
       return <FounderSanctumScene />;
 
-    case "ai":
+    case "ai-council":
       return <AICouncilScene />;
 
-    case "knowledge":
+    case "knowledge-galaxy":
       return <KnowledgeGalaxyScene />;
 
-    case "revenue":
+    case "revenue-hub":
       return <RevenueHubScene />;
-    case "runtime":
-      return <RuntimeMonitorScene />;
-    case "mission-control":
 
+    case "runtime-monitor":
+      return <RuntimeMonitorScene />;
+
+    case "mission-control":
       return <MissionControlScene />;
-    
+
+    case "command-center":
     default:
       return <CommandCenterScene />;
   }

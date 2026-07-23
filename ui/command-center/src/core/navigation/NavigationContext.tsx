@@ -10,21 +10,15 @@ import type {
 
 
 export type SceneId =
-  | "command"
-  | "founder"
-  | "ai"
-  | "knowledge"
-  | "revenue"
-  | "runtime"
   | "command-center"
-  | "knowledge-galaxy"
-  | "legacy-library"
-  | "ai-council"
-  | "enterprise-city"
   | "founder-sanctum"
-  | "mission-control"
+  | "ai-council"
+  | "knowledge-galaxy"
   | "revenue-hub"
-  | "runtime-monitor";
+  | "runtime-monitor"
+  | "mission-control"
+  | "legacy-library"
+  | "enterprise-city";
 
 
 
@@ -60,9 +54,8 @@ export function NavigationProvider(
   currentScene,
   setCurrentScene
  ] =
- useState<SceneId>(
-  "command"
- );
+ useState<SceneId>("command-center");
+ 
 
 
 

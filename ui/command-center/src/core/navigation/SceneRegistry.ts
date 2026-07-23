@@ -1,25 +1,30 @@
-import CommandCenterScene from "../../scenes/CommandCenterScene";
-import KnowledgeGalaxyScene from "../../scenes/KnowledgeGalaxyScene";
-import AICouncilScene from "../../scenes/AICouncilScene";
+import type { ComponentType } from "react";
+import type { SceneId } from "./NavigationContext";
 
+export interface SceneDefinition {
+  id: SceneId;
+  title: string;
+  component: ComponentType;
+}
 
-export type SceneComponent =
-  React.ComponentType;
+export class SceneRegistry {
+  private readonly scenes = new Map<SceneId, SceneDefinition>();
 
+  register(scene: SceneDefinition): void {
+    this.scenes.set(scene.id, scene);
+  }
 
-export const SceneRegistry:
-Record<string, SceneComponent> = {
+  get(id: SceneId): SceneDefinition | undefined {
+    return this.scenes.get(id);
+  }
 
+  list(): SceneDefinition[] {
+    return [...this.scenes.values()];
+  }
 
-  "command-center":
-    CommandCenterScene,
+  has(id: SceneId): boolean {
+    return this.scenes.has(id);
+  }
+}
 
-
-  "knowledge-galaxy":
-    KnowledgeGalaxyScene,
-
-
-  "ai-council":
-    AICouncilScene,
-
-};
+export const sceneRegistry = new SceneRegistry();
