@@ -1,104 +1,82 @@
-import type { IService } from "../kernel/types";
-import { kernel } from "../kernel";
-import { WorldRegistry } from "../world/WorldRegistry";
+import type {
+  IService
+}
+from "../kernel/types";
 
 
-export class WorldService implements IService {
-
-  id = "world";
-
-
-  private currentWorld =
-    "command-center";
+import {
+  WorldContext
+}
+from "../world/WorldContext";
 
 
-  async initialize(): Promise<void> {
-
-    this.currentWorld =
-      "command-center";
-
-  }
+export class WorldService
+implements IService {
 
 
-  async start(): Promise<void> {
+  id =
+  "world";
 
-    kernel.eventBus.emit(
-      "world.ready",
-      {
-        world: this.currentWorld
-      }
-    );
+
+  private context =
+    new WorldContext();
+
+
+
+  async initialize(){
 
   }
 
 
-  async stop(): Promise<void> {
+
+  async start(){
 
   }
 
 
-  async dispose(): Promise<void> {
+
+  async stop(){
+
+  }
+
+
+
+  async dispose(){
+
+  }
+
+
+
+  getCurrentWorld(){
+
+    return this.context
+      .getCurrentWorld();
 
   }
 
 
 
   enterWorld(
-    worldId: string
-  ): boolean {
+    worldId:string
+  ){
+
+    const result =
+      this.context
+        .enterWorld(worldId);
 
 
-    const target =
-      WorldRegistry.find(
-        world =>
-          world.id === worldId
-      );
-
-
-    if (!target) {
-
-      return false;
-
-    }
-
-
-    const previous =
-      this.currentWorld;
-
-
-    this.currentWorld =
-      target.id;
-
-
-
-    kernel.eventBus.emit(
-      "world.entered",
-      {
-        from: previous,
-
-        to: target.id
-      }
-    );
-
-
-    return true;
+    return result;
 
   }
 
 
 
-  getCurrentWorld(): string {
+  getWorld(){
 
-    return this.currentWorld;
-
-  }
-
-
-
-  getWorlds() {
-
-    return WorldRegistry;
+    return this.context
+      .getWorld();
 
   }
+
 
 }

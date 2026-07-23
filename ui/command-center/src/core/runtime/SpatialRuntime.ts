@@ -1,45 +1,38 @@
 import { kernel } from "../kernel";
-
+import { WorldRenderer } from "../world/WorldRenderer";
 
 export class SpatialRuntime {
 
+  private activeWorld = "command-center";
 
-  private activeWorld =
-    "command-center";
+  private worldRenderer: WorldRenderer | null = null;
 
-
-
+  /**
+   * Initialize runtime
+   */
   async initialize(): Promise<void> {
 
-
-    const worldService =
-      kernel.get<any>(
-        "world"
-      );
-
+    const worldService = kernel.get<any>("world");
 
     if (worldService) {
 
       this.activeWorld =
         worldService.getCurrentWorld();
 
-    }
+      this.worldRenderer =
+        new WorldRenderer(worldService);
 
+    }
 
   }
 
-
-
-  enter(
-    worldId:string
-  ): boolean {
-
+  /**
+   * Enter another world
+   */
+  enter(worldId: string): boolean {
 
     const worldService =
-      kernel.get<any>(
-        "world"
-      );
-
+      kernel.get<any>("world");
 
     if (!worldService) {
 
@@ -47,32 +40,78 @@ export class SpatialRuntime {
 
     }
 
+    const success =
+      worldService.enterWorld(worldId);
 
-    const result =
-      worldService.enterWorld(
-        worldId
-      );
+    if (success) {
 
-
-    if(result){
-
-      this.activeWorld =
-        worldId;
+      this.activeWorld = worldId;
 
     }
 
-
-    return result;
+    return success;
 
   }
 
-
-
-  getActiveWorld(){
+  /**
+   * Current world id
+   */
+  getActiveWorld(): string {
 
     return this.activeWorld;
 
   }
 
+  /**
+   * Current world info
+   */
+  getWorld() {
+
+    const worldService =
+      kernel.get<any>("world");
+
+    if (!worldService) {
+
+      return null;
+
+    }
+
+    return worldService.getWorld();
+
+  }
+
+  /**
+   * Visualization state
+   */
+  getVisualState() {
+
+    if (!this.worldRenderer) {
+
+      return null;
+
+    }
+
+    return this.worldRenderer.getVisualState();
+
+  }
+
+  /**
+   * Refresh renderer after world changed
+   */
+  refresh(): void {
+
+    const worldService =
+      kernel.get<any>("world");
+
+    if (!worldService) {
+
+      return;
+
+    }
+
+    this.worldRenderer =
+      new WorldRenderer(worldService);
+
+  }
 
 }
