@@ -1,79 +1,58 @@
 import type { IService } from "../kernel/types";
+import { SpatialRuntime } from "../runtime";
 
 
 export class RuntimeService implements IService {
 
+
   id = "runtime";
 
 
-  private startedAt: number | null = null;
-
-  private running = false;
-
-
-  async initialize(): Promise<void> {
-
-    this.startedAt = null;
-
-    this.running = false;
-
-  }
+  private spatialRuntime:
+    SpatialRuntime;
 
 
-  async start(): Promise<void> {
 
-    this.startedAt = Date.now();
+  constructor(){
 
-    this.running = true;
+    this.spatialRuntime =
+      new SpatialRuntime();
 
   }
 
 
-  async stop(): Promise<void> {
 
-    this.running = false;
+  async initialize(): Promise<void>{
 
-  }
-
-
-  async dispose(): Promise<void> {
-
-    this.startedAt = null;
+    await this.spatialRuntime.initialize();
 
   }
 
 
-  isRunning(): boolean {
 
-    return this.running;
-
-  }
-
-
-  getUptime(): number {
-
-    if (!this.startedAt) {
-
-      return 0;
-
-    }
-
-
-    return Date.now() - this.startedAt;
+  async start(): Promise<void>{
 
   }
 
 
-  getStatus() {
 
-    return {
-
-      running: this.running,
-
-      uptime: this.getUptime()
-
-    };
+  async stop(): Promise<void>{
 
   }
+
+
+
+  async dispose(): Promise<void>{
+
+  }
+
+
+
+  getRuntime(){
+
+    return this.spatialRuntime;
+
+  }
+
 
 }
