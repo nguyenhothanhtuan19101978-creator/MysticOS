@@ -2,7 +2,7 @@ import {
   useNavigation
 } from "../navigation/NavigationContext";
 
-import SceneLoader from "../navigation/SceneLoader";
+import { SceneLoader } from "../navigation/SceneLoader";
 
 
 export default function SceneRuntime(){

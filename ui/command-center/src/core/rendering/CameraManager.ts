@@ -1,39 +1,36 @@
+import type { CameraTarget } from "./CameraTarget";
+
 export class CameraManager {
+  private x:number = 0;
+private y:number = 0;
+private z:number = 10;
 
+  private target: CameraTarget = {
+    x: 0,
+    y: 5,
+    z: 10,
 
-  private position = {
-
-    x:0,
-    y:0,
-    z:0
-
+    lookAtX: 0,
+    lookAtY: 0,
+    lookAtZ: 0,
   };
-
-
-
-  move(
-    x:number,
-    y:number,
-    z:number
-  ){
-
-    this.position = {
-
-      x,
-      y,
-      z
-
-    };
-
-  }
-
-
 
   getPosition(){
 
-    return this.position;
+ return {
+   x:this.x,
+   y:this.y,
+   z:this.z
+ };
 
+}
+  getTarget(): CameraTarget {
+    return this.target;
   }
 
+  move(target: CameraTarget): void {
+    this.target = target;
 
+    console.log("Camera moved", target);
+  }
 }

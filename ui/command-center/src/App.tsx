@@ -1,16 +1,72 @@
-import SceneRuntime from "./core/runtime/SceneRuntime";
+import {
+  useSpatial
+} from "./core/spatial/SpatialContext";
 
 
-export default function App() {
+import SpatialPortalMenu
+from "./ui/spatial/SpatialPortalMenu";
 
-  return (
 
-    <div className="mystic-os">
+import SceneLoader
+from "./core/runtime/SceneLoader";
 
-      <SceneRuntime />
 
-    </div>
 
-  );
+function App(){
+
+
+ const {
+  currentSpace
+ } = useSpatial();
+
+
+
+ return (
+
+  <div className="app-container">
+
+
+    <header>
+
+      <h1>
+        🌌 MysticOS Command Center
+      </h1>
+
+
+      <p>
+        Active Space:
+
+        <strong>
+          {" "}
+          {currentSpace}
+        </strong>
+
+      </p>
+
+
+    </header>
+
+
+
+    <main>
+
+
+      <SceneLoader />
+
+
+      <SpatialPortalMenu />
+
+
+    </main>
+
+
+  </div>
+
+ );
+
 
 }
+
+
+
+export default App;

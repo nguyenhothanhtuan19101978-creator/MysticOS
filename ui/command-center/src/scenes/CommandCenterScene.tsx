@@ -1,8 +1,29 @@
-export default function CommandCenterScene() {
-  return (
-    <>
-      <h1>🏛 Command Center</h1>
-      <p>Welcome to MysticOS.</p>
-    </>
-  );
+export default function CommandCenterScene(){
+
+
+ return (
+
+  <div>
+
+
+   <h1>
+    🏛 Command Center
+   </h1>
+
+
+   <p>
+    MysticOS Central Intelligence Hub
+   </p>
+
+
+   <p>
+    Status: ONLINE
+   </p>
+
+
+  </div>
+
+ );
+
+
 }

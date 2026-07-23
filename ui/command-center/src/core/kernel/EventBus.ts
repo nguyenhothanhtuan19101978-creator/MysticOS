@@ -1,145 +1,42 @@
-export type EventHandler<T = unknown> =
-  (payload?: T) => void;
+export type EventHandler =
+  (...args: any[]) => void;
 
 
 export class EventBus {
 
-
-  private listeners:
-    Map<string, EventHandler[]> = new Map();
-
+  private events:
+  Record<string, EventHandler[]> = {};
 
 
-  /**
-   * Register event listener
-   */
-  on<T = unknown>(
-    event: string,
-    handler: EventHandler<T>
-  ): void {
+  on(
+    event:string,
+    handler:EventHandler
+  ){
 
-    if (!this.listeners.has(event)) {
+    if(!this.events[event]){
+      this.events[event]=[];
+    }
 
-      this.listeners.set(
-        event,
-        []
+    this.events[event].push(handler);
+
+  }
+
+
+  emit(
+    event:string,
+    ...args:any[]
+  ){
+
+    this.events[event]
+      ?.forEach(
+        handler=>handler(...args)
       );
 
-    }
-
-
-    this.listeners
-      .get(event)!
-      .push(
-        handler as EventHandler
-      );
-
   }
 
-
-
-  /**
-   * Remove event listener
-   */
-  off<T = unknown>(
-    event: string,
-    handler: EventHandler<T>
-  ): void {
-
-
-    const handlers =
-      this.listeners.get(event);
-
-
-    if (!handlers) {
-
-      return;
-
-    }
-
-
-    this.listeners.set(
-      event,
-      handlers.filter(
-        item =>
-          item !== handler
-      )
-    );
-
-  }
-
-
-
-  /**
-   * Emit event
-   *
-   * Payload is optional
-   */
-  emit<T = undefined>(
-    event: string,
-    payload?: T
-  ): void {
-
-
-    const handlers =
-      this.listeners.get(event);
-
-
-    if (!handlers) {
-
-      return;
-
-    }
-
-
-    handlers.forEach(
-      handler => {
-
-        handler(
-          payload
-        );
-
-      }
-    );
-
-  }
-
-
-
-  /**
-   * Remove all listeners
-   */
-  clear(
-    event?: string
-  ): void {
-
-
-    if (event) {
-
-      this.listeners.delete(
-        event
-      );
-
-      return;
-
-    }
-
-
-    this.listeners.clear();
-
-  }
-
-
-
-  /**
-   * Debug listeners
-   */
-  getEvents(): string[] {
-
-    return Array.from(
-      this.listeners.keys()
-    );
-
-  }
 
 }
+
+
+export const eventBus =
+  new EventBus();

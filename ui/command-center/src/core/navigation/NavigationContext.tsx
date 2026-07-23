@@ -16,9 +16,7 @@ export type SceneId =
   | "knowledge-galaxy"
   | "revenue-hub"
   | "runtime-monitor"
-  | "mission-control"
-  | "legacy-library"
-  | "enterprise-city";
+  | "mission-control";
 
 
 

@@ -7,7 +7,7 @@ export interface SceneDefinition {
   component: ComponentType;
 }
 
-export class SceneRegistry {
+class SceneRegistry {
   private readonly scenes = new Map<SceneId, SceneDefinition>();
 
   register(scene: SceneDefinition): void {
@@ -20,10 +20,6 @@ export class SceneRegistry {
 
   list(): SceneDefinition[] {
     return [...this.scenes.values()];
-  }
-
-  has(id: SceneId): boolean {
-    return this.scenes.has(id);
   }
 }
 
