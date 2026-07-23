@@ -1,3 +1,22 @@
-export * from "./Kernel";
-export * from "./KernelBoot";
-export * from "./KernelHealth";
+export {
+  Kernel
+} from "./Kernel";
+
+
+export {
+  EventBus
+} from "./EventBus";
+
+
+export {
+  ServiceRegistry
+} from "./ServiceRegistry";
+
+
+/**
+ * Global Mystic Kernel Instance
+ */
+import { Kernel } from "./Kernel";
+
+
+export const kernel = new Kernel();
