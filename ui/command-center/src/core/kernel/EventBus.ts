@@ -1,47 +1,145 @@
-type EventListener = (payload?: unknown) => void;
+export type EventHandler<T = unknown> =
+  (payload?: T) => void;
+
 
 export class EventBus {
-  private listeners: Map<string, EventListener[]> = new Map();
 
-  on(
+
+  private listeners:
+    Map<string, EventHandler[]> = new Map();
+
+
+
+  /**
+   * Register event listener
+   */
+  on<T = unknown>(
     event: string,
-    listener: EventListener
+    handler: EventHandler<T>
   ): void {
-    const handlers = this.listeners.get(event) ?? [];
 
-    handlers.push(listener);
+    if (!this.listeners.has(event)) {
 
-    this.listeners.set(event, handlers);
+      this.listeners.set(
+        event,
+        []
+      );
+
+    }
+
+
+    this.listeners
+      .get(event)!
+      .push(
+        handler as EventHandler
+      );
+
   }
 
 
-  off(
-    event: string,
-    listener: EventListener
-  ): void {
-    const handlers = this.listeners.get(event);
 
-    if (!handlers) return;
+  /**
+   * Remove event listener
+   */
+  off<T = unknown>(
+    event: string,
+    handler: EventHandler<T>
+  ): void {
+
+
+    const handlers =
+      this.listeners.get(event);
+
+
+    if (!handlers) {
+
+      return;
+
+    }
+
 
     this.listeners.set(
       event,
       handlers.filter(
-        (item) => item !== listener
+        item =>
+          item !== handler
       )
     );
+
   }
 
 
-  emit(
-    event: string,
-    payload?: unknown
-  ): void {
-    const handlers = this.listeners.get(event);
 
-    if (!handlers) return;
+  /**
+   * Emit event
+   *
+   * Payload is optional
+   */
+  emit<T = undefined>(
+    event: string,
+    payload?: T
+  ): void {
+
+
+    const handlers =
+      this.listeners.get(event);
+
+
+    if (!handlers) {
+
+      return;
+
+    }
+
 
     handlers.forEach(
-      (handler) => handler(payload)
+      handler => {
+
+        handler(
+          payload
+        );
+
+      }
     );
+
   }
+
+
+
+  /**
+   * Remove all listeners
+   */
+  clear(
+    event?: string
+  ): void {
+
+
+    if (event) {
+
+      this.listeners.delete(
+        event
+      );
+
+      return;
+
+    }
+
+
+    this.listeners.clear();
+
+  }
+
+
+
+  /**
+   * Debug listeners
+   */
+  getEvents(): string[] {
+
+    return Array.from(
+      this.listeners.keys()
+    );
+
+  }
+
 }
