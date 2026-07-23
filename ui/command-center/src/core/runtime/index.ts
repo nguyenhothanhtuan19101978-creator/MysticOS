@@ -1,2 +1,3 @@
-export * from "./runtime";
-export * from "./RuntimeStatus";
+export {
+  SpatialRuntime
+} from "./SpatialRuntime";

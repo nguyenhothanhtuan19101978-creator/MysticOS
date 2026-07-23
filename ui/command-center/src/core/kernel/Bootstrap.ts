@@ -1,3 +1,6 @@
+import {
+  registerRuntimeEvents
+} from "../events/RuntimeEventListener";
 import { Kernel } from "./Kernel";
 
 import {
@@ -19,6 +22,7 @@ export async function bootstrap() {
 
 
   const kernel = new Kernel();
+  registerRuntimeEvents();
 
 
   /**

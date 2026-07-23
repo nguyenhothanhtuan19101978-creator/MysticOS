@@ -23,16 +23,30 @@ export class EventRegistry {
 
 
 
-  getListeners(
+  unregister(
     event:string
   ) {
 
-    return this.listeners
-      .filter(
+    this.listeners =
+      this.listeners.filter(
         item =>
-          item.event === event
+          item.event !== event
       );
 
   }
+
+
+
+  get(
+    event:string
+  ) {
+
+    return this.listeners.filter(
+      item =>
+        item.event === event
+    );
+
+  }
+
 
 }
