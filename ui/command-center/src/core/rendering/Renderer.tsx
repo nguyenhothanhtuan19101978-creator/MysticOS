@@ -1,10 +1,7 @@
-<Canvas>
-    <CameraManager />
-    <LightManager />
-    <WorldManager />
-    <EffectManager />
-</Canvas>
-
-<HUD />
-<NotificationLayer />
-<ChatOverlay />
+export function Renderer() {
+  return (
+    <div>
+      MysticOS Renderer Core
+    </div>
+  );
+}

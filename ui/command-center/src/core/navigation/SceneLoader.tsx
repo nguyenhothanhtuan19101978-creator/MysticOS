@@ -1,24 +1,16 @@
-import CommandCenter from "../../scenes/CommandCenter";
-import KnowledgeGalaxy from "../../scenes/KnowledgeGalaxy";
-import LegacyLibrary from "../../scenes/LegacyLibrary";
-import AICouncil from "../../scenes/AICouncil";
-import EnterpriseCity from "../../scenes/EnterpriseCity";
+import CommandCenterScene from "../../scenes/CommandCenterScene";
+import KnowledgeGalaxyScene from "../../scenes/KnowledgeGalaxyScene";
+import AICouncilScene from "../../scenes/AICouncilScene";
 
 export function SceneLoader(scene: string) {
   switch (scene) {
     case "knowledge-galaxy":
-      return <KnowledgeGalaxy />;
-
-    case "legacy-library":
-      return <LegacyLibrary />;
+      return <KnowledgeGalaxyScene />;
 
     case "ai-council":
-      return <AICouncil />;
-
-    case "enterprise-city":
-      return <EnterpriseCity />;
+      return <AICouncilScene />;
 
     default:
-      return <CommandCenter />;
+      return <CommandCenterScene />;
   }
 }
