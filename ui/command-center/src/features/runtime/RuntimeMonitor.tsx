@@ -1,38 +1,42 @@
-import "./RuntimeMonitor.css";
 import { kernel } from "../../core/kernel";
 
-export default function RuntimeMonitor() {
+export function RuntimeMonitor() {
+
+  const online = kernel.isOnline();
+
+  const state = kernel.getState();
+
   return (
-    <div className="runtime-monitor">
+    <div>
+      <h2>
+        MysticOS Runtime Monitor
+      </h2>
 
-      <h2>MysticOS Runtime</h2>
+      <p>
+        Status:
+        {" "}
+        {online ? "ONLINE" : "OFFLINE"}
+      </p>
 
-      <div className="runtime-card">
+      <p>
+        Uptime:
+        {" "}
+        {state.uptime} ms
+      </p>
 
-        <div className="runtime-row">
-          <span>Kernel</span>
-          <span
-            className={
-              kernel.isOnline()
-                ? "status-online"
-                : "status-offline"
-            }
-          >
-            {kernel.getState()}
-          </span>
-        </div>
+      <h3>
+        Kernel State
+      </h3>
 
-        <div className="runtime-row">
-          <span>Version</span>
-          <span>0.1.0</span>
-        </div>
-
-        <div className="runtime-row">
-          <span>Uptime</span>
-          <span>{kernel.getUptime()} s</span>
-        </div>
-
-      </div>
+      <pre>
+        {
+          JSON.stringify(
+            state,
+            null,
+            2
+          )
+        }
+      </pre>
 
     </div>
   );

@@ -1,45 +1,183 @@
-export type KernelState =
-  | "OFFLINE"
-  | "BOOTING"
-  | "ONLINE"
-  | "SHUTTING_DOWN";
+import { EventBus } from "./EventBus";
+import { ServiceRegistry } from "./ServiceRegistry";
 
-export class Kernel {
-  private state: KernelState = "OFFLINE";
-  private bootTime = 0;
+import type {
+  IService,
+  IKernel,
+} from "./types";
 
+
+export class Kernel implements IKernel {
+
+  public readonly eventBus: EventBus;
+
+  private readonly registry: ServiceRegistry;
+
+  private startedAt: number | null = null;
+
+  private online = false;
+
+
+  constructor() {
+
+    this.eventBus = new EventBus();
+
+    this.registry = new ServiceRegistry();
+
+  }
+
+
+  /**
+   * Register a service into Kernel
+   */
+  register(service: IService): void {
+
+    this.registry.register(service);
+
+  }
+
+
+  /**
+   * Get service instance
+   */
+  get<T extends IService>(
+    id: string
+  ): T {
+
+    return this.registry.get<T>(id);
+
+  }
+
+
+  /**
+   * Initialize all services
+   */
+  async initialize(): Promise<void> {
+
+    for (const service of this.registry.list()) {
+
+      await service.initialize();
+
+    }
+
+
+    this.eventBus.emit(
+      "kernel.initialized"
+    );
+
+  }
+
+
+  /**
+   * Start all services
+   */
+  async start(): Promise<void> {
+
+    for (const service of this.registry.list()) {
+
+      await service.start();
+
+    }
+
+
+    this.startedAt = Date.now();
+
+    this.online = true;
+
+
+    this.eventBus.emit(
+      "kernel.started"
+    );
+
+  }
+
+
+  /**
+   * Boot Kernel
+   * Compatibility API for Runtime layer
+   */
   async boot(): Promise<void> {
-    if (this.state !== "OFFLINE") return;
 
-    this.state = "BOOTING";
+    await this.initialize();
 
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await this.start();
 
-    this.bootTime = Date.now();
-    this.state = "ONLINE";
   }
 
+
+  /**
+   * Shutdown Kernel
+   */
   async shutdown(): Promise<void> {
-    if (this.state !== "ONLINE") return;
 
-    this.state = "SHUTTING_DOWN";
+    const services =
+      this.registry
+        .list()
+        .reverse();
 
-    await new Promise((resolve) => setTimeout(resolve, 300));
 
-    this.state = "OFFLINE";
+    for (const service of services) {
+
+      await service.stop();
+
+      await service.dispose();
+
+    }
+
+
+    this.online = false;
+
+
+    this.eventBus.emit(
+      "kernel.shutdown"
+    );
+
   }
 
-  getState(): KernelState {
-    return this.state;
-  }
 
+  /**
+   * Runtime status
+   */
   isOnline(): boolean {
-    return this.state === "ONLINE";
+
+    return this.online;
+
   }
 
+
+  /**
+   * Runtime snapshot
+   */
+  getState() {
+
+    return {
+      online: this.online,
+
+      uptime: this.getUptime(),
+
+      services:
+        this.registry.list()
+          .map(service => service.id)
+
+    };
+
+  }
+
+
+  /**
+   * Kernel uptime milliseconds
+   */
   getUptime(): number {
-    if (!this.isOnline()) return 0;
 
-    return Math.floor((Date.now() - this.bootTime) / 1000);
+    if (!this.startedAt) {
+
+      return 0;
+
+    }
+
+
+    return Date.now() - this.startedAt;
+
   }
+
 }
