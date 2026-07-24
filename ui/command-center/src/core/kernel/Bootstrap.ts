@@ -1,56 +1,113 @@
-import {
-  registerRuntimeEvents
-} from "../events/RuntimeEventListener";
+// src/core/kernel/Bootstrap.ts
+
 import { Kernel } from "./Kernel";
 
 import {
-  RuntimeService,
-  NavigationService,
-  WorldService
+    RuntimeService,
+    NavigationService,
+    WorldService
 } from "../services";
 
 
+
 /**
- * MysticOS Bootstrap Engine
+ * MysticOS Bootstrap
  *
  * Responsible for:
- * - Create Kernel
- * - Register Services
- * - Start System
+ * - Creating Kernel
+ * - Registering Core Services
+ * - Starting System
  */
-export async function bootstrap() {
 
 
-  const kernel = new Kernel();
-  registerRuntimeEvents();
+export async function bootstrap(): Promise<Kernel> {
 
 
-  /**
-   * Core Services Registration
-   */
-
-  kernel.register(
-    new RuntimeService()
-  );
+    console.log(
+        "🌌 MysticOS Bootstrap Starting..."
+    );
 
 
-  kernel.register(
-    new NavigationService()
-  );
+    const kernel = new Kernel();
 
 
-  kernel.register(
-    new WorldService()
-  );
+
+    /*
+     * =====================================
+     * CORE SERVICE REGISTRATION
+     * IMPORTANT:
+     *
+     * Dependency order:
+     *
+     * World
+     *   ↓
+     * Navigation
+     *   ↓
+     * Runtime
+     *
+     * =====================================
+     */
 
 
-  /**
-   * Start Kernel Lifecycle
-   */
-
-  await kernel.boot();
+    console.log(
+        "🌍 Register World Service"
+    );
 
 
-  return kernel;
+    kernel.register(
+        new WorldService()
+    );
+    console.log(
+    "🌍 World Service Registered"
+);
+
+
+
+    console.log(
+        "🧭 Register Navigation Service"
+    );
+
+
+    kernel.register(
+        new NavigationService()
+    );
+
+
+
+    console.log(
+        "⚙ Register Runtime Service"
+    );
+
+
+    kernel.register(
+    new RuntimeService(kernel)
+);
+
+
+
+    /*
+     * =====================================
+     * KERNEL BOOT
+     * All services are now available
+     * =====================================
+     */
+
+
+    console.log(
+        "🚀 Starting MysticOS Kernel..."
+    );
+
+
+    await kernel.boot();
+
+
+
+    console.log(
+        "🌌 MysticOS Kernel ONLINE"
+    );
+
+
+
+    return kernel;
 
 }

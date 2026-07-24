@@ -1,19 +1,60 @@
+// src/core/decision/Decision.ts
+
+
+export const DecisionStatus = {
+
+
+    PENDING: "pending",
+
+
+    APPROVED: "approved",
+
+
+    REJECTED: "rejected"
+
+
+} as const;
+
+
+
+export type DecisionStatus =
+
+    typeof DecisionStatus[keyof typeof DecisionStatus];
+
+
+
+
+
 export interface Decision {
 
-    id: string;
 
-    title: string;
+    id:string;
 
-    description?: string;
 
-    confidence: number;
+    proposalId:string;
 
-    priority: number;
 
-    reward: number;
+    result:string;
 
-    risk: number;
 
-    execute(): Promise<void> | void;
+    confidence:number;
+
+
+    status:DecisionStatus;
+
+
+
+    priority:number;
+
+
+    reward:number;
+
+
+    risk:number;
+
+
+
+    timestamp:number;
+
 
 }

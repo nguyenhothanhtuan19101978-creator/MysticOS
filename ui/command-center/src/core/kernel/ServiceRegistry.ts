@@ -1,52 +1,114 @@
+// src/core/kernel/ServiceRegistry.ts
+
 import type {
-  IService,
-  IServiceRegistry,
+    IService,
+    IServiceRegistry
 } from "./types";
 
 
-export class ServiceRegistry implements IServiceRegistry {
-
-  private services: Map<string, IService> =
-    new Map();
+export class ServiceRegistry
+implements IServiceRegistry {
 
 
-  register(service: IService): void {
-    this.services.set(
-      service.id,
-      service
-    );
-  }
+    private services:
+        Map<string, IService> =
+        new Map();
 
 
-  unregister(id: string): void {
-    this.services.delete(id);
-  }
+
+    register(
+        service: IService
+    ): void {
 
 
-  get<T extends IService>(
-    id: string
-  ): T {
+        console.log(
+            "REGISTER SERVICE:",
+            service.id
+        );
 
-    const service = this.services.get(id);
 
-    if (!service) {
-      throw new Error(
-        `Service not found: ${id}`
-      );
+        this.services.set(
+            service.id,
+            service
+        );
+
     }
 
-    return service as T;
-  }
 
 
-  has(id: string): boolean {
-    return this.services.has(id);
-  }
+    get<T extends IService>(
+        id: string
+    ): T {
 
 
-  list(): IService[] {
-    return Array.from(
-      this.services.values()
-    );
-  }
+        const service =
+            this.services.get(id);
+
+
+
+        if (!service) {
+
+
+            console.error(
+                "AVAILABLE SERVICES:",
+                Array.from(
+                    this.services.keys()
+                )
+            );
+
+
+            throw new Error(
+                `Service not found: ${id}`
+            );
+
+        }
+
+
+
+        return service as T;
+
+    }
+
+
+
+    has(
+        id: string
+    ): boolean {
+
+
+        return this.services.has(id);
+
+    }
+
+
+
+    unregister(
+        id: string
+    ): void {
+
+
+        this.services.delete(id);
+
+    }
+
+
+
+    list(): IService[] {
+
+
+        return Array.from(
+            this.services.values()
+        );
+
+    }
+
+
+
+    clear(): void {
+
+
+        this.services.clear();
+
+    }
+
 }

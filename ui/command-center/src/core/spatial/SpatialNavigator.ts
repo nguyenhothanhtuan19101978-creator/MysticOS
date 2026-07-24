@@ -1,89 +1,190 @@
+// src/core/spatial/SpatialNavigator.ts
+
+
 import {
- portalManager
+    portalManager
 } from "./PortalManager";
 
 
 import {
- eventBus
-} from "../kernel/EventBus";
+    portalGraph
+} from "./PortalNetwork";
+
+
+import {
+    worldService
+} from "../services";
 
 
 
-class SpatialNavigator {
-
-
- private currentSpace =
- "command-center";
+export class SpatialNavigator {
 
 
 
- getCurrentSpace(){
-
-  return this.currentSpace;
-
- }
+    private history:
+        string[];
 
 
 
- moveTo(
-  target:string
- ){
-
-  const allowed =
-   portalManager.openPortal(
-    this.currentSpace,
-    target
-   );
+    constructor(){
 
 
-  if(!allowed){
+        this.history =
+            [];
 
-    return false;
 
-  }
+    }
 
 
 
-  const previous =
-   this.currentSpace;
+    /**
+     * Travel between worlds
+     */
+    travel(
+        fromWorld:string,
+        toWorld:string
+    ):boolean {
+
+
+        console.log(
+            "🚶 Navigation Request:",
+            fromWorld,
+            "→",
+            toWorld
+        );
 
 
 
-  this.currentSpace =
-   target;
+        const route =
+            portalGraph.findRoute(
+                fromWorld,
+                toWorld
+            );
 
 
 
-  eventBus.emit(
-   "space.changed",
-   {
-    from:previous,
-
-    to:target
-   }
-  );
+        if(!route){
 
 
-
-  console.log(
-   `
-   🌌 Spatial Transition
-
-   ${previous}
-        ↓
-   ${target}
-   `
-  );
+            console.warn(
+                "🚫 Route unavailable"
+            );
 
 
-  return true;
+            return false;
 
- }
+        }
 
 
+
+        const allowed =
+            portalManager.openPortal(
+                fromWorld,
+                toWorld
+            );
+
+
+
+        if(!allowed){
+
+            return false;
+
+        }
+
+
+
+        worldService.enterWorld(
+            toWorld
+        );
+
+
+
+        this.history.push(
+            toWorld
+        );
+
+
+
+        console.log(
+            "🌌 Arrived:",
+            toWorld
+        );
+
+
+        return true;
+
+
+    }
+
+
+
+    /**
+     * Current navigation history
+     */
+    getHistory(){
+
+        return this.history;
+
+    }
+
+    /**
+     * Current Space
+     * Compatibility API for SpatialContext
+     */
+    getCurrentSpace(){
+
+        if(
+            this.history.length === 0
+        ){
+
+            return null;
+
+        }
+
+
+        return this.history[
+            this.history.length - 1
+        ];
+
+    }
+
+
+
+    /**
+     * Move To Space
+     * Compatibility API
+     */
+    moveTo(
+        spaceId:string
+    ):boolean {
+
+
+        const current =
+            this.getCurrentSpace();
+
+
+
+        if(!current){
+
+            console.warn(
+                "No current space"
+            );
+
+
+            return false;
+
+        }
+
+
+
+        return this.travel(
+            current,
+            spaceId
+        );
+
+
+    }
 }
 
-
-
 export const spatialNavigator =
- new SpatialNavigator();
+    new SpatialNavigator();

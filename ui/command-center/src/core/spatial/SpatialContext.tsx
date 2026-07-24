@@ -1,148 +1,227 @@
+// src/core/spatial/SpatialContext.tsx
+
+
 import {
-  createContext,
-  useContext,
-  useEffect,
-  useState
+    createContext,
+    useContext,
+    useState,
+    useEffect
 } from "react";
+
 
 import type {
-  ReactNode
+    ReactNode
 } from "react";
 
 
 import {
-  spatialNavigator
+    spatialNavigator
 } from "./SpatialNavigator";
 
 
 import {
-  eventBus
-} from "../kernel/EventBus";
+    spatialService
+} from "./SpatialService";
 
 
 
 interface SpatialContextState {
 
-  currentSpace:string;
 
-  enterSpace(
-    target:string
-  ):boolean;
+    /**
+     * Current world / space
+     */
+    currentSpace:string;
+
+
+
+    /**
+     * Move to another space
+     */
+    moveTo:
+    (
+        spaceId:string
+    ) => boolean;
+
+
+
+    /**
+     * Navigation history
+     */
+    history:string[];
+
 
 }
 
 
 
 const SpatialContext =
-createContext<SpatialContextState | null>(
-  null
-);
+    createContext<
+        SpatialContextState | undefined
+    >(undefined);
 
 
 
-export function SpatialProvider(
- {
-  children
- }:
- {
-  children:ReactNode
- }
-){
 
- const [currentSpace,setCurrentSpace]
- =
- useState(
-  spatialNavigator.getCurrentSpace()
- );
+interface SpatialProviderProps {
 
 
-
- useEffect(()=>{
-
-
-  const handler =
-  (
-   data:
-   {
-    from:string;
-    to:string;
-   }
-  )=>{
-
-
-   setCurrentSpace(
-    data.to
-   );
-
-
-  };
-
-
-
-  eventBus.on(
-   "space.changed",
-   handler
-  );
-
-
- },
- []);
-
-
-
- function enterSpace(
-  target:string
- ){
-
-  return spatialNavigator.moveTo(
-    target
-  );
-
- }
-
-
-
- return (
-
-  <SpatialContext.Provider
-
-   value={{
-    currentSpace,
-
-    enterSpace
-
-   }}
-
-  >
-
-   {children}
-
-  </SpatialContext.Provider>
-
- );
-
+    children:
+        ReactNode;
 
 }
 
 
 
+
+export function SpatialProvider(
+    {
+        children
+    }: SpatialProviderProps
+){
+
+
+
+    const [
+        currentSpace,
+        setCurrentSpace
+    ] =
+    useState<string>(
+        spatialNavigator.getCurrentSpace()
+        ??
+        "founder-sanctum"
+    );
+
+
+
+    const [
+        history,
+        setHistory
+    ] =
+    useState<string[]>(
+        spatialNavigator.getHistory()
+    );
+
+
+
+
+
+    useEffect(()=>{
+
+
+        console.log(
+            "🌌 Spatial Context Initialized:",
+            currentSpace
+        );
+
+
+    }, []);
+
+
+
+
+
+    function moveTo(
+        spaceId:string
+    ):boolean {
+
+
+
+        const success =
+            spatialService.moveTo(
+                spaceId
+            );
+
+
+
+        if(success){
+
+
+            const next =
+                spatialNavigator.getCurrentSpace()
+                ??
+                spaceId;
+
+
+
+            setCurrentSpace(
+                next
+            );
+
+
+
+            setHistory(
+                spatialNavigator.getHistory()
+            );
+
+
+        }
+
+
+
+        return success;
+
+
+    }
+
+
+
+
+
+
+    return (
+
+        <SpatialContext.Provider
+
+            value={{
+
+                currentSpace,
+
+                moveTo,
+
+                history
+
+            }}
+
+        >
+
+            {children}
+
+
+        </SpatialContext.Provider>
+
+    );
+
+}
+
+
+
+
+
 export function useSpatial(){
 
- const context =
- useContext(
-  SpatialContext
- );
 
 
- if(!context){
-
-  throw new Error(
-   "useSpatial must be inside SpatialProvider"
-  );
-
- }
+    const context =
+        useContext(
+            SpatialContext
+        );
 
 
- return context;
+
+    if(!context){
+
+
+        throw new Error(
+            "useSpatial must be used inside SpatialProvider"
+        );
+
+
+    }
+
+
+
+    return context;
+
 
 }

@@ -21,3 +21,8 @@ export type {
  Portal
 }
 from "./Portal";
+export * from "./WorldLoadState";
+
+export * from "./SpatialWorldLoader";
+
+export * from "./WorldEvents";

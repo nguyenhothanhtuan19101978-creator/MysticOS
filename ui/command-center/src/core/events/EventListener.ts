@@ -1,9 +1,24 @@
-export interface EventListener<T = unknown> {
+// src/core/events/EventListener.ts
 
-  event: string;
 
-  handler(
-    payload: T
-  ): void;
+import type {
+    EntityEvent
+}
+from "./EntityEvent";
+
+
+
+export interface EventListener {
+
+
+    eventType:string;
+
+
+    handle(
+
+        event:EntityEvent
+
+    ):void;
+
 
 }

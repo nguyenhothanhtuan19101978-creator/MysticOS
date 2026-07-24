@@ -1,70 +1,194 @@
-import { worldGraph } from "../world/WorldGraph";
+// src/core/spatial/PortalManager.ts
 
 
-export interface Portal {
+import type {
+    Portal
+} from "./Portal";
 
- id:string;
 
- from:string;
 
- to:string;
+export class PortalManager {
+
+
+    private portals:
+        Map<string, Portal>;
+
+
+
+    constructor(){
+
+        this.portals =
+            new Map();
+
+    }
+
+
+
+    register(
+        portal: Portal
+    ): void {
+
+
+        this.portals.set(
+            portal.id,
+            portal
+        );
+
+
+        console.log(
+            "🚪 Portal Registered:",
+            portal.name
+        );
+
+    }
+
+
+
+    get(
+        id:string
+    ): Portal | undefined {
+
+
+        return this.portals.get(
+            id
+        );
+
+    }
+
+
+
+    list(): Portal[] {
+
+
+        return Array.from(
+            this.portals.values()
+        );
+
+    }
+
+
+
+    open(
+        id:string
+    ): void {
+
+
+        const portal =
+            this.portals.get(id);
+
+
+        if(!portal){
+
+            throw new Error(
+                `Portal not found: ${id}`
+            );
+
+        }
+
+
+        portal.state =
+            "open";
+
+
+    }
+
+
+
+    close(
+        id:string
+    ): void {
+
+
+        const portal =
+            this.portals.get(id);
+
+
+        if(portal){
+
+            portal.state =
+                "closed";
+
+        }
+
+    }
+
+
+
+    /**
+     * Spatial Navigation API
+     *
+     * Connect World A -> World B
+     */
+    openPortal(
+        fromWorld:string,
+        toWorld:string
+    ): boolean {
+
+
+        const portal =
+            Array.from(
+                this.portals.values()
+            )
+            .find(
+                p =>
+                p.fromWorld === fromWorld
+                &&
+                p.toWorld === toWorld
+            );
+
+
+
+        if(!portal){
+
+            console.warn(
+                "🚫 Portal route unavailable:",
+                fromWorld,
+                "→",
+                toWorld
+            );
+
+
+            return false;
+
+        }
+
+
+
+        portal.state =
+            "open";
+
+
+
+        console.log(
+            "🚪 Portal Activated:",
+            portal.name
+        );
+
+
+        return true;
+
+    }
+
+
+
+    closePortal(
+        id:string
+    ): void {
+
+
+        this.close(
+            id
+        );
+
+    }
+
+
 
 }
 
 
-class PortalManager {
 
-
- openPortal(
-  from:string,
-  target:string
- ){
-
-  const node =
-    worldGraph.getNode(from);
-
-
-  if(!node){
-
-    console.error(
-      "Source space not found"
-    );
-
-    return false;
-
-  }
-
-
-  const exists =
-    node.portals.some(
- portal =>
- portal.target === target
-);
-
-  if(!exists){
-
-    console.error(
-      "Portal unavailable"
-    );
-
-    return false;
-
-  }
-
-
-  console.log(
-    `🌀 Portal opened:
-     ${from} → ${target}`
-  );
-
-
-  return true;
-
- }
-
-
-}
-
+// Singleton
 
 export const portalManager =
- new PortalManager();
+    new PortalManager();

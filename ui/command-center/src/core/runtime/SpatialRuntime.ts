@@ -1,117 +1,158 @@
-import { kernel } from "../kernel";
-import { WorldRenderer } from "../world/WorldRenderer";
+// src/core/runtime/SpatialRuntime.ts
+
+
+import type { Kernel } from "../kernel/Kernel";
+
+
 
 export class SpatialRuntime {
 
-  private activeWorld = "command-center";
 
-  private worldRenderer: WorldRenderer | null = null;
+    private kernel: Kernel;
 
-  /**
-   * Initialize runtime
-   */
-  async initialize(): Promise<void> {
 
-    const worldService = kernel.get<any>("world");
 
-    if (worldService) {
+    private worldService: any | null = null;
 
-      this.activeWorld =
-        worldService.getCurrentWorld();
 
-      this.worldRenderer =
-        new WorldRenderer(worldService);
+
+    constructor(
+        kernel: Kernel
+    ){
+
+        this.kernel = kernel;
 
     }
 
-  }
 
-  /**
-   * Enter another world
-   */
-  enter(worldId: string): boolean {
 
-    const worldService =
-      kernel.get<any>("world");
+    /**
+     * Initialize Spatial Runtime
+     */
+    async initialize(): Promise<void>{
 
-    if (!worldService) {
 
-      return false;
+        console.log(
+            "🌀 SpatialRuntime Initializing..."
+        );
 
-    }
 
-    const success =
-      worldService.enterWorld(worldId);
 
-    if (success) {
+        this.worldService =
+            this.kernel.get<any>(
+                "world"
+            );
 
-      this.activeWorld = worldId;
 
-    }
 
-    return success;
+        console.log(
+            "🌍 World Service Connected:",
+            this.worldService
+        );
 
-  }
 
-  /**
-   * Current world id
-   */
-  getActiveWorld(): string {
 
-    return this.activeWorld;
+        console.log(
+            "🌀 SpatialRuntime READY"
+        );
 
-  }
-
-  /**
-   * Current world info
-   */
-  getWorld() {
-
-    const worldService =
-      kernel.get<any>("world");
-
-    if (!worldService) {
-
-      return null;
 
     }
 
-    return worldService.getWorld();
 
-  }
 
-  /**
-   * Visualization state
-   */
-  getVisualState() {
+    /**
+     * Enter another world
+     */
+    enterWorld(
+        worldId: string
+    ): void{
 
-    if (!this.worldRenderer) {
 
-      return null;
+        if(!this.worldService){
+
+            throw new Error(
+                "WorldService unavailable"
+            );
+
+        }
+
+
+
+        if(
+            typeof this.worldService.enterWorld ===
+            "function"
+        ){
+
+            this.worldService.enterWorld(
+                worldId
+            );
+
+        }
+
 
     }
 
-    return this.worldRenderer.getVisualState();
 
-  }
 
-  /**
-   * Refresh renderer after world changed
-   */
-  refresh(): void {
+    /**
+     * Get current world
+     */
+    getCurrentWorld(){
 
-    const worldService =
-      kernel.get<any>("world");
 
-    if (!worldService) {
+        if(!this.worldService){
 
-      return;
+            return null;
+
+        }
+
+
+
+        if(
+            typeof this.worldService.getCurrentWorld ===
+            "function"
+        ){
+
+            return this.worldService.getCurrentWorld();
+
+        }
+
+
+
+        return null;
 
     }
 
-    this.worldRenderer =
-      new WorldRenderer(worldService);
 
-  }
+
+    /**
+     * Get world service
+     */
+    getWorldService(){
+
+
+        return this.worldService;
+
+    }
+
+
+
+    /**
+     * Shutdown
+     */
+    async dispose(): Promise<void>{
+
+
+        this.worldService = null;
+
+
+        console.log(
+            "🌀 SpatialRuntime DISPOSED"
+        );
+
+
+    }
+
 
 }

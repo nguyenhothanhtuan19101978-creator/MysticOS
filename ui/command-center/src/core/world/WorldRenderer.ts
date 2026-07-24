@@ -1,29 +1,66 @@
-import { WorldService } from "../services/WorldService";
+// src/core/world/WorldRenderer.ts
+
+
+import type {
+    WorldService
+} from "../services/WorldService";
+
+
 
 export class WorldRenderer {
 
-  private world: WorldService;
 
-  constructor(world: WorldService) {
+    private world:
+        WorldService;
 
-    this.world = world;
 
-  }
 
-  getVisualState() {
+    constructor(
+        world: WorldService
+    ){
 
-    const current = this.world.getWorld();
+        this.world = world;
 
-    return {
+    }
 
-      id: current?.id,
 
-      title: current?.title,
 
-      position: current?.position
+    render(){
 
-    };
 
-  }
+        const current =
+            this.world.getCurrentWorld();
+
+
+
+        return {
+
+
+            id:
+            current?.id,
+
+
+            name:
+            current?.name,
+
+
+            description:
+            current?.description,
+
+
+            type:
+            current?.type,
+
+
+            state:
+            current?.state
+
+
+        };
+
+
+    }
+
+
 
 }

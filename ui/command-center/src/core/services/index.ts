@@ -7,5 +7,7 @@ export {
   NavigationService
 } from "./NavigationService";
 export {
-  WorldService
-} from "./WorldService";
+    WorldService,
+    worldService
+}
+from "./WorldService";

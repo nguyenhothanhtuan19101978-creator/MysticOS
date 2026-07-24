@@ -1,82 +1,160 @@
-import type {
-  IService
-}
-from "../kernel/types";
+// src/core/services/WorldService.ts
 
+
+import type { IService } from "../kernel/types";
 
 import {
-  WorldContext
-}
-from "../world/WorldContext";
+    WorldManager
+} from "../world/WorldManager";
+
+import type {
+    World
+} from "../world/World";
+
 
 
 export class WorldService
 implements IService {
 
 
-  id =
-  "world";
-
-
-  private context =
-    new WorldContext();
+    id = "world";
 
 
 
-  async initialize(){
-
-  }
-
-
-
-  async start(){
-
-  }
+    private manager:
+        WorldManager;
 
 
 
-  async stop(){
-
-  }
+    constructor(){
 
 
-
-  async dispose(){
-
-  }
+        this.manager =
+            new WorldManager();
 
 
-
-  getCurrentWorld(){
-
-    return this.context
-      .getCurrentWorld();
-
-  }
+    }
 
 
 
-  enterWorld(
-    worldId:string
-  ){
-
-    const result =
-      this.context
-        .enterWorld(worldId);
+    async initialize():
+        Promise<void> {
 
 
-    return result;
+        console.log(
+            "🌍 WorldService Initializing..."
+        );
 
-  }
+
+        console.log(
+            "🌍 WorldService READY"
+        );
+
+    }
 
 
 
-  getWorld(){
+    async start():
+        Promise<void> {
 
-    return this.context
-      .getWorld();
 
-  }
+    }
+
+
+
+    async stop():
+        Promise<void> {
+
+
+    }
+
+
+
+    async dispose():
+        Promise<void> {
+
+
+    }
+
+
+
+    /**
+     * Register World
+     */
+    registerWorld(
+        world: World
+    ): void {
+
+
+        this.manager.register(
+            world
+        );
+
+
+    }
+
+
+
+    /**
+     * Enter World
+     */
+    enterWorld(
+        id:string
+    ): void {
+
+
+        this.manager.enterWorld(
+            id
+        );
+
+
+    }
+
+
+
+    /**
+     * Get World
+     */
+    getWorld(
+        id:string
+    ){
+
+
+        return this.manager.getWorld(
+            id
+        );
+
+
+    }
+
+
+
+    /**
+     * Current World
+     */
+    getCurrentWorld(){
+
+
+        return this.manager.getCurrentWorld();
+
+
+    }
+
+
+
+    /**
+     * List Worlds
+     */
+    listWorlds(){
+
+
+        return this.manager.list();
+
+
+    }
+
 
 
 }
+export const worldService =
+    new WorldService();

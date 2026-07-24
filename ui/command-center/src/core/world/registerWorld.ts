@@ -1,425 +1,159 @@
+// src/core/world/registerWorld.ts
+
+
 import type {
-  WorldNode
-} from "./WorldNode";
+    World
+} from "./World";
 
-
-import {
-  Portal
-} from "./Portal";
 
 
 import {
-  worldGraph
-} from "./WorldGraph";
+    worldService
+} from "../services";
 
 
 
 export function registerWorld(){
 
 
+    console.log(
+        "🌌 Initializing MysticOS Worlds..."
+    );
 
-  const commandCenter: WorldNode = {
 
 
-    id:
-    "command-center",
+    const worlds: World[] = [
 
 
-    title:
-    "Command Center",
 
+        {
+            id:
+            "founder-sanctum",
 
-    icon:
-    "🏛️",
+            name:
+            "Founder Sanctum",
 
+            description:
+            "Private command space for Founder interaction",
 
-    type:
-    "space",
+            type:
+            "command",
 
+            portals: [],
 
-    scene:
-    "command",
+            state:
+            "offline"
 
+        },
 
-    position:{
 
-      x:0,
 
-      y:0,
+        {
+            id:
+            "command-center",
 
-      z:0
+            name:
+            "Command Center",
 
-    },
+            description:
+            "Central operational control space",
 
+            type:
+            "command",
 
-    portals:[
+            portals: [],
 
+            state:
+            "offline"
 
-      new Portal(
+        },
 
-        "knowledge-galaxy",
 
-        "Knowledge Galaxy",
 
-        "📚",
+        {
+            id:
+            "ai-council-space",
 
-        "knowledge-galaxy"
+            name:
+            "AI Council Space",
 
-      ),
+            description:
+            "Home of MysticOS AI Council",
 
+            type:
+            "ai",
 
-      new Portal(
+            portals: [],
 
-        "ai-council",
+            state:
+            "offline"
 
-        "AI Council",
+        },
 
-        "🤖",
 
-        "ai-council"
 
-      ),
+        {
+            id:
+            "knowledge-galaxy",
 
+            name:
+            "Knowledge Galaxy",
 
-      new Portal(
+            description:
+            "Universal knowledge repository",
 
-        "intelligence-space",
+            type:
+            "knowledge",
 
-        "Intelligence Space",
+            portals: [],
 
-        "🧠",
+            state:
+            "offline"
 
-        "intelligence-space"
+        },
 
-      )
 
 
-    ]
+        {
+            id:
+            "simulation-lab",
 
+            name:
+            "Simulation Lab",
 
-  };
+            description:
+            "Strategic simulation environment",
 
+            type:
+            "simulation",
 
+            portals: [],
 
+            state:
+            "offline"
 
+        }
 
-  const knowledgeGalaxy: WorldNode = {
 
+    ];
 
-    id:
-    "knowledge-galaxy",
 
 
-    title:
-    "Knowledge Galaxy",
+    for(
+        const world of worlds
+    ){
 
+        worldService.registerWorld(
+            world
+        );
 
-    icon:
-    "🌌",
+    }
 
 
-    type:
-    "space",
 
-
-    scene:
-    "knowledge",
-
-
-    position:{
-
-      x:20,
-
-      y:0,
-
-      z:0
-
-    },
-
-
-    portals:[
-
-
-      new Portal(
-
-        "command-center",
-
-        "Command Center",
-
-        "🏛️",
-
-        "command-center"
-
-      ),
-
-
-      new Portal(
-
-        "legacy-library",
-
-        "Legacy Library",
-
-        "📜",
-
-        "legacy-library"
-
-      )
-
-
-    ]
-
-
-  };
-
-
-
-
-
-  const aiCouncil: WorldNode = {
-
-
-    id:
-    "ai-council",
-
-
-    title:
-    "AI Council",
-
-
-    icon:
-    "🤖",
-
-
-    type:
-    "space",
-
-
-    scene:
-    "council",
-
-
-    position:{
-
-      x:-20,
-
-      y:0,
-
-      z:0
-
-    },
-
-
-    portals:[
-
-
-      new Portal(
-
-        "command-center",
-
-        "Command Center",
-
-        "🏛️",
-
-        "command-center"
-
-      ),
-
-
-      new Portal(
-
-        "intelligence-space",
-
-        "Intelligence Space",
-
-        "🧠",
-
-        "intelligence-space"
-
-      )
-
-
-    ]
-
-
-  };
-
-
-
-
-
-  const legacyLibrary: WorldNode = {
-
-
-    id:
-    "legacy-library",
-
-
-    title:
-    "Legacy Library",
-
-
-    icon:
-    "📜",
-
-
-    type:
-    "space",
-
-
-    scene:
-    "library",
-
-
-    position:{
-
-      x:0,
-
-      y:0,
-
-      z:20
-
-    },
-
-
-    portals:[
-
-
-      new Portal(
-
-        "knowledge-galaxy",
-
-        "Knowledge Galaxy",
-
-        "📚",
-
-        "knowledge-galaxy"
-
-      ),
-
-
-      new Portal(
-
-        "command-center",
-
-        "Command Center",
-
-        "🏛️",
-
-        "command-center"
-
-      )
-
-
-    ]
-
-
-  };
-
-
-
-
-
-  const intelligenceSpace: WorldNode = {
-
-
-    id:
-    "intelligence-space",
-
-
-    title:
-    "Intelligence Space",
-
-
-    icon:
-    "🧠",
-
-
-    type:
-    "space",
-
-
-    scene:
-    "intelligence",
-
-
-    position:{
-
-      x:0,
-
-      y:0,
-
-      z:-20
-
-    },
-
-
-    portals:[
-
-
-      new Portal(
-
-        "command-center",
-
-        "Command Center",
-
-        "🏛️",
-
-        "command-center"
-
-      ),
-
-
-      new Portal(
-
-        "ai-council",
-
-        "AI Council",
-
-        "🤖",
-
-        "ai-council"
-
-      )
-
-
-    ]
-
-
-  };
-
-
-
-
-
-  worldGraph.addNode(
-    commandCenter
-  );
-
-
-  worldGraph.addNode(
-    knowledgeGalaxy
-  );
-
-
-  worldGraph.addNode(
-    aiCouncil
-  );
-
-
-  worldGraph.addNode(
-    legacyLibrary
-  );
-
-
-  worldGraph.addNode(
-    intelligenceSpace
-  );
-
-
-
-  console.log(
-    "🌌 MysticOS World Registered"
-  );
+    console.log(
+        "🌌 World Registry READY"
+    );
 
 
 }

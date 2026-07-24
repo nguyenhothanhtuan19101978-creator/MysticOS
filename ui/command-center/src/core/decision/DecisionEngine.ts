@@ -1,55 +1,231 @@
-import type { Decision } from "./Decision";
-import { calculateScore } from "./DecisionScore";
+// src/core/decision/DecisionEngine.ts
+
+
+import {
+
+    VoteSystem
+
+}
+
+from "./VoteSystem";
+
+
+import type {
+
+    Proposal
+
+}
+
+from "./Proposal";
+
+
+import {
+
+    DecisionStatus
+
+}
+
+from "./Decision";
+
+
+
+
 
 export class DecisionEngine {
 
-    async evaluate(
 
-        decisions: Decision[]
 
-    ) {
+private voting: VoteSystem;
 
-        if (!decisions.length) return;
 
-        const ranked =
 
-            decisions
 
-                .map(d => ({
 
-                    decision: d,
+constructor(){
 
-                    score:
 
-                        calculateScore(d),
+    this.voting =
 
-                }))
+        new VoteSystem();
 
-                .sort(
 
-                    (a,b)=>
+}
 
-                        b.score-a.score
 
-                );
 
-        const best = ranked[0];
 
-        console.log(
 
-            "BEST DECISION:",
+evaluate(
 
-            best.decision.title,
+    proposal: Proposal | Proposal[]
 
-            best.score
+){
+
+
+
+    const currentProposal =
+
+        Array.isArray(proposal)
+
+        ?
+
+        proposal[0]
+
+        :
+
+        proposal;
+
+
+
+
+
+    const scores =
+
+        this.voting.calculate();
+
+
+
+
+
+    const entries =
+
+        Object.entries(
+
+            scores
 
         );
 
-        await best.decision.execute();
 
-    }
+
+
+
+    entries.sort(
+
+        (
+
+            a,
+
+            b
+
+        ) =>
+
+            b[1] - a[1]
+
+    );
+
+
+
+
+
+    const winner =
+
+        entries[0];
+
+
+
+
+
+    return {
+
+
+
+        id:
+
+        crypto.randomUUID(),
+
+
+
+
+        proposalId:
+
+        currentProposal?.id ?? "",
+
+
+
+
+        result:
+
+        winner?.[0] ?? "",
+
+
+
+
+        confidence:
+
+        winner?.[1] ?? 0,
+
+
+
+
+        priority:
+
+        0.5,
+
+
+
+
+        reward:
+
+        0.5,
+
+
+
+
+        risk:
+
+        0.5,
+
+
+
+
+        status:
+
+        winner
+
+        ?
+
+        DecisionStatus.APPROVED
+
+        :
+
+        DecisionStatus.PENDING,
+
+
+
+
+        timestamp:
+
+        Date.now()
+
+
+
+    };
+
+
 
 }
+
+
+
+
+
+voteSystem(){
+
+
+    return this.voting;
+
+
+}
+
+
+
+}
+
+
+
+
+
+// Global Decision Engine instance
 
 export const decisionEngine =
 

@@ -1,39 +1,83 @@
-import { useNavigation } from "../core/navigation/NavigationContext";
+// src/layout/Workspace.tsx
+
 
 import {
-  CommandCenterScene,
-  FounderSanctumScene,
-  AICouncilScene,
-  KnowledgeGalaxyScene,
-  RevenueHubScene,
-  RuntimeMonitorScene,
-  MissionControlScene,
-} from "../scenes";
+    SpatialHUD
+} from "../features/spatial/components";
 
-export default function Workspace() {
-  const { currentScene } = useNavigation();
 
-  switch (currentScene) {
-    case "founder-sanctum":
-      return <FounderSanctumScene />;
+import {
+    useNavigation
+} from "../core/navigation/NavigationContext";
 
-    case "ai-council":
-      return <AICouncilScene />;
 
-    case "knowledge-galaxy":
-      return <KnowledgeGalaxyScene />;
+import {
+    SceneLoader
+} from "../core/navigation/SceneLoader";
 
-    case "revenue-hub":
-      return <RevenueHubScene />;
 
-    case "runtime-monitor":
-      return <RuntimeMonitorScene />;
 
-    case "mission-control":
-      return <MissionControlScene />;
+export default function Workspace(){
 
-    case "command-center":
-    default:
-      return <CommandCenterScene />;
-  }
+
+
+    const {
+        currentScene
+    } = useNavigation();
+
+
+
+
+
+    return (
+
+        <div
+
+            style={{
+
+                width:"100%",
+
+                height:"100vh",
+
+                position:"relative",
+
+                overflow:"hidden"
+
+            }}
+
+        >
+
+
+
+            <main
+
+                style={{
+
+                    width:"100%",
+
+                    height:"100%"
+
+                }}
+
+            >
+
+
+                <SceneLoader
+                    scene={currentScene}
+                />
+
+
+            </main>
+
+
+
+
+            <SpatialHUD />
+
+
+
+        </div>
+
+    );
+
 }

@@ -1,47 +1,112 @@
+// src/core/spatial/SpatialService.ts
+
+
 import {
-  worldGraph
-}
-from "../world/WorldGraph";
+    spatialNavigator
+} from "./SpatialNavigator";
+
 
 
 export class SpatialService {
 
 
-  getPortals(
-    nodeId:string
-  ){
-
-    const node =
-      worldGraph.getNode(nodeId);
+    private history: string[];
 
 
 
-    if(!node){
+    constructor(){
 
-      return [];
+        this.history = [];
 
     }
 
 
 
-    return node.portals.map(
-
-      portal =>
-
-      worldGraph.getNode(
-        portal.target
-      )
-
-    )
-    .filter(Boolean);
+    getCurrentSpace(): string {
 
 
-  }
+        if(
+            this.history.length === 0
+        ){
 
+            return "founder-sanctum";
+
+        }
+
+
+        return this.history[
+            this.history.length - 1
+        ];
+
+    }
+
+
+
+
+    moveTo(
+        target:string
+    ):boolean {
+
+
+        const current =
+            this.getCurrentSpace();
+
+
+
+        const success =
+            spatialNavigator.travel(
+                current,
+                target
+            );
+
+
+
+        if(success){
+
+            this.history.push(
+                target
+            );
+
+        }
+
+
+
+        return success;
+
+
+    }
+
+
+
+
+    travel(
+        target:string
+    ):boolean {
+
+
+        return this.moveTo(
+            target
+        );
+
+
+    }
+
+
+
+
+
+    getHistory():string[]{
+
+
+        return this.history;
+
+
+    }
 
 
 }
 
 
+
 export const spatialService =
- new SpatialService();
+    new SpatialService();
