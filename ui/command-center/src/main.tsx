@@ -86,6 +86,11 @@ import {
 
 import "./core/runtime/SceneController";
 
+import { GenesisBoot } 
+from "./core/BootSequence";
+
+
+GenesisBoot();
 
 
 async function startMysticOS(){

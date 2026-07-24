@@ -1,14 +1,29 @@
-import MysticUniverse 
-from "./components/MysticUniverse";
+import FounderChamber 
+from "./founder/FounderChamber";
+
+
+import GenesisPortal
+from "./universe/GenesisPortal";
 
 
 function App(){
 
-    return (
 
-        <MysticUniverse />
+return (
 
-    );
+<div>
+
+
+<FounderChamber />
+
+
+<GenesisPortal />
+
+
+</div>
+
+);
+
 
 }
 
