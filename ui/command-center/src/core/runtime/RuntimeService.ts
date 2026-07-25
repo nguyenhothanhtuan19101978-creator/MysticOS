@@ -1,28 +1,128 @@
+// src/core/runtime/RuntimeService.ts
+
+
 import {
     kernel
 } from "../kernel";
 
 
-export class RuntimeService {
+import type {
+    IService
+} from "../kernel/types";
 
 
-    private active = false;
+import {
+    RuntimeRegistry
+} from "./RuntimeRegistry";
 
 
 
-    start(){
 
-        if(this.active){
+
+export class RuntimeService
+implements IService {
+
+
+
+    public readonly id =
+        "runtime";
+
+
+
+    private active =
+        false;
+
+
+
+    private initialized =
+        false;
+
+
+
+    private readonly registry:
+        RuntimeRegistry;
+
+
+
+
+    /**
+     * Runtime Service Bridge
+     */
+    constructor(
+        registry?: RuntimeRegistry
+    ){
+
+        this.registry =
+            registry
+            ??
+            new RuntimeRegistry();
+
+    }
+
+
+
+
+
+
+
+    /**
+     * Prepare runtime resources
+     */
+    async initialize(): Promise<void>{
+
+
+        if(this.initialized){
+
             return;
+
         }
 
 
-        this.active = true;
+        console.log(
+            "⚙ Runtime Service Initializing..."
+        );
+
+
+        this.initialized = true;
+
+
+    }
+
+
+
+
+
+
+
+    /**
+     * Start runtime layer
+     */
+    async start(): Promise<void>{
+
+
+        if(this.active){
+
+            return;
+
+        }
+
 
 
         console.log(
             "🚀 Runtime Service Starting..."
         );
+
+
+
+        await this.registry.initializeAll();
+
+
+        await this.registry.startAll();
+
+
+
+        this.active = true;
+
 
 
         console.log(
@@ -33,9 +133,36 @@ export class RuntimeService {
 
 
 
-    stop(){
+
+
+
+
+    /**
+     * Stop runtime layer
+     */
+    async stop(): Promise<void>{
+
+
+        if(!this.active){
+
+            return;
+
+        }
+
+
+
+        console.log(
+            "⛔ Runtime Service Stopping..."
+        );
+
+
+
+        await this.registry.stopAll();
+
+
 
         this.active = false;
+
 
 
         console.log(
@@ -43,6 +170,44 @@ export class RuntimeService {
         );
 
     }
+
+
+
+
+
+
+
+    /**
+     * Dispose runtime resources
+     *
+     * MCK-002.1.7.3.1
+     */
+    async dispose(): Promise<void>{
+
+
+        console.log(
+            "🧹 Runtime Service Disposing..."
+        );
+
+
+
+        await this.registry.disposeAll();
+
+
+
+        this.initialized = false;
+
+
+
+        console.log(
+            "🧹 Runtime Resources Released"
+        );
+
+    }
+
+
+
+
 
 
 
@@ -54,9 +219,15 @@ export class RuntimeService {
 
 
 
+
+
+
+
     status(){
 
+
         return {
+
 
             runtime:
                 this.active
@@ -66,12 +237,19 @@ export class RuntimeService {
                 "OFFLINE",
 
 
+
             kernel:
                 kernel.isOnline()
                 ?
                 "ONLINE"
                 :
-                "OFFLINE"
+                "OFFLINE",
+
+
+
+            runtimes:
+                this.registry.stats()
+
 
         };
 
@@ -79,6 +257,8 @@ export class RuntimeService {
 
 
 }
+
+
 
 
 export const runtimeService =
