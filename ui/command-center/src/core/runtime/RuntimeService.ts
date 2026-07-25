@@ -16,10 +16,19 @@ import {
 } from "./RuntimeRegistry";
 
 
+import {
+    RuntimeSelfHealingEngine
+} from "./RuntimeSelfHealingEngine";
+
 
 import type {
     RuntimeHealthReport
 } from "./RuntimeHealthMonitor";
+
+
+import type {
+    RuntimeHealingReport
+} from "./RuntimeSelfHealingEngine";
 
 
 
@@ -78,6 +87,11 @@ implements IService {
 
 
 
+    private readonly selfHealingEngine:
+        RuntimeSelfHealingEngine;
+
+
+
 
 
 
@@ -92,6 +106,13 @@ implements IService {
             ??
             new RuntimeRegistry();
 
+
+
+        this.selfHealingEngine =
+            new RuntimeSelfHealingEngine(
+                this.registry
+            );
+
     }
 
 
@@ -100,10 +121,8 @@ implements IService {
 
 
 
-    /**
-     * Initialize runtime
-     */
-    async initialize(): Promise<void>{
+    async initialize():
+    Promise<void>{
 
 
         if(this.initialized){
@@ -157,10 +176,8 @@ implements IService {
 
 
 
-    /**
-     * Start runtime
-     */
-    async start(): Promise<void>{
+    async start():
+    Promise<void>{
 
 
         if(this.active){
@@ -229,10 +246,8 @@ implements IService {
 
 
 
-    /**
-     * Stop runtime
-     */
-    async stop(): Promise<void>{
+    async stop():
+    Promise<void>{
 
 
         if(!this.active){
@@ -248,7 +263,6 @@ implements IService {
             return;
 
         }
-
 
 
 
@@ -293,7 +307,6 @@ implements IService {
 
             throw error;
 
-
         }
         finally{
 
@@ -312,59 +325,24 @@ implements IService {
 
 
 
-    /**
-     * Dispose runtime
-     */
-    async dispose(): Promise<void>{
+    async dispose():
+    Promise<void>{
 
 
-        if(
-            this.lifecycleState ===
-            "DISPOSED"
-        ){
-
-            return;
-
-        }
+        await this.registry
+            .disposeAll();
 
 
 
-        try {
+        this.active = false;
 
 
-            console.log(
-                "🧹 Runtime Service Disposing..."
-            );
-
-
-
-            await this.registry
-                .disposeAll();
+        this.initialized = false;
 
 
 
-            this.active = false;
-
-
-            this.initialized = false;
-
-
-
-            this.lifecycleState =
-                "DISPOSED";
-
-
-        }
-        catch(error){
-
-
-            this.lifecycleState =
-                "ERROR";
-
-
-            throw error;
-
-        }
+        this.lifecycleState =
+            "DISPOSED";
 
 
     }
@@ -377,8 +355,6 @@ implements IService {
 
     /**
      * Runtime Health Reports
-     *
-     * MCK-002.1.8.3
      */
     health():
     RuntimeHealthReport[]{
@@ -396,7 +372,7 @@ implements IService {
 
 
     /**
-     * Runtime Health Statistics
+     * Health Statistics
      */
     healthStats(){
 
@@ -413,7 +389,95 @@ implements IService {
 
 
     /**
-     * Runtime Diagnostics
+     * Manual Self Healing
+     */
+    async heal():
+    Promise<RuntimeHealingReport[]>{
+
+
+
+        const reports =
+            this.health();
+
+
+
+        return this.selfHealingEngine
+            .heal(
+                reports
+            );
+
+    }
+
+
+
+
+
+
+
+    /**
+     * Automatic Healing Check
+     *
+     * Foundation for heartbeat system
+     */
+    async autoHeal():
+    Promise<RuntimeHealingReport[]>{
+
+
+        if(!this.active){
+
+
+            return [];
+
+        }
+
+
+
+        return this.heal();
+
+    }
+
+
+
+
+
+
+
+    /**
+     * Healing Status
+     */
+    healingStatus(){
+
+
+        return this.selfHealingEngine
+            .stats();
+
+    }
+
+
+
+
+
+
+
+    /**
+     * Healing History
+     */
+    healingHistory(){
+
+
+        return this.selfHealingEngine
+            .getHistory();
+
+    }
+
+
+
+
+
+
+
+    /**
+     * Diagnostics
      */
     diagnostics(){
 
@@ -443,6 +507,11 @@ implements IService {
 
 
 
+            healing:
+                this.healingStatus(),
+
+
+
             kernel:
                 kernel.isOnline()
                 ?
@@ -461,9 +530,6 @@ implements IService {
 
 
 
-    /**
-     * State
-     */
     getState(){
 
 
@@ -534,7 +600,12 @@ implements IService {
 
 
             health:
-                this.healthStats()
+                this.healthStats(),
+
+
+
+            healing:
+                this.healingStatus()
 
 
         };
