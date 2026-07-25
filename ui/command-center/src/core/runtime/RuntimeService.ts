@@ -17,6 +17,14 @@ import {
 
 
 
+import type {
+    RuntimeHealthReport
+} from "./RuntimeHealthMonitor";
+
+
+
+
+
 
 
 type RuntimeLifecycleState =
@@ -27,6 +35,8 @@ type RuntimeLifecycleState =
     | "STOPPED"
     | "DISPOSED"
     | "ERROR";
+
+
 
 
 
@@ -70,9 +80,12 @@ implements IService {
 
 
 
+
+
     constructor(
         registry?: RuntimeRegistry
     ){
+
 
         this.registry =
             registry
@@ -88,7 +101,7 @@ implements IService {
 
 
     /**
-     * Initialize runtime layer
+     * Initialize runtime
      */
     async initialize(): Promise<void>{
 
@@ -118,9 +131,9 @@ implements IService {
             this.initialized = true;
 
 
+
             this.lifecycleState =
                 "INITIALIZED";
-
 
 
         }
@@ -135,6 +148,7 @@ implements IService {
 
         }
 
+
     }
 
 
@@ -144,16 +158,12 @@ implements IService {
 
 
     /**
-     * Start runtime layer
+     * Start runtime
      */
     async start(): Promise<void>{
 
 
         if(this.active){
-
-            console.log(
-                "⚠ Runtime Service already active"
-            );
 
             return;
 
@@ -161,9 +171,7 @@ implements IService {
 
 
 
-        if(
-            !this.initialized
-        ){
+        if(!this.initialized){
 
             await this.initialize();
 
@@ -212,6 +220,7 @@ implements IService {
 
         }
 
+
     }
 
 
@@ -221,7 +230,7 @@ implements IService {
 
 
     /**
-     * Stop runtime layer
+     * Stop runtime
      */
     async stop(): Promise<void>{
 
@@ -239,6 +248,7 @@ implements IService {
             return;
 
         }
+
 
 
 
@@ -273,12 +283,6 @@ implements IService {
                 "STOPPED";
 
 
-
-            console.log(
-                "⛔ Runtime Service Stopped"
-            );
-
-
         }
         catch(error){
 
@@ -296,7 +300,9 @@ implements IService {
 
             this.shuttingDown = false;
 
+
         }
+
 
     }
 
@@ -307,7 +313,7 @@ implements IService {
 
 
     /**
-     * Dispose runtime resources
+     * Dispose runtime
      */
     async dispose(): Promise<void>{
 
@@ -337,20 +343,15 @@ implements IService {
 
 
 
-            this.initialized = false;
-
             this.active = false;
+
+
+            this.initialized = false;
 
 
 
             this.lifecycleState =
                 "DISPOSED";
-
-
-
-            console.log(
-                "🧹 Runtime Resources Released"
-            );
 
 
         }
@@ -365,6 +366,7 @@ implements IService {
 
         }
 
+
     }
 
 
@@ -374,11 +376,54 @@ implements IService {
 
 
     /**
-     * Runtime state
+     * Runtime Health Reports
+     *
+     * MCK-002.1.8.3
      */
-    getState(){
+    health():
+    RuntimeHealthReport[]{
+
+
+        return this.registry
+            .healthReports();
+
+    }
+
+
+
+
+
+
+
+    /**
+     * Runtime Health Statistics
+     */
+    healthStats(){
+
+
+        return this.registry
+            .healthStats();
+
+    }
+
+
+
+
+
+
+
+    /**
+     * Runtime Diagnostics
+     */
+    diagnostics(){
+
 
         return {
+
+
+            lifecycle:
+                this.lifecycleState,
+
 
             active:
                 this.active,
@@ -392,8 +437,50 @@ implements IService {
                 this.shuttingDown,
 
 
+
+            health:
+                this.healthStats(),
+
+
+
+            kernel:
+                kernel.isOnline()
+                ?
+                "ONLINE"
+                :
+                "OFFLINE"
+
+
+        };
+
+    }
+
+
+
+
+
+
+
+    /**
+     * State
+     */
+    getState(){
+
+
+        return {
+
+
+            active:
+                this.active,
+
+
+            initialized:
+                this.initialized,
+
+
             lifecycle:
                 this.lifecycleState
+
 
         };
 
@@ -446,16 +533,19 @@ implements IService {
 
 
 
-            runtimes:
-                this.registry.stats()
+            health:
+                this.healthStats()
 
 
         };
+
 
     }
 
 
 }
+
+
 
 
 

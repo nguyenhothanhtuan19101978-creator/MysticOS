@@ -11,6 +11,16 @@ import type {
 } from "./RuntimeDescriptor";
 
 
+import type {
+    RuntimeHealthReport
+} from "./RuntimeHealthMonitor";
+
+
+import {
+    RuntimeHealthMonitor
+} from "./RuntimeHealthMonitor";
+
+
 import {
     RuntimeDependencyGraph
 } from "./RuntimeDependencyGraph";
@@ -19,19 +29,27 @@ import {
 
 
 
+
+
 export interface RuntimeHealth {
 
-    id: string;
 
-    name: string;
+    id:string;
 
-    version: string;
 
-    state: RuntimeState;
+    name:string;
 
-    enabled: boolean;
 
-    autoStart: boolean;
+    version:string;
+
+
+    state:RuntimeState;
+
+
+    enabled:boolean;
+
+
+    autoStart:boolean;
 
 }
 
@@ -44,8 +62,28 @@ export interface RuntimeHealth {
 export class RuntimeRegistry {
 
 
+
     private readonly runtimes =
         new Map<string, RuntimeInstance>();
+
+
+
+    private readonly healthMonitor:
+        RuntimeHealthMonitor;
+
+
+
+
+
+
+
+    constructor(){
+
+
+        this.healthMonitor =
+            new RuntimeHealthMonitor();
+
+    }
 
 
 
@@ -58,7 +96,7 @@ export class RuntimeRegistry {
      */
     register(
         runtime: RuntimeInstance
-    ): void {
+    ):void{
 
 
         const id =
@@ -66,10 +104,9 @@ export class RuntimeRegistry {
 
 
 
-        if (
+        if(
             this.runtimes.has(id)
-        ) {
-
+        ){
 
             throw new Error(
                 `Runtime '${id}' already registered.`
@@ -81,6 +118,12 @@ export class RuntimeRegistry {
 
         this.runtimes.set(
             id,
+            runtime
+        );
+
+
+
+        this.healthMonitor.register(
             runtime
         );
 
@@ -96,11 +139,14 @@ export class RuntimeRegistry {
      * Get runtime
      */
     get(
-        id: string
-    ): RuntimeInstance | undefined {
+        id:string
+    ):
+    RuntimeInstance | undefined{
 
 
-        return this.runtimes.get(id);
+        return this.runtimes.get(
+            id
+        );
 
     }
 
@@ -114,11 +160,13 @@ export class RuntimeRegistry {
      * Check runtime
      */
     has(
-        id: string
-    ): boolean {
+        id:string
+    ):boolean{
 
 
-        return this.runtimes.has(id);
+        return this.runtimes.has(
+            id
+        );
 
     }
 
@@ -131,7 +179,8 @@ export class RuntimeRegistry {
     /**
      * List runtimes
      */
-    list(): RuntimeInstance[] {
+    list():
+    RuntimeInstance[]{
 
 
         return Array.from(
@@ -151,10 +200,17 @@ export class RuntimeRegistry {
      */
     unregister(
         id:string
-    ): boolean {
+    ):boolean{
 
 
-        return this.runtimes.delete(id);
+        this.healthMonitor.unregister(
+            id
+        );
+
+
+        return this.runtimes.delete(
+            id
+        );
 
     }
 
@@ -165,9 +221,9 @@ export class RuntimeRegistry {
 
 
     /**
-     * Count runtimes
+     * Count
      */
-    count(): number {
+    count():number{
 
 
         return this.runtimes.size;
@@ -181,12 +237,13 @@ export class RuntimeRegistry {
 
 
     /**
-     * Clear runtimes
+     * Clear
      */
-    clear(): void {
+    clear():void{
 
 
         this.runtimes.clear();
+
 
     }
 
@@ -197,9 +254,10 @@ export class RuntimeRegistry {
 
 
     /**
-     * Resolve runtime dependency order
+     * Resolve dependency order
      */
-    resolveBootOrder(): RuntimeInstance[] {
+    resolveBootOrder():
+    RuntimeInstance[]{
 
 
         const graph =
@@ -213,9 +271,11 @@ export class RuntimeRegistry {
             of this.runtimes.values()
         ){
 
+
             graph.register(
                 runtime
             );
+
 
         }
 
@@ -233,20 +293,21 @@ export class RuntimeRegistry {
 
     /**
      * Initialize all runtimes
-     *
-     * MCK-002.1.6.1
      */
-    async initializeAll(): Promise<void> {
+    async initializeAll():
+    Promise<void>{
+
 
 
         const runtimes =
             this.resolveBootOrder()
                 .sort(
                     (a,b)=>
-                        a.descriptor.priority
-                        -
-                        b.descriptor.priority
+                    a.descriptor.priority
+                    -
+                    b.descriptor.priority
                 );
+
 
 
 
@@ -254,6 +315,7 @@ export class RuntimeRegistry {
             const runtime
             of runtimes
         ){
+
 
 
             if(
@@ -275,6 +337,7 @@ export class RuntimeRegistry {
 
         }
 
+
     }
 
 
@@ -285,19 +348,18 @@ export class RuntimeRegistry {
 
     /**
      * Start all runtimes
-     *
-     * MCK-002.1.6.2
      */
-    async startAll(): Promise<void> {
+    async startAll():
+    Promise<void>{
 
 
         const runtimes =
             this.resolveBootOrder()
                 .sort(
                     (a,b)=>
-                        a.descriptor.priority
-                        -
-                        b.descriptor.priority
+                    a.descriptor.priority
+                    -
+                    b.descriptor.priority
                 );
 
 
@@ -329,6 +391,7 @@ export class RuntimeRegistry {
 
         }
 
+
     }
 
 
@@ -339,21 +402,65 @@ export class RuntimeRegistry {
 
     /**
      * Stop all runtimes
-     *
-     * MCK-002.1.6.3
      */
-    async stopAll(): Promise<void> {
+    async stopAll():
+    Promise<void>{
+
 
 
         const runtimes =
             this.resolveBootOrder()
                 .sort(
                     (a,b)=>
-                        a.descriptor.priority
-                        -
-                        b.descriptor.priority
-                )
-                .reverse();
+                    b.descriptor.priority
+                    -
+                    a.descriptor.priority
+                );
+
+
+
+        for(
+            const runtime
+            of runtimes
+        ){
+
+
+
+            await runtime.stop();
+
+
+
+            runtime.descriptor.state =
+                "STOPPED";
+
+
+        }
+
+
+    }
+
+
+
+
+
+
+
+    /**
+     * Dispose all runtimes
+     */
+    async disposeAll():
+    Promise<void>{
+
+
+
+        const runtimes =
+            this.resolveBootOrder()
+                .sort(
+                    (a,b)=>
+                    b.descriptor.priority
+                    -
+                    a.descriptor.priority
+                );
 
 
 
@@ -367,47 +474,6 @@ export class RuntimeRegistry {
 
 
 
-            runtime.descriptor.state =
-                "STOPPED";
-
-        }
-
-    }
-
-
-
-
-
-
-
-    /**
-     * Dispose all runtimes
-     *
-     * Resource cleanup lifecycle
-     *
-     * MCK-002.1.7.2
-     */
-    async disposeAll(): Promise<void> {
-
-
-        const runtimes =
-            this.resolveBootOrder()
-                .sort(
-                    (a,b)=>
-                        a.descriptor.priority
-                        -
-                        b.descriptor.priority
-                )
-                .reverse();
-
-
-
-        for(
-            const runtime
-            of runtimes
-        ){
-
-
             await runtime.dispose();
 
 
@@ -415,7 +481,9 @@ export class RuntimeRegistry {
             runtime.descriptor.state =
                 "STOPPED";
 
+
         }
+
 
     }
 
@@ -430,7 +498,8 @@ export class RuntimeRegistry {
      */
     async restart(
         id:string
-    ):Promise<void>{
+    ):
+    Promise<void>{
 
 
         const runtime =
@@ -449,14 +518,12 @@ export class RuntimeRegistry {
 
 
 
-
         await runtime.stop();
 
 
 
         runtime.descriptor.state =
             "STOPPED";
-
 
 
 
@@ -479,7 +546,8 @@ export class RuntimeRegistry {
     /**
      * Runtime health
      */
-    health(): RuntimeHealth[] {
+    health():
+    RuntimeHealth[]{
 
 
         return this.list().map(
@@ -514,6 +582,41 @@ export class RuntimeRegistry {
             })
 
         );
+
+    }
+
+
+
+
+
+
+
+    /**
+     * Detailed health reports
+     */
+    healthReports():
+    RuntimeHealthReport[]{
+
+
+        return this.healthMonitor
+            .checkAll();
+
+    }
+
+
+
+
+
+
+
+    /**
+     * Health statistics
+     */
+    healthStats(){
+
+
+        return this.healthMonitor
+            .stats();
 
     }
 
@@ -573,6 +676,7 @@ export class RuntimeRegistry {
                 ).length
 
         };
+
 
     }
 
