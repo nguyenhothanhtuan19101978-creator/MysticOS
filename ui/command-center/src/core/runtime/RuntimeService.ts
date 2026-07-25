@@ -19,6 +19,19 @@ import {
 
 
 
+type RuntimeLifecycleState =
+    | "CREATED"
+    | "INITIALIZED"
+    | "RUNNING"
+    | "STOPPING"
+    | "STOPPED"
+    | "DISPOSED"
+    | "ERROR";
+
+
+
+
+
 export class RuntimeService
 implements IService {
 
@@ -39,15 +52,24 @@ implements IService {
 
 
 
+    private shuttingDown =
+        false;
+
+
+
+    private lifecycleState:
+        RuntimeLifecycleState =
+        "CREATED";
+
+
+
     private readonly registry:
         RuntimeRegistry;
 
 
 
 
-    /**
-     * Runtime Service Bridge
-     */
+
     constructor(
         registry?: RuntimeRegistry
     ){
@@ -66,7 +88,7 @@ implements IService {
 
 
     /**
-     * Prepare runtime resources
+     * Initialize runtime layer
      */
     async initialize(): Promise<void>{
 
@@ -78,13 +100,40 @@ implements IService {
         }
 
 
-        console.log(
-            "⚙ Runtime Service Initializing..."
-        );
+
+        try {
 
 
-        this.initialized = true;
+            console.log(
+                "⚙ Runtime Service Initializing..."
+            );
 
+
+
+            await this.registry
+                .initializeAll();
+
+
+
+            this.initialized = true;
+
+
+            this.lifecycleState =
+                "INITIALIZED";
+
+
+
+        }
+        catch(error){
+
+
+            this.lifecycleState =
+                "ERROR";
+
+
+            throw error;
+
+        }
 
     }
 
@@ -102,32 +151,66 @@ implements IService {
 
         if(this.active){
 
+            console.log(
+                "⚠ Runtime Service already active"
+            );
+
             return;
 
         }
 
 
 
-        console.log(
-            "🚀 Runtime Service Starting..."
-        );
+        if(
+            !this.initialized
+        ){
+
+            await this.initialize();
+
+        }
 
 
 
-        await this.registry.initializeAll();
+
+        try {
 
 
-        await this.registry.startAll();
+            console.log(
+                "🚀 Runtime Service Starting..."
+            );
 
 
 
-        this.active = true;
+            await this.registry
+                .startAll();
 
 
 
-        console.log(
-            "🧠 Runtime Service Online"
-        );
+            this.active = true;
+
+
+
+            this.lifecycleState =
+                "RUNNING";
+
+
+
+            console.log(
+                "🧠 Runtime Service Online"
+            );
+
+
+        }
+        catch(error){
+
+
+            this.lifecycleState =
+                "ERROR";
+
+
+            throw error;
+
+        }
 
     }
 
@@ -151,23 +234,69 @@ implements IService {
 
 
 
-        console.log(
-            "⛔ Runtime Service Stopping..."
-        );
+        if(this.shuttingDown){
+
+            return;
+
+        }
 
 
 
-        await this.registry.stopAll();
+        try {
+
+
+            this.shuttingDown = true;
 
 
 
-        this.active = false;
+            this.lifecycleState =
+                "STOPPING";
 
 
 
-        console.log(
-            "⛔ Runtime Service Stopped"
-        );
+            console.log(
+                "⛔ Runtime Service Stopping..."
+            );
+
+
+
+            await this.registry
+                .stopAll();
+
+
+
+            this.active = false;
+
+
+
+            this.lifecycleState =
+                "STOPPED";
+
+
+
+            console.log(
+                "⛔ Runtime Service Stopped"
+            );
+
+
+        }
+        catch(error){
+
+
+            this.lifecycleState =
+                "ERROR";
+
+
+            throw error;
+
+
+        }
+        finally{
+
+
+            this.shuttingDown = false;
+
+        }
 
     }
 
@@ -179,29 +308,94 @@ implements IService {
 
     /**
      * Dispose runtime resources
-     *
-     * MCK-002.1.7.3.1
      */
     async dispose(): Promise<void>{
 
 
-        console.log(
-            "🧹 Runtime Service Disposing..."
-        );
+        if(
+            this.lifecycleState ===
+            "DISPOSED"
+        ){
+
+            return;
+
+        }
 
 
 
-        await this.registry.disposeAll();
+        try {
+
+
+            console.log(
+                "🧹 Runtime Service Disposing..."
+            );
 
 
 
-        this.initialized = false;
+            await this.registry
+                .disposeAll();
 
 
 
-        console.log(
-            "🧹 Runtime Resources Released"
-        );
+            this.initialized = false;
+
+            this.active = false;
+
+
+
+            this.lifecycleState =
+                "DISPOSED";
+
+
+
+            console.log(
+                "🧹 Runtime Resources Released"
+            );
+
+
+        }
+        catch(error){
+
+
+            this.lifecycleState =
+                "ERROR";
+
+
+            throw error;
+
+        }
+
+    }
+
+
+
+
+
+
+
+    /**
+     * Runtime state
+     */
+    getState(){
+
+        return {
+
+            active:
+                this.active,
+
+
+            initialized:
+                this.initialized,
+
+
+            shuttingDown:
+                this.shuttingDown,
+
+
+            lifecycle:
+                this.lifecycleState
+
+        };
 
     }
 
@@ -238,6 +432,11 @@ implements IService {
 
 
 
+            lifecycle:
+                this.lifecycleState,
+
+
+
             kernel:
                 kernel.isOnline()
                 ?
@@ -257,6 +456,7 @@ implements IService {
 
 
 }
+
 
 
 
