@@ -1,80 +1,205 @@
-import { MysticRuntime } 
-from "./MysticRuntime";
+// src/core/BootSequence.ts
 
-import { MysticCompanion }
-from "../companion/MysticCompanion";
 
-import { FounderAuthority }
-from "../founder/FounderAuthority";
 import {
-StartObserver
+    runtimeService
 }
-from "../runtime/SystemObserver";
+from "./services";
+
 
 
 import {
-ActivateAwareness
+    cognitiveCoordinator
+}
+from "./cognitive";
+
+
+
+import {
+    intelligenceLoop
+}
+from "./intelligence";
+
+
+
+import {
+    ActivateAwareness
 }
 from "../companion/Awareness";
 
 
+
 import {
-RuntimeMonitor
+    registerWorld
 }
-from "../runtime/RuntimeMonitor";
+from "./world/registerWorld";
 
 
 
-export function GenesisBoot(){
-
-
-const runtime =
-new MysticRuntime();
-
-
-const authority =
-new FounderAuthority();
-
-
-const companion =
-new MysticCompanion();
-
-
-
-console.log(
-"🔱 Checking Founder..."
-);
-
-
-if(authority.verify()){
-
-console.log(
-"✅ Founder Verified"
-);
-
+import {
+    StartObserver
 }
+from "./runtime/SystemObserver";
 
 
-runtime.boot();
 
 
-companion.awaken();
+
+export async function GenesisBoot(){
+
+    console.log(
+        "🚀 MysticOS Genesis Boot Starting..."
+    );
 
 
-console.log(
-"🌌 MysticOS Genesis Complete"
-);
-StartObserver();
+
+    try {
 
 
-ActivateAwareness();
+        console.log(
+            "⚙️ Initializing Runtime..."
+        );
 
 
-const monitor =
-new RuntimeMonitor();
+        if(
+            runtimeService &&
+            typeof runtimeService.initialize === "function"
+        ){
+
+            await runtimeService.initialize();
+
+        }
 
 
-monitor.start();
+
+        console.log(
+            "🌎 Registering World..."
+        );
+
+
+        if(
+            typeof registerWorld === "function"
+        ){
+
+            registerWorld();
+
+        }
+
+
+
+        console.log(
+            "👁 Starting Observer..."
+        );
+
+
+        if(
+            typeof StartObserver === "function"
+        ){
+
+            StartObserver();
+
+        }
+
+
+
+        console.log(
+            "🧠 Activating Awareness..."
+        );
+
+
+        if(
+            typeof ActivateAwareness === "function"
+        ){
+
+            ActivateAwareness();
+
+        }
+
+
+
+        console.log(
+            "🔮 Starting Intelligence Loop..."
+        );
+
+
+        if(
+            intelligenceLoop &&
+            typeof intelligenceLoop.start === "function"
+        ){
+
+            intelligenceLoop.start();
+
+        }
+
+
+
+        console.log(
+            "🧠 Activating Cognitive Core..."
+        );
+
+
+        if(
+            cognitiveCoordinator &&
+            typeof cognitiveCoordinator.activate === "function"
+        ){
+
+            cognitiveCoordinator.activate();
+
+        }
+
+
+
+        console.log(
+            "✨ MysticOS Genesis Boot COMPLETE"
+        );
+
+
+
+        return {
+
+
+            success:true,
+
+
+            status:"ONLINE"
+
+
+        };
+
+
+
+    }
+
+    catch(error){
+
+
+        console.error(
+
+            "❌ MysticOS Boot Failed",
+
+            error
+
+        );
+
+
+
+        return {
+
+
+            success:false,
+
+
+            status:"FAILED",
+
+
+            error
+
+
+        };
+
+
+    }
+
 
 
 }

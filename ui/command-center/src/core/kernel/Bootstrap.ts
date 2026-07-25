@@ -4,8 +4,11 @@ import { Kernel } from "./Kernel";
 import {
     RuntimeService,
     NavigationService,
-    WorldService
+    WorldService,
+    setWorldService,
+    setRuntimeService
 } from "../services";
+
 
 
 
@@ -13,17 +16,12 @@ import {
 /**
  * MysticOS Bootstrap
  *
- * Single Kernel Bootstrap
- *
- * Flow:
- *
  * Kernel
- *   ↓
+ *   |
  * Core Services
- *   ↓
- * Boot
  *
  */
+
 
 
 export async function bootstrap(): Promise<Kernel> {
@@ -35,37 +33,16 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
-    /*
-     * IMPORTANT:
-     *
-     * NEVER use:
-     *
-     * new Kernel()
-     *
-     * Always use Singleton
-     *
-     */
-
-
     const kernel =
         Kernel.getInstance();
 
 
 
 
-    /*
-     * Register Core Services
-     *
-     * Dependency:
-     *
-     * World
-     *    ↓
-     * Navigation
-     *    ↓
-     * Runtime
-     *
-     */
 
+    /*
+     * World Service
+     */
 
 
     console.log(
@@ -73,9 +50,18 @@ export async function bootstrap(): Promise<Kernel> {
     );
 
 
+    const worldService =
+        new WorldService();
+
+
+
+    setWorldService(
+        worldService
+    );
+
 
     kernel.register(
-        new WorldService()
+        worldService
     );
 
 
@@ -87,6 +73,13 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
+
+    /*
+     * Navigation Service
+     */
+
+
     console.log(
         "🧭 Register Navigation Service"
     );
@@ -94,11 +87,22 @@ export async function bootstrap(): Promise<Kernel> {
 
 
     kernel.register(
-        new NavigationService()
+
+        new NavigationService(
+            worldService
+        )
+
     );
 
 
 
+
+
+
+
+    /*
+     * Runtime Service
+     */
 
 
     console.log(
@@ -106,19 +110,31 @@ export async function bootstrap(): Promise<Kernel> {
     );
 
 
+    const runtimeService =
 
-    kernel.register(
         new RuntimeService(
             kernel
-        )
+        );
+
+
+
+    setRuntimeService(
+        runtimeService
+    );
+
+
+
+    kernel.register(
+        runtimeService
     );
 
 
 
 
 
+
     /*
-     * Boot
+     * Boot Kernel
      */
 
 
@@ -137,7 +153,6 @@ export async function bootstrap(): Promise<Kernel> {
     console.log(
         "🌌 MysticOS Kernel ONLINE"
     );
-
 
 
 

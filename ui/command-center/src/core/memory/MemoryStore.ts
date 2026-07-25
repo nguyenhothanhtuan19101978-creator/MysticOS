@@ -2,9 +2,30 @@
 
 
 import type {
-    MemoryItem
-}
-from "./MemoryItem";
+    MemoryRecord
+} from "./MemoryRecord";
+
+
+
+
+
+type LegacyMemoryInput = {
+
+
+    source?: string;
+
+
+    key: string;
+
+
+    value: unknown;
+
+
+    timestamp: number;
+
+
+};
+
 
 
 
@@ -14,134 +35,137 @@ export class MemoryStore {
 
 
 
-private memories:
-
-MemoryItem[]
-
-=
-
-[];
+    private memories:
+        Map<string, MemoryRecord>;
 
 
 
 
+    constructor(){
 
-private cache:
+        this.memories =
+            new Map();
 
-Map<string, unknown>
-
-=
-
-new Map();
+    }
 
 
 
 
 
-// Entity Memory
 
-add(
+    /**
+     * Modern Memory API
+     */
+    add(
+        memory: MemoryRecord
+    ): MemoryRecord {
 
-    memory:MemoryItem
 
-):void {
+        this.memories.set(
+            memory.id,
+            memory
+        );
 
 
-    this.memories.push(
+        return memory;
+
+    }
+
+
+
+
+
+
+
+    /**
+     * Legacy compatibility API
+     *
+     * Used by MemoryBus
+     */
+    set(
+        memory:
+        MemoryRecord | LegacyMemoryInput
+    ): MemoryRecord {
+
+
+
+        const normalized:
+
+        MemoryRecord =
+
+        "id" in memory
+
+        ?
 
         memory
 
-    );
+        :
+
+        {
 
 
-}
+            id:
+                crypto.randomUUID(),
 
 
 
+            key:
+                memory.key,
 
 
-remove(
 
-    id:string
-
-):void {
+            type:
+                "SYSTEM",
 
 
-    this.memories =
 
-        this.memories.filter(
+            content:
+                String(memory.value),
 
-            m =>
 
-            m.id !== id
 
+            value:
+                memory.value,
+
+
+
+            source:
+                memory.source,
+
+
+
+            entityId:
+                memory.key,
+
+
+
+            timestamp:
+                memory.timestamp,
+
+
+
+            createdAt:
+                memory.timestamp,
+
+
+
+            updatedAt:
+                memory.timestamp,
+
+
+
+            importance:
+                50
+
+
+
+        };
+
+
+
+        return this.add(
+            normalized
         );
-
-
-}
-
-
-
-
-
-all():MemoryItem[] {
-
-
-    return [
-
-        ...this.memories
-
-    ];
-
-}
-
-
-
-
-
-findByEntity(
-
-    entityId:string
-
-):MemoryItem[] {
-
-
-    return this.memories.filter(
-
-        m =>
-
-        m.entityId === entityId
-
-    );
-
-
-}
-
-
-
-
-
-// Key Value Memory Bus Support
-
-set(
-    key:string | Record<string, unknown>,
-    value?:unknown
-):void {
-
-
-
-    if(
-        typeof key === "string"
-    ){
-
-
-        this.cache.set(
-            key,
-            value
-        );
-
-
-        return;
 
     }
 
@@ -149,110 +173,135 @@ set(
 
 
 
-    const id =
-
-        key.id as string;
 
 
+    get(
+        id:string
+    ):
+    MemoryRecord | undefined {
 
-    if(id){
 
-        this.cache.set(
-            id,
-            key
+        return this.memories.get(
+            id
         );
-
 
     }
 
 
 
+
+
+
+
+    find(
+        predicate:
+        (
+            memory:MemoryRecord
+        )=>boolean
+    ):
+    MemoryRecord[] {
+
+
+        return Array.from(
+            this.memories.values()
+        )
+        .filter(
+            predicate
+        );
+
+    }
+
+
+
+
+
+
+
+    findByEntity(
+        entityId:string
+    ):
+    MemoryRecord[] {
+
+
+        return this.find(
+            memory =>
+                memory.entityId === entityId
+        );
+
+    }
+
+
+
+
+
+
+
+    all():
+    MemoryRecord[] {
+
+
+        return Array.from(
+            this.memories.values()
+        );
+
+    }
+
+
+
+
+
+
+
+    remove(
+        id:string
+    ):
+    boolean {
+
+
+        return this.memories.delete(
+            id
+        );
+
+    }
+
+
+
+
+
+
+
+    clear():
+    void {
+
+
+        this.memories.clear();
+
+    }
+
+
+
+
+
+
+
+    count():
+    number {
+
+
+        return this.memories.size;
+
+    }
+
+
 }
 
 
 
 
 
-get<T = unknown>(
-
-    key:string
-
-):T | undefined {
-
-
-    return this.cache.get(
-
-        key
-
-    ) as T | undefined;
-
-
-}
-
-
-
-
-
-has(
-
-    key:string
-
-):boolean {
-
-
-    return this.cache.has(
-
-        key
-
-    );
-
-
-}
-
-
-
-
-
-delete(
-
-    key:string
-
-):boolean {
-
-
-    return this.cache.delete(
-
-        key
-
-    );
-
-
-}
-
-
-
-
-
-clear():void {
-
-
-    this.memories = [];
-
-
-    this.cache.clear();
-
-
-}
-
-
-}
-
-
-
-
-
-// Shared Memory Infrastructure
-
+/**
+ * MysticOS Global Memory Store
+ */
 export const memoryStore =
 
-new MemoryStore();
+    new MemoryStore();

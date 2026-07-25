@@ -1,65 +1,109 @@
-import type { IService } from "../kernel/types";
-import { kernel } from "../kernel";
+// src/core/services/NavigationService.ts
 
 
-export class NavigationService implements IService {
-
-  id = "navigation";
-
-
-  private currentWorld =
-    "command-center";
+import {
+    WorldService
+} from "./WorldService";
 
 
-  async initialize(): Promise<void> {
 
-    this.currentWorld =
-      "command-center";
-
-  }
+export class NavigationService {
 
 
-  async start(): Promise<void> {
-
-    kernel.eventBus.emit(
-      "navigation.ready",
-      {
-        world: this.currentWorld
-      }
-    );
-
-  }
+    id = "navigation-service";
 
 
-  async stop(): Promise<void> {
-
-  }
+    private worldService: WorldService;
 
 
-  async dispose(): Promise<void> {
 
-  }
+    constructor(
+        worldService: WorldService
+    ){
 
+        this.worldService = worldService;
 
-  enter(world: string): void {
-
-    this.currentWorld = world;
-
-
-    kernel.eventBus.emit(
-      "world.enter",
-      {
-        world
-      }
-    );
-
-  }
+    }
 
 
-  getCurrentWorld(): string {
 
-    return this.currentWorld;
+    async initialize(): Promise<void>{
 
-  }
+        console.log(
+            "[NavigationService] initialized"
+        );
+
+    }
+
+
+
+    async start(): Promise<void>{
+
+        console.log(
+            "[NavigationService] started"
+        );
+
+    }
+
+
+
+    async stop(): Promise<void>{
+
+        console.log(
+            "[NavigationService] stopped"
+        );
+
+    }
+
+
+
+    async dispose(): Promise<void>{
+
+        console.log(
+            "[NavigationService] disposed"
+        );
+
+    }
+
+
+
+    navigate(
+        worldId:string
+    ){
+
+        return this.worldService.enterWorld(
+            worldId
+        );
+
+    }
+
+
+
+    getCurrentWorld(){
+
+        return this.worldService.getCurrentWorld();
+
+    }
+
+
+
+    getWorld(
+        worldId:string
+    ){
+
+        return this.worldService.getWorld(
+            worldId
+        );
+
+    }
+
+
+
+    listWorlds(){
+
+        return this.worldService.listWorlds();
+
+    }
+
 
 }

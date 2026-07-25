@@ -1,61 +1,143 @@
-import {FounderStatus}
+// src/founder/FounderChamber.tsx
+
+
+import {
+
+    FounderStatus
+
+}
+
 from "./FounderStatus";
 
 
-import {MysticAvatar}
+
+import {
+
+    MysticAvatar
+
+}
+
 from "../companion/MysticAvatar";
 
 
-import {RootCommandPanel}
+
+import {
+
+    RootCommandPanel
+
+}
+
 from "./RootCommandPanel";
 
+
+
 import MysticCompanionPanel
+
 from "../companion/MysticCompanionPanel";
+
+
+
+import {
+
+    RuntimeTimeline
+
+}
+
+from "../ui/runtime/RuntimeTimeline";
+
+import FounderCommandPanel
+
+from "./FounderCommandPanel";
+
+import {
+
+    RuntimeIntelligenceDashboard
+
+}
+
+from "../ui/runtime/RuntimeIntelligenceDashboard";
 
 
 
 export default function FounderChamber(){
 
 
-return (
 
-<div>
-
-
-<h1>
-🔱 Founder Chamber
-</h1>
+    return (
 
 
-<p>
-Identity:
-{FounderStatus.identity}
-</p>
+        <div>
 
 
-<p>
-Authority:
-{FounderStatus.authority}
-</p>
+            <h1>
 
+                🔱 Founder Chamber
 
-<p>
-Mode:
-{FounderStatus.mode}
-</p>
-
-
-<MysticAvatar />
-<MysticCompanionPanel />
+            </h1>
 
 
 
-<RootCommandPanel />
+
+            <p>
+
+                Identity:
+
+                {FounderStatus.identity}
+
+            </p>
 
 
-</div>
 
-);
+            <p>
+
+                Authority:
+
+                {FounderStatus.authority}
+
+            </p>
+
+
+
+
+            <p>
+
+                Mode:
+
+                {FounderStatus.mode}
+
+            </p>
+
+
+
+
+
+            <MysticAvatar />
+
+
+
+            <MysticCompanionPanel />
+
+
+
+
+            <RootCommandPanel />
+
+            <FounderCommandPanel />
+
+
+
+
+
+            <RuntimeTimeline />
+
+            <RuntimeIntelligenceDashboard />
+
+
+
+        </div>
+
+
+    );
 
 
 }

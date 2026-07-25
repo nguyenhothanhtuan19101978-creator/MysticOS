@@ -1,21 +1,88 @@
+// src/core/runtime/index.ts
+
+
 export {
-  SpatialRuntime
-} from "./SpatialRuntime";
-export * from "./RuntimeTick";
 
-export * from "./EntityProcessor";
+    runtime
 
-export * from "./UpdateLoop";
+}
+from "./runtime";
 
-export * from "./RuntimeScheduler";
+
+
+export {
+
+    runtimeService
+
+}
+from "./RuntimeService";
+
+
+
+export {
+
+    runtimeStatusProvider
+
+}
+from "./RuntimeStatusProvider";
+
+
+
+export {
+
+    runtimeDashboardBridge
+
+}
+from "./RuntimeDashboardBridge";
+
+
+
+export {
+
+    SpatialRuntime
+
+}
+from "./SpatialRuntime";
+
+
+
+export {
+
+    runtimeScheduler
+
+}
+from "./RuntimeScheduler";
+
+
+
 export type {
-    RuntimeEvent,
-    RuntimeEventLevel
+
+    RuntimeSystemStatus
+
 }
-from "./RuntimeEvent";
+from "./RuntimeStatusProvider";
 
 
+
+export type {
+
+    DashboardRuntimeState
+
+}
+from "./RuntimeDashboardBridge";
 export {
-    RuntimeEventStore
+
+    runtimeIntelligence
+
 }
-from "./RuntimeEventStore";
+
+from "./RuntimeIntelligence";
+
+
+export type {
+
+    RuntimeIntelligenceState
+
+}
+
+from "./RuntimeIntelligence";

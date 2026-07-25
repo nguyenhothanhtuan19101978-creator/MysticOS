@@ -1,14 +1,58 @@
-export * from "./Experience";
+// src/core/learning/index.ts
 
-export * from "./LearningModel";
 
-export * from "./ReflectionEngine";
+export {
 
-export * from "./LearningManager";
-export * from "./Lesson";
+    learningMemory
 
-export * from "./PatternAnalyzer";
+}
 
-export * from "./KnowledgeUpdater";
+from "./LearningMemory";
 
-export * from "./LearningEngine";
+
+
+export {
+
+    feedbackProcessor
+
+}
+
+from "./FeedbackProcessor";
+
+
+
+export type {
+
+    LearningSignal
+
+}
+
+from "./LearningSignal";
+
+export {
+
+    experienceAnalyzer
+
+}
+
+from "./ExperienceAnalyzer";
+
+
+
+export {
+
+    learningAdvisor
+
+}
+
+from "./LearningAdvisor";
+
+
+
+export {
+
+    decisionMemoryBridge
+
+}
+
+from "./DecisionMemoryBridge";
