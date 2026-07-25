@@ -44,7 +44,6 @@ export interface RuntimeHealth {
 export class RuntimeRegistry {
 
 
-
     private readonly runtimes =
         new Map<string, RuntimeInstance>();
 
@@ -153,7 +152,7 @@ export class RuntimeRegistry {
      * Remove runtime
      */
     unregister(
-        id: string
+        id:string
     ): boolean {
 
 
@@ -213,18 +212,16 @@ export class RuntimeRegistry {
 
 
 
-        for (
+        for(
             const runtime
             of this.runtimes.values()
-        ) {
-
+        ){
 
             graph.register(
                 runtime
             );
 
         }
-
 
 
 
@@ -259,16 +256,15 @@ export class RuntimeRegistry {
 
 
 
-        for (
+        for(
             const runtime
             of runtimes
-        ) {
+        ){
 
 
-            if (
+            if(
                 !runtime.descriptor.enabled
-            ) {
-
+            ){
 
                 continue;
 
@@ -296,16 +292,15 @@ export class RuntimeRegistry {
     /**
      * Start all runtimes
      *
-     * Legacy priority lifecycle
+     * Dependency-aware lifecycle
      *
-     * Upgrade:
      * MCK-002.1.6.2
      */
     async startAll(): Promise<void> {
 
 
         const runtimes =
-            this.list()
+            this.resolveBootOrder()
                 .sort(
                     (a,b)=>
                         a.descriptor.priority
@@ -326,7 +321,6 @@ export class RuntimeRegistry {
                 ||
                 !runtime.descriptor.autoStart
             ){
-
 
                 continue;
 
@@ -354,9 +348,6 @@ export class RuntimeRegistry {
     /**
      * Stop all runtimes
      *
-     * Legacy priority lifecycle
-     *
-     * Upgrade:
      * MCK-002.1.6.3
      */
     async stopAll(): Promise<void> {
