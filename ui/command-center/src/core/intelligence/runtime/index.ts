@@ -28,6 +28,21 @@ export {
 }
 from "./AgentMonitor";
 
+export {
+    RuntimeEventCollector
+}
+from "./RuntimeEventCollector";
+
+export {
+    RuntimeEventStore
+}
+from "./RuntimeEventStore";
+
+export type {
+    RuntimeEvent
+}
+from "./RuntimeEvent";
+
 
 const monitor =
     new RuntimeMonitor();
