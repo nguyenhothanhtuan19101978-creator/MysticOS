@@ -53,9 +53,6 @@ export class RuntimeRegistry {
 
 
 
-    /**
-     * Register runtime
-     */
     register(
         runtime: RuntimeInstance
     ): void {
@@ -72,9 +69,7 @@ export class RuntimeRegistry {
 
 
             throw new Error(
-
                 `Runtime '${id}' already registered.`
-
             );
 
         }
@@ -94,9 +89,6 @@ export class RuntimeRegistry {
 
 
 
-    /**
-     * Get runtime
-     */
     get(
         id: string
     ): RuntimeInstance | undefined {
@@ -112,9 +104,6 @@ export class RuntimeRegistry {
 
 
 
-    /**
-     * Check runtime
-     */
     has(
         id: string
     ): boolean {
@@ -130,9 +119,6 @@ export class RuntimeRegistry {
 
 
 
-    /**
-     * List runtimes
-     */
     list(): RuntimeInstance[] {
 
 
@@ -148,9 +134,6 @@ export class RuntimeRegistry {
 
 
 
-    /**
-     * Remove runtime
-     */
     unregister(
         id:string
     ): boolean {
@@ -166,9 +149,6 @@ export class RuntimeRegistry {
 
 
 
-    /**
-     * Count runtimes
-     */
     count(): number {
 
 
@@ -182,9 +162,6 @@ export class RuntimeRegistry {
 
 
 
-    /**
-     * Clear runtimes
-     */
     clear(): void {
 
 
@@ -199,9 +176,7 @@ export class RuntimeRegistry {
 
 
     /**
-     * Resolve runtime boot order
-     *
-     * Dependency Graph Engine
+     * Resolve runtime dependency order
      */
     resolveBootOrder(): RuntimeInstance[] {
 
@@ -236,9 +211,7 @@ export class RuntimeRegistry {
 
 
     /**
-     * Initialize all runtimes
-     *
-     * Dependency-aware lifecycle
+     * Initialize runtimes
      *
      * MCK-002.1.6.1
      */
@@ -290,9 +263,7 @@ export class RuntimeRegistry {
 
 
     /**
-     * Start all runtimes
-     *
-     * Dependency-aware lifecycle
+     * Start runtimes
      *
      * MCK-002.1.6.2
      */
@@ -346,7 +317,9 @@ export class RuntimeRegistry {
 
 
     /**
-     * Stop all runtimes
+     * Stop runtimes
+     *
+     * Dependency-aware shutdown
      *
      * MCK-002.1.6.3
      */
@@ -354,13 +327,14 @@ export class RuntimeRegistry {
 
 
         const runtimes =
-            this.list()
+            this.resolveBootOrder()
                 .sort(
                     (a,b)=>
-                        b.descriptor.priority
-                        -
                         a.descriptor.priority
-                );
+                        -
+                        b.descriptor.priority
+                )
+                .reverse();
 
 
 
@@ -404,9 +378,7 @@ export class RuntimeRegistry {
 
 
             throw new Error(
-
                 `Runtime '${id}' not found.`
-
             );
 
         }
@@ -440,9 +412,6 @@ export class RuntimeRegistry {
 
 
 
-    /**
-     * Runtime health
-     */
     health(): RuntimeHealth[] {
 
 
@@ -487,9 +456,6 @@ export class RuntimeRegistry {
 
 
 
-    /**
-     * Runtime statistics
-     */
     stats(){
 
 
