@@ -1,6 +1,4 @@
-export {
-  Kernel
-} from "./Kernel";
+
 
 
 export {
@@ -19,4 +17,5 @@ export {
 import { Kernel } from "./Kernel";
 
 
-export const kernel = new Kernel();
+export const kernel =
+    Kernel.getInstance();

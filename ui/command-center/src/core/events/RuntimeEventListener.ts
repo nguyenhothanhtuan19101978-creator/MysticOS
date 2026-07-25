@@ -18,10 +18,11 @@ export function registerRuntimeEvents() {
   );
 
 
+
   kernel.eventBus.on(
     "world.entered",
     (
-      data
+      data: unknown
     ) => {
 
       console.log(
@@ -31,5 +32,6 @@ export function registerRuntimeEvents() {
 
     }
   );
+
 
 }

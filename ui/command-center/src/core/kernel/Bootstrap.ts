@@ -1,6 +1,5 @@
-// src/core/kernel/Bootstrap.ts
-
 import { Kernel } from "./Kernel";
+
 
 import {
     RuntimeService,
@@ -10,13 +9,20 @@ import {
 
 
 
+
 /**
  * MysticOS Bootstrap
  *
- * Responsible for:
- * - Creating Kernel
- * - Registering Core Services
- * - Starting System
+ * Single Kernel Bootstrap
+ *
+ * Flow:
+ *
+ * Kernel
+ *   ↓
+ * Core Services
+ *   ↓
+ * Boot
+ *
  */
 
 
@@ -28,25 +34,38 @@ export async function bootstrap(): Promise<Kernel> {
     );
 
 
-    const kernel = new Kernel();
+
+    /*
+     * IMPORTANT:
+     *
+     * NEVER use:
+     *
+     * new Kernel()
+     *
+     * Always use Singleton
+     *
+     */
+
+
+    const kernel =
+        Kernel.getInstance();
+
 
 
 
     /*
-     * =====================================
-     * CORE SERVICE REGISTRATION
-     * IMPORTANT:
+     * Register Core Services
      *
-     * Dependency order:
+     * Dependency:
      *
      * World
-     *   ↓
+     *    ↓
      * Navigation
-     *   ↓
+     *    ↓
      * Runtime
      *
-     * =====================================
      */
+
 
 
     console.log(
@@ -54,12 +73,17 @@ export async function bootstrap(): Promise<Kernel> {
     );
 
 
+
     kernel.register(
         new WorldService()
     );
+
+
+
     console.log(
-    "🌍 World Service Registered"
-);
+        "🌍 World Service Registered"
+    );
+
 
 
 
@@ -68,9 +92,12 @@ export async function bootstrap(): Promise<Kernel> {
     );
 
 
+
     kernel.register(
         new NavigationService()
     );
+
+
 
 
 
@@ -79,17 +106,19 @@ export async function bootstrap(): Promise<Kernel> {
     );
 
 
+
     kernel.register(
-    new RuntimeService(kernel)
-);
+        new RuntimeService(
+            kernel
+        )
+    );
+
+
 
 
 
     /*
-     * =====================================
-     * KERNEL BOOT
-     * All services are now available
-     * =====================================
+     * Boot
      */
 
 
@@ -98,7 +127,10 @@ export async function bootstrap(): Promise<Kernel> {
     );
 
 
+
     await kernel.boot();
+
+
 
 
 
@@ -108,6 +140,8 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
     return kernel;
+
 
 }
