@@ -1,13 +1,10 @@
 // src/core/runtime/RuntimeRegistry.ts
 
-import type { RuntimeDescriptor } from "./RuntimeDescriptor";
+import type {
+    RuntimeDescriptor,
+    RuntimeState
+} from "./RuntimeDescriptor";
 
-/**
- * Base Runtime contract.
- *
- * All runtimes managed by RuntimeRegistry
- * must implement this interface.
- */
 export interface RuntimeInstance {
 
     readonly descriptor: RuntimeDescriptor;
@@ -19,20 +16,26 @@ export interface RuntimeInstance {
     stop(): Promise<void>;
 }
 
-/**
- * Runtime Registry
- *
- * Central registry responsible for
- * runtime discovery and lifecycle management.
- */
+export interface RuntimeHealth {
+
+    id: string;
+
+    name: string;
+
+    version: string;
+
+    state: RuntimeState;
+
+    enabled: boolean;
+
+    autoStart: boolean;
+}
+
 export class RuntimeRegistry {
 
     private readonly runtimes =
         new Map<string, RuntimeInstance>();
 
-    /**
-     * Register a runtime.
-     */
     register(
         runtime: RuntimeInstance
     ): void {
@@ -53,9 +56,6 @@ export class RuntimeRegistry {
         );
     }
 
-    /**
-     * Get runtime by id.
-     */
     get(
         id: string
     ): RuntimeInstance | undefined {
@@ -63,9 +63,6 @@ export class RuntimeRegistry {
         return this.runtimes.get(id);
     }
 
-    /**
-     * Check runtime existence.
-     */
     has(
         id: string
     ): boolean {
@@ -73,9 +70,6 @@ export class RuntimeRegistry {
         return this.runtimes.has(id);
     }
 
-    /**
-     * List all runtimes.
-     */
     list(): RuntimeInstance[] {
 
         return Array.from(
@@ -83,9 +77,6 @@ export class RuntimeRegistry {
         );
     }
 
-    /**
-     * Remove runtime.
-     */
     unregister(
         id: string
     ): boolean {
@@ -93,19 +84,173 @@ export class RuntimeRegistry {
         return this.runtimes.delete(id);
     }
 
-    /**
-     * Total runtime count.
-     */
     count(): number {
 
         return this.runtimes.size;
     }
 
-    /**
-     * Remove everything.
-     */
     clear(): void {
 
         this.runtimes.clear();
+    }
+
+    async initializeAll(): Promise<void> {
+
+        const runtimes =
+            this.list()
+                .sort(
+                    (a, b) =>
+                        a.descriptor.priority
+                        -
+                        b.descriptor.priority
+                );
+
+        for (const runtime of runtimes) {
+
+            if (!runtime.descriptor.enabled) {
+
+                continue;
+            }
+
+            await runtime.initialize();
+
+            runtime.descriptor.state =
+                "INITIALIZED";
+        }
+    }
+
+    async startAll(): Promise<void> {
+
+        const runtimes =
+            this.list()
+                .sort(
+                    (a, b) =>
+                        a.descriptor.priority
+                        -
+                        b.descriptor.priority
+                );
+
+        for (const runtime of runtimes) {
+
+            if (
+                !runtime.descriptor.enabled
+                ||
+                !runtime.descriptor.autoStart
+            ) {
+
+                continue;
+            }
+
+            await runtime.start();
+
+            runtime.descriptor.state =
+                "RUNNING";
+        }
+    }
+
+    async stopAll(): Promise<void> {
+
+        const runtimes =
+            this.list()
+                .sort(
+                    (a, b) =>
+                        b.descriptor.priority
+                        -
+                        a.descriptor.priority
+                );
+
+        for (const runtime of runtimes) {
+
+            await runtime.stop();
+
+            runtime.descriptor.state =
+                "STOPPED";
+        }
+    }
+
+    async restart(
+        id: string
+    ): Promise<void> {
+
+        const runtime =
+            this.get(id);
+
+        if (!runtime) {
+
+            throw new Error(
+                `Runtime '${id}' not found.`
+            );
+        }
+
+        await runtime.stop();
+
+        runtime.descriptor.state =
+            "STOPPED";
+
+        await runtime.start();
+
+        runtime.descriptor.state =
+            "RUNNING";
+    }
+
+    health(): RuntimeHealth[] {
+
+        return this.list().map(
+
+            runtime => ({
+
+                id:
+                    runtime.descriptor.id,
+
+                name:
+                    runtime.descriptor.name,
+
+                version:
+                    runtime.descriptor.version,
+
+                state:
+                    runtime.descriptor.state,
+
+                enabled:
+                    runtime.descriptor.enabled,
+
+                autoStart:
+                    runtime.descriptor.autoStart
+
+            })
+
+        );
+    }
+
+    stats() {
+
+        const health =
+            this.health();
+
+        return {
+
+            total:
+                health.length,
+
+            running:
+                health.filter(
+                    r => r.state === "RUNNING"
+                ).length,
+
+            initialized:
+                health.filter(
+                    r => r.state === "INITIALIZED"
+                ).length,
+
+            stopped:
+                health.filter(
+                    r => r.state === "STOPPED"
+                ).length,
+
+            error:
+                health.filter(
+                    r => r.state === "ERROR"
+                ).length
+        };
     }
 }
