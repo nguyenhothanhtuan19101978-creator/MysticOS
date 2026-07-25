@@ -53,6 +53,9 @@ export class RuntimeRegistry {
 
 
 
+    /**
+     * Register runtime
+     */
     register(
         runtime: RuntimeInstance
     ): void {
@@ -89,6 +92,9 @@ export class RuntimeRegistry {
 
 
 
+    /**
+     * Get runtime
+     */
     get(
         id: string
     ): RuntimeInstance | undefined {
@@ -104,6 +110,9 @@ export class RuntimeRegistry {
 
 
 
+    /**
+     * Check runtime
+     */
     has(
         id: string
     ): boolean {
@@ -119,6 +128,9 @@ export class RuntimeRegistry {
 
 
 
+    /**
+     * List runtimes
+     */
     list(): RuntimeInstance[] {
 
 
@@ -134,6 +146,9 @@ export class RuntimeRegistry {
 
 
 
+    /**
+     * Remove runtime
+     */
     unregister(
         id:string
     ): boolean {
@@ -149,6 +164,9 @@ export class RuntimeRegistry {
 
 
 
+    /**
+     * Count runtimes
+     */
     count(): number {
 
 
@@ -162,6 +180,9 @@ export class RuntimeRegistry {
 
 
 
+    /**
+     * Clear runtimes
+     */
     clear(): void {
 
 
@@ -211,7 +232,7 @@ export class RuntimeRegistry {
 
 
     /**
-     * Initialize runtimes
+     * Initialize all runtimes
      *
      * MCK-002.1.6.1
      */
@@ -263,7 +284,7 @@ export class RuntimeRegistry {
 
 
     /**
-     * Start runtimes
+     * Start all runtimes
      *
      * MCK-002.1.6.2
      */
@@ -317,9 +338,7 @@ export class RuntimeRegistry {
 
 
     /**
-     * Stop runtimes
-     *
-     * Dependency-aware shutdown
+     * Stop all runtimes
      *
      * MCK-002.1.6.3
      */
@@ -345,6 +364,51 @@ export class RuntimeRegistry {
 
 
             await runtime.stop();
+
+
+
+            runtime.descriptor.state =
+                "STOPPED";
+
+        }
+
+    }
+
+
+
+
+
+
+
+    /**
+     * Dispose all runtimes
+     *
+     * Resource cleanup lifecycle
+     *
+     * MCK-002.1.7.2
+     */
+    async disposeAll(): Promise<void> {
+
+
+        const runtimes =
+            this.resolveBootOrder()
+                .sort(
+                    (a,b)=>
+                        a.descriptor.priority
+                        -
+                        b.descriptor.priority
+                )
+                .reverse();
+
+
+
+        for(
+            const runtime
+            of runtimes
+        ){
+
+
+            await runtime.dispose();
 
 
 
@@ -412,6 +476,9 @@ export class RuntimeRegistry {
 
 
 
+    /**
+     * Runtime health
+     */
     health(): RuntimeHealth[] {
 
 
@@ -456,6 +523,9 @@ export class RuntimeRegistry {
 
 
 
+    /**
+     * Runtime statistics
+     */
     stats(){
 
 
