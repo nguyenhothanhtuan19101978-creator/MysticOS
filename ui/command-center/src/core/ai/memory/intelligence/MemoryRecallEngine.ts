@@ -16,12 +16,47 @@ import {
 from "./MemoryImportanceScorer";
 
 
+import {
+ ContextAnalyzer
+}
+from "../semantic/ContextAnalyzer";
+
+
+import {
+ SemanticMatcher
+}
+from "../semantic/SemanticMatcher";
+
+
+import {
+ RecallStrategy
+}
+from "../semantic/RecallStrategy";
+
+
 
 export class MemoryRecallEngine {
 
 
- private scorer =
+
+ private importanceScorer =
   new MemoryImportanceScorer();
+
+
+
+ private contextAnalyzer =
+  new ContextAnalyzer();
+
+
+
+ private semanticMatcher =
+  new SemanticMatcher();
+
+
+
+ private recallStrategy =
+  new RecallStrategy();
+
 
 
 
@@ -29,13 +64,16 @@ export class MemoryRecallEngine {
 
   agentId:string,
 
-  keyword?:string
+  query?:string,
+
+  semantic:boolean = true
 
  ):MemoryRecord[] {
 
 
 
   let memories =
+
    memoryStore
    .getByAgent(
     agentId
@@ -43,10 +81,31 @@ export class MemoryRecallEngine {
 
 
 
-  if(keyword){
+  if(
+   memories.length === 0
+  ){
 
-   memories =
-    memories.filter(
+   return [];
+
+  }
+
+
+
+
+  /*
+   Legacy keyword mode
+
+   giữ tương thích
+  */
+
+  if(
+   query &&
+   !semantic
+  ){
+
+   return memories
+
+    .filter(
 
      memory =>
 
@@ -55,8 +114,34 @@ export class MemoryRecallEngine {
       )
       .toLowerCase()
       .includes(
-       keyword.toLowerCase()
+       query.toLowerCase()
       )
+
+    )
+
+    .map(
+
+     memory => ({
+
+      ...memory,
+
+      importance:
+
+       this.importanceScorer
+       .score(
+        memory
+       )
+
+     })
+
+    )
+
+    .sort(
+
+     (a,b)=>
+
+      b.importance -
+      a.importance
 
     );
 
@@ -64,32 +149,94 @@ export class MemoryRecallEngine {
 
 
 
-  return memories
 
-   .map(
+  /*
+    Semantic Recall Mode
+  */
+
+
+  const context =
+
+   this.contextAnalyzer
+   .analyze(
+
+    query || ""
+
+   );
+
+
+
+  const scores =
+   new Map<string,number>();
+
+
+
+  for(
+   const memory of memories
+  ){
+
+
+   const score =
+
+    this.semanticMatcher
+    .match(
+
+     memory,
+
+     context.keywords
+
+    );
+
+
+   scores.set(
+
+    memory.id,
+
+    score
+
+   );
+
+
+  }
+
+
+
+
+  const enrichedMemories =
+
+   memories.map(
+
     memory => ({
 
      ...memory,
 
      importance:
-      this.scorer.score(
+
+      this.importanceScorer
+      .score(
        memory
       )
 
     })
-   )
 
-   .sort(
+   );
 
-    (a,b)=>
 
-     b.importance -
-     a.importance
+
+
+
+  return this.recallStrategy
+   .rank(
+
+    enrichedMemories,
+
+    scores
 
    );
 
 
  }
+
 
 
 }
