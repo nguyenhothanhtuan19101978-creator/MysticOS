@@ -11,3 +11,5 @@ export * from "./KnowledgeProcessor";
 export * from "./InsightProcessor";
 
 export * from "./goals";
+
+export * from "./executor";
