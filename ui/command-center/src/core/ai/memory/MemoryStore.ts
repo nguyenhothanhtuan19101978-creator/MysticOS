@@ -1,29 +1,22 @@
 import type {
- Memory
-} from "./Memory";
-
+ MemoryRecord
+}
+from "./MemoryRecord";
 
 
 class MemoryStore {
 
 
- private memories:
- Memory[]=[];
+ private memories:MemoryRecord[] = [];
 
 
 
  add(
-  memory:Memory
+  memory:MemoryRecord
  ){
 
   this.memories.push(
    memory
-  );
-
-
-  console.log(
-   "🧠 Memory Stored:",
-   memory.content
   );
 
  }
@@ -34,11 +27,10 @@ class MemoryStore {
   agentId:string
  ){
 
-  return this.memories
-   .filter(
-    m =>
-    m.agentId===agentId
-   );
+  return this.memories.filter(
+   memory =>
+    memory.agentId === agentId
+  );
 
  }
 
@@ -47,6 +39,19 @@ class MemoryStore {
  getAll(){
 
   return this.memories;
+
+ }
+
+
+
+ find(
+  predicate:
+  (memory:MemoryRecord)=>boolean
+ ){
+
+  return this.memories.filter(
+   predicate
+  );
 
  }
 

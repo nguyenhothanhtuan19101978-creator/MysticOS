@@ -1,136 +1,48 @@
-// src/core/memory/MemoryRecord.ts
+export const MemoryType = {
 
+  SYSTEM: "SYSTEM",
 
+  CONVERSATION: "CONVERSATION",
 
-/**
- * MysticOS Memory Type
- */
+  EXPERIENCE: "EXPERIENCE",
+
+  KNOWLEDGE: "KNOWLEDGE",
+
+  GOAL: "GOAL",
+
+  PROJECT: "PROJECT",
+
+  USER: "USER"
+
+} as const;
+
 export type MemoryType =
+  typeof MemoryType[keyof typeof MemoryType];
 
-    | "USER"
-    | "PROJECT"
-    | "DECISION"
-    | "KNOWLEDGE"
-    | "EVENT"
-    | "SYSTEM";
-
-
-
-
-
-/**
- * Additional memory information
- */
-export interface MemoryMetadata {
-
-
-    tags?: string[];
-
-
-    relatedIds?: string[];
-
-
-    [key:string]: unknown;
-
-}
-
-
-
-
-
-/**
- * Unified MysticOS Memory Record
- *
- * Compatible with:
- *
- * - MemoryBus
- * - MemoryManager
- * - MemoryStore
- * - Learning Engine
- */
 export interface MemoryRecord {
 
+  id: string;
 
+  key: string;
 
-    /**
-     * Unique identifier
-     */
-    id:string;
+  type: MemoryType;
 
+  content: string;
 
+  value?: string;
 
-    /**
-     * Legacy memory key
-     */
-    key:string;
+  source?: string;
 
+  entityId?: string;
 
+  timestamp: number;
 
-    /**
-     * Memory category
-     */
-    type:MemoryType;
+  createdAt: number;
 
+  updatedAt: number;
 
+  importance: number;
 
-    /**
-     * Human readable content
-     */
-    content:string;
-
-
-
-    /**
-     * Legacy stored value
-     *
-     * Used by MemoryBus
-     */
-    value:unknown;
-
-
-
-    /**
-     * Legacy source
-     */
-    source?:string;
-
-
-
-    /**
-     * Entity reference
-     */
-    entityId:string;
-
-
-
-    /**
-     * Legacy timestamp
-     */
-    timestamp:number;
-
-
-
-    /**
-     * Modern lifecycle timestamps
-     */
-    createdAt:number;
-
-
-    updatedAt:number;
-
-
-
-    /**
-     * Importance score
-     */
-    importance:number;
-
-
-
-    /**
-     * Extended metadata
-     */
-    metadata?:MemoryMetadata;
-
+  metadata?: Record<string, unknown>;
 
 }

@@ -1,34 +1,96 @@
-import { memoryStore } from "./MemoryStore";
+import {
+ memoryService
+}
+from "../ai/memory";
+
+
 
 class MemoryBus {
 
-    remember(
-        source: string,
-        key: string,
-        value: unknown
-    ) {
 
-        memoryStore.set({
 
-            source,
+ remember(
 
-            key,
+  source:string,
 
-            value,
+  key:string,
 
-            timestamp: Date.now()
+  value:unknown
 
-        });
+ ):void {
+
+
+
+  memoryService.addKnowledge(
+
+   source,
+
+   {
+
+    key,
+
+    value
+
+   }
+
+  );
+
+
+ }
+
+
+
+ recall(
+
+  key:string
+
+ ){
+
+
+  return memoryService
+   .recall(
+    "system"
+   )
+   .filter(
+
+    memory => {
+
+
+     try {
+
+
+      const data =
+       JSON.parse(
+        JSON.stringify(
+         memory.content
+        )
+       );
+
+
+      return data.key === key;
+
+
+     } catch {
+
+
+      return false;
+
+
+     }
+
 
     }
 
-    recall(key: string) {
+   );
 
-        return memoryStore.get(key);
 
-    }
+ }
+
+
 
 }
 
+
+
 export const memoryBus =
-    new MemoryBus();
+ new MemoryBus();

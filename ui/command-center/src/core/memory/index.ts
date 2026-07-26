@@ -1,7 +1,9 @@
-export * from "./MemoryItem";
+export * from "./MemoryRecord";
 
 export * from "./MemoryStore";
 
-export * from "./MemoryQuery";
-
 export * from "./MemoryManager";
+
+export * from "./MemoryRetriever";
+
+export * from "./MemoryEvent";

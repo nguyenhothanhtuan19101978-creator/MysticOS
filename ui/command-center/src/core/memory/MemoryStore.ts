@@ -1,307 +1,71 @@
-// src/core/memory/MemoryStore.ts
-
-
 import type {
-    MemoryRecord
+  MemoryRecord
 } from "./MemoryRecord";
-
-
-
-
-
-type LegacyMemoryInput = {
-
-
-    source?: string;
-
-
-    key: string;
-
-
-    value: unknown;
-
-
-    timestamp: number;
-
-
-};
-
-
-
-
-
 
 export class MemoryStore {
 
+  private memories: MemoryRecord[] = [];
 
+  add(
+    memory: MemoryRecord
+  ): MemoryRecord {
 
-    private memories:
-        Map<string, MemoryRecord>;
+    this.memories.push(memory);
 
+    return memory;
 
+  }
 
+  save(
+    memory: MemoryRecord
+  ): MemoryRecord {
 
-    constructor(){
+    return this.add(memory);
 
-        this.memories =
-            new Map();
+  }
 
-    }
+  get(
+    id: string
+  ): MemoryRecord | undefined {
 
+    return this.memories.find(
+      memory => memory.id === id
+    );
 
+  }
 
+  find(
+    predicate: (
+      memory: MemoryRecord
+    ) => boolean
+  ): MemoryRecord[] {
 
+    return this.memories.filter(predicate);
 
+  }
 
-    /**
-     * Modern Memory API
-     */
-    add(
-        memory: MemoryRecord
-    ): MemoryRecord {
+  all(): MemoryRecord[] {
 
+    return [...this.memories];
 
-        this.memories.set(
-            memory.id,
-            memory
-        );
+  }
 
+  getAll(): MemoryRecord[] {
 
-        return memory;
+    return this.all();
 
-    }
+  }
 
+  count(): number {
 
+    return this.memories.length;
 
+  }
 
+  clear(): void {
 
+    this.memories = [];
 
-
-    /**
-     * Legacy compatibility API
-     *
-     * Used by MemoryBus
-     */
-    set(
-        memory:
-        MemoryRecord | LegacyMemoryInput
-    ): MemoryRecord {
-
-
-
-        const normalized:
-
-        MemoryRecord =
-
-        "id" in memory
-
-        ?
-
-        memory
-
-        :
-
-        {
-
-
-            id:
-                crypto.randomUUID(),
-
-
-
-            key:
-                memory.key,
-
-
-
-            type:
-                "SYSTEM",
-
-
-
-            content:
-                String(memory.value),
-
-
-
-            value:
-                memory.value,
-
-
-
-            source:
-                memory.source,
-
-
-
-            entityId:
-                memory.key,
-
-
-
-            timestamp:
-                memory.timestamp,
-
-
-
-            createdAt:
-                memory.timestamp,
-
-
-
-            updatedAt:
-                memory.timestamp,
-
-
-
-            importance:
-                50
-
-
-
-        };
-
-
-
-        return this.add(
-            normalized
-        );
-
-    }
-
-
-
-
-
-
-
-    get(
-        id:string
-    ):
-    MemoryRecord | undefined {
-
-
-        return this.memories.get(
-            id
-        );
-
-    }
-
-
-
-
-
-
-
-    find(
-        predicate:
-        (
-            memory:MemoryRecord
-        )=>boolean
-    ):
-    MemoryRecord[] {
-
-
-        return Array.from(
-            this.memories.values()
-        )
-        .filter(
-            predicate
-        );
-
-    }
-
-
-
-
-
-
-
-    findByEntity(
-        entityId:string
-    ):
-    MemoryRecord[] {
-
-
-        return this.find(
-            memory =>
-                memory.entityId === entityId
-        );
-
-    }
-
-
-
-
-
-
-
-    all():
-    MemoryRecord[] {
-
-
-        return Array.from(
-            this.memories.values()
-        );
-
-    }
-
-
-
-
-
-
-
-    remove(
-        id:string
-    ):
-    boolean {
-
-
-        return this.memories.delete(
-            id
-        );
-
-    }
-
-
-
-
-
-
-
-    clear():
-    void {
-
-
-        this.memories.clear();
-
-    }
-
-
-
-
-
-
-
-    count():
-    number {
-
-
-        return this.memories.size;
-
-    }
-
+  }
 
 }
-
-
-
-
-
-/**
- * MysticOS Global Memory Store
- */
-export const memoryStore =
-
-    new MemoryStore();

@@ -1,88 +1,75 @@
-// src/core/runtime/index.ts
+// ======================================
+// MysticOS Runtime Public API
+// ======================================
 
 
-export {
+// Core Runtime
 
-    runtime
-
-}
-from "./runtime";
-
-
-
-export {
-
-    runtimeService
-
-}
-from "./RuntimeService";
+export * from "./RuntimeKernel";
+export * from "./EventBus";
+export * from "./ServiceRegistry";
+export * from "./LifecycleManager";
 
 
+// Runtime State
 
-export {
-
-    runtimeStatusProvider
-
-}
-from "./RuntimeStatusProvider";
+export * from "./RuntimeState";
 
 
+// Runtime Context
 
-export {
-
-    runtimeDashboardBridge
-
-}
-from "./RuntimeDashboardBridge";
+export * from "./RuntimeContext";
 
 
+// Intelligence
 
-export {
-
-    SpatialRuntime
-
-}
-from "./SpatialRuntime";
+export * from "./RuntimeIntelligence";
+export * from "./AdaptiveRuntimeIntelligence";
 
 
+// Execution
 
-export {
-
-    runtimeScheduler
-
-}
-from "./RuntimeScheduler";
-
+export * from "./RuntimeAgentExecutionLoop";
+export * from "./RuntimeAutonomousPlanner";
+export * from "./RuntimeDecisionAgent";
+export * from "./RuntimeGoalSystem";
 
 
-export type {
+// Services
 
-    RuntimeSystemStatus
-
-}
-from "./RuntimeStatusProvider";
-
+export * from "./RuntimeService";
+export * from "./RuntimeScheduler";
+export * from "./RuntimeRegistry";
 
 
-export type {
+// Monitoring
 
-    DashboardRuntimeState
-
-}
-from "./RuntimeDashboardBridge";
-export {
-
-    runtimeIntelligence
-
-}
-
-from "./RuntimeIntelligence";
+export * from "./RuntimeDashboardBridge";
+export * from "./RuntimeHealthMonitor";
+export * from "./RuntimeFailureDetector";
 
 
-export type {
+// Evolution
 
-    RuntimeIntelligenceState
+export * from "./RuntimeLearningMemory";
+export * from "./RuntimeOptimizationEngine";
+export * from "./RuntimeSelfHealingEngine";
 
-}
 
-from "./RuntimeIntelligence";
+// Spatial
+
+export * from "./SpatialRuntime";
+
+
+// Scene
+
+export * from "./SceneRuntime";
+export * from "./SceneController";
+export * from "./SceneLoader";
+
+
+// Utilities
+
+export * from "./EntityProcessor";
+export * from "./SystemObserver";
+export * from "./UpdateLoop";

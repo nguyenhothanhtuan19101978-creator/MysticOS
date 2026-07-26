@@ -1,22 +1,17 @@
 import {
- memoryManager
-} from "../memory/MemoryManager";
-
-
-import {
- experienceAnalyzer
+ memoryMigrationAdapter
 }
-from "./ExperienceAnalyzer";
+from "../memory/MemoryMigrationAdapter";
 
 
 import type {
  ExecutionResult
-} from "../execution/ExecutionResult";
+}
+from "../execution/ExecutionResult";
 
 
 
 class LearningEngine {
-
 
 
  learn(
@@ -24,47 +19,12 @@ class LearningEngine {
  ){
 
 
-  const experience =
-   experienceAnalyzer
-   .analyze(
-    result
-   );
-
-
-
-  memoryManager.remember({
-
-   id:
-   `memory-${Date.now()}`,
-
-
-   agentId:
-   result.agentId,
-
-
-   type:
-   experience.type,
-
-
-   content:
-   experience.content,
-
-
-   timestamp:
-   experience.timestamp
-
-
-  });
-
-
-
-  console.log(
-   "🧠 Learning Completed"
+  return memoryMigrationAdapter.learn(
+   result
   );
 
 
  }
-
 
 
 }

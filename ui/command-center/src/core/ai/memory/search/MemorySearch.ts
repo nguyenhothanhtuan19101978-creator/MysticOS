@@ -1,11 +1,13 @@
 import {
  memoryStore
-} from "../MemoryStore";
+}
+from "../MemoryStore";
 
 
 import type {
- Memory
-} from "../Memory";
+ MemoryRecord
+}
+from "../MemoryRecord";
 
 
 
@@ -19,7 +21,7 @@ class MemorySearch {
 
   keyword:string
 
- ):Memory[] {
+ ):MemoryRecord[] {
 
 
 
@@ -32,9 +34,12 @@ class MemorySearch {
 
 
   return memories.filter(
+
    memory =>
 
-    memory.content
+    String(
+     memory.content
+    )
     .toLowerCase()
     .includes(
      keyword.toLowerCase()

@@ -1,10 +1,18 @@
 export const RuntimeState = {
-  BOOTING: "BOOTING",
+
+  CREATED: "CREATED",
+
   INITIALIZING: "INITIALIZING",
-  READY: "READY",
+
   RUNNING: "RUNNING",
-  SHUTDOWN: "SHUTDOWN",
+
+  STOPPING: "STOPPING",
+
+  STOPPED: "STOPPED"
+
 } as const;
 
+
+
 export type RuntimeState =
-  (typeof RuntimeState)[keyof typeof RuntimeState];
+typeof RuntimeState[keyof typeof RuntimeState];

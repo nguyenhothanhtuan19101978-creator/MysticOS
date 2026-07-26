@@ -1,135 +1,119 @@
-// src/core/memory/MemoryManager.ts
+import type {
+  MemoryRecord
+} from "./MemoryRecord";
 
 
 import {
-
-    MemoryStore
-
-}
-
-from "./MemoryStore";
+  MemoryType
+} from "./MemoryRecord";
 
 
 import {
-
-    MemoryQuery
-
-}
-
-from "./MemoryQuery";
+  MemoryStore
+} from "./MemoryStore";
 
 
 
-
-
-class MemoryManager {
-
-
-
-private store:
-
-MemoryStore;
+export class MemoryManager {
 
 
 
-private query:
-
-MemoryQuery;
-
+  private store:
+    MemoryStore;
 
 
 
+  constructor(
+    store: MemoryStore
+  ){
 
-constructor(){
+    this.store = store;
 
-
-    this.store =
-
-        new MemoryStore();
-
-
-
-    this.query =
-
-        new MemoryQuery();
-
-
-}
+  }
 
 
 
+  remember(
+
+    content: string,
+
+    type: MemoryType =
+      MemoryType.CONVERSATION
+
+  ): MemoryRecord {
 
 
-remember(
 
-    memory:any
-
-){
+    const now =
+      Date.now();
 
 
-    this.store.add(
 
-        memory
+    const memory: MemoryRecord = {
 
+
+
+      id:
+        crypto.randomUUID(),
+
+
+
+      key:
+        crypto.randomUUID(),
+
+
+
+      type,
+
+
+
+      content,
+
+
+
+      timestamp:
+        now,
+
+
+
+      createdAt:
+        now,
+
+
+
+      updatedAt:
+        now,
+
+
+
+      importance:
+        0.5
+
+
+    };
+
+
+
+    this.store.save(
+      memory
     );
 
 
-}
+
+    return memory;
+
+
+  }
 
 
 
+  memories(){
 
 
-recall(
-
-    entityId:string
-
-){
+    return this.store.getAll();
 
 
-    return this.store
-
-        .findByEntity(
-
-            entityId
-
-        );
+  }
 
 
 }
-
-
-
-
-
-search(
-
-    keyword:string
-
-){
-
-
-    return this.query.search(
-
-        this.store.all(),
-
-        keyword
-
-    );
-
-
-}
-
-
-
-
-
-}
-
-
-
-
-
-export const memoryManager =
-
-new MemoryManager();

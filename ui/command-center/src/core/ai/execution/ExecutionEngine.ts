@@ -1,14 +1,19 @@
 import {
  taskQueue
-} from "../tasks/TaskQueue";
-import {
- learningEngine
 }
-from "../learning/LearningEngine";
+from "../tasks/TaskQueue";
+
 
 import {
  agentExecutor
-} from "./AgentExecutor";
+}
+from "./AgentExecutor";
+
+
+import {
+ memoryService
+}
+from "../memory";
 
 
 
@@ -64,9 +69,11 @@ class ExecutionEngine {
    "✅ Execution Result:",
    result
   );
-  learningEngine.learn(
- result
-);
+
+
+  memoryService.learn(
+   result
+  );
 
 
  }

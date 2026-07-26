@@ -1,27 +1,51 @@
 import {
- memoryManager
-} from "./MemoryManager";
+ memoryService
+}
+from "./UnifiedMemoryService";
 
 
 
 export function registerMemory(){
 
 
- memoryManager.remember({
+ memoryService.remember({
 
-  id:"memory-001",
+
+  id:
+  "memory-001",
+
 
   agentId:
   "strategy-agent",
 
-  type:
+
+  category:
   "experience",
+
+
+  source:
+  "system",
+
 
   content:
   "Completed first strategy analysis task",
 
-  timestamp:
+
+  importance:
+  0.6,
+
+
+  confidence:
+  0.8,
+
+
+  createdAt:
+  Date.now(),
+
+
+  updatedAt:
   Date.now()
+
 
  });
 
