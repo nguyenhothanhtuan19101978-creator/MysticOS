@@ -13,3 +13,5 @@ export * from "./InsightProcessor";
 export * from "./goals";
 
 export * from "./executor";
+
+export * from "./feedback";
