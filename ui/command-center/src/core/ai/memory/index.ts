@@ -9,3 +9,5 @@ export * from "./ExperienceProcessor";
 export * from "./KnowledgeProcessor";
 
 export * from "./InsightProcessor";
+
+export * from "./goals";
