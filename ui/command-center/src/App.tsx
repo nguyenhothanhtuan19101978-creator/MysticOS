@@ -27,7 +27,11 @@ import {
 
 } from "./components/intelligence";
 
+import {
 
+    DecisionTimeline
+
+} from "./components/intelligence";
 
 
 
@@ -63,6 +67,7 @@ function App() {
 
             <IntelligenceDashboardPanel />
             <IntelligenceFeedPanel />
+            <DecisionTimeline />
 
 
         </main>
