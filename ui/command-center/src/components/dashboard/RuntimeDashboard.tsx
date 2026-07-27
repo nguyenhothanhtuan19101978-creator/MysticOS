@@ -6,15 +6,18 @@ import type {
 } from "../../core/status";
 
 
+import {
+    RuntimeMetrics
+} from "../runtime";
+
+
 
 
 
 interface Props {
 
-
     status:
         KernelStatus;
-
 
 }
 
@@ -26,7 +29,7 @@ interface Props {
 export function RuntimeDashboard(
     {
         status
-    }:Props
+    }: Props
 ){
 
 
@@ -51,7 +54,8 @@ export function RuntimeDashboard(
 
 
 
-            <div
+
+            <section
                 style={{
                     border:"1px solid #333",
                     padding:"20px",
@@ -61,7 +65,7 @@ export function RuntimeDashboard(
 
 
                 <h2>
-                    System
+                    🧠 System Overview
                 </h2>
 
 
@@ -83,7 +87,9 @@ export function RuntimeDashboard(
                 <p>
                     Health:
                     {" "}
-                    {status.health}
+                    {
+                        status.health
+                    }
                 </p>
 
 
@@ -91,56 +97,13 @@ export function RuntimeDashboard(
                 <p>
                     Lifecycle:
                     {" "}
-                    {status.lifecycle}
-                </p>
-
-
-
-            </div>
-
-
-
-
-
-
-
-            <div
-                style={{
-                    border:"1px solid #333",
-                    padding:"20px",
-                    borderRadius:"12px"
-                }}
-            >
-
-
-                <h2>
-                    Runtime
-                </h2>
-
-
-
-                <p>
-                    Uptime:
-                    {" "}
-                    {status.uptime}
-                    ms
-                </p>
-
-
-
-                <p>
-                    Timestamp:
-                    {" "}
                     {
-                        new Date(
-                            status.timestamp
-                        )
-                        .toLocaleTimeString()
+                        status.lifecycle
                     }
                 </p>
 
 
-            </div>
+            </section>
 
 
 
@@ -148,38 +111,21 @@ export function RuntimeDashboard(
 
 
 
-            <div
-                style={{
-                    border:"1px solid #333",
-                    padding:"20px",
-                    borderRadius:"12px"
-                }}
-            >
+
+            <RuntimeMetrics
+
+                status={
+                    status
+                }
+
+            />
 
 
-                <h2>
-                    Services
-                </h2>
-
-
-
-                <p>
-                    Active Services:
-                    {" "}
-                    {
-                        status.services.length
-                    }
-                </p>
-
-
-
-            </div>
 
 
 
 
         </div>
-
 
     );
 
