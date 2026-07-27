@@ -7,10 +7,16 @@ import {
 } from "react";
 
 
-
 import type {
     KernelStatus
 } from "../core/status";
+
+
+
+import {
+    kernel
+} from "../core/kernel";
+
 
 
 
@@ -23,19 +29,35 @@ export function useKernelStatus(){
         useState<KernelStatus>(
 
 
+
             {
 
-                online:false,
+                online:
+                    kernel.isOnline(),
 
-                health:"UNKNOWN",
 
-                lifecycle:"UNKNOWN",
+                health:
+                    "UNKNOWN",
 
-                uptime:0,
 
-                services:[],
+                lifecycle:
+                    kernel.isOnline()
+                    ?
+                    "RUNNING"
+                    :
+                    "STOPPED",
 
-                timestamp:Date.now()
+
+                uptime:
+                    kernel.getUptime(),
+
+
+                services:
+                    [],
+
+
+                timestamp:
+                    Date.now()
 
             }
 
@@ -48,38 +70,121 @@ export function useKernelStatus(){
 
 
 
-
     useEffect(()=>{
 
 
 
-        const timer =
-            setInterval(()=>{
+        const update = ()=>{
 
 
-                setStatus(
-                    previous => ({
-
-
-                        ...previous,
-
-
-                        timestamp:
-                            Date.now(),
+            const state =
+                kernel.getState();
 
 
 
-                        uptime:
-                            previous.uptime + 1000
+            setStatus({
+
+
+                online:
+                    state.online,
 
 
 
-                    })
-                );
+                health:
+                    state.health
+                    ??
+                    "UNKNOWN",
 
 
 
-            },1000);
+                lifecycle:
+                    state.lifecycle
+                    ??
+                    (
+                        state.online
+                        ?
+                        "RUNNING"
+                        :
+                        "STOPPED"
+                    ),
+
+
+
+                uptime:
+                    state.uptime,
+
+
+
+                services:
+                    state.services,
+
+
+
+                timestamp:
+                    Date.now()
+
+
+            });
+
+
+
+        };
+
+
+
+
+
+
+        const unsubscribeStarted =
+
+            kernel.eventBus.on(
+
+                "kernel.started",
+
+                update
+
+            );
+
+
+
+
+
+
+        const unsubscribeReady =
+
+            kernel.eventBus.on(
+
+                "system.ready",
+
+                update
+
+            );
+
+
+
+
+
+
+
+        const unsubscribeShutdown =
+
+            kernel.eventBus.on(
+
+                "kernel.shutdown",
+
+                update
+
+            );
+
+
+
+
+
+
+
+
+        update();
+
 
 
 
@@ -87,9 +192,19 @@ export function useKernelStatus(){
 
         return ()=>{
 
-            clearInterval(timer);
+
+            unsubscribeStarted?.();
+
+
+            unsubscribeReady?.();
+
+
+            unsubscribeShutdown?.();
+
+
 
         };
+
 
 
 
@@ -101,6 +216,7 @@ export function useKernelStatus(){
 
 
     return status;
+
 
 
 }
