@@ -70,3 +70,19 @@ export type {
     CapabilityGrowth
 
 } from "./evolution";
+
+export {
+
+    CapabilityMapPanel,
+
+    CapabilityNodeCard
+
+} from "./evolution";
+
+
+
+export type {
+
+    CapabilityNode
+
+} from "./evolution";

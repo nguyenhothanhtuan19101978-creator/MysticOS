@@ -45,6 +45,12 @@ import {
 
 } from "./components/intelligence";
 
+import {
+
+    CapabilityMapPanel
+
+} from "./components/intelligence";
+
 
 function App() {
 
@@ -80,6 +86,7 @@ function App() {
             <DecisionTimeline />
             <ActionTimeline />
             <LearningCyclePanel />
+            <CapabilityMapPanel />
 
 
         </main>
