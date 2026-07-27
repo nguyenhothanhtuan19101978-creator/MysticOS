@@ -107,3 +107,28 @@ export {
     InsightLearningBridge
 
 } from "./learning/InsightLearningBridge";
+
+// MIA-003.4 Adaptive Intelligence Integration
+
+
+export {
+
+    AdaptiveInsightProcessor
+
+} from "./adaptive/AdaptiveInsightProcessor";
+
+
+
+export type {
+
+    AdaptiveResponse
+
+} from "./adaptive/AdaptiveInsightProcessor";
+
+
+
+export {
+
+    IntelligenceFeedbackLoop
+
+} from "./adaptive/IntelligenceFeedbackLoop";
