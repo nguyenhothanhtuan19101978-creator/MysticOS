@@ -2,15 +2,26 @@
 
 
 import {
+
     RuntimeDashboard
+
 } from "./components/dashboard";
 
 
 
 import {
+
     useKernelStatus
+
 } from "./hooks/useKernelStatus";
 
+
+
+import {
+
+    IntelligenceDashboardPanel
+
+} from "./components/intelligence";
 
 
 
@@ -22,8 +33,8 @@ function App() {
 
 
     const status =
-        useKernelStatus();
 
+        useKernelStatus();
 
 
 
@@ -33,13 +44,23 @@ function App() {
     return (
 
 
-        <RuntimeDashboard
+        <main>
 
-            status={
-                status
-            }
 
-        />
+            <RuntimeDashboard
+
+                status={
+                    status
+                }
+
+            />
+
+
+
+            <IntelligenceDashboardPanel />
+
+
+        </main>
 
 
     );
