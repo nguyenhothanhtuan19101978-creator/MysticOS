@@ -1,43 +1,75 @@
-import {
-  RuntimeKernel
-} from "../runtime";
+import type {
+    KernelRuntimeAdapter
+} from "../runtime/KernelRuntimeAdapter";
+
+
+
+export interface StartupReport {
+
+
+    timestamp:number;
+
+
+    kernelOnline:boolean;
+
+
+    success:boolean;
+
+
+}
+
+
+
 
 
 export class StartupDiagnostics {
 
 
-  private kernel: RuntimeKernel;
 
-
-  constructor(
-    kernel: RuntimeKernel
-  ){
-
-    this.kernel = kernel;
-
-  }
+    private kernel:
+        KernelRuntimeAdapter;
 
 
 
-  run(){
 
-    const state =
-      this.kernel.lifecycle.getState();
+    constructor(
+        kernel:KernelRuntimeAdapter
+    ){
+
+        this.kernel =
+            kernel;
+
+    }
 
 
 
-    return {
 
-      runtime: state,
 
-      healthy:
-        state === "RUNNING",
+    run():
 
-      timestamp:
-        new Date()
+    StartupReport {
 
-    };
 
-  }
+        return {
+
+
+            timestamp:
+                Date.now(),
+
+
+            kernelOnline:
+                this.kernel.kernel.isOnline(),
+
+
+
+            success:
+                this.kernel.kernel.isOnline()
+
+
+        };
+
+
+    }
+
 
 }

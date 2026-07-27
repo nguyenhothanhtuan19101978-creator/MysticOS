@@ -1,20 +1,29 @@
-
+// src/core/kernel/index.ts
 
 
 export {
-  EventBus
+    EventBus
 } from "./EventBus";
 
 
 export {
-  ServiceRegistry
+    ServiceRegistry
 } from "./ServiceRegistry";
+
+
+export {
+    Kernel
+} from "./Kernel";
+
 
 
 /**
  * Global Mystic Kernel Instance
  */
-import { Kernel } from "./Kernel";
+import {
+    Kernel
+} from "./Kernel";
+
 
 
 export const kernel =
