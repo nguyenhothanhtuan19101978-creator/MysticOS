@@ -48,7 +48,9 @@ export * from "./RuntimeDashboardBridge";
 export * from "./RuntimeHealthMonitor";
 export * from "./RuntimeFailureDetector";
 
+// Memory Intelligence
 
+export * from "./memory";
 // Evolution
 
 export * from "./RuntimeLearningMemory";
