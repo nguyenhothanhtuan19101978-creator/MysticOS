@@ -26,7 +26,7 @@ export interface MemoryRecord {
   source:MemorySource;
 
 
-  content:any;
+  content:unknown;
 
 
   importance:number;

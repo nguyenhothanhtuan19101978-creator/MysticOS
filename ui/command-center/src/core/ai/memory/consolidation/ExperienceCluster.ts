@@ -43,7 +43,7 @@ export class ExperienceClusterer {
 
    const key =
 
-    memory.content?.type
+    (memory.content as any)?.type
 
     ||
 

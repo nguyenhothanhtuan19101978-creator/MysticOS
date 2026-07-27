@@ -1,149 +1,161 @@
 import {
- memoryStore
-}
-from "./MemoryStore";
+    memoryStore
+} from "./MemoryStore";
 
 
 import {
- ExperienceProcessor
-}
-from "./ExperienceProcessor";
+    ExperienceProcessor
+} from "./ExperienceProcessor";
 
 
 import {
- KnowledgeProcessor
-}
-from "./KnowledgeProcessor";
-
-import {
- memoryEventPublisher
-}
-from "./events";
+    KnowledgeProcessor
+} from "./KnowledgeProcessor";
 
 
 import {
- InsightProcessor
-}
-from "./InsightProcessor";
+    InsightProcessor
+} from "./InsightProcessor";
+
+
+import {
+    memoryEventPublisher
+} from "./events";
 
 
 import type {
- ExecutionResult
-}
-from "../execution/ExecutionResult";
+    ExecutionResult
+} from "../execution/ExecutionResult";
 
 
 
 class UnifiedMemoryService {
 
 
- private experience =
-  new ExperienceProcessor();
-
-
- private knowledge =
-  new KnowledgeProcessor();
-
-
- private insight =
-  new InsightProcessor();
+    private experience =
+        new ExperienceProcessor();
 
 
 
- remember(
- memory:any
-){
-
- memoryStore.add(
-  memory
- );
-
-
- memoryEventPublisher.publishCreated(
-  memory
- );
-
-
-}
+    private knowledge =
+        new KnowledgeProcessor();
 
 
 
- learn(
-  result:ExecutionResult
- ){
-
-  const memory =
-   this.experience.process(
-    result
-   );
-
-
-  this.remember(
-   memory
-  );
-
-
-  return memory;
-
- }
+    private insight =
+        new InsightProcessor();
 
 
 
- addKnowledge(
-  agentId:string,
-  content:any
- ){
 
-  const memory =
-   this.knowledge.create(
-    agentId,
-    content
-   );
+    remember(
+        memory:any
+    ){
+
+        memoryStore.add(
+            memory
+        );
 
 
-  this.remember(
-   memory
-  );
+        memoryEventPublisher.publishCreated(
+            memory
+        );
 
 
-  return memory;
+        return memory;
 
- }
+    }
 
 
 
- addInsight(
-  agentId:string,
-  insight:any
- ){
 
-  const memory =
-   this.insight.create(
-    agentId,
-    insight
-   );
+    learn(
+        result:ExecutionResult
+    ){
 
 
-  this.remember(
-   memory
-  );
+        const memory =
+            this.experience.process(
+                result
+            );
 
 
-  return memory;
+        this.remember(
+            memory
+        );
 
- }
+
+        return memory;
+
+    }
 
 
 
- recall(
-  agentId:string
- ){
 
-  return memoryStore.getByAgent(
-   agentId
-  );
 
- }
+    addKnowledge(
+        agentId:string,
+        content:any
+    ){
+
+
+        const memory =
+            this.knowledge.create(
+                agentId,
+                content
+            );
+
+
+        this.remember(
+            memory
+        );
+
+
+        return memory;
+
+    }
+
+
+
+
+
+    addInsight(
+        agentId:string,
+        insight:any
+    ){
+
+
+        const memory =
+            this.insight.create(
+                agentId,
+                insight
+            );
+
+
+        this.remember(
+            memory
+        );
+
+
+        return memory;
+
+    }
+
+
+
+
+
+    recall(
+        agentId:string
+    ){
+
+
+        return memoryStore.getByAgent(
+            agentId
+        );
+
+
+    }
 
 
 
@@ -152,4 +164,4 @@ class UnifiedMemoryService {
 
 
 export const memoryService =
- new UnifiedMemoryService();
+    new UnifiedMemoryService();
