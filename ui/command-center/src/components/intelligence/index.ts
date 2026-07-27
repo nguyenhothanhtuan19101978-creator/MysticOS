@@ -86,3 +86,11 @@ export type {
     CapabilityNode
 
 } from "./evolution";
+
+// Memory Intelligence Layer
+
+export {
+
+    MemoryIntelligencePanel
+
+} from "./memory";
