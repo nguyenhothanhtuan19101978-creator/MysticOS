@@ -90,3 +90,20 @@ export {
     InsightMemory
 
 } from "./memory/InsightMemory";
+
+// MIA-003.3 Intelligence Learning Bridge
+
+
+export type {
+
+    LearningSignal
+
+} from "./learning/LearningSignal";
+
+
+
+export {
+
+    InsightLearningBridge
+
+} from "./learning/InsightLearningBridge";
