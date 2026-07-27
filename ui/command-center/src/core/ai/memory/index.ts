@@ -15,3 +15,5 @@ export * from "./goals";
 export * from "./executor";
 
 export * from "./feedback";
+
+export * from "./supervisor";

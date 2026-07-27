@@ -21,6 +21,11 @@ import {
 } from "./RuntimeSelfHealingEngine";
 
 
+import {
+    memorySupervisorBridge
+} from "./MemorySupervisorBridge";
+
+
 import type {
     RuntimeHealthReport
 } from "./RuntimeHealthMonitor";
@@ -37,12 +42,19 @@ import type {
 
 
 type RuntimeLifecycleState =
+
     | "CREATED"
+
     | "INITIALIZED"
+
     | "RUNNING"
+
     | "STOPPING"
+
     | "STOPPED"
+
     | "DISPOSED"
+
     | "ERROR";
 
 
@@ -51,7 +63,10 @@ type RuntimeLifecycleState =
 
 
 
+
+
 export class RuntimeService
+
 implements IService {
 
 
@@ -96,6 +111,7 @@ implements IService {
 
 
 
+
     constructor(
         registry?: RuntimeRegistry
     ){
@@ -113,7 +129,11 @@ implements IService {
                 this.registry
             );
 
+
     }
+
+
+
 
 
 
@@ -123,6 +143,7 @@ implements IService {
 
     async initialize():
     Promise<void>{
+
 
 
         if(this.initialized){
@@ -136,6 +157,7 @@ implements IService {
         try {
 
 
+
             console.log(
                 "⚙ Runtime Service Initializing..."
             );
@@ -147,6 +169,19 @@ implements IService {
 
 
 
+            /*
+             * MCK-019.C.6
+             *
+             * Activate Memory Intelligence
+             */
+
+            memorySupervisorBridge
+                .start();
+
+
+
+
+
             this.initialized = true;
 
 
@@ -155,15 +190,20 @@ implements IService {
                 "INITIALIZED";
 
 
+
         }
+
         catch(error){
+
 
 
             this.lifecycleState =
                 "ERROR";
 
 
+
             throw error;
+
 
         }
 
@@ -176,8 +216,12 @@ implements IService {
 
 
 
+
+
+
     async start():
     Promise<void>{
+
 
 
         if(this.active){
@@ -197,7 +241,9 @@ implements IService {
 
 
 
+
         try {
+
 
 
             console.log(
@@ -211,6 +257,8 @@ implements IService {
 
 
 
+
+
             this.active = true;
 
 
@@ -220,20 +268,26 @@ implements IService {
 
 
 
+
+
             console.log(
                 "🧠 Runtime Service Online"
             );
 
 
         }
+
         catch(error){
+
 
 
             this.lifecycleState =
                 "ERROR";
 
 
+
             throw error;
+
 
         }
 
@@ -246,8 +300,13 @@ implements IService {
 
 
 
+
+
+
+
     async stop():
     Promise<void>{
+
 
 
         if(!this.active){
@@ -266,15 +325,21 @@ implements IService {
 
 
 
+
+
         try {
 
 
-            this.shuttingDown = true;
+
+            this.shuttingDown =
+                true;
 
 
 
             this.lifecycleState =
                 "STOPPING";
+
+
 
 
 
@@ -284,12 +349,28 @@ implements IService {
 
 
 
+
+
             await this.registry
                 .stopAll();
 
 
 
-            this.active = false;
+
+
+            /*
+             * Shutdown Memory Intelligence
+             */
+
+            memorySupervisorBridge
+                .stop();
+
+
+
+
+
+            this.active =
+                false;
 
 
 
@@ -298,20 +379,26 @@ implements IService {
 
 
         }
+
         catch(error){
+
 
 
             this.lifecycleState =
                 "ERROR";
 
 
+
             throw error;
 
+
         }
+
         finally{
 
 
-            this.shuttingDown = false;
+            this.shuttingDown =
+                false;
 
 
         }
@@ -325,8 +412,13 @@ implements IService {
 
 
 
+
+
+
+
     async dispose():
     Promise<void>{
+
 
 
         await this.registry
@@ -334,10 +426,20 @@ implements IService {
 
 
 
-        this.active = false;
+
+        memorySupervisorBridge
+            .stop();
 
 
-        this.initialized = false;
+
+
+        this.active =
+            false;
+
+
+
+        this.initialized =
+            false;
 
 
 
@@ -353,9 +455,10 @@ implements IService {
 
 
 
-    /**
-     * Runtime Health Reports
-     */
+
+
+
+
     health():
     RuntimeHealthReport[]{
 
@@ -363,6 +466,7 @@ implements IService {
         return this.registry
             .healthReports();
 
+
     }
 
 
@@ -371,15 +475,17 @@ implements IService {
 
 
 
-    /**
-     * Health Statistics
-     */
+
+
+
+
     healthStats(){
 
 
         return this.registry
             .healthStats();
 
+
     }
 
 
@@ -388,9 +494,10 @@ implements IService {
 
 
 
-    /**
-     * Manual Self Healing
-     */
+
+
+
+
     async heal():
     Promise<RuntimeHealingReport[]>{
 
@@ -406,6 +513,7 @@ implements IService {
                 reports
             );
 
+
     }
 
 
@@ -414,13 +522,13 @@ implements IService {
 
 
 
-    /**
-     * Automatic Healing Check
-     *
-     * Foundation for heartbeat system
-     */
+
+
+
+
     async autoHeal():
     Promise<RuntimeHealingReport[]>{
+
 
 
         if(!this.active){
@@ -428,12 +536,14 @@ implements IService {
 
             return [];
 
+
         }
 
 
 
         return this.heal();
 
+
     }
 
 
@@ -442,15 +552,18 @@ implements IService {
 
 
 
-    /**
-     * Healing Status
-     */
+
+
+
+
     healingStatus(){
+
 
 
         return this.selfHealingEngine
             .stats();
 
+
     }
 
 
@@ -459,15 +572,18 @@ implements IService {
 
 
 
-    /**
-     * Healing History
-     */
+
+
+
+
     healingHistory(){
+
 
 
         return this.selfHealingEngine
             .getHistory();
 
+
     }
 
 
@@ -476,29 +592,41 @@ implements IService {
 
 
 
-    /**
-     * Diagnostics
-     */
+
+
+
+
     diagnostics(){
 
 
+
         return {
+
 
 
             lifecycle:
                 this.lifecycleState,
 
 
+
             active:
                 this.active,
+
 
 
             initialized:
                 this.initialized,
 
 
+
             shuttingDown:
                 this.shuttingDown,
+
+
+
+            memory:
+                memorySupervisorBridge
+                .status(),
 
 
 
@@ -514,15 +642,25 @@ implements IService {
 
             kernel:
                 kernel.isOnline()
+
                 ?
+
                 "ONLINE"
+
                 :
+
                 "OFFLINE"
+
 
 
         };
 
+
     }
+
+
+
+
 
 
 
@@ -533,24 +671,34 @@ implements IService {
     getState(){
 
 
+
         return {
+
 
 
             active:
                 this.active,
 
 
+
             initialized:
                 this.initialized,
+
 
 
             lifecycle:
                 this.lifecycleState
 
 
+
         };
 
+
     }
+
+
+
+
 
 
 
@@ -560,9 +708,15 @@ implements IService {
 
     isActive(){
 
+
         return this.active;
 
+
     }
+
+
+
+
 
 
 
@@ -573,15 +727,24 @@ implements IService {
     status(){
 
 
+
         return {
 
 
+
             runtime:
+
                 this.active
+
                 ?
+
                 "ONLINE"
+
                 :
+
                 "OFFLINE",
+
+
 
 
 
@@ -590,12 +753,29 @@ implements IService {
 
 
 
+
+
             kernel:
+
                 kernel.isOnline()
+
                 ?
+
                 "ONLINE"
+
                 :
+
                 "OFFLINE",
+
+
+
+
+
+            memory:
+                memorySupervisorBridge
+                .status(),
+
+
 
 
 
@@ -604,17 +784,25 @@ implements IService {
 
 
 
+
+
             healing:
                 this.healingStatus()
+
 
 
         };
 
 
+
     }
 
 
+
 }
+
+
+
 
 
 
