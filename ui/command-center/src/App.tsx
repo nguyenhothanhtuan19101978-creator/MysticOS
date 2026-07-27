@@ -33,6 +33,12 @@ import {
 
 } from "./components/intelligence";
 
+import {
+
+    ActionTimeline
+
+} from "./components/intelligence";
+
 
 
 
@@ -68,6 +74,7 @@ function App() {
             <IntelligenceDashboardPanel />
             <IntelligenceFeedPanel />
             <DecisionTimeline />
+            <ActionTimeline />
 
 
         </main>
