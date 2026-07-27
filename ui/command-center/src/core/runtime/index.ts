@@ -40,7 +40,7 @@ export * from "./RuntimeGoalSystem";
 export * from "./RuntimeService";
 export * from "./RuntimeScheduler";
 export * from "./RuntimeRegistry";
-
+export * from "./MemoryRuntimeService";
 
 // Monitoring
 
@@ -76,3 +76,5 @@ export * from "./EntityProcessor";
 export * from "./SystemObserver";
 export * from "./UpdateLoop";
 export * from "./KernelRuntimeAdapter";
+
+export * from "./MemoryRuntimeService";

@@ -15,6 +15,11 @@ import {
 }
 from "./KnowledgeProcessor";
 
+import {
+ memoryEventPublisher
+}
+from "./events";
+
 
 import {
  InsightProcessor
@@ -46,14 +51,20 @@ class UnifiedMemoryService {
 
 
  remember(
-  memory:any
- ){
+ memory:any
+){
 
-  memoryStore.add(
-   memory
-  );
+ memoryStore.add(
+  memory
+ );
 
- }
+
+ memoryEventPublisher.publishCreated(
+  memory
+ );
+
+
+}
 
 
 
