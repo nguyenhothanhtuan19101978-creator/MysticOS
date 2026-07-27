@@ -1,59 +1,41 @@
 // src/core/intelligence/index.ts
 
 
+// Intelligence Dashboard Layer
 
 export {
 
-    adaptiveDecisionEngine
+    intelligenceEngine,
 
-}
-
-from "./AdaptiveDecisionEngine";
+} from "./IntelligenceEngine";
 
 
 
 export type {
 
-    DecisionContext
+    IntelligenceSnapshot,
 
-}
-
-from "./DecisionContext";
+} from "./IntelligenceSnapshot";
 
 
 
-export type {
 
-    DecisionScore
-
-}
-
-from "./DecisionScore";
+// Intelligence Runtime Layer
 
 export {
 
-    intelligenceCoordinator
+    intelligenceLoop,
 
-}
+    IntelligenceLoop,
 
-from "./IntelligenceCoordinator";
-
-
-
-export {
-
-    intelligenceLoop
-
-}
-
-from "./IntelligenceLoop";
+} from "./IntelligenceLoop";
 
 
+
+// Intelligence State
 
 export type {
 
-    IntelligenceState
+    IntelligenceState,
 
-}
-
-from "./IntelligenceState";
+} from "./IntelligenceState";

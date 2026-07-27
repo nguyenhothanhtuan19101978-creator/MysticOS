@@ -1,91 +1,91 @@
-// src/core/commands/CommandRegistry.ts
+export interface MysticCommand {
 
+  id: string;
 
-import type {
+  title: string;
 
-    RuntimeCommand
+  description: string;
 
-}
-
-from "./RuntimeCommand";
-
-
-
-export type CommandHandler =
-
-(
-
-    command:RuntimeCommand
-
-)
-
-=> void;
-
-
-
-
-
-export class CommandRegistry {
-
-
-
-    private handlers:
-
-    Map<string,CommandHandler> = new Map();
-
-
-
-
-
-    register(
-
-        type:string,
-
-        handler:CommandHandler
-
-    ){
-
-
-        this.handlers.set(
-
-            type,
-
-            handler
-
-        );
-
-
-    }
-
-
-
-
-
-    get(
-
-        type:string
-
-    ){
-
-
-        return this.handlers.get(
-
-            type
-
-        );
-
-
-    }
-
-
-
+  category: string;
 
 }
 
 
+
+class CommandRegistry {
+
+
+  private commands:
+    Map<string, MysticCommand>
+    =
+    new Map();
+
+
+
+  register(
+
+    command: MysticCommand
+
+  ){
+
+    this.commands.set(
+
+      command.id,
+
+      command
+
+    );
+
+  }
+
+
+
+  get(
+
+    id:string
+
+  ){
+
+    return this.commands.get(
+
+      id
+
+    );
+
+  }
+
+
+
+  list(){
+
+    return Array.from(
+
+      this.commands.values()
+
+    );
+
+  }
+
+
+
+  has(
+
+    id:string
+
+  ){
+
+    return this.commands.has(
+
+      id
+
+    );
+
+  }
+
+
+}
 
 
 
 export const commandRegistry =
-
 new CommandRegistry();

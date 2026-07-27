@@ -10,6 +10,7 @@ import type {
 from "./RuntimeCommand";
 
 
+
 import {
 
     commandExecutor
@@ -18,17 +19,17 @@ import {
 
 from "./CommandExecutor";
 
+
+
 export type CommandHandler =
 
 (
 
-    command:RuntimeCommand
+    command: RuntimeCommand
 
 )
 
 => void;
-
-
 
 
 
@@ -43,13 +44,11 @@ export class RuntimeCommandBus {
 
 
 
-
     register(
 
-        handler:CommandHandler
+        handler: CommandHandler
 
     ){
-
 
         this.handlers.push(
 
@@ -57,49 +56,59 @@ export class RuntimeCommandBus {
 
         );
 
-
     }
 
-constructor(){
-
-    this.register(
-
-        command => {
-
-            commandExecutor.execute(
-
-                command
-
-            );
-
-        }
-
-    );
-
-}
 
 
 
-    dispatch(
-
-        command:RuntimeCommand
-
-    ){
+    constructor(){
 
 
-        this.handlers
+        this.register(
 
-        .forEach(
+            command => {
 
-            handler =>
 
-            handler(command)
+                commandExecutor.execute({
+
+                    commandId:
+                        command.id,
+
+
+                    actorId:
+                        "FOUNDER-001",
+
+
+                });
+
+
+            }
 
         );
 
 
     }
 
+
+
+
+    dispatch(
+
+        command: RuntimeCommand
+
+    ){
+
+
+        this.handlers.forEach(
+
+            handler =>
+
+                handler(command)
+
+        );
+
+
+    }
 
 
 }

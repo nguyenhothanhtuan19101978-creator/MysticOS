@@ -3,11 +3,11 @@
 
 import {
 
-    commandRegistry
+    runtimeCommandRegistry
 
 }
 
-from "../CommandRegistry";
+from "../RuntimeCommandRegistry";
 
 
 
@@ -23,7 +23,7 @@ from "../../events";
 
 
 
-commandRegistry.register(
+runtimeCommandRegistry.register(
 
     "REFRESH_RUNTIME",
 
@@ -49,7 +49,7 @@ commandRegistry.register(
 
 
 
-commandRegistry.register(
+runtimeCommandRegistry.register(
 
     "CLEAR_EVENTS",
 
@@ -75,7 +75,7 @@ commandRegistry.register(
 
 
 
-commandRegistry.register(
+runtimeCommandRegistry.register(
 
     "INITIALIZE_SPATIAL",
 
@@ -101,7 +101,7 @@ commandRegistry.register(
 
 
 
-commandRegistry.register(
+runtimeCommandRegistry.register(
 
     "ACTIVATE_COMPANION",
 

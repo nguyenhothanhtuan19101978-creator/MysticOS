@@ -1,57 +1,27 @@
-// src/App.tsx
-
-
-import FounderChamber
-
-from "./founder/FounderChamber";
-
-
-
-import GenesisPortal
-
-from "./universe/GenesisPortal";
-
+import {
+  FounderShell,
+} from "./ui/shell";
 
 
 import {
-
-    RuntimeStatusPanel
-
-}
-
-from "./ui/components/RuntimeStatusPanel";
+  WorkspaceProvider,
+  bootstrapWorkspaces,
+} from "./platform/workspace";
 
 
+bootstrapWorkspaces();
 
 
-function App(){
+export default function App(){
 
+  return (
 
-    return (
+    <WorkspaceProvider>
 
+      <FounderShell />
 
-        <div>
+    </WorkspaceProvider>
 
-
-            <FounderChamber />
-
-
-
-            <GenesisPortal />
-
-
-
-            <RuntimeStatusPanel />
-
-
-        </div>
-
-
-    );
-
+  );
 
 }
-
-
-
-export default App;
