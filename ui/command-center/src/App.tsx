@@ -6,39 +6,19 @@ import {
 } from "./components/status";
 
 
+import {
+    useKernelStatus
+} from "./hooks/useKernelStatus";
+
+
+
 
 
 function App() {
 
 
-    const status = {
-
-
-        online:
-            true,
-
-
-        health:
-            "HEALTHY",
-
-
-        lifecycle:
-            "RUNNING",
-
-
-        uptime:
-            0,
-
-
-        services:
-            [],
-
-
-        timestamp:
-            Date.now()
-
-
-    };
+    const status =
+        useKernelStatus();
 
 
 
@@ -49,9 +29,9 @@ function App() {
 
         <div
             style={{
-                minHeight:"100vh",
-                padding:"40px",
-                fontFamily:"system-ui"
+                minHeight: "100vh",
+                padding: "40px",
+                fontFamily: "system-ui"
             }}
         >
 
@@ -72,6 +52,7 @@ function App() {
 
 
 }
+
 
 
 
