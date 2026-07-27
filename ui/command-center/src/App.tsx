@@ -39,7 +39,11 @@ import {
 
 } from "./components/intelligence";
 
+import {
 
+    LearningCyclePanel
+
+} from "./components/intelligence";
 
 
 function App() {
@@ -75,6 +79,7 @@ function App() {
             <IntelligenceFeedPanel />
             <DecisionTimeline />
             <ActionTimeline />
+            <LearningCyclePanel />
 
 
         </main>
