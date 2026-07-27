@@ -1,27 +1,79 @@
-import {
-  FounderShell,
-} from "./ui/shell";
+// src/App.tsx
 
 
 import {
-  WorkspaceProvider,
-  bootstrapWorkspaces,
-} from "./platform/workspace";
+    SystemStatusPanel
+} from "./components/status";
 
 
-bootstrapWorkspaces();
 
 
-export default function App(){
+function App() {
 
-  return (
 
-    <WorkspaceProvider>
+    const status = {
 
-      <FounderShell />
 
-    </WorkspaceProvider>
+        online:
+            true,
 
-  );
+
+        health:
+            "HEALTHY",
+
+
+        lifecycle:
+            "RUNNING",
+
+
+        uptime:
+            0,
+
+
+        services:
+            [],
+
+
+        timestamp:
+            Date.now()
+
+
+    };
+
+
+
+
+
+    return (
+
+
+        <div
+            style={{
+                minHeight:"100vh",
+                padding:"40px",
+                fontFamily:"system-ui"
+            }}
+        >
+
+
+            <SystemStatusPanel
+
+                status={
+                    status
+                }
+
+            />
+
+
+        </div>
+
+
+    );
+
 
 }
+
+
+
+
+export default App;
