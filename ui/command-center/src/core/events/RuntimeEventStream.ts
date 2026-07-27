@@ -1,58 +1,35 @@
 // src/core/events/RuntimeEventStream.ts
 
 
+import {
+
+    runtimeEventStore
+
+} from "./RuntimeEventStore";
+
+
 import type {
 
     RuntimeEvent
 
-}
-
-from "./RuntimeEvent";
+} from "./RuntimeEvent";
 
 
 
 
 
-export class RuntimeEventStream {
+
+class RuntimeEventStream {
 
 
 
-    private events:
-
-    RuntimeEvent[] = [];
-
-
-
-    private listeners:
-
-    Array<(event:RuntimeEvent)=>void> = [];
+    /**
+     * Get all runtime events
+     */
+    list(): RuntimeEvent[] {
 
 
-
-
-
-    publish(
-
-        event:RuntimeEvent
-
-    ){
-
-
-        this.events.push(
-
-            event
-
-        );
-
-
-
-        this.listeners.forEach(
-
-            listener =>
-
-                listener(event)
-
-        );
+        return runtimeEventStore.list();
 
 
     }
@@ -61,53 +38,18 @@ export class RuntimeEventStream {
 
 
 
-    subscribe(
-
-        listener:(event:RuntimeEvent)=>void
-
-    ){
 
 
-        this.listeners.push(
-
-            listener
-
-        );
-
-
-
-        return ()=>{
-
-
-            this.listeners =
-
-            this.listeners.filter(
-
-                item => item !== listener
-
-            );
-
-
-        };
-
-
-    }
-
-
-
-
-
+    /**
+     * Get latest events
+     */
     latest(
-
-        limit:number = 20
-
-    ):RuntimeEvent[]{
+        count:number = 20
+    ): RuntimeEvent[] {
 
 
-        return this.events.slice(
-
-            -limit
-
+        return runtimeEventStore.latest(
+            count
         );
 
 
@@ -117,9 +59,40 @@ export class RuntimeEventStream {
 
 
 
-    count(){
 
-        return this.events.length;
+
+    /**
+     * Count events
+     */
+    count():number {
+
+
+        return runtimeEventStore.count();
+
+
+    }
+
+
+
+
+
+
+
+    /**
+     * Subscribe realtime events
+     */
+    subscribe(
+        callback:
+        (
+            event:RuntimeEvent
+        ) => void
+    ){
+
+
+        return runtimeEventStore.subscribe(
+            callback
+        );
+
 
     }
 
@@ -127,22 +100,34 @@ export class RuntimeEventStream {
 
 
 
-    clear(){
 
 
-        this.events = [];
+    /**
+     * Publish event
+     */
+    publish(
+        event:RuntimeEvent
+    ):void {
+
+
+        runtimeEventStore.publish(
+            event
+        );
 
 
     }
+
+
 
 
 
 }
+
+
 
 
 
 
 
 export const runtimeEventStream =
-
-new RuntimeEventStream();
+    new RuntimeEventStream();

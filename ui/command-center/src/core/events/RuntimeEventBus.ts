@@ -165,3 +165,10 @@ export class RuntimeEventBus {
 export const runtimeEventBus =
 
 new RuntimeEventBus();
+
+// Legacy compatibility bridge
+// MysticOS old modules use eventBus name
+
+
+export const eventBus =
+    runtimeEventBus;
