@@ -132,3 +132,20 @@ export {
     IntelligenceFeedbackLoop
 
 } from "./adaptive/IntelligenceFeedbackLoop";
+
+// MIA-003.5 Intelligence Command Integration
+
+
+export type {
+
+    IntelligenceStatus
+
+} from "./bridge/IntelligenceStatus";
+
+
+
+export {
+
+    IntelligenceCommandBridge
+
+} from "./bridge/IntelligenceCommandBridge";
