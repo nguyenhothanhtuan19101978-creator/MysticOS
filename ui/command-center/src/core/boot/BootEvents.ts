@@ -1,25 +1,42 @@
+// src/core/boot/BootEvents.ts
+
+
 export const BootEvents = {
 
-  BOOT_STARTED:
-    "boot.started",
 
-  KERNEL_READY:
-    "kernel.ready",
+    BOOT_START:
 
-  SERVICES_LOADED:
-    "services.loaded",
+        "boot.start",
 
-  SYSTEM_READY:
-    "system.ready",
 
-  BOOT_COMPLETED:
-    "boot.completed",
 
-  BOOT_FAILED:
-    "boot.failed"
+    SERVICES_LOADED:
+
+        "boot.services.loaded",
+
+
+
+    SYSTEM_INITIALIZED:
+
+        "system.initialized",
+
+
+
+    SYSTEM_READY:
+
+        "system.ready",
+
+
+
+    BOOT_FAILED:
+
+        "boot.failed"
+
+
 
 } as const;
 
 
+
 export type BootEvent =
-  typeof BootEvents[keyof typeof BootEvents];
+    typeof BootEvents[keyof typeof BootEvents];
