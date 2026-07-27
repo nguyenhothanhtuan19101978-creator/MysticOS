@@ -1,0 +1,12 @@
+{
+    "direction": "STABLE",
+    "scoreChange": 0,
+    "riskChange": "NO CHANGE",
+    "stability": "HIGH",
+    "signals": [
+        "Architecture score changed by 0",
+        "Evolution direction: STABLE",
+        "Risk movement: NO CHANGE"
+    ],
+    "recommendations": []
+}

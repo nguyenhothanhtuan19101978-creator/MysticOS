@@ -1,0 +1,11 @@
+{
+    "timestamp": "2026-07-27T02:52:44.012Z",
+    "score": null,
+    "health": "CRITICAL",
+    "risk": "MEDIUM",
+    "trend": "STABLE",
+    "files": 1828,
+    "imports": 1300,
+    "cycles": 0,
+    "violations": 0
+}

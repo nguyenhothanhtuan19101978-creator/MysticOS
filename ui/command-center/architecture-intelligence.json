@@ -1,0 +1,112 @@
+{
+    "score": {
+        "score": 93,
+        "health": "EXCELLENT",
+        "factors": {
+            "dependency": 100,
+            "circular": 100,
+            "layering": 100,
+            "complexity": 70
+        }
+    },
+    "risk": {
+        "level": "MEDIUM",
+        "risks": [
+            {
+                "type": "DEPENDENCY_HOTSPOT",
+                "severity": "MEDIUM",
+                "description": "High dependency concentration detected.",
+                "affected": [
+                    "src/core/runtime/index.ts"
+                ]
+            },
+            {
+                "type": "DEPENDENCY_HOTSPOT",
+                "severity": "MEDIUM",
+                "description": "High dependency concentration detected.",
+                "affected": [
+                    "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/ai/memory/MemoryRecord"
+                ]
+            },
+            {
+                "type": "DEPENDENCY_HOTSPOT",
+                "severity": "MEDIUM",
+                "description": "High dependency concentration detected.",
+                "affected": [
+                    "src/main.tsx"
+                ]
+            },
+            {
+                "type": "DEPENDENCY_HOTSPOT",
+                "severity": "MEDIUM",
+                "description": "High dependency concentration detected.",
+                "affected": [
+                    "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/vision/pipeline/VisionObject"
+                ]
+            },
+            {
+                "type": "DEPENDENCY_HOTSPOT",
+                "severity": "MEDIUM",
+                "description": "High dependency concentration detected.",
+                "affected": [
+                    "react"
+                ]
+            }
+        ],
+        "recommendations": [
+            "Review hotspot module: src/core/runtime/index.ts",
+            "Review hotspot module: D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/ai/memory/MemoryRecord",
+            "Review hotspot module: src/main.tsx",
+            "Review hotspot module: D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/vision/pipeline/VisionObject",
+            "Review hotspot module: react"
+        ]
+    },
+    "trend": {
+        "direction": "STABLE",
+        "scoreChange": 0,
+        "dependencyChange": 0,
+        "riskChange": 0,
+        "insights": [
+            "Not enough historical data."
+        ]
+    },
+    "insight": {
+        "title": "MysticOS Architecture Intelligence Report",
+        "health": "EXCELLENT",
+        "score": 93,
+        "riskLevel": "MEDIUM",
+        "trend": "STABLE",
+        "summary": "MysticOS architecture is currently EXCELLENT with score 93/100. Risk level is MEDIUM. Current evolution trend is STABLE.",
+        "findings": [
+            "Architecture health score: 93/100",
+            "Architecture status: EXCELLENT",
+            "5 architecture risk(s) detected.",
+            "MEDIUM: High dependency concentration detected.",
+            "MEDIUM: High dependency concentration detected.",
+            "MEDIUM: High dependency concentration detected.",
+            "MEDIUM: High dependency concentration detected.",
+            "MEDIUM: High dependency concentration detected.",
+            "Architecture trend: STABLE",
+            "Not enough historical data."
+        ],
+        "recommendations": [
+            "Review hotspot module: src/core/runtime/index.ts",
+            "Review hotspot module: D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/ai/memory/MemoryRecord",
+            "Review hotspot module: src/main.tsx",
+            "Review hotspot module: D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/vision/pipeline/VisionObject",
+            "Review hotspot module: react"
+        ]
+    },
+    "evolution": {
+        "direction": "STABLE",
+        "scoreChange": 0,
+        "riskChange": "NO CHANGE",
+        "stability": "HIGH",
+        "signals": [
+            "Architecture score changed by 0",
+            "Evolution direction: STABLE",
+            "Risk movement: NO CHANGE"
+        ],
+        "recommendations": []
+    }
+}

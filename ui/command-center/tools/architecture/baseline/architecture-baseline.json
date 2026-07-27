@@ -1,0 +1,15 @@
+{
+    "version": "MCK-019.C.6",
+    "created": "2026-07-27T02:12:35.532Z",
+    "metrics": {
+        "filesScanned": 1828,
+        "cycles": 0,
+        "layerViolations": 0
+    },
+    "rules": {
+        "architectureModel": "v4",
+        "adr": [
+            "ADR-001"
+        ]
+    }
+}
