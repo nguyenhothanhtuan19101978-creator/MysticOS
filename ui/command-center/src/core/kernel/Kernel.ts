@@ -2,7 +2,26 @@
 
 
 import { EventBus } from "./EventBus";
+
 import { ServiceRegistry } from "./ServiceRegistry";
+
+
+import {
+    LifecycleManager,
+    LifecycleState
+} from "./LifecycleManager";
+
+
+import {
+    HealthCenter,
+    HealthStatus
+} from "./HealthCenter";
+
+
+import {
+    KernelContext
+} from "./KernelContext";
+
 
 import type {
     IService,
@@ -13,7 +32,9 @@ import type {
 
 
 
-export class Kernel implements IKernel {
+
+export class Kernel
+implements IKernel {
 
 
 
@@ -22,8 +43,12 @@ export class Kernel implements IKernel {
 
 
 
+
+
     public readonly eventBus:
         EventBus;
+
+
 
 
 
@@ -32,13 +57,40 @@ export class Kernel implements IKernel {
 
 
 
+
+
+    public readonly lifecycle:
+        LifecycleManager;
+
+
+
+
+
+    public readonly health:
+        HealthCenter;
+
+
+
+
+
+    private readonly context:
+        KernelContext;
+
+
+
+
+
     private startedAt:
         number | null = null;
 
 
 
+
+
     private online =
         false;
+
+
 
 
 
@@ -51,10 +103,11 @@ export class Kernel implements IKernel {
 
 
 
-    /**
-     * Singleton access
-     */
-    public static getInstance(): Kernel {
+
+
+    public static getInstance():
+
+    Kernel {
 
 
         if(!Kernel.instance){
@@ -69,6 +122,7 @@ export class Kernel implements IKernel {
 
         return Kernel.instance;
 
+
     }
 
 
@@ -77,9 +131,8 @@ export class Kernel implements IKernel {
 
 
 
-    /**
-     * Private constructor
-     */
+
+
     private constructor(){
 
 
@@ -94,8 +147,53 @@ export class Kernel implements IKernel {
 
 
 
+
         this.registry =
             new ServiceRegistry();
+
+
+
+
+        this.lifecycle =
+            new LifecycleManager();
+
+
+
+
+        this.health =
+            new HealthCenter();
+
+
+
+
+        this.lifecycle.register(
+            "kernel"
+        );
+
+
+
+        this.health.register(
+            "kernel"
+        );
+
+
+
+
+
+        this.context =
+            new KernelContext(
+
+                this,
+
+                this.registry,
+
+                this.eventBus,
+
+                this.lifecycle,
+
+                this.health
+
+            );
 
 
     }
@@ -106,9 +204,8 @@ export class Kernel implements IKernel {
 
 
 
-    /**
-     * Register service
-     */
+
+
     register(
         service:IService
     ):void{
@@ -118,6 +215,19 @@ export class Kernel implements IKernel {
             service
         );
 
+
+
+        this.lifecycle.register(
+            service.id
+        );
+
+
+
+        this.health.register(
+            service.id
+        );
+
+
     }
 
 
@@ -126,9 +236,8 @@ export class Kernel implements IKernel {
 
 
 
-    /**
-     * Get service
-     */
+
+
     get<T extends IService>(
         id:string
     ):T{
@@ -145,6 +254,7 @@ export class Kernel implements IKernel {
             id
         );
 
+
     }
 
 
@@ -153,10 +263,12 @@ export class Kernel implements IKernel {
 
 
 
-    /**
-     * Initialize
-     */
-    async initialize():Promise<void>{
+
+
+    async initialize():
+
+    Promise<void>{
+
 
 
         if(this.initialized){
@@ -175,9 +287,30 @@ export class Kernel implements IKernel {
 
 
 
+
         console.log(
             "⚙ Initializing services..."
         );
+
+
+
+
+
+        this.lifecycle.transition(
+            "kernel",
+            LifecycleState.INITIALIZED
+        );
+
+
+
+        this.health.update(
+            "kernel",
+            HealthStatus.HEALTHY
+        );
+
+
+
+
 
 
 
@@ -187,14 +320,42 @@ export class Kernel implements IKernel {
         ){
 
 
+
+            this.lifecycle.transition(
+
+                service.id,
+
+                LifecycleState.INITIALIZED
+
+            );
+
+
+
             await service.initialize();
+
+
+
+            this.health.update(
+
+                service.id,
+
+                HealthStatus.HEALTHY
+
+            );
 
 
         }
 
 
 
-        this.initialized = true;
+
+
+
+        this.initialized =
+            true;
+
+
+
 
 
 
@@ -211,10 +372,12 @@ export class Kernel implements IKernel {
 
 
 
-    /**
-     * Start
-     */
-    async start():Promise<void>{
+
+
+    async start():
+
+    Promise<void>{
+
 
 
         if(this.online){
@@ -231,9 +394,24 @@ export class Kernel implements IKernel {
 
 
 
+
+
+
         console.log(
             "🚀 Starting services..."
         );
+
+
+
+
+
+        this.lifecycle.transition(
+            "kernel",
+            LifecycleState.STARTING
+        );
+
+
+
 
 
 
@@ -243,9 +421,46 @@ export class Kernel implements IKernel {
         ){
 
 
+
+            this.lifecycle.transition(
+
+                service.id,
+
+                LifecycleState.STARTING
+
+            );
+
+
+
             await service.start();
 
+
+
+
+            this.lifecycle.transition(
+
+                service.id,
+
+                LifecycleState.RUNNING
+
+            );
+
+
+
+            this.health.update(
+
+                service.id,
+
+                HealthStatus.HEALTHY
+
+            );
+
+
         }
+
+
+
+
 
 
 
@@ -254,7 +469,30 @@ export class Kernel implements IKernel {
 
 
 
-        this.online = true;
+
+
+        this.online =
+            true;
+
+
+
+
+
+
+        this.lifecycle.transition(
+            "kernel",
+            LifecycleState.RUNNING
+        );
+
+
+
+        this.health.update(
+            "kernel",
+            HealthStatus.HEALTHY
+        );
+
+
+
 
 
 
@@ -271,10 +509,11 @@ export class Kernel implements IKernel {
 
 
 
-    /**
-     * Boot Kernel
-     */
-    async boot():Promise<void>{
+
+
+    async boot():
+
+    Promise<void>{
 
 
         await this.initialize();
@@ -291,14 +530,12 @@ export class Kernel implements IKernel {
 
 
 
-    /**
-     * RuntimeService detector
-     *
-     * MCK-002.1.7.3.3
-     */
+
+
     private getRuntimeService():
-        IService | undefined
-    {
+
+    IService | undefined {
+
 
 
         if(
@@ -307,15 +544,18 @@ export class Kernel implements IKernel {
             )
         ){
 
+
             return this.registry.get<IService>(
                 "runtime"
             );
+
 
         }
 
 
 
         return undefined;
+
 
     }
 
@@ -325,12 +565,11 @@ export class Kernel implements IKernel {
 
 
 
-    /**
-     * Shutdown
-     *
-     * Runtime aware orchestration
-     */
-    async shutdown():Promise<void>{
+
+
+    async shutdown():
+
+    Promise<void>{
 
 
 
@@ -340,12 +579,21 @@ export class Kernel implements IKernel {
 
 
 
-        /**
-         * 1.
-         * Runtime Layer shutdown first
-         */
+
+
+        this.lifecycle.transition(
+            "kernel",
+            LifecycleState.STOPPING
+        );
+
+
+
+
+
         const runtime =
             this.getRuntimeService();
+
+
 
 
 
@@ -372,15 +620,16 @@ export class Kernel implements IKernel {
 
 
 
-
-        /**
-         * 2.
-         * Other services shutdown
-         */
         const services =
+
             this.registry
+
                 .list()
+
                 .reverse();
+
+
+
 
 
 
@@ -403,14 +652,39 @@ export class Kernel implements IKernel {
 
 
 
+
+            this.lifecycle.transition(
+
+                service.id,
+
+                LifecycleState.STOPPING
+
+            );
+
+
+
+
+
             await service.stop();
+
 
 
             await service.dispose();
 
 
-        }
 
+
+
+            this.lifecycle.transition(
+
+                service.id,
+
+                LifecycleState.STOPPED
+
+            );
+
+
+        }
 
 
 
@@ -427,9 +701,31 @@ export class Kernel implements IKernel {
 
 
 
+
+
+
+        this.lifecycle.transition(
+            "kernel",
+            LifecycleState.STOPPED
+        );
+
+
+
+        this.health.update(
+            "kernel",
+            HealthStatus.UNKNOWN
+        );
+
+
+
+
+
+
         this.eventBus.emit(
             "kernel.shutdown"
         );
+
+
 
 
 
@@ -446,10 +742,29 @@ export class Kernel implements IKernel {
 
 
 
-    /**
-     * Status
-     */
-    isOnline():boolean{
+
+
+    getContext():
+
+    KernelContext {
+
+
+        return this.context;
+
+
+    }
+
+
+
+
+
+
+
+
+
+    isOnline():
+
+    boolean {
 
 
         return this.online;
@@ -463,9 +778,8 @@ export class Kernel implements IKernel {
 
 
 
-    /**
-     * Snapshot
-     */
+
+
     getState(){
 
 
@@ -473,22 +787,39 @@ export class Kernel implements IKernel {
 
 
             online:
+
                 this.online,
 
 
+
             uptime:
+
                 this.getUptime(),
 
 
 
+            health:
+
+                this.health
+                    .getSystemHealth(),
+
+
+
+            lifecycle:
+
+                this.lifecycle
+                    .getState("kernel"),
+
+
+
             services:
+
                 this.registry
                     .list()
                     .map(
                         service =>
                             service.id
                     )
-
 
         };
 
@@ -501,10 +832,12 @@ export class Kernel implements IKernel {
 
 
 
-    /**
-     * Uptime
-     */
-    getUptime():number{
+
+
+    getUptime():
+
+    number {
+
 
 
         if(!this.startedAt){
@@ -517,13 +850,18 @@ export class Kernel implements IKernel {
 
 
         return (
+
             Date.now()
+
             -
+
             this.startedAt
+
         );
 
 
     }
+
 
 
 }
