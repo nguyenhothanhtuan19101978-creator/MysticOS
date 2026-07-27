@@ -73,3 +73,20 @@ export {
     RuntimeIntelligenceEngine
 
 } from "./RuntimeIntelligenceEngine";
+
+// MIA-003.2 Insight Memory Layer
+
+
+export type {
+
+    InsightRecord
+
+} from "./memory/InsightRecord";
+
+
+
+export {
+
+    InsightMemory
+
+} from "./memory/InsightMemory";
