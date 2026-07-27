@@ -14,7 +14,11 @@ import {
     useKernelStatus
 
 } from "./hooks/useKernelStatus";
+import {
 
+    IntelligenceFeedPanel
+
+} from "./components/intelligence";
 
 
 import {
@@ -58,6 +62,7 @@ function App() {
 
 
             <IntelligenceDashboardPanel />
+            <IntelligenceFeedPanel />
 
 
         </main>

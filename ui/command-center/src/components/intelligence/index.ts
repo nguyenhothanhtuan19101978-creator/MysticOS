@@ -6,3 +6,11 @@ export {
     IntelligenceDashboardPanel
 
 } from "./IntelligenceDashboardPanel";
+
+export {
+
+    IntelligenceFeedPanel,
+
+    IntelligenceEventCard
+
+} from "./feed";
