@@ -2,8 +2,9 @@
 
 
 import {
-    SystemStatusPanel
-} from "./components/status";
+    RuntimeDashboard
+} from "./components/dashboard";
+
 
 
 import {
@@ -14,7 +15,10 @@ import {
 
 
 
+
+
 function App() {
+
 
 
     const status =
@@ -24,34 +28,25 @@ function App() {
 
 
 
+
+
     return (
 
 
-        <div
-            style={{
-                minHeight: "100vh",
-                padding: "40px",
-                fontFamily: "system-ui"
-            }}
-        >
+        <RuntimeDashboard
 
+            status={
+                status
+            }
 
-            <SystemStatusPanel
-
-                status={
-                    status
-                }
-
-            />
-
-
-        </div>
+        />
 
 
     );
 
 
 }
+
 
 
 
