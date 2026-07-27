@@ -1,151 +1,171 @@
-// src/core/intelligence/index.ts
+/**
+ * MysticOS Intelligence Layer
+ *
+ * Unified Public API
+ *
+ * Export toàn bộ hệ thống Intelligence:
+ *
+ * - Intelligence Engine
+ * - Runtime Intelligence
+ * - Learning
+ * - Decision
+ * - Memory
+ * - Insight
+ * - Query
+ * - Trigger
+ * - Neural Bus
+ *
+ * TypeScript:
+ * verbatimModuleSyntax compatible
+ */
 
 
-// Intelligence Dashboard Layer
+// =====================================
+// Core Intelligence
+// =====================================
 
 export {
-
-    intelligenceEngine,
-
+    intelligenceEngine
 } from "./IntelligenceEngine";
 
 
-
-export type {
-
-    IntelligenceSnapshot,
-
-} from "./IntelligenceSnapshot";
-
-
-
-
-// Intelligence Runtime Layer
-
 export {
-
-    intelligenceLoop,
-
-    IntelligenceLoop,
-
+    intelligenceLoop
 } from "./IntelligenceLoop";
 
 
+export {
+    IntelligenceCoordinator
+} from "./IntelligenceCoordinator";
 
 
-// Intelligence State
+
+// =====================================
+// Runtime Intelligence
+// =====================================
+
+export {
+    RuntimeIntelligenceEngine
+} from "./RuntimeIntelligenceEngine";
+
+
+export {
+    LearningRuntime
+} from "./LearningRuntime";
+
+
+
+// =====================================
+// Adaptive Decision
+// =====================================
+
+export {
+    AdaptiveDecisionEngine
+} from "./AdaptiveDecisionEngine";
+
 
 export type {
+    DecisionContext
+} from "./DecisionContext";
 
-    IntelligenceState,
 
+export type {
+    DecisionScore
+} from "./DecisionScore";
+
+
+
+// =====================================
+// Intelligence State
+// =====================================
+
+export type {
+    IntelligenceSnapshot
+} from "./IntelligenceSnapshot";
+
+
+export type {
+    IntelligenceState
 } from "./IntelligenceState";
 
 
 
-
-// MIA-003 Runtime Intelligence Layer
-
-
-
-
-// MIA-003 Runtime Intelligence Layer
-
-
-export type {
-
-    RuntimeInsight
-
-} from "./RuntimeInsight";
-
-
+// =====================================
+// Intelligence Bridge
+// =====================================
 
 export {
-
-    EventPatternAnalyzer
-
-} from "./EventPatternAnalyzer";
-
-
-
-export {
-
-    RuntimeIntelligenceEngine
-
-} from "./RuntimeIntelligenceEngine";
-
-// MIA-003.2 Insight Memory Layer
-
-
-export type {
-
-    InsightRecord
-
-} from "./memory/InsightRecord";
-
-
-
-export {
-
-    InsightMemory
-
-} from "./memory/InsightMemory";
-
-// MIA-003.3 Intelligence Learning Bridge
-
-
-export type {
-
-    LearningSignal
-
-} from "./learning/LearningSignal";
-
-
-
-export {
-
-    InsightLearningBridge
-
-} from "./learning/InsightLearningBridge";
-
-// MIA-003.4 Adaptive Intelligence Integration
-
-
-export {
-
-    AdaptiveInsightProcessor
-
-} from "./adaptive/AdaptiveInsightProcessor";
-
-
-
-export type {
-
-    AdaptiveResponse
-
-} from "./adaptive/AdaptiveInsightProcessor";
-
-
-
-export {
-
-    IntelligenceFeedbackLoop
-
-} from "./adaptive/IntelligenceFeedbackLoop";
-
-// MIA-003.5 Intelligence Command Integration
-
-
-export type {
-
-    IntelligenceStatus
-
-} from "./bridge/IntelligenceStatus";
-
-
-
-export {
-
     IntelligenceCommandBridge
+} from "./bridge";
 
-} from "./bridge/IntelligenceCommandBridge";
+
+export type {
+    IntelligenceStatus
+} from "./bridge";
+
+
+
+// =====================================
+// Intelligence Bus
+// =====================================
+
+export {
+    IntelligenceBus
+} from "./IntelligenceBus";
+
+
+export {
+    EventBus,
+    IntelligenceEvents
+} from "./bus";
+
+
+export type {
+    Signal,
+    IntelligenceMessage,
+    IntelligenceCategory,
+    Subscriber,
+    IntelligenceEventType
+} from "./bus";
+
+
+
+// =====================================
+// Memory
+// =====================================
+
+export * from "./memory";
+
+
+
+// =====================================
+// Insight
+// =====================================
+
+export * from "./insight";
+
+
+
+// =====================================
+// Query
+// =====================================
+
+export * from "./query";
+
+
+
+// =====================================
+// Trigger
+// =====================================
+
+export * from "./trigger";
+
+
+
+// =====================================
+// Registration
+// =====================================
+
+export {
+    registerIntelligence
+} from "./registerIntelligence";
