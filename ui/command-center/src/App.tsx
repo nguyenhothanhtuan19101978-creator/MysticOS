@@ -14,42 +14,35 @@ import {
     useKernelStatus
 
 } from "./hooks/useKernelStatus";
-import {
 
-    IntelligenceFeedPanel
-
-} from "./components/intelligence";
 
 
 import {
 
-    IntelligenceDashboardPanel
+    IntelligenceFeedPanel,
 
-} from "./components/intelligence";
+    IntelligenceDashboardPanel,
 
-import {
+    DecisionTimeline,
 
-    DecisionTimeline
+    ActionTimeline,
 
-} from "./components/intelligence";
-
-import {
-
-    ActionTimeline
-
-} from "./components/intelligence";
-
-import {
-
-    LearningCyclePanel
-
-} from "./components/intelligence";
-
-import {
+    LearningCyclePanel,
 
     CapabilityMapPanel
 
 } from "./components/intelligence";
+
+
+
+import {
+
+    TempleDashboard
+
+} from "./ui/temple";
+
+
+
 
 
 function App() {
@@ -64,12 +57,31 @@ function App() {
 
 
 
-
     return (
 
 
         <main>
 
+
+            {/*
+
+                🏛 Thánh Điện Thần Bí
+
+                Experience Entry Point
+
+            */}
+
+            <TempleDashboard />
+
+
+
+
+
+            {/*
+
+                ⚙ MysticOS Runtime Intelligence
+
+            */}
 
             <RuntimeDashboard
 
@@ -81,12 +93,31 @@ function App() {
 
 
 
+
+
+            {/*
+
+                🧠 Intelligence Experience
+
+            */}
+
             <IntelligenceDashboardPanel />
+
+
             <IntelligenceFeedPanel />
+
+
             <DecisionTimeline />
+
+
             <ActionTimeline />
+
+
             <LearningCyclePanel />
+
+
             <CapabilityMapPanel />
+
 
 
         </main>
@@ -94,11 +125,7 @@ function App() {
 
     );
 
-
 }
-
-
-
 
 
 
