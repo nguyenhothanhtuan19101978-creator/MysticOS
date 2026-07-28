@@ -8,6 +8,11 @@ import {
 } from "../ai/memory/supervisor";
 
 
+import {
+    consolidationRuntime
+} from "../ai/memory/consolidation";
+
+
 
 export class MemoryRuntimeService
 implements Service {
@@ -15,6 +20,7 @@ implements Service {
 
     name =
         "memory-runtime";
+
 
 
 
@@ -27,7 +33,12 @@ implements Service {
         );
 
 
+
         memorySupervisor.start();
+
+
+
+        consolidationRuntime.start();
 
 
 
@@ -35,7 +46,9 @@ implements Service {
             "🧠 Memory Runtime ONLINE"
         );
 
+
     }
+
 
 
 
@@ -44,11 +57,17 @@ implements Service {
     Promise<void>{
 
 
+        consolidationRuntime.stop();
+
+
+
         console.log(
             "🧠 Memory Runtime STOPPED"
         );
 
+
     }
+
 
 
 
@@ -56,13 +75,23 @@ implements Service {
     status(){
 
 
-        return memorySupervisor.status();
+        return {
+
+            supervisor:
+                memorySupervisor.status(),
+
+
+            consolidation:
+                consolidationRuntime.status()
+
+        };
 
 
     }
 
 
 }
+
 
 
 

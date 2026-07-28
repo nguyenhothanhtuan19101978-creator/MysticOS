@@ -7,22 +7,28 @@ import type {
 
 
 
-import {
-    worldService
-} from "../services";
+/**
+ * MysticOS Default World Definitions
+ *
+ * This file only provides
+ * world configuration.
+ *
+ * It does NOT:
+ *
+ * - access services
+ * - boot systems
+ * - modify runtime
+ *
+ */
+
+
+export function getDefaultWorlds():
+
+World[] {
 
 
 
-export function registerWorld(){
-
-
-    console.log(
-        "🌌 Initializing MysticOS Worlds..."
-    );
-
-
-
-    const worlds: World[] = [
+    return [
 
 
 
@@ -48,6 +54,7 @@ export function registerWorld(){
 
 
 
+
         {
             id:
             "command-center",
@@ -67,6 +74,7 @@ export function registerWorld(){
             "offline"
 
         },
+
 
 
 
@@ -92,6 +100,7 @@ export function registerWorld(){
 
 
 
+
         {
             id:
             "knowledge-galaxy",
@@ -111,6 +120,7 @@ export function registerWorld(){
             "offline"
 
         },
+
 
 
 
@@ -135,25 +145,9 @@ export function registerWorld(){
         }
 
 
+
     ];
 
-
-
-    for(
-        const world of worlds
-    ){
-
-        worldService.registerWorld(
-            world
-        );
-
-    }
-
-
-
-    console.log(
-        "🌌 World Registry READY"
-    );
 
 
 }

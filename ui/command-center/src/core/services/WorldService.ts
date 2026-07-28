@@ -1,11 +1,20 @@
 // src/core/services/WorldService.ts
 
 
-import type { IService } from "../kernel/types";
+import type {
+    IService
+} from "../kernel/types";
+
 
 import {
     WorldManager
 } from "../world/WorldManager";
+
+
+import {
+    getDefaultWorlds
+} from "../world/registerWorld";
+
 
 import type {
     World
@@ -13,8 +22,11 @@ import type {
 
 
 
+
+
 export class WorldService
 implements IService {
+
 
 
     id = "world";
@@ -23,6 +35,8 @@ implements IService {
 
     private manager:
         WorldManager;
+
+
 
 
 
@@ -37,6 +51,8 @@ implements IService {
 
 
 
+
+
     async initialize():
         Promise<void> {
 
@@ -46,11 +62,43 @@ implements IService {
         );
 
 
+
+        const worlds:
+            World[] =
+            getDefaultWorlds();
+
+
+
+
+
+        for(
+            const world of worlds
+        ){
+
+
+            this.manager.register(
+                world
+            );
+
+
+        }
+
+
+
+
+
+
         console.log(
-            "🌍 WorldService READY"
+            "🌍 World Registry READY:",
+            worlds.length,
+            "worlds"
         );
 
+
+
     }
+
+
 
 
 
@@ -58,7 +106,14 @@ implements IService {
         Promise<void> {
 
 
+        console.log(
+            "🌍 WorldService STARTED"
+        );
+
+
     }
+
+
 
 
 
@@ -66,7 +121,14 @@ implements IService {
         Promise<void> {
 
 
+        console.log(
+            "🌍 WorldService STOPPED"
+        );
+
+
     }
+
+
 
 
 
@@ -74,12 +136,19 @@ implements IService {
         Promise<void> {
 
 
+        console.log(
+            "🌍 WorldService DISPOSED"
+        );
+
+
     }
 
 
 
+
+
     /**
-     * Register World
+     * Register World manually
      */
     registerWorld(
         world: World
@@ -92,6 +161,8 @@ implements IService {
 
 
     }
+
+
 
 
 
@@ -112,6 +183,8 @@ implements IService {
 
 
 
+
+
     /**
      * Get World
      */
@@ -129,8 +202,10 @@ implements IService {
 
 
 
+
+
     /**
-     * Current World
+     * Current active World
      */
     getCurrentWorld(){
 
@@ -139,6 +214,8 @@ implements IService {
 
 
     }
+
+
 
 
 
@@ -154,7 +231,16 @@ implements IService {
     }
 
 
-
 }
+
+
+
+
+
+/**
+ * Compatibility export
+ *
+ * Used by legacy runtime adapters
+ */
 export const worldService =
     new WorldService();

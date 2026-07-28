@@ -30,13 +30,6 @@ from "../companion/Awareness";
 
 
 import {
-    registerWorld
-}
-from "./world/registerWorld";
-
-
-
-import {
     StartObserver
 }
 from "./runtime/SystemObserver";
@@ -45,25 +38,58 @@ from "./runtime/SystemObserver";
 
 
 
-export async function GenesisBoot(){
+
+/**
+ * MysticOS Genesis Activation
+ *
+ * Runtime already booted by Kernel Bootstrap.
+ *
+ * This layer activates:
+ *
+ * - Observer
+ * - Awareness
+ * - Intelligence Loop
+ * - Cognitive Core
+ *
+ */
+
+
+
+export async function GenesisActivation(){
+
+
 
     console.log(
-        "🚀 MysticOS Genesis Boot Starting..."
+
+        "✨ MysticOS Genesis Activation Starting..."
+
     );
+
 
 
 
     try {
 
 
+
+        /*
+         * Runtime Layer
+         */
+
         console.log(
-            "⚙️ Initializing Runtime..."
+
+            "⚙ Initializing Runtime..."
+
         );
 
 
+
         if(
+
             runtimeService &&
+
             typeof runtimeService.initialize === "function"
+
         ){
 
             await runtimeService.initialize();
@@ -72,28 +98,25 @@ export async function GenesisBoot(){
 
 
 
-        console.log(
-            "🌎 Registering World..."
-        );
 
 
-        if(
-            typeof registerWorld === "function"
-        ){
 
-            registerWorld();
-
-        }
-
-
+        /*
+         * Observer
+         */
 
         console.log(
+
             "👁 Starting Observer..."
+
         );
 
 
+
         if(
+
             typeof StartObserver === "function"
+
         ){
 
             StartObserver();
@@ -102,13 +125,26 @@ export async function GenesisBoot(){
 
 
 
+
+
+
+
+        /*
+         * Awareness Layer
+         */
+
         console.log(
+
             "🧠 Activating Awareness..."
+
         );
 
 
+
         if(
+
             typeof ActivateAwareness === "function"
+
         ){
 
             ActivateAwareness();
@@ -117,14 +153,29 @@ export async function GenesisBoot(){
 
 
 
+
+
+
+
+
+        /*
+         * Intelligence Loop
+         */
+
         console.log(
+
             "🔮 Starting Intelligence Loop..."
+
         );
 
 
+
         if(
+
             intelligenceLoop &&
+
             typeof intelligenceLoop.start === "function"
+
         ){
 
             intelligenceLoop.start();
@@ -133,14 +184,29 @@ export async function GenesisBoot(){
 
 
 
+
+
+
+
+
+        /*
+         * Cognitive Core
+         */
+
         console.log(
+
             "🧠 Activating Cognitive Core..."
+
         );
 
 
+
         if(
+
             cognitiveCoordinator &&
+
             typeof cognitiveCoordinator.activate === "function"
+
         ){
 
             cognitiveCoordinator.activate();
@@ -149,8 +215,14 @@ export async function GenesisBoot(){
 
 
 
+
+
+
+
         console.log(
-            "✨ MysticOS Genesis Boot COMPLETE"
+
+            "✨ MysticOS Genesis Activation COMPLETE"
+
         );
 
 
@@ -168,14 +240,18 @@ export async function GenesisBoot(){
 
 
 
+
     }
+
+
 
     catch(error){
 
 
+
         console.error(
 
-            "❌ MysticOS Boot Failed",
+            "❌ MysticOS Genesis Activation Failed",
 
             error
 
@@ -200,6 +276,26 @@ export async function GenesisBoot(){
 
     }
 
+
+}
+
+
+
+
+
+
+/**
+ * Backward compatibility
+ *
+ * Older modules use GenesisBoot()
+ *
+ */
+
+
+export async function GenesisBoot(){
+
+
+    return GenesisActivation();
 
 
 }

@@ -9,7 +9,7 @@ export * from "./EventQueue";
 
 export * from "./EventRegistry";
 
-export * from "./eventDispatcher";
+export * from "./EventDispatcher";
 
 export * from "./eventTypes";
 

@@ -4,9 +4,11 @@
 import type { IService } from "../kernel/types";
 import type { Kernel } from "../kernel/Kernel";
 
+
 import {
     SpatialRuntime
-} from "../runtime";
+}
+from "../runtime";
 
 
 import {
@@ -16,16 +18,34 @@ from "../runtime";
 
 
 
-export class RuntimeService implements IService {
+
+
+export class RuntimeService
+implements IService {
+
 
 
     id = "runtime";
 
 
+
     private spatialRuntime: SpatialRuntime;
 
 
+
     private kernel: Kernel;
+
+
+
+    private initialized =
+        false;
+
+
+
+    private started =
+        false;
+
+
 
 
 
@@ -33,7 +53,10 @@ export class RuntimeService implements IService {
         kernel: Kernel
     ){
 
-        this.kernel = kernel;
+
+        this.kernel =
+            kernel;
+
 
 
         this.spatialRuntime =
@@ -42,7 +65,11 @@ export class RuntimeService implements IService {
                 this.kernel
             );
 
+
     }
+
+
+
 
 
 
@@ -50,9 +77,52 @@ export class RuntimeService implements IService {
 
     async initialize(): Promise<void>{
 
+
+
+        if(this.initialized){
+
+
+            console.log(
+
+                "⚠ RuntimeService already initialized"
+
+            );
+
+
+            return;
+
+        }
+
+
+
+        console.log(
+
+            "⚙ RuntimeService initializing..."
+
+        );
+
+
+
         await this.spatialRuntime.initialize();
 
+
+
+        this.initialized =
+            true;
+
+
+
+        console.log(
+
+            "✅ RuntimeService initialized"
+
+        );
+
+
     }
+
+
+
 
 
 
@@ -61,20 +131,51 @@ export class RuntimeService implements IService {
     async start(): Promise<void>{
 
 
+
+        if(this.started){
+
+
+            console.log(
+
+                "⚠ RuntimeService already started"
+
+            );
+
+
+            return;
+
+        }
+
+
+
         console.log(
+
             "⚙ RuntimeService starting..."
+
         );
+
 
 
         runtimeScheduler.start();
 
 
+
+        this.started =
+            true;
+
+
+
         console.log(
+
             "⏱ Entity Runtime Loop ACTIVE"
+
         );
 
 
     }
+
+
+
 
 
 
@@ -83,11 +184,28 @@ export class RuntimeService implements IService {
     async stop(): Promise<void>{
 
 
+
+        if(!this.started){
+
+            return;
+
+        }
+
+
+
         runtimeScheduler.stop();
 
 
+
+        this.started =
+            false;
+
+
+
         console.log(
+
             "⏹ RuntimeService stopped"
+
         );
 
 
@@ -97,10 +215,29 @@ export class RuntimeService implements IService {
 
 
 
+
+
+
     async dispose(): Promise<void>{
 
 
+
+        this.initialized =
+            false;
+
+
+
+        console.log(
+
+            "🧹 RuntimeService disposed"
+
+        );
+
+
     }
+
+
+
 
 
 
