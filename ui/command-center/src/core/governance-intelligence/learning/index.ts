@@ -1,5 +1,6 @@
-export * from "./GovernanceLearningSignal";
+export * from "./GovernanceFeedback";
 
-export * from "./GovernanceLearningRegistry";
+export * from "./GovernanceLearningMemory";
 
 export * from "./GovernanceLearningEngine";
+

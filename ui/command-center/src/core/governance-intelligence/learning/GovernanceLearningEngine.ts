@@ -1,18 +1,41 @@
 import {
 
-    governanceLearningRegistry
+    governanceLearningMemory
 
 }
-from "./GovernanceLearningRegistry";
+
+from "./GovernanceLearningMemory";
 
 
 
 import type {
 
-    GovernanceLearningSignal
+    GovernanceFeedback
 
 }
-from "./GovernanceLearningSignal";
+
+from "./GovernanceFeedback";
+
+
+
+
+
+export interface LearningResult {
+
+
+    totalFeedback:number;
+
+
+
+    successRate:number;
+
+
+
+    timestamp:number;
+
+
+
+}
 
 
 
@@ -22,66 +45,42 @@ export class GovernanceLearningEngine {
 
 
 
-    record(
+    learn():
 
-        signal:GovernanceLearningSignal
-
-    ):void {
+        LearningResult {
 
 
-        governanceLearningRegistry
-            .register(
-                signal
-            );
 
-    }
+        const feedbacks =
+
+            governanceLearningMemory
+
+                .getAll();
 
 
 
 
 
-    analyze(
+        const total =
 
-        decisionId:string
-
-    ){
-
-
-        const signals =
-
-            governanceLearningRegistry
-                .findByDecision(
-                    decisionId
-                );
+            feedbacks.length;
 
 
 
-        const learningScore =
 
-            signals.length === 0
 
-            ?
+        const success =
 
-            0
+            feedbacks.filter(
 
-            :
+                item =>
 
-            signals.reduce(
-
-                (
-                    total,
-                    signal
-                ) =>
-
-                    total + signal.weight,
-
-                0
+                    item.outcome === "SUCCESS"
 
             )
 
-            /
+            .length;
 
-            signals.length;
 
 
 
@@ -89,22 +88,56 @@ export class GovernanceLearningEngine {
         return {
 
 
-            decisionId,
+            totalFeedback:
+
+                total,
 
 
-            learningScore,
 
+            successRate:
 
-            signalCount:
-                signals.length,
+                total === 0
+
+                ?
+
+                0
+
+                :
+
+                success / total,
+
 
 
             timestamp:
+
                 Date.now()
+
 
 
         };
 
+
+
+    }
+
+
+
+
+
+    record(
+
+        feedback:GovernanceFeedback
+
+    ):void {
+
+
+        governanceLearningMemory
+
+            .record(
+
+                feedback
+
+            );
 
     }
 
@@ -117,5 +150,6 @@ export class GovernanceLearningEngine {
 
 
 export const governanceLearningEngine =
+
     new GovernanceLearningEngine();
 
