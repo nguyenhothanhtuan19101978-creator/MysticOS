@@ -175,6 +175,9 @@ async function startMysticOS(){
     registerIntelligence();
 
 
+    registerSubscribers();
+
+    
     registerExecutive();
 
 

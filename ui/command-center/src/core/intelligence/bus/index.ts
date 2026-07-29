@@ -32,3 +32,8 @@ export type {
 export type {
     IntelligenceEventType
 } from "./EventTypes";
+export {
+    IntelligenceBus
+}
+from "../IntelligenceBus";
+

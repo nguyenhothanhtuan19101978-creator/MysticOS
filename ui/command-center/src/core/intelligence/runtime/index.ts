@@ -58,3 +58,18 @@ console.log(
     "🤖 Agents:",
     monitor.getAgentStatus()
 );
+
+export {
+    RuntimeIntelligenceBridge,
+    runtimeIntelligenceBridge
+}
+from "./RuntimeIntelligenceBridge";
+
+
+
+export {
+    RuntimeEventDispatcher,
+    createRuntimeEventDispatcher
+}
+from "./RuntimeEventDispatcher";
+

@@ -1,7 +1,7 @@
 {
     "summary": {
         "files": 2491,
-        "imports": 1896,
+        "imports": 1897,
         "cycles": 0,
         "violations": 2
     },
@@ -13,8 +13,8 @@
             "risk": "HIGH"
         },
         {
-            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/ai/memory/MemoryRecord",
-            "incoming": 28,
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/MemoryRecord",
+            "incoming": 29,
             "outgoing": 0,
             "risk": "HIGH"
         },
@@ -49,25 +49,25 @@
             "risk": "HIGH"
         },
         {
-            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/kernel",
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/kernel",
             "incoming": 13,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/events",
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/events",
             "incoming": 12,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/intelligence",
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/intelligence",
             "incoming": 12,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/vision/pipeline/VisionObject",
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/vision/pipeline/VisionObject",
             "incoming": 12,
             "outgoing": 0,
             "risk": "HIGH"
@@ -85,7 +85,7 @@
             "risk": "MEDIUM"
         },
         {
-            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/vision/VisionTypes",
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/vision/VisionTypes",
             "incoming": 10,
             "outgoing": 0,
             "risk": "MEDIUM"
@@ -97,25 +97,25 @@
             "risk": "MEDIUM"
         },
         {
-            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/kernel/types",
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/kernel/types",
             "incoming": 9,
             "outgoing": 0,
             "risk": "MEDIUM"
         },
         {
-            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/ai/memory/MemoryStore",
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/MemoryStore",
             "incoming": 8,
             "outgoing": 0,
             "risk": "MEDIUM"
         },
         {
-            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/awakening/identity/CharacterIdentity",
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/awakening/identity/CharacterIdentity",
             "incoming": 8,
             "outgoing": 0,
             "risk": "MEDIUM"
         },
         {
-            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/memory/MemoryRecord",
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/memory/MemoryRecord",
             "incoming": 8,
             "outgoing": 0,
             "risk": "MEDIUM"
@@ -131,13 +131,13 @@
     "layerViolations": [
         {
             "from": "src/core/runtime/adapters/MemoryIntelligenceAdapter.ts",
-            "to": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/ai/memory/supervisor",
+            "to": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/supervisor",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/adapters/MemoryIntelligenceAdapter.ts",
-            "to": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/ai/memory/consolidation",
+            "to": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/consolidation",
             "fromLayer": "core",
             "toLayer": "intelligence"
         }
