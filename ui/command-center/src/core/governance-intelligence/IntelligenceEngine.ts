@@ -18,7 +18,11 @@ import {
 
 from "./GovernancePredictor";
 
-
+import type {
+    GovernanceHistorySignal,
+    GovernanceRiskMetric
+}
+from "./contracts";
 
 
 
@@ -62,11 +66,8 @@ constructor(){
 
 
 analyze(
-
-    history:any[],
-
-    metrics:any[]
-
+    history: GovernanceHistorySignal[],
+    metrics: GovernanceRiskMetric[]
 ){
 
 

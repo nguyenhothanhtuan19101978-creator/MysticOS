@@ -3,6 +3,12 @@ import {
 } from "../runtime";
 
 
+import {
+  governanceBootstrap
+} from "../governance-intelligence";
+
+
+
 export class SystemInitializer {
 
 
@@ -23,15 +29,19 @@ export class SystemInitializer {
 
 
     console.log(
-      "🧠 Initializing MysticOS System..."
+      "?? Initializing MysticOS System..."
     );
 
 
     await this.kernel.boot();
 
 
+    await governanceBootstrap.initialize();
+
+
+
     console.log(
-      "✅ System Initialization Complete"
+      "? System Initialization Complete"
     );
 
   }

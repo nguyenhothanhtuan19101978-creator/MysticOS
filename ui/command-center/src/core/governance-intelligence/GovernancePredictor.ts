@@ -1,5 +1,8 @@
 // src/core/governance-intelligence/GovernancePredictor.ts
-
+import type {
+    GovernanceHistorySignal
+}
+from "./contracts";
 
 export class GovernancePredictor {
 
@@ -7,7 +10,7 @@ export class GovernancePredictor {
 
 predict(
 
-    history:any[]
+    history: GovernanceHistorySignal[]
 
 ){
 

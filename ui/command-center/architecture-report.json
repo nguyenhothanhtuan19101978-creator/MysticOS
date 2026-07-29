@@ -1,7 +1,7 @@
 {
     "summary": {
-        "files": 2491,
-        "imports": 1897,
+        "files": 2498,
+        "imports": 1912,
         "cycles": 0,
         "violations": 2
     },
@@ -79,6 +79,12 @@
             "risk": "HIGH"
         },
         {
+            "file": "src/core/intelligence/runtime/index.ts",
+            "incoming": 0,
+            "outgoing": 10,
+            "risk": "MEDIUM"
+        },
+        {
             "file": "src/core/kernel/boot/index.ts",
             "incoming": 0,
             "outgoing": 10,
@@ -118,12 +124,6 @@
             "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/memory/MemoryRecord",
             "incoming": 8,
             "outgoing": 0,
-            "risk": "MEDIUM"
-        },
-        {
-            "file": "src/core/intelligence/runtime/index.ts",
-            "incoming": 0,
-            "outgoing": 8,
             "risk": "MEDIUM"
         }
     ],

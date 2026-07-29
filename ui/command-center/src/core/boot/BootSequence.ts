@@ -11,7 +11,9 @@ import {
     CoreServiceLoader
 } from "./CoreServiceLoader";
 
-
+import {
+    governanceBootAdapter
+} from "./GovernanceBootAdapter";
 
 import {
     StartupDiagnostics
@@ -104,9 +106,10 @@ export class BootSequence {
             await this.serviceLoader.load();
 
 
+await governanceBootAdapter.initialize();
 
 
-            await this.kernel.boot();
+await this.kernel.boot();
 
 
 

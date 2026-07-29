@@ -7,3 +7,5 @@ export * from "./CoreServiceLoader";
 export * from "./SystemInitializer";
 
 export * from "./StartupDiagnostics";
+export * from "./GovernanceBootAdapter";
+
