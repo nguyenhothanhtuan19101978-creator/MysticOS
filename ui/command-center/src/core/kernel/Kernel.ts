@@ -5,6 +5,10 @@ import { EventBus } from "./EventBus";
 
 import { ServiceRegistry } from "./ServiceRegistry";
 
+import {
+    ServiceContainer
+} from "./container/ServiceContainer";
+
 
 import {
     LifecycleManager,
@@ -38,6 +42,7 @@ implements IKernel {
 
 
 
+
     private static instance:
         Kernel | null = null;
 
@@ -51,9 +56,20 @@ implements IKernel {
 
 
 
-
     private readonly registry:
         ServiceRegistry;
+
+
+
+    /**
+     * MUI-002.4.4
+     *
+     * Unified Service Container
+     *
+     * Compatibility Layer
+     */
+    public readonly container:
+        ServiceContainer;
 
 
 
@@ -86,18 +102,14 @@ implements IKernel {
 
 
 
-
     private online =
         false;
 
 
 
 
-
     private initialized =
         false;
-
-
 
 
 
@@ -132,8 +144,8 @@ implements IKernel {
 
 
 
-
     private constructor(){
+
 
 
         console.log(
@@ -148,8 +160,22 @@ implements IKernel {
 
 
 
+        /*
+         * Legacy Registry
+         */
         this.registry =
             new ServiceRegistry();
+
+
+
+        /*
+         * MUI-002.4.4
+         *
+         * New Container Boundary
+         */
+        this.container =
+            new ServiceContainer();
+
 
 
 
@@ -160,8 +186,10 @@ implements IKernel {
 
 
 
+
         this.health =
             new HealthCenter();
+
 
 
 
@@ -208,10 +236,23 @@ implements IKernel {
 
     register(
         service:IService
-    ):void{
+    ):void {
 
 
+
+        /*
+         * Legacy path
+         */
         this.registry.register(
+            service
+        );
+
+
+
+        /*
+         * New container path
+         */
+        this.container.register(
             service
         );
 
@@ -240,7 +281,7 @@ implements IKernel {
 
     get<T extends IService>(
         id:string
-    ):T{
+    ):T {
 
 
         console.log(
@@ -253,6 +294,31 @@ implements IKernel {
         return this.registry.get<T>(
             id
         );
+
+
+    }
+
+
+
+
+
+
+
+
+    /**
+     * MUI-002.4.4
+     *
+     * New Dependency Resolution API
+     */
+    resolve<T extends IService>(
+        id:string
+    ):T {
+
+
+        return this.container
+            .resolve<T>(
+                id
+            );
 
 
     }
@@ -296,6 +362,7 @@ implements IKernel {
 
 
 
+
         this.lifecycle.transition(
             "kernel",
             LifecycleState.INITIALIZED
@@ -307,6 +374,7 @@ implements IKernel {
             "kernel",
             HealthStatus.HEALTHY
         );
+
 
 
 
@@ -345,6 +413,7 @@ implements IKernel {
 
 
         }
+
 
 
 
@@ -405,10 +474,12 @@ implements IKernel {
 
 
 
+
         this.lifecycle.transition(
             "kernel",
             LifecycleState.STARTING
         );
+
 
 
 
@@ -470,10 +541,8 @@ implements IKernel {
 
 
 
-
         this.online =
             true;
-
 
 
 
@@ -490,7 +559,6 @@ implements IKernel {
             "kernel",
             HealthStatus.HEALTHY
         );
-
 
 
 
@@ -535,7 +603,6 @@ implements IKernel {
     private getRuntimeService():
 
     IService | undefined {
-
 
 
         if(
@@ -600,14 +667,7 @@ implements IKernel {
         if(runtime){
 
 
-            console.log(
-                "🧠 Shutting down Runtime Layer..."
-            );
-
-
-
             await runtime.stop();
-
 
 
             await runtime.dispose();
@@ -653,24 +713,10 @@ implements IKernel {
 
 
 
-            this.lifecycle.transition(
-
-                service.id,
-
-                LifecycleState.STOPPING
-
-            );
-
-
-
-
-
             await service.stop();
 
 
-
             await service.dispose();
-
 
 
 
@@ -691,6 +737,7 @@ implements IKernel {
 
 
 
+
         this.online =
             false;
 
@@ -698,7 +745,6 @@ implements IKernel {
 
         this.initialized =
             false;
-
 
 
 
@@ -715,7 +761,6 @@ implements IKernel {
             "kernel",
             HealthStatus.UNKNOWN
         );
-
 
 
 
