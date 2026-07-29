@@ -3,14 +3,17 @@ import type {
 } from "./ServiceRegistry";
 
 
-import {
-    memorySupervisor
-} from "../ai/memory/supervisor";
+import type {
+    MemoryIntelligencePort
+} from "./contracts/MemoryIntelligencePort";
 
 
+
 import {
-    consolidationRuntime
-} from "../ai/memory/consolidation";
+    memoryIntelligenceAdapter
+} from "./adapters/MemoryIntelligenceAdapter";
+
+
 
 
 
@@ -18,8 +21,29 @@ export class MemoryRuntimeService
 implements Service {
 
 
+
     name =
         "memory-runtime";
+
+
+
+
+    private intelligence:
+    MemoryIntelligencePort;
+
+
+
+    constructor(
+        intelligence:
+        MemoryIntelligencePort =
+            memoryIntelligenceAdapter
+    ){
+
+        this.intelligence =
+            intelligence;
+
+    }
+
 
 
 
@@ -34,11 +58,7 @@ implements Service {
 
 
 
-        memorySupervisor.start();
-
-
-
-        consolidationRuntime.start();
+        await this.intelligence.start();
 
 
 
@@ -53,11 +73,12 @@ implements Service {
 
 
 
+
     async stop():
     Promise<void>{
 
 
-        consolidationRuntime.stop();
+        await this.intelligence.stop();
 
 
 
@@ -72,25 +93,19 @@ implements Service {
 
 
 
+
+
     status(){
 
 
-        return {
-
-            supervisor:
-                memorySupervisor.status(),
-
-
-            consolidation:
-                consolidationRuntime.status()
-
-        };
+        return this.intelligence.status();
 
 
     }
 
 
 }
+
 
 
 

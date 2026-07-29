@@ -1,9 +1,21 @@
-// src/core/runtime/MemorySupervisorBridge.ts
+/**
+ * MysticOS Memory Supervisor Bridge
+ *
+ * Runtime facade.
+ *
+ * MCK-A1.2.3
+ */
+
+
+import type {
+    MemoryIntelligencePort
+} from "./contracts/MemoryIntelligencePort";
 
 
 import {
-    memorySupervisor
-} from "../ai/memory";
+    memoryIntelligenceAdapter
+} from "./adapters/MemoryIntelligenceAdapter";
+
 
 
 
@@ -13,18 +25,37 @@ export class MemorySupervisorBridge {
 
 
 
-    private active:boolean =
+    private active =
         false;
 
 
 
+    private readonly memory:
+    MemoryIntelligencePort;
 
 
-    /**
-     * Activate Memory Supervisor
-     */
-    start():void {
 
+
+
+    constructor(
+        memory:
+        MemoryIntelligencePort =
+            memoryIntelligenceAdapter
+    ){
+
+        this.memory =
+            memory;
+
+    }
+
+
+
+
+
+
+
+    async start():
+    Promise<void>{
 
 
         if(this.active){
@@ -35,8 +66,7 @@ export class MemorySupervisorBridge {
 
 
 
-        memorySupervisor
-            .start();
+        await this.memory.start();
 
 
 
@@ -57,15 +87,10 @@ export class MemorySupervisorBridge {
 
 
 
-
-    /**
-     * Inspect memory health
-     */
     inspect(){
 
 
-        return memorySupervisor
-            .inspect();
+        return this.memory.inspect();
 
 
     }
@@ -75,15 +100,10 @@ export class MemorySupervisorBridge {
 
 
 
-
-    /**
-     * Trigger learning evolution cycle
-     */
     evolve(){
 
 
-        return memorySupervisor
-            .evolve();
+        return this.memory.evolve();
 
 
     }
@@ -93,10 +113,6 @@ export class MemorySupervisorBridge {
 
 
 
-
-    /**
-     * Runtime memory diagnostics
-     */
     status(){
 
 
@@ -107,11 +123,8 @@ export class MemorySupervisorBridge {
                 this.active,
 
 
-
             memory:
-                memorySupervisor
-                .status()
-
+                this.memory.status()
 
 
         };
@@ -125,10 +138,12 @@ export class MemorySupervisorBridge {
 
 
 
-    /**
-     * Shutdown bridge
-     */
-    stop():void{
+    async stop():
+    Promise<void>{
+
+
+        await this.memory.stop();
+
 
 
         this.active =
@@ -136,8 +151,6 @@ export class MemorySupervisorBridge {
 
 
     }
-
-
 
 
 }

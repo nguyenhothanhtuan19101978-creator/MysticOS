@@ -1,91 +1,74 @@
-// src/core/kernel/container/DependencyResolver.ts
-
-
-import type {
-    IService
-} from "../types";
-
-
-import type {
-    ServiceProvider
-} from "./ServiceProvider";
-
-
-
-
-
 /**
+ * MysticOS Kernel
  * Dependency Resolver
  *
- * MUI-002.4.2
+ * MUI-002.4.1
  *
- * Responsible for resolving
- * managed service instances.
+ * Responsibilities:
+ * - Manage ServiceProvider registry
+ * - Resolve IService instances
+ * - Track dependency graph
+ * - Prevent circular resolution
  */
+
+import { DependencyGraph } from "./DependencyGraph";
+import { ResolutionContext } from "./ResolutionContext";
+
+import type { ServiceProvider } from "./ServiceProvider";
+import type { IService } from "../types";
+
+
 export class DependencyResolver {
 
 
-
-    private providers:
-    Map<string, ServiceProvider<any>>
-    =
-    new Map();
+    private readonly providers =
+        new Map<string, ServiceProvider<IService>>();
 
 
+    private readonly instances =
+        new Map<string, IService>();
 
 
-    private instances:
-    Map<string, IService>
-    =
-    new Map();
+    private readonly graph =
+        new DependencyGraph();
 
 
-
-
+    private readonly context =
+        new ResolutionContext();
 
 
 
     registerProvider<T extends IService>(
         provider: ServiceProvider<T>
-    ):void {
-
+    ): void {
 
         this.providers.set(
             provider.id,
             provider
         );
 
-
     }
 
 
 
-
-
-
-
-
     resolve<T extends IService>(
-        id:string
-    ):T {
+        id: string
+    ): T {
 
 
-        /**
-         * Singleton cache
-         */
-        const existing =
+        this.context.assertNoCycle(id);
+
+
+
+        const cached =
             this.instances.get(id);
 
 
+        if (cached) {
 
-        if(existing){
-
-            return existing as T;
+            return cached as T;
 
         }
-
-
-
 
 
 
@@ -94,75 +77,102 @@ export class DependencyResolver {
 
 
 
-
-        if(!provider){
-
+        if (!provider) {
 
             throw new Error(
-                `Provider not found: ${id}`
+                `Service provider not found: ${id}`
             );
-
 
         }
 
 
 
+        this.context.push(id);
 
 
 
-        const instance =
-            provider.create();
+        try {
+
+
+            const instance =
+                provider.create();
 
 
 
-
-        this.instances.set(
-            id,
-            instance
-        );
-
+            this.instances.set(
+                id,
+                instance
+            );
 
 
-        return instance as T;
 
+            return instance as T;
+
+
+
+        } finally {
+
+
+            this.context.pop();
+
+
+        }
 
     }
-
-
-
-
-
 
 
 
     hasProvider(
-        id:string
-    ):boolean {
-
+        id: string
+    ): boolean {
 
         return this.providers.has(id);
-
 
     }
 
 
 
+    trackDependency(
+        source: string,
+        target: string
+    ): void {
+
+
+        this.graph.addDependency(
+            source,
+            target
+        );
+
+    }
 
 
 
+    getGraph(): DependencyGraph {
+
+        return this.graph;
+
+    }
 
 
-    clear():void {
+
+    getResolutionChain(): string[] {
+
+        return this.context.getChain();
+
+    }
+
+
+
+    clear(): void {
 
 
         this.providers.clear();
 
-
         this.instances.clear();
+
+        this.context.clear();
 
 
     }
-
-
 
 }

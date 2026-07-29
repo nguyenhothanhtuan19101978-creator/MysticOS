@@ -1,19 +1,25 @@
 {
     "summary": {
-        "files": 1828,
-        "imports": 1300,
+        "files": 2491,
+        "imports": 1896,
         "cycles": 0,
-        "violations": 0
+        "violations": 2
     },
     "hotspots": [
         {
             "file": "src/core/runtime/index.ts",
             "incoming": 0,
-            "outgoing": 28,
+            "outgoing": 30,
             "risk": "HIGH"
         },
         {
             "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/ai/memory/MemoryRecord",
+            "incoming": 28,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
+            "file": "react",
             "incoming": 26,
             "outgoing": 0,
             "risk": "HIGH"
@@ -21,7 +27,43 @@
         {
             "file": "src/main.tsx",
             "incoming": 0,
-            "outgoing": 21,
+            "outgoing": 20,
+            "risk": "HIGH"
+        },
+        {
+            "file": "src/core/intelligence/index.ts",
+            "incoming": 0,
+            "outgoing": 19,
+            "risk": "HIGH"
+        },
+        {
+            "file": "src/core/ai/architecture/index.ts",
+            "incoming": 0,
+            "outgoing": 16,
+            "risk": "HIGH"
+        },
+        {
+            "file": "src/core/events/index.ts",
+            "incoming": 0,
+            "outgoing": 13,
+            "risk": "HIGH"
+        },
+        {
+            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/kernel",
+            "incoming": 13,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
+            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/events",
+            "incoming": 12,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
+            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/intelligence",
+            "incoming": 12,
+            "outgoing": 0,
             "risk": "HIGH"
         },
         {
@@ -31,9 +73,9 @@
             "risk": "HIGH"
         },
         {
-            "file": "react",
-            "incoming": 11,
-            "outgoing": 0,
+            "file": "src/core/ai/memory/index.ts",
+            "incoming": 0,
+            "outgoing": 11,
             "risk": "HIGH"
         },
         {
@@ -49,25 +91,25 @@
             "risk": "MEDIUM"
         },
         {
-            "file": "src/core/ai/memory/index.ts",
+            "file": "src/ui/temple/index.ts",
             "incoming": 0,
-            "outgoing": 9,
+            "outgoing": 10,
             "risk": "MEDIUM"
         },
         {
-            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/events",
-            "incoming": 9,
-            "outgoing": 0,
-            "risk": "MEDIUM"
-        },
-        {
-            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/kernel",
+            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/kernel/types",
             "incoming": 9,
             "outgoing": 0,
             "risk": "MEDIUM"
         },
         {
             "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/ai/memory/MemoryStore",
+            "incoming": 8,
+            "outgoing": 0,
+            "risk": "MEDIUM"
+        },
+        {
+            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/awakening/identity/CharacterIdentity",
             "incoming": 8,
             "outgoing": 0,
             "risk": "MEDIUM"
@@ -83,50 +125,21 @@
             "incoming": 0,
             "outgoing": 8,
             "risk": "MEDIUM"
-        },
-        {
-            "file": "src/core/autonomy/index.ts",
-            "incoming": 0,
-            "outgoing": 7,
-            "risk": "MEDIUM"
-        },
-        {
-            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/runtime",
-            "incoming": 7,
-            "outgoing": 0,
-            "risk": "MEDIUM"
-        },
-        {
-            "file": "src/core/companion/index.ts",
-            "incoming": 0,
-            "outgoing": 7,
-            "risk": "MEDIUM"
-        },
-        {
-            "file": "src/core/decision/index.ts",
-            "incoming": 0,
-            "outgoing": 7,
-            "risk": "MEDIUM"
-        },
-        {
-            "file": "src/core/doctor/index.ts",
-            "incoming": 0,
-            "outgoing": 7,
-            "risk": "MEDIUM"
-        },
-        {
-            "file": "src/core/runtime/registerSceneComponents.ts",
-            "incoming": 0,
-            "outgoing": 7,
-            "risk": "MEDIUM"
-        },
-        {
-            "file": "src/core/vision/index.ts",
-            "incoming": 0,
-            "outgoing": 7,
-            "risk": "MEDIUM"
         }
     ],
     "cycles": [],
-    "layerViolations": []
+    "layerViolations": [
+        {
+            "from": "src/core/runtime/adapters/MemoryIntelligenceAdapter.ts",
+            "to": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/ai/memory/supervisor",
+            "fromLayer": "core",
+            "toLayer": "intelligence"
+        },
+        {
+            "from": "src/core/runtime/adapters/MemoryIntelligenceAdapter.ts",
+            "to": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/ai/memory/consolidation",
+            "fromLayer": "core",
+            "toLayer": "intelligence"
+        }
+    ]
 }

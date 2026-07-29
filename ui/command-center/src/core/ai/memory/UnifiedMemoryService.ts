@@ -28,6 +28,11 @@ import type {
 } from "../execution/ExecutionResult";
 
 
+import type {
+    MemoryRecord
+} from "./MemoryRecord";
+
+
 
 class UnifiedMemoryService {
 
@@ -49,7 +54,7 @@ class UnifiedMemoryService {
 
 
     remember(
-        memory:any
+        memory: MemoryRecord
     ){
 
         memoryStore.add(
@@ -70,7 +75,7 @@ class UnifiedMemoryService {
 
 
     learn(
-        result:ExecutionResult
+        result: ExecutionResult
     ){
 
 
@@ -94,8 +99,8 @@ class UnifiedMemoryService {
 
 
     addKnowledge(
-        agentId:string,
-        content:any
+        agentId: string,
+        content: any
     ){
 
 
@@ -120,8 +125,8 @@ class UnifiedMemoryService {
 
 
     addInsight(
-        agentId:string,
-        insight:any
+        agentId: string,
+        insight: any
     ){
 
 
@@ -145,15 +150,29 @@ class UnifiedMemoryService {
 
 
 
-    recall(
-        agentId:string
+        recall(
+        agentId: string
     ){
-
 
         return memoryStore.getByAgent(
             agentId
         );
 
+    }
+
+
+
+    getAll(){
+
+        return memoryStore.getAll();
+
+    }
+
+
+
+    count(){
+
+        return memoryStore.count();
 
     }
 

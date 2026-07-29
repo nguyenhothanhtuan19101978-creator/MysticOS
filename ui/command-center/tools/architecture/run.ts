@@ -41,7 +41,8 @@
  * RegressionGuard
  *
  */
-
+import fs from "fs";
+import path from "path";
 
 import {
     DependencyScanner
@@ -147,6 +148,7 @@ console.log(
 
 
 
+
 // =====================================
 // Layer Validation
 // =====================================
@@ -192,7 +194,21 @@ const architectureReport =
 
     );
 
+// =====================================
+// Persist Architecture Evidence
+// =====================================
 
+fs.writeFileSync(
+    path.resolve(
+        "architecture-report.json"
+    ),
+    JSON.stringify(
+        architectureReport,
+        null,
+        4
+    ),
+    "utf8"
+);
 
 console.log(
     "✅ Architecture Report Generated"
@@ -215,6 +231,7 @@ const intelligence =
     ArchitectureIntelligenceRunner.run(
         architectureReport
     );
+
 
 
 
@@ -304,8 +321,16 @@ const metrics =
         architectureReport.summary.cycles,
 
 
+    /**
+     * FIX MCK-A1.2.2
+     *
+     * Use actual layer validation result.
+     *
+     * Do not use summary.violations because
+     * it represents aggregated report violations.
+     */
     layerViolations:
-        architectureReport.summary.violations
+        architectureReport.layerViolations.length
 
 };
 
@@ -313,8 +338,10 @@ const metrics =
 
 
 
+
 const baseline =
     baselineManager.loadBaseline();
+
 
 
 
