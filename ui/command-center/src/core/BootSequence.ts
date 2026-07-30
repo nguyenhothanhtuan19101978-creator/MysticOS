@@ -1,4 +1,4 @@
-// src/core/BootSequence.ts
+﻿// src/core/BootSequence.ts
 
 
 import {
@@ -35,6 +35,24 @@ import {
 from "./runtime/SystemObserver";
 
 
+import {
+    ActivateLegacyRuntimeEventAdapter
+}
+from "./events/LegacyRuntimeEventAdapter";
+
+
+import {
+    RuntimeMonitor
+}
+from "../runtime/RuntimeMonitor";
+
+
+import {
+    RuntimeEventProbe
+}
+from "./events/RuntimeEventProbe";
+
+
 
 
 
@@ -61,7 +79,7 @@ export async function GenesisActivation(){
 
     console.log(
 
-        "✨ MysticOS Genesis Activation Starting..."
+        "âœ¨ MysticOS Genesis Activation Starting..."
 
     );
 
@@ -78,9 +96,34 @@ export async function GenesisActivation(){
 
         console.log(
 
-            "⚙ Initializing Runtime..."
+            "âš™ Initializing Runtime..."
 
         );
+
+
+        /*
+         * Runtime Event Perception Bridge
+         */
+
+        ActivateLegacyRuntimeEventAdapter();
+
+
+        /*
+         * Runtime Monitor
+         */
+
+        const runtimeMonitor =
+            new RuntimeMonitor();
+
+
+        runtimeMonitor.start();
+
+
+        /*
+         * Runtime Event Verification Probe
+         */
+
+        RuntimeEventProbe();
 
 
 
@@ -107,7 +150,7 @@ export async function GenesisActivation(){
 
         console.log(
 
-            "👁 Starting Observer..."
+            "ðŸ‘ Starting Observer..."
 
         );
 
@@ -135,7 +178,7 @@ export async function GenesisActivation(){
 
         console.log(
 
-            "🧠 Activating Awareness..."
+            "ðŸ§  Activating Awareness..."
 
         );
 
@@ -164,7 +207,7 @@ export async function GenesisActivation(){
 
         console.log(
 
-            "🔮 Starting Intelligence Loop..."
+            "ðŸ”® Starting Intelligence Loop..."
 
         );
 
@@ -195,7 +238,7 @@ export async function GenesisActivation(){
 
         console.log(
 
-            "🧠 Activating Cognitive Core..."
+            "ðŸ§  Activating Cognitive Core..."
 
         );
 
@@ -221,7 +264,7 @@ export async function GenesisActivation(){
 
         console.log(
 
-            "✨ MysticOS Genesis Activation COMPLETE"
+            "âœ¨ MysticOS Genesis Activation COMPLETE"
 
         );
 
@@ -251,7 +294,7 @@ export async function GenesisActivation(){
 
         console.error(
 
-            "❌ MysticOS Genesis Activation Failed",
+            "âŒ MysticOS Genesis Activation Failed",
 
             error
 
@@ -299,3 +342,6 @@ export async function GenesisBoot(){
 
 
 }
+
+
+

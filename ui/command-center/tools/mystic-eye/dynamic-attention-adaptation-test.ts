@@ -1,51 +1,30 @@
-﻿/**
- * Mystic Eye Dynamic Attention Adaptation Test
- *
- * MXA-EYE-013.A.2
- */
+﻿import { DynamicAttentionController } from "../../src/core/founder/perception/attention/DynamicAttentionController";
 
+const controller = new DynamicAttentionController();
 
-import {
- DynamicAttentionEngine
-}
-from "./adaptive/DynamicAttentionEngine";
-
-
-
-const engine =
-
-new DynamicAttentionEngine();
-
-
-
-const result =
-
-engine.adapt({
-
-    SYSTEM_HEALTH:
-        "HIGH",
-
-
-    MEMORY:
-        "NORMAL"
-
-});
-
-
-
-console.log(
-"🔄 Mystic Eye Dynamic Attention Adaptation"
+const result = controller.adapt(
+  {
+    level:"MEDIUM",
+    intensity:0.5,
+    timestamp:new Date().toISOString()
+  },
+  0.9
 );
 
-
+console.log("👁️ Mystic Eye Dynamic Attention Adaptation");
 
 console.log(
-
-JSON.stringify(
-result,
-null,
-2
-
-)
-
+  JSON.stringify(
+    {
+      source:"MYSTIC_EYE",
+      type:"DYNAMIC_ATTENTION_ADAPTATION",
+      adaptation:result,
+      status:
+        result.authority === "PERCEPTION_ONLY"
+          ? "PASS"
+          : "FAIL"
+    },
+    null,
+    2
+  )
 );

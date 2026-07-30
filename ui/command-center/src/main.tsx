@@ -1,4 +1,4 @@
-// src/main.tsx
+﻿// src/main.tsx
 
 
 import { StrictMode } from "react";
@@ -112,6 +112,12 @@ import {
 } from "./core/intelligence/executive/registerExecutive";
 
 
+import {
+    registerSubscribers
+}
+from "./core/intelligence/subscribers/registerSubscribers";
+
+
 
 // Runtime initialization
 
@@ -131,7 +137,7 @@ async function startMysticOS(){
 
 
     console.log(
-        "🌌 Starting MysticOS..."
+        "ðŸŒŒ Starting MysticOS..."
     );
 
 
@@ -241,7 +247,7 @@ async function startMysticOS(){
 
 
     console.log(
-        "🌌 MysticOS READY"
+        "ðŸŒŒ MysticOS READY"
     );
 
 
