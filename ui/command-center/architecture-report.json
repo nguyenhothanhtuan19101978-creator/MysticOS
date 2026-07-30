@@ -1,7 +1,7 @@
 {
     "summary": {
-        "files": 2498,
-        "imports": 1912,
+        "files": 3079,
+        "imports": 2363,
         "cycles": 0,
         "violations": 2
     },
@@ -13,15 +13,27 @@
             "risk": "HIGH"
         },
         {
-            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/MemoryRecord",
+            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/ai/memory/MemoryRecord",
             "incoming": 29,
             "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
+            "file": "src/core/automation-intelligence/index.ts",
+            "incoming": 0,
+            "outgoing": 28,
             "risk": "HIGH"
         },
         {
             "file": "react",
             "incoming": 26,
             "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
+            "file": "src/core/governance-intelligence/index.ts",
+            "incoming": 0,
+            "outgoing": 21,
             "risk": "HIGH"
         },
         {
@@ -43,31 +55,37 @@
             "risk": "HIGH"
         },
         {
+            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/governance-intelligence/decision-memory/ArchitectureDecision",
+            "incoming": 14,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
             "file": "src/core/events/index.ts",
             "incoming": 0,
             "outgoing": 13,
             "risk": "HIGH"
         },
         {
-            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/kernel",
+            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/kernel",
             "incoming": 13,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/events",
+            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/events",
             "incoming": 12,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/intelligence",
+            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/intelligence",
             "incoming": 12,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/vision/pipeline/VisionObject",
+            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/vision/pipeline/VisionObject",
             "incoming": 12,
             "outgoing": 0,
             "risk": "HIGH"
@@ -91,7 +109,7 @@
             "risk": "MEDIUM"
         },
         {
-            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/vision/VisionTypes",
+            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/vision/VisionTypes",
             "incoming": 10,
             "outgoing": 0,
             "risk": "MEDIUM"
@@ -103,26 +121,8 @@
             "risk": "MEDIUM"
         },
         {
-            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/kernel/types",
+            "file": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/kernel/types",
             "incoming": 9,
-            "outgoing": 0,
-            "risk": "MEDIUM"
-        },
-        {
-            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/MemoryStore",
-            "incoming": 8,
-            "outgoing": 0,
-            "risk": "MEDIUM"
-        },
-        {
-            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/awakening/identity/CharacterIdentity",
-            "incoming": 8,
-            "outgoing": 0,
-            "risk": "MEDIUM"
-        },
-        {
-            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/memory/MemoryRecord",
-            "incoming": 8,
             "outgoing": 0,
             "risk": "MEDIUM"
         }
@@ -131,13 +131,13 @@
     "layerViolations": [
         {
             "from": "src/core/runtime/adapters/MemoryIntelligenceAdapter.ts",
-            "to": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/supervisor",
+            "to": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/ai/memory/supervisor",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/adapters/MemoryIntelligenceAdapter.ts",
-            "to": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/consolidation",
+            "to": "D:/Tuấn/Mystic/MysticOS/ui/command-center/src/core/ai/memory/consolidation",
             "fromLayer": "core",
             "toLayer": "intelligence"
         }

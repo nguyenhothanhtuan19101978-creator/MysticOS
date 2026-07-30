@@ -78,6 +78,14 @@ import {
     ArchitectureIntelligenceRunner
 } from "./ArchitectureIntelligenceRunner";
 
+import {
+    GovernanceResolver
+} from "./governance/GovernanceResolver";
+
+import {
+    ViolationIdentityMapper
+} from "./governance/ViolationIdentityMapper";
+
 
 
 
@@ -182,6 +190,35 @@ console.log(
 // Architecture Report
 // =====================================
 
+
+
+// =====================================
+// Governance Resolution
+// =====================================
+
+const violationIdentityMapper =
+    new ViolationIdentityMapper();
+
+
+const governanceResolver =
+    new GovernanceResolver();
+
+
+const violationIdentities =
+    violationIdentityMapper.mapMany(
+        layerReport.violations
+    );
+
+
+const effectiveViolations =
+    governanceResolver.resolve(
+        violationIdentities
+    );
+
+
+console.log(
+    `Effective violations: ${effectiveViolations.length}`
+);
 
 const architectureReport =
     ArchitectureReport.generate(
@@ -330,7 +367,7 @@ const metrics =
      * it represents aggregated report violations.
      */
     layerViolations:
-        architectureReport.layerViolations.length
+        effectiveViolations.length
 
 };
 
