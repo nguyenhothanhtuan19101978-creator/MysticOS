@@ -1,0 +1,201 @@
+﻿import {
+    runtimeEventStream
+}
+from "../../../events/RuntimeEventStream";
+
+
+import {
+    mysticEyeUnifiedPerceptionHub
+}
+from "../MysticEyeUnifiedPerceptionHub";
+
+
+import {
+    MysticEyeAttentionEngine
+}
+from "../attention/MysticEyeAttentionEngine";
+
+
+
+export class MysticEyeRuntimeObservationBridge {
+
+
+
+    private unsubscribe:
+        (()=>void) | null = null;
+
+
+
+    private attention:
+        MysticEyeAttentionEngine;
+
+
+
+    constructor(){
+
+
+        this.attention =
+            new MysticEyeAttentionEngine();
+
+
+    }
+
+
+
+
+
+    start():void {
+
+
+        if(this.unsubscribe){
+
+
+            console.log(
+                "⚠ Mystic Eye Runtime Bridge already active"
+            );
+
+
+            return;
+
+        }
+
+
+
+
+        console.log(
+            "👁 Mystic Eye Runtime Observation Bridge ONLINE"
+        );
+
+
+
+
+        this.unsubscribe =
+            runtimeEventStream.subscribe(
+
+                event => {
+
+
+
+                    const signal = {
+
+
+                        source:
+                            event.source,
+
+
+                        type:
+                            this.mapType(event.type),
+
+
+                        message:
+                            event.message
+
+
+                    };
+
+
+
+
+                    const attention =
+                        this.attention.evaluate(
+                            signal
+                        );
+
+
+
+
+                    console.log(
+
+                        "👁 Mystic Eye Attention:",
+
+                        attention
+
+                    );
+
+
+
+
+                    mysticEyeUnifiedPerceptionHub.receive(
+
+                        signal
+
+                    );
+
+
+
+                }
+
+            );
+
+
+    }
+
+
+
+
+
+
+    stop():void {
+
+
+        this.unsubscribe?.();
+
+
+        this.unsubscribe = null;
+
+
+    }
+
+
+
+
+
+
+
+    private mapType(
+        type:string
+    ):
+
+    "SYSTEM" | "RUNTIME" | "SECURITY" | "INTELLIGENCE" {
+
+
+        if(
+            type.includes("SECURITY")
+        ){
+
+            return "SECURITY";
+
+        }
+
+
+
+
+        if(
+            type.includes("INTELLIGENCE")
+        ){
+
+            return "INTELLIGENCE";
+
+        }
+
+
+
+
+        if(
+            type.includes("RUNTIME")
+        ){
+
+            return "RUNTIME";
+
+        }
+
+
+
+
+        return "SYSTEM";
+
+
+    }
+
+
+}

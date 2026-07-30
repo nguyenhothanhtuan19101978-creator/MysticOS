@@ -2,6 +2,7 @@
 from "./MysticEyeObservationGateway";
 
 
+
 export class MysticEyeUnifiedPerceptionHub {
 
 
@@ -10,26 +11,61 @@ export class MysticEyeUnifiedPerceptionHub {
 
 
 
+
     subscribe(
         listener:
             (signal: MysticEyeSignal) => void
-    ): void {
+    ):
+        ()=>void {
+
 
         this.listeners.push(
             listener
         );
+
+
+
+        return ()=>{
+
+
+            this.listeners =
+                this.listeners.filter(
+
+                    item =>
+                        item !== listener
+
+                );
+
+
+        };
+
+
     }
+
 
 
 
     receive(
-        signal: MysticEyeSignal
-    ): void {
+        signal:MysticEyeSignal
+    ):void {
 
 
         this.listeners.forEach(
+
             listener =>
                 listener(signal)
+
         );
+
+
     }
+
+
 }
+
+
+
+
+
+export const mysticEyeUnifiedPerceptionHub =
+    new MysticEyeUnifiedPerceptionHub();

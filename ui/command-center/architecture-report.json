@@ -1,7 +1,7 @@
 {
     "summary": {
-        "files": 3130,
-        "imports": 2383,
+        "files": 3177,
+        "imports": 2433,
         "cycles": 0,
         "violations": 2
     },
@@ -39,7 +39,7 @@
         {
             "file": "src/main.tsx",
             "incoming": 0,
-            "outgoing": 20,
+            "outgoing": 21,
             "risk": "HIGH"
         },
         {
@@ -97,6 +97,18 @@
             "risk": "HIGH"
         },
         {
+            "file": "src/core/BootSequence.ts",
+            "incoming": 0,
+            "outgoing": 11,
+            "risk": "HIGH"
+        },
+        {
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/founder/perception/MysticEyeObservationGateway",
+            "incoming": 10,
+            "outgoing": 0,
+            "risk": "MEDIUM"
+        },
+        {
             "file": "src/core/intelligence/runtime/index.ts",
             "incoming": 0,
             "outgoing": 10,
@@ -111,18 +123,6 @@
         {
             "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/vision/VisionTypes",
             "incoming": 10,
-            "outgoing": 0,
-            "risk": "MEDIUM"
-        },
-        {
-            "file": "src/ui/temple/index.ts",
-            "incoming": 0,
-            "outgoing": 10,
-            "risk": "MEDIUM"
-        },
-        {
-            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/kernel/types",
-            "incoming": 9,
             "outgoing": 0,
             "risk": "MEDIUM"
         }

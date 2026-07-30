@@ -1,0 +1,27 @@
+﻿export interface OptimizationFeedback {
+
+    improvement: string;
+
+    confidence: number;
+
+}
+
+
+export class OptimizationFeedbackLoop {
+
+
+    generate(input: unknown): OptimizationFeedback {
+
+        return {
+
+            improvement:
+                "context-processing-improvement",
+
+            confidence: 0.5
+
+        };
+
+    }
+
+
+}

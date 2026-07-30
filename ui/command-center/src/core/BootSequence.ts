@@ -53,6 +53,24 @@ import {
 from "./events/RuntimeEventProbe";
 
 
+import {
+    StartMysticEyeRuntimeBridge
+}
+from "./founder/perception/bridge/startMysticEyeRuntimeBridge";
+
+
+import {
+    StartTemporalPerception
+}
+from "./founder/perception/temporal/startTemporalPerception";
+
+
+import {
+    StartAwarenessPipelineRuntime
+}
+from "./founder/perception/context/startAwarenessPipelineRuntime";
+
+
 
 
 
@@ -124,6 +142,15 @@ export async function GenesisActivation(){
          */
 
         RuntimeEventProbe();
+
+
+        StartMysticEyeRuntimeBridge();
+
+
+        StartTemporalPerception();
+
+
+        StartAwarenessPipelineRuntime();
 
 
 
