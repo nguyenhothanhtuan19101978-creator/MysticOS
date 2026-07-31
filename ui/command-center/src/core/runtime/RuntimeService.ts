@@ -33,6 +33,26 @@ import {
 } from "./RuntimeDiagnosticsManager";
 
 
+import type {
+    KernelStatusProvider
+} from "./providers/KernelStatusProvider";
+
+
+import type {
+    MemoryStatusProvider
+} from "./providers/MemoryStatusProvider";
+
+
+import {
+    DefaultKernelStatusProvider
+} from "./providers/DefaultKernelStatusProvider";
+
+
+import {
+    DefaultMemoryStatusProvider
+} from "./providers/DefaultMemoryStatusProvider";
+
+
 export class RuntimeService
 
 implements IService {
@@ -66,6 +86,14 @@ implements IService {
 
     private readonly diagnosticsManager:
         RuntimeDiagnosticsManager;
+
+
+    private readonly kernelStatusProvider:
+        KernelStatusProvider;
+
+
+    private readonly memoryStatusProvider:
+        MemoryStatusProvider;
 
 
 
@@ -104,11 +132,21 @@ implements IService {
 
 
 
+        this.kernelStatusProvider =
+            new DefaultKernelStatusProvider();
+
+
+        this.memoryStatusProvider =
+            new DefaultMemoryStatusProvider();
+
+
         this.diagnosticsManager =
             new RuntimeDiagnosticsManager(
                 this.registry,
                 this.lifecycleManager,
-                this.healingManager
+                this.healingManager,
+                this.kernelStatusProvider,
+                this.memoryStatusProvider
             );
 
 
@@ -327,5 +365,15 @@ implements IService {
 
 export const runtimeService =
     new RuntimeService();
+
+
+
+
+
+
+
+
+
+
 
 

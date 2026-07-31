@@ -1,6 +1,11 @@
-﻿import {
-    kernel
-} from "../kernel";
+﻿import type {
+    KernelStatusProvider
+} from "./providers/KernelStatusProvider";
+
+
+import type {
+    MemoryStatusProvider
+} from "./providers/MemoryStatusProvider";
 
 
 import {
@@ -18,33 +23,59 @@ import {
 } from "./RuntimeHealingManager";
 
 
-import {
-    memorySupervisorBridge
-} from "./MemorySupervisorBridge";
-
-
 
 export class RuntimeDiagnosticsManager {
 
 
-    private readonly registry: RuntimeRegistry;
+    private readonly registry:
+        RuntimeRegistry;
 
-    private readonly lifecycleManager: RuntimeLifecycleManager;
 
-    private readonly healingManager: RuntimeHealingManager;
+    private readonly lifecycleManager:
+        RuntimeLifecycleManager;
+
+
+    private readonly healingManager:
+        RuntimeHealingManager;
+
+
+    private readonly kernelStatusProvider:
+        KernelStatusProvider;
+
+
+    private readonly memoryStatusProvider:
+        MemoryStatusProvider;
+
 
 
     constructor(
         registry: RuntimeRegistry,
         lifecycleManager: RuntimeLifecycleManager,
-        healingManager: RuntimeHealingManager
+        healingManager: RuntimeHealingManager,
+        kernelStatusProvider: KernelStatusProvider,
+        memoryStatusProvider: MemoryStatusProvider
     ){
 
-        this.registry = registry;
 
-        this.lifecycleManager = lifecycleManager;
+        this.registry =
+            registry;
 
-        this.healingManager = healingManager;
+
+        this.lifecycleManager =
+            lifecycleManager;
+
+
+        this.healingManager =
+            healingManager;
+
+
+        this.kernelStatusProvider =
+            kernelStatusProvider;
+
+
+        this.memoryStatusProvider =
+            memoryStatusProvider;
+
 
     }
 
@@ -93,31 +124,25 @@ export class RuntimeDiagnosticsManager {
                 state.lifecycle,
 
 
-
             active:
                 state.active,
-
 
 
             initialized:
                 state.initialized,
 
 
-
             shuttingDown:
                 state.shuttingDown,
 
 
-
             memory:
-                memorySupervisorBridge
+                this.memoryStatusProvider
                 .status(),
-
 
 
             health:
                 this.healthStats(),
-
 
 
             healing:
@@ -125,10 +150,10 @@ export class RuntimeDiagnosticsManager {
                 .healingStatus(),
 
 
-
             kernel:
 
-                kernel.isOnline()
+                this.kernelStatusProvider
+                .isOnline()
 
                 ?
 
@@ -165,10 +190,8 @@ export class RuntimeDiagnosticsManager {
                 state.active,
 
 
-
             initialized:
                 state.initialized,
-
 
 
             lifecycle:
@@ -218,7 +241,8 @@ export class RuntimeDiagnosticsManager {
 
             kernel:
 
-                kernel.isOnline()
+                this.kernelStatusProvider
+                .isOnline()
 
                 ?
 
@@ -231,7 +255,7 @@ export class RuntimeDiagnosticsManager {
 
 
             memory:
-                memorySupervisorBridge
+                this.memoryStatusProvider
                 .status(),
 
 
@@ -253,7 +277,4 @@ export class RuntimeDiagnosticsManager {
     }
 
 
-
 }
-
-
