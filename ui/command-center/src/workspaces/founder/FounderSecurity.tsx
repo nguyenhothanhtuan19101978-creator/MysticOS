@@ -1,10 +1,12 @@
-import {
+﻿import {
 
   accessManager,
 
   sessionManager,
 
   securityAudit,
+
+  founderSecurityIntelligenceAdapter,
 
 } from "../../core/security";
 
@@ -30,7 +32,16 @@ export default function FounderSecurity(){
 
 
 
+  const securityOverview =
+    founderSecurityIntelligenceAdapter
+      .getOverview();
+
+
+
+
+
   const controls = [
+
 
     {
       title: "Founder Access",
@@ -83,6 +94,45 @@ export default function FounderSecurity(){
 
     },
 
+
+    {
+      title: "Security Posture",
+
+      description:
+        "Current security intelligence posture",
+
+      status:
+        securityOverview.status,
+
+    },
+
+
+    {
+      title: "Risk Score",
+
+      description:
+        "Calculated security risk level",
+
+      status:
+        String(
+          securityOverview.riskScore
+        ),
+
+    },
+
+
+    {
+      title: "Threat Trend",
+
+      description:
+        "Observed threat movement",
+
+      status:
+        securityOverview.threatTrend,
+
+    },
+
+
   ];
 
 
@@ -116,8 +166,9 @@ export default function FounderSecurity(){
             text-muted-foreground
           "
         >
-          Identity protection and access management
+          Identity protection and security intelligence
         </p>
+
 
       </div>
 
@@ -138,6 +189,7 @@ export default function FounderSecurity(){
             control => (
 
               <div
+
                 key={
                   control.title
                 }
@@ -147,6 +199,7 @@ export default function FounderSecurity(){
                   border
                   p-4
                 "
+
               >
 
                 <h3
@@ -180,7 +233,9 @@ export default function FounderSecurity(){
                     font-medium
                   "
                 >
+
                   Status: {control.status}
+
                 </div>
 
 
@@ -191,11 +246,48 @@ export default function FounderSecurity(){
           )
         }
 
+
+      </div>
+
+
+      <div
+        className="
+          rounded-md
+          border
+          p-4
+        "
+      >
+
+        <h3
+          className="
+            font-semibold
+          "
+        >
+          Intelligence Summary
+        </h3>
+
+
+        <p
+          className="
+            mt-2
+            text-sm
+            text-muted-foreground
+          "
+        >
+
+          {
+            securityOverview.message
+          }
+
+        </p>
+
+
       </div>
 
 
     </section>
 
   );
+
 
 }

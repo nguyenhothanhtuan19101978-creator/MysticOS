@@ -1,0 +1,36 @@
+﻿import {
+
+    securityLearningEngine
+
+}
+from "./intelligence/learning/SecurityLearningEngine";
+
+
+
+export type {
+
+    SecurityDecisionFeedback
+
+}
+from "./intelligence/learning/SecurityDecisionFeedback";
+
+
+
+export type {
+
+    SecurityPatternScore
+
+}
+from "./intelligence/learning/SecurityPatternScore";
+
+
+
+export {
+
+    SecurityThreatConfidenceService
+
+}
+from "./intelligence/confidence/SecurityThreatConfidenceService";
+
+
+

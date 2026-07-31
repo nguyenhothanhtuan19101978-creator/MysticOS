@@ -22,9 +22,20 @@ import {
 from "../context-focus/MysticEyeContextResolver";
 
 
+import {
+    MysticEyeAwarenessConnector
+}
+from "../MysticEyeAwarenessConnector";
+
+
+import {
+    founderAwarenessService
+}
+from "../../awareness/startFounderAwareness";
+
+
 
 export class MysticEyeRuntimeObservationBridge {
-
 
 
     private unsubscribe:
@@ -42,6 +53,11 @@ export class MysticEyeRuntimeObservationBridge {
 
 
 
+    private awarenessConnector:
+        MysticEyeAwarenessConnector;
+
+
+
 
     constructor(){
 
@@ -55,8 +71,13 @@ export class MysticEyeRuntimeObservationBridge {
             new MysticEyeContextResolver();
 
 
-    }
 
+        this.awarenessConnector =
+            new MysticEyeAwarenessConnector(
+                founderAwarenessService
+            );
+
+    }
 
 
 
@@ -86,6 +107,7 @@ export class MysticEyeRuntimeObservationBridge {
         console.log(
             "👁 Mystic Eye Runtime Observation Bridge ONLINE"
         );
+
 
 
 
@@ -122,6 +144,14 @@ export class MysticEyeRuntimeObservationBridge {
 
 
 
+                    this.awarenessConnector.connect(
+                        signal
+                    );
+
+
+
+
+
                     const attention =
 
                         this.attention.evaluate(
@@ -142,7 +172,6 @@ export class MysticEyeRuntimeObservationBridge {
                             attention
 
                         );
-
 
 
 
@@ -183,7 +212,6 @@ export class MysticEyeRuntimeObservationBridge {
 
 
 
-
     stop():void {
 
 
@@ -194,7 +222,6 @@ export class MysticEyeRuntimeObservationBridge {
 
 
     }
-
 
 
 

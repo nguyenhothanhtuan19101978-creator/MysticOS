@@ -1,65 +1,250 @@
-export {
+﻿export {
 
-  identityService,
+    accessManager
 
-} from "./IdentityService";
-
-
-
-export type {
-
-  FounderIdentity,
-
-} from "./IdentityService";
-
+}
+from "./AccessManager";
 
 
 export {
 
-  accessManager,
+    sessionManager
 
-} from "./AccessManager";
+}
+from "./SessionManager";
 
+
+export {
+
+    securityAudit
+
+}
+from "./SecurityAudit";
+
+
+export {
+
+    securityRuntimeEventBridge
+
+}
+from "./bridge/SecurityRuntimeEventBridge";
+
+
+export {
+
+    securityEventRegistry
+
+}
+from "./events/SecurityEventRegistry";
+
+
+export {
+
+    threatSignalAnalyzer
+
+}
+from "./events/ThreatSignalAnalyzer";
+
+
+export {
+
+    securityResponsePlanner
+
+}
+from "./response/SecurityResponsePlanner";
+
+
+export {
+
+    runtimeSecurityEventListener
+
+}
+from "./bridge/RuntimeSecurityEventListener";
+
+
+export {
+
+    securityGovernanceDecisionService
+
+}
+from "./governance/SecurityGovernanceDecisionService";
+
+
+export {
+
+    securityThreatPipeline
+
+}
+from "./intelligence/SecurityThreatPipeline";
+
+
+export {
+
+    securityResponseEnforcementAdapter
+
+}
+from "./response/SecurityResponseEnforcementAdapter";
+
+
+export {
+
+    securityRuntimeCoordinator
+
+}
+from "./runtime/SecurityRuntimeCoordinator";
+
+
+export {
+
+    securityRuntimeCoordinatorListener
+
+}
+from "./bridge/SecurityRuntimeCoordinatorListener";
+
+
+export {
+
+    securityMemoryStore
+
+}
+from "./intelligence/memory/SecurityMemoryStore";
+
+
+export {
+
+    securityLearningEngine
+
+}
+from "./intelligence/learning/SecurityLearningEngine";
+
+
+export type { SecurityDecisionFeedback } from "./intelligence/learning/SecurityDecisionFeedback";
+
+
+export type { SecurityPatternScore } from "./intelligence/learning/SecurityPatternScore";
+
+
+export { SecurityThreatConfidenceService } from "./intelligence/confidence/SecurityThreatConfidenceService";export {
+
+    adaptiveThreatAnalyzer
+
+}
+from "./intelligence/analyzer/AdaptiveThreatAnalyzer";
+
+
+export {
+
+    threatAnalyzerAdapter
+
+}
+from "./intelligence/analyzer/ThreatAnalyzerAdapter";
+
+
+export {
+
+    securityAuditTimelineRegistry
+
+}
+from "./audit/SecurityAuditTimelineRegistry";
+
+
+export {
+
+    securityEvidenceService
+
+}
+from "./audit/SecurityEvidenceService";
+
+
+export {
+
+    securityEvidenceIntelligenceAdapter
+
+}
+from "./intelligence/SecurityEvidenceIntelligenceAdapter";
+
+
+export {
+
+    securityAnalyticsEngine
+
+}
+from "./analytics/SecurityAnalyticsEngine";
+
+
+export {
+
+    securityIntelligenceStore
+
+}
+from "./intelligence/SecurityIntelligenceStore";
+
+
+export type { SecurityIntelligenceSnapshot } from "./intelligence/SecurityIntelligenceSnapshot";
+
+
+export {
+
+    securityIntelligenceRuntimeFeed
+
+}
+from "./runtime/SecurityIntelligenceRuntimeFeed";
+
+
+export {
+
+    securityTelemetryHistory
+
+}
+from "./intelligence/SecurityTelemetryHistory";
+
+
+export {
+
+    securityTrendAnalyzer
+
+}
+from "./intelligence/SecurityTrendAnalyzer";
+
+
+export type { SecurityTrendDirection } from "./intelligence/SecurityTrendTypes";
+
+
+export {
+
+    securityInsightEngine
+
+}
+from "./intelligence/SecurityInsightEngine";
 
 
 export type {
 
-  AccessLevel,
+    SecurityInsight
 
-  AccessRequest,
+}
+from "./intelligence/SecurityInsightTypes";
 
-} from "./AccessManager";
+
+export {
+
+    founderSecurityIntelligenceAdapter,
+
+    FounderSecurityIntelligenceAdapter
+
+}
+from "./adapters/FounderSecurityIntelligenceAdapter";
 
 
 
 export {
 
-  sessionManager,
+    identityService
 
-} from "./SessionManager";
-
-
-
-export type {
-
-  FounderSession,
-
-} from "./SessionManager";
+}
+from "./IdentityService";
 
 
 
-export {
-
-  securityAudit,
-
-} from "./SecurityAudit";
 
 
-
-export type {
-
-  SecurityEvent,
-
-  SecurityEventType,
-
-} from "./SecurityAudit";

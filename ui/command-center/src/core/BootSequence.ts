@@ -1,4 +1,10 @@
-﻿// src/core/BootSequence.ts
+﻿
+import {
+    securityRuntimeCoordinatorListener
+}
+from "./security";
+
+// src/core/BootSequence.ts
 
 
 import {
@@ -51,6 +57,12 @@ import {
     RuntimeEventProbe
 }
 from "./events/RuntimeEventProbe";
+
+
+import {
+    runtimeSecurityEventListener
+}
+from "./security/bridge/RuntimeSecurityEventListener";
 
 
 import {
@@ -126,6 +138,9 @@ export async function GenesisActivation(){
         ActivateLegacyRuntimeEventAdapter();
 
 
+        runtimeSecurityEventListener.start();
+
+
         /*
          * Runtime Monitor
          */
@@ -151,6 +166,9 @@ export async function GenesisActivation(){
 
 
         StartAwarenessPipelineRuntime();
+
+
+        securityRuntimeCoordinatorListener.start();
 
 
 
@@ -369,6 +387,10 @@ export async function GenesisBoot(){
 
 
 }
+
+
+
+
 
 
 

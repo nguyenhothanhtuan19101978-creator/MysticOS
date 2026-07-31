@@ -1,4 +1,4 @@
-import {
+﻿import {
     memoryStore
 } from "./MemoryStore";
 
@@ -41,10 +41,8 @@ class UnifiedMemoryService {
         new ExperienceProcessor();
 
 
-
     private knowledge =
         new KnowledgeProcessor();
-
 
 
     private insight =
@@ -74,10 +72,22 @@ class UnifiedMemoryService {
 
 
 
+    store(
+        memory: MemoryRecord
+    ){
+
+        return this.remember(
+            memory
+        );
+
+    }
+
+
+
+
     learn(
         result: ExecutionResult
     ){
-
 
         const memory =
             this.experience.process(
@@ -85,24 +95,19 @@ class UnifiedMemoryService {
             );
 
 
-        this.remember(
+        return this.remember(
             memory
         );
-
-
-        return memory;
 
     }
 
 
 
 
-
     addKnowledge(
-        agentId: string,
-        content: any
+        agentId:string,
+        content:any
     ){
-
 
         const memory =
             this.knowledge.create(
@@ -111,24 +116,19 @@ class UnifiedMemoryService {
             );
 
 
-        this.remember(
+        return this.remember(
             memory
         );
-
-
-        return memory;
 
     }
 
 
 
 
-
     addInsight(
-        agentId: string,
-        insight: any
+        agentId:string,
+        insight:any
     ){
-
 
         const memory =
             this.insight.create(
@@ -137,21 +137,17 @@ class UnifiedMemoryService {
             );
 
 
-        this.remember(
+        return this.remember(
             memory
         );
-
-
-        return memory;
 
     }
 
 
 
 
-
-        recall(
-        agentId: string
+    recall(
+        agentId:string
     ){
 
         return memoryStore.getByAgent(
@@ -159,6 +155,7 @@ class UnifiedMemoryService {
         );
 
     }
+
 
 
 
@@ -170,6 +167,7 @@ class UnifiedMemoryService {
 
 
 
+
     count(){
 
         return memoryStore.count();
@@ -177,10 +175,16 @@ class UnifiedMemoryService {
     }
 
 
-
 }
+
+
 
 
 
 export const memoryService =
     new UnifiedMemoryService();
+
+
+
+export const unifiedMemoryService =
+    memoryService;

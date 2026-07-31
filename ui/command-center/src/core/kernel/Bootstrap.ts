@@ -1,4 +1,10 @@
-import { Kernel } from "./Kernel";
+﻿import { Kernel } from "./Kernel";
+
+
+import {
+    mysticEyeAwarenessRuntimeConnector
+}
+from "../founder/perception/startMysticEyeAwarenessRuntime";
 
 
 import {
@@ -11,16 +17,6 @@ import {
 
 
 
-
-
-/**
- * MysticOS Bootstrap
- *
- * Kernel
- *   |
- * Core Services
- *
- */
 
 
 
@@ -37,12 +33,6 @@ export async function bootstrap(): Promise<Kernel> {
         Kernel.getInstance();
 
 
-
-
-
-    /*
-     * World Service
-     */
 
 
     console.log(
@@ -66,24 +56,12 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
-    console.log(
-        "🌍 World Service Registered"
-    );
 
-
-
-
-
-
-    /*
-     * Navigation Service
-     */
 
 
     console.log(
         "🧭 Register Navigation Service"
     );
-
 
 
     kernel.register(
@@ -98,11 +76,6 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
-
-
-    /*
-     * Runtime Service
-     */
 
 
     console.log(
@@ -133,15 +106,21 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
-    /*
-     * Boot Kernel
-     */
+    console.log(
+        "👁 Start Mystic Eye Awareness Runtime"
+    );
+
+
+    mysticEyeAwarenessRuntimeConnector.start();
+
+
+
+
 
 
     console.log(
         "🚀 Starting MysticOS Kernel..."
     );
-
 
 
     await kernel.boot();
