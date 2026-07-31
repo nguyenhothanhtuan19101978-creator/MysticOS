@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeEvolutionAnalyzer.ts
+﻿// src/core/runtime/RuntimeEvolutionAnalyzer.ts
 
 
 /**

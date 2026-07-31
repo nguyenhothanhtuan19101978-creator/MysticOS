@@ -1,4 +1,4 @@
-import {
+﻿import {
   EventBus
 } from "./EventBus";
 
@@ -51,7 +51,7 @@ export class RuntimeKernel {
 
 
     console.log(
-      "🚀 MysticOS Kernel Booting..."
+      "ðŸš€ MysticOS Kernel Booting..."
     );
 
 
@@ -81,7 +81,7 @@ export class RuntimeKernel {
 
 
     console.log(
-      "🧠 MysticOS Kernel ONLINE"
+      "ðŸ§  MysticOS Kernel ONLINE"
     );
 
   }

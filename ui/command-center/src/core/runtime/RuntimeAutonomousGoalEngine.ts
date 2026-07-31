@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeAutonomousGoalEngine.ts
+﻿// src/core/runtime/RuntimeAutonomousGoalEngine.ts
 
 
 /**

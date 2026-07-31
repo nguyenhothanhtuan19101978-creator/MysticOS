@@ -1,4 +1,4 @@
-export interface RuntimeModule {
+﻿export interface RuntimeModule {
   id: string;
   name: string;
 

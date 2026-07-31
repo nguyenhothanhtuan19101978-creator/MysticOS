@@ -1,4 +1,4 @@
-export interface RuntimeInfo {
+﻿export interface RuntimeInfo {
   version: string;
   state: "BOOTING" | "READY" | "RUNNING" | "SHUTDOWN";
   modules: number;

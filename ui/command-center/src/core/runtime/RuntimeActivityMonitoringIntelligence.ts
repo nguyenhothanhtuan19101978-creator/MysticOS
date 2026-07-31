@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeActivityMonitoringIntelligence.ts
+﻿// src/core/runtime/RuntimeActivityMonitoringIntelligence.ts
 
 
 /**

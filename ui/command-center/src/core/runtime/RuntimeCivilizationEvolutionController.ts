@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeCivilizationEvolutionController.ts
+﻿// src/core/runtime/RuntimeCivilizationEvolutionController.ts
 
 
 /**

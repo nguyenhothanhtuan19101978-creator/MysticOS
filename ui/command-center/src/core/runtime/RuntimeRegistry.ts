@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeRegistry.ts
+﻿// src/core/runtime/RuntimeRegistry.ts
 
 
 import type {

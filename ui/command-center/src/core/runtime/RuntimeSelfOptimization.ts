@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeSelfOptimization.ts
+﻿// src/core/runtime/RuntimeSelfOptimization.ts
 
 
 /**

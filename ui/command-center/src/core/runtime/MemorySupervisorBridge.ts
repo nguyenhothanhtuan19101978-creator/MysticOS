@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MysticOS Memory Supervisor Bridge
  *
  * Runtime facade.
@@ -76,7 +76,7 @@ export class MemorySupervisorBridge {
 
 
         console.log(
-            "🧠 Memory Supervisor Online..."
+            "ðŸ§  Memory Supervisor Online..."
         );
 
 
@@ -161,3 +161,4 @@ export class MemorySupervisorBridge {
 
 export const memorySupervisorBridge =
     new MemorySupervisorBridge();
+

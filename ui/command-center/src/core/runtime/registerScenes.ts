@@ -1,4 +1,4 @@
-import {
+﻿import {
  sceneRegistry
 } from "../spatial/SceneRegistry";
 

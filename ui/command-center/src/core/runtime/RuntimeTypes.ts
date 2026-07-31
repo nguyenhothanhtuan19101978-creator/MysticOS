@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeTypes.ts
+﻿// src/core/runtime/RuntimeTypes.ts
 
 
 import type {

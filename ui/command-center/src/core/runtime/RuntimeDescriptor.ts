@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeDescriptor.ts
+﻿// src/core/runtime/RuntimeDescriptor.ts
 
 /**
  * Runtime lifecycle state.

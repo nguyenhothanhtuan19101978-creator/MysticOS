@@ -1,4 +1,4 @@
-// src/core/runtime/AutonomousOptimizationBridge.ts
+﻿// src/core/runtime/AutonomousOptimizationBridge.ts
 
 
 /**

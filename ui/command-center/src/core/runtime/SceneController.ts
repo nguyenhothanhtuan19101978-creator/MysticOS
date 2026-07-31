@@ -1,4 +1,4 @@
-import {
+﻿import {
  eventBus
 } from "../kernel/EventBus";
 

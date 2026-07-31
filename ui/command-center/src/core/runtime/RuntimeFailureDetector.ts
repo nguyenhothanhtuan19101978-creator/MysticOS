@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeFailureDetector.ts
+﻿// src/core/runtime/RuntimeFailureDetector.ts
 
 
 import type {

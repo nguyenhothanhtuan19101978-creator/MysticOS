@@ -1,4 +1,4 @@
-import {
+﻿import {
   sceneRegistry
 } from "../spatial/SceneRegistry";
 
@@ -48,7 +48,7 @@ class SceneRuntime {
 
 
     console.log(
-      "🎬 Scene Activated:",
+      "ðŸŽ¬ Scene Activated:",
       scene.name
     );
 

@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeBehaviorAnalyzer.ts
+﻿// src/core/runtime/RuntimeBehaviorAnalyzer.ts
 
 
 import {

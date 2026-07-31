@@ -1,4 +1,4 @@
-import { kernel } from "../kernel";
+﻿import { kernel } from "../kernel";
 import type { RuntimeStatus } from "./RuntimeStatus";
 
 class Runtime {

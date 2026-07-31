@@ -1,4 +1,4 @@
-// src/core/runtime/SpatialRuntime.ts
+﻿// src/core/runtime/SpatialRuntime.ts
 
 
 import type { Kernel } from "../kernel/Kernel";
@@ -33,7 +33,7 @@ export class SpatialRuntime {
 
 
         console.log(
-            "🌀 SpatialRuntime Initializing..."
+            "ðŸŒ€ SpatialRuntime Initializing..."
         );
 
 
@@ -46,14 +46,14 @@ export class SpatialRuntime {
 
 
         console.log(
-            "🌍 World Service Connected:",
+            "ðŸŒ World Service Connected:",
             this.worldService
         );
 
 
 
         console.log(
-            "🌀 SpatialRuntime READY"
+            "ðŸŒ€ SpatialRuntime READY"
         );
 
 
@@ -148,7 +148,7 @@ export class SpatialRuntime {
 
 
         console.log(
-            "🌀 SpatialRuntime DISPOSED"
+            "ðŸŒ€ SpatialRuntime DISPOSED"
         );
 
 

@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeEvolutionMemory.ts
+﻿// src/core/runtime/RuntimeEvolutionMemory.ts
 
 
 /**

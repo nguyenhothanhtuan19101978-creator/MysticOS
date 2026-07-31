@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeAutonomousPlanner.ts
+﻿// src/core/runtime/RuntimeAutonomousPlanner.ts
 
 
 import type {

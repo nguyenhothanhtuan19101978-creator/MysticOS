@@ -1,65 +1,238 @@
-export interface Service {
-  name: string;
+﻿export interface Service {
 
-  start?(): Promise<void>;
+    name: string;
 
-  stop?(): Promise<void>;
+    start?(): Promise<void>;
+
+    stop?(): Promise<void>;
+
 }
+
+
+
+export type ServiceStatus =
+
+    | "REGISTERED"
+
+    | "RUNNING"
+
+    | "STOPPED"
+
+    | "ERROR";
+
+
+
+interface ServiceRuntimeInfo {
+
+    service: Service;
+
+    status: ServiceStatus;
+
+    error?: unknown;
+
+    startedAt?: Date;
+
+    stoppedAt?: Date;
+
+}
+
+
+
 
 
 export class ServiceRegistry {
 
-  private services =
-    new Map<string, Service>();
 
 
-  register(service: Service) {
-
-    this.services.set(
-      service.name,
-      service
-    );
-
-  }
+    private services =
+        new Map<string, ServiceRuntimeInfo>();
 
 
-  get<T extends Service>(
-    name: string
-  ): T | undefined {
-
-    return this.services.get(name) as T | undefined;
-
-  }
 
 
-  async startAll() {
 
-    for (const service of this.services.values()) {
+    register(
+        service: Service
+    ): void {
 
-      await service.start?.();
+
+        this.services.set(
+            service.name,
+            {
+                service,
+                status: "REGISTERED"
+            }
+        );
+
 
     }
 
-  }
 
 
-  async stopAll() {
 
-    for (const service of this.services.values()) {
 
-      await service.stop?.();
+    unregister(
+        name: string
+    ): boolean {
+
+
+        return this.services.delete(name);
 
     }
 
-  }
 
 
-  list(): string[] {
 
-    return [
-      ...this.services.keys()
-    ];
 
-  }
+    get<T extends Service>(
+        name: string
+    ): T | undefined {
+
+
+        return this.services
+            .get(name)
+            ?.service as T | undefined;
+
+
+    }
+
+
+
+
+
+    async startAll(): Promise<void> {
+
+
+        for(
+            const entry
+            of this.services.values()
+        ){
+
+            try {
+
+
+                await entry.service.start?.();
+
+
+                entry.status =
+                    "RUNNING";
+
+
+                entry.startedAt =
+                    new Date();
+
+
+            }
+
+            catch(error){
+
+
+                entry.status =
+                    "ERROR";
+
+
+                entry.error =
+                    error;
+
+
+            }
+
+        }
+
+
+    }
+
+
+
+
+
+    async stopAll(): Promise<void> {
+
+
+        for(
+            const entry
+            of this.services.values()
+        ){
+
+            try {
+
+
+                await entry.service.stop?.();
+
+
+                entry.status =
+                    "STOPPED";
+
+
+                entry.stoppedAt =
+                    new Date();
+
+
+            }
+
+            catch(error){
+
+
+                entry.status =
+                    "ERROR";
+
+
+                entry.error =
+                    error;
+
+
+            }
+
+        }
+
+
+    }
+
+
+
+
+
+    list(): string[] {
+
+
+        return [
+            ...this.services.keys()
+        ];
+
+
+    }
+
+
+
+
+
+    status(){
+
+
+        return [
+            ...this.services.entries()
+        ]
+        .map(
+            ([
+                name,
+                info
+            ]) => ({
+
+                name,
+
+                status:
+                    info.status,
+
+                error:
+                    info.error ?? null
+
+            })
+        );
+
+
+    }
+
+
 
 }
+

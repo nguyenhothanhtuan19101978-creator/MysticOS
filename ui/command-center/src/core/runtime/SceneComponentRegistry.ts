@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   ComponentType
 } from "react";
 
@@ -22,7 +22,7 @@ class SceneComponentRegistry {
 
 
     console.log(
-      "🧩 Scene Component Registered:",
+      "ðŸ§© Scene Component Registered:",
       id
     );
 

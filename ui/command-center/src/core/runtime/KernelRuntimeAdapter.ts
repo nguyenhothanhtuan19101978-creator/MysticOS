@@ -1,4 +1,4 @@
-// src/core/runtime/KernelRuntimeAdapter.ts
+﻿// src/core/runtime/KernelRuntimeAdapter.ts
 
 
 import {
@@ -48,7 +48,7 @@ export class KernelRuntimeAdapter {
 
 
         console.log(
-            "🔗 Runtime Adapter Boot"
+            "ðŸ”— Runtime Adapter Boot"
         );
 
 

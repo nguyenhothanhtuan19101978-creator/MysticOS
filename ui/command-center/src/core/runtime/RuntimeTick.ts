@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeTick.ts
+﻿// src/core/runtime/RuntimeTick.ts
 
 
 export interface RuntimeTick {

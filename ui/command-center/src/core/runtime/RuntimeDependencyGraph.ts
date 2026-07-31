@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeDependencyGraph.ts
+﻿// src/core/runtime/RuntimeDependencyGraph.ts
 
 
 import type {

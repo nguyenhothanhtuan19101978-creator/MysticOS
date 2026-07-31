@@ -1,4 +1,4 @@
-// src/core/intelligence/runtime/RuntimeEvent.ts
+﻿// src/core/intelligence/runtime/RuntimeEvent.ts
 
 export type RuntimeEventLevel =
     | "info"

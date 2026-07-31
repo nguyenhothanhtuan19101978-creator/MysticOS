@@ -1,4 +1,4 @@
-// ======================================
+﻿// ======================================
 // MysticOS Runtime Public API
 
 // Core Runtime
@@ -43,3 +43,4 @@ export * from "./EntityProcessor";
 export * from "./SystemObserver";
 export * from "./UpdateLoop";
 export * from "./KernelRuntimeAdapter";
+

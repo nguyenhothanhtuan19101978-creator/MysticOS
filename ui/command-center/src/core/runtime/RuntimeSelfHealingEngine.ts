@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeSelfHealingEngine.ts
+﻿// src/core/runtime/RuntimeSelfHealingEngine.ts
 
 
 import type {

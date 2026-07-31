@@ -1,4 +1,4 @@
-// src/core/runtime/UpdateLoop.ts
+﻿// src/core/runtime/UpdateLoop.ts
 
 
 import {
@@ -57,7 +57,7 @@ start(){
 
     console.log(
 
-        "⚙ Runtime Loop Started"
+        "âš™ Runtime Loop Started"
 
     );
 
@@ -100,7 +100,7 @@ stop(){
 
     console.log(
 
-        "⏹ Runtime Loop Stopped"
+        "â¹ Runtime Loop Stopped"
 
     );
 

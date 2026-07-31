@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeGoalSystem.ts
+﻿// src/core/runtime/RuntimeGoalSystem.ts
 
 
 /**

@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeStrategicPlanningEngine.ts
+﻿// src/core/runtime/RuntimeStrategicPlanningEngine.ts
 
 
 /**

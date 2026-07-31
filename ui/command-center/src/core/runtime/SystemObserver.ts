@@ -1,11 +1,11 @@
-// src/core/runtime/SystemObserver.ts
+﻿// src/core/runtime/SystemObserver.ts
 
 
 export function StartObserver(){
 
 
     console.log(
-        "👁 System Observer ONLINE"
+        "ðŸ‘ System Observer ONLINE"
     );
 
 

@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeAutonomousOperationLoop.ts
+﻿// src/core/runtime/RuntimeAutonomousOperationLoop.ts
 
 
 /**

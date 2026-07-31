@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeSelfEvolutionLoop.ts
+﻿// src/core/runtime/RuntimeSelfEvolutionLoop.ts
 
 
 /**

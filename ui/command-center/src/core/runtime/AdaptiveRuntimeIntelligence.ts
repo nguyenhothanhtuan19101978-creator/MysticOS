@@ -1,4 +1,4 @@
-// src/core/runtime/AdaptiveRuntimeIntelligence.ts
+﻿// src/core/runtime/AdaptiveRuntimeIntelligence.ts
 
 
 import {

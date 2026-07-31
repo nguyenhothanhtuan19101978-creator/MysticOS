@@ -1,4 +1,4 @@
-// src/core/runtime/EntityProcessor.ts
+﻿// src/core/runtime/EntityProcessor.ts
 
 
 import {
@@ -39,7 +39,7 @@ update(
 
         console.log(
 
-            "🔄 Updating Entity:",
+            "ðŸ”„ Updating Entity:",
 
             entity.id,
 

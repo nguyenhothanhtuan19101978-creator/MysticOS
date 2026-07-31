@@ -1,4 +1,4 @@
-export interface RuntimeStatus {
+﻿export interface RuntimeStatus {
   kernel: "ONLINE" | "OFFLINE";
   registry: "ONLINE" | "OFFLINE";
   events: "ONLINE" | "OFFLINE";

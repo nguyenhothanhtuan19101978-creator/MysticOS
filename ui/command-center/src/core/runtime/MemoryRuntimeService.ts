@@ -1,4 +1,4 @@
-import type {
+﻿import type {
     Service
 } from "./ServiceRegistry";
 
@@ -53,7 +53,7 @@ implements Service {
 
 
         console.log(
-            "🧠 Starting Memory Runtime..."
+            "ðŸ§  Starting Memory Runtime..."
         );
 
 
@@ -63,7 +63,7 @@ implements Service {
 
 
         console.log(
-            "🧠 Memory Runtime ONLINE"
+            "ðŸ§  Memory Runtime ONLINE"
         );
 
 
@@ -83,7 +83,7 @@ implements Service {
 
 
         console.log(
-            "🧠 Memory Runtime STOPPED"
+            "ðŸ§  Memory Runtime STOPPED"
         );
 
 
@@ -112,3 +112,4 @@ implements Service {
 
 export const memoryRuntimeService =
     new MemoryRuntimeService();
+

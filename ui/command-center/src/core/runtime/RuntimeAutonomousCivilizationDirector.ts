@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeAutonomousCivilizationDirector.ts
+﻿// src/core/runtime/RuntimeAutonomousCivilizationDirector.ts
 
 
 /**

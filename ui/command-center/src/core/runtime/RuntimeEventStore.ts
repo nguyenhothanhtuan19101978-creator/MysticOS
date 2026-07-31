@@ -1,4 +1,4 @@
-// src/core/intelligence/runtime/RuntimeEventStore.ts
+﻿// src/core/intelligence/runtime/RuntimeEventStore.ts
 
 import type {
     RuntimeEvent

@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeOptimizationEngine.ts
+﻿// src/core/runtime/RuntimeOptimizationEngine.ts
 
 
 import {

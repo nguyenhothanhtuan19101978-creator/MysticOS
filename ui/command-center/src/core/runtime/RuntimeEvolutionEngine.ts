@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeEvolutionEngine.ts
+﻿// src/core/runtime/RuntimeEvolutionEngine.ts
 
 
 /**

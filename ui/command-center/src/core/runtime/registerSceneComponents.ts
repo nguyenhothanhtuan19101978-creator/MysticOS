@@ -1,4 +1,4 @@
-import {
+﻿import {
  sceneComponentRegistry
 } from "./SceneComponentRegistry";
 import KnowledgeGalaxyScene

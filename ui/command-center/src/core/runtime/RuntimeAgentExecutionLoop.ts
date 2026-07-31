@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeAgentExecutionLoop.ts
+﻿// src/core/runtime/RuntimeAgentExecutionLoop.ts
 
 
 import {
