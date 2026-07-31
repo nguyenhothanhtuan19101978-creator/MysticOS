@@ -1,13 +1,104 @@
-// src/core/security/bridge/SecurityRuntimeEventBridge.ts
+﻿import {
+    runtimeEventBus
+}
+from "../../events/RuntimeEventBus";
+
 
 import {
-    runtimeEventStream
-} from "../../events/RuntimeEventStream";
+    securityRuntimeCoordinator
+}
+from "../runtime/SecurityRuntimeCoordinator";
 
 
 import type {
     SecurityEventRecord
-} from "../events/SecurityEventTypes";
+}
+from "../events/SecurityEventTypes";
+
+
+
+
+
+function mapSecurityEventType(
+
+    type:string
+
+):
+
+SecurityEventRecord["type"] {
+
+
+    if(
+        type.includes("AUTH")
+        ||
+        type.includes("IDENTITY")
+    ){
+
+        return "IDENTITY_FAILURE";
+
+    }
+
+
+
+    if(
+        type.includes("ACCESS")
+        ||
+        type.includes("PERMISSION")
+    ){
+
+        return "PERMISSION_DENIED";
+
+    }
+
+
+
+    if(
+        type.includes("THREAT")
+        ||
+        type.includes("SUSPICIOUS")
+    ){
+
+        return "SUSPICIOUS_ACTIVITY";
+
+    }
+
+
+
+    return "ACCESS_ANOMALY";
+
+}
+
+
+
+
+
+function isSecurityRelevant(
+
+    eventType:string
+
+){
+
+    return (
+
+        eventType.includes("SECURITY")
+
+        ||
+
+        eventType.includes("THREAT")
+
+        ||
+
+        eventType.includes("AUTH")
+
+        ||
+
+        eventType.includes("ACCESS")
+
+    );
+
+}
+
+
 
 
 
@@ -15,58 +106,101 @@ export class SecurityRuntimeEventBridge {
 
 
 
-    publishSecurityEvent(
-        event: SecurityEventRecord
-    ):void {
+    start(){
 
 
-        runtimeEventStream.publish({
+        runtimeEventBus.subscribe(
 
-            id:
-                event.id,
-
-
-            type:
-                "SECURITY_EVENT",
+            event => {
 
 
-            source:
-                event.source,
+                if(
+                    !isSecurityRelevant(
+                        event.type
+                    )
+                ){
+
+                    return;
+
+                }
 
 
-            message:
-                event.description,
 
 
-            timestamp:
-                event.timestamp,
+
+                const securityEvent:
+
+                SecurityEventRecord = {
 
 
-            payload:{
+                    id:
 
-                securityType:
-                    event.type,
-
-
-                severity:
-                    event.severity,
+                        event.id,
 
 
-                identityId:
-                    event.identityId
+
+                    type:
+
+                        mapSecurityEventType(
+
+                            event.type
+
+                        ),
+
+
+
+                    source:
+
+                        event.source,
+
+
+
+                    description:
+
+                        event.message,
+
+
+
+                    severity:
+
+                        "MEDIUM",
+
+
+
+                    timestamp:
+
+                        event.timestamp
+
+
+                };
+
+
+
+
+
+                securityRuntimeCoordinator.process(
+
+                    securityEvent
+
+                );
+
 
             }
 
-        });
+        );
 
 
     }
+
 
 
 }
 
 
 
+
+
 export const securityRuntimeEventBridge =
 
     new SecurityRuntimeEventBridge();
+

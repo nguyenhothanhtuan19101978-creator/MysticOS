@@ -1,49 +1,32 @@
-// src/core/events/RuntimeEventStore.ts
-
-
 import type {
-
     RuntimeEvent
-
 } from "./RuntimeEvent";
-
-
-
-
-
 
 
 class RuntimeEventStore {
 
 
-
-    private events:
-        RuntimeEvent[] = [];
-
+    private events: RuntimeEvent[] = [];
 
 
     private listeners:
         Array<
             (
-                event:RuntimeEvent
-            )=>void
-        > = [];
-
-
-
-
+                event: RuntimeEvent
+            ) => void
+        >
+        = [];
 
 
 
     add(
-        event:RuntimeEvent
-    ):void {
+        event: RuntimeEvent
+    ): void {
 
 
         this.events.push(
             event
         );
-
 
 
         if(
@@ -67,12 +50,9 @@ class RuntimeEventStore {
 
 
 
-
-
-
     publish(
-        event:RuntimeEvent
-    ):void {
+        event: RuntimeEvent
+    ): void {
 
 
         this.add(
@@ -85,21 +65,17 @@ class RuntimeEventStore {
 
 
 
-
-
-
     subscribe(
         listener:
         (
-            event:RuntimeEvent
-        )=>void
+            event: RuntimeEvent
+        ) => void
     ){
 
 
         this.listeners.push(
             listener
         );
-
 
 
         return ()=>{
@@ -121,9 +97,7 @@ class RuntimeEventStore {
 
 
 
-
-
-    list():RuntimeEvent[] {
+    list(): RuntimeEvent[] {
 
 
         return [
@@ -132,9 +106,6 @@ class RuntimeEventStore {
 
 
     }
-
-
-
 
 
 
@@ -155,8 +126,6 @@ class RuntimeEventStore {
 
 
 
-
-
     count():number {
 
 
@@ -171,18 +140,11 @@ class RuntimeEventStore {
 
 
 
-
-
-
-
 export const runtimeEventStore =
     new RuntimeEventStore();
 
 
 
-
 export {
-
     RuntimeEventStore
-
 };

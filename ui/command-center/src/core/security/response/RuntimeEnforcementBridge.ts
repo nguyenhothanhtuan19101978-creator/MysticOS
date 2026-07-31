@@ -1,4 +1,4 @@
-﻿import type {
+import type {
 
     RuntimeEnforcementRequest
 
@@ -16,6 +16,59 @@ from "./RuntimeActionEventTypes";
 
 
 
+import {
+
+    runtimeCommandBus
+
+}
+from "../../commands/RuntimeCommandBus";
+
+
+
+function mapSecurityActionToCommand(
+
+    action:string
+
+):string {
+
+
+    switch(action){
+
+
+        case "FREEZE_RESOURCE":
+
+            return "SECURITY_FREEZE_RESOURCE";
+
+
+
+        case "LIMIT_ACCESS":
+
+            return "SECURITY_LIMIT_ACCESS";
+
+
+
+        case "REQUEST_REVIEW":
+
+            return "SECURITY_REQUEST_REVIEW";
+
+
+
+        case "LOG_ONLY":
+
+            return "SECURITY_LOG";
+
+
+
+        default:
+
+            return "SECURITY_UNKNOWN";
+
+    }
+
+}
+
+
+
 
 
 export class RuntimeEnforcementBridge {
@@ -27,7 +80,6 @@ export class RuntimeEnforcementBridge {
         request:RuntimeEnforcementRequest
 
     ):RuntimeActionEvent {
-
 
 
         return {
@@ -54,6 +106,71 @@ export class RuntimeEnforcementBridge {
 
 
         };
+
+
+    }
+
+
+
+
+    dispatchAction(
+
+        actionEvent:RuntimeActionEvent
+
+    ):void {
+
+
+
+        const command = {
+
+
+            id:
+
+                "security-command-"
+                +
+                actionEvent.id,
+
+
+
+            type:
+
+                mapSecurityActionToCommand(
+
+                    actionEvent
+                        .enforcementRequest
+                        .responsePlan
+                        .action
+
+                ),
+
+
+
+            source:
+
+                "SECURITY_RUNTIME",
+
+
+
+            timestamp:
+
+                Date.now(),
+
+
+
+            payload:
+
+                actionEvent
+
+
+        };
+
+
+
+        runtimeCommandBus.dispatch(
+
+            command
+
+        );
 
 
     }

@@ -1,4 +1,4 @@
-﻿import { Kernel } from "./Kernel";
+import { Kernel } from "./Kernel";
 
 
 import {
@@ -16,6 +16,12 @@ import {
 } from "../services";
 
 
+import {
+    securityRuntimeCoordinatorListener
+}
+from "../security/bridge/SecurityRuntimeCoordinatorListener";
+
+
 
 
 
@@ -24,7 +30,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
     console.log(
-        "🌌 MysticOS Bootstrap Starting..."
+        "?? MysticOS Bootstrap Starting..."
     );
 
 
@@ -36,7 +42,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
     console.log(
-        "🌍 Register World Service"
+        "?? Register World Service"
     );
 
 
@@ -60,7 +66,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
     console.log(
-        "🧭 Register Navigation Service"
+        "?? Register Navigation Service"
     );
 
 
@@ -79,7 +85,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
     console.log(
-        "⚙ Register Runtime Service"
+        "? Register Runtime Service"
     );
 
 
@@ -107,11 +113,19 @@ export async function bootstrap(): Promise<Kernel> {
 
 
     console.log(
-        "👁 Start Mystic Eye Awareness Runtime"
+        "?? Start Mystic Eye Awareness Runtime"
     );
 
 
     mysticEyeAwarenessRuntimeConnector.start();
+
+
+    console.log(
+        "?? Start Security Runtime Listener"
+    );
+
+
+    securityRuntimeCoordinatorListener.start();
 
 
 
@@ -119,7 +133,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
     console.log(
-        "🚀 Starting MysticOS Kernel..."
+        "?? Starting MysticOS Kernel..."
     );
 
 
@@ -130,7 +144,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
     console.log(
-        "🌌 MysticOS Kernel ONLINE"
+        "?? MysticOS Kernel ONLINE"
     );
 
 
@@ -139,3 +153,4 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 }
+

@@ -24,14 +24,6 @@ from "./SecurityAudit";
 
 export {
 
-    securityRuntimeEventBridge
-
-}
-from "./bridge/SecurityRuntimeEventBridge";
-
-
-export {
-
     securityEventRegistry
 
 }
@@ -243,6 +235,13 @@ export {
 
 }
 from "./IdentityService";
+
+export {
+    securityRuntimeEventBridge,
+    SecurityRuntimeEventBridge
+}
+from "./bridge/SecurityRuntimeEventBridge";
+
 
 
 

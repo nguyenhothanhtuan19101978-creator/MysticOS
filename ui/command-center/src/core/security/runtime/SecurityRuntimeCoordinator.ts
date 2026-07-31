@@ -1,4 +1,4 @@
-﻿import type {
+import type {
     SecurityEventRecord
 }
 from "../events/SecurityEventTypes";
@@ -252,6 +252,14 @@ export class SecurityRuntimeCoordinator {
                 );
 
 
+        runtimeEnforcementBridge
+            .dispatchAction(
+
+                actionEvent
+
+            );
+
+
 
 
 
@@ -314,3 +322,4 @@ export class SecurityRuntimeCoordinator {
 export const securityRuntimeCoordinator =
 
     new SecurityRuntimeCoordinator();
+

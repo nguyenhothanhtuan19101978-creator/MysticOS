@@ -1,7 +1,7 @@
 {
     "summary": {
-        "files": 3392,
-        "imports": 2623,
+        "files": 3393,
+        "imports": 2625,
         "cycles": 0,
         "violations": 2
     },
@@ -9,7 +9,7 @@
         {
             "file": "src/core/security/index.ts",
             "incoming": 0,
-            "outgoing": 35,
+            "outgoing": 34,
             "risk": "HIGH"
         },
         {
