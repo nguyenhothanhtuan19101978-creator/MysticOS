@@ -27,7 +27,8 @@
     "council:constitution-impact": "tsx tools/council/constitution-impact.ts",
     "council:constitution-approval": "tsx tools/council/constitution-approval.ts",
     "council:constitution-version": "tsx tools/council/constitution-version.ts",
-    "council:constitution-diff": "tsx tools/council/constitution-diff.ts"
+    "council:constitution-diff": "tsx tools/council/constitution-diff.ts",
+    "mif:sandbox": "tsx tools/mif/sandbox.ts"
   },
   "dependencies": {
     "@tabler/icons-react": "^3.45.0",
