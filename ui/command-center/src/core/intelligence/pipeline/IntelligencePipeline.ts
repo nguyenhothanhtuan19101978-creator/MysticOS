@@ -3,9 +3,10 @@
  *
  * IntelligencePipeline
  *
- * Executes Intelligence Stages sequentially.
+ * Executes Intelligence Stages sequentially
+ * with execution lifecycle management.
  *
- * MCK-006
+ * MCK-014
  */
 
 
@@ -24,6 +25,11 @@ import type {
 } from "../contracts/StageResult";
 
 
+import {
+    ExecutionLifecycleManager
+} from "../lifecycle/ExecutionLifecycleManager";
+
+
 
 
 
@@ -35,6 +41,13 @@ export class IntelligencePipeline {
 
 
 
+    private readonly lifecycle:
+        ExecutionLifecycleManager;
+
+
+
+
+
     constructor(
         stages: IntelligenceStage[]
     ){
@@ -42,7 +55,13 @@ export class IntelligencePipeline {
         this.stages =
             stages;
 
+
+        this.lifecycle =
+            new ExecutionLifecycleManager();
+
     }
+
+
 
 
 
@@ -54,54 +73,110 @@ export class IntelligencePipeline {
     Promise<StageResult[]> {
 
 
-        const results:
-            StageResult[] =
-            [];
 
+        const execution =
+            this.lifecycle.create({
 
-
-        for(
-            const stage of this.stages
-        ){
-
-
-            const start =
-                Date.now();
-
-
-
-            const result =
-                await stage.execute(
-                    context
-                );
-
-
-
-            const duration =
-                Date.now()
-                -
-                start;
-
-
-
-            results.push({
-
-                ...result,
-
-                durationMs:
-                    duration
+                pipeline:
+                    "IntelligencePipeline"
 
             });
 
 
+
+        this.lifecycle.start(
+            execution
+        );
+
+
+
+
+
+        try {
+
+
+
+            const results:
+                StageResult[] =
+                [];
+
+
+
+            for(
+                const stage of this.stages
+            ){
+
+
+
+                const start =
+                    Date.now();
+
+
+
+
+                const result =
+                    await stage.execute(
+                        context
+                    );
+
+
+
+
+                const duration =
+                    Date.now()
+                    -
+                    start;
+
+
+
+
+                results.push({
+
+                    ...result,
+
+                    durationMs:
+                        duration
+
+                });
+
+
+            }
+
+
+
+
+            this.lifecycle.complete(
+                execution
+            );
+
+
+
+
+            return results;
+
+
+
+        }
+        catch(error){
+
+
+
+            this.lifecycle.fail(
+
+                execution,
+
+                error
+
+            );
+
+
+
+            throw error;
+
         }
 
 
-
-        return results;
-
     }
-
 
 
 }
