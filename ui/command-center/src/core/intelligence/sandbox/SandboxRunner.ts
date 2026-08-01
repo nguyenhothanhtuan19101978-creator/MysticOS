@@ -3,20 +3,31 @@
  *
  * SandboxRunner
  *
- * Executes first MIF validation flow.
+ * Executes first MIF validation flow
+ * through Registry and Builder.
  *
- * MCK-007
+ * MCK-011
  */
 
 
 import {
-    IntelligencePipeline
-} from "../pipeline/IntelligencePipeline";
+    IntelligenceRegistry
+} from "../registry/IntelligenceRegistry";
+
+
+import {
+    PipelineBuilder
+} from "../builder/PipelineBuilder";
 
 
 import {
     DummyStage
 } from "./DummyStage";
+
+
+import {
+    createSandboxReport
+} from "./SandboxReport";
 
 
 import type {
@@ -29,12 +40,11 @@ import type {
 } from "./DummyEvidence";
 
 
-import {
-    createSandboxReport
-} from "./SandboxReport";
+
 
 
 export async function runSandbox(){
+
 
 
     const context:
@@ -54,6 +64,7 @@ export async function runSandbox(){
         },
 
 
+
         metadata:
         {
 
@@ -70,24 +81,63 @@ export async function runSandbox(){
         },
 
 
+
         artifacts:
             new Map(),
+
 
 
         diagnostics:
             []
 
-
     };
 
 
 
-    const pipeline =
-        new IntelligencePipeline([
 
-            new DummyStage()
+
+
+
+    const registry =
+        new IntelligenceRegistry();
+
+
+
+
+
+    registry.register(
+
+        new DummyStage()
+
+    );
+
+
+
+
+
+
+
+    const builder =
+        new PipelineBuilder(
+            registry
+        );
+
+
+
+
+
+
+
+    const pipeline =
+        builder.build([
+
+            "dummy-stage"
 
         ]);
+
+
+
+
 
 
 
@@ -98,14 +148,19 @@ export async function runSandbox(){
 
 
 
+
+
+
+
     return createSandboxReport(
 
-    results,
+        results,
 
-    context.artifacts,
+        context.artifacts,
 
-    context.diagnostics
+        context.diagnostics
 
-);
+    );
+
 
 }
