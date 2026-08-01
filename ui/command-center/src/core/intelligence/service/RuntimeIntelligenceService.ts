@@ -1,3 +1,4 @@
+
 /**
  * Mystic Intelligence Framework (MIF)
  *
@@ -6,6 +7,7 @@
  * Intelligence facade service.
  *
  * MCK-022
+ * MCK-023
  */
 
 
@@ -34,12 +36,28 @@ import type {
 } from "../dashboard/RuntimeIntelligenceDashboardModel";
 
 
+import type {
+    IntelligenceService
+} from "./IntelligenceServiceRegistry";
 
 
 
 
 
-export class RuntimeIntelligenceService {
+
+
+
+export class RuntimeIntelligenceService
+implements IntelligenceService {
+
+
+
+
+    public readonly id =
+        "runtime-intelligence";
+
+
+
 
 
 
@@ -62,6 +80,8 @@ export class RuntimeIntelligenceService {
 
 
 
+
+
     constructor(){
 
 
@@ -70,8 +90,10 @@ export class RuntimeIntelligenceService {
 
 
 
+
         this.healthEvaluator =
             new RuntimeHealthEvaluator();
+
 
 
 
@@ -107,10 +129,12 @@ export class RuntimeIntelligenceService {
 
 
 
+
         const health =
             this.healthEvaluator.evaluate(
                 report
             );
+
 
 
 
@@ -129,4 +153,7 @@ export class RuntimeIntelligenceService {
 
 
 
+
+
 }
+``
