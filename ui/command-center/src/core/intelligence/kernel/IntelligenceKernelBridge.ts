@@ -1,3 +1,4 @@
+
 /**
  * Mystic Intelligence Framework (MIF)
  *
@@ -25,9 +26,11 @@ import {
 } from "../runtime/IntelligenceRuntime";
 
 
-import {
+import type {
     IntelligenceServiceRegistry
 } from "../service/IntelligenceServiceRegistry";
+
+
 
 
 
@@ -42,6 +45,8 @@ implements IService {
 
     public readonly id =
         "intelligence";
+
+
 
 
 
@@ -62,12 +67,18 @@ implements IService {
 
 
 
+
+
+
     async initialize():
+
     Promise<void> {
+
 
 
         this.registry =
             IntelligenceBootstrap.initialize();
+
 
 
 
@@ -87,8 +98,12 @@ implements IService {
 
 
 
+
+
     async start():
+
     Promise<void> {
+
 
 
         console.log(
@@ -104,8 +119,12 @@ implements IService {
 
 
 
+
+
     async stop():
+
     Promise<void> {
+
 
 
         console.log(
@@ -121,12 +140,17 @@ implements IService {
 
 
 
+
+
     async dispose():
+
     Promise<void> {
+
 
 
         this.runtime =
             null;
+
 
 
         this.registry =
@@ -141,15 +165,21 @@ implements IService {
 
 
 
+
+
     getRuntime():
 
     IntelligenceRuntime | null {
+
 
 
         return this.runtime;
 
 
     }
+
+
+
 
 
 }
