@@ -6,7 +6,7 @@
  * Kernel managed service boundary
  * for Intelligence Commands.
  *
- * MCK-027.4
+ * MCK-027.9
  */
 
 
@@ -34,7 +34,6 @@ import {
 from "./RuntimeCommandGateway";
 
 
-
 import {
     GetRuntimeHealthCommand
 }
@@ -59,6 +58,17 @@ import {
 from "../query/IntelligenceQueryBridge";
 
 
+import {
+    ExecutionTelemetryStore
+}
+from "../telemetry/ExecutionTelemetryStore";
+
+
+
+
+
+
+
 
 export class IntelligenceCommandService
 implements IService {
@@ -72,9 +82,10 @@ implements IService {
 
 
 
+
+
     private readonly registry:
         IntelligenceCommandRegistry;
-
 
 
 
@@ -83,13 +94,22 @@ implements IService {
 
 
 
-
     private readonly gateway:
         RuntimeCommandGateway;
 
 
-private readonly queryBridge:
-    IntelligenceQueryBridge;
+
+    private readonly queryBridge:
+        IntelligenceQueryBridge;
+
+
+
+    private readonly telemetryStore:
+        ExecutionTelemetryStore;
+
+
+
+
 
 
 
@@ -106,10 +126,19 @@ private readonly queryBridge:
 
 
 
+        this.telemetryStore =
+            new ExecutionTelemetryStore();
+
+
+
+
+
         this.executor =
             new IntelligenceCommandExecutor(
 
-                this.registry
+                this.registry,
+
+                this.telemetryStore
 
             );
 
@@ -124,16 +153,23 @@ private readonly queryBridge:
 
             );
 
-this.queryBridge =
-    new IntelligenceQueryBridge(
 
-        this.gateway
 
-    );
+
+
+        this.queryBridge =
+            new IntelligenceQueryBridge(
+
+                this.gateway
+
+            );
+
+
 
 
 
         this.registerDefaultCommands();
+
 
 
     }
@@ -161,18 +197,16 @@ this.queryBridge =
 
 
 
-
         this.registry.register(
 
     new GetTelemetryCommand(
 
         () =>
-            this.executor.getTelemetry()
+            this.telemetryStore.list()
 
     )
 
 );
-
 
 
 
@@ -185,6 +219,8 @@ this.queryBridge =
 
 
 
+
+
         console.log(
 
             "🧠 Intelligence Commands Registered:",
@@ -192,11 +228,14 @@ this.queryBridge =
             this.registry
                 .list()
                 .map(
+
                     command =>
                         command.id
+
                 )
 
         );
+
 
 
     }
@@ -222,6 +261,7 @@ this.queryBridge =
         );
 
 
+
     }
 
 
@@ -243,6 +283,7 @@ this.queryBridge =
             "🧠 Intelligence Command Service ONLINE"
 
         );
+
 
 
     }
@@ -268,6 +309,7 @@ this.queryBridge =
         );
 
 
+
     }
 
 
@@ -289,6 +331,7 @@ this.queryBridge =
             "🧹 Intelligence Command Service DISPOSED"
 
         );
+
 
 
     }
@@ -328,15 +371,43 @@ this.queryBridge =
 
 
     }
-getQueryBridge():
-
-IntelligenceQueryBridge {
 
 
-    return this.queryBridge;
 
 
-}
+
+
+
+
+
+    getQueryBridge():
+
+    IntelligenceQueryBridge {
+
+
+        return this.queryBridge;
+
+
+    }
+
+
+
+
+
+
+
+
+
+    getTelemetryStore():
+
+    ExecutionTelemetryStore {
+
+
+        return this.telemetryStore;
+
+
+    }
+
 
 
 }

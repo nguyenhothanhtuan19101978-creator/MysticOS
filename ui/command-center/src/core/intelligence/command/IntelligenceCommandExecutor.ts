@@ -4,11 +4,10 @@
  * IntelligenceCommandExecutor
  *
  * Executes Intelligence Commands
- * with Runtime Telemetry.
+ * with shared Runtime Telemetry.
  *
- * MCK-027.6
+ * MCK-027.9
  */
-
 
 
 import {
@@ -17,19 +16,16 @@ import {
 from "./IntelligenceCommandRegistry";
 
 
-
 import type {
     IntelligenceCommandResult
 }
 from "./IntelligenceCommandResult";
 
 
-
 import {
     ExecutionTelemetryStore
 }
 from "../telemetry/ExecutionTelemetryStore";
-
 
 
 import type {
@@ -42,15 +38,12 @@ from "../telemetry/ExecutionTelemetry";
 
 
 
-
 export class IntelligenceCommandExecutor {
-
 
 
 
     private readonly registry:
         IntelligenceCommandRegistry;
-
 
 
 
@@ -62,12 +55,13 @@ export class IntelligenceCommandExecutor {
 
 
 
-
-
     constructor(
 
         registry:
-            IntelligenceCommandRegistry
+            IntelligenceCommandRegistry,
+
+        telemetry:
+            ExecutionTelemetryStore
 
     ){
 
@@ -76,13 +70,11 @@ export class IntelligenceCommandExecutor {
             registry;
 
 
-
         this.telemetry =
-            new ExecutionTelemetryStore();
+            telemetry;
 
 
     }
-
 
 
 
@@ -103,19 +95,14 @@ export class IntelligenceCommandExecutor {
 
 
 
-
-
         const executionId =
             crypto.randomUUID();
-
-
 
 
 
         const startedAt =
             new Date()
                 .toISOString();
-
 
 
 
@@ -131,50 +118,36 @@ export class IntelligenceCommandExecutor {
 
 
 
-
-
         if(!command){
 
 
-
-            const telemetry:
-                ExecutionTelemetry = {
+            this.telemetry.record({
 
 
-                    executionId,
+                executionId,
 
 
-                    stageId:
-                        commandId,
+                stageId:
+                    commandId,
 
 
-                    status:
-                        "FAILED",
+                status:
+                    "FAILED",
 
 
-                    startedAt,
+                startedAt,
 
 
-                    completedAt:
-                        new Date()
-                            .toISOString(),
+                completedAt:
+                    new Date()
+                    .toISOString(),
 
 
-                    error:
-                        `Command not found: ${commandId}`
+                error:
+                    `Command not found: ${commandId}`
 
 
-                };
-
-
-
-            this.telemetry.record(
-
-                telemetry
-
-            );
-
-
+            });
 
 
 
@@ -198,9 +171,6 @@ export class IntelligenceCommandExecutor {
 
 
         }
-
-
-
 
 
 
@@ -231,8 +201,6 @@ export class IntelligenceCommandExecutor {
 
 
 
-
-
         const start =
             Date.now();
 
@@ -243,23 +211,12 @@ export class IntelligenceCommandExecutor {
         try {
 
 
-
             const result =
                 await command.execute(
 
                     payload
 
                 );
-
-
-
-
-
-            const completedAt =
-                new Date()
-                    .toISOString();
-
-
 
 
 
@@ -280,11 +237,12 @@ export class IntelligenceCommandExecutor {
                 startedAt,
 
 
-                completedAt,
+                completedAt:
+                    new Date()
+                    .toISOString(),
 
 
                 durationMs:
-
                     Date.now()
                     -
                     start
@@ -294,24 +252,12 @@ export class IntelligenceCommandExecutor {
 
 
 
-
-
-
             return result;
-
 
 
 
         }
         catch(error){
-
-
-
-            const completedAt =
-                new Date()
-                    .toISOString();
-
-
 
 
 
@@ -332,11 +278,12 @@ export class IntelligenceCommandExecutor {
                 startedAt,
 
 
-                completedAt,
+                completedAt:
+                    new Date()
+                    .toISOString(),
 
 
                 durationMs:
-
                     Date.now()
                     -
                     start,
@@ -346,14 +293,14 @@ export class IntelligenceCommandExecutor {
 
                     error instanceof Error
 
-                        ? error.message
+                    ?
+                    error.message
 
-                        : "Unknown command error"
+                    :
+                    "Unknown command error"
 
 
             });
-
-
 
 
 
@@ -372,13 +319,14 @@ export class IntelligenceCommandExecutor {
 
                     error instanceof Error
 
-                        ? error.message
+                    ?
+                    error.message
 
-                        : "Unknown command error"
+                    :
+                    "Unknown command error"
 
 
                 ]
-
 
 
             };
@@ -387,10 +335,7 @@ export class IntelligenceCommandExecutor {
         }
 
 
-
     }
-
-
 
 
 
@@ -407,7 +352,6 @@ export class IntelligenceCommandExecutor {
 
 
     }
-
 
 
 
