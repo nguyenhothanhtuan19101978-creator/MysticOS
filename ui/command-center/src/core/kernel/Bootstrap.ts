@@ -28,7 +28,10 @@ import {
 }
 from "../security/bridge/SecurityRuntimeCoordinatorListener";
 
-
+import {
+    IntelligenceCommandService
+}
+from "../intelligence/command/IntelligenceCommandService";
 
 
 
@@ -145,7 +148,16 @@ export async function bootstrap(): Promise<Kernel> {
     );
 
 
+console.log(
+    "🧠 Register Intelligence Command Service"
+);
 
+
+kernel.register(
+
+    new IntelligenceCommandService()
+
+);
 
 
 
