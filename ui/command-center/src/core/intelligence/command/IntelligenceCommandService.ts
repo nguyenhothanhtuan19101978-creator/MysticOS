@@ -33,7 +33,22 @@ import {
 }
 from "./RuntimeCommandGateway";
 
+import {
+    GetRuntimeHealthCommand
+}
+from "./commands/GetRuntimeHealthCommand";
 
+
+import {
+    GetTelemetryCommand
+}
+from "./commands/GetTelemetryCommand";
+
+
+import {
+    ListIntelligenceStagesCommand
+}
+from "./commands/ListIntelligenceStagesCommand";
 
 
 
@@ -97,7 +112,19 @@ implements IService {
                 this.executor
 
             );
+this.registry.register(
+    new GetRuntimeHealthCommand()
+);
 
+
+this.registry.register(
+    new GetTelemetryCommand()
+);
+
+
+this.registry.register(
+    new ListIntelligenceStagesCommand()
+);
 
     }
 
