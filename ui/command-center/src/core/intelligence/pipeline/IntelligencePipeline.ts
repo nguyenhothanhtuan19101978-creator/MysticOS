@@ -4,9 +4,9 @@
  * IntelligencePipeline
  *
  * Executes Intelligence Stages sequentially
- * with execution lifecycle management.
+ * with lifecycle and telemetry management.
  *
- * MCK-014
+ * MCK-017
  */
 
 
@@ -30,10 +30,16 @@ import {
 } from "../lifecycle/ExecutionLifecycleManager";
 
 
+import {
+    TelemetryCollector
+} from "../telemetry/TelemetryCollector";
+
+
 
 
 
 export class IntelligencePipeline {
+
 
 
     private readonly stages:
@@ -43,6 +49,12 @@ export class IntelligencePipeline {
 
     private readonly lifecycle:
         ExecutionLifecycleManager;
+
+
+
+    private readonly telemetry:
+        TelemetryCollector;
+
 
 
 
@@ -56,10 +68,18 @@ export class IntelligencePipeline {
             stages;
 
 
+
         this.lifecycle =
             new ExecutionLifecycleManager();
 
+
+
+        this.telemetry =
+            new TelemetryCollector();
+
     }
+
+
 
 
 
@@ -84,9 +104,33 @@ export class IntelligencePipeline {
 
 
 
+
         this.lifecycle.start(
             execution
         );
+
+
+
+
+        this.telemetry.record({
+
+            executionId:
+                execution.executionId,
+
+
+            stageId:
+                "pipeline",
+
+
+            status:
+                "STARTED",
+
+
+            startedAt:
+                execution.startedAt
+
+        });
+
 
 
 
@@ -102,13 +146,14 @@ export class IntelligencePipeline {
 
 
 
+
             for(
                 const stage of this.stages
             ){
 
 
 
-                const start =
+                const stageStart =
                     Date.now();
 
 
@@ -125,7 +170,7 @@ export class IntelligencePipeline {
                 const duration =
                     Date.now()
                     -
-                    start;
+                    stageStart;
 
 
 
@@ -140,7 +185,44 @@ export class IntelligencePipeline {
                 });
 
 
+
+
+                this.telemetry.record({
+
+                    executionId:
+                        execution.executionId,
+
+
+                    stageId:
+                        stage.id,
+
+
+                    status:
+                        "COMPLETED",
+
+
+                    startedAt:
+                        new Date(
+                            stageStart
+                        )
+                        .toISOString(),
+
+
+                    completedAt:
+                        new Date()
+                        .toISOString(),
+
+
+                    durationMs:
+                        duration
+
+                });
+
+
+
             }
+
+
 
 
 
@@ -153,6 +235,7 @@ export class IntelligencePipeline {
 
 
             return results;
+
 
 
 
@@ -171,12 +254,48 @@ export class IntelligencePipeline {
 
 
 
+            this.telemetry.record({
+
+                executionId:
+                    execution.executionId,
+
+
+                stageId:
+                    "pipeline",
+
+
+                status:
+                    "FAILED",
+
+
+                startedAt:
+                    execution.startedAt,
+
+
+                completedAt:
+                    new Date()
+                    .toISOString(),
+
+
+                error:
+                    error instanceof Error
+                    ?
+                    error.message
+                    :
+                    String(error)
+
+            });
+
+
+
             throw error;
 
         }
 
 
+
     }
+
 
 
 }
