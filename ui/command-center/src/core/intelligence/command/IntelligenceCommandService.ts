@@ -164,9 +164,14 @@ this.queryBridge =
 
         this.registry.register(
 
-            new GetTelemetryCommand()
+    new GetTelemetryCommand(
 
-        );
+        () =>
+            this.executor.getTelemetry()
+
+    )
+
+);
 
 
 

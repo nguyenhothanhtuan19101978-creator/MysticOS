@@ -194,8 +194,6 @@ async function startMysticOS(){
 
 
     registerSceneComponents();
-    registerCommands();
-
 
 
 

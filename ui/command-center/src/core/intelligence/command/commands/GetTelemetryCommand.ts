@@ -5,9 +5,8 @@
  *
  * Returns execution telemetry snapshot.
  *
- * MCK-027.4
+ * MCK-027.7
  */
-
 
 
 import type {
@@ -22,6 +21,13 @@ import type {
 from "../IntelligenceCommandResult";
 
 
+import type {
+    ExecutionTelemetry
+}
+from "../../telemetry/ExecutionTelemetry";
+
+
+
 
 
 
@@ -31,13 +37,41 @@ implements IntelligenceCommand {
 
 
 
-    id =
+    public readonly id =
         "runtime.telemetry";
 
 
 
-    description =
+    public readonly description =
         "Returns current execution telemetry";
+
+
+
+
+
+    private readonly telemetryProvider:
+        () => ExecutionTelemetry[];
+
+
+
+
+
+
+
+    constructor(
+
+        telemetryProvider:
+            () => ExecutionTelemetry[]
+
+    ){
+
+
+        this.telemetryProvider =
+            telemetryProvider;
+
+
+    }
+
 
 
 
@@ -51,6 +85,13 @@ implements IntelligenceCommand {
 
 
 
+        const telemetry =
+            this.telemetryProvider();
+
+
+
+
+
         return {
 
 
@@ -60,10 +101,20 @@ implements IntelligenceCommand {
             data:{
 
 
-                executions:0,
+                executions:
+                    telemetry.length,
 
 
-                lastExecution:null
+
+                lastExecution:
+
+                    telemetry.length > 0
+
+                        ? telemetry[
+                            telemetry.length - 1
+                        ]
+
+                        : null
 
 
 
