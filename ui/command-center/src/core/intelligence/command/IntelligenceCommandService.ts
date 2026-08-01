@@ -53,7 +53,10 @@ import {
 from "./commands/ListIntelligenceStagesCommand";
 
 
-
+import {
+    IntelligenceQueryBridge
+}
+from "../query/IntelligenceQueryBridge";
 
 
 
@@ -85,7 +88,8 @@ implements IService {
         RuntimeCommandGateway;
 
 
-
+private readonly queryBridge:
+    IntelligenceQueryBridge;
 
 
 
@@ -120,7 +124,12 @@ implements IService {
 
             );
 
+this.queryBridge =
+    new IntelligenceQueryBridge(
 
+        this.gateway
+
+    );
 
 
 
@@ -314,7 +323,15 @@ implements IService {
 
 
     }
+getQueryBridge():
 
+IntelligenceQueryBridge {
+
+
+    return this.queryBridge;
+
+
+}
 
 
 }
