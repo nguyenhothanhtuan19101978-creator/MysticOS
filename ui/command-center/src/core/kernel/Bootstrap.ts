@@ -33,7 +33,10 @@ import {
 }
 from "../intelligence/command/IntelligenceCommandService";
 
-
+import {
+    createIntelligenceObservability
+}
+from "../intelligence/observability/createIntelligenceObservability";
 
 
 
@@ -153,9 +156,32 @@ console.log(
 );
 
 
+const intelligenceCommandService =
+
+    new IntelligenceCommandService();
+
+
 kernel.register(
 
-    new IntelligenceCommandService()
+    intelligenceCommandService
+
+);
+
+
+
+console.log(
+    "📊 Register Intelligence Observability Service"
+);
+
+
+kernel.register(
+
+    createIntelligenceObservability(
+
+        intelligenceCommandService
+            .getTelemetryStore()
+
+    )
 
 );
 
