@@ -6,7 +6,7 @@
  * Kernel managed service boundary
  * for Intelligence Commands.
  *
- * MCK-027.3
+ * MCK-027.4
  */
 
 
@@ -33,6 +33,8 @@ import {
 }
 from "./RuntimeCommandGateway";
 
+
+
 import {
     GetRuntimeHealthCommand
 }
@@ -49,6 +51,8 @@ import {
     ListIntelligenceStagesCommand
 }
 from "./commands/ListIntelligenceStagesCommand";
+
+
 
 
 
@@ -87,13 +91,14 @@ implements IService {
 
 
 
-
     constructor(){
 
 
 
         this.registry =
             new IntelligenceCommandRegistry();
+
+
 
 
 
@@ -106,27 +111,82 @@ implements IService {
 
 
 
+
+
         this.gateway =
             new RuntimeCommandGateway(
 
                 this.executor
 
             );
-this.registry.register(
-    new GetRuntimeHealthCommand()
-);
 
 
-this.registry.register(
-    new GetTelemetryCommand()
-);
 
 
-this.registry.register(
-    new ListIntelligenceStagesCommand()
-);
+
+        this.registerDefaultCommands();
+
 
     }
+
+
+
+
+
+
+
+
+
+    private registerDefaultCommands():
+
+    void {
+
+
+
+        this.registry.register(
+
+            new GetRuntimeHealthCommand()
+
+        );
+
+
+
+
+
+        this.registry.register(
+
+            new GetTelemetryCommand()
+
+        );
+
+
+
+
+
+        this.registry.register(
+
+            new ListIntelligenceStagesCommand()
+
+        );
+
+
+
+        console.log(
+
+            "🧠 Intelligence Commands Registered:",
+
+            this.registry
+                .list()
+                .map(
+                    command =>
+                        command.id
+                )
+
+        );
+
+
+    }
+
 
 
 
