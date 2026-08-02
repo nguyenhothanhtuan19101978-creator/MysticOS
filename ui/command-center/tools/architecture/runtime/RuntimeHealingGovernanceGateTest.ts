@@ -1,9 +1,11 @@
 import {
-
     RuntimeHealingGovernanceGate
+} from "../../../src/core/runtime/RuntimeHealingGovernanceGate";
 
-}
-from "../../../src/core/runtime/RuntimeHealingGovernanceGate";
+
+import {
+    createGovernanceRuleEngine
+} from "../../../src/core/governance/GovernanceBootstrap";
 
 
 
@@ -13,9 +15,20 @@ console.log(
 
 
 
+const engine =
+
+    createGovernanceRuleEngine();
+
+
+
 const gate =
 
-    new RuntimeHealingGovernanceGate();
+    new RuntimeHealingGovernanceGate(
+
+        engine
+
+    );
+
 
 
 
@@ -25,25 +38,30 @@ console.log(
 );
 
 
+
 console.log(
 
     gate.evaluate({
 
-        decision:
+        action:
             "AUTO_HEAL",
+
 
         confidence:
             "HIGH",
 
-        reason:
-            "Healing pattern proven reliable.",
 
         pattern:
-            "RUNTIME_HEALING_EXECUTION"
+            "RUNTIME_HEALING_EXECUTION",
+
+
+        reason:
+            "Healing pattern proven reliable."
 
     })
 
 );
+
 
 
 
@@ -54,25 +72,30 @@ console.log(
 );
 
 
+
 console.log(
 
     gate.evaluate({
 
-        decision:
+        action:
             "REVIEW_REQUIRED",
+
 
         confidence:
             "LOW",
 
-        reason:
-            "Need review.",
 
         pattern:
-            "UNKNOWN"
+            "UNKNOWN",
+
+
+        reason:
+            "Need review."
 
     })
 
 );
+
 
 
 
