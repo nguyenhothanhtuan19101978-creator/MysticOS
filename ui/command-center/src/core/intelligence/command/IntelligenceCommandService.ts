@@ -7,6 +7,8 @@
  * for Intelligence Commands.
  *
  * MCK-027.9
+ * Extended MCK-028.4
+ * Constitution Intelligence Expansion
  */
 
 
@@ -20,6 +22,12 @@ import type {
     ConstitutionObservationBridge
 }
 from "../../constitution/ConstitutionObservationBridge";
+
+
+import type {
+    ConstitutionQueryService
+}
+from "../../constitution/ConstitutionQueryService";
 
 
 import {
@@ -59,6 +67,30 @@ from "./commands/ListIntelligenceStagesCommand";
 
 
 import {
+    GetConstitutionObservationCommand
+}
+from "./commands/GetConstitutionObservationCommand";
+
+
+import {
+    GetConstitutionStatusCommand
+}
+from "./commands/GetConstitutionStatusCommand";
+
+
+import {
+    GetConstitutionRulesCommand
+}
+from "./commands/GetConstitutionRulesCommand";
+
+
+import {
+    GetConstitutionAuditCommand
+}
+from "./commands/GetConstitutionAuditCommand";
+
+
+import {
     IntelligenceQueryBridge
 }
 from "../query/IntelligenceQueryBridge";
@@ -68,12 +100,6 @@ import {
     ExecutionTelemetryStore
 }
 from "../telemetry/ExecutionTelemetryStore";
-
-
-import {
-    GetConstitutionObservationCommand
-}
-from "./commands/GetConstitutionObservationCommand";
 
 
 
@@ -86,8 +112,6 @@ implements IService {
 
     public readonly id =
         "intelligence-command";
-
-
 
 
 
@@ -117,11 +141,14 @@ implements IService {
         ExecutionTelemetryStore;
 
 
+
     private readonly constitutionObservationBridge:
         ConstitutionObservationBridge | null;
 
 
 
+    private readonly constitutionQueryService:
+        ConstitutionQueryService | null;
 
 
 
@@ -130,11 +157,16 @@ implements IService {
 
     constructor(
 
+
         constitutionObservationBridge?:
-            ConstitutionObservationBridge
+            ConstitutionObservationBridge,
+
+
+        constitutionQueryService?:
+            ConstitutionQueryService
+
 
     ){
-
 
 
         this.registry =
@@ -142,10 +174,9 @@ implements IService {
 
 
 
-
-
         this.telemetryStore =
             new ExecutionTelemetryStore();
+
 
 
         this.constitutionObservationBridge =
@@ -153,9 +184,15 @@ implements IService {
 
 
 
+        this.constitutionQueryService =
+            constitutionQueryService ?? null;
+
+
+
 
 
         this.executor =
+
             new IntelligenceCommandExecutor(
 
                 this.registry,
@@ -169,6 +206,7 @@ implements IService {
 
 
         this.gateway =
+
             new RuntimeCommandGateway(
 
                 this.executor
@@ -180,6 +218,7 @@ implements IService {
 
 
         this.queryBridge =
+
             new IntelligenceQueryBridge(
 
                 this.gateway
@@ -191,7 +230,6 @@ implements IService {
 
 
         this.registerDefaultCommands();
-
 
 
     }
@@ -219,16 +257,18 @@ implements IService {
 
 
 
+
         this.registry.register(
 
-    new GetTelemetryCommand(
+            new GetTelemetryCommand(
 
-        () =>
-            this.telemetryStore.list()
+                () =>
+                    this.telemetryStore.list()
 
-    )
+            )
 
-);
+        );
+
 
 
 
@@ -240,7 +280,13 @@ implements IService {
         );
 
 
+
+
+
+
+
         if(this.constitutionObservationBridge){
+
 
             this.registry.register(
 
@@ -252,7 +298,56 @@ implements IService {
 
             );
 
+
         }
+
+
+
+
+
+
+
+        if(this.constitutionQueryService){
+
+
+            this.registry.register(
+
+                new GetConstitutionStatusCommand(
+
+                    this.constitutionQueryService
+
+                )
+
+            );
+
+
+
+            this.registry.register(
+
+                new GetConstitutionRulesCommand(
+
+                    this.constitutionQueryService
+
+                )
+
+            );
+
+
+
+            this.registry.register(
+
+                new GetConstitutionAuditCommand(
+
+                    this.constitutionQueryService
+
+                )
+
+            );
+
+
+        }
+
+
 
 
 
@@ -260,7 +355,7 @@ implements IService {
 
         console.log(
 
-            "ðŸ§  Intelligence Commands Registered:",
+            "🧠 Intelligence Commands Registered:",
 
             this.registry
                 .list()
@@ -272,7 +367,6 @@ implements IService {
                 )
 
         );
-
 
 
     }
@@ -290,19 +384,14 @@ implements IService {
     Promise<void>{
 
 
-
         console.log(
 
-            "ðŸ§  Intelligence Command Service INITIALIZED"
+            "🧠 Intelligence Command Service INITIALIZED"
 
         );
 
 
-
     }
-
-
-
 
 
 
@@ -314,19 +403,14 @@ implements IService {
     Promise<void>{
 
 
-
         console.log(
 
-            "ðŸ§  Intelligence Command Service ONLINE"
+            "🧠 Intelligence Command Service ONLINE"
 
         );
 
 
-
     }
-
-
-
 
 
 
@@ -338,19 +422,14 @@ implements IService {
     Promise<void>{
 
 
-
         console.log(
 
-            "ðŸ›‘ Intelligence Command Service STOPPED"
+            "🛑 Intelligence Command Service STOPPED"
 
         );
 
 
-
     }
-
-
-
 
 
 
@@ -362,18 +441,14 @@ implements IService {
     Promise<void>{
 
 
-
         console.log(
 
-            "ðŸ§¹ Intelligence Command Service DISPOSED"
+            "🧹 Intelligence Command Service DISPOSED"
 
         );
 
 
-
     }
-
-
 
 
 
@@ -396,9 +471,6 @@ implements IService {
 
 
 
-
-
-
     getRegistry():
 
     IntelligenceCommandRegistry {
@@ -408,9 +480,6 @@ implements IService {
 
 
     }
-
-
-
 
 
 
@@ -432,9 +501,6 @@ implements IService {
 
 
 
-
-
-
     getTelemetryStore():
 
     ExecutionTelemetryStore {
@@ -448,10 +514,3 @@ implements IService {
 
 
 }
-
-
-
-
-
-
-

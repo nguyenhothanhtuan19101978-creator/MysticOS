@@ -1,5 +1,4 @@
-﻿
-import { Kernel } from "./Kernel";
+﻿import { Kernel } from "./Kernel";
 
 import { ConstitutionService } from "../constitution/ConstitutionService";
 
@@ -42,15 +41,18 @@ import {
 }
 from "../security/bridge/SecurityRuntimeCoordinatorListener";
 
+
 import {
     IntelligenceCommandService
 }
 from "../intelligence/command/IntelligenceCommandService";
 
+
 import {
     createIntelligenceObservability
 }
 from "../intelligence/observability/createIntelligenceObservability";
+
 
 import {
 
@@ -59,39 +61,43 @@ import {
 } from "../constitution/ConstitutionEventBridge";
 
 
+
+
+
 export async function bootstrap(): Promise<Kernel> {
 
 
     console.log(
-        "ðŸŒŒ MysticOS Bootstrap Starting..."
+        "🌌 MysticOS Bootstrap Starting..."
     );
 
 
 
     const kernel =
         Kernel.getInstance();
+
+
+
+
+
     console.log(
         "🏛 Register Constitution Service"
     );
 
+
+
     const constitutionEventBridge =
-    new ConstitutionEventBridge();
+        new ConstitutionEventBridge();
+
+
 
     const constitutionService =
-    new ConstitutionService();
-
-
-kernel.register(
-
-    constitutionService
-
-);
+        new ConstitutionService();
 
 
 
-const constitutionQueryService =
 
-    new ConstitutionQueryService(
+    kernel.register(
 
         constitutionService
 
@@ -99,21 +105,40 @@ const constitutionQueryService =
 
 
 
-const constitutionObservationBridge =
 
-    new ConstitutionObservationBridge(
 
-        constitutionQueryService
+    const constitutionQueryService =
+
+        new ConstitutionQueryService(
+
+            constitutionService
+
+        );
+
+
+
+
+
+    const constitutionObservationBridge =
+
+        new ConstitutionObservationBridge(
+
+            constitutionQueryService
+
+        );
+
+
+
+
+
+
+    constitutionEventBridge.start(
+
+        constitutionService.audit
 
     );
 
 
-
-constitutionEventBridge.start(
-
-    constitutionService.audit
-
-);
 
 
 
@@ -122,7 +147,7 @@ constitutionEventBridge.start(
 
 
     console.log(
-        "ðŸŒ Register World Service"
+        "🌍 Register World Service"
     );
 
 
@@ -133,13 +158,17 @@ constitutionEventBridge.start(
 
 
     setWorldService(
+
         worldService
+
     );
 
 
 
     kernel.register(
+
         worldService
+
     );
 
 
@@ -150,7 +179,7 @@ constitutionEventBridge.start(
 
 
     console.log(
-        "ðŸšª Register Navigation Service"
+        "🚪 Register Navigation Service"
     );
 
 
@@ -158,7 +187,9 @@ constitutionEventBridge.start(
     kernel.register(
 
         new NavigationService(
+
             worldService
+
         )
 
     );
@@ -171,7 +202,7 @@ constitutionEventBridge.start(
 
 
     console.log(
-        "âš™ Register Runtime Service"
+        "⚙️ Register Runtime Service"
     );
 
 
@@ -179,19 +210,25 @@ constitutionEventBridge.start(
     const runtimeService =
 
         new RuntimeService(
+
             kernel
+
         );
 
 
 
     setRuntimeService(
+
         runtimeService
+
     );
 
 
 
     kernel.register(
+
         runtimeService
+
     );
 
 
@@ -202,7 +239,7 @@ constitutionEventBridge.start(
 
 
     console.log(
-        "ðŸ§  Register Intelligence Runtime"
+        "🧠 Register Intelligence Runtime"
     );
 
 
@@ -214,43 +251,39 @@ constitutionEventBridge.start(
     );
 
 
-console.log(
-    "ðŸ§  Register Intelligence Command Service"
-);
 
 
-const intelligenceCommandService =
 
-    new IntelligenceCommandService(
 
-        constitutionObservationBridge
+
+    console.log(
+        "🧠 Register Intelligence Command Service"
+    );
+
+
+
+    const intelligenceCommandService =
+
+        new IntelligenceCommandService(
+
+
+            constitutionObservationBridge,
+
+
+            constitutionQueryService
+
+
+        );
+
+
+
+    kernel.register(
+
+        intelligenceCommandService
 
     );
 
 
-kernel.register(
-
-    intelligenceCommandService
-
-);
-
-
-
-console.log(
-    "ðŸ“Š Register Intelligence Observability Service"
-);
-
-
-kernel.register(
-
-    createIntelligenceObservability(
-
-        intelligenceCommandService
-            .getTelemetryStore()
-
-    )
-
-);
 
 
 
@@ -258,7 +291,32 @@ kernel.register(
 
 
     console.log(
-        "ðŸ‘ Start Mystic Eye Awareness Runtime"
+        "📊 Register Intelligence Observability Service"
+    );
+
+
+
+    kernel.register(
+
+        createIntelligenceObservability(
+
+            intelligenceCommandService
+                .getTelemetryStore()
+
+        )
+
+    );
+
+
+
+
+
+
+
+
+
+    console.log(
+        "👁 Start Mystic Eye Awareness Runtime"
     );
 
 
@@ -271,8 +329,9 @@ kernel.register(
 
 
 
+
     console.log(
-        "ðŸ” Start Security Runtime Listener"
+        "🔐 Start Security Runtime Listener"
     );
 
 
@@ -287,7 +346,7 @@ kernel.register(
 
 
     console.log(
-        "âš™ Starting MysticOS Kernel..."
+        "⚙️ Starting MysticOS Kernel..."
     );
 
 
@@ -302,7 +361,7 @@ kernel.register(
 
 
     console.log(
-        "ðŸŒŒ MysticOS Kernel ONLINE"
+        "🌌 MysticOS Kernel ONLINE"
     );
 
 
@@ -311,12 +370,3 @@ kernel.register(
 
 
 }
-
-
-
-
-
-
-
-
-
