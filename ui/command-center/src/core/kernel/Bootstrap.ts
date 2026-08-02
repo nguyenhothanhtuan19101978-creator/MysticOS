@@ -5,6 +5,18 @@ import { ConstitutionService } from "../constitution/ConstitutionService";
 
 
 import {
+    ConstitutionQueryService
+}
+from "../constitution/ConstitutionQueryService";
+
+
+import {
+    ConstitutionObservationBridge
+}
+from "../constitution/ConstitutionObservationBridge";
+
+
+import {
     mysticEyeAwarenessRuntimeConnector
 }
 from "../founder/perception/startMysticEyeAwarenessRuntime";
@@ -40,7 +52,11 @@ import {
 }
 from "../intelligence/observability/createIntelligenceObservability";
 
+import {
 
+    ConstitutionEventBridge
+
+} from "../constitution/ConstitutionEventBridge";
 
 
 export async function bootstrap(): Promise<Kernel> {
@@ -58,12 +74,46 @@ export async function bootstrap(): Promise<Kernel> {
         "🏛 Register Constitution Service"
     );
 
+    const constitutionEventBridge =
+    new ConstitutionEventBridge();
 
-    kernel.register(
+    const constitutionService =
+    new ConstitutionService();
 
-        new ConstitutionService()
+
+kernel.register(
+
+    constitutionService
+
+);
+
+
+
+const constitutionQueryService =
+
+    new ConstitutionQueryService(
+
+        constitutionService
 
     );
+
+
+
+const constitutionObservationBridge =
+
+    new ConstitutionObservationBridge(
+
+        constitutionQueryService
+
+    );
+
+
+
+constitutionEventBridge.start(
+
+    constitutionService.audit
+
+);
 
 
 
@@ -171,7 +221,11 @@ console.log(
 
 const intelligenceCommandService =
 
-    new IntelligenceCommandService();
+    new IntelligenceCommandService(
+
+        constitutionObservationBridge
+
+    );
 
 
 kernel.register(
@@ -257,6 +311,11 @@ kernel.register(
 
 
 }
+
+
+
+
+
 
 
 

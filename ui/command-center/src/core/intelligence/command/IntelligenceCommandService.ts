@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Mystic Intelligence Framework (MIF)
  *
  * IntelligenceCommandService
@@ -14,6 +14,12 @@ import type {
     IService
 }
 from "../../kernel/types";
+
+
+import type {
+    ConstitutionObservationBridge
+}
+from "../../constitution/ConstitutionObservationBridge";
 
 
 import {
@@ -64,7 +70,10 @@ import {
 from "../telemetry/ExecutionTelemetryStore";
 
 
-
+import {
+    GetConstitutionObservationCommand
+}
+from "./commands/GetConstitutionObservationCommand";
 
 
 
@@ -108,6 +117,8 @@ implements IService {
         ExecutionTelemetryStore;
 
 
+    private readonly constitutionObservationBridge:
+        ConstitutionObservationBridge | null;
 
 
 
@@ -115,7 +126,14 @@ implements IService {
 
 
 
-    constructor(){
+
+
+    constructor(
+
+        constitutionObservationBridge?:
+            ConstitutionObservationBridge
+
+    ){
 
 
 
@@ -128,6 +146,10 @@ implements IService {
 
         this.telemetryStore =
             new ExecutionTelemetryStore();
+
+
+        this.constitutionObservationBridge =
+            constitutionObservationBridge ?? null;
 
 
 
@@ -218,12 +240,27 @@ implements IService {
         );
 
 
+        if(this.constitutionObservationBridge){
+
+            this.registry.register(
+
+                new GetConstitutionObservationCommand(
+
+                    this.constitutionObservationBridge
+
+                )
+
+            );
+
+        }
+
+
 
 
 
         console.log(
 
-            "🧠 Intelligence Commands Registered:",
+            "ðŸ§  Intelligence Commands Registered:",
 
             this.registry
                 .list()
@@ -256,7 +293,7 @@ implements IService {
 
         console.log(
 
-            "🧠 Intelligence Command Service INITIALIZED"
+            "ðŸ§  Intelligence Command Service INITIALIZED"
 
         );
 
@@ -280,7 +317,7 @@ implements IService {
 
         console.log(
 
-            "🧠 Intelligence Command Service ONLINE"
+            "ðŸ§  Intelligence Command Service ONLINE"
 
         );
 
@@ -304,7 +341,7 @@ implements IService {
 
         console.log(
 
-            "🛑 Intelligence Command Service STOPPED"
+            "ðŸ›‘ Intelligence Command Service STOPPED"
 
         );
 
@@ -328,7 +365,7 @@ implements IService {
 
         console.log(
 
-            "🧹 Intelligence Command Service DISPOSED"
+            "ðŸ§¹ Intelligence Command Service DISPOSED"
 
         );
 
@@ -411,3 +448,10 @@ implements IService {
 
 
 }
+
+
+
+
+
+
+
