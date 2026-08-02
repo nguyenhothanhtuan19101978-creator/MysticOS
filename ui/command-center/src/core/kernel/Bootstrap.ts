@@ -1,5 +1,7 @@
-
+﻿
 import { Kernel } from "./Kernel";
+
+import { ConstitutionService } from "../constitution/ConstitutionService";
 
 
 import {
@@ -45,13 +47,24 @@ export async function bootstrap(): Promise<Kernel> {
 
 
     console.log(
-        "🌌 MysticOS Bootstrap Starting..."
+        "ðŸŒŒ MysticOS Bootstrap Starting..."
     );
 
 
 
     const kernel =
         Kernel.getInstance();
+    console.log(
+        "🏛 Register Constitution Service"
+    );
+
+
+    kernel.register(
+
+        new ConstitutionService()
+
+    );
+
 
 
 
@@ -59,7 +72,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
     console.log(
-        "🌍 Register World Service"
+        "ðŸŒ Register World Service"
     );
 
 
@@ -87,7 +100,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
     console.log(
-        "🚪 Register Navigation Service"
+        "ðŸšª Register Navigation Service"
     );
 
 
@@ -108,7 +121,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
     console.log(
-        "⚙ Register Runtime Service"
+        "âš™ Register Runtime Service"
     );
 
 
@@ -139,7 +152,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
     console.log(
-        "🧠 Register Intelligence Runtime"
+        "ðŸ§  Register Intelligence Runtime"
     );
 
 
@@ -152,7 +165,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 console.log(
-    "🧠 Register Intelligence Command Service"
+    "ðŸ§  Register Intelligence Command Service"
 );
 
 
@@ -170,7 +183,7 @@ kernel.register(
 
 
 console.log(
-    "📊 Register Intelligence Observability Service"
+    "ðŸ“Š Register Intelligence Observability Service"
 );
 
 
@@ -191,7 +204,7 @@ kernel.register(
 
 
     console.log(
-        "👁 Start Mystic Eye Awareness Runtime"
+        "ðŸ‘ Start Mystic Eye Awareness Runtime"
     );
 
 
@@ -205,7 +218,7 @@ kernel.register(
 
 
     console.log(
-        "🔐 Start Security Runtime Listener"
+        "ðŸ” Start Security Runtime Listener"
     );
 
 
@@ -220,7 +233,7 @@ kernel.register(
 
 
     console.log(
-        "⚙ Starting MysticOS Kernel..."
+        "âš™ Starting MysticOS Kernel..."
     );
 
 
@@ -235,7 +248,7 @@ kernel.register(
 
 
     console.log(
-        "🌌 MysticOS Kernel ONLINE"
+        "ðŸŒŒ MysticOS Kernel ONLINE"
     );
 
 
@@ -244,4 +257,7 @@ kernel.register(
 
 
 }
+
+
+
 
