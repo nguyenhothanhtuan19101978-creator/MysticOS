@@ -1,5 +1,5 @@
 /**
- * MysticOS Runtime Healing Kernel Factory v1.4
+ * MysticOS Runtime Healing Kernel Factory v1.5
  *
  * Creates complete Runtime Healing intelligence pipeline:
  *
@@ -13,7 +13,7 @@
  *   ↓
  * Decision
  *   ↓
- * Governance
+ * Governance Intelligence
  *   ↓
  * Healing Manager
  *   ↓
@@ -78,6 +78,11 @@ import {
 import {
     RuntimeHealingCommandService
 } from "./RuntimeHealingCommandService";
+
+
+import {
+    createGovernanceRuleEngine
+} from "../governance/GovernanceBootstrap";
 
 
 
@@ -158,9 +163,31 @@ RuntimeHealingKernelService {
 
 
 
+    /**
+     * Governance Intelligence Layer
+     *
+     * Runtime Healing does not own authority.
+     * Governance Rule Engine decides.
+     */
+
+    const governanceEngine =
+
+        createGovernanceRuleEngine();
+
+
+
+
+
+
+
+
     const governance =
 
-        new RuntimeHealingGovernanceGate();
+        new RuntimeHealingGovernanceGate(
+
+            governanceEngine
+
+        );
 
 
 

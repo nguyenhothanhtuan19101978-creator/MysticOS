@@ -1,11 +1,11 @@
-
 /**
- * MysticOS Runtime Healing Autonomous Loop v1.1
+ * MysticOS Runtime Healing Autonomous Loop v1.3
  *
  * Added:
  * - Governance Boundary
  * - Healing execution approval
  * - Governance controlled autonomy
+ * - Decision -> Governance Request adapter
  */
 
 
@@ -34,6 +34,11 @@ import {
 } from "./RuntimeHealingGovernanceGate";
 
 
+import type {
+    RuntimeHealingGovernanceRequest
+} from "./RuntimeHealingGovernanceGate";
+
+
 import {
     RuntimeHealingManager
 } from "./RuntimeHealingManager";
@@ -42,7 +47,6 @@ import {
 import {
     runtimeEventStore
 } from "../events/RuntimeEventStore";
-
 
 
 
@@ -73,7 +77,6 @@ export interface RuntimeHealingLoopResult {
 
 
 }
-
 
 
 
@@ -120,6 +123,7 @@ export class RuntimeHealingAutonomousLoop {
 
 
 
+
     constructor(
 
 
@@ -145,6 +149,7 @@ export class RuntimeHealingAutonomousLoop {
 
         healingManager:
             RuntimeHealingManager
+
 
 
     ){
@@ -184,6 +189,91 @@ export class RuntimeHealingAutonomousLoop {
 
 
 
+    private createGovernanceRequest(
+        decision:any
+    ): RuntimeHealingGovernanceRequest {
+
+
+        const severity =
+            this.normalizeSeverity(
+                decision.confidence
+            );
+
+
+        return {
+
+
+            action:
+
+                decision.decision,
+
+
+            severity,
+
+
+            component:
+
+                decision.pattern,
+
+
+            recoverable:
+
+                decision.decision === "AUTO_HEAL",
+
+
+            confidence:
+
+                severity,
+
+
+            source:
+
+                "RuntimeHealingAutonomousLoop"
+
+
+        };
+
+    }
+
+
+
+
+
+
+
+
+    private normalizeSeverity(
+        value:any
+    ):
+        "LOW" |
+        "MEDIUM" |
+        "HIGH" |
+        "CRITICAL" {
+
+
+        if(
+            value === "LOW" ||
+            value === "MEDIUM" ||
+            value === "HIGH" ||
+            value === "CRITICAL"
+        ){
+
+            return value;
+
+        }
+
+
+        return "LOW";
+
+    }
+
+
+
+
+
+
+
+
 
     async run():
 
@@ -213,9 +303,13 @@ export class RuntimeHealingAutonomousLoop {
         ){
 
             healingReport =
+
                 this.intelligence.heal();
 
         }
+
+
+
 
 
 
@@ -229,6 +323,7 @@ export class RuntimeHealingAutonomousLoop {
         const memories =
 
             this.memory.capture();
+
 
 
 
@@ -257,6 +352,7 @@ export class RuntimeHealingAutonomousLoop {
 
 
 
+
         /*
          * 4. Decision Intelligence
          */
@@ -268,11 +364,13 @@ export class RuntimeHealingAutonomousLoop {
 
                 pattern =>
 
-                    this.decisionService
-                        .decide(pattern)
+                    this.decisionService.decide(
+
+                        pattern
+
+                    )
 
             );
-
 
 
 
@@ -283,7 +381,7 @@ export class RuntimeHealingAutonomousLoop {
 
 
         /*
-         * 5. Constitution Governance Gate
+         * 5. Governance Boundary
          */
 
 
@@ -291,16 +389,31 @@ export class RuntimeHealingAutonomousLoop {
 
             decisions.map(
 
-                decision =>
+                decision => {
 
-                    this.governance
-                        .evaluate(
+
+                    const request =
+
+                        this.createGovernanceRequest(
 
                             decision
 
-                        )
+                        );
+
+
+
+                    return this.governance.evaluate(
+
+                        request
+
+                    );
+
+
+                }
 
             );
+
+
 
 
 
@@ -314,9 +427,10 @@ export class RuntimeHealingAutonomousLoop {
 
                 result =>
 
-                    result.allowed
+                    result.decision === "ALLOW"
 
             );
+
 
 
 
@@ -338,6 +452,7 @@ export class RuntimeHealingAutonomousLoop {
                 runtimeEventStore.publish({
 
 
+
                     id:
 
                         crypto.randomUUID(),
@@ -346,7 +461,7 @@ export class RuntimeHealingAutonomousLoop {
 
                     type:
 
-                        result.allowed
+                        result.decision === "ALLOW"
 
                         ?
 
@@ -381,6 +496,7 @@ export class RuntimeHealingAutonomousLoop {
                         result
 
 
+
                 });
 
 
@@ -410,14 +526,14 @@ export class RuntimeHealingAutonomousLoop {
         ){
 
 
-            await this.healingManager
-                .heal();
-
+            await this.healingManager.heal();
 
 
             executed = true;
 
+
         }
+
 
 
 
@@ -450,8 +566,8 @@ export class RuntimeHealingAutonomousLoop {
             executed
 
 
-        };
 
+        };
 
 
     }
@@ -459,4 +575,3 @@ export class RuntimeHealingAutonomousLoop {
 
 
 }
-

@@ -1,42 +1,58 @@
 /**
- * Runtime Healing Governance Gate v1.0
+ * MysticOS Runtime Healing Governance Gate v2.0
  *
- * Constitution boundary for Runtime Healing.
+ * Role:
+ * - Protect runtime healing execution boundary
+ * - Delegate authority decisions to Governance Rule Engine
  *
- * Prevents autonomous healing from executing
- * without governance approval.
+ * Principle:
+ * Intelligence proposes.
+ * Governance decides.
  */
 
 
-export type HealingGovernanceDecision =
 
-    | "AUTO_ALLOW"
-
-    | "REVIEW_REQUIRED"
-
-    | "DENY";
+import {
+    GovernanceRuleEngine
+} from "../governance/GovernanceRuleEngine";
 
 
+import type {
+    GovernanceContext
+} from "../governance/GovernanceContext";
 
 
 
-export interface HealingGovernanceResult {
 
 
-    decision:
-        HealingGovernanceDecision;
 
 
-    allowed:
-        boolean;
+export interface RuntimeHealingGovernanceRequest {
 
 
-    reason:
-        string;
+    action:string;
+
+
+    severity:
+        | "LOW"
+        | "MEDIUM"
+        | "HIGH"
+        | "CRITICAL";
+
+
+    confidence:string;
+
+
+    component:string;
+
+
+    recoverable:boolean;
+
+
+    source:string;
 
 
 }
-
 
 
 
@@ -48,118 +64,90 @@ export class RuntimeHealingGovernanceGate {
 
 
 
+
+
+    private readonly engine:
+        GovernanceRuleEngine;
+
+
+
+
+
+    constructor(
+
+        engine:
+            GovernanceRuleEngine
+
+    ){
+
+        this.engine =
+            engine;
+
+    }
+
+
+
+
+
+
+
+
+
+    /**
+     * Evaluate healing permission
+     */
     evaluate(
-        decision:
-        {
-            decision:string;
 
-            confidence:string;
+        request:
+            RuntimeHealingGovernanceRequest
 
-            reason:string;
-
-            pattern:string;
-        }
-
-    ):
-    HealingGovernanceResult {
+    ){
 
 
 
 
-        /*
-         * High confidence proven pattern
-         *
-         * Safe automatic healing
-         */
-        if(
-
-            decision.decision === "AUTO_HEAL"
-
-            &&
-
-            decision.confidence === "HIGH"
-
-        ){
-
-            return {
+        const context:
+            GovernanceContext = {
 
 
-                decision:
-                    "AUTO_ALLOW",
+            action:
+                request.action,
 
 
-                allowed:
-                    true,
+            severity:
+                request.severity,
 
 
-                reason:
-                    "Healing pattern approved by governance."
-
-            };
-
-        }
+            confidence:
+                request.confidence,
 
 
+            component:
+                request.component,
 
 
+            recoverable:
+                request.recoverable,
 
 
+            source:
+                request.source
 
-
-        /*
-         * Unknown confidence
-         *
-         * Human / intelligence review required
-         */
-        if(
-
-            decision.confidence === "LOW"
-
-        ){
-
-            return {
-
-
-                decision:
-                    "REVIEW_REQUIRED",
-
-
-                allowed:
-                    false,
-
-
-                reason:
-                    "Healing requires governance review."
-
-            };
-
-        }
-
-
-
-
-
-
-
-
-        /*
-         * Default deny
-         */
-        return {
-
-
-            decision:
-                "DENY",
-
-
-            allowed:
-                false,
-
-
-            reason:
-                "Healing execution rejected by governance."
 
         };
+
+
+
+
+
+
+
+        return this.engine.evaluate(
+
+            context
+
+        );
+
 
 
     }
