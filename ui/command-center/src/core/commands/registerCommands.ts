@@ -1,5 +1,6 @@
 // src/core/commands/registerCommands.ts
 
+import "./handlers/RuntimeHealingCommandHandlers";
 
 import "./handlers/RuntimeCommandHandlers";
 

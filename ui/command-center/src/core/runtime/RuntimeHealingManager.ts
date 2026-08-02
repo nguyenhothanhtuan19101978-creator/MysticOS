@@ -13,13 +13,23 @@ import type {
 } from "./RuntimeSelfHealingEngine";
 
 
+import {
+    runtimeEventStore
+} from "../events/RuntimeEventStore";
+
+
+
 
 export class RuntimeHealingManager {
 
 
-    private readonly registry: RuntimeRegistry;
+    private readonly registry:
+        RuntimeRegistry;
 
-    private readonly selfHealingEngine: RuntimeSelfHealingEngine;
+
+    private readonly selfHealingEngine:
+        RuntimeSelfHealingEngine;
+
 
 
     constructor(
@@ -36,6 +46,7 @@ export class RuntimeHealingManager {
 
 
 
+
     async heal():
     Promise<RuntimeHealingReport[]>{
 
@@ -46,13 +57,52 @@ export class RuntimeHealingManager {
 
 
 
-        return this.selfHealingEngine
+        const result =
+            await this.selfHealingEngine
             .heal(
                 reports
             );
 
 
+
+        runtimeEventStore.publish({
+
+            id:
+                crypto.randomUUID(),
+
+
+            type:
+                "RUNTIME_HEALING_EXECUTION",
+
+
+            source:
+                "RuntimeHealingManager",
+
+
+            message:
+                "Runtime healing executed.",
+
+
+            timestamp:
+                Date.now(),
+
+
+            payload:{
+
+                reports:
+                    result
+
+            }
+
+        });
+
+
+
+        return result;
+
+
     }
+
 
 
 
@@ -69,6 +119,7 @@ export class RuntimeHealingManager {
 
 
 
+
     healingStatus(){
 
 
@@ -77,6 +128,7 @@ export class RuntimeHealingManager {
 
 
     }
+
 
 
 
@@ -92,5 +144,3 @@ export class RuntimeHealingManager {
 
 
 }
-
-

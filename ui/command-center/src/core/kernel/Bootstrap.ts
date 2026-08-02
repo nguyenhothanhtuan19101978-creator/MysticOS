@@ -1,4 +1,8 @@
-﻿import { Kernel } from "./Kernel";
+﻿// src/core/kernel/Bootstrap.ts
+
+
+import { Kernel } from "./Kernel";
+
 
 import { ConstitutionService } from "../constitution/ConstitutionService";
 
@@ -55,10 +59,17 @@ from "../intelligence/observability/createIntelligenceObservability";
 
 
 import {
-
     ConstitutionEventBridge
+}
+from "../constitution/ConstitutionEventBridge";
 
-} from "../constitution/ConstitutionEventBridge";
+
+import {
+    createRuntimeHealingKernelService
+}
+from "../runtime/createRuntimeHealingKernelService";
+
+
 
 
 
@@ -67,14 +78,19 @@ import {
 export async function bootstrap(): Promise<Kernel> {
 
 
+
     console.log(
         "🌌 MysticOS Bootstrap Starting..."
     );
 
 
 
+
+
     const kernel =
         Kernel.getInstance();
+
+
 
 
 
@@ -88,6 +104,7 @@ export async function bootstrap(): Promise<Kernel> {
 
     const constitutionEventBridge =
         new ConstitutionEventBridge();
+
 
 
 
@@ -131,14 +148,11 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
-
     constitutionEventBridge.start(
 
         constitutionService.audit
 
     );
-
-
 
 
 
@@ -157,11 +171,13 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
     setWorldService(
 
         worldService
 
     );
+
 
 
 
@@ -217,6 +233,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
     setRuntimeService(
 
         runtimeService
@@ -225,11 +242,13 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
     kernel.register(
 
         runtimeService
 
     );
+
 
 
 
@@ -256,6 +275,43 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
+    /*
+     *
+     * Runtime Healing Intelligence
+     *
+     * Kernel Managed Service
+     *
+     */
+
+
+    console.log(
+        "🩹 Register Runtime Healing Intelligence"
+    );
+
+
+
+    const runtimeHealingService =
+
+        createRuntimeHealingKernelService();
+
+
+
+
+    kernel.register(
+
+        runtimeHealingService
+
+    );
+
+
+
+
+
+
+
+
+
     console.log(
         "🧠 Register Intelligence Command Service"
     );
@@ -274,6 +330,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
         );
+
 
 
 
@@ -330,6 +387,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
     console.log(
         "🔐 Start Security Runtime Listener"
     );
@@ -337,6 +395,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
     securityRuntimeCoordinatorListener.start();
+
 
 
 
@@ -360,9 +419,11 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
     console.log(
         "🌌 MysticOS Kernel ONLINE"
     );
+
 
 
 

@@ -3,10 +3,14 @@ import type {
 } from "./RuntimeEvent";
 
 
+
+
 class RuntimeEventStore {
 
 
+
     private events: RuntimeEvent[] = [];
+
 
 
     private listeners:
@@ -19,14 +23,19 @@ class RuntimeEventStore {
 
 
 
+
+
+
     add(
         event: RuntimeEvent
     ): void {
 
 
+
         this.events.push(
             event
         );
+
 
 
         if(
@@ -39,10 +48,15 @@ class RuntimeEventStore {
 
 
 
+
+
         this.listeners.forEach(
+
             listener =>
                 listener(event)
+
         );
+
 
 
     }
@@ -50,9 +64,13 @@ class RuntimeEventStore {
 
 
 
+
+
+
     publish(
         event: RuntimeEvent
     ): void {
+
 
 
         this.add(
@@ -65,6 +83,10 @@ class RuntimeEventStore {
 
 
 
+
+
+
+
     subscribe(
         listener:
         (
@@ -73,18 +95,24 @@ class RuntimeEventStore {
     ){
 
 
+
         this.listeners.push(
             listener
         );
 
 
+
         return ()=>{
 
 
+
             this.listeners =
+
                 this.listeners.filter(
+
                     item =>
                         item !== listener
+
                 );
 
 
@@ -97,15 +125,25 @@ class RuntimeEventStore {
 
 
 
+
+
+
     list(): RuntimeEvent[] {
 
 
+
         return [
+
             ...this.events
+
         ];
 
 
     }
+
+
+
+
 
 
 
@@ -115,8 +153,11 @@ class RuntimeEventStore {
     ):RuntimeEvent[] {
 
 
+
         return this.events.slice(
+
             -count
+
         );
 
 
@@ -126,7 +167,28 @@ class RuntimeEventStore {
 
 
 
+
+
+
+    clear(): void {
+
+
+
+        this.events = [];
+
+
+
+    }
+
+
+
+
+
+
+
+
     count():number {
+
 
 
         return this.events.length;
@@ -140,11 +202,20 @@ class RuntimeEventStore {
 
 
 
+
+
+
+
 export const runtimeEventStore =
+
     new RuntimeEventStore();
 
 
 
+
+
 export {
+
     RuntimeEventStore
+
 };
