@@ -25,169 +25,259 @@ export interface RuntimeUnknownInsight {
 
 
 
+
+
 export class RuntimeUnknownAnalyzer {
 
 
 
+
+
     analyze(
+
         files:RuntimeFileNode[]
+
     ):RuntimeUnknownInsight[] {
 
 
+
+
+
         return files.map(
-            file =>
-            {
+
+            file => {
+
 
                 const name =
-                    (
-                        file.fileName ??
-                        file.name ??
-                        ""
-                    )
-                    .toLowerCase();
+
+                    file.fileName
+
+                        .toLowerCase();
 
 
 
-                const path =
-                    (
-                        file.filePath ??
-                        file.path ??
-                        ""
-                    )
-                    .toLowerCase();
+
+
+                const runtimePath =
+
+                    file.relativePath
+
+                        .toLowerCase();
+
+
+
+
 
 
 
 
                 let domain =
+
                     "unknown";
 
 
+
                 let confidence =
+
                     0;
 
 
 
                 let reason =
+
                     "No semantic signal detected";
 
 
 
 
+
+
+
+
+
                 if(
+
                     name.includes("tick")
+
                     ||
+
                     name.includes("loop")
+
                 ){
 
                     domain =
+
                         "execution";
 
+
                     confidence =
+
                         0.75;
 
+
                     reason =
+
                         "Runtime execution cycle signal";
 
                 }
 
 
 
+
+
+
+
                 else if(
+
                     name.includes("type")
+
                     ||
+
                     name.includes("contract")
+
                 ){
 
                     domain =
+
                         "types";
 
+
                     confidence =
+
                         0.9;
 
+
                     reason =
+
                         "Type definition signal";
 
                 }
 
 
 
+
+
+
+
                 else if(
+
                     name.includes("status")
+
                     ||
+
                     name.includes("state")
+
                 ){
 
                     domain =
+
                         "lifecycle";
 
+
                     confidence =
+
                         0.7;
 
+
                     reason =
+
                         "State management signal";
 
                 }
 
 
 
+
+
+
+
                 else if(
+
                     name.includes("recovery")
+
                     ||
+
                     name.includes("healing")
+
                 ){
 
                     domain =
+
                         "lifecycle";
 
+
                     confidence =
+
                         0.75;
 
+
                     reason =
+
                         "Recovery lifecycle signal";
 
                 }
 
 
 
+
+
+
+
                 else if(
-                    path.includes("runtime")
-                ){
 
-                    domain =
-                        "runtime-core";
+    runtimePath.includes("runtime")
 
-                    confidence =
-                        0.4;
+){
 
-                    reason =
-                        "Located inside runtime boundary";
+    domain =
 
-                }
+        "unknown";
+
+
+    confidence =
+
+        0;
+
+
+    reason =
+
+        "Located inside runtime boundary but no semantic signal";
+
+}
+
+
+
+
+
+
 
 
 
                 return {
 
+
                     file:
-                        file.filePath
-                        ??
-                        file.name
-                        ??
-                        "unknown",
+
+                        file.relativePath,
+
 
 
                     suggestedDomain:
+
                         domain,
+
 
 
                     confidence,
 
 
+
                     reason
 
 
+
                 };
+
 
 
             }
@@ -195,7 +285,10 @@ export class RuntimeUnknownAnalyzer {
         );
 
 
+
     }
+
+
 
 
 

@@ -18,7 +18,10 @@
     | "registration"
     | "system"
     | "types"
+    | "entry"
     | "unknown";
+
+
 
 
 
@@ -29,6 +32,8 @@ export interface RuntimeSemanticInput {
     path:string;
 
 }
+
+
 
 
 
@@ -46,190 +51,354 @@ export interface RuntimeSemanticRule {
 
 
 
+
+
 export class RuntimeSemanticRules {
 
 
+
+
+
 static rules:RuntimeSemanticRule[] = [
+
+
+
 
 
 {
 domain:"memory",
 priority:100,
 match(i){
+
 return i.path.includes("memory")
 || i.name.includes("memory")
 || i.name.includes("learning");
+
 }
 },
+
+
+
+
 
 
 {
 domain:"provider",
 priority:100,
 match(i){
+
 return i.path.includes("providers");
+
 }
 },
+
+
+
+
 
 
 {
 domain:"adapter",
 priority:100,
 match(i){
+
 return i.path.includes("adapters");
+
 }
 },
+
+
+
+
 
 
 {
 domain:"contract",
 priority:100,
 match(i){
+
 return i.path.includes("contracts");
+
 }
 },
+
+
+
+
+
 
 
 {
 domain:"kernel",
 priority:90,
 match(i){
+
 return i.name.includes("kernel");
+
 }
 },
+
+
+
+
+
 
 
 {
 domain:"registry",
 priority:90,
 match(i){
+
 return i.name.includes("registry");
+
 }
 },
+
+
+
+
+
 
 
 {
 domain:"lifecycle",
-priority:70,
+priority:80,
 match(i){
+
 return i.name.includes("lifecycle")
 || i.name.includes("state")
-|| i.name.includes("context");
+|| i.name.includes("context")
+|| i.name.includes("failure")
+|| i.name.includes("healing")
+|| i.name.includes("recovery")
+|| i.name.includes("status");
+
 }
 },
+
+
+
+
+
 
 
 {
 domain:"execution",
-priority:70,
+priority:80,
 match(i){
+
 return i.name.includes("loop")
-|| i.name.includes("controller")
 || i.name.includes("scheduler")
-|| i.name.includes("executor");
+|| i.name.includes("executor")
+|| i.name.includes("tick");
+
 }
 },
+
+
+
+
+
 
 
 {
 domain:"intelligence",
-priority:70,
+priority:80,
 match(i){
+
 return i.name.includes("intelligence")
 || i.name.includes("decision")
 || i.name.includes("evolution")
 || i.name.includes("planning")
-|| i.name.includes("optimization")
-|| i.name.includes("analysis");
+|| i.name.includes("planner")
+|| i.name.includes("goal")
+|| i.name.includes("autonomous")
+|| i.name.includes("behavior")
+|| i.name.includes("strategy")
+|| i.name.includes("optimization");
+
 }
 },
+
+
+
+
+
 
 
 {
 domain:"scene",
 priority:70,
 match(i){
+
 return i.name.includes("scene")
 || i.name.includes("spatial");
+
 }
 },
+
+
+
+
+
 
 
 {
 domain:"observation",
-priority:70,
+priority:80,
 match(i){
+
 return i.name.includes("event")
 || i.name.includes("observer")
 || i.name.includes("monitor")
 || i.name.includes("telemetry")
-|| i.name.includes("diagnostic");
+|| i.name.includes("diagnostic")
+|| i.name.includes("feedback")
+|| i.name.includes("detector")
+|| i.name.includes("collector");
+
 }
 },
+
+
+
+
+
 
 
 {
 domain:"registration",
 priority:60,
 match(i){
+
 return i.name.includes("register");
+
 }
 },
+
+
+
+
+
+
+
+{
+domain:"bridge",
+priority:60,
+match(i){
+
+return i.name.includes("bridge");
+
+}
+},
+
+
+
+
+
+
+
+{
+domain:"store",
+priority:60,
+match(i){
+
+return i.name.includes("store")
+|| i.name.includes("buffer");
+
+}
+},
+
+
+
+
+
+
+
+{
+domain:"module",
+priority:60,
+match(i){
+
+return i.name.includes("module")
+|| i.name.includes("processor")
+|| i.name.includes("entity");
+
+}
+},
+
+
+
+
+
 
 
 {
 domain:"service",
 priority:50,
 match(i){
-return i.name.includes("service");
+
+return i.name.includes("service")
+|| i.name.includes("manager");
+
 }
 },
 
 
-{
-domain:"bridge",
-priority:50,
-match(i){
-return i.name.includes("bridge");
-}
-},
 
 
-{
-domain:"store",
-priority:50,
-match(i){
-return i.name.includes("store");
-}
-},
 
-
-{
-domain:"module",
-priority:50,
-match(i){
-return i.name.includes("module");
-}
-},
 
 
 {
 domain:"system",
-priority:40,
+priority:50,
 match(i){
-return i.name.includes("system");
+
+return i.name.includes("system")
+|| i.name.includes("descriptor")
+|| i.name.includes("dependency");
+
 }
 },
+
+
+
+
+
 
 
 {
 domain:"types",
 priority:40,
 match(i){
+
 return i.name.includes("type")
-|| i.name.includes("contract");
+|| i.name.includes("contract")
+|| i.name.includes("interface");
+
+}
+},
+
+
+
+
+
+
+
+{
+domain:"entry",
+priority:30,
+match(i){
+
+return i.name === "index.ts"
+|| i.name === "runtime.ts";
+
 }
 }
+
+
+
 
 
 ];
@@ -237,25 +406,65 @@ return i.name.includes("type")
 
 
 
+
+
+
+
+
 static resolve(
+
 input:RuntimeSemanticInput
+
 ):RuntimeDomain {
 
 
+
+const normalized:RuntimeSemanticInput = {
+
+
+    name:
+        input.name.toLowerCase(),
+
+
+    path:
+        input.path.toLowerCase()
+
+
+};
+
+
+
+
+
 const rule =
+
 this.rules
+
 .sort(
-(a,b)=>b.priority-a.priority
+
+(a,b)=>
+
+b.priority - a.priority
+
 )
+
 .find(
-r=>r.match(input)
+
+r => r.match(normalized)
+
 );
+
+
+
 
 
 return rule?.domain ?? "unknown";
 
 
 }
+
+
+
 
 
 }

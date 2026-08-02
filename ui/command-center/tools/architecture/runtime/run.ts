@@ -88,6 +88,16 @@ console.log(
 );
 
 
+console.log(
+    `Inferred: ${result.report.unknownAnalysis.inferred}`
+);
+
+
+console.log(
+    `Unresolved: ${result.report.unknownAnalysis.unresolved}`
+);
+
+
 
 console.log(
     `Health: ${result.report.health}`

@@ -7,6 +7,13 @@ import {
 } from "./RuntimeReport";
 
 
+import {
+    RuntimeEvidenceContext
+} from "./RuntimeEvidenceContext";
+
+
+
+
 
 export interface RuntimeEvidenceSnapshot {
 
@@ -17,7 +24,13 @@ export interface RuntimeEvidenceSnapshot {
     report:RuntimeReportData;
 
 
+    context:RuntimeEvidenceContext;
+
+
+
 }
+
+
 
 
 
@@ -40,8 +53,13 @@ export class RuntimeDiscoveryEvidence {
 
 
     save(
-        report:RuntimeReportData
+
+        report:RuntimeReportData,
+
+        context:RuntimeEvidenceContext
+
     ):RuntimeEvidenceSnapshot {
+
 
 
 
@@ -49,12 +67,22 @@ export class RuntimeDiscoveryEvidence {
         RuntimeEvidenceSnapshot =
         {
 
+
             timestamp:
+
                 new Date()
+
                     .toISOString(),
 
 
-            report
+
+            report,
+
+
+
+            context
+
+
 
         };
 
@@ -62,17 +90,29 @@ export class RuntimeDiscoveryEvidence {
 
 
 
+
+
+
         if(
+
             !fs.existsSync(
+
                 this.directory
+
             )
+
         ){
 
             fs.mkdirSync(
+
                 this.directory,
+
                 {
+
                     recursive:true
+
                 }
+
             );
 
         }
@@ -81,13 +121,25 @@ export class RuntimeDiscoveryEvidence {
 
 
 
+
+
+
         const fileName =
+
             snapshot.timestamp
+
                 .replace(
+
                     /[:.]/g,
+
                     "-"
+
                 )
+
                 + ".json";
+
+
+
 
 
 
@@ -95,18 +147,35 @@ export class RuntimeDiscoveryEvidence {
 
         fs.writeFileSync(
 
+
+
             path.join(
+
                 this.directory,
+
                 fileName
+
             ),
+
+
+
 
             JSON.stringify(
+
                 snapshot,
+
                 null,
+
                 4
+
             ),
 
+
+
+
             "utf8"
+
+
 
         );
 
@@ -114,7 +183,12 @@ export class RuntimeDiscoveryEvidence {
 
 
 
+
+
+
         return snapshot;
+
+
 
     }
 
@@ -122,13 +196,26 @@ export class RuntimeDiscoveryEvidence {
 
 
 
-    load():RuntimeEvidenceSnapshot[] {
+
+
+
+
+    load():
+
+    RuntimeEvidenceSnapshot[] {
+
+
+
 
 
         if(
+
             !fs.existsSync(
+
                 this.directory
+
             )
+
         ){
 
             return [];
@@ -139,37 +226,70 @@ export class RuntimeDiscoveryEvidence {
 
 
 
+
+
+
+
         return fs
+
             .readdirSync(
+
                 this.directory
+
             )
+
             .filter(
-                file =>
-                    file.endsWith(".json")
-            )
-            .map(
 
                 file =>
+
+                    file.endsWith(".json")
+
+            )
+
+            .map(
+
+
+
+                file =>
+
+
 
                 JSON.parse(
 
+
+
                     fs.readFileSync(
 
+
+
                         path.join(
+
                             this.directory,
+
                             file
+
                         ),
+
+
 
                         "utf8"
 
+
+
                     )
 
+
+
                 )
+
+
 
             );
 
 
+
     }
+
 
 
 }

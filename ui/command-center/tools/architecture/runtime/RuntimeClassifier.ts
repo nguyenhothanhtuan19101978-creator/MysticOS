@@ -21,9 +21,16 @@ export interface ClassifiedRuntimeFile {
     domain:RuntimeDomain;
 
 
+    confidence:number;
+
+
+    reason:string;
+
+
+    priority:number;
+
+
 }
-
-
 
 
 
@@ -44,11 +51,7 @@ interface NormalizedRuntimeFile {
 
 
 
-
-
-
 export class RuntimeClassifier {
-
 
 
 
@@ -65,23 +68,65 @@ export class RuntimeClassifier {
         return files.map(
 
 
-            file =>
+            file => {
 
 
-            ({
-
-                file,
-
-
-                domain:
+                const domain =
 
                     RuntimeSemanticRules.resolve(
 
                         this.normalize(file)
 
-                    )
+                    );
 
-            })
+
+
+
+
+                return {
+
+
+                    file,
+
+
+
+                    domain,
+
+
+
+                    confidence:
+
+                        domain === "unknown"
+
+                            ? 0
+
+                            : 1,
+
+
+
+                    reason:
+
+                        domain === "unknown"
+
+                            ? "No semantic signal detected"
+
+                            : "Semantic rule matched",
+
+
+
+                    priority:
+
+                        domain === "unknown"
+
+                            ? 0
+
+                            : 50
+
+
+                };
+
+
+            }
 
 
         );
@@ -99,7 +144,7 @@ export class RuntimeClassifier {
 
     private normalize(
 
-        file:any
+        file:RuntimeFileNode
 
     ):NormalizedRuntimeFile {
 
@@ -110,41 +155,24 @@ export class RuntimeClassifier {
 
             name:
 
-                (
+                file.fileName
 
-                    file.fileName ??
-
-                    file.name ??
-
-                    ""
-
-                )
-
-                .toLowerCase(),
-
+                    .toLowerCase(),
 
 
 
             path:
 
-                (
+                file.relativePath
 
-                    file.filePath ??
+                    .toLowerCase()
 
-                    file.path ??
-
-                    ""
-
-                )
-
-                .toLowerCase()
 
 
         };
 
 
     }
-
 
 
 

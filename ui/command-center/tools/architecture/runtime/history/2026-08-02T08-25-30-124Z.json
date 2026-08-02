@@ -1,0 +1,18 @@
+{
+    "timestamp": "2026-08-02T08:25:30.124Z",
+    "report": {
+        "summary": {
+            "files": 82,
+            "domains": 1
+        },
+        "distribution": {
+            "undefined": 82
+        },
+        "unknownFiles": 0,
+        "unknownAnalysis": {
+            "inferred": 19,
+            "unresolved": 0
+        },
+        "health": "GOOD"
+    }
+}

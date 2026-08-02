@@ -1,6 +1,8 @@
 ﻿import {
-    RuntimeGraph
-} from "./RuntimeGraphBuilder";
+    RuntimeAnalysisContext
+} from "./RuntimeAnalysisContext";
+
+
 
 
 
@@ -9,18 +11,37 @@ export interface RuntimeReportData {
 
     summary:{
 
+
         files:number;
+
 
         domains:number;
 
+
     };
+
 
 
     distribution:
         Record<string,number>;
 
 
+
     unknownFiles:number;
+
+
+
+    unknownAnalysis:{
+
+
+        inferred:number;
+
+
+        unresolved:number;
+
+
+    };
+
 
 
     health:
@@ -31,7 +52,11 @@ export interface RuntimeReportData {
         "CRITICAL";
 
 
+
 }
+
+
+
 
 
 
@@ -42,14 +67,57 @@ export class RuntimeReport {
 
 
 
+
+
     static generate(
-        graph:RuntimeGraph
+
+        context:RuntimeAnalysisContext
+
     ):RuntimeReportData {
 
 
 
+
+        const graph =
+
+            context.graph;
+
+
+
+        const unknownInsights =
+
+            context.unknownInsights;
+
+
+
+
+
+
+
         const unknownFiles =
+
             graph.domains["unknown"] ?? 0;
+
+
+
+
+
+
+
+
+        const unknownAnalysis =
+
+            this.analyzeUnknown(
+
+                unknownInsights,
+
+                unknownFiles
+
+            );
+
+
+
+
 
 
 
@@ -57,23 +125,41 @@ export class RuntimeReport {
         return {
 
 
+
             summary:{
 
+
                 files:
+
                     graph.nodes.length,
 
 
+
                 domains:
+
                     Object.keys(
+
                         graph.domains
+
                     ).length
+
+
 
             },
 
 
 
+
+
+
             distribution:
+
                 graph.domains,
+
+
+
+
+
 
 
 
@@ -81,16 +167,109 @@ export class RuntimeReport {
 
 
 
+
+
+
+
+            unknownAnalysis,
+
+
+
+
+
+
+
+
             health:
+
                 this.calculateHealth(
-                    unknownFiles
+
+                    unknownAnalysis
+
                 )
+
+
 
 
         };
 
 
+
     }
+
+
+
+
+
+
+
+
+
+    private static analyzeUnknown(
+
+        insights:any[],
+
+        unresolved:number
+
+    ){
+
+
+
+
+        let inferred = 0;
+
+
+
+
+
+        for(
+
+            const insight of insights
+
+        ){
+
+
+
+            if(
+
+                insight.suggestedDomain !== "unknown"
+
+                &&
+
+                insight.confidence >= 0.7
+
+            ){
+
+                inferred++;
+
+            }
+
+
+
+        }
+
+
+
+
+
+
+        return {
+
+
+            inferred,
+
+
+            unresolved
+
+
+
+        };
+
+
+
+    }
+
+
 
 
 
@@ -99,18 +278,38 @@ export class RuntimeReport {
 
 
     private static calculateHealth(
-        unknownFiles:number
+
+        analysis:{
+
+            inferred:number;
+
+            unresolved:number;
+
+        }
+
     ):
+
+
+
     "GOOD"
+
     |
+
     "WARNING"
+
     |
+
     "CRITICAL" {
 
 
 
+
+
+
         if(
-            unknownFiles === 0
+
+            analysis.unresolved === 0
+
         ){
 
             return "GOOD";
@@ -119,8 +318,14 @@ export class RuntimeReport {
 
 
 
+
+
+
+
         if(
-            unknownFiles < 10
+
+            analysis.unresolved < 10
+
         ){
 
             return "WARNING";
@@ -129,9 +334,18 @@ export class RuntimeReport {
 
 
 
+
+
+
+
         return "CRITICAL";
 
+
+
     }
+
+
+
 
 
 }

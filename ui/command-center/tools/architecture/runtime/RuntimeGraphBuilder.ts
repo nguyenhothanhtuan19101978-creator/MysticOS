@@ -4,6 +4,8 @@
 
 
 
+
+
 export interface RuntimeGraphNode {
 
 
@@ -19,7 +21,19 @@ export interface RuntimeGraphNode {
     domain:string;
 
 
+    confidence:number;
+
+
+    reason:string;
+
+
+    priority:number;
+
+
 }
+
+
+
 
 
 
@@ -39,37 +53,70 @@ export interface RuntimeGraph {
 
 
 
+
+
+
 export class RuntimeGraphBuilder {
 
 
 
+
     build(
+
         files:ClassifiedRuntimeFile[]
+
     ):RuntimeGraph {
 
 
 
         const nodes =
+
             files.map(
 
                 item =>
 
                 ({
 
+
                     id:
+
                         item.file.relativePath,
+
 
 
                     fileName:
+
                         item.file.fileName,
 
 
+
                     path:
+
                         item.file.relativePath,
 
 
+
                     domain:
-                        item.domain
+
+                        item.domain,
+
+
+
+                    confidence:
+
+                        item.confidence,
+
+
+
+                    reason:
+
+                        item.reason,
+
+
+
+                    priority:
+
+                        item.priority
 
 
                 })
@@ -80,18 +127,29 @@ export class RuntimeGraphBuilder {
 
 
 
+
+
         const domains:
+
         Record<string,number> = {};
 
 
 
 
+
+
+
         for(
+
             const node of nodes
+
         ){
 
+
             if(
+
                 !domains[node.domain]
+
             ){
 
                 domains[node.domain] = 0;
@@ -99,9 +157,14 @@ export class RuntimeGraphBuilder {
             }
 
 
+
             domains[node.domain]++;
 
+
         }
+
+
+
 
 
 
@@ -119,6 +182,7 @@ export class RuntimeGraphBuilder {
 
 
     }
+
 
 
 }

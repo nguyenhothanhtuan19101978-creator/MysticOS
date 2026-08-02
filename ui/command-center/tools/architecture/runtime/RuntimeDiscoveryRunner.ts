@@ -9,6 +9,16 @@ import {
 
 
 import {
+    RuntimeUnknownAnalyzer
+} from "./RuntimeUnknownAnalyzer";
+
+
+import {
+    RuntimeFusionEngine
+} from "./RuntimeFusionEngine";
+
+
+import {
     RuntimeGraphBuilder
 } from "./RuntimeGraphBuilder";
 
@@ -20,13 +30,21 @@ import {
 
 
 
+
+
 export interface RuntimeDiscoveryResult {
 
 
     report:RuntimeReportData;
 
 
+    unknownInsights:any[];
+
+
 }
+
+
+
 
 
 
@@ -45,25 +63,38 @@ export interface RuntimeDiscoveryOptions {
 
 
 
+
+
 export class RuntimeDiscoveryRunner {
 
 
 
+
+
     static run(
+
         options:RuntimeDiscoveryOptions
+
     ):RuntimeDiscoveryResult {
 
 
 
+
+
         const scanner =
+
             new RuntimeScanner();
 
 
 
+
+
         const files =
+
             scanner.scan({
 
                 root:
+
                     options.root
 
             });
@@ -73,12 +104,19 @@ export class RuntimeDiscoveryRunner {
 
 
 
+
+
+
         const classifier =
+
             new RuntimeClassifier();
 
 
 
+
+
         const classified =
+
             classifier.classify(
 
                 files.files
@@ -91,17 +129,75 @@ export class RuntimeDiscoveryRunner {
 
 
 
+
+
+        const unknownAnalyzer =
+
+            new RuntimeUnknownAnalyzer();
+
+
+
+
+
+        const unknownInsights =
+
+            unknownAnalyzer.analyze(
+
+                files.files
+
+            );
+
+
+
+
+
+
+
+
+
+        const fusionEngine =
+
+            new RuntimeFusionEngine();
+
+
+
+
+
+        const fused =
+
+            fusionEngine.fuse(
+
+                classified,
+
+                unknownInsights
+
+            );
+
+
+
+
+
+
+
+
+
         const graphBuilder =
+
             new RuntimeGraphBuilder();
 
 
 
+
+
         const graph =
+
             graphBuilder.build(
 
-                classified
+                fused
 
             );
+
+
 
 
 
@@ -110,11 +206,16 @@ export class RuntimeDiscoveryRunner {
 
 
         const report =
-            RuntimeReport.generate(
 
-                graph
+            RuntimeReport.generate({
 
-            );
+                graph,
+
+                unknownInsights
+
+            });
+
+
 
 
 
@@ -125,10 +226,15 @@ export class RuntimeDiscoveryRunner {
         return {
 
 
-            report
+            report,
+
+
+            unknownInsights
+
 
 
         };
+
 
 
     }
