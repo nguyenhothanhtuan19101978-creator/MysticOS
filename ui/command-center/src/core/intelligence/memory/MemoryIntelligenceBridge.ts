@@ -1,12 +1,13 @@
 /**
- * MysticOS Memory Intelligence Bridge v1.1
+ * MysticOS Memory Intelligence Bridge v1.2
  *
  * Role:
  * - Connect Intelligence Layer with Memory Kernel
  * - Use MemoryPort boundary
- * - Remove direct MemoryStore dependency
- * - Prepare Governance controlled memory access
+ * - Enforce governance controlled memory access
+ * - Prevent direct memory bypass
  */
+
 
 
 import type {
@@ -30,6 +31,14 @@ import {
     unifiedMemoryAdapter
 
 } from "./UnifiedMemoryAdapter";
+
+
+
+import {
+
+    memoryIntelligenceGateway
+
+} from "../../ai/memory/governance/MemoryIntelligenceGateway";
 
 
 
@@ -60,7 +69,10 @@ export interface MemoryIntelligenceInsight {
 
 
 
+
+
 export class MemoryIntelligenceBridge {
+
 
 
 
@@ -88,6 +100,8 @@ export class MemoryIntelligenceBridge {
 
 
 
+
+
     analyze():
 
     MemoryIntelligenceInsight {
@@ -96,7 +110,21 @@ export class MemoryIntelligenceBridge {
 
         const memories =
 
-            this.memory.getAll();
+            memoryIntelligenceGateway.recallAll({
+
+                source:
+                    "intelligence",
+
+
+                purpose:
+                    "memory_analysis",
+
+
+                confidence:
+                    0.9
+
+            });
+
 
 
 
@@ -116,6 +144,8 @@ export class MemoryIntelligenceBridge {
 
 
 
+
+
         const knowledge =
 
             memories.filter(
@@ -125,6 +155,8 @@ export class MemoryIntelligenceBridge {
                     memory.category === "knowledge"
 
             );
+
+
 
 
 
@@ -144,30 +176,51 @@ export class MemoryIntelligenceBridge {
 
 
 
+
+
+
         const confidence =
+
 
             memories.length === 0
 
+
             ?
+
 
             0
 
+
             :
+
 
             memories.reduce(
 
+
                 (
+
                     total,
+
                     memory
+
                 ) =>
+
 
                     total + memory.confidence,
 
+
                 0
 
+
             )
+
+
             /
+
+
             memories.length;
+
+
 
 
 
@@ -210,7 +263,11 @@ export class MemoryIntelligenceBridge {
 
         };
 
+
     }
+
+
+
 
 
 
@@ -222,21 +279,57 @@ export class MemoryIntelligenceBridge {
 
     recall(
 
+
         predicate:
 
         (
-            memory: MemoryRecord
+
+            memory:MemoryRecord
 
         ) => boolean
 
 
+
     ):
+
 
     MemoryRecord[] {
 
 
 
-        return this.memory.find(
+
+
+        const memories =
+
+
+            memoryIntelligenceGateway.recallAll({
+
+
+                source:
+
+                    "intelligence",
+
+
+
+                purpose:
+
+                    "memory_recall",
+
+
+
+                confidence:
+
+                    0.9
+
+
+            });
+
+
+
+
+
+
+        return memories.filter(
 
             predicate
 
@@ -253,16 +346,43 @@ export class MemoryIntelligenceBridge {
 
 
 
+
+
+
     getAll():
+
 
     MemoryRecord[] {
 
 
 
-        return this.memory.getAll();
+        return memoryIntelligenceGateway.recallAll({
+
+
+            source:
+
+                "intelligence",
+
+
+
+            purpose:
+
+                "memory_access",
+
+
+
+            confidence:
+
+                0.9
+
+
+        });
 
 
     }
+
+
+
 
 
 
@@ -274,11 +394,12 @@ export class MemoryIntelligenceBridge {
 
     count():
 
+
     number {
 
 
 
-        return this.memory.count();
+        return this.getAll().length;
 
 
     }
@@ -291,13 +412,19 @@ export class MemoryIntelligenceBridge {
 
 
 
+
+
+
     add(
+
 
         memory:
 
         MemoryRecord
 
+
     ):
+
 
     MemoryRecord {
 
@@ -314,6 +441,7 @@ export class MemoryIntelligenceBridge {
 
 
 
+
 }
 
 
@@ -322,5 +450,6 @@ export class MemoryIntelligenceBridge {
 
 
 export const memoryIntelligenceBridge =
+
 
     new MemoryIntelligenceBridge();

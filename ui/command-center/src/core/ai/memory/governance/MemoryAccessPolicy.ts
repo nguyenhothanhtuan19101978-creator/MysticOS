@@ -1,7 +1,9 @@
 ﻿export type MemoryRole =
     | "FOUNDER"
     | "COUNCIL"
-    | "AGENT";
+    | "AGENT"
+    | "RUNTIME";
+
 
 
 export type MemoryAction =
@@ -21,9 +23,14 @@ export class MemoryAccessPolicy {
     ): boolean {
 
 
+
         if(role === "FOUNDER"){
+
             return true;
+
         }
+
+
 
 
         if(role === "COUNCIL"){
@@ -36,6 +43,20 @@ export class MemoryAccessPolicy {
         }
 
 
+
+
+        if(role === "RUNTIME"){
+
+            return (
+                action === "READ" ||
+                action === "WRITE"
+            );
+
+        }
+
+
+
+
         if(role === "AGENT"){
 
             return (
@@ -45,8 +66,11 @@ export class MemoryAccessPolicy {
         }
 
 
+
+
         return false;
 
     }
+
 
 }
