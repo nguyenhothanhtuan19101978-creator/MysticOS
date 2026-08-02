@@ -47,6 +47,31 @@ import type {
 
 
 
+
+export interface ConstitutionStatus {
+
+
+    id:string;
+
+
+    initialized:boolean;
+
+
+    active:boolean;
+
+
+    auditReady:boolean;
+
+
+    timestamp:number;
+
+
+}
+
+
+
+
+
 export class ConstitutionService
 implements IService {
 
@@ -68,6 +93,11 @@ implements IService {
 
     public readonly audit:
         ConstitutionAudit;
+
+
+
+    private initialized =
+        false;
 
 
 
@@ -99,6 +129,8 @@ implements IService {
 
 
 
+
+
     async initialize():
 
     Promise<void>{
@@ -111,7 +143,13 @@ implements IService {
         );
 
 
+        this.initialized =
+            true;
+
+
     }
+
+
 
 
 
@@ -139,6 +177,8 @@ implements IService {
 
 
 
+
+
     async stop():
 
     Promise<void>{
@@ -161,6 +201,8 @@ implements IService {
 
 
 
+
+
     async dispose():
 
     Promise<void>{
@@ -174,6 +216,8 @@ implements IService {
 
 
     }
+
+
 
 
 
@@ -213,6 +257,8 @@ implements IService {
 
 
 
+
+
     registerRule(
 
         rule:ConstitutionRule
@@ -228,6 +274,47 @@ implements IService {
 
 
     }
+
+
+
+
+
+
+
+    getStatus():
+
+    ConstitutionStatus {
+
+
+        return {
+
+
+            id:
+                this.id,
+
+
+            initialized:
+                this.initialized,
+
+
+            active:
+                this.active,
+
+
+            auditReady:
+                true,
+
+
+            timestamp:
+                Date.now()
+
+
+        };
+
+
+    }
+
+
 
 
 
