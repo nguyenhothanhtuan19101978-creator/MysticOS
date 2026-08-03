@@ -1,12 +1,20 @@
 /**
- * MysticOS Runtime Healing Controlled Autonomy Kernel v1.0
+ * MysticOS Runtime Healing Controlled Autonomy Kernel v1.1
  *
  * Role:
- * - Orchestrate controlled healing lifecycle
- * - Connect recommendation, council, governance and simulation
- * - Preserve execution boundary
- * - No autonomous mutation capability
+ * - Orchestrate healing intelligence lifecycle
+ * - Use pattern memory
+ * - Generate recommendation
+ * - Request council review
+ * - Convert governance decision
+ * - Simulate execution only
+ *
+ * Boundary:
+ * - No direct mutation
+ * - No autonomous execution
+ * - No authority bypass
  */
+
 
 
 import {
@@ -15,6 +23,33 @@ import {
 
 }
 from "./RuntimeHealingAutonomyStateMachine";
+
+
+
+import {
+
+    runtimeHealingPatternMemory
+
+}
+from "./RuntimeHealingPatternMemory";
+
+
+
+import {
+
+    runtimeHealingRecommendationEngine
+
+}
+from "./RuntimeHealingRecommendationEngine";
+
+
+
+import {
+
+    runtimeHealingCouncilReviewBridge
+
+}
+from "./RuntimeHealingCouncilReviewBridge";
 
 
 
@@ -107,8 +142,6 @@ export class RuntimeHealingControlledAutonomyKernel {
 
 
 
-
-
     process(
 
         request:
@@ -123,15 +156,36 @@ export class RuntimeHealingControlledAutonomyKernel {
 
 
 
-        /*
-         * Lifecycle start
-         */
-
         runtimeHealingAutonomyStateMachine.transition(
 
             "ANALYZING"
 
         );
+
+
+
+
+
+
+
+
+        /*
+         * Store observation
+         */
+
+        runtimeHealingPatternMemory.record(
+
+            request.component,
+
+            request.action,
+
+            request.success,
+
+            request.confidence
+
+        );
+
+
 
 
 
@@ -151,37 +205,18 @@ export class RuntimeHealingControlledAutonomyKernel {
 
 
         /*
-         * Recommendation result
+         * Generate intelligence recommendation
          */
 
-        const recommendation = {
+        const recommendation =
 
-
-            component:
+            runtimeHealingRecommendationEngine.recommend(
 
                 request.component,
 
+                request.action
 
-            action:
-
-                request.action,
-
-
-            confidence:
-
-                request.confidence,
-
-
-            recommendation:
-
-                "CONSIDER_REUSE_PATTERN",
-
-
-            reason:
-
-                "Healing pattern analysis completed."
-
-        };
+            );
 
 
 
@@ -190,12 +225,6 @@ export class RuntimeHealingControlledAutonomyKernel {
 
 
 
-        /*
-         * Council Review boundary
-         *
-         * Temporary controlled review simulation.
-         * Real Council bridge will replace this step.
-         */
 
         runtimeHealingAutonomyStateMachine.transition(
 
@@ -207,46 +236,28 @@ export class RuntimeHealingControlledAutonomyKernel {
 
 
 
-        const councilReview = {
-
-
-            component:
-
-                recommendation.component,
-
-
-            action:
-
-                recommendation.action,
-
-
-            decision:
-
-                "APPROVE" as const,
-
-
-            reason:
-
-                recommendation.reason,
-
-
-            confidence:
-
-                recommendation.confidence
-
-
-        };
-
-
-
-
-
 
 
 
         /*
-         * Governance Decision
+         * Council authority boundary
          */
+
+        const councilReview =
+
+            runtimeHealingCouncilReviewBridge.review(
+
+                recommendation
+
+            );
+
+
+
+
+
+
+
+
 
         const governanceDecision =
 
@@ -262,6 +273,8 @@ export class RuntimeHealingControlledAutonomyKernel {
 
 
 
+
+
         if(
 
             governanceDecision.status !== "APPROVED"
@@ -269,7 +282,6 @@ export class RuntimeHealingControlledAutonomyKernel {
         ){
 
             runtimeHealingAutonomyStateMachine.block();
-
 
 
             return {
@@ -323,8 +335,9 @@ export class RuntimeHealingControlledAutonomyKernel {
 
 
 
+
         /*
-         * Authorization Boundary
+         * Execution boundary
          */
 
         const authorization =
@@ -341,10 +354,6 @@ export class RuntimeHealingControlledAutonomyKernel {
 
 
 
-
-        /*
-         * Simulation Only
-         */
 
         const simulation =
 
@@ -405,13 +414,13 @@ export class RuntimeHealingControlledAutonomyKernel {
         };
 
 
-
     }
 
 
 
-}
 
+
+}
 
 
 
