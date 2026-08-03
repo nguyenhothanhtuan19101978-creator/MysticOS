@@ -6,10 +6,19 @@
 
 import {
 
-    runtimeHealingConstitutionHealthHistory
+    runtimeHealingConstitutionHeartbeat
 
 }
-from "../../../src/core/runtime/RuntimeHealingConstitutionHealthHistory";
+from "../../../src/core/runtime/RuntimeHealingConstitutionHeartbeat";
+
+
+
+import {
+
+    runtimeHealingConstitutionTimeline
+
+}
+from "../../../src/core/runtime/RuntimeHealingConstitutionTimeline";
 
 
 
@@ -26,11 +35,9 @@ from "../../../src/core/runtime/RuntimeHealingConstitutionTrendAnalyzer";
 
 
 
-
 console.log(
-    "📊 Runtime Healing Constitution Trend Analyzer Test"
+    "📈 Runtime Healing Constitution Trend Analyzer Test"
 );
-
 
 
 
@@ -48,51 +55,45 @@ console.log(
 
 
 
+runtimeHealingConstitutionHeartbeat
 
-runtimeHealingConstitutionHealthHistory.record(
+    .pulse(
 
-    {
+        1,
 
-        score:90,
+        90,
 
-        status:"HEALTHY",
+        "NORMAL"
 
-        riskLevel:"LOW",
-
-        trend:"STABLE",
-
-        timestamp:Date.now()
-
-    }
-
-);
+    );
 
 
 
+runtimeHealingConstitutionHeartbeat
+
+    .pulse(
+
+        2,
+
+        95,
+
+        "NORMAL"
+
+    );
 
 
 
+runtimeHealingConstitutionHeartbeat
 
+    .pulse(
 
-runtimeHealingConstitutionHealthHistory.record(
+        3,
 
-    {
+        99,
 
-        score:100,
+        "NORMAL"
 
-        status:"HEALTHY",
-
-        riskLevel:"LOW",
-
-        trend:"STABLE",
-
-        timestamp:Date.now()
-
-    }
-
-);
-
-
+    );
 
 
 
@@ -110,20 +111,35 @@ console.log(
 
 
 
+const timeline =
 
-const report =
+    runtimeHealingConstitutionTimeline
 
-    runtimeHealingConstitutionTrendAnalyzer.analyze();
-
-
-
+        .snapshot();
 
 
 
 
 
-console.log(report);
 
+
+const analysis =
+
+    runtimeHealingConstitutionTrendAnalyzer
+
+        .analyze(
+
+            timeline
+
+        );
+
+
+
+
+
+
+
+console.log(analysis);
 
 
 
@@ -141,17 +157,17 @@ console.log(
 
 
 
-
 if(
 
-    report.trend === "IMPROVING"
+    analysis.trend === "IMPROVING" &&
+
+    analysis.confidence > 0
 
 ){
 
     console.log(
         "\nSTATUS: PASS"
     );
-
 
 }
 
@@ -161,6 +177,5 @@ else {
     console.log(
         "\nSTATUS: FAIL"
     );
-
 
 }

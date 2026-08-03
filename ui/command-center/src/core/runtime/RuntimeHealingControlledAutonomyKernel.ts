@@ -208,15 +208,73 @@ export class RuntimeHealingControlledAutonomyKernel {
          * Generate intelligence recommendation
          */
 
-        const recommendation =
+        const patterns =
 
-            runtimeHealingRecommendationEngine.recommend(
+    runtimeHealingPatternMemory.find(
 
-                request.component,
+        request.component,
 
-                request.action
+        request.action
 
-            );
+    );
+
+
+
+const pattern =
+
+    patterns[patterns.length - 1];
+
+
+
+if(!pattern){
+
+
+    runtimeHealingAutonomyStateMachine.block();
+
+
+    return {
+
+
+        state:
+
+            runtimeHealingAutonomyStateMachine.getState(),
+
+
+        governance:
+
+            "PENDING",
+
+
+        execution:
+
+            false,
+
+
+        simulationStatus:
+
+            "BLOCKED",
+
+
+        reason:
+
+            "No healing pattern available."
+
+
+    };
+
+
+}
+
+
+
+
+const recommendation =
+
+    runtimeHealingRecommendationEngine.recommend(
+
+        pattern
+
+    );
 
 
 

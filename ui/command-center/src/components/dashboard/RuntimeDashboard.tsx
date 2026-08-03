@@ -11,7 +11,12 @@ import {
 } from "../runtime";
 
 
+import {
 
+    ConstitutionIntelligencePanel
+
+}
+from "../constitution/ConstitutionIntelligencePanel";
 
 
 interface Props {
@@ -51,7 +56,7 @@ export function RuntimeDashboard(
             </h1>
 
 
-
+<ConstitutionIntelligencePanel />
 
 
 

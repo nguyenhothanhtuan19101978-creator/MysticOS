@@ -159,25 +159,55 @@ export class RuntimeHealingPatternMemory {
 
     find(
 
-        component:string
+    component:string,
 
-    ):
+    action?:string
 
+):
 
-    RuntimeHealingPattern[] {
-
-
-        return this.getAll()
-            .filter(
-
-                pattern =>
-                    pattern.component === component
-
-            );
-
-    }
+RuntimeHealingPattern[] {
 
 
+    return this.getAll()
+        .filter(
+
+            pattern => {
+
+
+                if(
+
+                    pattern.component !== component
+
+                ){
+
+                    return false;
+
+                }
+
+
+
+                if(
+
+                    action &&
+
+                    pattern.action !== action
+
+                ){
+
+                    return false;
+
+                }
+
+
+
+                return true;
+
+
+            }
+
+        );
+
+}
 
 }
 
