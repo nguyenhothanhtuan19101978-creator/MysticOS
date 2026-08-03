@@ -30,7 +30,12 @@ import {
 from "./RuntimeHealingCommandAuditTrail";
 
 
+import {
 
+    runtimeHealingConstitutionTimeline
+
+}
+from "./RuntimeHealingConstitutionTimeline";
 
 
 
@@ -94,8 +99,12 @@ export class RuntimeHealingConstitutionEarlyWarningEngine {
         const trend =
 
             runtimeHealingConstitutionTrendAnalyzer
+    .analyze(
 
-                .analyze();
+        runtimeHealingConstitutionTimeline
+            .snapshot()
+
+    );
 
 
 
