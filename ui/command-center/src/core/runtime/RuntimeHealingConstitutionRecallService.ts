@@ -1,31 +1,23 @@
 /**
- * MysticOS Runtime Healing Constitution Recall Service v1.0
+ * MysticOS Runtime Healing Constitution Recall Service v1.2
  *
  * Role:
- * - Retrieve constitution experience memory
- * - Provide historical awareness
- * - No mutation
- * - No authority
+ * - Recall constitution memory history
+ * - Provide explainability context
+ * - Preserve legacy recall contract
+ *
+ * Boundary:
+ * - Read only
+ * - No execution authority
  */
-
 
 
 import {
 
-    runtimeHealingConstitutionMemoryImprint
+    runtimeHealingConstitutionMemoryConsolidator
 
 }
-from "./RuntimeHealingConstitutionMemoryImprint";
-
-
-import type {
-
-    ConstitutionMemoryRecord
-
-}
-from "./RuntimeHealingConstitutionMemoryImprint";
-
-
+from "./RuntimeHealingConstitutionMemoryConsolidator";
 
 
 
@@ -37,7 +29,10 @@ export interface ConstitutionRecallResult {
     total:number;
 
 
-    latest?:ConstitutionMemoryRecord;
+    latest:any;
+
+
+    history:any[];
 
 
     stableCount:number;
@@ -46,8 +41,10 @@ export interface ConstitutionRecallResult {
     warningCount:number;
 
 
-}
+    readonly:boolean;
 
+
+}
 
 
 
@@ -59,65 +56,50 @@ export class RuntimeHealingConstitutionRecallService {
 
 
 
-
-
-
-
     recall():
 
-    ConstitutionRecallResult {
+        ConstitutionRecallResult {
 
+runtimeHealingConstitutionMemoryConsolidator
+    .syncFromImprint();
 
+        const history =
 
+            runtimeHealingConstitutionMemoryConsolidator
 
-        const memories =
-
-            runtimeHealingConstitutionMemoryImprint
-
-                .history();
-
-
-
-
-
-
-
-        let stableCount = 0;
-
-
-        let warningCount = 0;
+                .recall();
 
 
 
 
 
+        const stableCount =
+
+            history.filter(
+
+                item =>
+
+                    item.category ===
+
+                    "CONSTITUTION_EXPERIENCE"
+
+            ).length;
 
 
-        for(
-
-            const memory of memories
-
-        ){
 
 
 
-            if(
+        const warningCount =
 
-                memory.content.warningLevel === "NORMAL"
+            history.filter(
 
-            ){
+                item =>
 
-                stableCount++;
+                    item.category ===
 
-            }
+                    "CONSTITUTION_WARNING"
 
-            else {
-
-                warningCount++;
-
-            }
-
-        }
+            ).length;
 
 
 
@@ -128,44 +110,44 @@ export class RuntimeHealingConstitutionRecallService {
         return {
 
 
-
             total:
 
-                memories.length,
+                history.length,
 
 
 
             latest:
 
-                memories.length > 0
+                history[
 
-                    ?
+                    history.length - 1
 
-                memories[memories.length - 1]
+                ],
 
-                    :
 
-                undefined,
+
+            history,
 
 
 
             stableCount,
 
 
-            warningCount
+
+            warningCount,
+
+
+
+            readonly:
+
+                true
 
 
 
         };
 
 
-
     }
-
-
-
-
-
 
 
 }
