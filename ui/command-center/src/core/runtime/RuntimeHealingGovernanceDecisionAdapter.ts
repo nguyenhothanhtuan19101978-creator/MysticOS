@@ -21,11 +21,14 @@ from "./RuntimeHealingCouncilReviewBridge";
 
 
 
+
 export type RuntimeHealingGovernanceStatus =
 
     | "APPROVED"
     | "REJECTED"
     | "PENDING";
+
+
 
 
 
@@ -56,7 +59,10 @@ export interface RuntimeHealingGovernanceDecision {
 
     confidence:number;
 
+
 }
+
+
 
 
 
@@ -83,6 +89,7 @@ export class RuntimeHealingGovernanceDecisionAdapter {
 
 
 
+
         if(
 
             review.decision === "APPROVE"
@@ -93,36 +100,44 @@ export class RuntimeHealingGovernanceDecisionAdapter {
 
 
                 component:
+
                     review.component,
 
 
                 action:
+
                     review.action,
 
 
                 status:
+
                     "APPROVED",
 
 
                 authority:
+
                     "COUNCIL",
 
 
                 executable:
+
                     false,
 
 
                 reason:
+
                     review.reason,
 
 
                 confidence:
+
                     review.confidence
 
 
             };
 
         }
+
 
 
 
@@ -139,30 +154,37 @@ export class RuntimeHealingGovernanceDecisionAdapter {
 
 
                 component:
+
                     review.component,
 
 
                 action:
+
                     review.action,
 
 
                 status:
+
                     "REJECTED",
 
 
                 authority:
+
                     "COUNCIL",
 
 
                 executable:
+
                     false,
 
 
                 reason:
+
                     review.reason,
 
 
                 confidence:
+
                     review.confidence
 
 
@@ -180,40 +202,51 @@ export class RuntimeHealingGovernanceDecisionAdapter {
 
 
             component:
+
                 review.component,
 
 
             action:
+
                 review.action,
 
 
             status:
+
                 "PENDING",
 
 
             authority:
+
                 "COUNCIL",
 
 
             executable:
+
                 false,
 
 
             reason:
+
                 review.reason,
 
 
             confidence:
+
                 review.confidence
 
 
         };
+
 
     }
 
 
 
 }
+
+
+
 
 
 
