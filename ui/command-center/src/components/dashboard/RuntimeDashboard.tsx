@@ -1,14 +1,17 @@
-// src/components/dashboard/RuntimeDashboard.tsx
-
-
-import type {
-    KernelStatus
-} from "../../core/status";
-
-
-import {
-    RuntimeMetrics
-} from "../runtime";
+/**
+ * MysticOS Runtime Dashboard v1.2
+ *
+ * Role:
+ * - Runtime observation surface
+ * - Constitution intelligence visibility
+ * - Evidence trace
+ * - Governance timeline
+ * - Explainability surface
+ *
+ * Boundary:
+ * - Read only
+ * - No execution authority
+ */
 
 
 import {
@@ -19,10 +22,38 @@ import {
 from "../constitution/ConstitutionIntelligencePanel";
 
 
-interface Props {
+import {
 
-    status:
-        KernelStatus;
+    ConstitutionEvidencePanel
+
+}
+from "../constitution/ConstitutionEvidencePanel";
+
+
+import {
+
+    ConstitutionGovernanceTimelinePanel
+
+}
+from "../constitution/ConstitutionGovernanceTimelinePanel";
+
+
+import {
+
+    ConstitutionExplainabilityPanel
+
+}
+from "../constitution/ConstitutionExplainabilityPanel";
+
+
+
+
+
+export interface RuntimeDashboardProps {
+
+
+    status?: unknown;
+
 
 }
 
@@ -30,81 +61,207 @@ interface Props {
 
 
 
+const constitutionEvidence = {
+
+
+    evidenceId:
+
+        "constitution-runtime-001",
+
+
+    source:
+
+        "CONSTITUTION_INTELLIGENCE",
+
+
+    state:
+
+        "HEALTHY",
+
+
+    confidence:
+
+        0.97,
+
+
+    observation:
+
+        "Runtime constitution operating within governance boundary.",
+
+
+    createdAt:
+
+        Date.now()
+
+
+
+};
+
+
+
+
+
+const governanceTimeline = [
+
+
+    {
+
+
+        id:
+
+            "timeline-001",
+
+
+        state:
+
+            "OBSERVED",
+
+
+        confidence:
+
+            0.95,
+
+
+        observation:
+
+            "Runtime healing constitution state observed.",
+
+
+        timestamp:
+
+            Date.now()
+
+
+    },
+
+
+    {
+
+
+        id:
+
+            "timeline-002",
+
+
+        state:
+
+            "GOVERNED",
+
+
+        confidence:
+
+            0.97,
+
+
+        observation:
+
+            "Governance boundary maintained.",
+
+
+        timestamp:
+
+            Date.now()
+
+
+    }
+
+
+
+];
+
+
+
+
+
+const constitutionExplanation = {
+
+
+    summary:
+
+        "Constitution runtime state is HEALTHY.",
+
+
+    evidence:
+
+        [
+
+            "Runtime heartbeat stable",
+
+            "Governance approval maintained",
+
+            "Healing simulation controlled"
+
+        ],
+
+
+    confidence:
+
+        0.98,
+
+
+    governance:
+
+        "Controlled governance boundary maintained.",
+
+
+    readonly:
+
+        true
+
+
+
+};
+
+
+
+
+
+
 
 export function RuntimeDashboard(
+
     {
+
         status
-    }: Props
+
+    }:
+
+    RuntimeDashboardProps
+
 ){
 
 
 
     return (
 
-        <div
-            style={{
-                display:"grid",
-                gap:"20px",
-                padding:"30px"
-            }}
-        >
 
+        <main>
 
 
             <h1>
+
                 🌌 MysticOS Command Center
+
             </h1>
 
 
-<ConstitutionIntelligencePanel />
 
 
 
-            <section
-                style={{
-                    border:"1px solid #333",
-                    padding:"20px",
-                    borderRadius:"12px"
-                }}
-            >
+            <section>
 
 
                 <h2>
-                    🧠 System Overview
+
+                    Runtime Observation
+
                 </h2>
 
 
-
                 <p>
-                    Status:
-                    {" "}
-                    {
-                        status.online
-                        ?
-                        "ONLINE"
-                        :
-                        "OFFLINE"
-                    }
-                </p>
 
+                    Constitution controlled runtime surface.
 
-
-                <p>
-                    Health:
-                    {" "}
-                    {
-                        status.health
-                    }
-                </p>
-
-
-
-                <p>
-                    Lifecycle:
-                    {" "}
-                    {
-                        status.lifecycle
-                    }
                 </p>
 
 
@@ -114,25 +271,132 @@ export function RuntimeDashboard(
 
 
 
+            <section>
+
+
+                <h2>
+
+                    Runtime Status
+
+                </h2>
+
+
+                <pre>
+
+                    {
+
+                        JSON.stringify(
+
+                            status,
+
+                            null,
+
+                            2
+
+                        )
+
+                    }
+
+                </pre>
+
+
+            </section>
 
 
 
-            <RuntimeMetrics
-
-                status={
-                    status
-                }
-
-            />
 
 
+            <section>
+
+
+                <ConstitutionIntelligencePanel />
+
+
+            </section>
 
 
 
 
-        </div>
+
+            <section>
+
+
+                <ConstitutionEvidencePanel
+
+
+                    evidence={constitutionEvidence}
+
+                />
+
+
+            </section>
+
+
+
+
+
+            <section>
+
+
+                <ConstitutionGovernanceTimelinePanel
+
+
+                    timeline={governanceTimeline}
+
+                />
+
+
+            </section>
+
+
+
+
+
+            <section>
+
+
+                <ConstitutionExplainabilityPanel
+
+
+                    explanation={constitutionExplanation}
+
+                />
+
+
+            </section>
+
+
+
+
+
+            <section>
+
+
+                <div>
+
+                    Mode:
+
+                    {" "}
+
+                    READ ONLY
+
+
+                </div>
+
+
+            </section>
+
+
+
+        </main>
+
 
     );
 
-
 }
+
+
+
+
+
+export default RuntimeDashboard;

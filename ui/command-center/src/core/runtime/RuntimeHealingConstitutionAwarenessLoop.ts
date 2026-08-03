@@ -1,12 +1,29 @@
 /**
- * MysticOS Runtime Healing Constitution Awareness Loop v1.0
+ * MysticOS Runtime Healing Constitution Awareness Loop v1.1
  *
  * Role:
  * - Aggregate constitution intelligence signals
  * - Produce awareness state
+ * - Integrate predictive constitution awareness
  * - No execution authority
+ *
+ * Flow:
+ *
+ * Health History
+ *        |
+ *        v
+ * Trend Analyzer
+ *        |
+ *        v
+ * Early Warning Engine
+ *        |
+ *        v
+ * Predictive Awareness Engine
+ *        |
+ *        v
+ * Awareness State
+ *
  */
-
 
 
 import {
@@ -45,6 +62,16 @@ from "./RuntimeHealingConstitutionTimeline";
 
 
 
+import {
+
+    RuntimeHealingConstitutionPredictiveAwarenessEngine
+
+}
+from "./RuntimeHealingConstitutionPredictiveAwarenessEngine";
+
+
+
+
 
 export interface RuntimeHealingConstitutionAwarenessState {
 
@@ -64,6 +91,15 @@ export interface RuntimeHealingConstitutionAwarenessState {
     historyDepth:number;
 
 
+    predictiveStatus:string;
+
+
+    predictiveMessage:string;
+
+
+    predictiveConfidence:number;
+
+
     timestamp:number;
 
 
@@ -77,6 +113,13 @@ export interface RuntimeHealingConstitutionAwarenessState {
 
 
 export class RuntimeHealingConstitutionAwarenessLoop {
+
+
+
+
+    private predictiveEngine =
+
+        new RuntimeHealingConstitutionPredictiveAwarenessEngine();
 
 
 
@@ -101,15 +144,20 @@ export class RuntimeHealingConstitutionAwarenessLoop {
 
 
 
+
         const trend =
 
             runtimeHealingConstitutionTrendAnalyzer
-    .analyze(
 
-        runtimeHealingConstitutionTimeline
-            .snapshot()
+                .analyze(
 
-    );
+                    runtimeHealingConstitutionTimeline
+
+                        .snapshot()
+
+                );
+
+
 
 
 
@@ -127,6 +175,51 @@ export class RuntimeHealingConstitutionAwarenessLoop {
 
 
 
+
+        const forecast =
+
+            this.predictiveEngine.predict({
+
+                constitutionHealth:
+
+                    latest?.score ?? 0,
+
+
+                governanceRisk:
+
+                    this.mapWarningRisk(
+
+                        warning.level
+
+                    ),
+
+
+                healingPressure:
+
+                    0,
+
+
+                activeViolations:
+
+                    0,
+
+
+                observations:[
+
+                    warning.reason,
+
+                    trend.trend
+
+                ]
+
+            });
+
+
+
+
+
+
+
         return {
 
 
@@ -135,9 +228,11 @@ export class RuntimeHealingConstitutionAwarenessLoop {
                 latest?.score ?? 0,
 
 
+
             trend:
 
                 trend.trend,
+
 
 
             warningLevel:
@@ -145,9 +240,11 @@ export class RuntimeHealingConstitutionAwarenessLoop {
                 warning.level,
 
 
+
             warningReason:
 
                 warning.reason,
+
 
 
             historyDepth:
@@ -159,13 +256,31 @@ export class RuntimeHealingConstitutionAwarenessLoop {
                     .length,
 
 
+
+            predictiveStatus:
+
+                forecast.status,
+
+
+
+            predictiveMessage:
+
+                forecast.message,
+
+
+
+            predictiveConfidence:
+
+                forecast.confidence,
+
+
+
             timestamp:
 
                 Date.now()
 
 
         };
-
 
 
     }
@@ -175,7 +290,59 @@ export class RuntimeHealingConstitutionAwarenessLoop {
 
 
 
+
+
+    private mapWarningRisk(
+
+        level:string
+
+    ):number {
+
+
+        switch(level) {
+
+
+            case "CRITICAL":
+
+                return 90;
+
+
+
+            case "WARNING":
+
+                return 60;
+
+
+
+            case "HIGH":
+
+                return 50;
+
+
+
+            case "MEDIUM":
+
+                return 30;
+
+
+
+            default:
+
+                return 10;
+
+
+        }
+
+
+    }
+
+
+
+
+
 }
+
+
 
 
 

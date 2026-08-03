@@ -1,12 +1,12 @@
 /**
- * MysticOS Runtime Healing Constitution Governance Evidence Layer v1.0
+ * MysticOS Runtime Healing Constitution Governance Evidence Layer v1.1
  *
  * Role:
  * - Convert intelligence audit into governance evidence
- * - Provide observation surface for council
+ * - Convert awareness report into governance evidence
+ * - Provide observation evidence
  * - No authority
  */
-
 
 
 import type {
@@ -17,6 +17,12 @@ import type {
 from "./RuntimeHealingConstitutionAuditStream";
 
 
+import type {
+
+    ConstitutionAwarenessReport
+
+}
+from "./RuntimeHealingConstitutionAwarenessReportGenerator";
 
 
 
@@ -43,6 +49,18 @@ export interface ConstitutionGovernanceEvidence {
     createdAt:number;
 
 
+    predictedState?:string;
+
+
+    riskLevel?:string;
+
+
+    signals?:string[];
+
+
+    reasoning?:string[];
+
+
 }
 
 
@@ -53,7 +71,6 @@ export interface ConstitutionGovernanceEvidence {
 
 
 export class RuntimeHealingConstitutionGovernanceEvidenceLayer {
-
 
 
 
@@ -71,11 +88,6 @@ export class RuntimeHealingConstitutionGovernanceEvidenceLayer {
     ConstitutionGovernanceEvidence {
 
 
-
-
-
-
-
         return {
 
 
@@ -84,11 +96,9 @@ export class RuntimeHealingConstitutionGovernanceEvidenceLayer {
                 event.id,
 
 
-
             source:
 
                 event.source,
-
 
 
             state:
@@ -96,11 +106,9 @@ export class RuntimeHealingConstitutionGovernanceEvidenceLayer {
                 event.status,
 
 
-
             confidence:
 
                 event.confidence,
-
 
 
             observation:
@@ -108,14 +116,96 @@ export class RuntimeHealingConstitutionGovernanceEvidenceLayer {
                 event.message,
 
 
-
             createdAt:
 
                 event.timestamp
 
-
         };
 
+
+    }
+
+
+
+
+
+
+
+
+    createFromAwarenessReport(
+
+        report:
+
+            ConstitutionAwarenessReport
+
+    ):
+
+    ConstitutionGovernanceEvidence {
+
+
+        return {
+
+
+            evidenceId:
+
+                crypto.randomUUID(),
+
+
+
+            source:
+
+                "ConstitutionAwarenessReport",
+
+
+
+            state:
+
+                report.status,
+
+
+
+            confidence:
+
+                report.confidence,
+
+
+
+            observation:
+
+                report.summary,
+
+
+
+            predictedState:
+
+                report.predictedState,
+
+
+
+            riskLevel:
+
+                report.riskLevel,
+
+
+
+            signals:
+
+                report.signals,
+
+
+
+            reasoning:
+
+                report.reasoning,
+
+
+
+            createdAt:
+
+                report.generatedAt
+
+
+        };
 
 
     }
@@ -125,6 +215,7 @@ export class RuntimeHealingConstitutionGovernanceEvidenceLayer {
 
 
 }
+
 
 
 

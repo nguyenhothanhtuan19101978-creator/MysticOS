@@ -1,5 +1,5 @@
 /**
- * MysticOS Runtime Healing Constitution Awareness Report Generator v1.0
+ * MysticOS Runtime Healing Constitution Awareness Report Generator v1.1
  *
  * Role:
  * - Convert predictive awareness into readable intelligence report
@@ -8,15 +8,12 @@
  */
 
 
-
 import type {
 
     ConstitutionForecast
 
 }
 from "./RuntimeHealingConstitutionPredictiveAwarenessEngine";
-
-
 
 
 
@@ -37,6 +34,18 @@ export interface ConstitutionAwarenessReport {
     summary:string;
 
 
+    predictedState:string;
+
+
+    riskLevel:string;
+
+
+    signals:string[];
+
+
+    reasoning:string[];
+
+
     generatedAt:number;
 
 
@@ -48,10 +57,7 @@ export interface ConstitutionAwarenessReport {
 
 
 
-
 export class RuntimeHealingConstitutionAwarenessReportGenerator {
-
-
 
 
 
@@ -66,8 +72,6 @@ export class RuntimeHealingConstitutionAwarenessReportGenerator {
     ):
 
     ConstitutionAwarenessReport {
-
-
 
 
 
@@ -100,13 +104,36 @@ export class RuntimeHealingConstitutionAwarenessReportGenerator {
 
 
 
+            predictedState:
+
+                forecast.predictedState,
+
+
+
+            riskLevel:
+
+                forecast.riskLevel,
+
+
+
+            signals:
+
+                forecast.signals,
+
+
+
+            reasoning:
+
+                forecast.reasoning,
+
+
+
             generatedAt:
 
                 Date.now()
 
 
         };
-
 
 
     }
