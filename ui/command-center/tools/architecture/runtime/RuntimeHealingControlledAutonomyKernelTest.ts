@@ -1,6 +1,23 @@
 /**
- * Runtime Healing Controlled Autonomy Kernel Test
+ * MysticOS Runtime Healing Controlled Autonomy Kernel Test
+ *
+ * Verify:
+ * - Pattern memory exists
+ * - Recommendation generated
+ * - Council review approved
+ * - Governance boundary preserved
+ * - Execution remains blocked
  */
+
+
+
+import {
+
+    runtimeHealingPatternMemory
+
+}
+from "../../../src/core/runtime/RuntimeHealingPatternMemory";
+
 
 
 import {
@@ -9,8 +26,6 @@ import {
 
 }
 from "../../../src/core/runtime/RuntimeHealingControlledAutonomyKernel";
-
-
 
 
 
@@ -25,6 +40,44 @@ console.log(
 
 
 
+console.log(
+    "\nSTEP 0: CREATE STABLE HEALING PATTERN"
+);
+
+
+
+
+
+runtimeHealingPatternMemory.record(
+
+    "RuntimeHealingLoop",
+
+    "AUTO_REPAIR",
+
+    true,
+
+    0.95
+
+);
+
+
+
+runtimeHealingPatternMemory.record(
+
+    "RuntimeHealingLoop",
+
+    "AUTO_REPAIR",
+
+    true,
+
+    0.90
+
+);
+
+
+
+
+
 
 console.log(
     "\nSTEP 1: START HEALING FLOW"
@@ -34,40 +87,28 @@ console.log(
 
 
 
-
 const result =
 
-    runtimeHealingControlledAutonomyKernel.process({
+    runtimeHealingControlledAutonomyKernel.process(
 
-        actor:
-            "runtime-agent",
+        {
 
-
-        component:
-            "RuntimeHealingLoop",
+            component:
+                "RuntimeHealingLoop",
 
 
-        action:
-            "AUTO_REPAIR",
+            action:
+                "AUTO_REPAIR"
 
+        }
 
-        confidence:
-            0.9,
-
-
-        success:
-            true
-
-    });
-
-
+    );
 
 
 
 
 
 console.log(result);
-
 
 
 
@@ -82,26 +123,31 @@ console.log(
 
 
 
-
-
 if(
+
+    result.state === "SIMULATED" &&
+
+    result.governance === "APPROVED" &&
 
     result.execution === false &&
 
-    result.state === "SIMULATED"
+    result.simulationStatus === "SIMULATED_BLOCK"
 
 ){
+
 
     console.log(
         "\nSTATUS: PASS"
     );
 
-}
 
+}
 else {
+
 
     console.log(
         "\nSTATUS: FAIL"
     );
+
 
 }
