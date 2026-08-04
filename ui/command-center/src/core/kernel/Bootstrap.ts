@@ -1,4 +1,19 @@
-﻿// src/core/kernel/Bootstrap.ts
+﻿/**
+ * MysticOS Kernel Bootstrap
+ *
+ * Runtime initialization composition root.
+ *
+ * Responsibilities:
+ * - Register core services
+ * - Start runtime listeners
+ * - Activate infrastructure observers
+ *
+ * MUST NOT contain:
+ * - domain logic
+ * - execution logic
+ * - healing decisions
+ */
+
 
 
 import { Kernel } from "./Kernel";
@@ -70,6 +85,14 @@ import {
 from "../runtime/createRuntimeHealingKernelService";
 
 
+import {
+    RuntimeObservabilityEventCollector
+}
+from "../runtime/observability/RuntimeObservabilityEventCollector";
+
+
+
+
 
 
 
@@ -96,6 +119,8 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
+
     console.log(
         "🏛 Register Constitution Service"
     );
@@ -108,8 +133,10 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
     const constitutionService =
         new ConstitutionService();
+
 
 
 
@@ -119,6 +146,8 @@ export async function bootstrap(): Promise<Kernel> {
         constitutionService
 
     );
+
+
 
 
 
@@ -136,6 +165,8 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
+
     const constitutionObservationBridge =
 
         new ConstitutionObservationBridge(
@@ -143,6 +174,8 @@ export async function bootstrap(): Promise<Kernel> {
             constitutionQueryService
 
         );
+
+
 
 
 
@@ -160,9 +193,13 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
+
     console.log(
         "🌍 Register World Service"
     );
+
+
 
 
 
@@ -172,11 +209,13 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
     setWorldService(
 
         worldService
 
     );
+
 
 
 
@@ -194,9 +233,12 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
     console.log(
         "🚪 Register Navigation Service"
     );
+
+
 
 
 
@@ -217,9 +259,12 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
     console.log(
         "⚙️ Register Runtime Service"
     );
+
+
 
 
 
@@ -234,11 +279,13 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
     setRuntimeService(
 
         runtimeService
 
     );
+
 
 
 
@@ -263,11 +310,14 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
+
     kernel.register(
 
         new IntelligenceKernelBridge()
 
     );
+
 
 
 
@@ -285,15 +335,21 @@ export async function bootstrap(): Promise<Kernel> {
      */
 
 
+
+
+
     console.log(
         "🩹 Register Runtime Healing Intelligence"
     );
 
 
 
+
+
     const runtimeHealingService =
 
         createRuntimeHealingKernelService();
+
 
 
 
@@ -318,6 +374,8 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
+
     const intelligenceCommandService =
 
         new IntelligenceCommandService(
@@ -330,6 +388,7 @@ export async function bootstrap(): Promise<Kernel> {
 
 
         );
+
 
 
 
@@ -347,9 +406,12 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
     console.log(
         "📊 Register Intelligence Observability Service"
     );
+
+
 
 
 
@@ -372,9 +434,49 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+    /*
+     *
+     * Runtime Observability Evidence Pipeline
+     *
+     * Infrastructure Observer
+     *
+     */
+
+
+
+
+
+    console.log(
+        "📡 Start Runtime Observability Collector"
+    );
+
+
+
+
+
+    const runtimeObservabilityCollector =
+
+        new RuntimeObservabilityEventCollector();
+
+
+
+
+
+    runtimeObservabilityCollector.start();
+
+
+
+
+
+
+
+
+
     console.log(
         "👁 Start Mystic Eye Awareness Runtime"
     );
+
+
 
 
 
@@ -394,6 +496,8 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
+
     securityRuntimeCoordinatorListener.start();
 
 
@@ -410,6 +514,8 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
+
+
     await kernel.boot();
 
 
@@ -423,6 +529,7 @@ export async function bootstrap(): Promise<Kernel> {
     console.log(
         "🌌 MysticOS Kernel ONLINE"
     );
+
 
 
 
