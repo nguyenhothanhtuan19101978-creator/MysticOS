@@ -1,145 +1,127 @@
 /**
- * MysticOS Runtime Healing
+ * Runtime Healing Impact Contract
  *
- * Runtime Healing Impact Contract v1.0
+ * Foundation contract for the Runtime Healing Impact pipeline.
  *
- * Responsibility:
- * - Translate impact boundary state
- * - Prepare controlled impact contract
- *
- * Boundary:
- * - Impact definition only
- * - No real impact execution
- * - No governance decision
- * - No mutation
+ * Flow
+ * ----
+ * Request
+ *      ↓
+ * Context
+ *      ↓
+ * Lifecycle
+ *      ↓
+ * Result
  */
 
+export type RuntimeHealingImpactLifecycleState =
+    | "created"
+    | "validated"
+    | "authorized"
+    | "approved"
+    | "executing"
+    | "completed"
+    | "failed";
 
-import type {
-    RuntimeHealingImpactBoundaryState
-} from "./RuntimeHealingImpactBoundaryState";
+export interface RuntimeHealingImpactRequest {
 
+    id: string;
 
-import type {
-    RuntimeHealingImpactContractState
-} from "./RuntimeHealingImpactContractState";
+    source: string;
 
+    capability: string;
 
+    action: string;
 
-export class RuntimeHealingImpactContract {
+    requestedAt: string;
 
+    payload?: unknown;
 
+    metadata?: Record<string, unknown>;
 
-    public define(
-        boundary:
-            RuntimeHealingImpactBoundaryState
-    ):
-        RuntimeHealingImpactContractState {
+}
 
+export interface RuntimeHealingImpactContext {
 
-        return {
+    traceId: string;
 
+    executionId: string;
 
-            module:
-                "RUNTIME_HEALING_IMPACT_CONTRACT",
+    runtimeId?: string;
 
+    governanceId?: string;
 
-            status:
-                this.mapStatus(
-                    boundary.status
-                ),
+    boundaryId?: string;
 
+    initiatedBy: string;
 
-            reason:
-                this.mapReason(
-                    boundary.status
-                ),
+    createdAt: string;
 
+    metadata?: Record<string, unknown>;
 
-            evidenceId:
-                boundary.evidenceId,
+}
 
+export interface RuntimeHealingImpactLifecycle {
 
-            confidence:
-                boundary.confidence,
+    currentState:
+        RuntimeHealingImpactLifecycleState;
 
+    previousState?:
+        RuntimeHealingImpactLifecycleState;
 
-            readonly:
-                true,
+    updatedAt: string;
 
+}
 
-            createdAt:
-                Date.now()
-        };
-    }
+export interface RuntimeHealingImpactResult {
 
+    success: boolean;
 
+    state:
+        RuntimeHealingImpactLifecycleState;
 
+    completedAt: string;
 
+    message?: string;
 
-    private mapStatus(
-        status:
-            RuntimeHealingImpactBoundaryState["status"]
-    ):
-        RuntimeHealingImpactContractState["status"] {
+    payload?: unknown;
 
+}
 
-        switch (
-            status
-        ) {
+export interface RuntimeHealingImpactEvent {
 
+    id: string;
 
-            case "APPROVED":
+    traceId: string;
 
-                return "DEFINED";
+    timestamp: string;
 
+    source: string;
 
-            case "WAITING_REVIEW":
+    state:
+        RuntimeHealingImpactLifecycleState;
 
-                return "WAITING_REVIEW";
+    message: string;
 
+    payload?: unknown;
 
-            case "BLOCKED":
+}
 
-                return "BLOCKED";
-        }
-    }
+export interface RuntimeHealingImpactContract {
 
+    request:
+        RuntimeHealingImpactRequest;
 
+    context:
+        RuntimeHealingImpactContext;
 
+    lifecycle:
+        RuntimeHealingImpactLifecycle;
 
+    result?:
+        RuntimeHealingImpactResult;
 
-    private mapReason(
-        status:
-            RuntimeHealingImpactBoundaryState["status"]
-    ):
-        string {
+    events:
+        RuntimeHealingImpactEvent[];
 
-
-        switch (
-            status
-        ) {
-
-
-            case "APPROVED":
-
-                return (
-                    "Healing impact contract defined."
-                );
-
-
-            case "WAITING_REVIEW":
-
-                return (
-                    "Healing impact contract waiting for governance review."
-                );
-
-
-            case "BLOCKED":
-
-                return (
-                    "Healing impact contract blocked."
-                );
-        }
-    }
 }
