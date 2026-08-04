@@ -10,7 +10,7 @@
  * Boundary:
  * - Read only
  * - No impact execution
- * - No governance authority
+ * - No governance approval
  * - No mutation
  */
 

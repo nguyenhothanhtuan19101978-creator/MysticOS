@@ -4,13 +4,13 @@
  * Runtime Healing Impact Lifecycle Engine State v1.0
  *
  * Purpose:
- * - Represent lifecycle engine coordination state
- * - Separate lifecycle reasoning from impact execution
+ * - Represent lifecycle engine state
+ * - Separate lifecycle state from execution
  *
  * Boundary:
  * - Read only
  * - No impact execution
- * - No governance authority
+ * - No permission creation
  * - No mutation
  */
 

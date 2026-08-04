@@ -6,46 +6,19 @@
  *
  * Flow:
  *
- * Executor
- *    |
- *    v
- * Action Boundary
- *    |
- *    v
- * Action Contract
- *    |
- *    v
- * Operation
- *    |
- *    v
- * Operational Runtime
- *    |
- *    v
- * Effect Boundary
- *    |
- *    v
- * Effect Contract
- *    |
- *    v
- * Effect Runtime
- *    |
- *    v
- * Controlled Effect Executor
- *    |
- *    v
- * Impact Boundary
- *    |
- *    v
- * Impact Contract
- *    |
- *    v
- * Impact Runtime
- *    |
- *    v
- * Controlled Impact Executor
- *    |
- *    v
- * Impact Execution Boundary
+ * Governance Boundary
+ *        |
+ *        v
+ * Authorization Gate
+ *        |
+ *        v
+ * Controlled Executor
+ *        |
+ *        v
+ * Execution Boundary
+ *        |
+ *        v
+ * Runtime Healing Impact (future)
  *
  * Boundary:
  * READ ONLY
@@ -53,13 +26,23 @@
 
 
 import {
-    RuntimeHealingControlledImpactExecutor
-} from "../../../src/core/runtime/healing/impact/executor/RuntimeHealingControlledImpactExecutor";
+    RuntimeHealingImpactGovernanceBoundary
+} from "../../../src/core/runtime/healing/impact/governance/boundary/RuntimeHealingImpactGovernanceBoundary";
+
+
+import {
+    RuntimeHealingImpactAuthorizationGate
+} from "../../../src/core/runtime/healing/impact/authorization/gate/RuntimeHealingImpactAuthorizationGate";
+
+
+import {
+    RuntimeHealingImpactControlledExecutor
+} from "../../../src/core/runtime/healing/impact/executor/RuntimeHealingImpactControlledExecutor";
 
 
 import {
     RuntimeHealingImpactExecutionBoundary
-} from "../../../src/core/runtime/healing/impact/execution/RuntimeHealingImpactExecutionBoundary";
+} from "../../../src/core/runtime/healing/impact/execution/boundary/RuntimeHealingImpactExecutionBoundary";
 
 
 
@@ -69,11 +52,11 @@ console.log(
 
 
 
-const controlledImpactState = {
+const coordinatorState = {
 
 
     module:
-        "RUNTIME_HEALING_CONTROLLED_IMPACT_EXECUTOR" as const,
+        "RUNTIME_HEALING_IMPACT_LIFECYCLE_COORDINATOR" as const,
 
 
     status:
@@ -81,11 +64,11 @@ const controlledImpactState = {
 
 
     reason:
-        "Controlled impact executor waiting for governance review.",
+        "Lifecycle coordinator waiting for governance review.",
 
 
     evidenceId:
-        "test-impact-execution-boundary-evidence-001",
+        "test-execution-boundary-evidence-001",
 
 
     confidence:
@@ -103,17 +86,16 @@ const controlledImpactState = {
 
 
 console.log(
-    "\nSTEP 1: Prepare Impact Execution Boundary\n"
+    "\nSTEP 1: Prepare Governance Boundary\n"
 );
 
 
 
 const boundary =
-    new RuntimeHealingImpactExecutionBoundary()
-        .validate(
-            controlledImpactState
+    new RuntimeHealingImpactGovernanceBoundary()
+        .review(
+            coordinatorState
         );
-
 
 
 console.log(
@@ -123,26 +105,83 @@ console.log(
 
 
 console.log(
-    "\nSTEP 2: Validate Boundary State\n"
+    "\nSTEP 2: Prepare Authorization Gate\n"
+);
+
+
+
+const authorization =
+    new RuntimeHealingImpactAuthorizationGate()
+        .authorize(
+            boundary
+        );
+
+
+console.log(
+    authorization
+);
+
+
+
+console.log(
+    "\nSTEP 3: Prepare Controlled Executor\n"
+);
+
+
+
+const executor =
+    new RuntimeHealingImpactControlledExecutor()
+        .prepare(
+            authorization
+        );
+
+
+console.log(
+    executor
+);
+
+
+
+console.log(
+    "\nSTEP 4: Validate Execution Boundary\n"
+);
+
+
+
+const executionBoundary =
+    new RuntimeHealingImpactExecutionBoundary()
+        .validate(
+            executor
+        );
+
+
+console.log(
+    executionBoundary
+);
+
+
+
+console.log(
+    "\nSTEP 5: Validate Boundary State\n"
 );
 
 
 
 if (
-    boundary.status
+    executionBoundary.status
     !== "WAITING_REVIEW"
 ) {
 
     throw new Error(
-        "Impact execution boundary status mapping failed"
+        "Execution boundary status mapping failed"
     );
 }
 
 
 
 if (
-    boundary.evidenceId
-    !== controlledImpactState.evidenceId
+    executionBoundary.evidenceId
+    !== coordinatorState.evidenceId
 ) {
 
     throw new Error(
@@ -153,8 +192,8 @@ if (
 
 
 if (
-    boundary.confidence
-    !== controlledImpactState.confidence
+    executionBoundary.confidence
+    !== coordinatorState.confidence
 ) {
 
     throw new Error(
@@ -165,35 +204,47 @@ if (
 
 
 console.log(
-    "✅ Impact Execution Boundary validation PASS"
+    "✅ Execution Boundary validation PASS"
 );
 
 
 
 console.log(
-    "\nSTEP 3: Validate No Impact Execution\n"
-);
-
-
-
-console.log(
-    "✅ Healing impact execution not triggered"
-);
-
-
-
-console.log(
-    "\nSTEP 4: Validate Read Only Boundary\n"
+    "\nSTEP 6: Validate No Runtime Impact Execution\n"
 );
 
 
 
 if (
-    boundary.readonly !== true
+    executionBoundary.status
+    === "READY"
 ) {
 
     throw new Error(
-        "Impact execution boundary readonly violation"
+        "Runtime impact execution bypass detected"
+    );
+}
+
+
+
+console.log(
+    "✅ Runtime Healing Impact execution not triggered"
+);
+
+
+
+console.log(
+    "\nSTEP 7: Validate Read Only Boundary\n"
+);
+
+
+
+if (
+    executionBoundary.readonly !== true
+) {
+
+    throw new Error(
+        "Execution boundary readonly violation"
     );
 }
 

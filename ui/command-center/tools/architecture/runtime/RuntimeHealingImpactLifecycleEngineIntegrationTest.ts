@@ -6,25 +6,16 @@
  *
  * Flow:
  *
- * Impact Execution Boundary
+ * Execution Pipeline
  *        |
  *        v
- * Impact Execution Contract
+ * Lifecycle Bridge
  *        |
  *        v
- * Impact Executor
+ * Lifecycle Controller
  *        |
  *        v
- * Impact Controller
- *        |
- *        v
- * Impact Lifecycle Manager
- *        |
- *        v
- * Impact Lifecycle Runtime
- *        |
- *        v
- * Impact Lifecycle Engine
+ * Lifecycle Engine
  *
  * Boundary:
  * READ ONLY
@@ -32,33 +23,13 @@
 
 
 import {
-    RuntimeHealingImpactExecutionBoundary
-} from "../../../src/core/runtime/healing/impact/execution/RuntimeHealingImpactExecutionBoundary";
+    RuntimeHealingImpactLifecycleBridge
+} from "../../../src/core/runtime/healing/impact/lifecycle/bridge/RuntimeHealingImpactLifecycleBridge";
 
 
 import {
-    RuntimeHealingImpactExecutionContract
-} from "../../../src/core/runtime/healing/impact/execution/RuntimeHealingImpactExecutionContract";
-
-
-import {
-    RuntimeHealingImpactExecutor
-} from "../../../src/core/runtime/healing/impact/executor/runtime/RuntimeHealingImpactExecutor";
-
-
-import {
-    RuntimeHealingImpactController
-} from "../../../src/core/runtime/healing/impact/controller/RuntimeHealingImpactController";
-
-
-import {
-    RuntimeHealingImpactLifecycleManager
-} from "../../../src/core/runtime/healing/impact/lifecycle/RuntimeHealingImpactLifecycleManager";
-
-
-import {
-    RuntimeHealingImpactLifecycleRuntime
-} from "../../../src/core/runtime/healing/impact/lifecycle/runtime/RuntimeHealingImpactLifecycleRuntime";
+    RuntimeHealingImpactLifecycleController
+} from "../../../src/core/runtime/healing/impact/lifecycle/controller/RuntimeHealingImpactLifecycleController";
 
 
 import {
@@ -73,11 +44,11 @@ console.log(
 
 
 
-const controlledImpactExecutorState = {
+const executionPipelineState = {
 
 
     module:
-        "RUNTIME_HEALING_CONTROLLED_IMPACT_EXECUTOR" as const,
+        "RUNTIME_HEALING_IMPACT_EXECUTION_PIPELINE" as const,
 
 
     status:
@@ -85,11 +56,11 @@ const controlledImpactExecutorState = {
 
 
     reason:
-        "Controlled impact executor waiting for governance review.",
+        "Impact execution pipeline waiting for governance approval.",
 
 
     evidenceId:
-        "test-impact-lifecycle-engine-evidence-001",
+        "test-lifecycle-engine-evidence-001",
 
 
     confidence:
@@ -107,138 +78,83 @@ const controlledImpactExecutorState = {
 
 
 console.log(
-    "\nSTEP 1: Create Impact Execution Boundary\n"
+    "\nSTEP 1: Create Lifecycle Bridge\n"
 );
 
 
-const boundary =
-    new RuntimeHealingImpactExecutionBoundary()
-        .validate(
-            controlledImpactExecutorState
+
+const bridge =
+    new RuntimeHealingImpactLifecycleBridge()
+        .bridge(
+            executionPipelineState
         );
 
 
-console.log(boundary);
+console.log(
+    bridge
+);
 
 
 
 console.log(
-    "\nSTEP 2: Create Impact Execution Contract\n"
+    "\nSTEP 2: Create Lifecycle Controller\n"
 );
 
-
-const contract =
-    new RuntimeHealingImpactExecutionContract()
-        .define(
-            boundary
-        );
-
-
-console.log(contract);
-
-
-
-console.log(
-    "\nSTEP 3: Prepare Impact Executor\n"
-);
-
-
-const executor =
-    new RuntimeHealingImpactExecutor()
-        .prepare(
-            contract
-        );
-
-
-console.log(executor);
-
-
-
-console.log(
-    "\nSTEP 4: Initialize Impact Controller\n"
-);
 
 
 const controller =
-    new RuntimeHealingImpactController()
+    new RuntimeHealingImpactLifecycleController()
         .control(
-            executor
+            bridge
         );
 
 
-console.log(controller);
+console.log(
+    controller
+);
 
 
 
 console.log(
-    "\nSTEP 5: Manage Impact Lifecycle\n"
+    "\nSTEP 3: Evaluate Lifecycle Engine\n"
 );
 
 
-const lifecycleManager =
-    new RuntimeHealingImpactLifecycleManager()
-        .manage(
+
+const engine =
+    new RuntimeHealingImpactLifecycleEngine()
+        .evaluate(
             controller
         );
 
 
-console.log(lifecycleManager);
-
-
-
 console.log(
-    "\nSTEP 6: Initialize Lifecycle Runtime\n"
+    engine
 );
 
 
-const lifecycleRuntime =
-    new RuntimeHealingImpactLifecycleRuntime()
-        .initialize(
-            lifecycleManager
-        );
-
-
-console.log(lifecycleRuntime);
-
-
 
 console.log(
-    "\nSTEP 7: Process Lifecycle Engine\n"
-);
-
-
-const lifecycleEngine =
-    new RuntimeHealingImpactLifecycleEngine()
-        .process(
-            lifecycleRuntime
-        );
-
-
-console.log(lifecycleEngine);
-
-
-
-console.log(
-    "\nSTEP 8: Validate Lifecycle Engine State\n"
+    "\nSTEP 4: Validate Engine State\n"
 );
 
 
 
 if (
-    lifecycleEngine.status
+    engine.status
     !== "WAITING_REVIEW"
 ) {
 
     throw new Error(
-        "Impact lifecycle engine status mapping failed"
+        "Lifecycle engine status mapping failed"
     );
 }
 
 
 
 if (
-    lifecycleEngine.evidenceId
-    !== controlledImpactExecutorState.evidenceId
+    engine.evidenceId
+    !== executionPipelineState.evidenceId
 ) {
 
     throw new Error(
@@ -249,8 +165,8 @@ if (
 
 
 if (
-    lifecycleEngine.confidence
-    !== controlledImpactExecutorState.confidence
+    engine.confidence
+    !== executionPipelineState.confidence
 ) {
 
     throw new Error(
@@ -261,35 +177,47 @@ if (
 
 
 console.log(
-    "✅ Impact Lifecycle Engine validation PASS"
+    "✅ Lifecycle Engine validation PASS"
 );
 
 
 
 console.log(
-    "\nSTEP 9: Validate No Healing Impact\n"
-);
-
-
-
-console.log(
-    "✅ Healing impact execution not triggered"
-);
-
-
-
-console.log(
-    "\nSTEP 10: Validate Read Only Boundary\n"
+    "\nSTEP 5: Validate No Impact Execution\n"
 );
 
 
 
 if (
-    lifecycleEngine.readonly !== true
+    engine.status
+    === "READY"
 ) {
 
     throw new Error(
-        "Impact lifecycle engine readonly violation"
+        "Lifecycle engine execution bypass detected"
+    );
+}
+
+
+
+console.log(
+    "✅ Healing impact lifecycle not executed"
+);
+
+
+
+console.log(
+    "\nSTEP 6: Validate Read Only Boundary\n"
+);
+
+
+
+if (
+    engine.readonly !== true
+) {
+
+    throw new Error(
+        "Lifecycle engine readonly violation"
     );
 }
 

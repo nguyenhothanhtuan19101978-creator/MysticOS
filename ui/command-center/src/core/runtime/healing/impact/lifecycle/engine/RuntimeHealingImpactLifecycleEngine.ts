@@ -2,43 +2,28 @@
  * MysticOS Runtime Healing
  *
  * Runtime Healing Impact Lifecycle Engine v1.0
- *
- * Responsibility:
- * - Translate lifecycle runtime state
- * - Provide lifecycle engine coordination state
- *
- * Boundary:
- * - Lifecycle reasoning only
- * - No real impact execution
- * - No governance decision
- * - No mutation
  */
 
-
 import type {
-    RuntimeHealingImpactLifecycleRuntimeState
-} from "../runtime/RuntimeHealingImpactLifecycleRuntimeState";
-
+    RuntimeHealingImpactLifecycleControllerState
+} from "../controller/RuntimeHealingImpactLifecycleControllerState";
 
 import type {
     RuntimeHealingImpactLifecycleEngineState
 } from "./RuntimeHealingImpactLifecycleEngineState";
 
 
-
 export class RuntimeHealingImpactLifecycleEngine {
 
 
-
-    public process(
-        runtime:
-            RuntimeHealingImpactLifecycleRuntimeState
+    public evaluate(
+        controller:
+            RuntimeHealingImpactLifecycleControllerState
     ):
         RuntimeHealingImpactLifecycleEngineState {
 
 
         return {
-
 
             module:
                 "RUNTIME_HEALING_IMPACT_LIFECYCLE_ENGINE",
@@ -46,22 +31,22 @@ export class RuntimeHealingImpactLifecycleEngine {
 
             status:
                 this.mapStatus(
-                    runtime.status
+                    controller.status
                 ),
 
 
             reason:
                 this.mapReason(
-                    runtime.status
+                    controller.status
                 ),
 
 
             evidenceId:
-                runtime.evidenceId,
+                controller.evidenceId,
 
 
             confidence:
-                runtime.confidence,
+                controller.confidence,
 
 
             readonly:
@@ -75,70 +60,54 @@ export class RuntimeHealingImpactLifecycleEngine {
 
 
 
-
-
     private mapStatus(
         status:
-            RuntimeHealingImpactLifecycleRuntimeState["status"]
+            RuntimeHealingImpactLifecycleControllerState["status"]
     ):
         RuntimeHealingImpactLifecycleEngineState["status"] {
 
 
-        switch (
-            status
-        ) {
-
+        switch(status) {
 
             case "READY":
-
                 return "READY";
 
 
             case "WAITING_REVIEW":
-
                 return "WAITING_REVIEW";
 
 
             case "BLOCKED":
-
                 return "BLOCKED";
         }
     }
 
 
 
-
-
     private mapReason(
         status:
-            RuntimeHealingImpactLifecycleRuntimeState["status"]
+            RuntimeHealingImpactLifecycleControllerState["status"]
     ):
         string {
 
 
-        switch (
-            status
-        ) {
-
+        switch(status) {
 
             case "READY":
-
                 return (
-                    "Healing impact lifecycle engine ready."
+                    "Impact lifecycle engine ready."
                 );
 
 
             case "WAITING_REVIEW":
-
                 return (
-                    "Healing impact lifecycle engine waiting for governance review."
+                    "Impact lifecycle engine waiting for governance approval."
                 );
 
 
             case "BLOCKED":
-
                 return (
-                    "Healing impact lifecycle engine blocked."
+                    "Impact lifecycle engine blocked."
                 );
         }
     }

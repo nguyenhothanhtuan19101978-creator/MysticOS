@@ -4,20 +4,20 @@
  * Runtime Healing Impact Lifecycle Coordinator v1.0
  *
  * Responsibility:
- * - Translate lifecycle engine state
- * - Coordinate lifecycle progression state
+ * - Translate lifecycle state machine state
+ * - Coordinate lifecycle governance preparation
  *
  * Boundary:
  * - Coordination only
- * - No real impact execution
- * - No governance decision
+ * - No impact execution
+ * - No approval creation
  * - No mutation
  */
 
 
 import type {
-    RuntimeHealingImpactLifecycleEngineState
-} from "../engine/RuntimeHealingImpactLifecycleEngineState";
+    RuntimeHealingImpactLifecycleStateMachineState
+} from "../state-machine/RuntimeHealingImpactLifecycleStateMachineState";
 
 
 import type {
@@ -31,8 +31,8 @@ export class RuntimeHealingImpactLifecycleCoordinator {
 
 
     public coordinate(
-        engine:
-            RuntimeHealingImpactLifecycleEngineState
+        machine:
+            RuntimeHealingImpactLifecycleStateMachineState
     ):
         RuntimeHealingImpactLifecycleCoordinatorState {
 
@@ -46,22 +46,22 @@ export class RuntimeHealingImpactLifecycleCoordinator {
 
             status:
                 this.mapStatus(
-                    engine.status
+                    machine.status
                 ),
 
 
             reason:
                 this.mapReason(
-                    engine.status
+                    machine.status
                 ),
 
 
             evidenceId:
-                engine.evidenceId,
+                machine.evidenceId,
 
 
             confidence:
-                engine.confidence,
+                machine.confidence,
 
 
             readonly:
@@ -79,14 +79,12 @@ export class RuntimeHealingImpactLifecycleCoordinator {
 
     private mapStatus(
         status:
-            RuntimeHealingImpactLifecycleEngineState["status"]
+            RuntimeHealingImpactLifecycleStateMachineState["status"]
     ):
         RuntimeHealingImpactLifecycleCoordinatorState["status"] {
 
 
-        switch (
-            status
-        ) {
+        switch(status) {
 
 
             case "READY":
@@ -111,34 +109,32 @@ export class RuntimeHealingImpactLifecycleCoordinator {
 
     private mapReason(
         status:
-            RuntimeHealingImpactLifecycleEngineState["status"]
+            RuntimeHealingImpactLifecycleStateMachineState["status"]
     ):
         string {
 
 
-        switch (
-            status
-        ) {
+        switch(status) {
 
 
             case "READY":
 
                 return (
-                    "Healing impact lifecycle coordinator ready."
+                    "Impact lifecycle coordinator ready."
                 );
 
 
             case "WAITING_REVIEW":
 
                 return (
-                    "Healing impact lifecycle coordinator waiting for governance review."
+                    "Impact lifecycle coordinator waiting for governance review."
                 );
 
 
             case "BLOCKED":
 
                 return (
-                    "Healing impact lifecycle coordinator blocked."
+                    "Impact lifecycle coordinator blocked."
                 );
         }
     }
