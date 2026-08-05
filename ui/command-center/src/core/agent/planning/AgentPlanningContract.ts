@@ -1,69 +1,74 @@
 /**
  * MysticOS Agent Planning Contract
  *
- * MCK-040.1
+ * MCK-086.1
  *
- * Defines planning boundary for
- * Agent cognitive planning systems.
+ * Defines planning intent generated
+ * after reasoning phase.
  *
- * This contract MUST NOT contain:
- * - execution logic
- * - action logic
- * - authority logic
- * - governance decisions
- * - mutation logic
+ * Rules:
+ * - MUST NOT execute actions
+ * - MUST NOT mutate runtime state
+ * - MUST provide explainable plan structure
  */
 
 
-export type AgentPlanningState =
-    | "FORMING"
-    | "STRUCTURED"
-    | "READY"
-    | "UNKNOWN";
+export type AgentPlanningPriority =
+    | "LOW"
+    | "MEDIUM"
+    | "HIGH"
+    | "CRITICAL";
 
+
+export interface AgentPlanningStep {
+
+    id: string;
+
+    description: string;
+
+    order: number;
+
+}
 
 
 export interface AgentPlanningContract {
 
-
-    /**
-     * Planning identifier
-     */
-    readonly id: string;
-
+    id: string;
 
 
     /**
-     * Planning state
+     * Source reasoning reference
      */
-    readonly state: AgentPlanningState;
-
+    reasoningEvidenceId: string;
 
 
     /**
-     * Reasoning source reference
+     * Planning objective
      */
-    readonly reasoningReference: string;
-
+    objective: string;
 
 
     /**
-     * Intelligence source reference
+     * Generated plan steps
      */
-    readonly intelligenceReference: string;
-
+    steps: AgentPlanningStep[];
 
 
     /**
-     * Planning creation timestamp
+     * Planning confidence
      */
-    readonly createdAt: string;
-
+    confidence: number;
 
 
     /**
-     * Contract version
+     * Priority classification
      */
-    readonly version: string;
+    priority: AgentPlanningPriority;
+
+
+    /**
+     * Creation timestamp
+     */
+    createdAt: number;
 
 }

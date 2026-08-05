@@ -1,7 +1,7 @@
 {
     "summary": {
-        "files": 4164,
-        "imports": 3286,
+        "files": 4478,
+        "imports": 3527,
         "cycles": 0,
         "violations": 8
     },
