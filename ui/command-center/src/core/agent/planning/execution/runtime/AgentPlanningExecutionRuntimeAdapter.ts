@@ -44,6 +44,41 @@ export interface AgentPlanningExecutionRuntimeObservation {
 
 
     /**
+     * Source planning runtime identifier
+     */
+    runtimeId: string;
+
+
+
+    /**
+     * Related planning contract identifier
+     */
+    planningContractId: string;
+
+
+
+    /**
+     * Planned execution objective
+     */
+    objective: string;
+
+
+
+    /**
+     * Number of execution steps
+     */
+    stepCount: number;
+
+
+
+    /**
+     * Execution confidence snapshot
+     */
+    confidence: number;
+
+
+
+    /**
      * Current execution runtime state
      */
     state:
@@ -107,6 +142,26 @@ export class AgentPlanningExecutionRuntimeAdapter {
 
             executionId:
                 crypto.randomUUID(),
+
+
+            runtimeId:
+                crypto.randomUUID(),
+
+
+            planningContractId:
+                crypto.randomUUID(),
+
+
+            objective:
+                "UNDEFINED",
+
+
+            stepCount:
+                0,
+
+
+            confidence:
+                0,
 
 
             state:
