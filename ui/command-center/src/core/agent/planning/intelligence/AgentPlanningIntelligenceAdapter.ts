@@ -1,18 +1,15 @@
 /**
  * MysticOS Agent Planning Intelligence Adapter
  *
- * MCK-040.3
+ * MCK-086.3
  *
- * Defines read-only boundary between
- * Agent Planning and Agent Intelligence.
+ * Provides intelligence projection
+ * from planning artifacts.
  *
- * This file MUST NOT contain:
- * - planning generation logic
- * - optimization logic
- * - reasoning logic
- * - decision logic
- * - execution logic
- * - mutation logic
+ * Rules:
+ * - MUST NOT create plans
+ * - MUST NOT execute actions
+ * - MUST NOT mutate runtime state
  */
 
 
@@ -20,40 +17,54 @@ import type {
     AgentPlanningContract
 } from "../AgentPlanningContract";
 
+
 import type {
     AgentPlanningEvidence
 } from "../evidence/AgentPlanningEvidence";
 
 
+export interface AgentPlanningIntelligenceSnapshot {
 
-export interface AgentPlanningIntelligenceAdapter {
+    planningId: string;
 
+    objective: string;
 
-    /**
-     * Planning source provided
-     * to intelligence layer
-     */
-    readonly planning: AgentPlanningContract;
+    confidence: number;
 
+    stepCount: number;
 
+    priority: string;
 
-    /**
-     * Planning evidence reference
-     */
-    readonly evidence: AgentPlanningEvidence;
+    evidenceId: string;
 
+}
 
 
-    /**
-     * Adapter version
-     */
-    readonly version: string;
+export class AgentPlanningIntelligenceAdapter {
 
 
+    createSnapshot(
+        contract: AgentPlanningContract,
+        evidence: AgentPlanningEvidence
+    ): AgentPlanningIntelligenceSnapshot {
 
-    /**
-     * Adapter creation timestamp
-     */
-    readonly createdAt: string;
+
+        return {
+
+            planningId: contract.id,
+
+            objective: contract.objective,
+
+            confidence: evidence.confidence,
+
+            stepCount: evidence.stepCount,
+
+            priority: contract.priority,
+
+            evidenceId: evidence.id
+
+        };
+
+    }
 
 }

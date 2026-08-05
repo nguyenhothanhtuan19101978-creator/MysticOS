@@ -1,48 +1,104 @@
 /**
  * MysticOS Agent Planning Governance Boundary
  *
- * MCK-040.4
+ * MCK-086.4
  *
- * Defines read-only boundary between
- * Agent Planning and Agent Governance.
+ * Defines governance boundary
+ * for planning intelligence.
  *
- * This file MUST NOT contain:
- * - planning approval logic
- * - policy evaluation logic
- * - authority granting logic
- * - execution permission logic
- * - enforcement logic
- * - mutation logic
+ * Rules:
+ * - MUST NOT execute plans
+ * - MUST NOT mutate runtime state
+ * - MUST provide governance decision
  */
 
 
 import type {
-    AgentPlanningContract
-} from "../AgentPlanningContract";
+    AgentPlanningIntelligenceSnapshot
+} from "../intelligence/AgentPlanningIntelligenceAdapter";
 
 
-
-export interface AgentPlanningGovernanceBoundary {
-
-
-    /**
-     * Planning source observed
-     * by governance layer
-     */
-    readonly planning: AgentPlanningContract;
+export type AgentPlanningGovernanceDecision =
+    | "ALLOW"
+    | "REVIEW"
+    | "BLOCK";
 
 
-
-    /**
-     * Governance boundary version
-     */
-    readonly version: string;
+export interface AgentPlanningGovernanceResult {
 
 
+    decision: AgentPlanningGovernanceDecision;
 
-    /**
-     * Boundary creation timestamp
-     */
-    readonly createdAt: string;
+
+    planningId: string;
+
+
+    confidence: number;
+
+
+    reason: string;
+
+
+}
+
+
+export class AgentPlanningGovernanceBoundary {
+
+
+    evaluate(
+        snapshot: AgentPlanningIntelligenceSnapshot
+    ): AgentPlanningGovernanceResult {
+
+
+        if (snapshot.confidence >= 0.8) {
+
+            return {
+
+                decision: "ALLOW",
+
+                planningId: snapshot.planningId,
+
+                confidence: snapshot.confidence,
+
+                reason:
+                    "Planning confidence within governance threshold."
+
+            };
+
+        }
+
+
+        if (snapshot.confidence >= 0.5) {
+
+            return {
+
+                decision: "REVIEW",
+
+                planningId: snapshot.planningId,
+
+                confidence: snapshot.confidence,
+
+                reason:
+                    "Planning requires additional review."
+
+            };
+
+        }
+
+
+        return {
+
+            decision: "BLOCK",
+
+            planningId: snapshot.planningId,
+
+            confidence: snapshot.confidence,
+
+            reason:
+                "Planning confidence below governance threshold."
+
+        };
+
+    }
 
 }

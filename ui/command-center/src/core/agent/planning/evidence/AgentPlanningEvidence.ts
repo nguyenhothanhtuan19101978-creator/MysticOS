@@ -1,54 +1,60 @@
 /**
  * MysticOS Agent Planning Evidence
  *
- * MCK-040.2
+ * MCK-086.2
  *
- * Defines observable evidence generated
- * from Agent Planning boundary.
+ * Evidence generated from
+ * Agent Planning Contract.
  *
- * This file MUST NOT contain:
- * - planning evaluation logic
- * - optimization logic
- * - approval logic
- * - decision logic
- * - execution logic
- * - mutation logic
+ * Rules:
+ * - MUST be immutable observation
+ * - MUST NOT execute plans
+ * - MUST NOT mutate runtime state
  */
-
-
-import type {
-    AgentPlanningContract
-} from "../AgentPlanningContract";
-
 
 
 export interface AgentPlanningEvidence {
 
 
     /**
-     * Evidence identifier
+     * Unique evidence identifier
      */
-    readonly id: string;
-
+    id: string;
 
 
     /**
-     * Planning contract reference
+     * Related planning contract
      */
-    readonly planning: AgentPlanningContract;
-
+    planningContractId: string;
 
 
     /**
-     * Evidence observation timestamp
+     * Source reasoning evidence
      */
-    readonly observedAt: string;
-
+    reasoningEvidenceId: string;
 
 
     /**
-     * Evidence origin source
+     * Planned objective
      */
-    readonly source: string;
+    objective: string;
+
+
+    /**
+     * Number of generated steps
+     */
+    stepCount: number;
+
+
+    /**
+     * Planning confidence snapshot
+     */
+    confidence: number;
+
+
+    /**
+     * Evidence timestamp
+     */
+    createdAt: number;
 
 }
