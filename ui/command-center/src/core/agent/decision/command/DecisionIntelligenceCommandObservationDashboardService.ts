@@ -10,40 +10,40 @@ import type {
     DecisionIntelligenceCommandObservationSurface
 } from "./DecisionIntelligenceCommandObservationSurface";
 
-
 export class DecisionIntelligenceCommandObservationDashboardService
     implements DecisionIntelligenceCommandObservationDashboardIntegration {
 
+    private readonly surface:
+        DecisionIntelligenceCommandObservationSurface;
 
     constructor(
-        private readonly surface:
+        surface:
             DecisionIntelligenceCommandObservationSurface
-    ) {}
+    ) {
 
+        this.surface =
+            surface;
+
+    }
 
     observeDashboard():
         DecisionIntelligenceCommandObservationDashboard {
-
-        const observation =
-            this.surface.observe();
-
 
         return {
 
             module:
                 "DECISION_INTELLIGENCE_COMMAND_OBSERVATION_DASHBOARD",
 
-
             evidenceId:
-                observation.evidenceId,
-
+                this.surface.evidenceId,
 
             observedAt:
-                observation.observedAt,
-
+                this.surface.observedAt,
 
             status:
-                "AVAILABLE"
+                this.surface.available
+                    ? "AVAILABLE"
+                    : "UNAVAILABLE"
 
         };
 
