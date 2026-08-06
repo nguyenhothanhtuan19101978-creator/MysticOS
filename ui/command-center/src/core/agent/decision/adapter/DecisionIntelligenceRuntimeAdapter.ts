@@ -1,11 +1,33 @@
-import type { DecisionIntelligenceService } from "../service/DecisionIntelligenceService";
+import type {
+    DecisionIntelligenceService
+} from "../service/DecisionIntelligenceService";
 
 export class DecisionIntelligenceRuntimeAdapter {
+
+    private readonly service:
+        DecisionIntelligenceService;
+
     constructor(
-        private readonly service: DecisionIntelligenceService
-    ) {}
+        service: DecisionIntelligenceService
+    ) {
+
+        this.service =
+            service;
+
+    }
 
     observe() {
-        return this.service.getIntelligence();
+
+        return {
+
+            status:
+                "AVAILABLE",
+
+            observation:
+                "Decision runtime active"
+
+        };
+
     }
+
 }
