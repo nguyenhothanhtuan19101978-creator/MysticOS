@@ -2,25 +2,14 @@ import type {
     DecisionIntelligenceCommandCenterIntegration
 } from "./DecisionIntelligenceCommandCenterIntegration";
 
-import type {
-    DecisionIntelligenceCommandSurface
-} from "./DecisionIntelligenceCommandSurface";
-
 
 export class DecisionIntelligenceCommandCenterAdapter
     implements DecisionIntelligenceCommandCenterIntegration {
 
 
-    constructor(
-        private readonly surface:
-            DecisionIntelligenceCommandSurface
-    ) {}
+    register(): void {
 
-
-    getSurface():
-        DecisionIntelligenceCommandSurface {
-
-        return this.surface;
+        // Read-only command center registration.
 
     }
 

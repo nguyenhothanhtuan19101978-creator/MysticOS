@@ -5,11 +5,17 @@ import type {
 
 export class DecisionIntelligenceRuntimeAdapter {
 
+    private readonly service:
+        DecisionIntelligenceService;
+
 
     constructor(
-        private readonly service:
-            DecisionIntelligenceService
-    ) {}
+        service: DecisionIntelligenceService
+    ) {
+
+        this.service = service;
+
+    }
 
 
     observe():
@@ -18,6 +24,5 @@ export class DecisionIntelligenceRuntimeAdapter {
         return this.service;
 
     }
-
 
 }
