@@ -1,11 +1,15 @@
 import type { DecisionIntelligenceCommandSurface } from "./DecisionIntelligenceCommandSurface";
 import type { DecisionIntelligenceCommandCenterIntegration } from "./DecisionIntelligenceCommandCenterIntegration";
 import { DecisionIntelligenceCommandSurfaceFactory } from "./DecisionIntelligenceCommandSurfaceFactory";
+import { DecisionIntelligenceCommandProviderFactory } from "./DecisionIntelligenceCommandProviderFactory";
 
 export class DecisionIntelligenceCommandCenterAdapter
     implements DecisionIntelligenceCommandCenterIntegration {
 
     private readonly surface: DecisionIntelligenceCommandSurface;
+
+    private readonly provider =
+        DecisionIntelligenceCommandProviderFactory.create();
 
     constructor(
         private readonly factory: DecisionIntelligenceCommandSurfaceFactory
@@ -14,8 +18,7 @@ export class DecisionIntelligenceCommandCenterAdapter
     }
 
     register(): void {
-        // Command Center registration boundary.
-        // Actual registry wiring will be handled by integration layer.
+        this.provider.execute();
     }
 
     getSurface(): DecisionIntelligenceCommandSurface {
