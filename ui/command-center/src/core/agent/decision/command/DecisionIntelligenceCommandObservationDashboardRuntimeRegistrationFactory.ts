@@ -1,7 +1,3 @@
-import type {
-    DecisionIntelligenceCommandObservationDashboardRuntimeRegistration
-} from "./DecisionIntelligenceCommandObservationDashboardRuntimeRegistration";
-
 import {
     DecisionIntelligenceCommandObservationDashboardRuntimeRegistrationImpl
 } from "./DecisionIntelligenceCommandObservationDashboardRuntimeRegistrationImpl";
@@ -11,11 +7,10 @@ export class DecisionIntelligenceCommandObservationDashboardRuntimeRegistrationF
 
 
     static create():
-        DecisionIntelligenceCommandObservationDashboardRuntimeRegistration {
 
+        DecisionIntelligenceCommandObservationDashboardRuntimeRegistrationImpl {
 
         return new DecisionIntelligenceCommandObservationDashboardRuntimeRegistrationImpl();
-
 
     }
 

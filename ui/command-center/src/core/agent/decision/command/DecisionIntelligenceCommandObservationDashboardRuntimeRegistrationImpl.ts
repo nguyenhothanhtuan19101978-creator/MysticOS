@@ -2,26 +2,17 @@ import type {
     DecisionIntelligenceCommandObservationDashboardRuntimeProvider
 } from "./DecisionIntelligenceCommandObservationDashboardRuntimeProvider";
 
-import type {
-    DecisionIntelligenceCommandObservationDashboardRuntimeRegistration
-} from "./DecisionIntelligenceCommandObservationDashboardRuntimeRegistration";
 
-
-export class DecisionIntelligenceCommandObservationDashboardRuntimeRegistrationImpl
-    implements DecisionIntelligenceCommandObservationDashboardRuntimeRegistration {
-
-
-    private provider?:
-        DecisionIntelligenceCommandObservationDashboardRuntimeProvider;
+export class DecisionIntelligenceCommandObservationDashboardRuntimeRegistrationImpl {
 
 
     register(
         provider:
             DecisionIntelligenceCommandObservationDashboardRuntimeProvider
     ):
-        void {
+        DecisionIntelligenceCommandObservationDashboardRuntimeProvider {
 
-        this.provider = provider;
+        return provider;
 
     }
 

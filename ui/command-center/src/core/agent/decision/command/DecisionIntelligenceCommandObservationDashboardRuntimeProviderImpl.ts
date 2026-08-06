@@ -1,8 +1,4 @@
 import type {
-    DecisionIntelligenceCommandObservationDashboard
-} from "./DecisionIntelligenceCommandObservationDashboard";
-
-import type {
     DecisionIntelligenceCommandObservationDashboardRuntime
 } from "./DecisionIntelligenceCommandObservationDashboardRuntime";
 
@@ -29,10 +25,10 @@ export class DecisionIntelligenceCommandObservationDashboardRuntimeProviderImpl
     }
 
 
-    provideDashboard():
-        DecisionIntelligenceCommandObservationDashboard {
+    provide():
+        DecisionIntelligenceCommandObservationDashboardRuntime {
 
-        return this.runtime.observeDashboard();
+        return this.runtime;
 
     }
 
