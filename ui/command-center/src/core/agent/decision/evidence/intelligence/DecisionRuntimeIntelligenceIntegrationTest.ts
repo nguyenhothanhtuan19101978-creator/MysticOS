@@ -72,6 +72,8 @@ console.log(
 
 if (!success) {
 
-  process.exit(1);
+  throw new Error(
+    "Runtime intelligence integration failed"
+  );
 
 }
