@@ -1,6 +1,3 @@
-import type {
-    DecisionIntelligenceCommandObservationSurface
-} from "./DecisionIntelligenceCommandObservationSurface";
 
 
 export interface DecisionIntelligenceCommandObservationDashboard {
