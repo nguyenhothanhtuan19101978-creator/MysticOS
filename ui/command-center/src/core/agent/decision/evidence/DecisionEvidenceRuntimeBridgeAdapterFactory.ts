@@ -1,23 +1,10 @@
-import type {
-    DecisionEvidenceRuntimeBridgeAdapter
-} from "./DecisionEvidenceRuntimeBridgeAdapter";
-
-import {
-    DecisionEvidenceRuntimeBridgeAdapterImpl
-} from "./DecisionEvidenceRuntimeBridgeAdapterImpl";
-
+import { DefaultDecisionRuntimeConsumer } from "./runtime/DefaultDecisionRuntimeConsumer";
+import type { DecisionRuntimeConsumerAdapter } from "./runtime/DecisionRuntimeConsumerAdapter";
 
 export class DecisionEvidenceRuntimeBridgeAdapterFactory {
 
-
-    static create():
-        DecisionEvidenceRuntimeBridgeAdapter {
-
-
-        return new DecisionEvidenceRuntimeBridgeAdapterImpl();
-
-
-    }
-
+  static createConsumer(): DecisionRuntimeConsumerAdapter {
+    return new DefaultDecisionRuntimeConsumer();
+  }
 
 }
