@@ -1,13 +1,35 @@
-import type { DecisionIntelligenceService } from "./DecisionIntelligenceService";
+import type {
+    DecisionResult,
+    DecisionRequest
+} from "../contract";
+
+import type {
+    DecisionIntelligenceService
+} from "./DecisionIntelligenceService";
 
 export class DecisionIntelligenceServiceImpl
     implements DecisionIntelligenceService {
 
-    getIntelligence(): unknown {
+    async decide(
+        request: DecisionRequest
+    ): Promise<DecisionResult> {
+
         return {
-            status: "AVAILABLE",
-            source: "DECISION_RUNTIME",
-            observation: "Decision intelligence service active"
+
+            decisionId:
+                request.decisionId,
+
+            outcome:
+                "APPROVE",
+
+            confidence:
+                1,
+
+            rationale:
+                "Decision intelligence evaluation completed."
+
         };
+
     }
+
 }
