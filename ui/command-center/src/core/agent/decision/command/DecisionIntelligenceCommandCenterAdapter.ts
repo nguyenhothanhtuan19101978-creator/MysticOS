@@ -1,27 +1,33 @@
-import type { DecisionIntelligenceCommandSurface } from "./DecisionIntelligenceCommandSurface";
-import type { DecisionIntelligenceCommandCenterIntegration } from "./DecisionIntelligenceCommandCenterIntegration";
-import { DecisionIntelligenceCommandSurfaceFactory } from "./DecisionIntelligenceCommandSurfaceFactory";
-import { DecisionIntelligenceCommandProviderFactory } from "./DecisionIntelligenceCommandProviderFactory";
+import type {
+    DecisionIntelligenceCommandCenterIntegration
+} from "./DecisionIntelligenceCommandCenterIntegration";
+
+import type {
+    DecisionIntelligenceCommandSurface
+} from "./DecisionIntelligenceCommandSurface";
+
+import {
+    DecisionIntelligenceCommandSurfaceFactory
+} from "./DecisionIntelligenceCommandSurfaceFactory";
 
 export class DecisionIntelligenceCommandCenterAdapter
     implements DecisionIntelligenceCommandCenterIntegration {
 
-    private readonly surface: DecisionIntelligenceCommandSurface;
+    private readonly surface:
+        DecisionIntelligenceCommandSurface;
 
-    private readonly provider =
-        DecisionIntelligenceCommandProviderFactory.create();
+    constructor() {
 
-    constructor(
-        private readonly factory: DecisionIntelligenceCommandSurfaceFactory
-    ) {
-        this.surface = this.factory.create();
+        this.surface =
+            DecisionIntelligenceCommandSurfaceFactory.create();
+
     }
 
-    register(): void {
-        this.provider.execute();
-    }
+    getSurface():
+        DecisionIntelligenceCommandSurface {
 
-    getSurface(): DecisionIntelligenceCommandSurface {
         return this.surface;
+
     }
+
 }
