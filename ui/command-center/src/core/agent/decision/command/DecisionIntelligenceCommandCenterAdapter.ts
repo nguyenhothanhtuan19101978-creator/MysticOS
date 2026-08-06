@@ -2,13 +2,27 @@ import type {
     DecisionIntelligenceCommandCenterIntegration
 } from "./DecisionIntelligenceCommandCenterIntegration";
 
+import type {
+    DecisionIntelligenceCommandSurface
+} from "./DecisionIntelligenceCommandSurface";
+
+
 export class DecisionIntelligenceCommandCenterAdapter
     implements DecisionIntelligenceCommandCenterIntegration {
 
-    register(): void {
 
-        // Read-only observation registration.
+    constructor(
+        private readonly surface:
+            DecisionIntelligenceCommandSurface
+    ) {}
+
+
+    getSurface():
+        DecisionIntelligenceCommandSurface {
+
+        return this.surface;
 
     }
+
 
 }

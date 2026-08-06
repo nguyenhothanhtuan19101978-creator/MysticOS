@@ -1,17 +1,23 @@
+import type {
+    DecisionIntelligenceService
+} from "../service/DecisionIntelligenceService";
+
+
 export class DecisionIntelligenceRuntimeAdapter {
 
-    runtime(): unknown {
 
-        return {
+    constructor(
+        private readonly service:
+            DecisionIntelligenceService
+    ) {}
 
-            status:
-                "AVAILABLE",
 
-            source:
-                "DECISION_RUNTIME"
+    observe():
+        unknown {
 
-        };
+        return this.service;
 
     }
+
 
 }
