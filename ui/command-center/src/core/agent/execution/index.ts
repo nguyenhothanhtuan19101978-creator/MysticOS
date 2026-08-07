@@ -9,3 +9,7 @@ export * from "./evidence/ExecutionEvidenceAdapter";
 
 export * from "./governance/ExecutionGovernanceContract";
 export * from "./governance/ExecutionGovernanceGate";
+
+export * from "./command/ExecutionCommandContract";
+export * from "./command/ExecutionCommandHandler";
+export * from "./command/ExecutionCommandSurfaceAdapter";
