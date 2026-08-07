@@ -13,3 +13,7 @@ export * from "./communication/AgentCommunicationRegistry";
 export * from "./delegation/AgentDelegationContract";
 
 export * from "./delegation/AgentDelegationEngine";
+
+export * from "./conflict/AgentConflictContract";
+
+export * from "./conflict/AgentConflictResolutionEngine";
