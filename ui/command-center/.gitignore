@@ -24,3 +24,32 @@ dist-ssr
 *.sw?
 
 tools/architecture/runtime/history/
+# =================================
+# MCK Hygiene Policy
+# =================================
+
+# Temporary artifacts
+*.tmp
+*.temp
+
+# Backup artifacts
+*.bak
+*.backup
+
+# Editor artifacts
+*.swp
+*.swo
+# =================================
+# MCK Repository Hygiene
+# =================================
+
+# Temporary artifacts
+*.tmp
+*.temp
+
+# Backup artifacts
+*.bak
+*.backup
+
+# Archived historical artifacts
+docs/archive/
