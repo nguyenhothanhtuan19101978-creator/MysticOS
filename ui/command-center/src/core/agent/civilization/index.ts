@@ -9,3 +9,7 @@ export * from "./communication/AgentMessageContract";
 export * from "./communication/AgentCommunicationProtocol";
 
 export * from "./communication/AgentCommunicationRegistry";
+
+export * from "./delegation/AgentDelegationContract";
+
+export * from "./delegation/AgentDelegationEngine";
