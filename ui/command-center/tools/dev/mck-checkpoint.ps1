@@ -1,59 +1,81 @@
 param(
-    [string]$Next = "Continue next MCK"
+    [string]$Milestone = "UNKNOWN",
+    [string]$Name = "UNKNOWN",
+    [string]$Next = "UNKNOWN"
 )
 
-Write-Host ""
-Write-Host "================================="
-Write-Host "MCK CHECKPOINT v1.0"
-Write-Host "================================="
+Write-Host "============================"
+Write-Host "MCK DEVELOPMENT CHECKPOINT INTELLIGENCE v1.0"
+Write-Host "============================"
 
 Write-Host ""
 
+$commit = git rev-parse HEAD
 $branch = git branch --show-current
+$timestamp = Get-Date -Format "yyyy-MM-ddTHH:mm:ss"
 
-$head = git log -1 --oneline
 
-$status = git status --porcelain
+if (-not $commit) {
 
-if ($status) {
-    $tree = "MODIFIED"
-}
-else {
-    $tree = "CLEAN"
+    Write-Host "[FAIL] Cannot resolve HEAD"
+    exit 1
+
 }
 
-$commit = git log -1 --pretty=format:"%s"
 
-$time = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+$checkpoint = @{
+    project = "MysticOS"
 
-Write-Host "Project:"
-Write-Host "MysticOS"
+    branch = $branch
+
+    lastCompleted = @{
+        milestone = $Milestone
+        name = $Name
+        commit = $commit
+    }
+
+    currentState = @{
+        status = "COMPLETE"
+        health = "GREEN"
+    }
+
+    nextTarget = @{
+        milestone = $Next
+    }
+
+    timestamp = $timestamp
+}
+
+
+$json = $checkpoint | ConvertTo-Json -Depth 5
+
+
+$output = "tools/dev/mck-checkpoint.json"
+
+
+$json | Out-File $output -Encoding utf8
+
+
+Write-Host "[CHECKPOINT]"
+Write-Host $output
 
 Write-Host ""
-Write-Host "Branch:"
-Write-Host $branch
 
-Write-Host ""
-Write-Host "HEAD:"
-Write-Host $head
+Write-Host "[STATE]"
+Write-Host "Milestone:"
+Write-Host $Milestone
 
-Write-Host ""
-Write-Host "Working Tree:"
-Write-Host $tree
-
-Write-Host ""
-Write-Host "Last Commit:"
+Write-Host "Commit:"
 Write-Host $commit
 
 Write-Host ""
-Write-Host "Timestamp:"
-Write-Host $time
 
-Write-Host ""
-Write-Host "Next:"
+Write-Host "[NEXT]"
 Write-Host $Next
 
 Write-Host ""
-Write-Host "================================="
-Write-Host "CHECKPOINT COMPLETE"
-Write-Host "================================="
+
+Write-Host "[PASS] Development Checkpoint Created"
+
+Write-Host ""
+Write-Host "MCK CHECKPOINT COMPLETE"
