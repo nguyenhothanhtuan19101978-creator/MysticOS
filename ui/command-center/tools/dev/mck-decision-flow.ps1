@@ -12,26 +12,33 @@ Write-Host ""
 
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 
+$branch = git branch --show-current
+
 $commit = git rev-parse --short HEAD
 
 
-Write-Host "[INPUT]"
+Write-Host "[DECISION INPUT]"
+Write-Host ""
 
-Write-Host "Pipeline : $PipelineState"
-Write-Host "Confidence : $Confidence%"
+Write-Host "Pipeline State : $PipelineState"
+Write-Host "Confidence     : $Confidence%"
 
 
 Write-Host ""
-Write-Host "[DECISION ANALYSIS]"
+Write-Host "[DECISION PROCESS]"
 
 
-if ($PipelineState -eq "ACTIVE" -and $Confidence -ge 80) {
+if (
+    $PipelineState -eq "ACTIVE" `
+    -and `
+    $Confidence -ge 80
+) {
 
     $decision = "PROPOSE_NEXT_EVOLUTION"
 
     $priority = "HIGH"
 
-    $approval = "REQUIRED"
+    $reason = "Intelligence pipeline confidence threshold satisfied"
 
 }
 else {
@@ -40,20 +47,23 @@ else {
 
     $priority = "MEDIUM"
 
-    $approval = "REQUIRED"
+    $reason = "Additional development evidence required"
 
 }
 
 
 Write-Host ""
-Write-Host "[DECISION PROPOSAL]"
+Write-Host "[DECISION RESULT]"
+Write-Host ""
 
 
 $result = [PSCustomObject]@{
 
-    id = "MCK-DECISION-" + (Get-Date -Format "yyyyMMddHHmmss")
+    id = "MCK-DEC-" + (Get-Date -Format "yyyyMMddHHmmss")
 
     system = "MysticOS"
+
+    layer = "Development Intelligence Decision"
 
     milestone = "MCK-AUTO-008.3"
 
@@ -61,11 +71,15 @@ $result = [PSCustomObject]@{
 
     priority = $priority
 
-    approval = $approval
+    reason = $reason
 
     confidence = $Confidence
 
+    governance = "REQUIRED"
+
     status = "GENERATED"
+
+    branch = $branch
 
     commit = $commit
 
