@@ -7,19 +7,17 @@
  * from Development Memory records.
  *
  * Responsibility:
+ *
  * - Analyze memory history
  * - Detect recurring categories
  * - Create learning patterns
  *
  * Non-responsibility:
+ *
  * - No execution
  * - No governance authority
  * - No memory mutation
  */
-
-import type {
-  DevelopmentMemoryRecord,
-} from "../memory/DevelopmentMemoryContract";
 
 import type {
   DevelopmentLearningPattern,
@@ -29,22 +27,35 @@ import {
   DevelopmentMemoryRepository,
 } from "../memory/DevelopmentMemoryRepository";
 
+
 export class DevelopmentLearningEngine {
+
+  private readonly repository:
+    DevelopmentMemoryRepository;
+
+
   constructor(
-    private readonly repository:
-      DevelopmentMemoryRepository,
-  ) {}
+    repository: DevelopmentMemoryRepository,
+  ) {
+    this.repository = repository;
+  }
+
 
   learn(): DevelopmentLearningPattern[] {
+
     const memories =
       this.repository.getAll();
+
 
     const categoryCount =
       new Map<string, number>();
 
+
     for (const memory of memories) {
+
       const current =
         categoryCount.get(memory.category) ?? 0;
+
 
       categoryCount.set(
         memory.category,
@@ -52,10 +63,12 @@ export class DevelopmentLearningEngine {
       );
     }
 
+
     return Array.from(
       categoryCount.entries(),
     ).map(
       ([category, occurrences]) => ({
+
         id:
           `learning-${category}`,
 
@@ -74,26 +87,34 @@ export class DevelopmentLearningEngine {
           occurrences > 2
             ? "observed"
             : "discovered",
+
       }),
     );
   }
+
 
   private mapCategory(
     category: string,
   ):
     DevelopmentLearningPattern["type"] {
+
     switch (category) {
+
       case "architecture":
         return "architecture";
+
 
       case "integration":
         return "integration";
 
+
       case "runtime":
         return "runtime";
 
+
       case "bug_fix":
         return "risk";
+
 
       default:
         return "workflow";
