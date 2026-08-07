@@ -1,6 +1,6 @@
 param(
     [int]$MaturityScore = 100,
-    [string]$Status = "ADVANCED"
+    [string]$CurrentState = "ADVANCED"
 )
 
 Write-Host ""
@@ -13,49 +13,57 @@ $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 $commit = git rev-parse --short HEAD
 
 Write-Host "[INPUT]"
-Write-Host "Automation Maturity : $MaturityScore %"
-Write-Host "Current Status      : $Status"
+Write-Host "Maturity Score : $MaturityScore"
+Write-Host "State          : $CurrentState"
 
 Write-Host ""
-Write-Host "[ANALYSIS]"
+Write-Host "[DECISION ANALYSIS]"
 
 if ($MaturityScore -ge 90) {
 
     $priority = "HIGH"
-    $recommendation = "Create next automation capability"
-    $reason = "Automation maturity reached expansion threshold"
+    $recommendation = "Expand automation capability"
+    $reason = "Automation maturity reached evolution threshold"
 
 }
 elseif ($MaturityScore -ge 60) {
 
     $priority = "MEDIUM"
-    $recommendation = "Improve automation coverage"
-    $reason = "System requires additional evidence"
+    $recommendation = "Increase automation coverage"
+    $reason = "Additional evidence required"
 
 }
 else {
 
     $priority = "LOW"
-    $recommendation = "Stabilize automation foundation"
-    $reason = "Foundation maturity is developing"
+    $recommendation = "Improve foundation stability"
+    $reason = "Automation layer requires stabilization"
 
 }
 
+
 Write-Host ""
-Write-Host "[RECOMMENDATION]"
+Write-Host "[RECOMMENDATION RESULT]"
 
 $result = [PSCustomObject]@{
     status = "GENERATED"
-    maturity = $MaturityScore
+    maturityScore = $MaturityScore
+    currentState = $CurrentState
     priority = $priority
     recommendation = $recommendation
     reason = $reason
-    approval = "REQUIRED"
+    approvalRequired = $true
     timestamp = $timestamp
-    commit = $commit
+    sourceCommit = $commit
 }
 
 $result | Format-List
+
+
+Write-Host ""
+Write-Host "[GOVERNANCE]"
+Write-Host "Approval Required : YES"
+
 
 Write-Host ""
 Write-Host "[MCK-AUTO-006.2 COMPLETE]"
