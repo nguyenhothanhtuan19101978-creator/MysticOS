@@ -6,3 +6,6 @@ export * from "./engine/ExecutionIntelligenceEngine";
 
 export * from "./evidence/ExecutionEvidenceAdapterContract";
 export * from "./evidence/ExecutionEvidenceAdapter";
+
+export * from "./governance/ExecutionGovernanceContract";
+export * from "./governance/ExecutionGovernanceGate";
