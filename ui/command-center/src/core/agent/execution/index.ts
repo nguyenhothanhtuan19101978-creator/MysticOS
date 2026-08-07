@@ -3,3 +3,6 @@ export * from "./contract/ExecutionTaskContract";
 export * from "./contract/ExecutionEvidenceContract";
 
 export * from "./engine/ExecutionIntelligenceEngine";
+
+export * from "./evidence/ExecutionEvidenceAdapterContract";
+export * from "./evidence/ExecutionEvidenceAdapter";
