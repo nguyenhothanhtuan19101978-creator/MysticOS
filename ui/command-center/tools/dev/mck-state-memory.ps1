@@ -10,12 +10,11 @@ $branch = git branch --show-current
 $commit = git rev-parse --short HEAD
 
 
-$recordId = "MCK-MEM-" + (Get-Date -Format "yyyyMMddHHmmss")
+$memoryId = "MCK-MEM-" + (Get-Date -Format "yyyyMMddHHmmss")
 
 
-$memory = [PSCustomObject]@{
-
-    id = $recordId
+$record = [PSCustomObject]@{
+    id = $memoryId
 
     system = "MysticOS"
 
@@ -23,7 +22,7 @@ $memory = [PSCustomObject]@{
 
     milestone = "MCK-AUTO-007.1"
 
-    capability = "State Memory Foundation"
+    capability = "Development State Memory Foundation"
 
     branch = $branch
 
@@ -34,23 +33,35 @@ $memory = [PSCustomObject]@{
     confidence = 100
 
     timestamp = $timestamp
-
 }
 
 
-Write-Host "[MEMORY CREATED]"
+Write-Host "[MEMORY RECORD CREATED]"
 Write-Host ""
 
-$memory | Format-List
+$record | Format-List
 
 
 Write-Host ""
 Write-Host "[MEMORY VALIDATION]"
 
-Write-Host "Identity     : PASS"
-Write-Host "State        : PASS"
-Write-Host "Timestamp    : PASS"
-Write-Host "Persistence  : READY"
+if ($record.id -and $record.commit) {
+    Write-Host "Identity : PASS"
+}
+else {
+    Write-Host "Identity : FAIL"
+}
+
+
+if ($record.status -eq "ACTIVE") {
+    Write-Host "State    : PASS"
+}
+else {
+    Write-Host "State    : FAIL"
+}
+
+
+Write-Host "Persistence : READY"
 
 
 Write-Host ""
