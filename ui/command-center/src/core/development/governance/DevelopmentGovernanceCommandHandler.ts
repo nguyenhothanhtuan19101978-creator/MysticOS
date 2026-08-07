@@ -9,11 +9,9 @@ import type {
   DevelopmentGovernanceCommandResult,
 } from "./DevelopmentGovernanceCommandContract";
 
-
 import type {
   DevelopmentGovernanceDecision,
 } from "./DevelopmentGovernanceContract";
-
 
 import type {
   DevelopmentGovernanceAuditRecord,
@@ -22,15 +20,20 @@ import type {
 
 export class DevelopmentGovernanceCommandHandler {
 
+  private readonly decisions:
+    DevelopmentGovernanceDecision[];
+
+  private readonly audits:
+    DevelopmentGovernanceAuditRecord[];
+
+
   constructor(
-
-    private readonly decisions:
-      DevelopmentGovernanceDecision[],
-
-    private readonly audits:
-      DevelopmentGovernanceAuditRecord[],
-
-  ) {}
+    decisions: DevelopmentGovernanceDecision[],
+    audits: DevelopmentGovernanceAuditRecord[],
+  ) {
+    this.decisions = decisions;
+    this.audits = audits;
+  }
 
 
   execute(
@@ -40,8 +43,7 @@ export class DevelopmentGovernanceCommandHandler {
   ):
     DevelopmentGovernanceCommandResult {
 
-
-    switch(command.type) {
+    switch (command.type) {
 
       case "status":
 
@@ -97,11 +99,13 @@ export class DevelopmentGovernanceCommandHandler {
           payload:
             this.decisions.map(
               decision => ({
+
                 id:
                   decision.id,
 
                 confidence:
                   decision.confidence,
+
               }),
             ),
         };
