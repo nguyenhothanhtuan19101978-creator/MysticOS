@@ -13,31 +13,62 @@ Write-Host ""
 
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 
-$commit = git rev-parse --short HEAD
-
 $branch = git branch --show-current
+
+$commit = git rev-parse --short HEAD
 
 
 Write-Host "[REASONING INPUT]"
 Write-Host ""
 
 Write-Host "Observed Signals : $ObservedSignals"
-
 Write-Host "Confidence       : $Confidence%"
 
 
 Write-Host ""
-Write-Host "[REASONING PROCESS]"
+Write-Host "[COGNITIVE ANALYSIS]"
 Write-Host ""
 
 
-if (
-    $ObservedSignals -ge 5 `
-    -and `
-    $Confidence -ge 80
-) {
+$reasoningRules = @(
+    @{
+        condition = ($ObservedSignals -ge 5)
+        result = "SYSTEM_CONTEXT_AVAILABLE"
+    },
+    @{
+        condition = ($Confidence -ge 80)
+        result = "HIGH_CONFIDENCE_STATE"
+    }
+)
 
-    $analysis = "Development environment stable"
+
+$passedRules = 0
+
+
+foreach ($rule in $reasoningRules) {
+
+    if ($rule.condition) {
+
+        Write-Host "[PASS] $($rule.result)"
+
+        $passedRules++
+
+    }
+    else {
+
+        Write-Host "[FAIL] $($rule.result)"
+
+    }
+
+}
+
+
+Write-Host ""
+
+
+if ($passedRules -eq 2) {
+
+    $analysis = "Development ecosystem is ready for evolution"
 
     $recommendation = "CONTINUE_EVOLUTION"
 
@@ -46,9 +77,9 @@ if (
 }
 else {
 
-    $analysis = "Additional observation required"
+    $analysis = "Insufficient development context"
 
-    $recommendation = "COLLECT_MORE_DATA"
+    $recommendation = "COLLECT_MORE_EVIDENCE"
 
     $priority = "MEDIUM"
 
@@ -62,9 +93,11 @@ $result = [PSCustomObject]@{
 
     agent = "Development Intelligence Agent"
 
-    layer = "Reasoning"
+    layer = "Reasoning Engine"
 
     milestone = "MCK-AUTO-009.3"
+
+    rulesPassed = $passedRules
 
     analysis = $analysis
 
@@ -74,7 +107,7 @@ $result = [PSCustomObject]@{
 
     confidence = $Confidence
 
-    status = "GENERATED"
+    state = "ACTIVE"
 
     branch = $branch
 
