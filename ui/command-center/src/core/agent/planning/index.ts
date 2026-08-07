@@ -10,3 +10,7 @@ export * from "./evidence/PlanningEvidenceAdapter";
 
 export * from "./governance/PlanningGovernanceContract";
 export * from "./governance/PlanningGovernanceGate";
+
+export * from "./command/PlanningCommandContract";
+export * from "./command/PlanningCommandHandler";
+export * from "./command/PlanningCommandSurfaceAdapter";
