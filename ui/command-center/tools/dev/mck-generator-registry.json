@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "generators": [
+    {
+      "id": "MCK-BRIDGE-002.1",
+      "script": "mck-bridge-002-1-orchestration-generator.ps1",
+      "category": "bridge",
+      "idempotent": true
+    }
+  ]
+}
