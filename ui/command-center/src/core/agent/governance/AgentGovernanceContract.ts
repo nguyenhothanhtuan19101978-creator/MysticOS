@@ -1,60 +1,64 @@
-/**
- * MysticOS Agent Governance Contract
- *
- * MCK-033.1
- *
- * Defines governance boundary for Agent systems.
- *
- * This contract MUST NOT contain:
- * - authority granting logic
- * - policy execution
- * - permission mutation
- * - decision enforcement
- * - runtime control
- */
+export type AgentCapability =
 
-
-import type {
-    AgentIdentityContract
-} from "../AgentIdentityContract";
+    "OBSERVE" |
+    "ANALYZE" |
+    "PLAN" |
+    "EXECUTE" |
+    "LEARN";
 
 
 
-export type AgentGovernanceState =
-    | "OBSERVED"
-    | "ALIGNED"
-    | "RESTRICTED"
-    | "SUSPENDED";
+export type AgentAuthority =
+
+    "READ" |
+    "PROPOSE" |
+    "EXECUTE_APPROVED";
+
+
+
+export type GovernanceDecision =
+
+    "ALLOW" |
+    "DENY" |
+    "REVIEW";
 
 
 
 export interface AgentGovernanceContract {
 
 
-    /**
-     * Governed agent identity
-     */
-    readonly agent: AgentIdentityContract;
+    agentId:
+
+        string;
 
 
 
-    /**
-     * Current governance observation state
-     */
-    readonly state: AgentGovernanceState;
+    capability:
+
+        AgentCapability;
 
 
 
-    /**
-     * Governance contract version
-     */
-    readonly version: string;
+    authority:
+
+        AgentAuthority;
 
 
 
-    /**
-     * Contract creation timestamp
-     */
-    readonly createdAt: string;
+    decision:
+
+        GovernanceDecision;
+
+
+
+    reason:
+
+        string;
+
+
+
+    timestamp:
+
+        number;
 
 }
