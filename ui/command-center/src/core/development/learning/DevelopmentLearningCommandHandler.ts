@@ -17,15 +17,24 @@ import {
   DevelopmentRecommendationEngine,
 } from "./DevelopmentRecommendationEngine";
 
+
 export class DevelopmentLearningCommandHandler {
 
-  constructor(
-    private readonly learning:
-      DevelopmentLearningEngine,
+  private readonly learning:
+    DevelopmentLearningEngine;
 
-    private readonly recommendation:
-      DevelopmentRecommendationEngine,
-  ) {}
+  private readonly recommendation:
+    DevelopmentRecommendationEngine;
+
+
+  constructor(
+    learning: DevelopmentLearningEngine,
+    recommendation: DevelopmentRecommendationEngine,
+  ) {
+    this.learning = learning;
+    this.recommendation = recommendation;
+  }
+
 
   execute(
     command: DevelopmentLearningCommand,
@@ -34,45 +43,72 @@ export class DevelopmentLearningCommandHandler {
     const patterns =
       this.learning.learn();
 
+
     const recommendations =
       this.recommendation.recommend(
         patterns,
       );
 
-    switch(command.type) {
+
+    switch (command.type) {
 
       case "patterns":
+
         return {
           success: true,
-          command: command.type,
-          payload: patterns,
+
+          command:
+            command.type,
+
+          payload:
+            patterns,
         };
+
 
       case "recommendations":
+
         return {
           success: true,
-          command: command.type,
-          payload: recommendations,
+
+          command:
+            command.type,
+
+          payload:
+            recommendations,
         };
 
+
       case "confidence":
+
         return {
           success: true,
-          command: command.type,
+
+          command:
+            command.type,
+
           payload:
             patterns.map(
               pattern => ({
-                id: pattern.id,
+
+                id:
+                  pattern.id,
+
                 confidence:
                   pattern.confidence,
+
               }),
             ),
         };
 
+
       case "evidence":
+
         return {
           success: true,
-          command: command.type,
+
+          command:
+            command.type,
+
           payload:
             "Learning evidence available through linked contexts",
         };
