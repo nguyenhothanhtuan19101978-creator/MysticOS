@@ -1,45 +1,50 @@
-export {
-    StatusBridge
-} from "./StatusBridge";
+export * from "./ThreeWorldBridge";
+
+export * from "./StatusBridge";
+
+
+// Contracts
+
+export * from "./contracts/BridgeContext";
+
+export * from "./contracts/BridgeResult";
+
+export * from "./contracts/EvidenceEnvelope";
+
+export * from "./contracts/FounderIntentContract";
+
+export * from "./contracts/GovernanceDecisionContract";
+
 export * from "./contracts/GovernanceRequestContract";
 
-export * from "./governance/GovernanceBridge";
-
-export * from "./governance/GovernanceRequestAdapter";
-
-export * from "./governance/GovernanceDecisionAdapter";
-
+export * from "./contracts/ExecutionRequestContract";
 
 export * from "./contracts/RuntimeCommandContract";
-
-export * from "./execution/ExecutionBridge";
-
-export * from "./execution/ExecutionRequestAdapter";
-
-export * from "./execution/RuntimeCommandAdapter";
-
-
-export * from "./contracts/RuntimeCommandContract";
-
-export * from "./execution/ExecutionBridge";
-
-export * from "./execution/ExecutionRequestAdapter";
-
-export * from "./execution/RuntimeCommandAdapter";
-
-
-export * from "./contracts/RuntimeCommandContract";
-
-export * from "./execution/ExecutionBridge";
-
-export * from "./execution/ExecutionRequestAdapter";
-
-export * from "./execution/RuntimeCommandAdapter";
-
 
 export * from "./contracts/RuntimeResultContract";
 
 export * from "./contracts/EvidenceFeedbackContract";
+
+
+// Governance Bridge
+
+export * from "./governance/GovernanceBridge";
+
+export * from "./governance/GovernanceDecisionAdapter";
+
+export * from "./governance/GovernanceRequestAdapter";
+
+
+// Execution Bridge
+
+export * from "./execution/ExecutionBridge";
+
+export * from "./execution/ExecutionRequestAdapter";
+
+export * from "./execution/RuntimeCommandAdapter";
+
+
+// Evidence Bridge
 
 export * from "./evidence/EvidenceBridge";
 
@@ -47,3 +52,13 @@ export * from "./evidence/EvidenceCollector";
 
 export * from "./evidence/AwarenessFeedbackAdapter";
 
+
+// Orchestration Bridge
+
+export * from "./orchestration/BridgeOrchestrator";
+
+export * from "./orchestration/BridgeExecutionPipeline";
+
+export * from "./orchestration/BridgeFlowContext";
+
+export * from "./orchestration/BridgeFlowResult";
