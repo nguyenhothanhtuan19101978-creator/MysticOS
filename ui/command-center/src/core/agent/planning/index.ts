@@ -4,3 +4,6 @@ export * from "./contract/PlanningStrategyContract";
 export * from "./contract/PlanningEvidenceContract";
 
 export * from "./engine/PlanningIntelligenceEngine";
+
+export * from "./evidence/PlanningEvidenceAdapterContract";
+export * from "./evidence/PlanningEvidenceAdapter";
