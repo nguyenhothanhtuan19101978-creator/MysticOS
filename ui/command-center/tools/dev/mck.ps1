@@ -1,289 +1,196 @@
-param(
-    [Parameter(Position=0)]
-    [ValidateSet(
-        "session",
-        "health",
-        "validate",
-        "hygiene",
-        "guardian",
-        "status",
-        "checkpoint",
-        "release",
-        "recover",
-        "report",
-        "dashboard"
-    )]
-    [string]$Command = "health",
-
-    [string]$Message = "",
-
-    [string[]]$Files = @()
-)
-
-
 # ==========================================
-# MCK ORCHESTRATOR v1.1
+# MCK ORCHESTRATOR v2.0
 # MysticOS Development Control Plane
 # ==========================================
 
+param(
+    [Parameter(Position=0)]
+    [string]$Command = "status"
+)
 
-$ScriptRoot = $PSScriptRoot
+$ErrorActionPreference = "Stop"
 
+Write-Host ""
+Write-Host "============================="
+Write-Host "MCK ORCHESTRATOR v2.0"
+Write-Host "============================="
+Write-Host ""
 
-function Write-Header {
-
-    Write-Host ""
-    Write-Host "============================="
-    Write-Host "MCK ORCHESTRATOR v1.1"
-    Write-Host "============================="
-    Write-Host ""
-
-}
-
-
-function Run-MckScript {
+function Invoke-MCK {
 
     param(
-        [string]$ScriptName,
-        [string[]]$Arguments = @()
+        [string]$Name,
+        [string]$Script
     )
 
-
-    $ScriptPath = Join-Path `
-        $ScriptRoot `
-        $ScriptName
-
-
-    if (!(Test-Path $ScriptPath)) {
-
-        Write-Host "[ERROR] Missing Script:"
-        Write-Host $ScriptName
-
-        exit 1
-    }
-
-
     Write-Host ""
-    Write-Host "[MCK] Running:"
-    Write-Host $ScriptName
-    Write-Host ""
-
+    Write-Host "[CHECK] $Name"
 
     powershell `
         -ExecutionPolicy Bypass `
-        -File $ScriptPath `
-        @Arguments
-
+        -File $Script
 
     if ($LASTEXITCODE -ne 0) {
 
+        Write-Host "[ERROR] $Name Failed"
+        exit 1
+    }
+
+    Write-Host "[PASS] $Name"
+}
+
+
+$ToolPath = Join-Path `
+    $PSScriptRoot `
+    ""
+
+
+switch ($Command.ToLower()) {
+
+
+    "commit" {
+
+        Invoke-MCK `
+            "Commit Automation" `
+            "$PSScriptRoot/mck-commit.ps1"
+
+        break
+    }
+
+
+    "validate" {
+
+        Invoke-MCK `
+            "Validation" `
+            "$PSScriptRoot/mck-validate.ps1"
+
+        break
+    }
+
+
+    "checkpoint" {
+
+        Invoke-MCK `
+            "Checkpoint" `
+            "$PSScriptRoot/mck-checkpoint.ps1"
+
+        break
+    }
+
+
+    "release" {
+
+        Invoke-MCK `
+            "Release" `
+            "$PSScriptRoot/mck-release.ps1"
+
+        break
+    }
+
+
+    "recovery" {
+
+        Invoke-MCK `
+            "Recovery" `
+            "$PSScriptRoot/mck-recovery.ps1"
+
+        break
+    }
+
+
+    "status" {
+
+        Invoke-MCK `
+            "Status" `
+            "$PSScriptRoot/mck-status.ps1"
+
+        break
+    }
+
+
+    "session" {
+
+        Invoke-MCK `
+            "Session" `
+            "$PSScriptRoot/mck-session.ps1"
+
+        break
+    }
+
+
+    "hygiene" {
+
+        Invoke-MCK `
+            "Hygiene" `
+            "$PSScriptRoot/mck-hygiene.ps1"
+
+        break
+    }
+
+
+    "guardian" {
+
+        Invoke-MCK `
+            "Guardian" `
+            "$PSScriptRoot/mck-guardian.ps1"
+
+        break
+    }
+
+
+    "pipeline" {
+
+        Invoke-MCK `
+            "Pipeline" `
+            "$PSScriptRoot/mck-pipeline.ps1"
+
+        break
+    }
+
+
+    "loop" {
+
         Write-Host ""
-        Write-Host "[ERROR]"
-        Write-Host "$ScriptName Failed"
+        Write-Host "[MCK] Autonomous Development Loop"
+        Write-Host ""
+
+        Invoke-MCK `
+            "Loop" `
+            "$PSScriptRoot/mck-loop.ps1"
+
+        break
+    }
+
+
+    default {
+
+        Write-Host ""
+        Write-Host "[ERROR] Unknown MCK Command"
+        Write-Host ""
+
+        Write-Host "Available Commands:"
+        Write-Host ""
+
+        Write-Host " commit"
+        Write-Host " validate"
+        Write-Host " checkpoint"
+        Write-Host " release"
+        Write-Host " recovery"
+        Write-Host " status"
+        Write-Host " session"
+        Write-Host " hygiene"
+        Write-Host " guardian"
+        Write-Host " pipeline"
+        Write-Host " loop"
 
         exit 1
     }
 
-
-    Write-Host ""
-    Write-Host "[PASS]"
-    Write-Host $ScriptName
-
 }
-
-
-
-Write-Header
-
-
-
-switch ($Command) {
-
-
-    # ======================================
-    # MCK-AUTO-007
-    # ======================================
-
-    "session" {
-
-        Run-MckScript `
-            "mck-session.ps1"
-
-    }
-
-
-
-    # ======================================
-    # SYSTEM HEALTH
-    # MCK-AUTO-006
-    # MCK-AUTO-003
-    # MCK-AUTO-010
-    # MCK-AUTO-011
-    # ======================================
-
-    "health" {
-
-
-        Run-MckScript `
-            "mck-status.ps1"
-
-
-        Run-MckScript `
-            "mck-validate.ps1"
-
-
-        Run-MckScript `
-            "mck-hygiene.ps1"
-
-
-        Run-MckScript `
-            "mck-guardian.ps1"
-
-
-    }
-
-
-
-    # ======================================
-    # Validation
-    # ======================================
-
-    "validate" {
-
-        Run-MckScript `
-            "mck-validate.ps1"
-
-    }
-
-
-
-    # ======================================
-    # Hygiene
-    # ======================================
-
-    "hygiene" {
-
-        Run-MckScript `
-            "mck-hygiene.ps1"
-
-    }
-
-
-
-    # ======================================
-    # Guardian
-    # ======================================
-
-    "guardian" {
-
-        Run-MckScript `
-            "mck-guardian.ps1"
-
-    }
-
-
-
-    # ======================================
-    # Status
-    # ======================================
-
-    "status" {
-
-        Run-MckScript `
-            "mck-status.ps1"
-
-    }
-
-
-
-    # ======================================
-    # Checkpoint
-    # ======================================
-
-    "checkpoint" {
-
-        Run-MckScript `
-            "mck-checkpoint.ps1"
-
-    }
-
-
-
-    # ======================================
-    # Recovery
-    # ======================================
-
-    "recover" {
-
-        Run-MckScript `
-            "mck-recovery.ps1"
-
-    }
-
-
-
-    # ======================================
-    # Reporter
-    # MCK-AUTO-013
-    # ======================================
-
-    "report" {
-
-        Run-MckScript `
-            "mck-report.ps1"
-
-    }
-
-
-
-    # ======================================
-    # Dashboard
-    # MCK-AUTO-014
-    # ======================================
-
-    "dashboard" {
-
-        Run-MckScript `
-            "mck-dashboard.ps1"
-
-    }
-
-
-
-    # ======================================
-    # Release
-    # MCK-AUTO-004
-    # ======================================
-
-    "release" {
-
-
-        if ([string]::IsNullOrWhiteSpace($Message)) {
-
-            Write-Host "[ERROR] Release requires Message"
-
-            exit 1
-        }
-
-
-        $ReleaseArgs = @(
-            "-Message",
-            $Message
-        )
-
-
-        Run-MckScript `
-            "mck-release.ps1" `
-            $ReleaseArgs
-
-    }
-
-}
-
 
 
 Write-Host ""
-
 Write-Host "============================="
 Write-Host "MCK ORCHESTRATOR COMPLETE"
 Write-Host "============================="
+Write-Host ""
