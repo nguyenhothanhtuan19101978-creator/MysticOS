@@ -8,14 +8,19 @@ Write-Host "MCK DEVELOPMENT TIMELINE"
 Write-Host "============================"
 Write-Host ""
 
-
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 
 
 if (Test-Path $StorePath) {
 
-    $memory = Get-Content $StorePath -Raw |
-        ConvertFrom-Json
+    $raw = Get-Content $StorePath -Raw
+
+    if ($raw.Trim().Length -gt 0) {
+        $memory = $raw | ConvertFrom-Json
+    }
+    else {
+        $memory = @()
+    }
 
 }
 else {
@@ -25,17 +30,20 @@ else {
 }
 
 
-Write-Host "[TIMELINE LOAD]"
+Write-Host "[TIMELINE ANALYSIS]"
+Write-Host ""
 
-Write-Host "Memory Records : $($memory.Count)"
+$total = @($memory).Count
+
+Write-Host "Memory Records : $total"
 
 
 Write-Host ""
-Write-Host "[DEVELOPMENT EVENTS]"
+Write-Host "[DEVELOPMENT HISTORY]"
 Write-Host ""
 
 
-foreach ($item in $memory) {
+foreach ($item in @($memory)) {
 
     Write-Host (
         "{0} | {1} | {2}" -f
@@ -47,26 +55,29 @@ foreach ($item in $memory) {
 }
 
 
-Write-Host ""
-Write-Host "[TIMELINE SUMMARY]"
+$timeline = [PSCustomObject]@{
 
-
-$result = [PSCustomObject]@{
+    id = "MCK-TIMELINE-" + (Get-Date -Format "yyyyMMddHHmmss")
 
     system = "MysticOS"
 
     layer = "Development Timeline Intelligence"
 
-    records = $memory.Count
+    recordCount = $total
 
-    status = "ACTIVE"
+    state = "ACTIVE"
 
-    timestamp = $timestamp
+    confidence = 100
+
+    generatedAt = $timestamp
 
 }
 
 
-$result | Format-List
+Write-Host ""
+Write-Host "[TIMELINE RECORD]"
+
+$timeline | Format-List
 
 
 Write-Host ""
