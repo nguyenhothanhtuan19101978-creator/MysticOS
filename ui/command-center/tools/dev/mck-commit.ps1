@@ -56,7 +56,9 @@ Write-Host "[STAGE] Git Add"
 
 if ($Files) {
 
-    git add $Files
+    foreach ($file in $Files) {
+    git add $file
+}
 
 }
 else {
