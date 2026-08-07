@@ -17,3 +17,9 @@ export * from "./delegation/AgentDelegationEngine";
 export * from "./conflict/AgentConflictContract";
 
 export * from "./conflict/AgentConflictResolutionEngine";
+
+export * from "./council/AgentCouncilCommandContract";
+
+export * from "./council/AgentCouncilCommandHandler";
+
+export * from "./council/AgentCouncilSurfaceAdapter";
