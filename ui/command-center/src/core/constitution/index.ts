@@ -5,3 +5,5 @@ export * from "./rule/ConstitutionRuleEngine";
 export * from "./evidence/ConstitutionEvidenceContract";
 
 export * from "./evidence/ConstitutionEvidenceStore";
+
+export * from "./decision/ConstitutionDecisionPipeline";
