@@ -5,9 +5,13 @@ import { AgentExecutionRuntimeAdapterFactory } from "./AgentExecutionRuntimeAdap
 class DefaultAgentExecutionRuntimeIntegration
   implements AgentExecutionRuntimeIntegration {
 
-  constructor(
-    private readonly adapter: AgentExecutionRuntimeAdapter
-  ) {}
+  private readonly adapter: AgentExecutionRuntimeAdapter;
+
+constructor(
+  adapter: AgentExecutionRuntimeAdapter,
+) {
+  this.adapter = adapter;
+}
 
   execute(
     request: Parameters<AgentExecutionRuntimeAdapter["execute"]>[0]

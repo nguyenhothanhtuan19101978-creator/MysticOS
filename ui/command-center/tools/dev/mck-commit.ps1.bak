@@ -1,0 +1,64 @@
+﻿param(
+    [Parameter(Mandatory=$true)]
+    [string]$Message,
+
+    [Parameter(Mandatory=$true)]
+    [string[]]$Files
+)
+
+Write-Host "ðŸœ MCK Commit Automation v1.0"
+Write-Host "============================="
+
+Write-Host ""
+Write-Host "ðŸ” TypeScript Validation"
+
+npx tsc --noEmit
+
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "âŒ TypeScript Failed"
+    exit 1
+}
+
+Write-Host "âœ… TypeScript PASS"
+
+Write-Host ""
+Write-Host "ðŸ“¦ Git Add"
+
+foreach ($file in $Files) {
+    git add $file
+}
+
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "âŒ Git Add Failed"
+    exit 1
+}
+
+Write-Host "âœ… Files staged"
+
+Write-Host ""
+Write-Host "ðŸ“ Commit"
+
+git commit -m $Message
+
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "âŒ Commit Failed"
+    exit 1
+}
+
+Write-Host "âœ… Commit created"
+
+Write-Host ""
+Write-Host "ðŸš€ Push"
+
+git push
+
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "âŒ Push Failed"
+    exit 1
+}
+
+Write-Host "================================="
+Write-Host "MCK DELIVERY COMPLETE"
+Write-Host "Message:"
+Write-Host $Message
+Write-Host "================================="

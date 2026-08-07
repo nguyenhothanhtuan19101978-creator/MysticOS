@@ -25,9 +25,13 @@ export interface ExecutionRuntimeCommandProviderContract {
 export class ExecutionRuntimeCommandProvider
   implements ExecutionRuntimeCommandProviderContract
 {
-  constructor(
-    private readonly handler: ExecutionRuntimeCommandHandler,
-  ) {}
+  private readonly handler: ExecutionRuntimeCommandHandler;
+
+constructor(
+  handler: ExecutionRuntimeCommandHandler,
+) {
+  this.handler = handler;
+}
 
   async execute(
     request: ExecutionRuntimeCommandRequest,
