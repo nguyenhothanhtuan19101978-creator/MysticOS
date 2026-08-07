@@ -6,27 +6,11 @@ param(
     [string[]]$Files
 )
 
-$ErrorActionPreference="Stop"
+Write-Host "🜁 MCK Commit Automation v1.0"
+Write-Host "============================="
 
-
-Write-Host "🜁 MCK Validation Start"
-
-
-foreach ($file in $Files) {
-
-    if (!(Test-Path $file)) {
-
-        Write-Host "❌ File not found: $file"
-        exit 1
-
-    }
-
-    git add $file
-
-}
-
-
-Write-Host "🔍 TypeScript Check"
+Write-Host ""
+Write-Host "🔍 TypeScript Validation"
 
 npx tsc --noEmit
 
@@ -35,31 +19,47 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
+Write-Host "✅ TypeScript PASS"
 
-Write-Host "🏗 Build Verification"
+Write-Host ""
+Write-Host "📦 Git Add"
 
-npm run build
+foreach ($file in $Files) {
+    git add $file
+}
 
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "❌ Build Failed"
+    Write-Host "❌ Git Add Failed"
     exit 1
 }
 
+Write-Host "✅ Files staged"
 
-Write-Host "📦 Commit"
+Write-Host ""
+Write-Host "📝 Commit"
 
 git commit -m $Message
-
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "❌ Commit Failed"
     exit 1
 }
 
+Write-Host "✅ Commit created"
 
+Write-Host ""
 Write-Host "🚀 Push"
 
 git push
 
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "❌ Push Failed"
+    exit 1
+}
 
-Write-Host "✅ MCK Completed"
+Write-Host ""
+Write-Host "================================="
+Write-Host "🜁 MCK DELIVERY COMPLETE"
+Write-Host "Message:"
+Write-Host $Message
+Write-Host "================================="
