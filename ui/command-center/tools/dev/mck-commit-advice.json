@@ -1,0 +1,8 @@
+﻿{
+    "risk":  "HIGH",
+    "files":  4,
+    "suggestedMessage":  "feat(reflection): add reflection intelligence adapter",
+    "generated":  "2026-08-07T13:45:05",
+    "recommendation":  "REVIEW_BEFORE_COMMIT",
+    "project":  "MysticOS"
+}

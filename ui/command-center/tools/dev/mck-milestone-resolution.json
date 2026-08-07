@@ -1,0 +1,13 @@
+﻿{
+    "resolved":  {
+                     "source":  "FILE_PATTERN",
+                     "completed":  "MCK-AUTO-020.8",
+                     "confidence":  "HIGH"
+                 },
+    "timestamp":  "2026-08-07T13:57:09",
+    "commit":  {
+                   "hash":  "11fe7371e1b7847fccfc0b587eb4d6920b162e7e",
+                   "message":  "feat(auto): add development memory indexer"
+               },
+    "milestone":  "MCK-AUTO-020.9.3"
+}
