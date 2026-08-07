@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory=$true)]
     [string]$Message,
 
@@ -6,60 +6,61 @@ param(
     [string[]]$Files
 )
 
-Write-Host "🜁 MCK Commit Automation v1.0"
-Write-Host "============================="
+Write-Host ""
+Write-Host "[MCK] Commit Automation v1.0"
+Write-Host "============================"
 
 Write-Host ""
-Write-Host "🔍 TypeScript Validation"
+Write-Host "[CHECK] TypeScript Validation"
 
 npx tsc --noEmit
 
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "❌ TypeScript Failed"
+    Write-Host "[ERROR] TypeScript Failed"
     exit 1
 }
 
-Write-Host "✅ TypeScript PASS"
+Write-Host "[PASS] TypeScript Passed"
 
 Write-Host ""
-Write-Host "📦 Git Add"
+Write-Host "[STAGE] Git Add"
 
 foreach ($file in $Files) {
     git add $file
 }
 
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "❌ Git Add Failed"
+    Write-Host "[ERROR] Git Add Failed"
     exit 1
 }
 
-Write-Host "✅ Files staged"
+Write-Host "[PASS] Files Staged"
 
 Write-Host ""
-Write-Host "📝 Commit"
+Write-Host "[COMMIT] Creating Commit"
 
 git commit -m $Message
 
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "❌ Commit Failed"
+    Write-Host "[ERROR] Commit Failed"
     exit 1
 }
 
-Write-Host "✅ Commit created"
+Write-Host "[PASS] Commit Created"
 
 Write-Host ""
-Write-Host "🚀 Push"
+Write-Host "[PUSH] Git Push"
 
 git push
 
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "❌ Push Failed"
+    Write-Host "[ERROR] Push Failed"
     exit 1
 }
 
 Write-Host ""
-Write-Host "================================="
-Write-Host "🜁 MCK DELIVERY COMPLETE"
+Write-Host "============================"
+Write-Host "MCK DELIVERY COMPLETE"
 Write-Host "Message:"
 Write-Host $Message
-Write-Host "================================="
+Write-Host "============================"
