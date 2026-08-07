@@ -8,67 +8,53 @@ $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 $commit = git rev-parse --short HEAD
 
 
-$capabilities = @(
-    @{
-        name = "mck-commit"
-        category = "delivery"
-        status = "ACTIVE"
-    },
-    @{
-        name = "mck-checkpoint"
-        category = "state-management"
-        status = "ACTIVE"
-    },
-    @{
-        name = "mck-evidence"
-        category = "intelligence"
-        status = "ACTIVE"
-    },
-    @{
-        name = "mck-improvement"
-        category = "self-improvement"
-        status = "ACTIVE"
-    },
-    @{
-        name = "mck-evolution-analyzer"
-        category = "analysis"
-        status = "ACTIVE"
-    },
-    @{
-        name = "mck-recommendation-engine"
-        category = "decision"
-        status = "ACTIVE"
-    }
-)
-
-
-Write-Host "[REGISTRY SCAN]"
+Write-Host "[DISCOVERY]"
 Write-Host ""
 
-foreach ($item in $capabilities) {
+
+$automationPath = "tools/dev"
+
+$files = Get-ChildItem `
+    -Path $automationPath `
+    -Filter "mck-*.ps1" `
+    -ErrorAction SilentlyContinue
+
+
+$registry = @()
+
+
+foreach ($file in $files) {
+
+    $name = $file.BaseName
+
+    $entry = [PSCustomObject]@{
+        name = $name
+        type = "powershell-automation"
+        status = "ACTIVE"
+        path = $file.FullName
+    }
+
+    $registry += $entry
 
     Write-Host (
-        "[{0}] {1} - {2}" -f
-        $item.status,
-        $item.name,
-        $item.category
+        "[ACTIVE] {0}" -f $name
     )
-
 }
 
 
 Write-Host ""
+Write-Host "[REGISTRY RESULT]"
+
 
 $result = [PSCustomObject]@{
     registryStatus = "HEALTHY"
-    capabilityCount = $capabilities.Count
+    capabilityCount = $registry.Count
     maturity = "ADVANCED"
     timestamp = $timestamp
     commit = $commit
 }
 
 
-Write-Host "[REGISTRY RESULT]"
 $result | Format-List
 
 
