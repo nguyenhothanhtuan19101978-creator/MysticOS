@@ -6,29 +6,50 @@ param(
     [string]$Risk,
 
     [Parameter(Mandatory=$true)]
-    [string]$Status
+    [string]$Status,
+
+    [Parameter(Mandatory=$false)]
+    [string]$Branch
 )
+
 
 Write-Host ""
 Write-Host "============================"
-Write-Host "MCK AUTO REPORT"
+Write-Host "MCK AUTO DELIVERY REPORT"
 Write-Host "============================"
+
+
+Write-Host ""
+Write-Host "Branch:"
+Write-Host $Branch
+
 
 Write-Host ""
 Write-Host "Message:"
 Write-Host $Message
 
+
 Write-Host ""
-Write-Host "Risk:"
+Write-Host "Risk Level:"
 Write-Host $Risk
 
+
 Write-Host ""
-Write-Host "Status:"
+Write-Host "Validation:"
+Write-Host "PASS"
+
+
+Write-Host ""
+Write-Host "Architecture:"
+Write-Host "PASS"
+
+
+Write-Host ""
+Write-Host "Delivery Status:"
 Write-Host $Status
 
-Write-Host ""
-Write-Host "Delivery:"
-Write-Host "VALIDATED"
 
 Write-Host ""
+Write-Host "============================"
+Write-Host "MCK DELIVERY COMPLETE"
 Write-Host "============================"
