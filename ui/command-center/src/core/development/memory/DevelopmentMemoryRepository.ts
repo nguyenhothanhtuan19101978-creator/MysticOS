@@ -15,34 +15,56 @@ import {
   DevelopmentMemoryStore,
 } from "./DevelopmentMemoryStore";
 
+
 export class DevelopmentMemoryRepository {
+
+  private readonly store:
+    DevelopmentMemoryStore;
+
+
   constructor(
-    private readonly store: DevelopmentMemoryStore,
-  ) {}
+    store: DevelopmentMemoryStore,
+  ) {
+    this.store = store;
+  }
+
 
   save(
     record: DevelopmentMemoryRecord,
   ): void {
+
     this.store.add(record);
   }
 
-  getAll(): DevelopmentMemoryRecord[] {
+
+  getAll():
+    DevelopmentMemoryRecord[] {
+
     return this.store.getAll();
   }
 
+
   find(
     id: string,
-  ): DevelopmentMemoryRecord | undefined {
+  ):
+    DevelopmentMemoryRecord | undefined {
+
     return this.store.findById(id);
   }
 
+
   delete(
     id: string,
-  ): boolean {
+  ):
+    boolean {
+
     return this.store.remove(id);
   }
 
-  size(): number {
+
+  size():
+    number {
+
     return this.store.count();
   }
 }
