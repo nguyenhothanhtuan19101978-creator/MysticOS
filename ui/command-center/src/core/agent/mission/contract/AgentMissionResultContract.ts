@@ -1,7 +1,10 @@
 export interface AgentMissionResultContract {
 
 
-    missionId: string;
+    missionId:
+
+        string;
+
 
 
     status:

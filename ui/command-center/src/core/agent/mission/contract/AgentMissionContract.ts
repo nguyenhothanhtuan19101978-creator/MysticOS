@@ -12,14 +12,25 @@ export interface AgentMissionContract {
     missionId: string;
 
 
-    type: AgentMissionType;
+    type:
+
+        AgentMissionType;
 
 
-    objective: string;
+
+    objective:
+
+        string;
 
 
-    constraints: string[];
+
+    constraints:
+
+        string[];
 
 
-    createdAt: number;
+
+    createdAt:
+
+        number;
 }
