@@ -3,3 +3,9 @@ export * from "./identity/AgentIdentityContract";
 export * from "./role/AgentRoleContract";
 
 export * from "./role/AgentRoleRegistry";
+
+export * from "./communication/AgentMessageContract";
+
+export * from "./communication/AgentCommunicationProtocol";
+
+export * from "./communication/AgentCommunicationRegistry";
