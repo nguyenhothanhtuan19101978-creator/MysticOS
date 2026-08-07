@@ -6,6 +6,7 @@ param(
     [string]$Files
 )
 
+
 Write-Host ""
 Write-Host "============================"
 Write-Host "MCK AUTO FLOW"
@@ -19,17 +20,23 @@ Write-Host "============================"
 Write-Host ""
 Write-Host "[CHECK] Git Branch"
 
-$branch = git branch --show-current
+
+$branch =
+    git branch --show-current
+
 
 if ([string]::IsNullOrWhiteSpace($branch)) {
+
     Write-Host "[FAIL] Cannot detect Git branch"
     exit 1
 }
+
 
 Write-Host "Branch:"
 Write-Host $branch
 
 Write-Host "[PASS] Branch Valid"
+
 
 
 # ==================================
@@ -39,8 +46,10 @@ Write-Host "[PASS] Branch Valid"
 Write-Host ""
 Write-Host "[RISK] Architecture Risk Analysis"
 
+
 .\tools\dev\mck-risk-analyzer.ps1 `
 -Files $Files
+
 
 if ($LASTEXITCODE -ne 0) {
 
@@ -48,17 +57,57 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
+
 Write-Host "[PASS] Risk Analysis Complete"
 
 
+
 # ==================================
-# 3. TypeScript Validation
+# 3. Risk Classification
+# ==================================
+
+$risk = "LOW"
+
+
+if ($Files -match "src/core/kernel") {
+
+    $risk = "CRITICAL"
+
+}
+elseif ($Files -match "src/core/agent") {
+
+    $risk = "HIGH"
+
+}
+elseif ($Files -match "src/core/runtime") {
+
+    $risk = "HIGH"
+
+}
+elseif ($Files -match "src/core") {
+
+    $risk = "MEDIUM"
+
+}
+
+
+
+Write-Host ""
+Write-Host "Risk Classification:"
+Write-Host $risk
+
+
+
+# ==================================
+# 4. TypeScript Validation
 # ==================================
 
 Write-Host ""
 Write-Host "[CHECK] TypeScript Validation"
 
+
 npx tsc --noEmit
+
 
 if ($LASTEXITCODE -ne 0) {
 
@@ -66,17 +115,22 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
+
 Write-Host "[PASS] TypeScript Passed"
 
 
+
 # ==================================
-# 4. Git Status Check
+# 5. Git Status Check
 # ==================================
 
 Write-Host ""
 Write-Host "[CHECK] Git Changes"
 
-$status = git status --porcelain
+
+$status =
+    git status --porcelain
+
 
 if ([string]::IsNullOrWhiteSpace($status)) {
 
@@ -84,17 +138,47 @@ if ([string]::IsNullOrWhiteSpace($status)) {
     exit 1
 }
 
+
 Write-Host "[PASS] Changes Detected"
 
 
+
 # ==================================
-# 5. Git Add
+# 6. Delivery Evidence Report
+# ==================================
+
+Write-Host ""
+Write-Host "[REPORT] Generating Delivery Evidence"
+
+
+.\tools\dev\mck-report.ps1 `
+-Message $Message `
+-Risk $risk `
+-Status "READY_FOR_DELIVERY" `
+-Branch $branch
+
+
+if ($LASTEXITCODE -ne 0) {
+
+    Write-Host "[FAIL] Report Generation Failed"
+    exit 1
+}
+
+
+Write-Host "[PASS] Delivery Report Generated"
+
+
+
+# ==================================
+# 7. Git Add
 # ==================================
 
 Write-Host ""
 Write-Host "[STAGE] Git Add"
 
+
 git add $Files
+
 
 if ($LASTEXITCODE -ne 0) {
 
@@ -102,17 +186,21 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
+
 Write-Host "[PASS] Files Staged"
 
 
+
 # ==================================
-# 6. Commit
+# 8. Commit
 # ==================================
 
 Write-Host ""
 Write-Host "[COMMIT] Creating Commit"
 
+
 git commit -m $Message
+
 
 if ($LASTEXITCODE -ne 0) {
 
@@ -120,17 +208,21 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
+
 Write-Host "[PASS] Commit Created"
 
 
+
 # ==================================
-# 7. Push
+# 9. Push
 # ==================================
 
 Write-Host ""
 Write-Host "[PUSH] Git Push"
 
+
 git push
+
 
 if ($LASTEXITCODE -ne 0) {
 
@@ -138,11 +230,13 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
+
 Write-Host "[PASS] Push Complete"
 
 
+
 # ==================================
-# 8. Final Report
+# 10. Final Report
 # ==================================
 
 Write-Host ""
@@ -150,17 +244,26 @@ Write-Host "============================"
 Write-Host "MCK AUTO FLOW COMPLETE"
 Write-Host "============================"
 
+
 Write-Host ""
 Write-Host "Branch:"
 Write-Host $branch
+
 
 Write-Host ""
 Write-Host "Message:"
 Write-Host $Message
 
+
+Write-Host ""
+Write-Host "Risk:"
+Write-Host $risk
+
+
 Write-Host ""
 Write-Host "Status:"
 Write-Host "[PASS] Validation"
 Write-Host "[PASS] Risk Analysis"
+Write-Host "[PASS] Delivery Report"
 Write-Host "[PASS] Commit"
 Write-Host "[PASS] Push"
