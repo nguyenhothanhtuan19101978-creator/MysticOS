@@ -17,7 +17,7 @@ export * from "./governance/ExecutionGovernanceGate";
 
 
 export * from "./controller/SafeExecutionController";
-
+export * from "./surface/ExecutionIntegrationSurfaceAdapter";
 
 export * from "./command/ExecutionCommandContract";
 export * from "./command/ExecutionCommandHandler";
