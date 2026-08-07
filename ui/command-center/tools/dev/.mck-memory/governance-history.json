@@ -1,0 +1,28 @@
+﻿{
+    "records":  [
+                    {
+                        "confidence":  95,
+                        "commit":  "780e0c3",
+                        "branch":  "mui-002-unified-core",
+                        "decision":  "CONTINUE",
+                        "timestamp":  "2026-08-07 15:44:07",
+                        "governance":  "APPROVED"
+                    },
+                    {
+                        "confidence":  95,
+                        "commit":  "780e0c3",
+                        "branch":  "mui-002-unified-core",
+                        "decision":  "CONTINUE",
+                        "timestamp":  "2026-08-07 15:44:20",
+                        "governance":  "APPROVED"
+                    },
+                    {
+                        "confidence":  95,
+                        "commit":  "780e0c3",
+                        "branch":  "mui-002-unified-core",
+                        "decision":  "CONTINUE",
+                        "timestamp":  "2026-08-07 15:44:26",
+                        "governance":  "APPROVED"
+                    }
+                ]
+}
