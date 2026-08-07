@@ -8,7 +8,6 @@ Write-Host "MCK HISTORICAL PATTERN MEMORY"
 Write-Host "============================"
 Write-Host ""
 
-
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 
 
@@ -17,7 +16,7 @@ if (Test-Path $StorePath) {
     $raw = Get-Content $StorePath -Raw
 
     if ($raw.Trim().Length -gt 0) {
-        $records = $raw | ConvertFrom-Json
+        $records = @($raw | ConvertFrom-Json)
     }
     else {
         $records = @()
@@ -31,33 +30,50 @@ else {
 }
 
 
-$count = @($records).Count
+$total = $records.Count
 
 
-Write-Host "[PATTERN ANALYSIS]"
+Write-Host "[HISTORICAL ANALYSIS]"
 Write-Host ""
 
-Write-Host "Historical Records : $count"
+Write-Host "Records Analyzed : $total"
 
 
-if ($count -ge 3) {
+# Pattern detection logic
 
-    $pattern = "Stable development iteration cycle"
+if ($total -ge 5) {
+
+    $pattern = "Continuous automation evolution cycle"
 
     $confidence = 95
+
+    $trend = "EXPANDING"
+
+}
+elseif ($total -ge 2) {
+
+    $pattern = "Structured development progression"
+
+    $confidence = 85
+
+    $trend = "STABLE"
 
 }
 else {
 
-    $pattern = "Early development formation"
+    $pattern = "Initial development memory formation"
 
     $confidence = 70
+
+    $trend = "BUILDING"
 
 }
 
 
+
 Write-Host ""
-Write-Host "[PATTERN DETECTED]"
+Write-Host "[PATTERN RESULT]"
+Write-Host ""
 
 
 $result = [PSCustomObject]@{
@@ -68,11 +84,13 @@ $result = [PSCustomObject]@{
 
     layer = "Historical Pattern Memory"
 
+    recordsAnalyzed = $total
+
     pattern = $pattern
 
     confidence = $confidence
 
-    recordsAnalyzed = $count
+    trend = $trend
 
     status = "ACTIVE"
 
