@@ -14,43 +14,73 @@ Write-Host ""
 
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 
+$branch = git branch --show-current
+
 $commit = git rev-parse --short HEAD
 
 
 Write-Host "[GOVERNANCE INPUT]"
+Write-Host ""
 
 Write-Host "Decision      : $Decision"
 Write-Host "Confidence    : $Confidence%"
-Write-Host "Evidence      : $EvidenceScore"
+Write-Host "Evidence Score: $EvidenceScore"
 
 
 Write-Host ""
-Write-Host "[GOVERNANCE ANALYSIS]"
+Write-Host "[GOVERNANCE CHECK]"
+Write-Host ""
 
 
-if (
-    $Confidence -ge 80 `
-    -and `
-    $EvidenceScore -ge 80
-) {
+$checks = @{
+
+    Evidence = ($EvidenceScore -ge 80)
+
+    Confidence = ($Confidence -ge 80)
+
+    DecisionPresent = (![string]::IsNullOrWhiteSpace($Decision))
+
+}
+
+
+foreach ($check in $checks.Keys) {
+
+    if ($checks[$check]) {
+
+        Write-Host "[PASS] $check"
+
+    }
+    else {
+
+        Write-Host "[FAIL] $check"
+
+    }
+
+}
+
+
+$approved = $checks.Values -notcontains $false
+
+
+if ($approved) {
 
     $status = "APPROVED"
 
-    $reason = "Evidence and confidence threshold satisfied"
+    $reason = "Governance requirements satisfied"
 
 }
 else {
 
     $status = "REVIEW_REQUIRED"
 
-    $reason = "Additional validation required"
+    $reason = "Governance validation failed"
 
 }
 
 
-
 Write-Host ""
 Write-Host "[GOVERNANCE RESULT]"
+Write-Host ""
 
 
 $result = [PSCustomObject]@{
@@ -59,17 +89,21 @@ $result = [PSCustomObject]@{
 
     system = "MysticOS"
 
+    layer = "Governance Integration"
+
     milestone = "MCK-AUTO-008.4"
 
     decision = $Decision
 
-    governanceStatus = $status
+    status = $status
 
     confidence = $Confidence
 
     evidenceScore = $EvidenceScore
 
     reason = $reason
+
+    branch = $branch
 
     commit = $commit
 
