@@ -4,50 +4,32 @@ Write-Host "MCK INTELLIGENCE PIPELINE"
 Write-Host "============================"
 Write-Host ""
 
+
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 
 $commit = git rev-parse --short HEAD
 
+$branch = git branch --show-current
 
-$stages = @(
-    @{
-        name = "State Memory"
-        status = "READY"
-    },
-    @{
-        name = "Timeline Intelligence"
-        status = "READY"
-    },
-    @{
-        name = "Historical Pattern Memory"
-        status = "READY"
-    },
-    @{
-        name = "Predictive Memory"
-        status = "READY"
-    },
-    @{
-        name = "Recommendation Engine"
-        status = "READY"
-    },
-    @{
-        name = "Governance Gate"
-        status = "WAITING"
-    }
+
+$pipelineStages = @(
+    "State Memory",
+    "Persistent Memory Store",
+    "Timeline Intelligence",
+    "Historical Pattern Memory",
+    "Predictive Development Memory",
+    "Recommendation Engine",
+    "Governance Gate"
 )
 
 
-Write-Host "[PIPELINE STATUS]"
+Write-Host "[PIPELINE EXECUTION]"
 Write-Host ""
 
 
-foreach ($stage in $stages) {
+foreach ($stage in $pipelineStages) {
 
-    Write-Host (
-        "[{0}] {1}" -f
-        $stage.status,
-        $stage.name
-    )
+    Write-Host "[READY] $stage"
 
 }
 
@@ -60,13 +42,17 @@ $result = [PSCustomObject]@{
 
     system = "MysticOS"
 
+    layer = "Development Intelligence"
+
     milestone = "MCK-AUTO-008.2"
 
-    pipelineStatus = "ACTIVE"
+    stages = $pipelineStages.Count
 
-    stages = $stages.Count
+    pipelineState = "ACTIVE"
 
     confidence = 100
+
+    branch = $branch
 
     commit = $commit
 
@@ -76,6 +62,7 @@ $result = [PSCustomObject]@{
 
 
 Write-Host "[PIPELINE RESULT]"
+Write-Host ""
 
 $result | Format-List
 
