@@ -1,74 +1,122 @@
-export type ReflectionHealthStatus =
+export type ConstitutionIntelligenceReflectionStatus =
 
     | "HEALTHY"
 
     | "WARNING"
 
-    | "DEGRADED";
+    | "DEGRADED"
+
+    | "CRITICAL";
+
+
+
+export type ConstitutionIntelligenceReflectionState =
+
+    | "INSIGHTFUL"
+
+    | "NEEDS_REVIEW"
+
+    | "UNSTABLE";
+
+
 
 
 
 export interface ConstitutionReflectionMetric {
 
 
-    metricId:
-
-        string;
+    metricId: string;
 
 
-    name:
-
-        string;
+    name: string;
 
 
-    value:
-
-        number;
+    description?: string;
 
 
-    description:
-
-        string;
+    value: number;
 
 
-    timestamp:
+    confidence?: number;
 
-        number;
+
+    timestamp?: number;
 
 }
+
+
 
 
 
 export interface ConstitutionIntelligenceReflectionReport {
 
 
-    constitutionId:
-
-        string;
+    constitutionId: string;
 
 
-    status:
-
-        ReflectionHealthStatus;
+    status: ConstitutionIntelligenceReflectionStatus;
 
 
-    intelligenceScore:
-
-        number;
+    intelligenceScore: number;
 
 
-    metrics:
-
-        ConstitutionReflectionMetric[];
+    metrics: ConstitutionReflectionMetric[];
 
 
-    recommendation:
-
-        string;
+    recommendation: string;
 
 
-    generatedAt:
+    generatedAt: number;
 
-        number;
+
+
+    reflectionId?: string;
+
+
+    awarenessId?: string;
+
+
+    reflectionState?: ConstitutionIntelligenceReflectionState;
+
+
+    observationSummary?: string;
+
+
+    learningSignal?: string;
+
+
+    confidence?: number;
+
+
+    createdAt?: number;
+
+}
+
+
+
+
+
+export interface ConstitutionIntelligenceReflectionRecord {
+
+
+    reflectionId: string;
+
+
+    awarenessId: string;
+
+
+    reflectionState: ConstitutionIntelligenceReflectionState;
+
+
+    observationSummary: string;
+
+
+    learningSignal: string;
+
+
+    confidence: number;
+
+
+    createdAt: number;
 
 }
