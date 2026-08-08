@@ -8,6 +8,21 @@ import type {
 } from "./MCKGovernanceDecision";
 
 
+import {
+    MCKAuthorityCheck
+} from "./checks/MCKAuthorityCheck";
+
+
+import {
+    MCKEvidenceCheck
+} from "./checks/MCKEvidenceCheck";
+
+
+import {
+    MCKConstitutionAlignmentCheck
+} from "./checks/MCKConstitutionAlignmentCheck";
+
+
 
 export class MCKGovernanceApprovalGate {
 
@@ -22,12 +37,36 @@ export class MCKGovernanceApprovalGate {
 
 
 
+        const authority =
+            new MCKAuthorityCheck()
+                .verify(
+                    request.authority
+                );
+
+
+
+        const evidence =
+            new MCKEvidenceCheck()
+                .verify(
+                    "MCK-EVIDENCE-001"
+                );
+
+
+
+        const constitution =
+            new MCKConstitutionAlignmentCheck()
+                .verify(
+                    true
+                );
+
+
+
         const approved =
-            request.authority ===
-            "FOUNDER"
-            ||
-            request.authority ===
-            "SYSTEM";
+            authority.valid
+            &&
+            evidence.available
+            &&
+            constitution.aligned;
 
 
 
@@ -40,9 +79,9 @@ export class MCKGovernanceApprovalGate {
             reason:
                 approved
                     ?
-                    "Governance approval granted"
+                    "Constitutional governance approval granted"
                     :
-                    "Governance approval denied",
+                    "Governance approval rejected",
 
 
 
@@ -54,5 +93,6 @@ export class MCKGovernanceApprovalGate {
 
 
     }
+
 
 }
