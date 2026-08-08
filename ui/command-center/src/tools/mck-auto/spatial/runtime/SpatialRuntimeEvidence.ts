@@ -1,19 +1,10 @@
 export interface SpatialRuntimeEvidence {
 
+    bridge: string;
 
-    bridge:
+    active: boolean;
 
-        string;
-
-
-    active:
-
-        boolean;
-
-
-    timestamp:
-
-        number;
+    timestamp: number;
 
 }
 
@@ -21,8 +12,7 @@ export interface SpatialRuntimeEvidence {
 
 export function createSpatialRuntimeEvidence(
     active: boolean
-):
-SpatialRuntimeEvidence {
+): SpatialRuntimeEvidence {
 
 
     return {

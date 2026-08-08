@@ -1,5 +1,6 @@
 import type { SpatialValidationEvidence } from "../validation/SpatialValidationEvidence";
 
+
 export interface SpatialRuntimeContext {
 
     sceneId: string;
@@ -11,6 +12,7 @@ export interface SpatialRuntimeContext {
 }
 
 
+
 export interface SpatialRuntimeBridgeResult {
 
     success: boolean;
@@ -20,6 +22,7 @@ export interface SpatialRuntimeBridgeResult {
     evidence: SpatialValidationEvidence;
 
 }
+
 
 
 export class SpatialRuntimeBridge {
@@ -35,8 +38,10 @@ export class SpatialRuntimeBridge {
             sceneId:
                 `SPATIAL-SCENE-${Date.now()}`,
 
+
             enabled:
                 evidence.passed,
+
 
             timestamp:
                 Date.now()
@@ -49,7 +54,9 @@ export class SpatialRuntimeBridge {
             success:
                 evidence.passed,
 
+
             context,
+
 
             evidence
 
