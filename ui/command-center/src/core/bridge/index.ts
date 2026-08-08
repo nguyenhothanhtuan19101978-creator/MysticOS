@@ -104,3 +104,11 @@ export * from "./governance/decision/GovernanceStateDecisionContext";
 export * from "./governance/decision/GovernanceStateDecisionResult";
 
 export * from "./governance/decision/GovernanceStateDecisionAdapter";
+
+// Governance Execution Approval
+
+export * from "./governance/approval/GovernanceApprovalContext";
+
+export * from "./governance/approval/GovernanceApprovalResult";
+
+export * from "./governance/approval/GovernanceExecutionApprovalGateway";
