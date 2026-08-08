@@ -112,3 +112,11 @@ export * from "./governance/approval/GovernanceApprovalContext";
 export * from "./governance/approval/GovernanceApprovalResult";
 
 export * from "./governance/approval/GovernanceExecutionApprovalGateway";
+
+// Machine Execution Feedback
+
+export * from "./execution/feedback/ExecutionFeedbackContract";
+
+export * from "./execution/feedback/ExecutionFeedbackResult";
+
+export * from "./execution/feedback/MachineExecutionFeedbackAdapter";
