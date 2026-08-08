@@ -1,6 +1,5 @@
 import type {
-    FounderEmergencyKeyRequest,
-    FounderEmergencyKeyResult
+    FounderEmergencyKeyRequest
 } from "./FounderEmergencyKeyContract";
 
 
@@ -32,10 +31,10 @@ export class FounderEmergencyKeyAuthorityGateway {
 
         const verified =
             request.authority ===
-            "FOUNDER"
+                "FOUNDER"
             &&
             request.mode ===
-            "ACTIVATED";
+                "ACTIVATED";
 
 
         return {

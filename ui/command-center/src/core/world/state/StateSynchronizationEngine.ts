@@ -39,10 +39,22 @@ export interface StateSyncResult {
 export class StateSynchronizationEngine {
 
 
+    private readonly registry:
+        UnifiedStateRegistry;
+
+
+
     constructor(
-        private readonly registry:
+        registry:
             UnifiedStateRegistry
-    ) {}
+    ) {
+
+        this.registry =
+            registry;
+
+    }
+
+
 
 
 

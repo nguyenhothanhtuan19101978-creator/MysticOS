@@ -80,23 +80,21 @@ export class ThreeWorldsDecisionIntegrationTest {
 
 
         const pattern:
-            PatternAnalysisResult =
-        {
+    PatternAnalysisResult =
+{
 
-            patternDetected:
-                true,
-
-
-            confidence:
-                0.82,
+    patternDetected:
+        true,
 
 
-            patterns:
-                [
-                    "RUNTIME_INSTABILITY"
-                ]
+    description:
+        "Runtime instability pattern detected",
 
-        };
+
+    confidence:
+        0.82
+
+};
 
 
 

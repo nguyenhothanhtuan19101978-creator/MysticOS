@@ -41,7 +41,7 @@ export class FounderEmergencyProtectionIntegrationTest {
                 "Protect MysticOS continuity",
 
             requestedAction:
-                "PRESERVE_CONTINUITY" as const,
+    "RESTORE_CONTINUITY" as const,
 
             authority:
                 "FOUNDER" as const,

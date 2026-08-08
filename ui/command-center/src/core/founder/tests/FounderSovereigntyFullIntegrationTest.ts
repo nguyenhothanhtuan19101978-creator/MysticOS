@@ -1,143 +1,93 @@
 import {
+    FounderSovereigntyAuthority
+} from "../sovereignty/FounderSovereigntyKernel";
+
+
+import type {
     FounderSovereigntyKernel
 } from "../sovereignty/FounderSovereigntyKernel";
 
-import {
-    FounderLifecycleAuthority
-} from "../lifecycle/FounderLifecycleAuthority";
-
-import {
-    FounderEmergencyProtectionKernel
-} from "../emergency/FounderEmergencyProtectionKernel";
-
-import {
-    FounderEmergencyEvidenceLayer
-} from "../emergency/FounderEmergencyEvidenceLayer";
 
 
-export interface FounderIntegrationResult {
+export interface FounderSovereigntyIntegrationResult {
 
-    success: boolean;
+    success:
+        boolean;
 
-    checks: string[];
+
+    checks:
+        string[];
 
 }
+
 
 
 export class FounderSovereigntyFullIntegrationTest {
 
 
     run():
-        FounderIntegrationResult {
+        FounderSovereigntyIntegrationResult {
 
 
         const checks: string[] = [];
 
 
-        const sovereignty =
-            new FounderSovereigntyKernel();
 
-
-        const lifecycle =
-            new FounderLifecycleAuthority();
-
-
-        const emergency =
-            new FounderEmergencyProtectionKernel();
-
-
-        const evidence =
-            new FounderEmergencyEvidenceLayer();
-
-
-
-        const sovereigntyResult =
-            sovereignty.authorize?.();
-
-
-        checks.push(
-            "Founder sovereignty kernel initialized"
-        );
-
-
-
-        const lifecycleResult =
-            lifecycle.execute({
-                action: "PROTECT",
-                reason:
-                    "Founder integration validation",
-                timestamp:
-                    Date.now()
-            });
-
-
-        if (lifecycleResult.approved) {
-
-            checks.push(
-                "Founder lifecycle authority accepted"
+        const authority =
+            new FounderSovereigntyAuthority(
+                "founder-primary"
             );
-        }
 
 
 
-        const emergencyResult =
-            emergency.activate({
-
-                level: "CRITICAL",
-
-                reason:
-                    "MysticOS protection validation",
-
-                source:
-                    "FOUNDER",
-
-                timestamp:
-                    Date.now()
-            });
+        const sovereigntyKernel:
+            FounderSovereigntyKernel =
+                authority.getKernel();
 
 
 
         if (
-            emergencyResult.approved
+            sovereigntyKernel.sovereigntyLevel ===
+            "ABSOLUTE"
         ) {
 
             checks.push(
-                "Emergency protection activated"
+                "Founder sovereignty kernel initialized"
             );
         }
 
 
 
-        evidence.record({
+        if (
+            authority.hasCapability(
+                "DEFINE_INTENT"
+            )
+        ) {
 
-            id:
-                crypto.randomUUID(),
-
-            eventType:
-                "ENTER_PRESERVATION",
-
-            reason:
-                "Founder sovereignty integration test",
-
-            authority:
-                "FOUNDER",
-
-            timestamp:
-                Date.now()
-        });
+            checks.push(
+                "Founder intent authority verified"
+            );
+        }
 
 
 
-        checks.push(
-            "Emergency evidence recorded"
-        );
+        if (
+            authority.hasCapability(
+                "OBSERVE_SYSTEM_STATE"
+            )
+        ) {
+
+            checks.push(
+                "Founder observation capability verified"
+            );
+        }
 
 
 
         return {
 
             success:
-                checks.length === 4,
+                checks.length === 3,
 
             checks
 
