@@ -96,3 +96,11 @@ export * from "./governance/state/ConstitutionalStateContract";
 export * from "./governance/state/ConstitutionalStateResult";
 
 export * from "./governance/state/ConstitutionalStateValidator";
+
+// Governance State Decision
+
+export * from "./governance/decision/GovernanceStateDecisionContext";
+
+export * from "./governance/decision/GovernanceStateDecisionResult";
+
+export * from "./governance/decision/GovernanceStateDecisionAdapter";
