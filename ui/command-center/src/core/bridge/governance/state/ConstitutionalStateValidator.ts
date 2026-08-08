@@ -3,6 +3,7 @@
  * Constitutional State Validator
  */
 
+
 import type {
     ConstitutionalStateContract
 } from "./ConstitutionalStateContract";
@@ -28,11 +29,14 @@ export class ConstitutionalStateValidator {
                 stateId:
                     state.stateId,
 
+
                 status:
                     "REVIEW",
 
+
                 reason:
                     "State requires constitutional approval",
+
 
                 timestamp:
                     new Date().toISOString()
@@ -47,11 +51,14 @@ export class ConstitutionalStateValidator {
             stateId:
                 state.stateId,
 
+
             status:
                 "APPROVED",
 
+
             reason:
                 "State satisfies constitutional boundary",
+
 
             timestamp:
                 new Date().toISOString()

@@ -88,3 +88,11 @@ export * from "./governance/state/ConstitutionalStateContract";
 export * from "./governance/state/ConstitutionalStateResult";
 
 export * from "./governance/state/ConstitutionalStateValidator";
+
+// Constitutional State Governance
+
+export * from "./governance/state/ConstitutionalStateContract";
+
+export * from "./governance/state/ConstitutionalStateResult";
+
+export * from "./governance/state/ConstitutionalStateValidator";
