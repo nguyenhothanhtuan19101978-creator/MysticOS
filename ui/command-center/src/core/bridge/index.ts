@@ -80,3 +80,11 @@ export * from "./synchronization/evidence/StateSyncEvidenceContract";
 export * from "./synchronization/evidence/StateSyncEvidenceAdapter";
 
 export * from "./synchronization/evidence/StateSyncEvidenceCollector";
+
+// Constitutional State Governance
+
+export * from "./governance/state/ConstitutionalStateContract";
+
+export * from "./governance/state/ConstitutionalStateResult";
+
+export * from "./governance/state/ConstitutionalStateValidator";
