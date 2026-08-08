@@ -120,3 +120,9 @@ export * from "./execution/feedback/ExecutionFeedbackContract";
 export * from "./execution/feedback/ExecutionFeedbackResult";
 
 export * from "./execution/feedback/MachineExecutionFeedbackAdapter";
+
+export * from "./execution/feedback/evidence/ExecutionFeedbackEvidenceContext";
+
+export * from "./execution/feedback/evidence/ExecutionFeedbackEvidenceResult";
+
+export * from "./execution/feedback/evidence/ExecutionFeedbackEvidenceAdapter";
