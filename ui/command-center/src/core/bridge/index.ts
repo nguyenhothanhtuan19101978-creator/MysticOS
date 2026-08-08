@@ -126,3 +126,9 @@ export * from "./execution/feedback/evidence/ExecutionFeedbackEvidenceContext";
 export * from "./execution/feedback/evidence/ExecutionFeedbackEvidenceResult";
 
 export * from "./execution/feedback/evidence/ExecutionFeedbackEvidenceAdapter";
+
+export * from "./execution/feedback/awareness/EvidenceAwarenessContext";
+
+export * from "./execution/feedback/awareness/EvidenceAwarenessResult";
+
+export * from "./execution/feedback/awareness/EvidenceAwarenessAdapter";
