@@ -6,7 +6,22 @@ export interface ConstitutionEvolutionCoordinatorRequest {
         string;
 
 
-    timestamp:
+    sourceLearning:
+
+        string;
+
+
+    targetArea:
+
+        string;
+
+
+    confidence:
+
+        number;
+
+
+    createdAt:
 
         number;
 
@@ -22,6 +37,36 @@ export interface ConstitutionEvolutionCoordinatorResult {
         string;
 
 
+    proposalId:
+
+        string;
+
+
+    impactLevel:
+
+        string;
+
+
+    riskLevel:
+
+        string;
+
+
+    evidenceLevel:
+
+        string;
+
+
+    governanceEvidenceCreated:
+
+        boolean;
+
+
+    confidence:
+
+        number;
+
+
     maturityIndex:
 
         number;
@@ -30,11 +75,6 @@ export interface ConstitutionEvolutionCoordinatorResult {
     maturityStatus:
 
         string;
-
-
-    governanceEvidenceCreated:
-
-        boolean;
 
 
     generatedAt:

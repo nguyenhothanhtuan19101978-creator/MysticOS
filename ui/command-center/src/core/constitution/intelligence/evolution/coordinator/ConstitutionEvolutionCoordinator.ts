@@ -1,25 +1,29 @@
 import {
 
-    ConstitutionCapabilityGrowthMemoryService
+    ConstitutionEvolutionProposalContextEngine
 
-} from "../memory/ConstitutionCapabilityGrowthMemoryService";
-
-
-
-import {
-
-    ConstitutionMaturityTrendAnalyzer
-
-} from "../trend/ConstitutionMaturityTrendAnalyzer";
-
+} from "../ConstitutionEvolutionProposalContextEngine";
 
 
 import {
 
-    ConstitutionEvolutionGovernanceBridge
+    ConstitutionImpactAnalysisEngine
 
-} from "../bridge/ConstitutionEvolutionGovernanceBridge";
+} from "../ConstitutionImpactAnalysisEngine";
 
+
+import {
+
+    ConstitutionEvolutionRiskAssessmentEngine
+
+} from "../ConstitutionEvolutionRiskAssessmentEngine";
+
+
+import {
+
+    ConstitutionEvolutionGovernanceEvidenceBridge
+
+} from "../ConstitutionEvolutionGovernanceEvidenceBridge";
 
 
 import type {
@@ -30,27 +34,37 @@ import type {
 
 } from "./ConstitutionEvolutionCoordinatorContract";
 
+import type {
 
+    ConstitutionLearningGovernanceEvidence
+
+} from "../../reflection/governance/ConstitutionLearningGovernanceEvidenceContract";
 
 export class ConstitutionEvolutionCoordinator {
 
 
 
-    private readonly memory:
+    private readonly proposalEngine:
 
-        ConstitutionCapabilityGrowthMemoryService;
-
-
-
-    private readonly trend:
-
-        ConstitutionMaturityTrendAnalyzer;
+        ConstitutionEvolutionProposalContextEngine;
 
 
 
-    private readonly bridge:
+    private readonly impactEngine:
 
-        ConstitutionEvolutionGovernanceBridge;
+        ConstitutionImpactAnalysisEngine;
+
+
+
+    private readonly riskEngine:
+
+        ConstitutionEvolutionRiskAssessmentEngine;
+
+
+
+    private readonly evidenceBridge:
+
+        ConstitutionEvolutionGovernanceEvidenceBridge;
 
 
 
@@ -59,21 +73,27 @@ export class ConstitutionEvolutionCoordinator {
     constructor(){
 
 
-        this.memory =
+        this.proposalEngine =
 
-            new ConstitutionCapabilityGrowthMemoryService();
-
-
-
-        this.trend =
-
-            new ConstitutionMaturityTrendAnalyzer();
+            new ConstitutionEvolutionProposalContextEngine();
 
 
 
-        this.bridge =
+        this.impactEngine =
 
-            new ConstitutionEvolutionGovernanceBridge();
+            new ConstitutionImpactAnalysisEngine();
+
+
+
+        this.riskEngine =
+
+            new ConstitutionEvolutionRiskAssessmentEngine();
+
+
+
+        this.evidenceBridge =
+
+            new ConstitutionEvolutionGovernanceEvidenceBridge();
 
     }
 
@@ -93,90 +113,85 @@ export class ConstitutionEvolutionCoordinator {
 
 
 
-        const history =
+        const learningEvidence:
 
-            this.memory.store({
-
-                recordId:
-
-                    `EVOLUTION-${Date.now()}`,
+    ConstitutionLearningGovernanceEvidence = {
 
 
-                constitutionId:
+            evidenceId:
 
-                    request.constitutionId,
-
-
-                capabilityId:
-
-                    "INTELLIGENCE",
+                `LEARN-${Date.now()}`,
 
 
-                capabilityName:
-
-                    "Constitution Intelligence",
-
-
-                score:
-
-                    0.9,
-
-
-                timestamp:
-
-                    Date.now()
-
-            });
-
-
-
-
-
-        const trend =
-
-            this.trend.analyze(
+            entityId:
 
                 request.constitutionId,
 
-                [
 
-                    {
+            planId:
 
-                        snapshotId:
-
-                            "PREVIOUS",
+                "EVOLUTION-PLAN",
 
 
-                        maturityIndex:
+            patternType:
 
-                            0.8,
-
-
-                        timestamp:
-
-                            Date.now()
-
-                    },
-
-                    {
-
-                        snapshotId:
-
-                            "CURRENT",
+                request.targetArea,
 
 
-                        maturityIndex:
+            level:
 
-                            history.currentScore,
+                "IMPORTANT",
 
 
-                        timestamp:
+            confidence:
 
-                            Date.now()
+                request.confidence,
 
-                    }
 
-                ]
+            summary:
+
+                request.sourceLearning,
+
+
+            createdAt:
+
+                Date.now()
+
+        };
+
+
+
+
+
+        const proposal =
+
+            this.proposalEngine.create(
+
+                learningEvidence
+
+            );
+
+
+
+
+
+        const impact =
+
+            this.impactEngine.analyze(
+
+                proposal
+
+            );
+
+
+
+
+
+        const risk =
+
+            this.riskEngine.assess(
+
+                impact
 
             );
 
@@ -186,11 +201,43 @@ export class ConstitutionEvolutionCoordinator {
 
         const evidence =
 
-            this.bridge.adapt(
+            this.evidenceBridge.adapt(
 
-                trend
+                impact,
+
+                risk
 
             );
+
+
+
+
+
+        const maturityIndex =
+
+            this.calculateMaturityIndex(
+
+                evidence.confidence,
+
+                evidence.evidenceLevel
+
+            );
+
+
+
+
+
+        const maturityStatus =
+
+            maturityIndex >= 0.8
+
+                ? "MATURE"
+
+                : maturityIndex >= 0.5
+
+                    ? "DEVELOPING"
+
+                    : "IMMATURE";
 
 
 
@@ -204,14 +251,24 @@ export class ConstitutionEvolutionCoordinator {
                 evidence.constitutionId,
 
 
-            maturityIndex:
+            proposalId:
 
-                evidence.maturityIndex,
+                evidence.proposalId,
 
 
-            maturityStatus:
+            impactLevel:
 
-                evidence.maturityStatus,
+                evidence.impactLevel,
+
+
+            riskLevel:
+
+                evidence.riskLevel,
+
+
+            evidenceLevel:
+
+                evidence.evidenceLevel,
 
 
             governanceEvidenceCreated:
@@ -219,11 +276,75 @@ export class ConstitutionEvolutionCoordinator {
                 true,
 
 
+            confidence:
+
+                evidence.confidence,
+
+
+            maturityIndex,
+
+
+            maturityStatus,
+
+
             generatedAt:
 
                 Date.now()
 
         };
+
+    }
+
+
+
+
+
+    private calculateMaturityIndex(
+
+        confidence:
+
+            number,
+
+
+        evidenceLevel:
+
+            string
+
+    ):
+
+        number {
+
+
+
+        const evidenceWeight =
+
+            evidenceLevel === "CRITICAL"
+
+                ? 1
+
+                : evidenceLevel === "REVIEW"
+
+                    ? 0.75
+
+                    : 0.5;
+
+
+
+
+
+        return Number(
+
+            (
+
+                confidence *
+
+                evidenceWeight
+
+            )
+
+            .toFixed(2)
+
+        );
 
     }
 

@@ -1,8 +1,8 @@
 import {
 
-    ConstitutionEvolutionCoordinator
+    ConstitutionEvolutionIntelligenceCoordinator
 
-} from "../ConstitutionEvolutionCoordinator";
+} from "../ConstitutionEvolutionIntelligenceCoordinator";
 
 
 
@@ -15,7 +15,7 @@ export class ConstitutionEvolutionCoordinatorTest {
 
         const coordinator =
 
-            new ConstitutionEvolutionCoordinator();
+            new ConstitutionEvolutionIntelligenceCoordinator();
 
 
 
@@ -27,10 +27,25 @@ export class ConstitutionEvolutionCoordinatorTest {
 
                 constitutionId:
 
-                    "CONSTITUTION-V1",
+                    "CONSTITUTION-001",
 
 
-                timestamp:
+                sourceLearning:
+
+                    "Stable runtime improvement pattern",
+
+
+                targetArea:
+
+                    "POSITIVE",
+
+
+                confidence:
+
+                    0.9,
+
+
+                createdAt:
 
                     Date.now()
 
@@ -48,9 +63,9 @@ export class ConstitutionEvolutionCoordinatorTest {
                 result.governanceEvidenceCreated,
 
 
-            status:
+            risk:
 
-                result.maturityStatus
+                result.riskLevel
 
         };
 
