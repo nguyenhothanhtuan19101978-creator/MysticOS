@@ -25,6 +25,8 @@ export * from "./contracts/RuntimeResultContract";
 
 export * from "./contracts/EvidenceFeedbackContract";
 
+export * from "./contracts/WorldStateContract";
+
 
 // Governance Bridge
 
