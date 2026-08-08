@@ -64,3 +64,11 @@ export * from "./orchestration/BridgeExecutionPipeline";
 export * from "./orchestration/BridgeFlowContext";
 
 export * from "./orchestration/BridgeFlowResult";
+
+// Synchronization Bridge
+
+export * from "./synchronization/StateSyncContext";
+
+export * from "./synchronization/StateSyncResult";
+
+export * from "./synchronization/WorldStateSynchronizer";
