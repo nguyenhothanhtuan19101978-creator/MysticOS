@@ -72,3 +72,11 @@ export * from "./synchronization/StateSyncContext";
 export * from "./synchronization/StateSyncResult";
 
 export * from "./synchronization/WorldStateSynchronizer";
+
+// Synchronization Evidence
+
+export * from "./synchronization/evidence/StateSyncEvidenceContract";
+
+export * from "./synchronization/evidence/StateSyncEvidenceAdapter";
+
+export * from "./synchronization/evidence/StateSyncEvidenceCollector";
