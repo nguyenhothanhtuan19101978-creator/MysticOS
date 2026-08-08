@@ -1,43 +1,31 @@
-export type ConstitutionIntelligenceHealthStatus =
+import type { SpatialArchitectureRule } from "./SpatialArchitectureRule";
 
-    | "HEALTHY"
+export interface SpatialValidationResult {
+  valid: boolean;
+  violations: string[];
+  checkedRules: number;
+  timestamp: string;
+}
 
-    | "WARNING"
+export class SpatialArchitectureValidator {
+  validate(
+    rules: SpatialArchitectureRule[]
+  ): SpatialValidationResult {
+    const violations: string[] = [];
 
-    | "CRITICAL";
+    for (const rule of rules) {
+      const result = rule.validate();
 
+      if (!result.valid) {
+        violations.push(result.message);
+      }
+    }
 
-
-export interface ConstitutionIntelligenceHealthRecord {
-
-
-    moduleId:
-
-        string;
-
-
-    healthStatus:
-
-        ConstitutionIntelligenceHealthStatus;
-
-
-    confidence:
-
-        number;
-
-
-    evidenceCoverage:
-
-        number;
-
-
-    maturityIndex:
-
-        number;
-
-
-    observedAt:
-
-        number;
-
+    return {
+      valid: violations.length === 0,
+      violations,
+      checkedRules: rules.length,
+      timestamp: new Date().toISOString()
+    };
+  }
 }
