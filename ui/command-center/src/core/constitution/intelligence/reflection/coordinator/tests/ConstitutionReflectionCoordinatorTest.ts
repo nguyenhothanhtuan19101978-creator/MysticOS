@@ -1,8 +1,8 @@
 import {
 
-    ConstitutionReflectionCoordinator
+    ConstitutionReflectionIntelligenceCoordinator
 
-} from "../ConstitutionReflectionCoordinator";
+} from "../ConstitutionReflectionIntelligenceCoordinator";
 
 
 
@@ -15,7 +15,7 @@ export class ConstitutionReflectionCoordinatorTest {
 
         const coordinator =
 
-            new ConstitutionReflectionCoordinator();
+            new ConstitutionReflectionIntelligenceCoordinator();
 
 
 
@@ -24,13 +24,46 @@ export class ConstitutionReflectionCoordinatorTest {
         const result =
 
             coordinator.execute({
+constitutionId:
 
-                constitutionId:
+    "CONSTITUTION-001",
+                entityId:
 
-                    "CONSTITUTION-V1",
+                    "RUNTIME-001",
 
 
-                timestamp:
+                planId:
+
+                    "PLAN-001",
+
+
+                expectedOutcome:
+
+                    "Runtime stability improved",
+
+
+                observedOutcome:
+
+                    "Runtime stability improved",
+
+
+                evidence:
+
+                    [
+
+                        "Build PASS",
+
+                        "Validation PASS"
+
+                    ],
+
+
+                confidence:
+
+                    0.9,
+
+
+                createdAt:
 
                     Date.now()
 
@@ -48,9 +81,9 @@ export class ConstitutionReflectionCoordinatorTest {
                 result.governanceEvidenceCreated,
 
 
-            status:
+            pattern:
 
-                result.status
+                result.learningPatternType
 
         };
 

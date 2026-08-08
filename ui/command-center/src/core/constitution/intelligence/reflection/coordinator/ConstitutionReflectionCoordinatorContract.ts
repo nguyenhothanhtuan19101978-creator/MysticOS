@@ -6,7 +6,37 @@ export interface ConstitutionReflectionCoordinatorRequest {
         string;
 
 
-    timestamp:
+    entityId:
+
+        string;
+
+
+    planId:
+
+        string;
+
+
+    expectedOutcome:
+
+        string;
+
+
+    observedOutcome:
+
+        string;
+
+
+    evidence:
+
+        string[];
+
+
+    confidence:
+
+        number;
+
+
+    createdAt:
 
         number;
 
@@ -22,19 +52,34 @@ export interface ConstitutionReflectionCoordinatorResult {
         string;
 
 
-    status:
+    entityId:
 
         string;
 
 
-    intelligenceScore:
+    planId:
 
-        number;
+        string;
+
+
+    reflectionStatus:
+
+        string;
+
+
+    learningPatternType:
+
+        string;
 
 
     governanceEvidenceCreated:
 
         boolean;
+
+
+    confidence:
+
+        number;
 
 
     generatedAt:

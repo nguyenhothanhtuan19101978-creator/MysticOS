@@ -1,33 +1,22 @@
 import {
 
-    ConstitutionIntelligenceReflectionAnalyzer
+    ConstitutionReflectionIntelligenceEngine
 
-} from "../ConstitutionIntelligenceReflectionAnalyzer";
-
-
-
-import {
-
-    ConstitutionReflectionGovernanceBridge
-
-} from "../bridge/ConstitutionReflectionGovernanceBridge";
-
+} from "../ConstitutionReflectionIntelligenceEngine";
 
 
 import {
 
-    ConstitutionEvidenceReliabilityCalibrationEngine
+    ConstitutionLearningPatternExtractionEngine
 
-} from "../calibration/ConstitutionEvidenceReliabilityCalibrationEngine";
-
+} from "../learning/ConstitutionLearningPatternExtractionEngine";
 
 
 import {
 
-    ConstitutionConfidenceDriftAnalyzer
+    ConstitutionLearningGovernanceEvidenceBridge
 
-} from "../drift/ConstitutionConfidenceDriftAnalyzer";
-
+} from "../governance/ConstitutionLearningGovernanceEvidenceBridge";
 
 
 import type {
@@ -44,27 +33,21 @@ export class ConstitutionReflectionCoordinator {
 
 
 
-    private readonly analyzer:
+    private readonly reflectionEngine:
 
-        ConstitutionIntelligenceReflectionAnalyzer;
-
-
-
-    private readonly calibration:
-
-        ConstitutionEvidenceReliabilityCalibrationEngine;
+        ConstitutionReflectionIntelligenceEngine;
 
 
 
-    private readonly drift:
+    private readonly learningEngine:
 
-        ConstitutionConfidenceDriftAnalyzer;
+        ConstitutionLearningPatternExtractionEngine;
 
 
 
-    private readonly bridge:
+    private readonly evidenceBridge:
 
-        ConstitutionReflectionGovernanceBridge;
+        ConstitutionLearningGovernanceEvidenceBridge;
 
 
 
@@ -73,27 +56,21 @@ export class ConstitutionReflectionCoordinator {
     constructor(){
 
 
-        this.analyzer =
+        this.reflectionEngine =
 
-            new ConstitutionIntelligenceReflectionAnalyzer();
-
-
-
-        this.calibration =
-
-            new ConstitutionEvidenceReliabilityCalibrationEngine();
+            new ConstitutionReflectionIntelligenceEngine();
 
 
 
-        this.drift =
+        this.learningEngine =
 
-            new ConstitutionConfidenceDriftAnalyzer();
+            new ConstitutionLearningPatternExtractionEngine();
 
 
 
-        this.bridge =
+        this.evidenceBridge =
 
-            new ConstitutionReflectionGovernanceBridge();
+            new ConstitutionLearningGovernanceEvidenceBridge();
 
     }
 
@@ -113,57 +90,54 @@ export class ConstitutionReflectionCoordinator {
 
 
 
-        const calibration =
-
-            this.calibration.calibrate(
-
-                "REFLECTION-EVIDENCE",
-
-                0.9
-
-            );
+        const observation = {
 
 
+            entityId:
+
+                request.entityId,
+
+
+            planId:
+
+                request.planId,
+
+
+            expectedOutcome:
+
+                request.expectedOutcome,
+
+
+            observedOutcome:
+
+                request.observedOutcome,
+
+
+            evidence:
+
+                request.evidence,
+
+
+            confidence:
+
+                request.confidence,
+
+
+            createdAt:
+
+                Date.now()
+
+        };
 
 
 
-        const report =
-
-            this.analyzer.analyze(
-
-                request.constitutionId,
-
-                [
-
-                    {
-
-                        metricId:
-
-                            "EVIDENCE_RELIABILITY",
 
 
-                        name:
+        const reflection =
 
-                            "Evidence Reliability",
+            this.reflectionEngine.analyze(
 
-
-                        value:
-
-                            calibration.calibratedConfidence,
-
-
-                        description:
-
-                            "Calibrated evidence confidence",
-
-
-                        timestamp:
-
-                            Date.now()
-
-                    }
-
-                ]
+                observation
 
             );
 
@@ -171,51 +145,13 @@ export class ConstitutionReflectionCoordinator {
 
 
 
-        this.drift.analyze(
+        const pattern =
 
-            request.constitutionId,
+            this.learningEngine.extract(
 
-            [
+                reflection
 
-                {
-
-                    sampleId:
-
-                        "OLD",
-
-
-                    confidence:
-
-                        0.8,
-
-
-                    timestamp:
-
-                        Date.now()
-
-                },
-
-                {
-
-                    sampleId:
-
-                        "NEW",
-
-
-                    confidence:
-
-                        report.intelligenceScore,
-
-
-                    timestamp:
-
-                        Date.now()
-
-                }
-
-            ]
-
-        );
+            );
 
 
 
@@ -223,9 +159,9 @@ export class ConstitutionReflectionCoordinator {
 
         const evidence =
 
-            this.bridge.adapt(
+            this.evidenceBridge.adapt(
 
-                report
+                pattern
 
             );
 
@@ -238,22 +174,37 @@ export class ConstitutionReflectionCoordinator {
 
             constitutionId:
 
-                evidence.constitutionId,
+                request.constitutionId,
 
 
-            status:
+            entityId:
 
-                report.status,
+                evidence.entityId,
 
 
-            intelligenceScore:
+            planId:
 
-                report.intelligenceScore,
+                evidence.planId,
+
+
+            reflectionStatus:
+
+                reflection.status,
+
+
+            learningPatternType:
+
+                evidence.patternType,
 
 
             governanceEvidenceCreated:
 
                 true,
+
+
+            confidence:
+
+                evidence.confidence,
 
 
             generatedAt:
