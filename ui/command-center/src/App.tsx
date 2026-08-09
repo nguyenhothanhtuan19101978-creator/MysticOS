@@ -1,66 +1,45 @@
 // src/App.tsx
 
+import {
+    MysticOSFace
+} from "./ui/face/MysticOSFace";
+
 
 import {
-
     RuntimeDashboard
-
 } from "./components/dashboard";
 
 
-
 import {
-
     useKernelStatus
-
 } from "./hooks/useKernelStatus";
 
 
-
 import {
-
     IntelligenceFeedPanel,
-
     IntelligenceDashboardPanel,
-
     DecisionTimeline,
-
     ActionTimeline,
-
     LearningCyclePanel,
-
     CapabilityMapPanel
-
 } from "./components/intelligence";
 
 
-
 import {
-
     TempleDashboard
-
 } from "./ui/temple";
-
-
-
 
 
 function App() {
 
 
-
-    const status =
-
-        useKernelStatus();
-
-
+    const status = useKernelStatus();
 
 
 
     return (
 
-
-        <main>
+        <MysticOSFace>
 
 
             {/*
@@ -72,8 +51,6 @@ function App() {
             */}
 
             <TempleDashboard />
-
-
 
 
 
@@ -90,8 +67,6 @@ function App() {
                 }
 
             />
-
-
 
 
 
@@ -119,14 +94,11 @@ function App() {
             <CapabilityMapPanel />
 
 
-
-        </main>
-
+        </MysticOSFace>
 
     );
 
 }
-
 
 
 export default App;
