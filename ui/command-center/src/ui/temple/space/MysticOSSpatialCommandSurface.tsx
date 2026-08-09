@@ -13,6 +13,16 @@ import type {
 } from "./MysticOSSpatialInteractionAdapter";
 
 
+import type {
+    MysticOSInteractionResponseContract
+} from "../contracts/MysticOSInteractionResponseContract";
+
+
+import type {
+    MysticOSSpatialAwarenessContract
+} from "../contracts/MysticOSSpatialAwarenessContract";
+
+
 import {
     MysticOSSpatialComposition
 } from "./MysticOSSpatialComposition";
@@ -26,9 +36,6 @@ import {
 import {
     TempleEnvironmentSurface
 } from "./TempleEnvironmentSurface";
-import type {
-    MysticOSInteractionResponseContract
-} from "../contracts/MysticOSInteractionResponseContract";
 
 
 import {
@@ -51,6 +58,10 @@ interface Props {
         MysticOSInteractionResponseContract;
 
 
+    awareness?:
+        MysticOSSpatialAwarenessContract;
+
+
     children:
         ReactNode;
 
@@ -65,6 +76,8 @@ export function MysticOSSpatialCommandSurface({
     interaction,
 
     response,
+
+    awareness,
 
     children
 
@@ -190,17 +203,7 @@ export function MysticOSSpatialCommandSurface({
 
                             }
 
-data-response-type={
-    response?.type
-}
 
-data-response-active={
-    response?.active
-}
-
-data-response-message={
-    response?.message
-}
                             data-intelligence-rooms={
 
                                 intelligenceRooms
@@ -236,23 +239,65 @@ data-response-message={
                             }
 
 
+                            data-response-type={
+
+                                response?.type
+
+                            }
+
+
+                            data-response-active={
+
+                                response?.active
+
+                            }
+
+
+                            data-response-message={
+
+                                response?.message
+
+                            }
+
+
+                            data-awareness-level={
+
+                                awareness?.level
+
+                            }
+
+
+                            data-awareness-focused={
+
+                                awareness?.focused
+
+                            }
+
+
+                            data-awareness-active={
+
+                                awareness?.interactionActive
+
+                            }
+
+
+                            data-awareness-message={
+
+                                awareness?.message
+
+                            }
+
+
                             style={{
 
-
                                 position:
-
                                     "relative",
 
-
                                 width:
-
                                     "100%",
 
-
                                 height:
-
                                     "100%"
-
 
                             }}
 
