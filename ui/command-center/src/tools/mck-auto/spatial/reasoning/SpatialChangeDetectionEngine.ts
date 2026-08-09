@@ -1,8 +1,11 @@
-import type { SpatialTemporalState } from "./SpatialTemporalState";
+import type { SpatialTemporalState }
+from "./SpatialTemporalState";
+
 import type {
   SpatialTemporalChange,
   SpatialChangeEvent
-} from "./SpatialTemporalChange";
+}
+from "./SpatialTemporalChange";
 
 
 export class SpatialChangeDetectionEngine {
@@ -17,34 +20,43 @@ export class SpatialChangeDetectionEngine {
     const changes: SpatialChangeEvent[] = [];
 
 
-    const sourceMap =
+    const sourceEntities =
       new Map(
         source.entities.map(
-          entity => [entity.id, entity]
+          entity => [
+            entity.id,
+            entity
+          ]
         )
       );
 
 
-    const targetMap =
+    const targetEntities =
       new Map(
         target.entities.map(
-          entity => [entity.id, entity]
+          entity => [
+            entity.id,
+            entity
+          ]
         )
       );
 
 
-    // Added / Changed
-    for (const [id, entity] of targetMap) {
+    for (const [id, targetEntity] of targetEntities) {
 
-      const previous = sourceMap.get(id);
+      const sourceEntity =
+        sourceEntities.get(id);
 
 
-      if (!previous) {
+      if (!sourceEntity) {
 
         changes.push({
-          type: "ENTITY_ADDED",
-          entityId: id,
-          currentValue: entity
+
+          type:"ENTITY_ADDED",
+
+          entityId:id,
+
+          currentValue:targetEntity
         });
 
         continue;
@@ -52,30 +64,47 @@ export class SpatialChangeDetectionEngine {
 
 
       if (
-        JSON.stringify(previous.position)
+
+        JSON.stringify(
+          sourceEntity.position
+        )
+
         !==
-        JSON.stringify(entity.position)
+
+        JSON.stringify(
+          targetEntity.position
+        )
+
       ) {
 
         changes.push({
-          type: "ENTITY_MOVED",
-          entityId: id,
-          previousValue: previous.position,
-          currentValue: entity.position
+
+          type:"ENTITY_MOVED",
+
+          entityId:id,
+
+          previousValue:
+            sourceEntity.position,
+
+          currentValue:
+            targetEntity.position
         });
       }
     }
 
 
-    // Removed
-    for (const [id, entity] of sourceMap) {
+    for (const [id, sourceEntity] of sourceEntities) {
 
-      if (!targetMap.has(id)) {
+      if (!targetEntities.has(id)) {
 
         changes.push({
-          type: "ENTITY_REMOVED",
-          entityId: id,
-          previousValue: entity
+
+          type:"ENTITY_REMOVED",
+
+          entityId:id,
+
+          previousValue:
+            sourceEntity
         });
       }
     }
@@ -83,20 +112,27 @@ export class SpatialChangeDetectionEngine {
 
     return {
 
-      id: crypto.randomUUID(),
+      id:
+        crypto.randomUUID(),
 
-      sourceStateId: source.id,
+      sourceStateId:
+        source.id,
 
-      targetStateId: target.id,
+      targetStateId:
+        target.id,
+
 
       changes,
+
 
       confidence:
         changes.length === 0
           ? 1
           : 0.9,
 
-      timestamp: Date.now()
+
+      timestamp:
+        Date.now()
     };
   }
 }

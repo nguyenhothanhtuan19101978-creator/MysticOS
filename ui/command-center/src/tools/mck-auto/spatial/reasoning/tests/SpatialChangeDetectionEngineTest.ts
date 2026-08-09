@@ -7,7 +7,8 @@ import type {
 from "../SpatialTemporalState";
 
 
-export function runSpatialChangeDetectionTest(){
+export function runSpatialChangeDetectionTest() {
+
 
  const engine =
    new SpatialChangeDetectionEngine();
@@ -15,21 +16,25 @@ export function runSpatialChangeDetectionTest(){
 
  const before: SpatialTemporalState = {
 
-   id:"before",
+   id:"state-before",
 
-   timestamp:1,
+   timestamp:100,
 
-   worldSnapshotId:"world",
+   worldSnapshotId:"world-1",
 
    entities:[
-     {
-       id:"agent-1",
-       type:"agent",
-       position:{
-         x:0,
-         y:0
-       }
-     }
+
+    {
+      id:"agent-01",
+
+      type:"agent",
+
+      position:{
+        x:0,
+        y:0
+      }
+    }
+
    ],
 
    environment:{
@@ -42,21 +47,25 @@ export function runSpatialChangeDetectionTest(){
 
  const after: SpatialTemporalState = {
 
-   id:"after",
+   id:"state-after",
 
-   timestamp:2,
+   timestamp:200,
 
-   worldSnapshotId:"world",
+   worldSnapshotId:"world-1",
 
    entities:[
-     {
-       id:"agent-1",
-       type:"agent",
-       position:{
-         x:10,
-         y:5
-       }
-     }
+
+    {
+      id:"agent-01",
+
+      type:"agent",
+
+      position:{
+        x:10,
+        y:5
+      }
+    }
+
    ],
 
    environment:{
@@ -68,7 +77,10 @@ export function runSpatialChangeDetectionTest(){
 
 
  const result =
-   engine.detect(before, after);
+   engine.detect(
+     before,
+     after
+   );
 
 
  return {

@@ -13,9 +13,7 @@ export interface SpatialTemporalChange {
 
   targetStateId: string;
 
-
   changes: SpatialChangeEvent[];
-
 
   confidence: number;
 
@@ -29,9 +27,7 @@ export interface SpatialChangeEvent {
 
   entityId: string;
 
-
   previousValue?: unknown;
-
 
   currentValue?: unknown;
 }
