@@ -1,9 +1,4 @@
 import {
-    getMysticSpatialData
-} from "../providers/MysticSpatialDataProvider";
-
-
-import {
     RuntimeSurfacePanel
 } from "../surfaces/RuntimeSurfacePanel";
 
@@ -33,12 +28,17 @@ import {
 } from "../adapter/MysticConstitutionSurfaceAdapter";
 
 
+import {
+    useMysticSpatialState
+} from "../hooks/useMysticSpatialState";
+
+
 
 export function MysticLivingCommandSpace() {
 
 
     const data =
-        getMysticSpatialData();
+        useMysticSpatialState();
 
 
 
