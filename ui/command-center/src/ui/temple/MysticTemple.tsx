@@ -18,11 +18,11 @@ import {
 from "./state/MysticOSStateProvider";
 
 
-import {
-    MysticOSLivingSpaceSurface
-}
-from "./space/MysticOSLivingSpaceSurface";
 
+import {
+MysticOSSpatialCommandSurface
+}
+from "./space/MysticOSSpatialCommandSurface";
 
 import {
     TempleLivingSpaceSurface
@@ -114,10 +114,6 @@ import {
 from "./atmosphere/MysticOSAtmosphereStateTransition";
 
 
-import {
-    MYSTICOS_LIVING_SPACE_STATE
-}
-from "./state/MysticOSLivingSpaceState";
 
 
 import {
@@ -125,6 +121,10 @@ import {
 }
 from "./state/MysticOSSpatialComposition";
 
+import {
+MYSTICOS_SPATIAL_COMMAND_SURFACE_STATE
+}
+from "./state/MysticOSSpatialCommandSurfaceState";
 
 import {
     MYSTICOS_TEMPLE_SYMBOL
@@ -336,15 +336,15 @@ function MysticTempleRuntime(){
         <TempleShell>
 
 
-            <MysticOSLivingSpaceSurface
+            <MysticOSSpatialCommandSurface
 
-                space={
+    surface={
 
-                    MYSTICOS_LIVING_SPACE_STATE
+        MYSTICOS_SPATIAL_COMMAND_SURFACE_STATE
 
-                }
+    }
 
-            >
+>
 
 
                 <TempleLivingSpaceSurface
@@ -550,7 +550,7 @@ function MysticTempleRuntime(){
 
 
 
-            </MysticOSLivingSpaceSurface>
+            </MysticOSSpatialCommandSurface>
 
 
         </TempleShell>
