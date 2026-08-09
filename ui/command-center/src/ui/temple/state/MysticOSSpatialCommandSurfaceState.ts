@@ -23,9 +23,6 @@ import {
 } from "./TempleHarmonyState";
 
 
-
-
-
 import {
     templeIntelligence
 } from "../intelligence/defaultIntelligence";
@@ -41,13 +38,63 @@ import {
 } from "../runtime/SpatialRuntimeAdapter";
 
 
+import {
+    createSpatialAwarenessState
+} from "./MysticOSSpatialAwarenessState";
+
+
+import {
+    resolveMysticOSSpatialAwareness
+} from "./MysticOSSpatialAwareness";
+
+
+import type {
+    MysticOSInteractionState
+} from "../contracts/MysticOSInteractionStateContract";
+
+
+
 const spatialRuntimeAdapter =
     new SpatialRuntimeAdapter();
 
 
 
+const defaultInteractionState =
+{
+
+    intent:
+        "OBSERVE",
+
+    mysticState:
+        "ACTIVE",
+
+    active:
+        false,
+
+    timestamp:
+        Date.now()
+
+} as MysticOSInteractionState;
+
+
+
+const spatialAwareness =
+
+    createSpatialAwarenessState(
+
+        resolveMysticOSSpatialAwareness(
+
+            defaultInteractionState
+
+        )
+
+    );
+
+
+
 export const MYSTICOS_SPATIAL_COMMAND_SURFACE_STATE:
-MysticOSSpatialCommandSurfaceContract = {
+
+    MysticOSSpatialCommandSurfaceContract = {
 
 
     id:
@@ -82,25 +129,29 @@ MysticOSSpatialCommandSurfaceContract = {
 
     runtime:
 
-        spatialRuntimeAdapter.getAll().map(
+        spatialRuntimeAdapter
 
-            item => ({
+            .getAll()
 
-                roomId:
-                    item.roomId,
+            .map(
 
-                status:
-                    item.status,
+                item => ({
 
-                activity:
-                    item.activity,
+                    roomId:
+                        item.roomId,
 
-                lastSync:
-                    item.lastSync
+                    status:
+                        item.status,
 
-            })
+                    activity:
+                        item.activity,
 
-        ),
+                    lastSync:
+                        item.lastSync
+
+                })
+
+            ),
 
 
 
@@ -115,21 +166,30 @@ MysticOSSpatialCommandSurfaceContract = {
     {
 
         status:
+
             governance.status,
 
 
         authority:
+
             governance.authority,
 
 
         policyCount:
+
             governance.policyCount,
 
 
         timestamp:
+
             governance.timestamp
 
-    }
+    },
 
+
+
+    awareness:
+
+        spatialAwareness.awareness
 
 };

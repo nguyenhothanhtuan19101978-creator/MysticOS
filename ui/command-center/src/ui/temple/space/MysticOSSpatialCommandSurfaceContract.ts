@@ -2,25 +2,36 @@ import type {
     MysticOSSpatialCompositionContract
 } from "../contracts/MysticOSSpatialCompositionContract";
 
+
 import type {
     MysticOSLivingSpaceSurfaceContract
 } from "../contracts/MysticOSLivingSpaceSurfaceContract";
+
 
 import type {
     TempleEnvironmentContract
 } from "../contracts/TempleEnvironmentContract";
 
+
 import type {
     TempleHarmonyContract
 } from "../contracts/TempleHarmonyContract";
+
 
 import type {
     TempleRuntimeState
 } from "../runtime/TempleRuntimeState";
 
+
 import type {
     IntelligenceRoom
 } from "../intelligence/IntelligenceRoom";
+
+
+import type {
+    MysticOSSpatialAwarenessContract
+} from "../contracts/MysticOSSpatialAwarenessContract";
+
 
 
 export interface MysticOSSpatialCommandSurfaceContract {
@@ -63,5 +74,10 @@ export interface MysticOSSpatialCommandSurfaceContract {
 
     governance:
         Record<string, unknown>;
+
+
+
+    awareness:
+        MysticOSSpatialAwarenessContract;
 
 }
