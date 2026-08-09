@@ -1,18 +1,20 @@
 import {
-
     MysticInfoCard
-
 }
 from "../cards/MysticInfoCard";
+
+
+import type {
+    MysticConstitutionSurface
+}
+from "../adapter/MysticConstitutionSurfaceAdapter";
 
 
 
 interface Props {
 
-
-    evidence:
-
-        string;
+    constitution:
+        MysticConstitutionSurface;
 
 }
 
@@ -20,19 +22,16 @@ interface Props {
 
 export function ConstitutionSurfacePanel({
 
-    evidence
+    constitution
 
-}:Props){
-
+}: Props){
 
 
     return (
 
         <MysticInfoCard
 
-
             icon="🏛"
-
 
             title="Constitution"
 
@@ -40,11 +39,35 @@ export function ConstitutionSurfacePanel({
 
             <p>
 
+                State:
+
+                {" "}
+
+                {constitution.state}
+
+            </p>
+
+
+            <p>
+
                 Evidence:
 
                 {" "}
 
-                {evidence}
+                {constitution.evidence}
+
+            </p>
+
+
+            <p>
+
+                Approved:
+
+                {" "}
+
+                {String(
+                    constitution.approved
+                )}
 
             </p>
 

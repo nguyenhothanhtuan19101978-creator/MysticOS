@@ -1,20 +1,19 @@
 import {
-
     MysticInfoCard
+} from "../cards/MysticInfoCard";
 
+
+import type {
+    MysticIntelligenceSurface
 }
-from "../cards/MysticInfoCard";
+from "../adapter/MysticIntelligenceSurfaceAdapter";
 
 
 
 interface Props {
 
-
-    status:
-
-        string;
-
-
+    intelligence:
+        MysticIntelligenceSurface;
 
 }
 
@@ -22,18 +21,16 @@ interface Props {
 
 export function IntelligenceSurfacePanel({
 
-    status
+    intelligence
 
-}:Props){
+}: Props){
 
 
     return (
 
         <MysticInfoCard
 
-
             icon="🧠"
-
 
             title="Mystic Intelligence"
 
@@ -41,11 +38,33 @@ export function IntelligenceSurfacePanel({
 
             <p>
 
-                Status:
+                State:
 
                 {" "}
 
-                {status}
+                {intelligence.state}
+
+            </p>
+
+
+            <p>
+
+                Confidence:
+
+                {" "}
+
+                {intelligence.confidence}
+
+            </p>
+
+
+            <p>
+
+                Observations:
+
+                {" "}
+
+                {intelligence.observations}
 
             </p>
 
