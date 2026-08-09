@@ -11,44 +11,71 @@ TempleSpaceContract[] = [
 
     {
 
+
         id:
-        "FOUNDER_SPACE",
+        "THANH_CHU_SPACE",
 
 
         name:
         "Không Gian Thánh Chủ",
 
 
+        kind:
+        "FOUNDER",
+
+
         position:{
+
             x:0,
+
             y:0
+
         },
 
 
         state:
-        "ACTIVE"
+        "ACTIVE",
+
+
+        expandable:
+        false
+
 
     },
 
 
+
     {
 
+
         id:
-        "MYSTIC_CORE",
+        "MYSTICOS",
 
 
         name:
-        "MysticOS Core",
+        "MysticOS",
+
+
+        kind:
+        "MYSTICOS",
 
 
         position:{
+
             x:0,
+
             y:1
+
         },
 
 
         state:
-        "ACTIVE"
+        "ACTIVE",
+
+
+        expandable:
+        true
+
 
     }
 

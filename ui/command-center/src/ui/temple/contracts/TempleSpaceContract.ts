@@ -5,12 +5,23 @@ export type TempleSpaceState =
     | "EXPANDING";
 
 
+export type TempleSpaceKind =
+    | "TEMPLE"
+    | "FOUNDER"
+    | "MYSTICOS"
+    | "FUTURE";
+
+
 export interface TempleSpaceContract {
+
 
     id: string;
 
 
     name: string;
+
+
+    kind: TempleSpaceKind;
 
 
     description?: string;
@@ -30,6 +41,7 @@ export interface TempleSpaceContract {
     state: TempleSpaceState;
 
 
-    expandable?: boolean;
+    expandable: boolean;
+
 
 }
