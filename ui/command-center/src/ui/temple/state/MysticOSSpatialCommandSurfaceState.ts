@@ -23,9 +23,7 @@ import {
 } from "./TempleHarmonyState";
 
 
-import {
-    templeRuntime
-} from "../runtime/defaultRuntime";
+
 
 
 import {
@@ -38,6 +36,15 @@ import {
 } from "../governance/defaultGovernance";
 
 
+import {
+    SpatialRuntimeAdapter
+} from "../runtime/SpatialRuntimeAdapter";
+
+
+const spatialRuntimeAdapter =
+    new SpatialRuntimeAdapter();
+
+
 
 export const MYSTICOS_SPATIAL_COMMAND_SURFACE_STATE:
 MysticOSSpatialCommandSurfaceContract = {
@@ -48,9 +55,11 @@ MysticOSSpatialCommandSurfaceContract = {
         "mysticos-spatial-command-surface",
 
 
+
     composition:
 
         MYSTICOS_CORE_COMPOSITION,
+
 
 
     livingSpace:
@@ -58,9 +67,11 @@ MysticOSSpatialCommandSurfaceContract = {
         MYSTICOS_LIVING_SPACE_STATE,
 
 
+
     environment:
 
         MYSTICOS_TEMPLE_ENVIRONMENT,
+
 
 
     harmony:
@@ -68,9 +79,29 @@ MysticOSSpatialCommandSurfaceContract = {
         MYSTICOS_TEMPLE_HARMONY,
 
 
+
     runtime:
 
-        templeRuntime.all(),
+        spatialRuntimeAdapter.getAll().map(
+
+            item => ({
+
+                roomId:
+                    item.roomId,
+
+                status:
+                    item.status,
+
+                activity:
+                    item.activity,
+
+                lastSync:
+                    item.lastSync
+
+            })
+
+        ),
+
 
 
     intelligence:
@@ -78,6 +109,27 @@ MysticOSSpatialCommandSurfaceContract = {
         templeIntelligence.getAll(),
 
 
-    governance
+
+    governance:
+
+    {
+
+        status:
+            governance.status,
+
+
+        authority:
+            governance.authority,
+
+
+        policyCount:
+            governance.policyCount,
+
+
+        timestamp:
+            governance.timestamp
+
+    }
+
 
 };

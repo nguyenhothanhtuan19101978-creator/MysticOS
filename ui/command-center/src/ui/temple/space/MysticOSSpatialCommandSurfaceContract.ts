@@ -22,40 +22,46 @@ import type {
     IntelligenceRoom
 } from "../intelligence/IntelligenceRoom";
 
-import type {
-    GovernanceState
-} from "../governance/GovernanceState";
-
 
 export interface MysticOSSpatialCommandSurfaceContract {
 
-    id: string;
+
+    id:
+        string;
+
+
 
     composition:
         MysticOSSpatialCompositionContract;
+
 
 
     livingSpace:
         MysticOSLivingSpaceSurfaceContract;
 
 
+
     environment:
         TempleEnvironmentContract;
+
 
 
     harmony:
         TempleHarmonyContract;
 
 
+
     runtime:
         TempleRuntimeState[];
+
 
 
     intelligence:
         IntelligenceRoom[];
 
 
+
     governance:
-        GovernanceState;
+        Record<string, unknown>;
 
 }
