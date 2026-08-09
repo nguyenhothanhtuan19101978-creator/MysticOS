@@ -26,6 +26,9 @@ import {
 import {
     TempleEnvironmentSurface
 } from "./TempleEnvironmentSurface";
+import type {
+    MysticOSInteractionResponseContract
+} from "../contracts/MysticOSInteractionResponseContract";
 
 
 import {
@@ -44,6 +47,10 @@ interface Props {
         MysticOSSpatialInteractionContext;
 
 
+    response?:
+        MysticOSInteractionResponseContract;
+
+
     children:
         ReactNode;
 
@@ -56,6 +63,8 @@ export function MysticOSSpatialCommandSurface({
     surface,
 
     interaction,
+
+    response,
 
     children
 
@@ -181,7 +190,17 @@ export function MysticOSSpatialCommandSurface({
 
                             }
 
+data-response-type={
+    response?.type
+}
 
+data-response-active={
+    response?.active
+}
+
+data-response-message={
+    response?.message
+}
                             data-intelligence-rooms={
 
                                 intelligenceRooms
