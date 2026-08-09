@@ -19,8 +19,13 @@ import type {
 } from "../runtime/TempleRuntimeState";
 
 import type {
-    IntelligenceProfile
-} from "../intelligence/IntelligenceProfile";
+    IntelligenceRoom
+} from "../intelligence/IntelligenceRoom";
+
+import type {
+    GovernanceState
+} from "../governance/GovernanceState";
+
 
 export interface MysticOSSpatialCommandSurfaceContract {
 
@@ -29,22 +34,28 @@ export interface MysticOSSpatialCommandSurfaceContract {
     composition:
         MysticOSSpatialCompositionContract;
 
+
     livingSpace:
         MysticOSLivingSpaceSurfaceContract;
+
 
     environment:
         TempleEnvironmentContract;
 
+
     harmony:
         TempleHarmonyContract;
 
+
     runtime:
-        TempleRuntimeState;
+        TempleRuntimeState[];
+
 
     intelligence:
-        IntelligenceProfile;
+        IntelligenceRoom[];
+
 
     governance:
-        "ACTIVE"
-        | "INACTIVE";
+        GovernanceState;
+
 }

@@ -51,6 +51,27 @@ export function MysticOSSpatialCommandSurface({
 
     }
 
+    const runtimeRooms =
+        surface.runtime
+            .map(
+                state =>
+                    state.roomId
+            )
+            .join(",");
+
+    const intelligenceRooms =
+        surface.intelligence
+            .map(
+                room =>
+                    room.roomId
+            )
+            .join(",");
+
+    const governanceState =
+        JSON.stringify(
+            surface.governance
+        );
+
     return (
 
         <MysticOSSpatialComposition
@@ -91,24 +112,16 @@ export function MysticOSSpatialCommandSurface({
                                 surface.id
                             }
 
-                            data-runtime-status={
-                                surface.runtime.status
+                            data-runtime-rooms={
+                                runtimeRooms
                             }
 
-                            data-runtime-activity={
-                                surface.runtime.activity
-                            }
-
-                            data-intelligence-id={
-                                surface.intelligence.id
-                            }
-
-                            data-intelligence-role={
-                                surface.intelligence.role
+                            data-intelligence-rooms={
+                                intelligenceRooms
                             }
 
                             data-governance-state={
-                                surface.governance
+                                governanceState
                             }
 
                             style={{
@@ -139,5 +152,4 @@ export function MysticOSSpatialCommandSurface({
         </MysticOSSpatialComposition>
 
     );
-
 }
