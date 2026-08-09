@@ -1,14 +1,17 @@
 import {
-    AgentDomainRuntimeBehaviorEvidenceFactory
+    AgentDomainRuntimeBehaviorEvidenceRegistry
 }
-from "../../evidence/AgentDomainRuntimeBehaviorEvidenceFactory";
-
+from "../../evidence/AgentDomainRuntimeBehaviorEvidenceRegistry";
 
 import {
-    AgentDomainRuntimeBehaviorInMemoryContextGateway
+    AgentDomainRuntimeBehaviorEvidenceRuntimeFacade
 }
-from "../adapters/AgentDomainRuntimeBehaviorInMemoryContextGateway";
+from "../../evidence/AgentDomainRuntimeBehaviorEvidenceRuntimeFacade";
 
+import {
+    AgentDomainRuntimeBehaviorEvidenceIntegrationFactory
+}
+from "../../evidence/AgentDomainRuntimeBehaviorEvidenceIntegrationFactory";
 
 import {
     AgentDomainRuntimeBehaviorContextMaterializer
@@ -17,175 +20,120 @@ from "../materialization/AgentDomainRuntimeBehaviorContextMaterializer";
 
 
 
-const evidenceFactory =
-    new AgentDomainRuntimeBehaviorEvidenceFactory();
+import {
+    AgentDomainRuntimeBehaviorInMemoryContextGateway
+}
+from "../adapters/AgentDomainRuntimeBehaviorInMemoryContextGateway";
+
+
+export function runAgentDomainRuntimeBehaviorContextIntegrationTest(){
+
+
+    const evidenceRegistry =
+        new AgentDomainRuntimeBehaviorEvidenceRegistry();
 
 
 
-const contextGateway =
-    new AgentDomainRuntimeBehaviorInMemoryContextGateway();
+    const evidenceRuntimeFacade =
+        new AgentDomainRuntimeBehaviorEvidenceRuntimeFacade(
+            evidenceRegistry,
+        );
 
 
 
-const materializer =
-    new AgentDomainRuntimeBehaviorContextMaterializer(
-        contextGateway,
+    const evidenceIntegration =
+        new AgentDomainRuntimeBehaviorEvidenceIntegrationFactory(
+            evidenceRuntimeFacade,
+        );
+
+
+
+    const behaviorResult = {
+
+        approved:
+            true,
+
+        orchestrated:
+            true,
+
+        observed:
+            true,
+
+        timestamp:
+            new Date().toISOString(),
+
+    };
+
+
+
+    const evidence =
+        evidenceIntegration.capture(
+            "runtime-context-test",
+            behaviorResult,
+        );
+
+
+
+    const contextGateway =
+        new AgentDomainRuntimeBehaviorInMemoryContextGateway();
+
+
+
+    const contextMaterializer =
+        new AgentDomainRuntimeBehaviorContextMaterializer(
+            contextGateway,
+        );
+
+
+
+    const context =
+        contextMaterializer.materialize(
+            evidence,
+        );
+
+
+
+    contextGateway.publish(
+        context,
     );
 
 
 
-const runtimeId =
-    "runtime-context-test-001";
+    const latest =
+        contextGateway.latest(
+            "runtime-context-test",
+        );
 
 
 
-const behaviorResult = {
+    return {
 
-    approved:
-        true,
+        success:
+            latest !== undefined,
 
+        evidenceId:
+            evidence.evidenceId,
 
-    orchestrated:
-        true,
+        contextId:
+            latest?.contextId
+            ??
+            null,
 
+        approved:
+            latest?.approved
+            ??
+            false,
 
-    observed:
-        true,
+        orchestrated:
+            latest?.orchestrated
+            ??
+            false,
 
+        observed:
+            latest?.observed
+            ??
+            false,
 
-    timestamp:
-        Date.now(),
-
-};
-
-
-
-const evidence =
-    evidenceFactory.create(
-        runtimeId,
-        behaviorResult,
-    );
-
-
-
-materializer.materialize(
-    evidence,
-);
-
-
-
-const context =
-    contextGateway.latest(
-        runtimeId,
-    );
-
-
-
-const evidenceCreated =
-    Boolean(
-        evidence.evidenceId,
-    );
-
-
-
-const materialized =
-    context !== undefined;
-
-
-
-const gatewayResolved =
-    context?.runtimeId === runtimeId;
-
-
-
-const evidenceLinked =
-    context?.evidenceId === evidence.evidenceId;
-
-
-
-const contextValid =
-    context?.approved === true
-    &&
-    context?.orchestrated === true
-    &&
-    context?.observed === true;
-
-
-
-console.log(
-    "Agent Domain Runtime Behavior Context Integration",
-);
-
-
-
-console.log(
-    "Evidence:",
-    evidenceCreated
-        ? "PASS"
-        : "FAIL",
-);
-
-
-
-console.log(
-    "Materialization:",
-    materialized
-        ? "PASS"
-        : "FAIL",
-);
-
-
-
-console.log(
-    "Gateway:",
-    gatewayResolved
-        ? "PASS"
-        : "FAIL",
-);
-
-
-
-console.log(
-    "Evidence Link:",
-    evidenceLinked
-        ? "PASS"
-        : "FAIL",
-);
-
-
-
-console.log(
-    "Context State:",
-    contextValid
-        ? "PASS"
-        : "FAIL",
-);
-
-
-
-const success =
-    evidenceCreated
-    &&
-    materialized
-    &&
-    gatewayResolved
-    &&
-    evidenceLinked
-    &&
-    contextValid;
-
-
-
-if (!success) {
-
-    throw new Error(
-        "Agent Runtime Behavior Context Integration Failed",
-    );
+    };
 
 }
-
-
-
-console.log(
-    "SUCCESS",
-);

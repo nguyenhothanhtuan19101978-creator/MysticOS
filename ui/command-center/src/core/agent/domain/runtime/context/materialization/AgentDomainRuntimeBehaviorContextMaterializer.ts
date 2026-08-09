@@ -1,46 +1,51 @@
 import type {
     AgentDomainRuntimeBehaviorEvidenceContract
 }
-from "../evidence/AgentDomainRuntimeBehaviorEvidenceContract";
-
+from "../../evidence/AgentDomainRuntimeBehaviorEvidenceContract";
 
 import type {
     AgentDomainRuntimeBehaviorContextGateway
 }
-from "../context/AgentDomainRuntimeBehaviorContextGateway";
-
+from "../AgentDomainRuntimeBehaviorContextGateway";
 
 import {
     AgentDomainRuntimeBehaviorContextFactory
 }
 from "../AgentDomainRuntimeBehaviorContextFactory";
 
+import type {
+    AgentDomainRuntimeBehaviorContextContract
+}
+from "../AgentDomainRuntimeBehaviorContextContract";
+
 
 export class AgentDomainRuntimeBehaviorContextMaterializer {
-
-
-    private readonly factory:
-        AgentDomainRuntimeBehaviorContextFactory;
 
 
     private readonly gateway:
         AgentDomainRuntimeBehaviorContextGateway;
 
 
+    private readonly factory:
+        AgentDomainRuntimeBehaviorContextFactory;
+
+
 
     constructor(
         gateway:
             AgentDomainRuntimeBehaviorContextGateway,
-    ) {
-
-        this.factory =
-            new AgentDomainRuntimeBehaviorContextFactory();
-
+    ){
 
         this.gateway =
             gateway;
 
+
+        this.factory =
+            new AgentDomainRuntimeBehaviorContextFactory();
+
     }
+
+
 
 
 
@@ -48,7 +53,7 @@ export class AgentDomainRuntimeBehaviorContextMaterializer {
         evidence:
             AgentDomainRuntimeBehaviorEvidenceContract,
     ):
-        void {
+        AgentDomainRuntimeBehaviorContextContract {
 
 
         const context =
@@ -57,11 +62,15 @@ export class AgentDomainRuntimeBehaviorContextMaterializer {
             );
 
 
+
         this.gateway.publish(
             context,
         );
 
-    }
 
+
+        return context;
+
+    }
 
 }
