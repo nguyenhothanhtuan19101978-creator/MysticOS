@@ -10,15 +10,21 @@ const provider =
 
 const result =
     provider.store(
+
         "workspace-recommendation-test",
+
         "workspace-evolution-test",
+
         "generated"
     );
 
 
 if (
+
     result.memoryState !== "stored" ||
+
     result.learningSignal !== "generated"
+
 ) {
 
     throw new Error(
@@ -28,6 +34,8 @@ if (
 
 
 console.log(
+
     "WorkspaceRecommendationMemoryProviderTest PASS",
+
     result
 );
