@@ -1,7 +1,15 @@
-﻿import {
+﻿/**
+ * MCK-SPACE-005.4
+ *
+ * Spatial Camera Focus Provider Test
+ */
+
+
+import {
     SpatialCameraFocusProvider
 }
 from "../SpatialCameraFocusProvider";
+
 
 
 const provider =
@@ -11,70 +19,74 @@ new SpatialCameraFocusProvider({
         "founder-spatial-camera",
 
 
-    targetEntity:
-        "constitution-core-node"
+    entityId:
+        "constitution-core-node",
+
+
+    mode:
+        "inspect"
 
 });
 
 
+
 const focus =
-    provider.provide();
+provider.provide();
 
 
 
-if (
-    focus.focusId !==
-        "founder-camera-focus"
-) {
+if(
+focus.cameraId !==
+"founder-spatial-camera"
+){
 
-    throw new Error(
-        "Camera focus identity failed"
-    );
-
-}
-
-
-
-if (
-    focus.cameraId !==
-        "founder-spatial-camera"
-) {
-
-    throw new Error(
-        "Camera binding failed"
-    );
+throw new Error(
+"Camera identity failed"
+);
 
 }
 
 
 
-if (
-    focus.targetEntity !==
-        "constitution-core-node"
-) {
+if(
+focus.targetEntityId !==
+"constitution-core-node"
+){
 
-    throw new Error(
-        "Camera target propagation failed"
-    );
+throw new Error(
+"Camera target failed"
+);
 
 }
 
 
 
-if (
-    focus.state !==
-        "focused"
-) {
+if(
+focus.focusMode !==
+"inspect"
+){
 
-    throw new Error(
-        "Camera focus state failed"
-    );
+throw new Error(
+"Camera mode failed"
+);
+
+}
+
+
+
+if(
+focus.active !== true
+){
+
+throw new Error(
+"Camera activation failed"
+);
 
 }
 
 
 
 console.log(
-    "SpatialCameraFocusProviderTest PASS",
-    focus
+"SpatialCameraFocusProviderTest PASS",
+focus
 );

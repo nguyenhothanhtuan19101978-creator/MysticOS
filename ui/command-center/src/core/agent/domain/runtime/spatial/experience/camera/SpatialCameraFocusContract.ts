@@ -1,29 +1,45 @@
-﻿export type SpatialCameraFocusState =
-    | "focused"
-    | "tracking"
-    | "idle";
+﻿/**
+ * MCK-SPACE-005.4
+ *
+ * Spatial Camera Focus Contract
+ *
+ * Defines camera focus intent
+ * inside spatial experience layer.
+ */
+
+
+export type SpatialCameraFocusMode =
+    | "orbit"
+    | "follow"
+    | "inspect";
+
 
 
 export interface SpatialCameraFocusContract {
-
-
-    focusId:
-        string;
 
 
     cameraId:
         string;
 
 
-    targetEntity:
+
+    targetEntityId:
         string;
 
 
-    state:
-        SpatialCameraFocusState;
+
+    focusMode:
+        SpatialCameraFocusMode;
 
 
-    transitionDuration:
-        number;
+
+    transition:
+        "instant"
+        | "smooth";
+
+
+
+    active:
+        boolean;
 
 }

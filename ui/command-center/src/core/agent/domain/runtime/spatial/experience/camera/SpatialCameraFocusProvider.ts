@@ -1,7 +1,15 @@
-﻿import type {
+﻿/**
+ * MCK-SPACE-005.4
+ *
+ * Spatial Camera Focus Provider
+ */
+
+
+import type {
     SpatialCameraFocusContract
 }
 from "./SpatialCameraFocusContract";
+
 
 
 export interface SpatialCameraFocusRequest {
@@ -11,14 +19,25 @@ export interface SpatialCameraFocusRequest {
         string;
 
 
-    targetEntity:
+
+    entityId:
         string;
+
+
+
+    mode:
+        "orbit"
+        | "follow"
+        | "inspect";
 
 }
 
 
 
+
+
 export class SpatialCameraFocusProvider {
+
 
 
     private readonly request:
@@ -29,12 +48,14 @@ export class SpatialCameraFocusProvider {
     constructor(
         request:
             SpatialCameraFocusRequest
-    ) {
+    ){
 
         this.request =
             request;
 
     }
+
+
 
 
 
@@ -44,24 +65,25 @@ export class SpatialCameraFocusProvider {
 
         return {
 
-            focusId:
-                "founder-camera-focus",
-
 
             cameraId:
                 this.request.cameraId,
 
 
-            targetEntity:
-                this.request.targetEntity,
+            targetEntityId:
+                this.request.entityId,
 
 
-            state:
-                "focused",
+            focusMode:
+                this.request.mode,
 
 
-            transitionDuration:
-                800
+            transition:
+                "smooth",
+
+
+            active:
+                true
 
         };
 
