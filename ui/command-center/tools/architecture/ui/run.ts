@@ -1,23 +1,69 @@
-import { UiSurfaceScanner } from "./UiSurfaceScanner"
-import { UiSurfaceClassifier } from "./UiSurfaceClassifier"
-import { UiSurfaceReport } from "./UiSurfaceReport"
+import { UiWorkspaceDiscovery }
+from "./UiWorkspaceDiscovery";
 
-const scanner = new UiSurfaceScanner()
-const classifier = new UiSurfaceClassifier()
-const reporter = new UiSurfaceReport()
+import { UiSurfaceScanner }
+from "./UiSurfaceScanner";
 
-const files = process.argv.slice(2)
+import { UiSurfaceClassifier }
+from "./UiSurfaceClassifier";
 
-const surfaces = scanner.scan(files)
-    .map(file=>({
-        file,
-        space:classifier.classify(file)
-    }))
+import { UiSurfaceInventoryWriter }
+from "./UiSurfaceInventoryWriter";
+
+
+const discovery =
+    new UiWorkspaceDiscovery();
+
+
+const scanner =
+    new UiSurfaceScanner();
+
+
+const classifier =
+    new UiSurfaceClassifier();
+
+
+const writer =
+    new UiSurfaceInventoryWriter();
+
+
+
+const files =
+    discovery.discover(
+        "src"
+    );
+
+
+
+const artifacts =
+    scanner.scan(
+        files
+    )
+    .map(
+        file=>({
+
+            file,
+
+            space:
+                classifier.classify(
+                    file
+                )
+
+        })
+    );
+
+
+
+const report =
+    writer.write(
+        artifacts
+    );
+
 
 console.log(
     JSON.stringify(
-        reporter.generate(surfaces),
+        report,
         null,
         2
     )
-)
+);
