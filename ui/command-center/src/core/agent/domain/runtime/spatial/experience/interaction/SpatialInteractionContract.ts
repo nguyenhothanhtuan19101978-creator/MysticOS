@@ -1,34 +1,44 @@
-﻿export type SpatialInteractionType =
-    | "focus"
+﻿/**
+ * MCK-SPACE-005.5
+ *
+ * Spatial Interaction Contract
+ *
+ * Defines founder interaction intent
+ * inside spatial experience layer.
+ */
+
+
+export type SpatialInteractionType =
     | "select"
+    | "focus"
     | "inspect";
 
 
-export type SpatialInteractionState =
-    | "ready"
-    | "executing"
-    | "completed";
-
 
 export interface SpatialInteractionContract {
+
 
     interactionId:
         string;
 
 
-    type:
-        SpatialInteractionType;
 
-
-    targetEntity:
+    entityId:
         string;
 
 
-    state:
-        SpatialInteractionState;
+
+    interactionType:
+        SpatialInteractionType;
 
 
-    confidence:
-        number;
+
+    source:
+        "founder-command-center";
+
+
+
+    processed:
+        boolean;
 
 }

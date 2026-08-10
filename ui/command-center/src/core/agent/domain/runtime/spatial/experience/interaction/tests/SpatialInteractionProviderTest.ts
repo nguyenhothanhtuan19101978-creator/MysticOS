@@ -1,80 +1,88 @@
-﻿import {
+﻿/**
+ * MCK-SPACE-005.5
+ *
+ * Spatial Interaction Provider Test
+ */
+
+
+import {
     SpatialInteractionProvider
 }
 from "../SpatialInteractionProvider";
 
 
+
 const provider =
 new SpatialInteractionProvider({
 
+    entityId:
+        "constitution-core-node",
+
+
     type:
-        "focus",
-
-
-    targetEntity:
-        "founder-command-core"
+        "focus"
 
 });
 
 
+
 const interaction =
-    provider.provide();
+provider.provide();
 
 
 
-if (
-    interaction.interactionId !==
-        "founder-spatial-interaction"
-) {
+if(
+interaction.entityId !==
+"constitution-core-node"
+){
 
-    throw new Error(
-        "Spatial interaction identity failed"
-    );
-
-}
-
-
-
-if (
-    interaction.type !==
-        "focus"
-) {
-
-    throw new Error(
-        "Spatial interaction type failed"
-    );
+throw new Error(
+"Interaction entity binding failed"
+);
 
 }
 
 
 
-if (
-    interaction.targetEntity !==
-        "founder-command-core"
-) {
+if(
+interaction.interactionType !==
+"focus"
+){
 
-    throw new Error(
-        "Spatial interaction target failed"
-    );
+throw new Error(
+"Interaction type failed"
+);
 
 }
 
 
 
-if (
-    interaction.state !==
-        "completed"
-) {
+if(
+interaction.source !==
+"founder-command-center"
+){
 
-    throw new Error(
-        "Spatial interaction state failed"
-    );
+throw new Error(
+"Interaction source failed"
+);
+
+}
+
+
+
+if(
+interaction.processed !== true
+){
+
+throw new Error(
+"Interaction processing failed"
+);
 
 }
 
 
 
 console.log(
-    "SpatialInteractionProviderTest PASS",
-    interaction
+"SpatialInteractionProviderTest PASS",
+interaction
 );

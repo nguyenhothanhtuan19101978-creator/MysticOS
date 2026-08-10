@@ -1,24 +1,37 @@
-﻿import type {
-    SpatialInteractionContract,
-    SpatialInteractionType
+﻿/**
+ * MCK-SPACE-005.5
+ *
+ * Spatial Interaction Provider
+ */
+
+
+import type {
+    SpatialInteractionContract
 }
 from "./SpatialInteractionContract";
 
 
+
 export interface SpatialInteractionRequest {
 
-    type:
-        SpatialInteractionType;
 
-
-    targetEntity:
+    entityId:
         string;
+
+
+
+    type:
+        "select"
+        | "focus"
+        | "inspect";
 
 }
 
 
 
+
 export class SpatialInteractionProvider {
+
 
 
     private readonly request:
@@ -29,12 +42,14 @@ export class SpatialInteractionProvider {
     constructor(
         request:
             SpatialInteractionRequest
-    ) {
+    ){
 
         this.request =
             request;
 
     }
+
+
 
 
 
@@ -44,24 +59,25 @@ export class SpatialInteractionProvider {
 
         return {
 
+
             interactionId:
-                "founder-spatial-interaction",
+                "spatial-interaction-runtime",
 
 
-            type:
+            entityId:
+                this.request.entityId,
+
+
+            interactionType:
                 this.request.type,
 
 
-            targetEntity:
-                this.request.targetEntity,
+            source:
+                "founder-command-center",
 
 
-            state:
-                "completed",
-
-
-            confidence:
-                0.99
+            processed:
+                true
 
         };
 
