@@ -4,16 +4,15 @@
  * Unified Command Center View Adapter
  *
  * Responsibility:
+ *
  * - Convert unified intelligence
  *   snapshot into UI view model.
  */
-
 
 import type {
     UnifiedIntelligenceSurfaceContract
 }
 from "./UnifiedIntelligenceSurfaceContract";
-
 
 import type {
     UnifiedCommandCenterViewModel
@@ -25,11 +24,19 @@ from "./UnifiedCommandCenterViewModel";
 export class UnifiedCommandCenterViewAdapter {
 
 
+    private readonly surface:
+        UnifiedIntelligenceSurfaceContract;
+
+
 
     constructor(
-        private readonly surface:
+        surface:
             UnifiedIntelligenceSurfaceContract
-    ) {}
+    ) {
+
+        this.surface = surface;
+
+    }
 
 
 
@@ -79,5 +86,6 @@ export class UnifiedCommandCenterViewAdapter {
         };
 
     }
+
 
 }

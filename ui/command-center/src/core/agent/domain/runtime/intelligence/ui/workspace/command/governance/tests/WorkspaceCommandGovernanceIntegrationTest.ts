@@ -1,22 +1,31 @@
-﻿import {
+﻿import type {
+    WorkspaceCommandContract
+} from "../../WorkspaceCommandContract";
+
+
+import {
     WorkspaceCommandGovernanceDecisionProvider
-}
-from "../WorkspaceCommandGovernanceDecisionProvider";
+} from "../WorkspaceCommandGovernanceDecisionProvider";
 
 
-const command = {
+
+const command: WorkspaceCommandContract = {
 
     commandId:
         "workspace-command-governance-test",
 
+
     commandType:
         "inspect",
+
 
     source:
         "founder-command-center",
 
+
     target:
         "intelligence-workspace",
+
 
     payload:
     {
@@ -24,8 +33,10 @@ const command = {
             "workspace"
     },
 
+
     governanceRequired:
         true,
+
 
     createdAt:
         new Date().toISOString()
@@ -49,14 +60,18 @@ const result = {
     commandId:
         decision.commandId,
 
+
     governanceState:
         decision.governanceState,
+
 
     reason:
         decision.reason,
 
+
     constitutionBoundary:
         decision.constitutionBoundary,
+
 
     confidence:
         decision.confidence
@@ -66,11 +81,19 @@ const result = {
 
 
 if (
-    result.governanceState !== "observing"
+
+    result.governanceState !==
+        "observing"
+
     ||
-    result.constitutionBoundary !== "preserved"
+
+    result.constitutionBoundary !==
+        "preserved"
+
     ||
+
     result.confidence <= 0
+
 ) {
 
     throw new Error(

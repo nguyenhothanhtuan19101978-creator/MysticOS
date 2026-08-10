@@ -6,12 +6,15 @@
  * Validates:
  *
  * Unified Intelligence Surface
- *        ->
+ *
+ *     ->
+ *
  * Panel Provider
- *        ->
+ *
+ *     ->
+ *
  * Presentation Contract
  */
-
 
 import {
     UnifiedIntelligencePanelProvider
@@ -30,7 +33,7 @@ const unifiedSurface = {
 
 
             health:
-                "healthy",
+                "healthy" as const,
 
 
             confidence:

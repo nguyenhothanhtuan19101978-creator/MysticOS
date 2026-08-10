@@ -8,7 +8,6 @@
  * while preserving command boundary.
  */
 
-
 import type {
     WorkspaceCommandContract,
     WorkspaceCommandType
@@ -35,12 +34,20 @@ export interface WorkspaceCommandRequest {
 export class WorkspaceCommandProvider {
 
 
+    private readonly source:
+        WorkspaceCommandContract["source"];
+
+
 
     constructor(
-        private readonly source:
+        source:
             WorkspaceCommandContract["source"]
             = "founder-command-center"
-    ) {}
+    ) {
+
+        this.source = source;
+
+    }
 
 
 
@@ -91,5 +98,6 @@ export class WorkspaceCommandProvider {
         };
 
     }
+
 
 }

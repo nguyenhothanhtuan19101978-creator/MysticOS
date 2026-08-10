@@ -4,16 +4,15 @@
  * Spatial Command Center View Adapter
  *
  * Responsibility:
+ *
  * - Transform spatial surface observation
  *   into command center view model.
  */
-
 
 import type {
     SpatialIntelligenceSurfaceContract
 }
 from "./SpatialIntelligenceSurfaceContract";
-
 
 import type {
     SpatialCommandCenterViewModel
@@ -25,10 +24,19 @@ from "./SpatialCommandCenterViewModel";
 export class SpatialCommandCenterViewAdapter {
 
 
+    private readonly surface:
+        SpatialIntelligenceSurfaceContract;
+
+
+
     constructor(
-        private readonly surface:
+        surface:
             SpatialIntelligenceSurfaceContract
-    ) {}
+    ) {
+
+        this.surface = surface;
+
+    }
 
 
 
@@ -78,5 +86,6 @@ export class SpatialCommandCenterViewAdapter {
         };
 
     }
+
 
 }

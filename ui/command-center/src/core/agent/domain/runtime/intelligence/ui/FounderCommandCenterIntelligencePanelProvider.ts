@@ -4,34 +4,40 @@
  * Founder Command Center Intelligence Panel Provider
  *
  * Responsibility:
+ *
  * - Compose UI panel state from intelligence surface.
  *
  * Boundary:
  * Provider exposes observation only.
  */
 
-
 import type {
     FounderCommandCenterIntelligencePanelContract,
     FounderCommandCenterIntelligencePanelState
-}
-from "./FounderCommandCenterIntelligencePanelContract";
-
+} from "./FounderCommandCenterIntelligencePanelContract";
 
 import type {
     AgentDomainRuntimeIntelligenceUISurfaceContract
-}
-from "./AgentDomainRuntimeIntelligenceUISurfaceContract";
+} from "./AgentDomainRuntimeIntelligenceUISurfaceContract";
 
 
 export class FounderCommandCenterIntelligencePanelProvider
 implements FounderCommandCenterIntelligencePanelContract {
 
 
+    private readonly surface:
+        AgentDomainRuntimeIntelligenceUISurfaceContract;
+
+
+
     constructor(
-        private readonly surface:
+        surface:
             AgentDomainRuntimeIntelligenceUISurfaceContract
-    ) {}
+    ) {
+
+        this.surface = surface;
+
+    }
 
 
 
@@ -80,5 +86,6 @@ implements FounderCommandCenterIntelligencePanelContract {
         };
 
     }
+
 
 }

@@ -6,28 +6,34 @@
  * Validates:
  *
  * Runtime Snapshot
- *        ↓
+ *
+ *      ↓
+ *
  * Runtime Binding Provider
- *        ↓
+ *
+ *      ↓
+ *
  * Workspace Composition
  */
 
 
+import type {
+    WorkspaceRuntimeSnapshot
+} from "../WorkspaceRuntimeBindingProvider";
+
+
 import {
     WorkspaceRuntimeBindingProvider
-}
-from "../WorkspaceRuntimeBindingProvider";
+} from "../WorkspaceRuntimeBindingProvider";
 
 
 import {
     IntelligenceWorkspaceProvider
-}
-from "../../IntelligenceWorkspaceProvider";
+} from "../../IntelligenceWorkspaceProvider";
 
 
 
-const runtimeSnapshot = {
-
+const runtimeSnapshot: WorkspaceRuntimeSnapshot = {
 
     runtimeId:
         "runtime-intelligence-core",
@@ -99,7 +105,6 @@ const workspaceProvider =
         [
 
             {
-
 
                 panelId:
                     "unified-intelligence-panel",
@@ -173,23 +178,30 @@ if (
 console.log(
     "WorkspaceRuntimeBindingIntegrationTest PASS",
     {
+
         runtimeId:
             binding.runtimeId,
+
 
         runtimeHealth:
             binding.runtimeHealth,
 
+
         confidence:
             binding.confidence,
+
 
         evidenceCount:
             binding.evidenceCount,
 
+
         governanceState:
             binding.governanceState,
 
+
         workspaceId:
             workspace.workspaceId,
+
 
         workspaceState:
             workspace.state

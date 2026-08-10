@@ -6,12 +6,12 @@
  * Validates:
  *
  * Founder Intelligence
- *        +
+ * +
  * Spatial Intelligence
- *        ->
+ *
+ * ->
  * Unified Command Center Surface
  */
-
 
 import {
     UnifiedCommandCenterViewAdapter
@@ -22,7 +22,6 @@ from "../UnifiedCommandCenterViewAdapter";
 
 const unifiedSurface = {
 
-
     getUnifiedIntelligenceSnapshot() {
 
 
@@ -30,7 +29,7 @@ const unifiedSurface = {
 
 
             health:
-                "healthy",
+                "healthy" as const,
 
 
             confidence:
@@ -79,14 +78,14 @@ const unifiedSurface = {
 
 
 const adapter =
-    new UnifiedCommandCenterViewAdapter(
-        unifiedSurface
-    );
+new UnifiedCommandCenterViewAdapter(
+    unifiedSurface
+);
 
 
 
 const view =
-    adapter.adapt();
+adapter.adapt();
 
 
 

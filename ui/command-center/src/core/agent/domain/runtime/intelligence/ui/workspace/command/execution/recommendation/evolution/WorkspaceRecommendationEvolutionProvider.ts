@@ -1,4 +1,4 @@
-import {
+import type {
     WorkspaceRecommendationEvolutionContract
 } from "./WorkspaceRecommendationEvolutionContract";
 
@@ -10,7 +10,8 @@ export class WorkspaceRecommendationEvolutionProvider {
         recommendationId: string,
         feedbackId: string,
         learningSignal: string
-    ): WorkspaceRecommendationEvolutionContract {
+    ):
+        WorkspaceRecommendationEvolutionContract {
 
 
         return {
@@ -39,6 +40,10 @@ export class WorkspaceRecommendationEvolutionProvider {
 
             observation:
                 "Recommendation evolution intelligence active."
+
         };
+
     }
+
+
 }

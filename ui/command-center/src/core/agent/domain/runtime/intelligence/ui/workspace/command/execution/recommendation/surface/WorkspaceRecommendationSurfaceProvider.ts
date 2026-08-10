@@ -1,4 +1,4 @@
-import {
+import type {
     WorkspaceRecommendationSurfaceContract
 }
 from "./WorkspaceRecommendationSurfaceContract";
@@ -12,7 +12,8 @@ export class WorkspaceRecommendationSurfaceProvider {
         governanceState: string,
         confidence: number,
         summary: string
-    ): WorkspaceRecommendationSurfaceContract {
+    ):
+        WorkspaceRecommendationSurfaceContract {
 
 
         const visible =
@@ -21,28 +22,39 @@ export class WorkspaceRecommendationSurfaceProvider {
 
         return {
 
+
             surfaceId:
                 "workspace-recommendation-surface-" +
                 Date.now(),
 
+
             recommendationId,
+
 
             governanceState,
 
+
             confidence,
+
 
             displayState:
                 visible
                     ? "available"
                     : "restricted",
 
+
             visibility:
                 visible
                     ? "visible"
                     : "hidden",
 
+
             observation:
                 summary
+
         };
+
     }
+
+
 }

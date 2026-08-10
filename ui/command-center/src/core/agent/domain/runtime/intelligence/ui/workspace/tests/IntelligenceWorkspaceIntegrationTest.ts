@@ -6,27 +6,34 @@
  * Validates:
  *
  * Unified Intelligence
- *        ↓
+ *
+ *      ↓
+ *
  * Panel Provider
- *        ↓
+ *
+ *      ↓
+ *
  * Workspace Provider
  */
 
 
+import type {
+    UnifiedIntelligenceSurfaceContract
+} from "../../unified/UnifiedIntelligenceSurfaceContract";
+
+
 import {
     UnifiedIntelligencePanelProvider
-}
-from "../../presentation/UnifiedIntelligencePanelProvider";
+} from "../../presentation/UnifiedIntelligencePanelProvider";
 
 
 import {
     IntelligenceWorkspaceProvider
-}
-from "../IntelligenceWorkspaceProvider";
+} from "../IntelligenceWorkspaceProvider";
 
 
 
-const unifiedSurface = {
+const unifiedSurface: UnifiedIntelligenceSurfaceContract = {
 
 
     getUnifiedIntelligenceSnapshot() {
@@ -47,8 +54,8 @@ const unifiedSurface = {
                 "Unified intelligence workspace observation active.",
 
 
-            founder: {
-
+            founder:
+            {
 
                 observation:
                     "Founder intelligence online.",
@@ -60,8 +67,8 @@ const unifiedSurface = {
             },
 
 
-            spatial: {
-
+            spatial:
+            {
 
                 observation:
                     "Spatial intelligence online.",

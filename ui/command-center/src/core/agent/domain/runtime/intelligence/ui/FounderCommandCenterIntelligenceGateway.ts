@@ -4,7 +4,9 @@
  * Founder Command Center Intelligence Gateway
  *
  * Responsibility:
+ *
  * - Provide stable read-only entry point for Founder UI.
+ *
  * - Bridge Command Center and Intelligence Panel Provider.
  *
  * Boundary:
@@ -13,22 +15,29 @@
  * Intelligence decides.
  */
 
-
 import type {
     FounderCommandCenterIntelligencePanelContract,
     FounderCommandCenterIntelligencePanelState
-}
-from "./FounderCommandCenterIntelligencePanelContract";
+} from "./FounderCommandCenterIntelligencePanelContract";
 
 
 
 export class FounderCommandCenterIntelligenceGateway {
 
 
+    private readonly panel:
+        FounderCommandCenterIntelligencePanelContract;
+
+
+
     constructor(
-        private readonly panel:
+        panel:
             FounderCommandCenterIntelligencePanelContract
-    ) {}
+    ) {
+
+        this.panel = panel;
+
+    }
 
 
 
@@ -38,5 +47,6 @@ export class FounderCommandCenterIntelligenceGateway {
         return this.panel.getPanelState();
 
     }
+
 
 }

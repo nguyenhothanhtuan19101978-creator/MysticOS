@@ -4,7 +4,6 @@
  * Spatial Command Center View Adapter Test
  */
 
-
 import {
     SpatialCommandCenterViewAdapter
 }
@@ -17,13 +16,17 @@ const surface = {
 
     getSceneObservation() {
 
+
         return {
+
 
             sceneId:
                 "spatial-main",
 
+
             activeEntities:
                 5,
+
 
             spatialContext:
                 "Founder spatial awareness zone"
@@ -35,13 +38,17 @@ const surface = {
 
     getIntelligenceObservation() {
 
+
         return {
 
+
             health:
-                "healthy",
+                "healthy" as const,
+
 
             confidence:
                 0.96,
+
 
             observation:
                 "Spatial intelligence active."

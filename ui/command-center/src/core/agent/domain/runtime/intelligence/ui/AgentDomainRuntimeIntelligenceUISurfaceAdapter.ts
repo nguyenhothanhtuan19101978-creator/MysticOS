@@ -4,7 +4,9 @@
  * Agent Domain Runtime Intelligence UI Surface Adapter
  *
  * Responsibility:
+ *
  * - Adapt runtime intelligence observations into UI contract.
+ *
  * - Preserve domain ownership of decisions.
  *
  * Boundary:
@@ -37,34 +39,51 @@ export interface AgentDomainRuntimeIntelligenceObservationSource {
 }
 
 
+
 export class AgentDomainRuntimeIntelligenceUISurfaceAdapter
-    implements AgentDomainRuntimeIntelligenceUISurfaceContract {
+implements AgentDomainRuntimeIntelligenceUISurfaceContract {
+
+
+    private readonly source:
+        AgentDomainRuntimeIntelligenceObservationSource;
+
 
 
     constructor(
-        private readonly source:
+        source:
             AgentDomainRuntimeIntelligenceObservationSource
-    ) {}
+    ) {
+
+        this.source = source;
+
+    }
+
 
 
     getStatus():
         AgentDomainRuntimeIntelligenceUIStatus {
 
         return this.source.getRuntimeStatus();
+
     }
+
 
 
     getEvidence():
         AgentDomainRuntimeIntelligenceUIEvidence[] {
 
         return this.source.getRuntimeEvidence();
+
     }
+
 
 
     getGovernanceState():
         AgentDomainRuntimeIntelligenceUIGovernanceState {
 
         return this.source.getGovernanceObservation();
+
     }
+
 
 }

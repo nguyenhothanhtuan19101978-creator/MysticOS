@@ -4,6 +4,7 @@
  * Intelligence Workspace Provider
  *
  * Responsibility:
+ *
  * - Compose intelligence panels
  *   into workspace representation.
  *
@@ -12,12 +13,10 @@
  * Intelligence decides.
  */
 
-
 import type {
     IntelligenceWorkspaceContract
 }
 from "./IntelligenceWorkspaceContract";
-
 
 
 import type {
@@ -30,11 +29,19 @@ from "../presentation/UnifiedIntelligencePanelContract";
 export class IntelligenceWorkspaceProvider {
 
 
+    private readonly panels:
+        UnifiedIntelligencePanelContract[];
+
+
 
     constructor(
-        private readonly panels:
+        panels:
             UnifiedIntelligencePanelContract[]
-    ) {}
+    ) {
+
+        this.panels = panels;
+
+    }
 
 
 
@@ -108,5 +115,6 @@ export class IntelligenceWorkspaceProvider {
             : "ready";
 
     }
+
 
 }

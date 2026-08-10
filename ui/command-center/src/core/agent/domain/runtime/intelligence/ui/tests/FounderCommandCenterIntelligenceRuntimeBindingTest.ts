@@ -4,7 +4,6 @@
  * Founder Command Center Intelligence Runtime Binding Test
  */
 
-
 import {
     createFounderCommandCenterIntelligenceRuntimeBinding
 }
@@ -14,18 +13,24 @@ from "../FounderCommandCenterIntelligenceRuntimeBinding";
 
 const surface = {
 
+
     getStatus() {
 
+
         return {
+
 
             domain:
                 "runtime",
 
+
             health:
-                "healthy",
+                "healthy" as const,
+
 
             confidence:
                 0.99,
+
 
             observation:
                 "Runtime intelligence bound."
@@ -37,21 +42,28 @@ const surface = {
 
     getEvidence() {
 
+
         return [
 
+
             {
+
 
                 id:
                     "evidence-001",
 
+
                 source:
                     "runtime",
 
+
                 category:
-                    "runtime",
+                    "runtime" as const,
+
 
                 severity:
-                    "info",
+                    "info" as const,
+
 
                 timestamp:
                     Date.now()
@@ -65,13 +77,17 @@ const surface = {
 
     getGovernanceState() {
 
+
         return {
 
+
             state:
-                "observing",
+                "observing" as const,
+
 
             observation:
                 "Governance observation active.",
+
 
             confidence:
                 1
@@ -106,6 +122,7 @@ if (
     );
 
 }
+
 
 
 console.log(

@@ -4,6 +4,7 @@
  * Workspace Runtime Binding Provider
  *
  * Responsibility:
+ *
  * - Convert runtime snapshot
  *   into workspace binding model.
  *
@@ -11,7 +12,6 @@
  * Runtime observes.
  * Workspace represents.
  */
-
 
 import type {
     WorkspaceRuntimeBindingContract
@@ -62,11 +62,19 @@ export interface WorkspaceRuntimeSnapshot {
 export class WorkspaceRuntimeBindingProvider {
 
 
+    private readonly snapshot:
+        WorkspaceRuntimeSnapshot;
+
+
 
     constructor(
-        private readonly snapshot:
+        snapshot:
             WorkspaceRuntimeSnapshot
-    ) {}
+    ) {
+
+        this.snapshot = snapshot;
+
+    }
 
 
 
@@ -110,5 +118,6 @@ export class WorkspaceRuntimeBindingProvider {
         };
 
     }
+
 
 }

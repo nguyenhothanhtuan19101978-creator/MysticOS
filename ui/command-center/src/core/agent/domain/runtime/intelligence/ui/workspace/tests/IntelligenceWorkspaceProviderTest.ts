@@ -5,18 +5,20 @@
  */
 
 
+import type {
+    UnifiedIntelligencePanelContract
+} from "../../presentation/UnifiedIntelligencePanelContract";
+
+
 import {
     IntelligenceWorkspaceProvider
-}
-from "../IntelligenceWorkspaceProvider";
+} from "../IntelligenceWorkspaceProvider";
 
 
 
-const panels = [
-
+const panels: UnifiedIntelligencePanelContract[] = [
 
     {
-
 
         panelId:
             "unified-intelligence-panel",
@@ -50,7 +52,6 @@ const panels = [
             1
 
     }
-
 
 ];
 

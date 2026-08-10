@@ -4,6 +4,7 @@
  * Unified Intelligence Panel Provider
  *
  * Responsibility:
+ *
  * - Provide presentation state
  *   from unified intelligence surface.
  *
@@ -12,28 +13,32 @@
  * Provider presents.
  */
 
-
 import type {
     UnifiedIntelligenceSurfaceContract
-}
-from "../unified/UnifiedIntelligenceSurfaceContract";
-
+} from "../unified/UnifiedIntelligenceSurfaceContract";
 
 import type {
     UnifiedIntelligencePanelContract
-}
-from "./UnifiedIntelligencePanelContract";
+} from "./UnifiedIntelligencePanelContract";
 
 
 
 export class UnifiedIntelligencePanelProvider {
 
 
+    private readonly surface:
+        UnifiedIntelligenceSurfaceContract;
+
+
 
     constructor(
-        private readonly surface:
+        surface:
             UnifiedIntelligenceSurfaceContract
-    ) {}
+    ) {
+
+        this.surface = surface;
+
+    }
 
 
 
@@ -94,5 +99,6 @@ export class UnifiedIntelligencePanelProvider {
         };
 
     }
+
 
 }

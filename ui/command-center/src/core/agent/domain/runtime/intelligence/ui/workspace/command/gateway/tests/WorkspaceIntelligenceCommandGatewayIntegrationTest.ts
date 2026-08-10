@@ -1,23 +1,31 @@
-﻿import {
+﻿import type {
+    WorkspaceCommandContract
+} from "../../WorkspaceCommandContract";
+
+
+import {
     WorkspaceIntelligenceCommandGatewayProvider
-}
-from "../WorkspaceIntelligenceCommandGatewayProvider";
+} from "../WorkspaceIntelligenceCommandGatewayProvider";
 
 
 
-const command = {
+const command: WorkspaceCommandContract = {
 
     commandId:
         "workspace-gateway-integration-test",
 
+
     commandType:
         "inspect",
+
 
     source:
         "founder-command-center",
 
+
     target:
         "intelligence-workspace",
+
 
     payload:
     {
@@ -25,8 +33,10 @@ const command = {
             "workspace"
     },
 
+
     governanceRequired:
         true,
+
 
     createdAt:
         new Date().toISOString()
@@ -50,20 +60,26 @@ const result = {
     gatewayId:
         gateway.gatewayId,
 
+
     commandId:
         gateway.commandId,
+
 
     workspaceId:
         gateway.workspaceId,
 
+
     source:
         gateway.source,
+
 
     state:
         gateway.state,
 
+
     governanceRequired:
         gateway.governanceRequired,
+
 
     constitutionBoundary:
         gateway.constitutionBoundary

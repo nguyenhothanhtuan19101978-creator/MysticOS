@@ -1,80 +1,63 @@
 ﻿import type {
   SpatialCommandCenterComposition,
-  SpatialCommandCenterCompositionZone,
-  SpatialCommandSurfaceReference
-}
-from "./SpatialCommandCenterContract";
+  SpatialCommandCompositionZone,
+  SpatialCommandSurfaceReference,
+} from "./SpatialCommandCenterContract";
 
 
-export interface SpatialCommandCenterCompositionAdapter {
-
-  compose(
-    surfaces: SpatialCommandSurfaceReference[]
-  ): SpatialCommandCenterComposition;
-
-}
+export class SpatialCommandCenterCompositionAdapter {
 
 
-export class DefaultSpatialCommandCenterCompositionAdapter
-implements SpatialCommandCenterCompositionAdapter {
-
-
-  compose(
-    surfaces: SpatialCommandSurfaceReference[]
+  public compose(
+    surfaces: SpatialCommandSurfaceReference[],
   ): SpatialCommandCenterComposition {
 
-
-    const zones =
-      this.groupBySpace(surfaces);
-
+    const zones = this.groupBySpace(surfaces);
 
     return {
-
       id: "MYSTIC_COMMAND_CENTER",
-
-      generatedAt:
-        new Date().toISOString(),
-
+      generatedAt: new Date().toISOString(),
       zones,
-
-      totalSurfaces:
-        surfaces.length
-
+      totalSurfaces: surfaces.length,
     };
 
   }
 
 
+
   private groupBySpace(
-    surfaces: SpatialCommandSurfaceReference[]
-  ): SpatialCommandCenterCompositionZone[] {
+    surfaces: SpatialCommandSurfaceReference[],
+  ): SpatialCommandCompositionZone[] {
 
-
-    const map =
+    const grouped =
       new Map<string, SpatialCommandSurfaceReference[]>();
 
 
     for (const surface of surfaces) {
 
       const current =
-        map.get(surface.space) ?? [];
+        grouped.get(surface.space) ?? [];
 
       current.push(surface);
 
-      map.set(surface.space, current);
+      grouped.set(
+        surface.space,
+        current,
+      );
 
     }
 
 
-    return Array.from(map.entries())
-      .map(([space, items]) => ({
 
-        space: space as SpatialCommandCenterCompositionZone["space"],
-
-        surfaces: items
-
-      }));
+    return Array.from(grouped.entries())
+      .map(
+        ([space, zoneSurfaces]) => ({
+          space: space as SpatialCommandCompositionZone["space"],
+          surfaces: zoneSurfaces,
+        }),
+      );
 
   }
+
 
 }

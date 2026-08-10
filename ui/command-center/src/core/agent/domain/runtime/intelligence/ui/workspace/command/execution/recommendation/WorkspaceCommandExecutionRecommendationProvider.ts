@@ -1,4 +1,4 @@
-import {
+import type {
     WorkspaceCommandExecutionRecommendationContract
 }
 from "./WorkspaceCommandExecutionRecommendationContract";
@@ -11,10 +11,12 @@ export class WorkspaceCommandExecutionRecommendationProvider {
         commandId: string,
         workspaceId: string,
         learningPattern: string
-    ): WorkspaceCommandExecutionRecommendationContract {
+    ):
+        WorkspaceCommandExecutionRecommendationContract {
 
 
         return {
+
 
             recommendationId:
                 "workspace-recommendation-" + Date.now(),
@@ -42,6 +44,10 @@ export class WorkspaceCommandExecutionRecommendationProvider {
 
             recommendationState:
                 "observing"
+
         };
+
     }
+
+
 }

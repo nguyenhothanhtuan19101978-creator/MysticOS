@@ -4,7 +4,6 @@
  * Unified Intelligence Panel Provider Test
  */
 
-
 import {
     UnifiedIntelligencePanelProvider
 }
@@ -14,7 +13,6 @@ from "../UnifiedIntelligencePanelProvider";
 
 const surface = {
 
-
     getUnifiedIntelligenceSnapshot() {
 
 
@@ -22,7 +20,7 @@ const surface = {
 
 
             health:
-                "healthy",
+                "healthy" as const,
 
 
             confidence:

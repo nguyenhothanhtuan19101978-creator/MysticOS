@@ -1,4 +1,4 @@
-import {
+import type {
     WorkspaceRecommendationMemoryContract
 }
 from "./WorkspaceRecommendationMemoryContract";
@@ -11,10 +11,12 @@ export class WorkspaceRecommendationMemoryProvider {
         recommendationId: string,
         evolutionId: string,
         learningSignal: string
-    ): WorkspaceRecommendationMemoryContract {
+    ):
+        WorkspaceRecommendationMemoryContract {
 
 
         return {
+
 
             memoryId:
                 `workspace-memory-${Date.now()}`,
@@ -39,6 +41,10 @@ export class WorkspaceRecommendationMemoryProvider {
 
             observation:
                 "Recommendation memory integration active."
+
         };
+
     }
+
+
 }

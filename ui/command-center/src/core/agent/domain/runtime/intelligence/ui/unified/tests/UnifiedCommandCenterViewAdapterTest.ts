@@ -4,7 +4,6 @@
  * Unified Command Center View Adapter Test
  */
 
-
 import {
     UnifiedCommandCenterViewAdapter
 }
@@ -22,7 +21,7 @@ const surface = {
 
 
             health:
-                "healthy",
+                "healthy" as const,
 
 
             confidence:
@@ -83,7 +82,8 @@ const view =
 
 
 if (
-    view.confidenceLabel !== "97%"
+    view.confidenceLabel !==
+    "97%"
 ) {
 
     throw new Error(

@@ -1,7 +1,8 @@
-import {
+import type {
     WorkspaceCommandExecutionIntelligenceEvidence
 }
 from "./WorkspaceCommandExecutionIntelligenceContract";
+
 
 
 export class WorkspaceCommandExecutionIntelligenceProvider {
@@ -9,26 +10,38 @@ export class WorkspaceCommandExecutionIntelligenceProvider {
 
     analyze(
         commandId: string
-    ): WorkspaceCommandExecutionIntelligenceEvidence {
+    ):
+        WorkspaceCommandExecutionIntelligenceEvidence {
+
 
         return {
 
+
             commandId,
+
 
             executionState:
                 "requested",
 
+
             governanceState:
                 "observing",
+
 
             intelligenceState:
                 "active",
 
+
             confidence:
                 0.99,
 
+
             evidenceCount:
                 3
+
         };
+
     }
+
+
 }

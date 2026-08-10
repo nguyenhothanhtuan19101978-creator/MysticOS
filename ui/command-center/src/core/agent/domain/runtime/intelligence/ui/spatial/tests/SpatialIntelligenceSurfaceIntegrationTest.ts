@@ -6,10 +6,11 @@
  * Validates:
  *
  * Spatial Intelligence
- *        ->
+ *
+ *     ->
+ *
  * Spatial Command Center View Model
  */
-
 
 import {
     SpatialCommandCenterViewAdapter
@@ -23,13 +24,17 @@ const spatialSurface = {
 
     getSceneObservation() {
 
+
         return {
+
 
             sceneId:
                 "founder-spatial-zone",
 
+
             activeEntities:
                 12,
+
 
             spatialContext:
                 "MysticOS spatial awareness environment"
@@ -41,13 +46,17 @@ const spatialSurface = {
 
     getIntelligenceObservation() {
 
+
         return {
 
+
             health:
-                "healthy",
+                "healthy" as const,
+
 
             confidence:
                 0.98,
+
 
             observation:
                 "Spatial intelligence observation active."

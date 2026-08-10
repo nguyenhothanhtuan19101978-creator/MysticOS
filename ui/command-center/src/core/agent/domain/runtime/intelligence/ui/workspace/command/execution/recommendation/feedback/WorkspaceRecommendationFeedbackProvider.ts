@@ -1,4 +1,4 @@
-import {
+import type {
     WorkspaceRecommendationFeedbackContract
 }
 from "./WorkspaceRecommendationFeedbackContract";
@@ -13,33 +13,47 @@ export class WorkspaceRecommendationFeedbackProvider {
         observation: string,
         confidence: number,
         feedbackType: string
-    ): WorkspaceRecommendationFeedbackContract {
+    ):
+        WorkspaceRecommendationFeedbackContract {
 
 
         return {
+
 
             feedbackId:
                 "workspace-feedback-" +
                 Date.now(),
 
+
             recommendationId,
+
 
             surfaceId,
 
+
             feedbackType,
+
 
             observation,
 
+
             confidence,
+
 
             runtimeState:
                 "observing",
 
+
             learningSignal:
                 "captured",
 
+
             observationRecorded:
                 true
+
         };
+
     }
+
+
 }

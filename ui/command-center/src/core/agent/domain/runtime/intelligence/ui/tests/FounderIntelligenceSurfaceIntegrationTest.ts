@@ -9,7 +9,6 @@ import {
 }
 from "../FounderCommandCenterIntelligenceRuntimeBinding";
 
-
 import {
     FounderCommandCenterIntelligenceViewAdapter
 }
@@ -19,18 +18,24 @@ from "../FounderCommandCenterIntelligenceViewAdapter";
 
 const surface = {
 
+
     getStatus() {
 
+
         return {
+
 
             domain:
                 "runtime",
 
+
             health:
-                "healthy",
+                "healthy" as const,
+
 
             confidence:
                 0.97,
+
 
             observation:
                 "Runtime intelligence observation active."
@@ -42,21 +47,28 @@ const surface = {
 
     getEvidence() {
 
+
         return [
 
+
             {
+
 
                 id:
                     "runtime-evidence-001",
 
+
                 source:
                     "runtime",
 
+
                 category:
-                    "runtime",
+                    "runtime" as const,
+
 
                 severity:
-                    "info",
+                    "info" as const,
+
 
                 timestamp:
                     Date.now()
@@ -70,13 +82,17 @@ const surface = {
 
     getGovernanceState() {
 
+
         return {
 
+
             state:
-                "observing",
+                "observing" as const,
+
 
             observation:
                 "Governance boundary preserved.",
+
 
             confidence:
                 1
@@ -103,38 +119,50 @@ const panelState =
 
 const surfaceState = {
 
+
     surface:
-        "founder-intelligence",
+        "founder-intelligence" as const,
+
 
     availability:
-        "available",
+        "available" as const,
+
 
     health:
         panelState.health as "healthy",
 
+
     confidence:
         panelState.confidence,
+
 
     observation:
         panelState.observation,
 
+
     evidence: {
+
 
         count:
             panelState.evidenceCount,
+
 
         latestSource:
             "runtime"
 
     },
 
+
     governance: {
+
 
         state:
             panelState.governanceState,
 
+
         observation:
             "Governance boundary preserved.",
+
 
         confidence:
             1
@@ -167,6 +195,7 @@ if (
     );
 
 }
+
 
 
 if (
