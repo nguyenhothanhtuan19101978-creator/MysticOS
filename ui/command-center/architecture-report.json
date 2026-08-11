@@ -1,7 +1,7 @@
 {
     "summary": {
-        "files": 7629,
-        "imports": 5871,
+        "files": 7636,
+        "imports": 5876,
         "cycles": 0,
         "violations": 8
     },
@@ -49,15 +49,15 @@
             "risk": "HIGH"
         },
         {
-            "file": "src/core/governance-intelligence/index.ts",
-            "incoming": 0,
-            "outgoing": 21,
+            "file": "vitest",
+            "incoming": 22,
+            "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "vitest",
-            "incoming": 21,
-            "outgoing": 0,
+            "file": "src/core/governance-intelligence/index.ts",
+            "incoming": 0,
+            "outgoing": 21,
             "risk": "HIGH"
         },
         {
