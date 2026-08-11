@@ -1,19 +1,21 @@
-﻿export interface IntelligenceMemoryRecord {
+﻿import type {
+    FounderCommandIntelligenceInsight
+}
+from "./FounderCommandIntelligenceContract";
 
-    id: string;
 
-    category:
-        | "COMMAND"
+export interface FounderCommandIntelligenceMemoryRecord {
 
-        | "EXECUTION"
+    memoryId: string;
 
-        | "FEEDBACK";
+    commandId: string;
 
-    data:
-        unknown;
+    insightCategory: string;
 
-    timestamp:
-        number;
+    confidence: number;
+
+    createdAt: number;
+
 }
 
 
@@ -21,44 +23,34 @@
 export class FounderCommandIntelligenceMemoryBridge {
 
 
-
-    private records:
-        IntelligenceMemoryRecord[] = [];
-
-
-
-    store(
-        record: IntelligenceMemoryRecord
-    ): void {
+    static store(
+        insight: FounderCommandIntelligenceInsight
+    ): FounderCommandIntelligenceMemoryRecord {
 
 
-        this.records.push(
-            record
-        );
+        return {
+
+            memoryId:
+                crypto.randomUUID(),
+
+
+            commandId:
+                insight.commandId,
+
+
+            insightCategory:
+                insight.category,
+
+
+            confidence:
+                insight.confidence,
+
+
+            createdAt:
+                Date.now()
+
+        };
+
     }
 
-
-
-    query(
-        category:
-            IntelligenceMemoryRecord["category"]
-    ):
-        IntelligenceMemoryRecord[] {
-
-
-        return this.records.filter(
-
-            record =>
-                record.category === category
-        );
-    }
-
-
-
-    all():
-        IntelligenceMemoryRecord[] {
-
-
-        return this.records;
-    }
 }
