@@ -27,6 +27,11 @@ import {
 }
 from "../consciousness/CivilizationConsciousnessLayer";
 
+import {
+    CivilizationTemporalMemoryRiver
+}
+from "../memory/CivilizationTemporalMemoryRiver";
+
 
 export function MysticOSLivingCivilizationChamber(){
 
@@ -54,6 +59,8 @@ className="mysticos-living-civilization-chamber"
 
 
 <MysticOSCivilizationViewport />
+
+<CivilizationTemporalMemoryRiver />
 
 
 </section>
