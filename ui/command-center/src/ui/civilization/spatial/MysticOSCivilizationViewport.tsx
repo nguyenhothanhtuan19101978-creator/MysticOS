@@ -34,6 +34,22 @@ CivilizationAvatarPresence
 }
 from "../avatar/CivilizationAvatarPresence";
 
+import {
+    CivilizationAwarenessPulse
+}
+from "../awareness/CivilizationAwarenessPulse";
+
+import {
+    FounderGenesisSeal
+}
+from "../identity/FounderGenesisSeal";
+
+
+import {
+    CivilizationNeuralField
+}
+from "../neural/CivilizationNeuralField";
+
 export function MysticOSCivilizationViewport(){
 
 
@@ -102,6 +118,15 @@ export function MysticOSCivilizationViewport(){
 
 
 <CivilizationWorldCanvas />
+
+<FounderGenesisSeal />
+
+    <CivilizationNeuralField />
+
+    <CivilizationAwarenessPulse />
+
+    <CivilizationWorldCanvas />
+
 
 
         </section>
