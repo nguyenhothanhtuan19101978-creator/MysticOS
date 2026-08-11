@@ -1,3 +1,6 @@
+﻿import {
+MysticCommandCenter
+} from "./ui/mystic-space/layout/MysticCommandCenter";
 // src/App.tsx
 
 import {
@@ -44,7 +47,7 @@ function App() {
 
             {/*
 
-                🏛 Thánh Điện Thần Bí
+                ðŸ› ThÃ¡nh Äiá»‡n Tháº§n BÃ­
 
                 Experience Entry Point
 
@@ -52,11 +55,13 @@ function App() {
 
             <TempleDashboard />
 
+        <MysticCommandCenter />
+
 
 
             {/*
 
-                ⚙ MysticOS Runtime Intelligence
+                âš™ MysticOS Runtime Intelligence
 
             */}
 
@@ -72,7 +77,7 @@ function App() {
 
             {/*
 
-                🧠 Intelligence Experience
+                ðŸ§  Intelligence Experience
 
             */}
 
