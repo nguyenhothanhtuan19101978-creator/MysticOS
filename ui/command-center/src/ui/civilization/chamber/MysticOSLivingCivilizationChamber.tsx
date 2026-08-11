@@ -32,6 +32,11 @@ import {
 }
 from "../memory/CivilizationTemporalMemoryRiver";
 
+import {
+    CivilizationEvolutionHorizon
+}
+from "../evolution/CivilizationEvolutionHorizon";
+
 
 export function MysticOSLivingCivilizationChamber(){
 
@@ -61,6 +66,14 @@ className="mysticos-living-civilization-chamber"
 <MysticOSCivilizationViewport />
 
 <CivilizationTemporalMemoryRiver />
+
+<CivilizationTemporalMemoryRiver />
+
+
+<CivilizationEvolutionHorizon />
+
+
+<CivilizationNeuralField />
 
 
 </section>
