@@ -14,6 +14,11 @@ CivilizationMemoryRiver
 }
 from "../memory/CivilizationMemoryRiver";
 
+import {
+CivilizationEvolutionTimeline
+}
+from "../evolution/CivilizationEvolutionTimeline";
+
 export function MysticOSCivilizationViewport(){
 
 
@@ -31,6 +36,13 @@ export function MysticOSCivilizationViewport(){
             <CivilizationAtmosphereLayer />
 
 <CivilizationMemoryRiver />
+
+<CivilizationWorldCanvas />
+<CivilizationAtmosphereLayer />
+
+<CivilizationMemoryRiver />
+
+<CivilizationEvolutionTimeline />
 
 <CivilizationWorldCanvas />
 
