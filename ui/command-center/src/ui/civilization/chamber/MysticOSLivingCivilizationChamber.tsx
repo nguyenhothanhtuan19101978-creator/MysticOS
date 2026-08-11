@@ -1,10 +1,4 @@
 import {
-    MysticOSCivilizationViewport
-}
-from "../spatial/MysticOSCivilizationViewport";
-
-
-import {
     FounderGenesisSeal
 }
 from "../identity/FounderGenesisSeal";
@@ -22,6 +16,18 @@ import {
 from "../awareness/CivilizationAwarenessPulse";
 
 
+import {
+    MysticOSCivilizationViewport
+}
+from "../spatial/MysticOSCivilizationViewport";
+
+
+import {
+    CivilizationConsciousnessLayer
+}
+from "../consciousness/CivilizationConsciousnessLayer";
+
+
 export function MysticOSLivingCivilizationChamber(){
 
 return (
@@ -33,6 +39,9 @@ data-testid="mysticos-living-civilization-chamber"
 className="mysticos-living-civilization-chamber"
 
 >
+
+
+<CivilizationConsciousnessLayer />
 
 
 <FounderGenesisSeal />
