@@ -12,12 +12,10 @@ from "./StrategicAwarenessEvolutionGovernanceResult";
 
 export interface StrategicAwarenessSelfEvolutionGovernanceContract {
 
-
     evaluate(
         context:
             StrategicAwarenessEvolutionProposalContext
     ):
         StrategicAwarenessEvolutionGovernanceResult;
-
 
 }

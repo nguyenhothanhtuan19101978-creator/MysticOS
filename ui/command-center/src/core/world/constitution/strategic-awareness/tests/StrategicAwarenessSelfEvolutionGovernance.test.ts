@@ -11,33 +11,27 @@ describe(
     "MCK-126.11 Strategic Awareness Self Evolution Governance",
     () => {
 
-
         it(
             "should evaluate evolution proposal without bypassing governance",
             () => {
-
 
                 const adapter =
                     new StrategicAwarenessSelfEvolutionGovernanceAdapter();
 
 
                 const result =
-                    adapter.evaluate(
-                        {
+                    adapter.evaluate({
 
-                            feedbackId:
-                                "feedback-001",
+                        feedbackId:
+                            "feedback-001",
 
+                        learningSignal:
+                            "runtime-learning-pattern",
 
-                            learningSignal:
-                                "runtime-learning-pattern",
+                        confidence:
+                            0.9
 
-
-                            confidence:
-                                0.9
-
-                        }
-                    );
+                    });
 
 
                 expect(
@@ -61,10 +55,8 @@ describe(
                 )
                 .toBe(true);
 
-
             }
         );
-
 
     }
 );

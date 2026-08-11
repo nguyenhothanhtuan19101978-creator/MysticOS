@@ -1,12 +1,9 @@
 ﻿export interface StrategicAwarenessEvolutionProposalContext {
 
-    feedbackId:
-        string;
+    feedbackId: string;
 
-    learningSignal:
-        string;
+    learningSignal: string;
 
-    confidence:
-        number;
+    confidence: number;
 
 }

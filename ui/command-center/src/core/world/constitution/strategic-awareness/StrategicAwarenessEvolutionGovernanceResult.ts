@@ -1,12 +1,10 @@
 ﻿export interface StrategicAwarenessEvolutionGovernanceResult {
 
-    proposalId:
-        string;
+    proposalId: string;
 
     approvalStatus:
         "APPROVED" | "REVIEW";
 
-    governanceRequired:
-        boolean;
+    governanceRequired: boolean;
 
 }

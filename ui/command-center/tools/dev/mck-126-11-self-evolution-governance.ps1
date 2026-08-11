@@ -4,30 +4,18 @@ $root = "src/core/world/constitution/strategic-awareness"
 $testRoot = "$root/tests"
 
 
-New-Item `
-    $root `
-    -ItemType Directory `
-    -Force | Out-Null
-
-
-New-Item `
-    $testRoot `
-    -ItemType Directory `
-    -Force | Out-Null
-
+New-Item $root -ItemType Directory -Force | Out-Null
+New-Item $testRoot -ItemType Directory -Force | Out-Null
 
 
 @'
 export interface StrategicAwarenessEvolutionProposalContext {
 
-    feedbackId:
-        string;
+    feedbackId: string;
 
-    learningSignal:
-        string;
+    learningSignal: string;
 
-    confidence:
-        number;
+    confidence: number;
 
 }
 '@ | Set-Content `
@@ -39,14 +27,12 @@ export interface StrategicAwarenessEvolutionProposalContext {
 @'
 export interface StrategicAwarenessEvolutionGovernanceResult {
 
-    proposalId:
-        string;
+    proposalId: string;
 
     approvalStatus:
         "APPROVED" | "REVIEW";
 
-    governanceRequired:
-        boolean;
+    governanceRequired: boolean;
 
 }
 '@ | Set-Content `
@@ -70,13 +56,11 @@ from "./StrategicAwarenessEvolutionGovernanceResult";
 
 export interface StrategicAwarenessSelfEvolutionGovernanceContract {
 
-
     evaluate(
         context:
             StrategicAwarenessEvolutionProposalContext
     ):
         StrategicAwarenessEvolutionGovernanceResult;
-
 
 }
 '@ | Set-Content `
@@ -155,33 +139,27 @@ describe(
     "MCK-126.11 Strategic Awareness Self Evolution Governance",
     () => {
 
-
         it(
             "should evaluate evolution proposal without bypassing governance",
             () => {
-
 
                 const adapter =
                     new StrategicAwarenessSelfEvolutionGovernanceAdapter();
 
 
                 const result =
-                    adapter.evaluate(
-                        {
+                    adapter.evaluate({
 
-                            feedbackId:
-                                "feedback-001",
+                        feedbackId:
+                            "feedback-001",
 
+                        learningSignal:
+                            "runtime-learning-pattern",
 
-                            learningSignal:
-                                "runtime-learning-pattern",
+                        confidence:
+                            0.9
 
-
-                            confidence:
-                                0.9
-
-                        }
-                    );
+                    });
 
 
                 expect(
@@ -205,17 +183,14 @@ describe(
                 )
                 .toBe(true);
 
-
             }
         );
-
 
     }
 );
 '@ | Set-Content `
 "$testRoot/StrategicAwarenessSelfEvolutionGovernance.test.ts" `
 -Encoding UTF8
-
 
 
 Write-Host ""
