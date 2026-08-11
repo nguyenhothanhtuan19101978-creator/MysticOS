@@ -19,6 +19,11 @@ CivilizationEvolutionTimeline
 }
 from "../evolution/CivilizationEvolutionTimeline";
 
+import {
+CivilizationIntelligenceConstellation
+}
+from "../intelligence/CivilizationIntelligenceConstellation";
+
 export function MysticOSCivilizationViewport(){
 
 
@@ -43,6 +48,16 @@ export function MysticOSCivilizationViewport(){
 <CivilizationMemoryRiver />
 
 <CivilizationEvolutionTimeline />
+
+<CivilizationWorldCanvas />
+
+<CivilizationAtmosphereLayer />
+
+<CivilizationMemoryRiver />
+
+<CivilizationEvolutionTimeline />
+
+<CivilizationIntelligenceConstellation />
 
 <CivilizationWorldCanvas />
 
