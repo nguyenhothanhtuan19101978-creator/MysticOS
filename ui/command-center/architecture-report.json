@@ -1,11 +1,23 @@
 {
     "summary": {
-        "files": 4478,
-        "imports": 3527,
+        "files": 7388,
+        "imports": 5640,
         "cycles": 0,
         "violations": 8
     },
     "hotspots": [
+        {
+            "file": "react",
+            "incoming": 55,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
+            "file": "src/core/bridge/index.ts",
+            "incoming": 0,
+            "outgoing": 50,
+            "risk": "HIGH"
+        },
         {
             "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/MemoryRecord",
             "incoming": 38,
@@ -25,15 +37,15 @@
             "risk": "HIGH"
         },
         {
-            "file": "src/core/automation-intelligence/index.ts",
+            "file": "src/ui/temple/MysticTemple.tsx",
             "incoming": 0,
-            "outgoing": 28,
+            "outgoing": 30,
             "risk": "HIGH"
         },
         {
-            "file": "react",
-            "incoming": 26,
-            "outgoing": 0,
+            "file": "src/core/automation-intelligence/index.ts",
+            "incoming": 0,
+            "outgoing": 28,
             "risk": "HIGH"
         },
         {
@@ -58,6 +70,12 @@
             "file": "src/core/governance/guardian/index.ts",
             "incoming": 0,
             "outgoing": 17,
+            "risk": "HIGH"
+        },
+        {
+            "file": "src/core/agent/execution/index.ts",
+            "incoming": 0,
+            "outgoing": 16,
             "risk": "HIGH"
         },
         {
@@ -91,39 +109,21 @@
             "risk": "HIGH"
         },
         {
-            "file": "src/core/BootSequence.ts",
+            "file": "src/core/agent/civilization/index.ts",
             "incoming": 0,
             "outgoing": 13,
             "risk": "HIGH"
         },
         {
-            "file": "src/core/events/index.ts",
-            "incoming": 0,
-            "outgoing": 13,
-            "risk": "HIGH"
-        },
-        {
-            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/kernel",
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/agent/domain/runtime/evidence/AgentDomainRuntimeBehaviorEvidenceContract",
             "incoming": 13,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "src/core/kernel/Bootstrap.ts",
+            "file": "src/core/agent/domain/runtime/index.ts",
             "incoming": 0,
             "outgoing": 13,
-            "risk": "HIGH"
-        },
-        {
-            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/intelligence",
-            "incoming": 12,
-            "outgoing": 0,
-            "risk": "HIGH"
-        },
-        {
-            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/intelligence/command/IntelligenceCommandResult",
-            "incoming": 12,
-            "outgoing": 0,
             "risk": "HIGH"
         }
     ],
