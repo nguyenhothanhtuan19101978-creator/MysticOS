@@ -1,40 +1,32 @@
 ﻿export interface GenesisSignatureProps {
 
-    name: string;
+    name:string;
 
-    title?: string;
+    title?:string;
 
 }
-
 
 
 export function GenesisSignature(
 {
 name,
-title = "Founder Genesis"
-}: GenesisSignatureProps
+title="Founder Genesis Mark"
+}:GenesisSignatureProps
 ){
 
 
 return (
 
-<div
+<div className="genesis-signature">
 
-data-testid="genesis-signature"
-
-className="genesis-signature"
-
->
-
-
-<div>
+<div className="genesis-signature-name">
 
 {name}
 
 </div>
 
 
-<div>
+<div className="genesis-signature-title">
 
 {title}
 
@@ -44,6 +36,5 @@ className="genesis-signature"
 </div>
 
 );
-
 
 }

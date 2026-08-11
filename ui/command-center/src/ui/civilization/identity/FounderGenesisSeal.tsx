@@ -3,7 +3,7 @@ GenesisSignature
 }
 from "./GenesisSignature";
 
-
+import "./FounderGenesisSeal.css";
 
 export function FounderGenesisSeal(){
 
