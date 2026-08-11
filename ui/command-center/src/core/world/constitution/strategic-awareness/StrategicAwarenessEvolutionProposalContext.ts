@@ -1,9 +1,29 @@
 ﻿export interface StrategicAwarenessEvolutionProposalContext {
 
-    feedbackId: string;
+    executionId:
+        string;
 
-    learningSignal: string;
+    executionStatus:
+        "PROPOSED" | "REJECTED";
 
-    confidence: number;
+    proposalEvidence:
+        string[];
+
+    evolutionIntent:
+        string;
+
+
+    /**
+     * Governance intelligence compatibility
+     */
+    confidence?:
+        number;
+
+
+    /**
+     * Runtime feedback lineage
+     */
+    feedbackId?:
+        string;
 
 }

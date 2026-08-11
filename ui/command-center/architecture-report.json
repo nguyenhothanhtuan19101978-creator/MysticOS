@@ -1,7 +1,7 @@
 {
     "summary": {
-        "files": 7604,
-        "imports": 5850,
+        "files": 7611,
+        "imports": 5857,
         "cycles": 0,
         "violations": 8
     },
@@ -68,7 +68,7 @@
         },
         {
             "file": "vitest",
-            "incoming": 18,
+            "incoming": 19,
             "outgoing": 0,
             "risk": "HIGH"
         },
