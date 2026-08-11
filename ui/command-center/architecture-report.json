@@ -1,7 +1,7 @@
 {
     "summary": {
-        "files": 7687,
-        "imports": 5913,
+        "files": 7692,
+        "imports": 5916,
         "cycles": 0,
         "violations": 8
     },
@@ -31,6 +31,12 @@
             "risk": "HIGH"
         },
         {
+            "file": "vitest",
+            "incoming": 30,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
             "file": "src/core/runtime/index.ts",
             "incoming": 0,
             "outgoing": 30,
@@ -40,12 +46,6 @@
             "file": "src/ui/temple/MysticTemple.tsx",
             "incoming": 0,
             "outgoing": 30,
-            "risk": "HIGH"
-        },
-        {
-            "file": "vitest",
-            "incoming": 29,
-            "outgoing": 0,
             "risk": "HIGH"
         },
         {
