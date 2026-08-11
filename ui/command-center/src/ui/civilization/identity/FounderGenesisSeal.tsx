@@ -1,9 +1,10 @@
 ﻿import {
-GenesisSignature
+    GenesisSignature
 }
 from "./GenesisSignature";
 
 import "./FounderGenesisSeal.css";
+
 
 export function FounderGenesisSeal(){
 
@@ -21,7 +22,7 @@ className="founder-genesis-seal"
 
 <div>
 
-ðŸ› MysticOS Civilization Origin
+🏛 MysticOS Civilization Origin
 
 </div>
 
@@ -29,7 +30,7 @@ className="founder-genesis-seal"
 
 <GenesisSignature
 
-name="NGUYá»„N Há»’ THANH TUáº¤N"
+name="NGUYỄN HỒ THANH TUẤN"
 
 title="Founder Genesis Mark"
 
