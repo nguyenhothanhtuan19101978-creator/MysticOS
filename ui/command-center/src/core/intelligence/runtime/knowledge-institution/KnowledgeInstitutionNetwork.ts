@@ -1,8 +1,7 @@
 ﻿import type { KnowledgeInstitution } from "./contracts/KnowledgeInstitutionContract";
 import type { KnowledgeInstitutionMembership } from "./contracts/KnowledgeInstitutionMembershipContract";
 import type {
-    KnowledgeInstitutionRelationship,
-    KnowledgeInstitutionRelationshipType
+    KnowledgeInstitutionRelationship
 } from "./contracts/KnowledgeInstitutionRelationshipContract";
 import type {
     KnowledgeInstitutionNetworkContract,
