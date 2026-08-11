@@ -1,11 +1,33 @@
 ﻿import {
-  strategicPlanningWorldStateProjectionProvider
-} from "../../../core/world/constitution/StrategicPlanningWorldStateProjectionProvider";
+  useEffect,
+  useState
+} from "react";
+
+import type {
+  StrategicPlanningWorldStateProjection
+} from "../../../core/world/constitution/StrategicPlanningWorldStateProjectionContract";
+
+import {
+  strategicPlanningWorldStateProjectionSignal
+} from "../../../core/world/constitution/StrategicPlanningWorldStateProjectionSignal";
 
 export function StrategicPlanningZone() {
 
-  const state =
-    strategicPlanningWorldStateProjectionProvider.project();
+  const [
+    state,
+    setState
+  ] = useState<StrategicPlanningWorldStateProjection>(
+    () =>
+      strategicPlanningWorldStateProjectionSignal.getSnapshot()
+  );
+
+  useEffect(() => {
+
+    return strategicPlanningWorldStateProjectionSignal.subscribe(
+      setState
+    );
+
+  }, []);
 
   return (
     <section
