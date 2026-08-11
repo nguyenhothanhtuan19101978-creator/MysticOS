@@ -24,6 +24,11 @@ CivilizationIntelligenceConstellation
 }
 from "../intelligence/CivilizationIntelligenceConstellation";
 
+import {
+CivilizationCommandNexus
+}
+from "../nexus/CivilizationCommandNexus";
+
 export function MysticOSCivilizationViewport(){
 
 
@@ -58,6 +63,18 @@ export function MysticOSCivilizationViewport(){
 <CivilizationEvolutionTimeline />
 
 <CivilizationIntelligenceConstellation />
+
+<CivilizationWorldCanvas />
+
+<CivilizationAtmosphereLayer />
+
+<CivilizationCommandNexus />
+
+<CivilizationIntelligenceConstellation />
+
+<CivilizationMemoryRiver />
+
+<CivilizationEvolutionTimeline />
 
 <CivilizationWorldCanvas />
 
