@@ -1,7 +1,7 @@
 {
     "summary": {
-        "files": 7577,
-        "imports": 5829,
+        "files": 7586,
+        "imports": 5836,
         "cycles": 0,
         "violations": 8
     },
@@ -85,6 +85,12 @@
             "risk": "HIGH"
         },
         {
+            "file": "vitest",
+            "incoming": 16,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
             "file": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/kernel/types",
             "incoming": 15,
             "outgoing": 0,
@@ -94,12 +100,6 @@
             "file": "src/core/intelligence/command/IntelligenceCommandService.ts",
             "incoming": 0,
             "outgoing": 15,
-            "risk": "HIGH"
-        },
-        {
-            "file": "vitest",
-            "incoming": 15,
-            "outgoing": 0,
             "risk": "HIGH"
         },
         {
