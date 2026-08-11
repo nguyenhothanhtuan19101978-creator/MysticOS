@@ -1,7 +1,7 @@
 {
     "summary": {
-        "files": 7611,
-        "imports": 5857,
+        "files": 7629,
+        "imports": 5871,
         "cycles": 0,
         "violations": 8
     },
@@ -55,6 +55,12 @@
             "risk": "HIGH"
         },
         {
+            "file": "vitest",
+            "incoming": 21,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
             "file": "src/main.tsx",
             "incoming": 0,
             "outgoing": 21,
@@ -64,12 +70,6 @@
             "file": "src/core/intelligence/index.ts",
             "incoming": 0,
             "outgoing": 19,
-            "risk": "HIGH"
-        },
-        {
-            "file": "vitest",
-            "incoming": 19,
-            "outgoing": 0,
             "risk": "HIGH"
         },
         {

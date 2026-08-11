@@ -30,8 +30,8 @@ implements StrategicAwarenessEvolutionProposalContract {
         const valid =
 
             context.executionStatus === "PROPOSED"
-            &&
-            context.proposalEvidence.length > 0;
+&&
+(context.proposalEvidence?.length ?? 0) > 0
 
 
 
