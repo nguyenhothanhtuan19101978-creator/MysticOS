@@ -29,6 +29,11 @@ CivilizationCommandNexus
 }
 from "../nexus/CivilizationCommandNexus";
 
+import {
+CivilizationAvatarPresence
+}
+from "../avatar/CivilizationAvatarPresence";
+
 export function MysticOSCivilizationViewport(){
 
 
@@ -75,6 +80,26 @@ export function MysticOSCivilizationViewport(){
 <CivilizationMemoryRiver />
 
 <CivilizationEvolutionTimeline />
+
+<CivilizationWorldCanvas />
+
+<CivilizationAtmosphereLayer />
+
+
+<CivilizationCommandNexus />
+
+
+<CivilizationAvatarPresence />
+
+
+<CivilizationIntelligenceConstellation />
+
+
+<CivilizationMemoryRiver />
+
+
+<CivilizationEvolutionTimeline />
+
 
 <CivilizationWorldCanvas />
 
