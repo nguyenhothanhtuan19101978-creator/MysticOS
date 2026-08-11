@@ -1,7 +1,7 @@
 {
     "summary": {
-        "files": 7586,
-        "imports": 5836,
+        "files": 7595,
+        "imports": 5843,
         "cycles": 0,
         "violations": 8
     },
@@ -73,6 +73,12 @@
             "risk": "HIGH"
         },
         {
+            "file": "vitest",
+            "incoming": 17,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
             "file": "src/core/agent/execution/index.ts",
             "incoming": 0,
             "outgoing": 16,
@@ -82,12 +88,6 @@
             "file": "src/core/ai/architecture/index.ts",
             "incoming": 0,
             "outgoing": 16,
-            "risk": "HIGH"
-        },
-        {
-            "file": "vitest",
-            "incoming": 16,
-            "outgoing": 0,
             "risk": "HIGH"
         },
         {
