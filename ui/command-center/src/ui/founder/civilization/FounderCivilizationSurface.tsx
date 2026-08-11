@@ -1,22 +1,23 @@
 ﻿import {
-    MysticOSCivilizationViewport
+    MysticOSLivingCivilizationChamber
 }
-from "../../civilization/spatial/MysticOSCivilizationViewport";
+from "../../civilization/chamber/MysticOSLivingCivilizationChamber";
 
 
-export function FounderCivilizationSurface() {
+export function FounderCivilizationSurface(){
 
+return (
 
-    return (
+<section
 
-        <section
-            data-testid="founder-civilization-surface"
-        >
+data-testid="founder-civilization-surface"
 
-            <MysticOSCivilizationViewport />
+>
 
-        </section>
+<MysticOSLivingCivilizationChamber />
 
-    );
+</section>
+
+);
 
 }
