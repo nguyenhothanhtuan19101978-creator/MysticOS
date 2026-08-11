@@ -1,7 +1,7 @@
 {
     "summary": {
-        "files": 7559,
-        "imports": 5815,
+        "files": 7568,
+        "imports": 5822,
         "cycles": 0,
         "violations": 8
     },
@@ -103,6 +103,12 @@
             "risk": "HIGH"
         },
         {
+            "file": "vitest",
+            "incoming": 14,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
             "file": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/events",
             "incoming": 13,
             "outgoing": 0,
@@ -118,12 +124,6 @@
             "file": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/agent/domain/runtime/evidence/AgentDomainRuntimeBehaviorEvidenceContract",
             "incoming": 13,
             "outgoing": 0,
-            "risk": "HIGH"
-        },
-        {
-            "file": "src/core/agent/domain/runtime/index.ts",
-            "incoming": 0,
-            "outgoing": 13,
             "risk": "HIGH"
         }
     ],
