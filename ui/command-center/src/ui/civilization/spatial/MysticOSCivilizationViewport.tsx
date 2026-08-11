@@ -1,22 +1,35 @@
 ﻿import {
-    CivilizationWorldCanvas
+CivilizationAtmosphereLayer
+}
+from "./CivilizationAtmosphereLayer";
+
+
+import {
+CivilizationWorldCanvas
 }
 from "./CivilizationWorldCanvas";
 
 
-export function MysticOSCivilizationViewport() {
+
+export function MysticOSCivilizationViewport(){
 
 
     return (
 
-        <main
+        <section
             data-testid="mysticos-civilization-viewport"
+            className="mysticos-civilization-viewport"
         >
+
+            <CivilizationAtmosphereLayer />
+
 
             <CivilizationWorldCanvas />
 
-        </main>
+
+        </section>
 
     );
+
 
 }

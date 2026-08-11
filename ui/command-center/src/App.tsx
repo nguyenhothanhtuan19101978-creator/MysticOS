@@ -32,7 +32,10 @@ import {
     TempleDashboard
 } from "./ui/temple";
 
-
+import {
+    FounderCivilizationSurface
+}
+from "./ui/founder/civilization/FounderCivilizationSurface";
 function App() {
 
 
@@ -55,7 +58,22 @@ function App() {
 
             <TempleDashboard />
 
-        <MysticCommandCenter />
+
+{/*
+
+    🏛 MysticOS Civilization Spatial Layer
+
+    World
+      |
+      ├── Mystic Temple
+      └── Living Intelligence
+
+*/}
+
+<FounderCivilizationSurface />
+
+
+<MysticCommandCenter />
 
 
 
