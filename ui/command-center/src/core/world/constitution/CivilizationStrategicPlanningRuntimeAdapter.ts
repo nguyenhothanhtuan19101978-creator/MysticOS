@@ -1,4 +1,6 @@
-﻿import {
+﻿import type { CivilizationStrategicPlanningWorldContext } from "./CivilizationStrategicPlanningWorldContext";
+
+import {
   CivilizationStrategicPlanningEvidenceAdapter
 } from "./CivilizationStrategicPlanningEvidenceAdapter";
 
@@ -53,5 +55,28 @@ export class CivilizationStrategicPlanningRuntimeAdapter {
       governance:
         this.governance.evaluate(plan)
     };
+  }
+
+  evaluateWorldContext(
+    context: CivilizationStrategicPlanningWorldContext,
+    objectiveId: string,
+    objectiveTitle: string,
+    objectiveDescription: string,
+    rationale: string
+  ) {
+
+    const evidenceIds =
+      context.relevantEvents.map(
+        event => event.id
+      );
+
+    return this.evaluate(
+      context.civilizationId,
+      objectiveId,
+      objectiveTitle,
+      objectiveDescription,
+      rationale,
+      evidenceIds
+    );
   }
 }

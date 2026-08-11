@@ -1,10 +1,6 @@
-﻿import {
+import {
     CivilizationStrategicPlanningDecisionExecutionGate
 } from "./CivilizationStrategicPlanningDecisionExecutionGate";
-
-import {
-    CivilizationStrategicPlanningGovernanceBoundary
-} from "./CivilizationStrategicPlanningGovernanceBoundary";
 
 import type {
     StrategicPlanContract
