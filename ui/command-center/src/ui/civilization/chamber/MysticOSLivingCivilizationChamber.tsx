@@ -37,6 +37,11 @@ import {
 }
 from "../evolution/CivilizationEvolutionHorizon";
 
+import {
+    CivilizationIntelligenceConstellation
+}
+from "../constellation/CivilizationIntelligenceConstellation";
+
 
 export function MysticOSLivingCivilizationChamber(){
 
@@ -71,6 +76,17 @@ className="mysticos-living-civilization-chamber"
 
 
 <CivilizationEvolutionHorizon />
+
+
+<CivilizationNeuralField />
+
+<CivilizationTemporalMemoryRiver />
+
+
+<CivilizationEvolutionHorizon />
+
+
+<CivilizationIntelligenceConstellation />
 
 
 <CivilizationNeuralField />
