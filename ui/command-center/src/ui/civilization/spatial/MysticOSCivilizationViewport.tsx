@@ -9,7 +9,10 @@ CivilizationWorldCanvas
 }
 from "./CivilizationWorldCanvas";
 
-
+import {
+CivilizationMemoryRiver
+}
+from "../memory/CivilizationMemoryRiver";
 
 export function MysticOSCivilizationViewport(){
 
@@ -25,6 +28,11 @@ export function MysticOSCivilizationViewport(){
 
 
             <CivilizationWorldCanvas />
+            <CivilizationAtmosphereLayer />
+
+<CivilizationMemoryRiver />
+
+<CivilizationWorldCanvas />
 
 
         </section>
