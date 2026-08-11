@@ -1,7 +1,7 @@
 {
     "summary": {
-        "files": 7682,
-        "imports": 5910,
+        "files": 7687,
+        "imports": 5913,
         "cycles": 0,
         "violations": 8
     },
@@ -43,15 +43,15 @@
             "risk": "HIGH"
         },
         {
-            "file": "src/core/automation-intelligence/index.ts",
-            "incoming": 0,
-            "outgoing": 28,
+            "file": "vitest",
+            "incoming": 29,
+            "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "vitest",
-            "incoming": 28,
-            "outgoing": 0,
+            "file": "src/core/automation-intelligence/index.ts",
+            "incoming": 0,
+            "outgoing": 28,
             "risk": "HIGH"
         },
         {
