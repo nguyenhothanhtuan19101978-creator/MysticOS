@@ -24,10 +24,6 @@ CivilizationIntelligenceConstellation
 }
 from "../intelligence/CivilizationIntelligenceConstellation";
 
-import {
-CivilizationCommandNexus
-}
-from "../nexus/CivilizationCommandNexus";
 
 import {
 CivilizationAvatarPresence
@@ -49,6 +45,11 @@ import {
     CivilizationNeuralField
 }
 from "../neural/CivilizationNeuralField";
+
+import {
+CivilizationCommandNexus
+}
+from "../command/CivilizationCommandNexus";
 
 export function MysticOSCivilizationViewport(){
 
@@ -126,6 +127,8 @@ export function MysticOSCivilizationViewport(){
     <CivilizationAwarenessPulse />
 
     <CivilizationWorldCanvas />
+
+    <CivilizationCommandNexus />
 
 
 
