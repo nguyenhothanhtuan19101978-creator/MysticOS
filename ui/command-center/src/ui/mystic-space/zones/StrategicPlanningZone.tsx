@@ -1,20 +1,11 @@
 ﻿import {
-  runtimeStrategicPlanningEngine
-} from "../../../core/runtime/RuntimeStrategicPlanningEngine";
-
-import {
-  StrategicPlanningWorldStateProjectionAdapter
-} from "../../../core/world/constitution/StrategicPlanningWorldStateProjectionAdapter";
-
-const projectionAdapter =
-  new StrategicPlanningWorldStateProjectionAdapter();
+  strategicPlanningWorldStateProjectionProvider
+} from "../../../core/world/constitution/StrategicPlanningWorldStateProjectionProvider";
 
 export function StrategicPlanningZone() {
 
   const state =
-    projectionAdapter.project(
-      runtimeStrategicPlanningEngine
-    );
+    strategicPlanningWorldStateProjectionProvider.project();
 
   return (
     <section
@@ -42,17 +33,17 @@ export function StrategicPlanningZone() {
         }}
       >
         <div>
-          <strong>{state.summary.total}</strong>
+          <strong>{state.totalPlans}</strong>
           <div>Total Plans</div>
         </div>
 
         <div>
-          <strong>{state.summary.active}</strong>
+          <strong>{state.activePlans}</strong>
           <div>Active</div>
         </div>
 
         <div>
-          <strong>{state.summary.completed}</strong>
+          <strong>{state.completedPlans}</strong>
           <div>Completed</div>
         </div>
       </div>
@@ -64,12 +55,17 @@ export function StrategicPlanningZone() {
       ) : (
         <div>
           {state.plans.map(plan => (
-            <article key={plan.id}>
+            <article key={plan.planId}>
               <strong>{plan.title}</strong>
               <div>{plan.objective}</div>
               <div>Status: {plan.status}</div>
               <div>
-                Milestones: {plan.milestones.length}
+                Progress: {plan.progress.toFixed(1)}%
+              </div>
+              <div>
+                Milestones: {plan.milestoneCount}
+                {" · "}
+                Completed: {plan.completedMilestones}
               </div>
             </article>
           ))}
