@@ -1,6 +1,5 @@
 ﻿import { describe, expect, it } from "vitest";
 
-
 import {
     CivilizationWorldCanvas
 }
@@ -13,22 +12,21 @@ describe(
 
 
         it(
-            "should initialize civilization spatial canvas",
+            "should expose civilization spatial canvas component",
             () => {
 
 
-                const canvas =
-                    new CivilizationWorldCanvas();
-
-
-
                 const result =
-                    canvas.initialize();
-
+                    CivilizationWorldCanvas(
+                        {
+                            mode:
+                                "3D"
+                        }
+                    );
 
 
                 expect(
-                    result.dimension
+                    result.props["data-mode"]
                 )
                 .toBe(
                     "3D"
@@ -36,10 +34,10 @@ describe(
 
 
                 expect(
-                    result.renderer
+                    result.props["data-testid"]
                 )
                 .toBe(
-                    "SPATIAL_READY"
+                    "civilization-world-canvas"
                 );
 
 
