@@ -1,7 +1,7 @@
 {
     "summary": {
-        "files": 7595,
-        "imports": 5843,
+        "files": 7604,
+        "imports": 5850,
         "cycles": 0,
         "violations": 8
     },
@@ -67,15 +67,15 @@
             "risk": "HIGH"
         },
         {
-            "file": "src/core/governance/guardian/index.ts",
-            "incoming": 0,
-            "outgoing": 17,
+            "file": "vitest",
+            "incoming": 18,
+            "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "vitest",
-            "incoming": 17,
-            "outgoing": 0,
+            "file": "src/core/governance/guardian/index.ts",
+            "incoming": 0,
+            "outgoing": 17,
             "risk": "HIGH"
         },
         {
