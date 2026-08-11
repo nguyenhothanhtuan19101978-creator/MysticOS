@@ -1,0 +1,34 @@
+﻿{
+  "realms":
+  [
+    {
+      "id":"founder-sanctum",
+      "name":"Founder Sanctum",
+      "purpose":"Identity Command Governance"
+    },
+
+    {
+      "id":"intelligence-realm",
+      "name":"Intelligence Realm",
+      "purpose":"Reasoning Decision Learning"
+    },
+
+    {
+      "id":"runtime-realm",
+      "name":"Runtime Realm",
+      "purpose":"Kernel Agent Healing"
+    },
+
+    {
+      "id":"memory-realm",
+      "name":"Memory Realm",
+      "purpose":"Civilization Memory River"
+    },
+
+    {
+      "id":"evolution-realm",
+      "name":"Evolution Realm",
+      "purpose":"Future Civilization Horizon"
+    }
+  ]
+}
