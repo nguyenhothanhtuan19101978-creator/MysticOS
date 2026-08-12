@@ -3,36 +3,37 @@ import type {
 }
 from "react";
 
-
 import type {
     MysticOSRealmPortalContract
 }
 from "./MysticOSRealmPortalContract";
-import {
-    MysticOSRealmPortalVisual
-}
-from "./MysticOSRealmPortalVisual";
 
+import type {
+    MysticOSRealmArrivalState
+}
+from "./MysticOSRealmArrivalState";
 
 import {
-    defaultRealmPortalIdentity
+    MysticOSRealmArrivalExperience
 }
-from "./MysticOSRealmPortalIdentity";
+from "./MysticOSRealmArrivalExperience";
+
 
 interface Props {
 
     portal:
+
         MysticOSRealmPortalContract;
 
 
-    children:
+    arrival?:
+
+        MysticOSRealmArrivalState;
+
+
+    children?:
+
         ReactNode;
-
-
-    onEnter?:
-    (
-        realmId:string
-    )=>void;
 
 }
 
@@ -42,33 +43,24 @@ export function MysticOSRealmPortal({
 
     portal,
 
-    children,
+    arrival,
 
-    onEnter
+    children
 
 }:Props){
-
-
-    if(!portal.active){
-
-        return null;
-
-    }
 
 
     return (
 
         <section
 
+            data-realm-portal="true"
+
             data-portal-id={
                 portal.id
             }
 
-            data-realm-id={
-                portal.realmId
-            }
-
-            data-portal-state={
+            data-transition={
                 portal.transition
             }
 
@@ -81,45 +73,35 @@ export function MysticOSRealmPortal({
 
                 height:"100%",
 
+                overflow:"hidden",
+
                 display:"flex",
 
-                justifyContent:"center",
+                flexDirection:"column"
 
-                alignItems:"center",
-
-                overflow:"hidden"
-
-            }}
-
-
-            onClick={()=>{
-
-                onEnter?.(
-                    portal.realmId
-                );
 
             }}
 
         >
 
-            <MysticOSRealmPortalVisual
 
-    identity={
-        defaultRealmPortalIdentity(
-            portal.realmId
-        )
-    }
+            {children}
 
 
-    active={
-        portal.active
-    }
 
->
+            {
+                arrival &&
 
-    {children}
+                <MysticOSRealmArrivalExperience
 
-</MysticOSRealmPortalVisual>
+                    arrival={
+                        arrival
+                    }
+
+                />
+
+            }
+
 
         </section>
 
