@@ -1,13 +1,11 @@
 import type {
     ReactNode
-}
-from "react";
+} from "react";
 
 
 import type {
     CSSProperties
-}
-from "react";
+} from "react";
 
 
 
@@ -78,7 +76,7 @@ export function MysticOSPresenceAura(
 
 
         maxHeight:
-            "420px",
+            "280px",
 
 
         flex:
@@ -119,52 +117,34 @@ export function MysticOSPresenceAura(
             "0",
 
 
-        display:
-            "flex",
-
-
-        alignItems:
-            "center",
-
-
-        justifyContent:
-            "center",
-
-
         pointerEvents:
             "none",
 
 
-
         background:
 
-            `
-            radial-gradient(
-                circle at center,
-                rgba(
-                    ${aura.color},
-                    ${aura.intensity}
-                ),
-                transparent 70%
-            )
-            `,
-
+        `
+        radial-gradient(
+            circle at center,
+            rgba(
+                ${aura.color},
+                ${aura.intensity}
+            ),
+            transparent 70%
+        )
+        `,
 
 
         opacity:
             aura.intensity,
 
 
-
         transform:
-            "scale(0.9)",
-
+            "scale(0.85)",
 
 
         transition:
             "all 1200ms ease"
-
-
 
     };
 
@@ -204,11 +184,8 @@ export function MysticOSPresenceAura(
         flex:
             "1",
 
-
         minHeight:
             0
-
-
 
     };
 
@@ -226,13 +203,11 @@ export function MysticOSPresenceAura(
 
         >
 
-
             <div
 
                 style={auraStyle}
 
             />
-
 
 
             <div
@@ -243,56 +218,7 @@ export function MysticOSPresenceAura(
 
                 {children}
 
-
             </div>
-
-
-
-            <style>
-
-                {`
-
-                @keyframes mysticos-aura-flow {
-
-
-                    0% {
-
-                        transform:
-                            scale(0.9);
-
-                        opacity:
-                            0.65;
-
-                    }
-
-
-                    50% {
-
-                        transform:
-                            scale(1);
-
-                        opacity:
-                            0.95;
-
-                    }
-
-
-                    100% {
-
-                        transform:
-                            scale(0.9);
-
-                        opacity:
-                            0.65;
-
-                    }
-
-                }
-
-
-                `}
-
-            </style>
 
 
         </div>

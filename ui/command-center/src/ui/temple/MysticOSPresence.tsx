@@ -18,6 +18,7 @@ export function MysticOSPresence(
 }: MysticOSPresenceProps
 ){
 
+
     const containerStyle: CSSProperties = {
 
         position:
@@ -30,7 +31,7 @@ export function MysticOSPresence(
             "100%",
 
         maxHeight:
-            "420px",
+            "280px",
 
         aspectRatio:
             "1 / 1",
@@ -56,31 +57,41 @@ export function MysticOSPresence(
     };
 
 
+
     const presenceStyle: CSSProperties = {
+
 
         position:
             "relative",
 
+
         width:
-            "min(70vw,320px)",
+            "min(55vw,240px)",
+
 
         height:
-            "min(70vw,320px)",
+            "min(55vw,240px)",
+
 
         maxWidth:
-            "320px",
+            "240px",
+
 
         maxHeight:
-            "320px",
+            "240px",
+
 
         display:
             "flex",
 
+
         alignItems:
             "center",
 
+
         justifyContent:
             "center",
+
 
         borderRadius:
             "50%",
@@ -91,23 +102,25 @@ export function MysticOSPresence(
 
 
         transform:
-            "scale(1)",
+            "scale(0.9)",
 
 
         transition:
             "transform 800ms ease"
 
-
     };
+
 
 
     const coreStyle: CSSProperties = {
 
+
         width:
-            "60%",
+            "55%",
+
 
         height:
-            "60%",
+            "55%",
 
 
         borderRadius:
@@ -131,14 +144,14 @@ export function MysticOSPresence(
 
 
         background:
-            `
-            radial-gradient(
-                circle,
-                rgba(255,215,0,0.35),
-                rgba(255,215,0,0.05),
-                transparent 70%
-            )
-            `,
+        `
+        radial-gradient(
+            circle,
+            rgba(255,215,0,0.35),
+            rgba(255,215,0,0.05),
+            transparent 70%
+        )
+        `,
 
 
         animation:
@@ -146,6 +159,7 @@ export function MysticOSPresence(
 
 
     };
+
 
 
     return (
@@ -197,7 +211,7 @@ export function MysticOSPresence(
                     50% {
 
                         transform:
-                            scale(1.08);
+                            scale(1.05);
 
                         opacity:
                             1;
@@ -220,7 +234,6 @@ export function MysticOSPresence(
                 `}
 
             </style>
-
 
         </div>
 
