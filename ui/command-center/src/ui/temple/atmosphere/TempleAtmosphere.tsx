@@ -59,13 +59,16 @@ export function TempleAtmosphere({
 
             style={{
 
-    position:"relative",
+    display:"flex",
+            flex:"1",
+            minHeight:0,
+            position:"relative",
 
     width:"100%",
 
     height:"100%",
 
-    flex:1,
+    
 
     overflow:"hidden",
 
@@ -108,5 +111,8 @@ export function TempleAtmosphere({
     );
 
 }
+
+
+
 
 

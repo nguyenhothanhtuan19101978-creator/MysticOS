@@ -78,7 +78,7 @@ export function TempleShell(
                 overflow: "hidden",
 
 
-                position: "relative"
+                
 
             }}
 
@@ -117,6 +117,9 @@ export function TempleShell(
     );
 
 }
+
+
+
 
 
 

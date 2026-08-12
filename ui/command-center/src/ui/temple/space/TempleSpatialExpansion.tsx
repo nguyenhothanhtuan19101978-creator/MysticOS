@@ -1,4 +1,4 @@
-﻿import type {
+import type {
 
     ReactNode
 
@@ -99,3 +99,4 @@ export function TempleSpatialExpansion({
     );
 
 }
+
