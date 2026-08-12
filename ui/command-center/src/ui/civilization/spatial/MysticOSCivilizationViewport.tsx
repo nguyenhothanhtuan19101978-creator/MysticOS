@@ -1,39 +1,53 @@
-﻿import {
-CivilizationAtmosphereLayer
+﻿/**
+ * MCK-CONSCIOUSNESS-127.23
+ *
+ * MysticOS Civilization Viewport
+ *
+ * Civilization Avatar Presence Activation
+ *
+ * Governance:
+ *
+ * - UI composition only
+ * - No domain mutation
+ * - No runtime ownership
+ */
+
+
+import {
+    CivilizationAtmosphereLayer
 }
 from "./CivilizationAtmosphereLayer";
 
 
 import {
-CivilizationWorldCanvas
+    CivilizationWorldCanvas
 }
 from "./CivilizationWorldCanvas";
 
+
 import {
-CivilizationMemoryRiver
+    CivilizationMemoryRiver
 }
 from "../memory/CivilizationMemoryRiver";
 
+
 import {
-CivilizationEvolutionTimeline
+    CivilizationEvolutionTimeline
 }
 from "../evolution/CivilizationEvolutionTimeline";
 
+
 import {
-CivilizationIntelligenceConstellation
+    CivilizationIntelligenceConstellation
 }
 from "../intelligence/CivilizationIntelligenceConstellation";
 
 
 import {
-CivilizationAvatarPresence
-}
-from "../avatar/CivilizationAvatarPresence";
-
-import {
     CivilizationAwarenessPulse
 }
 from "../awareness/CivilizationAwarenessPulse";
+
 
 import {
     FounderGenesisSeal
@@ -46,10 +60,56 @@ import {
 }
 from "../neural/CivilizationNeuralField";
 
+
 import {
-CivilizationCommandNexus
+    CivilizationCommandNexus
 }
 from "../command/CivilizationCommandNexus";
+
+
+import {
+    MysticOSLivingIntelligenceAvatar
+}
+from "../avatar/MysticOSLivingIntelligenceAvatar";
+
+
+
+import type {
+    CivilizationAvatarPresenceBinding
+}
+from "../avatar/CivilizationAvatarPresenceBinding";
+
+import {
+    ThanhDienIdentitySurface
+}
+from "../identity/ThanhDienIdentitySurface";
+
+const defaultAvatarPresence:
+    CivilizationAvatarPresenceBinding =
+{
+
+    identityId:
+        "thanh-dien",
+
+
+    presenceMode:
+        "ACTIVE",
+
+
+    intensity:
+        0.75,
+
+
+    evolutionStage:
+        "ADVANCED",
+
+
+    visible:
+        true
+
+};
+
+
 
 export function MysticOSCivilizationViewport(){
 
@@ -60,81 +120,44 @@ export function MysticOSCivilizationViewport(){
             data-testid="mysticos-civilization-viewport"
             className="mysticos-civilization-viewport"
         >
+            <ThanhDienIdentitySurface />
 
             <CivilizationAtmosphereLayer />
 
 
             <CivilizationWorldCanvas />
-            <CivilizationAtmosphereLayer />
-
-<CivilizationMemoryRiver />
-
-<CivilizationWorldCanvas />
-<CivilizationAtmosphereLayer />
-
-<CivilizationMemoryRiver />
-
-<CivilizationEvolutionTimeline />
-
-<CivilizationWorldCanvas />
-
-<CivilizationAtmosphereLayer />
-
-<CivilizationMemoryRiver />
-
-<CivilizationEvolutionTimeline />
-
-<CivilizationIntelligenceConstellation />
-
-<CivilizationWorldCanvas />
-
-<CivilizationAtmosphereLayer />
-
-<CivilizationCommandNexus />
-
-<CivilizationIntelligenceConstellation />
-
-<CivilizationMemoryRiver />
-
-<CivilizationEvolutionTimeline />
-
-<CivilizationWorldCanvas />
-
-<CivilizationAtmosphereLayer />
 
 
-<CivilizationCommandNexus />
+            <CivilizationMemoryRiver />
 
 
-<CivilizationAvatarPresence />
+            <CivilizationEvolutionTimeline />
 
 
-<CivilizationIntelligenceConstellation />
+            <CivilizationIntelligenceConstellation />
 
 
-<CivilizationMemoryRiver />
+            <CivilizationCommandNexus />
 
 
-<CivilizationEvolutionTimeline />
+            <MysticOSLivingIntelligenceAvatar
+                presence={
+                    defaultAvatarPresence
+                }
+            />
 
 
-<CivilizationWorldCanvas />
+            <FounderGenesisSeal />
 
-<FounderGenesisSeal />
 
-    <CivilizationNeuralField />
+            <CivilizationNeuralField />
 
-    <CivilizationAwarenessPulse />
 
-    <CivilizationWorldCanvas />
-
-    <CivilizationCommandNexus />
-
+            <CivilizationAwarenessPulse />
 
 
         </section>
 
     );
-
 
 }
