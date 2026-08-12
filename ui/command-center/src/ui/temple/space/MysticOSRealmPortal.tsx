@@ -2,48 +2,62 @@ import type {
     ReactNode
 } from "react";
 
+
 import type {
     MysticOSRealmPortalContract
 } from "./MysticOSRealmPortalContract";
 
+
 import type {
     MysticOSRealmArrivalState
 } from "./MysticOSRealmArrivalState";
+
 
 import type {
     MysticOSRealmMemoryImprint
 } from "./MysticOSRealmMemoryImprint";
 
 
+import type {
+    MysticOSRealmIdentityRuntime
+} from "./MysticOSRealmIdentityRuntime";
+
+
 import {
     MysticOSRealmArrivalExperience
 } from "./MysticOSRealmArrivalExperience";
+
 
 import {
     MysticOSRealmMemoryImprintLayer
 } from "./MysticOSRealmMemoryImprintLayer";
 
 
+import {
+    MysticOSRealmIdentityLayer
+} from "./MysticOSRealmIdentityLayer";
+
+
 
 interface Props {
 
     portal:
-
         MysticOSRealmPortalContract;
 
 
     arrival?:
-
         MysticOSRealmArrivalState;
 
 
     memory?:
-
         MysticOSRealmMemoryImprint;
 
 
-    children?:
+    identity?:
+        MysticOSRealmIdentityRuntime;
 
+
+    children?:
         ReactNode;
 
 }
@@ -58,9 +72,11 @@ export function MysticOSRealmPortal({
 
     memory,
 
+    identity,
+
     children
 
-}: Props) {
+}:Props){
 
 
     return (
@@ -71,10 +87,6 @@ export function MysticOSRealmPortal({
 
             data-portal-id={
                 portal.id
-            }
-
-            data-transition={
-                portal.transition
             }
 
 
@@ -120,6 +132,19 @@ export function MysticOSRealmPortal({
                 <MysticOSRealmMemoryImprintLayer
 
                     memory={memory}
+
+                />
+
+            }
+
+
+
+            {
+                identity &&
+
+                <MysticOSRealmIdentityLayer
+
+                    identity={identity}
 
                 />
 
