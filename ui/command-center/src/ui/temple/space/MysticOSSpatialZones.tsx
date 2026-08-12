@@ -3,6 +3,7 @@ import type {
 }
 from "./MysticOSRealmIdentity";
 
+
 import type {
     MysticOSRealmInteraction
 }
@@ -12,17 +13,31 @@ from "./MysticOSRealmInteraction";
 
 interface Props {
 
+
     realms:
+
         MysticOSRealmIdentity[];
 
 
+
     interaction:
+
         MysticOSRealmInteraction | null;
 
 
+
     onInteraction:
+
         (
             value:MysticOSRealmInteraction
+        )=>void;
+
+
+
+    onPortalEnter:
+
+        (
+            realmId:string
         )=>void;
 
 }
@@ -35,144 +50,242 @@ export function MysticOSSpatialZones({
 
     interaction,
 
-    onInteraction
+    onInteraction,
+
+    onPortalEnter
+
 
 }:Props){
 
 
-return (
 
-<div
+    return (
 
-    data-spatial-zones="true"
 
-    style={{
+        <div
 
-        width:"100%",
 
-        height:"100%",
+            data-spatial-zones="true"
 
-        display:"grid",
 
-        gridTemplateColumns:
-            "repeat(3,1fr)",
 
-        gap:"24px",
+            style={{
 
-        padding:"32px"
 
-    }}
+                width:
+                    "100%",
 
->
 
 
-{
+                height:
+                    "100%",
 
-realms.map(
 
-realm=>(
 
+                display:
+                    "grid",
 
-<button
 
 
-key={realm.id}
+                gridTemplateColumns:
 
+                    "repeat(3,1fr)",
 
 
-onClick={()=>{
 
+                gap:
 
-onInteraction({
+                    "24px",
 
-    realmId:
-        realm.id,
 
 
-    zoneId:
-        realm.id,
+                padding:
 
+                    "32px",
 
-    type:
-        "FOCUS",
 
 
-    active:true,
+                overflow:
 
+                    "auto"
 
-    timestamp:
-        Date.now()
 
-});
+            }}
 
 
-}}
 
+        >
 
 
-data-active={
 
-interaction?.realmId === realm.id
+        {
 
-}
 
+        realms.map(
 
+            realm => (
 
-style={{
 
+                <button
 
-    minHeight:"180px",
 
-    borderRadius:"32px",
+                    key={realm.id}
 
-    cursor:"pointer",
 
-    background:
 
-    `
-    radial-gradient(
-        circle,
-        rgba(255,215,0,0.18),
-        rgba(0,0,0,0.85)
-    )
-    `,
+                    data-realm-id={
 
+                        realm.id
 
-    color:"#fff"
+                    }
 
 
-}}
 
->
+                    data-active={
 
+                        interaction?.realmId === realm.id
 
-<h3>
+                    }
 
-{realm.name}
 
-</h3>
 
+                    onClick={()=>{
 
-<p>
 
-{realm.description}
+                        onInteraction({
 
-</p>
 
+                            realmId:
 
-</button>
+                                realm.id,
 
 
-)
 
-)
+                            zoneId:
 
+                                realm.id,
 
-}
 
 
-</div>
+                            type:
 
-);
+                                "FOCUS",
+
+
+
+                            active:
+
+                                true,
+
+
+
+                            timestamp:
+
+                                Date.now()
+
+
+                        });
+
+
+
+                        onPortalEnter(
+
+                            realm.id
+
+                        );
+
+
+                    }}
+
+
+
+                    style={{
+
+
+
+                        minHeight:
+
+                            "180px",
+
+
+
+                        borderRadius:
+
+                            "32px",
+
+
+
+                        cursor:
+
+                            "pointer",
+
+
+
+                        border:
+
+                            "1px solid rgba(255,255,255,0.15)",
+
+
+
+                        background:
+
+                        `
+                        radial-gradient(
+                            circle,
+                            rgba(255,215,0,0.18),
+                            rgba(0,0,0,0.85)
+                        )
+                        `,
+
+
+
+                        color:
+
+                            "#FFFFFF"
+
+
+
+                    }}
+
+
+
+                >
+
+
+
+                    <h3>
+
+                        {realm.name}
+
+                    </h3>
+
+
+
+                    <p>
+
+                        {realm.description}
+
+                    </p>
+
+
+
+                </button>
+
+
+            )
+
+
+        )
+
+
+        }
+
+
+
+        </div>
+
+
+    );
+
 
 }

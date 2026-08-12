@@ -3,20 +3,36 @@ import type {
 }
 from "react";
 
+
 import {
     useState
 }
 from "react";
+
 
 import type {
     MysticOSRealmInteraction
 }
 from "./MysticOSRealmInteraction";
 
+
+import type {
+    MysticOSPortalTransition
+}
+from "./MysticOSPortalTransition";
+
+
+import {
+    createPortalTransition
+}
+from "./MysticOSPortalController";
+
+
 import {
     MysticOSRealmRegistry
 }
 from "./MysticOSRealmRegistry";
+
 
 import {
     MysticOSSpatialZones
@@ -38,22 +54,38 @@ export function MysticOSLivingWorldCanvas({
 
     children
 
-}: Props) {
+}:Props){
 
 
     const realms =
         MysticOSRealmRegistry;
 
 
-    const [interaction,setInteraction] =
-        useState<MysticOSRealmInteraction | null>(
-            null
-        );
+
+    const [
+        interaction,
+        setInteraction
+    ] =
+    useState<MysticOSRealmInteraction | null>(
+        null
+    );
+
+
+
+    const [
+        portalTransition,
+        setPortalTransition
+    ] =
+    useState<MysticOSPortalTransition | null>(
+        null
+    );
 
 
 
     function handleRealmInteraction(
+
         value:MysticOSRealmInteraction
+
     ){
 
         setInteraction(
@@ -64,65 +96,123 @@ export function MysticOSLivingWorldCanvas({
 
 
 
+
+    function handlePortalEnter(
+
+        realmId:string
+
+    ){
+
+        const transition =
+
+            createPortalTransition(
+                realmId
+            );
+
+
+        setPortalTransition(
+            transition
+        );
+
+    }
+
+
+
     return (
 
         <section
 
+
             data-living-world-canvas="true"
 
+
+
             data-active-realm={
+
                 interaction?.realmId ?? ""
+
             }
+
+
 
             data-active-zone={
+
                 interaction?.zoneId ?? ""
+
             }
 
-            data-interaction-type={
-                interaction?.type ?? ""
+
+
+            data-portal-id={
+
+                portalTransition?.portalId ?? ""
+
             }
 
-            data-interaction-active={
-                interaction?.active ?? false
+
+
+            data-portal-active={
+
+                portalTransition?.active ?? false
+
             }
+
+
+
+            data-portal-progress={
+
+                portalTransition?.progress ?? 0
+
+            }
+
 
 
             style={{
 
+
                 position:
                     "relative",
+
 
 
                 width:
                     "100%",
 
 
+
                 height:
                     "100%",
+
 
 
                 minHeight:
                     0,
 
 
+
                 flex:
                     1,
+
 
 
                 display:
                     "flex",
 
 
+
                 flexDirection:
                     "column",
+
 
 
                 overflow:
                     "hidden",
 
 
+
                 borderRadius:
                     "32px",
+
 
 
                 background:
@@ -130,8 +220,8 @@ export function MysticOSLivingWorldCanvas({
                 `
                 radial-gradient(
                     circle at center,
-                    rgba(24,32,74,0.92),
-                    rgba(5,8,22,0.96) 48%,
+                    rgba(24,32,74,0.95),
+                    rgba(5,8,22,0.98) 48%,
                     rgba(2,3,10,1)
                 )
                 `,
@@ -142,115 +232,180 @@ export function MysticOSLivingWorldCanvas({
 
             }}
 
+
         >
+
 
 
             <div
 
-                data-layer="living-world-atmosphere"
+
+                data-layer=
+                    "living-world-atmosphere"
+
+
 
                 style={{
+
 
                     position:
                         "absolute",
 
+
+
                     inset:
                         0,
+
+
+
+                    pointerEvents:
+                        "none",
+
+
 
                     zIndex:
                         0,
 
-                    pointerEvents:
-                        "none",
+
 
                     background:
 
                     `
                     radial-gradient(
-                        circle at 50% 45%,
-                        rgba(255,215,0,0.08),
-                        transparent 38%
+                        circle at center,
+                        rgba(255,215,0,0.12),
+                        transparent 42%
                     )
                     `
 
+
                 }}
+
+
 
             />
 
 
 
+
+
             <div
 
-                data-layer="living-world-content"
+
+                data-layer=
+                    "living-world-runtime"
+
+
 
                 style={{
+
 
                     position:
                         "relative",
 
+
+
                     zIndex:
                         1,
 
+
+
                     width:
                         "100%",
+
 
 
                     height:
                         "100%",
 
 
+
                     minHeight:
                         0,
+
 
 
                     flex:
                         1,
 
 
+
                     display:
                         "flex",
+
 
 
                     flexDirection:
                         "column",
 
 
+
                     overflow:
                         "hidden"
 
+
                 }}
 
+
+
             >
+
 
 
                 {children}
 
 
 
+
+
                 <MysticOSSpatialZones
 
+
                     realms={
+
                         realms
+
                     }
+
 
 
                     interaction={
+
                         interaction
+
                     }
+
 
 
                     onInteraction={
+
                         handleRealmInteraction
+
                     }
 
+
+
+                    onPortalEnter={
+
+                        handlePortalEnter
+
+                    }
+
+
+
                 />
+
+
 
 
             </div>
 
 
+
+
         </section>
 
     );
+
 
 }
