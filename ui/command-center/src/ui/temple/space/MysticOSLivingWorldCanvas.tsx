@@ -1,18 +1,34 @@
-import {
-    MysticOSSpatialZones
-} from "./MysticOSSpatialZones";
+import type {
+    ReactNode
+}
+from "react";
 
+import {
+    useState
+}
+from "react";
+
+import type {
+    MysticOSRealmInteraction
+}
+from "./MysticOSRealmInteraction";
 
 import {
     MysticOSRealmRegistry
-} from "./MysticOSRealmRegistry";
+}
+from "./MysticOSRealmRegistry";
+
+import {
+    MysticOSSpatialZones
+}
+from "./MysticOSSpatialZones";
+
 
 
 interface Props {
 
     children?:
-
-        React.ReactNode;
+        ReactNode;
 
 }
 
@@ -25,11 +41,50 @@ export function MysticOSLivingWorldCanvas({
 }: Props) {
 
 
+    const realms =
+        MysticOSRealmRegistry;
+
+
+    const [interaction,setInteraction] =
+        useState<MysticOSRealmInteraction | null>(
+            null
+        );
+
+
+
+    function handleRealmInteraction(
+        value:MysticOSRealmInteraction
+    ){
+
+        setInteraction(
+            value
+        );
+
+    }
+
+
+
     return (
 
-        <div
+        <section
 
-            data-living-world="true"
+            data-living-world-canvas="true"
+
+            data-active-realm={
+                interaction?.realmId ?? ""
+            }
+
+            data-active-zone={
+                interaction?.zoneId ?? ""
+            }
+
+            data-interaction-type={
+                interaction?.type ?? ""
+            }
+
+            data-interaction-active={
+                interaction?.active ?? false
+            }
 
 
             style={{
@@ -46,94 +101,77 @@ export function MysticOSLivingWorldCanvas({
                     "100%",
 
 
+                minHeight:
+                    0,
+
+
                 flex:
                     1,
 
 
-                minHeight:
-                    0,
+                display:
+                    "flex",
+
+
+                flexDirection:
+                    "column",
 
 
                 overflow:
                     "hidden",
 
 
-                isolation:
-                    "isolate"
+                borderRadius:
+                    "32px",
+
+
+                background:
+
+                `
+                radial-gradient(
+                    circle at center,
+                    rgba(24,32,74,0.92),
+                    rgba(5,8,22,0.96) 48%,
+                    rgba(2,3,10,1)
+                )
+                `,
+
+
+                color:
+                    "#FFFFFF"
 
             }}
 
         >
 
 
-            {/* =========================
-                REALM IDENTITY LAYER
-               ========================= */}
-
-
-            <MysticOSSpatialZones
-
-                realms={
-                    MysticOSRealmRegistry
-                }
-
-            />
-
-
-
-            {/* =========================
-                CENTRAL MYSTICOS CORE AURA
-               ========================= */}
-
-
             <div
 
-                data-spatial-field="core-aura"
-
+                data-layer="living-world-atmosphere"
 
                 style={{
 
                     position:
                         "absolute",
 
+                    inset:
+                        0,
 
-                    top:
-                        "25%",
+                    zIndex:
+                        0,
 
-
-                    left:
-                        "25%",
-
-
-                    width:
-                        "50%",
-
-
-                    height:
-                        "50%",
-
-
-                    borderRadius:
-                        "50%",
-
+                    pointerEvents:
+                        "none",
 
                     background:
+
                     `
                     radial-gradient(
-                        circle,
-                        rgba(255,215,0,0.20) 0%,
-                        rgba(120,140,255,0.10) 35%,
-                        transparent 70%
+                        circle at 50% 45%,
+                        rgba(255,215,0,0.08),
+                        transparent 38%
                     )
-                    `,
-
-
-                    pointerEvents:
-                        "none",
-
-
-                    zIndex:
-                        1
+                    `
 
                 }}
 
@@ -141,128 +179,77 @@ export function MysticOSLivingWorldCanvas({
 
 
 
-            {/* =========================
-                SPATIAL ENERGY RINGS
-               ========================= */}
-
-
             <div
 
-                data-spatial-field="energy-ring"
-
+                data-layer="living-world-content"
 
                 style={{
 
                     position:
-                        "absolute",
-
-
-                    top:
-                        "50%",
-
-
-                    left:
-                        "50%",
-
-
-                    width:
-                        "320px",
-
-
-                    height:
-                        "320px",
-
-
-                    transform:
-                        "translate(-50%, -50%)",
-
-
-                    borderRadius:
-                        "50%",
-
-
-                    border:
-                    "1px solid rgba(255,215,0,0.25)",
-
-
-                    pointerEvents:
-                        "none",
-
+                        "relative",
 
                     zIndex:
-                        2
-
-                }}
-
-            />
-
-
-
-            {/* =========================
-                MYSTICOS CORE CONTENT
-               ========================= */}
-
-
-            <div
-
-                data-spatial-core-content="true"
-
-
-                style={{
-
-                    position:
-                        "absolute",
-
-
-                    top:
-                        "50%",
-
-
-                    left:
-                        "50%",
-
-
-                    transform:
-                        "translate(-50%, -50%)",
-
+                        1,
 
                     width:
-                        "40%",
+                        "100%",
 
 
                     height:
-                        "40%",
+                        "100%",
+
+
+                    minHeight:
+                        0,
+
+
+                    flex:
+                        1,
 
 
                     display:
                         "flex",
 
 
-                    justifyContent:
-                        "center",
+                    flexDirection:
+                        "column",
 
 
-                    alignItems:
-                        "center",
-
-
-                    zIndex:
-                        5
+                    overflow:
+                        "hidden"
 
                 }}
 
             >
 
-                {
-                    children
-                }
+
+                {children}
+
+
+
+                <MysticOSSpatialZones
+
+                    realms={
+                        realms
+                    }
+
+
+                    interaction={
+                        interaction
+                    }
+
+
+                    onInteraction={
+                        handleRealmInteraction
+                    }
+
+                />
 
 
             </div>
 
 
-
-        </div>
+        </section>
 
     );
 

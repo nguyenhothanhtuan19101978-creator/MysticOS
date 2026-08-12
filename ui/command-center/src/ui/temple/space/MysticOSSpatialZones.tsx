@@ -1,211 +1,178 @@
 import type {
     MysticOSRealmIdentity
-} from "./MysticOSRealmIdentity";
+}
+from "./MysticOSRealmIdentity";
+
+import type {
+    MysticOSRealmInteraction
+}
+from "./MysticOSRealmInteraction";
 
 
 
 interface Props {
 
     realms:
-
         MysticOSRealmIdentity[];
+
+
+    interaction:
+        MysticOSRealmInteraction | null;
+
+
+    onInteraction:
+        (
+            value:MysticOSRealmInteraction
+        )=>void;
 
 }
 
 
 
-const positions:
-
-Record<string, React.CSSProperties> = {
-
-
-    "FOUNDER":
-    {
-        top:"10%",
-        left:"50%"
-    },
-
-
-    "INTELLIGENCE":
-    {
-        top:"40%",
-        left:"12%"
-    },
-
-
-    "GOVERNANCE":
-    {
-        top:"40%",
-        right:"12%"
-    },
-
-
-    "CONSCIOUSNESS":
-    {
-        top:"50%",
-        left:"50%"
-    },
-
-
-    "EVOLUTION":
-    {
-        bottom:"15%",
-        left:"22%"
-    },
-
-
-    "STRATEGY":
-    {
-        bottom:"15%",
-        right:"22%"
-    },
-
-
-    "RUNTIME":
-    {
-        bottom:"5%",
-        left:"50%"
-    }
-
-};
-
-
-
 export function MysticOSSpatialZones({
 
-    realms
+    realms,
+
+    interaction,
+
+    onInteraction
 
 }:Props){
 
 
-    return (
+return (
 
-        <>
+<div
 
-        {
-            realms.map(
+    data-spatial-zones="true"
 
-                realm => (
+    style={{
 
-                    <section
+        width:"100%",
 
-                        key={
-                            realm.id
-                        }
+        height:"100%",
 
+        display:"grid",
 
-                        data-realm-id={
-                            realm.id
-                        }
+        gridTemplateColumns:
+            "repeat(3,1fr)",
 
+        gap:"24px",
 
-                        data-realm-type={
-                            realm.type
-                        }
+        padding:"32px"
 
+    }}
 
-                        style={{
-
-                            position:
-                                "absolute",
+>
 
 
-                            ...positions[
-                                realm.type
-                            ],
+{
+
+realms.map(
+
+realm=>(
 
 
-                            transform:
-                                "translate(-50%, -50%)",
+<button
 
 
-                            width:
-                                "170px",
+key={realm.id}
 
 
-                            minHeight:
-                                "90px",
+
+onClick={()=>{
 
 
-                            display:
-                                "flex",
+onInteraction({
+
+    realmId:
+        realm.id,
 
 
-                            flexDirection:
-                                "column",
+    zoneId:
+        realm.id,
 
 
-                            justifyContent:
-                                "center",
+    type:
+        "FOCUS",
 
 
-                            alignItems:
-                                "center",
+    active:true,
 
 
-                            borderRadius:
-                                "32px",
+    timestamp:
+        Date.now()
+
+});
 
 
-                            background:
-                            `
-                            radial-gradient(
-                                circle,
-                                rgba(255,215,0,0.2),
-                                rgba(0,0,0,0.5)
-                            )
-                            `,
+}}
 
 
-                            border:
-                            "1px solid rgba(255,215,0,0.3)",
+
+data-active={
+
+interaction?.realmId === realm.id
+
+}
 
 
-                            color:
-                                "#fff",
+
+style={{
 
 
-                            zIndex:
-                                3
+    minHeight:"180px",
+
+    borderRadius:"32px",
+
+    cursor:"pointer",
+
+    background:
+
+    `
+    radial-gradient(
+        circle,
+        rgba(255,215,0,0.18),
+        rgba(0,0,0,0.85)
+    )
+    `,
 
 
-                        }}
-
-                    >
-
-                        <strong>
-
-                            {
-                                realm.symbol
-                            }
-
-                            {" "}
-
-                            {
-                                realm.name
-                            }
-
-                        </strong>
+    color:"#fff"
 
 
-                        <small>
+}}
 
-                            {
-                                realm.description
-                            }
-
-                        </small>
+>
 
 
-                    </section>
+<h3>
 
-                )
+{realm.name}
 
-            )
-        }
+</h3>
 
-        </>
 
-    );
+<p>
+
+{realm.description}
+
+</p>
+
+
+</button>
+
+
+)
+
+)
+
+
+}
+
+
+</div>
+
+);
 
 }
