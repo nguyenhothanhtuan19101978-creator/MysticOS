@@ -1,4 +1,3 @@
-
 import type {
     ReactNode
 }
@@ -22,10 +21,12 @@ import {
 }
 from "./TempleSymbolLayer";
 
+
 import {
     TempleInteractionLayer
 }
 from "./TempleInteractionLayer";
+
 
 interface TempleShellProps {
 
@@ -47,19 +48,19 @@ export function TempleShell(
 
             style={{
 
-                height: "100vh",
-
                 width: "100%",
 
+                height: "100%",
+
+                flex: 1,
+
+                minHeight: 0,
 
                 display: "flex",
 
-
                 flexDirection: "column",
 
-
-                
-
+                overflow: "hidden",
 
                 background:
                 `
@@ -71,45 +72,26 @@ export function TempleShell(
                 )
                 `,
 
-
-                color: "#FFFFFF",
-
-
-                overflow: "hidden",
-
-
-                
+                color: "#FFFFFF"
 
             }}
 
         >
 
-
-            {/* 🌌 Thánh Điện Atmosphere */}
-
             <TempleAtmosphere />
 
-
-
-            {/* 🌑 Spatial Depth Layer */}
 
             <TempleDepthLayer />
 
 
-
-            {/* ✦ Symbolic Language Layer */}
-
             <TempleSymbolLayer />
 
 
-
-            {/* 🏛 Temple Content */}
-
             <TempleInteractionLayer>
 
-    {children}
+                {children}
 
-</TempleInteractionLayer>
+            </TempleInteractionLayer>
 
 
         </main>
@@ -117,9 +99,3 @@ export function TempleShell(
     );
 
 }
-
-
-
-
-
-
