@@ -1,18 +1,20 @@
 ﻿/**
- * MCK-CONSCIOUSNESS-127.32
+ * MCK-CONSCIOUSNESS-127.33
  *
- * THÁNH ĐIỆN Consciousness Aura
+ * THÁNH ĐIỆN Aura Visual Intelligence Layer
  *
  * Responsibility:
  *
- * - Presents THÁNH ĐIỆN avatar consciousness surface
- * - Renders identity aura presentation
+ * - Presents THÁND ĐIỆN avatar consciousness surface
+ * - Binds presence projection
+ * - Renders aura visual intelligence layer
  *
  * Governance:
  *
  * - Presentation only
  * - No identity mutation
  * - No autonomous action
+ * - No runtime ownership
  */
 
 
@@ -22,8 +24,15 @@ import type {
 from "./CivilizationAvatarPresenceBinding";
 
 
+import {
+    ThanhDienAuraVisualIntelligenceSurface
+}
+from "./ThanhDienAuraVisualIntelligenceSurface";
+
+
 
 export interface CivilizationAvatarPresenceProps {
+
 
     /**
      * Avatar presence binding.
@@ -36,13 +45,30 @@ export interface CivilizationAvatarPresenceProps {
 
 
 /**
- * THÁNH ĐIỆN Consciousness Aura Surface
+ * THÁNH ĐIỆN Avatar Presence Surface
  */
 export function CivilizationAvatarPresence(
 {
     presence
 }: CivilizationAvatarPresenceProps
 ){
+
+
+    const auraIntensity =
+        presence.intensity <= 0
+        ? "DORMANT"
+        :
+        presence.intensity < 0.25
+        ? "LOW"
+        :
+        presence.intensity < 0.5
+        ? "MEDIUM"
+        :
+        presence.intensity < 0.85
+        ? "HIGH"
+        :
+        "TRANSCENDENT";
+
 
 
     return (
@@ -92,7 +118,6 @@ export function CivilizationAvatarPresence(
                         }
                     </strong>
 
-
                 </div>
 
 
@@ -111,7 +136,6 @@ export function CivilizationAvatarPresence(
                             presence.intensity
                         }
                     </strong>
-
 
                 </div>
 
@@ -132,9 +156,41 @@ export function CivilizationAvatarPresence(
                         }
                     </strong>
 
-
                 </div>
 
+
+
+                <ThanhDienAuraVisualIntelligenceSurface
+
+                    aura={{
+
+                        identityId:
+                            presence.identityId,
+
+
+                        visualMode:
+                            presence.presenceMode,
+
+
+                        intensity:
+                            auraIntensity,
+
+
+                        evolutionStage:
+                            presence.evolutionStage,
+
+
+                        active:
+                            presence.intensity > 0,
+
+
+                        createdAt:
+                            new Date()
+                            .toISOString()
+
+                    }}
+
+                />
 
 
             </div>
