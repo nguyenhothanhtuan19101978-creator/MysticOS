@@ -3,111 +3,300 @@ import type {
 }
 from "react";
 
+
 import type {
-    MysticOSPresenceAuraContract
+    CSSProperties
 }
-from "../contracts/MysticOSPresenceAuraContract";
+from "react";
 
-interface Props {
-    aura: MysticOSPresenceAuraContract;
-    children: ReactNode;
+
+
+interface MysticOSPresenceAuraProps {
+
+    aura: {
+
+        id:
+            string;
+
+
+        mode:
+            string;
+
+
+        intensity:
+            number;
+
+
+        color:
+            string;
+
+
+        enabled:
+            boolean;
+
+    };
+
+
+    children:
+        ReactNode;
+
 }
 
-export function MysticOSPresenceAura({
+
+
+export function MysticOSPresenceAura(
+{
     aura,
-    children
-}: Props) {
 
-    const intensity =
-        Math.max(
+    children
+
+}: MysticOSPresenceAuraProps
+){
+
+
+    if(!aura.enabled){
+
+        return null;
+
+    }
+
+
+
+    const containerStyle: CSSProperties = {
+
+
+        position:
+            "relative",
+
+
+        width:
+            "100%",
+
+
+        height:
+            "100%",
+
+
+        maxHeight:
+            "420px",
+
+
+        flex:
+            "1",
+
+
+        minHeight:
             0,
-            Math.min(
-                1,
-                aura.intensity
+
+
+        display:
+            "flex",
+
+
+        alignItems:
+            "center",
+
+
+        justifyContent:
+            "center",
+
+
+        overflow:
+            "hidden"
+
+    };
+
+
+
+    const auraStyle: CSSProperties = {
+
+
+        position:
+            "absolute",
+
+
+        inset:
+            "0",
+
+
+        display:
+            "flex",
+
+
+        alignItems:
+            "center",
+
+
+        justifyContent:
+            "center",
+
+
+        pointerEvents:
+            "none",
+
+
+
+        background:
+
+            `
+            radial-gradient(
+                circle at center,
+                rgba(
+                    ${aura.color},
+                    ${aura.intensity}
+                ),
+                transparent 70%
             )
-        );
+            `,
+
+
+
+        opacity:
+            aura.intensity,
+
+
+
+        transform:
+            "scale(0.9)",
+
+
+
+        transition:
+            "all 1200ms ease"
+
+
+
+    };
+
+
+
+    const contentStyle: CSSProperties = {
+
+
+        position:
+            "relative",
+
+
+        zIndex:
+            1,
+
+
+        width:
+            "100%",
+
+
+        height:
+            "100%",
+
+
+        display:
+            "flex",
+
+
+        alignItems:
+            "center",
+
+
+        justifyContent:
+            "center",
+
+
+        flex:
+            "1",
+
+
+        minHeight:
+            0
+
+
+
+    };
+
+
 
     return (
+
         <div
+
+            data-presence-aura={aura.id}
+
             data-aura-mode={aura.mode}
-            style={{
-                position: "relative",
-                display: "inline-flex",
-                justifyContent: "center",
-                alignItems: "center"
-            }}
+
+            style={containerStyle}
+
         >
 
-            {aura.enabled && (
-                <div
-                    aria-hidden="true"
-                    style={{
-                        position: "absolute",
-
-                        width: "280px",
-                        height: "280px",
-
-                        borderRadius: "50%",
-
-                        background:
-                            `radial-gradient(
-                                circle,
-                                rgba(
-                                    ${aura.color},
-                                    ${intensity}
-                                ),
-                                rgba(
-                                    ${aura.color},
-                                    ${intensity * 0.35}
-                                ) 35%,
-                                transparent 72%
-                            )`,
-
-                        filter: "blur(12px)",
-
-                        pointerEvents: "none",
-
-                        animation:
-                            "mysticos-presence-aura 4s ease-in-out infinite",
-
-                        transition:
-                            "all 1600ms ease"
-                    }}
-                />
-            )}
 
             <div
-                style={{
-                    position: "relative",
-                    zIndex: 1
-                }}
+
+                style={auraStyle}
+
+            />
+
+
+
+            <div
+
+                style={contentStyle}
+
             >
+
                 {children}
+
+
             </div>
 
+
+
             <style>
+
                 {`
-                    @keyframes mysticos-presence-aura {
 
-                        0% {
-                            transform: scale(0.92);
-                            opacity: 0.72;
-                        }
+                @keyframes mysticos-aura-flow {
 
-                        50% {
-                            transform: scale(1.08);
-                            opacity: 1;
-                        }
 
-                        100% {
-                            transform: scale(0.92);
-                            opacity: 0.72;
-                        }
+                    0% {
+
+                        transform:
+                            scale(0.9);
+
+                        opacity:
+                            0.65;
 
                     }
+
+
+                    50% {
+
+                        transform:
+                            scale(1);
+
+                        opacity:
+                            0.95;
+
+                    }
+
+
+                    100% {
+
+                        transform:
+                            scale(0.9);
+
+                        opacity:
+                            0.65;
+
+                    }
+
+                }
+
+
                 `}
+
             </style>
 
+
         </div>
+
     );
+
 }

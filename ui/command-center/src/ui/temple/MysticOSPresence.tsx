@@ -1,219 +1,228 @@
-import {
-    useEffect,
-    useState
+import type {
+    CSSProperties
+} from "react";
+
+
+interface MysticOSPresenceProps {
+
+    className?: string;
+
 }
-from "react";
 
 
-import {
-    useMysticOSState
-}
-from "./state/MysticOSStateProvider";
 
+export function MysticOSPresence(
+{
+    className
 
-import {
-    resolvePresenceResponse
-}
-from "./state/MysticOSPresenceResponse";
+}: MysticOSPresenceProps
+){
 
+    const containerStyle: CSSProperties = {
 
-import {
-    resolveFounderIntent
-}
-from "./state/FounderIntentResolver";
+        position:
+            "relative",
 
+        width:
+            "100%",
 
-import {
-    resolveMysticOSInteraction
-}
-from "./state/MysticOSInteractionResolver";
+        height:
+            "100%",
 
+        maxHeight:
+            "420px",
 
+        aspectRatio:
+            "1 / 1",
 
-export function MysticOSPresence(){
+        display:
+            "flex",
 
+        alignItems:
+            "center",
 
-    const mysticState =
+        justifyContent:
+            "center",
 
-        useMysticOSState();
+        flex:
+            "1",
 
+        minHeight:
+            0,
 
+        overflow:
+            "hidden"
 
-    const [pulse,setPulse] =
+    };
 
-        useState(false);
 
+    const presenceStyle: CSSProperties = {
 
+        position:
+            "relative",
 
-    const [focused,setFocused] =
+        width:
+            "min(70vw,320px)",
 
-        useState(false);
+        height:
+            "min(70vw,320px)",
 
+        maxWidth:
+            "320px",
 
+        maxHeight:
+            "320px",
 
-    const founderIntent =
+        display:
+            "flex",
 
-        resolveFounderIntent(
+        alignItems:
+            "center",
 
-            focused
+        justifyContent:
+            "center",
 
-        );
+        borderRadius:
+            "50%",
 
 
+        overflow:
+            "hidden",
 
-    const interactionState =
 
-        resolveMysticOSInteraction(
+        transform:
+            "scale(1)",
 
-            founderIntent.intent,
 
-            mysticState.state
+        transition:
+            "transform 800ms ease"
 
-        );
 
+    };
 
 
-    const response =
+    const coreStyle: CSSProperties = {
 
-        resolvePresenceResponse(
+        width:
+            "60%",
 
-            focused,
+        height:
+            "60%",
 
-            mysticState.state
 
-        );
+        borderRadius:
+            "50%",
 
 
+        display:
+            "flex",
 
-    useEffect(()=>{
 
+        alignItems:
+            "center",
 
-        const timer =
 
-            setInterval(()=>{
+        justifyContent:
+            "center",
 
 
-                setPulse(
+        position:
+            "relative",
 
-                    value => !value
 
-                );
+        background:
+            `
+            radial-gradient(
+                circle,
+                rgba(255,215,0,0.35),
+                rgba(255,215,0,0.05),
+                transparent 70%
+            )
+            `,
 
 
-            },2000);
+        animation:
+            "mysticos-presence-pulse 6s ease-in-out infinite"
 
 
-
-        return ()=>{
-
-
-            clearInterval(timer);
-
-
-        };
-
-
-    },[]);
-
+    };
 
 
     return (
 
-
         <div
 
+            className={className}
 
-            onMouseEnter={()=>{
+            data-presence="mysticos-presence"
 
+            style={containerStyle}
 
-                setFocused(true);
+        >
 
+            <div
 
-            }}
+                data-presence-core="true"
 
+                style={presenceStyle}
 
+            >
 
-            onMouseLeave={()=>{
+                <div
 
+                    style={coreStyle}
 
-                setFocused(false);
+                />
 
-
-            }}
-
-
-
-            onClick={()=>{
-
-
-                console.log(
-
-                    interactionState
-
-                );
+            </div>
 
 
-            }}
+            <style>
+
+                {`
+
+                @keyframes mysticos-presence-pulse {
+
+                    0% {
+
+                        transform:
+                            scale(1);
+
+                        opacity:
+                            0.8;
+
+                    }
 
 
+                    50% {
 
-            style={{
+                        transform:
+                            scale(1.08);
 
+                        opacity:
+                            1;
 
-                width:"180px",
-
-
-                height:"180px",
-
-
-                borderRadius:"50%",
+                    }
 
 
+                    100% {
 
-                background:
+                        transform:
+                            scale(1);
 
-                `
-                radial-gradient(
-                    circle,
-                    #ffffff,
-                    #ffd700 30%,
-                    #8a6d00 60%,
-                    transparent 72%
-                )
-                `,
+                        opacity:
+                            0.8;
 
+                    }
 
+                }
 
-                transform:
+                `}
 
-                    pulse
-
-                    ?
-
-                    `scale(${response.scale + 0.03})`
-
-                    :
-
-                    `scale(${response.scale})`,
+            </style>
 
 
-
-                transition:
-
-                    "all 1200ms ease",
-
-
-
-                boxShadow:
-
-                    response.glow
-
-
-
-            }}
-
-        />
-
+        </div>
 
     );
 

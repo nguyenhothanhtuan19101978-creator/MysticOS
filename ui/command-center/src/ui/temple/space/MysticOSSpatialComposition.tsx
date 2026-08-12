@@ -1,49 +1,26 @@
 import type {
-
     ReactNode
-
 }
 from "react";
 
 
 import type {
-
     MysticOSSpatialCompositionContract
-
 }
 from "../contracts/MysticOSSpatialCompositionContract";
 
 
-import {
-
-    MysticOSSpatialZone
-
-}
-from "./MysticOSSpatialZone";
-
-
-import {
-
-    MysticOSSpaceAnchor
-
-}
-from "./MysticOSSpaceAnchor";
-
-
 
 interface Props {
-
 
     composition:
 
         MysticOSSpatialCompositionContract;
 
 
-
     children:
 
         ReactNode;
-
 
 }
 
@@ -55,45 +32,99 @@ export function MysticOSSpatialComposition({
 
     children
 
-}:Props){
+}: Props) {
+
+
+    if (!composition.active) {
+
+        return null;
+
+    }
 
 
 
     return (
 
+        <section
 
-        <MysticOSSpatialZone
 
+            data-spatial-id={
 
-            zone={
-                composition.zone
+                composition.id
+
             }
+
+
+            data-spatial-active={
+
+                composition.active
+
+            }
+
+
+            data-spatial-zone={
+
+                composition.zone.id
+
+            }
+
+
+            data-spatial-anchor={
+
+                composition.anchor.id
+
+            }
+
+
+            style={{
+
+
+                position:
+
+                    "relative",
+
+
+                display:
+
+                    "flex",
+
+
+                flex:
+
+                    "1",
+
+
+                width:
+
+                    "100%",
+
+
+                height:
+
+                    "100%",
+
+
+                minHeight:
+
+                    0,
+
+
+                overflow:
+
+                    "hidden"
+
+
+            }}
 
 
         >
 
 
-            <MysticOSSpaceAnchor
+            {children}
 
 
-                anchor={
-                    composition.anchor
-                }
-
-
-            >
-
-
-                {children}
-
-
-            </MysticOSSpaceAnchor>
-
-
-        </MysticOSSpatialZone>
-
+        </section>
 
     );
-
 
 }

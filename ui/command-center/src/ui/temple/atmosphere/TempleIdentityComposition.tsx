@@ -3,6 +3,7 @@ import type {
     ReactNode
 
 }
+
 from "react";
 
 
@@ -11,6 +12,7 @@ import type {
     TempleIdentityCompositionContract
 
 }
+
 from "../contracts/TempleIdentityCompositionContract";
 
 
@@ -38,11 +40,11 @@ export function TempleIdentityComposition({
 
     children
 
-}:Props){
+}: Props) {
 
 
 
-    if(!identity.enabled){
+    if (!identity.enabled) {
 
         return null;
 
@@ -52,11 +54,48 @@ export function TempleIdentityComposition({
 
     return (
 
-        <div
+        <section
 
 
-            data-temple-identity={
+            data-identity-id={
+
                 identity.id
+
+            }
+
+
+            data-identity-title={
+
+                identity.title
+
+            }
+
+
+            data-identity-enabled={
+
+                identity.enabled
+
+            }
+
+
+            data-identity-harmony={
+
+                identity.harmony
+
+            }
+
+
+            data-symbol-visible={
+
+                identity.symbolVisible
+
+            }
+
+
+            data-emblem-visible={
+
+                identity.emblemVisible
+
             }
 
 
@@ -69,17 +108,49 @@ export function TempleIdentityComposition({
                     "relative",
 
 
+                display:
+
+                    "flex",
+
+
+                flexDirection:
+
+                    "column",
+
+
+                flex:
+
+                    "1",
+
 
                 width:
 
                     "100%",
 
 
-
                 height:
 
                     "100%",
 
+
+                minHeight:
+
+                    0,
+
+
+                overflow:
+
+                    "hidden",
+
+
+                alignItems:
+
+                    "center",
+
+
+                justifyContent:
+
+                    "center",
 
 
                 opacity:
@@ -91,9 +162,11 @@ export function TempleIdentityComposition({
 
         >
 
+
             {children}
 
-        </div>
+
+        </section>
 
     );
 
