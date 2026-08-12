@@ -1,4 +1,4 @@
-import type {
+﻿import type {
 
     ReactNode
 
@@ -59,19 +59,17 @@ export function TempleAtmosphere({
 
             style={{
 
+    position:"relative",
 
-                position:"relative",
+    width:"100%",
 
+    height:"100%",
 
-                width:"100%",
+    flex:1,
 
+    overflow:"hidden",
 
-                minHeight:"100%",
-
-
-
-                background:
-
+    background:
 
                 `
                 radial-gradient(
@@ -110,3 +108,4 @@ export function TempleAtmosphere({
     );
 
 }
+
