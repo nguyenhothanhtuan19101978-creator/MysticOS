@@ -1,24 +1,19 @@
 ﻿/**
- * MCK-CONSCIOUSNESS-127.31
+ * MCK-CONSCIOUSNESS-127.32
  *
- * THÁNH ĐIỆN Avatar Identity Resonance Binding
+ * THÁNH ĐIỆN Consciousness Aura
  *
  * Responsibility:
- * Render civilization avatar presence surface.
+ *
+ * - Presents THÁNH ĐIỆN avatar consciousness surface
+ * - Renders identity aura presentation
  *
  * Governance:
  *
  * - Presentation only
  * - No identity mutation
- * - No runtime authority
- * - No domain state mutation
+ * - No autonomous action
  */
-
-
-import {
-    bindThanhDienAvatarIdentity
-}
-from "./ThanhDienAvatarIdentityBinding";
 
 
 import type {
@@ -30,6 +25,9 @@ from "./CivilizationAvatarPresenceBinding";
 
 export interface CivilizationAvatarPresenceProps {
 
+    /**
+     * Avatar presence binding.
+     */
     readonly presence:
         CivilizationAvatarPresenceBinding;
 
@@ -37,6 +35,9 @@ export interface CivilizationAvatarPresenceProps {
 
 
 
+/**
+ * THÁNH ĐIỆN Consciousness Aura Surface
+ */
 export function CivilizationAvatarPresence(
 {
     presence
@@ -44,76 +45,99 @@ export function CivilizationAvatarPresence(
 ){
 
 
-    const identity =
-        bindThanhDienAvatarIdentity();
-
-
-
     return (
 
         <section
-
-            data-testid="civilization-avatar-presence"
-
-            className="civilization-avatar-presence"
-
+            data-testid="thanh-dien-avatar-presence"
+            className="thanh-dien-avatar-presence"
         >
 
 
             <div
-                className="thanh-dien-avatar-identity"
+                className="thanh-dien-consciousness-aura"
+                data-testid="thanh-dien-consciousness-aura"
             >
 
-                <h2>
-                    {identity.identityName}
-                </h2>
+
+                <div
+                    className="thanh-dien-aura-core"
+                >
+
+                    <h2>
+                        THÁNH ĐIỆN
+                    </h2>
 
 
-                <p>
-                    {identity.resonanceLabel}
-                </p>
+                    <p>
+                        Consciousness Aura
+                    </p>
 
 
-                <span>
-                    {identity.identityTitle}
-                </span>
+                </div>
+
+
+
+                <div
+                    className="thanh-dien-aura-state"
+                >
+
+                    <span>
+                        Presence:
+                    </span>
+
+
+                    <strong>
+                        {
+                            presence.presenceMode
+                        }
+                    </strong>
+
+
+                </div>
+
+
+
+                <div
+                    className="thanh-dien-aura-intensity"
+                >
+
+                    <span>
+                        Intensity:
+                    </span>
+
+
+                    <strong>
+                        {
+                            presence.intensity
+                        }
+                    </strong>
+
+
+                </div>
+
+
+
+                <div
+                    className="thanh-dien-aura-evolution"
+                >
+
+                    <span>
+                        Evolution:
+                    </span>
+
+
+                    <strong>
+                        {
+                            presence.evolutionStage
+                        }
+                    </strong>
+
+
+                </div>
+
+
 
             </div>
-
-
-
-            <div
-                className="avatar-presence-state"
-            >
-
-                <h3>
-                    Avatar Presence
-                </h3>
-
-
-                <p>
-                    Mode:
-                    {" "}
-                    {presence.presenceMode}
-                </p>
-
-
-                <p>
-                    Intensity:
-                    {" "}
-                    {presence.intensity}
-                </p>
-
-
-                <p>
-                    Evolution:
-                    {" "}
-                    {presence.evolutionStage}
-                </p>
-
-
-            </div>
-
 
 
         </section>
