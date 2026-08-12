@@ -24,10 +24,7 @@ MysticOSSpatialCommandSurface
 }
 from "./space/MysticOSSpatialCommandSurface";
 
-import {
-    TempleLivingSpaceSurface
-}
-from "./space/TempleLivingSpaceSurface";
+
 
 
 import {
@@ -36,16 +33,10 @@ import {
 from "./space/TempleLivingRhythm";
 
 
-import {
-    TempleEnvironmentSurface
-}
-from "./space/TempleEnvironmentSurface";
 
 
-import {
-    TempleHarmonySurface
-}
-from "./space/TempleHarmonySurface";
+
+
 
 
 import {
@@ -157,7 +148,6 @@ from "./state/TempleSpaceAnchorState";
 
 
 import {
-    MYSTICOS_TEMPLE_LIVING_SPACE
 }
 from "./state/TempleLivingSpaceState";
 
@@ -169,13 +159,11 @@ from "./state/TempleLivingRhythmState";
 
 
 import {
-    MYSTICOS_TEMPLE_ENVIRONMENT
 }
 from "./state/TempleEnvironmentState";
 
 
 import {
-    MYSTICOS_TEMPLE_HARMONY
 }
 from "./state/TempleHarmonyState";
 
@@ -347,15 +335,7 @@ function MysticTempleRuntime(){
 >
 
 
-                <TempleLivingSpaceSurface
-
-                    living={
-
-                        MYSTICOS_TEMPLE_LIVING_SPACE
-
-                    }
-
-                >
+                
 
 
                     <TempleLivingRhythm
@@ -369,26 +349,10 @@ function MysticTempleRuntime(){
                     >
 
 
-                        <TempleEnvironmentSurface
-
-                            environment={
-
-                                MYSTICOS_TEMPLE_ENVIRONMENT
-
-                            }
-
-                        >
+                        
 
 
-                            <TempleHarmonySurface
-
-                                harmony={
-
-                                    MYSTICOS_TEMPLE_HARMONY
-
-                                }
-
-                            >
+                            
 
 
                                 <TempleSpatialExpansion
@@ -534,11 +498,11 @@ function MysticTempleRuntime(){
 
 
 
-                            </TempleHarmonySurface>
+                            
 
 
 
-                        </TempleEnvironmentSurface>
+                        
 
 
 
@@ -546,7 +510,7 @@ function MysticTempleRuntime(){
 
 
 
-                </TempleLivingSpaceSurface>
+                
 
 
 
@@ -558,3 +522,4 @@ function MysticTempleRuntime(){
     );
 
 }
+
