@@ -50,7 +50,7 @@ export function TempleShell(
 
                 width: "100%",
 
-                height: "100%",
+                height:"auto",
 
                 flex: 1,
 

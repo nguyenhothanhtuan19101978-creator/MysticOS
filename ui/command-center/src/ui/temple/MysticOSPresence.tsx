@@ -27,7 +27,7 @@ export function MysticOSPresence(
         width:
             "100%",
 
-        height:"100%",
+        height:"auto",
 
         maxHeight:
             "280px",
@@ -239,3 +239,4 @@ export function MysticOSPresence(
     );
 
 }
+
