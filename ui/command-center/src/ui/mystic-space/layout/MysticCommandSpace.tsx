@@ -1,48 +1,73 @@
 ﻿import {
-  FounderZone
+    FounderZone
 } from "../zones/FounderZone";
 
 import {
-  RuntimeZone
+    RuntimeZone
 } from "../zones/RuntimeZone";
 
 import {
-  IntelligenceZone
+    IntelligenceZone
 } from "../zones/IntelligenceZone";
 
 import {
-  GovernanceZone
+    GovernanceZone
 } from "../zones/GovernanceZone";
 
 import {
-  EvolutionZone
+    EvolutionZone
 } from "../zones/EvolutionZone";
 
 import {
-  StrategicPlanningZone
+    StrategicPlanningZone
 } from "../zones/StrategicPlanningZone";
+
 
 export function MysticCommandSpace() {
 
-  return (
-    <main
-      style={{
-        display: "grid",
-        gap: "24px",
-        padding: "32px"
-      }}
-    >
-      <FounderZone />
 
-      <RuntimeZone />
+    return (
 
-      <IntelligenceZone />
+        <main
 
-      <GovernanceZone />
+            style={{
 
-      <EvolutionZone />
+                width: "100%",
 
-      <StrategicPlanningZone />
-    </main>
-  );
+                height: "100%",
+
+                display: "grid",
+
+                gridTemplateColumns:
+                    "repeat(2, minmax(0, 1fr))",
+
+                gap: "16px",
+
+                padding: "16px",
+
+                boxSizing: "border-box",
+
+                overflow: "auto"
+
+            }}
+
+        >
+
+            <FounderZone />
+
+            <RuntimeZone />
+
+            <IntelligenceZone />
+
+            <GovernanceZone />
+
+            <EvolutionZone />
+
+            <StrategicPlanningZone />
+
+
+        </main>
+
+    );
+
 }

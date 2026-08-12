@@ -1,126 +1,42 @@
-﻿import {
-MysticCommandCenter
-} from "./ui/mystic-space/layout/MysticCommandCenter";
-// src/App.tsx
+﻿// src/App.tsx
 
 import {
     MysticOSFace
 } from "./ui/face/MysticOSFace";
 
-
-import {
-    RuntimeDashboard
-} from "./components/dashboard";
-
-
 import {
     useKernelStatus
 } from "./hooks/useKernelStatus";
 
-
 import {
-    IntelligenceFeedPanel,
-    IntelligenceDashboardPanel,
-    DecisionTimeline,
-    ActionTimeline,
-    LearningCyclePanel,
-    CapabilityMapPanel
-} from "./components/intelligence";
+    MysticOSWorldComposition
+} from "./ui/mystic-space/layout/MysticOSWorldComposition";
 
 
-import {
-    TempleDashboard
-} from "./ui/temple";
-
-import {
-    FounderCivilizationSurface
-}
-from "./ui/founder/civilization/FounderCivilizationSurface";
 function App() {
-
 
     const status = useKernelStatus();
 
-
-
     return (
-
         <MysticOSFace>
 
+            <div
+                style={{
+                    width: "100%",
+                    height: "100vh",
+                    overflow: "hidden",
+                    position: "relative"
+                }}
+            >
 
-            {/*
+                <MysticOSWorldComposition
+                    status={status}
+                />
 
-                ðŸ› ThÃ¡nh Äiá»‡n Tháº§n BÃ­
-
-                Experience Entry Point
-
-            */}
-
-            <TempleDashboard />
-
-
-{/*
-
-    🏛 MysticOS Civilization Spatial Layer
-
-    World
-      |
-      ├── Mystic Temple
-      └── Living Intelligence
-
-*/}
-
-<FounderCivilizationSurface />
-
-
-<MysticCommandCenter />
-
-
-
-            {/*
-
-                âš™ MysticOS Runtime Intelligence
-
-            */}
-
-            <RuntimeDashboard
-
-                status={
-                    status
-                }
-
-            />
-
-
-
-            {/*
-
-                ðŸ§  Intelligence Experience
-
-            */}
-
-            <IntelligenceDashboardPanel />
-
-
-            <IntelligenceFeedPanel />
-
-
-            <DecisionTimeline />
-
-
-            <ActionTimeline />
-
-
-            <LearningCyclePanel />
-
-
-            <CapabilityMapPanel />
-
+            </div>
 
         </MysticOSFace>
-
     );
-
 }
 
 

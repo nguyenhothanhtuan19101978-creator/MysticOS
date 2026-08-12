@@ -28,6 +28,7 @@ import {
 from "./TempleInteractionLayer";
 
 
+
 interface TempleShellProps {
 
     children: ReactNode;
@@ -39,28 +40,34 @@ interface TempleShellProps {
 export function TempleShell(
 {
     children
+
 }: TempleShellProps
+
 ){
 
     return (
 
         <main
 
+            data-temple-shell="true"
+
             style={{
 
-                width: "100%",
+                width:"100%",
 
-                height:"auto",
+                height:"100%",
 
-                flex: 1,
+                flex:1,
 
-                minHeight: 0,
+                minHeight:0,
 
-                display: "flex",
+                position:"relative",
 
-                flexDirection: "column",
+                display:"flex",
 
-                overflow: "hidden",
+                flexDirection:"column",
+
+                overflow:"hidden",
 
                 background:
                 `
@@ -72,26 +79,110 @@ export function TempleShell(
                 )
                 `,
 
-                color: "#FFFFFF"
+                color:"#FFFFFF"
 
             }}
 
         >
 
-            <TempleAtmosphere />
+            <div
+
+                style={{
+
+                    position:"absolute",
+
+                    inset:0,
+
+                    zIndex:0,
+
+                    pointerEvents:"none"
+
+                }}
+
+            >
+
+                <TempleAtmosphere />
+
+            </div>
 
 
-            <TempleDepthLayer />
+
+            <div
+
+                style={{
+
+                    position:"absolute",
+
+                    inset:0,
+
+                    zIndex:1,
+
+                    pointerEvents:"none"
+
+                }}
+
+            >
+
+                <TempleDepthLayer />
+
+            </div>
 
 
-            <TempleSymbolLayer />
+
+            <div
+
+                style={{
+
+                    position:"absolute",
+
+                    inset:0,
+
+                    zIndex:2,
+
+                    pointerEvents:"none"
+
+                }}
+
+            >
+
+                <TempleSymbolLayer />
+
+            </div>
 
 
-            <TempleInteractionLayer>
 
-                {children}
+            <div
 
-            </TempleInteractionLayer>
+                style={{
+
+                    position:"relative",
+
+                    zIndex:3,
+
+                    width:"100%",
+
+                    height:"100%",
+
+                    flex:1,
+
+                    minHeight:0,
+
+                    display:"flex",
+
+                    flexDirection:"column"
+
+                }}
+
+            >
+
+                <TempleInteractionLayer>
+
+                    {children}
+
+                </TempleInteractionLayer>
+
+            </div>
+
 
 
         </main>

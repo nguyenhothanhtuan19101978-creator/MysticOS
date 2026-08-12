@@ -1,10 +1,22 @@
+import type {
+    ReactNode
+}
+from "react";
+
+
+import {
+    TempleAtmosphere
+}
+from "../TempleAtmosphere";
+
+
 interface Props {
 
     title:string;
 
     state:string;
 
-    children:React.ReactNode;
+    children:ReactNode;
 
 }
 
@@ -21,13 +33,58 @@ export function TempleShell({
 }:Props){
 
 
-
     return (
 
-        <section>
+        <section
+
+            data-temple-shell="dashboard"
+
+            style={{
+
+                position:"relative",
+
+                width:"100%",
+
+                height:"100%",
+
+                minHeight:0,
+
+                display:"flex",
+
+                flexDirection:"column",
+
+                overflow:"hidden",
+
+                background:
+                `
+                radial-gradient(
+                    circle at center,
+                    #18204a 0%,
+                    #050816 45%,
+                    #02030a 100%
+                )
+                `,
+
+                color:"#ffffff"
+
+            }}
+
+        >
+
+            <TempleAtmosphere />
 
 
-            <header>
+            <header
+
+                style={{
+
+                    position:"relative",
+
+                    zIndex:2
+
+                }}
+
+            >
 
                 <h1>
 
@@ -47,18 +104,31 @@ export function TempleShell({
 
 
 
+            <div
 
-            <div>
+                style={{
+
+                    position:"relative",
+
+                    zIndex:2,
+
+                    flex:1,
+
+                    minHeight:0,
+
+                    overflow:"hidden"
+
+                }}
+
+            >
 
                 {children}
 
             </div>
 
 
-
         </section>
 
     );
-
 
 }
