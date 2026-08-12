@@ -1,20 +1,17 @@
 ﻿/**
- * MCK-CONSCIOUSNESS-127.33
+ * MCK-CONSCIOUSNESS-127.35
  *
- * THÁNH ĐIỆN Aura Visual Intelligence Layer
+ * THÁNH ĐIỆN Avatar Presence Surface
  *
  * Responsibility:
- *
- * - Presents THÁND ĐIỆN avatar consciousness surface
- * - Binds presence projection
- * - Renders aura visual intelligence layer
+ * - Bind civilization avatar presence
+ * - Bind consciousness aura
+ * - Bind living presence interaction
  *
  * Governance:
- *
  * - Presentation only
  * - No identity mutation
- * - No autonomous action
- * - No runtime ownership
+ * - No autonomous decision
  */
 
 
@@ -25,175 +22,126 @@ from "./CivilizationAvatarPresenceBinding";
 
 
 import {
-    ThanhDienAuraVisualIntelligenceSurface
+    ThanhDienConsciousnessAuraSurface
 }
-from "./ThanhDienAuraVisualIntelligenceSurface";
+from "./ThanhDienConsciousnessAuraSurface";
+
+
+import {
+    ThanhDienLivingPresenceInteractionSurface
+}
+from "./ThanhDienLivingPresenceInteractionSurface";
 
 
 
 export interface CivilizationAvatarPresenceProps {
 
 
-    /**
-     * Avatar presence binding.
-     */
-    readonly presence:
+    presence:
         CivilizationAvatarPresenceBinding;
+
 
 }
 
 
 
-/**
- * THÁNH ĐIỆN Avatar Presence Surface
- */
 export function CivilizationAvatarPresence(
+
 {
     presence
+
 }: CivilizationAvatarPresenceProps
+
 ){
 
 
-    const auraIntensity =
-        presence.intensity <= 0
-        ? "DORMANT"
-        :
-        presence.intensity < 0.25
-        ? "LOW"
-        :
-        presence.intensity < 0.5
-        ? "MEDIUM"
-        :
-        presence.intensity < 0.85
-        ? "HIGH"
-        :
-        "TRANSCENDENT";
+    const intensity =
+        presence.intensity
+        ??
+        1;
 
 
 
     return (
 
         <section
-            data-testid="thanh-dien-avatar-presence"
-            className="thanh-dien-avatar-presence"
+
+            data-testid="civilization-avatar-presence"
+
+            className="
+                civilization-avatar-presence
+            "
+
         >
 
 
-            <div
-                className="thanh-dien-consciousness-aura"
-                data-testid="thanh-dien-consciousness-aura"
+            <header
+
+                className="
+                    civilization-avatar-identity
+                "
+
             >
 
+                <h2>
 
-                <div
-                    className="thanh-dien-aura-core"
-                >
+                    THÁNH ĐIỆN
 
-                    <h2>
-                        THÁNH ĐIỆN
-                    </h2>
+                </h2>
 
 
-                    <p>
-                        Consciousness Aura
-                    </p>
+                <p>
+
+                    Living Consciousness Presence
+
+                </p>
 
 
-                </div>
-
-
-
-                <div
-                    className="thanh-dien-aura-state"
-                >
-
-                    <span>
-                        Presence:
-                    </span>
-
-
-                    <strong>
-                        {
-                            presence.presenceMode
-                        }
-                    </strong>
-
-                </div>
+            </header>
 
 
 
-                <div
-                    className="thanh-dien-aura-intensity"
-                >
+            <ThanhDienConsciousnessAuraSurface
 
-                    <span>
-                        Intensity:
-                    </span>
+                intensity={
+                    intensity
+                }
 
-
-                    <strong>
-                        {
-                            presence.intensity
-                        }
-                    </strong>
-
-                </div>
+            />
 
 
 
-                <div
-                    className="thanh-dien-aura-evolution"
-                >
+            <ThanhDienLivingPresenceInteractionSurface
 
-                    <span>
-                        Evolution:
-                    </span>
+                mode={
 
+                    intensity > 0.7
 
-                    <strong>
-                        {
-                            presence.evolutionStage
-                        }
-                    </strong>
+                    ?
 
-                </div>
+                    "RESPONDING"
 
+                    :
 
+                    intensity > 0
 
-                <ThanhDienAuraVisualIntelligenceSurface
+                    ?
 
-                    aura={{
+                    "OBSERVING"
 
-                        identityId:
-                            presence.identityId,
+                    :
+
+                    "IDLE"
+
+                }
 
 
-                        visualMode:
-                            presence.presenceMode,
+                intensity={
+                    intensity
+                }
 
+            />
 
-                        intensity:
-                            auraIntensity,
-
-
-                        evolutionStage:
-                            presence.evolutionStage,
-
-
-                        active:
-                            presence.intensity > 0,
-
-
-                        createdAt:
-                            new Date()
-                            .toISOString()
-
-                    }}
-
-                />
-
-
-            </div>
 
 
         </section>
