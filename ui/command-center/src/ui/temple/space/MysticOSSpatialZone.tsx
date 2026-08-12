@@ -1,4 +1,4 @@
-import type {
+﻿import type {
 
     ReactNode
 
@@ -62,7 +62,7 @@ export function MysticOSSpatialZone({
                 width:"100%",
 
 
-                minHeight:"360px",
+                minHeight:0,
 
 
                 display:"flex",

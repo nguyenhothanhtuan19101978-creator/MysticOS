@@ -1,4 +1,4 @@
-import type {
+﻿import type {
 
     ReactNode
 
@@ -61,7 +61,7 @@ export function MysticOSLivingSpaceSurface({
                 width:"100%",
 
 
-                minHeight:"520px",
+                minHeight:0,
 
 
 

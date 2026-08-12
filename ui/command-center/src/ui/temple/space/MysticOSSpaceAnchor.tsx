@@ -1,4 +1,4 @@
-import type {
+﻿import type {
 
     ReactNode
 
@@ -63,7 +63,7 @@ export function MysticOSSpaceAnchor({
                 width:"100%",
 
 
-                minHeight:"260px",
+                minHeight:0,
 
 
                 display:"flex",
