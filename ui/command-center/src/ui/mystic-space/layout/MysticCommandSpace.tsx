@@ -25,29 +25,43 @@ import {
 
 export function MysticCommandSpace() {
 
-
     return (
 
         <main
 
+            data-mystic-command-space="grid"
+
             style={{
 
-                width: "100%",
+                width:
+                    "100%",
 
-                height: "100%",
+                minHeight:
+                    "100%",
 
-                display: "grid",
+                display:
+                    "grid",
 
                 gridTemplateColumns:
-                    "repeat(2, minmax(0, 1fr))",
+                    "repeat(auto-fit, minmax(240px, 1fr))",
 
-                gap: "16px",
+                gap:
+                    "16px",
 
-                padding: "16px",
+                padding:
+                    "16px",
 
-                boxSizing: "border-box",
+                boxSizing:
+                    "border-box",
 
-                overflow: "auto"
+                overflowX:
+                    "hidden",
+
+                overflowY:
+                    "auto",
+
+                alignItems:
+                    "start"
 
             }}
 
@@ -64,7 +78,6 @@ export function MysticCommandSpace() {
             <EvolutionZone />
 
             <StrategicPlanningZone />
-
 
         </main>
 

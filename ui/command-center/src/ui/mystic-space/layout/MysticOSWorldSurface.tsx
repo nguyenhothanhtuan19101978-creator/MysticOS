@@ -1,10 +1,12 @@
 import type {
     ReactNode
 } from "react";
+
 import {
     MysticOSSpatialRegion
 }
 from "./MysticOSSpatialRegion";
+
 
 interface Props {
 
@@ -27,17 +29,26 @@ export function MysticOSWorldSurface({
 
             style={{
 
-                width:"100%",
+                width:
+                    "100%",
 
-                height:"100vh",
+                minHeight:
+                    "100vh",
 
-                overflow:"hidden",
+                overflow:
+                    "auto",
 
-                position:"relative",
+                position:
+                    "relative",
 
-                display:"flex",
+                display:
+                    "flex",
 
-                flexDirection:"column"
+                flexDirection:
+                    "column",
+
+                boxSizing:
+                    "border-box"
 
             }}
 
@@ -52,6 +63,7 @@ export function MysticOSWorldSurface({
                 {children}
 
             </MysticOSSpatialRegion>
+
 
         </div>
 

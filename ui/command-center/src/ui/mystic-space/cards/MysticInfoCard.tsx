@@ -6,7 +6,6 @@ import {
     MYSTIC_SPATIAL_THEME
 } from "../theme/MysticSpatialTheme";
 
-
 interface Props {
 
     title: string;
@@ -28,6 +27,8 @@ export function MysticInfoCard({
 
         <section
 
+            data-mystic-info-card="true"
+
             style={{
 
                 background:
@@ -40,16 +41,25 @@ export function MysticInfoCard({
                     MYSTIC_SPATIAL_THEME.radius,
 
                 padding:
-                    "20px",
+                    "16px",
 
                 color:
                     "#ffffff",
 
-                minHeight:
-                    "120px",
+                width:
+                    "100%",
+
+                minWidth:
+                    "0",
 
                 boxSizing:
-                    "border-box"
+                    "border-box",
+
+                overflow:
+                    "hidden",
+
+                backdropFilter:
+                    "blur(8px)"
 
             }}
 
@@ -59,19 +69,29 @@ export function MysticInfoCard({
 
                 style={{
 
-                    margin: "0 0 12px 0",
+                    margin:
+                        "0 0 10px 0",
 
-                    color: "#ffffff",
+                    color:
+                        "#ffffff",
 
-                    fontSize: "20px",
+                    fontSize:
+                        "18px",
 
-                    fontWeight: 700,
+                    fontWeight:
+                        700,
 
-                    display: "flex",
+                    display:
+                        "flex",
 
-                    alignItems: "center",
+                    alignItems:
+                        "center",
 
-                    gap: "8px"
+                    gap:
+                        "8px",
+
+                    overflowWrap:
+                        "break-word"
 
                 }}
 
@@ -86,11 +106,17 @@ export function MysticInfoCard({
 
                 style={{
 
-                    color: "#e8e8e8",
+                    color:
+                        "#d9e6ff",
 
-                    fontSize: "16px",
+                    fontSize:
+                        "14px",
 
-                    lineHeight: 1.5
+                    lineHeight:
+                        1.5,
+
+                    overflowWrap:
+                        "break-word"
 
                 }}
 
@@ -104,4 +130,5 @@ export function MysticInfoCard({
         </section>
 
     );
+
 }

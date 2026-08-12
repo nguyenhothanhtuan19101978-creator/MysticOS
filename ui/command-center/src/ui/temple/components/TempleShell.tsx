@@ -1,13 +1,10 @@
 import type {
     ReactNode
-}
-from "react";
-
+} from "react";
 
 import {
     TempleAtmosphere
-}
-from "../TempleAtmosphere";
+} from "../TempleAtmosphere";
 
 
 interface Props {
@@ -21,7 +18,6 @@ interface Props {
 }
 
 
-
 export function TempleShell({
 
     title,
@@ -31,7 +27,6 @@ export function TempleShell({
     children
 
 }:Props){
-
 
     return (
 
@@ -45,9 +40,7 @@ export function TempleShell({
 
                 width:"100%",
 
-                height:"100%",
-
-                minHeight:0,
+                minHeight:"100%",
 
                 display:"flex",
 
@@ -80,20 +73,59 @@ export function TempleShell({
 
                     position:"relative",
 
-                    zIndex:2
+                    zIndex:2,
+
+                    textAlign:"center",
+
+                    padding:"16px 20px"
 
                 }}
 
             >
 
-                <h1>
+                <h1
+
+                    style={{
+
+                        margin:0,
+
+                        color:"#ffe7a0",
+
+                        fontSize:"32px",
+
+                        fontWeight:800,
+
+                        letterSpacing:"4px",
+
+                        textShadow:
+                        "0 0 18px rgba(255,220,120,0.55)"
+
+                    }}
+
+                >
 
                     🏛 {title}
 
                 </h1>
 
 
-                <span>
+                <span
+
+                    style={{
+
+                        display:"block",
+
+                        marginTop:"8px",
+
+                        color:"#c9d8ff",
+
+                        fontSize:"14px",
+
+                        letterSpacing:"2px"
+
+                    }}
+
+                >
 
                     {state}
 
@@ -116,7 +148,7 @@ export function TempleShell({
 
                     minHeight:0,
 
-                    overflow:"hidden"
+                    overflow:"auto"
 
                 }}
 

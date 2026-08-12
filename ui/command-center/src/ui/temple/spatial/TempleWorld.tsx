@@ -1,16 +1,11 @@
 import {
-
     TempleRoom
-
 } from "./TempleRoom";
-
 
 
 interface Props {
 
-
     areas:
-
 
     {
 
@@ -24,11 +19,7 @@ interface Props {
 
     }[];
 
-
 }
-
-
-
 
 
 export function TempleWorld({
@@ -38,15 +29,41 @@ export function TempleWorld({
 }:Props){
 
 
-
     return (
 
+        <section
 
+            style={{
 
-        <section>
+                padding:"12px 20px"
 
+            }}
 
-            <h2>
+        >
+
+            <h2
+
+                style={{
+
+                    color:"#f5f7ff",
+
+                    fontSize:"24px",
+
+                    fontWeight:700,
+
+                    textAlign:"center",
+
+                    letterSpacing:"2px",
+
+                    margin:
+                    "20px 0",
+
+                    textShadow:
+                    "0 0 12px rgba(120,160,255,0.45)"
+
+                }}
+
+            >
 
                 🌌 Không Gian Thánh Điện
 
@@ -54,61 +71,45 @@ export function TempleWorld({
 
 
 
-
             {
 
+                areas.map(
 
-            areas.map(
+                    area => (
 
-                area => (
+                        <TempleRoom
 
+                            key={
+                                area.id
+                            }
 
-                    <TempleRoom
+                            symbol={
+                                area.symbol
+                            }
 
+                            name={
+                                area.name
+                            }
 
-                        key={
-                            area.id
-                        }
+                            description={
+                                "Khu vực trong Thánh Điện Thần Bí"
+                            }
 
+                            status={
+                                area.status
+                            }
 
-                        symbol={
-                            area.symbol
-                        }
+                        />
 
-
-                        name={
-                            area.name
-                        }
-
-
-                        description={
-
-                            "Khu vực trong Thánh Điện Thần Bí"
-
-                        }
-
-
-                        status={
-                            area.status
-                        }
-
-
-                    />
-
+                    )
 
                 )
-
-            )
-
 
             }
 
 
-
         </section>
 
-
     );
-
 
 }
