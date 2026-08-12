@@ -1,4 +1,4 @@
-﻿
+
 import type {
     ReactNode
 }
@@ -85,25 +85,25 @@ export function TempleShell(
         >
 
 
-            {/* ðŸŒŒ ThÃ¡nh Äiá»‡n Atmosphere */}
+            {/* 🌌 Thánh Điện Atmosphere */}
 
             <TempleAtmosphere />
 
 
 
-            {/* ðŸŒ‘ Spatial Depth Layer */}
+            {/* 🌑 Spatial Depth Layer */}
 
             <TempleDepthLayer />
 
 
 
-            {/* âœ¦ Symbolic Language Layer */}
+            {/* ✦ Symbolic Language Layer */}
 
             <TempleSymbolLayer />
 
 
 
-            {/* ðŸ› Temple Content */}
+            {/* 🏛 Temple Content */}
 
             <TempleInteractionLayer>
 
@@ -117,5 +117,6 @@ export function TempleShell(
     );
 
 }
+
 
 

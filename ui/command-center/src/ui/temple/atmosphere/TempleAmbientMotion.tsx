@@ -1,4 +1,4 @@
-﻿import type {
+import type {
 
     ReactNode
 
@@ -64,7 +64,7 @@ export function TempleAmbientMotion({
                     "100%",
 
 
-                minHeight:
+                height:
 
                     "100%",
 
@@ -139,3 +139,4 @@ export function TempleAmbientMotion({
     );
 
 }
+

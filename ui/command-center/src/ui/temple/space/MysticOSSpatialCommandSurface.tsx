@@ -1,4 +1,4 @@
-﻿import type {
+import type {
     ReactNode
 } from "react";
 
@@ -324,3 +324,4 @@ export function MysticOSSpatialCommandSurface({
     );
 
 }
+
