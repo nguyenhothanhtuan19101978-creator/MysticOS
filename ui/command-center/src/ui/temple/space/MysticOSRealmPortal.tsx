@@ -8,7 +8,16 @@ import type {
     MysticOSRealmPortalContract
 }
 from "./MysticOSRealmPortalContract";
+import {
+    MysticOSRealmPortalVisual
+}
+from "./MysticOSRealmPortalVisual";
 
+
+import {
+    defaultRealmPortalIdentity
+}
+from "./MysticOSRealmPortalIdentity";
 
 interface Props {
 
@@ -93,7 +102,24 @@ export function MysticOSRealmPortal({
 
         >
 
-            {children}
+            <MysticOSRealmPortalVisual
+
+    identity={
+        defaultRealmPortalIdentity(
+            portal.realmId
+        )
+    }
+
+
+    active={
+        portal.active
+    }
+
+>
+
+    {children}
+
+</MysticOSRealmPortalVisual>
 
         </section>
 
