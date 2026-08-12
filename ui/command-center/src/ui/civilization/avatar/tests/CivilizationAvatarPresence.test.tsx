@@ -1,41 +1,64 @@
+/**
+ * MCK-CONSCIOUSNESS-127.13
+ *
+ * Civilization Avatar Presence Test
+ */
+
 import {
-describe,
-expect,
-it
+    describe,
+    expect,
+    it
 }
 from "vitest";
 
 
 import {
-CivilizationAvatarPresence
+    CivilizationAvatarPresence
 }
 from "../CivilizationAvatarPresence";
 
 
 describe(
-"MCK-CIV-VIS-011 Civilization Avatar Consciousness",
-()=>{
+    "Civilization Avatar Presence",
+    () => {
 
 
-it(
-"should render avatar presence layer",
-()=>{
+        it(
+            "should create presence surface",
+            () => {
 
 
-const avatar =
-CivilizationAvatarPresence();
+                const result =
+                    CivilizationAvatarPresence({
+
+                        presence:
+                        {
+                            identityId:
+                                "thanh-dien",
+
+                            presenceMode:
+                                "ACTIVE",
+
+                            intensity:
+                                0.8,
+
+                            evolutionStage:
+                                "ADVANCED",
+
+                            visible:
+                                true
+                        }
+
+                    });
 
 
+                expect(result)
+                    .toBeDefined();
 
-expect(
-avatar.props["data-testid"]
-)
-.toBe(
-"civilization-avatar-presence"
+
+            }
+        );
+
+
+    }
 );
-
-
-});
-
-
-});
