@@ -18,11 +18,6 @@ import type {
 } from "./MysticOSRealmMemoryImprint";
 
 
-import type {
-    MysticOSRealmIdentityRuntime
-} from "./MysticOSRealmIdentityRuntime";
-
-
 import {
     MysticOSRealmArrivalExperience
 } from "./MysticOSRealmArrivalExperience";
@@ -31,11 +26,6 @@ import {
 import {
     MysticOSRealmMemoryImprintLayer
 } from "./MysticOSRealmMemoryImprintLayer";
-
-
-import {
-    MysticOSRealmIdentityLayer
-} from "./MysticOSRealmIdentityLayer";
 
 
 
@@ -53,11 +43,7 @@ interface Props {
         MysticOSRealmMemoryImprint;
 
 
-    identity?:
-        MysticOSRealmIdentityRuntime;
-
-
-    children?:
+    children:
         ReactNode;
 
 }
@@ -72,20 +58,26 @@ export function MysticOSRealmPortal({
 
     memory,
 
-    identity,
-
     children
 
-}:Props){
+}: Props) {
+
+
+    if (!portal.active) {
+
+        return null;
+
+    }
+
 
 
     return (
 
         <section
 
-            data-realm-portal="true"
+            data-realm-portal="active"
 
-            data-portal-id={
+            data-realm-id={
                 portal.id
             }
 
@@ -98,57 +90,68 @@ export function MysticOSRealmPortal({
 
                 height:"100%",
 
-                overflow:"hidden",
+                flex:1,
+
+                minHeight:0,
 
                 display:"flex",
 
-                flexDirection:"column"
+                flexDirection:"column",
+
+                overflow:"hidden"
 
             }}
 
         >
 
 
-            {children}
-
-
-
             {
                 arrival &&
-
                 <MysticOSRealmArrivalExperience
 
-                    arrival={arrival}
+                    arrival={
+                        arrival
+                    }
 
                 />
-
             }
 
 
 
             {
                 memory &&
-
                 <MysticOSRealmMemoryImprintLayer
 
-                    memory={memory}
+                    memory={
+                        memory
+                    }
 
                 />
-
             }
 
 
 
-            {
-                identity &&
+            <div
 
-                <MysticOSRealmIdentityLayer
+                style={{
 
-                    identity={identity}
+                    position:"relative",
 
-                />
+                    width:"100%",
 
-            }
+                    height:"100%",
+
+                    flex:1,
+
+                    minHeight:0
+
+                }}
+
+            >
+
+                {children}
+
+            </div>
 
 
         </section>
