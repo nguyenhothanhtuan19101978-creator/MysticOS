@@ -1,36 +1,22 @@
 import type {
-
     ReactNode
-
-}
-from "react";
-
+} from "react";
 
 import type {
-
     MysticOSLivingSpaceSurfaceContract
-
-}
-from "../contracts/MysticOSLivingSpaceSurfaceContract";
-
+} from "../contracts/MysticOSLivingSpaceSurfaceContract";
 
 
 interface Props {
 
-
     space:
-
         MysticOSLivingSpaceSurfaceContract;
 
 
-
     children:
-
         ReactNode;
 
-
 }
-
 
 
 export function MysticOSLivingSpaceSurface({
@@ -39,52 +25,58 @@ export function MysticOSLivingSpaceSurface({
 
     children
 
-}:Props){
+}: Props) {
 
 
     return (
 
-
         <div
-
 
             data-space-id={space.id}
 
-
-
             style={{
 
-
-                position:"relative",
-
-
-                width:"100%",
+                position:
+                    "relative",
 
 
-                minHeight:0,
+                width:
+                    "100%",
 
 
-
-                display:"flex",
-
-
-                justifyContent:"center",
+                height:
+                    "100%",
 
 
-                alignItems:"center",
+                flex:
+                    1,
 
 
+                minHeight:
+                    0,
 
-                overflow:"hidden",
+
+                display:
+                    "flex",
 
 
+                justifyContent:
+                    "center",
 
-                borderRadius:"48px",
 
+                alignItems:
+                    "center",
+
+
+                overflow:
+                    "hidden",
+
+
+                borderRadius:
+                    "48px",
 
 
                 background:
-
                 `
                 radial-gradient(
                     ellipse at center,
@@ -93,23 +85,14 @@ export function MysticOSLivingSpaceSurface({
                 )
                 `
 
-
-
             }}
-
-
 
         >
 
-
             {children}
-
 
         </div>
 
-
     );
 
-
 }
-

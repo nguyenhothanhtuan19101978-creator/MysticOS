@@ -183,7 +183,11 @@ export function TempleShell(
 
             </div>
 
+perspective:
+"1600px",
 
+transformStyle:
+"preserve-3d",
 
         </main>
 

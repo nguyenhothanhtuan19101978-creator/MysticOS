@@ -34,6 +34,11 @@ import {
 
 
 import {
+    MysticOSSpatialRealityCore
+} from "./MysticOSSpatialRealityCore";
+
+
+import {
     TempleEnvironmentSurface
 } from "./TempleEnvironmentSurface";
 
@@ -146,9 +151,7 @@ export function MysticOSSpatialCommandSurface({
         <MysticOSSpatialComposition
 
             composition={
-
                 surface.composition
-
             }
 
         >
@@ -157,9 +160,7 @@ export function MysticOSSpatialCommandSurface({
             <MysticOSLivingSpaceSurface
 
                 space={
-
                     surface.livingSpace
-
                 }
 
             >
@@ -168,9 +169,7 @@ export function MysticOSSpatialCommandSurface({
                 <TempleEnvironmentSurface
 
                     environment={
-
                         surface.environment
-
                     }
 
                 >
@@ -179,148 +178,135 @@ export function MysticOSSpatialCommandSurface({
                     <TempleHarmonySurface
 
                         harmony={
-
                             surface.harmony
-
                         }
 
                     >
 
 
-                        <div
+                        <MysticOSSpatialRealityCore>
 
 
-                            data-command-surface-id={
+                            <div
 
-                                surface.id
 
-                            }
+                                data-command-surface-id={
+                                    surface.id
+                                }
 
 
-                            data-runtime-rooms={
+                                data-runtime-rooms={
+                                    runtimeRooms
+                                }
 
-                                runtimeRooms
 
-                            }
+                                data-intelligence-rooms={
+                                    intelligenceRooms
+                                }
 
 
-                            data-intelligence-rooms={
+                                data-governance-state={
+                                    governanceState
+                                }
 
-                                intelligenceRooms
 
-                            }
+                                data-interaction-intent={
+                                    interaction?.intent
+                                }
 
 
-                            data-governance-state={
+                                data-interaction-active={
+                                    interaction?.active
+                                }
 
-                                governanceState
 
-                            }
+                                data-interaction-timestamp={
+                                    interaction?.timestamp
+                                }
 
 
-                            data-interaction-intent={
+                                data-response-type={
+                                    response?.type
+                                }
 
-                                interaction?.intent
 
-                            }
+                                data-response-active={
+                                    response?.active
+                                }
 
 
-                            data-interaction-active={
+                                data-response-message={
+                                    response?.message
+                                }
 
-                                interaction?.active
 
-                            }
+                                data-awareness-level={
+                                    awareness?.level
+                                }
 
 
-                            data-interaction-timestamp={
+                                data-awareness-focused={
+                                    awareness?.focused
+                                }
 
-                                interaction?.timestamp
 
-                            }
+                                data-awareness-active={
+                                    awareness?.interactionActive
+                                }
 
 
-                            data-response-type={
+                                data-awareness-message={
+                                    awareness?.message
+                                }
 
-                                response?.type
 
-                            }
+                                style={{
 
 
-                            data-response-active={
+                                    position:
+                                        "relative",
 
-                                response?.active
 
-                            }
+                                    width:
+                                        "100%",
 
 
-                            data-response-message={
+                                    height:
+                                        "100%",
 
-                                response?.message
 
-                            }
+                                    flex:
+                                        1,
 
 
-                            data-awareness-level={
+                                    minHeight:
+                                        0,
 
-                                awareness?.level
 
-                            }
+                                    display:
+                                        "flex",
 
 
-                            data-awareness-focused={
+                                    flexDirection:
+                                        "column",
 
-                                awareness?.focused
 
-                            }
+                                    overflow:
+                                        "hidden"
 
 
-                            data-awareness-active={
+                                }}
 
-                                awareness?.interactionActive
 
-                            }
+                            >
 
+                                {children}
 
-                            data-awareness-message={
 
-                                awareness?.message
+                            </div>
 
-                            }
 
-
-                            style={{
-
-    position:
-        "relative",
-
-    width:
-        "100%",
-
-    height:
-        "100%",
-
-    flex:1,
-
-    minHeight:0,
-
-    display:
-        "flex",
-
-    flexDirection:
-        "column",
-
-    overflow:
-        "hidden"
-
-}}
-
-
-                        >
-
-                            {children}
-
-
-                        </div>
+                        </MysticOSSpatialRealityCore>
 
 
                     </TempleHarmonySurface>
@@ -337,7 +323,3 @@ export function MysticOSSpatialCommandSurface({
     );
 
 }
-
-
-
-

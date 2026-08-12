@@ -78,43 +78,34 @@ export function MysticOSSpatialComposition({
 
             style={{
 
+position:
+"relative",
 
-                position:
+display:
+"flex",
 
-                    "relative",
+flex:
+"1",
 
+width:
+"100%",
 
-                display:
+height:
+"100%",
 
-                    "flex",
+minHeight:
+0,
 
+overflow:
+"hidden",
 
-                flex:
+perspective:
+"1200px",
 
-                    "1",
+transformStyle:
+"preserve-3d"
 
-
-                width:
-
-                    "100%",
-
-
-                height:
-
-                    "100%",
-
-
-                minHeight:
-
-                    0,
-
-
-                overflow:
-
-                    "hidden"
-
-
-            }}
+}}
 
 
         >
