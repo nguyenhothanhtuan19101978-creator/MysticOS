@@ -23,7 +23,13 @@ export function FounderSpace(
 
             style={{
 
-                height:"100vh",
+                width:"100%",
+
+                height:"100%",
+
+                flex:1,
+
+                minHeight:0,
 
                 display:"flex",
 
@@ -31,7 +37,9 @@ export function FounderSpace(
 
                 justifyContent:"center",
 
-                flexDirection:"column"
+                flexDirection:"column",
+
+                overflow:"hidden"
 
             }}
 
