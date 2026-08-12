@@ -25,11 +25,13 @@ export function FounderSpace(
 
                 width:"100%",
 
-                height:"100%",
+                minHeight:0,
+
+                height:"auto",
 
                 flex:1,
 
-                minHeight:0,
+                
 
                 display:"flex",
 
@@ -77,3 +79,5 @@ export function FounderSpace(
     );
 
 }
+
+

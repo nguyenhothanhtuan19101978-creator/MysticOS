@@ -66,7 +66,9 @@ export function TempleAtmosphere({
 
     width:"100%",
 
-    height:"100%",
+    
+
+                height:"auto",
 
     
 
@@ -111,6 +113,9 @@ export function TempleAtmosphere({
     );
 
 }
+
+
+
 
 
 
