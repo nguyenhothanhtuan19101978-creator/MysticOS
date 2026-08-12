@@ -71,8 +71,7 @@ export function MysticOSPresenceAura(
             "100%",
 
 
-        height:
-            "100%",
+        height:"100%",
 
 
         maxHeight:
@@ -165,8 +164,7 @@ export function MysticOSPresenceAura(
             "100%",
 
 
-        height:
-            "100%",
+        height:"100%",
 
 
         display:
