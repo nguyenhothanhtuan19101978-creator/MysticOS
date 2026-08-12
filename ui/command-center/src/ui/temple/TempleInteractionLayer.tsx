@@ -1,4 +1,4 @@
-import type {
+﻿import type {
     ReactNode
 }
 from "react";
@@ -31,7 +31,13 @@ export function TempleInteractionLayer(
                 height:"100%",
 
 
-                position:"relative"
+                flex: 1,
+
+
+            minHeight: 0,
+
+
+            position:"relative"
 
 
             }}

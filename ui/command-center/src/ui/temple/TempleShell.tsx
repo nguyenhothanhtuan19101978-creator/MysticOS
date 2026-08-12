@@ -1,4 +1,4 @@
-
+﻿
 import type {
     ReactNode
 }
@@ -47,9 +47,18 @@ export function TempleShell(
 
             style={{
 
-                minHeight: "100vh",
+                height: "100vh",
 
                 width: "100%",
+
+
+                display: "flex",
+
+
+                flexDirection: "column",
+
+
+                
 
 
                 background:
@@ -76,25 +85,25 @@ export function TempleShell(
         >
 
 
-            {/* 🌌 Thánh Điện Atmosphere */}
+            {/* ðŸŒŒ ThÃ¡nh Äiá»‡n Atmosphere */}
 
             <TempleAtmosphere />
 
 
 
-            {/* 🌑 Spatial Depth Layer */}
+            {/* ðŸŒ‘ Spatial Depth Layer */}
 
             <TempleDepthLayer />
 
 
 
-            {/* ✦ Symbolic Language Layer */}
+            {/* âœ¦ Symbolic Language Layer */}
 
             <TempleSymbolLayer />
 
 
 
-            {/* 🏛 Temple Content */}
+            {/* ðŸ› Temple Content */}
 
             <TempleInteractionLayer>
 
@@ -108,4 +117,5 @@ export function TempleShell(
     );
 
 }
+
 
