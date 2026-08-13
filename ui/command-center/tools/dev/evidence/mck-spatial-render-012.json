@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-RENDER-012",
+ "name":"Reality Avatar Presence Renderer",
+ "status":"implemented",
+ "layer":"avatar-presence-rendering"
+}

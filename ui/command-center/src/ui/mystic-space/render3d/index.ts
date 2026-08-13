@@ -1,26 +1,26 @@
 export {
 
-RealitySpatialOverlayRuntime
+RealityAvatarPresenceRuntime
 
 }
 
-from "./overlay/RealitySpatialOverlayRuntime";
+from "./avatar/RealityAvatarPresenceRuntime";
 
 
 export {
 
-RealitySpatialLabel
+RealityAvatarPresenceRenderer
 
 }
 
-from "./overlay/RealitySpatialLabel";
+from "./avatar/RealityAvatarPresenceRenderer";
 
 
 export {
 
-RealityEntityOverlay
+RealityPresenceAura
 
 }
 
-from "./overlay/RealityEntityOverlay";
+from "./avatar/RealityPresenceAura";
 
