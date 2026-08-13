@@ -1,15 +1,28 @@
 import {
-    MysticLivingSceneRenderer
-} from "../renderers/MysticLivingSceneRenderer";
+    MysticReality3DRenderer
+}
+from "../../render3d/components/MysticReality3DRenderer";
 
-export function MysticTempleLivingScene() {
 
-    return (
-        <div
-            data-mystic-temple-living-runtime="true"
-        >
-            <MysticLivingSceneRenderer />
-        </div>
-    );
+import {
+    MysticLivingReality3DScene
+}
+from "../../render3d/scene/MysticLivingReality3DScene";
+
+
+export function MysticTempleLivingScene(){
+
+
+return (
+
+<MysticReality3DRenderer>
+
+    <MysticLivingReality3DScene />
+
+</MysticReality3DRenderer>
+
+
+);
+
 
 }
