@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-RENDER-014",
+ "name":"Reality World State Synchronization Layer",
+ "status":"implemented",
+ "layer":"world-state-sync"
+}

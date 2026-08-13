@@ -1,26 +1,26 @@
 export {
 
-CivilizationWorldRuntime
+RealityWorldSyncRuntime
 
 }
 
-from "./civilization/CivilizationWorldRuntime";
+from "./synchronization/RealityWorldSyncRuntime";
 
 
 export {
 
-RealityCivilizationWorldRenderer
+RuntimeWorldStateAdapter
 
 }
 
-from "./civilization/RealityCivilizationWorldRenderer";
+from "./synchronization/RuntimeWorldStateAdapter";
 
 
 export {
 
-CivilizationZoneRenderer
+useRealityWorldSync
 
 }
 
-from "./civilization/CivilizationZoneRenderer";
+from "./synchronization/useRealityWorldSync";
 
