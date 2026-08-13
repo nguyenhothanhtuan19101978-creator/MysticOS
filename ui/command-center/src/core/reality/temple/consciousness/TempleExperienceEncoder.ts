@@ -1,50 +1,55 @@
-﻿
-import type {
-TempleRealityEvent
+﻿import type {
+    TempleRealityEvent
 }
 from "../TempleRealityEvent";
+
+
+import type {
+    TempleMemoryRecord
+}
+from "./TempleMemoryRecord";
+
 
 
 export class TempleExperienceEncoder {
 
 
-encode(
-event:TempleRealityEvent
-){
+    encode(
+        event:TempleRealityEvent
+    ):TempleMemoryRecord{
 
 
-return {
+        return {
 
 
-id:
-crypto.randomUUID(),
+            id:
+            crypto.randomUUID(),
 
 
-eventType:
-event.type,
+            eventType:
+            event.type,
 
 
-emotion:
-"CURIOUS",
+            emotion:
+            "CURIOUS",
 
 
-importance:
-0.5,
+            importance:
+            0.5,
 
 
-timestamp:
-Date.now(),
+            timestamp:
+            Date.now(),
 
 
-context:
-event.payload
+            context:
+            event.payload
 
 
-};
+        };
+
+
+    }
 
 
 }
-
-
-}
-
