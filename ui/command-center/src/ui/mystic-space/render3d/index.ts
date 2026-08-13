@@ -1,16 +1,25 @@
 export {
 
-RealityAtmosphereRuntime
+RealityEntityAnimationRuntime
 
 }
 
-from "./atmosphere/RealityAtmosphereRuntime";
+from "./animation/RealityEntityAnimationRuntime";
 
 
 export {
 
-MysticRealityAtmosphere
+RealityAnimatedEntity
 
 }
 
-from "./atmosphere/MysticRealityAtmosphere";
+from "./animation/RealityAnimatedEntity";
+
+
+export {
+
+useRealityAnimation
+
+}
+
+from "./animation/useRealityAnimation";
