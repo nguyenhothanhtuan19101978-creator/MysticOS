@@ -1,0 +1,6 @@
+{
+    "mck": "MCK-SPATIAL-VISUAL-010",
+    "name": "Mystic Temple Living Scene Renderer",
+    "status": "implemented",
+    "layer": "living-scene-runtime"
+}
