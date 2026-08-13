@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-RENDER-003",
+ "name":"Reality Entity Mesh Binding",
+ "status":"implemented",
+ "layer":"entity-mesh-binding"
+}

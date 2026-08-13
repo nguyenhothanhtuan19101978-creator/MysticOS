@@ -1,10 +1,10 @@
 export {
-    RealitySceneGraphRuntime
+RealityEntityMeshBindingRuntime
 }
-from "./scene/RealitySceneGraphRuntime";
+from "./entity/RealityEntityMeshBindingRuntime";
 
 
 export {
-    MysticRealitySceneNodes
+projectEntityMesh
 }
-from "./scene/MysticRealitySceneNodes";
+from "./entity/RealityEntityMeshProjection";
