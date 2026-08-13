@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-003",
+
+  "name":
+  "Reality Entity Visual Binding Foundation",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "entity-binding",
+    "scene-node-projection",
+    "renderer-boundary"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
