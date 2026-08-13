@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-004.4",
+
+  "name":
+  "Civilization World Event Reactive Environment",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "world-event",
+    "reaction-runtime",
+    "environment-mutation"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
