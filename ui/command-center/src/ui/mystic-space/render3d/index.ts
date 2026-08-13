@@ -1,26 +1,26 @@
 export {
 
-ProceduralEnvironmentGenerator
+NeuralWorldAdaptationRuntime
 
 }
 
-from "./procedural/ProceduralEnvironmentGenerator";
+from "./adaptation/NeuralWorldAdaptationRuntime";
 
 
 export {
 
-generateSpatialZones
+adaptRealityFromIntelligence
 
 }
 
-from "./procedural/generateSpatialZones";
+from "./adaptation/IntelligenceSignalAdapter";
 
 
 export {
 
-ProceduralEnvironmentRenderer
+AdaptiveRealitySurface
 
 }
 
-from "./procedural/ProceduralEnvironmentRenderer";
+from "./adaptation/AdaptiveRealitySurface";
 
