@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-004.3",
+
+  "name":
+  "Civilization World Intelligence Projection",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "world-intelligence-state",
+    "environment-projection",
+    "visual-adaptation"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
