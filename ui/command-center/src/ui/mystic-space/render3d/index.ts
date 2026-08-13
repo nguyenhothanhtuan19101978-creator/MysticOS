@@ -1,26 +1,26 @@
 export {
 
-RealityTemporalEvolutionRuntime
+AutonomousWorldOrchestrator
 
 }
 
-from "./temporal/RealityTemporalEvolutionRuntime";
+from "./orchestration/AutonomousWorldOrchestrator";
 
 
 export {
 
-RealityEvolutionPath
+RealityWorldCoordinator
 
 }
 
-from "./temporal/RealityEvolutionPath";
+from "./orchestration/RealityWorldCoordinator";
 
 
 export {
 
-TemporalRealitySurface
+useAutonomousWorldLoop
 
 }
 
-from "./temporal/TemporalRealitySurface";
+from "./orchestration/useAutonomousWorldLoop";
 
