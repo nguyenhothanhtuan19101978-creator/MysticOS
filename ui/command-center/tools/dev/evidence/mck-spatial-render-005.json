@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-RENDER-005",
+ "name":"Reality Camera Navigation System",
+ "status":"implemented",
+ "layer":"camera-navigation-runtime"
+}
