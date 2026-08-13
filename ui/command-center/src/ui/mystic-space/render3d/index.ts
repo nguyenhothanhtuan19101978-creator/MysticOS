@@ -1,10 +1,10 @@
 export {
-RealityEntityMeshBindingRuntime
+MysticTempleEnvironment
 }
-from "./entity/RealityEntityMeshBindingRuntime";
+from "./components/MysticTempleEnvironment";
 
 
 export {
-projectEntityMesh
+MysticTempleEnvironmentRuntime
 }
-from "./entity/RealityEntityMeshProjection";
+from "./temple/MysticTempleEnvironmentRuntime";
