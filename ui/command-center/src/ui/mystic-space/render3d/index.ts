@@ -1,26 +1,26 @@
 export {
 
-RealityAvatarPresenceRuntime
+CivilizationWorldRuntime
 
 }
 
-from "./avatar/RealityAvatarPresenceRuntime";
+from "./civilization/CivilizationWorldRuntime";
 
 
 export {
 
-RealityAvatarPresenceRenderer
+RealityCivilizationWorldRenderer
 
 }
 
-from "./avatar/RealityAvatarPresenceRenderer";
+from "./civilization/RealityCivilizationWorldRenderer";
 
 
 export {
 
-RealityPresenceAura
+CivilizationZoneRenderer
 
 }
 
-from "./avatar/RealityPresenceAura";
+from "./civilization/CivilizationZoneRenderer";
 
