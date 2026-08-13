@@ -1,0 +1,20 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-003.1",
+
+  "name":
+  "Entity Geometry Representation Layer",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "geometry-contract",
+    "geometry-runtime",
+    "material-boundary",
+    "visual-object-adapter"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
