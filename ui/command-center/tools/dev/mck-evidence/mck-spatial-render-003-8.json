@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-003.8",
+
+  "name":
+  "Entity Intelligence Driven Visual Adaptation",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "intelligence-state",
+    "adaptation-rule",
+    "visual-projection"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
