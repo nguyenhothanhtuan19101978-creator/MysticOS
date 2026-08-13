@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-003.7",
+
+  "name":
+  "Entity Behavior Spatial Reaction Runtime",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "behavior-state",
+    "reaction-runtime",
+    "visual-projection"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
