@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-003.6",
+
+  "name":
+  "Entity Dynamic Movement Runtime",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "movement-runtime",
+    "entity-lifecycle",
+    "dynamic-projection"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
