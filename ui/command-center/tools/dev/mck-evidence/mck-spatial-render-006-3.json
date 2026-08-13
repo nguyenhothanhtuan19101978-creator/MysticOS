@@ -1,0 +1,20 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-006.3",
+
+  "name":
+  "Intelligent Lighting Pipeline",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "lighting-runtime",
+    "presence-adapter",
+    "civilization-adapter",
+    "atmosphere-projection"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
