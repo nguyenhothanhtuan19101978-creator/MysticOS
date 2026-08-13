@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-VISUAL-014.2",
+ "name":"Feedback Surface Structure Normalization",
+ "status":"implemented",
+ "target":"MysticLivingSceneRenderer"
+}
