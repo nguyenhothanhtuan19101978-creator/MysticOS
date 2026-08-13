@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-VISUAL-009",
+ "name":"MysticOS World Composition Runtime Binding",
+ "status":"implemented",
+ "layer":"root-ui-binding"
+}
