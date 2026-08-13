@@ -1,10 +1,10 @@
 export {
-    MysticReality3DRenderer
+    RealitySceneGraphRuntime
 }
-from "./components/MysticReality3DRenderer";
+from "./scene/RealitySceneGraphRuntime";
 
 
 export {
-    Reality3DSceneRuntime
+    MysticRealitySceneNodes
 }
-from "./runtime/Reality3DSceneRuntime";
+from "./scene/MysticRealitySceneNodes";
