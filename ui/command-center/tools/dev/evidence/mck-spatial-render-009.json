@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-RENDER-009",
+ "name":"Reality Material & Shader Foundation",
+ "status":"implemented",
+ "layer":"material-shader-runtime"
+}
