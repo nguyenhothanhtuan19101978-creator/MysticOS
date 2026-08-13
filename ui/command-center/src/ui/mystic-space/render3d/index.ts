@@ -1,16 +1,16 @@
 export {
 
-RealityCameraRuntime
+RealityAtmosphereRuntime
 
 }
 
-from "./camera/RealityCameraRuntime";
+from "./atmosphere/RealityAtmosphereRuntime";
 
 
 export {
 
-MysticRealityCameraController
+MysticRealityAtmosphere
 
 }
 
-from "./camera/MysticRealityCameraController";
+from "./atmosphere/MysticRealityAtmosphere";
