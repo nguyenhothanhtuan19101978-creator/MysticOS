@@ -1,0 +1,20 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-003.9",
+
+  "name":
+  "Entity Reality Synchronization Runtime",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "reality-sync",
+    "spatial-adapter",
+    "renderer-adapter",
+    "sync-validation"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
