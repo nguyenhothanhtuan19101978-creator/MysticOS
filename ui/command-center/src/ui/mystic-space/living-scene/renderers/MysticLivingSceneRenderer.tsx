@@ -16,6 +16,16 @@ import {
     MysticLivingMotionEngine
 } from "../motion/MysticLivingMotionEngine";
 
+
+import {
+    MysticPresenceAuraEngine
+} from "../presence/MysticPresenceAuraEngine";
+
+
+import {
+    MysticRealityEnergyEngine
+} from "../energy/MysticRealityEnergyEngine";
+
 export function MysticLivingSceneRenderer() {
 
     const sceneRuntime =
@@ -42,6 +52,16 @@ export function MysticLivingSceneRenderer() {
         new MysticLivingMotionEngine()
         .generate();
 
+
+    const aura =
+        new MysticPresenceAuraEngine()
+        .generate();
+
+
+    const energy =
+        new MysticRealityEnergyEngine()
+        .generate();
+
     return (
         <section
             data-mystic-living-scene="true"
@@ -52,6 +72,14 @@ export function MysticLivingSceneRenderer() {
             data-atmosphere-level={atmosphere.intensity}
 
             data-motion-velocity={livingMotion.velocity}
+
+            data-presence-aura={aura.intensity}
+
+            data-aura-radius={aura.radius}
+
+            data-reality-energy={energy.energy}
+
+            data-energy-projection={energy.projection}
             style={{
                 ["--mystic-motion-intensity" as string]:
                     String(motion.intensity)
@@ -76,6 +104,18 @@ export function MysticLivingSceneRenderer() {
                 data-presence-visual="true"
             >
                 Reality Presence
+
+            <div
+                data-presence-aura="true"
+            >
+                Presence Aura
+            </div>
+
+            <div
+                data-reality-energy="true"
+            >
+                Reality Energy
+            </div>
             </div>
 
             <div
@@ -94,4 +134,5 @@ export function MysticLivingSceneRenderer() {
     );
 
 }
+
 
