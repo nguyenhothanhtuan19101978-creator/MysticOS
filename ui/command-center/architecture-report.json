@@ -1,14 +1,20 @@
 {
     "summary": {
-        "files": 8070,
-        "imports": 6139,
+        "files": 8681,
+        "imports": 6394,
         "cycles": 0,
         "violations": 8
     },
     "hotspots": [
         {
             "file": "react",
-            "incoming": 56,
+            "incoming": 80,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
+            "file": "vitest",
+            "incoming": 64,
             "outgoing": 0,
             "risk": "HIGH"
         },
@@ -19,13 +25,7 @@
             "risk": "HIGH"
         },
         {
-            "file": "vitest",
-            "incoming": 50,
-            "outgoing": 0,
-            "risk": "HIGH"
-        },
-        {
-            "file": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/MemoryRecord",
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/MemoryRecord",
             "incoming": 38,
             "outgoing": 0,
             "risk": "HIGH"
@@ -43,15 +43,15 @@
             "risk": "HIGH"
         },
         {
-            "file": "src/ui/temple/MysticTemple.tsx",
-            "incoming": 0,
-            "outgoing": 30,
-            "risk": "HIGH"
-        },
-        {
             "file": "src/core/automation-intelligence/index.ts",
             "incoming": 0,
             "outgoing": 28,
+            "risk": "HIGH"
+        },
+        {
+            "file": "src/ui/temple/MysticTemple.tsx",
+            "incoming": 0,
+            "outgoing": 27,
             "risk": "HIGH"
         },
         {
@@ -91,7 +91,7 @@
             "risk": "HIGH"
         },
         {
-            "file": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/kernel/types",
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/kernel/types",
             "incoming": 15,
             "outgoing": 0,
             "risk": "HIGH"
@@ -103,13 +103,13 @@
             "risk": "HIGH"
         },
         {
-            "file": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/governance-intelligence/decision-memory/ArchitectureDecision",
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/governance-intelligence/decision-memory/ArchitectureDecision",
             "incoming": 14,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/events",
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/events",
             "incoming": 13,
             "outgoing": 0,
             "risk": "HIGH"
@@ -121,7 +121,7 @@
             "risk": "HIGH"
         },
         {
-            "file": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/agent/domain/runtime/evidence/AgentDomainRuntimeBehaviorEvidenceContract",
+            "file": "T:/MysticOS/MysticOS/ui/command-center/src/core/agent/domain/runtime/evidence/AgentDomainRuntimeBehaviorEvidenceContract",
             "incoming": 13,
             "outgoing": 0,
             "risk": "HIGH"
@@ -131,49 +131,49 @@
     "layerViolations": [
         {
             "from": "src/core/runtime/adapters/MemoryIntelligenceAdapter.ts",
-            "to": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/supervisor",
+            "to": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/supervisor",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/adapters/MemoryIntelligenceAdapter.ts",
-            "to": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/consolidation",
+            "to": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/consolidation",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/RuntimeHealingGovernanceFeedback.ts",
-            "to": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/governance/MemoryAuditLog",
+            "to": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/governance/MemoryAuditLog",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/RuntimeHealingMemoryGovernanceBridge.ts",
-            "to": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/governance/MemoryAccessPolicy",
+            "to": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/governance/MemoryAccessPolicy",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/RuntimeHealingMemoryGovernanceBridge.ts",
-            "to": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/MemoryRecord",
+            "to": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/MemoryRecord",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/RuntimeHealingMemoryGovernanceBridge.ts",
-            "to": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/governance/MemoryGovernanceService",
+            "to": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/governance/MemoryGovernanceService",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/RuntimeHealingMemoryGovernanceBridge.ts",
-            "to": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/governance/MemoryAuditLog",
+            "to": "T:/MysticOS/MysticOS/ui/command-center/src/core/ai/memory/governance/MemoryAuditLog",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/RuntimeHealingMemoryGovernanceBridge.ts",
-            "to": "D:/Tuấn/mystic/mysticos/ui/command-center/src/core/intelligence/memory/MemoryIntelligenceBridge",
+            "to": "T:/MysticOS/MysticOS/ui/command-center/src/core/intelligence/memory/MemoryIntelligenceBridge",
             "fromLayer": "core",
             "toLayer": "intelligence"
         }
