@@ -1,0 +1,21 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-006",
+
+  "name":
+  "Physical 3D Reality Renderer Layer",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "scene-graph",
+    "camera-runtime",
+    "lighting-boundary",
+    "material-boundary",
+    "renderer-contract"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
