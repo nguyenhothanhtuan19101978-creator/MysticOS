@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-005.9",
+
+  "name":
+  "Reality Layer Unified Runtime Kernel",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "runtime-kernel",
+    "module-registry",
+    "frame-adapter"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
