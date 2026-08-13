@@ -1,74 +1,34 @@
 ﻿
 import {
-TempleGovernanceRuleEngine
+TempleCosmicGovernanceEngine
 }
-from "./TempleGovernanceRuleEngine";
-
-
-import {
-TempleWorldDecisionEngine
-}
-from "./TempleWorldDecisionEngine";
-
+from "./TempleCosmicGovernanceEngine";
 
 
 export class TempleGovernanceController {
 
 
-
-private ruleEngine:
-TempleGovernanceRuleEngine;
-
-
-private decisionEngine:
-TempleWorldDecisionEngine;
+private engine:
+TempleCosmicGovernanceEngine;
 
 
 
 constructor(){
 
-
-this.ruleEngine =
-new TempleGovernanceRuleEngine();
-
-
-this.decisionEngine =
-new TempleWorldDecisionEngine();
-
+this.engine =
+new TempleCosmicGovernanceEngine();
 
 }
 
 
 
-govern(
-state:any,
-rules:any[]
+audit(
+law:any
 ){
 
-
-const activeRules =
-this.ruleEngine.evaluate(
-rules
+return this.engine.evaluate(
+law
 );
-
-
-
-const decision =
-this.decisionEngine.decide(
-state
-);
-
-
-
-return {
-
-
-activeRules,
-
-decision
-
-
-};
 
 
 }
