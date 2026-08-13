@@ -1,28 +1,26 @@
 export {
 
-RealityMaterialRuntime
+RealitySpatialInteractionRuntime
 
 }
 
-from "./material/RealityMaterialRuntime";
+from "./interaction/RealitySpatialInteractionRuntime";
 
 
 export {
 
-MysticTempleMaterial,
-
-MysticEnergyMaterial
+RealityInteractiveEntity
 
 }
 
-from "./material/MysticRealityMaterials";
+from "./interaction/RealityInteractiveEntity";
 
 
 export {
 
-RealityShaderDefault
+RealityHoverSurface
 
 }
 
-from "./material/RealityShaderConfiguration";
+from "./interaction/RealityHoverSurface";
 
