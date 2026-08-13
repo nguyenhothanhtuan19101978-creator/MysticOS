@@ -6,6 +6,16 @@ import {
     MysticSceneMotionRuntime
 } from "../runtime/MysticSceneMotionRuntime";
 
+
+import {
+    MysticAtmosphereEngine
+} from "../atmosphere/MysticAtmosphereEngine";
+
+
+import {
+    MysticLivingMotionEngine
+} from "../motion/MysticLivingMotionEngine";
+
 export function MysticLivingSceneRenderer() {
 
     const sceneRuntime =
@@ -22,12 +32,26 @@ export function MysticLivingSceneRenderer() {
             scene.motionLevel
         );
 
+
+    const atmosphere =
+        new MysticAtmosphereEngine()
+        .generate();
+
+
+    const livingMotion =
+        new MysticLivingMotionEngine()
+        .generate();
+
     return (
         <section
             data-mystic-living-scene="true"
             data-scene-id={scene.sceneId}
             data-scene-active={scene.active}
             data-motion-enabled={motion.enabled}
+
+            data-atmosphere-level={atmosphere.intensity}
+
+            data-motion-velocity={livingMotion.velocity}
             style={{
                 ["--mystic-motion-intensity" as string]:
                     String(motion.intensity)
@@ -70,3 +94,4 @@ export function MysticLivingSceneRenderer() {
     );
 
 }
+
