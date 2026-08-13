@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-003.4",
+
+  "name":
+  "Entity Spatial Placement Runtime",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "position-contract",
+    "placement-runtime",
+    "zone-anchor-resolution"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
