@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-VISUAL-007",
+ "name":"Spatial Scene Composition Runtime",
+ "status":"implemented",
+ "layer":"scene-runtime"
+}
