@@ -41,6 +41,11 @@ import {
     MysticCivilizationEvolutionEngine
 } from "../evolution/MysticCivilizationEvolutionEngine";
 
+
+import {
+    MysticCivilizationMemoryEngine
+} from "../memory/MysticCivilizationMemoryEngine";
+
 export function MysticLivingSceneRenderer() {
 
     const sceneRuntime =
@@ -92,6 +97,11 @@ export function MysticLivingSceneRenderer() {
         new MysticCivilizationEvolutionEngine()
         .generate();
 
+
+    const memory =
+        new MysticCivilizationMemoryEngine()
+        .generate();
+
     return (
         <section
             data-mystic-living-scene="true"
@@ -134,6 +144,14 @@ export function MysticLivingSceneRenderer() {
             data-evolution-phase={evolution.evolutionPhase}
 
             data-civilization-potential={evolution.potential}
+
+            data-historical-memory={memory.historicalMemory}
+
+            data-experience-memory={memory.experienceMemory}
+
+            data-knowledge-continuity={memory.knowledgeContinuity}
+
+            data-evolution-records={memory.evolutionRecords}
             style={{
                 ["--mystic-motion-intensity" as string]:
                     String(motion.intensity)
@@ -241,10 +259,39 @@ export function MysticLivingSceneRenderer() {
             </div>
 
 
+        
+            <div
+                data-civilization-memory="true"
+            >
+
+                <div>
+                    Historical Memory:
+                    {memory.historicalMemory}
+                </div>
+
+                <div>
+                    Experience Memory:
+                    {memory.experienceMemory}
+                </div>
+
+                <div>
+                    Knowledge Continuity:
+                    {memory.knowledgeContinuity}
+                </div>
+
+                <div>
+                    Evolution Records:
+                    {memory.evolutionRecords}
+                </div>
+
+            </div>
+
+
         </section>
     );
 
 }
+
 
 
 
