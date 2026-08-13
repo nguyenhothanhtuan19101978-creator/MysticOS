@@ -1,6 +1,5 @@
-﻿
-import {
-LivingWorldIntegrationSurface
+﻿import {
+    LivingWorldIntegrationSurface
 }
 from "./LivingWorldIntegrationSurface";
 
@@ -8,29 +7,35 @@ from "./LivingWorldIntegrationSurface";
 export class LivingWorldPresenceBridge {
 
 
-constructor(
-private surface:
-LivingWorldIntegrationSurface
-){}
+    private surface:
+    LivingWorldIntegrationSurface;
+
+
+    constructor(
+        surface:
+        LivingWorldIntegrationSurface
+    ){
+
+        this.surface = surface;
+
+    }
 
 
 
-connect(){
+    connect(){
 
-this.surface.subscribe(
-event=>{
+        this.surface.subscribe(
+            event=>{
 
-console.log(
-"[TEMPLE PRESENCE]",
-event.type
-);
+                console.log(
+                    "[TEMPLE PRESENCE]",
+                    event.type
+                );
+
+            }
+        );
+
+    }
+
 
 }
-);
-
-}
-
-
-}
-
-
