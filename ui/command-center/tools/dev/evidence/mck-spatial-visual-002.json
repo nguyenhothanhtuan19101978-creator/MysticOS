@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-VISUAL-002",
+ "name":"Spatial Entity Rendering Runtime",
+ "status":"implemented",
+ "layer":"visual-runtime"
+}
