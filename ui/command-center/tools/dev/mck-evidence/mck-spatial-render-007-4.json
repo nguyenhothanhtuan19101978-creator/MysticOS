@@ -1,0 +1,20 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-007.4",
+
+  "name":
+  "Mystic Temple Reality Render Binding",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "temple-binding",
+    "pipeline-connector",
+    "surface-adapter",
+    "identity-projection"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
