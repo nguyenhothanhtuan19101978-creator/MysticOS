@@ -1,26 +1,26 @@
 export {
 
-RealitySpatialInteractionRuntime
+RealitySpatialOverlayRuntime
 
 }
 
-from "./interaction/RealitySpatialInteractionRuntime";
+from "./overlay/RealitySpatialOverlayRuntime";
 
 
 export {
 
-RealityInteractiveEntity
+RealitySpatialLabel
 
 }
 
-from "./interaction/RealityInteractiveEntity";
+from "./overlay/RealitySpatialLabel";
 
 
 export {
 
-RealityHoverSurface
+RealityEntityOverlay
 
 }
 
-from "./interaction/RealityHoverSurface";
+from "./overlay/RealityEntityOverlay";
 
