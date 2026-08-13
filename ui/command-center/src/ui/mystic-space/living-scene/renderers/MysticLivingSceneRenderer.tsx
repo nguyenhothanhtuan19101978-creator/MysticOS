@@ -36,6 +36,11 @@ import {
     MysticRealityIntelligenceEngine
 } from "../intelligence/MysticRealityIntelligenceEngine";
 
+
+import {
+    MysticCivilizationEvolutionEngine
+} from "../evolution/MysticCivilizationEvolutionEngine";
+
 export function MysticLivingSceneRenderer() {
 
     const sceneRuntime =
@@ -82,6 +87,11 @@ export function MysticLivingSceneRenderer() {
         new MysticRealityIntelligenceEngine()
         .generate();
 
+
+    const evolution =
+        new MysticCivilizationEvolutionEngine()
+        .generate();
+
     return (
         <section
             data-mystic-living-scene="true"
@@ -116,6 +126,14 @@ export function MysticLivingSceneRenderer() {
             data-civilization-intelligence={intelligence.civilization}
 
             data-strategic-intelligence={intelligence.strategic}
+
+            data-civilization-growth={evolution.growth}
+
+            data-civilization-adaptation={evolution.adaptation}
+
+            data-evolution-phase={evolution.evolutionPhase}
+
+            data-civilization-potential={evolution.potential}
             style={{
                 ["--mystic-motion-intensity" as string]:
                     String(motion.intensity)
@@ -195,10 +213,39 @@ export function MysticLivingSceneRenderer() {
     </div>
 
 
-</section>
+
+            <div
+                data-civilization-evolution="true"
+            >
+
+                <div>
+                    Growth:
+                    {evolution.growth}
+                </div>
+
+                <div>
+                    Adaptation:
+                    {evolution.adaptation}
+                </div>
+
+                <div>
+                    Evolution Phase:
+                    {evolution.evolutionPhase}
+                </div>
+
+                <div>
+                    Potential:
+                    {evolution.potential}
+                </div>
+
+            </div>
+
+
+        </section>
     );
 
 }
+
 
 
 
