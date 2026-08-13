@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-003.3",
+
+  "name":
+  "Entity Runtime Renderer Frame Binding",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "entity-projection",
+    "render-frame-binding",
+    "scene-graph-bridge"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
