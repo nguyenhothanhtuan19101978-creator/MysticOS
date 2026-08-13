@@ -31,6 +31,11 @@ import {
     MysticRealityFeedbackEngine
 } from "../feedback/MysticRealityFeedbackEngine";
 
+
+import {
+    MysticRealityIntelligenceEngine
+} from "../intelligence/MysticRealityIntelligenceEngine";
+
 export function MysticLivingSceneRenderer() {
 
     const sceneRuntime =
@@ -72,6 +77,11 @@ export function MysticLivingSceneRenderer() {
         new MysticRealityFeedbackEngine()
         .generate();
 
+
+    const intelligence =
+        new MysticRealityIntelligenceEngine()
+        .generate();
+
     return (
         <section
             data-mystic-living-scene="true"
@@ -98,6 +108,14 @@ export function MysticLivingSceneRenderer() {
             data-intelligence-state={feedback.intelligence}
 
             data-civilization-state={feedback.civilization}
+
+            data-decision-intelligence={intelligence.decision}
+
+            data-learning-intelligence={intelligence.learning}
+
+            data-civilization-intelligence={intelligence.civilization}
+
+            data-strategic-intelligence={intelligence.strategic}
             style={{
                 ["--mystic-motion-intensity" as string]:
                     String(motion.intensity)
@@ -181,6 +199,7 @@ export function MysticLivingSceneRenderer() {
     );
 
 }
+
 
 
 
