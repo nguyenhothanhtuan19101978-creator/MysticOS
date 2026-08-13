@@ -1,4 +1,4 @@
-﻿import {
+import {
     SpatialWorldNode
 } from "../reality/SpatialWorldNode";
 
@@ -21,6 +21,11 @@ import {
 import {
     MysticCommandCenter
 } from "./MysticCommandCenter";
+
+
+import {
+    MysticTempleLivingScene
+} from "../living-scene";
 
 
 import {
@@ -65,6 +70,21 @@ return (
 
 
 <RealityWorldBridge>
+
+
+<SpatialWorldNode
+
+    id="reality"
+
+    zone="reality"
+
+>
+
+
+    <MysticTempleLivingScene />
+
+
+</SpatialWorldNode>
 
 
 
@@ -213,3 +233,4 @@ transformStyle:"preserve-3d"
 
 
 }
+

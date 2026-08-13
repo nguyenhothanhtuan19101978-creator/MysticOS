@@ -1,4 +1,4 @@
-﻿import type {
+import type {
     ReactNode
 } from "react";
 
@@ -11,7 +11,8 @@ interface Props {
         | "founder"
         | "temple"
         | "intelligence"
-        | "command";
+        | "command"
+    | "reality";
 
     z?:number;
 
@@ -33,7 +34,10 @@ const zoneDepth = {
     intelligence:220,
 
 
-    command:80
+    command:80,
+
+
+    reality:0
 
 
 };
@@ -121,3 +125,5 @@ transformStyle:
 
 
 }
+
+

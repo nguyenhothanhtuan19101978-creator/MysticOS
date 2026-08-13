@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-VISUAL-011.1",
+ "name":"Reality Spatial Zone Contract",
+ "status":"implemented",
+ "target":"SpatialWorldNode"
+}

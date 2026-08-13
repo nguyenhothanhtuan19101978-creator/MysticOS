@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-VISUAL-011.2",
+ "name":"Reality Zone Depth Runtime",
+ "status":"implemented",
+ "target":"SpatialWorldNode"
+}
