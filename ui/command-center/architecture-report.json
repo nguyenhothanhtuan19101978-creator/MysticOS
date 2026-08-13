@@ -1,14 +1,14 @@
 {
     "summary": {
-        "files": 8981,
-        "imports": 6478,
+        "files": 8989,
+        "imports": 6483,
         "cycles": 0,
         "violations": 8
     },
     "hotspots": [
         {
             "file": "react",
-            "incoming": 80,
+            "incoming": 81,
             "outgoing": 0,
             "risk": "HIGH"
         },
