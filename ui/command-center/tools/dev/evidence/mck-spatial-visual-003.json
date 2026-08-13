@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-VISUAL-003",
+ "name":"Spatial Presence Projection Layer",
+ "status":"implemented",
+ "layer":"presence-visualization"
+}
