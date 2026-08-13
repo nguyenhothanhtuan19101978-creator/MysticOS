@@ -1,0 +1,20 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-006.4",
+
+  "name":
+  "Reality Material Surface Pipeline",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "material-contract",
+    "surface-runtime",
+    "state-adapter",
+    "temple-projection"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
