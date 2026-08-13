@@ -1,0 +1,21 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-005",
+
+  "name":
+  "Multi Layer Reality Renderer Foundation",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "physical",
+    "intelligence",
+    "memory",
+    "presence",
+    "civilization"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
