@@ -1,0 +1,20 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-007.2",
+
+  "name":
+  "Renderer Frame Execution Adapter",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "frame-contract",
+    "execution-runtime",
+    "dispatcher",
+    "completion-boundary"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
