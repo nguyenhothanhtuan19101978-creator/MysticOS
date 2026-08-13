@@ -56,6 +56,11 @@ import {
     MysticCivilizationForesightEngine
 } from "../foresight/MysticCivilizationForesightEngine";
 
+
+import {
+    MysticStrategicIntelligenceEngine
+} from "../strategic/MysticStrategicIntelligenceEngine";
+
 export function MysticLivingSceneRenderer() {
 
     const sceneRuntime =
@@ -120,6 +125,11 @@ export function MysticLivingSceneRenderer() {
 
     const foresight =
         new MysticCivilizationForesightEngine()
+        .generate();
+
+
+    const strategic =
+        new MysticStrategicIntelligenceEngine()
         .generate();
 
     return (
@@ -188,6 +198,14 @@ export function MysticLivingSceneRenderer() {
             data-risk-awareness={foresight.riskAwareness}
 
             data-opportunity-detection={foresight.opportunityDetection}
+
+            data-strategic-planning={strategic.strategicPlanning}
+
+            data-decision-alignment={strategic.decisionAlignment}
+
+            data-resource-optimization={strategic.resourceOptimization}
+
+            data-long-term-vision={strategic.longTermVision}
             style={{
                 ["--mystic-motion-intensity" as string]:
                     String(motion.intensity)
@@ -379,10 +397,39 @@ export function MysticLivingSceneRenderer() {
             </div>
 
 
+        
+            <div
+                data-strategic-intelligence="true"
+            >
+
+                <div>
+                    Strategic Planning:
+                    {strategic.strategicPlanning}
+                </div>
+
+                <div>
+                    Decision Alignment:
+                    {strategic.decisionAlignment}
+                </div>
+
+                <div>
+                    Resource Optimization:
+                    {strategic.resourceOptimization}
+                </div>
+
+                <div>
+                    Long Term Vision:
+                    {strategic.longTermVision}
+                </div>
+
+            </div>
+
+
         </section>
     );
 
 }
+
 
 
 
