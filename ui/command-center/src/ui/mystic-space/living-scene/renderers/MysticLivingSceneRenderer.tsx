@@ -46,6 +46,11 @@ import {
     MysticCivilizationMemoryEngine
 } from "../memory/MysticCivilizationMemoryEngine";
 
+
+import {
+    MysticCivilizationWisdomEngine
+} from "../wisdom/MysticCivilizationWisdomEngine";
+
 export function MysticLivingSceneRenderer() {
 
     const sceneRuntime =
@@ -102,6 +107,11 @@ export function MysticLivingSceneRenderer() {
         new MysticCivilizationMemoryEngine()
         .generate();
 
+
+    const wisdom =
+        new MysticCivilizationWisdomEngine()
+        .generate();
+
     return (
         <section
             data-mystic-living-scene="true"
@@ -152,6 +162,14 @@ export function MysticLivingSceneRenderer() {
             data-knowledge-continuity={memory.knowledgeContinuity}
 
             data-evolution-records={memory.evolutionRecords}
+
+            data-wisdom-accumulation={wisdom.wisdomAccumulation}
+
+            data-pattern-understanding={wisdom.patternUnderstanding}
+
+            data-insight-generation={wisdom.insightGeneration}
+
+            data-foresight-capability={wisdom.foresightCapability}
             style={{
                 ["--mystic-motion-intensity" as string]:
                     String(motion.intensity)
@@ -287,10 +305,39 @@ export function MysticLivingSceneRenderer() {
             </div>
 
 
+        
+            <div
+                data-civilization-wisdom="true"
+            >
+
+                <div>
+                    Wisdom:
+                    {wisdom.wisdomAccumulation}
+                </div>
+
+                <div>
+                    Pattern Understanding:
+                    {wisdom.patternUnderstanding}
+                </div>
+
+                <div>
+                    Insight:
+                    {wisdom.insightGeneration}
+                </div>
+
+                <div>
+                    Foresight:
+                    {wisdom.foresightCapability}
+                </div>
+
+            </div>
+
+
         </section>
     );
 
 }
+
 
 
 
