@@ -1,26 +1,26 @@
 export {
 
-NeuralWorldAdaptationRuntime
+RealityTemporalEvolutionRuntime
 
 }
 
-from "./adaptation/NeuralWorldAdaptationRuntime";
+from "./temporal/RealityTemporalEvolutionRuntime";
 
 
 export {
 
-adaptRealityFromIntelligence
+RealityEvolutionPath
 
 }
 
-from "./adaptation/IntelligenceSignalAdapter";
+from "./temporal/RealityEvolutionPath";
 
 
 export {
 
-AdaptiveRealitySurface
+TemporalRealitySurface
 
 }
 
-from "./adaptation/AdaptiveRealitySurface";
+from "./temporal/TemporalRealitySurface";
 
