@@ -26,6 +26,11 @@ import {
     MysticRealityEnergyEngine
 } from "../energy/MysticRealityEnergyEngine";
 
+
+import {
+    MysticRealityFeedbackEngine
+} from "../feedback/MysticRealityFeedbackEngine";
+
 export function MysticLivingSceneRenderer() {
 
     const sceneRuntime =
@@ -62,6 +67,11 @@ export function MysticLivingSceneRenderer() {
         new MysticRealityEnergyEngine()
         .generate();
 
+
+    const feedback =
+        new MysticRealityFeedbackEngine()
+        .generate();
+
     return (
         <section
             data-mystic-living-scene="true"
@@ -80,6 +90,14 @@ export function MysticLivingSceneRenderer() {
             data-reality-energy={energy.energy}
 
             data-energy-projection={energy.projection}
+
+            data-reality-health={feedback.realityHealth}
+
+            data-presence-state={feedback.presence}
+
+            data-intelligence-state={feedback.intelligence}
+
+            data-civilization-state={feedback.civilization}
             style={{
                 ["--mystic-motion-intensity" as string]:
                     String(motion.intensity)
@@ -128,11 +146,42 @@ export function MysticLivingSceneRenderer() {
                 data-motion-state="true"
             >
                 Motion: {motion.intensity}
+            
+            <div
+                data-reality-feedback="true"
+            >
+
+                <div>
+                    Reality Health:
+                    {feedback.realityHealth}
+                </div>
+
+                <div>
+                    Presence:
+                    {feedback.presence}
+                </div>
+
+                <div>
+                    Intelligence:
+                    {feedback.intelligence}
+                </div>
+
+                <div>
+                    Civilization:
+                    {feedback.civilization}
+                </div>
+
             </div>
 
-        </section>
+
+    </div>
+
+
+</section>
     );
 
 }
+
+
 
 
