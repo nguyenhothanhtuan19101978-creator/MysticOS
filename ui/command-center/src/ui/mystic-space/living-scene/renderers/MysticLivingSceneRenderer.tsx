@@ -51,6 +51,11 @@ import {
     MysticCivilizationWisdomEngine
 } from "../wisdom/MysticCivilizationWisdomEngine";
 
+
+import {
+    MysticCivilizationForesightEngine
+} from "../foresight/MysticCivilizationForesightEngine";
+
 export function MysticLivingSceneRenderer() {
 
     const sceneRuntime =
@@ -112,6 +117,11 @@ export function MysticLivingSceneRenderer() {
         new MysticCivilizationWisdomEngine()
         .generate();
 
+
+    const foresight =
+        new MysticCivilizationForesightEngine()
+        .generate();
+
     return (
         <section
             data-mystic-living-scene="true"
@@ -170,6 +180,14 @@ export function MysticLivingSceneRenderer() {
             data-insight-generation={wisdom.insightGeneration}
 
             data-foresight-capability={wisdom.foresightCapability}
+
+            data-future-projection={foresight.futureProjection}
+
+            data-pattern-forecasting={foresight.patternForecasting}
+
+            data-risk-awareness={foresight.riskAwareness}
+
+            data-opportunity-detection={foresight.opportunityDetection}
             style={{
                 ["--mystic-motion-intensity" as string]:
                     String(motion.intensity)
@@ -333,10 +351,39 @@ export function MysticLivingSceneRenderer() {
             </div>
 
 
+        
+            <div
+                data-civilization-foresight="true"
+            >
+
+                <div>
+                    Future Projection:
+                    {foresight.futureProjection}
+                </div>
+
+                <div>
+                    Pattern Forecasting:
+                    {foresight.patternForecasting}
+                </div>
+
+                <div>
+                    Risk Awareness:
+                    {foresight.riskAwareness}
+                </div>
+
+                <div>
+                    Opportunity:
+                    {foresight.opportunityDetection}
+                </div>
+
+            </div>
+
+
         </section>
     );
 
 }
+
 
 
 
