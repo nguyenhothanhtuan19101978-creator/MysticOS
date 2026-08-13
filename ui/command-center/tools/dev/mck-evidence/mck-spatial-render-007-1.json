@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-007.1",
+
+  "name":
+  "Concrete Render Surface Adapter",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "surface-runtime",
+    "canvas-adapter",
+    "render-target"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
