@@ -1,26 +1,26 @@
 export {
 
-RealityWorldSyncRuntime
+ProceduralEnvironmentGenerator
 
 }
 
-from "./synchronization/RealityWorldSyncRuntime";
+from "./procedural/ProceduralEnvironmentGenerator";
 
 
 export {
 
-RuntimeWorldStateAdapter
+generateSpatialZones
 
 }
 
-from "./synchronization/RuntimeWorldStateAdapter";
+from "./procedural/generateSpatialZones";
 
 
 export {
 
-useRealityWorldSync
+ProceduralEnvironmentRenderer
 
 }
 
-from "./synchronization/useRealityWorldSync";
+from "./procedural/ProceduralEnvironmentRenderer";
 
