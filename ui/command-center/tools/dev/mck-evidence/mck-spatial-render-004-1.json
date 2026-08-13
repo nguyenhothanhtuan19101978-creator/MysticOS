@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-004.1",
+
+  "name":
+  "Civilization World Scene Graph Integration",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "scene-graph",
+    "world-adapter",
+    "render-frame-projection"
+  ],
+
+  "architecture":
+  "constitution-first"
+}
