@@ -2,9 +2,11 @@ import type {
     ReactNode
 } from "react";
 
+
 import {
     TempleAtmosphere
 } from "../TempleAtmosphere";
+
 
 
 interface Props {
@@ -18,6 +20,7 @@ interface Props {
 }
 
 
+
 export function TempleShell({
 
     title,
@@ -28,27 +31,43 @@ export function TempleShell({
 
 }:Props){
 
+
     return (
 
         <section
 
-            data-temple-shell="dashboard"
+            data-temple-shell="living-space"
 
             style={{
 
+
                 position:"relative",
+
 
                 width:"100%",
 
-                minHeight:"100%",
+
+                height:"100%",
+
+
+                minHeight:0,
+
 
                 display:"flex",
 
+
                 flexDirection:"column",
+
 
                 overflow:"hidden",
 
+
+                boxSizing:"border-box",
+
+
+
                 background:
+
                 `
                 radial-gradient(
                     circle at center,
@@ -58,47 +77,70 @@ export function TempleShell({
                 )
                 `,
 
+
+
                 color:"#ffffff"
+
 
             }}
 
+
         >
 
+
             <TempleAtmosphere />
+
 
 
             <header
 
                 style={{
 
+
                     position:"relative",
+
 
                     zIndex:2,
 
+
+                    flex:"0 0 auto",
+
+
                     textAlign:"center",
 
+
                     padding:"16px 20px"
+
 
                 }}
 
             >
 
+
                 <h1
 
                     style={{
 
+
                         margin:0,
+
 
                         color:"#ffe7a0",
 
+
                         fontSize:"32px",
+
 
                         fontWeight:800,
 
+
                         letterSpacing:"4px",
 
+
                         textShadow:
+
                         "0 0 18px rgba(255,220,120,0.55)"
+
 
                     }}
 
@@ -106,22 +148,31 @@ export function TempleShell({
 
                     🏛 {title}
 
+
                 </h1>
+
+
 
 
                 <span
 
                     style={{
 
+
                         display:"block",
+
 
                         marginTop:"8px",
 
+
                         color:"#c9d8ff",
+
 
                         fontSize:"14px",
 
+
                         letterSpacing:"2px"
+
 
                     }}
 
@@ -129,10 +180,14 @@ export function TempleShell({
 
                     {state}
 
+
                 </span>
 
 
+
             </header>
+
+
 
 
 
@@ -140,15 +195,27 @@ export function TempleShell({
 
                 style={{
 
+
                     position:"relative",
+
 
                     zIndex:2,
 
+
                     flex:1,
+
 
                     minHeight:0,
 
-                    overflow:"auto"
+
+                    height:"100%",
+
+
+                    overflow:"hidden",
+
+
+                    boxSizing:"border-box"
+
 
                 }}
 
@@ -156,10 +223,13 @@ export function TempleShell({
 
                 {children}
 
+
             </div>
 
 
+
         </section>
+
 
     );
 

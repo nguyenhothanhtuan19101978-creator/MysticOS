@@ -27,15 +27,18 @@ import {
 }
 from "../consciousness/CivilizationConsciousnessLayer";
 
+
 import {
     CivilizationTemporalMemoryRiver
 }
 from "../memory/CivilizationTemporalMemoryRiver";
 
+
 import {
     CivilizationEvolutionHorizon
 }
 from "../evolution/CivilizationEvolutionHorizon";
+
 
 import {
     CivilizationIntelligenceConstellation
@@ -43,7 +46,9 @@ import {
 from "../constellation/CivilizationIntelligenceConstellation";
 
 
+
 export function MysticOSLivingCivilizationChamber(){
+
 
 return (
 
@@ -56,10 +61,10 @@ className="mysticos-living-civilization-chamber"
 >
 
 
-<CivilizationConsciousnessLayer />
-
-
 <FounderGenesisSeal />
+
+
+<CivilizationConsciousnessLayer />
 
 
 <CivilizationNeuralField />
@@ -70,15 +75,6 @@ className="mysticos-living-civilization-chamber"
 
 <MysticOSCivilizationViewport />
 
-<CivilizationTemporalMemoryRiver />
-
-<CivilizationTemporalMemoryRiver />
-
-
-<CivilizationEvolutionHorizon />
-
-
-<CivilizationNeuralField />
 
 <CivilizationTemporalMemoryRiver />
 
@@ -89,11 +85,9 @@ className="mysticos-living-civilization-chamber"
 <CivilizationIntelligenceConstellation />
 
 
-<CivilizationNeuralField />
-
-
 </section>
 
 );
+
 
 }

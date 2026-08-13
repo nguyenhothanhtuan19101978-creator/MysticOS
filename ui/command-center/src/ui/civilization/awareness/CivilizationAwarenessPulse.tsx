@@ -1,5 +1,8 @@
-﻿import {
-IntelligenceHeartbeat
+﻿// src/ui/civilization/awareness/CivilizationAwarenessPulse.tsx
+
+
+import {
+    IntelligenceHeartbeat
 }
 from "./IntelligenceHeartbeat";
 
@@ -8,37 +11,35 @@ from "./IntelligenceHeartbeat";
 export function CivilizationAwarenessPulse(){
 
 
-return (
+    return (
 
-<section
+        <section
 
-data-testid="civilization-awareness-pulse"
+            data-testid="civilization-awareness-pulse"
 
-className="civilization-awareness-pulse"
+            className="civilization-awareness-pulse"
 
->
-
-
-<div>
-
-âœ¨ Civilization Awareness Pulse
-
-</div>
+        >
 
 
+            <div>
 
-<IntelligenceHeartbeat
+                ✨ Civilization Awareness Pulse
 
-level={1}
-
-/>
+            </div>
 
 
 
-</section>
+            <IntelligenceHeartbeat
+
+                level={1}
+
+            />
 
 
-);
+        </section>
+
+    );
 
 
 }

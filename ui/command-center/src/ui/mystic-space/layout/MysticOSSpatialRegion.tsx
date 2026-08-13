@@ -6,9 +6,9 @@ import type {
 
 interface Props {
 
-    id: string;
+    id:string;
 
-    children: ReactNode;
+    children:ReactNode;
 
     zone?:
         | "founder"
@@ -16,80 +16,85 @@ interface Props {
         | "intelligence"
         | "command";
 
+    nested?:boolean;
+
 }
+
 
 
 type SpatialZoneStyle = {
 
-    top: string;
+    top:string;
 
-    left?: string;
+    left?:string;
 
-    right?: string;
+    right?:string;
 
-    width: string;
+    width:string;
 
-    height: string;
+    height:string;
 
 };
 
 
-const spatialZones: Record<
+
+const spatialZones:Record<
     NonNullable<Props["zone"]>,
     SpatialZoneStyle
 > = {
 
 
-    founder: {
+founder:{
 
-        top: "0%",
+    top:"0",
 
-        left: "0%",
+    left:"0",
 
-        width: "70%",
+    width:"100%",
 
-        height: "30%"
+    height:"auto"
 
-    },
-
-
-    temple: {
-
-        top: "30%",
-
-        left: "0%",
-
-        width: "70%",
-
-        height: "45%"
-
-    },
+},
 
 
-    intelligence: {
+temple:{
 
-        top: "75%",
+    top:"0",
 
-        left: "0%",
+    left:"0",
 
-        width: "70%",
+    width:"100%",
 
-        height: "25%"
+    height:"auto"
 
-    },
+},
 
 
-    command: {
+intelligence:{
 
-        top: "0%",
+    top:"0",
 
-        left: "70%",
+    left:"0",
 
-        width: "30%",
+    width:"100%",
 
-        height: "100%"
+    height:"auto"
 
-    }
+},
+
+
+command:{
+
+    top:"0",
+
+    right:"0",
+
+    width:"100%",
+
+    height:"auto"
+
+}
+
 
 };
 
@@ -101,67 +106,102 @@ export function MysticOSSpatialRegion({
 
     children,
 
-    zone = "temple"
+    zone="temple",
 
-}: Props) {
+    nested=false
+
+}:Props){
 
 
     const regionStyle =
         spatialZones[zone];
 
 
-    const style: CSSProperties = {
+
+    const style:CSSProperties = nested
+
+    ? {
 
 
-        position: "absolute",
+        position:"relative",
 
 
-        top: regionStyle.top,
+        width:"100%",
 
 
-        left: regionStyle.left,
+        height:"100%",
 
 
-        right: regionStyle.right,
+        display:"flex",
 
 
-        width: regionStyle.width,
+        flexDirection:"column",
 
 
-        height: regionStyle.height,
+        gap:"16px",
 
 
-        minHeight: 0,
+        boxSizing:"border-box",
 
 
-        overflow: "hidden",
+        padding:"16px",
 
 
-        display: "flex",
+        color:"#ffffff"
 
 
-        flexDirection: "column",
+    }
+
+    : {
 
 
-        boxSizing: "border-box",
+        position:"absolute",
 
 
-        padding: "16px",
+        top:regionStyle.top,
+
+
+        left:regionStyle.left,
+
+
+        right:regionStyle.right,
+
+
+        width:regionStyle.width,
+
+
+        height:regionStyle.height,
+
+
+        display:"flex",
+
+
+        flexDirection:"column",
+
+
+        boxSizing:"border-box",
+
+
+        padding:"16px",
+
+
+        overflow:"hidden",
 
 
         zIndex:
 
-            zone === "command"
+            zone==="command"
 
-                ? 50
+            ?50
 
-                : 10,
+            :20,
 
 
-        color: "#ffffff"
+        color:"#ffffff"
 
 
     };
+
 
 
     return (

@@ -1,6 +1,11 @@
 ﻿import {
-    MysticOSSpatialRegion
-} from "./MysticOSSpatialRegion";
+    SpatialWorldNode
+} from "../reality/SpatialWorldNode";
+
+
+import {
+    RealityWorldBridge
+} from "../reality/RealityWorldBridge";
 
 
 import {
@@ -33,127 +38,178 @@ import {
 } from "../../../components/intelligence";
 
 
+
+import type {
+    KernelStatus
+} from "../../../core/status/KernelStatusProvider";
+
+
+
 interface Props {
 
-    status:any;
+    status: KernelStatus;
 
 }
+
 
 
 export function MysticOSWorldComposition({
 
     status
 
-}:Props){
-
-
-    return (
-
-        <div
-
-            data-mysticos-world-composition="true"
-
-            style={{
-
-                position:"relative",
-
-                width:"100%",
-
-                minHeight:"100%",
-
-                display:"flex",
-
-                flexDirection:"column",
-
-                gap:"16px",
-
-                color:"#ffffff"
-
-            }}
-
-        >
-
-
-            <MysticOSSpatialRegion
-
-                id="founder"
-
-                zone="founder"
-
-            >
-
-                <FounderCivilizationSurface />
-
-            </MysticOSSpatialRegion>
+}: Props){
 
 
 
-            <MysticOSSpatialRegion
+return (
 
-                id="temple"
 
-                zone="temple"
-
-            >
-
-                <TempleDashboard />
-
-            </MysticOSSpatialRegion>
+<RealityWorldBridge>
 
 
 
-            <MysticOSSpatialRegion
+<div
 
-                id="command"
-
-                zone="command"
-
-            >
-
-                <MysticCommandCenter />
-
-            </MysticOSSpatialRegion>
+data-mysticos-world-composition="true"
 
 
-
-            <MysticOSSpatialRegion
-
-                id="intelligence"
-
-                zone="intelligence"
-
-            >
-
-                <RuntimeDashboard
-
-                    status={status}
-
-                />
+style={{
 
 
-                <IntelligenceDashboardPanel />
+position:"relative",
 
 
-                <IntelligenceFeedPanel />
+width:"100%",
 
 
-                <DecisionTimeline />
+minHeight:"100vh",
 
 
-                <ActionTimeline />
+display:"flex",
 
 
-                <LearningCyclePanel />
+flexDirection:"column",
 
 
-                <CapabilityMapPanel />
+gap:"24px",
 
 
-            </MysticOSSpatialRegion>
+color:"#ffffff",
 
 
-        </div>
+transformStyle:"preserve-3d"
 
-    );
+
+
+}}
+
+
+
+>
+
+
+
+<SpatialWorldNode
+
+    id="founder"
+
+    zone="founder"
+
+>
+
+
+    <FounderCivilizationSurface />
+
+
+</SpatialWorldNode>
+
+
+
+
+
+<SpatialWorldNode
+
+    id="temple"
+
+    zone="temple"
+
+>
+
+
+    <TempleDashboard />
+
+
+</SpatialWorldNode>
+
+
+
+
+
+<SpatialWorldNode
+
+    id="command"
+
+    zone="command"
+
+>
+
+
+    <MysticCommandCenter />
+
+
+</SpatialWorldNode>
+
+
+
+
+
+<SpatialWorldNode
+
+    id="intelligence"
+
+    zone="intelligence"
+
+>
+
+
+    <RuntimeDashboard
+
+        status={status}
+
+    />
+
+
+
+    <IntelligenceDashboardPanel />
+
+
+    <IntelligenceFeedPanel />
+
+
+    <DecisionTimeline />
+
+
+    <ActionTimeline />
+
+
+    <LearningCyclePanel />
+
+
+    <CapabilityMapPanel />
+
+
+</SpatialWorldNode>
+
+
+
+</div>
+
+
+
+</RealityWorldBridge>
+
+
+);
+
 
 }
