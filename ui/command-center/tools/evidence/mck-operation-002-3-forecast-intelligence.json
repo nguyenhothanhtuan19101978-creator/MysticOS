@@ -1,0 +1,22 @@
+﻿{
+  "milestone":
+  "MCK-OPERATION-002.3",
+
+  "name":
+  "Operational Forecast Intelligence",
+
+  "layer":
+  "Operational Reality Intelligence",
+
+  "governance":
+  "OBSERVE_ANALYZE_FORECAST",
+
+  "mutation":
+  false,
+
+  "status":
+  "IMPLEMENTED",
+
+  "test":
+  "PENDING"
+}
