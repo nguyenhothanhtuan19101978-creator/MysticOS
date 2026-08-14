@@ -1,26 +1,43 @@
-﻿import { OperationalMemoryRecord } from "../domain/OperationalMemoryRecord";
+﻿import {
+ OperationalMemoryRecord
+}
+from "../model/OperationalMemoryRecord";
 
 
 export class OperationalMemoryRepository {
 
 
-private records:OperationalMemoryRecord[]=[];
+private records:
+OperationalMemoryRecord[]=[];
+
 
 
 save(
- record:OperationalMemoryRecord
+
+record:OperationalMemoryRecord
+
 ){
 
- this.records.push(record);
+this.records.push(record);
 
 }
 
 
-all(){
 
- return this.records;
+findByRoute(
+
+routeId:string
+
+){
+
+return this.records.filter(
+
+x=>x.routeId===routeId
+
+);
 
 }
 
 
 }
+

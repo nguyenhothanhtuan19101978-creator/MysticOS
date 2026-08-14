@@ -1,27 +1,36 @@
-﻿import { OperationalMemoryRepository } 
-from "../repository/OperationalMemoryRepository";
-
-import { OperationalMemoryRecord }
-from "../domain/OperationalMemoryRecord";
-
-
-export class OperationalMemoryService {
+﻿export class OperationalMemoryService {
 
 
 constructor(
- private repository:OperationalMemoryRepository
+
+private repository:any
+
 ){}
 
 
 
 record(
- memory:OperationalMemoryRecord
+
+memory:any
+
 ){
 
- this.repository.save(memory);
+return this.repository.save(memory);
 
 }
 
 
 
+queryRoute(
+
+routeId:string
+
+){
+
+return this.repository.findByRoute(routeId);
+
 }
+
+
+}
+
