@@ -1,0 +1,31 @@
+﻿{
+  "milestone":
+  "MCK-OPERATION-004.4",
+
+  "name":
+  "Operational Governance Decision Layer",
+
+  "layer":
+  "Operational Reality Optimization",
+
+  "input":
+  "Operational Recommendation",
+
+  "output":
+  "Governance Decision",
+
+  "mutation":
+  false,
+
+  "execution":
+  false,
+
+  "humanApproval":
+  true,
+
+  "status":
+  "IMPLEMENTED",
+
+  "test":
+  "PENDING"
+}
