@@ -1,31 +1,31 @@
 ﻿export interface OperationEventContract {
 
-
     id:string;
 
+    type:string;
 
-    type:
-    | "START_TRIP"
-    | "END_TRIP"
-    | "DELAY"
-    | "WARNING"
-    | "ACCIDENT"
-    | "MAINTENANCE";
-
-
-    entityType:
-    | "VEHICLE"
-    | "DRIVER"
-    | "ROUTE";
-
+    entityType:string;
 
     entityId:string;
 
-
-    payload:unknown;
-
+    payload: unknown;
 
     timestamp:number;
 
 
+    description?:string;
+
+
+    severity?:
+        | "LOW"
+        | "MEDIUM"
+        | "HIGH";
+
+
+    source?:string;
+
 }
+
+
+export type OperationEvent =
+    OperationEventContract;

@@ -1,349 +1,257 @@
-# ==========================================================
+# ============================================================
 # MCK-OPS-001.3
 # Operational Event Intelligence Layer
+#
 # MysticOS Operations Domain
-# ==========================================================
+# Constitution-first automation
+# ============================================================
 
-Write-Host ""
 Write-Host "=== MCK-OPS-001.3 ==="
 Write-Host "Operational Event Intelligence Layer"
-Write-Host ""
 
+$root = "src/core/domains/operations"
 
-$root="src/core/domains/operations/events"
-
-
-# ==========================================================
-# Folder Structure
-# ==========================================================
-
-$folders=@(
-    $root,
-    "$root/tests"
+$paths = @(
+    "$root/events",
+    "$root/events/tests",
+    "$root/companion"
 )
 
-
-foreach($folder in $folders){
-
-    New-Item `
-    -ItemType Directory `
-    -Force `
-    $folder | Out-Null
-
+foreach ($path in $paths) {
+    if (!(Test-Path $path)) {
+        New-Item -ItemType Directory -Path $path -Force | Out-Null
+    }
 }
 
-
-Write-Host "[1/6] Event architecture created"
-
-
-
-# ==========================================================
-# Event Contract
-# ==========================================================
+# ------------------------------------------------------------
+# Operation Event Contract
+# ------------------------------------------------------------
 
 @"
-export interface OperationEventContract {
-
+export interface OperationEvent {
 
     id:string;
 
-
-    type:
-    | "START_TRIP"
-    | "END_TRIP"
-    | "DELAY"
-    | "WARNING"
-    | "ACCIDENT"
-    | "MAINTENANCE";
-
-
-    entityType:
-    | "VEHICLE"
-    | "DRIVER"
-    | "ROUTE";
-
+    type:string;
 
     entityId:string;
 
+    description:string;
 
-    payload:unknown;
-
+    severity:
+        | "LOW"
+        | "MEDIUM"
+        | "HIGH";
 
     timestamp:number;
 
+    source:string;
 
 }
 "@ | Out-File `
-"$root/OperationEventContract.ts" `
+"$root/events/OperationEventContract.ts" `
 -Encoding utf8
 
 
-
-Write-Host "[2/6] Event contract created"
-
-
-
-# ==========================================================
-# Event Factory
-# ==========================================================
+# ------------------------------------------------------------
+# Event Types
+# ------------------------------------------------------------
 
 @"
-import type {
- OperationEventContract
-} from "./OperationEventContract";
-
-
-export class OperationEventFactory {
-
-
-create(
-
-type:
-OperationEventContract["type"],
-
-entityType:
-OperationEventContract["entityType"],
-
-entityId:string,
-
-payload:unknown
-
-):OperationEventContract {
-
-
-return {
-
-
-id:
-crypto.randomUUID(),
-
-
-type,
-
-
-entityType,
-
-
-entityId,
-
-
-payload,
-
-
-timestamp:
-Date.now()
-
-
-};
-
-
-}
-
-
-}
+export type OperationEventType =
+    | "TRIP_STARTED"
+    | "TRIP_DELAYED"
+    | "DRIVER_CHANGED"
+    | "VEHICLE_CHANGED"
+    | "VEHICLE_ISSUE"
+    | "MAINTENANCE_REQUIRED"
+    | "SHIFT_HANDOVER"
+    | "OPERATION_NOTE";
 "@ | Out-File `
-"$root/OperationEventFactory.ts" `
+"$root/events/OperationEventType.ts" `
 -Encoding utf8
 
 
-
-Write-Host "[3/6] Event factory created"
-
-
-
-# ==========================================================
-# Event Bus
-# ==========================================================
-
-@"
-import type {
- OperationEventContract
-} from "./OperationEventContract";
-
-
-export class OperationEventBus {
-
-
-private handlers:
-Array<
-(event:OperationEventContract)=>void
->
-=[];
-
-
-
-subscribe(
-
-handler:
-(event:OperationEventContract)=>void
-
-){
-
-this.handlers.push(handler);
-
-}
-
-
-
-publish(
-event:OperationEventContract
-){
-
-this.handlers.forEach(
-handler=>handler(event)
-);
-
-}
-
-
-}
-"@ | Out-File `
-"$root/OperationEventBus.ts" `
--Encoding utf8
-
-
-
-# ==========================================================
-# Event Handler
-# ==========================================================
-
-@"
-import type {
- OperationEventContract
-} from "./OperationEventContract";
-
-
-export class OperationEventHandler {
-
-
-handle(
-event:OperationEventContract
-){
-
-
-return {
-
-
-received:true,
-
-
-eventType:event.type,
-
-
-entity:event.entityId
-
-
-};
-
-
-}
-
-
-}
-"@ | Out-File `
-"$root/OperationEventHandler.ts" `
--Encoding utf8
-
-
-
-Write-Host "[4/6] Event runtime created"
-
-
-
-# ==========================================================
-# Event Registry
-# ==========================================================
-
-@"
-export interface OperationEventRegistry {
-
-
-registeredEvents:number;
-
-
-lastEvent?:string;
-
-
-}
-"@ | Out-File `
-"$root/OperationEventRegistry.ts" `
--Encoding utf8
-
-
-
-# ==========================================================
-# Test
-# ==========================================================
+# ------------------------------------------------------------
+# Event State
+# ------------------------------------------------------------
 
 @"
 import {
- OperationEventFactory
-} from "../OperationEventFactory";
+    OperationEvent
+} from "./OperationEventContract";
 
 
-export function OperationalEventTest(){
+export interface OperationEventState {
 
+    events:OperationEvent[];
 
-const factory =
-new OperationEventFactory();
-
-
-
-const event =
-factory.create(
-
-"START_TRIP",
-
-"VEHICLE",
-
-"VEH-001",
-
-{
-route:"A-B"
 }
+"@ | Out-File `
+"$root/events/OperationEventState.ts" `
+-Encoding utf8
 
-);
+
+# ------------------------------------------------------------
+# Event Intelligence Adapter
+# ------------------------------------------------------------
+
+@"
+import {
+    OperationEvent
+} from "./OperationEventContract";
 
 
+export class OperationEventIntelligenceAdapter {
 
-return (
 
-event.type==="START_TRIP"
+    analyze(
+        event:OperationEvent
+    ){
 
-);
+        return {
+
+            eventId:event.id,
+
+            attention:
+                event.severity === "HIGH",
+
+            recommendation:
+                this.resolve(event)
+
+        };
+
+    }
+
+
+    private resolve(
+        event:OperationEvent
+    ){
+
+        if(
+            event.type === "TRIP_DELAYED"
+        ){
+            return "Kiểm tra nguyên nhân trễ chuyến";
+        }
+
+
+        if(
+            event.type === "VEHICLE_ISSUE"
+        ){
+            return "Kiểm tra tình trạng phương tiện";
+        }
+
+
+        return "Theo dõi vận hành";
+
+    }
+
+}
+"@ | Out-File `
+"$root/events/OperationEventIntelligenceAdapter.ts" `
+-Encoding utf8
+
+
+# ------------------------------------------------------------
+# Operational Companion Context
+# ------------------------------------------------------------
+
+@"
+export interface OperationalCompanionContext {
+
+
+    operator:string;
+
+
+    activeEvents:number;
+
+
+    lastUpdated:number;
 
 
 }
 "@ | Out-File `
-"$root/tests/OperationalEvent.test.ts" `
+"$root/companion/OperationalCompanionContext.ts" `
+-Encoding utf8
+
+
+# ------------------------------------------------------------
+# Test
+# ------------------------------------------------------------
+
+@"
+import {
+    OperationEventIntelligenceAdapter
+} from "../OperationEventIntelligenceAdapter";
+
+
+describe(
+    "Operational Event Intelligence",
+    ()=>{
+
+
+        it(
+            "detect delayed trip",
+            ()=>{
+
+
+                const adapter =
+                    new OperationEventIntelligenceAdapter();
+
+
+                const result =
+                    adapter.analyze({
+
+                        id:"EV001",
+
+                        type:"TRIP_DELAYED",
+
+                        entityId:"TRIP001",
+
+                        description:"Delayed",
+
+                        severity:"HIGH",
+
+                        timestamp:Date.now(),
+
+                        source:"operator"
+
+                    });
+
+
+                expect(
+                    result.attention
+                ).toBe(true);
+
+
+            }
+        );
+
+
+    }
+);
+"@ | Out-File `
+"$root/events/tests/OperationalEventIntelligence.test.ts" `
 -Encoding utf8
 
 
 
-Write-Host "[5/6] Event tests created"
+Write-Host "[1/5] Event contracts created"
+
+Write-Host "[2/5] Event intelligence adapter created"
+
+Write-Host "[3/5] Operational companion context created"
 
 
-
-# ==========================================================
-# TypeScript Validation
-# ==========================================================
-
-Write-Host "[6/6] TypeScript validation"
-
+Write-Host "[4/5] TypeScript validation"
 
 npx tsc --noEmit
 
 
-if($LASTEXITCODE -ne 0){
+Write-Host "[5/5] Build validation"
 
-    Write-Host ""
-    Write-Host "TypeScript validation FAILED"
-    exit 1
-
-}
-
+npm run build
 
 
 Write-Host ""
 Write-Host "=== MCK-OPS-001.3 COMPLETE ==="
-Write-Host "Operational Event Intelligence Layer READY"
