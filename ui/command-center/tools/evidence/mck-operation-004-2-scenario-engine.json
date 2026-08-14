@@ -1,0 +1,28 @@
+﻿{
+  "milestone":
+  "MCK-OPERATION-004.2",
+
+  "name":
+  "Operational Optimization Scenario Engine",
+
+  "layer":
+  "Operational Reality Optimization",
+
+  "input":
+  "Operational Pattern",
+
+  "output":
+  "Optimization Scenario Simulation",
+
+  "mutation":
+  false,
+
+  "execution":
+  false,
+
+  "status":
+  "IMPLEMENTED",
+
+  "test":
+  "PENDING"
+}
