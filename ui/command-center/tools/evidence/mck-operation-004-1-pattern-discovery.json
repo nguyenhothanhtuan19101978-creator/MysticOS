@@ -1,0 +1,25 @@
+﻿{
+  "milestone":
+  "MCK-OPERATION-004.1",
+
+  "name":
+  "Operational Pattern Discovery Engine",
+
+  "layer":
+  "Operational Reality Optimization",
+
+  "input":
+  "Operational Memory Records",
+
+  "output":
+  "Operational Pattern",
+
+  "mutation":
+  false,
+
+  "status":
+  "IMPLEMENTED",
+
+  "test":
+  "PENDING"
+}
