@@ -1,0 +1,22 @@
+﻿{
+  "milestone":
+  "MCK-OPERATION-002.4",
+
+  "name":
+  "Operational Decision Evidence Layer",
+
+  "layer":
+  "Operational Reality Intelligence",
+
+  "governance":
+  "EVIDENCE_ONLY",
+
+  "mutation":
+  false,
+
+  "status":
+  "IMPLEMENTED",
+
+  "test":
+  "PENDING"
+}
