@@ -18,6 +18,10 @@ import {
     FaceWorldSurface
 } from "../../../world/FaceWorldSurface";
 
+import {
+    FaceVisualIntelligenceSurface
+} from "../../../intelligence/ui/FaceVisualIntelligenceSurface";
+
 import "./FaceVisualCompositionSurface.css";
 
 
@@ -86,6 +90,7 @@ export function FaceVisualCompositionSurface(
             >
 
                 <FacePresenceSurface />
+                <FaceVisualIntelligenceSurface />
 
             </section>
 
