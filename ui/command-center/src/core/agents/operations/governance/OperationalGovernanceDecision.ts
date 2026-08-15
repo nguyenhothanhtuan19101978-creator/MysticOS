@@ -1,19 +1,16 @@
 ﻿export interface OperationalGovernanceDecision {
 
 
-agentId:string;
-
-
-action:string;
+decisionId:string;
 
 
 status:
 | "ALLOW"
 | "REVIEW"
-| "DENY";
+| "BLOCK";
 
 
-reason:string;
+confidence:number;
 
 
 }
