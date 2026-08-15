@@ -1,31 +1,31 @@
-﻿export interface MysticOSArchitectExperience {
+﻿export type MysticOSExperienceOutcome =
+    | "SUCCESS"
+    | "PARTIAL_SUCCESS"
+    | "FAILURE"
+    | "INCONCLUSIVE";
+
+export interface MysticOSArchitectExperience {
 
     experienceId:string;
 
-    cycleId:string;
+    architectId:string;
 
-    phasesCompleted:string[];
+    pairId:string;
 
-    capabilitiesInvoked:string[];
+    decisionId:string;
 
-    governanceDecision?:
-        | "ALLOW"
-        | "REVIEW"
-        | "BLOCK";
+    verificationId:string;
 
-    executionAuthorized:boolean;
+    outcome:MysticOSExperienceOutcome;
 
-    verificationCompleted:boolean;
+    learningSignal:number;
 
-    learningCompleted:boolean;
+    context:string;
 
-    outcome:
-        | "SUCCESS"
-        | "HALTED"
-        | "FAILED";
+    observedReality:string;
 
-    lesson:string;
+    createdAt:number;
 
-    timestamp:number;
+    sealed:boolean;
 
 }

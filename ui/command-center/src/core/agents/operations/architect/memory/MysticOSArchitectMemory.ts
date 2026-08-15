@@ -1,16 +1,34 @@
-﻿import type {
-    MysticOSArchitectExperience
-} from "./MysticOSArchitectExperience";
+﻿export type MysticOSMemoryStatus =
+    | "ACTIVE"
+    | "DECAYING"
+    | "ARCHIVED";
 
 export interface MysticOSArchitectMemory {
 
-    experiences:
-        MysticOSArchitectExperience[];
+    memoryId:string;
 
-    totalCycles:number;
+    architectId:string;
 
-    successfulCycles:number;
+    pairId:string;
 
-    haltedCycles:number;
+    lessonId:string;
+
+    principle:string;
+
+    confidence:number;
+
+    relevance:number;
+
+    reinforcementCount:number;
+
+    contradictionCount:number;
+
+    status:MysticOSMemoryStatus;
+
+    lastReinforcedAt:number;
+
+    createdAt:number;
+
+    sealed:boolean;
 
 }
