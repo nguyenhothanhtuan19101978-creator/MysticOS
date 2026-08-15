@@ -18,6 +18,11 @@ import {
 } from "./ui/face/composition/integration/ui/FaceVisualCompositionSurface";
 
 
+import {
+    FaceRootActivationSurface
+} from "./ui/face/activation/ui/FaceRootActivationSurface";
+
+
 function App() {
 
     const status =
@@ -26,43 +31,47 @@ function App() {
 
     return (
 
-        <FaceVisualCompositionSurface>
+        <FaceRootActivationSurface>
 
-            <LivingRealityRuntime>
+            <FaceVisualCompositionSurface>
 
-                <div
-                    style={{
+                <LivingRealityRuntime>
 
-                        width:
-                            "100%",
+                    <div
+                        style={{
 
-                        height:
-                            "100%",
+                            width:
+                                "100%",
 
-                        overflow:
-                            "hidden",
+                            height:
+                                "100%",
 
-                        position:
-                            "relative",
+                            overflow:
+                                "hidden",
 
-                        perspective:
-                            "1200px",
+                            position:
+                                "relative",
 
-                        transformStyle:
-                            "preserve-3d"
+                            perspective:
+                                "1200px",
 
-                    }}
-                >
+                            transformStyle:
+                                "preserve-3d"
 
-                    <MysticOSWorldComposition
-                        status={status}
-                    />
+                        }}
+                    >
 
-                </div>
+                        <MysticOSWorldComposition
+                            status={status}
+                        />
 
-            </LivingRealityRuntime>
+                    </div>
 
-        </FaceVisualCompositionSurface>
+                </LivingRealityRuntime>
+
+            </FaceVisualCompositionSurface>
+
+        </FaceRootActivationSurface>
 
     );
 
