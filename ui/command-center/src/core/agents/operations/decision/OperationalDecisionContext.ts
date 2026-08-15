@@ -4,16 +4,10 @@
 agentId:string;
 
 
-worldStateId:string;
+knowledgeContext:string[];
 
 
-reasoningContext:string;
-
-
-evidenceIds:string[];
-
-
-createdAt:string;
+operationalState:string;
 
 
 }
