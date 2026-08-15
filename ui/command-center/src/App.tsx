@@ -1,9 +1,4 @@
 ﻿import {
-    MysticOSFace
-} from "./ui/face/MysticOSFace";
-
-
-import {
     useKernelStatus
 } from "./hooks/useKernelStatus";
 
@@ -19,18 +14,8 @@ import {
 
 
 import {
-    FaceWorldSurface
-} from "./ui/face/world/FaceWorldSurface";
-
-
-import {
-    FacePresenceSurface
-} from "./ui/face/presence/FacePresenceSurface";
-
-
-import {
-    FaceStatusSurface
-} from "./ui/face/status/FaceStatusSurface";
+    FaceVisualCompositionSurface
+} from "./ui/face/composition/integration/ui/FaceVisualCompositionSurface";
 
 
 function App() {
@@ -39,83 +24,45 @@ function App() {
         useKernelStatus();
 
 
-    const statusState =
-        status.health === "CRITICAL"
-            ? "CRITICAL"
-            : status.health === "DEGRADED"
-                ? "DEGRADED"
-                : status.online
-                    ? "READY"
-                    : "UNKNOWN";
-
-
-    const statusValue =
-        status.online
-            ? `${status.health} · ${status.lifecycle}`
-            : "SYSTEM OFFLINE";
-
-
     return (
 
-        <MysticOSFace>
+        <FaceVisualCompositionSurface>
 
-            <FaceWorldSurface>
+            <LivingRealityRuntime>
 
-                <LivingRealityRuntime>
+                <div
+                    style={{
 
-                    <div
-                        style={{
+                        width:
+                            "100%",
 
-                            width:
-                                "100%",
+                        height:
+                            "100%",
 
-                            height:
-                                "100%",
+                        overflow:
+                            "hidden",
 
-                            overflow:
-                                "hidden",
+                        position:
+                            "relative",
 
-                            position:
-                                "relative",
+                        perspective:
+                            "1200px",
 
-                            perspective:
-                                "1200px",
+                        transformStyle:
+                            "preserve-3d"
 
-                            transformStyle:
-                                "preserve-3d"
+                    }}
+                >
 
-                        }}
-                    >
+                    <MysticOSWorldComposition
+                        status={status}
+                    />
 
-                        <MysticOSWorldComposition
-                            status={status}
-                        />
+                </div>
 
-                    </div>
+            </LivingRealityRuntime>
 
-                </LivingRealityRuntime>
-
-            </FaceWorldSurface>
-
-
-            <FacePresenceSurface>
-
-                <span>
-                    {status.lifecycle}
-                </span>
-
-            </FacePresenceSurface>
-
-
-            <FaceStatusSurface
-                state={statusState}
-            >
-
-                {statusValue}
-
-            </FaceStatusSurface>
-
-        </MysticOSFace>
+        </FaceVisualCompositionSurface>
 
     );
 
