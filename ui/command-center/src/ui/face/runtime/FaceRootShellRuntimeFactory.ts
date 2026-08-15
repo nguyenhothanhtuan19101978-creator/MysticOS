@@ -2,24 +2,98 @@
     FaceRootShellContract
 } from "../contracts/FaceRootShellContract";
 
+
+import type {
+    FaceRegionContract
+} from "../contracts/FaceRegionContract";
+
+
 export function createFaceRootShellRuntime(
     shellId: string
 ): FaceRootShellContract {
 
+
+    const regions:
+        FaceRegionContract[] =
+    [
+
+        {
+            regionId:
+                "mysticos-face-identity",
+
+            type:
+                "IDENTITY",
+
+            visible:
+                true,
+
+            order:
+                1
+        },
+
+
+        {
+            regionId:
+                "mysticos-face-world",
+
+            type:
+                "WORLD",
+
+            visible:
+                true,
+
+            order:
+                2
+        },
+
+
+        {
+            regionId:
+                "mysticos-face-presence",
+
+            type:
+                "PRESENCE",
+
+            visible:
+                true,
+
+            order:
+                3
+        },
+
+
+        {
+            regionId:
+                "mysticos-face-status",
+
+            type:
+                "STATUS",
+
+            visible:
+                true,
+
+            order:
+                4
+        }
+
+    ];
+
+
     return {
-        shellId,
 
-        regions: [
-            "IDENTITY",
-            "WORLD",
-            "PRESENCE",
-            "STATUS"
-        ],
+    shellId,
 
-        worldSurface:
-            "LIVING_WORLD",
+    shellType:
+        "MYSTICOS_FACE_ROOT",
 
-        constitutionBoundary:
-            "preserved"
-    };
+    regions,
+
+    worldSurface:
+        "LIVING_WORLD",
+
+    constitutionBoundary:
+        "preserved"
+
+};
+
 }

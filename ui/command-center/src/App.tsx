@@ -1,7 +1,4 @@
-﻿// src/App.tsx
-
-
-import {
+﻿import {
     MysticOSFace
 } from "./ui/face/MysticOSFace";
 
@@ -21,76 +18,72 @@ import {
 } from "./ui/mystic-space/reality/LivingRealityRuntime";
 
 
+import {
+    FaceWorldSurface
+} from "./ui/face/world/FaceWorldSurface";
+
+
+import {
+    FacePresenceSurface
+} from "./ui/face/presence/FacePresenceSurface";
+
 
 function App() {
 
-
-    const status = useKernelStatus();
-
+    const status =
+        useKernelStatus();
 
 
     return (
 
-
         <MysticOSFace>
 
+            <FaceWorldSurface>
 
-            <LivingRealityRuntime>
+                <LivingRealityRuntime>
 
+                    <div
+                        style={{
 
+                            width:
+                                "100%",
 
-                <div
+                            height:
+                                "100%",
 
-                    style={{
+                            overflow:
+                                "hidden",
 
-                        width:"100%",
+                            position:
+                                "relative",
 
+                            perspective:
+                                "1200px",
 
-                        height:"100vh",
+                            transformStyle:
+                                "preserve-3d"
 
+                        }}
+                    >
 
-                        overflow:"hidden",
+                        <MysticOSWorldComposition
+                            status={status}
+                        />
 
+                    </div>
 
-                        position:"relative",
+                </LivingRealityRuntime>
 
-
-                        perspective:"1200px",
-
-
-                        transformStyle:"preserve-3d"
-
-
-                    }}
-
-                >
-
-
-
-                    <MysticOSWorldComposition
-
-                        status={status}
-
-                    />
-
+            </FaceWorldSurface>
 
 
-                </div>
-
-
-
-            </LivingRealityRuntime>
-
-
+            <FacePresenceSurface />
 
         </MysticOSFace>
 
-
     );
 
-
 }
-
 
 
 export default App;
