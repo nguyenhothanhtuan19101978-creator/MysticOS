@@ -1,9 +1,9 @@
-﻿import {
+﻿import type {
     OperationalAdaptiveInsight
 } from "../../adaptive/contracts/OperationalAdaptiveIntelligenceContract";
 
 
-import {
+import type {
     OperationalAdaptiveProposal
 } from "../contracts/OperationalAdaptiveProposalContract";
 
@@ -103,3 +103,4 @@ export class OperationalAdaptiveProposalIntelligenceEngine {
 
 
 }
+

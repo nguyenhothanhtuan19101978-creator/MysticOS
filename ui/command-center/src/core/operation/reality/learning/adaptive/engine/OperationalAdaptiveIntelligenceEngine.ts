@@ -1,4 +1,4 @@
-﻿import {
+﻿import type {
  OperationalAdaptiveInsight
 }
 from "../contracts/OperationalAdaptiveIntelligenceContract";
@@ -111,3 +111,4 @@ OperationalAdaptiveInsight
 
 
 }
+

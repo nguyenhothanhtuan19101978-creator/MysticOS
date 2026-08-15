@@ -1,4 +1,4 @@
-﻿import {
+﻿import type {
  OperationalLearningMemoryRecord
 }
 from "../contracts/OperationalLearningMemoryContract";
@@ -117,3 +117,4 @@ OperationalLearningMemoryRecord
 
 
 }
+

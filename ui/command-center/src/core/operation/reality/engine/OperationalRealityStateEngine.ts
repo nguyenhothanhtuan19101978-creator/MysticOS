@@ -1,4 +1,4 @@
-﻿import {
+﻿import type {
  OperationalRealityStatus
 }
 from "../contracts/OperationalRealityStateContract";
@@ -49,3 +49,4 @@ export class OperationalRealityStateEngine {
  }
 
 }
+

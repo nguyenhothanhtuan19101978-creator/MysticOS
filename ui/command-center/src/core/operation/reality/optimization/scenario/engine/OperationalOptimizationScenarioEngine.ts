@@ -1,4 +1,4 @@
-﻿import {
+﻿import type {
  OperationalOptimizationScenario
 }
 from "../contracts/OperationalOptimizationScenarioContract";
@@ -69,3 +69,4 @@ export class OperationalOptimizationScenarioEngine {
 
 
 }
+

@@ -1,4 +1,4 @@
-﻿import {
+﻿import type {
  OperationalAnomaly
 }
 from "../contracts/OperationalAnomalyContract";
@@ -62,3 +62,4 @@ export class OperationalAnomalyEngine {
 
 
 }
+

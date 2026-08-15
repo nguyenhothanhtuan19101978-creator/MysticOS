@@ -1,4 +1,4 @@
-﻿import {
+﻿import type {
  OperationalRecommendation
 }
 from "../contracts/OperationalRecommendationContract";
@@ -94,3 +94,4 @@ export class OperationalRecommendationEngine {
 
 
 }
+

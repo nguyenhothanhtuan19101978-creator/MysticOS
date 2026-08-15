@@ -1,4 +1,4 @@
-﻿import {
+﻿import type {
  DecisionEvidenceLevel
 }
 from "../contracts/OperationalDecisionEvidenceContract";
@@ -42,3 +42,4 @@ export class OperationalDecisionEvidenceEngine {
 
 
 }
+

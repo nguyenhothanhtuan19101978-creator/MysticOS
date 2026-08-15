@@ -1,4 +1,4 @@
-﻿import {
+﻿import type {
  OperationalKnowledgeRecord
 }
 from "../contracts/OperationalKnowledgeContract";
@@ -136,3 +136,4 @@ OperationalKnowledgeRecord
 
 
 }
+

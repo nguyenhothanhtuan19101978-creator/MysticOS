@@ -1,4 +1,4 @@
-﻿import {
+﻿import type {
  OperationalAssignmentRecord
 }
 from "../contracts/OperationalAssignmentImportContract";
@@ -45,3 +45,4 @@ export class ExcelAssignmentParser {
 
 
 }
+

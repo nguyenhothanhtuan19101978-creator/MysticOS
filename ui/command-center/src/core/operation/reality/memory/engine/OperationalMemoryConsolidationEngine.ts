@@ -1,4 +1,4 @@
-﻿import {
+﻿import type {
  OperationalRealityMemoryRecord
 }
 from "../contracts/OperationalRealityMemoryContract";
@@ -69,3 +69,4 @@ export class OperationalMemoryConsolidationEngine {
 
 
 }
+

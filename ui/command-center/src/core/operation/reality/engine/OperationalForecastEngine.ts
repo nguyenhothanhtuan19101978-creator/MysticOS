@@ -1,4 +1,4 @@
-﻿import {
+﻿import type {
  OperationalForecastStatus
 }
 from "../contracts/OperationalForecastContract";
@@ -38,3 +38,4 @@ export class OperationalForecastEngine {
 
 
 }
+

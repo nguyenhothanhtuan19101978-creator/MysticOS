@@ -1,4 +1,4 @@
-﻿import {
+﻿import type {
  OperationalGovernanceDecision
 }
 from "../contracts/OperationalGovernanceDecisionContract";
@@ -77,3 +77,4 @@ export class OperationalGovernanceDecisionEngine {
 
 
 }
+

@@ -1,4 +1,4 @@
-﻿import {
+﻿import type {
  OperationalPattern
 }
 from "../contracts/OperationalPatternContract";
@@ -101,3 +101,4 @@ export class OperationalPatternDiscoveryEngine {
 
 
 }
+

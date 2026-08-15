@@ -1,4 +1,4 @@
-﻿import {
+﻿import type {
  OperationalScheduleTimelineItem
 }
 from "../contracts/OperationalScheduleTimelineContract";
@@ -54,3 +54,4 @@ export class OperationalScheduleTimelineEngine {
 
 
 }
+
