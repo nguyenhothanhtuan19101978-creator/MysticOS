@@ -1,48 +1,81 @@
-import type {
- ReactNode
-}
-from "react";
+﻿import type { ReactNode } from "react";
 
+import "./FaceLayout.css";
 
 interface FaceLayoutProps {
-
- children:ReactNode;
-
+    children: ReactNode;
 }
 
-
 export function FaceLayout(
- {
-  children
- }:FaceLayoutProps
-){
+    {
+        children
+    }: FaceLayoutProps
+) {
 
- return (
+    return (
+        <main className="mystic-face">
 
-  <main
-   style={{
+            <header className="mystic-face__identity">
 
-    minHeight:"100vh",
+                <div className="mystic-face__brand">
 
-    background:
-      "#050816",
+                    <div
+                        className="mystic-face__emblem"
+                        aria-hidden="true"
+                    >
+                        ✦
+                    </div>
 
-    color:
-      "#FFFFFF",
+                    <div>
 
-    display:
-      "flex",
+                        <div className="mystic-face__title">
+                            MYSTICOS
+                        </div>
 
-    flexDirection:
-      "column"
+                        <div className="mystic-face__subtitle">
+                            Mystic Temple · Living World
+                        </div>
 
-   }}
-  >
+                    </div>
 
-   {children}
+                </div>
 
-  </main>
+                <div className="mystic-face__presence">
 
- );
+                    <span
+                        className="mystic-face__presence-dot"
+                        aria-hidden="true"
+                    />
 
+                    Presence Active
+
+                </div>
+
+            </header>
+
+            <section
+                className="mystic-face__world"
+                aria-label="MysticOS Living World"
+            >
+                {children}
+            </section>
+
+            <footer className="mystic-face__status">
+
+                <span className="mystic-face__status-item">
+                    Reality <strong>LIVE</strong>
+                </span>
+
+                <span className="mystic-face__status-item">
+                    Intelligence <strong>ONLINE</strong>
+                </span>
+
+                <span className="mystic-face__status-item">
+                    Governance <strong>ACTIVE</strong>
+                </span>
+
+            </footer>
+
+        </main>
+    );
 }
