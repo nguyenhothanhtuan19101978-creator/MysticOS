@@ -71,9 +71,9 @@ export function TempleShell({
                 `
                 radial-gradient(
                     circle at center,
-                    #18204a 0%,
-                    #050816 45%,
-                    #02030a 100%
+                    rgba(24,32,74,0.12) 0%,
+                    rgba(5,8,22,0.18) 45%,
+                    rgba(2,3,10,0.24) 100%
                 )
                 `,
 
