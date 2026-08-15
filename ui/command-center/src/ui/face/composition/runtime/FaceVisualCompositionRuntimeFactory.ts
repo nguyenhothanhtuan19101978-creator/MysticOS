@@ -4,7 +4,10 @@
 
 
 export function createFaceVisualCompositionRuntime(
-    compositionId: string
+    compositionId: string,
+    shellId:
+        string =
+        "mysticos-face-root-runtime-test"
 ): FaceVisualCompositionContract {
 
 
@@ -12,8 +15,7 @@ export function createFaceVisualCompositionRuntime(
 
         compositionId,
 
-        shellId:
-            "mysticos-face-root-runtime-test",
+        shellId,
 
         layers: [
 

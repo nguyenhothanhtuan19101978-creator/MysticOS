@@ -2,13 +2,17 @@
     FaceVisualCompositionIntegrationContract
 } from "./FaceVisualCompositionIntegrationContract";
 
+
 import {
     createFaceVisualCompositionRuntime
 } from "../runtime/FaceVisualCompositionRuntimeFactory";
 
 
 export function createFaceVisualCompositionIntegrationRuntime(
-    integrationId: string
+    integrationId: string,
+    shellId:
+        string =
+        "mysticos-face-root-runtime-test"
 ): FaceVisualCompositionIntegrationContract {
 
     return {
@@ -17,7 +21,8 @@ export function createFaceVisualCompositionIntegrationRuntime(
 
         composition:
             createFaceVisualCompositionRuntime(
-                "mysticos-face-visual-composition"
+                "mysticos-face-visual-composition",
+                shellId
             ),
 
         identityBound:
