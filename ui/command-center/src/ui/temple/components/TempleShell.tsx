@@ -1,4 +1,4 @@
-import type {
+﻿import type {
     ReactNode
 } from "react";
 
@@ -72,6 +72,10 @@ export function TempleShell({
             style={{
 
                 position: "relative",
+
+                zIndex: 10,
+
+                isolation: "isolate",
 
                 width: "100%",
 
@@ -322,7 +326,11 @@ export function TempleShell({
 
                         position: "relative",
 
-                        width: "42px",
+                zIndex: 10,
+
+                isolation: "isolate",
+
+                width: "42px",
 
                         height: "42px",
 
@@ -424,7 +432,7 @@ export function TempleShell({
 
                 >
 
-                    🏛 {title}
+                    ðŸ› {title}
 
                 </h1>
 

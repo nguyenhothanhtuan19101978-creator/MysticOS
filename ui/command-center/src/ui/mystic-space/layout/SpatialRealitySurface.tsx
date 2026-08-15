@@ -1,4 +1,4 @@
-import {
+﻿import {
     MysticTempleLivingScene
 } from "../living-scene";
 
@@ -8,10 +8,14 @@ export function SpatialRealitySurface() {
             data-spatial-surface="reality"
             style={{
                 position: "absolute",
-                inset: 0
+                inset: 0,
+                zIndex: 0,
+                pointerEvents: "none",
+                overflow: "hidden"
             }}
         >
             <MysticTempleLivingScene />
         </div>
     );
 }
+
