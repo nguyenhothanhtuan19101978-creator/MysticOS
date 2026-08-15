@@ -1,48 +1,108 @@
 ﻿import type {
-    MysticOSDeliberationSession
-} from "./MysticOSArchitectDeliberation";
+    MysticOSArchitectDeliberationArgument
+} from "./MysticOSArchitectDeliberationArgument";
+
+import type {
+    MysticOSArchitectDeliberationRound
+} from "./MysticOSArchitectDeliberationRound";
+
+import type {
+    MysticOSArchitectDeliberationOutcome
+} from "./MysticOSArchitectDeliberationOutcome";
 
 export class MysticOSArchitectDeliberationRegistry {
 
-    private readonly sessions =
+    private readonly rounds =
         new Map<
             string,
-            MysticOSDeliberationSession
+            MysticOSArchitectDeliberationRound
         >();
 
-    register(
-        session:MysticOSDeliberationSession
+    private readonly arguments =
+        new Map<
+            string,
+            MysticOSArchitectDeliberationArgument
+        >();
+
+    private readonly outcomes =
+        new Map<
+            string,
+            MysticOSArchitectDeliberationOutcome
+        >();
+
+    registerRound(
+        round:MysticOSArchitectDeliberationRound
     ){
 
-        this.sessions.set(
-            session.sessionId,
-            session
+        this.rounds.set(
+            round.roundId,
+            round
         );
 
-        return session;
+        return round;
 
     }
 
-    get(
-        sessionId:string
+    registerArgument(
+        argument:MysticOSArchitectDeliberationArgument
     ){
 
-        return this.sessions.get(
-            sessionId
+        this.arguments.set(
+            argument.argumentId,
+            argument
         );
+
+        return argument;
 
     }
 
-    listByPair(
-        pairId:string
+    registerOutcome(
+        outcome:MysticOSArchitectDeliberationOutcome
+    ){
+
+        this.outcomes.set(
+            outcome.proposalId,
+            outcome
+        );
+
+        return outcome;
+
+    }
+
+    getArguments(
+        proposalId:string
     ){
 
         return [
-            ...this.sessions.values()
+            ...this.arguments.values()
         ].filter(
-            session =>
-                session.pairId ===
-                pairId
+            argument =>
+                argument.proposalId ===
+                proposalId
+        );
+
+    }
+
+    getRounds(
+        proposalId:string
+    ){
+
+        return [
+            ...this.rounds.values()
+        ].filter(
+            round =>
+                round.proposalId ===
+                proposalId
+        );
+
+    }
+
+    getOutcome(
+        proposalId:string
+    ){
+
+        return this.outcomes.get(
+            proposalId
         );
 
     }
