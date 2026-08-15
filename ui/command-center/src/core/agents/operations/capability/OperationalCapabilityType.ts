@@ -1,0 +1,8 @@
+﻿export type OperationalCapabilityType =
+
+| "MEMORY"
+| "SCHEDULE_INTELLIGENCE"
+| "PLANNING_INTELLIGENCE"
+| "LEARNING"
+| "OPTIMIZATION";
+
