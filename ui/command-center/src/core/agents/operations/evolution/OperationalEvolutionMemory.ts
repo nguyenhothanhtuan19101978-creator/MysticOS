@@ -1,16 +1,13 @@
 ﻿export interface OperationalEvolutionMemory {
 
 
-id:string;
+evolutionId:string;
 
 
-agentId:string;
+previousState:string;
 
 
-learningSignals:string[];
-
-
-improvements:string[];
+improvedState:string;
 
 
 }
