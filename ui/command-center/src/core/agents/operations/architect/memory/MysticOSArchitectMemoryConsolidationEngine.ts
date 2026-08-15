@@ -1,136 +1,105 @@
 ﻿import type {
-    MysticOSArchitectLesson
-} from "./MysticOSArchitectLesson";
+    MysticOSArchitectMemoryCandidate
+} from "./MysticOSArchitectMemoryCandidate";
 
 import type {
-    MysticOSArchitectMemory
-} from "./MysticOSArchitectMemory";
+    MysticOSArchitectLongTermMemory
+} from "./MysticOSArchitectLongTermMemory";
 
 export class MysticOSArchitectMemoryConsolidationEngine {
 
-    consolidate(
-        lesson:MysticOSArchitectLesson
-    ):MysticOSArchitectMemory {
+    classifyImportance(
+        confidence:number,
+        recurrence:number
+    ):MysticOSArchitectMemoryCandidate["importance"] {
+
+        const score =
+            confidence +
+            recurrence * 10;
 
         if (
-            !lesson.sealed
+            score >= 130
+        ){
+
+            return "CRITICAL";
+
+        }
+
+        if (
+            score >= 100
+        ){
+
+            return "HIGH";
+
+        }
+
+        if (
+            score >= 70
+        ){
+
+            return "MEDIUM";
+
+        }
+
+        return "LOW";
+
+    }
+
+    consolidate(
+        candidate:MysticOSArchitectMemoryCandidate
+    ):MysticOSArchitectLongTermMemory {
+
+        if (
+            !candidate.sealed
         ){
 
             throw new Error(
-                "Only sealed lessons may become memory."
+                "Unsealed memory candidate cannot be consolidated."
             );
 
         }
 
-        const relevance =
-            Math.round(
-                (
-                    lesson.confidence +
-                    lesson.applicability
-                ) / 2
-            );
-
         return {
 
             memoryId:
-                lesson.lessonId +
-                "-memory",
-
-            architectId:
-                lesson.architectId,
+                candidate.candidateId,
 
             pairId:
-                lesson.pairId,
+                candidate.pairId,
 
-            lessonId:
-                lesson.lessonId,
+            capabilityId:
+                candidate.capabilityId,
 
-            principle:
-                lesson.principle,
+            pattern:
+                candidate.pattern,
+
+            lesson:
+                candidate.lesson,
+
+            evidenceIds:
+                [
+                    ...candidate.evidenceIds
+                ],
 
             confidence:
-                lesson.confidence,
+                candidate.confidence,
 
-            relevance,
+            recurrence:
+                candidate.recurrence,
 
-            reinforcementCount:
-                1,
+            importance:
+                candidate.importance,
 
-            contradictionCount:
+            firstObservedAt:
+                candidate.createdAt,
+
+            lastObservedAt:
+                candidate.createdAt,
+
+            accessCount:
                 0,
-
-            status:
-                "ACTIVE",
-
-            lastReinforcedAt:
-                Date.now(),
-
-            createdAt:
-                Date.now(),
 
             sealed:true
-
-        };
-
-    }
-
-    reinforce(
-        memory:MysticOSArchitectMemory,
-        confidenceDelta:number
-    ):MysticOSArchitectMemory {
-
-        return {
-
-            ...memory,
-
-            confidence:
-                Math.max(
-                    0,
-                    Math.min(
-                        100,
-                        memory.confidence +
-                        confidenceDelta
-                    )
-                ),
-
-            reinforcementCount:
-                memory.reinforcementCount +
-                1,
-
-            lastReinforcedAt:
-                Date.now(),
-
-            status:
-                "ACTIVE"
-
-        };
-
-    }
-
-    contradict(
-        memory:MysticOSArchitectMemory
-    ):MysticOSArchitectMemory {
-
-        const confidence =
-            Math.max(
-                0,
-                memory.confidence - 20
-            );
-
-        return {
-
-            ...memory,
-
-            confidence,
-
-            contradictionCount:
-                memory.contradictionCount +
-                1,
-
-            status:
-                confidence < 30
-                    ? "DECAYING"
-                    : memory.status
 
         };
 
