@@ -1,0 +1,18 @@
+﻿{
+  "milestone": "MCK-OPERATION-005.6",
+  "name": "Operational Adaptive Proposal Governance Decision Layer",
+  "status": "IMPLEMENTED",
+  "boundary": {
+    "input": "OperationalAdaptiveProposal",
+    "output": "OperationalAdaptiveProposalGovernanceDecision",
+    "decisions": [
+      "ALLOW",
+      "REVIEW",
+      "REJECT"
+    ],
+    "execution": false,
+    "executionAuthorized": false
+  },
+  "principle": "Governance may authorize a proposal to proceed toward execution but may not execute operational changes.",
+  "nextBoundary": "Operational Execution Boundary"
+}
