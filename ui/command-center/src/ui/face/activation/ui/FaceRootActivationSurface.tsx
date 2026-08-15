@@ -2,10 +2,11 @@
     ReactNode
 } from "react";
 
-
 import {
     createFaceRootActivationRuntime
 } from "../runtime/FaceRootActivationRuntimeFactory";
+
+import "./FaceRootActivationSurface.css";
 
 
 interface FaceRootActivationSurfaceProps {
@@ -31,6 +32,7 @@ export function FaceRootActivationSurface(
     return (
 
         <div
+            className="mysticos-face-root-activation"
             data-face-root-activation="active"
             data-face-shell-id={
                 activation.shell.shellId

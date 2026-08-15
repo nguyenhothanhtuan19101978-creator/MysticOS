@@ -1,3 +1,4 @@
+import "../../../styles/spatial.css";
 import {
     SpatialWorldNode
 } from "../reality/SpatialWorldNode";

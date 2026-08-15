@@ -2,24 +2,27 @@ import type {
     ReactNode
 } from "react";
 
-
 import {
     TempleAtmosphere
 } from "../TempleAtmosphere";
 
-
+type TempleVisualState =
+    | "IDLE"
+    | "FOCUS"
+    | "ACTIVE"
+    | "ALERT";
 
 interface Props {
 
-    title:string;
+    title: string;
 
-    state:string;
+    state: string;
 
-    children:ReactNode;
+    children: ReactNode;
+
+    visualState?: TempleVisualState;
 
 }
-
-
 
 export function TempleShell({
 
@@ -27,10 +30,36 @@ export function TempleShell({
 
     state,
 
-    children
+    children,
 
-}:Props){
+    visualState = "IDLE"
 
+}: Props) {
+
+    const visual =
+        visualState === "ALERT"
+            ? {
+                border: "rgba(255,150,130,0.55)",
+                glow: "rgba(255,90,90,0.28)",
+                crest: "rgba(255,190,150,0.96)"
+            }
+            : visualState === "ACTIVE"
+                ? {
+                    border: "rgba(220,210,255,0.48)",
+                    glow: "rgba(100,140,255,0.28)",
+                    crest: "rgba(255,231,160,0.92)"
+                }
+                : visualState === "FOCUS"
+                    ? {
+                        border: "rgba(180,200,255,0.34)",
+                        glow: "rgba(100,150,255,0.18)",
+                        crest: "rgba(255,225,150,0.68)"
+                    }
+                    : {
+                        border: "rgba(170,190,255,0.18)",
+                        glow: "rgba(100,130,255,0.08)",
+                        crest: "rgba(255,220,145,0.42)"
+                    };
 
     return (
 
@@ -38,109 +67,358 @@ export function TempleShell({
 
             data-temple-shell="living-space"
 
+            data-temple-visual-state={visualState}
+
             style={{
 
+                position: "relative",
 
-                position:"relative",
+                width: "100%",
 
+                height: "100%",
 
-                width:"100%",
+                minHeight: 0,
 
+                display: "flex",
 
-                height:"100%",
+                flexDirection: "column",
 
+                overflow: "hidden",
 
-                minHeight:0,
+                boxSizing: "border-box",
 
-
-                display:"flex",
-
-
-                flexDirection:"column",
-
-
-                overflow:"hidden",
-
-
-                boxSizing:"border-box",
-
-
-
-                background:
-
-                `
-                radial-gradient(
-                    circle at center,
-                    rgba(24,32,74,0.12) 0%,
-                    rgba(5,8,22,0.18) 45%,
-                    rgba(2,3,10,0.24) 100%
-                )
+                background: `
+                    radial-gradient(
+                        ellipse at center,
+                        rgba(24,32,74,0.12) 0%,
+                        rgba(5,8,22,0.18) 45%,
+                        rgba(2,3,10,0.24) 100%
+                    )
                 `,
 
+                border: `1px solid ${visual.border}`,
 
+                borderRadius: "28px",
 
-                color:"#ffffff"
+                boxShadow: `
+                    0 0 0 1px rgba(255,255,255,0.035) inset,
+                    0 0 35px ${visual.glow},
+                    0 0 90px ${visual.glow},
+                    inset 0 0 60px rgba(20,30,90,0.10)
+                `,
 
+                color: "#ffffff",
+
+                transition: `
+                    border-color 500ms ease,
+                    box-shadow 700ms ease
+                `
 
             }}
 
-
         >
-
 
             <TempleAtmosphere />
 
+            {/* Architectural outer frame */}
 
+            <div
 
-            <header
+                aria-hidden="true"
 
                 style={{
 
+                    position: "absolute",
 
-                    position:"relative",
+                    inset: "10px",
 
+                    border: "1px solid rgba(255,220,150,0.14)",
 
-                    zIndex:2,
+                    borderRadius: "21px",
 
+                    pointerEvents: "none",
 
-                    flex:"0 0 auto",
+                    zIndex: 1
 
+                }}
 
-                    textAlign:"center",
+            />
 
+            {/* Inner sanctuary frame */}
 
-                    padding:"16px 20px"
+            <div
 
+                aria-hidden="true"
+
+                style={{
+
+                    position: "absolute",
+
+                    inset: "22px",
+
+                    border: "1px solid rgba(130,160,255,0.09)",
+
+                    borderRadius: "16px",
+
+                    pointerEvents: "none",
+
+                    zIndex: 1
+
+                }}
+
+            />
+
+            {/* Corner architecture */}
+
+            <div
+
+                aria-hidden="true"
+
+                style={{
+
+                    position: "absolute",
+
+                    inset: 0,
+
+                    pointerEvents: "none",
+
+                    zIndex: 3
 
                 }}
 
             >
 
+                <span
+
+                    style={{
+
+                        position: "absolute",
+
+                        top: "14px",
+
+                        left: "18px",
+
+                        width: "28px",
+
+                        height: "28px",
+
+                        borderTop: "2px solid rgba(255,225,155,0.72)",
+
+                        borderLeft: "2px solid rgba(255,225,155,0.72)",
+
+                        borderTopLeftRadius: "10px"
+
+                    }}
+
+                />
+
+                <span
+
+                    style={{
+
+                        position: "absolute",
+
+                        top: "14px",
+
+                        right: "18px",
+
+                        width: "28px",
+
+                        height: "28px",
+
+                        borderTop: "2px solid rgba(255,225,155,0.72)",
+
+                        borderRight: "2px solid rgba(255,225,155,0.72)",
+
+                        borderTopRightRadius: "10px"
+
+                    }}
+
+                />
+
+                <span
+
+                    style={{
+
+                        position: "absolute",
+
+                        bottom: "14px",
+
+                        left: "18px",
+
+                        width: "28px",
+
+                        height: "28px",
+
+                        borderBottom: "2px solid rgba(255,225,155,0.72)",
+
+                        borderLeft: "2px solid rgba(255,225,155,0.72)",
+
+                        borderBottomLeftRadius: "10px"
+
+                    }}
+
+                />
+
+                <span
+
+                    style={{
+
+                        position: "absolute",
+
+                        bottom: "14px",
+
+                        right: "18px",
+
+                        width: "28px",
+
+                        height: "28px",
+
+                        borderBottom: "2px solid rgba(255,225,155,0.72)",
+
+                        borderRight: "2px solid rgba(255,225,155,0.72)",
+
+                        borderBottomRightRadius: "10px"
+
+                    }}
+
+                />
+
+            </div>
+
+            {/* Temple identity / central crest */}
+
+            <header
+
+                style={{
+
+                    position: "relative",
+
+                    zIndex: 4,
+
+                    flex: "0 0 auto",
+
+                    display: "flex",
+
+                    flexDirection: "column",
+
+                    alignItems: "center",
+
+                    justifyContent: "center",
+
+                    padding: "22px 28px 14px",
+
+                    textAlign: "center"
+
+                }}
+
+            >
+
+                <div
+
+                    aria-hidden="true"
+
+                    style={{
+
+                        position: "relative",
+
+                        width: "42px",
+
+                        height: "42px",
+
+                        marginBottom: "8px",
+
+                        display: "grid",
+
+                        placeItems: "center",
+
+                        border: `1px solid ${visual.crest}`,
+
+                        borderRadius: "50%",
+
+                        boxShadow: `
+                            0 0 18px ${visual.glow},
+                            inset 0 0 14px ${visual.glow}
+                        `,
+
+                        transition: `
+                            border-color 500ms ease,
+                            box-shadow 700ms ease
+                        `
+
+                    }}
+
+                >
+
+                    <span
+
+                        style={{
+
+                            width: "12px",
+
+                            height: "12px",
+
+                            transform: "rotate(45deg)",
+
+                            border: `1px solid ${visual.crest}`,
+
+                            boxShadow: `
+                                0 0 18px ${visual.crest}
+                            `,
+
+                            transition: `
+                                border-color 500ms ease,
+                                box-shadow 700ms ease
+                            `
+
+                        }}
+
+                    />
+
+                </div>
+
+                <div
+
+                    style={{
+
+                        fontSize: "10px",
+
+                        fontWeight: 700,
+
+                        letterSpacing: "5px",
+
+                        color: "rgba(190,205,255,0.72)",
+
+                        textTransform: "uppercase"
+
+                    }}
+
+                >
+
+                    MYSTICOS SANCTUARY
+
+                </div>
 
                 <h1
 
                     style={{
 
+                        margin: "5px 0 0",
 
-                        margin:0,
+                        color: "#ffe7a0",
 
+                        fontSize: "clamp(20px, 3vw, 32px)",
 
-                        color:"#ffe7a0",
+                        fontWeight: 800,
 
+                        lineHeight: 1.1,
 
-                        fontSize:"32px",
+                        letterSpacing: "4px",
 
-
-                        fontWeight:800,
-
-
-                        letterSpacing:"4px",
-
-
-                        textShadow:
-
-                        "0 0 18px rgba(255,220,120,0.55)"
-
+                        textShadow: `
+                            0 0 18px rgba(255,220,120,0.48),
+                            0 0 38px rgba(100,130,255,0.18)
+                        `
 
                     }}
 
@@ -148,31 +426,23 @@ export function TempleShell({
 
                     🏛 {title}
 
-
                 </h1>
-
-
-
 
                 <span
 
                     style={{
 
+                        display: "block",
 
-                        display:"block",
+                        marginTop: "7px",
 
+                        color: "#c9d8ff",
 
-                        marginTop:"8px",
+                        fontSize: "12px",
 
+                        letterSpacing: "2px",
 
-                        color:"#c9d8ff",
-
-
-                        fontSize:"14px",
-
-
-                        letterSpacing:"2px"
-
+                        opacity: 0.82
 
                     }}
 
@@ -180,56 +450,112 @@ export function TempleShell({
 
                     {state}
 
-
                 </span>
 
+                <div
 
+                    aria-hidden="true"
+
+                    style={{
+
+                        width: "min(280px, 70%)",
+
+                        height: "1px",
+
+                        marginTop: "14px",
+
+                        background: `
+                            linear-gradient(
+                                90deg,
+                                transparent,
+                                rgba(255,220,150,0.48),
+                                transparent
+                            )
+                        `
+
+                    }}
+
+                />
 
             </header>
 
-
-
-
+            {/* Central sanctuary */}
 
             <div
 
                 style={{
 
+                    position: "relative",
 
-                    position:"relative",
+                    zIndex: 4,
 
+                    flex: 1,
 
-                    zIndex:2,
+                    minHeight: 0,
 
+                    height: "100%",
 
-                    flex:1,
+                    overflow: "hidden",
 
+                    boxSizing: "border-box",
 
-                    minHeight:0,
+                    margin: "0 30px 30px",
 
+                    borderRadius: "18px",
 
-                    height:"100%",
+                    border: "1px solid rgba(150,175,255,0.12)",
 
+                    background: "rgba(2,5,18,0.08)",
 
-                    overflow:"hidden",
-
-
-                    boxSizing:"border-box"
-
+                    boxShadow: `
+                        inset 0 0 35px rgba(50,70,160,0.08),
+                        0 0 24px rgba(50,80,180,0.05)
+                    `
 
                 }}
 
             >
 
-                {children}
+                {/* Central energy axis */}
 
+                <div
+
+                    aria-hidden="true"
+
+                    style={{
+
+                        position: "absolute",
+
+                        top: "10%",
+
+                        bottom: "10%",
+
+                        left: "50%",
+
+                        width: "1px",
+
+                        transform: "translateX(-50%)",
+
+                        background: `
+                            linear-gradient(
+                                180deg,
+                                transparent,
+                                rgba(150,180,255,0.12),
+                                transparent
+                            )
+                        `,
+
+                        pointerEvents: "none"
+
+                    }}
+
+                />
+
+                {children}
 
             </div>
 
-
-
         </section>
-
 
     );
 
