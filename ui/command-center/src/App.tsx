@@ -28,10 +28,31 @@ import {
 } from "./ui/face/presence/FacePresenceSurface";
 
 
+import {
+    FaceStatusSurface
+} from "./ui/face/status/FaceStatusSurface";
+
+
 function App() {
 
     const status =
         useKernelStatus();
+
+
+    const statusState =
+        status.health === "CRITICAL"
+            ? "CRITICAL"
+            : status.health === "DEGRADED"
+                ? "DEGRADED"
+                : status.online
+                    ? "READY"
+                    : "UNKNOWN";
+
+
+    const statusValue =
+        status.online
+            ? `${status.health} · ${status.lifecycle}`
+            : "SYSTEM OFFLINE";
 
 
     return (
@@ -77,7 +98,22 @@ function App() {
             </FaceWorldSurface>
 
 
-            <FacePresenceSurface />
+            <FacePresenceSurface>
+
+                <span>
+                    {status.lifecycle}
+                </span>
+
+            </FacePresenceSurface>
+
+
+            <FaceStatusSurface
+                state={statusState}
+            >
+
+                {statusValue}
+
+            </FaceStatusSurface>
 
         </MysticOSFace>
 
