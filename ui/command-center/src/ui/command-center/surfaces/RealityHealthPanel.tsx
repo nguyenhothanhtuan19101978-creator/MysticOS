@@ -1,8 +1,19 @@
+import {
+    mapRealityHealthVisual
+}
+from "./RealityHealthVisualContract";
+
+
+
 interface RealityHealthPanelProps {
 
 
     status:
-        string;
+        "HEALTHY"
+        |
+        "WARNING"
+        |
+        "CRITICAL";
 
 
     label:
@@ -31,24 +42,47 @@ export function RealityHealthPanel(
 ){
 
 
+
+const visual =
+    mapRealityHealthVisual(
+        status
+    );
+
+
+
 return (
 
 <article
-    className="reality-health-panel"
+
+    className={
+        visual.className
+    }
+
 >
 
 
-<h2>
+<header>
 
-    REALITY HEALTH
 
-</h2>
+    <span>
+
+        {visual.icon}
+
+    </span>
+
+
+    <h2>
+
+        REALITY HEALTH
+
+    </h2>
+
+
+</header>
 
 
 
 <div>
-
-    Status:
 
     <strong>
 

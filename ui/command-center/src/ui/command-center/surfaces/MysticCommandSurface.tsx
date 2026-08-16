@@ -18,6 +18,8 @@ import {
 }
 from "./RealityHealthPanel";
 
+import "./reality-health.css";
+
 export function MysticCommandSurface() {
 
     const state =
