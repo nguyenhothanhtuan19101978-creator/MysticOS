@@ -9,10 +9,6 @@ import {
 } from "../../../core/ui/spatial/composition/SpatialCompositionEngine";
 
 
-import {
-    FounderZone
-} from "../zones/FounderZone";
-
 
 const SpatialTempleShellSurface =
     lazy(
@@ -27,13 +23,30 @@ const SpatialTempleShellSurface =
     );
 
 
+
+const MysticOSWorldComposition =
+    lazy(
+        () =>
+            import("./MysticOSWorldComposition")
+                .then(
+                    module => ({
+                        default:
+                            module.MysticOSWorldComposition
+                    })
+                )
+    );
+
+
+
 export function MysticOSSpatialCompositionRoot() {
+
 
     const composition =
         createSpatialComposition({
             width: window.innerWidth,
             height: window.innerHeight
         });
+
 
 
     const temple =
@@ -43,17 +56,13 @@ export function MysticOSSpatialCompositionRoot() {
         );
 
 
-    const founder =
-        composition.placements.find(
-            placement =>
-                placement.zone === "founder"
-        );
-
 
     return (
 
         <div
+
             data-mysticos-spatial-shell="true"
+
             style={{
                 position: "fixed",
                 inset: 0,
@@ -62,23 +71,25 @@ export function MysticOSSpatialCompositionRoot() {
                 overflow: "hidden",
                 background: "#090b16"
             }}
+
         >
-
-
-            {
-                founder?.visible && (
-                    <FounderZone />
-                )
-            }
 
 
             <Suspense fallback={null}>
 
+
                 {
                     temple?.visible && (
+
                         <SpatialTempleShellSurface />
+
                     )
                 }
+
+
+
+                <MysticOSWorldComposition />
+
 
             </Suspense>
 
@@ -86,4 +97,5 @@ export function MysticOSSpatialCompositionRoot() {
         </div>
 
     );
+
 }
