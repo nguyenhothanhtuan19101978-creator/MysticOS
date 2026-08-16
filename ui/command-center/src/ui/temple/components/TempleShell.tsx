@@ -1,4 +1,4 @@
-﻿import type {
+import type {
     ReactNode
 } from "react";
 
@@ -64,39 +64,24 @@ export function TempleShell({
     return (
 
         <section
-
             data-temple-shell="living-space"
-
             data-temple-visual-state={visualState}
-
             style={{
-
                 position: "relative",
-
-                zIndex: 10,
-
-                isolation: "isolate",
-
-                width: "100%",
-
+zIndex: 10,`r`n                isolation: "isolate",`r`n                width: "100%",
                 height: "100%",
-
                 minHeight: 0,
-
                 display: "flex",
-
                 flexDirection: "column",
-
                 overflow: "hidden",
-
                 boxSizing: "border-box",
 
                 background: `
                     radial-gradient(
                         ellipse at center,
-                        rgba(24,32,74,0.12) 0%,
-                        rgba(5,8,22,0.18) 45%,
-                        rgba(2,3,10,0.24) 100%
+                        rgba(24,32,74,0.06) 0%,
+                        rgba(5,8,22,0.08) 45%,
+                        rgba(2,3,10,0.12) 100%
                     )
                 `,
 
@@ -108,7 +93,7 @@ export function TempleShell({
                     0 0 0 1px rgba(255,255,255,0.035) inset,
                     0 0 35px ${visual.glow},
                     0 0 90px ${visual.glow},
-                    inset 0 0 60px rgba(20,30,90,0.10)
+                    inset 0 0 60px rgba(20,30,90,0.08)
                 `,
 
                 color: "#ffffff",
@@ -117,361 +102,194 @@ export function TempleShell({
                     border-color 500ms ease,
                     box-shadow 700ms ease
                 `
-
             }}
-
         >
 
             <TempleAtmosphere />
 
-            {/* Architectural outer frame */}
-
             <div
-
                 aria-hidden="true"
-
                 style={{
-
                     position: "absolute",
-
                     inset: "10px",
-
                     border: "1px solid rgba(255,220,150,0.14)",
-
                     borderRadius: "21px",
-
                     pointerEvents: "none",
-
-                    zIndex: 1
-
+                    zIndex: 20
                 }}
-
             />
 
-            {/* Inner sanctuary frame */}
-
             <div
-
                 aria-hidden="true"
-
                 style={{
-
                     position: "absolute",
-
                     inset: "22px",
-
                     border: "1px solid rgba(130,160,255,0.09)",
-
                     borderRadius: "16px",
-
                     pointerEvents: "none",
-
-                    zIndex: 1
-
+                    zIndex: 20
                 }}
-
             />
 
-            {/* Corner architecture */}
-
             <div
-
                 aria-hidden="true"
-
                 style={{
-
                     position: "absolute",
-
                     inset: 0,
-
                     pointerEvents: "none",
-
-                    zIndex: 3
-
+                    zIndex: 30
                 }}
-
             >
 
                 <span
-
                     style={{
-
                         position: "absolute",
-
                         top: "14px",
-
                         left: "18px",
-
                         width: "28px",
-
                         height: "28px",
-
                         borderTop: "2px solid rgba(255,225,155,0.72)",
-
                         borderLeft: "2px solid rgba(255,225,155,0.72)",
-
                         borderTopLeftRadius: "10px"
-
                     }}
-
                 />
 
                 <span
-
                     style={{
-
                         position: "absolute",
-
                         top: "14px",
-
                         right: "18px",
-
                         width: "28px",
-
                         height: "28px",
-
                         borderTop: "2px solid rgba(255,225,155,0.72)",
-
                         borderRight: "2px solid rgba(255,225,155,0.72)",
-
                         borderTopRightRadius: "10px"
-
                     }}
-
                 />
 
                 <span
-
                     style={{
-
                         position: "absolute",
-
                         bottom: "14px",
-
                         left: "18px",
-
                         width: "28px",
-
                         height: "28px",
-
                         borderBottom: "2px solid rgba(255,225,155,0.72)",
-
                         borderLeft: "2px solid rgba(255,225,155,0.72)",
-
                         borderBottomLeftRadius: "10px"
-
                     }}
-
                 />
 
                 <span
-
                     style={{
-
                         position: "absolute",
-
                         bottom: "14px",
-
                         right: "18px",
-
                         width: "28px",
-
                         height: "28px",
-
                         borderBottom: "2px solid rgba(255,225,155,0.72)",
-
                         borderRight: "2px solid rgba(255,225,155,0.72)",
-
                         borderBottomRightRadius: "10px"
-
                     }}
-
                 />
 
             </div>
 
-            {/* Temple identity / central crest */}
-
             <header
-
                 style={{
-
                     position: "relative",
-
-                    zIndex: 4,
-
+                    zIndex: 40,
                     flex: "0 0 auto",
-
                     display: "flex",
-
                     flexDirection: "column",
-
                     alignItems: "center",
-
                     justifyContent: "center",
-
                     padding: "22px 28px 14px",
-
-                    textAlign: "center"
-
+                    textAlign: "center",
+                    pointerEvents: "none"
                 }}
-
             >
 
                 <div
-
                     aria-hidden="true"
-
                     style={{
-
                         position: "relative",
-
-                zIndex: 10,
-
-                isolation: "isolate",
-
-                width: "42px",
-
-                        height: "42px",
-
+zIndex: 10,`r`n                        isolation: "isolate",`r`n                        width: "42px",`r`n                        height: "42px",
                         marginBottom: "8px",
-
                         display: "grid",
-
                         placeItems: "center",
-
                         border: `1px solid ${visual.crest}`,
-
                         borderRadius: "50%",
-
                         boxShadow: `
                             0 0 18px ${visual.glow},
                             inset 0 0 14px ${visual.glow}
-                        `,
-
-                        transition: `
-                            border-color 500ms ease,
-                            box-shadow 700ms ease
                         `
-
                     }}
-
                 >
 
                     <span
-
                         style={{
-
                             width: "12px",
-
                             height: "12px",
-
                             transform: "rotate(45deg)",
-
                             border: `1px solid ${visual.crest}`,
-
-                            boxShadow: `
-                                0 0 18px ${visual.crest}
-                            `,
-
-                            transition: `
-                                border-color 500ms ease,
-                                box-shadow 700ms ease
-                            `
-
+                            boxShadow: `0 0 18px ${visual.crest}`
                         }}
-
                     />
 
                 </div>
 
                 <div
-
                     style={{
-
                         fontSize: "10px",
-
                         fontWeight: 700,
-
                         letterSpacing: "5px",
-
                         color: "rgba(190,205,255,0.72)",
-
                         textTransform: "uppercase"
-
                     }}
-
                 >
-
                     MYSTICOS SANCTUARY
-
                 </div>
 
                 <h1
-
                     style={{
-
                         margin: "5px 0 0",
-
                         color: "#ffe7a0",
-
                         fontSize: "clamp(20px, 3vw, 32px)",
-
                         fontWeight: 800,
-
                         lineHeight: 1.1,
-
                         letterSpacing: "4px",
-
                         textShadow: `
                             0 0 18px rgba(255,220,120,0.48),
                             0 0 38px rgba(100,130,255,0.18)
                         `
-
                     }}
-
                 >
 
                     ðŸ› {title}
 
+                    {title}
                 </h1>
 
                 <span
-
                     style={{
-
                         display: "block",
-
                         marginTop: "7px",
-
                         color: "#c9d8ff",
-
                         fontSize: "12px",
-
                         letterSpacing: "2px",
-
                         opacity: 0.82
-
                     }}
-
                 >
-
                     {state}
-
                 </span>
 
                 <div
-
                     aria-hidden="true"
-
                     style={{
-
                         width: "min(280px, 70%)",
-
                         height: "1px",
-
                         marginTop: "14px",
-
                         background: `
                             linear-gradient(
                                 90deg,
@@ -480,86 +298,81 @@ export function TempleShell({
                                 transparent
                             )
                         `
-
                     }}
-
                 />
 
             </header>
 
-            {/* Central sanctuary */}
-
             <div
-
+                data-temple-central-sanctuary="true"
                 style={{
-
                     position: "relative",
-
-                    zIndex: 4,
-
+                    zIndex: 10,
                     flex: 1,
-
                     minHeight: 0,
-
                     height: "100%",
-
                     overflow: "hidden",
-
                     boxSizing: "border-box",
-
                     margin: "0 30px 30px",
-
                     borderRadius: "18px",
-
                     border: "1px solid rgba(150,175,255,0.12)",
-
-                    background: "rgba(2,5,18,0.08)",
-
+                    background: "rgba(2,5,18,0.025)",
                     boxShadow: `
-                        inset 0 0 35px rgba(50,70,160,0.08),
-                        0 0 24px rgba(50,80,180,0.05)
-                    `
-
+                        inset 0 0 35px rgba(50,70,160,0.05),
+                        0 0 24px rgba(50,80,180,0.04)
+                    `,
+                    isolation: "isolate"
                 }}
-
             >
 
-                {/* Central energy axis */}
+                <div
+                    aria-hidden="true"
+                    style={{
+                        position: "absolute",
+                        inset: 0,
+                        zIndex: 20,
+                        pointerEvents: "none",
+                        borderRadius: "18px",
+                        boxShadow: `
+                            inset 0 0 45px rgba(40,60,150,0.08)
+                        `
+                    }}
+                />
 
                 <div
-
                     aria-hidden="true"
-
                     style={{
-
                         position: "absolute",
-
                         top: "10%",
-
                         bottom: "10%",
-
                         left: "50%",
-
                         width: "1px",
-
                         transform: "translateX(-50%)",
-
                         background: `
                             linear-gradient(
                                 180deg,
                                 transparent,
-                                rgba(150,180,255,0.12),
+                                rgba(150,180,255,0.10),
                                 transparent
                             )
                         `,
-
-                        pointerEvents: "none"
-
+                        pointerEvents: "none",
+                        zIndex: 25
                     }}
-
                 />
 
-                {children}
+                <div
+                    data-temple-reality-content="true"
+                    style={{
+                        position: "absolute",
+                        inset: 0,
+                        zIndex: 5,
+                        overflow: "hidden",
+                        background: "transparent"
+                    }}
+                >
+                    {children}
+                </div>
 
             </div>
 

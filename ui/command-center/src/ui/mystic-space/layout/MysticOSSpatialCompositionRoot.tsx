@@ -3,10 +3,6 @@ import {
 } from "../../../core/ui/spatial/composition/SpatialCompositionEngine";
 
 import {
-    SpatialRealitySurface
-} from "./SpatialRealitySurface";
-
-import {
     SpatialTempleShellSurface
 } from "./SpatialTempleShellSurface";
 
@@ -17,13 +13,7 @@ export function MysticOSSpatialCompositionRoot() {
             width: window.innerWidth,
             height: window.innerHeight
         });
-
-    const reality =
-        composition.placements.find(
-            placement => placement.zone === "reality"
-        );
-
-    const temple =
+const temple =
         composition.placements.find(
             placement => placement.zone === "temple"
         );
@@ -40,13 +30,10 @@ export function MysticOSSpatialCompositionRoot() {
                 background: "#090b16"
             }}
         >
-            {reality?.visible && (
-                <SpatialRealitySurface />
-            )}
-
-            {temple?.visible && (
+{temple?.visible && (
                 <SpatialTempleShellSurface />
             )}
+
         </div>
     );
 }
