@@ -1,11 +1,9 @@
 .founder-presence-surface {
 
-    position: relative;
+    position:relative;
 
-    width:100%;
+    width:auto;
 
     pointer-events:none;
-
-    z-index:40;
 
 }

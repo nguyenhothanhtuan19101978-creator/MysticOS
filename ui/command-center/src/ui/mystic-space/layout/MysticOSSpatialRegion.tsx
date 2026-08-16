@@ -44,56 +44,56 @@ const spatialZones:Record<
 > = {
 
 
-founder:{
+    founder:{
 
-    top:"0",
+        top:"24px",
 
-    left:"0",
+        left:"24px",
 
-    width:"100%",
+        width:"auto",
 
-    height:"auto"
+        height:"auto"
 
-},
-
-
-temple:{
-
-    top:"0",
-
-    left:"0",
-
-    width:"100%",
-
-    height:"auto"
-
-},
+    },
 
 
-intelligence:{
+    temple:{
 
-    top:"0",
+        top:"0",
 
-    left:"0",
+        left:"0",
 
-    width:"100%",
+        width:"100%",
 
-    height:"auto"
+        height:"auto"
 
-},
+    },
 
 
-command:{
+    intelligence:{
 
-    top:"0",
+        top:"0",
 
-    right:"0",
+        left:"0",
 
-    width:"100%",
+        width:"100%",
 
-    height:"auto"
+        height:"auto"
 
-}
+    },
+
+
+    command:{
+
+        top:"0",
+
+        right:"0",
+
+        width:"100%",
+
+        height:"auto"
+
+    }
 
 
 };
@@ -122,75 +122,59 @@ export function MysticOSSpatialRegion({
 
     ? {
 
-
         position:"relative",
-
 
         width:"100%",
 
-
         height:"100%",
-
 
         display:"flex",
 
-
         flexDirection:"column",
-
 
         gap:"16px",
 
-
         boxSizing:"border-box",
 
-
         padding:"16px",
-
 
         color:"#ffffff"
 
-
     }
+
 
     : {
 
-
         position:"absolute",
-
 
         top:regionStyle.top,
 
-
         left:regionStyle.left,
-
 
         right:regionStyle.right,
 
-
         width:regionStyle.width,
-
 
         height:regionStyle.height,
 
-
         display:"flex",
-
 
         flexDirection:"column",
 
-
         boxSizing:"border-box",
 
-
         padding:"16px",
-
 
         overflow:"hidden",
 
 
         zIndex:
 
-            zone==="command"
+            zone==="founder"
+
+            ?40
+
+            :zone==="command"
 
             ?50
 
@@ -198,7 +182,6 @@ export function MysticOSSpatialRegion({
 
 
         color:"#ffffff"
-
 
     };
 
