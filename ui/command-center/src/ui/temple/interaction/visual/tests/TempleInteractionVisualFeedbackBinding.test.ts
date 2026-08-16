@@ -11,7 +11,6 @@ it
 from "vitest";
 
 
-
 import {
 
 templeInteractionVisualFeedbackBinding
@@ -24,14 +23,14 @@ from "../TempleInteractionVisualFeedbackBinding";
 
 describe(
 
-"MCK-UI-INTERACTION-002.3 Visual Feedback Binding",
+"MCK-UI-INTERACTION-003.2 Visual Feedback Binding",
 
 ()=>{
 
 
 it(
 
-"binds active visual response",
+"maps active state to temple visual",
 
 ()=>{
 
@@ -68,11 +67,16 @@ result.glow
 
 )
 
-.toBe(true);
+.toContain(
+
+"rgba"
+
+);
 
 
 
 });
+
 
 
 });

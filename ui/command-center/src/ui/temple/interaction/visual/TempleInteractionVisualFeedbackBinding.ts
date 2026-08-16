@@ -1,14 +1,16 @@
 import type {
 
-TempleVisualFeedback
+TempleVisualFeedback,
+
+TempleVisualInteractionState
 
 }
 
-from "./TempleVisualFeedbackContract";
+from "./TempleVisualFeedbackBindingContract";
 
 
 
-class TempleInteractionVisualFeedbackBinding {
+class TempleVisualFeedbackBinding {
 
 
 
@@ -16,7 +18,7 @@ bind(
 
 surfaceId:string,
 
-interactionState:string
+state:string
 
 ):
 
@@ -24,51 +26,119 @@ TempleVisualFeedback {
 
 
 
-switch(interactionState){
+const visualState:
 
+TempleVisualInteractionState =
 
-case "FOCUS":
+state === "ACTIVE"
 
-return {
+?
 
-surfaceId,
+"ACTIVE"
 
-state:"FOCUS",
+:
 
-glow:true
+state === "FOCUS"
 
-};
+?
 
+"FOCUS"
 
+:
 
-case "ACTIVE":
-
-return {
-
-surfaceId,
-
-state:"ACTIVE",
-
-glow:true
-
-};
+"IDLE";
 
 
 
-default:
 
-return {
+const table = {
 
-surfaceId,
 
-state:"IDLE",
+IDLE:{
 
-glow:false
+glow:
 
-};
+"rgba(100,130,255,0.08)",
 
+border:
+
+"rgba(170,190,255,0.18)",
+
+crest:
+
+"rgba(255,220,145,0.42)"
+
+},
+
+
+
+FOCUS:{
+
+glow:
+
+"rgba(100,150,255,0.18)",
+
+border:
+
+"rgba(180,200,255,0.34)",
+
+crest:
+
+"rgba(255,225,150,0.68)"
+
+},
+
+
+
+ACTIVE:{
+
+glow:
+
+"rgba(100,140,255,0.28)",
+
+border:
+
+"rgba(220,210,255,0.48)",
+
+crest:
+
+"rgba(255,231,160,0.92)"
+
+},
+
+
+
+SELECTED:{
+
+glow:
+
+"rgba(255,220,120,0.35)",
+
+border:
+
+"rgba(255,230,160,0.60)",
+
+crest:
+
+"rgba(255,240,180,1)"
 
 }
+
+
+
+};
+
+
+
+return {
+
+state:
+
+visualState,
+
+...table[visualState]
+
+};
 
 
 
@@ -82,4 +152,4 @@ glow:false
 
 export const templeInteractionVisualFeedbackBinding =
 
-new TempleInteractionVisualFeedbackBinding();
+new TempleVisualFeedbackBinding();
