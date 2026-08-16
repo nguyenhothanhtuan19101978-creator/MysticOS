@@ -1,7 +1,7 @@
 /**
  * MCK-CONSCIOUSNESS-127.33
  *
- * THÁNH ĐIỆN Aura Visual Intelligence Surface
+ * MYSTICOS Aura Visual Intelligence Surface
  */
 
 
@@ -37,7 +37,7 @@ export function ThanhDienAuraVisualIntelligenceSurface(
 
             <div>
 
-                THÁNH ĐIỆN Aura
+                MYSTICOS Aura
 
             </div>
 

@@ -52,7 +52,7 @@ ThanhDienAvatarIdentityBinding {
 
 
         resonanceLabel:
-            "THÁNH ĐIỆN AVATAR RESONANCE"
+            "MYSTICOS AVATAR RESONANCE"
 
 
     };

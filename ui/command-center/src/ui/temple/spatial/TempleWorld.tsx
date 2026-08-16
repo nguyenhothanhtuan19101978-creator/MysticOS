@@ -65,7 +65,7 @@ export function TempleWorld({
 
             >
 
-                🌌 Không Gian Thánh Điện
+                🌌 MysticOS Space
 
             </h2>
 
@@ -92,7 +92,7 @@ export function TempleWorld({
                             }
 
                             description={
-                                "Khu vực trong Thánh Điện Thần Bí"
+                                "MysticOS spatial area"
                             }
 
                             status={

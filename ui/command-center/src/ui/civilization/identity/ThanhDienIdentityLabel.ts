@@ -32,11 +32,11 @@ export const THANH_DIEN_IDENTITY:
 {
 
     shortName:
-        "THÁNH ĐIỆN",
+        "MYSTICOS",
 
 
     fullName:
-        "THÁNH ĐIỆN THẦN BÍ",
+        "MYSTICOS",
 
 
     title:

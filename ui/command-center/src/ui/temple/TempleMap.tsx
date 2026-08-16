@@ -64,7 +64,7 @@ export function TempleMap({
 
             >
 
-                🏛 Không gian Thánh Điện
+                🏛 MysticOS Space
 
             </h2>
 

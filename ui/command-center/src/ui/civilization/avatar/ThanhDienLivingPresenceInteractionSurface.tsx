@@ -1,7 +1,7 @@
 /**
  * MCK-CONSCIOUSNESS-127.35
  *
- * THÁNH ĐIỆN Living Presence Interaction Surface
+ * MYSTICOS Living Presence Interaction Surface
  */
 
 
@@ -32,7 +32,7 @@ return (
 
 
 <h3>
-THÁNH ĐIỆN Living Presence
+MYSTICOS Living Presence
 </h3>
 
 

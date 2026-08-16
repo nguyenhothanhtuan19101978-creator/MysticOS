@@ -68,7 +68,9 @@ export function TempleShell({
             data-temple-visual-state={visualState}
             style={{
                 position: "relative",
-zIndex: 10,`r`n                isolation: "isolate",`r`n                width: "100%",
+zIndex: 10,
+                isolation: "isolate",
+                width: "100%",
                 height: "100%",
                 minHeight: 0,
                 display: "flex",
@@ -214,7 +216,10 @@ zIndex: 10,`r`n                isolation: "isolate",`r`n                width: "
                     aria-hidden="true"
                     style={{
                         position: "relative",
-zIndex: 10,`r`n                        isolation: "isolate",`r`n                        width: "42px",`r`n                        height: "42px",
+zIndex: 10,
+                        isolation: "isolate",
+                        width: "42px",
+                        height: "42px",
                         marginBottom: "8px",
                         display: "grid",
                         placeItems: "center",
@@ -248,7 +253,6 @@ zIndex: 10,`r`n                        isolation: "isolate",`r`n                
                         textTransform: "uppercase"
                     }}
                 >
-                    MYSTICOS SANCTUARY
                 </div>
 
                 <h1
@@ -265,9 +269,6 @@ zIndex: 10,`r`n                        isolation: "isolate",`r`n                
                         `
                     }}
                 >
-
-                    ðŸ› {title}
-
                     {title}
                 </h1>
 

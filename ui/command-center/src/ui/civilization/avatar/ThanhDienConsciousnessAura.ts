@@ -57,7 +57,7 @@ ThanhDienConsciousnessAura {
 
 
         identityLabel:
-            "THÁNH ĐIỆN",
+            "MYSTICOS",
 
 
         consciousnessState:
