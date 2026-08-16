@@ -6,15 +6,17 @@
  * MCK-UI-REALITY-007.4
  * MCK-UI-REALITY-008
  * MCK-UI-REALITY-009.3
+ * MCK-UI-REALITY-009.4
  *
  * Responsibilities:
  *
  * - compose command reality surfaces
- * - display live runtime state
- * - display presence state
+ * - display runtime state
+ * - display presence
  * - display reality health
  * - display command interaction
  * - display command history
+ * - display evidence timeline
  *
  * MUST NOT contain:
  * - runtime execution logic
@@ -54,9 +56,22 @@ from "./CommandHistoryPanel";
 
 
 import {
+    CommandEvidenceTimelinePanel
+}
+from "./CommandEvidenceTimelinePanel";
+
+
+
+import {
     mapCommandHistory
 }
 from "./CommandHistoryMapper";
+
+
+import {
+    mapCommandEvidence
+}
+from "./CommandEvidenceMapper";
 
 
 
@@ -67,6 +82,8 @@ from "./CommandFeedbackContract";
 
 
 
+
+
 export interface MysticCommandSurfaceState {
 
 
@@ -74,8 +91,10 @@ export interface MysticCommandSurfaceState {
         unknown;
 
 
+
     runtimeState:
         unknown;
+
 
 
     constitutionState:
@@ -108,7 +127,6 @@ interface Props {
     state:
         MysticCommandSurfaceState;
 
-
 }
 
 
@@ -119,6 +137,7 @@ export function MysticCommandSurface(
 
     {
         state
+
     }:
     Props
 
@@ -137,23 +156,45 @@ export function MysticCommandSurface(
 
 
 
+    const commandEvidence =
+
+        mapCommandEvidence(
+
+            state.commandFeedback
+
+        );
+
+
+
+
+
     return (
 
         <section
+
             className="mystic-command-surface"
+
         >
+
 
 
             <header>
 
+
                 <h1>
+
                     Mystic Command Surface
+
                 </h1>
 
 
+
                 <p>
+
                     Living Runtime Interaction Layer
+
                 </p>
+
 
             </header>
 
@@ -161,27 +202,44 @@ export function MysticCommandSurface(
 
 
 
+
             <div
+
                 className="command-surface-grid"
+
             >
 
 
 
                 <RealityStatusPanel
 
+
                     realityState={
+
                         state.realityState
+
                     }
+
+
 
                     runtimeState={
+
                         state.runtimeState
+
                     }
+
+
 
                     constitutionState={
+
                         state.constitutionState
+
                     }
 
+
                 />
+
+
 
 
 
@@ -189,11 +247,17 @@ export function MysticCommandSurface(
 
                 <PresencePanel
 
+
                     presence={
+
                         state.presence
+
                     }
 
+
                 />
+
+
 
 
 
@@ -201,11 +265,17 @@ export function MysticCommandSurface(
 
                 <RealityHealthPanel
 
+
                     health={
+
                         state.realityHealth
+
                     }
 
+
                 />
+
+
 
 
 
@@ -217,13 +287,41 @@ export function MysticCommandSurface(
 
 
 
+
+
+
                 <CommandHistoryPanel
 
+
                     history={
+
                         commandHistory
+
                     }
 
+
                 />
+
+
+
+
+
+
+
+
+                <CommandEvidenceTimelinePanel
+
+
+                    evidence={
+
+                        commandEvidence
+
+                    }
+
+
+                />
+
+
 
 
 
