@@ -1,4 +1,5 @@
-﻿import { RealityStatusPanel } from "./RealityStatusPanel";
+﻿import "./mystic-command-surface.css";
+import { RealityStatusPanel } from "./RealityStatusPanel";
 import { PresencePanel } from "./PresencePanel";
 import { CommandActionPanel } from "./CommandActionPanel";
 
