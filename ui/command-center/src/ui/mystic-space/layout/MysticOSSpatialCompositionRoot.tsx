@@ -9,6 +9,11 @@ import {
 } from "../../../core/ui/spatial/composition/SpatialCompositionEngine";
 
 
+import {
+    FounderZone
+} from "../zones/FounderZone";
+
+
 const SpatialTempleShellSurface =
     lazy(
         () =>
@@ -38,6 +43,13 @@ export function MysticOSSpatialCompositionRoot() {
         );
 
 
+    const founder =
+        composition.placements.find(
+            placement =>
+                placement.zone === "founder"
+        );
+
+
     return (
 
         <div
@@ -52,6 +64,14 @@ export function MysticOSSpatialCompositionRoot() {
             }}
         >
 
+
+            {
+                founder?.visible && (
+                    <FounderZone />
+                )
+            }
+
+
             <Suspense fallback={null}>
 
                 {
@@ -61,6 +81,7 @@ export function MysticOSSpatialCompositionRoot() {
                 }
 
             </Suspense>
+
 
         </div>
 
