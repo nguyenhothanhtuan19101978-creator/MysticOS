@@ -1,237 +1,160 @@
-import "../../../styles/spatial.css";
-import {
-    SpatialWorldNode
-} from "../reality/SpatialWorldNode";
+import type { ReactNode } from "react";
+
+import { MysticOSSpatialRegion } from "./MysticOSSpatialRegion";
+
+import { TempleShell } from "../../temple/components/TempleShell";
+import { TempleAtmosphere } from "../../temple/TempleAtmosphere";
+
+import { MysticReality3DRenderer } from "../render3d/components/MysticReality3DRenderer";
+
+import { FounderZone } from "../zones/FounderZone";
+import { RuntimeZone } from "../zones/RuntimeZone";
+import { IntelligenceZone } from "../zones/IntelligenceZone";
+import { GovernanceZone } from "../zones/GovernanceZone";
+import { EvolutionZone } from "../zones/EvolutionZone";
+import { StrategicPlanningZone } from "../zones/StrategicPlanningZone";
 
 
-import {
-    RealityWorldBridge
-} from "../reality/RealityWorldBridge";
-
-
-import {
-    FounderCivilizationSurface
-} from "../../founder/civilization/FounderCivilizationSurface";
-
-
-import {
-    TempleDashboard
-} from "../../temple";
-
-
-import {
-    MysticCommandCenter
-} from "./MysticCommandCenter";
-
-
-import {
-    MysticTempleLivingScene
-} from "../living-scene";
-
-
-import {
-    RuntimeDashboard
-} from "../../../components/dashboard";
-
-
-import {
-    IntelligenceDashboardPanel,
-    IntelligenceFeedPanel,
-    DecisionTimeline,
-    ActionTimeline,
-    LearningCyclePanel,
-    CapabilityMapPanel
-} from "../../../components/intelligence";
-
-
-
-import type {
-    KernelStatus
-} from "../../../core/status/KernelStatusProvider";
-
-
-
-interface Props {
-
-    status: KernelStatus;
-
+interface MysticOSWorldCompositionProps {
+  realityEnabled?: boolean;
+  atmosphere?: boolean;
+  children?: ReactNode;
 }
 
 
+/**
+ * MysticOS World Composition
+ *
+ * Root spatial composition surface.
+ *
+ * Layer architecture:
+ *
+ * 0   Reality 3D Runtime
+ * 10  Spatial World
+ * 30  Mystic Temple
+ *
+ */
 
-export function MysticOSWorldComposition({
+export function MysticOSWorldComposition(
+  {
+    realityEnabled = true,
+    atmosphere = true,
+    children,
+  }: MysticOSWorldCompositionProps,
+) {
 
-    status
+  return (
+    <div
+      className="
+        mysticos-world-composition
+        relative
+        w-full
+        h-full
+        overflow-hidden
+      "
+      data-layer="world-composition"
+    >
 
-}: Props){
 
+      {/* =====================================
+          REALITY 3D FOUNDATION
+      ====================================== */}
 
+      {
+        realityEnabled && (
+          <div
+            className="
+              absolute
+              inset-0
+              z-0
+            "
+            data-layer="reality-runtime"
+          >
 
-return (
+            <MysticReality3DRenderer>
+              {children}
+            </MysticReality3DRenderer>
 
+          </div>
+        )
+      }
 
-<RealityWorldBridge>
 
 
-<SpatialWorldNode
 
-    id="reality"
+      {/* =====================================
+          SPATIAL WORLD REGION
+      ====================================== */}
 
-    zone="reality"
+      <div
+        className="
+          absolute
+          inset-0
+          z-10
+        "
+        data-layer="spatial-world"
+      >
 
->
+        <MysticOSSpatialRegion
+          id="mysticos-world"
+        >
 
+          <FounderZone />
 
-    <MysticTempleLivingScene />
+          <RuntimeZone />
 
+          <IntelligenceZone />
 
-</SpatialWorldNode>
+          <GovernanceZone />
 
+          <EvolutionZone />
 
+          <StrategicPlanningZone />
 
-<div
 
-data-mysticos-world-composition="true"
+        </MysticOSSpatialRegion>
 
+      </div>
 
-style={{
 
 
-position:"relative",
 
 
-width:"100%",
+      {/* =====================================
+          MYSTIC TEMPLE CORE
+      ====================================== */}
 
+      <div
+        className="
+          absolute
+          inset-0
+          z-30
+          pointer-events-none
+        "
+        data-layer="temple-core"
+      >
 
-minHeight:"100vh",
+        <TempleShell
+          title="MysticOS Temple"
+          state="active"
+        >
 
+          {
+            atmosphere && (
+              <TempleAtmosphere />
+            )
+          }
 
-display:"flex",
 
+        </TempleShell>
 
-flexDirection:"column",
+      </div>
 
 
-gap:"24px",
 
-
-color:"#ffffff",
-
-
-transformStyle:"preserve-3d"
-
-
-
-}}
-
-
-
->
-
-
-
-<SpatialWorldNode
-
-    id="founder"
-
-    zone="founder"
-
->
-
-
-    <FounderCivilizationSurface />
-
-
-</SpatialWorldNode>
-
-
-
-
-
-<SpatialWorldNode
-
-    id="temple"
-
-    zone="temple"
-
->
-
-
-    <TempleDashboard />
-
-
-</SpatialWorldNode>
-
-
-
-
-
-<SpatialWorldNode
-
-    id="command"
-
-    zone="command"
-
->
-
-
-    <MysticCommandCenter />
-
-
-</SpatialWorldNode>
-
-
-
-
-
-<SpatialWorldNode
-
-    id="intelligence"
-
-    zone="intelligence"
-
->
-
-
-    <RuntimeDashboard
-
-        status={status}
-
-    />
-
-
-
-    <IntelligenceDashboardPanel />
-
-
-    <IntelligenceFeedPanel />
-
-
-    <DecisionTimeline />
-
-
-    <ActionTimeline />
-
-
-    <LearningCyclePanel />
-
-
-    <CapabilityMapPanel />
-
-
-</SpatialWorldNode>
-
-
-
-</div>
-
-
-
-</RealityWorldBridge>
-
-
-);
-
-
+    </div>
+  );
 }
 
+
+export default MysticOSWorldComposition;
