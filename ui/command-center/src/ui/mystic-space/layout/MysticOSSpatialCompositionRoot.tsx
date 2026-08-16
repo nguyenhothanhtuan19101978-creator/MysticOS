@@ -1,14 +1,26 @@
 import {
+    lazy,
+    Suspense
+} from "react";
+
+
+import {
     createSpatialComposition
 } from "../../../core/ui/spatial/composition/SpatialCompositionEngine";
 
-import {
-    SpatialTempleShellSurface
-} from "./SpatialTempleShellSurface";
 
-import {
-    FounderGenesisSeal
-} from "../../civilization/identity/FounderGenesisSeal";
+const SpatialTempleShellSurface =
+    lazy(
+        () =>
+            import("./SpatialTempleShellSurface")
+                .then(
+                    module => ({
+                        default:
+                            module.SpatialTempleShellSurface
+                    })
+                )
+    );
+
 
 export function MysticOSSpatialCompositionRoot() {
 
@@ -17,12 +29,17 @@ export function MysticOSSpatialCompositionRoot() {
             width: window.innerWidth,
             height: window.innerHeight
         });
-const temple =
+
+
+    const temple =
         composition.placements.find(
-            placement => placement.zone === "temple"
+            placement =>
+                placement.zone === "temple"
         );
 
+
     return (
+
         <div
             data-mysticos-spatial-shell="true"
             style={{
@@ -34,11 +51,18 @@ const temple =
                 background: "#090b16"
             }}
         >
-            <FounderGenesisSeal />
-{temple?.visible && (
-                <SpatialTempleShellSurface />
-            )}
+
+            <Suspense fallback={null}>
+
+                {
+                    temple?.visible && (
+                        <SpatialTempleShellSurface />
+                    )
+                }
+
+            </Suspense>
 
         </div>
+
     );
 }
