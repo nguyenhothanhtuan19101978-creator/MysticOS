@@ -27,6 +27,11 @@ const SpatialTempleShellSurface =
     );
 
 
+
+import {
+    TempleRealSurfaceActivation
+} from "../../temple/interaction/real-surface/TempleRealSurfaceActivation";
+
 export function MysticOSSpatialCompositionRoot() {
 
     const composition =
@@ -76,7 +81,11 @@ export function MysticOSSpatialCompositionRoot() {
 
                 {
                     temple?.visible && (
-                        <SpatialTempleShellSurface />
+                        <TempleRealSurfaceActivation
+    surfaceId="temple-shell"
+>
+    <SpatialTempleShellSurface />
+</TempleRealSurfaceActivation>
                     )
                 }
 
