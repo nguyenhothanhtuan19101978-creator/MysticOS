@@ -1,9 +1,9 @@
-﻿import {
+﻿import type {
  SpatialObservation
 } from "./MysticOSSpatialObservation";
 
 
-import {
+import type {
  CameraAwarenessState
 } from "./MysticOSCameraAwarenessState";
 

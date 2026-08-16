@@ -1,7 +1,6 @@
-﻿import {
+﻿import type {
  OpeningState
 } from "./RealityOpeningSequence";
-
 
 export class RealityOpeningController {
 

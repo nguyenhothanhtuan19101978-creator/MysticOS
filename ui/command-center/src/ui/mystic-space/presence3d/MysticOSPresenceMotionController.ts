@@ -1,9 +1,9 @@
-﻿import {
+﻿import type {
  MysticOSPresenceMotionState
 } from "./MysticOSPresenceMotionState";
 
 
-import {
+import type {
  PresenceAnimationProfile
 } from "./PresenceAnimationProfile";
 

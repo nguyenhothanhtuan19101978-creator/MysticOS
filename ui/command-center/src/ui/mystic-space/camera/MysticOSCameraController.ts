@@ -1,14 +1,14 @@
-﻿import {
+﻿import type {
  MysticOSCameraMode
 } from "./MysticOSCameraMode";
 
 
-import {
+import type {
  MysticOSCameraState
 } from "./MysticOSCameraContract";
 
 
-import {
+import type {
  CameraFocusTarget
 } from "./MysticOSCameraFocus";
 

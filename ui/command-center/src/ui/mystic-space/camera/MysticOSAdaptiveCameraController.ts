@@ -1,14 +1,13 @@
-﻿import {
+﻿import type {
  CameraExperienceContext
 } from "./MysticOSCameraExperienceContext";
 
-
-import {
+import type  {
  CameraPerspectiveProfile
 } from "./MysticOSCameraPerspectiveProfile";
 
 
-import {
+import  type {
  CameraExperienceMode
 } from "./MysticOSCameraExperienceMode";
 

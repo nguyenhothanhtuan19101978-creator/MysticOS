@@ -1,9 +1,9 @@
-﻿import {
+﻿import type {
  CameraTransition
 } from "./MysticOSCameraTransitionContract";
 
 
-import {
+import type {
  CameraTransitionState
 } from "./MysticOSCameraTransitionState";
 

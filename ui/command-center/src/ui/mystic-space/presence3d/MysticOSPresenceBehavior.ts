@@ -1,8 +1,8 @@
-﻿import {
+﻿import type {
  MysticOSPresenceState
 } from "./MysticOSPresenceState";
 
-import {
+import type {
  PresenceVisualProfile
 } from "./PresenceVisualProfile";
 

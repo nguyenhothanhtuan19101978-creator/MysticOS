@@ -1,9 +1,5 @@
-﻿import {
- MysticOSPresenceController
-} from "./MysticOSPresenceController";
-
-
-import {
+﻿
+import type {
  PresenceVisualProfile
 } from "./PresenceVisualProfile";
 
@@ -27,9 +23,7 @@ export class MysticOSLivingCore {
  };
 
 
- constructor(
-  private controller:MysticOSPresenceController
- ){}
+ 
 
 
  activate(){
