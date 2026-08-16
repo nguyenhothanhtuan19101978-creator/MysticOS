@@ -1,13 +1,50 @@
-﻿export function PresencePanel() {
+﻿interface PresencePanelProps {
+
+    presence: string[];
+
+}
+
+
+
+export function PresencePanel(
+{
+    presence
+
+}: PresencePanelProps) {
+
+
     return (
-        <article className="reality-panel">
-            <h2>LIVING PRESENCE</h2>
+
+        <article
+            className="reality-panel"
+        >
+
+            <h2>
+                LIVING PRESENCE
+            </h2>
+
 
             <ul>
-                <li>Founder</li>
-                <li>Intelligence Core</li>
-                <li>Operation Agent</li>
+
+                {
+                    presence.map(
+                        item => (
+
+                            <li
+                                key={item}
+                            >
+                                {item}
+                            </li>
+
+                        )
+                    )
+                }
+
             </ul>
+
+
         </article>
+
     );
+
 }
