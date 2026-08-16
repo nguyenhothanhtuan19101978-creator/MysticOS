@@ -7,12 +7,31 @@ import {
 import { RealityStatusPanel } from "./RealityStatusPanel";
 import { PresencePanel } from "./PresencePanel";
 import { CommandActionPanel } from "./CommandActionPanel";
+import {
+    mapRealityHealth
+}
+from "./RealityHealthMapper";
 
+
+import {
+    RealityHealthPanel
+}
+from "./RealityHealthPanel";
 
 export function MysticCommandSurface() {
 
     const state =
         getMysticCommandSurfaceState();
+        const health =
+    mapRealityHealth(
+
+        state.realityState,
+
+        state.runtimeState,
+
+        state.constitutionState
+
+    );
 
 
     return (
@@ -47,7 +66,13 @@ export function MysticCommandSurface() {
 
             />
 
+<RealityStatusPanel />
 
+<RealityHealthPanel />
+
+<PresencePanel />
+
+<CommandActionPanel />
             <CommandActionPanel />
 
         </section>
