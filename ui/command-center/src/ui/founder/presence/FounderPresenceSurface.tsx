@@ -4,7 +4,23 @@ import {
 from "../../civilization/identity/FounderGenesisSeal";
 
 
+import {
+    useFounderPresence
+}
+from "./runtime/useFounderPresence";
+
+
+import "./FounderPresenceSurface.css";
+
+
+
 export function FounderPresenceSurface(){
+
+
+    const presence =
+        useFounderPresence();
+
+
 
     return (
 
@@ -12,11 +28,22 @@ export function FounderPresenceSurface(){
 
             data-testid="founder-presence-surface"
 
+            data-founder-state={
+                presence.presence
+            }
+
             className="founder-presence-surface"
 
         >
 
-            <FounderGenesisSeal />
+            {
+                presence.active && (
+
+                    <FounderGenesisSeal />
+
+                )
+            }
+
 
         </section>
 
