@@ -15,20 +15,13 @@ import {
 }
 from "../../../core/constitution/runtime/RuntimeProtocolConstitutionGuard";
 
-
-
-export interface CommandExecutionResult {
-
-
-    status:
-        string;
-
-
-    message:
-        string;
-
+import type {
+    CommandFeedback
 }
+from "./CommandFeedbackContract";
 
+export type CommandExecutionResult =
+    CommandFeedback;
 
 
 export class CommandRuntimeBridge {
@@ -95,16 +88,43 @@ export class CommandRuntimeBridge {
 
         return {
 
-
-            status:
-                decision.status,
-
-
-            message:
-                decision.reason
+    id:
+        crypto.randomUUID(),
 
 
-        };
+    commandId:
+        intent.id,
+
+
+    action:
+        intent.action,
+
+
+    source:
+        intent.source,
+
+
+    status:
+
+        decision.status === "ALLOWED"
+
+        ?
+
+        "SUCCESS"
+
+        :
+
+        "DENIED",
+
+
+    message:
+        decision.reason,
+
+
+    createdAt:
+        Date.now()
+
+};
 
 
     }
