@@ -1,16 +1,44 @@
-﻿import "./mystic-command-surface.css";
+﻿/**
+ * MysticOS Command Surface
+ *
+ * MCK-UI-REALITY-007.2
+ * MCK-UI-REALITY-007.3
+ * MCK-UI-REALITY-007.4
+ * MCK-UI-REALITY-008
+ * MCK-UI-REALITY-009.3
+ *
+ * Responsibilities:
+ *
+ * - compose command reality surfaces
+ * - display live runtime state
+ * - display presence state
+ * - display reality health
+ * - display command interaction
+ * - display command history
+ *
+ * MUST NOT contain:
+ * - runtime execution logic
+ * - constitution evaluation
+ * - persistence logic
+ */
+
 
 import {
-    getMysticCommandSurfaceState
-} from "./MysticCommandSurfaceAdapter";
-
-import { RealityStatusPanel } from "./RealityStatusPanel";
-import { PresencePanel } from "./PresencePanel";
-import { CommandActionPanel } from "./CommandActionPanel";
-import {
-    mapRealityHealth
+    RealityStatusPanel
 }
-from "./RealityHealthMapper";
+from "./RealityStatusPanel";
+
+
+import {
+    PresencePanel
+}
+from "./PresencePanel";
+
+
+import {
+    CommandActionPanel
+}
+from "./CommandActionPanel";
 
 
 import {
@@ -18,64 +46,190 @@ import {
 }
 from "./RealityHealthPanel";
 
-import "./reality-health.css";
 
-export function MysticCommandSurface() {
+import {
+    CommandHistoryPanel
+}
+from "./CommandHistoryPanel";
 
-    const state =
-        getMysticCommandSurfaceState();
-        const health =
-    mapRealityHealth(
 
-        state.realityState,
+import {
+    mapCommandHistory
+}
+from "./CommandHistoryMapper";
 
-        state.runtimeState,
 
-        state.constitutionState
 
-    );
+import type {
+    CommandFeedback
+}
+from "./CommandFeedbackContract";
+
+
+
+export interface MysticCommandSurfaceState {
+
+
+    realityState:
+        unknown;
+
+
+    runtimeState:
+        unknown;
+
+
+    constitutionState:
+        unknown;
+
+
+
+    presence:
+        unknown;
+
+
+
+    realityHealth:
+        unknown;
+
+
+
+    commandFeedback:
+        CommandFeedback[];
+
+}
+
+
+
+
+
+interface Props {
+
+
+    state:
+        MysticCommandSurfaceState;
+
+
+}
+
+
+
+
+
+export function MysticCommandSurface(
+
+    {
+        state
+    }:
+    Props
+
+){
+
+
+    const commandHistory =
+
+        mapCommandHistory(
+
+            state.commandFeedback
+
+        );
+
+
+
 
 
     return (
 
         <section
             className="mystic-command-surface"
-            data-reality="living-command"
         >
 
-            <RealityStatusPanel
 
-                realityState={
-                    state.realityState
-                }
+            <header>
 
-                runtimeState={
-                    state.runtimeState
-                }
-
-                constitutionState={
-                    state.constitutionState
-                }
-
-            />
+                <h1>
+                    Mystic Command Surface
+                </h1>
 
 
-            <PresencePanel
+                <p>
+                    Living Runtime Interaction Layer
+                </p>
 
-                presence={
-                    state.presence
-                }
+            </header>
 
-            />
 
-<RealityStatusPanel />
 
-<RealityHealthPanel />
 
-<PresencePanel />
 
-<CommandActionPanel />
-            <CommandActionPanel />
+            <div
+                className="command-surface-grid"
+            >
+
+
+
+                <RealityStatusPanel
+
+                    realityState={
+                        state.realityState
+                    }
+
+                    runtimeState={
+                        state.runtimeState
+                    }
+
+                    constitutionState={
+                        state.constitutionState
+                    }
+
+                />
+
+
+
+
+
+                <PresencePanel
+
+                    presence={
+                        state.presence
+                    }
+
+                />
+
+
+
+
+
+                <RealityHealthPanel
+
+                    health={
+                        state.realityHealth
+                    }
+
+                />
+
+
+
+
+
+                <CommandActionPanel />
+
+
+
+
+
+                <CommandHistoryPanel
+
+                    history={
+                        commandHistory
+                    }
+
+                />
+
+
+
+            </div>
+
+
 
         </section>
 
