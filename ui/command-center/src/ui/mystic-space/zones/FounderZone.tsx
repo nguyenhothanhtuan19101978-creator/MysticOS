@@ -1,11 +1,11 @@
-import { FounderCivilizationSurface } from "../../founder/civilization/FounderCivilizationSurface";
-
+import { FounderPresenceSurface }
+from "../../founder/presence/FounderPresenceSurface";
 
 export function FounderZone(){
 
     return (
 
-        <FounderCivilizationSurface />
+        <FounderPresenceSurface />
 
     );
 
