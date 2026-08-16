@@ -1,4 +1,4 @@
-import {
+﻿import {
     TempleRoom
 } from "./TempleRoom";
 

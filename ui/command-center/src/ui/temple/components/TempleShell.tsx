@@ -269,7 +269,7 @@ zIndex: 10,
                         `
                     }}
                 >
-                    {title}
+<                    {title}
                 </h1>
 
                 <span

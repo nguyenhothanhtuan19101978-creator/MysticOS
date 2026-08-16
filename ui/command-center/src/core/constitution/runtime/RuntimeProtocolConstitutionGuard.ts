@@ -101,13 +101,13 @@ export class RuntimeProtocolConstitutionGuard {
 
 
         /**
-         * MCK-030.1
-         *
-         * Temporary Constitution Evaluation.
-         *
-         * Future:
-         * replace with Constitution Kernel Interpreter.
-         */
+ * MCK-030.1
+ *
+ * Transitional Constitution Evaluation.
+ *
+ * Future:
+ * replace with Constitution Kernel Interpreter.
+ */
 
 
 

@@ -1,4 +1,4 @@
-export type TempleSymbolType =
+﻿export type TempleSymbolType =
 
     | "SEAL"
 
