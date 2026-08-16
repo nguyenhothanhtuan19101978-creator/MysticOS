@@ -1,3 +1,10 @@
+import {
+    DefaultTempleRuntimeStateSource
+}
+from "./TempleRuntimeStateSource";
+
+
+
 export interface MysticRuntimeState {
 
     realityState: string;
@@ -21,6 +28,11 @@ export interface MysticRuntimeStateProvider {
 
 
 
+const templeSource =
+    new DefaultTempleRuntimeStateSource();
+
+
+
 export class DefaultMysticRuntimeStateProvider
 implements MysticRuntimeStateProvider {
 
@@ -28,28 +40,7 @@ implements MysticRuntimeStateProvider {
     getState():
         MysticRuntimeState {
 
-        return {
-
-            realityState:
-                "ACTIVE",
-
-            runtimeState:
-                "CONNECTED",
-
-            constitutionState:
-                "VALID",
-
-            presence: [
-
-                "Founder",
-
-                "Intelligence Core",
-
-                "Operation Agent"
-
-            ]
-
-        };
+        return templeSource.readState();
 
     }
 
