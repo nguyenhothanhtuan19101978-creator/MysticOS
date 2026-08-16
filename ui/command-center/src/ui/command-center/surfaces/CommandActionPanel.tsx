@@ -1,19 +1,82 @@
-﻿export function CommandActionPanel() {
-    return (
-        <article className="reality-panel">
-            <h2>COMMAND</h2>
+﻿import {
+    CommandRuntimeBridge
+}
+from "./CommandRuntimeBridge";
 
-            <button>
-                Open Temple
-            </button>
 
-            <button>
-                Start Simulation
-            </button>
+const bridge =
+    new CommandRuntimeBridge();
 
-            <button>
-                Governance Review
-            </button>
-        </article>
+
+
+export function CommandActionPanel(){
+
+
+
+function activateCommand(){
+
+
+    const result =
+        bridge.execute({
+
+            id:
+                crypto.randomUUID(),
+
+
+            action:
+                "RUNTIME_HEALTH_CHECK",
+
+
+            source:
+                "COMMAND_SURFACE",
+
+
+            createdAt:
+                Date.now()
+
+        });
+
+
+
+    console.log(
+        "COMMAND RESULT",
+        result
     );
+
+
+}
+
+
+
+return (
+
+<section>
+
+
+<h2>
+
+COMMAND ACTION
+
+</h2>
+
+
+
+<button
+
+onClick={
+    activateCommand
+}
+
+>
+
+ACTIVATE RUNTIME CHECK
+
+</button>
+
+
+</section>
+
+);
+
+
 }
