@@ -1,3 +1,10 @@
+import {
+    DefaultConstitutionRuntimeBridge
+}
+from "./ConstitutionRuntimeBridge";
+
+
+
 export interface TempleRuntimeState {
 
     realityState: string;
@@ -21,25 +28,43 @@ export interface TempleRuntimeStateSource {
 
 
 
+const constitutionBridge =
+    new DefaultConstitutionRuntimeBridge();
+
+
+
 export class DefaultTempleRuntimeStateSource
 implements TempleRuntimeStateSource {
 
 
     readState():
-        TempleRuntimeState {
+    TempleRuntimeState {
+
+
+        const constitution =
+            constitutionBridge.getState();
+
+
 
         return {
 
+
             realityState:
+
                 "TEMPLE_ACTIVE",
 
 
+
             runtimeState:
+
                 "TEMPLE_RUNTIME_CONNECTED",
 
 
+
             constitutionState:
-                "CONSTITUTION_VALID",
+
+                constitution.state,
+
 
 
             presence: [
@@ -52,8 +77,11 @@ implements TempleRuntimeStateSource {
 
             ]
 
+
         };
 
+
     }
+
 
 }
