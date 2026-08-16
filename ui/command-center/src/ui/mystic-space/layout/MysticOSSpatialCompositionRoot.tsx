@@ -6,6 +6,10 @@ import {
     SpatialTempleShellSurface
 } from "./SpatialTempleShellSurface";
 
+import {
+    FounderGenesisSeal
+} from "../../civilization/identity/FounderGenesisSeal";
+
 export function MysticOSSpatialCompositionRoot() {
 
     const composition =
@@ -30,6 +34,7 @@ const temple =
                 background: "#090b16"
             }}
         >
+            <FounderGenesisSeal />
 {temple?.visible && (
                 <SpatialTempleShellSurface />
             )}
