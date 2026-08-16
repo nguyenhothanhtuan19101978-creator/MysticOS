@@ -1,3 +1,9 @@
+import {
+    DefaultMysticRuntimeStateProvider
+}
+from "./MysticRuntimeStateProvider";
+
+
 export interface MysticCommandSurfaceState {
 
     realityState: string;
@@ -12,33 +18,16 @@ export interface MysticCommandSurfaceState {
 
 
 
+const provider =
+    new DefaultMysticRuntimeStateProvider();
+
+
+
 export function getMysticCommandSurfaceState():
 MysticCommandSurfaceState {
 
-    return {
 
-        realityState:
-            "ACTIVE",
+    return provider.getState();
 
-
-        runtimeState:
-            "CONNECTED",
-
-
-        constitutionState:
-            "VALID",
-
-
-        presence: [
-
-            "Founder",
-
-            "Intelligence Core",
-
-            "Operation Agent"
-
-        ]
-
-    };
 
 }
