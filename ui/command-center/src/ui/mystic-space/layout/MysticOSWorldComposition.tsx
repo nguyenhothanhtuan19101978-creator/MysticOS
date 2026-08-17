@@ -21,6 +21,12 @@ import type {
 }
 from "react";
 
+import {
+    MysticOSVisualIdentityComposition
+}
+from "../identity/MysticOSVisualIdentityComposition";
+
+
 
 import {
     MysticCommandSurface
@@ -229,6 +235,26 @@ export function MysticOSWorldComposition(
 
 
 
+
+            <div
+
+                className="
+                    absolute
+                    inset-0
+                    z-20
+                    pointer-events-none
+                "
+
+                data-layer="visual-identity"
+
+            >
+
+                <MysticOSVisualIdentityComposition />
+
+
+            </div>
+
+
             <div
 
                 className="
@@ -333,3 +359,4 @@ export function MysticOSWorldComposition(
     );
 
 }
+
