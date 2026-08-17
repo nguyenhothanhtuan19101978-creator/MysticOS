@@ -44,6 +44,7 @@ export interface CommandFeedbackMemory {
     clear():
         void;
 
+
 }
 
 
@@ -58,6 +59,7 @@ implements CommandFeedbackMemory {
 
     private feedbacks:
         CommandFeedback[] = [];
+
 
 
 
@@ -82,6 +84,8 @@ implements CommandFeedbackMemory {
 
 
 
+
+
     list():
 
     CommandFeedback[] {
@@ -93,7 +97,10 @@ implements CommandFeedbackMemory {
 
         ];
 
+
     }
+
+
 
 
 
@@ -108,6 +115,8 @@ implements CommandFeedbackMemory {
 
 
     }
+
+
 
 
 
