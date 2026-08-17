@@ -1,162 +1,332 @@
-﻿import { MysticCommandSurface } from "../command-center/surfaces/MysticCommandSurface";`r`n`r`nimport type { ReactNode } from "react";
-
-import { MysticCommandSurface } from "../command-center/surfaces/MysticCommandSurface";`r`n`r`nimport { MysticOSSpatialRegion } from "./MysticOSSpatialRegion";
-
-import { MysticCommandSurface } from "../command-center/surfaces/MysticCommandSurface";`r`n`r`nimport { TempleShell } from "../../temple/components/TempleShell";
-import { MysticCommandSurface } from "../command-center/surfaces/MysticCommandSurface";`r`n`r`nimport { TempleAtmosphere } from "../../temple/TempleAtmosphere";
-
-import { MysticCommandSurface } from "../command-center/surfaces/MysticCommandSurface";`r`n`r`nimport { MysticReality3DRenderer } from "../render3d/components/MysticReality3DRenderer";
-
-import { MysticCommandSurface } from "../command-center/surfaces/MysticCommandSurface";`r`n`r`nimport { FounderZone } from "../zones/FounderZone";
-import { MysticCommandSurface } from "../command-center/surfaces/MysticCommandSurface";`r`n`r`nimport { RuntimeZone } from "../zones/RuntimeZone";
-import { MysticCommandSurface } from "../command-center/surfaces/MysticCommandSurface";`r`n`r`nimport { IntelligenceZone } from "../zones/IntelligenceZone";
-import { MysticCommandSurface } from "../command-center/surfaces/MysticCommandSurface";`r`n`r`nimport { GovernanceZone } from "../zones/GovernanceZone";
-import { MysticCommandSurface } from "../command-center/surfaces/MysticCommandSurface";`r`n`r`nimport { EvolutionZone } from "../zones/EvolutionZone";
-import { MysticCommandSurface } from "../command-center/surfaces/MysticCommandSurface";`r`n`r`nimport { StrategicPlanningZone } from "../zones/StrategicPlanningZone";
-
-
-interface MysticOSWorldCompositionProps {
-  realityEnabled?: boolean;
-  atmosphere?: boolean;
-  children?: ReactNode;
-}
-
-
-/**
+﻿/**
  * MysticOS World Composition
  *
- * Root spatial composition surface.
+ * Spatial Runtime Composition Root
  *
  * Layer architecture:
  *
  * 0   Reality 3D Runtime
  * 10  Spatial World
- * 30  Mystic Temple
+ * 30  Mystic Temple Core
+ * 40  Command Intelligence Surface
  *
+ * MUST NOT contain:
+ * - runtime execution logic
+ * - governance decision logic
+ * - persistence logic
  */
 
-export function MysticOSWorldComposition(
-  {
-    realityEnabled = true,
-    atmosphere = true,
-    children,
-  }: MysticOSWorldCompositionProps,
-) {
-
-  return (
-    <div
-      className="
-        mysticos-world-composition
-        relative
-        w-full
-        h-full
-        overflow-hidden
-      "
-      data-layer="world-composition"
-    >
+import type {
+    ReactNode
+}
+from "react";
 
 
-      {/* =====================================
-          REALITY 3D FOUNDATION
-      ====================================== */}
-
-      {
-        realityEnabled && (
-          <div
-            className="
-              absolute
-              inset-0
-              z-0
-            "
-            data-layer="reality-runtime"
-          >
-
-            <MysticReality3DRenderer>
-              {children}
-            </MysticReality3DRenderer>
-
-          </div>
-        )
-      }
+import {
+    MysticCommandSurface
+}
+from "../command-center/surfaces/MysticCommandSurface";
 
 
+import {
+    MysticOSSpatialRegion
+}
+from "./MysticOSSpatialRegion";
 
 
-      {/* =====================================
-          SPATIAL WORLD REGION
-      ====================================== */}
-
-      <div
-        className="
-          absolute
-          inset-0
-          z-10
-        "
-        data-layer="spatial-world"
-      >
-
-        <MysticOSSpatialRegion
-          id="mysticos-world"
-        >
-
-          <FounderZone />
-
-          <RuntimeZone />
-
-          <IntelligenceZone />
-
-          <GovernanceZone />
-
-          <EvolutionZone />
-
-          <StrategicPlanningZone />
+import {
+    TempleShell
+}
+from "../../temple/components/TempleShell";
 
 
-        </MysticOSSpatialRegion>
+import {
+    TempleAtmosphere
+}
+from "../../temple/TempleAtmosphere";
 
-      </div>
 
-      import { MysticCommandSurface } from "../command-center/surfaces/MysticCommandSurface";`r`n`r`nimport { FounderCivilizationSurface } from "../../founder/civilization/FounderCivilizationSurface";
+import {
+    MysticReality3DRenderer
+}
+from "../render3d/components/MysticReality3DRenderer";
+
+
+import {
+    FounderZone
+}
+from "../zones/FounderZone";
+
+
+import {
+    RuntimeZone
+}
+from "../zones/RuntimeZone";
+
+
+import {
+    IntelligenceZone
+}
+from "../zones/IntelligenceZone";
+
+
+import {
+    GovernanceZone
+}
+from "../zones/GovernanceZone";
+
+
+import {
+    EvolutionZone
+}
+from "../zones/EvolutionZone";
+
+
+import {
+    StrategicPlanningZone
+}
+from "../zones/StrategicPlanningZone";
 
 
 
+interface MysticOSWorldCompositionProps {
+
+    realityEnabled?:
+        boolean;
 
 
-      {/* =====================================
-          MYSTIC TEMPLE CORE
-      ====================================== */}
-
-      <div
-        className="
-          absolute
-          inset-0
-          z-30
-          pointer-events-none
-        "
-        data-layer="temple-core"
-      >
-
-        <TempleShell
-          title="MysticOS Temple"
-          state="active"
-        >`r`n`r`n                <MysticCommandSurface />
-
-          {
-            atmosphere && (
-              <TempleAtmosphere />
-            )
-          }
+    atmosphere?:
+        boolean;
 
 
-        </TempleShell>
+    children?:
+        ReactNode;
 
-      </div>
-
-
-
-    </div>
-  );
 }
 
 
-export default MysticOSWorldComposition;
+
+
+
+
+export function MysticOSWorldComposition(
+
+    {
+        realityEnabled = true,
+
+        atmosphere = true,
+
+        children,
+
+    }:
+    MysticOSWorldCompositionProps
+
+) {
+
+
+    return (
+
+        <div
+
+            className="
+                mysticos-world-composition
+                relative
+                w-full
+                h-full
+                overflow-hidden
+            "
+
+            data-layer="world-composition"
+
+        >
+
+
+
+            {
+                realityEnabled && (
+
+                    <div
+
+                        className="
+                            absolute
+                            inset-0
+                            z-0
+                        "
+
+                        data-layer="reality-runtime"
+
+                    >
+
+                        <MysticReality3DRenderer>
+
+                            {children}
+
+                        </MysticReality3DRenderer>
+
+
+                    </div>
+
+                )
+            }
+
+
+
+
+
+
+
+            <div
+
+                className="
+                    absolute
+                    inset-0
+                    z-10
+                "
+
+                data-layer="spatial-world"
+
+            >
+
+
+                <MysticOSSpatialRegion
+
+                    id="mysticos-world"
+
+                >
+
+
+                    <FounderZone />
+
+
+                    <RuntimeZone />
+
+
+                    <IntelligenceZone />
+
+
+                    <GovernanceZone />
+
+
+                    <EvolutionZone />
+
+
+                    <StrategicPlanningZone />
+
+
+                </MysticOSSpatialRegion>
+
+
+            </div>
+
+
+
+
+
+
+
+
+
+            <div
+
+                className="
+                    absolute
+                    inset-0
+                    z-30
+                    pointer-events-auto
+                "
+
+                data-layer="temple-core"
+
+            >
+
+
+
+                <TempleShell
+
+                    title="MysticOS Temple"
+
+                    state="active"
+
+                >
+
+
+
+                    <MysticCommandSurface
+
+                        state={
+
+                            {
+
+                                realityState:
+                                    {
+                                        status:
+                                            "ACTIVE"
+                                    },
+
+
+                                runtimeState:
+                                    {
+                                        status:
+                                            "READY"
+                                    },
+
+
+                                constitutionState:
+                                    {
+                                        status:
+                                            "ALLOWED"
+                                    },
+
+
+                                presence:
+                                    {
+                                        active:
+                                            true
+                                    },
+
+
+                                realityHealth:
+                                    {
+                                        status:
+                                            "HEALTHY"
+                                    },
+
+
+                                commandFeedback:
+                                    []
+
+                            }
+
+                        }
+
+                    />
+
+
+
+
+
+                    {
+                        atmosphere && (
+
+                            <TempleAtmosphere />
+
+                        )
+                    }
+
+
+
+                </TempleShell>
+
+
+
+            </div>
+
+
+
+
+
+        </div>
+
+    );
+
+}

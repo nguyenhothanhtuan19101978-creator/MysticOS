@@ -185,6 +185,17 @@ export function MysticCommandSurface(
     {
         state
 
+    }: Props
+
+){
+
+    console.log(
+        "MYSTIC COMMAND SURFACE RENDERED"
+    );
+
+    {
+        state
+
     }:
 
     Props
