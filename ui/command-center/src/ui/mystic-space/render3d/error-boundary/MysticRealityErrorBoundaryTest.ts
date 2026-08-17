@@ -1,0 +1,6 @@
+console.log(
+
+"MCK-UI-REALIZATION-008.2.2 ERROR BOUNDARY READY"
+
+);
+

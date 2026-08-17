@@ -1,0 +1,9 @@
+﻿{
+    "status":  "ARCHITECTURE_AWARE",
+    "capability":  "ARCHITECTURE_AWARENESS",
+    "rules":  [
+                  "REALITY-CANVAS-SINGLETON",
+                  "TEMPLE-REALITY-BOUNDARY"
+              ],
+    "milestone":  "MCK-EYE-INTELLIGENCE-001.3"
+}

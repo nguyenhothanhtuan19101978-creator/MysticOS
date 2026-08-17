@@ -7,7 +7,8 @@
  *
  * 0   Reality 3D Runtime
  * 10  Spatial World
- * 30  Mystic Temple Core
+ * 20  Temple Shell
+ * 30  Command Surface
  *
  */
 
@@ -18,12 +19,10 @@ import type {
 from "react";
 
 
-
 import {
     MysticCommandSurface
 }
 from "../../command-center/surfaces/MysticCommandSurface";
-
 
 
 import {
@@ -32,12 +31,10 @@ import {
 from "./MysticOSSpatialRegion";
 
 
-
 import {
     TempleShell
 }
 from "../../temple/components/TempleShell";
-
 
 
 import {
@@ -46,12 +43,10 @@ import {
 from "../../temple/TempleAtmosphere";
 
 
-
 import {
     MysticReality3DRenderer
 }
 from "../render3d/components/MysticReality3DRenderer";
-
 
 
 import {
@@ -60,12 +55,10 @@ import {
 from "../zones/RuntimeZone";
 
 
-
 import {
     IntelligenceZone
 }
 from "../zones/IntelligenceZone";
-
 
 
 import {
@@ -74,19 +67,16 @@ import {
 from "../zones/GovernanceZone";
 
 
-
 import {
     EvolutionZone
 }
 from "../zones/EvolutionZone";
 
 
-
 import {
     StrategicPlanningZone
 }
 from "../zones/StrategicPlanningZone";
-
 
 
 import {
@@ -96,25 +86,15 @@ from "../zones/FounderZone";
 
 
 
-
-
 interface MysticOSWorldCompositionProps {
 
+    realityEnabled?: boolean;
 
-    realityEnabled?:
-        boolean;
+    atmosphere?: boolean;
 
-
-    atmosphere?:
-        boolean;
-
-
-    children?:
-        ReactNode;
+    children?: ReactNode;
 
 }
-
-
 
 
 
@@ -127,7 +107,6 @@ export function MysticOSWorldComposition({
     children
 
 }: MysticOSWorldCompositionProps){
-
 
 
     return (
@@ -159,8 +138,6 @@ export function MysticOSWorldComposition({
         >
 
 
-
-
             {
                 realityEnabled && (
 
@@ -170,6 +147,7 @@ export function MysticOSWorldComposition({
                             absolute
                             inset-0
                             z-0
+                            pointer-events-none
                         "
 
                         data-layer="reality-runtime"
@@ -190,9 +168,6 @@ export function MysticOSWorldComposition({
 
 
 
-
-
-
             <div
 
                 className="
@@ -205,7 +180,6 @@ export function MysticOSWorldComposition({
 
             >
 
-
                 <MysticOSSpatialRegion
 
                     id="mysticos-world"
@@ -214,21 +188,15 @@ export function MysticOSWorldComposition({
 
                 >
 
-
                     <RuntimeZone />
-
 
                     <IntelligenceZone />
 
-
                     <GovernanceZone />
-
 
                     <EvolutionZone />
 
-
                     <FounderZone />
-
 
                     <StrategicPlanningZone />
 
@@ -241,15 +209,12 @@ export function MysticOSWorldComposition({
 
 
 
-
-
-
             <div
 
                 className="
                     absolute
                     inset-0
-                    z-30
+                    z-20
                     pointer-events-auto
                 "
 
@@ -258,15 +223,15 @@ export function MysticOSWorldComposition({
             >
 
 
-
                 <TempleShell
 
                     title="MysticOS Temple"
 
-                    state="active"
+                    state="ACTIVE"
+
+                    visualState="ACTIVE"
 
                 >
-
 
 
                     <MysticCommandSurface
@@ -315,7 +280,6 @@ export function MysticOSWorldComposition({
                     />
 
 
-
                     {
                         atmosphere && (
 
@@ -325,14 +289,10 @@ export function MysticOSWorldComposition({
                     }
 
 
-
                 </TempleShell>
 
 
             </div>
-
-
-
 
 
         </div>

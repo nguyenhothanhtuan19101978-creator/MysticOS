@@ -1,0 +1,11 @@
+﻿{
+    "milestone":  "MCK-REALITY-050.2",
+    "timestamp":  "2026-08-17T20:06:26.0788308+07:00",
+    "health":  "GREEN",
+    "runtimePipeline":  {
+                            "RealityOpeningController":  true,
+                            "RealityStartupState":  true,
+                            "PresenceAwakeningEvent":  true,
+                            "TempleVisualState":  true
+                        }
+}

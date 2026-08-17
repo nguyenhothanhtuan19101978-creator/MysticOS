@@ -1,0 +1,31 @@
+﻿{
+    "milestone":  "MCK-REALITY-050.1",
+    "timestamp":  "2026-08-17T20:05:28.3040527+07:00",
+    "health":  "WARNING",
+    "realityRendererCount":  9,
+    "canvasCount":  1,
+    "boundaryStatus":  "WARNING",
+    "canvasStatus":  "GREEN",
+    "realmComponents":  [
+                            {
+                                "Component":  "MysticOSWorldComposition.tsx",
+                                "Exists":  true,
+                                "Path":  "\\src\\ui\\mystic-space\\layout\\MysticOSWorldComposition.tsx"
+                            },
+                            {
+                                "Component":  "MysticLivingReality3DScene.tsx",
+                                "Exists":  true,
+                                "Path":  "\\src\\ui\\mystic-space\\render3d\\scene\\MysticLivingReality3DScene.tsx"
+                            },
+                            {
+                                "Component":  "MysticTempleLivingScene.tsx",
+                                "Exists":  true,
+                                "Path":  "\\src\\ui\\mystic-space\\living-scene\\components\\MysticTempleLivingScene.tsx"
+                            },
+                            {
+                                "Component":  "TempleShell.tsx",
+                                "Exists":  true,
+                                "Path":  "\\src\\ui\\temple\\TempleShell.tsx"
+                            }
+                        ]
+}

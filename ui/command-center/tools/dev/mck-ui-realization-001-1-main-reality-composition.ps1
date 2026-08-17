@@ -172,8 +172,4 @@ Write-Host "MAIN REALITY COMPOSITION READY"
 Write-Host "================================="
 Write-Host ""
 Write-Host "Validate:"
-Write-Host "npx tsc --noEmit"git add .
-
-git commit -m "feat(ui): materialize mysticos main reality composition"
-
-git push origin mui-002-unified-core
+Write-Host "npx tsc --noEmit"

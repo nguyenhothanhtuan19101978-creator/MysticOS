@@ -1,13 +1,12 @@
 ﻿// src/main.tsx
 
 
-import { StrictMode } from "react";
-
-import { createRoot } from "react-dom/client";
+import {
+    createRoot
+} from "react-dom/client";
 
 
 import "./index.css";
-
 
 
 // Core Bootstrap
@@ -17,14 +16,12 @@ import {
 } from "./core/kernel/Bootstrap";
 
 
-
 // Genesis Activation
 
 import {
     GenesisActivation
 }
 from "./core/BootSequence";
-
 
 
 // React Providers
@@ -39,11 +36,9 @@ import {
 } from "./core/spatial/SpatialContext";
 
 
-
 // Application
 
 import App from "./App";
-
 
 
 // Registries
@@ -51,9 +46,6 @@ import App from "./App";
 import {
     registerScenes
 } from "./scenes/registerScenes";
-
-
-
 
 
 import {
@@ -119,7 +111,7 @@ from "./core/intelligence/subscribers/registerSubscribers";
 
 
 
-// Runtime initialization
+// Runtime
 
 import {
     registerSceneComponents
@@ -142,56 +134,31 @@ async function startMysticOS(){
 
 
 
-
-    /*
-     * ==================================
-     * Register Systems
-     * ==================================
-     */
-
-
-
     registerScenes();
-
-
-    
-
 
     registerPortals();
 
-
     registerCouncil();
-
 
     registerAgents();
 
-
     registerDepartments();
-
 
     registerTasks();
 
-
     registerMemory();
-
 
     registerDecisions();
 
-
     registerIntelligence();
-
 
     registerSubscribers();
 
-    
     registerExecutive();
-
 
     registerQueries();
 
-
     registerIntelligenceSpace();
-
 
     registerSceneComponents();
 
@@ -199,47 +166,11 @@ async function startMysticOS(){
 
 
 
-    /*
-     * ==================================
-     * Boot Kernel
-     *
-     * Kernel owns:
-     *
-     * - Services
-     * - Lifecycle
-     * - Runtime
-     * - World Service
-     *
-     * ==================================
-     */
-
-
     await bootstrap();
 
 
 
-
-
-
-    /*
-     * ==================================
-     * Genesis Activation
-     *
-     * After Kernel ONLINE
-     *
-     * Activates:
-     *
-     * - Observer
-     * - Awareness
-     * - Intelligence Loop
-     * - Cognitive Core
-     *
-     * ==================================
-     */
-
-
     await GenesisActivation();
-
 
 
 
@@ -253,14 +184,6 @@ async function startMysticOS(){
 
 
 
-
-    /*
-     * ==================================
-     * Render Application
-     * ==================================
-     */
-
-
     createRoot(
 
         document.getElementById("root")!
@@ -269,25 +192,21 @@ async function startMysticOS(){
     .render(
 
 
-        <StrictMode>
+
+        <NavigationProvider>
 
 
-            <NavigationProvider>
+            <SpatialProvider>
 
 
-                <SpatialProvider>
+                <App />
 
 
-                    <App />
+            </SpatialProvider>
 
 
-                </SpatialProvider>
+        </NavigationProvider>
 
-
-            </NavigationProvider>
-
-
-        </StrictMode>
 
 
     );
@@ -298,7 +217,4 @@ async function startMysticOS(){
 
 
 
-
 startMysticOS();
-
-
