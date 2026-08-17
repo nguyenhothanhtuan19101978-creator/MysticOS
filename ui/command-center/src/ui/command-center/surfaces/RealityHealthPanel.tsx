@@ -13,11 +13,15 @@ interface RealityHealthPanelProps {
         |
         "WARNING"
         |
-        "CRITICAL";
+        "CRITICAL"
+        |
+        unknown;
+
 
 
     label:
         string;
+
 
 
     message:
@@ -27,92 +31,119 @@ interface RealityHealthPanelProps {
 
 
 
+
 export function RealityHealthPanel(
 
 {
-
     status,
-
     label,
-
     message
 
-}:RealityHealthPanelProps
+}: RealityHealthPanelProps
 
 ){
 
 
 
-const visual =
-    mapRealityHealthVisual(
+    const safeStatus =
+
+        typeof status === "string"
+
+        &&
+
+        (
+            status === "HEALTHY"
+            ||
+            status === "WARNING"
+            ||
+            status === "CRITICAL"
+        )
+
+        ?
+
         status
+
+        :
+
+        "WARNING";
+
+
+
+
+    const visual =
+        mapRealityHealthVisual(
+            safeStatus
+        );
+
+
+
+
+    return (
+
+        <article
+
+            className={
+                visual.className
+            }
+
+        >
+
+
+            <header>
+
+
+                <span>
+
+                    {visual.icon}
+
+                </span>
+
+
+
+                <h2>
+
+                    REALITY HEALTH
+
+                </h2>
+
+
+            </header>
+
+
+
+
+            <div>
+
+                <strong>
+
+                    {safeStatus}
+
+                </strong>
+
+            </div>
+
+
+
+
+            <div>
+
+                {label}
+
+            </div>
+
+
+
+
+            <p>
+
+                {message}
+
+            </p>
+
+
+
+        </article>
+
     );
-
-
-
-return (
-
-<article
-
-    className={
-        visual.className
-    }
-
->
-
-
-<header>
-
-
-    <span>
-
-        {visual.icon}
-
-    </span>
-
-
-    <h2>
-
-        REALITY HEALTH
-
-    </h2>
-
-
-</header>
-
-
-
-<div>
-
-    <strong>
-
-        {status}
-
-    </strong>
-
-</div>
-
-
-
-<div>
-
-    {label}
-
-</div>
-
-
-
-<p>
-
-    {message}
-
-</p>
-
-
-
-</article>
-
-);
-
 
 }

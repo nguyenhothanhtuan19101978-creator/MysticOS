@@ -1,46 +1,81 @@
-﻿interface PresencePanelProps {
+﻿/**
+ * MysticOS Presence Panel
+ *
+ * Visualization only
+ *
+ * MUST NOT contain:
+ * - runtime execution
+ * - persistence
+ * - decision logic
+ */
 
-    presence: string[];
+
+interface PresencePanelProps {
+
+
+    presence:
+        unknown;
+
 
 }
 
 
 
-export function PresencePanel(
-{
-    presence
 
-}: PresencePanelProps) {
+export function PresencePanel(
+
+    {
+        presence
+
+    }:
+    PresencePanelProps
+
+) {
+
+
+    const active =
+        (presence as any)?.active === true;
+
 
 
     return (
 
         <article
+
             className="reality-panel"
+
         >
 
+
+
             <h2>
+
                 LIVING PRESENCE
+
             </h2>
 
 
-            <ul>
 
-                {
-                    presence.map(
-                        item => (
 
-                            <li
-                                key={item}
-                            >
-                                {item}
-                            </li>
+            <div>
 
-                        )
-                    )
-                }
+                Status:
 
-            </ul>
+                <strong>
+
+                    {
+                        active
+                            ?
+                        "ACTIVE"
+                            :
+                        "INACTIVE"
+                    }
+
+                </strong>
+
+            </div>
+
+
 
 
         </article>

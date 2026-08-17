@@ -1,33 +1,78 @@
-﻿interface RealityStatusPanelProps {
+﻿/**
+ * MysticOS Reality Status Panel
+ *
+ * MCK-UI-REALITY Command Visualization Layer
+ *
+ * Boundary:
+ *
+ * Reality State
+ * Runtime State
+ * Constitution State
+ *
+ * → Visualization only
+ *
+ * MUST NOT contain:
+ * - runtime execution
+ * - governance logic
+ * - persistence
+ */
 
-    realityState: string;
 
-    runtimeState: string;
+interface RealityStatusPanelProps {
 
-    constitutionState: string;
+
+    realityState:
+        unknown;
+
+
+    runtimeState:
+        unknown;
+
+
+    constitutionState:
+        unknown;
+
 
 }
 
 
 
-export function RealityStatusPanel(
-{
-    realityState,
-    runtimeState,
-    constitutionState
 
-}: RealityStatusPanelProps) {
+
+export function RealityStatusPanel(
+
+    {
+        realityState,
+
+        runtimeState,
+
+        constitutionState
+
+    }:
+    RealityStatusPanelProps
+
+) {
+
 
 
     return (
 
         <article
+
             className="reality-panel"
+
         >
 
+
+
             <h2>
+
                 MYSTIC REALITY
+
             </h2>
+
+
+
 
 
             <div>
@@ -35,10 +80,18 @@ export function RealityStatusPanel(
                 State:
 
                 <strong>
-                    {realityState}
+
+                    {
+                        (realityState as any)?.status
+                        ??
+                        "UNKNOWN"
+                    }
+
                 </strong>
 
             </div>
+
+
 
 
 
@@ -47,10 +100,18 @@ export function RealityStatusPanel(
                 Constitution:
 
                 <strong>
-                    {constitutionState}
+
+                    {
+                        (constitutionState as any)?.status
+                        ??
+                        "UNKNOWN"
+                    }
+
                 </strong>
 
             </div>
+
+
 
 
 
@@ -59,10 +120,18 @@ export function RealityStatusPanel(
                 Runtime:
 
                 <strong>
-                    {runtimeState}
+
+                    {
+                        (runtimeState as any)?.status
+                        ??
+                        "UNKNOWN"
+                    }
+
                 </strong>
 
             </div>
+
+
 
 
         </article>

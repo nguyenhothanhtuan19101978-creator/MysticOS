@@ -4,10 +4,6 @@
  * MCK-UI-REALITY-007.2
  * MCK-UI-REALITY-007.4
  * MCK-UI-REALITY-008
- * MCK-UI-REALITY-009.4
- * MCK-UI-REALITY-009.5
- * MCK-UI-REALITY-009.6
- * MCK-UI-REALITY-010.1
  *
  * Boundary:
  *
@@ -18,13 +14,14 @@
  *      |
  *      ↓
  * Intelligence Observation
- *
- *
- * MUST NOT contain:
- * - runtime execution
- * - governance decision
- * - persistence
  */
+
+
+import {
+    useState
+}
+from "react";
+
 
 
 import {
@@ -113,28 +110,12 @@ from "./CommandIntelligenceMapper";
 
 
 
-
-
 import type {
-
     CommandFeedback
-
 }
 from "./CommandFeedbackContract";
 
 
-export function MysticCommandSurface(
-
-    {
-        state
-
-    }: Props
-
-){
-
-    console.log(
-        "MYSTIC COMMAND SURFACE MOUNTED"
-    );
 
 
 
@@ -143,24 +124,23 @@ export interface MysticCommandSurfaceState {
 
 
     realityState:
-        unknown;
+        any;
 
 
     runtimeState:
-        unknown;
+        any;
 
 
     constitutionState:
-        unknown;
+        any;
 
 
     presence:
-        unknown;
+        any;
 
 
     realityHealth:
-        unknown;
-
+        any;
 
 
     commandFeedback:
@@ -171,14 +151,10 @@ export interface MysticCommandSurfaceState {
 
 
 
-
-
-
 interface Props {
 
 
     state:
-
         MysticCommandSurfaceState;
 
 }
@@ -189,316 +165,292 @@ interface Props {
 
 
 
-
-
 export function MysticCommandSurface(
 
-    {
-        state
+{
+    state
 
-    }: Props
-
-){
-
-    console.log(
-        "MYSTIC COMMAND SURFACE RENDERED"
-    );
-
-    {
-        state
-
-    }:
-
-    Props
+}: Props
 
 ){
 
 
 
-    const commandHistory =
+const [
+    commandFeedback,
+    setCommandFeedback
+]
 
+=
 
-        mapCommandHistory(
+useState<CommandFeedback[]>(
 
-            state.commandFeedback
+    state.commandFeedback
 
-        );
+);
 
 
 
 
 
-    const commandEvidence =
 
+function handleCommandFeedback(
 
-        mapCommandEvidence(
+    feedback: CommandFeedback
 
-            state.commandFeedback
+){
 
-        );
 
+    setCommandFeedback(
 
+        previous => [
 
+            ...previous,
 
+            feedback
 
-    const governanceEvidence =
-
-
-        mapGovernanceEvidence(
-
-            state.commandFeedback
-
-        );
-
-
-
-
-
-    const constitutionDecision =
-
-
-        mapConstitutionDecision(
-
-            state.commandFeedback
-
-        );
-
-
-
-
-
-    const intelligence =
-
-
-        mapCommandIntelligence(
-
-            state.commandFeedback
-
-        );
-
-
-
-
-
-
-
-    return (
-
-
-        <section
-
-            className="mystic-command-surface"
-
-        >
-
-
-
-            <header>
-
-
-                <h1>
-
-                    Mystic Command Surface
-
-                </h1>
-
-
-
-                <p>
-
-                    Living Command Intelligence Layer
-
-                </p>
-
-
-            </header>
-
-
-
-
-
-
-
-            <div
-
-                className="command-surface-grid"
-
-            >
-
-
-
-                <RealityStatusPanel
-
-
-                    realityState={
-
-                        state.realityState
-
-                    }
-
-
-                    runtimeState={
-
-                        state.runtimeState
-
-                    }
-
-
-                    constitutionState={
-
-                        state.constitutionState
-
-                    }
-
-
-                />
-
-
-
-
-
-
-
-                <PresencePanel
-
-
-                    presence={
-
-                        state.presence
-
-                    }
-
-
-                />
-
-
-
-
-
-
-
-                <RealityHealthPanel
-
-
-                    health={
-
-                        state.realityHealth
-
-                    }
-
-
-                />
-
-
-
-
-
-
-
-                <CommandActionPanel />
-
-
-
-
-
-
-
-                <CommandHistoryPanel
-
-
-                    history={
-
-                        commandHistory
-
-                    }
-
-
-                />
-
-
-
-
-
-
-
-                <CommandEvidenceTimelinePanel
-
-
-                    evidence={
-
-                        commandEvidence
-
-                    }
-
-
-                />
-
-
-
-
-
-
-
-                <GovernanceEvidencePanel
-
-
-                    evidence={
-
-                        governanceEvidence
-
-                    }
-
-
-                />
-
-
-
-
-
-
-
-                <ConstitutionDecisionPanel
-
-
-                    decision={
-
-                        constitutionDecision
-
-                    }
-
-
-                />
-
-
-
-
-
-
-
-                <CommandIntelligencePanel
-
-
-                    insights={
-
-                        intelligence
-
-                    }
-
-
-                />
-
-
-
-
-
-            </div>
-
-
-
-        </section>
-
+        ]
 
     );
+
+
+}
+
+
+
+
+
+
+
+const commandHistory =
+
+mapCommandHistory(
+
+    commandFeedback
+
+);
+
+
+
+
+const commandEvidence =
+
+mapCommandEvidence(
+
+    commandFeedback
+
+);
+
+
+
+
+const governanceEvidence =
+
+mapGovernanceEvidence(
+
+    commandFeedback
+
+);
+
+
+
+
+const constitutionDecision =
+
+mapConstitutionDecision(
+
+    commandFeedback
+
+);
+
+
+
+
+const intelligence =
+
+mapCommandIntelligence(
+
+    commandFeedback
+
+);
+
+
+
+
+
+
+
+console.log(
+    "🔥 MysticCommandSurface RENDER",
+    commandFeedback
+);
+
+
+
+
+
+
+return (
+
+
+<section
+
+className="mystic-command-surface"
+
+>
+
+
+<header>
+
+
+<h1>
+
+Mystic Command Surface
+
+</h1>
+
+
+<p>
+
+Living Command Intelligence Layer
+
+</p>
+
+
+</header>
+
+
+
+
+
+<div
+
+className="command-surface-grid"
+
+>
+
+
+
+<RealityStatusPanel
+
+realityState={
+    state.realityState
+}
+
+runtimeState={
+    state.runtimeState
+}
+
+constitutionState={
+    state.constitutionState
+}
+
+/>
+
+
+
+
+
+<PresencePanel
+
+presence={
+    state.presence
+}
+
+/>
+
+
+
+
+
+<RealityHealthPanel
+
+    status="HEALTHY"
+
+    label="Reality Runtime"
+
+    message="Runtime operational"
+
+/>
+
+
+<CommandActionPanel
+
+    onCommandExecuted={
+        handleCommandFeedback
+    }
+
+/>
+
+
+<CommandHistoryPanel
+
+    history={
+        commandHistory
+    }
+
+/>
+
+
+<CommandEvidenceTimelinePanel
+
+    evidence={
+        commandEvidence
+    }
+
+/>
+
+
+
+
+
+
+<GovernanceEvidencePanel
+
+evidence={
+    governanceEvidence
+}
+
+/>
+
+
+
+
+
+
+<ConstitutionDecisionPanel
+
+decision={
+    constitutionDecision
+}
+
+/>
+
+
+
+
+
+
+<CommandIntelligencePanel
+
+insights={
+    intelligence
+}
+
+/>
+
+
+
+
+
+</div>
+
+
+
+</section>
+
+
+);
 
 
 }

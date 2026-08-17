@@ -24,6 +24,7 @@ export interface RealityHealthVisualState {
 
 
 
+
 export function mapRealityHealthVisual(
 
     status:
@@ -35,6 +36,7 @@ RealityHealthVisualState {
 
 
     switch(status) {
+
 
 
         case "HEALTHY":
@@ -50,6 +52,8 @@ RealityHealthVisualState {
                     "🟢"
 
             };
+
+
 
 
 
@@ -69,6 +73,8 @@ RealityHealthVisualState {
 
 
 
+
+
         case "CRITICAL":
 
             return {
@@ -80,6 +86,25 @@ RealityHealthVisualState {
 
                 icon:
                     "🔴"
+
+            };
+
+
+
+
+
+        default:
+
+            return {
+
+                status:
+                    "WARNING",
+
+                className:
+                    "reality-health warning",
+
+                icon:
+                    "🟡"
 
             };
 
