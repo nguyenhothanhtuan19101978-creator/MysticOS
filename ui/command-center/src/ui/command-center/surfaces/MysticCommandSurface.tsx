@@ -81,7 +81,16 @@ import type {
 from "./CommandFeedbackContract";
 
 
+import {
+    GovernanceEvidencePanel
+}
+from "./GovernanceEvidencePanel";
 
+
+import {
+    mapGovernanceEvidence
+}
+from "./GovernanceEvidenceMapper";
 
 
 export interface MysticCommandSurfaceState {
@@ -164,7 +173,13 @@ export function MysticCommandSurface(
 
         );
 
+    const governanceEvidence =
 
+    mapGovernanceEvidence(
+
+        state.commandFeedback
+
+    );
 
 
 
@@ -321,7 +336,13 @@ export function MysticCommandSurface(
 
                 />
 
+                <GovernanceEvidencePanel
 
+    evidence={
+        governanceEvidence
+    }
+
+/>
 
 
 
