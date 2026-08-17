@@ -123,7 +123,18 @@ import type {
 from "./CommandFeedbackContract";
 
 
+export function MysticCommandSurface(
 
+    {
+        state
+
+    }: Props
+
+){
+
+    console.log(
+        "MYSTIC COMMAND SURFACE MOUNTED"
+    );
 
 
 
