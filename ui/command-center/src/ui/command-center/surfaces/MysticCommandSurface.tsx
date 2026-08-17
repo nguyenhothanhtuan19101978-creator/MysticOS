@@ -92,6 +92,17 @@ import {
 }
 from "./GovernanceEvidenceMapper";
 
+import {
+    ConstitutionDecisionPanel
+}
+from "./ConstitutionDecisionPanel";
+
+
+import {
+    mapConstitutionDecision
+}
+from "./ConstitutionDecisionMapper";
+
 
 export interface MysticCommandSurfaceState {
 
@@ -181,7 +192,13 @@ export function MysticCommandSurface(
 
     );
 
+    const constitutionDecision =
 
+    mapConstitutionDecision(
+
+        state.commandFeedback
+
+    );
 
     return (
 
@@ -318,7 +335,13 @@ export function MysticCommandSurface(
                 />
 
 
+               <ConstitutionDecisionPanel
 
+    decision={
+        constitutionDecision
+    }
+
+/>
 
 
 
