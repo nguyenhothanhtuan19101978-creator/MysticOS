@@ -52,10 +52,7 @@ import {
 from "../render3d/components/MysticReality3DRenderer";
 
 
-import {
-    FounderZone
-}
-from "../zones/FounderZone";
+
 
 
 import {
@@ -84,6 +81,10 @@ from "../zones/EvolutionZone";
 
 import {
     StrategicPlanningZone
+}
+
+import {
+    FounderZone
 }
 from "../zones/StrategicPlanningZone";
 
@@ -195,8 +196,7 @@ export function MysticOSWorldComposition(
                 >
 
 
-                    <FounderZone />
-
+                   
 
                     <RuntimeZone />
 
@@ -208,6 +208,9 @@ export function MysticOSWorldComposition(
 
 
                     <EvolutionZone />
+
+
+                    <FounderZone />
 
 
                     <StrategicPlanningZone />

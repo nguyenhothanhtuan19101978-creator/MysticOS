@@ -2,26 +2,38 @@ export function FounderPresence(){
 
     return (
 
-        <section
-            data-founder-presence="true"
+        <div
+
+            style={{
+
+                marginTop:"20px"
+
+            }}
+
         >
 
             <h2>
+
                 FOUNDER PRESENCE
+
             </h2>
 
 
             <p>
+
                 Founder State: ACTIVE
+
             </p>
 
 
             <p>
+
                 Awareness: CONNECTED
+
             </p>
 
 
-        </section>
+        </div>
 
     );
 

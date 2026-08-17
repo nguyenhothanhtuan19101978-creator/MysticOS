@@ -1,17 +1,7 @@
-/**
- * MysticOS Founder Zone
- *
- * MCK-FOUNDER-SPACE-001.1
- *
- * Spatial zone composition boundary.
- */
-
-
 import {
     FounderSanctum
 }
 from "../founder/FounderSanctum";
-
 
 
 export function FounderZone(){
@@ -19,9 +9,32 @@ export function FounderZone(){
 
     return (
 
-        <FounderSanctum />
+        <div
+
+            style={{
+
+                position:"relative",
+
+                width:"100%",
+
+                height:"100%",
+
+                display:"flex",
+
+                alignItems:"center",
+
+                justifyContent:"center",
+
+                zIndex:20
+
+            }}
+
+        >
+
+            <FounderSanctum />
+
+        </div>
 
     );
-
 
 }
