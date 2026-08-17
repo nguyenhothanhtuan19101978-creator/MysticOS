@@ -2,26 +2,28 @@
  * MysticOS Command Surface
  *
  * MCK-UI-REALITY-007.2
- * MCK-UI-REALITY-007.3
  * MCK-UI-REALITY-007.4
  * MCK-UI-REALITY-008
- * MCK-UI-REALITY-009.3
  * MCK-UI-REALITY-009.4
+ * MCK-UI-REALITY-009.5
+ * MCK-UI-REALITY-009.6
+ * MCK-UI-REALITY-010.1
  *
- * Responsibilities:
+ * Boundary:
  *
- * - compose command reality surfaces
- * - display runtime state
- * - display presence
- * - display reality health
- * - display command interaction
- * - display command history
- * - display evidence timeline
+ * Runtime State
+ *      |
+ *      ↓
+ * Command Visualization
+ *      |
+ *      ↓
+ * Intelligence Observation
+ *
  *
  * MUST NOT contain:
- * - runtime execution logic
- * - constitution evaluation
- * - persistence logic
+ * - runtime execution
+ * - governance decision
+ * - persistence
  */
 
 
@@ -38,15 +40,15 @@ from "./PresencePanel";
 
 
 import {
-    CommandActionPanel
-}
-from "./CommandActionPanel";
-
-
-import {
     RealityHealthPanel
 }
 from "./RealityHealthPanel";
+
+
+import {
+    CommandActionPanel
+}
+from "./CommandActionPanel";
 
 
 import {
@@ -59,6 +61,24 @@ import {
     CommandEvidenceTimelinePanel
 }
 from "./CommandEvidenceTimelinePanel";
+
+
+import {
+    GovernanceEvidencePanel
+}
+from "./GovernanceEvidencePanel";
+
+
+import {
+    ConstitutionDecisionPanel
+}
+from "./ConstitutionDecisionPanel";
+
+
+import {
+    CommandIntelligencePanel
+}
+from "./CommandIntelligencePanel";
 
 
 
@@ -74,34 +94,38 @@ import {
 from "./CommandEvidenceMapper";
 
 
-
-import type {
-    CommandFeedback
-}
-from "./CommandFeedbackContract";
-
-
-import {
-    GovernanceEvidencePanel
-}
-from "./GovernanceEvidencePanel";
-
-
 import {
     mapGovernanceEvidence
 }
 from "./GovernanceEvidenceMapper";
-
-import {
-    ConstitutionDecisionPanel
-}
-from "./ConstitutionDecisionPanel";
 
 
 import {
     mapConstitutionDecision
 }
 from "./ConstitutionDecisionMapper";
+
+
+import {
+    mapCommandIntelligence
+}
+from "./CommandIntelligenceMapper";
+
+
+
+
+
+import type {
+
+    CommandFeedback
+
+}
+from "./CommandFeedbackContract";
+
+
+
+
+
 
 
 export interface MysticCommandSurfaceState {
@@ -111,20 +135,16 @@ export interface MysticCommandSurfaceState {
         unknown;
 
 
-
     runtimeState:
         unknown;
-
 
 
     constitutionState:
         unknown;
 
 
-
     presence:
         unknown;
-
 
 
     realityHealth:
@@ -141,13 +161,20 @@ export interface MysticCommandSurfaceState {
 
 
 
+
+
 interface Props {
 
 
     state:
+
         MysticCommandSurfaceState;
 
 }
+
+
+
+
 
 
 
@@ -159,12 +186,15 @@ export function MysticCommandSurface(
         state
 
     }:
+
     Props
 
 ){
 
 
+
     const commandHistory =
+
 
         mapCommandHistory(
 
@@ -178,29 +208,60 @@ export function MysticCommandSurface(
 
     const commandEvidence =
 
+
         mapCommandEvidence(
 
             state.commandFeedback
 
         );
 
+
+
+
+
     const governanceEvidence =
 
-    mapGovernanceEvidence(
 
-        state.commandFeedback
+        mapGovernanceEvidence(
 
-    );
+            state.commandFeedback
+
+        );
+
+
+
+
 
     const constitutionDecision =
 
-    mapConstitutionDecision(
 
-        state.commandFeedback
+        mapConstitutionDecision(
 
-    );
+            state.commandFeedback
+
+        );
+
+
+
+
+
+    const intelligence =
+
+
+        mapCommandIntelligence(
+
+            state.commandFeedback
+
+        );
+
+
+
+
+
+
 
     return (
+
 
         <section
 
@@ -223,12 +284,13 @@ export function MysticCommandSurface(
 
                 <p>
 
-                    Living Runtime Interaction Layer
+                    Living Command Intelligence Layer
 
                 </p>
 
 
             </header>
+
 
 
 
@@ -253,13 +315,11 @@ export function MysticCommandSurface(
                     }
 
 
-
                     runtimeState={
 
                         state.runtimeState
 
                     }
-
 
 
                     constitutionState={
@@ -321,7 +381,6 @@ export function MysticCommandSurface(
 
 
 
-
                 <CommandHistoryPanel
 
 
@@ -335,13 +394,6 @@ export function MysticCommandSurface(
                 />
 
 
-               <ConstitutionDecisionPanel
-
-    decision={
-        constitutionDecision
-    }
-
-/>
 
 
 
@@ -359,13 +411,61 @@ export function MysticCommandSurface(
 
                 />
 
+
+
+
+
+
+
                 <GovernanceEvidencePanel
 
-    evidence={
-        governanceEvidence
-    }
 
-/>
+                    evidence={
+
+                        governanceEvidence
+
+                    }
+
+
+                />
+
+
+
+
+
+
+
+                <ConstitutionDecisionPanel
+
+
+                    decision={
+
+                        constitutionDecision
+
+                    }
+
+
+                />
+
+
+
+
+
+
+
+                <CommandIntelligencePanel
+
+
+                    insights={
+
+                        intelligence
+
+                    }
+
+
+                />
+
+
 
 
 
@@ -375,6 +475,8 @@ export function MysticCommandSurface(
 
         </section>
 
+
     );
+
 
 }
