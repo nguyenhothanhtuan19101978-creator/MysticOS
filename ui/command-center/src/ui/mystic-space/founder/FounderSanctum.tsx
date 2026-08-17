@@ -1,3 +1,22 @@
+/**
+ * MysticOS Founder Sanctum
+ *
+ * MCK-FOUNDER-SPACE-001.1
+ *
+ * Founder spatial composition surface.
+ *
+ * Boundary:
+ *
+ * Founder Identity
+ *        |
+ *        ↓
+ * Founder Presence
+ *        |
+ *        ↓
+ * Founder Space
+ */
+
+
 import {
     FounderGenesisMark
 }
@@ -11,26 +30,14 @@ from "./FounderPresence";
 
 
 
+
 export function FounderSanctum(){
+
 
     return (
 
         <section
-
-            data-founder-sanctum="true"
-
-            style={{
-
-                position:"relative",
-
-                width:"100%",
-
-                height:"100%",
-
-                padding:"32px"
-
-            }}
-
+            className="founder-sanctum"
         >
 
 
@@ -43,5 +50,6 @@ export function FounderSanctum(){
         </section>
 
     );
+
 
 }
