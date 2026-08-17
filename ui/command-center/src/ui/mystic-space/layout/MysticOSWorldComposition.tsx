@@ -8,30 +8,22 @@
  * 0   Reality 3D Runtime
  * 10  Spatial World
  * 30  Mystic Temple Core
- * 40  Command Intelligence Surface
  *
- * MUST NOT contain:
- * - runtime execution logic
- * - governance decision logic
- * - persistence logic
  */
+
 
 import type {
     ReactNode
 }
 from "react";
 
-import {
-    MysticOSVisualIdentityComposition
-}
-from "../identity/MysticOSVisualIdentityComposition";
-
 
 
 import {
     MysticCommandSurface
 }
-from "../command-center/surfaces/MysticCommandSurface";
+from "../../command-center/surfaces/MysticCommandSurface";
+
 
 
 import {
@@ -40,16 +32,19 @@ import {
 from "./MysticOSSpatialRegion";
 
 
+
 import {
     TempleShell
 }
 from "../../temple/components/TempleShell";
 
 
+
 import {
     TempleAtmosphere
 }
 from "../../temple/TempleAtmosphere";
+
 
 
 import {
@@ -59,12 +54,11 @@ from "../render3d/components/MysticReality3DRenderer";
 
 
 
-
-
 import {
     RuntimeZone
 }
 from "../zones/RuntimeZone";
+
 
 
 import {
@@ -73,10 +67,12 @@ import {
 from "../zones/IntelligenceZone";
 
 
+
 import {
     GovernanceZone
 }
 from "../zones/GovernanceZone";
+
 
 
 import {
@@ -85,18 +81,25 @@ import {
 from "../zones/EvolutionZone";
 
 
-import {
-    StrategicPlanningZone
-}
 
 import {
-    FounderZone
+    StrategicPlanningZone
 }
 from "../zones/StrategicPlanningZone";
 
 
 
+import {
+    FounderZone
+}
+from "../zones/FounderZone";
+
+
+
+
+
 interface MysticOSWorldCompositionProps {
+
 
     realityEnabled?:
         boolean;
@@ -115,20 +118,16 @@ interface MysticOSWorldCompositionProps {
 
 
 
+export function MysticOSWorldComposition({
 
-export function MysticOSWorldComposition(
+    realityEnabled = true,
 
-    {
-        realityEnabled = true,
+    atmosphere = true,
 
-        atmosphere = true,
+    children
 
-        children,
+}: MysticOSWorldCompositionProps){
 
-    }:
-    MysticOSWorldCompositionProps
-
-) {
 
 
     return (
@@ -145,7 +144,20 @@ export function MysticOSWorldComposition(
 
             data-layer="world-composition"
 
+            style={{
+
+                position:"relative",
+
+                width:"100vw",
+
+                height:"100vh",
+
+                overflow:"hidden"
+
+            }}
+
         >
+
 
 
 
@@ -181,7 +193,6 @@ export function MysticOSWorldComposition(
 
 
 
-
             <div
 
                 className="
@@ -199,10 +210,10 @@ export function MysticOSWorldComposition(
 
                     id="mysticos-world"
 
+                    zone="temple"
+
                 >
 
-
-                   
 
                     <RuntimeZone />
 
@@ -233,28 +244,6 @@ export function MysticOSWorldComposition(
 
 
 
-
-
-
-            <div
-
-                className="
-                    absolute
-                    inset-0
-                    z-20
-                    pointer-events-none
-                "
-
-                data-layer="visual-identity"
-
-            >
-
-                <MysticOSVisualIdentityComposition />
-
-
-            </div>
-
-
             <div
 
                 className="
@@ -282,55 +271,48 @@ export function MysticOSWorldComposition(
 
                     <MysticCommandSurface
 
-                        state={
+                        state={{
 
-                            {
+                            realityState:{
 
-                                realityState:
-                                    {
-                                        status:
-                                            "ACTIVE"
-                                    },
+                                status:"ACTIVE"
+
+                            },
 
 
-                                runtimeState:
-                                    {
-                                        status:
-                                            "READY"
-                                    },
+                            runtimeState:{
+
+                                status:"READY"
+
+                            },
 
 
-                                constitutionState:
-                                    {
-                                        status:
-                                            "ALLOWED"
-                                    },
+                            constitutionState:{
+
+                                status:"ALLOWED"
+
+                            },
 
 
-                                presence:
-                                    {
-                                        active:
-                                            true
-                                    },
+                            presence:{
+
+                                active:true
+
+                            },
 
 
-                                realityHealth:
-                                    {
-                                        status:
-                                            "HEALTHY"
-                                    },
+                            realityHealth:{
+
+                                status:"HEALTHY"
+
+                            },
 
 
-                                commandFeedback:
-                                    []
+                            commandFeedback:[]
 
-                            }
-
-                        }
+                        }}
 
                     />
-
-
 
 
 
@@ -347,7 +329,6 @@ export function MysticOSWorldComposition(
                 </TempleShell>
 
 
-
             </div>
 
 
@@ -359,4 +340,3 @@ export function MysticOSWorldComposition(
     );
 
 }
-

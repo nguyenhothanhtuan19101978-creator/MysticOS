@@ -50,7 +50,7 @@ const spatialZones:Record<
 
         left:"24px",
 
-        width:"auto",
+        width:"360px",
 
         height:"auto"
 
@@ -65,7 +65,7 @@ const spatialZones:Record<
 
         width:"100%",
 
-        height:"auto"
+        height:"100%"
 
     },
 
@@ -78,7 +78,7 @@ const spatialZones:Record<
 
         width:"100%",
 
-        height:"auto"
+        height:"100%"
 
     },
 
@@ -91,12 +91,14 @@ const spatialZones:Record<
 
         width:"100%",
 
-        height:"auto"
+        height:"100%"
 
     }
 
 
 };
+
+
 
 
 
@@ -111,6 +113,7 @@ export function MysticOSSpatialRegion({
     nested=false
 
 }:Props){
+
 
 
     const regionStyle =
@@ -157,15 +160,18 @@ export function MysticOSSpatialRegion({
 
         height:regionStyle.height,
 
+
         display:"flex",
 
         flexDirection:"column",
+
 
         boxSizing:"border-box",
 
         padding:"16px",
 
-        overflow:"hidden",
+
+        overflow:"visible",
 
 
         zIndex:
@@ -184,6 +190,7 @@ export function MysticOSSpatialRegion({
         color:"#ffffff"
 
     };
+
 
 
 
