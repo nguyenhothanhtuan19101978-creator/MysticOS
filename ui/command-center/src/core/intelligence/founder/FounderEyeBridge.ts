@@ -1,21 +1,16 @@
 import {
-    FounderIntelligenceSignal
+    FounderIntelligenceSignal,
 } from "./FounderIntelligenceSignal";
 
 
 export class FounderEyeBridge {
 
 
-    createSignal(
-        input:
-        FounderIntelligenceSignal
-    ):
-    FounderIntelligenceSignal {
+    collect(
+        inputs: FounderIntelligenceSignal[]
+    ): FounderIntelligenceSignal[] {
 
-
-        return Object.freeze({
-            ...input
-        });
+        return inputs;
 
     }
 
