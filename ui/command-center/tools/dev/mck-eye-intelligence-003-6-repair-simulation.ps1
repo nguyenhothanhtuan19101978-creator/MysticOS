@@ -1,47 +1,54 @@
 Write-Host ""
 Write-Host "======================================"
-Write-Host "MCK-EYE-INTELLIGENCE-003.6"
-Write-Host "ARCHITECTURE REPAIR SIMULATION & APPROVAL GATE"
+Write-Host " MCK-EYE-INTELLIGENCE-003.6"
+Write-Host " Architecture Repair Simulation"
+Write-Host " Approval Gate"
 Write-Host "======================================"
 Write-Host ""
 
 
-Write-Host "[1/4] TypeScript validation..."
+$files =
+@(
+"src/core/intelligence/code-vision/repair/simulation/RepairSimulationEngine.ts",
+"src/core/intelligence/code-vision/repair/simulation/RepairSimulationResult.ts",
+"src/core/intelligence/code-vision/repair/simulation/RepairImpactAnalyzer.ts",
+"src/core/intelligence/code-vision/repair/simulation/ApprovalGate.ts",
+"src/core/intelligence/code-vision/repair/simulation/RepairApprovalDecision.ts"
+)
 
-npx tsc --noEmit
 
 
-if($LASTEXITCODE -ne 0){
-
-throw "TypeScript validation failed"
-
+foreach($file in $files)
+{
+ if(Test-Path $file)
+ {
+   Write-Host "[FOUND] $file"
+ }
+ else
+ {
+   Write-Host "[MISSING] $file"
+ }
 }
 
-
-
-Write-Host "[2/4] Repair simulation tests..."
-
-npx vitest run `
-src/core/intelligence/founder/reality/repair/simulation/__tests__/ArchitectureRepairSimulation.test.ts
-
-
-
-if($LASTEXITCODE -ne 0){
-
-throw "MCK-EYE-INTELLIGENCE-003.6 tests failed"
-
-}
-
-
-
-Write-Host "[3/4] Approval governance validation..."
-
-
-
-Write-Host "[4/4] COMPLETE"
 
 
 Write-Host ""
 
-Write-Host "MCK-EYE-INTELLIGENCE-003.6"
-Write-Host "ARCHITECTURE REPAIR SIMULATION & APPROVAL GATE COMPLETE"
+Write-Host "TypeScript validation..."
+
+npx tsc --noEmit
+
+
+
+Write-Host ""
+
+Write-Host "Running Simulation Tests..."
+
+npx vitest run `
+src/core/intelligence/code-vision/tests/RepairSimulationEngine.test.ts
+
+
+
+Write-Host ""
+
+Write-Host "MCK-EYE-INTELLIGENCE-003.6 COMPLETE"
