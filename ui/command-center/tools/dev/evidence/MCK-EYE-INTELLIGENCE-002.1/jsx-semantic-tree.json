@@ -1,0 +1,15 @@
+﻿{
+    "capability":  "JSX_SEMANTIC_TREE_INTELLIGENCE",
+    "health":  "GREEN",
+    "analyzers":  [
+                      "JSX Element Hierarchy",
+                      "Component Detection",
+                      "Parent-Child Relationships",
+                      "JSX Attribute Analysis",
+                      "JSX Expression Analysis",
+                      "Semantic Tree Validation"
+                  ],
+    "milestone":  "MCK-EYE-INTELLIGENCE-002.1",
+    "status":  "JSX_SEMANTIC_READY",
+    "foundation":  "MCK-EYE-INTELLIGENCE-002"
+}
