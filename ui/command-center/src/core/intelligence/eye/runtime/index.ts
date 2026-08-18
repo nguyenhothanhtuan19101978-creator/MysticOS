@@ -26,6 +26,17 @@ export {
 } from "./RuntimeBehaviorSemanticProfile";
 
 export {
+  RuntimeBehaviorRiskClassifier,
+} from "./RuntimeBehaviorRiskClassifier";
+
+export {
+  classifyRuntimeBehavior,
+  type RuntimeBehaviorClassification,
+  type RuntimeBehaviorComplexity,
+  type RuntimeBehaviorRisk,
+} from "./RuntimeBehaviorRiskClassification";
+
+export {
   createRuntimeBehaviorSemanticModel,
   type RuntimeBehavior,
   type RuntimeBehaviorKind,
@@ -39,3 +50,12 @@ export {
   type RuntimeBehaviorDependency,
   type RuntimeBehaviorSemanticModel,
 } from "./RuntimeBehaviorSemanticModel";
+
+export {
+  createRuntimeBehaviorIntelligenceProfile,
+  type RuntimeBehaviorIntelligenceProfile,
+} from "./RuntimeBehaviorIntelligenceProfile";
+
+export {
+  RuntimeBehaviorIntelligenceProfileBuilder,
+} from "./RuntimeBehaviorIntelligenceProfileBuilder";
