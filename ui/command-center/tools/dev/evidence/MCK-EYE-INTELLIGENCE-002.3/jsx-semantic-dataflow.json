@@ -1,0 +1,16 @@
+﻿{
+    "milestone": "MCK-EYE-INTELLIGENCE-002.3",
+    "capability": "JSX_SEMANTIC_DATAFLOW_INTELLIGENCE",
+    "status": "JSX_SEMANTIC_DATAFLOW_READY",
+    "health": "GREEN",
+    "foundation": "MCK-EYE-INTELLIGENCE-002.2",
+    "analyzers": [
+        "Prop Value Flow",
+        "Expression Value Flow",
+        "Parent Child Data Flow",
+        "Callback Flow",
+        "Event Binding",
+        "State Reference Detection",
+        "Semantic Dataflow Validation"
+    ]
+}
