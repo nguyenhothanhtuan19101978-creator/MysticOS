@@ -160,9 +160,6 @@ export type ContextVisibility =
 // =========================================================
 
 
-export type ContextSource = string;
-
-
 export const ContextSource =
 {
 
@@ -184,6 +181,9 @@ export const ContextSource =
 } as const;
 
 
+
+export type ContextSource =
+ typeof ContextSource[keyof typeof ContextSource];
 
 
 
