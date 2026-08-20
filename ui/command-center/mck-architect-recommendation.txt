@@ -1,0 +1,45 @@
+﻿
+=================================================
+MCK-ARCHITECT-AUTO-001-B
+
+ARCHITECT OBSERVATION REPORT
+=================================================
+
+Detected:
+
+No architecture regression tests.
+
+Current state:
+
+Architecture validation capability missing.
+
+Architect recommendations:
+
+1. Create architecture test boundary:
+
+src/core/architecture/__tests__
+
+
+2. Add:
+
+- Architecture contract validator
+- Dependency boundary scanner
+- Drift detection guard
+- Module ownership validator
+
+
+3. Automation candidate:
+
+tools/dev/mck-architect-test-generator.ps1
+
+
+Status:
+
+DEFERRED
+
+Reason:
+
+Missing capability is not regression.
+
+=================================================
+
