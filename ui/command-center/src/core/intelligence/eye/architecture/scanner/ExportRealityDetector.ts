@@ -1,82 +1,51 @@
-/**
- * MCK-EYE-003.4.1
- *
- * Export Contract Detector
- */
-
-
 import fs from "fs";
-
+import path from "path";
 
 import {
- ArtifactIntegrityIssue
-}
-from "./ArtifactIntegrityIssue";
-
-
+  ArtifactIntegrityIssue,
+} from "./ArtifactIntegrityIssue";
 
 export class ExportRealityDetector {
+  detect(
+    file: string,
+  ): ArtifactIntegrityIssue | null {
+    const extension = path.extname(file).toLowerCase();
 
+    const sourceModuleExtensions = new Set([
+      ".ts",
+      ".tsx",
+      ".js",
+      ".jsx",
+      ".mjs",
+      ".cjs",
+    ]);
 
- detect(
-  file:string
- )
- :
- ArtifactIntegrityIssue | null
- {
+    if (!sourceModuleExtensions.has(extension)) {
+      return null;
+    }
 
+    const content = fs.readFileSync(
+      file,
+      "utf8",
+    );
 
-  const content =
-  fs.readFileSync(
-   file,
-   "utf8"
-  );
+    if (
+      content.length > 50 &&
+      !content.includes("export")
+    ) {
+      return {
+        file,
+        type: "NO_EXPORT",
+        severity: "MEDIUM",
+        message:
+          "Module has implementation but no export contract",
+        recommendation:
+          "Review architecture exposure",
+        detectedAt:
+          new Date().toISOString(),
+      };
+    }
 
-
-
-  if(
-   content.length > 50 &&
-   !content.includes("export")
-  ){
-
-
-   return {
-
-
-    file,
-
-
-    type:
-    "NO_EXPORT",
-
-
-    severity:
-    "MEDIUM",
-
-
-    message:
-    "Module has implementation but no export contract",
-
-
-    recommendation:
-    "Review architecture exposure",
-
-
-    detectedAt:
-    new Date().toISOString()
-
-
-   };
-
-
+    return null;
   }
-
-
-
-  return null;
-
-
- }
-
-
 }

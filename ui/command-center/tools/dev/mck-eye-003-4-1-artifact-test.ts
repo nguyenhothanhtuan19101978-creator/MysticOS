@@ -1,3 +1,5 @@
+import { join } from "node:path";
+
 /**
  * MCK-EYE-INTELLIGENCE-003.4.1
  *
@@ -27,7 +29,7 @@ new ArtifactIntegrityScanner();
 
 const target =
 
-"D:/tuấn/mystic/mysticos/ui/command-center/src/core/intelligence/eye/architecture/mutation/TestEmptyArtifact.ts";
+join(process.cwd(), "src/core/intelligence/eye/architecture/mutation/TestEmptyArtifact.json");
 
 
 
