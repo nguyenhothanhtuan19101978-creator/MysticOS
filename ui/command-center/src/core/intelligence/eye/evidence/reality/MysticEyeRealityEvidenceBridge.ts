@@ -24,7 +24,9 @@ import type {
 
 } from "./MysticEyeRealityEvidenceContract";
 
-
+import type {
+ MysticEyeScreenshotEvidence,
+} from "../screenshot";
 
 
 export class MysticEyeRealityEvidenceBridge {
@@ -47,7 +49,28 @@ export class MysticEyeRealityEvidenceBridge {
  }
 
 
+ attachScreenshotEvidence(
 
+ evidence:
+  MysticEyeRealityEvidenceRecord,
+
+
+ screenshot:
+  MysticEyeScreenshotEvidence,
+
+):
+
+MysticEyeRealityEvidenceRecord {
+
+
+ evidence.screenshot =
+   screenshot;
+
+
+ return evidence;
+
+
+}
  attachCode(
 
   evidence:

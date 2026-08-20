@@ -7,7 +7,9 @@
  * - Normalize proof from Eye observation layers
  * - Prepare evidence package for Mystic Brain
  */
-
+import type {
+ MysticEyeScreenshotEvidence,
+} from "../screenshot";
 
 export const MYSTIC_EYE_REALITY_EVIDENCE_VERSION =
   "1.0" as const;
@@ -106,7 +108,8 @@ export interface MysticEyeRealityEvidenceRecord {
 
   console:
     MysticEyeConsoleEvidence;
-
+   screenshot?:
+   MysticEyeScreenshotEvidence;
 
 }
 
