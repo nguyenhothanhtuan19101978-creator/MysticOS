@@ -38,3 +38,17 @@ export {
  BrainEvidenceMemoryStore,
 
 } from "./memory/BrainEvidenceMemoryStore";
+
+
+export {
+
+ BrainEvidenceRetrieval,
+
+} from "./retrieval/BrainEvidenceRetrieval";
+
+
+export type {
+
+ BrainEvidenceQuery,
+
+} from "./retrieval/BrainEvidenceRetrieval";
