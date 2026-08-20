@@ -1,143 +1,280 @@
-/**
- * MCK-UI-SCREEN-001.2
+﻿/**
+ * MCK-UI-SCREEN-001.3
+ *
  * Context Surface Contract
  *
- * Canonical + Legacy Compatibility Layer
+ * Canonical Context Reality Boundary
  *
- * Restored:
- * - legacy exports
- * - runtime defaults
- * - capability compatibility
- * - validator compatibility
- * - old factory signatures
+ * Responsibilities:
+ * - Defines Context Surface ownership
+ * - Provides runtime defaults
+ * - Maintains legacy factory compatibility
+ * - Represents MysticOS World context
  */
+
+
+// =========================================================
+// SCHEMA
+// =========================================================
 
 export const CONTEXT_SURFACE_CONTRACT_SCHEMA_VERSION =
   "1.0" as const;
 
 
-/* =========================================================
- * ENUMS
- * ======================================================= */
 
-export const ContextLocationType = {
-  NONE: "NONE",
-  SPACE: "SPACE",
-  SCREEN: "SCREEN",
-  PANEL: "PANEL",
-  WORLD: "WORLD",
-  REALITY: "REALITY",
+export const CONTEXT_SURFACE_CONTRACT_ID =
+  "MCK-UI-SCREEN-001.3";
+
+
+
+// =========================================================
+// LOCATION
+// =========================================================
+
+
+export const ContextLocationType =
+{
+
+  NONE:
+    "NONE",
+
+  SPACE:
+    "SPACE",
+
+  SCREEN:
+    "SCREEN",
+
+  PANEL:
+    "PANEL",
+
+  WORLD:
+    "WORLD",
+
+  REALITY:
+    "REALITY",
+
 } as const;
+
 
 export type ContextLocationType =
-  typeof ContextLocationType[keyof typeof ContextLocationType];
+ typeof ContextLocationType[keyof typeof ContextLocationType];
 
 
-export const ContextFocusType = {
-  NONE: "NONE",
-  ELEMENT: "ELEMENT",
-  OBJECT: "OBJECT",
-  USER: "USER",
-  COMMAND: "COMMAND",
-  REALITY: "REALITY",
+
+
+// =========================================================
+// FOCUS
+// =========================================================
+
+
+export const ContextFocusType =
+{
+
+  NONE:
+    "NONE",
+
+  ELEMENT:
+    "ELEMENT",
+
+  OBJECT:
+    "OBJECT",
+
+  USER:
+    "USER",
+
+  COMMAND:
+    "COMMAND",
+
+  REALITY:
+    "REALITY",
+
 } as const;
+
 
 export type ContextFocusType =
-  typeof ContextFocusType[keyof typeof ContextFocusType];
+ typeof ContextFocusType[keyof typeof ContextFocusType];
 
 
-export const ContextInteractionState = {
-  PASSIVE: "PASSIVE",
-  ACTIVE: "ACTIVE",
-  SELECTED: "SELECTED",
-  COMMAND_EXECUTION: "COMMAND_EXECUTION",
+
+
+// =========================================================
+// INTERACTION
+// =========================================================
+
+
+export const ContextInteractionState =
+{
+
+  PASSIVE:
+    "PASSIVE",
+
+  ACTIVE:
+    "ACTIVE",
+
+  SELECTED:
+    "SELECTED",
+
+  COMMAND_EXECUTION:
+    "COMMAND_EXECUTION",
+
 } as const;
+
 
 export type ContextInteractionState =
-  typeof ContextInteractionState[keyof typeof ContextInteractionState];
+ typeof ContextInteractionState[keyof typeof ContextInteractionState];
 
 
-export const ContextVisibility = {
-  HIDDEN: "HIDDEN",
-  SUBTLE: "SUBTLE",
-  PARTIAL: "PARTIAL",
-  VISIBLE: "VISIBLE",
+
+
+// =========================================================
+// VISIBILITY
+// =========================================================
+
+
+export const ContextVisibility =
+{
+
+  HIDDEN:
+    "HIDDEN",
+
+  SUBTLE:
+    "SUBTLE",
+
+  PARTIAL:
+    "PARTIAL",
+
+  VISIBLE:
+    "VISIBLE",
+
 } as const;
 
+
 export type ContextVisibility =
-  typeof ContextVisibility[keyof typeof ContextVisibility];
+ typeof ContextVisibility[keyof typeof ContextVisibility];
 
 
 
-/* =========================================================
- * SOURCE
- * ======================================================= */
+
+// =========================================================
+// SOURCE
+// =========================================================
+
 
 export type ContextSource = string;
 
-export const ContextSource = {
-  SYSTEM: "SYSTEM",
-  USER: "USER",
-  REALITY: "REALITY",
-  COMMAND: "COMMAND",
-  INTELLIGENCE: "INTELLIGENCE",
+
+export const ContextSource =
+{
+
+  SYSTEM:
+    "SYSTEM",
+
+  USER:
+    "USER",
+
+  REALITY:
+    "REALITY",
+
+  COMMAND:
+    "COMMAND",
+
+  INTELLIGENCE:
+    "INTELLIGENCE",
+
 } as const;
 
 
 
-/* =========================================================
- * LOCATION
- * ======================================================= */
+
+
+// =========================================================
+// LOCATION CONTRACT
+// =========================================================
+
 
 export interface ContextLocationContract {
 
-  type: ContextLocationType;
+  type:
+    ContextLocationType;
 
-  source: ContextSource;
 
-  label: string;
+  source:
+    ContextSource;
 
-  id?: string;
+
+  label:
+    string;
+
+
+  id?:
+    string;
 
 }
 
 
+
+
+
 export const DEFAULT_CONTEXT_LOCATION:
-  ContextLocationContract =
+ContextLocationContract =
 {
+
   type:
     ContextLocationType.WORLD,
+
 
   source:
     ContextSource.REALITY,
 
+
   label:
     "WORLD",
 
+
   id:
-    "default-world",
+    "mysticos-world",
+
 };
 
 
 
+
+
+/**
+ * Legacy compatible signature:
+ *
+ * createContextLocation(
+ *   type,
+ *   id,
+ *   label,
+ *   source
+ * )
+ */
+
 export function createContextLocation(
+
   type:
-    | ContextLocationType
-    | string =
+    ContextLocationType | string =
       ContextLocationType.NONE,
 
+
+  id:
+    string =
+      "context-location",
+
+
+  label:
+    string =
+      "NONE",
+
+
   source:
-    | ContextSource
-    | string =
+    ContextSource | string =
       ContextSource.SYSTEM,
 
-  label =
-    "NONE",
-
-  id =
-    "context-location",
 ):
-  ContextLocationContract {
+ContextLocationContract {
+
 
   const normalizedType =
     Object.values(ContextLocationType)
@@ -148,14 +285,15 @@ export function createContextLocation(
       : ContextLocationType.SPACE;
 
 
+
   const normalizedSource =
     Object.values(ContextSource)
-      .some(
-        value =>
-          value === source,
+      .includes(
+        source as ContextSource,
       )
       ? source as ContextSource
       : ContextSource.SYSTEM;
+
 
 
   return {
@@ -163,10 +301,13 @@ export function createContextLocation(
     type:
       normalizedType,
 
+
     source:
       normalizedSource,
 
+
     label,
+
 
     id,
 
@@ -176,20 +317,27 @@ export function createContextLocation(
 
 
 
-/* =========================================================
- * FOCUS
- * ======================================================= */
+
+
+// =========================================================
+// FOCUS CONTRACT
+// =========================================================
+
 
 export interface ContextFocusContract {
+
 
   type:
     ContextFocusType;
 
+
   label:
     string | null;
 
+
   source:
-    ContextSource;
+    ContextSource | null;
+
 
   id:
     string | null;
@@ -198,23 +346,43 @@ export interface ContextFocusContract {
 
 
 
+
+
 export const DEFAULT_CONTEXT_FOCUS:
-  ContextFocusContract =
+ContextFocusContract =
 {
+
   type:
     ContextFocusType.NONE,
+
 
   label:
     null,
 
+
   source:
-    ContextSource.SYSTEM,
+    null,
+
 
   id:
     null,
+
 };
 
 
+
+
+
+/**
+ * Legacy compatible:
+ *
+ * createContextFocus(
+ *   type,
+ *   id,
+ *   label,
+ *   source
+ * )
+ */
 
 export function createContextFocus(
 
@@ -222,53 +390,71 @@ export function createContextFocus(
     ContextFocusType =
       ContextFocusType.NONE,
 
-  label:
-    string | null =
-      null,
-
-  source:
-    ContextSource =
-      ContextSource.SYSTEM,
 
   id:
     string | null =
       null,
 
+
+  label:
+    string | null =
+      null,
+
+
+  source:
+    ContextSource =
+      ContextSource.SYSTEM,
+
 ):
-  ContextFocusContract {
+ContextFocusContract {
+
 
   return {
 
     type,
 
-    label,
-
-    source,
 
     id,
+
+
+    label,
+
+
+    source,
 
   };
 
 }
+
 
 
 
 export function createEmptyContextFocus():
-  ContextFocusContract {
+ContextFocusContract {
+
 
   return {
+
     ...DEFAULT_CONTEXT_FOCUS,
+
   };
 
 }
-/* =========================================================
- * INTERACTION
- * ======================================================= */
+
+
+
+
+
+// =========================================================
+// INTERACTION
+// =========================================================
+
 
 export interface ContextInteractionContract {
 
   state:
     ContextInteractionState;
+
 
   commandExecutionOwned:
     boolean;
@@ -277,15 +463,21 @@ export interface ContextInteractionContract {
 
 
 
+
 export const DEFAULT_CONTEXT_INTERACTION:
-  ContextInteractionContract =
+ContextInteractionContract =
 {
+
   state:
     ContextInteractionState.PASSIVE,
 
+
   commandExecutionOwned:
     false,
+
 };
+
+
 
 
 
@@ -295,20 +487,19 @@ export function createContextInteraction(
     ContextInteractionState =
       ContextInteractionState.PASSIVE,
 
+
   commandExecutionOwned:
     boolean =
       false,
 
-  _legacy?: unknown,
-
-  __legacy?: unknown,
-
 ):
-  ContextInteractionContract {
+ContextInteractionContract {
+
 
   return {
 
     state,
+
 
     commandExecutionOwned,
 
@@ -318,14 +509,18 @@ export function createContextInteraction(
 
 
 
-/* =========================================================
- * VISIBILITY
- * ======================================================= */
+
+
+// =========================================================
+// VISIBILITY
+// =========================================================
+
 
 export interface ContextVisibilityContract {
 
   visibility:
     ContextVisibility;
+
 
   visible:
     boolean;
@@ -334,16 +529,22 @@ export interface ContextVisibilityContract {
 
 
 
+
+
 export const DEFAULT_CONTEXT_VISIBILITY:
-  ContextVisibilityContract =
+ContextVisibilityContract =
 {
+
   visibility:
     ContextVisibility.SUBTLE,
+
 
   visible:
     true,
 
 };
+
+
 
 
 
@@ -353,20 +554,19 @@ export function createContextVisibility(
     ContextVisibility =
       ContextVisibility.SUBTLE,
 
+
   visible:
     boolean =
       true,
 
-  _legacy?: unknown,
-
-  __legacy?: unknown,
-
 ):
-  ContextVisibilityContract {
+ContextVisibilityContract {
+
 
   return {
 
     visibility,
+
 
     visible,
 
@@ -376,32 +576,43 @@ export function createContextVisibility(
 
 
 
-/* =========================================================
- * CAPABILITY
- * ======================================================= */
+
+
+// =========================================================
+// CAPABILITY
+// =========================================================
+
 
 export interface ContextSurfaceCapabilityContract {
+
 
   canExecuteCommands:
     boolean;
 
+
   canObserveReality:
     boolean;
+
 
   canObservePresence:
     boolean;
 
+
   canResolveFocus:
     boolean;
+
 
   canProvideCommandContext:
     boolean;
 
+
   ownsRealityRenderer:
     boolean;
 
+
   ownsPresenceRenderer:
     boolean;
+
 
   ownsIntelligenceDecision:
     boolean;
@@ -410,21 +621,27 @@ export interface ContextSurfaceCapabilityContract {
 
 
 
+
+
 export const DEFAULT_CONTEXT_CAPABILITY:
-  ContextSurfaceCapabilityContract =
+ContextSurfaceCapabilityContract =
 {
 
   canExecuteCommands:
     false,
 
+
   canObserveReality:
     true,
+
 
   canObservePresence:
     true,
 
+
   canResolveFocus:
     true,
+
 
   canProvideCommandContext:
     true,
@@ -433,8 +650,10 @@ export const DEFAULT_CONTEXT_CAPABILITY:
   ownsRealityRenderer:
     false,
 
+
   ownsPresenceRenderer:
     false,
+
 
   ownsIntelligenceDecision:
     false,
@@ -443,8 +662,9 @@ export const DEFAULT_CONTEXT_CAPABILITY:
 
 
 
+
 export const CONTEXT_SURFACE_CAPABILITIES:
-  ContextSurfaceCapabilityContract =
+ContextSurfaceCapabilityContract =
 {
   ...DEFAULT_CONTEXT_CAPABILITY,
 };
@@ -452,20 +672,25 @@ export const CONTEXT_SURFACE_CAPABILITIES:
 
 
 
-/* =========================================================
- * STATE
- * ======================================================= */
+
+// =========================================================
+// STATE
+// =========================================================
+
 
 export interface ContextSurfaceStateContract {
 
   location:
     ContextLocationContract;
 
+
   focus:
     ContextFocusContract;
 
+
   interaction:
     ContextInteractionContract;
+
 
   visibility:
     ContextVisibilityContract;
@@ -474,18 +699,23 @@ export interface ContextSurfaceStateContract {
 
 
 
+
+
 export const DEFAULT_CONTEXT_STATE:
-  ContextSurfaceStateContract =
+ContextSurfaceStateContract =
 {
 
   location:
     DEFAULT_CONTEXT_LOCATION,
 
+
   focus:
     DEFAULT_CONTEXT_FOCUS,
 
+
   interaction:
     DEFAULT_CONTEXT_INTERACTION,
+
 
   visibility:
     DEFAULT_CONTEXT_VISIBILITY,
@@ -494,20 +724,27 @@ export const DEFAULT_CONTEXT_STATE:
 
 
 
+
+
 export const DEFAULT_CONTEXT_SURFACE_STATE:
-  ContextSurfaceStateContract =
+ContextSurfaceStateContract =
 {
+
   ...DEFAULT_CONTEXT_STATE,
+
 };
 
 
 
 
-/* =========================================================
- * LAYER
- * ======================================================= */
 
-export const ContextSurfaceLayer = {
+// =========================================================
+// CONTRACT
+// =========================================================
+
+
+export const ContextSurfaceLayer =
+{
 
   CONTEXT:
     "CONTEXT",
@@ -515,32 +752,36 @@ export const ContextSurfaceLayer = {
 } as const;
 
 
+
 export type ContextSurfaceLayer =
-  typeof ContextSurfaceLayer[keyof typeof ContextSurfaceLayer];
+ typeof ContextSurfaceLayer[keyof typeof ContextSurfaceLayer];
 
 
 
 
-/* =========================================================
- * CONTRACT
- * ======================================================= */
 
 export interface ContextSurfaceContract {
+
 
   id:
     string;
 
+
   schemaVersion:
     string;
+
 
   layer:
     ContextSurfaceLayer;
 
+
   required:
     boolean;
 
+
   capability:
     ContextSurfaceCapabilityContract;
+
 
   defaultState:
     ContextSurfaceStateContract;
@@ -550,29 +791,30 @@ export interface ContextSurfaceContract {
 
 
 
-export const CONTEXT_SURFACE_CONTRACT_ID =
-  "MCK-UI-SCREEN-001.2";
-
-
 
 export const CONTEXT_SURFACE_CONTRACT:
-  ContextSurfaceContract =
+ContextSurfaceContract =
 {
 
   id:
     CONTEXT_SURFACE_CONTRACT_ID,
 
+
   schemaVersion:
     CONTEXT_SURFACE_CONTRACT_SCHEMA_VERSION,
+
 
   layer:
     ContextSurfaceLayer.CONTEXT,
 
+
   required:
     true,
 
+
   capability:
     CONTEXT_SURFACE_CAPABILITIES,
+
 
   defaultState:
     DEFAULT_CONTEXT_SURFACE_STATE,
@@ -582,25 +824,31 @@ export const CONTEXT_SURFACE_CONTRACT:
 
 
 
-/* =========================================================
- * VALIDATORS
- * ======================================================= */
+
+// =========================================================
+// VALIDATION
+// =========================================================
 
 
 export function validateContextFocus(
   focus:
     ContextFocusContract,
 ):
-  boolean {
+boolean {
+
 
   if(
     focus.type === ContextFocusType.NONE
-  )
-  {
+  ){
+
     return (
+
       focus.id === null &&
+
       focus.label === null
+
     );
+
   }
 
 
@@ -612,186 +860,156 @@ export function validateContextFocus(
 
 
 
+
+
 export function validateContextSurfaceCapabilities(
 
-  capability:
-    ContextSurfaceCapabilityContract =
-      DEFAULT_CONTEXT_CAPABILITY,
+ capability:
+  ContextSurfaceCapabilityContract =
+    DEFAULT_CONTEXT_CAPABILITY,
 
 ):
-  boolean {
+boolean {
 
-  return (
 
-    capability.canObserveReality === true
+ return (
 
-    &&
+  capability.canObserveReality === true &&
 
-    capability.canObservePresence === true
+  capability.canObservePresence === true &&
 
-    &&
+  capability.canResolveFocus === true &&
 
-    capability.canResolveFocus === true
+  capability.canProvideCommandContext === true &&
 
-    &&
+  capability.canExecuteCommands === false &&
 
-    capability.canProvideCommandContext === true
+  capability.ownsRealityRenderer === false &&
 
-    &&
+  capability.ownsPresenceRenderer === false &&
 
-    capability.canExecuteCommands === false
+  capability.ownsIntelligenceDecision === false
 
-    &&
-
-    capability.ownsRealityRenderer === false
-
-    &&
-
-    capability.ownsPresenceRenderer === false
-
-    &&
-
-    capability.ownsIntelligenceDecision === false
-
-  );
+ );
 
 }
+
+
 
 
 
 export function validateContextSurfaceState(
 
-  state:
-    ContextSurfaceStateContract =
-      DEFAULT_CONTEXT_STATE,
+ state:
+  ContextSurfaceStateContract =
+    DEFAULT_CONTEXT_STATE,
 
 ):
-  boolean {
+boolean {
 
-  return !!(
 
-    state.location
+ return !!(
 
-    &&
+  state.location &&
 
-    validateContextFocus(
-      state.focus,
-    )
+  validateContextFocus(
+    state.focus,
+  ) &&
 
-    &&
+  state.interaction &&
 
-    state.interaction
+  state.visibility
 
-    &&
-
-    state.visibility
-
-  );
+ );
 
 }
+
 
 
 
 
 export function validateContextSurfaceContract(
 
-  contract:
-    ContextSurfaceContract =
-      CONTEXT_SURFACE_CONTRACT,
+ contract:
+  ContextSurfaceContract =
+    CONTEXT_SURFACE_CONTRACT,
 
 ):
-  boolean {
-
-  return (
-
-    contract.id ===
-      CONTEXT_SURFACE_CONTRACT_ID
-
-    &&
-
-    contract.schemaVersion ===
-      CONTEXT_SURFACE_CONTRACT_SCHEMA_VERSION
-
-    &&
-
-    contract.layer ===
-      ContextSurfaceLayer.CONTEXT
-
-    &&
-
-    contract.required === true
-
-    &&
-
-    validateContextSurfaceCapabilities(
-      contract.capability,
-    )
-
-    &&
-
-    validateContextSurfaceState(
-      contract.defaultState,
-    )
-
-  );
-
-}
+boolean {
 
 
+ return (
 
-export function validateContextSurfaceCapabilitiesLegacy(
-  capability:
-    ContextSurfaceCapabilityContract =
-      DEFAULT_CONTEXT_CAPABILITY,
-):
-  boolean {
+  contract.id ===
+    CONTEXT_SURFACE_CONTRACT_ID &&
 
-  return validateContextSurfaceCapabilities(
-    capability,
-  );
+
+  contract.schemaVersion ===
+    CONTEXT_SURFACE_CONTRACT_SCHEMA_VERSION &&
+
+
+  contract.layer ===
+    ContextSurfaceLayer.CONTEXT &&
+
+
+  contract.required === true &&
+
+
+  validateContextSurfaceCapabilities(
+    contract.capability,
+  ) &&
+
+
+  validateContextSurfaceState(
+    contract.defaultState,
+  )
+
+ );
 
 }
 
 
 
 
-/* =========================================================
- * HELPERS
- * ======================================================= */
+
+// =========================================================
+// HELPERS
+// =========================================================
+
 
 export function contextOwnsRealityRenderer(
-  capability:
-    ContextSurfaceCapabilityContract =
-      DEFAULT_CONTEXT_CAPABILITY,
+ capability:
+  ContextSurfaceCapabilityContract =
+    DEFAULT_CONTEXT_CAPABILITY,
 ):
-  boolean {
+boolean {
 
-  return capability.ownsRealityRenderer;
+ return capability.ownsRealityRenderer;
 
 }
 
 
 
 export function contextOwnsPresenceRenderer(
-  capability:
-    ContextSurfaceCapabilityContract =
-      DEFAULT_CONTEXT_CAPABILITY,
+ capability:
+  ContextSurfaceCapabilityContract =
+    DEFAULT_CONTEXT_CAPABILITY,
 ):
-  boolean {
+boolean {
 
-  return capability.ownsPresenceRenderer;
+ return capability.ownsPresenceRenderer;
 
 }
 
 
 
 export function canContextExecuteCommands(
-  capability:
-    ContextSurfaceCapabilityContract =
-      DEFAULT_CONTEXT_CAPABILITY,
+ capability:
+  ContextSurfaceCapabilityContract =
+    DEFAULT_CONTEXT_CAPABILITY,
 ):
-  boolean {
+boolean {
 
-  return capability.canExecuteCommands;
+ return capability.canExecuteCommands;
 
 }

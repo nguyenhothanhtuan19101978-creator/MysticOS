@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MCK-UI-SCREEN-001.1
  *
  * Main Screen Composition Contract
@@ -12,9 +12,12 @@ export const MAIN_SCREEN_COMPOSITION_SCHEMA_VERSION =
 export const MAIN_SCREEN_COMPOSITION_CONTRACT_ID =
   "MCK-UI-SCREEN-001.1" as const;
 
-export const MAIN_SCREEN_COMPOSITION_ID =
+export const MAIN_SCREEN_CONTRACT_ID =
   "MCK-UI-SCREEN-001.1" as const;
 
+
+export const MAIN_SCREEN_COMPOSITION_ID =
+  "MCK-UI-SCREEN-001.1" as const;
 
 // ============================================================
 // LAYERS

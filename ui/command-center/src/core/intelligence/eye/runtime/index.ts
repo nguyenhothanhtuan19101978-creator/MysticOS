@@ -1,13 +1,9 @@
-export {
+﻿export {
   RuntimeBehaviorSemanticMapper,
   type RuntimeBehaviorSemanticInput,
 } from "./RuntimeBehaviorSemanticMapper";
 
-export {
-  RuntimeBehaviorAstExtractor,
-  type RuntimeBehaviorAstExtractionInput,
-  type RuntimeBehaviorAstExtractionResult,
-} from "./RuntimeBehaviorAstExtractor";
+
 
 export {
   RuntimeBehaviorSemanticAggregator,
@@ -59,3 +55,13 @@ export {
 export {
   RuntimeBehaviorIntelligenceProfileBuilder,
 } from "./RuntimeBehaviorIntelligenceProfileBuilder";
+
+export type {
+ RuntimeBehaviorObservation
+} from "./contracts/RuntimeBehaviorObservation";
+
+
+export {
+ RuntimeBehaviorObservationAdapter
+} from "./RuntimeBehaviorObservationAdapter";
+
