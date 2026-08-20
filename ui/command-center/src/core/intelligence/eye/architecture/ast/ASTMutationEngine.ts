@@ -8,16 +8,10 @@
 import ts from "typescript";
 
 
-import {
- ASTMutationRequest
-}
-from "./ASTMutationRequest";
+import type { ASTMutationRequest } from "./ASTMutationRequest";
 
 
-import {
- ASTMutationPlan
-}
-from "./ASTMutationPlan";
+import type { ASTMutationPlan } from "./ASTMutationPlan";
 
 
 import {
@@ -120,29 +114,16 @@ export class ASTMutationEngine {
 
 
  ts.factory.createClassDeclaration(
-
-  undefined,
-
-
   [
-   ts.factory.createModifier(
-    ts.SyntaxKind.ExportKeyword
-   )
+    ts.factory.createModifier(
+      ts.SyntaxKind.ExportKeyword,
+    )
   ],
-
-
   request.name,
-
-
   undefined,
-
-
+  undefined,
   [],
-
-
-  []
-
- );
+);
 
 
 

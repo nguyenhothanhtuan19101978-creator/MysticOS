@@ -13,12 +13,13 @@ from "./ArchitectureMemoryRecord";
 
 export class ArchitectureEvolutionEngine {
 
-
+    private readonly store: ArchitectureMemoryStore;
 
     constructor(
-        private store:
-            ArchitectureMemoryStore
-    ){}
+        store: ArchitectureMemoryStore,
+    ) {
+        this.store = store;
+    }
 
 
 

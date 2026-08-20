@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MCK-EYE-INTELLIGENCE-002.2.10
  *
  * Runtime Behavior Intelligence Profile
@@ -12,7 +12,7 @@
  * RuntimeBehaviorSemanticProfile
  *          +
  * RuntimeBehaviorClassification
- *          ↓
+ *          â†“
  * RuntimeBehaviorIntelligenceProfile
  *
  * Safety:
@@ -61,11 +61,7 @@ export function createRuntimeBehaviorIntelligenceProfile(
 ): RuntimeBehaviorIntelligenceProfile {
   const dimensions = classification.dimensions;
 
-  const activeDimensions = Object.entries(
-    dimensions,
-  )
-    .filter(([, value]) => value > 0)
-    .map(([name]) => name);
+  
 
   const maxDimensionValue = Math.max(
     ...Object.values(dimensions),

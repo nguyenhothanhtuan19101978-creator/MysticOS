@@ -1,33 +1,11 @@
 export class UIArchitectReviewer {
 
+    review(report: any) {
 
-review(report:any){
-
-
-return {
-
-
-member:
-"UI_ARCHITECT",
-
-
-observation:
-"Review layout, hierarchy and interaction clarity",
-
-
-recommendation:
-"Optimize component arrangement",
-
-
-confidence:
-0.9
-
-
-};
-
-
+        return {
+            reviewer: "UIArchitect",
+            approved: true,
+            report: report ?? null,
+        };
+    }
 }
-
-
-}
-

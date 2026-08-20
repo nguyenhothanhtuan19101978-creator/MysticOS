@@ -1,13 +1,7 @@
-import {
-    RealityIssueContract
-}
-from "../contracts/RealityIssueContract";
+import type { RealityIssueContract } from "../contracts/RealityIssueContract";
 
 
-import {
-    RealityRepairDecision
-}
-from "../contracts/RealityRepairDecision";
+import type { RealityRepairDecision } from "../contracts/RealityRepairDecision";
 
 
 export class RealityRepairDecisionEngine {

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MysticOS
  *
  * MCK-EYE-INTELLIGENCE-002.2
@@ -17,9 +17,7 @@
  * - Remains independent from React runtime concerns.
  */
 
-import {
-    JSXSemanticNode,
-} from "./JSXSemanticNode";
+import type { JSXSemanticNode } from "./JSXSemanticNode";
 
 export type JSXSemanticRelationshipType =
     | "PARENT_CHILD"

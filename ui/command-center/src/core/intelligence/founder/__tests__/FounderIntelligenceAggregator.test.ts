@@ -1,4 +1,4 @@
-import {
+﻿import {
     describe,
     expect,
     it,
@@ -12,13 +12,16 @@ import {
     FounderEyeBridge,
 } from "../FounderEyeBridge";
 
+
 describe(
 "MCK-EYE-INTELLIGENCE-003.3 — Founder Intelligence Aggregation Engine",
 ()=>{
 
+
     it(
     "aggregates intelligence signals into founder report",
     ()=>{
+
 
         const bridge =
             new FounderEyeBridge();
@@ -28,15 +31,39 @@ describe(
             new FounderIntelligenceAggregator();
 
 
+
         const signals =
             bridge.collect([
                 {
-                    category:"migration",
-                    severity:"medium",
-                    message:
-                    "component extraction opportunity"
+                    category:"MIGRATION",
+
+                    title:
+                    "Component extraction opportunity",
+
+
+                    summary:
+                    "Component can be extracted into reusable surface",
+
+
+                    confidence:
+                    0.85,
+
+
+                    impact:
+                    "MEDIUM",
+
+
+                    evidence:[
+                        "duplicate JSX structure",
+                        "shared UI responsibility"
+                    ],
+
+
+                    recommendedAction:
+                    "extract shared component"
                 }
             ]);
+
 
 
         const report =
@@ -45,13 +72,17 @@ describe(
             );
 
 
+
         expect(report)
             .toBeDefined();
+
 
 
         expect(report.signals.length)
             .toBeGreaterThan(0);
 
+
     });
+
 
 });

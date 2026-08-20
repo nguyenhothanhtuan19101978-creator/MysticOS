@@ -1,7 +1,4 @@
-import {
-    RealityIssueContract
-}
-from "../contracts/RealityIssueContract";
+import type { RealityIssueContract } from "../contracts/RealityIssueContract";
 
 
 export class RealityDiagnosisEngine {

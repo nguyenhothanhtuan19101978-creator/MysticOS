@@ -1,6 +1,4 @@
-import {
-    ArchitectureRealitySignal
-} from "./ArchitectureRealitySignal";
+import type { ArchitectureRealitySignal } from "./ArchitectureRealitySignal";
 
 
 export interface ArchitectureRealityReport {

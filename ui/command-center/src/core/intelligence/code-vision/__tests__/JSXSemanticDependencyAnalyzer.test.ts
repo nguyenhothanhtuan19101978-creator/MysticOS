@@ -1,4 +1,4 @@
-import {
+﻿import {
     describe,
     expect,
     it,
@@ -18,7 +18,7 @@ import {
 
 
 describe(
-"MCK-EYE-INTELLIGENCE-002.4 — JSX Semantic Dependency Intelligence",
+"MCK-EYE-INTELLIGENCE-002.4 â€” JSX Semantic Dependency Intelligence",
 ()=>{
 
 const source = `
@@ -79,7 +79,8 @@ it(
 
 const context =
 createJSXSemanticDependencyContext(
-analyze().tree
+    analyze().tree.file,
+    [],
 );
 
 

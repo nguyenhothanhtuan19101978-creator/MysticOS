@@ -1,13 +1,16 @@
-import {
- ObservationRequestContract
-}
-from "./ObservationRequestContract";
+import type {
+    ObservationRequestContract
+} from "./ObservationRequestContract";
+
+import type {
+    ObservationResponseContract
+} from "./ObservationResponseContract";
 
 
-import {
- ObservationResponseContract
-}
-from "./ObservationResponseContract";
+export type {
+    ObservationRequestContract,
+    ObservationResponseContract,
+};
 
 
 export interface RealityObservationGatewayContract {

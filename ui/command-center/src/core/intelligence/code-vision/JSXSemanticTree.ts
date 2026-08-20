@@ -1,9 +1,7 @@
 ﻿import ts from "typescript";
 
-import {
-    JSXSemanticAttribute,
-    JSXSemanticNode,
-} from "./JSXSemanticNode";
+import type { JSXSemanticNode } from "./JSXSemanticNode";
+import type { JSXSemanticAttribute } from "./JSXSemanticNode";
 
 export interface JSXSemanticTree {
     readonly file: string;
@@ -11,7 +9,7 @@ export interface JSXSemanticTree {
     readonly nodes: Readonly<Record<string, JSXSemanticNode>>;
 }
 
-function getTagName(tagName: ts.JsxTagName): string {
+function getTagName(tagName: ts.JsxOpeningLikeElement["tagName"]): string {
     return tagName.getText();
 }
 
@@ -454,3 +452,4 @@ export function isJSXSemanticTree(
 
     return true;
 }
+

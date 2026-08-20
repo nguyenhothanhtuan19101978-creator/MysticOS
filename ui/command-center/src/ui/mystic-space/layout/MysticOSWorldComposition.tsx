@@ -63,6 +63,12 @@ from "../render3d/components/MysticReality3DRenderer";
 
 
 import {
+    MysticRealityMinimalScene
+}
+from "../reality-safe/MysticRealityMinimalScene";
+
+
+import {
     RuntimeZone
 }
 from "../zones/RuntimeZone";
@@ -218,7 +224,9 @@ export function MysticOSWorldComposition({
                         */}
 
 
-                        <MysticReality3DRenderer />
+                        <MysticReality3DRenderer>
+                            <MysticRealityMinimalScene />
+                        </MysticReality3DRenderer>
 
 
                     </div>

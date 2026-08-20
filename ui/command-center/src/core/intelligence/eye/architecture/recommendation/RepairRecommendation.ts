@@ -5,10 +5,7 @@
  */
 
 
-import {
- ArtifactIntegrityIssue
-}
-from "../scanner/ArtifactIntegrityIssue";
+import type { ArtifactIntegrityIssue } from "../scanner/ArtifactIntegrityIssue";
 
 
 

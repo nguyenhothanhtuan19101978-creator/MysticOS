@@ -146,9 +146,7 @@ synchronized:
 true,
 
 
-visualBound:
-
-visual.glow
+visualBound: Boolean(visual)
 
 };
 

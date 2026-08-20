@@ -1,66 +1,48 @@
-import {
-    JSXSafeMigrationPlan
-} from "./JSXSafeMigrationPlan";
-
-
-import {
-    JSXRefactoringSimulationResult
-} from "./JSXRefactoringSimulationEngine";
+﻿import type { JSXRefactoringSimulation } from "./JSXRefactoringSimulation";
+import type { JSXSafeMigrationPlan } from "./JSXSafeMigrationPlan";
 
 
 export class JSXSafeMigrationPlanner {
 
-
     plan(
-        simulation: JSXRefactoringSimulationResult
+        simulation: JSXRefactoringSimulation,
     ): JSXSafeMigrationPlan[] {
 
-
-        if(
-            !simulation.safe
-        ){
+        if (
+            simulation.safe !== true
+        ) {
             return [];
         }
-
 
         return [
             {
 
                 id:
-                "migration-" +
-                simulation.targetNodeId,
-
+                    "migration-" +
+                    simulation.targetNodeId,
 
                 action:
-                "EXTRACT_COMPONENT",
-
+                    "EXTRACT_COMPONENT",
 
                 targetNodeId:
-                simulation.targetNodeId,
-
+                    simulation.targetNodeId,
 
                 description:
-                "Safely extract JSX node into isolated component",
-
+                    "Safely extract JSX node into isolated component",
 
                 risk:
-                "LOW",
-
+                    "LOW",
 
                 confidence:
-                0.95,
-
+                    0.95,
 
                 reversible:
-                true,
-
+                    true,
 
                 approved:
-                false
+                    false,
 
-            }
+            },
         ];
-
     }
-
 }

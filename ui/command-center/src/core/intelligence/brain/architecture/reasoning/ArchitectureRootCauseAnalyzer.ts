@@ -5,16 +5,10 @@
  */
 
 
-import {
- ArchitectureRootCause
-}
-from "./ArchitectureRootCause";
+import type { ArchitectureRootCause } from "./ArchitectureRootCause";
 
 
-import {
- RootCauseEvidence
-}
-from "./RootCauseEvidence";
+import type { RootCauseEvidence } from "./RootCauseEvidence";
 
 
 

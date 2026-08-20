@@ -1,7 +1,4 @@
-import {
-    ArchitectureRepairAction
-}
-from "./ArchitectureRepairAction";
+import type { ArchitectureRepairAction } from "./ArchitectureRepairAction";
 
 
 

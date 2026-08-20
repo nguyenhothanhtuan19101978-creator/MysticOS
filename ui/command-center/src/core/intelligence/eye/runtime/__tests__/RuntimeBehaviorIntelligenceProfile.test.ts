@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MCK-EYE-INTELLIGENCE-002.2.11
  *
  * Runtime Behavior Intelligence Profile Test Matrix
@@ -31,9 +31,10 @@ function createSemantics(
   overrides: Partial<RuntimeBehaviorSemanticProfile> = {},
 ): RuntimeBehaviorSemanticProfile {
   return {
-    schemaVersion: "1.0",
+    schemaVersion: "1.0" as const,
 
-    componentName: "TestComponent",
+    
+      componentName: "TestComponent",
     sourceFile: "TestComponent.tsx",
 
     interaction: {
@@ -88,7 +89,7 @@ function createClassification(
   overrides: Partial<RuntimeBehaviorClassification> = {},
 ): RuntimeBehaviorClassification {
   return {
-    schemaVersion: "1.0",
+    schemaVersion: "1.0" as const,
 
     complexity: "MINIMAL",
     risk: "LOW",
@@ -126,7 +127,7 @@ function createProfile(
 }
 
 describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
-  describe("IP-01 — Schema Integrity", () => {
+  describe("IP-01 â€” Schema Integrity", () => {
     it("uses schema version 1.0", () => {
       const profile = createProfile(
         createSemantics(),
@@ -156,10 +157,11 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-02 — Component Identity", () => {
+  describe("IP-02 â€” Component Identity", () => {
     it("preserves component identity", () => {
       const semantics = createSemantics({
-        componentName: "MysticCommandCenter",
+        schemaVersion: "1.0" as const,
+      componentName: "MysticCommandCenter",
         sourceFile:
           "src/ui/MysticCommandCenter.tsx",
       });
@@ -179,7 +181,7 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-03 — Semantic Composition", () => {
+  describe("IP-03 â€” Semantic Composition", () => {
     it("preserves the complete semantic profile", () => {
       const semantics = createSemantics({
         interaction: {
@@ -232,7 +234,7 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-04 — Classification Composition", () => {
+  describe("IP-04 â€” Classification Composition", () => {
     it("preserves the complete classification", () => {
       const classification =
         createClassification({
@@ -290,7 +292,7 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-05 — Interaction Signal", () => {
+  describe("IP-05 â€” Interaction Signal", () => {
     it("detects interaction", () => {
       const classification =
         createClassification({
@@ -327,7 +329,7 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-06 — State Signal", () => {
+  describe("IP-06 â€” State Signal", () => {
     it("detects state behavior", () => {
       const classification =
         createClassification({
@@ -353,7 +355,7 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-07 — Effects Signal", () => {
+  describe("IP-07 â€” Effects Signal", () => {
     it("detects effect behavior", () => {
       const classification =
         createClassification({
@@ -379,7 +381,7 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-08 — Async Signal", () => {
+  describe("IP-08 â€” Async Signal", () => {
     it("detects async behavior", () => {
       const classification =
         createClassification({
@@ -405,7 +407,7 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-09 — Command Signal", () => {
+  describe("IP-09 â€” Command Signal", () => {
     it("detects command behavior", () => {
       const classification =
         createClassification({
@@ -431,7 +433,7 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-10 — Navigation Signal", () => {
+  describe("IP-10 â€” Navigation Signal", () => {
     it("detects navigation behavior", () => {
       const classification =
         createClassification({
@@ -457,7 +459,7 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-11 — Dependency Signal", () => {
+  describe("IP-11 â€” Dependency Signal", () => {
     it("detects dependencies", () => {
       const classification =
         createClassification({
@@ -483,7 +485,7 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-12 — Behavior Density", () => {
+  describe("IP-12 â€” Behavior Density", () => {
     it("calculates behavior density", () => {
       const semantics = createSemantics({
         totals: {
@@ -537,7 +539,7 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-13 — Dominant Dimensions", () => {
+  describe("IP-13 â€” Dominant Dimensions", () => {
     it("identifies the strongest dimension", () => {
       const classification =
         createClassification({
@@ -601,10 +603,11 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-14 — Builder Integration", () => {
+  describe("IP-14 â€” Builder Integration", () => {
     it("builds an intelligence profile from a semantic model", () => {
       const model = {
-        componentName: "MysticCommandCenter",
+        schemaVersion: "1.0" as const,
+      componentName: "MysticCommandCenter",
         sourceFile:
           "src/ui/MysticCommandCenter.tsx",
 
@@ -689,10 +692,11 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-15 — Full Operational Profile", () => {
+  describe("IP-15 â€” Full Operational Profile", () => {
     it("builds a complete intelligence representation", () => {
       const semantics = createSemantics({
-        componentName: "MysticOperationalCommandCenter",
+        schemaVersion: "1.0" as const,
+      componentName: "MysticOperationalCommandCenter",
 
         interaction: {
           eventHandlers: [],
@@ -835,7 +839,7 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-16 — Determinism", () => {
+  describe("IP-16 â€” Determinism", () => {
     it("produces identical profiles for identical inputs", () => {
       const semantics = createSemantics({
         totals: {
@@ -874,7 +878,7 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 
-  describe("IP-17 — Source Isolation", () => {
+  describe("IP-17 â€” Source Isolation", () => {
     it("does not mutate semantic input", () => {
       const semantics = createSemantics({
         totals: {
@@ -917,3 +921,6 @@ describe("MCK-EYE-INTELLIGENCE-002.2.11", () => {
     });
   });
 });
+
+
+

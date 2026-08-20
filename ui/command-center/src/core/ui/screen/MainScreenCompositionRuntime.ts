@@ -3,32 +3,20 @@
  *
  * MCK-UI-SCREEN-002
  *
- * Runtime reconciliation with:
- * MCK-UI-SCREEN-001.1
- * MainScreenCompositionContract
+ * Runtime authority for Main Screen Composition.
  *
- * ARCHITECTURAL RULE
- * ------------------
- * MainScreenCompositionContract.ts is the canonical
- * composition source of truth.
- *
- * This runtime owns only:
- * - runtime identity
- * - runtime state
- * - immutable transitions
- * - runtime validation
- *
- * The runtime MUST NOT redefine the canonical screen
- * composition independently.
+ * Rules:
+ * - Immutable transitions
+ * - No React dependency
+ * - No domain ownership
+ * - Preserves MCK-UI-SCREEN-001.1
  */
+
 
 import {
   MAIN_SCREEN_COMPOSITION_CONTRACT,
-  MAIN_SCREEN_COMPOSITION_ID,
-  MAIN_SCREEN_COMPOSITION_SCHEMA_VERSION,
-  MAIN_SCREEN_RESPONSIVE_CONTRACTS,
-  MAIN_SCREEN_SURFACES,
   DEFAULT_MAIN_SCREEN_STATE,
+  validateMainScreenCompositionContract,
 
   MainScreenLayer,
   MainScreenSurface,
@@ -37,772 +25,809 @@ import {
 
   type MainScreenCompositionContract,
   type MainScreenStateContract,
+
 } from "./MainScreenCompositionContract";
 
+
+
 /* -------------------------------------------------------------------------- */
-/* Runtime identity                                                           */
+/* Identity                                                                   */
 /* -------------------------------------------------------------------------- */
+
 
 export const MAIN_SCREEN_COMPOSITION_RUNTIME_ID =
   "mystic-os.main-screen-composition-runtime" as const;
 
+
 export const MAIN_SCREEN_COMPOSITION_RUNTIME_SCHEMA_VERSION =
   "1.0" as const;
 
-/**
- * Backward-compatible runtime version alias.
- */
+
 export const MAIN_SCREEN_COMPOSITION_RUNTIME_VERSION =
   MAIN_SCREEN_COMPOSITION_RUNTIME_SCHEMA_VERSION;
 
+
+
 /* -------------------------------------------------------------------------- */
-/* Canonical layer order                                                      */
+/* Layer order                                                                */
 /* -------------------------------------------------------------------------- */
 
-/**
- * Canonical layer order is inherited directly from
- * MainScreenCompositionContract.ts.
- *
- * No duplicated runtime layer model is permitted.
- */
+
 export const MAIN_SCREEN_LAYER_ORDER:
-  readonly MainScreenLayer[] =
-  Object.freeze([
-    MainScreenLayer.REALITY,
-    MainScreenLayer.PRESENCE,
-    MainScreenLayer.CONTEXT,
-    MainScreenLayer.COMMAND,
-    MainScreenLayer.INTELLIGENCE,
-    MainScreenLayer.SYSTEM,
-  ]);
+readonly MainScreenLayer[] =
+[
+  MainScreenLayer.REALITY,
+  MainScreenLayer.PRESENCE,
+  MainScreenLayer.CONTEXT,
+  MainScreenLayer.COMMAND,
+  MainScreenLayer.INTELLIGENCE,
+  MainScreenLayer.SYSTEM,
+];
+
+
 
 /* -------------------------------------------------------------------------- */
-/* Runtime state                                                              */
+/* Runtime State                                                              */
 /* -------------------------------------------------------------------------- */
+
 
 export interface MainScreenCompositionRuntimeState
-  extends MainScreenStateContract {
-  readonly activeSurface:
-    | MainScreenSurface
-    | null;
+extends MainScreenStateContract {}
 
-  readonly visualState:
-    MainScreenVisualState;
 
-  readonly responsiveMode:
-    MainScreenResponsiveMode;
-}
 
 /* -------------------------------------------------------------------------- */
-/* Runtime contract                                                           */
+/* Layer Definition                                                           */
 /* -------------------------------------------------------------------------- */
 
-export interface MainScreenCompositionRuntimeContract {
-  readonly runtimeId:
-    typeof MAIN_SCREEN_COMPOSITION_RUNTIME_ID;
-
-  readonly schemaVersion:
-    typeof MAIN_SCREEN_COMPOSITION_RUNTIME_SCHEMA_VERSION;
-
-  /**
-   * Compatibility alias.
-   */
-  readonly runtimeVersion:
-    typeof MAIN_SCREEN_COMPOSITION_RUNTIME_SCHEMA_VERSION;
-
-  /**
-   * Canonical composition.
-   */
-  readonly composition:
-    MainScreenCompositionContract;
-
-  /**
-   * Immutable runtime state.
-   */
-  readonly state:
-    MainScreenCompositionRuntimeState;
-
-  /**
-   * Convenience state projections.
-   */
-  readonly activeSurface:
-    MainScreenSurface | null;
-
-  readonly visualState:
-    MainScreenVisualState;
-
-  readonly responsiveMode:
-    MainScreenResponsiveMode;
-
-  /**
-   * Canonical layer projection.
-   */
-  readonly layerOrder:
-    readonly MainScreenLayer[];
-
-  activateSurface(
-    surface: MainScreenSurface,
-  ):
-    MainScreenCompositionRuntimeContract;
-
-  deactivateSurface():
-    MainScreenCompositionRuntimeContract;
-
-  setVisualState(
-    visualState: MainScreenVisualState,
-  ):
-    MainScreenCompositionRuntimeContract;
-
-  setResponsiveMode(
-    responsiveMode: MainScreenResponsiveMode,
-  ):
-    MainScreenCompositionRuntimeContract;
-
-  isValid(): boolean;
-
-  getLayer(
-    layer: MainScreenLayer,
-  ):
-    MainScreenLayerDefinition | null;
-
-  isAbove(
-    upper: MainScreenLayer,
-    lower: MainScreenLayer,
-  ): boolean;
-
-  isBelow(
-    lower: MainScreenLayer,
-    upper: MainScreenLayer,
-  ): boolean;
-}
-
-/* -------------------------------------------------------------------------- */
-/* Runtime layer definition                                                   */
-/* -------------------------------------------------------------------------- */
 
 export interface MainScreenLayerDefinition {
-  readonly layer: MainScreenLayer;
-  readonly zIndex: number;
-  readonly name: string;
+
+  readonly layer:
+    MainScreenLayer;
+
+  readonly zIndex:
+    number;
+
+  readonly name:
+    string;
+
 }
 
-/**
- * Runtime projection of the canonical layer model.
- *
- * The values are derived from MainScreenLayer.
- */
+
+
 export const MAIN_SCREEN_LAYER_DEFINITIONS:
-  readonly MainScreenLayerDefinition[] =
-  Object.freeze([
-    {
-      layer: MainScreenLayer.REALITY,
-      zIndex: MainScreenLayer.REALITY,
-      name: "Reality",
-    },
-    {
-      layer: MainScreenLayer.PRESENCE,
-      zIndex: MainScreenLayer.PRESENCE,
-      name: "Presence",
-    },
-    {
-      layer: MainScreenLayer.CONTEXT,
-      zIndex: MainScreenLayer.CONTEXT,
-      name: "Context",
-    },
-    {
-      layer: MainScreenLayer.COMMAND,
-      zIndex: MainScreenLayer.COMMAND,
-      name: "Command",
-    },
-    {
-      layer: MainScreenLayer.INTELLIGENCE,
-      zIndex: MainScreenLayer.INTELLIGENCE,
-      name: "Intelligence",
-    },
-    {
-      layer: MainScreenLayer.SYSTEM,
-      zIndex: MainScreenLayer.SYSTEM,
-      name: "System",
-    },
-  ]);
+readonly MainScreenLayerDefinition[] =
+[
+  {
+    layer:
+      MainScreenLayer.REALITY,
+
+    zIndex:
+      0,
+
+    name:
+      "Reality",
+  },
+
+
+  {
+    layer:
+      MainScreenLayer.PRESENCE,
+
+    zIndex:
+      10,
+
+    name:
+      "Presence",
+  },
+
+
+  {
+    layer:
+      MainScreenLayer.CONTEXT,
+
+    zIndex:
+      20,
+
+    name:
+      "Context",
+  },
+
+
+  {
+    layer:
+      MainScreenLayer.COMMAND,
+
+    zIndex:
+      30,
+
+    name:
+      "Command",
+  },
+
+
+  {
+    layer:
+      MainScreenLayer.INTELLIGENCE,
+
+    zIndex:
+      40,
+
+    name:
+      "Intelligence",
+  },
+
+
+  {
+    layer:
+      MainScreenLayer.SYSTEM,
+
+    zIndex:
+      50,
+
+    name:
+      "System",
+  },
+
+];
+
+
 
 /* -------------------------------------------------------------------------- */
-/* Default state                                                              */
+/* Runtime Contract                                                           */
 /* -------------------------------------------------------------------------- */
+
+
+export interface MainScreenCompositionRuntimeContract {
+
+
+ readonly runtimeId:
+ typeof MAIN_SCREEN_COMPOSITION_RUNTIME_ID;
+
+
+ readonly schemaVersion:
+ typeof MAIN_SCREEN_COMPOSITION_RUNTIME_SCHEMA_VERSION;
+
+
+ readonly runtimeVersion:
+ typeof MAIN_SCREEN_COMPOSITION_RUNTIME_SCHEMA_VERSION;
+
+
+ readonly composition:
+ MainScreenCompositionContract;
+
+
+ readonly state:
+ MainScreenCompositionRuntimeState;
+
+
+ readonly activeSurface:
+ MainScreenSurface | null;
+
+
+ readonly visualState:
+ MainScreenVisualState;
+
+
+ readonly responsiveMode:
+ MainScreenResponsiveMode;
+
+
+ readonly layerOrder:
+ readonly MainScreenLayer[];
+
+
+
+ activateSurface(
+  surface:
+  MainScreenSurface,
+ ):
+ MainScreenCompositionRuntimeContract;
+
+
+
+ deactivateSurface():
+ MainScreenCompositionRuntimeContract;
+
+
+
+ setVisualState(
+  state:
+  MainScreenVisualState,
+ ):
+ MainScreenCompositionRuntimeContract;
+
+
+
+ setResponsiveMode(
+  mode:
+  MainScreenResponsiveMode,
+ ):
+ MainScreenCompositionRuntimeContract;
+
+
+
+ isValid():
+ boolean;
+
+
+
+ getLayer(
+  layer:
+  MainScreenLayer,
+ ):
+ MainScreenLayerDefinition | null;
+
+
+
+ isAbove(
+  upper:
+  MainScreenLayer,
+
+  lower:
+  MainScreenLayer,
+ ):
+ boolean;
+
+
+
+ isBelow(
+  lower:
+  MainScreenLayer,
+
+  upper:
+  MainScreenLayer,
+ ):
+ boolean;
+
+
+}
+
+
+
+/* -------------------------------------------------------------------------- */
+/* Default State                                                              */
+/* -------------------------------------------------------------------------- */
+
 
 export const DEFAULT_MAIN_SCREEN_COMPOSITION_RUNTIME_STATE:
-  MainScreenCompositionRuntimeState =
-  Object.freeze({
+MainScreenCompositionRuntimeState =
+{
+  ...DEFAULT_MAIN_SCREEN_STATE,
+};
+
+
+
+
+/* -------------------------------------------------------------------------- */
+/* Runtime Builder                                                            */
+/* -------------------------------------------------------------------------- */
+
+
+function buildRuntime(
+ state:
+ MainScreenCompositionRuntimeState,
+):
+MainScreenCompositionRuntimeContract {
+
+
+ const runtime:
+ MainScreenCompositionRuntimeContract =
+ {
+
+  runtimeId:
+  MAIN_SCREEN_COMPOSITION_RUNTIME_ID,
+
+
+  schemaVersion:
+  MAIN_SCREEN_COMPOSITION_RUNTIME_SCHEMA_VERSION,
+
+
+  runtimeVersion:
+  MAIN_SCREEN_COMPOSITION_RUNTIME_VERSION,
+
+
+  composition:
+  MAIN_SCREEN_COMPOSITION_CONTRACT,
+
+
+
+  state,
+
+
+
+  activeSurface:
+  state.activeSurface,
+
+
+
+  visualState:
+  state.visualState,
+
+
+
+  responsiveMode:
+  state.responsiveMode,
+
+
+
+  layerOrder:
+  MAIN_SCREEN_LAYER_ORDER,
+
+
+
+
+  activateSurface(
+    surface:
+    MainScreenSurface,
+  ){
+
+    return buildRuntime({
+
+      ...state,
+
+      activeSurface:
+      surface,
+
+      visualState:
+      MainScreenVisualState.ACTIVE,
+
+    });
+
+  },
+
+
+
+
+  deactivateSurface(){
+
+    return buildRuntime({
+
+      ...state,
+
+      activeSurface:
+      null,
+
+      visualState:
+      MainScreenVisualState.IDLE,
+
+    });
+
+  },
+
+
+
+
+  setVisualState(
     visualState:
-      DEFAULT_MAIN_SCREEN_STATE.visualState,
+    MainScreenVisualState,
+  ){
 
-    activeSurface:
-      DEFAULT_MAIN_SCREEN_STATE.activeSurface,
+    return buildRuntime({
 
+      ...state,
+
+      visualState,
+
+    });
+
+  },
+
+
+
+
+  setResponsiveMode(
     responsiveMode:
-      DEFAULT_MAIN_SCREEN_STATE.responsiveMode,
-  });
+    MainScreenResponsiveMode,
+  ){
 
-/* -------------------------------------------------------------------------- */
-/* Internal helpers                                                           */
-/* -------------------------------------------------------------------------- */
+    return buildRuntime({
 
-function cloneState(
-  state: MainScreenCompositionRuntimeState,
-): MainScreenCompositionRuntimeState {
-  return {
-    visualState: state.visualState,
-    activeSurface: state.activeSurface,
-    responsiveMode: state.responsiveMode,
-  };
+      ...state,
+
+      responsiveMode,
+
+    });
+
+  },
+
+
+
+
+  isValid(){
+
+    return validateMainScreenCompositionRuntime(
+      runtime,
+    );
+
+  },
+
+
+
+
+  getLayer(
+    layer:
+    MainScreenLayer,
+  ){
+
+    return (
+
+      MAIN_SCREEN_LAYER_DEFINITIONS.find(
+        item =>
+        item.layer === layer,
+      )
+
+      ??
+
+      null
+
+    );
+
+  },
+
+
+
+
+  isAbove(
+    upper,
+    lower,
+  ){
+
+    const upperLayer =
+    MAIN_SCREEN_LAYER_DEFINITIONS.find(
+      item =>
+      item.layer === upper,
+    );
+
+
+    const lowerLayer =
+    MAIN_SCREEN_LAYER_DEFINITIONS.find(
+      item =>
+      item.layer === lower,
+    );
+
+
+    if(
+      !upperLayer ||
+      !lowerLayer
+    ){
+
+      return false;
+
+    }
+
+
+    return (
+      upperLayer.zIndex >
+      lowerLayer.zIndex
+    );
+
+  },
+
+
+
+
+  isBelow(
+    lower,
+    upper,
+  ){
+
+    const lowerLayer =
+    MAIN_SCREEN_LAYER_DEFINITIONS.find(
+      item =>
+      item.layer === lower,
+    );
+
+
+    const upperLayer =
+    MAIN_SCREEN_LAYER_DEFINITIONS.find(
+      item =>
+      item.layer === upper,
+    );
+
+
+    if(
+      !lowerLayer ||
+      !upperLayer
+    ){
+
+      return false;
+
+    }
+
+
+    return (
+      lowerLayer.zIndex <
+      upperLayer.zIndex
+    );
+
+  },
+
+
+ };
+
+
+ return runtime;
+
 }
 
-function cloneDefaultState():
-  MainScreenCompositionRuntimeState {
-  return cloneState(
-    DEFAULT_MAIN_SCREEN_COMPOSITION_RUNTIME_STATE,
-  );
-}
 
-function createInitialState(
-  state?: Partial<MainScreenCompositionRuntimeState>,
-): MainScreenCompositionRuntimeState {
-  return {
-    ...cloneDefaultState(),
-    ...state,
-  };
-}
 
 /* -------------------------------------------------------------------------- */
-/* Runtime factory                                                            */
+/* Factory                                                                    */
 /* -------------------------------------------------------------------------- */
+
 
 export function createMainScreenCompositionRuntime(
-  state?: Partial<MainScreenCompositionRuntimeState>,
+ state:
+ Partial<MainScreenCompositionRuntimeState> = {},
 ):
-  MainScreenCompositionRuntimeContract {
-  return createRuntime(
-    createInitialState(state),
-  );
+MainScreenCompositionRuntimeContract {
+
+
+ return buildRuntime({
+
+  ...DEFAULT_MAIN_SCREEN_COMPOSITION_RUNTIME_STATE,
+
+  ...state,
+
+ });
+
 }
 
-/* -------------------------------------------------------------------------- */
-/* Runtime implementation                                                     */
-/* -------------------------------------------------------------------------- */
 
-function createRuntime(
-  state: MainScreenCompositionRuntimeState,
-):
-  MainScreenCompositionRuntimeContract {
-  const runtime =
-    {} as MainScreenCompositionRuntimeContract;
-
-  Object.assign(runtime, {
-    runtimeId:
-      MAIN_SCREEN_COMPOSITION_RUNTIME_ID,
-
-    schemaVersion:
-      MAIN_SCREEN_COMPOSITION_RUNTIME_SCHEMA_VERSION,
-
-    runtimeVersion:
-      MAIN_SCREEN_COMPOSITION_RUNTIME_SCHEMA_VERSION,
-
-    /**
-     * IMPORTANT:
-     *
-     * This is the canonical object imported from
-     * MainScreenCompositionContract.ts.
-     */
-    composition:
-      MAIN_SCREEN_COMPOSITION_CONTRACT,
-
-    state:
-      cloneState(state),
-
-    activeSurface:
-      state.activeSurface,
-
-    visualState:
-      state.visualState,
-
-    responsiveMode:
-      state.responsiveMode,
-
-    layerOrder:
-      MAIN_SCREEN_LAYER_ORDER,
-
-    activateSurface(
-      surface: MainScreenSurface,
-    ):
-      MainScreenCompositionRuntimeContract {
-      if (
-        !Object.values(
-          MainScreenSurface,
-        ).includes(surface)
-      ) {
-        return runtime;
-      }
-
-      return createRuntime({
-        ...runtime.state,
-
-        activeSurface:
-          surface,
-
-        visualState:
-          MainScreenVisualState.ACTIVE,
-      });
-    },
-
-    deactivateSurface():
-      MainScreenCompositionRuntimeContract {
-      return createRuntime({
-        ...runtime.state,
-
-        activeSurface:
-          null,
-
-        visualState:
-          MainScreenVisualState.IDLE,
-      });
-    },
-
-    setVisualState(
-      visualState: MainScreenVisualState,
-    ):
-      MainScreenCompositionRuntimeContract {
-      return createRuntime({
-        ...runtime.state,
-        visualState,
-      });
-    },
-
-    setResponsiveMode(
-      responsiveMode: MainScreenResponsiveMode,
-    ):
-      MainScreenCompositionRuntimeContract {
-      return createRuntime({
-        ...runtime.state,
-        responsiveMode,
-      });
-    },
-
-    isValid():
-      boolean {
-      return validateMainScreenCompositionRuntime(
-        runtime,
-      );
-    },
-
-    getLayer(
-      layer: MainScreenLayer,
-    ):
-      MainScreenLayerDefinition | null {
-      return (
-        MAIN_SCREEN_LAYER_DEFINITIONS.find(
-          definition =>
-            definition.layer === layer,
-        ) ?? null
-      );
-    },
-
-    isAbove(
-      upper: MainScreenLayer,
-      lower: MainScreenLayer,
-    ):
-      boolean {
-      return isMainScreenLayerAbove(
-        upper,
-        lower,
-      );
-    },
-
-    isBelow(
-      lower: MainScreenLayer,
-      upper: MainScreenLayer,
-    ):
-      boolean {
-      return isMainScreenLayerBelow(
-        lower,
-        upper,
-      );
-    },
-  });
-
-  return runtime;
-}
 
 /* -------------------------------------------------------------------------- */
-/* Layer helpers                                                              */
+/* Layer Helpers                                                              */
 /* -------------------------------------------------------------------------- */
+
 
 export function getMainScreenLayerIndex(
-  layer: MainScreenLayer,
-): number {
+  layer:
+  MainScreenLayer,
+):
+number {
+
   return MAIN_SCREEN_LAYER_ORDER.indexOf(
     layer,
   );
+
 }
 
-export function getMainScreenLayer(
-  layer: MainScreenLayer,
-):
-  MainScreenLayerDefinition | null {
-  return (
-    MAIN_SCREEN_LAYER_DEFINITIONS.find(
-      definition =>
-        definition.layer === layer,
-    ) ?? null
-  );
-}
+
 
 export function isMainScreenLayerAbove(
-  upper: MainScreenLayer,
-  lower: MainScreenLayer,
-): boolean {
-  const upperIndex =
-    getMainScreenLayerIndex(upper);
+ upper:
+ MainScreenLayer,
 
-  const lowerIndex =
-    getMainScreenLayerIndex(lower);
+ lower:
+ MainScreenLayer,
+):
+boolean {
 
-  if (
-    upperIndex === -1 ||
-    lowerIndex === -1
-  ) {
-    return false;
-  }
 
-  return upperIndex > lowerIndex;
+ return (
+  getMainScreenLayerIndex(
+    upper,
+  )
+
+  >
+
+  getMainScreenLayerIndex(
+    lower,
+  )
+ );
+
 }
+
+
 
 export function isMainScreenLayerBelow(
-  lower: MainScreenLayer,
-  upper: MainScreenLayer,
-): boolean {
-  const lowerIndex =
-    getMainScreenLayerIndex(lower);
+ lower:
+ MainScreenLayer,
 
-  const upperIndex =
-    getMainScreenLayerIndex(upper);
+ upper:
+ MainScreenLayer,
+):
+boolean {
 
-  if (
-    lowerIndex === -1 ||
-    upperIndex === -1
-  ) {
-    return false;
-  }
 
-  return lowerIndex < upperIndex;
+ return (
+  getMainScreenLayerIndex(
+    lower,
+  )
+
+  <
+
+  getMainScreenLayerIndex(
+    upper,
+  )
+ );
+
 }
 
+
+
 /* -------------------------------------------------------------------------- */
-/* Runtime transitions                                                        */
+/* Actions                                                                    */
 /* -------------------------------------------------------------------------- */
+
 
 export function activateMainScreenSurface(
-  runtime:
-    MainScreenCompositionRuntimeContract,
-  surface:
-    MainScreenSurface,
-):
-  MainScreenCompositionRuntimeContract {
-  return runtime.activateSurface(
-    surface,
-  );
+ runtime:
+ MainScreenCompositionRuntimeContract,
+
+ surface:
+ MainScreenSurface,
+){
+
+ return runtime.activateSurface(
+  surface,
+ );
+
 }
+
+
 
 export function deactivateMainScreenSurface(
-  runtime:
-    MainScreenCompositionRuntimeContract,
-):
-  MainScreenCompositionRuntimeContract {
-  return runtime.deactivateSurface();
+ runtime:
+ MainScreenCompositionRuntimeContract,
+){
+
+ return runtime.deactivateSurface();
+
 }
+
+
 
 export function setMainScreenVisualState(
-  runtime:
-    MainScreenCompositionRuntimeContract,
-  visualState:
-    MainScreenVisualState,
-):
-  MainScreenCompositionRuntimeContract {
-  return runtime.setVisualState(
-    visualState,
-  );
+ runtime:
+ MainScreenCompositionRuntimeContract,
+
+ state:
+ MainScreenVisualState,
+){
+
+ return runtime.setVisualState(
+  state,
+ );
+
 }
+
+
 
 export function setMainScreenResponsiveMode(
-  runtime:
-    MainScreenCompositionRuntimeContract,
-  responsiveMode:
-    MainScreenResponsiveMode,
-):
-  MainScreenCompositionRuntimeContract {
-  return runtime.setResponsiveMode(
-    responsiveMode,
-  );
+ runtime:
+ MainScreenCompositionRuntimeContract,
+
+ mode:
+ MainScreenResponsiveMode,
+){
+
+ return runtime.setResponsiveMode(
+  mode,
+ );
+
 }
+
+
 
 /* -------------------------------------------------------------------------- */
-/* Runtime validation                                                         */
+/* Validation                                                                 */
 /* -------------------------------------------------------------------------- */
 
-function validateLayerOrder(
-  layerOrder:
-    readonly MainScreenLayer[],
-): boolean {
-  if (
-    layerOrder.length !==
-    MAIN_SCREEN_LAYER_ORDER.length
-  ) {
-    return false;
-  }
 
-  for (
-    let index = 0;
-    index <
-    MAIN_SCREEN_LAYER_ORDER.length;
-    index += 1
-  ) {
-    if (
-      layerOrder[index] !==
-      MAIN_SCREEN_LAYER_ORDER[index]
-    ) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-function validateRuntimeState(
-  state:
-    MainScreenCompositionRuntimeState,
-): boolean {
-  if (
-    !Object.values(
-      MainScreenVisualState,
-    ).includes(
-      state.visualState,
-    )
-  ) {
-    return false;
-  }
-
-  if (
-    !Object.values(
-      MainScreenResponsiveMode,
-    ).includes(
-      state.responsiveMode,
-    )
-  ) {
-    return false;
-  }
-
-  if (
-    state.activeSurface !== null &&
-    !Object.values(
-      MainScreenSurface,
-    ).includes(
-      state.activeSurface,
-    )
-  ) {
-    return false;
-  }
-
-  /**
-   * ACTIVE without an active surface is invalid.
-   */
-  if (
-    state.activeSurface === null &&
-    state.visualState ===
-      MainScreenVisualState.ACTIVE
-  ) {
-    return false;
-  }
-
-  return true;
-}
-
-function validateCanonicalComposition(
-  composition:
-    MainScreenCompositionContract,
-): boolean {
-  if (
-    composition !==
-    MAIN_SCREEN_COMPOSITION_CONTRACT
-  ) {
-    return false;
-  }
-
-  if (
-    composition.schemaVersion !==
-    MAIN_SCREEN_COMPOSITION_SCHEMA_VERSION
-  ) {
-    return false;
-  }
-
-  if (
-    composition.id !==
-    MAIN_SCREEN_COMPOSITION_ID
-  ) {
-    return false;
-  }
-
-  if (
-    composition.surfaces !==
-    MAIN_SCREEN_SURFACES
-  ) {
-    return false;
-  }
-
-  if (
-    composition.responsive !==
-    MAIN_SCREEN_RESPONSIVE_CONTRACTS
-  ) {
-    return false;
-  }
-
-  return true;
-}
-
-/**
- * Full runtime validator.
- *
- * This intentionally validates BOTH the runtime projection
- * and its nested immutable state.
- */
 export function validateMainScreenCompositionRuntime(
-  runtime: unknown,
-): boolean {
-  if (
-    runtime === null ||
-    typeof runtime !== "object"
-  ) {
-    return false;
-  }
+ value:
+ unknown,
+):
+boolean {
 
-  const candidate =
-    runtime as Partial<
-      MainScreenCompositionRuntimeContract
-    >;
 
-  if (
-    candidate.runtimeId !==
-    MAIN_SCREEN_COMPOSITION_RUNTIME_ID
-  ) {
-    return false;
-  }
+ if(
+  !value ||
+  typeof value !== "object"
+ ){
 
-  if (
-    candidate.schemaVersion !==
-    MAIN_SCREEN_COMPOSITION_RUNTIME_SCHEMA_VERSION
-  ) {
-    return false;
-  }
+  return false;
 
-  if (
-    candidate.runtimeVersion !==
-    MAIN_SCREEN_COMPOSITION_RUNTIME_SCHEMA_VERSION
-  ) {
-    return false;
-  }
+ }
 
-  if (
-    !candidate.composition ||
-    !validateCanonicalComposition(
-      candidate.composition,
-    )
-  ) {
-    return false;
-  }
 
-  if (
-    !candidate.state ||
-    !validateRuntimeState(
-      candidate.state,
-    )
-  ) {
-    return false;
-  }
+ const runtime =
+ value as MainScreenCompositionRuntimeContract;
 
-  /**
-   * Top-level projections MUST remain synchronized
-   * with nested runtime state.
-   */
-  if (
-    candidate.activeSurface !==
-    candidate.state.activeSurface
-  ) {
-    return false;
-  }
 
-  if (
-    candidate.visualState !==
-    candidate.state.visualState
-  ) {
-    return false;
-  }
 
-  if (
-    candidate.responsiveMode !==
-    candidate.state.responsiveMode
-  ) {
-    return false;
-  }
+ return (
 
-  if (
-    !candidate.layerOrder ||
-    !validateLayerOrder(
-      candidate.layerOrder,
-    )
-  ) {
-    return false;
-  }
+  runtime.runtimeId ===
+  MAIN_SCREEN_COMPOSITION_RUNTIME_ID
 
-  return true;
+
+  &&
+
+
+  runtime.schemaVersion ===
+  MAIN_SCREEN_COMPOSITION_RUNTIME_SCHEMA_VERSION
+
+
+  &&
+
+
+  runtime.runtimeVersion ===
+  MAIN_SCREEN_COMPOSITION_RUNTIME_VERSION
+
+
+  &&
+
+
+  validateMainScreenCompositionContract(
+    runtime.composition,
+  )
+
+
+  &&
+
+
+  runtime.layerOrder ===
+  MAIN_SCREEN_LAYER_ORDER
+
+
+  &&
+
+
+  runtime.state.visualState ===
+  runtime.visualState
+
+
+  &&
+
+
+  runtime.state.activeSurface ===
+  runtime.activeSurface
+
+
+  &&
+
+
+  runtime.state.responsiveMode ===
+  runtime.responsiveMode
+
+ );
+
 }
 
-/* -------------------------------------------------------------------------- */
-/* Runtime type guard                                                         */
-/* -------------------------------------------------------------------------- */
+
 
 export function isMainScreenCompositionRuntime(
-  value: unknown,
+ value:
+ unknown,
 ):
-  value is MainScreenCompositionRuntimeContract {
-  return validateMainScreenCompositionRuntime(
-    value,
-  );
+value is MainScreenCompositionRuntimeContract {
+
+
+ return validateMainScreenCompositionRuntime(
+  value,
+ );
+
 }
 
-/* -------------------------------------------------------------------------- */
-/* Canonical composition guard                                                */
-/* -------------------------------------------------------------------------- */
 
-export function isCanonicalMainScreenComposition(
-  composition: unknown,
-):
-  composition is MainScreenCompositionContract {
-  return (
-    composition ===
-    MAIN_SCREEN_COMPOSITION_CONTRACT
-  );
-}
 
 /* -------------------------------------------------------------------------- */
-/* Canonical singleton                                                        */
+/* Canonical Runtime                                                          */
 /* -------------------------------------------------------------------------- */
+
 
 export const MAIN_SCREEN_COMPOSITION_RUNTIME =
-  createMainScreenCompositionRuntime();
+createMainScreenCompositionRuntime();
 
-/* -------------------------------------------------------------------------- */
-/* Public reset                                                               */
-/* -------------------------------------------------------------------------- */
 
-export function resetMainScreenCompositionRuntime():
-  MainScreenCompositionRuntimeContract {
-  return createMainScreenCompositionRuntime();
+
+export function resetMainScreenCompositionRuntime(){
+
+ return createMainScreenCompositionRuntime();
+
 }

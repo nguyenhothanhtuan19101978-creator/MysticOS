@@ -1,16 +1,21 @@
 ﻿import {
+    createJSXSemanticDependencyGraph,
+} from "./JSXSemanticDependencyGraph";
+
+import type {
     JSXSemanticDependencyGraph,
     JSXSemanticDependencyGraphNode,
     JSXSemanticDependencyGraphEdge,
-    createJSXSemanticDependencyGraph,
 } from "./JSXSemanticDependencyGraph";
 
 
 export interface JSXSemanticDependencyInput {
 
-    readonly sourceId:string;
+    readonly sourceId: string;
 
-    readonly targetId:string;
+    readonly targetId: string;
+
+    readonly type?: string;
 }
 
 
@@ -129,3 +134,6 @@ edges,
 
 
 }
+
+
+

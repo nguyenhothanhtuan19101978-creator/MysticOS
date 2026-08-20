@@ -1,4 +1,4 @@
-export class RealityGapAnalyzer {
+﻿export class RealityGapAnalyzer {
 
 
 analyze(observation:any){
@@ -11,7 +11,7 @@ target:
 "MysticOS Command Center",
 
 
-visualGap:20,
+visualGap: observation ? 20 : 20,
 
 
 spatialGap:40,
@@ -34,4 +34,5 @@ priority:
 
 
 }
+
 

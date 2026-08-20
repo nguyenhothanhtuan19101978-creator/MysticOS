@@ -15,10 +15,7 @@ import fs from "fs";
 import ts from "typescript";
 
 
-import {
- ArtifactIntegrityIssue
-}
-from "./ArtifactIntegrityIssue";
+import type { ArtifactIntegrityIssue } from "./ArtifactIntegrityIssue";
 
 
 

@@ -1,7 +1,7 @@
-import {
+﻿import {
 MysticOSUserCommandInputBridge
 }
-from "../../../core/ui/interaction/command/MysticOSUserCommandInputBridge";
+from "../../../../core/ui/interaction/command/MysticOSUserCommandInputBridge";
 
 
 

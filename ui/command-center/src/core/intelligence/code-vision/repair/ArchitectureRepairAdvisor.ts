@@ -1,5 +1,12 @@
-import type { RepairProposal } from "./RepairProposal";
-import type { RepairEvidence } from "./RepairEvidence";
+﻿import type {
+  RepairProposal
+} from "./RepairProposal";
+
+
+import type {
+  RepairEvidence
+} from "./RepairEvidence";
+
 
 import {
   RepairStrategy
@@ -8,28 +15,28 @@ import {
 
 export interface ArchitectureIssue {
 
-  type: string;
+  type:string;
 
-  file: string;
+  file:string;
 
-  symbol?: string;
+  symbol?:string;
 
-  description: string;
+  description:string;
 
 }
+
 
 
 export class ArchitectureRepairAdvisor {
 
 
   analyze(
-    issues: ArchitectureIssue[]
-  ): RepairProposal[] {
+    issues:ArchitectureIssue[]
+  ):RepairProposal[] {
 
 
     return issues.map(
-      issue =>
-        this.createProposal(issue)
+      issue => this.createProposal(issue)
     );
 
   }
@@ -37,21 +44,19 @@ export class ArchitectureRepairAdvisor {
 
 
   private createProposal(
-    issue: ArchitectureIssue
-  ): RepairProposal {
+    issue:ArchitectureIssue
+  ):RepairProposal {
 
 
-    const evidence: RepairEvidence = {
+    const evidence:RepairEvidence = {
 
-      file: issue.file,
+      file:issue.file,
 
-      symbol: issue.symbol,
+      symbol:issue.symbol,
 
-      description:
-        issue.description,
+      description:issue.description,
 
-      detectedPattern:
-        issue.type,
+      detectedPattern:issue.type,
 
       expectedPattern:
         "Respect architecture boundary"
@@ -59,40 +64,65 @@ export class ArchitectureRepairAdvisor {
     };
 
 
+
     return {
+
 
       id:
         `repair-${Date.now()}`,
 
+      description:
+        issue.description,
+
+
+      targetFile:
+        issue.file,
+
+
+      operation:
+        "CREATE_ADAPTER",
+
+
       issue:
         "DEPENDENCY_VIOLATION",
 
-      severity:
-        "HIGH",
 
       strategy:
         RepairStrategy.CREATE_ADAPTER,
+
+
+      severity:
+        "HIGH",
 
 
       summary:
         `Repair recommendation generated for ${issue.file}`,
 
 
-      evidence:
-        [
-          evidence
-        ],
+
+      evidence:[
+        evidence
+      ],
 
 
-      confidence:
-        {
-          score: 92,
-          level: "HIGH"
-        },
+
+      confidence:{
+        score:92,
+        level:"HIGH"
+      },
 
 
-      approved:
-        false
+
+      riskScore:
+        35,
+
+
+      impactLevel:
+        "MEDIUM",
+
+
+
+      approved:false
 
     };
 

@@ -5,10 +5,7 @@
  */
 
 
-import {
- ArchitecturePattern
-}
-from "./ArchitecturePattern";
+import type { ArchitecturePattern } from "./ArchitecturePattern";
 
 
 

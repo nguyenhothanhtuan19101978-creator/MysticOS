@@ -1,10 +1,6 @@
-import {
-    FounderIntelligenceSignal,
-} from "./FounderIntelligenceSignal";
+import type { FounderIntelligenceSignal } from "./FounderIntelligenceSignal";
 
-import {
-    FounderIntelligenceReport,
-} from "./FounderIntelligenceReport";
+import type { FounderIntelligenceReport } from "./FounderIntelligenceReport";
 
 
 export class FounderIntelligenceAggregator {

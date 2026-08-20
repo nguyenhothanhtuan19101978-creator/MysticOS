@@ -1,9 +1,11 @@
-import {
+﻿import {
   describe,
   expect,
   it,
 } from "vitest";
-
+import type {
+  SystemOverlayContract,
+} from "../SystemOverlayContract";
 import {
   SYSTEM_OVERLAY_CONTRACT,
   SYSTEM_OVERLAY_CONTRACT_ID,
@@ -28,7 +30,7 @@ import {
 } from "../SystemOverlayContract";
 
 describe(
-  "MCK-UI-SCREEN-001.6 — System Overlay Contract",
+  "MCK-UI-SCREEN-001.6 â€” System Overlay Contract",
   () => {
     it("defines the canonical contract identity", () => {
       expect(
@@ -301,11 +303,12 @@ describe(
     });
 
     it("rejects an invalid contract identity", () => {
-      const invalid = {
-        ...SYSTEM_OVERLAY_CONTRACT,
-        id: "INVALID",
-      } as typeof SYSTEM_OVERLAY_CONTRACT;
+      const invalid =
+{
+  ...SYSTEM_OVERLAY_CONTRACT,
 
+  id: "INVALID",
+} as unknown as SystemOverlayContract;
       expect(
         validateSystemOverlayContract(
           invalid,
@@ -314,3 +317,4 @@ describe(
     });
   },
 );
+

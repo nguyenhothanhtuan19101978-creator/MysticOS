@@ -1,4 +1,4 @@
-import {
+﻿import {
   describe,
   expect,
   it,
@@ -27,7 +27,7 @@ import {
 } from "../ContextSurfaceContract";
 
 describe(
-  "MCK-UI-SCREEN-001.3 — Context Surface Contract",
+  "MCK-UI-SCREEN-001.3 â€” Context Surface Contract",
   () => {
     it("defines the canonical contract identity", () => {
       expect(
@@ -324,3 +324,4 @@ describe(
     });
   },
 );
+

@@ -17,10 +17,7 @@ import {
 from "./RepairFrequencyPatternDetector";
 
 
-import {
- PatternDetectionResult
-}
-from "./PatternDetectionResult";
+import type { PatternDetectionResult } from "./PatternDetectionResult";
 
 
 

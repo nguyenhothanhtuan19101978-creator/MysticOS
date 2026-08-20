@@ -1,8 +1,7 @@
 import {
-    CodeFileRegistry,
-    CodeFileRecord
-}
-from "./CodeFileRegistry";
+  CodeFileRegistry,
+} from "./CodeFileRegistry";
+import type { CodeFileRecord } from "./CodeFileRegistry";
 
 
 

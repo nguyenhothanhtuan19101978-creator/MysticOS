@@ -1,9 +1,4 @@
-import {
-
-RealityMetrics
-
-}
-from "../contracts/RealityMetrics";
+import type { RealityMetrics } from "../contracts/RealityMetrics";
 
 
 export class RealityRealityAnalyzer {

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MysticOS
  *
  * MCK-EYE-INTELLIGENCE-002.2
@@ -9,20 +9,16 @@
  * and derives semantic relationships without mutating it.
  */
 
-import {
-    JSXSemanticNode,
-} from "./JSXSemanticNode";
+import type { JSXSemanticNode } from "./JSXSemanticNode";
+
+import type { JSXSemanticTree } from "./JSXSemanticTree";
 
 import {
-    JSXSemanticTree,
-} from "./JSXSemanticTree";
-
-import {
-    JSXSemanticRelationship,
-    JSXSemanticRelationshipType,
-    createJSXSemanticRelationship,
-    isJSXSemanticRelationship,
+  createJSXSemanticRelationship,
+  isJSXSemanticRelationship,
 } from "./JSXSemanticRelationship";
+import type { JSXSemanticRelationshipType } from "./JSXSemanticRelationship";
+import type { JSXSemanticRelationship } from "./JSXSemanticRelationship";
 
 export interface JSXSemanticRelationshipAnalysis {
     readonly file: string;

@@ -1,13 +1,7 @@
-import {
-    ArchitectureRepairRecommendation
-}
-from "../ArchitectureRepairRecommendation";
+import type { ArchitectureRepairRecommendation } from "../ArchitectureRepairRecommendation";
 
 
-import {
-    ArchitectureRepairSimulation
-}
-from "./ArchitectureRepairSimulation";
+import type { ArchitectureRepairSimulation } from "./ArchitectureRepairSimulation";
 
 
 

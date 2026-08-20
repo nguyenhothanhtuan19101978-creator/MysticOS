@@ -5,16 +5,10 @@
  */
 
 
-import {
- ArchitectureSignal
-}
-from "./ArchitectureSignal";
+import type { ArchitectureSignal } from "./ArchitectureSignal";
 
 
-import {
- ArchitectureState
-}
-from "./ArchitectureState";
+import type { ArchitectureState } from "./ArchitectureState";
 
 
 import {

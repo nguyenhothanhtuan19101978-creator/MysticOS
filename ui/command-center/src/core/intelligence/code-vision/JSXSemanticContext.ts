@@ -1,7 +1,7 @@
-﻿import {
-    JSXSemanticAnalysis,
-    JSXSemanticAnalyzer,
+import {
+  JSXSemanticAnalyzer,
 } from "./JSXSemanticAnalyzer";
+import type { JSXSemanticAnalysis } from "./JSXSemanticAnalyzer";
 
 export interface JSXSemanticContext {
     readonly file: string;

@@ -21,10 +21,7 @@
  */
 
 
-import {
-  RepairRecommendation
-}
-from "../recommendation/RepairRecommendation";
+import type { RepairRecommendation } from "../recommendation/RepairRecommendation";
 
 
 import {
@@ -39,10 +36,7 @@ import {
 from "./RepairRollback";
 
 
-import {
-  RepairExecutionResult
-}
-from "./RepairExecutionResult";
+import type { RepairExecutionResult } from "./RepairExecutionResult";
 
 
 import {

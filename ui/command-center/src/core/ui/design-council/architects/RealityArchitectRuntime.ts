@@ -1,4 +1,4 @@
-import { RealityArchitectContract } from "../contracts/RealityArchitectContract";
+import type { RealityArchitectContract } from "../contracts/RealityArchitectContract";
 
 
 export class RealityArchitectRuntime

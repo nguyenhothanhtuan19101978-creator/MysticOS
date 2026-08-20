@@ -1,67 +1,82 @@
 import {
-ScenarioSimulationRunner
-}
-from "./ScenarioSimulationRunner";
-
+    ScenarioSimulationRunner,
+} from "./SimulationScenarioRunner";
 
 import {
-RealityImpactAnalyzer
-}
-from "./RealityImpactAnalyzer";
-
+    RealityImpactAnalyzer,
+} from "./RealityImpactAnalyzer";
 
 import {
-SimulationOutcomeEvaluator
-}
-from "./SimulationOutcomeEvaluator";
+    SimulationOutcomeEvaluator,
+} from "./SimulationOutcomeEvaluator";
 
+import {
+    RealityContextBuilder,
+} from "../reality/RealityContextBuilder";
+
+import type {
+    OperationalRealityState,
+} from "../../../operation/reality/contracts/OperationalRealityStateContract";
+
+import type {
+    OperationalAnomaly,
+} from "../../../operation/reality/contracts/OperationalAnomalyContract";
+
+import type {
+    TempleRealityEvent,
+} from "../../../reality/temple/TempleRealityEvent";
 
 export class UIRealitySimulationEngine {
 
+    runner =
+        new ScenarioSimulationRunner();
 
-runner =
-new ScenarioSimulationRunner();
+    impact =
+        new RealityImpactAnalyzer();
 
+    evaluator =
+        new SimulationOutcomeEvaluator();
 
-impact =
-new RealityImpactAnalyzer();
+    reality =
+        new RealityContextBuilder();
 
+    simulate(
+        surface: string,
+        operationalState?: OperationalRealityState,
+        anomalies: OperationalAnomaly[] = [],
+        templeEvents: TempleRealityEvent[] = [],
+    ) {
 
-evaluator =
-new SimulationOutcomeEvaluator();
+        const realityContext =
+            this.reality.build(
+                operationalState,
+                anomalies,
+                templeEvents,
+            );
 
+        const result =
+            this.runner.run(surface);
 
+        const analysis =
+            this.impact.analyze(
+                result,
+                realityContext,
+            );
 
-simulate(surface:string){
+        return {
 
+            reality:
+                realityContext,
 
-const result =
-this.runner.run(surface);
+            simulation:
+                result,
 
+            analysis,
 
-const analysis =
-this.impact.analyze(result);
-
-
-return {
-
-simulation:
-result,
-
-
-analysis,
-
-
-outcome:
-this.evaluator.evaluate(
-analysis
-)
-
-
-};
-
-
-}
-
-
+            outcome:
+                this.evaluator.evaluate(
+                    analysis,
+                ),
+        };
+    }
 }

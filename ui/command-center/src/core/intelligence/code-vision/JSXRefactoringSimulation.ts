@@ -1,4 +1,4 @@
-export type JSXSimulationResult =
+﻿export type JSXSimulationResult =
     | "SAFE"
     | "RISK"
     | "BLOCKED";
@@ -6,23 +6,20 @@ export type JSXSimulationResult =
 
 export interface JSXRefactoringSimulation {
 
+    readonly originalNodeCount: number;
 
-    originalNodeCount:number;
+    readonly projectedNodeCount: number;
 
+    readonly removedDependencies: number;
 
-    projectedNodeCount:number;
+    readonly addedDependencies: number;
 
+    readonly result: JSXSimulationResult;
 
-    removedDependencies:number;
+    readonly safe: boolean;
 
+    readonly targetNodeId: string;
 
-    addedDependencies:number;
-
-
-    result:
-        JSXSimulationResult;
-
-
-    valid:boolean;
+    readonly valid: boolean;
 
 }

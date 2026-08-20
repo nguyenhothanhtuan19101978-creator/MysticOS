@@ -1,97 +1,63 @@
-import {
-    JSXSemanticDependencyGraph
-} from "./JSXSemanticDependencyGraph";
-
-
-import {
-    JSXRefactorProposal
-} from "./JSXRefactorProposal";
-
-
-import {
-    JSXRefactoringSimulation
-} from "./JSXRefactoringSimulation";
-
+﻿import type { JSXSemanticDependencyGraph } from "./JSXSemanticDependencyGraph";
+import type { JSXRefactorProposal } from "./JSXRefactorProposal";
+import type { JSXRefactoringSimulation } from "./JSXRefactoringSimulation";
 
 
 export class JSXRefactoringSimulationEngine {
 
+    simulate(
+        graph: JSXSemanticDependencyGraph,
+        proposal: JSXRefactorProposal,
+    ): JSXRefactoringSimulation {
 
+        const dependencies =
+            graph.edges;
 
-simulate(
+        const originalNodeCount =
+            new Set(
+                dependencies.flatMap(
+                    edge => [
+                        edge.sourceId,
+                        edge.targetId,
+                    ],
+                ),
+            ).size;
 
-    graph:JSXSemanticDependencyGraph,
+        const removedDependencies =
+            proposal.affectedNodes.length;
 
-    proposal:JSXRefactorProposal
+        const projectedNodeCount =
+            Math.max(
+                1,
+                originalNodeCount - removedDependencies + 1,
+            );
 
-):JSXRefactoringSimulation {
+        const result =
+            removedDependencies <= dependencies.length
+                ? "SAFE"
+                : "BLOCKED";
 
+        return {
 
+            originalNodeCount,
 
-const dependencies =
-    graph.edges ??
-    graph.dependencies ??
-    [];
+            projectedNodeCount,
 
+            removedDependencies,
 
+            addedDependencies: 1,
 
-const originalNodeCount =
-    new Set(
-        dependencies.flatMap(
-            edge => [
-                edge.sourceId,
-                edge.targetId
-            ]
-        )
-    ).size;
+            result,
 
+            safe:
+                result === "SAFE"
+                && proposal.safe === true,
 
+            targetNodeId:
+                proposal.sourceId,
 
-const removedDependencies =
-    proposal.affectedNodes.length;
+            valid: true,
 
-
-
-const projectedNodeCount =
-    Math.max(
-        1,
-        originalNodeCount - removedDependencies + 1
-    );
-
-
-
-const result =
-    removedDependencies <= dependencies.length
-        ? "SAFE"
-        : "BLOCKED";
-
-
-
-return {
-
-
-originalNodeCount,
-
-
-projectedNodeCount,
-
-
-removedDependencies,
-
-
-addedDependencies:1,
-
-
-result,
-
-
-valid:true
-
-
-};
-
-
-}
-
-
+        };
+    }
 }

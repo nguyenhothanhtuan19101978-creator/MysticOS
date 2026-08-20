@@ -1,4 +1,4 @@
-import {
+﻿import {
   describe,
   expect,
   it,
@@ -32,9 +32,11 @@ import {
   MainScreenResponsiveMode,
 } from "../MainScreenCompositionContract";
 
+
 describe(
   "MCK-UI-SCREEN-002 — Main Screen Composition Runtime",
   () => {
+
     it("defines the canonical runtime identity", () => {
       const runtime =
         createMainScreenCompositionRuntime();
@@ -48,6 +50,7 @@ describe(
       );
     });
 
+
     it("creates a valid default runtime", () => {
       const runtime =
         createMainScreenCompositionRuntime();
@@ -59,6 +62,7 @@ describe(
       ).toBe(true);
     });
 
+
     it("starts without an active surface", () => {
       const runtime =
         createMainScreenCompositionRuntime();
@@ -69,6 +73,7 @@ describe(
         runtime.state.activeSurface,
       ).toBeNull();
     });
+
 
     it("starts in IDLE visual state", () => {
       const runtime =
@@ -85,6 +90,7 @@ describe(
       );
     });
 
+
     it("starts in desktop responsive mode", () => {
       const runtime =
         createMainScreenCompositionRuntime();
@@ -93,6 +99,7 @@ describe(
         MainScreenResponsiveMode.DESKTOP,
       );
     });
+
 
     it("defines the canonical six-layer order", () => {
       expect(MAIN_SCREEN_LAYER_ORDER).toEqual([
@@ -105,6 +112,7 @@ describe(
       ]);
     });
 
+
     it("keeps Reality as the deepest layer", () => {
       expect(
         getMainScreenLayerIndex(
@@ -113,6 +121,7 @@ describe(
       ).toBe(0);
     });
 
+
     it("keeps System as the highest layer", () => {
       expect(
         getMainScreenLayerIndex(
@@ -120,6 +129,7 @@ describe(
         ),
       ).toBe(5);
     });
+
 
     it("recognizes Intelligence above Command", () => {
       expect(
@@ -130,6 +140,7 @@ describe(
       ).toBe(true);
     });
 
+
     it("recognizes Command below Intelligence", () => {
       expect(
         isMainScreenLayerBelow(
@@ -138,6 +149,7 @@ describe(
         ),
       ).toBe(true);
     });
+
 
     it("activates a screen surface", () => {
       const runtime =
@@ -170,6 +182,7 @@ describe(
       ).toBe(true);
     });
 
+
     it("deactivates the active surface", () => {
       const runtime =
         createMainScreenCompositionRuntime();
@@ -195,6 +208,7 @@ describe(
         MainScreenVisualState.IDLE,
       );
     });
+
 
     it("changes visual state", () => {
       const runtime =
@@ -229,6 +243,7 @@ describe(
       ).toBe(true);
     });
 
+
     it("changes responsive mode", () => {
       const runtime =
         createMainScreenCompositionRuntime();
@@ -256,6 +271,7 @@ describe(
       ).toBe(true);
     });
 
+
     it("does not mutate the previous runtime when activating", () => {
       const runtime =
         createMainScreenCompositionRuntime();
@@ -272,7 +288,8 @@ describe(
       );
     });
 
-    it("does not mutate the previous runtime when changing visual state", () => {
+
+    it("does not mutate previous runtime when changing visual state", () => {
       const runtime =
         createMainScreenCompositionRuntime();
 
@@ -292,7 +309,8 @@ describe(
       );
     });
 
-    it("does not mutate the previous runtime when changing responsive mode", () => {
+
+    it("does not mutate previous runtime when changing responsive mode", () => {
       const runtime =
         createMainScreenCompositionRuntime();
 
@@ -306,14 +324,17 @@ describe(
       );
     });
 
-    it("rejects a corrupted runtime identity", () => {
+
+    it("rejects corrupted runtime identity", () => {
       const runtime =
         createMainScreenCompositionRuntime();
 
-      const invalid = {
-        ...runtime,
-        runtimeId: "INVALID",
-      } as typeof runtime;
+      const invalid =
+        {
+          ...runtime,
+          runtimeId: "INVALID",
+        } as unknown as typeof runtime;
+
 
       expect(
         validateMainScreenCompositionRuntime(
@@ -322,17 +343,20 @@ describe(
       ).toBe(false);
     });
 
-    it("rejects a corrupted layer ordering", () => {
+
+    it("rejects corrupted layer ordering", () => {
       const runtime =
         createMainScreenCompositionRuntime();
 
-      const invalid = {
-        ...runtime,
-        layerOrder: [
-          MainScreenLayer.SYSTEM,
-          ...MAIN_SCREEN_LAYER_ORDER.slice(1),
-        ],
-      } as typeof runtime;
+      const invalid =
+        {
+          ...runtime,
+          layerOrder: [
+            MainScreenLayer.SYSTEM,
+            ...MAIN_SCREEN_LAYER_ORDER.slice(1),
+          ],
+        } as unknown as typeof runtime;
+
 
       expect(
         validateMainScreenCompositionRuntime(
@@ -340,16 +364,19 @@ describe(
         ),
       ).toBe(false);
     });
+
 
     it("rejects inconsistent active surface state", () => {
       const runtime =
         createMainScreenCompositionRuntime();
 
-      const invalid = {
-        ...runtime,
-        activeSurface:
-          MainScreenSurface.COMMAND,
-      } as typeof runtime;
+      const invalid =
+        {
+          ...runtime,
+          activeSurface:
+            MainScreenSurface.COMMAND,
+        } as unknown as typeof runtime;
+
 
       expect(
         validateMainScreenCompositionRuntime(
@@ -357,16 +384,19 @@ describe(
         ),
       ).toBe(false);
     });
+
 
     it("rejects inconsistent visual state", () => {
       const runtime =
         createMainScreenCompositionRuntime();
 
-      const invalid = {
-        ...runtime,
-        visualState:
-          MainScreenVisualState.ACTIVE,
-      } as typeof runtime;
+      const invalid =
+        {
+          ...runtime,
+          visualState:
+            MainScreenVisualState.ACTIVE,
+        } as unknown as typeof runtime;
+
 
       expect(
         validateMainScreenCompositionRuntime(
@@ -374,16 +404,19 @@ describe(
         ),
       ).toBe(false);
     });
+
 
     it("rejects inconsistent responsive state", () => {
       const runtime =
         createMainScreenCompositionRuntime();
 
-      const invalid = {
-        ...runtime,
-        responsiveMode:
-          MainScreenResponsiveMode.MOBILE,
-      } as typeof runtime;
+      const invalid =
+        {
+          ...runtime,
+          responsiveMode:
+            MainScreenResponsiveMode.MOBILE,
+        } as unknown as typeof runtime;
+
 
       expect(
         validateMainScreenCompositionRuntime(
@@ -392,7 +425,8 @@ describe(
       ).toBe(false);
     });
 
-    it("preserves the canonical composition contract", () => {
+
+    it("preserves canonical composition contract", () => {
       const runtime =
         createMainScreenCompositionRuntime();
 
@@ -406,11 +440,13 @@ describe(
         runtime.composition.schemaVersion,
       ).toBe("1.0");
 
+
       expect(
         validateMainScreenCompositionRuntime(
           runtime,
         ),
       ).toBe(true);
     });
+
   },
 );

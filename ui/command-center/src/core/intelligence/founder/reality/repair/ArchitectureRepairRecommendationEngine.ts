@@ -1,13 +1,7 @@
-import {
-    ArchitectureRealitySignal
-}
-from "../ArchitectureRealitySignal";
+import type { ArchitectureRealitySignal } from "../ArchitectureRealitySignal";
 
 
-import {
-    ArchitectureRepairRecommendation
-}
-from "./ArchitectureRepairRecommendation";
+import type { ArchitectureRepairRecommendation } from "./ArchitectureRepairRecommendation";
 
 
 

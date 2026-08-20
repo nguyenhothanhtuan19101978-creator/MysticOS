@@ -1,7 +1,4 @@
-import {
-    ArchitectureRepairSimulation
-}
-from "./ArchitectureRepairSimulation";
+import type { ArchitectureRepairSimulation } from "./ArchitectureRepairSimulation";
 
 
 

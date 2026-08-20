@@ -1,4 +1,4 @@
-import {
+﻿import {
   describe,
   expect,
   it,
@@ -29,7 +29,7 @@ import {
 } from "../CommandSurfaceContract";
 
 describe(
-  "MCK-UI-SCREEN-001.4 — Command Surface Contract",
+  "MCK-UI-SCREEN-001.4 â€” Command Surface Contract",
   () => {
     it("defines the canonical contract identity", () => {
       expect(
@@ -76,8 +76,10 @@ describe(
       ).toBe(true);
 
       expect(
-        canCommandRequestExecution(),
-      ).toBe(true);
+  canCommandRequestExecution(
+    COMMAND_SURFACE_CAPABILITIES,
+  ),
+).toBe(true);
     });
 
     it("cannot execute domain logic", () => {
@@ -87,8 +89,10 @@ describe(
       ).toBe(false);
 
       expect(
-        canCommandExecuteDomainLogic(),
-      ).toBe(false);
+  canCommandExecuteDomainLogic(
+    COMMAND_SURFACE_CAPABILITIES,
+  ),
+).toBe(false);
     });
 
     it("does not own execution engine", () => {
@@ -98,8 +102,10 @@ describe(
       ).toBe(false);
 
       expect(
-        commandSurfaceOwnsExecutionEngine(),
-      ).toBe(false);
+  commandSurfaceOwnsExecutionEngine(
+    COMMAND_SURFACE_CAPABILITIES,
+  ),
+).toBe(false);
     });
 
     it("does not own Reality renderer", () => {
@@ -385,3 +391,4 @@ describe(
     });
   },
 );
+

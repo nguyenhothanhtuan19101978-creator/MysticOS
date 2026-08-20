@@ -5,10 +5,7 @@
  */
 
 
-import {
- EvolutionObservation
-}
-from "./EvolutionObservation";
+import type { EvolutionObservation } from "./EvolutionObservation";
 
 
 

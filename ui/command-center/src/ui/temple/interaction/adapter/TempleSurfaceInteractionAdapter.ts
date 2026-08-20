@@ -54,15 +54,7 @@ experience.event
 click(surfaceId:string){
 
 
-const experience =
-
-templeCommandExperienceLayer.dispatch(
-
-surfaceId,
-
-"CLICK"
-
-);
+templeCommandExperienceLayer.dispatch(surfaceId, "CLICK");
 
 
 

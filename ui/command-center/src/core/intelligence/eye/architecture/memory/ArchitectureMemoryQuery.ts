@@ -5,10 +5,7 @@
  */
 
 
-import {
- ArchitectureMemoryNode
-}
-from "./ArchitectureMemoryNode";
+import type { ArchitectureMemoryNode } from "./ArchitectureMemoryNode";
 
 
 

@@ -1,7 +1,4 @@
-import {
-RealityLiveEvidence
-}
-from "../contracts/RealityLiveEvidence";
+import type { RealityLiveEvidence } from "../contracts/RealityLiveEvidence";
 
 
 export class MysticEyesLiveEvidenceCollector {

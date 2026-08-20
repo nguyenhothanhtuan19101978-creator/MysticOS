@@ -1,4 +1,4 @@
-import {
+﻿import {
   describe,
   expect,
   it,
@@ -21,7 +21,7 @@ import {
 } from "../RealityPresenceLayerContract";
 
 describe(
-  "MCK-UI-SCREEN-001.2 — Reality / Presence Layer Contract",
+  "MCK-UI-SCREEN-001.2 â€” Reality / Presence Layer Contract",
   () => {
     it("defines the correct contract identity", () => {
       expect(
@@ -253,3 +253,4 @@ describe(
     });
   },
 );
+

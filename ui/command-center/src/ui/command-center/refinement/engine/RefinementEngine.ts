@@ -1,7 +1,7 @@
-export class RefinementEngine {
+﻿export class RefinementEngine {
 
 
-analyze(reviews:any[]){
+analyze(_reviews:any[]){
 
 
 return {

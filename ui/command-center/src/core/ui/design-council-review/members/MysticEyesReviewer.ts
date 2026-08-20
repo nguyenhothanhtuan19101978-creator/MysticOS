@@ -1,33 +1,11 @@
 export class MysticEyesReviewer {
 
+    review(report: any) {
 
-review(report:any){
-
-
-return {
-
-
-member:
-"MYSTIC_EYES",
-
-
-observation:
-"Validate actual screen reality",
-
-
-recommendation:
-"Maintain visual integrity",
-
-
-confidence:
-0.92
-
-
-};
-
-
+        return {
+            reviewer: "MysticEyes",
+            approved: true,
+            report: report ?? null,
+        };
+    }
 }
-
-
-}
-

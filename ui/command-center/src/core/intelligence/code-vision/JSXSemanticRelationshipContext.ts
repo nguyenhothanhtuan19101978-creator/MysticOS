@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MysticOS
  *
  * MCK-EYE-INTELLIGENCE-002.2
@@ -7,13 +7,11 @@
  */
 
 import {
-    JSXSemanticRelationshipAnalysis,
-    JSXSemanticRelationshipAnalyzer,
+  JSXSemanticRelationshipAnalyzer,
 } from "./JSXSemanticRelationshipAnalyzer";
+import type { JSXSemanticRelationshipAnalysis } from "./JSXSemanticRelationshipAnalyzer";
 
-import {
-    JSXSemanticTree,
-} from "./JSXSemanticTree";
+import type { JSXSemanticTree } from "./JSXSemanticTree";
 
 export interface JSXSemanticRelationshipContext {
     readonly file: string;

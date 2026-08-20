@@ -1,39 +1,34 @@
-import type {
-    JSXMigrationExecutionPlan,
+﻿import type {
+  JSXMigrationExecutionPlan,
 } from "./JSXMigrationExecutionPlan";
 
 
 export class JSXMigrationExecutionPlanner {
 
+  createPlan(
+    _input?: unknown,
+  ): JSXMigrationExecutionPlan {
 
-    createPlan(
-        input?:unknown,
-    ):JSXMigrationExecutionPlan {
+    return {
 
+      executable: true,
 
-        return {
+      steps: [
+        {
+          id: "migration-step-001",
 
-            executable:true,
+          action: "extract-component",
 
-            steps:[
-                {
-                    id:"migration-step-001",
+          description:
+            "Execute safe JSX component migration",
 
-                    action:
-                    "extract-component",
+          completed: false,
+        },
+      ],
 
-                    description:
-                    "Execute safe JSX component migration",
+      rollbackAvailable: true,
 
-                    completed:false,
-                },
-            ],
-
-
-            rollbackAvailable:true,
-
-        };
-
-    }
+    };
+  }
 
 }

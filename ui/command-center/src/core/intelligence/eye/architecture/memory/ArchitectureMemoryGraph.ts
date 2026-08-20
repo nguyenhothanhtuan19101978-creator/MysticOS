@@ -5,16 +5,10 @@
  */
 
 
-import {
- ArchitectureMemoryNode
-}
-from "./ArchitectureMemoryNode";
+import type { ArchitectureMemoryNode } from "./ArchitectureMemoryNode";
 
 
-import {
- ArchitectureMemoryEdge
-}
-from "./ArchitectureMemoryEdge";
+import type { ArchitectureMemoryEdge } from "./ArchitectureMemoryEdge";
 
 
 

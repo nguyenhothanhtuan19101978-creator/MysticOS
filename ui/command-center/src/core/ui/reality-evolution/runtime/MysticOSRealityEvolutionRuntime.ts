@@ -3,7 +3,7 @@ import {
 RealityEvolutionProposalEngine
 
 }
-from "../proposal/RealityEvolutionProposalEngine";
+from "./proposal/RealityEvolutionProposalEngine";
 
 
 import {
@@ -11,7 +11,7 @@ import {
 RealityEvolutionExecutor
 
 }
-from "../executor/RealityEvolutionExecutor";
+from "./executor/RealityEvolutionExecutor";
 
 
 import {
@@ -19,7 +19,7 @@ import {
 RealityEvolutionValidator
 
 }
-from "../validator/RealityEvolutionValidator";
+from "./validator/RealityEvolutionValidator";
 
 
 

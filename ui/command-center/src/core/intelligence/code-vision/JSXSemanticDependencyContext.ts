@@ -1,6 +1,4 @@
-import {
-    JSXSemanticDependency,
-} from "./JSXSemanticDependency";
+import type { JSXSemanticDependency } from "./JSXSemanticDependency";
 
 
 export interface JSXSemanticDependencyContext {

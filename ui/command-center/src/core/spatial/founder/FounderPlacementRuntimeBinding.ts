@@ -9,7 +9,7 @@
 
 
 import type {
-    FounderSpatialPlacementContract
+    FounderSpacePlacementContract
 }
 from "./FounderSpacePlacementContract";
 
@@ -50,7 +50,7 @@ export class FounderPlacementRuntimeBinding {
     bind(
 
         placement:
-        FounderSpatialPlacementContract
+        FounderSpacePlacementContract
 
     ):
 
@@ -93,3 +93,4 @@ export class FounderPlacementRuntimeBinding {
 
 
 }
+

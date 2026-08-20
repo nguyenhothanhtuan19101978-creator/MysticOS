@@ -5,10 +5,7 @@
  */
 
 
-import {
- ArchitectureDriftSignal
-}
-from "./ArchitectureDriftSignal";
+import type { ArchitectureDriftSignal } from "./ArchitectureDriftSignal";
 
 
 import {

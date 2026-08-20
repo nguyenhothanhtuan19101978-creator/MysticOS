@@ -1,5 +1,6 @@
-import React, {
-    Component,
+﻿import { Component } from "react";
+
+import type {
     ReactNode
 } from "react";
 
@@ -131,4 +132,5 @@ return this.props.children;
 
 
 }
+
 

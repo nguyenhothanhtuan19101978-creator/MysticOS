@@ -1,11 +1,9 @@
-﻿import {
-    JSXSemanticDataflowAnalysis,
-    JSXSemanticDataflowAnalyzer,
-} from "./JSXSemanticDataflowAnalyzer";
-
 import {
-    JSXSemanticTree,
-} from "./JSXSemanticTree";
+  JSXSemanticDataflowAnalyzer,
+} from "./JSXSemanticDataflowAnalyzer";
+import type { JSXSemanticDataflowAnalysis } from "./JSXSemanticDataflowAnalyzer";
+
+import type { JSXSemanticTree } from "./JSXSemanticTree";
 
 export interface JSXSemanticDataflowContext {
     readonly file: string;

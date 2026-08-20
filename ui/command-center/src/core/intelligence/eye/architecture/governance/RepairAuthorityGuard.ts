@@ -1,5 +1,4 @@
-import {ArchitectureRepairPlan}
-from "../contracts/ArchitectureRepairPlan";
+import type { ArchitectureRepairPlan } from "../contracts/ArchitectureRepairPlan";
 
 
 export class RepairAuthorityGuard {

@@ -1,7 +1,4 @@
-import {
-    JSXMigrationRisk
-}
-from "./JSXSafeMigrationPlan";
+import type { JSXMigrationRisk } from "./JSXSafeMigrationPlan";
 
 
 export class JSXMigrationRiskAnalyzer {

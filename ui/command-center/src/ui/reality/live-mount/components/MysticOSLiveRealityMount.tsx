@@ -1,4 +1,3 @@
-import React from "react";
 
 
 import {
@@ -6,7 +5,7 @@ import {
 MysticOSRealityRoot
 
 }
-from "../root/components/MysticOSRealityRoot";
+from "../../root/components/MysticOSRealityRoot";
 
 
 export function MysticOSLiveRealityMount(){

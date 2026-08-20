@@ -8,16 +8,10 @@
 import fs from "fs";
 
 
-import {
- RepairSimulation
-}
-from "./RepairSimulation";
+import type { RepairSimulation } from "./RepairSimulation";
 
 
-import {
- RepairRecommendation
-}
-from "../recommendation/RepairRecommendation";
+import type { RepairRecommendation } from "../recommendation/RepairRecommendation";
 
 
 

@@ -1,29 +1,15 @@
-import React from "react";
+﻿import { TempleShell } from "../../../temple/components/TempleShell";
 
-
-import {
-
-TempleShell
-
+export function RealityReconstructionLive() {
+    return (
+        <div className="mysticos-reality-live">
+            <TempleShell
+                title="Reality Reconstruction"
+                state="LIVE"
+                visualState="ACTIVE"
+            >
+                <div data-reality-reconstruction="live" />
+            </TempleShell>
+        </div>
+    );
 }
-from "../../temple/components/TempleShell";
-
-
-export function RealityReconstructionLive(){
-
-
-return (
-
-<div className="mysticos-reality-live">
-
-
-<TempleShell />
-
-
-</div>
-
-);
-
-
-}
-

@@ -1,7 +1,7 @@
 import {
 getRealityBindings
 }
-from "./RealitySurfaceBindingRegistry";
+from "../binding/RealitySurfaceBindingRegistry";
 
 
 export class RealitySurfaceBindingRuntime {

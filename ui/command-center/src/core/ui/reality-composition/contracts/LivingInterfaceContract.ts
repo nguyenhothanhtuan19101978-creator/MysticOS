@@ -1,3 +1,5 @@
+﻿import type { WorldCompositionContract } from "./WorldCompositionContract";
+
 export interface LivingInterfaceContract {
 
  surface:string;
@@ -10,3 +12,4 @@ export interface LivingInterfaceContract {
   | "EVOLVING";
 
 }
+

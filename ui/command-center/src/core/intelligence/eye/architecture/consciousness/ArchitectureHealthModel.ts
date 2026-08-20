@@ -5,10 +5,7 @@
  */
 
 
-import {
- ArchitectureState
-}
-from "./ArchitectureState";
+import type { ArchitectureState } from "./ArchitectureState";
 
 
 

@@ -1,13 +1,6 @@
-import {
-
-    ArchitectureRule,
-
-    ArchitectureContext,
-
-    ArchitectureResult
-
-}
-from "./ArchitectureRule";
+import type { ArchitectureResult } from "./ArchitectureRule";
+import type { ArchitectureContext } from "./ArchitectureRule";
+import type { ArchitectureRule } from "./ArchitectureRule";
 
 
 

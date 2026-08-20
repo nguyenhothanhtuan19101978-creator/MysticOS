@@ -1,9 +1,7 @@
 import fs from "fs";
 import path from "path";
 
-import {
-  ArtifactIntegrityIssue,
-} from "./ArtifactIntegrityIssue";
+import type { ArtifactIntegrityIssue } from "./ArtifactIntegrityIssue";
 
 export class ExportRealityDetector {
   detect(

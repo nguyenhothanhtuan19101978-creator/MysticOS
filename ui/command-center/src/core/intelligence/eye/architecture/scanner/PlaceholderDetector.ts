@@ -8,10 +8,7 @@
 import fs from "fs";
 
 
-import {
- ArtifactIntegrityIssue
-}
-from "./ArtifactIntegrityIssue";
+import type { ArtifactIntegrityIssue } from "./ArtifactIntegrityIssue";
 
 
 

@@ -1,12 +1,8 @@
-import {
-    JSXSemanticDependencyGraph
-} from "./JSXSemanticDependencyGraph";
+import type { JSXSemanticDependencyGraph } from "./JSXSemanticDependencyGraph";
 
 
-import {
-    JSXRefactorProposal,
-    JSXRefactorReport
-} from "./JSXRefactorProposal";
+import type { JSXRefactorReport } from "./JSXRefactorProposal";
+import type { JSXRefactorProposal } from "./JSXRefactorProposal";
 
 
 
@@ -23,9 +19,7 @@ export class JSXAutonomousRefactoringAnalyzer {
 
 
         const edges =
-            graph.edges ??
-            graph.dependencies ??
-            [];
+            graph.edges;
 
 
 

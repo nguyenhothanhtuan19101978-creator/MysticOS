@@ -16,7 +16,7 @@ class TempleVisualFeedbackBinding {
 
 bind(
 
-surfaceId:string,
+_surfaceId: string,
 
 state:string
 

@@ -44,11 +44,16 @@ export class RepairSimulationEngine {
 
 
       architectureImpact:
-        impact.architectureImpact,
-
+    impact.architectureImpact as
+    "LOW" |
+    "MEDIUM" |
+    "HIGH",
 
       runtimeImpact:
-        impact.runtimeImpact,
+    impact.runtimeImpact as
+    "WARNING" |
+    "SAFE" |
+    "DANGER",
 
 
       affectedLayers:

@@ -1,4 +1,4 @@
-import { UIDesignMemoryRecord } from "../models/UIDesignMemoryRecord";
+import type { UIDesignMemoryRecord } from "../models/UIDesignMemoryRecord";
 
 export class UIDesignMemoryRuntime {
 

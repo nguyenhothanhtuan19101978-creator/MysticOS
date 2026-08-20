@@ -1,6 +1,4 @@
-import {
-    FounderIntelligenceSignal,
-} from "./FounderIntelligenceSignal";
+import type { FounderIntelligenceSignal } from "./FounderIntelligenceSignal";
 
 
 export interface FounderIntelligenceReport {

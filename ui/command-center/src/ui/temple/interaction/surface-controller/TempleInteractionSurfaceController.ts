@@ -84,12 +84,6 @@ TempleSurfaceLifecycle
 ){
 
 
-const current =
-
-this.surfaces.get(surfaceId);
-
-
-
 const next={
 
 

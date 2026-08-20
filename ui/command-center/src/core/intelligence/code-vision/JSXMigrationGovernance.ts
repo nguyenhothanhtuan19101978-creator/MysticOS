@@ -1,31 +1,25 @@
-import {
-    JSXSafeMigrationPlan
-}
-from "./JSXSafeMigrationPlan";
+import type { JSXSafeMigrationPlan } from "./JSXSafeMigrationPlan";
+
+
+import type { JSXMigrationDecision } from "./JSXMigrationDecision";
 
 
 import {
-    JSXMigrationDecision
-}
-from "./JSXMigrationDecision";
-
-
-import {
-    JSXMigrationApprovalPolicy,
-    DEFAULT_MIGRATION_POLICY
-}
-from "./JSXMigrationApprovalPolicy";
+  DEFAULT_MIGRATION_POLICY,
+} from "./JSXMigrationApprovalPolicy";
+import type { JSXMigrationApprovalPolicy } from "./JSXMigrationApprovalPolicy";
 
 
 
 export class JSXMigrationGovernance {
 
+    private readonly policy: JSXMigrationApprovalPolicy;
 
-constructor(
-private policy:
-JSXMigrationApprovalPolicy =
-DEFAULT_MIGRATION_POLICY
-){}
+    constructor(
+        policy: JSXMigrationApprovalPolicy = DEFAULT_MIGRATION_POLICY,
+    ) {
+        this.policy = policy;
+    }
 
 
 

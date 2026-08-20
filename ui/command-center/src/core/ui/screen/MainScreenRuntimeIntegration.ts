@@ -1,20 +1,5 @@
-/**
- * MysticOS — Main Screen Runtime Integration
- *
- * MCK-UI-SCREEN-003
- *
- * Integration boundary between the canonical Main Screen
- * Composition Runtime and the Reality / Presence /
- * Intelligence surfaces.
- *
- * Architectural rules:
- * - Does not mutate MainScreenCompositionRuntime.
- * - Does not own domain state.
- * - Does not import React.
- * - Preserves MCK-UI-SCREEN-001.1 canonical composition.
- * - Uses MCK-UI-SCREEN-002 as the runtime authority.
- * - Provides immutable integration transitions.
- */
+﻿
+
 
 import {
   MainScreenLayer,
@@ -23,543 +8,831 @@ import {
   MainScreenResponsiveMode,
 } from "./MainScreenCompositionContract";
 
+
 import {
-  MAIN_SCREEN_COMPOSITION_RUNTIME_ID,
-  MAIN_SCREEN_COMPOSITION_RUNTIME_VERSION,
-  MainScreenCompositionRuntimeContract,
   createMainScreenCompositionRuntime,
   isMainScreenCompositionRuntime,
 } from "./MainScreenCompositionRuntime";
 
-/* -------------------------------------------------------------------------- */
-/* Identity                                                                   */
-/* -------------------------------------------------------------------------- */
+import type {
+  MainScreenCompositionRuntimeContract,
+} from "./MainScreenCompositionRuntime";
+
+/* =========================================================
+ * Identity
+ * ======================================================= */
+
 
 export const MAIN_SCREEN_RUNTIME_INTEGRATION_ID =
   "mystic-os.main-screen-runtime-integration";
 
+
 export const MAIN_SCREEN_RUNTIME_INTEGRATION_VERSION =
   "1.0.0";
 
-/* -------------------------------------------------------------------------- */
-/* Domain integration state                                                   */
-/* -------------------------------------------------------------------------- */
+
+
+
+/* =========================================================
+ * Integration State
+ * ======================================================= */
+
 
 export interface MainScreenRuntimeIntegrationState {
-  readonly realityConnected: boolean;
-  readonly presenceConnected: boolean;
-  readonly intelligenceConnected: boolean;
+
+  readonly realityConnected:
+    boolean;
+
+  readonly presenceConnected:
+    boolean;
+
+  readonly intelligenceConnected:
+    boolean;
+
 }
 
-/* -------------------------------------------------------------------------- */
-/* Integration contract                                                       */
-/* -------------------------------------------------------------------------- */
+
+
+
+
+/* =========================================================
+ * Contract
+ * ======================================================= */
+
 
 export interface MainScreenRuntimeIntegrationContract {
-  readonly integrationId: string;
-  readonly integrationVersion: string;
+
+  readonly integrationId:
+    string;
+
+
+  readonly integrationVersion:
+    string;
+
 
   readonly runtime:
     MainScreenCompositionRuntimeContract;
 
+
   readonly integration:
     MainScreenRuntimeIntegrationState;
+
+
 
   connectReality():
     MainScreenRuntimeIntegrationContract;
 
+
   disconnectReality():
     MainScreenRuntimeIntegrationContract;
+
 
   connectPresence():
     MainScreenRuntimeIntegrationContract;
 
+
   disconnectPresence():
     MainScreenRuntimeIntegrationContract;
+
 
   connectIntelligence():
     MainScreenRuntimeIntegrationContract;
 
+
   disconnectIntelligence():
     MainScreenRuntimeIntegrationContract;
 
+
+
   activateSurface(
-    surface: MainScreenSurface,
+    surface:
+      MainScreenSurface,
   ):
     MainScreenRuntimeIntegrationContract;
+
+
 
   setVisualState(
-    visualState: MainScreenVisualState,
+    visualState:
+      MainScreenVisualState,
   ):
     MainScreenRuntimeIntegrationContract;
+
+
 
   setResponsiveMode(
-    responsiveMode: MainScreenResponsiveMode,
+    responsiveMode:
+      MainScreenResponsiveMode,
   ):
     MainScreenRuntimeIntegrationContract;
 
-  isValid(): boolean;
 
-  isRealityReady(): boolean;
 
-  isPresenceReady(): boolean;
+  isValid():
+    boolean;
 
-  isIntelligenceReady(): boolean;
 
-  isIntegrated(): boolean;
+  isRealityReady():
+    boolean;
+
+
+  isPresenceReady():
+    boolean;
+
+
+  isIntelligenceReady():
+    boolean;
+
+
+  isIntegrated():
+    boolean;
+
 }
 
-/* -------------------------------------------------------------------------- */
-/* Default integration state                                                  */
-/* -------------------------------------------------------------------------- */
+
+
+
+
+
+/* =========================================================
+ * Defaults
+ * ======================================================= */
+
 
 export const DEFAULT_MAIN_SCREEN_RUNTIME_INTEGRATION_STATE:
-  MainScreenRuntimeIntegrationState =
-  Object.freeze({
-    realityConnected: false,
-    presenceConnected: false,
-    intelligenceConnected: false,
-  });
+MainScreenRuntimeIntegrationState =
+Object.freeze({
 
-/* -------------------------------------------------------------------------- */
-/* Internal helpers                                                           */
-/* -------------------------------------------------------------------------- */
+  realityConnected:false,
 
-function cloneIntegrationState(
-  state: MainScreenRuntimeIntegrationState,
-): MainScreenRuntimeIntegrationState {
-  return {
-    realityConnected:
-      state.realityConnected,
+  presenceConnected:false,
 
-    presenceConnected:
-      state.presenceConnected,
+  intelligenceConnected:false,
 
-    intelligenceConnected:
-      state.intelligenceConnected,
-  };
-}
+});
 
-/* -------------------------------------------------------------------------- */
-/* Factory                                                                    */
-/* -------------------------------------------------------------------------- */
+
+
+
+
+
+/* =========================================================
+ * Factory
+ * ======================================================= */
+
 
 export function createMainScreenRuntimeIntegration(
-  runtime:
-    MainScreenCompositionRuntimeContract =
-      createMainScreenCompositionRuntime(),
 
-  integrationState:
-    Partial<MainScreenRuntimeIntegrationState> = {},
+ runtime:
+ MainScreenCompositionRuntimeContract =
+ createMainScreenCompositionRuntime(),
+
+
+ integrationState:
+ Partial<MainScreenRuntimeIntegrationState> = {},
+
 ):
-  MainScreenRuntimeIntegrationContract {
-  const initialIntegrationState:
-    MainScreenRuntimeIntegrationState = {
-    ...DEFAULT_MAIN_SCREEN_RUNTIME_INTEGRATION_STATE,
-    ...integrationState,
-  };
+MainScreenRuntimeIntegrationContract {
 
-  return createIntegration(
-    runtime,
-    initialIntegrationState,
-  );
+
+ return createIntegration(
+
+   runtime,
+
+   {
+
+    ...DEFAULT_MAIN_SCREEN_RUNTIME_INTEGRATION_STATE,
+
+    ...integrationState,
+
+   },
+
+ );
+
 }
 
-/* -------------------------------------------------------------------------- */
-/* Implementation                                                             */
-/* -------------------------------------------------------------------------- */
+
+
+
+
+
+function cloneIntegration(
+
+ state:
+ MainScreenRuntimeIntegrationState,
+
+):
+MainScreenRuntimeIntegrationState {
+
+
+ return {
+
+  realityConnected:
+    state.realityConnected,
+
+
+  presenceConnected:
+    state.presenceConnected,
+
+
+  intelligenceConnected:
+    state.intelligenceConnected,
+
+ };
+
+}
+
+
+
+
+
+
 
 function createIntegration(
-  runtime:
-    MainScreenCompositionRuntimeContract,
 
-  integration:
-    MainScreenRuntimeIntegrationState,
+ runtime:
+ MainScreenCompositionRuntimeContract,
+
+
+ integration:
+ MainScreenRuntimeIntegrationState,
+
 ):
-  MainScreenRuntimeIntegrationContract {
-  const instance:
-    MainScreenRuntimeIntegrationContract = {
-    integrationId:
-      MAIN_SCREEN_RUNTIME_INTEGRATION_ID,
+MainScreenRuntimeIntegrationContract {
 
-    integrationVersion:
-      MAIN_SCREEN_RUNTIME_INTEGRATION_VERSION,
+
+
+ const instance:
+ MainScreenRuntimeIntegrationContract =
+ {
+
+
+ integrationId:
+ MAIN_SCREEN_RUNTIME_INTEGRATION_ID,
+
+
+ integrationVersion:
+ MAIN_SCREEN_RUNTIME_INTEGRATION_VERSION,
+
+
+ runtime,
+
+
+
+ integration:
+ cloneIntegration(
+   integration,
+ ),
+
+
+
+
+
+
+ connectReality(){
+
+   return createIntegration(
 
     runtime,
 
-    integration:
-      cloneIntegrationState(integration),
+    {
 
-    connectReality():
-      MainScreenRuntimeIntegrationContract {
-      return createIntegration(
-        runtime,
-        {
-          ...integration,
-          realityConnected: true,
-        },
-      );
+     ...integration,
+
+     realityConnected:true,
+
     },
 
-    disconnectReality():
-      MainScreenRuntimeIntegrationContract {
-      return createIntegration(
-        runtime,
-        {
-          ...integration,
-          realityConnected: false,
-        },
-      );
+   );
+
+ },
+
+
+
+
+
+ disconnectReality(){
+
+   return createIntegration(
+
+    runtime,
+
+    {
+
+     ...integration,
+
+     realityConnected:false,
+
     },
 
-    connectPresence():
-      MainScreenRuntimeIntegrationContract {
-      return createIntegration(
-        runtime,
-        {
-          ...integration,
-          presenceConnected: true,
-        },
-      );
+   );
+
+ },
+
+
+
+
+
+ connectPresence(){
+
+   return createIntegration(
+
+    runtime,
+
+    {
+
+     ...integration,
+
+     presenceConnected:true,
+
     },
 
-    disconnectPresence():
-      MainScreenRuntimeIntegrationContract {
-      return createIntegration(
-        runtime,
-        {
-          ...integration,
-          presenceConnected: false,
-        },
-      );
+   );
+
+ },
+
+
+
+
+
+ disconnectPresence(){
+
+   return createIntegration(
+
+    runtime,
+
+    {
+
+     ...integration,
+
+     presenceConnected:false,
+
     },
 
-    connectIntelligence():
-      MainScreenRuntimeIntegrationContract {
-      return createIntegration(
-        runtime,
-        {
-          ...integration,
-          intelligenceConnected: true,
-        },
-      );
+   );
+
+ },
+
+
+
+
+
+
+ connectIntelligence(){
+
+   return createIntegration(
+
+    runtime,
+
+    {
+
+     ...integration,
+
+     intelligenceConnected:true,
+
     },
 
-    disconnectIntelligence():
-      MainScreenRuntimeIntegrationContract {
-      return createIntegration(
-        runtime,
-        {
-          ...integration,
-          intelligenceConnected: false,
-        },
-      );
+   );
+
+ },
+
+
+
+
+
+
+ disconnectIntelligence(){
+
+   return createIntegration(
+
+    runtime,
+
+    {
+
+     ...integration,
+
+     intelligenceConnected:false,
+
     },
 
-    activateSurface(
-      surface: MainScreenSurface,
-    ):
-      MainScreenRuntimeIntegrationContract {
-      const nextRuntime =
-        runtime.activateSurface(
-          surface,
-        );
+   );
 
-      return createIntegration(
-        nextRuntime,
-        integration,
-      );
-    },
+ },
 
-    setVisualState(
-      visualState:
-        MainScreenVisualState,
-    ):
-      MainScreenRuntimeIntegrationContract {
-      const nextRuntime =
-        runtime.setVisualState(
-          visualState,
-        );
 
-      return createIntegration(
-        nextRuntime,
-        integration,
-      );
-    },
 
-    setResponsiveMode(
-      responsiveMode:
-        MainScreenResponsiveMode,
-    ):
-      MainScreenRuntimeIntegrationContract {
-      const nextRuntime =
-        runtime.setResponsiveMode(
-          responsiveMode,
-        );
 
-      return createIntegration(
-        nextRuntime,
-        integration,
-      );
-    },
 
-    isValid(): boolean {
-      return validateIntegration(
-        instance,
-      );
-    },
 
-    isRealityReady(): boolean {
-      return (
-        integration.realityConnected
-      );
-    },
 
-    isPresenceReady(): boolean {
-      return (
-        integration.presenceConnected
-      );
-    },
+ activateSurface(
+  surface:
+  MainScreenSurface,
+ ){
 
-    isIntelligenceReady(): boolean {
-      return (
-        integration.intelligenceConnected
-      );
-    },
+  return createIntegration(
 
-    isIntegrated(): boolean {
-      return (
-        integration.realityConnected &&
-        integration.presenceConnected &&
-        integration.intelligenceConnected
-      );
-    },
-  };
+    runtime.activateSurface(
+      surface,
+    ),
 
-  return instance;
+    integration,
+
+  );
+
+ },
+
+
+
+
+
+
+
+ setVisualState(
+  visualState:
+  MainScreenVisualState,
+ ){
+
+  return createIntegration(
+
+    runtime.setVisualState(
+      visualState,
+    ),
+
+    integration,
+
+  );
+
+ },
+
+
+
+
+
+
+
+ setResponsiveMode(
+  responsiveMode:
+  MainScreenResponsiveMode,
+ ){
+
+  return createIntegration(
+
+    runtime.setResponsiveMode(
+      responsiveMode,
+    ),
+
+    integration,
+
+  );
+
+ },
+
+
+
+
+
+
+
+ isValid(){
+
+   return validateIntegration(
+     instance,
+   );
+
+ },
+
+
+
+
+
+
+
+ isRealityReady(){
+
+   return integration.realityConnected;
+
+ },
+
+
+
+
+
+ isPresenceReady(){
+
+   return integration.presenceConnected;
+
+ },
+
+
+
+
+
+ isIntelligenceReady(){
+
+   return integration.intelligenceConnected;
+
+ },
+
+
+
+
+
+ isIntegrated(){
+
+   return (
+
+    integration.realityConnected
+
+    &&
+
+    integration.presenceConnected
+
+    &&
+
+    integration.intelligenceConnected
+
+   );
+
+ },
+
+
+ };
+
+
+ return instance;
+
 }
 
-/* -------------------------------------------------------------------------- */
-/* Validation                                                                 */
-/* -------------------------------------------------------------------------- */
+
+
+
+
+
+/* =========================================================
+ * Validation
+ * ======================================================= */
+
 
 function validateIntegration(
-  integration:
-    MainScreenRuntimeIntegrationContract,
-): boolean {
-  if (
-    integration.integrationId !==
-    MAIN_SCREEN_RUNTIME_INTEGRATION_ID
-  ) {
-    return false;
-  }
 
-  if (
-    integration.integrationVersion !==
-    MAIN_SCREEN_RUNTIME_INTEGRATION_VERSION
-  ) {
-    return false;
-  }
+ integration:
+ MainScreenRuntimeIntegrationContract,
 
-  if (
-    !isMainScreenCompositionRuntime(
-      integration.runtime,
-    )
-  ) {
-    return false;
-  }
+):
+boolean {
 
-  if (
-    !integration.runtime.isValid()
-  ) {
-    return false;
-  }
 
-  if (
-    integration.runtime.runtimeId !==
-    MAIN_SCREEN_COMPOSITION_RUNTIME_ID
-  ) {
-    return false;
-  }
+ if(
+ integration.integrationId !==
+ MAIN_SCREEN_RUNTIME_INTEGRATION_ID
+ )
+ {
+  return false;
+ }
 
-  if (
-    integration.runtime.runtimeVersion !==
-    MAIN_SCREEN_COMPOSITION_RUNTIME_VERSION
-  ) {
-    return false;
-  }
 
-  if (
-    typeof integration.integration
-      .realityConnected !== "boolean"
-  ) {
-    return false;
-  }
 
-  if (
-    typeof integration.integration
-      .presenceConnected !== "boolean"
-  ) {
-    return false;
-  }
+ if(
+ integration.integrationVersion !==
+ MAIN_SCREEN_RUNTIME_INTEGRATION_VERSION
+ )
+ {
+  return false;
+ }
 
-  if (
-    typeof integration.integration
-      .intelligenceConnected !== "boolean"
-  ) {
-    return false;
-  }
 
-  return validateIntegrationDependencyRules(
-    integration,
-  );
+
+ if(
+ !isMainScreenCompositionRuntime(
+  integration.runtime,
+ )
+ )
+ {
+  return false;
+ }
+
+
+
+ if(
+ !integration.runtime.isValid()
+ )
+ {
+  return false;
+ }
+
+
+
+ return validateLayerRealityAuthority(
+   integration.runtime,
+ );
+
 }
 
-/* -------------------------------------------------------------------------- */
-/* Dependency rules                                                           */
-/* -------------------------------------------------------------------------- */
 
-function validateIntegrationDependencyRules(
-  integration:
-    MainScreenRuntimeIntegrationContract,
-): boolean {
-  const runtime =
-    integration.runtime;
 
-  /**
-   * Reality is the foundational visual layer.
-   */
-  if (
-    runtime.composition.layers.length <
-    1
-  ) {
-    return false;
-  }
 
-  const reality =
-    runtime.getLayer(
-      MainScreenLayer.REALITY,
-    );
 
-  const presence =
-    runtime.getLayer(
-      MainScreenLayer.PRESENCE,
-    );
 
-  const intelligence =
-    runtime.getLayer(
-      MainScreenLayer.INTELLIGENCE,
-    );
+/* =========================================================
+ * Layer Authority Rules
+ * ======================================================= */
 
-  const command =
-    runtime.getLayer(
-      MainScreenLayer.COMMAND,
-    );
 
-  if (
-    !reality ||
-    !presence ||
-    !intelligence ||
-    !command
-  ) {
-    return false;
-  }
+function validateLayerRealityAuthority(
 
-  /**
-   * Preserve canonical semantic ordering.
-   */
-  if (
-    !(
-      presence.zIndex >
-      reality.zIndex
-    )
-  ) {
-    return false;
-  }
+ runtime:
+ MainScreenCompositionRuntimeContract,
 
-  if (
-    !(
-      command.zIndex <
-      intelligence.zIndex
-    )
-  ) {
-    return false;
-  }
+):
+boolean {
 
-  /**
-   * Intelligence connection is allowed only
-   * as an integration capability. It does not
-   * become the world itself.
-   */
-  return true;
+
+ const reality =
+ runtime.getLayer(
+  MainScreenLayer.REALITY,
+ );
+
+
+ const presence =
+ runtime.getLayer(
+  MainScreenLayer.PRESENCE,
+ );
+
+
+ const intelligence =
+ runtime.getLayer(
+  MainScreenLayer.INTELLIGENCE,
+ );
+
+
+ const command =
+ runtime.getLayer(
+  MainScreenLayer.COMMAND,
+ );
+
+
+
+ if(
+ !reality ||
+ !presence ||
+ !intelligence ||
+ !command
+ )
+ {
+  return false;
+ }
+
+
+
+
+ /*
+  * Reality is always deepest.
+  */
+
+ if(
+ reality.zIndex >=
+ presence.zIndex
+ )
+ {
+  return false;
+ }
+
+
+
+ /*
+  * Intelligence observes.
+  * It cannot become Reality.
+  */
+
+ if(
+ intelligence.zIndex <=
+ reality.zIndex
+ )
+ {
+  return false;
+ }
+
+
+
+
+ /*
+  * Command remains below Intelligence.
+  */
+
+ if(
+ command.zIndex >=
+ intelligence.zIndex
+ )
+ {
+  return false;
+ }
+
+
+
+ return true;
+
 }
 
-/* -------------------------------------------------------------------------- */
-/* Convenience helpers                                                        */
-/* -------------------------------------------------------------------------- */
+
+
+
+
+
+/* =========================================================
+ * Helpers
+ * ======================================================= */
+
 
 export function connectMainScreenReality(
-  integration:
-    MainScreenRuntimeIntegrationContract,
-):
-  MainScreenRuntimeIntegrationContract {
-  return integration.connectReality();
+ integration:
+ MainScreenRuntimeIntegrationContract,
+){
+
+ return integration.connectReality();
+
 }
+
+
 
 export function connectMainScreenPresence(
-  integration:
-    MainScreenRuntimeIntegrationContract,
-):
-  MainScreenRuntimeIntegrationContract {
-  return integration.connectPresence();
+ integration:
+ MainScreenRuntimeIntegrationContract,
+){
+
+ return integration.connectPresence();
+
 }
+
+
 
 export function connectMainScreenIntelligence(
-  integration:
-    MainScreenRuntimeIntegrationContract,
-):
-  MainScreenRuntimeIntegrationContract {
-  return integration.connectIntelligence();
+ integration:
+ MainScreenRuntimeIntegrationContract,
+){
+
+ return integration.connectIntelligence();
+
 }
+
+
 
 export function activateIntegratedMainScreenSurface(
-  integration:
-    MainScreenRuntimeIntegrationContract,
-  surface: MainScreenSurface,
-):
-  MainScreenRuntimeIntegrationContract {
-  return integration.activateSurface(
-    surface,
-  );
+ integration:
+ MainScreenRuntimeIntegrationContract,
+
+ surface:
+ MainScreenSurface,
+
+){
+
+ return integration.activateSurface(
+  surface,
+ );
+
 }
+
+
 
 export function setIntegratedMainScreenVisualState(
-  integration:
-    MainScreenRuntimeIntegrationContract,
-  visualState:
-    MainScreenVisualState,
-):
-  MainScreenRuntimeIntegrationContract {
-  return integration.setVisualState(
-    visualState,
-  );
+ integration:
+ MainScreenRuntimeIntegrationContract,
+
+ visualState:
+ MainScreenVisualState,
+
+){
+
+ return integration.setVisualState(
+  visualState,
+ );
+
 }
+
+
 
 export function setIntegratedMainScreenResponsiveMode(
-  integration:
-    MainScreenRuntimeIntegrationContract,
-  responsiveMode:
-    MainScreenResponsiveMode,
-):
-  MainScreenRuntimeIntegrationContract {
-  return integration.setResponsiveMode(
-    responsiveMode,
-  );
+ integration:
+ MainScreenRuntimeIntegrationContract,
+
+ responsiveMode:
+ MainScreenResponsiveMode,
+
+){
+
+ return integration.setResponsiveMode(
+  responsiveMode,
+ );
+
 }
 
-/* -------------------------------------------------------------------------- */
-/* Canonical singleton                                                        */
-/* -------------------------------------------------------------------------- */
+
+
+
+/* =========================================================
+ * Singleton
+ * ======================================================= */
+
 
 export const MAIN_SCREEN_RUNTIME_INTEGRATION =
-  createMainScreenRuntimeIntegration();
+ createMainScreenRuntimeIntegration();

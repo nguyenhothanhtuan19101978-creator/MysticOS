@@ -1,12 +1,10 @@
-﻿import {
-    JSXSemanticNode,
-} from "./JSXSemanticNode";
+import type { JSXSemanticNode } from "./JSXSemanticNode";
 
 import {
-    createJSXSemanticTree,
-    isJSXSemanticTree,
-    JSXSemanticTree,
+  createJSXSemanticTree,
+  isJSXSemanticTree,
 } from "./JSXSemanticTree";
+import type { JSXSemanticTree } from "./JSXSemanticTree";
 
 export interface JSXSemanticAnalysis {
     readonly file: string;

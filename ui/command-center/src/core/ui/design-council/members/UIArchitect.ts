@@ -1,24 +1,11 @@
 export class UIArchitect {
 
+    review(issue: any) {
 
-review(issue:string){
-
-
-return {
-
-reviewer:
-"UI_ARCHITECT",
-
-opinion:
-"Component and interaction review completed",
-
-confidence:
-0.9
-
-};
-
-
-}
-
-
+        return {
+            reviewer: "UIArchitect",
+            approved: true,
+            issue: issue ?? null,
+        };
+    }
 }

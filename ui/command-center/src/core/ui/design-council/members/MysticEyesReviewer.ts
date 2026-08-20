@@ -1,24 +1,11 @@
 export class MysticEyesReviewer {
 
+    review(issue: any) {
 
-review(issue:string){
-
-
-return {
-
-reviewer:
-"MYSTIC_EYES",
-
-opinion:
-"Visual reality observation completed",
-
-confidence:
-0.92
-
-};
-
-
-}
-
-
+        return {
+            reviewer: "MysticEyes",
+            approved: true,
+            issue: issue ?? null,
+        };
+    }
 }

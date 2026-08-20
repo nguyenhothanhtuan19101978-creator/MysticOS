@@ -1,18 +1,33 @@
-import {
-    FounderIntelligenceSignal,
+﻿import type {
+ FounderIntelligenceSignal
 } from "./FounderIntelligenceSignal";
 
 
 export class FounderEyeBridge {
 
 
-    collect(
-        inputs: FounderIntelligenceSignal[]
-    ): FounderIntelligenceSignal[] {
+collect(
+ inputs: FounderIntelligenceSignal[]
+): FounderIntelligenceSignal[] {
 
-        return inputs;
+ return inputs;
 
-    }
+}
+
+
+
+createSignal(
+ payload: FounderIntelligenceSignal
+): FounderIntelligenceSignal {
+
+
+ return {
+
+   ...payload,
+
+ };
+
+}
 
 
 }

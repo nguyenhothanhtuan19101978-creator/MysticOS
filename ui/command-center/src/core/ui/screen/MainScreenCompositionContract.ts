@@ -5,358 +5,590 @@
  *
  * Defines the architectural boundary of the MysticOS
  * main screen without coupling it to concrete UI components.
- *
- * PRINCIPLES
- * ----------
- * 1. Composition only.
- * 2. No business logic.
- * 3. No domain mutation.
- * 4. No direct runtime orchestration.
- * 5. Reality remains the visual foundation.
- * 6. Presence remains independent from commands.
- * 7. Intelligence is an overlay, not the world itself.
  */
 
 export const MAIN_SCREEN_COMPOSITION_SCHEMA_VERSION =
   "1.0" as const;
+export const MAIN_SCREEN_COMPOSITION_CONTRACT_ID =
+  "MCK-UI-SCREEN-001.1" as const;
 
 export const MAIN_SCREEN_COMPOSITION_ID =
   "MCK-UI-SCREEN-001.1" as const;
 
-/**
- * Visual layers of the MysticOS main screen.
- *
- * Lower numeric values represent deeper visual layers.
- */
-export enum MainScreenLayer {
-  REALITY = 0,
-  PRESENCE = 10,
-  CONTEXT = 20,
-  COMMAND = 30,
-  INTELLIGENCE = 40,
-  SYSTEM = 50,
-}
 
-/**
- * Canonical screen surfaces.
- */
-export enum MainScreenSurface {
-  REALITY = "REALITY",
-  PRESENCE = "PRESENCE",
-  CONTEXT = "CONTEXT",
-  COMMAND = "COMMAND",
-  INTELLIGENCE = "INTELLIGENCE",
-  SYSTEM = "SYSTEM",
-}
+// ============================================================
+// LAYERS
+// ============================================================
 
-/**
- * Screen visual states.
- */
-export enum MainScreenVisualState {
-  IDLE = "IDLE",
-  FOCUS = "FOCUS",
-  ACTIVE = "ACTIVE",
-  ALERT = "ALERT",
-}
+export const MainScreenLayer = {
 
-/**
- * Responsive composition modes.
- */
-export enum MainScreenResponsiveMode {
-  DESKTOP = "DESKTOP",
-  TABLET = "TABLET",
-  MOBILE = "MOBILE",
-}
+  REALITY:0,
 
-/**
- * Visibility policy for a screen surface.
- */
-export enum MainScreenVisibility {
-  HIDDEN = "HIDDEN",
-  SUBTLE = "SUBTLE",
-  VISIBLE = "VISIBLE",
-  DOMINANT = "DOMINANT",
-}
+  PRESENCE:10,
 
-/**
- * Generic screen surface contract.
- */
+  CONTEXT:20,
+
+  COMMAND:30,
+
+  INTELLIGENCE:40,
+
+  SYSTEM:50,
+
+} as const;
+
+
+export type MainScreenLayer =
+  typeof MainScreenLayer[keyof typeof MainScreenLayer];
+
+
+
+// ============================================================
+// SURFACE
+// ============================================================
+
+
+export const MainScreenSurface = {
+
+  REALITY:"REALITY",
+
+  PRESENCE:"PRESENCE",
+
+  CONTEXT:"CONTEXT",
+
+  COMMAND:"COMMAND",
+
+  INTELLIGENCE:"INTELLIGENCE",
+
+  SYSTEM:"SYSTEM",
+
+} as const;
+
+
+export type MainScreenSurface =
+ typeof MainScreenSurface[keyof typeof MainScreenSurface];
+
+
+
+// ============================================================
+// VISUAL STATE
+// ============================================================
+
+
+export const MainScreenVisualState = {
+
+ IDLE:"IDLE",
+
+ FOCUS:"FOCUS",
+
+ ACTIVE:"ACTIVE",
+
+ ALERT:"ALERT",
+
+} as const;
+
+
+export type MainScreenVisualState =
+ typeof MainScreenVisualState[keyof typeof MainScreenVisualState];
+
+
+
+// ============================================================
+// RESPONSIVE
+// ============================================================
+
+
+export const MainScreenResponsiveMode = {
+
+ DESKTOP:"DESKTOP",
+
+ TABLET:"TABLET",
+
+ MOBILE:"MOBILE",
+
+} as const;
+
+
+export type MainScreenResponsiveMode =
+ typeof MainScreenResponsiveMode[keyof typeof MainScreenResponsiveMode];
+
+
+
+// ============================================================
+// VISIBILITY
+// ============================================================
+
+
+export const MainScreenVisibility = {
+
+ HIDDEN:"HIDDEN",
+
+ SUBTLE:"SUBTLE",
+
+ VISIBLE:"VISIBLE",
+
+ DOMINANT:"DOMINANT",
+
+} as const;
+
+
+export type MainScreenVisibility =
+ typeof MainScreenVisibility[keyof typeof MainScreenVisibility];
+
+
+
+// ============================================================
+// SURFACE CONTRACT
+// ============================================================
+
+
 export interface MainScreenSurfaceContract {
-  readonly surface: MainScreenSurface;
-  readonly layer: MainScreenLayer;
-  readonly required: boolean;
-  readonly visibility: MainScreenVisibility;
+
+ readonly surface:
+  MainScreenSurface;
+
+
+ readonly layer:
+  MainScreenLayer;
+
+
+ readonly required:
+  boolean;
+
+
+ readonly visibility:
+  MainScreenVisibility;
+
 }
 
-/**
- * Responsive composition contract.
- */
+
+
+// ============================================================
+// RESPONSIVE CONTRACT
+// ============================================================
+
+
 export interface MainScreenResponsiveContract {
-  readonly mode: MainScreenResponsiveMode;
 
-  /**
-   * Whether the Reality surface may occupy
-   * the full viewport.
-   */
-  readonly fullViewportReality: boolean;
+ readonly mode:
+  MainScreenResponsiveMode;
 
-  /**
-   * Whether command controls are collapsed.
-   */
-  readonly compactCommands: boolean;
 
-  /**
-   * Whether secondary intelligence is collapsed.
-   */
-  readonly compactIntelligence: boolean;
+ readonly fullViewportReality:
+  boolean;
+
+
+ readonly compactCommands:
+  boolean;
+
+
+ readonly compactIntelligence:
+  boolean;
+
 }
 
-/**
- * Main screen state contract.
- */
+
+
+// ============================================================
+// STATE CONTRACT
+// ============================================================
+
+
 export interface MainScreenStateContract {
-  readonly visualState: MainScreenVisualState;
 
-  readonly activeSurface:
-    | MainScreenSurface
-    | null;
+ readonly visualState:
+  MainScreenVisualState;
 
-  readonly responsiveMode:
-    MainScreenResponsiveMode;
+
+ readonly activeSurface:
+  MainScreenSurface | null;
+
+
+ readonly responsiveMode:
+  MainScreenResponsiveMode;
+
 }
 
-/**
- * Complete MysticOS main screen composition contract.
- */
+
+
+// ============================================================
+// MAIN CONTRACT
+// ============================================================
+
+
 export interface MainScreenCompositionContract {
-  readonly schemaVersion: "1.0";
 
-  readonly id: "MCK-UI-SCREEN-001.1";
 
-  readonly name:
-    "MysticOS Main Screen Composition";
+ /**
+  * Compatibility widened.
+  *
+  * Contract identity is validated at runtime,
+  * not frozen at type level.
+  */
+ readonly schemaVersion:
+  string;
 
-  readonly surfaces:
-    readonly MainScreenSurfaceContract[];
 
-  readonly responsive:
-    readonly MainScreenResponsiveContract[];
 
-  readonly state:
-    MainScreenStateContract;
+ /**
+  * Compatibility widened.
+  *
+  * Allows invalid-contract tests.
+  */
+ readonly id:
+  string;
+
+
+
+ readonly name:
+  string;
+
+
+
+ readonly surfaces:
+  readonly MainScreenSurfaceContract[];
+
+
+
+ readonly responsive:
+  readonly MainScreenResponsiveContract[];
+
+
+
+ readonly state:
+  MainScreenStateContract;
+
 }
 
-/**
- * Canonical surface definitions.
- */
+
+
+// ============================================================
+// SURFACES
+// ============================================================
+
+
 export const MAIN_SCREEN_SURFACES:
-  readonly MainScreenSurfaceContract[] =
-  [
-    {
-      surface: MainScreenSurface.REALITY,
-      layer: MainScreenLayer.REALITY,
-      required: true,
-      visibility:
-        MainScreenVisibility.DOMINANT,
-    },
+ readonly MainScreenSurfaceContract[] =
+[
 
-    {
-      surface: MainScreenSurface.PRESENCE,
-      layer: MainScreenLayer.PRESENCE,
-      required: true,
-      visibility:
-        MainScreenVisibility.VISIBLE,
-    },
+ {
 
-    {
-      surface: MainScreenSurface.CONTEXT,
-      layer: MainScreenLayer.CONTEXT,
-      required: true,
-      visibility:
-        MainScreenVisibility.SUBTLE,
-    },
+  surface:
+   MainScreenSurface.REALITY,
 
-    {
-      surface: MainScreenSurface.COMMAND,
-      layer: MainScreenLayer.COMMAND,
-      required: true,
-      visibility:
-        MainScreenVisibility.SUBTLE,
-    },
+  layer:
+   MainScreenLayer.REALITY,
 
-    {
-      surface: MainScreenSurface.INTELLIGENCE,
-      layer: MainScreenLayer.INTELLIGENCE,
-      required: false,
-      visibility:
-        MainScreenVisibility.SUBTLE,
-    },
+  required:true,
 
-    {
-      surface: MainScreenSurface.SYSTEM,
-      layer: MainScreenLayer.SYSTEM,
-      required: false,
-      visibility:
-        MainScreenVisibility.HIDDEN,
-    },
-  ];
+  visibility:
+   MainScreenVisibility.DOMINANT,
 
-/**
- * Canonical responsive composition.
- */
+ },
+
+
+ {
+
+  surface:
+   MainScreenSurface.PRESENCE,
+
+  layer:
+   MainScreenLayer.PRESENCE,
+
+  required:true,
+
+  visibility:
+   MainScreenVisibility.VISIBLE,
+
+ },
+
+
+ {
+
+  surface:
+   MainScreenSurface.CONTEXT,
+
+  layer:
+   MainScreenLayer.CONTEXT,
+
+  required:true,
+
+  visibility:
+   MainScreenVisibility.SUBTLE,
+
+ },
+
+
+ {
+
+  surface:
+   MainScreenSurface.COMMAND,
+
+  layer:
+   MainScreenLayer.COMMAND,
+
+  required:true,
+
+  visibility:
+   MainScreenVisibility.SUBTLE,
+
+ },
+
+
+ {
+
+  surface:
+   MainScreenSurface.INTELLIGENCE,
+
+  layer:
+   MainScreenLayer.INTELLIGENCE,
+
+  required:false,
+
+  visibility:
+   MainScreenVisibility.SUBTLE,
+
+ },
+
+
+ {
+
+  surface:
+   MainScreenSurface.SYSTEM,
+
+  layer:
+   MainScreenLayer.SYSTEM,
+
+  required:false,
+
+  visibility:
+   MainScreenVisibility.HIDDEN,
+
+ },
+
+];
+
+
+
+// ============================================================
+// RESPONSIVE
+// ============================================================
+
+
 export const MAIN_SCREEN_RESPONSIVE_CONTRACTS:
-  readonly MainScreenResponsiveContract[] =
-  [
-    {
-      mode: MainScreenResponsiveMode.DESKTOP,
+ readonly MainScreenResponsiveContract[] =
+[
 
-      fullViewportReality: true,
+ {
 
-      compactCommands: false,
+  mode:
+   MainScreenResponsiveMode.DESKTOP,
 
-      compactIntelligence: false,
-    },
+  fullViewportReality:true,
 
-    {
-      mode: MainScreenResponsiveMode.TABLET,
+  compactCommands:false,
 
-      fullViewportReality: true,
+  compactIntelligence:false,
 
-      compactCommands: true,
+ },
 
-      compactIntelligence: true,
-    },
 
-    {
-      mode: MainScreenResponsiveMode.MOBILE,
+ {
 
-      fullViewportReality: true,
+  mode:
+   MainScreenResponsiveMode.TABLET,
 
-      compactCommands: true,
+  fullViewportReality:true,
 
-      compactIntelligence: true,
-    },
-  ];
+  compactCommands:true,
 
-/**
- * Default main screen state.
- */
+  compactIntelligence:true,
+
+ },
+
+
+ {
+
+  mode:
+   MainScreenResponsiveMode.MOBILE,
+
+  fullViewportReality:true,
+
+  compactCommands:true,
+
+  compactIntelligence:true,
+
+ },
+
+];
+
+
+
+// ============================================================
+// DEFAULT STATE
+// ============================================================
+
+
 export const DEFAULT_MAIN_SCREEN_STATE:
-  MainScreenStateContract =
-  {
-    visualState:
-      MainScreenVisualState.IDLE,
+ MainScreenStateContract =
+{
 
-    activeSurface: null,
+ visualState:
+  MainScreenVisualState.IDLE,
 
-    responsiveMode:
-      MainScreenResponsiveMode.DESKTOP,
-  };
 
-/**
- * Canonical composition contract.
- */
+ activeSurface:
+  null,
+
+
+ responsiveMode:
+  MainScreenResponsiveMode.DESKTOP,
+
+};
+
+
+
+// ============================================================
+// CANONICAL CONTRACT
+// ============================================================
+
+
 export const MAIN_SCREEN_COMPOSITION_CONTRACT:
-  MainScreenCompositionContract =
-  {
-    schemaVersion:
-      MAIN_SCREEN_COMPOSITION_SCHEMA_VERSION,
+ MainScreenCompositionContract =
+{
 
-    id:
-      MAIN_SCREEN_COMPOSITION_ID,
+ schemaVersion:
+  MAIN_SCREEN_COMPOSITION_SCHEMA_VERSION,
 
-    name:
-      "MysticOS Main Screen Composition",
 
-    surfaces:
-      MAIN_SCREEN_SURFACES,
+ id:
+  MAIN_SCREEN_COMPOSITION_ID,
 
-    responsive:
-      MAIN_SCREEN_RESPONSIVE_CONTRACTS,
 
-    state:
-      DEFAULT_MAIN_SCREEN_STATE,
-  };
+ name:
+  "MysticOS Main Screen Composition",
 
-/**
- * Retrieve a surface contract.
- */
+
+ surfaces:
+  MAIN_SCREEN_SURFACES,
+
+
+ responsive:
+  MAIN_SCREEN_RESPONSIVE_CONTRACTS,
+
+
+ state:
+  DEFAULT_MAIN_SCREEN_STATE,
+
+};
+
+
+
+// ============================================================
+// HELPERS
+// ============================================================
+
+
 export function getMainScreenSurface(
-  surface: MainScreenSurface,
+ surface:MainScreenSurface,
 ):
-  MainScreenSurfaceContract | undefined {
-  return MAIN_SCREEN_SURFACES.find(
-    (entry) =>
-      entry.surface === surface,
-  );
+ MainScreenSurfaceContract | undefined {
+
+ return MAIN_SCREEN_SURFACES.find(
+  entry =>
+   entry.surface === surface
+ );
+
 }
 
-/**
- * Retrieve responsive configuration.
- */
+
+
 export function getMainScreenResponsiveContract(
-  mode: MainScreenResponsiveMode,
+ mode:MainScreenResponsiveMode,
 ):
-  MainScreenResponsiveContract | undefined {
-  return MAIN_SCREEN_RESPONSIVE_CONTRACTS.find(
-    (entry) =>
-      entry.mode === mode,
-  );
+ MainScreenResponsiveContract | undefined {
+
+ return MAIN_SCREEN_RESPONSIVE_CONTRACTS.find(
+  entry =>
+   entry.mode === mode
+ );
+
 }
 
-/**
- * Validate the canonical composition contract.
- *
- * Structural validation only.
- * No React components or runtime state are inspected.
- */
+
+
+// ============================================================
+// VALIDATION
+// ============================================================
+
+
 export function validateMainScreenCompositionContract(
-  contract:
-    MainScreenCompositionContract,
-): boolean {
-  if (
-    contract.schemaVersion !== "1.0"
-  ) {
-    return false;
+ contract:MainScreenCompositionContract =
+ MAIN_SCREEN_COMPOSITION_CONTRACT
+):boolean {
+
+
+ if(
+  contract.schemaVersion !==
+  MAIN_SCREEN_COMPOSITION_SCHEMA_VERSION
+ ){
+  return false;
+ }
+
+
+
+ if(
+  contract.id !==
+  MAIN_SCREEN_COMPOSITION_ID
+ ){
+  return false;
+ }
+
+
+
+ if(
+  contract.name !==
+  "MysticOS Main Screen Composition"
+ ){
+  return false;
+ }
+
+
+
+ const requiredSurfaces = [
+
+  MainScreenSurface.REALITY,
+
+  MainScreenSurface.PRESENCE,
+
+  MainScreenSurface.CONTEXT,
+
+  MainScreenSurface.COMMAND,
+
+ ];
+
+
+
+ for(
+  const surface of requiredSurfaces
+ ){
+
+  const entry =
+   contract.surfaces.find(
+    candidate =>
+     candidate.surface === surface
+   );
+
+
+  if(
+   !entry ||
+   !entry.required
+  ){
+   return false;
   }
 
-  if (
-    contract.id !==
-    "MCK-UI-SCREEN-001.1"
-  ) {
-    return false;
-  }
+ }
 
-  if (
-    contract.name !==
-    "MysticOS Main Screen Composition"
-  ) {
-    return false;
-  }
 
-  const requiredSurfaces = [
-    MainScreenSurface.REALITY,
-    MainScreenSurface.PRESENCE,
-    MainScreenSurface.CONTEXT,
-    MainScreenSurface.COMMAND,
-  ];
+ return true;
 
-  for (
-    const surface of requiredSurfaces
-  ) {
-    const entry =
-      contract.surfaces.find(
-        (candidate) =>
-          candidate.surface === surface,
-      );
-
-    if (
-      !entry ||
-      !entry.required
-    ) {
-      return false;
-    }
-  }
-
-  return true;
 }

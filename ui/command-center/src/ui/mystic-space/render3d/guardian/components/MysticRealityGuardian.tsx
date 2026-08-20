@@ -1,8 +1,7 @@
 import {
-ReactNode,
-useEffect
-}
-from "react";
+  useEffect,
+} from "react";
+import type { ReactNode } from "react";
 
 
 import {

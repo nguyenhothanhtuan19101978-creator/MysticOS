@@ -1,40 +1,80 @@
-import type { RepairEvidence } from "./RepairEvidence";
-import type { RepairConfidence } from "./RepairConfidence";
-import { RepairStrategy } from "./RepairStrategy";
+﻿import type {
+  RepairEvidence
+} from "./RepairEvidence";
+
+
+import {
+  RepairStrategy
+} from "./RepairStrategy";
+
+
+export type RepairStrategyType =
+  typeof RepairStrategy[keyof typeof RepairStrategy];
+
+
+export type RepairRiskLevel =
+  | "LOW"
+  | "MEDIUM"
+  | "HIGH"
+  | "CRITICAL";
+
+
+export type RepairImpactLevel =
+  | "LOW"
+  | "MEDIUM"
+  | "HIGH"
+  | "CRITICAL";
+
+
+export interface RepairConfidence {
+
+  score:number;
+
+  level:RepairRiskLevel;
+
+}
+
 
 
 export interface RepairProposal {
 
-  id: string;
+
+  id:string;
 
 
-  issue:
-    | "DEPENDENCY_VIOLATION"
-    | "MISSING_CONTRACT"
-    | "RUNTIME_RISK"
-    | "DEAD_COMPONENT"
-    | "UNKNOWN";
+  description?:string;
 
 
-  severity:
-    | "LOW"
-    | "MEDIUM"
-    | "HIGH"
-    | "CRITICAL";
+  targetFile?:string;
 
 
-  strategy: RepairStrategy;
+  operation?:string;
 
 
-  summary: string;
+  issue?:string;
 
 
-  evidence: RepairEvidence[];
+  strategy:RepairStrategyType;
 
 
-  confidence: RepairConfidence;
+  severity?:RepairRiskLevel;
 
 
-  approved: boolean;
+  summary:string;
+
+
+  evidence:RepairEvidence[];
+
+
+  confidence?:RepairConfidence;
+
+
+  riskScore?:number;
+
+
+  impactLevel?:RepairImpactLevel;
+
+
+  approved:boolean;
 
 }

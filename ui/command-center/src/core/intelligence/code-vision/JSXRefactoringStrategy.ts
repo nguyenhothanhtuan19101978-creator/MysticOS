@@ -1,6 +1,4 @@
-import {
-    JSXRefactorProposal
-} from "./JSXRefactorProposal";
+import type { JSXRefactorProposal } from "./JSXRefactorProposal";
 
 
 

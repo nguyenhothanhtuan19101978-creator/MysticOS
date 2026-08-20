@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Founder Spatial Registry Adapter
  *
  * MCK-FOUNDER-SPACE-002.1
@@ -7,7 +7,7 @@
  *
  * Founder Spatial Registry
  *          |
- *          â†“
+ *          ↓
  * Composition Runtime
  *
  * Adapter only.
@@ -35,29 +35,60 @@ from "./FounderSpatialPlacementContract";
 export class FounderSpatialRegistryAdapter {
 
 
+    private readonly registry:
+        FounderSpatialRegistry;
+
+
+
+    private readonly founderId:
+        string;
+
+
 
     constructor(
-        private registry:
-            FounderSpatialRegistry
-    ){}
+        registry: FounderSpatialRegistry,
+        founderId:string = "founder"
+    ) {
 
+        this.registry =
+            registry;
+
+
+        this.founderId =
+            founderId;
+
+    }
 
 
 
     resolveFounderPlacement():
-
     FounderSpatialPlacement {
 
 
-        return (
-
+        const placement =
             this.registry
-                .getFounderPlacement()
+                .getFounderPlacement(
+                    this.founderId
+                );
 
-        );
+
+
+        if (
+            !placement ||
+            typeof placement !== "object"
+        ) {
+
+            throw new Error(
+                "Founder spatial placement not found"
+            );
+
+        }
+
+
+
+        return placement as FounderSpatialPlacement;
 
     }
-
 
 
 }

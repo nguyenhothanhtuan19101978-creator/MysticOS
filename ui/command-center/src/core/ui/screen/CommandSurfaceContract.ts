@@ -3,39 +3,23 @@
  *
  * Command Surface Contract
  *
- * Establishes the command interaction boundary of the
- * MysticOS Main Screen.
+ * Command Surface:
+ * - represents user intent
+ * - selects target
+ * - requests execution
  *
- * COMMAND SURFACE answers:
- *
- *   - What intent is being expressed?
- *   - What command is selected?
- *   - What is the command target?
- *   - Does the command require confirmation?
- *   - What is the current execution state?
- *   - What result should be represented?
- *
- * COMMAND SURFACE DOES NOT:
- *
- *   - execute domain commands directly
- *   - own the execution engine
- *   - mutate domain state directly
- *   - render Reality
- *   - own Presence
- *   - make Intelligence decisions
- *
- * Architectural position:
- *
- *   REALITY
- *      ↓
- *   PRESENCE
- *      ↓
- *   CONTEXT
- *      ↓
- *   COMMAND
- *      ↓
- *   INTELLIGENCE
+ * It must NOT:
+ * - execute domain logic
+ * - own execution engine
+ * - own Reality
+ * - own Presence
+ * - own Intelligence decision
  */
+
+
+/* =========================================================
+ * Contract Identity
+ * ======================================================= */
 
 export const COMMAND_SURFACE_CONTRACT_SCHEMA_VERSION =
   "1.0" as const;
@@ -43,154 +27,282 @@ export const COMMAND_SURFACE_CONTRACT_SCHEMA_VERSION =
 export const COMMAND_SURFACE_CONTRACT_ID =
   "MCK-UI-SCREEN-001.4" as const;
 
-/**
- * Command surface identity.
- */
-export enum CommandSurfaceLayer {
-  COMMAND = "COMMAND",
-}
 
-/**
- * User intent categories.
- */
-export enum CommandIntentType {
-  NAVIGATE = "NAVIGATE",
-  SELECT = "SELECT",
-  CREATE = "CREATE",
-  UPDATE = "UPDATE",
-  DELETE = "DELETE",
-  EXECUTE = "EXECUTE",
-  QUERY = "QUERY",
-  APPROVE = "APPROVE",
-  CANCEL = "CANCEL",
-}
 
-/**
- * Command lifecycle.
- */
-export enum CommandExecutionState {
-  IDLE = "IDLE",
-  READY = "READY",
-  CONFIRMATION_REQUIRED = "CONFIRMATION_REQUIRED",
-  QUEUED = "QUEUED",
-  EXECUTING = "EXECUTING",
-  SUCCEEDED = "SUCCEEDED",
-  FAILED = "FAILED",
-  CANCELLED = "CANCELLED",
-}
+/* =========================================================
+ * Layer
+ * ======================================================= */
 
-/**
- * Command target types.
- */
-export enum CommandTargetType {
-  NONE = "NONE",
-  SURFACE = "SURFACE",
-  OBJECT = "OBJECT",
-  ENTITY = "ENTITY",
-  ROUTE = "ROUTE",
-  SYSTEM = "SYSTEM",
-}
+export const CommandSurfaceLayer =
+{
+  COMMAND:
+    "COMMAND",
+} as const;
 
-/**
- * Command risk level.
- */
-export enum CommandRiskLevel {
-  LOW = "LOW",
-  MEDIUM = "MEDIUM",
-  HIGH = "HIGH",
-  CRITICAL = "CRITICAL",
-}
 
-/**
- * Command confirmation policy.
- */
-export enum CommandConfirmationPolicy {
-  NONE = "NONE",
-  OPTIONAL = "OPTIONAL",
-  REQUIRED = "REQUIRED",
-}
+export type CommandSurfaceLayer =
+  typeof CommandSurfaceLayer[keyof typeof CommandSurfaceLayer];
 
-/**
- * Command result type.
- */
-export enum CommandResultType {
-  NONE = "NONE",
-  SUCCESS = "SUCCESS",
-  FAILURE = "FAILURE",
-  INFORMATION = "INFORMATION",
-}
 
-/**
- * Command intent contract.
- */
-export interface CommandIntentContract {
-  readonly type: CommandIntentType;
 
-  readonly id: string;
+/* =========================================================
+ * Intent
+ * ======================================================= */
 
-  readonly label: string;
+export const CommandIntentType =
+{
+  COMMAND:
+    "COMMAND",
+
+  QUERY:
+    "QUERY",
+
+  REQUEST:
+    "REQUEST",
+
+  ACTION:
+    "ACTION",
+
+  EXECUTE:
+    "EXECUTE",
+
+} as const;
+
+
+export type CommandIntentType =
+  typeof CommandIntentType[keyof typeof CommandIntentType];
+
+
+
+export interface CommandIntentContract
+{
+  readonly type:
+    CommandIntentType;
+
+  readonly id:
+    string;
+
+  readonly label:
+    string;
 
   readonly source:
-    | "USER"
-    | "CONTEXT"
-    | "INTELLIGENCE";
+    string;
 }
 
-/**
- * Command target contract.
- */
-export interface CommandTargetContract {
-  readonly type: CommandTargetType;
 
-  readonly id: string | null;
 
-  readonly label: string | null;
+/* =========================================================
+ * Target
+ * ======================================================= */
+
+export const CommandTargetType =
+{
+  SYSTEM:
+    "SYSTEM",
+
+  DOMAIN:
+    "DOMAIN",
+
+  USER:
+    "USER",
+
+  RESOURCE:
+    "RESOURCE",
+
+  ROUTE:
+    "ROUTE",
+
+  NONE:
+    "NONE",
+
+} as const;
+
+
+export type CommandTargetType =
+  typeof CommandTargetType[keyof typeof CommandTargetType];
+
+
+
+export interface CommandTargetContract
+{
+  readonly type:
+    CommandTargetType;
+
+  readonly id:
+    string | null;
+
+  readonly label:
+    string | null;
 }
 
-/**
- * Command risk contract.
- */
-export interface CommandRiskContract {
-  readonly level: CommandRiskLevel;
+
+
+/* =========================================================
+ * Risk
+ * ======================================================= */
+
+export const CommandRiskLevel =
+{
+  NONE:
+    "NONE",
+
+  LOW:
+    "LOW",
+
+  MEDIUM:
+    "MEDIUM",
+
+  HIGH:
+    "HIGH",
+
+  CRITICAL:
+    "CRITICAL",
+
+} as const;
+
+
+export type CommandRiskLevel =
+  typeof CommandRiskLevel[keyof typeof CommandRiskLevel];
+
+
+
+export const CommandConfirmationPolicy =
+{
+  NONE:
+    "NONE",
+
+  NEVER:
+    "NEVER",
+
+  OPTIONAL:
+    "OPTIONAL",
+
+  REQUIRED:
+    "REQUIRED",
+
+} as const;
+
+
+export type CommandConfirmationPolicy =
+  typeof CommandConfirmationPolicy[keyof typeof CommandConfirmationPolicy];
+
+
+
+export interface CommandRiskContract
+{
+  readonly level:
+    CommandRiskLevel;
 
   readonly confirmation:
     CommandConfirmationPolicy;
 }
 
-/**
- * Command result contract.
- */
-export interface CommandResultContract {
-  readonly type: CommandResultType;
 
-  readonly message: string | null;
 
-  readonly timestamp: number | null;
-}
+/* =========================================================
+ * Execution
+ * ======================================================= */
 
-/**
- * Command execution contract.
- */
-export interface CommandExecutionContract {
+export const CommandExecutionState =
+{
+  IDLE:
+    "IDLE",
+
+  REQUESTED:
+    "REQUESTED",
+
+  QUEUED:
+    "QUEUED",
+
+  APPROVED:
+    "APPROVED",
+
+  RUNNING:
+    "RUNNING",
+
+  COMPLETED:
+    "COMPLETED",
+
+  FAILED:
+    "FAILED",
+
+  REJECTED:
+    "REJECTED",
+
+} as const;
+
+
+export type CommandExecutionState =
+  typeof CommandExecutionState[keyof typeof CommandExecutionState];
+
+
+
+export interface CommandExecutionContract
+{
   readonly state:
     CommandExecutionState;
 
-  /**
-   * UI represents execution state.
-   * It does not own execution.
-   */
-  readonly executionEngineOwned: false;
+  readonly executionRequested:
+    boolean;
 
-  /**
-   * Command surface may request execution.
-   */
-  readonly executionRequested: boolean;
+  readonly startedAt:
+    string | null;
+
+  readonly finishedAt:
+    string | null;
 }
 
-/**
- * Command surface state.
- */
-export interface CommandSurfaceStateContract {
+
+
+/* =========================================================
+ * Result
+ * ======================================================= */
+
+export const CommandResultType =
+{
+  NONE:
+    "NONE",
+
+  SUCCESS:
+    "SUCCESS",
+
+  FAILURE:
+    "FAILURE",
+
+  REJECTED:
+    "REJECTED",
+
+  PENDING:
+    "PENDING",
+
+} as const;
+
+
+export type CommandResultType =
+  typeof CommandResultType[keyof typeof CommandResultType];
+
+
+
+export interface CommandResultContract
+{
+  readonly type:
+    CommandResultType;
+
+  readonly message:
+    string | null;
+
+  readonly data:
+    unknown;
+}
+
+
+
+/* =========================================================
+ * State
+ * ======================================================= */
+
+export interface CommandSurfaceStateContract
+{
   readonly intent:
     CommandIntentContract | null;
 
@@ -207,55 +319,47 @@ export interface CommandSurfaceStateContract {
     CommandResultContract;
 }
 
-/**
- * Command surface capability boundary.
- */
-export interface CommandSurfaceCapabilityContract {
-  /**
-   * Command Surface may consume Context.
-   */
-  readonly canConsumeContext: true;
 
-  /**
-   * Command Surface may represent intent.
-   */
-  readonly canRepresentIntent: true;
 
-  /**
-   * Command Surface may request execution.
-   */
-  readonly canRequestExecution: true;
+/* =========================================================
+ * Capability
+ * ======================================================= */
 
-  /**
-   * Command Surface does not execute domain logic.
-   */
-  readonly canExecuteDomainLogic: false;
+export interface CommandSurfaceCapabilityContract
+{
+  readonly canConsumeContext:
+    boolean;
 
-  /**
-   * Command Surface does not own execution engine.
-   */
-  readonly ownsExecutionEngine: false;
+  readonly canRepresentIntent:
+    boolean;
 
-  /**
-   * Command Surface does not own Reality.
-   */
-  readonly ownsRealityRenderer: false;
+  readonly canRequestExecution:
+    boolean;
 
-  /**
-   * Command Surface does not own Presence.
-   */
-  readonly ownsPresenceRenderer: false;
+  readonly canExecuteDomainLogic:
+    boolean;
 
-  /**
-   * Command Surface does not make Intelligence decisions.
-   */
-  readonly ownsIntelligenceDecision: false;
+  readonly ownsExecutionEngine:
+    boolean;
+
+  readonly ownsRealityRenderer:
+    boolean;
+
+  readonly ownsPresenceRenderer:
+    boolean;
+
+  readonly ownsIntelligenceDecision:
+    boolean;
 }
 
-/**
- * Complete Command Surface Contract.
- */
-export interface CommandSurfaceContract {
+
+
+/* =========================================================
+ * Contract
+ * ======================================================= */
+
+export interface CommandSurfaceContract
+{
   readonly schemaVersion:
     typeof COMMAND_SURFACE_CONTRACT_SCHEMA_VERSION;
 
@@ -263,9 +367,10 @@ export interface CommandSurfaceContract {
     typeof COMMAND_SURFACE_CONTRACT_ID;
 
   readonly layer:
-    CommandSurfaceLayer.COMMAND;
+    typeof CommandSurfaceLayer.COMMAND;
 
-  readonly required: true;
+  readonly required:
+    true;
 
   readonly capability:
     CommandSurfaceCapabilityContract;
@@ -274,354 +379,402 @@ export interface CommandSurfaceContract {
     CommandSurfaceStateContract;
 }
 
-/**
- * Canonical capabilities.
- */
-export const COMMAND_SURFACE_CAPABILITIES:
-  CommandSurfaceCapabilityContract =
-  {
-    canConsumeContext: true,
 
-    canRepresentIntent: true,
 
-    canRequestExecution: true,
+/* =========================================================
+ * Defaults
+ * ======================================================= */
 
-    canExecuteDomainLogic: false,
-
-    ownsExecutionEngine: false,
-
-    ownsRealityRenderer: false,
-
-    ownsPresenceRenderer: false,
-
-    ownsIntelligenceDecision: false,
-  };
-
-/**
- * Default target.
- */
 export const DEFAULT_COMMAND_TARGET:
-  CommandTargetContract =
-  {
-    type:
-      CommandTargetType.NONE,
+CommandTargetContract =
+{
+  type:
+    CommandTargetType.NONE,
 
-    id: null,
+  id:
+    null,
 
-    label: null,
-  };
+  label:
+    null,
+};
 
-/**
- * Default risk.
- */
+
+
 export const DEFAULT_COMMAND_RISK:
-  CommandRiskContract =
-  {
-    level:
-      CommandRiskLevel.LOW,
+CommandRiskContract =
+{
+  level:
+    CommandRiskLevel.LOW,
 
-    confirmation:
-      CommandConfirmationPolicy.NONE,
-  };
+  confirmation:
+    CommandConfirmationPolicy.NONE,
+};
 
-/**
- * Default execution state.
- */
+
+
 export const DEFAULT_COMMAND_EXECUTION:
-  CommandExecutionContract =
-  {
-    state:
-      CommandExecutionState.IDLE,
+CommandExecutionContract =
+{
+  state:
+    CommandExecutionState.IDLE,
 
-    executionEngineOwned: false,
+  executionRequested:
+    false,
 
-    executionRequested: false,
-  };
+  startedAt:
+    null,
 
-/**
- * Default result.
- */
+  finishedAt:
+    null,
+};
+
+
+
 export const DEFAULT_COMMAND_RESULT:
-  CommandResultContract =
-  {
-    type:
-      CommandResultType.NONE,
+CommandResultContract =
+{
+  type:
+    CommandResultType.NONE,
 
-    message: null,
+  message:
+    null,
 
-    timestamp: null,
-  };
+  data:
+    null,
+};
 
-/**
- * Default command surface state.
- */
+
+
 export const DEFAULT_COMMAND_SURFACE_STATE:
-  CommandSurfaceStateContract =
-  {
-    intent: null,
+CommandSurfaceStateContract =
+{
+  intent:
+    null,
 
-    target:
-      DEFAULT_COMMAND_TARGET,
+  target:
+    DEFAULT_COMMAND_TARGET,
 
-    risk:
-      DEFAULT_COMMAND_RISK,
+  risk:
+    DEFAULT_COMMAND_RISK,
 
-    execution:
-      DEFAULT_COMMAND_EXECUTION,
+  execution:
+    DEFAULT_COMMAND_EXECUTION,
 
-    result:
-      DEFAULT_COMMAND_RESULT,
-  };
+  result:
+    DEFAULT_COMMAND_RESULT,
+};
 
-/**
- * Canonical Command Surface contract.
- */
+
+
+export const COMMAND_SURFACE_CAPABILITIES:
+CommandSurfaceCapabilityContract =
+{
+  canConsumeContext:
+    true,
+
+  canRepresentIntent:
+    true,
+
+  canRequestExecution:
+    true,
+
+  canExecuteDomainLogic:
+    false,
+
+  ownsExecutionEngine:
+    false,
+
+  ownsRealityRenderer:
+    false,
+
+  ownsPresenceRenderer:
+    false,
+
+  ownsIntelligenceDecision:
+    false,
+};
+
+
+
 export const COMMAND_SURFACE_CONTRACT:
-  CommandSurfaceContract =
-  {
-    schemaVersion:
-      COMMAND_SURFACE_CONTRACT_SCHEMA_VERSION,
+CommandSurfaceContract =
+{
+  schemaVersion:
+    COMMAND_SURFACE_CONTRACT_SCHEMA_VERSION,
 
-    id:
-      COMMAND_SURFACE_CONTRACT_ID,
+  id:
+    COMMAND_SURFACE_CONTRACT_ID,
 
-    layer:
-      CommandSurfaceLayer.COMMAND,
+  layer:
+    CommandSurfaceLayer.COMMAND,
 
-    required: true,
+  required:
+    true,
 
-    capability:
-      COMMAND_SURFACE_CAPABILITIES,
+  capability:
+    COMMAND_SURFACE_CAPABILITIES,
 
-    defaultState:
-      DEFAULT_COMMAND_SURFACE_STATE,
-  };
+  defaultState:
+    DEFAULT_COMMAND_SURFACE_STATE,
+};
 
-/**
- * Create a command intent.
- */
+
+
+/* =========================================================
+ * Factory
+ * ======================================================= */
+
 export function createCommandIntent(
-  type: CommandIntentType,
-  id: string,
-  label: string,
+  type:
+    CommandIntentType,
+
+  id:
+    string,
+
+  label:
+    string,
+
   source:
-    | "USER"
-    | "CONTEXT"
-    | "INTELLIGENCE",
-): CommandIntentContract {
+    string,
+):
+CommandIntentContract
+{
   return {
+
     type,
+
     id,
+
     label,
+
     source,
+
   };
 }
 
-/**
- * Create a command target.
- */
+
+
 export function createCommandTarget(
-  type: CommandTargetType,
-  id: string,
-  label: string,
-): CommandTargetContract {
+  type:
+    CommandTargetType = CommandTargetType.NONE,
+
+  id:
+    string | null = null,
+
+  label:
+    string | null = null,
+):
+CommandTargetContract
+{
   return {
+
     type,
+
     id,
+
     label,
+
   };
 }
 
-/**
- * Create an empty command target.
- */
+
+
 export function createEmptyCommandTarget():
-  CommandTargetContract {
+CommandTargetContract
+{
   return {
-    type:
-      CommandTargetType.NONE,
-
-    id: null,
-
-    label: null,
+    ...DEFAULT_COMMAND_TARGET,
   };
 }
 
-/**
- * Determine whether execution may be requested.
- *
- * This represents a UI capability, not execution itself.
- */
-export function canCommandRequestExecution():
-  true {
-  return true;
-}
 
-/**
- * Determine whether the surface executes domain logic.
- */
-export function canCommandExecuteDomainLogic():
-  false {
-  return false;
-}
 
-/**
- * Determine whether the surface owns execution.
- */
-export function commandSurfaceOwnsExecutionEngine():
-  false {
-  return false;
-}
+/* =========================================================
+ * Capability Checks
+ * ======================================================= */
 
-/**
- * Validate command capabilities.
- */
-export function validateCommandSurfaceCapabilities(
+export function canCommandRequestExecution(
   capability:
     CommandSurfaceCapabilityContract,
-): boolean {
+):
+boolean
+{
   return (
-    capability.canConsumeContext === true &&
-    capability.canRepresentIntent === true &&
-    capability.canRequestExecution === true &&
-    capability.canExecuteDomainLogic === false &&
-    capability.ownsExecutionEngine === false &&
-    capability.ownsRealityRenderer === false &&
-    capability.ownsPresenceRenderer === false &&
-    capability.ownsIntelligenceDecision === false
+    capability.canRequestExecution === true
   );
 }
 
-/**
- * Validate command target.
- */
+
+
+export function canCommandExecuteDomainLogic(
+  capability:
+    CommandSurfaceCapabilityContract,
+):
+boolean
+{
+  return (
+    capability.canExecuteDomainLogic === true
+  );
+}
+
+
+
+export function commandSurfaceOwnsExecutionEngine(
+  capability:
+    CommandSurfaceCapabilityContract,
+):
+boolean
+{
+  return (
+    capability.ownsExecutionEngine === true
+  );
+}
+
+
+
+/* =========================================================
+ * Validation
+ * ======================================================= */
+
 export function validateCommandTarget(
   target:
     CommandTargetContract,
-): boolean {
-  if (
-    target.type ===
-    CommandTargetType.NONE
-  ) {
+):
+boolean
+{
+  if(
+    target.type === CommandTargetType.NONE
+  )
+  {
     return (
       target.id === null &&
       target.label === null
     );
   }
 
+
   return Boolean(
-    target.id &&
-    target.label,
+    target.id,
   );
 }
 
-/**
- * Validate command execution state.
- */
+
+
 export function validateCommandExecution(
   execution:
     CommandExecutionContract,
-): boolean {
-  if (
-    execution.executionEngineOwned !==
-    false
-  ) {
-    return false;
-  }
-
-  if (
-    execution.state ===
-      CommandExecutionState.IDLE &&
-    execution.executionRequested
-  ) {
-    return false;
+):
+boolean
+{
+  if(
+    execution.state === CommandExecutionState.IDLE
+  )
+  {
+    return (
+      execution.executionRequested === false
+    );
   }
 
   return true;
 }
 
-/**
- * Validate command state.
- */
+
+
 export function validateCommandSurfaceState(
   state:
     CommandSurfaceStateContract,
-): boolean {
-  if (
+):
+boolean
+{
+  if(
     !validateCommandTarget(
       state.target,
     )
-  ) {
+  )
+  {
     return false;
   }
 
-  if (
+
+  if(
     !validateCommandExecution(
       state.execution,
     )
-  ) {
+  )
+  {
     return false;
   }
 
-  if (
-    state.intent === null &&
-    state.execution.executionRequested
-  ) {
+
+  if(
+    state.execution.executionRequested === true &&
+    state.intent === null
+  )
+  {
     return false;
   }
+
 
   return true;
 }
 
-/**
- * Validate complete Command Surface contract.
- */
+
+
+export function validateCommandSurfaceCapabilities(
+  capability:
+    CommandSurfaceCapabilityContract,
+):
+boolean
+{
+  return (
+
+    capability.canConsumeContext === true &&
+
+    capability.canRepresentIntent === true &&
+
+    capability.canRequestExecution === true &&
+
+    capability.canExecuteDomainLogic === false &&
+
+    capability.ownsExecutionEngine === false &&
+
+    capability.ownsRealityRenderer === false &&
+
+    capability.ownsPresenceRenderer === false &&
+
+    capability.ownsIntelligenceDecision === false
+
+  );
+}
+
+
+
 export function validateCommandSurfaceContract(
   contract:
     CommandSurfaceContract,
-): boolean {
-  if (
-    contract.schemaVersion !==
-    COMMAND_SURFACE_CONTRACT_SCHEMA_VERSION
-  ) {
-    return false;
-  }
+):
+boolean
+{
+  return (
 
-  if (
-    contract.id !==
-    COMMAND_SURFACE_CONTRACT_ID
-  ) {
-    return false;
-  }
+    contract.schemaVersion ===
+      COMMAND_SURFACE_CONTRACT_SCHEMA_VERSION &&
 
-  if (
-    contract.layer !==
-    CommandSurfaceLayer.COMMAND
-  ) {
-    return false;
-  }
+    contract.id ===
+      COMMAND_SURFACE_CONTRACT_ID &&
 
-  if (
-    contract.required !== true
-  ) {
-    return false;
-  }
+    contract.layer ===
+      CommandSurfaceLayer.COMMAND &&
 
-  if (
-    !validateCommandSurfaceCapabilities(
+    contract.required === true &&
+
+    validateCommandSurfaceCapabilities(
       contract.capability,
-    )
-  ) {
-    return false;
-  }
+    ) &&
 
-  if (
-    !validateCommandSurfaceState(
+    validateCommandSurfaceState(
       contract.defaultState,
     )
-  ) {
-    return false;
-  }
 
-  return true;
+  );
 }

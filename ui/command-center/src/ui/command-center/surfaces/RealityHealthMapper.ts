@@ -1,4 +1,4 @@
-export type RealityHealthStatus =
+﻿export type RealityHealthStatus =
 
     | "HEALTHY"
 
@@ -30,7 +30,7 @@ export interface RealityHealthSignal {
 
 export function mapRealityHealth(
 
-    realityState:string,
+    _realityState:string,
 
     runtimeState:string,
 

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MysticOS
  *
  * MCK-EYE-INTELLIGENCE-002.3
@@ -21,20 +21,16 @@
  * This prevents duplicate expression-flow edges.
  */
 
-import {
-    JSXSemanticNode,
-} from "./JSXSemanticNode";
+import type { JSXSemanticNode } from "./JSXSemanticNode";
+
+import type { JSXSemanticTree } from "./JSXSemanticTree";
 
 import {
-    JSXSemanticTree,
-} from "./JSXSemanticTree";
-
-import {
-    JSXSemanticDataflow,
-    JSXSemanticDataflowType,
-    createJSXSemanticDataflow,
-    isJSXSemanticDataflow,
+  createJSXSemanticDataflow,
+  isJSXSemanticDataflow,
 } from "./JSXSemanticDataflow";
+import type { JSXSemanticDataflowType } from "./JSXSemanticDataflow";
+import type { JSXSemanticDataflow } from "./JSXSemanticDataflow";
 
 export interface JSXSemanticDataflowAnalysis {
     readonly file: string;

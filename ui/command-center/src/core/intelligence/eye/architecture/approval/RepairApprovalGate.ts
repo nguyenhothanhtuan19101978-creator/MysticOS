@@ -5,16 +5,10 @@
  */
 
 
-import {
- RepairSimulation
-}
-from "./RepairSimulation";
+import type { RepairSimulation } from "./RepairSimulation";
 
 
-import {
- RepairApprovalDecision
-}
-from "./RepairApprovalDecision";
+import type { RepairApprovalDecision } from "./RepairApprovalDecision";
 
 
 

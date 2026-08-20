@@ -1,4 +1,4 @@
-import {
+﻿import {
   describe,
   expect,
   it,
@@ -17,7 +17,7 @@ import {
 } from "../MainScreenCompositionContract";
 
 describe(
-  "MCK-UI-SCREEN-001.1 — Main Screen Composition Contract",
+  "MCK-UI-SCREEN-001.1 â€” Main Screen Composition Contract",
   () => {
     it("defines the canonical schema", () => {
       expect(
@@ -239,3 +239,4 @@ describe(
     });
   },
 );
+

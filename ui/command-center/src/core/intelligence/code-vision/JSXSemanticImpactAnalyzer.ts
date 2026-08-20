@@ -1,12 +1,8 @@
-import {
-    JSXSemanticDependencyGraph
-} from "./JSXSemanticDependencyGraph";
+import type { JSXSemanticDependencyGraph } from "./JSXSemanticDependencyGraph";
 
 
-import {
-    JSXSemanticImpactReport,
-    JSXSemanticImpact
-} from "./JSXSemanticImpact";
+import type { JSXSemanticImpact } from "./JSXSemanticImpact";
+import type { JSXSemanticImpactReport } from "./JSXSemanticImpact";
 
 
 export class JSXSemanticImpactAnalyzer {

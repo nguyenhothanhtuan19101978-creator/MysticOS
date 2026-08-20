@@ -5,10 +5,7 @@
  */
 
 
-import {
- MutationValidationResult
-}
-from "./MutationValidationResult";
+import type { MutationValidationResult } from "./MutationValidationResult";
 
 
 import {

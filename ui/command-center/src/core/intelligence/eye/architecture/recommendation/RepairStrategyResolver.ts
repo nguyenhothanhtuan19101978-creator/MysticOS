@@ -5,16 +5,10 @@
  */
 
 
-import {
- ArtifactIntegrityIssue
-}
-from "../scanner/ArtifactIntegrityIssue";
+import type { ArtifactIntegrityIssue } from "../scanner/ArtifactIntegrityIssue";
 
 
-import {
- RepairActionType
-}
-from "./RepairRecommendation";
+import type { RepairActionType } from "./RepairRecommendation";
 
 
 

@@ -8,10 +8,7 @@
 import fs from "fs";
 
 
-import {
- RepairExecutionContext
-}
-from "./RepairExecutionContext";
+import type { RepairExecutionContext } from "./RepairExecutionContext";
 
 
 

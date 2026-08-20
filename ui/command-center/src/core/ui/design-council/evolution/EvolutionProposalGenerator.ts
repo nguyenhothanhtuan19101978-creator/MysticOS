@@ -1,7 +1,4 @@
-import {
- DesignEvolutionProposal
-}
-from "../proposals/DesignEvolutionProposal";
+import type { DesignEvolutionProposal } from "../proposals/DesignEvolutionProposal";
 
 
 export class EvolutionProposalGenerator {

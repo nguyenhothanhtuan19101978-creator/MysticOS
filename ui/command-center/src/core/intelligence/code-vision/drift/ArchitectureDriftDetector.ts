@@ -19,12 +19,13 @@ from "./ArchitectureViolation";
 
 export class ArchitectureDriftDetector {
 
-
+    private readonly baseline: ArchitectureBaseline;
 
     constructor(
-        private baseline:
-            ArchitectureBaseline
-    ){}
+        baseline: ArchitectureBaseline,
+    ) {
+        this.baseline = baseline;
+    }
 
 
 

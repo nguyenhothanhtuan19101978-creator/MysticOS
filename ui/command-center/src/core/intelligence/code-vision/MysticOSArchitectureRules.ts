@@ -1,165 +1,51 @@
-import {
+﻿import type { ArchitectureRule } from "./ArchitectureRule";
 
-    ArchitectureRule
+export const MysticOSArchitectureRules: ArchitectureRule[] = [
+  {
+    id: "REALITY-CANVAS-SINGLETON",
 
-}
-from "./ArchitectureRule";
+    name: "Reality Canvas Singleton",
 
+    description: "Only one Reality Renderer should exist",
 
+    severity: "ERROR",
 
-export const MysticOSArchitectureRules:
-ArchitectureRule[] = [
+    evaluate(context) {
+      const count = context.components.filter(
+        (c) => c.includes("MysticReality3DRenderer"),
+      ).length;
 
+      return {
+        rule: "REALITY-CANVAS-SINGLETON",
 
+        status: count <= 1
+          ? "PASS"
+          : "FAIL",
 
-{
+        message: count <= 1
+          ? "Single Reality Renderer boundary respected"
+          : "Multiple Reality Renderer detected",
+      };
+    },
+  },
 
+  {
+    id: "TEMPLE-REALITY-BOUNDARY",
 
-id:
+    name: "Temple Reality Boundary",
 
-"REALITY-CANVAS-SINGLETON",
+    description: "Temple layer must coexist with Reality layer",
 
+    severity: "WARNING",
 
+    evaluate(_context) {
+      return {
+        rule: "TEMPLE-REALITY-BOUNDARY",
 
-name:
+        status: "PASS",
 
-"Reality Canvas Singleton",
-
-
-
-description:
-
-"Only one Reality Renderer should exist",
-
-
-
-severity:
-
-"ERROR",
-
-
-
-evaluate(context){
-
-
-const count =
-
-context.components.filter(
-
-c=>
-
-c.includes(
-"MysticReality3DRenderer"
-)
-
-).length;
-
-
-
-return {
-
-
-rule:
-
-"REALITY-CANVAS-SINGLETON",
-
-
-
-status:
-
-count <= 1
-
-? "PASS"
-
-: "FAIL",
-
-
-
-message:
-
-count <= 1
-
-?
-
-"Single Reality Renderer boundary respected"
-
-:
-
-"Multiple Reality Renderer detected"
-
-
-};
-
-
-}
-
-
-
-},
-
-
-
-
-
-{
-
-
-id:
-
-"TEMPLE-REALITY-BOUNDARY",
-
-
-
-name:
-
-"Temple Reality Boundary",
-
-
-
-description:
-
-"Temple layer must coexist with Reality layer",
-
-
-
-severity:
-
-"WARNING",
-
-
-
-evaluate(context){
-
-
-return {
-
-
-rule:
-
-"TEMPLE-REALITY-BOUNDARY",
-
-
-
-status:
-
-"PASS",
-
-
-
-message:
-
-"Temple boundary registered"
-
-
-};
-
-
-}
-
-
-
-}
-
-
-
+        message: "Temple boundary registered",
+      };
+    },
+  },
 ];

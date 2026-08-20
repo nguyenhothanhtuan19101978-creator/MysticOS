@@ -67,7 +67,7 @@ event.type
 
 )
 
-toBe(
+.toBe(
 
 "CLICK"
 

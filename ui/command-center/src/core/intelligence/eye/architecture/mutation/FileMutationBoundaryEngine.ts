@@ -10,11 +10,8 @@
 import fs from "fs";
 
 
-import {
- FileMutationRequest,
- FileMutationResult
-}
-from "./FileMutationContract";
+import type { FileMutationResult } from "./FileMutationContract";
+import type { FileMutationRequest } from "./FileMutationContract";
 
 
 import {

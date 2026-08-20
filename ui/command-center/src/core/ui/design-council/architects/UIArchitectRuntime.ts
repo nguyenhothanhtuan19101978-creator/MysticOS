@@ -1,4 +1,4 @@
-import { UIArchitectContract } from "../contracts/UIArchitectContract";
+import type { UIArchitectContract } from "../contracts/UIArchitectContract";
 
 
 export class UIArchitectRuntime

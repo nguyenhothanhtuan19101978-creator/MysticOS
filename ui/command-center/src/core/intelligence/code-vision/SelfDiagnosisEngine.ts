@@ -1,9 +1,4 @@
-import {
-
-    DiagnosisFinding
-
-}
-from "./DiagnosisFinding";
+import type { DiagnosisFinding } from "./DiagnosisFinding";
 
 
 

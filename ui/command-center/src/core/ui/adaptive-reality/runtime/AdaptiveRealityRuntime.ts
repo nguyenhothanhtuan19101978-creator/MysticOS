@@ -35,7 +35,7 @@ const observation =
 this.observer.collect();
 
 
-return this.engine.evaluate(
+return this.engine.run(
 observation
 );
 

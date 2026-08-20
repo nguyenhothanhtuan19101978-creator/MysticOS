@@ -5,16 +5,10 @@
  */
 
 
-import {
- ArchitectureKnowledgeNode
-}
-from "./ArchitectureKnowledgeNode";
+import type { ArchitectureKnowledgeNode } from "./ArchitectureKnowledgeNode";
 
 
-import {
- ArchitectureKnowledgeEdge
-}
-from "./ArchitectureKnowledgeEdge";
+import type { ArchitectureKnowledgeEdge } from "./ArchitectureKnowledgeEdge";
 
 
 

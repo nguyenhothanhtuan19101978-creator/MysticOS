@@ -1,23 +1,15 @@
-import {
-    JSXSemanticTree,
-} from "./JSXSemanticTree";
+﻿import type { JSXSemanticTree } from "./JSXSemanticTree";
 
 
-import {
-    JSXSemanticNode,
-} from "./JSXSemanticNode";
+import type { JSXSemanticNode } from "./JSXSemanticNode";
 
 
-import {
-    JSXSemanticDependency,
-    JSXSemanticDependencyType,
-    createJSXSemanticDependency,
-} from "./JSXSemanticDependency";
+import type { JSXSemanticDependency, JSXSemanticDependencyType } from "./JSXSemanticDependency";
+import { createJSXSemanticDependency } from "./JSXSemanticDependency";
 
 
-import {
-    JSXSemanticDependencyContext,
-} from "./JSXSemanticDependencyContext";
+import type { JSXSemanticDependencyContext } from "./JSXSemanticDependencyContext";
+import { createJSXSemanticDependencyContext } from "./JSXSemanticDependencyContext";
 
 
 
@@ -188,15 +180,10 @@ export class JSXSemanticDependencyAnalyzer {
 
         const context:
             JSXSemanticDependencyContext =
-            Object.freeze({
-
-                file:tree.file,
-
-                dependencies:Object.freeze([
-                    ...dependencies,
-                ]),
-
-            });
+            createJSXSemanticDependencyContext(
+                tree.file,
+                dependencies,
+            );
 
 
 
@@ -223,3 +210,5 @@ export class JSXSemanticDependencyAnalyzer {
 
 
 }
+
+

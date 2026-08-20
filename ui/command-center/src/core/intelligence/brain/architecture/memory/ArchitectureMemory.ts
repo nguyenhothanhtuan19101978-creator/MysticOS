@@ -5,10 +5,7 @@
  */
 
 
-import {
- ArchitectureObservation
-}
-from "../observation/ArchitectureObservation";
+import type { ArchitectureObservation } from "../observation/ArchitectureObservation";
 
 
 

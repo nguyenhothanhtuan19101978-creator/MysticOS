@@ -1,10 +1,8 @@
-import React from "react";
-
-
+﻿
 import {
 TempleShell
 }
-from "../../temple/components/TempleShell";
+from "../../../temple/components/TempleShell";
 
 
 export function LiveMysticOSComponentComposition(){
@@ -15,7 +13,13 @@ return (
 <div className="mysticos-live-composition">
 
 
-<TempleShell />
+<TempleShell
+    title="MysticOS Live Composition"
+    state="LIVE"
+    visualState="ACTIVE"
+>
+    <div data-mysticos-live-composition="active" />
+</TempleShell>
 
 
 </div>
@@ -24,4 +28,5 @@ return (
 
 
 }
+
 

@@ -5,10 +5,7 @@
  */
 
 
-import {
- ArchitectureKnowledgeNode
-}
-from "./ArchitectureKnowledgeNode";
+import type { ArchitectureKnowledgeNode } from "./ArchitectureKnowledgeNode";
 
 
 
