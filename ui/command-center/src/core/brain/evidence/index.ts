@@ -27,5 +27,14 @@ export type {
 
 
 export {
+
  BrainEvidenceCollector,
+
 } from "./BrainEvidenceCollector";
+
+
+export {
+
+ BrainEvidenceMemoryStore,
+
+} from "./memory/BrainEvidenceMemoryStore";
