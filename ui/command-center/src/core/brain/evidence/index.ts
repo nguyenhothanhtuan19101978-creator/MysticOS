@@ -54,3 +54,5 @@ export type {
 } from "./retrieval/BrainEvidenceRetrieval";
 
 export * from "./proof";
+
+export * from "./decision";

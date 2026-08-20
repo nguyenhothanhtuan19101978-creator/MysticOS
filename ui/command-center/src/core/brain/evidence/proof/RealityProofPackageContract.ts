@@ -8,18 +8,12 @@
 
 
 import type {
-
   MysticEyeScreenshotEvidence,
-
-} from "../../intelligence/eye/evidence/screenshot";
-
+} from "../../../intelligence/eye/evidence/screenshot";
 
 import type {
-
   MysticEyeRuntimeTraceEvidence,
-
-} from "../../intelligence/eye/evidence/runtime";
-
+} from "../../../intelligence/eye/evidence/runtime";
 
 
 
