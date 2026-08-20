@@ -1,151 +1,200 @@
 /**
- * MCK-EYE-EVIDENCE-002-A
+ * MCK-EYE-EVIDENCE-002-A / 002-C
  *
- * Reality Evidence Capture Bridge
+ * Mystic Eye Reality Evidence Bridge
  *
- * Connects:
- * - Code observation
- * - Runtime observation
- * - Visual observation
- * - Console observation
+ * Connect:
+ * - Code Evidence
+ * - Screenshot Evidence
+ * - Runtime Trace Evidence
  */
+
+
+import type {
+
+  MysticEyeScreenshotEvidence,
+
+} from "../screenshot";
+
+
+import type {
+
+  MysticEyeRuntimeTraceEvidence,
+
+} from "../runtime";
 
 
 import {
 
- createMysticEyeRealityEvidence,
+  createMysticEyeRealityEvidence,
 
 } from "./MysticEyeRealityEvidenceContract";
 
 
 import type {
 
- MysticEyeRealityEvidenceRecord,
+  MysticEyeRealityEvidenceRecord,
 
 } from "./MysticEyeRealityEvidenceContract";
 
-import type {
- MysticEyeScreenshotEvidence,
-} from "../screenshot";
+
 
 
 export class MysticEyeRealityEvidenceBridge {
 
 
- capture(
+  capture(
 
-  id:
-   string,
+    id:
+      string,
 
- ):
- MysticEyeRealityEvidenceRecord {
-
-
-  return createMysticEyeRealityEvidence(
-    id,
-  );
+  ):
+    MysticEyeRealityEvidenceRecord {
 
 
- }
+    return createMysticEyeRealityEvidence(
+      id,
+    );
 
 
- attachScreenshotEvidence(
-
- evidence:
-  MysticEyeRealityEvidenceRecord,
-
-
- screenshot:
-  MysticEyeScreenshotEvidence,
-
-):
-
-MysticEyeRealityEvidenceRecord {
-
-
- evidence.screenshot =
-   screenshot;
-
-
- return evidence;
-
-
-}
- attachCode(
-
-  evidence:
-   MysticEyeRealityEvidenceRecord,
-
-  file:
-   string,
-
- ):
- MysticEyeRealityEvidenceRecord {
-
-
-  evidence.code.file =
-    file;
-
-
-  evidence.code.contentObserved =
-    true;
-
-
-  return evidence;
-
- }
+  }
 
 
 
- attachRuntime(
 
-  evidence:
-   MysticEyeRealityEvidenceRecord,
+  attachCode(
 
-  error:
-   string,
-
- ):
- MysticEyeRealityEvidenceRecord {
+    evidence:
+      MysticEyeRealityEvidenceRecord,
 
 
-  evidence.runtime.runtimeObserved =
-    true;
+    file:
+      string,
+
+  ):
+    MysticEyeRealityEvidenceRecord {
 
 
-  evidence.runtime.error =
-    error;
+    evidence.code.file =
+      file;
 
 
-  return evidence;
-
- }
-
+    evidence.code.contentObserved =
+      true;
 
 
- attachScreenshot(
-
-  evidence:
-   MysticEyeRealityEvidenceRecord,
-
-  reference:
-   string,
-
- ):
- MysticEyeRealityEvidenceRecord {
+    return evidence;
 
 
-  evidence.visual.screenshotCaptured =
-    true;
+  }
 
 
-  evidence.visual.screenshotReference =
-    reference;
 
 
-  return evidence;
+  attachRuntime(
 
- }
+    evidence:
+      MysticEyeRealityEvidenceRecord,
+
+
+    error:
+      string,
+
+  ):
+    MysticEyeRealityEvidenceRecord {
+
+
+    evidence.runtime.runtimeObserved =
+      true;
+
+
+    evidence.runtime.error =
+      error;
+
+
+    return evidence;
+
+
+  }
+
+
+
+
+  attachScreenshot(
+
+    evidence:
+      MysticEyeRealityEvidenceRecord,
+
+
+    reference:
+      string,
+
+  ):
+    MysticEyeRealityEvidenceRecord {
+
+
+    evidence.visual.screenshotCaptured =
+      true;
+
+
+    evidence.visual.screenshotReference =
+      reference;
+
+
+    return evidence;
+
+
+  }
+
+
+
+
+  attachScreenshotEvidence(
+
+    evidence:
+      MysticEyeRealityEvidenceRecord,
+
+
+    screenshot:
+      MysticEyeScreenshotEvidence,
+
+  ):
+    MysticEyeRealityEvidenceRecord {
+
+
+    evidence.screenshot =
+      screenshot;
+
+
+    return evidence;
+
+
+  }
+
+
+
+
+  attachRuntimeTrace(
+
+    evidence:
+      MysticEyeRealityEvidenceRecord,
+
+
+    trace:
+      MysticEyeRuntimeTraceEvidence,
+
+  ):
+    MysticEyeRealityEvidenceRecord {
+
+
+    evidence.runtimeTrace =
+      trace;
+
+
+    return evidence;
+
+
+  }
 
 
 }
