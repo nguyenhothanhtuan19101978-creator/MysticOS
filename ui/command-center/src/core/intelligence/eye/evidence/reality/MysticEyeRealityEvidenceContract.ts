@@ -11,6 +11,12 @@ import type {
  MysticEyeScreenshotEvidence,
 } from "../screenshot";
 
+
+import type {
+
+ MysticEyeRuntimeTraceEvidence,
+
+} from "../runtime";
 export const MYSTIC_EYE_REALITY_EVIDENCE_VERSION =
   "1.0" as const;
 
@@ -101,7 +107,8 @@ export interface MysticEyeRealityEvidenceRecord {
   runtime:
     MysticEyeRuntimeEvidence;
 
-
+   runtimeTrace?:
+   MysticEyeRuntimeTraceEvidence;
   visual:
     MysticEyeVisualEvidence;
 

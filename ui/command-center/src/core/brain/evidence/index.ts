@@ -52,3 +52,5 @@ export type {
  BrainEvidenceQuery,
 
 } from "./retrieval/BrainEvidenceRetrieval";
+
+export * from "./proof";
