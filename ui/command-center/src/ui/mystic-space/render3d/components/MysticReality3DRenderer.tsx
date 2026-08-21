@@ -2,13 +2,16 @@ import {
     Canvas
 } from "@react-three/fiber";
 
+
 import {
     OrbitControls
 } from "@react-three/drei";
 
+
 import type {
     ReactNode
 } from "react";
+
 
 
 interface Props {
@@ -16,6 +19,7 @@ interface Props {
     children: ReactNode;
 
 }
+
 
 
 export function MysticReality3DRenderer({
@@ -53,31 +57,12 @@ export function MysticReality3DRenderer({
 
         >
 
+
             <Canvas
+
 
                 camera={{
 
-                    /*
-                        MCK-SPATIAL-RENDER-022.2
-
-                        Reality framing correction.
-
-                        Previous:
-                            [0, 3, 8]
-
-                        Problem:
-                            Living Reality was projected too high,
-                            placing the central presence behind the
-                            Temple identity/header zone.
-
-                        New:
-                            [0, 1.15, 8]
-
-                        Result:
-                            Reality center moves downward into the
-                            Temple sanctuary viewport while preserving
-                            the surrounding world.
-                    */
 
                     position: [
 
@@ -89,33 +74,96 @@ export function MysticReality3DRenderer({
 
                     ],
 
+
                     fov: 50,
+
 
                     near: 0.1,
 
+
                     far: 1000
 
+
                 }}
+
+
+
+                gl={{
+
+
+                    alpha: false
+
+
+                }}
+
+
 
                 style={{
 
+
                     width: "100%",
+
 
                     height: "100%",
 
+
                     display: "block"
+
 
                 }}
 
+
+
             >
 
-                <ambientLight />
+
+                {/*
+
+                    MCK-REALITY-3D-VISUAL-006
+
+                    Living Reality Background
+
+                    Before:
+                    Browser white background
+
+                    After:
+                    Deep Mystic Space
+
+                */}
+
+
+                <color
+
+                    attach="background"
+
+                    args={[
+
+                        "#050510"
+
+                    ]}
+
+                />
+
+
+
+                <ambientLight
+
+                    intensity={0.45}
+
+                />
+
+
 
                 {children}
 
+
+
                 <OrbitControls />
 
+
+
             </Canvas>
+
 
         </div>
 

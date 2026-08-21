@@ -1,53 +1,81 @@
 ﻿import {
-RealityDynamicLightingRuntime
+    RealityDynamicLightingRuntime
 }
 from "../runtime/RealityDynamicLightingRuntime";
 
 
 interface Props {
 
-energy?:number;
+    energy?:number;
 
-resonance?:number;
+    resonance?:number;
 
 }
+
 
 
 export function RealityDynamicLightField({
 
-energy=0.8,
+    energy=0.8,
 
-resonance=0.5
+    resonance=0.5
 
 }:Props){
 
 
-const lightState =
 
-new RealityDynamicLightingRuntime()
-.generate(
-energy,
-resonance
-);
+    const lightState =
+
+        new RealityDynamicLightingRuntime()
+
+            .generate(
+
+                energy,
+
+                resonance
+
+            );
 
 
 
-return (
+    return (
 
-<pointLight
 
-intensity={
-lightState.intensity
+        <pointLight
+
+
+            position={[
+
+                0,
+
+                4,
+
+                0
+
+            ]}
+
+
+            color="#8b7cff"
+
+
+            intensity={
+
+                lightState.intensity
+
+            }
+
+
+            distance={
+
+                15
+
+            }
+
+
+        />
+
+
+    );
+
+
 }
-
-distance={
-10
-}
-
-/>
-
-);
-
-
-}
-

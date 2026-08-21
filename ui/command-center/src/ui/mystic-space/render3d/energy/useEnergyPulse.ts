@@ -1,28 +1,30 @@
 import {
-
-useFrame
-
+    useFrame
 } from "@react-three/fiber";
 
+import {
+    useRef
+} from "react";
 
 
 export function useEnergyPulse(){
 
-
-useFrame(({clock})=>{
-
-
-const energy =
-
-(Math.sin(clock.elapsedTime)+1)/2;
+    const energyRef = useRef(0.5);
 
 
+    useFrame(({clock})=>{
 
-return energy;
+
+        energyRef.current =
+
+            (Math.sin(
+                clock.elapsedTime * 1.5
+            ) + 1) / 2;
 
 
-});
+    });
 
+
+    return energyRef;
 
 }
-
