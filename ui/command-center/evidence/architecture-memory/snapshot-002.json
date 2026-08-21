@@ -1,0 +1,19 @@
+{
+  "id": "1787280998678",
+  "generatedAt": "2026-08-21T02:56:38.678Z",
+  "source": "MysticEyes",
+  "total": 7223,
+  "domains": {
+    "unknown": 4255,
+    "reality-3d": 897,
+    "test": 234,
+    "ui-system": 1320,
+    "mystic-brain": 22,
+    "mystic-eye": 76,
+    "command-center": 68,
+    "tooling": 327,
+    "mystic-space-entity": 5,
+    "mystic-space-composition": 13,
+    "mystic-space-zone": 6
+  }
+}
