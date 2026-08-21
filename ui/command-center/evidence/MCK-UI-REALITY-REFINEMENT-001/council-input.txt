@@ -1,0 +1,29 @@
+﻿
+src\core\runtime\RuntimeStrategicPlanningEngine.ts:5: * Runtime Strategic Planning Engine
+src\core\world\constitution\CivilizationStrategicPlanningDecisionEvidenceIntegrationTest.ts:12:    summary: "Strategic planning context available.",
+src\core\world\constitution\CivilizationStrategicPlanningDecisionExecutionGate.ts:53:                    `Strategic planning execution denied: ${governance.reason}`
+src\core\world\constitution\CivilizationStrategicPlanningDecisionExecutionGate.ts:63:                    `Strategic planning execution requires review: ${governance.reason}`
+src\core\world\constitution\CivilizationStrategicPlanningDecisionIntelligenceGovernanceIntegrationTest.ts:32:    description: "Validate governed strategic planning.",
+src\core\world\constitution\CivilizationStrategicPlanningDecisionIntelligenceIntegrationTest.ts:29:  summary: "Strategic planning evidence available.",
+src\core\world\constitution\CivilizationStrategicPlanningDecisionRequestIntegrationTest.ts:23:  rationale: "Evidence-backed strategic planning.",
+src\core\world\constitution\CivilizationStrategicPlanningDecisionRuntimeEvidenceIntegrationTest.ts:18:  summary: "Strategic planning evidence available.",
+src\core\world\constitution\CivilizationStrategicPlanningIntegrationTest.ts:23:  summary: "Strategic planning context available.",
+src\core\world\constitution\CivilizationStrategicPlanningIntegrationTest.ts:33:    description: "Establish a governed strategic planning capability.",
+src\core\world\constitution\CivilizationStrategicPlanningRuntimeIntegrationTest.ts:13:    "Validate governed strategic planning runtime integration.",
+src\core\world\constitution\CivilizationStrategicPlanningWorldContextIntegrationTest.ts:72:    "Verify world context projection into strategic planning.",
+src\core\world\constitution\CivilizationStrategicPlanningWorldStateProjectionIntegrationTest.ts:14:  name: "Strategic Planning Zone",
+src\core\world\constitution\StrategicAwarenessCommandBridgeAdapter.ts:63:            "Strategic planning drift inspection completed.",
+src\core\world\constitution\StrategicAwarenessSurfaceProvider.ts:119:            "Strategic planning awareness projection updated.",
+src\core\world\constitution\StrategicPlanningWorldStateProjectionIntegrationTest.ts:31:      "Validate strategic planning world state projection"
+src\core\world\constitution\StrategicPlanningWorldStateProjectionIntegrationTest.ts:134:    "[PASS] Strategic Planning World State Projection Integration Test"
+src\ui\civilization\identity\FounderGenesisSeal.tsx:25:🏛 MysticOS Civilization Origin
+src\ui\civilization\memory\CivilizationTemporalMemoryRiver.tsx:20:    title:"Strategic Planning Intelligence",
+src\ui\command-center\surfaces\TempleRuntimeStateSource.ts:74:                "Founder Presence",
+src\ui\mystic-space\founder\FounderGenesisMark.tsx:10:                🏛 MysticOS Civilization Origin
+src\ui\mystic-space\founder\FounderPresence.tsx:17:                FOUNDER PRESENCE
+src\ui\mystic-space\layout\MysticCommandSpace.tsx:56:Strategic Planning Zone
+src\ui\mystic-space\living-scene\renderers\MysticLivingSceneRenderer.tsx:406:                    Strategic Planning:
+src\ui\mystic-space\realm-strategic-planning-intelligence\MysticRealmExperienceStrategicPlanningIntelligenceSurface.tsx:41:                Strategic Planning Intelligence
+src\ui\mystic-space\zones\StrategicPlanningZone.tsx:70:Strategic Planning
+
+
