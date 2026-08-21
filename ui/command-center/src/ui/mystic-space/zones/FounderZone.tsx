@@ -1,15 +1,10 @@
-import {
-    FounderSanctum
-}
-from "../founder/FounderSanctum";
-
-
 export function FounderZone(){
-
 
     return (
 
         <div
+
+            data-founder-zone="true"
 
             style={{
 
@@ -31,7 +26,7 @@ export function FounderZone(){
 
         >
 
-            <FounderSanctum />
+            Founder Zone
 
         </div>
 
