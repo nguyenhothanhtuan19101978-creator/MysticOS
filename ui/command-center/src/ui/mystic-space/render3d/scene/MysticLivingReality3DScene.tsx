@@ -7,6 +7,21 @@ import {
 
 
 import {
+    FounderRealityPresence3D
+} from "../../entities/FounderRealityPresence3D";
+
+
+import {
+    RealityEnergyFieldProjection
+} from "../energy/RealityEnergyFieldProjection";
+
+
+import {
+    RealityEnergyFieldBindingRuntime
+} from "../runtime/RealityEnergyFieldBindingRuntime";
+
+
+import {
     RealityCivilizationWorldRenderer
 } from "../civilization/RealityCivilizationWorldRenderer";
 
@@ -26,50 +41,25 @@ import {
 } from "../temporal/RealityEvolutionPath";
 
 
-import {
-    RealityEnergyFieldProjection
-} from "../energy/RealityEnergyFieldProjection";
-
-
-import {
-    RealityEnergyFieldBindingRuntime
-} from "../runtime/RealityEnergyFieldBindingRuntime";
-
-
 
 export function MysticLivingReality3DScene(){
 
 
-
     /*
-        Living Reality Intelligence Sources
+        MCK-REALITY-3D-RESTORE-006
 
-        Later binding:
+        Restored layers:
 
-        Reality Intelligence Runtime
-                |
-                v
-        Scene Adaptation
+        1. Temple
+        2. Founder Spatial Presence
+        3. Energy Field
+        4. Civilization World
+        5. Evolution Timeline
 
     */
 
 
     const energy = 0.8;
-
-
-    const evolutionPoints = 12;
-
-
-
-    /*
-        MCK-SPATIAL-RENDER-022.1
-
-        Reality Energy
-              |
-              v
-        3D Field Binding
-
-    */
 
 
     const energyField =
@@ -84,29 +74,19 @@ export function MysticLivingReality3DScene(){
 
         <group
 
-            data-mystic-living-reality-scene="true"
+            data-mystic-living-reality-scene="complete"
 
         >
 
 
 
-            {/*
-                Temple Core Environment
-
-                Foundation layer
-            */}
-
             <MysticTempleEnvironment />
 
 
 
+            <FounderRealityPresence3D />
 
-            {/*
-                Reality Energy Field
 
-                Intelligence -> Spatial Projection
-
-            */}
 
             <RealityEnergyFieldProjection
 
@@ -116,18 +96,6 @@ export function MysticLivingReality3DScene(){
 
             />
 
-
-
-
-            {/*
-                Civilization World
-
-                Contains:
-
-                - Procedural Environment
-                - Avatar Presence
-
-            */}
 
 
             <RealityCivilizationWorldRenderer>
@@ -152,22 +120,13 @@ export function MysticLivingReality3DScene(){
 
 
 
-
-
-            {/*
-                Evolution Timeline Projection
-
-            */}
-
-
             <RealityEvolutionPath
 
                 points={
-                    evolutionPoints
+                    12
                 }
 
             />
-
 
 
         </group>
