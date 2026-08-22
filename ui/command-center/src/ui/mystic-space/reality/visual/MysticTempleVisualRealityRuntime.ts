@@ -1,29 +1,88 @@
 import type {
-  MysticTempleVisualRealityContract,
-  MysticTempleVisualRealityState,
+    MysticTempleVisualRealityContract,
+    MysticTempleVisualRealityState
 } from "./MysticTempleVisualRealityContract";
 
+
+import {
+    MysticTempleRealityLearningFeedback
+} from "./learning/MysticTempleRealityLearningFeedback";
+
+
+
 export class MysticTempleVisualRealityRuntime
-  implements MysticTempleVisualRealityContract
-{
-  private state: MysticTempleVisualRealityState = {
-    realityId: "mystic-temple",
-    presence: "living",
-    atmosphere: 1,
-    illumination: 1,
-    activityLevel: 0.5,
-    timestamp: Date.now(),
-  };
+implements MysticTempleVisualRealityContract {
 
-  getVisualState(): MysticTempleVisualRealityState {
-    return this.state;
-  }
 
-  updateActivity(level: number) {
-    this.state = {
-      ...this.state,
-      activityLevel: level,
-      timestamp: Date.now(),
+    private learning =
+        new MysticTempleRealityLearningFeedback();
+
+
+
+    private state:
+    MysticTempleVisualRealityState = {
+
+        realityId:
+        "mystic-temple",
+
+        presence:
+        "living",
+
+        atmosphere:
+        1,
+
+        illumination:
+        1,
+
+        activityLevel:
+        0.5,
+
+        timestamp:
+        Date.now()
+
     };
-  }
+
+
+
+    getVisualState(){
+
+        return this.state;
+
+    }
+
+
+
+    updateActivity(
+        level:number
+    ){
+
+        const next = {
+
+            ...this.state,
+
+            activityLevel:
+            level,
+
+            timestamp:
+            Date.now()
+
+        };
+
+
+        const learning =
+            this.learning.evaluate(next);
+
+
+
+        this.state = {
+
+            ...next,
+
+            activityLevel:
+            learning.recommendedActivity
+
+        };
+
+    }
+
 }
