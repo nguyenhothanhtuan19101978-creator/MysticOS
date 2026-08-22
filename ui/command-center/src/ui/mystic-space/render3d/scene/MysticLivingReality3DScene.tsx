@@ -1,4 +1,4 @@
-import {
+﻿import {
     MysticTempleEnvironment
 } from "../components/MysticTempleEnvironment";
 
@@ -96,6 +96,12 @@ from "../conscious-geometry/RealityWorldConsciousGeometry";
 
 
 
+
+import {
+    MysticTempleVisualRealityLayer
+} from "../../reality/visual/MysticTempleVisualRealityLayer";
+
+
 export function MysticLivingReality3DScene(){
 
 
@@ -134,6 +140,8 @@ export function MysticLivingReality3DScene(){
             {/* Temple Civilization Foundation */}
 
             <MysticTempleEnvironment />
+
+            <MysticTempleVisualRealityLayer />
 
 
 
@@ -204,8 +212,12 @@ export function MysticLivingReality3DScene(){
 
                <MysticTempleEnvironment />
 
+            <MysticTempleVisualRealityLayer />
+
 
 <MysticTempleEnvironment />
+
+            <MysticTempleVisualRealityLayer />
 
 
 <MysticCosmosStarField />
