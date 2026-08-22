@@ -1,47 +1,49 @@
-import type {
-    FounderExperienceRealityRuntimeState
-}
-from "./FounderExperienceRealityRuntimeBinding";
+/**
+ * MCK-FOUNDER-DOMAIN-003.1.15
+ *
+ * Founder Living Presence Runtime Exposure
+ */
 
 
 import type {
     FounderLivingPresenceRuntimeContract
-}
-from "./FounderLivingPresenceRuntimeContract";
+} from "./FounderLivingPresenceRuntimeContract";
 
 
 
-export class FounderLivingPresenceRuntimeExposure
-implements FounderLivingPresenceRuntimeContract {
+export class FounderLivingPresenceRuntimeExposure {
 
 
+    expose():
 
-    private current:
-        FounderExperienceRealityRuntimeState | null = null;
-
-
-
-    expose(
-
-        state:
-            FounderExperienceRealityRuntimeState
-
-    ): void {
+        FounderLivingPresenceRuntimeContract {
 
 
-        this.current = state;
+        return {
 
 
-    }
+            founderId:
+
+                "founder",
 
 
+            active:
 
-    read():
-
-        FounderExperienceRealityRuntimeState | null {
+                true,
 
 
-        return this.current;
+            presenceMode:
+
+                "living",
+
+
+            timestamp:
+
+                Date.now()
+
+
+        };
+
 
     }
 

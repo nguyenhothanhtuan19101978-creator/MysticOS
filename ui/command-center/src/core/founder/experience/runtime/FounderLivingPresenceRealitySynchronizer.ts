@@ -1,3 +1,15 @@
+/**
+ * MCK-FOUNDER-DOMAIN-003.1.16
+ *
+ * Founder Living Presence Reality Synchronizer
+ *
+ * Synchronizes living founder presence
+ * with founder reality runtime binding.
+ *
+ * Core runtime boundary only.
+ */
+
+
 import type {
     FounderLivingPresenceRuntimeContract
 } from "./FounderLivingPresenceRuntimeContract";
@@ -8,15 +20,44 @@ import type {
 } from "./FounderExperienceRealityRuntimeBinding";
 
 
-export interface FounderLivingPresenceRealityState {
 
-    founderId: string;
+export interface FounderLivingPresenceRealitySynchronizationState {
 
-    active: boolean;
 
-    realityBound: boolean;
+    founderId:
 
-    timestamp: number;
+        string;
+
+
+
+    active:
+
+        boolean;
+
+
+
+    presenceMode:
+
+        string;
+
+
+
+    reality:
+
+        FounderRealityRuntimeBindingState;
+
+
+
+    synchronized:
+
+        boolean;
+
+
+
+    timestamp:
+
+        number;
+
 
 }
 
@@ -25,36 +66,58 @@ export interface FounderLivingPresenceRealityState {
 export class FounderLivingPresenceRealitySynchronizer {
 
 
+
     synchronize(
 
         presence:
+
             FounderLivingPresenceRuntimeContract,
 
+
         reality:
+
             FounderRealityRuntimeBindingState
 
-    ): FounderLivingPresenceRealityState {
+    ):
+
+        FounderLivingPresenceRealitySynchronizationState {
 
 
         return {
 
+
             founderId:
+
                 presence.founderId,
 
 
             active:
+
                 presence.active,
 
 
-            realityBound:
+            presenceMode:
+
+                presence.presenceMode,
+
+
+            reality,
+
+
+            synchronized:
+
                 true,
 
 
             timestamp:
+
                 Date.now()
+
 
         };
 
+
     }
+
 
 }

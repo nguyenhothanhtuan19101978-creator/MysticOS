@@ -1,19 +1,27 @@
-import type {
-    FounderExperienceRealityRuntimeState
-}
-from "./FounderExperienceRealityRuntimeBinding";
 
 
 
 export interface FounderLivingPresenceRuntimeContract {
 
 
-    expose(
+    founderId:
 
-        state:
-            FounderExperienceRealityRuntimeState
+        string;
 
-    ): void;
+
+    active:
+
+        boolean;
+
+
+    presenceMode:
+
+        string;
+
+
+    timestamp:
+
+        number;
 
 
 }

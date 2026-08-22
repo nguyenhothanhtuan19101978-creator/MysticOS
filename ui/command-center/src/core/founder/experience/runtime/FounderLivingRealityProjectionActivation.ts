@@ -1,19 +1,33 @@
+/**
+ * MCK-FOUNDER-DOMAIN-003.1.17
+ *
+ * Founder Living Reality Projection Activation
+ *
+ * Activates the connection between
+ * Founder reality projection and living presence runtime.
+ *
+ * Core runtime boundary only.
+ */
+
+
 import type {
     FounderRealityProjection
 } from "../projection/FounderExperienceRealityProjection";
 
 
-import type {
+import {
     FounderLivingPresenceRuntimeExposure
 } from "./FounderLivingPresenceRuntimeExposure";
 
 
-import type {
+import {
     FounderLivingPresenceRealitySynchronizer
 } from "./FounderLivingPresenceRealitySynchronizer";
 
 
+
 export interface FounderLivingRealityProjectionActivationState {
+
 
     activated:
 
@@ -23,6 +37,11 @@ export interface FounderLivingRealityProjectionActivationState {
     projection:
 
         FounderRealityProjection;
+
+
+    synchronized:
+
+        boolean;
 
 
     timestamp:
@@ -36,27 +55,48 @@ export interface FounderLivingRealityProjectionActivationState {
 export class FounderLivingRealityProjectionActivation {
 
 
-    constructor(
 
-        private readonly exposure:
-            FounderLivingPresenceRuntimeExposure,
+    private readonly exposure:
+
+        FounderLivingPresenceRuntimeExposure;
 
 
-        private readonly synchronizer:
-            FounderLivingPresenceRealitySynchronizer
 
-    ){}
+    private readonly synchronizer:
+
+        FounderLivingPresenceRealitySynchronizer;
+
+
+
+    constructor(){
+
+
+        this.exposure =
+
+            new FounderLivingPresenceRuntimeExposure();
+
+
+
+        this.synchronizer =
+
+            new FounderLivingPresenceRealitySynchronizer();
+
+
+    }
+
 
 
 
     activate(
 
         projection:
+
             FounderRealityProjection
 
     ):
 
         FounderLivingRealityProjectionActivationState {
+
 
 
         const presence =
@@ -66,8 +106,34 @@ export class FounderLivingRealityProjectionActivation {
 
 
         this.synchronizer.synchronize(
-            presence
+
+            presence,
+
+            {
+
+                founderId:
+
+                    projection.presenceId,
+
+
+                realityMode:
+
+                    "living-founder-reality",
+
+
+                commandVisible:
+
+                    projection.commandReady,
+
+
+                timestamp:
+
+                    Date.now()
+
+            }
+
         );
+
 
 
         return {
@@ -79,6 +145,11 @@ export class FounderLivingRealityProjectionActivation {
 
 
             projection,
+
+
+            synchronized:
+
+                true,
 
 
             timestamp:

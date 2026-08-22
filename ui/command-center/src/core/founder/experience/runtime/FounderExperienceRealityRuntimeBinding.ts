@@ -25,7 +25,28 @@ export interface FounderExperienceRealityRuntimeState {
 
 }
 
+export interface FounderRealityRuntimeBindingState {
 
+    founderId:
+
+        string;
+
+
+    realityMode:
+
+        string;
+
+
+    commandVisible:
+
+        boolean;
+
+
+    timestamp:
+
+        number;
+
+}
 
 export class FounderExperienceRealityRuntimeBinding {
 
