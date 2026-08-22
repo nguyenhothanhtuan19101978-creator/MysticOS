@@ -59,6 +59,10 @@ import {
 } from "../intelligence/subscribers/registerSubscribers";
 
 import {
+    startFounderCommandBinding
+} from "../founder/runtime/startFounderCommandBinding";
+
+import {
     registerSceneComponents
 } from "./registerSceneComponents";
 
@@ -107,7 +111,7 @@ export async function MysticOSRuntimeBootstrap(){
     registerIntelligenceSpace();
 
     registerSceneComponents();
-
+    startFounderCommandBinding();
 
     await bootstrap();
 
