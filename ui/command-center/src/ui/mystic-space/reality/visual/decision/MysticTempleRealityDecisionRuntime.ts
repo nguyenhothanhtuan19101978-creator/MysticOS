@@ -12,6 +12,13 @@ import type {
 } from "./MysticTempleRealityDecisionContract";
 
 
+import {
+
+    MysticTempleRealityExecutionRuntime
+
+} from "../execution/MysticTempleRealityExecutionRuntime";
+
+
 
 export class MysticTempleRealityDecisionRuntime {
 
@@ -22,6 +29,11 @@ export class MysticTempleRealityDecisionRuntime {
 
 
 
+    private execution =
+        new MysticTempleRealityExecutionRuntime();
+
+
+
     evaluate(
 
         input:
@@ -29,7 +41,45 @@ export class MysticTempleRealityDecisionRuntime {
 
     ){
 
-        return this.engine.decide(input);
+
+        const decision =
+            this.engine.decide(input);
+
+
+
+        const execution =
+            this.execution.evaluate({
+
+                realityId:
+                decision.realityId,
+
+
+                action:
+                decision.action,
+
+
+                priority:
+                decision.priority,
+
+
+                confidence:
+                decision.confidence,
+
+
+                requiresFounderApproval:
+                decision.requiresFounderApproval
+
+            });
+
+
+
+        return {
+
+            decision,
+
+            execution
+
+        };
 
     }
 
