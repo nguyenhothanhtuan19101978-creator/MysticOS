@@ -1,0 +1,14 @@
+﻿
+src\core\founder\emergency\FounderEmergencyAuthorityKernel.ts
+src\core\founder\emergency\FounderEmergencyProtectionDecisionEngine.ts
+src\core\founder\emergency\FounderEmergencyProtectionKernel.ts
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts
+src\core\founder\kernel\FounderSovereigntyCommandCenterSurface.ts
+src\core\founder\kernel\FounderSovereigntyCommandEvidenceLedger.ts
+src\core\founder\kernel\FounderSovereigntyCommandKernel.ts
+src\core\founder\perception\MysticEyeRuntimeService.ts
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts
+src\core\founder\tests\FounderEmergencyProtectionIntegrationTest.ts
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts
