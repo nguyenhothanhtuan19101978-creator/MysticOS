@@ -1,10 +1,14 @@
 ﻿MCK-CIVILIZATION-KNOWLEDGE-GRAPH-001
 
-BASELINE:
-f4b99618
-
 STATUS:
 Materialized
 
-PURPOSE:
-MysticOS Self Understanding Foundation
+BASELINE:
+f4b99618
+
+CAPABILITY:
+
+Knowledge Entity Layer
+Relationship Foundation
+Knowledge Graph Runtime
+

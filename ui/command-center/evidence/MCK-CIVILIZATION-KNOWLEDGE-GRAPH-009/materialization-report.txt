@@ -1,0 +1,15 @@
+﻿MCK-CIVILIZATION-KNOWLEDGE-GRAPH-009
+
+STATUS:
+Materialized
+
+BASELINE:
+f4b99618
+
+CAPABILITY:
+
+Prediction Context
+Pattern Recognition
+Future Prediction
+Predictive Memory
+
