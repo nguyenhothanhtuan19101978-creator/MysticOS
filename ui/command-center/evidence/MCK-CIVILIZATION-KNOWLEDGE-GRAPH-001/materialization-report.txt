@@ -1,0 +1,10 @@
+﻿MCK-CIVILIZATION-KNOWLEDGE-GRAPH-001
+
+BASELINE:
+f4b99618
+
+STATUS:
+Materialized
+
+PURPOSE:
+MysticOS Self Understanding Foundation

@@ -1,0 +1,14 @@
+﻿MCK-MEMORY-CIVILIZATION-002
+
+STATUS:
+Materialized
+
+BASELINE:
+f4b99618
+
+MODULE:
+Persistent Memory Vault
+
+CAPABILITY:
+Save / Serialize / Restore
+
