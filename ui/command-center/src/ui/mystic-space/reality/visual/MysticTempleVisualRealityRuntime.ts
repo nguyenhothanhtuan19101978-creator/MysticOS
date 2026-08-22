@@ -8,7 +8,9 @@ import {
     MysticTempleRealityLearningFeedback
 } from "./learning/MysticTempleRealityLearningFeedback";
 
-
+import {
+    MysticTempleRealityAdaptationRuntime
+} from "./adaptation/MysticTempleRealityAdaptationRuntime";
 
 export class MysticTempleVisualRealityRuntime
 implements MysticTempleVisualRealityContract {
@@ -16,8 +18,9 @@ implements MysticTempleVisualRealityContract {
 
     private learning =
         new MysticTempleRealityLearningFeedback();
-
-
+    
+private adaptation =
+    new MysticTempleRealityAdaptationRuntime();
 
     private state:
     MysticTempleVisualRealityState = {
@@ -46,9 +49,20 @@ implements MysticTempleVisualRealityContract {
 
     getVisualState(){
 
-        return this.state;
+    const adaptation =
+        this.adaptation.evaluate(this.state);
 
-    }
+
+    return {
+
+        ...this.state,
+
+        adaptationLevel:
+        adaptation.adaptationLevel
+
+    };
+
+}
 
 
 
