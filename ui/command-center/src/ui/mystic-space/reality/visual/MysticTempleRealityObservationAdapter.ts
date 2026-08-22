@@ -13,12 +13,22 @@ import {
 } from "./evidence/MysticTempleRealityEvidenceProjection";
 
 
+import {
+    MysticTempleRealityMemoryBridge
+} from "./memory/MysticTempleRealityMemoryBridge";
+
+
 
 export class MysticTempleRealityObservationAdapter {
 
 
     private evidence =
         new MysticTempleRealityEvidenceProjection();
+
+
+
+    private memory =
+        new MysticTempleRealityMemoryBridge();
 
 
 
@@ -29,6 +39,10 @@ export class MysticTempleRealityObservationAdapter {
 
         const record =
             this.evidence.capture(state);
+
+
+
+        this.memory.remember(record);
 
 
 
