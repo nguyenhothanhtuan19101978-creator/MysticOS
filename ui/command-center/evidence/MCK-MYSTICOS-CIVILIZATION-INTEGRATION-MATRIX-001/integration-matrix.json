@@ -1,0 +1,47 @@
+﻿[
+    {
+        "target":  "Architech",
+        "source":  "Mystic Eyes",
+        "role":  "Observation and Architecture Understanding"
+    },
+    {
+        "target":  "Governance",
+        "source":  "Architecture Memory",
+        "role":  "Architecture Knowledge Retention"
+    },
+    {
+        "target":  "Knowledge Graph",
+        "source":  "Mystic Brain",
+        "role":  "Reasoning"
+    },
+    {
+        "target":  "Knowledge Graph",
+        "source":  "Memory Civilization",
+        "role":  "Learning"
+    },
+    {
+        "target":  "Planning Layer",
+        "source":  "Knowledge Graph",
+        "role":  "Strategic Intelligence"
+    },
+    {
+        "target":  "Execution Layer",
+        "source":  "Planning Layer",
+        "role":  "Action Decision"
+    },
+    {
+        "target":  "Bí Cảnh",
+        "source":  "Execution Layer",
+        "role":  "Operational Action"
+    },
+    {
+        "target":  "Reality 3D",
+        "source":  "Bí Cảnh",
+        "role":  "Reality Representation"
+    },
+    {
+        "target":  "All Layers",
+        "source":  "Safeguard",
+        "role":  "Protection"
+    }
+]

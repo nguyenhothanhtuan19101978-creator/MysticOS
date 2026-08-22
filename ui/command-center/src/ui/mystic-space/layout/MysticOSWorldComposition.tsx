@@ -103,7 +103,10 @@ import {
 }
 from "../zones/FounderZone";
 
-
+import {
+    createTempleLivingRuntime
+}
+from "../../temple/runtime/TempleLivingRuntimeBinding";
 
 interface MysticOSWorldCompositionProps {
 
@@ -135,7 +138,28 @@ export function MysticOSWorldComposition({
 
 }: MysticOSWorldCompositionProps){
 
+const templeRuntime =
+    createTempleLivingRuntime({
 
+        templeIdentity:
+            "MysticOS Temple",
+
+        intelligencePresence:
+            "ACTIVE",
+
+        operationalState:
+            "ACTIVE",
+
+        memoryState:
+            "CONNECTED",
+
+        activeRealityEntities:
+            [
+                "MysticCommandSurface",
+                "MysticReality3DRenderer"
+            ]
+
+    });
 
     return (
 
@@ -343,18 +367,15 @@ export function MysticOSWorldComposition({
 
                 <TempleShell
 
+    title="MysticOS Temple"
 
-                    title="MysticOS Temple"
+    state="ACTIVE"
 
+    visualState="ACTIVE"
 
-                    state="ACTIVE"
+    runtime={templeRuntime}
 
-
-                    visualState="ACTIVE"
-
-
-
-                >
+>
 
 
 

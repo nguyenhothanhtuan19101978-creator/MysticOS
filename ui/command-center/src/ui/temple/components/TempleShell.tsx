@@ -1,5 +1,10 @@
 ﻿import type { ReactNode } from "react";
 
+import type {
+    TempleLivingRuntime
+}
+from "../runtime/TempleLivingRuntimeBinding";
+
 type TempleVisualState =
     | "IDLE"
     | "FOCUS"
@@ -10,6 +15,7 @@ interface TempleShellProps {
     title?: string;
     state?: string;
     children: ReactNode;
+    runtime?: TempleLivingRuntime;
     visualState?: TempleVisualState;
 }
 
@@ -17,6 +23,7 @@ export function TempleShell({
     title = "MysticOS Bí Cảnh",
     state = "READY",
     children,
+    runtime,
     visualState = "IDLE",
 }: TempleShellProps) {
     const visual =
@@ -118,6 +125,27 @@ export function TempleShell({
                     overflow: "hidden",
                 }}
             >
+                {
+            runtime && (
+                <div>
+                    <div>
+                        Temple: {runtime.identity}
+                    </div>
+
+                    <div>
+                        Intelligence: {runtime.intelligence}
+                    </div>
+
+                    <div>
+                        Operation: {runtime.operation}
+                    </div>
+
+                    <div>
+                        Memory: {runtime.memory}
+                    </div>
+                </div>
+            )
+        }
                 {children}
             </div>
         </section>
