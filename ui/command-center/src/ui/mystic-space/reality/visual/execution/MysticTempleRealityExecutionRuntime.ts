@@ -12,13 +12,24 @@ import type {
 } from "./MysticTempleRealityExecutionContract";
 
 
+import {
+
+    MysticTempleRealityEvidenceRuntime
+
+} from "../evidence/MysticTempleRealityEvidenceRuntime";
+
+
 
 export class MysticTempleRealityExecutionRuntime {
 
 
-
     private engine =
         new MysticTempleRealityExecutionBoundaryEngine();
+
+
+
+    private evidence =
+        new MysticTempleRealityEvidenceRuntime();
 
 
 
@@ -29,7 +40,58 @@ export class MysticTempleRealityExecutionRuntime {
 
     ){
 
-        return this.engine.evaluate(request);
+
+        const decision =
+            this.engine.evaluate(request);
+
+
+
+        this.evidence.record({
+
+            realityId:
+            request.realityId,
+
+
+            type:
+            "EXECUTION",
+
+
+            action:
+            request.action,
+
+
+            authority:
+            decision.mode,
+
+
+            status:
+            decision.executable
+            ? "SUCCESS"
+            : "REJECTED",
+
+
+            reason:
+            decision.reason,
+
+
+            timestamp:
+            Date.now()
+
+        });
+
+
+
+        return {
+
+            ...decision,
+
+            evidence:
+            this.evidence.history(
+                request.realityId
+            )
+
+        };
+
 
     }
 
