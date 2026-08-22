@@ -13,6 +13,11 @@ import {
 } from "../governance/MysticTempleRealityGovernanceRuntime";
 
 
+import {
+    MysticTempleRealityDecisionRuntime
+} from "../decision/MysticTempleRealityDecisionRuntime";
+
+
 
 export class MysticTempleRealityAdaptationRuntime {
 
@@ -21,8 +26,14 @@ export class MysticTempleRealityAdaptationRuntime {
         new MysticTempleRealityAdaptationEngine();
 
 
+
     private governance =
         new MysticTempleRealityGovernanceRuntime();
+
+
+
+    private decision =
+        new MysticTempleRealityDecisionRuntime();
 
 
 
@@ -37,7 +48,7 @@ export class MysticTempleRealityAdaptationRuntime {
 
 
 
-        const decision =
+        const governance =
             this.governance.review({
 
                 realityId:
@@ -59,11 +70,34 @@ export class MysticTempleRealityAdaptationRuntime {
 
 
 
+        const decision =
+            this.decision.evaluate({
+
+                realityId:
+                adaptation.realityId,
+
+
+                adaptationLevel:
+                adaptation.adaptationLevel,
+
+
+                governanceApproved:
+                governance.approved,
+
+
+                reason:
+                governance.reason
+
+            });
+
+
+
         return {
 
             ...adaptation,
 
-            governance:
+            governance,
+
             decision
 
         };
