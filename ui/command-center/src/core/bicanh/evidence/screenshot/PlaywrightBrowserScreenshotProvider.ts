@@ -20,9 +20,13 @@ export interface PlaywrightBrowserScreenshotOptions {
 export class PlaywrightBrowserScreenshotProvider {
   private browser: Browser | null = null;
 
+  private readonly options: PlaywrightBrowserScreenshotOptions;
+
   constructor(
-    private readonly options: PlaywrightBrowserScreenshotOptions = {},
-  ) {}
+    options: PlaywrightBrowserScreenshotOptions = {},
+  ) {
+    this.options = options;
+  }
 
   async connect(): Promise<void> {
     const endpoint =
@@ -66,12 +70,12 @@ export class PlaywrightBrowserScreenshotProvider {
 
     const viewport = page.viewportSize();
 
-const dimensions =
-  viewport ??
-  await page.evaluate(() => ({
-    width: window.innerWidth,
-    height: window.innerHeight,
-  }));
+    const dimensions =
+      viewport ??
+      await page.evaluate(() => ({
+        width: window.innerWidth,
+        height: window.innerHeight,
+      }));
 
     return {
       imageData: `data:image/png;base64,${buffer.toString("base64")}`,
@@ -80,9 +84,9 @@ const dimensions =
       title: await page.title(),
       capturedAt: new Date().toISOString(),
       viewport: {
-  width: dimensions.width,
-  height: dimensions.height,
-},
+        width: dimensions.width,
+        height: dimensions.height,
+      },
     };
   }
 

@@ -82,6 +82,8 @@ export class DefaultRealityProofVerificationHistoryIntegrityContinuityVerifier
         stateIntegrityPreserved &&
         fingerprintIntegrityPreserved,
       validityPreserved,
+      historyLength:
+  original.historyLength,
       historyLengthPreserved,
       identityIntegrityPreserved,
       orderingIntegrityPreserved,

@@ -11,6 +11,7 @@ export interface RealityProofVerificationHistoryIntegrityContinuityResult {
   readonly kind: "REALITY_PROOF_VERIFICATION_HISTORY_INTEGRITY_CONTINUITY";
   readonly continuous: boolean;
   readonly validityPreserved: boolean;
+  readonly historyLength: number;
   readonly historyLengthPreserved: boolean;
   readonly identityIntegrityPreserved: boolean;
   readonly orderingIntegrityPreserved: boolean;
