@@ -1,0 +1,63 @@
+﻿import type {
+  EvidenceRuntimeSnapshot,
+  EvidenceRuntimeSource,
+} from "./EvidenceRuntimeContract";
+
+function hasRenderableSurface(): boolean {
+  const body = document.body;
+
+  if (!body) return false;
+
+  return Boolean(
+    body.querySelector(
+      "canvas,svg,img,video,[data-mystic-reality],[data-reality-surface],main,[role='main']",
+    ),
+  );
+}
+
+export class BrowserEvidenceRuntimeSource implements EvidenceRuntimeSource {
+  private readonly errors: string[];
+  private readonly warnings: string[];
+
+  constructor(options?: {
+    errors?: string[];
+    warnings?: string[];
+  }) {
+    this.errors = [...(options?.errors ?? [])];
+    this.warnings = [...(options?.warnings ?? [])];
+  }
+
+  capture(): EvidenceRuntimeSnapshot {
+    const body = document.body;
+
+    return {
+      capturedAt: new Date().toISOString(),
+
+      source: {
+        url: window.location.href,
+        route: window.location.pathname,
+        title: document.title,
+      },
+
+      document: {
+        readyState: document.readyState,
+        hasBody: Boolean(body),
+        bodyChildCount: body?.children.length ?? 0,
+      },
+
+      runtime: {
+        userAgent: navigator.userAgent,
+        online: navigator.onLine,
+      },
+
+      rendering: {
+        hasRenderableSurface: hasRenderableSurface(),
+      },
+
+      health: {
+        errors: [...this.errors],
+        warnings: [...this.warnings],
+      },
+    };
+  }
+}

@@ -1,0 +1,49 @@
+export interface BrowserRealityProofArtifact {
+  readonly kind: "BROWSER_REALITY_PROOF_ARTIFACT";
+  readonly version: "1.0";
+  readonly proofId: string;
+  readonly valid: boolean;
+
+  readonly source: "REAL_BROWSER_SCREENSHOT";
+
+  readonly url: string;
+  readonly title: string;
+  readonly capturedAt: string;
+
+  readonly viewport: {
+    readonly width: number;
+    readonly height: number;
+  };
+
+  readonly realityState: "OBSERVED";
+  readonly confidence: "HIGH";
+
+  readonly signals: readonly string[];
+
+  readonly proof: {
+    readonly screenshotPresent: boolean;
+    readonly pngSignatureValid: boolean;
+    readonly viewportValid: boolean;
+    readonly browserRealityReachable: boolean;
+    readonly evidenceAccepted: boolean;
+  };
+}
+
+export interface BrowserRealityProofArtifactBuilder {
+  build(input: {
+    readonly proofId: string;
+    readonly url: string;
+    readonly title: string;
+    readonly capturedAt: string;
+    readonly viewport: {
+      readonly width: number;
+      readonly height: number;
+    };
+    readonly signals: readonly string[];
+    readonly screenshotPresent: boolean;
+    readonly pngSignatureValid: boolean;
+    readonly viewportValid: boolean;
+    readonly browserRealityReachable: boolean;
+    readonly evidenceAccepted: boolean;
+  }): BrowserRealityProofArtifact;
+}
