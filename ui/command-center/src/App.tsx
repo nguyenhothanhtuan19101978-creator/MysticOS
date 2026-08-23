@@ -1,22 +1,14 @@
 import {
-    MysticReality3DRenderer
-} from "./ui/mystic-space/render3d/components/MysticReality3DRenderer";
-
-
-import {
-    MysticLivingReality3DScene
-} from "./ui/mystic-space/render3d/scene/MysticLivingReality3DScene";
+    Reality3DLazySurface
+}
+from "./ui/mystic-space/runtime/Reality3DLazySurface";
 
 
 export default function App(){
 
     return (
 
-        <MysticReality3DRenderer>
-
-            <MysticLivingReality3DScene />
-
-        </MysticReality3DRenderer>
+        <Reality3DLazySurface />
 
     );
 
