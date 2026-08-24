@@ -1,28 +1,55 @@
 import type { Query } from "./queryTypes";
 
-type QueryHandler = (payload?: unknown) => unknown;
+type QueryHandler<T = unknown> =
+  (payload?: unknown) => T;
 
 class QueryBus {
-  private handlers = new Map<string, QueryHandler>();
+  private handlers =
+    new Map<string, QueryHandler>();
 
-  register(name: string, handler: QueryHandler) {
-    this.handlers.set(name, handler);
+  register<T = unknown>(
+    name: string,
+    handler: QueryHandler<T>,
+  ): void {
+    this.handlers.set(
+      name,
+      handler as QueryHandler,
+    );
   }
 
-  ask(query: Query) {
-    const handler = this.handlers.get(query.name);
+  execute<T = unknown>(
+    query: Query,
+  ): T | null {
+    const handler =
+      this.handlers.get(
+        query.name,
+      );
 
     if (!handler) {
-      console.warn(`Unknown query: ${query.name}`);
+      console.warn(
+        `Unknown query: ${query.name}`,
+      );
+
       return null;
     }
 
-    return handler(query.payload);
+    return handler(
+      query.payload,
+    ) as T;
   }
 
-  listQueries() {
-    return [...this.handlers.keys()];
+  ask<T = unknown>(
+    query: Query,
+  ): T | null {
+    return this.execute<T>(query);
+  }
+
+  listQueries(): string[] {
+    return [
+      ...this.handlers.keys(),
+    ];
   }
 }
 
-export const queryBus = new QueryBus();
+export const queryBus =
+  new QueryBus();

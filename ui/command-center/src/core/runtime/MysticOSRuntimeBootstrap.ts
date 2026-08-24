@@ -1,6 +1,10 @@
-import {
+﻿import {
     bootstrap
 } from "../kernel/Bootstrap";
+
+import {
+    bootCommunication
+} from "../kernel/boot/bootCommunication";
 
 import {
     GenesisActivation
@@ -111,10 +115,12 @@ export async function MysticOSRuntimeBootstrap(){
     registerIntelligenceSpace();
 
     registerSceneComponents();
+
     startFounderCommandBinding();
 
-    await bootstrap();
+    await bootCommunication();
 
+    await bootstrap();
 
     await GenesisActivation();
 
