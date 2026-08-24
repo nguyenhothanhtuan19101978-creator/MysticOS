@@ -53,7 +53,12 @@ export class CouncilBicanhFileContentRetrievalService {
       };
 
 
-    } catch {
+    } catch (error) {
+
+  console.error(
+    "BICANH FILE RETRIEVAL ERROR:",
+    error,
+  );
 
       return {
 
