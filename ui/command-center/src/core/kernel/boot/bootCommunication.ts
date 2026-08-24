@@ -36,80 +36,8 @@ import {
   CouncilWorkingMemoryRuntime,
 } from "../../bicanh/consultation/memory/CouncilWorkingMemoryRuntime";
 
-import {
-  CouncilBicanhEvidenceRetrievalService,
-} from "../../bicanh/evidence/retrieval/CouncilBicanhEvidenceRetrievalService";
-
-import {
-  CouncilBicanhEvidenceQueryService,
-} from "../../bicanh/evidence/retrieval/CouncilBicanhEvidenceQueryService";
-
-import {
-  CouncilBicanhFileContentRetrievalService,
-} from "../../bicanh/evidence/retrieval/CouncilBicanhFileContentRetrievalService";
-
 
 export async function bootCommunication(): Promise<void> {
-
-  const councilFileContentRetrieval =
-    new CouncilBicanhFileContentRetrievalService();
-
-
-  //
-  // Council -> Bi Canh -> File Content Evidence
-  //
-  queryBus.register(
-    "GET_FILE_CONTENT",
-    (payload) => {
-
-      return councilFileContentRetrieval.retrieve(
-        payload as {
-          requester: string;
-          path: string;
-        },
-      );
-
-    },
-  );
-
-
-  const evidenceRetrieval =
-    new CouncilBicanhEvidenceRetrievalService();
-
-
-  const evidenceQueryService =
-    new CouncilBicanhEvidenceQueryService();
-
-
-  queryBus.register(
-    "QUERY_FILE_EVIDENCE",
-    (payload) => {
-
-      return evidenceQueryService.query(
-        payload as {
-          requester: string;
-          query: string;
-        },
-      );
-
-    },
-  );
-
-
-  queryBus.register(
-    "GET_FILE_EVIDENCE",
-    (payload) => {
-
-      return evidenceRetrieval.retrieve(
-        payload as {
-          requester: string;
-          resource: string;
-        },
-      );
-
-    },
-  );
-
 
   const councilWorkingMemory =
     new CouncilWorkingMemoryRuntime();
@@ -139,12 +67,10 @@ export async function bootCommunication(): Promise<void> {
     "GET_EVIDENCE_BUNDLE",
     (payload) => {
 
-      const request =
-        payload as CouncilBicanhEvidenceBundleRequest;
-
-
       return new CouncilBicanhEvidenceBundleInvocation()
-        .invoke(request);
+        .invoke(
+          payload as CouncilBicanhEvidenceBundleRequest,
+        );
 
     },
   );
