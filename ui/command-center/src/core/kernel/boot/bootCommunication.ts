@@ -48,10 +48,31 @@ import {
   BicanhFileRetrievalAdapter,
 } from "../../bicanh/evidence/retrieval/BicanhFileRetrievalAdapter";
 
+import {
+  CouncilBicanhFileContentRetrievalService,
+} from "../../bicanh/evidence/retrieval/CouncilBicanhFileContentRetrievalService";
+
 export async function bootCommunication(): Promise<void> {
 
 const fileRetrieval =
   new BicanhFileRetrievalAdapter();
+
+  const councilFileContentRetrieval =
+  new CouncilBicanhFileContentRetrievalService();
+
+  queryBus.register(
+  "GET_FILE_CONTENT",
+  (payload) => {
+
+    return councilFileContentRetrieval.retrieve(
+      payload as {
+        requester:string;
+        path:string;
+      },
+    );
+
+  },
+);
 
 
 queryBus.register(
