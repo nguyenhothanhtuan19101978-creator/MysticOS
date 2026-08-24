@@ -1,14 +1,14 @@
 import {
-    Reality3DLazySurface
+    MysticOSWorldComposition
 }
-from "./ui/mystic-space/runtime/Reality3DLazySurface";
+from "./ui/mystic-space/layout/MysticOSWorldComposition";
 
 
 export default function App(){
 
     return (
 
-        <Reality3DLazySurface />
+        <MysticOSWorldComposition />
 
     );
 

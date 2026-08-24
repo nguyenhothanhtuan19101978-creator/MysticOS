@@ -57,15 +57,10 @@ from "../../temple/TempleAtmosphere";
 
 
 import {
-    MysticReality3DRenderer
+    Reality3DLazySurface
 }
-from "../render3d/components/MysticReality3DRenderer";
+from "../runtime/Reality3DLazySurface";
 
-
-import {
-    MysticRealityMinimalScene
-}
-from "../reality-safe/MysticRealityMinimalScene";
 
 
 import {
@@ -248,9 +243,7 @@ const templeRuntime =
                         */}
 
 
-                        <MysticReality3DRenderer>
-                            <MysticRealityMinimalScene />
-                        </MysticReality3DRenderer>
+                        <Reality3DLazySurface />
 
 
                     </div>
