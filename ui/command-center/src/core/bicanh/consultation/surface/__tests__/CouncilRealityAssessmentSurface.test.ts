@@ -1,0 +1,80 @@
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
+
+
+import {
+  bootCommunication,
+} from "../../../../kernel/boot/bootCommunication";
+
+
+import {
+  CouncilRealityAssessmentSurface,
+} from "../CouncilRealityAssessmentSurface";
+
+
+describe(
+  "MCK-BI-CANH-CONSULTATION-014.2 — Council Reality Assessment Surface",
+  () => {
+
+
+    it(
+      "exposes Bí Cảnh Reality Assessment through a stable surface",
+      async () => {
+
+
+        await bootCommunication();
+
+
+        const surface =
+          new CouncilRealityAssessmentSurface();
+
+
+        const state =
+          surface.get({
+
+            requester:
+              "COUNCIL",
+
+            checkpoint:
+              "CURRENT",
+
+          });
+
+
+        expect(
+          state.status,
+        ).toBe(
+          "READY",
+        );
+
+
+        expect(
+          state.assessment,
+        ).not.toBeNull();
+
+
+        expect(
+          state.assessment?.kind,
+        ).toBe(
+          "COUNCIL_BICANH_REALITY_ASSESSMENT",
+        );
+
+
+        expect(
+          state.assessment?.finding,
+        ).toBeTruthy();
+
+
+        expect(
+          state.assessment?.recommendation,
+        ).toBeTruthy();
+
+
+      },
+    );
+
+  },
+);

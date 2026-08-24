@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  CouncilBicanhConsultationInvocation,
+} from "../CouncilBicanhConsultationInvocation";
+
+describe(
+  "Council → Bí Cảnh Consultation Invocation",
+  () => {
+    it(
+      "invokes Bí Cảnh directly for a council member",
+      () => {
+        const invocation =
+          new CouncilBicanhConsultationInvocation();
+
+        const result =
+          invocation.invoke({
+            requester: "COUNCIL_MEMBER",
+            question:
+              "Làm thế nào để lấy evidence?",
+            kind: "EVIDENCE",
+          });
+
+        expect(result.invoked).toBe(true);
+
+        expect(
+          result.requester,
+        ).toBe("COUNCIL_MEMBER");
+
+        expect(
+          result.consultation.source,
+        ).toBe("BICANH");
+
+        expect(
+          result.consultation.answer.length,
+        ).toBeGreaterThan(0);
+
+        expect(
+          result.consultation.references.length,
+        ).toBeGreaterThan(0);
+
+        expect(
+          result.consultation.grounding.grounded,
+        ).toBe(true);
+      },
+    );
+
+    it(
+      "supports HOW consultation",
+      () => {
+        const invocation =
+          new CouncilBicanhConsultationInvocation();
+
+        const result =
+          invocation.invoke({
+            requester: "COUNCIL_MEMBER",
+            question:
+              "Làm thế nào để truy vấn capability?",
+            kind: "HOW",
+          });
+
+        expect(result.invoked).toBe(true);
+
+        expect(
+          result.consultation.source,
+        ).toBe("BICANH");
+      },
+    );
+
+    it(
+      "supports WHERE consultation",
+      () => {
+        const invocation =
+          new CouncilBicanhConsultationInvocation();
+
+        const result =
+          invocation.invoke({
+            requester: "COUNCIL_MEMBER",
+            question:
+              "Chức năng này ở đâu?",
+            kind: "WHERE",
+          });
+
+        expect(result.invoked).toBe(true);
+
+        expect(
+          result.consultation.references.length,
+        ).toBeGreaterThan(0);
+      },
+    );
+  },
+);

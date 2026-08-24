@@ -1,0 +1,154 @@
+﻿import { describe, expect, it, vi } from "vitest";
+
+import { queryBus } from "../../../../communication";
+
+import {
+  CouncilBicanhEvidenceContentSurface,
+} from "../CouncilBicanhEvidenceContentSurface";
+
+
+describe(
+  "MCK-BI-CANH-CONSULTATION-013.2 — Council GET_CONTENT Request Surface",
+  () => {
+
+    it(
+      "provides a direct Council request surface to Bí Cảnh",
+      () => {
+
+        const liveContent = {
+          checkpoint:
+            "MCK-BI-CANH-CONSULTATION-013.2",
+
+          source:
+            "BICANH",
+
+          content:
+            "LIVE EVIDENCE CONTENT",
+        };
+
+
+        const executeSpy =
+          vi.spyOn(
+            queryBus,
+            "execute",
+          ).mockReturnValue(
+            liveContent,
+          );
+
+
+        const surface =
+          new CouncilBicanhEvidenceContentSurface();
+
+
+        const result =
+          surface.getContent({
+            requester:
+              "council.member.01",
+          });
+
+
+        expect(
+          executeSpy,
+        ).toHaveBeenCalledWith({
+          name:
+            "GET_CONTENT",
+        });
+
+
+        expect(
+          result.source,
+        ).toBe(
+          "BICANH",
+        );
+
+
+        expect(
+          result.capability,
+        ).toBe(
+          "GET_CONTENT",
+        );
+
+
+        expect(
+          result.available,
+        ).toBe(
+          true,
+        );
+
+
+        expect(
+          result.content,
+        ).toEqual(
+          liveContent,
+        );
+
+
+        expect(
+          result.retrievedAt,
+        ).toBeDefined();
+
+
+        executeSpy.mockRestore();
+      },
+    );
+
+
+    it(
+      "preserves unavailable state when Bí Cảnh has no content",
+      () => {
+
+        const executeSpy =
+          vi.spyOn(
+            queryBus,
+            "execute",
+          ).mockReturnValue(
+            null,
+          );
+
+
+        const surface =
+          new CouncilBicanhEvidenceContentSurface();
+
+
+        const result =
+          surface.getContent({
+            requester:
+              "council.member.02",
+          });
+
+
+        expect(
+          executeSpy,
+        ).toHaveBeenCalledWith({
+          name:
+            "GET_CONTENT",
+        });
+
+
+        expect(
+          result.source,
+        ).toBe(
+          "BICANH",
+        );
+
+
+        expect(
+          result.capability,
+        ).toBe(
+          "GET_CONTENT",
+        );
+
+
+        expect(
+          result.available,
+        ).toBe(
+          false,
+        );
+
+
+        executeSpy.mockRestore();
+      },
+    );
+
+  },
+);
