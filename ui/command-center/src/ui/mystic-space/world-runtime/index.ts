@@ -1,17 +1,7 @@
 export {
-MysticWorldRuntimeSurface
-}
-from "./components/MysticWorldRuntimeSurface";
-
+    MysticWorldCompositionRuntime
+} from "./runtime/MysticWorldCompositionRuntime";
 
 export {
-MysticWorldCompositionRuntime
-}
-from "./runtime/MysticWorldCompositionRuntime";
-
-
-export {
-MysticWorldRuntimeAdapter
-}
-from "./runtime/MysticWorldRuntimeAdapter";
-
+    MysticWorldRuntimeAdapter
+} from "./runtime/MysticWorldRuntimeAdapter";
