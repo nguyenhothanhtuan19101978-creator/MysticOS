@@ -92,6 +92,10 @@ import type {
     CommandFeedback,
 } from "./CommandFeedbackContract";
 
+import {
+    mapRealityPresence,
+} from "./RealityPresenceMapper";
+
 
 export interface MysticCommandSurfaceState {
 
@@ -251,6 +255,11 @@ export function MysticCommandSurface({
             commandFeedback
 
         );
+
+    const realityPresence =
+    mapRealityPresence(
+        state.realityState
+    );
 
 
 
@@ -599,11 +608,11 @@ export function MysticCommandSurface({
 
                 <PresencePanel
 
-                    presence={
-                        state.presence
-                    }
+    presence={
+        realityPresence
+    }
 
-                />
+/>
 
 
 
