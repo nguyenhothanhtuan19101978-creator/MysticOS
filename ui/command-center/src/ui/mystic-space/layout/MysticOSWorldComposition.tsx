@@ -3,117 +3,77 @@
  *
  * Spatial Runtime Composition Root
  *
- * Layer architecture:
+ * MCK-EYE-REPAIR-003
  *
- * 0   Reality 3D Runtime
- * 10  Spatial World
- * 20  Temple Shell
- * 30  Command Surface
+ * Composition ownership:
  *
+ * Z0  Reality 3D Runtime
+ *     -> Reality3DLazySurface
+ *     -> Canvas owns pointer / camera input
  *
- * MCK-EYE-REPAIR-001
+ * Z10 Spatial World
+ *     -> composition boundary only
+ *     -> no permanent visual cards
  *
- * Canvas Boundary Isolation Fix
+ * Z20 Temple
+ *     -> owned by SpatialTempleShellSurface
+ *     -> injected from MysticOSSpatialCompositionRoot
  *
- * Rule:
+ * Command Surface
+ *     -> owned by SpatialTempleShellSurface
  *
- * Reality 3D Layer:
- *      ONLY THREE OBJECTS
+ * IMPORTANT:
  *
- * Spatial/UI Layer:
- *      DOM COMPONENTS
+ * MysticOSWorldComposition MUST NOT render another TempleShell.
  *
+ * Otherwise:
+ *
+ * SpatialCompositionRoot
+ *     -> SpatialTempleShellSurface
+ *          -> TempleShell
+ *
+ * AND
+ *
+ * MysticOSWorldComposition
+ *     -> TempleShell
+ *
+ * would create duplicate Temple / Command composition.
+ *
+ * Pointer architecture remains unchanged:
+ *
+ * Reality wrapper:
+ *     pointerEvents: none
+ *
+ * Spatial world:
+ *     pointerEvents: none
+ *
+ * Actual interactive descendants:
+ *     explicitly opt in
  */
-
 
 import type {
     ReactNode
-}
-from "react";
+} from "react";
 
-
-import {
-    MysticCommandSurface
-}
-from "../../command-center/surfaces/MysticCommandSurface";
-
-import {
-    getMysticCommandSurfaceState
-}
-from "../../command-center/surfaces/MysticCommandSurfaceAdapter";
 
 import {
     MysticOSSpatialRegion
-}
-from "./MysticOSSpatialRegion";
-
-
-import {
-    TempleShell
-}
-from "../../temple/components/TempleShell";
-
-
-import {
-    TempleAtmosphere
-}
-from "../../temple/TempleAtmosphere";
+} from "./MysticOSSpatialRegion";
 
 
 import {
     Reality3DLazySurface
-}
-from "../runtime/Reality3DLazySurface";
+} from "../runtime/Reality3DLazySurface";
 
-
-
-import {
-    RuntimeZone
-}
-from "../zones/RuntimeZone";
-
-
-import {
-    IntelligenceZone
-}
-from "../zones/IntelligenceZone";
-
-
-import {
-    GovernanceZone
-}
-from "../zones/GovernanceZone";
-
-
-import {
-    EvolutionZone
-}
-from "../zones/EvolutionZone";
-
-
-import {
-    StrategicPlanningZone
-}
-from "../zones/StrategicPlanningZone";
-
-
-import {
-    FounderZone
-}
-from "../zones/FounderZone";
 
 
 interface MysticOSWorldCompositionProps {
 
-
     realityEnabled?: boolean;
-
 
     atmosphere?: boolean;
 
-
     children?: ReactNode;
-
 
 }
 
@@ -121,25 +81,18 @@ interface MysticOSWorldCompositionProps {
 
 export function MysticOSWorldComposition({
 
-
     realityEnabled = true,
 
-
-    atmosphere = true,
-
+    atmosphere: _atmosphere = true,
 
     children
 
-
-}: MysticOSWorldCompositionProps){
-
+}: MysticOSWorldCompositionProps) {
 
 
     return (
 
-
         <div
-
 
             className="
                 mysticos-world-composition
@@ -149,242 +102,188 @@ export function MysticOSWorldComposition({
                 overflow-hidden
             "
 
-
             data-layer="world-composition"
-
 
             style={{
 
+                position: "relative",
 
-                position:"relative",
+                width: "100vw",
 
+                height: "100vh",
 
-                width:"100vw",
+                overflow: "hidden",
 
-
-                height:"100vh",
-
-
-                overflow:"hidden"
-
+                isolation: "isolate"
 
             }}
-
 
         >
 
 
+            {/*
+             * =========================================================
+             * Z0 — REALITY 3D
+             * =========================================================
+             *
+             * KEEP UNCHANGED.
+             *
+             * This wrapper is transparent to pointer hit-testing.
+             *
+             * Canvas inside Reality3DLazySurface owns:
+             *
+             *   pointer
+             *   drag
+             *   camera
+             *   orbit
+             */}
 
             {
+
                 realityEnabled && (
 
-
                     <div
-
 
                         className="
                             absolute
                             inset-0
-                            z-0
-                            pointer-events-none
                         "
-
 
                         data-layer="reality-runtime"
 
+                        style={{
+
+                            position: "absolute",
+
+                            inset: 0,
+
+                            width: "100%",
+
+                            height: "100%",
+
+                            zIndex: 0,
+
+                            pointerEvents: "none"
+
+                        }}
 
                     >
 
-
-
-                        {/*
-                            IMPORTANT
-
-                            MCK-EYE-REPAIR-001
-
-                            Before:
-
-                            Canvas
-                              |
-                              children
-                              |
-                              DOM
-                              |
-                              CRASH
-
-
-                            After:
-
-                            Canvas
-                              |
-                              ONLY THREE OBJECTS
-
-                        */}
-
-
                         <Reality3DLazySurface />
-
 
                     </div>
 
-
                 )
+
             }
 
 
 
-
-
-<div
-    className="
-        absolute
-        inset-0
-        z-0
-        pointer-events-auto
-    "
-    data-layer="reality-runtime"
->
-    
-
-
-
-
-                <MysticOSSpatialRegion
-
-
-                    id="mysticos-world"
-
-
-                    zone="temple"
-
-
-                >
-
-
-
-                    <RuntimeZone />
-
-
-                    <IntelligenceZone />
-
-
-                    <GovernanceZone />
-
-
-                    <EvolutionZone />
-
-
-                    <FounderZone />
-
-
-                    <StrategicPlanningZone />
-
-
-
-                </MysticOSSpatialRegion>
-
-
-  
-
-
-                {/*
-                    DOM SURFACE LAYER
-
-                    This belongs OUTSIDE Canvas.
-
-                    TempleShell
-                    CommandSurface
-                    SpatialTempleShellSurface
-
-                    are HTML reality interfaces.
-
-                */}
-
-
-                {children}
-
-
-
-            </div>
-
-
-
-
-
-
+            {/*
+             * =========================================================
+             * Z10 — SPATIAL WORLD
+             * =========================================================
+             *
+             * Intentionally empty.
+             *
+             * No RuntimeZone
+             * No IntelligenceZone
+             * No GovernanceZone
+             * No EvolutionZone
+             * No FounderZone
+             * No StrategicPlanningZone
+             *
+             * Those components remain in the source tree.
+             *
+             * They are simply not mounted into this fullscreen
+             * composition.
+             *
+             * This keeps the Reality viewport visually clean.
+             */}
 
             <div
-
 
                 className="
                     absolute
                     inset-0
-                    z-20
-                    pointer-events-auto
                 "
 
+                data-layer="spatial-world"
 
-                data-layer="temple-core"
+                style={{
 
+                    position: "absolute",
 
+                    inset: 0,
+
+                    width: "100%",
+
+                    height: "100%",
+
+                    zIndex: 10,
+
+                    pointerEvents: "none",
+
+                    overflow: "visible"
+
+                }}
 
             >
 
+                <MysticOSSpatialRegion
 
+                    id="mysticos-world"
 
+                    zone="temple"
 
-               <TempleShell
+                >
 
-    title="MysticOS Temple"
+                    {/*
+                     * Spatial composition injection point.
+                     *
+                     * MysticOSSpatialCompositionRoot supplies:
+                     *
+                     * TempleRealSurfaceActivation
+                     *     -> SpatialTempleShellSurface
+                     *
+                     * That is the SINGLE owner of the Temple surface.
+                     */}
 
-    state="ACTIVE"
+                    {children}
 
-    visualState="ACTIVE"
-
->
-
-
-
-
-                   <MysticCommandSurface
-
-    state={
-        getMysticCommandSurfaceState()
-    }
-
-/>
-
-
-
-
-
-
-                    {
-                        atmosphere && (
-
-
-                            <TempleAtmosphere />
-
-
-                        )
-                    }
-
-
-
-
-                </TempleShell>
-
-
-
-
+                </MysticOSSpatialRegion>
 
             </div>
 
 
 
+            {/*
+             * =========================================================
+             * NO Z20 TEMPLE HERE
+             * =========================================================
+             *
+             * IMPORTANT:
+             *
+             * TempleShell is intentionally NOT rendered here.
+             *
+             * Temple ownership belongs to:
+             *
+             * MysticOSSpatialCompositionRoot
+             *     -> SpatialTempleShellSurface
+             *
+             * This prevents duplicate:
+             *
+             *   TempleShell
+             *   MysticCommandSurface
+             *
+             * composition.
+             *
+             * The existing pointer/camera pipeline is therefore left
+             * untouched.
+             */}
+
 
         </div>
-
 
     );
 

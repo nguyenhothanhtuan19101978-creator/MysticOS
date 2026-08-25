@@ -1,6 +1,5 @@
 ﻿import type { ReactNode } from "react";
 
-
 type TempleVisualState =
     | "IDLE"
     | "FOCUS"
@@ -20,6 +19,7 @@ export function TempleShell({
     children,
     visualState = "IDLE",
 }: TempleShellProps) {
+
     const visual =
         visualState === "ALERT"
             ? {
@@ -52,35 +52,52 @@ export function TempleShell({
             data-temple-state={state}
             data-temple-visual-state={visualState}
             style={{
-                position: "absolute",
-inset: 0,
-zIndex: 20,
-pointerEvents: "none",
-                isolation: "isolate",
+                position: "relative",
                 width: "100%",
                 height: "100%",
                 minHeight: 0,
+
                 display: "flex",
                 flexDirection: "column",
+
                 overflow: "hidden",
+
                 border: `1px solid ${visual.border}`,
                 boxShadow: `0 0 42px ${visual.glow}`,
                 background: "rgba(5,8,22,0.18)",
+
+                isolation: "isolate",
+
+                /*
+                 * CRITICAL:
+                 *
+                 * TempleShell is visual only.
+                 * It must NEVER become the pointer target.
+                 */
+                pointerEvents: "none",
             }}
         >
+
             <header
                 data-temple-header="true"
                 style={{
                     position: "relative",
                     zIndex: 2,
                     flexShrink: 0,
+
                     padding: "12px 16px",
+
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    borderBottom: `1px solid ${visual.border}`,
+
+                    borderBottom:
+                        `1px solid ${visual.border}`,
+
+                    pointerEvents: "none",
                 }}
             >
+
                 <span
                     data-temple-crest="true"
                     style={{
@@ -102,22 +119,35 @@ pointerEvents: "none",
                 >
                     {state}
                 </span>
+
             </header>
+
 
             <div
                 data-temple-content="true"
                 style={{
-    position:"relative",
-    zIndex:1,
-    flex:1,
-    minHeight:0,
-    overflow:"hidden",
-    pointerEvents:"auto",
-}}
+                    position: "relative",
+
+                    flex: 1,
+                    minHeight: 0,
+
+                    overflow: "hidden",
+
+                    /*
+                     * CRITICAL:
+                     *
+                     * Do NOT capture the pointer.
+                     * Children that are actual controls may
+                     * explicitly enable pointer-events.
+                     */
+                    pointerEvents: "none",
+                }}
             >
-                
-                 {children}
+
+                {children}
+
             </div>
+
         </section>
     );
 }

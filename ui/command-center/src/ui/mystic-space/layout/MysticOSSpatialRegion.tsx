@@ -21,7 +21,6 @@ interface Props {
 }
 
 
-
 type SpatialZoneStyle = {
 
     top: string;
@@ -37,70 +36,42 @@ type SpatialZoneStyle = {
 };
 
 
+const spatialZones:
+    Record<
+        NonNullable<Props["zone"]>,
+        SpatialZoneStyle
+    >
+    = {
 
-const spatialZones: Record<
-    NonNullable<Props["zone"]>,
-    SpatialZoneStyle
-> = {
+        founder: {
+            top: "24px",
+            left: "24px",
+            width: "360px",
+            height: "auto"
+        },
 
+        temple: {
+            top: "0",
+            left: "0",
+            width: "100%",
+            height: "100%"
+        },
 
-    founder: {
+        intelligence: {
+            top: "0",
+            left: "0",
+            width: "100%",
+            height: "100%"
+        },
 
-        top: "24px",
+        command: {
+            top: "0",
+            right: "0",
+            width: "100%",
+            height: "100%"
+        }
 
-        left: "24px",
-
-        width: "360px",
-
-        height: "auto"
-
-    },
-
-
-    temple: {
-
-        top: "0",
-
-        left: "0",
-
-        width: "100%",
-
-        height: "100%"
-
-    },
-
-
-    intelligence: {
-
-        top: "0",
-
-        left: "0",
-
-        width: "100%",
-
-        height: "100%"
-
-    },
-
-
-    command: {
-
-        top: "0",
-
-        right: "0",
-
-        width: "100%",
-
-        height: "100%"
-
-    }
-
-
-};
-
-
-
-
+    };
 
 
 export function MysticOSSpatialRegion({
@@ -115,131 +86,88 @@ export function MysticOSSpatialRegion({
 
 }: Props) {
 
-
-
     const regionStyle =
         spatialZones[zone];
 
 
+    const style:
+        CSSProperties = nested
 
-    const style: CSSProperties = nested
+        ? {
 
-    ? {
+            position: "relative",
 
-        position: "relative",
+            width: "100%",
+            height: "100%",
 
-        width: "100%",
+            display: "flex",
 
-        height: "100%",
+            flexDirection: "column",
 
-        display: "flex",
+            gap: "16px",
 
-        flexDirection: "column",
+            boxSizing: "border-box",
 
-        gap: "16px",
+            padding: "16px",
 
-        boxSizing: "border-box",
+            color: "#ffffff",
 
-        padding: "16px",
+            /*
+             * Nested region is also visual-only
+             * unless a child explicitly opts in.
+             */
+            pointerEvents: "none"
 
-        color: "#ffffff"
+        }
 
-    }
+        : {
 
+            position: "absolute",
 
-    : {
+            top: regionStyle.top,
 
-        /*
-         * Spatial marker layer.
-         *
-         * Không tạo fullscreen UI container.
-         * Không che Temple / Command Surface.
-         */
+            left: regionStyle.left,
 
-        position: "absolute",
+            right: regionStyle.right,
 
+            width: regionStyle.width,
 
-        top: regionStyle.top,
+            height: regionStyle.height,
 
-        left: regionStyle.left,
+            display: "flex",
 
-        right: regionStyle.right,
+            flexDirection: "column",
 
+            gap: "16px",
 
-        width: regionStyle.width,
+            alignItems: "flex-start",
 
-        height: regionStyle.height,
+            boxSizing: "border-box",
 
+            overflow: "visible",
 
+            zIndex:
+                zone === "founder"
+                    ? 40
+                    : zone === "command"
+                        ? 50
+                        : 10,
 
-        /*
-         * Quan trọng:
-         *
-         * Không dùng flex ở đây.
-         * Zone chỉ là spatial boundary.
-         */
+            /*
+             * CRITICAL:
+             *
+             * Spatial markers never block Canvas.
+             */
+            pointerEvents: "none",
 
-        display:"flex",
+            userSelect: "none",
 
-flexDirection:"column",
+            color: "#ffffff"
 
-gap:"16px",
-
-alignItems:"flex-start",
-
-
-
-        boxSizing: "border-box",
-
-
-        overflow: "visible",
-
-
-
-        /*
-         * Layer order:
-         *
-         * Reality Canvas       z0
-         * Spatial markers      z10
-         * Temple Shell         z20
-         * Founder mark         z40
-         * Command surface      z50
-         */
-
-        zIndex:
-
-            zone === "founder"
-
-            ? 40
-
-            : zone === "command"
-
-            ? 50
-
-            : 10,
-
-
-
-        /*
-         * Zone chỉ quan sát.
-         * Không bắt tương tác.
-         */
-
-        pointerEvents: "none",
-        userSelect: "none",
-
-
-
-        color: "#ffffff"
-
-    };
-
-
-
+        };
 
 
     return (
-
 
         <section
 
@@ -253,9 +181,7 @@ alignItems:"flex-start",
 
             {children}
 
-
         </section>
-
 
     );
 

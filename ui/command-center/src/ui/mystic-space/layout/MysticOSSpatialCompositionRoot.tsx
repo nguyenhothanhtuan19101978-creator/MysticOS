@@ -14,7 +14,6 @@ import {
 } from "./MysticOSWorldComposition";
 
 
-
 const SpatialTempleShellSurface =
     lazy(
         () =>
@@ -28,99 +27,71 @@ const SpatialTempleShellSurface =
     );
 
 
-
 import {
     TempleRealSurfaceActivation
 } from "../../temple/interaction/real-surface/TempleRealSurfaceActivation";
 
 
-
-export function MysticOSSpatialCompositionRoot(){
-
+export function MysticOSSpatialCompositionRoot() {
 
     const composition =
         createSpatialComposition({
-
-            width:
-                window.innerWidth,
-
-            height:
-                window.innerHeight
-
+            width: window.innerWidth,
+            height: window.innerHeight
         });
 
 
-
-    const temple =
-        composition.placements.find(
-
+    const templeVisible =
+        composition.placements.some(
             placement =>
-                placement.zone === "temple"
-
+                placement.zone === "temple" &&
+                placement.visible
         );
-
 
 
     return (
 
         <div
-
             data-mysticos-spatial-shell="true"
 
             style={{
+                position: "fixed",
 
-                position:"fixed",
+                inset: 0,
 
-                inset:0,
+                width: "100vw",
+                height: "100vh",
 
-                width:"100vw",
+                overflow: "hidden",
 
-                height:"100vh",
-
-                overflow:"hidden",
-
-                background:"#090b16"
-
+                background: "#090b16"
             }}
-
         >
 
-
             <MysticOSWorldComposition
-
                 realityEnabled={true}
-
                 atmosphere={true}
-
             >
-
 
                 <Suspense fallback={null}>
 
-
                     {
-                        temple?.visible && (
+                        templeVisible && (
 
                             <TempleRealSurfaceActivation
-
                                 surfaceId="temple-shell"
-
                             >
 
                                 <SpatialTempleShellSurface />
-
 
                             </TempleRealSurfaceActivation>
 
                         )
                     }
 
-
                 </Suspense>
 
-
             </MysticOSWorldComposition>
-
 
         </div>
 

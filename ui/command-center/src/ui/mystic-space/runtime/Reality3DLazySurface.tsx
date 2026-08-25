@@ -30,19 +30,12 @@ const MysticLivingReality3DScene =
     );
 
 
-
-export function Reality3DLazySurface(){
+export function Reality3DLazySurface() {
 
     return (
 
         <Suspense
-            fallback={
-
-                <div
-                    data-reality-loading="true"
-                />
-
-            }
+            fallback={null}
         >
 
             <MysticReality3DRenderer>
@@ -50,7 +43,6 @@ export function Reality3DLazySurface(){
                 <MysticLivingReality3DScene />
 
             </MysticReality3DRenderer>
-
 
         </Suspense>
 

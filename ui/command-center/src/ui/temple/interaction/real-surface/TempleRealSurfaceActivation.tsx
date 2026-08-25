@@ -14,12 +14,10 @@ import {
 } from "../live-event/TempleInteractionLiveEventBridge";
 
 
-
 type TempleRealSurfaceInteractionState =
     | "IDLE"
     | "FOCUSED"
     | "ACTIVE";
-
 
 
 interface TempleRealSurfaceActivationProps {
@@ -29,7 +27,6 @@ interface TempleRealSurfaceActivationProps {
     children: ReactNode;
 
 }
-
 
 
 export function TempleRealSurfaceActivation(
@@ -51,7 +48,7 @@ export function TempleRealSurfaceActivation(
     const emit =
         (
             type:
-                "CLICK"
+                | "CLICK"
                 | "FOCUS"
                 | "SELECT"
                 | "COMMAND"
@@ -65,11 +62,17 @@ export function TempleRealSurfaceActivation(
         };
 
 
-
     const handleFocus =
         (
             event: FocusEvent<HTMLDivElement>
         ) => {
+
+            /*
+             * Chỉ xử lý focus của chính surface.
+             *
+             * Focus của button/input bên trong không
+             * được biến thành focus của toàn surface.
+             */
 
             if (
                 event.currentTarget !==
@@ -78,13 +81,15 @@ export function TempleRealSurfaceActivation(
                 return;
             }
 
+
             setInteractionState(
                 "FOCUSED"
             );
 
-            emit("FOCUS");
-        };
 
+            emit("FOCUS");
+
+        };
 
 
     const handlePointerDown =
@@ -95,8 +100,8 @@ export function TempleRealSurfaceActivation(
             setInteractionState(
                 "ACTIVE"
             );
-        };
 
+        };
 
 
     const handleClick =
@@ -108,37 +113,74 @@ export function TempleRealSurfaceActivation(
                 "ACTIVE"
             );
 
+
             emit("CLICK");
+
         };
 
 
-
     return (
+
         <div
+
             data-mysticos-real-surface="true"
-            data-surface-id={surfaceId}
+
+            data-surface-id={
+                surfaceId
+            }
+
             data-interaction-state={
                 interactionState
             }
+
             tabIndex={0}
-            onFocus={handleFocus}
-            onPointerDown={handlePointerDown}
-            onClick={handleClick}
+
+            onFocus={
+                handleFocus
+            }
+
+            onPointerDown={
+                handlePointerDown
+            }
+
+            onClick={
+                handleClick
+            }
+
             style={{
+
+                /*
+                 * IMPORTANT
+                 *
+                 * Đây KHÔNG phải fullscreen
+                 * pointer-transparent wrapper.
+                 *
+                 * File này chỉ sửa lỗi build và
+                 * giữ nguyên semantic interaction.
+                 */
+
                 position: "relative",
+
                 width: "100%",
+
                 height: "100%",
+
                 outline:
                     interactionState === "FOCUSED"
                         ? "1px solid rgba(180,200,255,0.45)"
                         : "none",
+
                 transition:
                     "outline 120ms ease"
+
             }}
+
         >
 
             {children}
 
         </div>
+
     );
+
 }
