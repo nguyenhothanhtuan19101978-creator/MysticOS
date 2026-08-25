@@ -8,8 +8,7 @@ export const MYSTIC_SPATIAL_THEME = {
 
 
     panel:
-
-        "rgba(15,23,42,0.85)",
+    "rgba(15,25,55,0.25)",
 
 
 

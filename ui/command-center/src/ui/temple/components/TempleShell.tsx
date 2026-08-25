@@ -1,9 +1,5 @@
 ﻿import type { ReactNode } from "react";
 
-import type {
-    TempleLivingRuntime
-}
-from "../runtime/TempleLivingRuntimeBinding";
 
 type TempleVisualState =
     | "IDLE"
@@ -15,7 +11,6 @@ interface TempleShellProps {
     title?: string;
     state?: string;
     children: ReactNode;
-    runtime?: TempleLivingRuntime;
     visualState?: TempleVisualState;
 }
 
@@ -23,7 +18,6 @@ export function TempleShell({
     title = "MysticOS Bí Cảnh",
     state = "READY",
     children,
-    runtime,
     visualState = "IDLE",
 }: TempleShellProps) {
     const visual =
@@ -58,8 +52,10 @@ export function TempleShell({
             data-temple-state={state}
             data-temple-visual-state={visualState}
             style={{
-                position: "relative",
-                zIndex: 10,
+                position: "absolute",
+inset: 0,
+zIndex: 20,
+pointerEvents: "none",
                 isolation: "isolate",
                 width: "100%",
                 height: "100%",
@@ -69,14 +65,7 @@ export function TempleShell({
                 overflow: "hidden",
                 border: `1px solid ${visual.border}`,
                 boxShadow: `0 0 42px ${visual.glow}`,
-                background: `
-                    radial-gradient(
-                        circle at center,
-                        #18204a 0%,
-                        #050816 45%,
-                        #02030a 100%
-                    )
-                `,
+                background: "rgba(5,8,22,0.18)",
             }}
         >
             <header
@@ -118,35 +107,16 @@ export function TempleShell({
             <div
                 data-temple-content="true"
                 style={{
-                    position: "relative",
-                    zIndex: 1,
-                    flex: 1,
-                    minHeight: 0,
-                    overflow: "hidden",
-                }}
+    position:"relative",
+    zIndex:1,
+    flex:1,
+    minHeight:0,
+    overflow:"hidden",
+    pointerEvents:"auto",
+}}
             >
-                {
-            runtime && (
-                <div>
-                    <div>
-                        Temple: {runtime.identity}
-                    </div>
-
-                    <div>
-                        Intelligence: {runtime.intelligence}
-                    </div>
-
-                    <div>
-                        Operation: {runtime.operation}
-                    </div>
-
-                    <div>
-                        Memory: {runtime.memory}
-                    </div>
-                </div>
-            )
-        }
-                {children}
+                
+                 {children}
             </div>
         </section>
     );

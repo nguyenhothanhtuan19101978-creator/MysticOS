@@ -6,9 +6,9 @@ import type {
 
 interface Props {
 
-    id:string;
+    id: string;
 
-    children:ReactNode;
+    children: ReactNode;
 
     zone?:
         | "founder"
@@ -16,7 +16,7 @@ interface Props {
         | "intelligence"
         | "command";
 
-    nested?:boolean;
+    nested?: boolean;
 
 }
 
@@ -24,79 +24,80 @@ interface Props {
 
 type SpatialZoneStyle = {
 
-    top:string;
+    top: string;
 
-    left?:string;
+    left?: string;
 
-    right?:string;
+    right?: string;
 
-    width:string;
+    width: string;
 
-    height:string;
+    height: string;
 
 };
 
 
 
-const spatialZones:Record<
+const spatialZones: Record<
     NonNullable<Props["zone"]>,
     SpatialZoneStyle
 > = {
 
 
-    founder:{
+    founder: {
 
-        top:"24px",
+        top: "24px",
 
-        left:"24px",
+        left: "24px",
 
-        width:"360px",
+        width: "360px",
 
-        height:"auto"
-
-    },
-
-
-    temple:{
-
-        top:"0",
-
-        left:"0",
-
-        width:"100%",
-
-        height:"100%"
+        height: "auto"
 
     },
 
 
-    intelligence:{
+    temple: {
 
-        top:"0",
+        top: "0",
 
-        left:"0",
+        left: "0",
 
-        width:"100%",
+        width: "100%",
 
-        height:"100%"
+        height: "100%"
 
     },
 
 
-    command:{
+    intelligence: {
 
-        top:"0",
+        top: "0",
 
-        right:"0",
+        left: "0",
 
-        width:"100%",
+        width: "100%",
 
-        height:"100%"
+        height: "100%"
+
+    },
+
+
+    command: {
+
+        top: "0",
+
+        right: "0",
+
+        width: "100%",
+
+        height: "100%"
 
     }
 
 
 };
+
 
 
 
@@ -108,11 +109,11 @@ export function MysticOSSpatialRegion({
 
     children,
 
-    zone="temple",
+    zone = "temple",
 
-    nested=false
+    nested = false
 
-}:Props){
+}: Props) {
 
 
 
@@ -121,80 +122,124 @@ export function MysticOSSpatialRegion({
 
 
 
-    const style:CSSProperties = nested
+    const style: CSSProperties = nested
 
     ? {
 
-        position:"relative",
+        position: "relative",
 
-        width:"100%",
+        width: "100%",
 
-        height:"100%",
+        height: "100%",
 
-        display:"flex",
+        display: "flex",
 
-        flexDirection:"column",
+        flexDirection: "column",
 
-        gap:"16px",
+        gap: "16px",
 
-        boxSizing:"border-box",
+        boxSizing: "border-box",
 
-        padding:"16px",
+        padding: "16px",
 
-        color:"#ffffff"
+        color: "#ffffff"
 
     }
 
 
     : {
 
-        position:"absolute",
+        /*
+         * Spatial marker layer.
+         *
+         * Không tạo fullscreen UI container.
+         * Không che Temple / Command Surface.
+         */
 
-        top:regionStyle.top,
+        position: "absolute",
 
-        left:regionStyle.left,
 
-        right:regionStyle.right,
+        top: regionStyle.top,
 
-        width:regionStyle.width,
+        left: regionStyle.left,
 
-        height:regionStyle.height,
+        right: regionStyle.right,
 
+
+        width: regionStyle.width,
+
+        height: regionStyle.height,
+
+
+
+        /*
+         * Quan trọng:
+         *
+         * Không dùng flex ở đây.
+         * Zone chỉ là spatial boundary.
+         */
 
         display:"flex",
 
-        flexDirection:"column",
+flexDirection:"column",
+
+gap:"16px",
+
+alignItems:"flex-start",
 
 
-        boxSizing:"border-box",
 
-        padding:"16px",
+        boxSizing: "border-box",
 
 
-        overflow:"visible",
+        overflow: "visible",
 
+
+
+        /*
+         * Layer order:
+         *
+         * Reality Canvas       z0
+         * Spatial markers      z10
+         * Temple Shell         z20
+         * Founder mark         z40
+         * Command surface      z50
+         */
 
         zIndex:
 
-            zone==="founder"
+            zone === "founder"
 
-            ?40
+            ? 40
 
-            :zone==="command"
+            : zone === "command"
 
-            ?50
+            ? 50
 
-            :20,
+            : 10,
 
 
-        color:"#ffffff"
+
+        /*
+         * Zone chỉ quan sát.
+         * Không bắt tương tác.
+         */
+
+        pointerEvents: "none",
+        userSelect: "none",
+
+
+
+        color: "#ffffff"
 
     };
 
 
 
 
+
     return (
+
 
         <section
 
@@ -208,7 +253,9 @@ export function MysticOSSpatialRegion({
 
             {children}
 
+
         </section>
+
 
     );
 

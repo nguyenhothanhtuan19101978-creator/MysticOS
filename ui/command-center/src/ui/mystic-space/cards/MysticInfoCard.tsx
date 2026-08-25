@@ -31,37 +31,50 @@ export function MysticInfoCard({
 
             style={{
 
-                background:
-                    MYSTIC_SPATIAL_THEME.panel,
+    background:
+        MYSTIC_SPATIAL_THEME.panel,
 
-                border:
-                    `1px solid ${MYSTIC_SPATIAL_THEME.border}`,
+    border:
+        `1px solid ${MYSTIC_SPATIAL_THEME.border}`,
 
-                borderRadius:
-                    MYSTIC_SPATIAL_THEME.radius,
+    borderRadius:
+        MYSTIC_SPATIAL_THEME.radius,
 
-                padding:
-                    "16px",
+    padding:
+        "16px",
 
-                color:
-                    "#ffffff",
+    color:
+        "#ffffff",
 
-                width:
-                    "100%",
 
-                minWidth:
-                    "0",
+    position:
+        "relative",
 
-                boxSizing:
-                    "border-box",
 
-                overflow:
-                    "hidden",
+    width:
+        "320px",
 
-                backdropFilter:
-                    "blur(8px)"
 
-            }}
+    maxWidth:
+        "320px",
+
+
+    boxSizing:
+        "border-box",
+
+
+    overflow:
+        "visible",
+
+
+    pointerEvents:
+        "none",
+
+
+    backdropFilter:
+    "none"
+
+}}
 
         >
 

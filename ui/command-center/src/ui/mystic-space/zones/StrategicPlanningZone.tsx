@@ -59,7 +59,9 @@ color:"#ffffff",
 
 display:"grid",
 
-gap:"14px"
+gap:"14px",
+
+pointerEvents:"none"
 
 }}
 

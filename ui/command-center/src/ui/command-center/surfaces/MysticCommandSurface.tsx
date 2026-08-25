@@ -288,10 +288,6 @@ mapCommandIntelligence(
 
 
 
-console.log(
-    "?? MysticCommandSurface RENDER",
-    commandFeedback
-);
 
 
 

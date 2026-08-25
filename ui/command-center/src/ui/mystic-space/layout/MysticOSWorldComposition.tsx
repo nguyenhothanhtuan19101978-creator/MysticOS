@@ -38,6 +38,11 @@ import {
 from "../../command-center/surfaces/MysticCommandSurface";
 
 import {
+    getMysticCommandSurfaceState
+}
+from "../../command-center/surfaces/MysticCommandSurfaceAdapter";
+
+import {
     MysticOSSpatialRegion
 }
 from "./MysticOSSpatialRegion";
@@ -97,10 +102,6 @@ import {
 }
 from "../zones/FounderZone";
 
-import {
-    createTempleLivingRuntime
-}
-from "../../temple/runtime/TempleLivingRuntimeBinding";
 
 interface MysticOSWorldCompositionProps {
 
@@ -132,28 +133,7 @@ export function MysticOSWorldComposition({
 
 }: MysticOSWorldCompositionProps){
 
-const templeRuntime =
-    createTempleLivingRuntime({
 
-        templeIdentity:
-            "MysticOS Temple",
-
-        intelligencePresence:
-            "ACTIVE",
-
-        operationalState:
-            "ACTIVE",
-
-        memoryState:
-            "CONNECTED",
-
-        activeRealityEntities:
-            [
-                "MysticCommandSurface",
-                "MysticReality3DRenderer"
-            ]
-
-    });
 
     return (
 
@@ -255,21 +235,17 @@ const templeRuntime =
 
 
 
+<div
+    className="
+        absolute
+        inset-0
+        z-0
+        pointer-events-auto
+    "
+    data-layer="reality-runtime"
+>
+    
 
-            <div
-
-
-                className="
-                    absolute
-                    inset-0
-                    z-10
-                "
-
-
-                data-layer="spatial-world"
-
-
-            >
 
 
 
@@ -308,7 +284,7 @@ const templeRuntime =
                 </MysticOSSpatialRegion>
 
 
-
+  
 
 
                 {/*
@@ -357,7 +333,7 @@ const templeRuntime =
 
 
 
-                <TempleShell
+               <TempleShell
 
     title="MysticOS Temple"
 
@@ -365,73 +341,18 @@ const templeRuntime =
 
     visualState="ACTIVE"
 
-    runtime={templeRuntime}
-
 >
 
 
 
 
-                    <MysticCommandSurface
+                   <MysticCommandSurface
 
+    state={
+        getMysticCommandSurfaceState()
+    }
 
-
-                        state={{
-
-
-                            realityState:{
-
-
-                                status:"ACTIVE"
-
-
-                            },
-
-
-                            runtimeState:{
-
-
-                                status:"READY"
-
-
-                            },
-
-
-                            constitutionState:{
-
-
-                                status:"ALLOWED"
-
-
-                            },
-
-
-                            presence:{
-
-
-                                active:true
-
-
-                            },
-
-
-                            realityHealth:{
-
-
-                                status:"HEALTHY"
-
-
-                            },
-
-
-                            commandFeedback:[]
-
-
-
-                        }}
-
-
-                    />
+/>
 
 
 
