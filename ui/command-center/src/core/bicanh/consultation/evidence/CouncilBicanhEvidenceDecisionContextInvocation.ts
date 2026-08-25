@@ -1,85 +1,66 @@
 import {
-  queryBus,
-} from "../../../communication";
+  CouncilBicanhRealityAssessmentInvocation,
+} from "./CouncilBicanhRealityAssessmentInvocation";
 
 
-import type {
-  CouncilBicanhRealityAssessmentResponse,
-} from "./CouncilBicanhRealityAssessmentContract";
+export interface CouncilBicanhEvidenceDecisionContext {
 
 
-import type {
-  CouncilBicanhEvidenceDecisionContextRequest,
-  CouncilBicanhEvidenceDecisionContextResponse,
-} from "./CouncilBicanhEvidenceDecisionContextContract";
+  readonly kind:
+    "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT";
+
+
+  readonly checkpoint:
+    string;
+
+
+  readonly assessment:
+    string;
+
+
+  readonly severity:
+    string;
+
+
+  readonly question:
+    string;
+
+
+  readonly decisionReady:
+    boolean;
+
+
+  readonly createdAt:
+    string;
+
+}
+
 
 
 export class CouncilBicanhEvidenceDecisionContextInvocation {
 
 
+  private readonly assessment =
+    new CouncilBicanhRealityAssessmentInvocation();
+
+
+
   invoke(
-    request:
-      CouncilBicanhEvidenceDecisionContextRequest,
-  ): CouncilBicanhEvidenceDecisionContextResponse {
+    request:{
+      requester:string;
+      checkpoint:string;
+      question:string;
+    },
+  ):
+    CouncilBicanhEvidenceDecisionContext {
 
 
-    const assessment =
-      queryBus.execute<CouncilBicanhRealityAssessmentResponse>({
-        name:
-          "GET_BICANH_REALITY_ASSESSMENT",
 
-        payload: {
-
-          requester:
-            request.requester,
-
-          checkpoint:
-            request.checkpoint,
-
-        },
-      });
-
-
-    if (!assessment) {
-
-      throw new Error(
-        "Cannot create Council Decision Context without Reality Assessment",
+    const reality =
+      this.assessment.invoke(
+        request,
       );
 
-    }
-
-
-    const decisionReadiness =
-      assessment.assessment === "OBSERVED"
-        ? "READY"
-        : assessment.assessment === "PARTIAL"
-          ? "LIMITED"
-          : "BLOCKED";
-
-
-    const constraints =
-      assessment.assessment === "OBSERVED"
-        ? [
-            "Evidence is available",
-            "Runtime is observable",
-            "Decision still requires Council/Foundation authority",
-          ]
-        : [
-            "Evidence completeness is insufficient",
-            "Avoid irreversible Reality modification",
-          ];
-
-
-    const guidance =
-      assessment.assessment === "OBSERVED"
-
-        ? "Council may proceed with informed evaluation using the supplied Evidence context."
-
-        : assessment.assessment === "PARTIAL"
-
-          ? "Council should request additional Evidence before evaluating major changes."
-
-          : "Council should restore Evidence availability before proceeding.";
 
 
     return {
@@ -89,23 +70,23 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
 
 
       checkpoint:
-        assessment.checkpoint,
+        request.checkpoint,
+
+
+      assessment:
+        reality.assessment,
+
+
+      severity:
+        reality.severity,
 
 
       question:
         request.question,
 
 
-      assessment,
-
-
-      decisionReadiness,
-
-
-      constraints,
-
-
-      guidance,
+      decisionReady:
+        reality.assessment === "OBSERVED",
 
 
       createdAt:

@@ -1,7 +1,6 @@
 import type {
-  CouncilRealityAssessment,
-  CouncilRealityFindingSeverity,
-} from "./CouncilBicanhEvidenceFindingContract";
+  CouncilBicanhRealityAssessment,
+} from "./CouncilBicanhRealityAssessmentInvocation";
 
 export interface CouncilBicanhRealityAssessmentRequest {
   readonly requester: string;
@@ -15,10 +14,10 @@ export interface CouncilBicanhRealityAssessmentResponse {
   readonly checkpoint: string;
 
   readonly assessment:
-    CouncilRealityAssessment;
+  CouncilBicanhRealityAssessment["assessment"];
 
-  readonly severity:
-    CouncilRealityFindingSeverity;
+readonly severity:
+  CouncilBicanhRealityAssessment["severity"];
 
   readonly evidence: {
     readonly content: boolean;

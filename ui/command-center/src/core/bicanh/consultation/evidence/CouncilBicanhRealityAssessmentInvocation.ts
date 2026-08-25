@@ -1,88 +1,79 @@
 import {
-  queryBus,
-} from "../../../communication";
-
-
-import type {
-  CouncilBicanhRealityAssessmentRequest,
-  CouncilBicanhRealityAssessmentResponse,
-} from "./CouncilBicanhRealityAssessmentContract";
-
-
-import type {
-  CouncilBicanhEvidenceBundle,
-} from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
+  CouncilBicanhEvidenceBundleInvocation,
+} from "./CouncilBicanhEvidenceBundleInvocation";
 
 
 import {
-  DefaultCouncilBicanhEvidenceFindingConsumer,
+  CouncilBicanhEvidenceFindingConsumer,
 } from "./CouncilBicanhEvidenceFindingConsumer";
+
+
+export interface CouncilBicanhRealityAssessment {
+
+  readonly kind:
+    "COUNCIL_BICANH_REALITY_ASSESSMENT";
+
+
+  readonly checkpoint:
+    string;
+
+
+  readonly assessment:
+    "OBSERVED"
+    | "PARTIAL"
+    | "UNAVAILABLE";
+
+
+  readonly severity:
+    "INFO"
+    | "WARNING"
+    | "CRITICAL";
+
+
+  readonly finding:
+    string;
+
+
+  readonly recommendation:
+    string;
+
+
+  readonly capturedAt:
+    string;
+
+}
 
 
 
 export class CouncilBicanhRealityAssessmentInvocation {
 
 
-  private readonly consumer =
-    new DefaultCouncilBicanhEvidenceFindingConsumer();
+  private readonly bundle =
+    new CouncilBicanhEvidenceBundleInvocation();
+
+
+  private readonly findingConsumer =
+    new CouncilBicanhEvidenceFindingConsumer();
 
 
 
   invoke(
-    request:
-      CouncilBicanhRealityAssessmentRequest,
-  ): CouncilBicanhRealityAssessmentResponse {
+    request:{
+      requester:string;
+      checkpoint:string;
+    },
+  ):
+    CouncilBicanhRealityAssessment {
 
 
     const bundle =
-      queryBus.execute<CouncilBicanhEvidenceBundle>({
-        name:
-          "GET_EVIDENCE_BUNDLE",
-
-        payload: {
-
-          requester:
-            request.requester,
-
-          checkpoint:
-            request.checkpoint,
-
-        },
-      });
-
-
-
-    if (!bundle) {
-
-      throw new Error(
-        "Council cannot obtain Evidence Bundle from Bí Cảnh",
+      this.bundle.invoke(
+        request,
       );
-
-    }
-
-
-
-    console.log(
-      "REALITY ASSESSMENT RECEIVED BUNDLE",
-      {
-        kind:
-          bundle.kind,
-
-        available:
-          bundle.available,
-
-        hasManifest:
-          bundle.manifest !== undefined,
-
-        manifest:
-          bundle.manifest,
-      },
-    );
-
 
 
     const finding =
-      this.consumer.assess(
+      this.findingConsumer.assess(
         bundle,
       );
 
@@ -95,7 +86,7 @@ export class CouncilBicanhRealityAssessmentInvocation {
 
 
       checkpoint:
-        finding.checkpoint,
+        request.checkpoint,
 
 
       assessment:
@@ -106,22 +97,6 @@ export class CouncilBicanhRealityAssessmentInvocation {
         finding.severity,
 
 
-      evidence: {
-
-        content:
-          finding.contentAvailable,
-
-
-        runtime:
-          finding.runtimeAvailable,
-
-
-        manifest:
-          finding.manifestComplete,
-
-      },
-
-
       finding:
         finding.finding,
 
@@ -130,8 +105,8 @@ export class CouncilBicanhRealityAssessmentInvocation {
         finding.recommendation,
 
 
-      assessedAt:
-        new Date().toISOString(),
+      capturedAt:
+        finding.capturedAt,
 
     };
 

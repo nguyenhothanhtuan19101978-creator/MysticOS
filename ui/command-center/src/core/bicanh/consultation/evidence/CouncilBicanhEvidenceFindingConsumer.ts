@@ -1,63 +1,44 @@
 import type {
   CouncilBicanhEvidenceBundle,
-} from "../../../bicanh/evidence/bundle/CouncilBicanhEvidenceBundleContract";
+} from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
+
 
 import type {
   CouncilBicanhEvidenceFinding,
-  CouncilBicanhEvidenceFindingConsumer,
 } from "./CouncilBicanhEvidenceFindingContract";
 
 
-export class DefaultCouncilBicanhEvidenceFindingConsumer
-  implements CouncilBicanhEvidenceFindingConsumer
-{
+export class CouncilBicanhEvidenceFindingConsumer {
+
+
   assess(
     bundle: CouncilBicanhEvidenceBundle,
   ): CouncilBicanhEvidenceFinding {
 
+
     const contentAvailable =
-      bundle.content?.available === true;
+      bundle.content.available === true;
+
 
     const runtimeAvailable =
-      bundle.runtime?.available === true;
+      bundle.runtime.available === true;
+
 
     const manifestComplete =
       bundle.manifest.complete === true;
 
-    const evidenceAvailable =
-      bundle.available === true;
+
+    const rendering =
+      bundle.runtime.rendering
+        .hasRenderableSurface;
 
 
-    const runtimeSnapshot =
-      bundle.runtime;
+    const online =
+      bundle.runtime.runtime.online;
 
 
-    const runtimeSource =
-      runtimeSnapshot?.source;
-
-
-    const runtimeRendering =
-      runtimeSnapshot?.rendering;
-
-
-    const runtimeHealth =
-      runtimeSnapshot?.health;
-
-
-    const renderingAvailable =
-      runtimeRendering?.hasRenderableSurface === true;
-
-
-    const runtimeOnline =
-      runtimeSnapshot?.runtime?.online === true;
-
-
-    const healthErrors =
-      runtimeHealth?.errors ?? [];
-
-
-    const healthWarnings =
-      runtimeHealth?.warnings ?? [];
+    const errors =
+      bundle.runtime.health.errors;
 
 
     let assessment:
@@ -74,53 +55,62 @@ export class DefaultCouncilBicanhEvidenceFindingConsumer
     let recommendation: string;
 
 
+
     if (
-      evidenceAvailable &&
       contentAvailable &&
       runtimeAvailable &&
       manifestComplete &&
-      runtimeSnapshot &&
-      renderingAvailable &&
-      runtimeOnline &&
-      healthErrors.length === 0
+      rendering &&
+      online &&
+      errors.length === 0
     ) {
-      assessment = "OBSERVED";
 
+      assessment = "OBSERVED";
       severity = "INFO";
 
+
       finding =
-        "Council has received a complete live Evidence Bundle from Bí Cảnh. The browser runtime is online and exposes a renderable Reality surface.";
+        "Bí Cảnh Reality evidence is complete and runtime surface is observable.";
+
 
       recommendation =
-        "Proceed to direct Reality assessment using the captured content and runtime evidence.";
+        "Proceed with Council Reality assessment.";
 
-    } else if (
+    }
+
+    else if (
       contentAvailable ||
-      runtimeAvailable ||
-      runtimeSnapshot
+      runtimeAvailable
     ) {
-      assessment = "PARTIAL";
 
+      assessment = "PARTIAL";
       severity = "WARNING";
 
+
       finding =
-        "Council has received live Evidence from Bí Cảnh, but the evidence does not establish a fully healthy and renderable Reality surface.";
+        "Evidence exists but Reality state is incomplete.";
+
 
       recommendation =
-        "Inspect the runtime, rendering, and health evidence before making Reality modification decisions.";
+        "Inspect missing runtime or health signals.";
 
-    } else {
+    }
+
+    else {
 
       assessment = "UNAVAILABLE";
-
       severity = "CRITICAL";
 
+
       finding =
-        "Council cannot establish the live Bí Cảnh Reality from the supplied Evidence Bundle.";
+        "Council cannot observe Bí Cảnh Reality.";
+
 
       recommendation =
-        "Restore live Evidence capture before making Reality or UI decisions.";
+        "Restore Evidence Capture.";
+
     }
+
 
 
     return {
@@ -139,7 +129,8 @@ export class DefaultCouncilBicanhEvidenceFindingConsumer
       severity,
 
 
-      evidenceAvailable,
+      evidenceAvailable:
+        bundle.available,
 
 
       contentAvailable,
@@ -152,22 +143,23 @@ export class DefaultCouncilBicanhEvidenceFindingConsumer
 
 
       runtimeSource:
-        runtimeSource?.url ?? "UNAVAILABLE",
+        bundle.runtime.source.url,
 
 
       runtimeRendering:
-        renderingAvailable,
+        rendering,
 
 
-      runtimeOnline,
+      runtimeOnline:
+        online,
 
 
       runtimeHealthErrors:
-        healthErrors,
+        errors,
 
 
       runtimeHealthWarnings:
-        healthWarnings,
+        bundle.runtime.health.warnings,
 
 
       capturedAt:
@@ -178,6 +170,13 @@ export class DefaultCouncilBicanhEvidenceFindingConsumer
 
 
       recommendation,
+
     };
+
   }
+
 }
+export {
+  CouncilBicanhEvidenceFindingConsumer
+    as DefaultCouncilBicanhEvidenceFindingConsumer,
+};
