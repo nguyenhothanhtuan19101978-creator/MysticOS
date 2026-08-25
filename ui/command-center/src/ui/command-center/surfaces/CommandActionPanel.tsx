@@ -1,4 +1,13 @@
-﻿import {
+﻿/**
+ * MysticOS Command Action
+ *
+ * Compact command interaction control.
+ *
+ * The command action is intentionally presented as a small
+ * floating control rather than a dashboard panel.
+ */
+
+import {
     CommandRuntimeBridge
 }
 from "./CommandRuntimeBridge";
@@ -10,14 +19,11 @@ import type {
 from "./CommandFeedbackContract";
 
 
-
 const bridge =
     new CommandRuntimeBridge();
 
 
-
 interface CommandActionPanelProps {
-
 
     onCommandExecuted:
         (
@@ -27,132 +33,144 @@ interface CommandActionPanelProps {
 }
 
 
+export function CommandActionPanel({
 
-
-export function CommandActionPanel(
-
-{
     onCommandExecuted
 
-}: CommandActionPanelProps
-
-){
+}: CommandActionPanelProps) {
 
 
+    function activateCommand() {
 
-function activateCommand(){
+        const result =
+            bridge.execute({
 
+                id:
+                    crypto.randomUUID(),
 
-    const result =
+                action:
+                    "RUNTIME_HEALTH_CHECK",
 
-        bridge.execute({
+                source:
+                    "COMMAND_SURFACE",
 
-            id:
-                crypto.randomUUID(),
+                createdAt:
+                    Date.now()
 
-
-            action:
-                "RUNTIME_HEALTH_CHECK",
-
-
-            source:
-                "COMMAND_SURFACE",
-
-
-            createdAt:
-                Date.now()
-
-        });
+            });
 
 
+        onCommandExecuted(
+            result
+        );
+
+    }
 
 
-    console.log(
+    return (
 
-        "ACTIVATE CLICK",
+        <section
 
-        result
+            aria-label="Command control"
+
+            style={{
+
+                position:
+                    "absolute",
+
+                right:
+                    "24px",
+
+                bottom:
+                    "24px",
+
+                zIndex:
+                    50,
+
+                display:
+                    "flex",
+
+                alignItems:
+                    "center",
+
+                gap:
+                    "10px",
+
+                padding:
+                    "8px",
+
+                borderRadius:
+                    "12px",
+
+                border:
+                    "1px solid rgba(255,255,255,0.16)",
+
+                background:
+                    "rgba(8,14,26,0.78)",
+
+                backdropFilter:
+                    "blur(12px)",
+
+                boxShadow:
+                    "0 8px 30px rgba(0,0,0,0.28)",
+
+                pointerEvents:
+                    "auto"
+
+            }}
+
+        >
+
+            <button
+
+                type="button"
+
+                onClick={
+                    activateCommand
+                }
+
+                style={{
+
+                    border:
+                        "0",
+
+                    borderRadius:
+                        "8px",
+
+                    padding:
+                        "9px 14px",
+
+                    background:
+                        "rgba(255,255,255,0.10)",
+
+                    color:
+                        "rgba(255,255,255,0.92)",
+
+                    fontSize:
+                        "12px",
+
+                    fontWeight:
+                        600,
+
+                    letterSpacing:
+                        "0.04em",
+
+                    cursor:
+                        "pointer",
+
+                    whiteSpace:
+                        "nowrap"
+
+                }}
+
+            >
+
+                Activate
+
+            </button>
+
+        </section>
 
     );
-
-
-
-    onCommandExecuted(
-
-        result
-
-    );
-
-
-}
-
-
-
-
-return (
-
-
-<section
-
-style={{
-
-    position:"absolute",
-
-    top:"200px",
-
-    left:"200px",
-
-    zIndex:99999,
-
-    background:"red",
-
-    color:"white",
-
-    padding:"30px"
-
-}}
-
->
-
-
-<h2>
-
-COMMAND ACTION
-
-</h2>
-
-
-
-
-<button
-
-onClick={
-    activateCommand
-}
-
-
-style={{
-
-    background:"white",
-
-    color:"black",
-
-    padding:"10px"
-
-}}
-
->
-
-ACTIVATE RUNTIME CHECK
-
-</button>
-
-
-
-</section>
-
-
-);
-
 
 }

@@ -1,3 +1,4 @@
+
 /**
  * MysticOS Command Surface
  *
@@ -7,177 +8,268 @@
  *
  * The command surface itself is NOT a pointer surface.
  * Only real controls are allowed to receive pointer input.
+ *
+ * Living Spaces:
+ *
+ * Command Surface
+ *      ↓
+ * Memory Space
+ *      ↓
+ * Evidence Space
  */
 
 import {
     useState
-} from "react";
+}
+from "react";
 
 
 import {
     MemoryDashboard
-} from "../memory/MemoryDashboard";
+}
+from "../memory/MemoryDashboard";
+
+
+import {
+    EvidenceDashboard
+}
+from "../evidence/EvidenceDashboard";
 
 
 import {
     RealityStatusPanel
-} from "./RealityStatusPanel";
+}
+from "./RealityStatusPanel";
 
 
 import {
     PresencePanel
-} from "./PresencePanel";
+}
+from "./PresencePanel";
 
 
 import {
     RealityHealthPanel
-} from "./RealityHealthPanel";
+}
+from "./RealityHealthPanel";
 
 
 import {
     CommandActionPanel
-} from "./CommandActionPanel";
+}
+from "./CommandActionPanel";
 
 
 import {
     CommandHistoryPanel
-} from "./CommandHistoryPanel";
+}
+from "./CommandHistoryPanel";
 
 
 import {
     CommandEvidenceTimelinePanel
-} from "./CommandEvidenceTimelinePanel";
+}
+from "./CommandEvidenceTimelinePanel";
 
 
 import {
     GovernanceEvidencePanel
-} from "./GovernanceEvidencePanel";
+}
+from "./GovernanceEvidencePanel";
 
 
 import {
     ConstitutionDecisionPanel
-} from "./ConstitutionDecisionPanel";
+}
+from "./ConstitutionDecisionPanel";
 
 
 import {
     CommandIntelligencePanel
-} from "./CommandIntelligencePanel";
+}
+from "./CommandIntelligencePanel";
 
 
 import {
     mapCommandHistory
-} from "./CommandHistoryMapper";
+}
+from "./CommandHistoryMapper";
 
 
 import {
     mapCommandEvidence
-} from "./CommandEvidenceMapper";
+}
+from "./CommandEvidenceMapper";
 
 
 import {
     mapGovernanceEvidence
-} from "./GovernanceEvidenceMapper";
+}
+from "./GovernanceEvidenceMapper";
 
 
 import {
     mapConstitutionDecision
-} from "./ConstitutionDecisionMapper";
+}
+from "./ConstitutionDecisionMapper";
 
 
 import {
     mapCommandIntelligence
-} from "./CommandIntelligenceMapper";
+}
+from "./CommandIntelligenceMapper";
 
 
 import type {
     CommandFeedback
-} from "./CommandFeedbackContract";
+}
+from "./CommandFeedbackContract";
+
 
 
 export interface MysticCommandSurfaceState {
 
-    realityState: any;
+    realityState:
+        any;
 
-    runtimeState: any;
+    runtimeState:
+        any;
 
-    constitutionState: any;
+    constitutionState:
+        any;
 
-    presence: any;
+    presence:
+        any;
 
-    realityHealth: any;
+    realityHealth:
+        any;
 
-    commandFeedback: CommandFeedback[];
+    commandFeedback:
+        CommandFeedback[];
 
 }
+
 
 
 interface Props {
 
-    state: MysticCommandSurfaceState;
+    state:
+        MysticCommandSurfaceState;
 
 }
 
 
+
 export function MysticCommandSurface({
+
     state
+
 }: Props) {
 
+
     const [
+
         commandFeedback,
+
         setCommandFeedback
+
     ] = useState<CommandFeedback[]>(
+
         state.commandFeedback
+
     );
 
 
     const [
+
         memoryDashboardOpen,
+
         setMemoryDashboardOpen
+
     ] = useState(false);
 
 
+    const [
+
+        evidenceSpaceOpen,
+
+        setEvidenceSpaceOpen
+
+    ] = useState(false);
+
+
+
     function handleCommandFeedback(
-        feedback: CommandFeedback
+
+        feedback:
+            CommandFeedback
+
     ) {
 
         setCommandFeedback(
+
             previous => [
+
                 ...previous,
+
                 feedback
+
             ]
+
         );
 
     }
 
 
+
     const commandHistory =
+
         mapCommandHistory(
+
             commandFeedback
+
         );
+
 
 
     const commandEvidence =
+
         mapCommandEvidence(
+
             commandFeedback
+
         );
+
 
 
     const governanceEvidence =
+
         mapGovernanceEvidence(
+
             commandFeedback
+
         );
+
 
 
     const constitutionDecision =
+
         mapConstitutionDecision(
+
             commandFeedback
+
         );
+
 
 
     const intelligence =
+
         mapCommandIntelligence(
+
             commandFeedback
+
         );
+
 
 
     return (
@@ -188,125 +280,267 @@ export function MysticCommandSurface({
             data-command-surface="true"
 
             style={{
-                position: "relative",
+                position:
+                    "relative",
 
-                width: "100%",
-                height: "100%",
+                width:
+                    "100%",
 
-                minWidth: 0,
-                minHeight: 0,
+                height:
+                    "100%",
 
-                boxSizing: "border-box",
+                minWidth:
+                    0,
 
-                overflow: "hidden",
+                minHeight:
+                    0,
 
-                pointerEvents: "none"
+                boxSizing:
+                    "border-box",
+
+                overflow:
+                    "hidden",
+
+                pointerEvents:
+                    "none"
             }}
         >
 
+
             <header
                 style={{
-                    position: "relative",
+                    position:
+                        "relative",
 
-                    display: "flex",
+                    display:
+                        "flex",
 
-                    alignItems: "center",
+                    alignItems:
+                        "center",
 
                     justifyContent:
                         "space-between",
 
-                    gap: "20px",
+                    gap:
+                        "20px",
 
                     padding:
                         "18px 22px",
 
-                    boxSizing: "border-box",
+                    boxSizing:
+                        "border-box",
 
-                    pointerEvents: "none"
+                    pointerEvents:
+                        "none"
                 }}
             >
 
-                <div
-                    style={{
-                        pointerEvents: "none"
-                    }}
-                >
+                <div>
 
-                    <h1
+                    <div
                         style={{
-                            margin: 0
+                            fontSize:
+                                "10px",
+
+                            letterSpacing:
+                                "0.16em",
+
+                            textTransform:
+                                "uppercase",
+
+                            color:
+                                "rgba(255,255,255,0.38)"
                         }}
                     >
-                        Mystic Command Surface
-                    </h1>
+                        MYSTICOS
+                    </div>
 
-                    <p
+
+                    <div
                         style={{
-                            margin:
-                                "6px 0 0 0"
+                            marginTop:
+                                "4px",
+
+                            fontSize:
+                                "21px",
+
+                            fontWeight:
+                                600,
+
+                            letterSpacing:
+                                "-0.02em",
+
+                            color:
+                                "rgba(255,255,255,0.88)"
                         }}
                     >
-                        Living Command Intelligence Layer
-                    </p>
+                        Living Command Surface
+                    </div>
 
                 </div>
 
 
-                <button
-                    type="button"
-
-                    onClick={() =>
-                        setMemoryDashboardOpen(true)
-                    }
-
+                <div
                     style={{
-                        position: "relative",
+                        display:
+                            "flex",
 
-                        zIndex: 100,
+                        alignItems:
+                            "center",
 
-                        padding:
-                            "10px 16px",
-
-                        borderRadius:
+                        gap:
                             "8px",
 
-                        border:
-                            "1px solid rgba(255,255,255,0.25)",
-
-                        background:
-                            "rgba(10,18,35,0.95)",
-
-                        color: "white",
-
-                        cursor: "pointer",
-
-                        whiteSpace: "nowrap",
-
-                        pointerEvents: "auto"
+                        pointerEvents:
+                            "auto"
                     }}
                 >
-                    System Memory
-                </button>
+
+                    <button
+                        type="button"
+
+                        onClick={() =>
+                            setMemoryDashboardOpen(true)
+                        }
+
+                        style={{
+                            border:
+                                "1px solid rgba(255,255,255,0.10)",
+
+                            borderRadius:
+                                "8px",
+
+                            padding:
+                                "7px 11px",
+
+                            background:
+                                "rgba(255,255,255,0.035)",
+
+                            color:
+                                "rgba(255,255,255,0.68)",
+
+                            cursor:
+                                "pointer",
+
+                            fontSize:
+                                "11px"
+                        }}
+                    >
+                        System Memory
+                    </button>
+
+
+                    <button
+                        type="button"
+
+                        onClick={() =>
+                            setEvidenceSpaceOpen(true)
+                        }
+
+                        style={{
+                            display:
+                                "inline-flex",
+
+                            alignItems:
+                                "center",
+
+                            gap:
+                                "7px",
+
+                            border:
+                                "1px solid rgba(255,255,255,0.10)",
+
+                            borderRadius:
+                                "8px",
+
+                            padding:
+                                "7px 11px",
+
+                            background:
+                                "rgba(255,255,255,0.035)",
+
+                            color:
+                                "rgba(255,255,255,0.68)",
+
+                            cursor:
+                                "pointer",
+
+                            fontSize:
+                                "11px"
+                        }}
+                    >
+
+                        <span
+                            style={{
+                                width:
+                                    "6px",
+
+                                height:
+                                    "6px",
+
+                                borderRadius:
+                                    "50%",
+
+                                background:
+                                    commandEvidence.length > 0
+
+                                        ? "rgba(100,220,160,0.9)"
+
+                                        : "rgba(255,255,255,0.25)"
+                            }}
+                        />
+
+                        Evidence
+
+                        {
+                            commandEvidence.length > 0 && (
+
+                                <span
+                                    style={{
+                                        opacity:
+                                            0.45
+                                    }}
+                                >
+                                    {
+                                        commandEvidence.length
+                                    }
+                                </span>
+
+                            )
+                        }
+
+                    </button>
+
+                </div>
 
             </header>
+
 
 
             <div
                 className="command-surface-grid"
 
                 style={{
-                    pointerEvents: "none",
+                    pointerEvents:
+                        "none",
 
-                    width: "100%",
+                    width:
+                        "100%",
 
-                    minWidth: 0,
-                    minHeight: 0,
+                    minWidth:
+                        0,
 
-                    boxSizing: "border-box"
+                    minHeight:
+                        0,
+
+                    boxSizing:
+                        "border-box"
                 }}
             >
 
+
                 <RealityStatusPanel
+
                     realityState={
                         state.realityState
                     }
@@ -318,65 +552,135 @@ export function MysticCommandSurface({
                     constitutionState={
                         state.constitutionState
                     }
+
                 />
+
 
 
                 <PresencePanel
+
                     presence={
                         state.presence
                     }
+
                 />
+
 
 
                 <RealityHealthPanel
+
                     status="HEALTHY"
+
                     label="Reality Runtime"
+
                     message="Runtime operational"
+
                 />
+
 
 
                 <CommandActionPanel
+
                     onCommandExecuted={
                         handleCommandFeedback
                     }
+
                 />
+
 
 
                 <CommandHistoryPanel
+
                     history={
                         commandHistory
                     }
+
                 />
+
 
 
                 <CommandEvidenceTimelinePanel
-                    evidence={
-                        commandEvidence
+
+                    count={
+                        commandEvidence.length
                     }
+
+                    onOpen={() =>
+                        setEvidenceSpaceOpen(true)
+                    }
+
                 />
+
 
 
                 <GovernanceEvidencePanel
+
                     evidence={
                         governanceEvidence
                     }
+
                 />
+
 
 
                 <ConstitutionDecisionPanel
+
                     decision={
                         constitutionDecision
                     }
+
                 />
+
 
 
                 <CommandIntelligencePanel
+
                     insights={
                         intelligence
                     }
+
                 />
 
             </div>
+
+
+
+            {
+                evidenceSpaceOpen && (
+
+                    <div
+                        style={{
+                            position:
+                                "absolute",
+
+                            inset:
+                                0,
+
+                            zIndex:
+                                250,
+
+                            pointerEvents:
+                                "auto"
+                        }}
+                    >
+
+                        <EvidenceDashboard
+
+                            evidence={
+                                commandEvidence
+                            }
+
+                            onClose={() =>
+                                setEvidenceSpaceOpen(false)
+                            }
+
+                        />
+
+                    </div>
+
+                )
+            }
+
 
 
             {
@@ -387,20 +691,26 @@ export function MysticCommandSurface({
                             position:
                                 "absolute",
 
-                            inset: 0,
+                            inset:
+                                0,
 
-                            zIndex: 200,
+                            zIndex:
+                                300,
 
-                            pointerEvents: "auto",
+                            pointerEvents:
+                                "auto",
 
-                            overflow: "auto"
+                            overflow:
+                                "hidden"
                         }}
                     >
 
                         <MemoryDashboard
+
                             onClose={() =>
                                 setMemoryDashboardOpen(false)
                             }
+
                         />
 
                     </div>
@@ -413,3 +723,4 @@ export function MysticCommandSurface({
     );
 
 }
+
