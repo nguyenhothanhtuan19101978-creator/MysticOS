@@ -7,6 +7,10 @@ import {
   MysticMemoryCapabilityService,
 } from "../../../core/memory/MysticMemoryCapabilityService";
 
+import type {
+  MysticCapabilityRecord,
+} from "../../../core/memory/MysticCapabilityRegistryContract";
+
 
 const memoryService =
   new MysticMemoryCapabilityService();
@@ -19,8 +23,7 @@ interface Props {
 
 type MemoryView =
   | "OVERVIEW"
-  | "CAPABILITIES"
-  | "EVIDENCE"
+  | "FUNCTIONS"
   | "DOMAINS";
 
 
@@ -28,7 +31,8 @@ type StatusFilter =
   | "ALL"
   | "ONLINE"
   | "AVAILABLE"
-  | "INITIALIZING";
+  | "INITIALIZING"
+  | "UNKNOWN";
 
 
 export function MemoryDashboard({
@@ -46,7 +50,7 @@ export function MemoryDashboard({
   const [
     selectedId,
     setSelectedId,
-  ] = useState(
+  ] = useState<string | undefined>(
     capabilities[0]?.id
   );
 
@@ -90,6 +94,12 @@ export function MemoryDashboard({
                 .toLowerCase()
                 .includes(normalizedQuery) ||
               capability.description
+                .toLowerCase()
+                .includes(normalizedQuery) ||
+              capability.syntax
+                .toLowerCase()
+                .includes(normalizedQuery) ||
+              capability.executionPath
                 .toLowerCase()
                 .includes(normalizedQuery);
 
@@ -168,15 +178,6 @@ export function MemoryDashboard({
     );
 
 
-  const evidenceCapabilities =
-    capabilities.filter(
-      capability =>
-        Boolean(
-          capability.evidence
-        )
-    );
-
-
   function selectCapability(
     id: string
   ) {
@@ -184,7 +185,7 @@ export function MemoryDashboard({
     setSelectedId(id);
 
     setView(
-      "CAPABILITIES"
+      "FUNCTIONS"
     );
 
   }
@@ -285,6 +286,20 @@ export function MemoryDashboard({
             System Memory
           </div>
 
+
+          <div
+            style={{
+              marginTop: "4px",
+
+              fontSize: "10px",
+
+              color:
+                "rgba(255,255,255,0.32)",
+            }}
+          >
+            Function → Syntax → Execution Path
+          </div>
+
         </div>
 
 
@@ -348,13 +363,14 @@ export function MemoryDashboard({
         >
 
           <SummaryCard
-            label="Capabilities"
+            label="Functions"
             value={
               String(
                 capabilities.length
               )
             }
           />
+
 
           <SummaryCard
             label="Online"
@@ -365,6 +381,7 @@ export function MemoryDashboard({
             }
           />
 
+
           <SummaryCard
             label="Available"
             value={
@@ -373,6 +390,7 @@ export function MemoryDashboard({
               )
             }
           />
+
 
           <SummaryCard
             label="Domains"
@@ -415,14 +433,12 @@ export function MemoryDashboard({
                   "OVERVIEW",
                   "Overview",
                 ],
+
                 [
-                  "CAPABILITIES",
-                  "Capabilities",
+                  "FUNCTIONS",
+                  "Functions",
                 ],
-                [
-                  "EVIDENCE",
-                  "Evidence",
-                ],
+
                 [
                   "DOMAINS",
                   "Domains",
@@ -500,15 +516,15 @@ export function MemoryDashboard({
                 domainCount
               }
 
-              onOpenCapabilities={() =>
+              onOpenFunctions={() =>
                 setView(
-                  "CAPABILITIES"
+                  "FUNCTIONS"
                 )
               }
 
-              onOpenEvidence={() =>
+              onOpenDomains={() =>
                 setView(
-                  "EVIDENCE"
+                  "DOMAINS"
                 )
               }
             />
@@ -518,9 +534,9 @@ export function MemoryDashboard({
 
 
         {
-          view === "CAPABILITIES" && (
+          view === "FUNCTIONS" && (
 
-            <CapabilitiesView
+            <FunctionsView
               capabilities={
                 filteredCapabilities
               }
@@ -529,7 +545,9 @@ export function MemoryDashboard({
                 selectedCapability?.id
               }
 
-              query={query}
+              query={
+                query
+              }
 
               statusFilter={
                 statusFilter
@@ -557,29 +575,21 @@ export function MemoryDashboard({
 
 
         {
-          view === "EVIDENCE" && (
-
-            <EvidenceView
-              capabilities={
-                evidenceCapabilities
-              }
-            />
-
-          )
-        }
-
-
-        {
           view === "DOMAINS" && (
 
             <DomainsView
-              domains={domains}
+              domains={
+                domains
+              }
+
               capabilities={
                 capabilities
               }
+
               onSelect={
                 selectCapability
               }
+
             />
 
           )
@@ -662,16 +672,23 @@ function Overview({
   availableCount,
   initializingCount,
   domainCount,
-  onOpenCapabilities,
-  onOpenEvidence,
+  onOpenFunctions,
+  onOpenDomains,
 }: {
-  capabilities: any[];
+  capabilities:
+    readonly MysticCapabilityRecord[];
+
   onlineCount: number;
+
   availableCount: number;
+
   initializingCount: number;
+
   domainCount: number;
-  onOpenCapabilities: () => void;
-  onOpenEvidence: () => void;
+
+  onOpenFunctions: () => void;
+
+  onOpenDomains: () => void;
 }) {
 
   return (
@@ -703,6 +720,16 @@ function Overview({
         >
 
           <Metric
+            label="Functions"
+            value={
+              String(
+                capabilities.length
+              )
+            }
+          />
+
+
+          <Metric
             label="Online"
             value={
               String(
@@ -710,6 +737,7 @@ function Overview({
               )
             }
           />
+
 
           <Metric
             label="Available"
@@ -720,20 +748,12 @@ function Overview({
             }
           />
 
+
           <Metric
             label="Initializing"
             value={
               String(
                 initializingCount
-              )
-            }
-          />
-
-          <Metric
-            label="Domains"
-            value={
-              String(
-                domainCount
               )
             }
           />
@@ -745,18 +765,76 @@ function Overview({
           style={{
             marginTop: "18px",
 
-            color:
-              "rgba(255,255,255,0.55)",
+            padding:
+              "12px",
 
-            fontSize: "12px",
+            borderRadius: "8px",
 
-            lineHeight: 1.6,
+            border:
+              "1px solid rgba(120,180,255,0.10)",
+
+            background:
+              "rgba(90,150,255,0.035)",
           }}
         >
-          System Memory exposes the
-          registered capability catalog
-          through a compact inspection
-          surface.
+
+          <div
+            style={{
+              fontSize: "10px",
+
+              letterSpacing:
+                "0.10em",
+
+              textTransform:
+                "uppercase",
+
+              color:
+                "rgba(255,255,255,0.38)",
+            }}
+          >
+            System Memory Model
+          </div>
+
+
+          <div
+            style={{
+              marginTop: "8px",
+
+              fontFamily:
+                "ui-monospace, SFMono-Regular, Consolas, monospace",
+
+              fontSize: "12px",
+
+              color:
+                "rgba(255,255,255,0.70)",
+            }}
+          >
+            Function
+            {" → "}
+            Syntax
+            {" → "}
+            Execution Path
+          </div>
+
+
+          <div
+            style={{
+              marginTop: "8px",
+
+              fontSize: "11px",
+
+              lineHeight: 1.6,
+
+              color:
+                "rgba(255,255,255,0.42)",
+            }}
+          >
+            System Memory records what MysticOS
+            can do, the syntax associated with
+            that function, and the concrete source
+            path behind it.
+          </div>
+
         </div>
 
       </Panel>
@@ -765,21 +843,23 @@ function Overview({
       <Panel title="Quick Access">
 
         <ActionRow
-          label="Browse capabilities"
+          label="Browse functions"
           description={
-            `${capabilities.length} registered capabilities`
+            `${capabilities.length} registered functions`
           }
           onClick={
-            onOpenCapabilities
+            onOpenFunctions
           }
         />
 
 
         <ActionRow
-          label="Inspect evidence"
-          description="Registered evidence channels"
+          label="Browse domains"
+          description={
+            `${domainCount} functional domains`
+          }
           onClick={
-            onOpenEvidence
+            onOpenDomains
           }
         />
 
@@ -792,7 +872,7 @@ function Overview({
 }
 
 
-function CapabilitiesView({
+function FunctionsView({
   capabilities,
   selectedId,
   query,
@@ -802,20 +882,29 @@ function CapabilitiesView({
   onSelect,
   selectedCapability,
 }: {
-  capabilities: any[];
+  capabilities:
+    readonly MysticCapabilityRecord[];
+
   selectedId?: string;
+
   query: string;
+
   statusFilter: StatusFilter;
+
   onQueryChange: (
     value: string
   ) => void;
+
   onStatusChange: (
     value: StatusFilter
   ) => void;
+
   onSelect: (
     id: string
   ) => void;
-  selectedCapability?: any;
+
+  selectedCapability?:
+    MysticCapabilityRecord;
 }) {
 
   return (
@@ -825,15 +914,15 @@ function CapabilitiesView({
         display: "grid",
 
         gridTemplateColumns:
-          "minmax(250px, 0.8fr) minmax(0, 1.5fr)",
+          "minmax(270px, 0.8fr) minmax(0, 1.5fr)",
 
         gap: "12px",
 
-        minHeight: "360px",
+        minHeight: "390px",
       }}
     >
 
-      <Panel title="Capabilities">
+      <Panel title="Functions">
 
         <div
           style={{
@@ -852,7 +941,7 @@ function CapabilitiesView({
                 event.target.value
               )
             }
-            placeholder="Search..."
+            placeholder="Search function, syntax or path..."
             style={{
               minWidth: 0,
 
@@ -922,6 +1011,10 @@ function CapabilitiesView({
 
             <option value="INITIALIZING">
               Initializing
+            </option>
+
+            <option value="UNKNOWN">
+              Unknown
             </option>
 
           </select>
@@ -1038,6 +1131,28 @@ function CapabilitiesView({
                     }
                   </div>
 
+
+                  <div
+                    style={{
+                      marginTop: "5px",
+
+                      fontFamily:
+                        "ui-monospace, SFMono-Regular, Consolas, monospace",
+
+                      fontSize: "9px",
+
+                      color:
+                        "rgba(120,180,255,0.48)",
+
+                      overflowWrap:
+                        "anywhere",
+                    }}
+                  >
+                    {
+                      capability.syntax
+                    }
+                  </div>
+
                 </button>
 
               )
@@ -1048,20 +1163,9 @@ function CapabilitiesView({
           {
             capabilities.length === 0 && (
 
-              <div
-                style={{
-                  padding: "20px",
-
-                  textAlign: "center",
-
-                  color:
-                    "rgba(255,255,255,0.3)",
-
-                  fontSize: "11px",
-                }}
-              >
-                No matching capabilities.
-              </div>
+              <EmptyState
+                text="No matching functions."
+              />
 
             )
           }
@@ -1071,7 +1175,7 @@ function CapabilitiesView({
       </Panel>
 
 
-      <Panel title="Capability Detail">
+      <Panel title="Function Detail">
 
         {
           selectedCapability ? (
@@ -1085,7 +1189,7 @@ function CapabilitiesView({
           ) : (
 
             <EmptyState
-              text="Select a capability."
+              text="Select a function."
             />
 
           )
@@ -1103,7 +1207,8 @@ function CapabilitiesView({
 function CapabilityDetail({
   capability,
 }: {
-  capability: any;
+  capability:
+    MysticCapabilityRecord;
 }) {
 
   return (
@@ -1173,52 +1278,59 @@ function CapabilityDetail({
 
 
       <DetailBlock
-        label="Description"
+        label="Function"
       >
+
         {
           capability.description
         }
+
       </DetailBlock>
 
 
       <DetailBlock
-        label="Evidence"
+        label="Syntax"
       >
 
-        <div
-          style={{
-            padding:
-              "10px 11px",
-
-            borderRadius: "7px",
-
-            background:
-              "rgba(0,0,0,0.18)",
-
-            border:
-              "1px solid rgba(255,255,255,0.06)",
-
-            fontFamily:
-              "ui-monospace, SFMono-Regular, Consolas, monospace",
-
-            fontSize: "10px",
-
-            lineHeight: 1.6,
-
-            color:
-              "rgba(255,255,255,0.55)",
-
-            overflowWrap:
-              "anywhere",
-          }}
-        >
+        <CodeValue>
           {
-            capability.evidence ??
-            "No evidence registered."
+            capability.syntax
           }
-        </div>
+        </CodeValue>
 
       </DetailBlock>
+
+
+      <DetailBlock
+        label="Execution Path"
+      >
+
+        <CodeValue>
+          {
+            capability.executionPath
+          }
+        </CodeValue>
+
+      </DetailBlock>
+
+
+      {
+        capability.evidence && (
+
+          <DetailBlock
+            label="Evidence"
+          >
+
+            <CodeValue>
+              {
+                capability.evidence
+              }
+            </CodeValue>
+
+          </DetailBlock>
+
+        )
+      }
 
 
       <div
@@ -1241,6 +1353,7 @@ function CapabilityDetail({
           }
         />
 
+
         <InfoCell
           label="Registered"
           value={
@@ -1257,133 +1370,17 @@ function CapabilityDetail({
 }
 
 
-function EvidenceView({
-  capabilities,
-}: {
-  capabilities: any[];
-}) {
-
-  return (
-
-    <Panel title="Evidence Registry">
-
-      <div
-        style={{
-          display: "flex",
-
-          flexDirection: "column",
-
-          gap: "7px",
-        }}
-      >
-
-        {
-          capabilities.map(
-            capability => (
-
-              <div
-                key={
-                  capability.id
-                }
-                style={{
-                  padding:
-                    "11px 12px",
-
-                  borderRadius: "8px",
-
-                  border:
-                    "1px solid rgba(255,255,255,0.06)",
-
-                  background:
-                    "rgba(255,255,255,0.02)",
-                }}
-              >
-
-                <div
-                  style={{
-                    display: "flex",
-
-                    justifyContent:
-                      "space-between",
-
-                    gap: "10px",
-                  }}
-                >
-
-                  <div
-                    style={{
-                      fontSize: "11px",
-
-                      fontWeight: 500,
-                    }}
-                  >
-                    {
-                      capability.name
-                    }
-                  </div>
-
-
-                  <span
-                    style={{
-                      fontSize: "9px",
-
-                      color:
-                        "rgba(255,255,255,0.32)",
-                    }}
-                  >
-                    {
-                      capability.domain
-                    }
-                  </span>
-
-                </div>
-
-
-                <div
-                  style={{
-                    marginTop: "7px",
-
-                    fontFamily:
-                      "ui-monospace, SFMono-Regular, Consolas, monospace",
-
-                    fontSize: "10px",
-
-                    lineHeight: 1.6,
-
-                    color:
-                      "rgba(255,255,255,0.48)",
-
-                    overflowWrap:
-                      "anywhere",
-                  }}
-                >
-                  {
-                    capability.evidence
-                  }
-                </div>
-
-              </div>
-
-            )
-          )
-        }
-
-      </div>
-
-    </Panel>
-
-  );
-
-}
-
-
 function DomainsView({
   domains,
   capabilities,
   onSelect,
 }: {
-  domains: string[];
-  capabilities: any[];
+  domains:
+    readonly string[];
+
+  capabilities:
+    readonly MysticCapabilityRecord[];
+
   onSelect: (
     id: string
   ) => void;
@@ -1421,6 +1418,30 @@ function DomainsView({
                 title={domain}
               >
 
+                <div
+                  style={{
+                    marginBottom:
+                      "10px",
+
+                    fontSize: "10px",
+
+                    color:
+                      "rgba(255,255,255,0.32)",
+                  }}
+                >
+                  {
+                    domainCapabilities.length
+                  }
+                  {" "}
+                  function
+                  {
+                    domainCapabilities.length === 1
+                      ? ""
+                      : "s"
+                  }
+                </div>
+
+
                 {
                   domainCapabilities.map(
                     capability => (
@@ -1450,10 +1471,10 @@ function DomainsView({
                           borderRadius: "6px",
 
                           padding:
-                            "8px",
+                            "9px",
 
                           marginBottom:
-                            "3px",
+                            "4px",
 
                           background:
                             "rgba(255,255,255,0.025)",
@@ -1467,9 +1488,42 @@ function DomainsView({
                           fontSize: "10px",
                         }}
                       >
-                        {
-                          capability.name
-                        }
+
+                        <div
+                          style={{
+                            fontWeight:
+                              500,
+                          }}
+                        >
+                          {
+                            capability.name
+                          }
+                        </div>
+
+
+                        <div
+                          style={{
+                            marginTop:
+                              "4px",
+
+                            fontFamily:
+                              "ui-monospace, SFMono-Regular, Consolas, monospace",
+
+                            fontSize:
+                              "8px",
+
+                            color:
+                              "rgba(120,180,255,0.44)",
+
+                            overflowWrap:
+                              "anywhere",
+                          }}
+                        >
+                          {
+                            capability.executionPath
+                          }
+                        </div>
+
                       </button>
 
                     )
@@ -1687,7 +1741,7 @@ function DetailBlock({
 
     <div
       style={{
-        marginTop: "20px",
+        marginTop: "18px",
       }}
     >
 
@@ -1724,6 +1778,49 @@ function DetailBlock({
         {children}
       </div>
 
+    </div>
+
+  );
+
+}
+
+
+function CodeValue({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+
+  return (
+
+    <div
+      style={{
+        padding:
+          "10px 11px",
+
+        borderRadius: "7px",
+
+        background:
+          "rgba(0,0,0,0.20)",
+
+        border:
+          "1px solid rgba(120,180,255,0.08)",
+
+        fontFamily:
+          "ui-monospace, SFMono-Regular, Consolas, monospace",
+
+        fontSize: "10px",
+
+        lineHeight: 1.6,
+
+        color:
+          "rgba(140,195,255,0.70)",
+
+        overflowWrap:
+          "anywhere",
+      }}
+    >
+      {children}
     </div>
 
   );
@@ -1782,6 +1879,9 @@ function InfoCell({
 
           color:
             "rgba(255,255,255,0.62)",
+
+          overflowWrap:
+            "anywhere",
         }}
       >
         {value}

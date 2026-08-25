@@ -57,7 +57,41 @@ export function mapRealityActivity(
 RealityActivityViewModel {
 
     const operation =
-        realityState.operation;
+        realityState?.operation;
+
+
+    /*
+     * Visualization boundary safety.
+     *
+     * Reality may be temporarily unavailable,
+     * partially constructed, or supplied by a
+     * legacy runtime adapter.
+     *
+     * The mapper must never crash the UI.
+     *
+     * Missing operation state is represented
+     * as a quiet Reality surface.
+     */
+
+    if (!operation) {
+
+        return {
+
+            state:
+                "QUIET",
+
+            workflow:
+                "none",
+
+            active:
+                false,
+
+            intensity:
+                0.15,
+
+        };
+
+    }
 
 
     switch (operation.status) {

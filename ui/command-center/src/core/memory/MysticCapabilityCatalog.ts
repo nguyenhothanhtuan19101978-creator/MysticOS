@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   MysticCapabilityRecord,
 } from "./MysticCapabilityRegistryContract";
 
@@ -7,99 +7,153 @@ export const MysticCapabilityCatalog:
 readonly MysticCapabilityRecord[] =
 [
 
-{
- id:
- "bicanh-evidence",
+  {
+    id:
+      "bicanh-evidence",
 
- name:
- "Bí Cảnh Evidence Capture",
+    name:
+      "Bí Cảnh Evidence Capture",
 
- domain:
- "BICANH",
+    domain:
+      "BICANH",
 
- description:
- "Provides evidence capture, runtime observation and evidence bundles.",
+    description:
+      "Captures runtime content, runtime state and evidence bundles for MysticOS inspection.",
 
- status:
- "ONLINE",
+    status:
+      "ONLINE",
 
- evidence:
- "GET_CONTENT | GET_RUNTIME | GET_EVIDENCE_BUNDLE",
+    syntax:
+      "GET_CONTENT | GET_RUNTIME | GET_EVIDENCE_BUNDLE",
 
- registeredAt:
- "SYSTEM",
-},
+    executionPath:
+      "src/core/bicanh/",
 
+    evidence:
+      "GET_CONTENT | GET_RUNTIME | GET_EVIDENCE_BUNDLE",
 
-{
- id:
- "council-consultation",
-
- name:
- "Council Consultation Channel",
-
- domain:
- "COUNCIL",
-
- description:
- "Council communication and evidence consultation gateway.",
-
- status:
- "ONLINE",
-
- evidence:
- "CONSULTATION_CHANNEL",
-
- registeredAt:
- "SYSTEM",
-},
+    registeredAt:
+      "SYSTEM",
+  },
 
 
-{
- id:
- "founder-domain",
+  {
+    id:
+      "council-consultation",
 
- name:
- "Founder Domain",
+    name:
+      "Council Consultation Channel",
 
- domain:
- "FOUNDER",
+    domain:
+      "COUNCIL",
 
- description:
- "Founder command, decision, execution and adaptation layers.",
+    description:
+      "Provides the communication and consultation surface used by the Council.",
 
- status:
- "AVAILABLE",
+    status:
+      "ONLINE",
 
- evidence:
- "COMMAND | DECISION | ACTION | EXECUTION | ADAPTATION",
+    syntax:
+      "CONSULTATION_CHANNEL",
 
- registeredAt:
- "SYSTEM",
-},
+    executionPath:
+      "src/core/council/",
+
+    evidence:
+      "CONSULTATION_CHANNEL",
+
+    registeredAt:
+      "SYSTEM",
+  },
 
 
-{
- id:
- "system-memory",
+  {
+    id:
+      "founder-domain",
 
- name:
- "System Memory",
+    name:
+      "Founder Domain",
 
- domain:
- "MEMORY",
+    domain:
+      "FOUNDER",
 
- description:
- "Capability indexing and memory visualization layer.",
+    description:
+      "Founder command, decision, action, execution, command-binding, feedback and adaptation layers.",
 
- status:
- "INITIALIZING",
+    status:
+      "AVAILABLE",
 
- evidence:
- "CAPABILITY_REGISTRY",
+    syntax:
+      "FOUNDER COMMAND → DECISION → ACTION → EXECUTION → ADAPTATION",
 
- registeredAt:
- "SYSTEM",
-},
+    executionPath:
+      "src/core/founder/",
+
+    evidence:
+      "COMMAND | DECISION | ACTION | EXECUTION | ADAPTATION",
+
+    registeredAt:
+      "SYSTEM",
+  },
+
+
+  {
+    id:
+      "founder-intelligence-adaptation",
+
+    name:
+      "Founder Intelligence Adaptation",
+
+    domain:
+      "FOUNDER",
+
+    description:
+      "Provides the Founder Intelligence adaptation layer for continuity and strategic reflection.",
+
+    status:
+      "AVAILABLE",
+
+    syntax:
+      "FounderAdaptationRuntime",
+
+    executionPath:
+      "src/core/founder/adaptation/",
+
+    evidence:
+      "MCK-FOUNDER-DOMAIN-003.1.28",
+
+    registeredAt:
+      "SYSTEM",
+  },
+
+
+  {
+    id:
+      "system-memory",
+
+    name:
+      "System Memory",
+
+    domain:
+      "MEMORY",
+
+    description:
+      "Indexes and exposes registered MysticOS functions through Function, Syntax and Execution Path.",
+
+    status:
+      "ONLINE",
+
+    syntax:
+      "MemoryDashboard",
+
+    executionPath:
+      "src/ui/command-center/memory/MemoryDashboard.tsx",
+
+    evidence:
+      "CAPABILITY_REGISTRY",
+
+    registeredAt:
+      "SYSTEM",
+  },
 
 ];

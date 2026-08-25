@@ -40,6 +40,9 @@ export interface CommandEvidenceItem {
     source:
         string;
 
+    metadata?:
+        Record<string, unknown>;
+
 }
 
 
@@ -50,27 +53,40 @@ function formatRelativeTime(
     const elapsed =
         Date.now() - createdAt;
 
+
     if (elapsed < 1000) {
+
         return "NOW";
+
     }
+
 
     if (elapsed < 60_000) {
+
         return `${Math.floor(elapsed / 1000)}s`;
+
     }
 
+
     if (elapsed < 3_600_000) {
+
         return `${Math.floor(elapsed / 60_000)}m`;
+
     }
+
 
     return new Date(
         createdAt
     ).toLocaleTimeString();
+
 }
 
 
 export function mapCommandEvidence(
+
     feedbacks:
         CommandFeedback[]
+
 ):
 CommandEvidenceItem[] {
 
@@ -81,27 +97,37 @@ CommandEvidenceItem[] {
             id:
                 feedback.id,
 
+
             timestamp:
                 new Date(
                     feedback.createdAt
                 ).toLocaleTimeString(),
+
 
             relativeLabel:
                 formatRelativeTime(
                     feedback.createdAt
                 ),
 
+
             action:
                 feedback.action,
+
 
             status:
                 feedback.status,
 
+
             message:
                 feedback.message,
 
+
             source:
                 feedback.source,
+
+
+            metadata:
+                feedback.metadata,
 
         })
 

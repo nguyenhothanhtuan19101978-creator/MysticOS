@@ -38,6 +38,12 @@ describe(
           status:
             "ONLINE",
 
+          syntax:
+            "bicanh evidence",
+
+          executionPath:
+            "src/core/bicanh",
+
           registeredAt:
             new Date().toISOString(),
 
@@ -61,6 +67,21 @@ describe(
           "bicanh-evidence",
         );
 
+
+        expect(
+          capabilities[0].syntax,
+        )
+        .toBe(
+          "bicanh evidence",
+        );
+
+
+        expect(
+          capabilities[0].executionPath,
+        )
+        .toBe(
+          "src/core/bicanh",
+        );
 
       },
     );
