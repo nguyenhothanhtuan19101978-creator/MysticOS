@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MysticOS Command Surface
  *
  * MCK-UI-REALITY-007.2
@@ -9,10 +9,10 @@
  *
  * Runtime State
  *      |
- *      ↓
+ *      ?
  * Command Visualization
  *      |
- *      ↓
+ *      ?
  * Intelligence Observation
  */
 
@@ -22,7 +22,10 @@ import {
 }
 from "react";
 
-
+import {
+    MemoryDashboard
+}
+from "../memory/MemoryDashboard";
 
 import {
     RealityStatusPanel
@@ -230,7 +233,12 @@ mapCommandHistory(
 
 );
 
+const [
+    memoryDashboardOpen,
+    setMemoryDashboardOpen
+] =
 
+useState(false);
 
 
 const commandEvidence =
@@ -281,7 +289,7 @@ mapCommandIntelligence(
 
 
 console.log(
-    "🔥 MysticCommandSurface RENDER",
+    "?? MysticCommandSurface RENDER",
     commandFeedback
 );
 
@@ -300,25 +308,50 @@ className="mystic-command-surface"
 >
 
 
-<header>
+    <header
+    style={{
+        position: "relative",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: "20px"
+    }}
+>
+
+    <div>
+
+        <h1>
+            Mystic Command Surface
+        </h1>
+
+        <p>
+            Living Command Intelligence Layer
+        </p>
+
+    </div>
 
 
-<h1>
-
-Mystic Command Surface
-
-</h1>
-
-
-<p>
-
-Living Command Intelligence Layer
-
-</p>
-
+    <button
+        type="button"
+        onClick={() =>
+            setMemoryDashboardOpen(true)
+        }
+        style={{
+            position: "relative",
+            zIndex: 50,
+            padding: "10px 16px",
+            borderRadius: "8px",
+            border: "1px solid rgba(255,255,255,0.25)",
+            background: "rgba(10,18,35,0.95)",
+            color: "white",
+            cursor: "pointer",
+            whiteSpace: "nowrap"
+        }}
+    >
+        System Memory
+    </button>
 
 </header>
-
 
 
 
@@ -445,7 +478,17 @@ insights={
 
 </div>
 
+{
+    memoryDashboardOpen && (
 
+        <MemoryDashboard
+            onClose={() =>
+                setMemoryDashboardOpen(false)
+            }
+        />
+
+    )
+}
 
 </section>
 

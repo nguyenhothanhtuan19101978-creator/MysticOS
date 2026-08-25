@@ -1,4 +1,6 @@
-import { queryBus } from "../../communication";
+import {
+  queryBus,
+} from "../../communication";
 
 import {
   captureCurrentEvidenceContent,
@@ -36,6 +38,10 @@ import {
   CouncilWorkingMemoryRuntime,
 } from "../../bicanh/consultation/memory/CouncilWorkingMemoryRuntime";
 
+import {
+  CouncilBicanhEvidenceRetrievalService,
+} from "../../bicanh/evidence/retrieval/CouncilBicanhEvidenceRetrievalService";
+
 
 export async function bootCommunication(): Promise<void> {
 
@@ -43,39 +49,97 @@ export async function bootCommunication(): Promise<void> {
     new CouncilWorkingMemoryRuntime();
 
 
+  const evidenceRetrievalService =
+    new CouncilBicanhEvidenceRetrievalService();
+
+
+  //
+  // Evidence Content
+  //
   queryBus.register(
-    "GET_CONTENT",
-    () => {
+  "GET_CONTENT",
+  () => {
 
-      return captureCurrentEvidenceContent();
+    return {
+      source: "BICANH",
+      capability: "GET_CONTENT",
+      available: true,
+      content: captureCurrentEvidenceContent(),
+      retrievedAt: new Date().toISOString(),
+    };
 
-    },
-  );
-
-
-  queryBus.register(
-    "GET_RUNTIME",
-    () => {
-
-      return new BrowserEvidenceRuntimeSource().capture();
-
-    },
-  );
+  },
+);
 
 
+  ///
+// Runtime Snapshot
+//
+queryBus.register(
+  "GET_RUNTIME",
+  () => {
+
+    const snapshot =
+      new BrowserEvidenceRuntimeSource()
+        .capture();
+
+
+    return {
+      available: true,
+
+      ...snapshot,
+    };
+
+  },
+);
+
+//
+// File Evidence Retrieval
+//
+queryBus.register(
+  "GET_FILE_EVIDENCE",
+  (payload) => {
+
+    return evidenceRetrievalService
+      .retrieve(
+        payload as {
+          requester: string;
+          resourceId: string;
+        },
+      );
+
+  },
+);
+
+
+  //
+  // Evidence Bundle
+  //
   queryBus.register(
     "GET_EVIDENCE_BUNDLE",
     (payload) => {
 
+      const request =
+        payload ??
+        {
+          requester: "COUNCIL",
+          checkpoint: "BOOT",
+        };
+
+
       return new CouncilBicanhEvidenceBundleInvocation()
         .invoke(
-          payload as CouncilBicanhEvidenceBundleRequest,
+          request as CouncilBicanhEvidenceBundleRequest,
         );
 
     },
   );
 
 
+
+  //
+  // Reality Assessment
+  //
   queryBus.register(
     "GET_BICANH_REALITY_ASSESSMENT",
     (payload) => {
@@ -92,22 +156,33 @@ export async function bootCommunication(): Promise<void> {
   );
 
 
+
+  //
+  // Evidence Manifest
+  //
   queryBus.register(
     "GET_EVIDENCE_MANIFEST",
     () => {
 
       return new CouncilBicanhEvidenceManifestInvocation()
-        .invoke({
-          requester: "COUNCIL",
-        });
+        .invoke(
+          {
+            requester: "COUNCIL",
+          },
+        );
 
     },
   );
 
 
+
+  //
+  // Council Working Memory
+  //
   queryBus.register(
     "GET_COUNCIL_WORKING_MEMORY",
     (payload) => {
+
 
       const request =
         payload as {
@@ -115,17 +190,23 @@ export async function bootCommunication(): Promise<void> {
         };
 
 
-      return councilWorkingMemory.recall(
-        request.checkpoint,
-      );
+      return councilWorkingMemory
+        .recall(
+          request.checkpoint,
+        );
 
     },
   );
 
 
+
+  //
+  // Decision Context
+  //
   queryBus.register(
     "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
     (payload) => {
+
 
       return new CouncilBicanhEvidenceDecisionContextInvocation()
         .invoke(
@@ -140,11 +221,16 @@ export async function bootCommunication(): Promise<void> {
   );
 
 
+
+  //
+  // Consultation Channel
+  //
   const consultationChannel =
     new CouncilConsultationChannel();
 
 
   consultationChannel.register();
+
 
 
   console.log(

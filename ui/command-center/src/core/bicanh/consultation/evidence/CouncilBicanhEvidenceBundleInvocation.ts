@@ -28,14 +28,25 @@ export class CouncilBicanhEvidenceBundleInvocation
     request: CouncilBicanhEvidenceBundleRequest,
   ): CouncilBicanhEvidenceBundle {
     const content =
-      queryBus.execute<CouncilBicanhEvidenceContentResponse>({
-        name: "GET_CONTENT",
-      });
+  queryBus.execute<CouncilBicanhEvidenceContentResponse>({
+    name: "GET_CONTENT",
 
-    const runtime =
-      queryBus.execute<CouncilBicanhEvidenceRuntimeResponse>({
-        name: "GET_RUNTIME",
-      });
+    payload: {
+      requester:
+        request.requester,
+    },
+  });
+
+
+const runtime =
+  queryBus.execute<CouncilBicanhEvidenceRuntimeResponse>({
+    name: "GET_RUNTIME",
+
+    payload: {
+      requester:
+        request.requester,
+    },
+  });
 
     if (content === null) {
       throw new Error(

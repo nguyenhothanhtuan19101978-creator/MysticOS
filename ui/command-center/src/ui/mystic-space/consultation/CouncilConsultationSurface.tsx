@@ -1,0 +1,284 @@
+import {
+  useState,
+} from "react";
+
+import {
+  CouncilConsultationSurface as ConsultationRuntime,
+} from "../../../core/bicanh/consultation/surface/CouncilConsultationSurface";
+
+import type {
+  BicanhQuestionKind,
+} from "../../../core/bicanh/consultation/BicanhConsultationContract";
+
+const consultation =
+  new ConsultationRuntime();
+
+export function CouncilConsultationSurface() {
+  const [
+    question,
+    setQuestion,
+  ] = useState("");
+
+  const [
+    kind,
+    setKind,
+  ] = useState<BicanhQuestionKind>("HOW");
+
+  const [
+    answer,
+    setAnswer,
+  ] = useState<
+    ReturnType<
+      ConsultationRuntime["current"]
+    > | null
+  >(null);
+
+  function ask() {
+    const trimmed =
+      question.trim();
+
+    if (!trimmed) {
+      return;
+    }
+
+    const result =
+      consultation.ask({
+        requester:
+          "council.surface",
+        question:
+          trimmed,
+        kind,
+      });
+
+    setAnswer(result);
+  }
+
+  return (
+    <section
+      style={{
+        width: "100%",
+        maxWidth: 720,
+        padding: 24,
+        border:
+          "1px solid rgba(255,255,255,0.12)",
+        borderRadius: 16,
+        background:
+          "rgba(8,10,18,0.78)",
+        color: "#fff",
+        backdropFilter:
+          "blur(14px)",
+      }}
+    >
+      <div
+        style={{
+          marginBottom: 16,
+        }}
+      >
+        <div
+          style={{
+            fontSize: 12,
+            letterSpacing: 2,
+            opacity: 0.55,
+            textTransform: "uppercase",
+          }}
+        >
+          Bí Cảnh Consultation
+        </div>
+
+        <h2
+          style={{
+            margin:
+              "6px 0 4px",
+          }}
+        >
+          Council → Bí Cảnh
+        </h2>
+
+        <div
+          style={{
+            fontSize: 13,
+            opacity: 0.65,
+          }}
+        >
+          Hỏi Bí Cảnh khi Hội đồng cần
+          biết làm thế nào, ở đâu hoặc
+          bằng chứng ở đâu.
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          gap: 8,
+          marginBottom: 10,
+        }}
+      >
+        {(
+          [
+            "HOW",
+            "WHERE",
+            "WHY",
+            "STATUS",
+            "EVIDENCE",
+          ] as BicanhQuestionKind[]
+        ).map((item) => (
+          <button
+            key={item}
+            type="button"
+            onClick={() =>
+              setKind(item)
+            }
+            style={{
+              padding:
+                "6px 10px",
+              borderRadius: 8,
+              border:
+                "1px solid rgba(255,255,255,0.14)",
+              background:
+                kind === item
+                  ? "rgba(255,255,255,0.16)"
+                  : "transparent",
+              color: "#fff",
+              cursor: "pointer",
+            }}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          gap: 10,
+        }}
+      >
+        <input
+          value={question}
+          onChange={(event) =>
+            setQuestion(
+              event.target.value,
+            )
+          }
+          onKeyDown={(event) => {
+            if (
+              event.key === "Enter"
+            ) {
+              ask();
+            }
+          }}
+          placeholder="Hỏi Bí Cảnh..."
+          style={{
+            flex: 1,
+            padding:
+              "12px 14px",
+            borderRadius: 10,
+            border:
+              "1px solid rgba(255,255,255,0.14)",
+            background:
+              "rgba(255,255,255,0.05)",
+            color: "#fff",
+            outline: "none",
+          }}
+        />
+
+        <button
+          type="button"
+          onClick={ask}
+          style={{
+            padding:
+              "0 18px",
+            borderRadius: 10,
+            border: "none",
+            background:
+              "rgba(255,255,255,0.16)",
+            color: "#fff",
+            cursor: "pointer",
+          }}
+        >
+          Hỏi
+        </button>
+      </div>
+
+      {answer && (
+        <div
+          style={{
+            marginTop: 20,
+            paddingTop: 18,
+            borderTop:
+              "1px solid rgba(255,255,255,0.10)",
+          }}
+        >
+          <div
+            style={{
+              fontSize: 11,
+              letterSpacing: 1.5,
+              opacity: 0.5,
+              marginBottom: 8,
+            }}
+          >
+            BÍ CẢNH RESPONSE
+          </div>
+
+          <div
+            style={{
+              lineHeight: 1.6,
+            }}
+          >
+            {answer.answer ??
+              "Không có câu trả lời."}
+          </div>
+
+          <div
+            style={{
+              marginTop: 14,
+              fontSize: 12,
+              opacity: 0.7,
+            }}
+          >
+            Grounded:{" "}
+            {answer.grounded
+              ? "YES"
+              : "NO"}
+          </div>
+
+          {answer.references.length >
+            0 && (
+            <div
+              style={{
+                marginTop: 12,
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 11,
+                  opacity: 0.5,
+                  marginBottom: 6,
+                }}
+              >
+                REFERENCES
+              </div>
+
+              {answer.references.map(
+                (reference) => (
+                  <div
+                    key={reference}
+                    style={{
+                      fontFamily:
+                        "monospace",
+                      fontSize: 12,
+                      opacity: 0.75,
+                      marginBottom: 4,
+                    }}
+                  >
+                    {reference}
+                  </div>
+                ),
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

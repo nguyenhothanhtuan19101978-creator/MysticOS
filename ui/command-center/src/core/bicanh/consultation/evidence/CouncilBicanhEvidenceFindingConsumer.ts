@@ -14,10 +14,10 @@ export class DefaultCouncilBicanhEvidenceFindingConsumer
     bundle: CouncilBicanhEvidenceBundle,
   ): CouncilBicanhEvidenceFinding {
     const contentAvailable =
-      bundle.content.available === true;
+  bundle.content?.available === true;
 
     const runtimeAvailable =
-      bundle.runtime.available === true;
+      bundle.runtime?.available === true;
 
     const manifestComplete =
       bundle.manifest.complete === true;
@@ -26,7 +26,7 @@ export class DefaultCouncilBicanhEvidenceFindingConsumer
       bundle.available === true;
 
     const runtimeSnapshot =
-      bundle.runtime.runtime;
+      bundle.runtime?.runtime;
 
     const runtimeSource =
       runtimeSnapshot?.source;
@@ -41,7 +41,7 @@ export class DefaultCouncilBicanhEvidenceFindingConsumer
       runtimeRendering?.hasRenderableSurface === true;
 
     const runtimeOnline =
-      runtimeSnapshot?.runtime.online === true;
+  runtimeSnapshot?.runtime?.online === true;
 
     const healthErrors =
       runtimeHealth?.errors ?? [];

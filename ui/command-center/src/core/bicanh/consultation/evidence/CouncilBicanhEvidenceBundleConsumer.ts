@@ -31,7 +31,8 @@ export class CouncilBicanhEvidenceBundleConsumer {
       bundle.content.available === true;
 
     const runtimeAvailable =
-      bundle.runtime.available === true;
+  bundle.runtime.rendering !== undefined &&
+  bundle.runtime.health !== undefined;
 
     const manifestComplete =
       bundle.manifest.complete === true;
@@ -42,9 +43,22 @@ export class CouncilBicanhEvidenceBundleConsumer {
       runtimeAvailable &&
       manifestComplete;
 
+
+      console.log(
+  "COUNCIL BUNDLE REVIEW DEBUG",
+  {
+    bundleAvailable: bundle.available,
+    contentAvailable,
+    runtimeAvailable,
+    manifestComplete,
+    manifest: bundle.manifest,
+    runtime: bundle.runtime,
+  },
+);
+
     return {
       kind:
-        "COUNCIL_BICANH_EVIDENCE_BUNDLE_REVIEW",
+        "EVIDENCE_COUNCIL_REVIEW",
 
       checkpoint:
         bundle.checkpoint,

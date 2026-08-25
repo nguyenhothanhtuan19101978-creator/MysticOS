@@ -20,8 +20,9 @@ export class CouncilBicanhEvidenceBundleAssembler {
     const capturedAt = new Date().toISOString();
 
     const available =
-      content.available === true &&
-      runtime.available === true;
+  content.available === true &&
+  runtime.rendering !== undefined &&
+  runtime.health !== undefined;
 
     return {
       kind: "COUNCIL_BICANH_EVIDENCE_BUNDLE",
