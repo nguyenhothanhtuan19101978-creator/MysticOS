@@ -5,15 +5,16 @@ import type {
 
 
 import {
-  DefaultCouncilBicanhEvidenceFileProvider,
-} from "./CouncilBicanhEvidenceFileProvider";
+  BrowserCouncilBicanhEvidenceFileProvider,
+} from "./BrowserCouncilBicanhEvidenceFileProvider";
+
 
 
 export class CouncilBicanhEvidenceRetrievalService {
 
 
   private readonly provider =
-    new DefaultCouncilBicanhEvidenceFileProvider();
+    new BrowserCouncilBicanhEvidenceFileProvider();
 
 
 

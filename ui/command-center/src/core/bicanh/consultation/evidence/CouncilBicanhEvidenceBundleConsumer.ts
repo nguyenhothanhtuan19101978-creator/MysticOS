@@ -58,7 +58,7 @@ export class CouncilBicanhEvidenceBundleConsumer {
 
     return {
       kind:
-        "EVIDENCE_COUNCIL_REVIEW",
+       "COUNCIL_BICANH_EVIDENCE_BUNDLE_REVIEW",
 
       checkpoint:
         bundle.checkpoint,

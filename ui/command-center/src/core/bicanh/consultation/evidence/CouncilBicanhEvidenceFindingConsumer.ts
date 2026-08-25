@@ -7,14 +7,16 @@ import type {
   CouncilBicanhEvidenceFindingConsumer,
 } from "./CouncilBicanhEvidenceFindingContract";
 
+
 export class DefaultCouncilBicanhEvidenceFindingConsumer
   implements CouncilBicanhEvidenceFindingConsumer
 {
   assess(
     bundle: CouncilBicanhEvidenceBundle,
   ): CouncilBicanhEvidenceFinding {
+
     const contentAvailable =
-  bundle.content?.available === true;
+      bundle.content?.available === true;
 
     const runtimeAvailable =
       bundle.runtime?.available === true;
@@ -25,39 +27,52 @@ export class DefaultCouncilBicanhEvidenceFindingConsumer
     const evidenceAvailable =
       bundle.available === true;
 
+
     const runtimeSnapshot =
-      bundle.runtime?.runtime;
+      bundle.runtime;
+
 
     const runtimeSource =
       runtimeSnapshot?.source;
 
+
     const runtimeRendering =
       runtimeSnapshot?.rendering;
+
 
     const runtimeHealth =
       runtimeSnapshot?.health;
 
+
     const renderingAvailable =
       runtimeRendering?.hasRenderableSurface === true;
 
+
     const runtimeOnline =
-  runtimeSnapshot?.runtime?.online === true;
+      runtimeSnapshot?.runtime?.online === true;
+
 
     const healthErrors =
       runtimeHealth?.errors ?? [];
 
+
     const healthWarnings =
       runtimeHealth?.warnings ?? [];
+
 
     let assessment:
       CouncilBicanhEvidenceFinding["assessment"];
 
+
     let severity:
       CouncilBicanhEvidenceFinding["severity"];
 
+
     let finding: string;
 
+
     let recommendation: string;
+
 
     if (
       evidenceAvailable &&
@@ -70,6 +85,7 @@ export class DefaultCouncilBicanhEvidenceFindingConsumer
       healthErrors.length === 0
     ) {
       assessment = "OBSERVED";
+
       severity = "INFO";
 
       finding =
@@ -77,12 +93,14 @@ export class DefaultCouncilBicanhEvidenceFindingConsumer
 
       recommendation =
         "Proceed to direct Reality assessment using the captured content and runtime evidence.";
+
     } else if (
       contentAvailable ||
       runtimeAvailable ||
       runtimeSnapshot
     ) {
       assessment = "PARTIAL";
+
       severity = "WARNING";
 
       finding =
@@ -90,8 +108,11 @@ export class DefaultCouncilBicanhEvidenceFindingConsumer
 
       recommendation =
         "Inspect the runtime, rendering, and health evidence before making Reality modification decisions.";
+
     } else {
+
       assessment = "UNAVAILABLE";
+
       severity = "CRITICAL";
 
       finding =
@@ -101,43 +122,60 @@ export class DefaultCouncilBicanhEvidenceFindingConsumer
         "Restore live Evidence capture before making Reality or UI decisions.";
     }
 
+
     return {
+
       kind:
         "COUNCIL_BICANH_EVIDENCE_FINDING",
+
 
       checkpoint:
         bundle.checkpoint,
 
+
       assessment,
+
 
       severity,
 
+
       evidenceAvailable,
+
 
       contentAvailable,
 
+
       runtimeAvailable,
 
+
       manifestComplete,
+
 
       runtimeSource:
         runtimeSource?.url ?? "UNAVAILABLE",
 
+
       runtimeRendering:
         renderingAvailable,
 
+
       runtimeOnline,
+
 
       runtimeHealthErrors:
         healthErrors,
 
+
       runtimeHealthWarnings:
         healthWarnings,
+
 
       capturedAt:
         bundle.capturedAt,
 
+
       finding,
+
 
       recommendation,
     };

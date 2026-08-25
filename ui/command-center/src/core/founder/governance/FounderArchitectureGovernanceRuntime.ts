@@ -1,7 +1,7 @@
-import {
-    FounderGovernanceEvaluationRequest,
-    FounderGovernanceEvaluationResult,
-    FounderArchitectureGovernanceRule
+import type {
+  FounderGovernanceEvaluationRequest,
+  FounderGovernanceEvaluationResult,
+  FounderArchitectureGovernanceRule,
 } from "./FounderArchitectureGovernanceContract";
 
 

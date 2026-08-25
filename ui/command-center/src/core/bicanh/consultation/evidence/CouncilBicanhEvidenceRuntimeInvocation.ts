@@ -1,9 +1,10 @@
-import { queryBus } from "../../../communication";
+import { BrowserEvidenceRuntimeSource } from "../../evidence/runtime/BrowserEvidenceRuntimeSource";
 
 import type {
   CouncilBicanhEvidenceRuntimeRequest,
   CouncilBicanhEvidenceRuntimeResponse,
 } from "./CouncilBicanhEvidenceRuntimeContract";
+
 
 export class CouncilBicanhEvidenceRuntimeInvocation {
   invoke(
@@ -11,16 +12,19 @@ export class CouncilBicanhEvidenceRuntimeInvocation {
   ): CouncilBicanhEvidenceRuntimeResponse {
     void request;
 
+    const runtimeSource =
+      new BrowserEvidenceRuntimeSource();
+
     const runtime =
-      queryBus.execute<CouncilBicanhEvidenceRuntimeResponse["runtime"]>({
-        name: "GET_RUNTIME",
-      });
+      runtimeSource.capture();
 
     return {
-      source: "BICANH",
+      ...runtime,
+
       capability: "GET_RUNTIME",
-      available: runtime !== null,
-      runtime,
+
+      available: true,
+
       retrievedAt: new Date().toISOString(),
     };
   }

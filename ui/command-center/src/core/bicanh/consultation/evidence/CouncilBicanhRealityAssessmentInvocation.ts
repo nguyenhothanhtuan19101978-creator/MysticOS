@@ -20,7 +20,6 @@ import {
 
 
 
-
 export class CouncilBicanhRealityAssessmentInvocation {
 
 
@@ -33,7 +32,6 @@ export class CouncilBicanhRealityAssessmentInvocation {
     request:
       CouncilBicanhRealityAssessmentRequest,
   ): CouncilBicanhRealityAssessmentResponse {
-
 
 
     const bundle =
@@ -62,82 +60,78 @@ export class CouncilBicanhRealityAssessmentInvocation {
 
     }
 
-console.log(
-  "REALITY ASSESSMENT RECEIVED BUNDLE",
-  {
-    kind: bundle.kind,
-    available: bundle.available,
-    hasManifest: bundle.manifest !== undefined,
-    manifest: bundle.manifest,
-  },
-);
 
-    
+
+    console.log(
+      "REALITY ASSESSMENT RECEIVED BUNDLE",
+      {
+        kind:
+          bundle.kind,
+
+        available:
+          bundle.available,
+
+        hasManifest:
+          bundle.manifest !== undefined,
+
+        manifest:
+          bundle.manifest,
+      },
+    );
+
 
 
     const finding =
-  this.consumer.assess(
-    bundle,
-  );
+      this.consumer.assess(
+        bundle,
+      );
+
 
 
     return {
 
-
       kind:
         "COUNCIL_BICANH_REALITY_ASSESSMENT",
-
 
 
       checkpoint:
         finding.checkpoint,
 
 
-
       assessment:
         finding.assessment,
-
 
 
       severity:
         finding.severity,
 
 
-
       evidence: {
-
 
         content:
           finding.contentAvailable,
-
 
 
         runtime:
           finding.runtimeAvailable,
 
 
-
         manifest:
           finding.manifestComplete,
 
-
       },
-
 
 
       finding:
         finding.finding,
 
 
-
       recommendation:
         finding.recommendation,
 
 
-
       assessedAt:
         new Date().toISOString(),
-
 
     };
 

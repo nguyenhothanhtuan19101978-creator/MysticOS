@@ -50,8 +50,7 @@ export async function bootCommunication(): Promise<void> {
 
 
   const evidenceRetrievalService =
-    new CouncilBicanhEvidenceRetrievalService();
-
+  new CouncilBicanhEvidenceRetrievalService();
 
   //
   // Evidence Content
@@ -105,12 +104,12 @@ queryBus.register(
         payload as {
           requester: string;
           resourceId: string;
+          resource: string;
         },
       );
 
   },
 );
-
 
   //
   // Evidence Bundle

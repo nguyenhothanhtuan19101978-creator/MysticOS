@@ -1,7 +1,6 @@
-import {
-    FounderArchitectureGovernanceRule
+import type {
+  FounderArchitectureGovernanceRule,
 } from "./FounderArchitectureGovernanceContract";
-
 
 export const FounderArchitectureGovernanceRules:
     readonly FounderArchitectureGovernanceRule[] =
