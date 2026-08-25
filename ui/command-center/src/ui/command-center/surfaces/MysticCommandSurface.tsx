@@ -96,6 +96,15 @@ import {
     mapRealityPresence,
 } from "./RealityPresenceMapper";
 
+import {
+    RealityActivityPanel,
+} from "./RealityActivityPanel";
+
+
+import {
+    mapRealityActivity,
+} from "./RealityActivityMapper";
+
 
 export interface MysticCommandSurfaceState {
 
@@ -258,6 +267,10 @@ export function MysticCommandSurface({
 
     const realityPresence =
     mapRealityPresence(
+        state.realityState
+    );
+    const realityActivity =
+    mapRealityActivity(
         state.realityState
     );
 
@@ -610,6 +623,13 @@ export function MysticCommandSurface({
 
     presence={
         realityPresence
+    }
+
+/>
+<RealityActivityPanel
+
+    activity={
+        realityActivity
     }
 
 />
