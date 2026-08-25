@@ -1,130 +1,96 @@
-
-/**
- * MysticOS Command Surface
- *
- * Visualization / command controls.
- *
- * IMPORTANT:
- *
- * The command surface itself is NOT a pointer surface.
- * Only real controls are allowed to receive pointer input.
- *
- * Living Spaces:
- *
- * Command Surface
- *      ↓
- * Memory Space
- *      ↓
- * Evidence Space
- */
-
 import {
-    useState
-}
-from "react";
+    useState,
+} from "react";
 
 
 import {
-    MemoryDashboard
-}
-from "../memory/MemoryDashboard";
+    MemoryDashboard,
+} from "../memory/MemoryDashboard";
 
 
 import {
-    EvidenceDashboard
-}
-from "../evidence/EvidenceDashboard";
+    EvidenceDashboard,
+} from "../evidence/EvidenceDashboard";
 
 
 import {
-    RealityStatusPanel
-}
-from "./RealityStatusPanel";
+    RealityStatusPanel,
+} from "./RealityStatusPanel";
 
 
 import {
-    PresencePanel
-}
-from "./PresencePanel";
+    PresencePanel,
+} from "./PresencePanel";
 
 
 import {
-    RealityHealthPanel
-}
-from "./RealityHealthPanel";
+    RealityHealthPanel,
+} from "./RealityHealthPanel";
 
 
 import {
-    CommandActionPanel
-}
-from "./CommandActionPanel";
+    CommandActionPanel,
+} from "./CommandActionPanel";
 
 
 import {
-    CommandHistoryPanel
-}
-from "./CommandHistoryPanel";
+    CommandHistoryPanel,
+} from "./CommandHistoryPanel";
 
 
 import {
-    CommandEvidenceTimelinePanel
-}
-from "./CommandEvidenceTimelinePanel";
+    CommandEvidenceTimelinePanel,
+} from "./CommandEvidenceTimelinePanel";
 
 
 import {
-    GovernanceEvidencePanel
-}
-from "./GovernanceEvidencePanel";
+    GovernanceEvidencePanel,
+} from "./GovernanceEvidencePanel";
 
 
 import {
-    ConstitutionDecisionPanel
-}
-from "./ConstitutionDecisionPanel";
+    ConstitutionDecisionPanel,
+} from "./ConstitutionDecisionPanel";
 
 
 import {
-    CommandIntelligencePanel
-}
-from "./CommandIntelligencePanel";
+    CommandIntelligencePanel,
+} from "./CommandIntelligencePanel";
 
 
 import {
-    mapCommandHistory
-}
-from "./CommandHistoryMapper";
+    mapCommandHistory,
+} from "./CommandHistoryMapper";
 
 
 import {
-    mapCommandEvidence
-}
-from "./CommandEvidenceMapper";
+    mapCommandEvidence,
+} from "./CommandEvidenceMapper";
 
 
 import {
-    mapGovernanceEvidence
-}
-from "./GovernanceEvidenceMapper";
+    mapEvidenceToRealitySignal,
+} from "./RealityEvidenceMapper";
 
 
 import {
-    mapConstitutionDecision
-}
-from "./ConstitutionDecisionMapper";
+    mapGovernanceEvidence,
+} from "./GovernanceEvidenceMapper";
 
 
 import {
-    mapCommandIntelligence
-}
-from "./CommandIntelligenceMapper";
+    mapConstitutionDecision,
+} from "./ConstitutionDecisionMapper";
+
+
+import {
+    mapCommandIntelligence,
+} from "./CommandIntelligenceMapper";
 
 
 import type {
-    CommandFeedback
-}
-from "./CommandFeedbackContract";
-
+    CommandFeedback,
+} from "./CommandFeedbackContract";
 
 
 export interface MysticCommandSurfaceState {
@@ -150,7 +116,6 @@ export interface MysticCommandSurfaceState {
 }
 
 
-
 interface Props {
 
     state:
@@ -159,10 +124,9 @@ interface Props {
 }
 
 
-
 export function MysticCommandSurface({
 
-    state
+    state,
 
 }: Props) {
 
@@ -171,7 +135,7 @@ export function MysticCommandSurface({
 
         commandFeedback,
 
-        setCommandFeedback
+        setCommandFeedback,
 
     ] = useState<CommandFeedback[]>(
 
@@ -184,7 +148,7 @@ export function MysticCommandSurface({
 
         memoryDashboardOpen,
 
-        setMemoryDashboardOpen
+        setMemoryDashboardOpen,
 
     ] = useState(false);
 
@@ -193,7 +157,7 @@ export function MysticCommandSurface({
 
         evidenceSpaceOpen,
 
-        setEvidenceSpaceOpen
+        setEvidenceSpaceOpen,
 
     ] = useState(false);
 
@@ -212,7 +176,7 @@ export function MysticCommandSurface({
 
                 ...previous,
 
-                feedback
+                feedback,
 
             ]
 
@@ -222,6 +186,12 @@ export function MysticCommandSurface({
 
 
 
+    /*
+     * ------------------------------------------------------------
+     * Command-derived observation layers
+     * ------------------------------------------------------------
+     */
+
     const commandHistory =
 
         mapCommandHistory(
@@ -229,7 +199,6 @@ export function MysticCommandSurface({
             commandFeedback
 
         );
-
 
 
     const commandEvidence =
@@ -241,6 +210,21 @@ export function MysticCommandSurface({
         );
 
 
+    /*
+     * Evidence is projected into Reality as
+     * an observation signal only.
+     *
+     * It does NOT mutate Reality State.
+     */
+
+    const realityEvidence =
+
+        mapEvidenceToRealitySignal(
+
+            commandEvidence
+
+        );
+
 
     const governanceEvidence =
 
@@ -251,7 +235,6 @@ export function MysticCommandSurface({
         );
 
 
-
     const constitutionDecision =
 
         mapConstitutionDecision(
@@ -259,7 +242,6 @@ export function MysticCommandSurface({
             commandFeedback
 
         );
-
 
 
     const intelligence =
@@ -275,6 +257,7 @@ export function MysticCommandSurface({
     return (
 
         <section
+
             className="mystic-command-surface"
 
             data-command-surface="true"
@@ -302,12 +285,18 @@ export function MysticCommandSurface({
                     "hidden",
 
                 pointerEvents:
-                    "none"
+                    "none",
             }}
+
         >
 
 
+            {/* ==================================================
+                HEADER
+               ================================================== */}
+
             <header
+
                 style={{
                     position:
                         "relative",
@@ -331,13 +320,15 @@ export function MysticCommandSurface({
                         "border-box",
 
                     pointerEvents:
-                        "none"
+                        "none",
                 }}
+
             >
 
                 <div>
 
                     <div
+
                         style={{
                             fontSize:
                                 "10px",
@@ -349,14 +340,18 @@ export function MysticCommandSurface({
                                 "uppercase",
 
                             color:
-                                "rgba(255,255,255,0.38)"
+                                "rgba(255,255,255,0.38)",
                         }}
+
                     >
+
                         MYSTICOS
+
                     </div>
 
 
                     <div
+
                         style={{
                             marginTop:
                                 "4px",
@@ -371,16 +366,21 @@ export function MysticCommandSurface({
                                 "-0.02em",
 
                             color:
-                                "rgba(255,255,255,0.88)"
+                                "rgba(255,255,255,0.88)",
                         }}
+
                     >
+
                         Living Command Surface
+
                     </div>
 
                 </div>
 
 
+
                 <div
+
                     style={{
                         display:
                             "flex",
@@ -392,11 +392,15 @@ export function MysticCommandSurface({
                             "8px",
 
                         pointerEvents:
-                            "auto"
+                            "auto",
                     }}
+
                 >
 
+                    {/* System Memory */}
+
                     <button
+
                         type="button"
 
                         onClick={() =>
@@ -423,14 +427,21 @@ export function MysticCommandSurface({
                                 "pointer",
 
                             fontSize:
-                                "11px"
+                                "11px",
                         }}
+
                     >
+
                         System Memory
+
                     </button>
 
 
+
+                    {/* Evidence */}
+
                     <button
+
                         type="button"
 
                         onClick={() =>
@@ -466,11 +477,13 @@ export function MysticCommandSurface({
                                 "pointer",
 
                             fontSize:
-                                "11px"
+                                "11px",
                         }}
+
                     >
 
                         <span
+
                             style={{
                                 width:
                                     "6px",
@@ -482,31 +495,40 @@ export function MysticCommandSurface({
                                     "50%",
 
                                 background:
+
                                     commandEvidence.length > 0
 
                                         ? "rgba(100,220,160,0.9)"
 
-                                        : "rgba(255,255,255,0.25)"
+                                        : "rgba(255,255,255,0.25)",
                             }}
+
                         />
 
                         Evidence
 
+
                         {
+
                             commandEvidence.length > 0 && (
 
                                 <span
+
                                     style={{
                                         opacity:
-                                            0.45
+                                            0.45,
                                     }}
+
                                 >
+
                                     {
                                         commandEvidence.length
                                     }
+
                                 </span>
 
                             )
+
                         }
 
                     </button>
@@ -517,7 +539,12 @@ export function MysticCommandSurface({
 
 
 
+            {/* ==================================================
+                LIVING COMMAND GRID
+               ================================================== */}
+
             <div
+
                 className="command-surface-grid"
 
                 style={{
@@ -534,10 +561,15 @@ export function MysticCommandSurface({
                         0,
 
                     boxSizing:
-                        "border-box"
+                        "border-box",
                 }}
+
             >
 
+
+                {/* ------------------------------------------------
+                   Reality
+                   ------------------------------------------------ */}
 
                 <RealityStatusPanel
 
@@ -553,9 +585,17 @@ export function MysticCommandSurface({
                         state.constitutionState
                     }
 
+                    realityEvidence={
+                        realityEvidence
+                    }
+
                 />
 
 
+
+                {/* ------------------------------------------------
+                   Presence
+                   ------------------------------------------------ */}
 
                 <PresencePanel
 
@@ -566,6 +606,10 @@ export function MysticCommandSurface({
                 />
 
 
+
+                {/* ------------------------------------------------
+                   Reality Health
+                   ------------------------------------------------ */}
 
                 <RealityHealthPanel
 
@@ -579,6 +623,10 @@ export function MysticCommandSurface({
 
 
 
+                {/* ------------------------------------------------
+                   Command Action
+                   ------------------------------------------------ */}
+
                 <CommandActionPanel
 
                     onCommandExecuted={
@@ -588,6 +636,10 @@ export function MysticCommandSurface({
                 />
 
 
+
+                {/* ------------------------------------------------
+                   Command History
+                   ------------------------------------------------ */}
 
                 <CommandHistoryPanel
 
@@ -599,19 +651,23 @@ export function MysticCommandSurface({
 
 
 
+                {/* ------------------------------------------------
+                   Living Evidence
+                   ------------------------------------------------ */}
+
                 <CommandEvidenceTimelinePanel
 
-                    count={
-                        commandEvidence.length
-                    }
-
-                    onOpen={() =>
-                        setEvidenceSpaceOpen(true)
+                    evidence={
+                        commandEvidence
                     }
 
                 />
 
 
+
+                {/* ------------------------------------------------
+                   Governance Evidence
+                   ------------------------------------------------ */}
 
                 <GovernanceEvidencePanel
 
@@ -623,6 +679,10 @@ export function MysticCommandSurface({
 
 
 
+                {/* ------------------------------------------------
+                   Constitution Decision
+                   ------------------------------------------------ */}
+
                 <ConstitutionDecisionPanel
 
                     decision={
@@ -632,6 +692,10 @@ export function MysticCommandSurface({
                 />
 
 
+
+                {/* ------------------------------------------------
+                   Intelligence
+                   ------------------------------------------------ */}
 
                 <CommandIntelligencePanel
 
@@ -645,10 +709,16 @@ export function MysticCommandSurface({
 
 
 
+            {/* ==================================================
+                EVIDENCE SPACE
+               ================================================== */}
+
             {
+
                 evidenceSpaceOpen && (
 
                     <div
+
                         style={{
                             position:
                                 "absolute",
@@ -660,8 +730,9 @@ export function MysticCommandSurface({
                                 250,
 
                             pointerEvents:
-                                "auto"
+                                "auto",
                         }}
+
                     >
 
                         <EvidenceDashboard
@@ -679,14 +750,21 @@ export function MysticCommandSurface({
                     </div>
 
                 )
+
             }
 
 
 
+            {/* ==================================================
+                MEMORY SPACE
+               ================================================== */}
+
             {
+
                 memoryDashboardOpen && (
 
                     <div
+
                         style={{
                             position:
                                 "absolute",
@@ -701,8 +779,9 @@ export function MysticCommandSurface({
                                 "auto",
 
                             overflow:
-                                "hidden"
+                                "hidden",
                         }}
+
                     >
 
                         <MemoryDashboard
@@ -716,6 +795,7 @@ export function MysticCommandSurface({
                     </div>
 
                 )
+
             }
 
         </section>
@@ -723,4 +803,3 @@ export function MysticCommandSurface({
     );
 
 }
-
