@@ -2,16 +2,21 @@ import {
     Canvas
 } from "@react-three/fiber";
 
-
 import {
     OrbitControls
 } from "@react-three/drei";
-
 
 import type {
     ReactNode
 } from "react";
 
+import {
+    useRef
+} from "react";
+
+import type {
+    OrbitControls as OrbitControlsImpl
+} from "three-stdlib";
 
 
 interface Props {
@@ -21,12 +26,14 @@ interface Props {
 }
 
 
-
 export function MysticReality3DRenderer({
 
     children
 
 }: Props) {
+
+    const controlsRef =
+        useRef<OrbitControlsImpl | null>(null);
 
 
     return (
@@ -49,101 +56,69 @@ export function MysticReality3DRenderer({
 
                 pointerEvents: "auto",
 
-                overflow: "hidden",
-
-                transformStyle: "preserve-3d"
+                overflow: "hidden"
 
             }}
 
         >
 
-
             <Canvas
-
 
                 camera={{
 
-
                     position: [
-
                         0,
-
                         1.15,
-
                         8
-
                     ],
-
 
                     fov: 50,
 
-
                     near: 0.1,
-
 
                     far: 1000
 
-
                 }}
-
-
 
                 gl={{
 
+                    alpha: false,
 
-                    alpha: false
-
+                    antialias: true
 
                 }}
-
-
 
                 style={{
 
+                    position: "absolute",
+
+                    inset: 0,
 
                     width: "100%",
 
-
                     height: "100%",
 
+                    display: "block",
 
-                    display: "block"
+                    pointerEvents: "auto",
 
+                    touchAction: "none",
+
+                    cursor: "grab"
 
                 }}
 
-
-
             >
-
-
-                {/*
-
-                    MCK-REALITY-3D-VISUAL-006
-
-                    Living Reality Background
-
-                    Before:
-                    Browser white background
-
-                    After:
-                    Deep Mystic Space
-
-                */}
-
 
                 <color
 
                     attach="background"
 
                     args={[
-
                         "#050510"
-
                     ]}
 
                 />
-
 
 
                 <ambientLight
@@ -153,17 +128,44 @@ export function MysticReality3DRenderer({
                 />
 
 
-
                 {children}
 
 
+                <OrbitControls
 
-                <OrbitControls />
+                    ref={controlsRef}
 
+                    makeDefault
 
+                    enableRotate={true}
+
+                    enableZoom={true}
+
+                    enablePan={true}
+
+                    enableDamping={true}
+
+                    dampingFactor={0.08}
+
+                    rotateSpeed={0.8}
+
+                    zoomSpeed={1}
+
+                    panSpeed={0.8}
+
+                    minDistance={3}
+
+                    maxDistance={30}
+
+                    target={[
+                        0,
+                        0,
+                        0
+                    ]}
+
+                />
 
             </Canvas>
-
 
         </div>
 
