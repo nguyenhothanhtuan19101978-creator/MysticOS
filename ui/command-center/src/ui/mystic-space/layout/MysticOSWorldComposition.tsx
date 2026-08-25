@@ -5,88 +5,115 @@
  *
  * Layer architecture:
  *
- * Z0
- *   Reality 3D Runtime
- *   -> Canvas
- *   -> OrbitControls
- *   -> Camera
- *
- * Z10
- *   Spatial World
- *   -> visual spatial zones
- *   -> injected spatial surfaces
- *
- * IMPORTANT
- *
- * TempleShell / MysticCommandSurface are NOT rendered here.
- *
- * They are owned by:
- *
- * MysticOSSpatialCompositionRoot
- *        ↓
- * SpatialTempleShellSurface
- *
- * This prevents duplicate Temple / Command compositions.
+ * 0   Reality 3D Runtime
+ * 10  Spatial World
+ * 20  Temple Shell
+ * 30  Command Surface
  *
  *
  * MCK-EYE-REPAIR-001
  *
- * Reality pointer control is intentionally left untouched.
+ * Canvas Boundary Isolation Fix
+ *
+ * Rule:
+ *
+ * Reality 3D Layer:
+ *      ONLY THREE OBJECTS
+ *
+ * Spatial/UI Layer:
+ *      DOM COMPONENTS
+ *
  */
+
 
 import type {
     ReactNode
-} from "react";
+}
+from "react";
 
 
 import {
+    MysticCommandSurface
+}
+from "../../command-center/surfaces/MysticCommandSurface";
+
+import {
+    getMysticCommandSurfaceState
+}
+from "../../command-center/surfaces/MysticCommandSurfaceAdapter";
+
+import {
     MysticOSSpatialRegion
-} from "./MysticOSSpatialRegion";
+}
+from "./MysticOSSpatialRegion";
+
+
+import {
+    TempleShell
+}
+from "../../temple/components/TempleShell";
+
+
+import {
+    TempleAtmosphere
+}
+from "../../temple/TempleAtmosphere";
 
 
 import {
     Reality3DLazySurface
-} from "../runtime/Reality3DLazySurface";
+}
+from "../runtime/Reality3DLazySurface";
+
 
 
 import {
     RuntimeZone
-} from "../zones/RuntimeZone";
+}
+from "../zones/RuntimeZone";
 
 
 import {
     IntelligenceZone
-} from "../zones/IntelligenceZone";
+}
+from "../zones/IntelligenceZone";
 
 
 import {
     GovernanceZone
-} from "../zones/GovernanceZone";
+}
+from "../zones/GovernanceZone";
 
 
 import {
     EvolutionZone
-} from "../zones/EvolutionZone";
+}
+from "../zones/EvolutionZone";
 
 
 import {
     StrategicPlanningZone
-} from "../zones/StrategicPlanningZone";
+}
+from "../zones/StrategicPlanningZone";
 
 
 import {
     FounderZone
-} from "../zones/FounderZone";
-
+}
+from "../zones/FounderZone";
 
 
 interface MysticOSWorldCompositionProps {
 
+
     realityEnabled?: boolean;
+
 
     atmosphere?: boolean;
 
+
     children?: ReactNode;
+
 
 }
 
@@ -94,18 +121,25 @@ interface MysticOSWorldCompositionProps {
 
 export function MysticOSWorldComposition({
 
+
     realityEnabled = true,
 
-    atmosphere: _atmosphere = true,
+
+    atmosphere = true,
+
 
     children
 
-}: MysticOSWorldCompositionProps) {
+
+}: MysticOSWorldCompositionProps){
+
 
 
     return (
 
+
         <div
+
 
             className="
                 mysticos-world-composition
@@ -115,165 +149,242 @@ export function MysticOSWorldComposition({
                 overflow-hidden
             "
 
+
             data-layer="world-composition"
+
 
             style={{
 
-                position: "relative",
 
-                width: "100vw",
+                position:"relative",
 
-                height: "100vh",
 
-                overflow: "hidden",
+                width:"100vw",
 
-                isolation: "isolate"
+
+                height:"100vh",
+
+
+                overflow:"hidden"
+
 
             }}
+
 
         >
 
 
-            {/* =====================================================
-             * Z0 — REALITY 3D
-             *
-             * DO NOT CHANGE POINTER ARCHITECTURE HERE.
-             *
-             * Reality3DLazySurface
-             *      ↓
-             * MysticReality3DRenderer
-             *      ↓
-             * Canvas
-             *      ↓
-             * OrbitControls
-             *      ↓
-             * Camera
-             * ===================================================== */}
 
             {
                 realityEnabled && (
 
+
                     <div
+
 
                         className="
                             absolute
                             inset-0
+                            z-0
+                            pointer-events-none
                         "
+
 
                         data-layer="reality-runtime"
 
-                        style={{
-
-                            position: "absolute",
-
-                            inset: 0,
-
-                            width: "100%",
-
-                            height: "100%",
-
-                            zIndex: 0,
-
-                            pointerEvents: "none"
-
-                        }}
 
                     >
 
+
+
+                        {/*
+                            IMPORTANT
+
+                            MCK-EYE-REPAIR-001
+
+                            Before:
+
+                            Canvas
+                              |
+                              children
+                              |
+                              DOM
+                              |
+                              CRASH
+
+
+                            After:
+
+                            Canvas
+                              |
+                              ONLY THREE OBJECTS
+
+                        */}
+
+
                         <Reality3DLazySurface />
 
+
                     </div>
+
 
                 )
             }
 
 
 
-            {/* =====================================================
-             * Z10 — SPATIAL WORLD
-             *
-             * Visual spatial zones are pointer-transparent.
-             *
-             * Real interactive surfaces are injected through
-             * children and explicitly opt into pointer interaction.
-             * ===================================================== */}
 
-            <div
 
-                className="
-                    absolute
-                    inset-0
-                "
+<div
+    className="
+        absolute
+        inset-0
+        z-0
+        pointer-events-auto
+    "
+    data-layer="reality-runtime"
+>
+    
 
-                data-layer="spatial-world"
 
-                style={{
 
-                    position: "absolute",
-
-                    inset: 0,
-
-                    width: "100%",
-
-                    height: "100%",
-
-                    zIndex: 10,
-
-                    pointerEvents: "none",
-
-                    overflow: "visible"
-
-                }}
-
-            >
 
                 <MysticOSSpatialRegion
 
+
                     id="mysticos-world"
+
 
                     zone="temple"
 
+
                 >
+
+
 
                     <RuntimeZone />
 
+
                     <IntelligenceZone />
+
 
                     <GovernanceZone />
 
+
                     <EvolutionZone />
+
 
                     <FounderZone />
 
+
                     <StrategicPlanningZone />
+
+
 
                 </MysticOSSpatialRegion>
 
 
+  
+
+
                 {/*
+                    DOM SURFACE LAYER
 
-                    Spatial interactive surfaces.
+                    This belongs OUTSIDE Canvas.
 
-                    Example:
-
+                    TempleShell
+                    CommandSurface
                     SpatialTempleShellSurface
 
-                    These descendants may explicitly use:
-
-                    pointerEvents: "auto"
-
-                    while the fullscreen spatial layer remains:
-
-                    pointerEvents: "none"
+                    are HTML reality interfaces.
 
                 */}
 
+
                 {children}
+
+
 
             </div>
 
 
+
+
+
+
+
+            <div
+
+
+                className="
+                    absolute
+                    inset-0
+                    z-20
+                    pointer-events-auto
+                "
+
+
+                data-layer="temple-core"
+
+
+
+            >
+
+
+
+
+               <TempleShell
+
+    title="MysticOS Temple"
+
+    state="ACTIVE"
+
+    visualState="ACTIVE"
+
+>
+
+
+
+
+                   <MysticCommandSurface
+
+    state={
+        getMysticCommandSurfaceState()
+    }
+
+/>
+
+
+
+
+
+
+                    {
+                        atmosphere && (
+
+
+                            <TempleAtmosphere />
+
+
+                        )
+                    }
+
+
+
+
+                </TempleShell>
+
+
+
+
+
+            </div>
+
+
+
+
         </div>
+
 
     );
 
