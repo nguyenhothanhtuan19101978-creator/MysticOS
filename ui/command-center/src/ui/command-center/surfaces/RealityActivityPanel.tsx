@@ -42,14 +42,6 @@ export function RealityActivityPanel({
                 boxSizing:
                     "border-box",
 
-                border:
-                    "1px solid rgba(255,255,255,0.07)",
-
-                borderRadius:
-                    "12px",
-
-                background:
-                    "rgba(255,255,255,0.025)",
 
                 color:
                     "rgba(255,255,255,0.88)",

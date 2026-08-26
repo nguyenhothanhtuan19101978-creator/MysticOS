@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MysticOS Presence Panel
  *
  * MCK-UI-REALITY-010
@@ -8,9 +8,9 @@
  * Boundary:
  *
  * MysticRealityState.presence
- *          ↓
+ *          ?
  * RealityPresenceMapper
- *          ↓
+ *          ?
  * PresencePanel
  *
  * MUST NOT contain:
@@ -52,14 +52,6 @@ export function PresencePanel({
                 padding: "14px 16px",
                 boxSizing: "border-box",
 
-                border:
-                    "1px solid rgba(255,255,255,0.07)",
-
-                borderRadius:
-                    "12px",
-
-                background:
-                    "rgba(255,255,255,0.025)",
 
                 color:
                     "rgba(255,255,255,0.88)",
@@ -190,12 +182,7 @@ export function PresencePanel({
                                         gap: "8px",
 
                                         padding:
-                                            "7px 9px",
-
-                                        borderRadius: "7px",
-
-                                        background:
-                                            "rgba(255,255,255,0.018)",
+                                            "7px 0",
 
                                         color:
                                             "rgba(255,255,255,0.66)",
@@ -257,3 +244,4 @@ export function PresencePanel({
     );
 
 }
+

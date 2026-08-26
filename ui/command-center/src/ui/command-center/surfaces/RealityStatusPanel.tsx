@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MysticOS Reality Status Panel
  *
  * MCK-UI-REALITY-010
@@ -12,7 +12,7 @@
  *
  * Boundary:
  *
- * Evidence → Reality Visualization
+ * Evidence ? Reality Visualization
  *
  * IMPORTANT:
  *
@@ -104,15 +104,6 @@ export function RealityStatusPanel({
 
                 padding:
                     "14px 16px",
-
-                border:
-                    "1px solid rgba(255,255,255,0.07)",
-
-                borderRadius:
-                    "12px",
-
-                background:
-                    "rgba(255,255,255,0.025)",
 
                 color:
                     "rgba(255,255,255,0.88)",
@@ -336,15 +327,6 @@ export function RealityStatusPanel({
 
                     padding:
                         "11px 12px",
-
-                    border:
-                        "1px solid rgba(255,255,255,0.06)",
-
-                    borderRadius:
-                        "9px",
-
-                    background:
-                        "rgba(255,255,255,0.018)",
                 }}
 
             >
@@ -481,15 +463,6 @@ export function RealityStatusPanel({
 
                                 padding:
                                     "10px",
-
-                                borderRadius:
-                                    "8px",
-
-                                background:
-                                    "rgba(90,150,255,0.055)",
-
-                                border:
-                                    "1px solid rgba(120,180,255,0.10)",
                             }}
 
                         >
@@ -630,12 +603,6 @@ export function RealityStatusPanel({
                                 padding:
                                     "10px",
 
-                                borderRadius:
-                                    "8px",
-
-                                background:
-                                    "rgba(255,255,255,0.015)",
-
                                 color:
                                     "rgba(255,255,255,0.28)",
 
@@ -692,15 +659,6 @@ function StateField({
 
                 padding:
                     "9px 10px",
-
-                borderRadius:
-                    "8px",
-
-                background:
-                    "rgba(255,255,255,0.018)",
-
-                border:
-                    "1px solid rgba(255,255,255,0.05)",
             }}
 
         >
@@ -848,3 +806,7 @@ function EvidenceStateBadge({
     );
 
 }
+
+
+
+
