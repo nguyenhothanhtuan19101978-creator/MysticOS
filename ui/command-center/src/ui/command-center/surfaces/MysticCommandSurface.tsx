@@ -14,16 +14,6 @@ import {
 
 
 import {
-    RealityStatusPanel,
-} from "./RealityStatusPanel";
-
-
-import {
-    PresencePanel,
-} from "./PresencePanel";
-
-
-import {
     RealityHealthPanel,
 } from "./RealityHealthPanel";
 
@@ -91,20 +81,6 @@ import {
 import type {
     CommandFeedback,
 } from "./CommandFeedbackContract";
-
-import {
-    mapRealityPresence,
-} from "./RealityPresenceMapper";
-
-import {
-    RealityActivityPanel,
-} from "./RealityActivityPanel";
-
-
-import {
-    mapRealityActivity,
-} from "./RealityActivityMapper";
-
 
 export interface MysticCommandSurfaceState {
 
@@ -264,19 +240,7 @@ export function MysticCommandSurface({
             commandFeedback
 
         );
-
-    const realityPresence =
-    mapRealityPresence(
-        state.realityState
-    );
-    const realityActivity =
-    mapRealityActivity(
-        state.realityState
-    );
-
-
-
-    return (
+return (
 
         <section
 
@@ -587,55 +551,6 @@ export function MysticCommandSurface({
                 }}
 
             >
-
-
-                {/* ------------------------------------------------
-                   Reality
-                   ------------------------------------------------ */}
-
-                <RealityStatusPanel
-
-                    realityState={
-                        state.realityState
-                    }
-
-                    runtimeState={
-                        state.runtimeState
-                    }
-
-                    constitutionState={
-                        state.constitutionState
-                    }
-
-                    realityEvidence={
-                        realityEvidence
-                    }
-
-                />
-
-
-
-                {/* ------------------------------------------------
-                   Presence
-                   ------------------------------------------------ */}
-
-                <PresencePanel
-
-    presence={
-        realityPresence
-    }
-
-/>
-<RealityActivityPanel
-
-    activity={
-        realityActivity
-    }
-
-/>
-
-
-
                 {/* ------------------------------------------------
                    Reality Health
                    ------------------------------------------------ */}
