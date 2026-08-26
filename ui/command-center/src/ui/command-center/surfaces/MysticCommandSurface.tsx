@@ -82,6 +82,7 @@ import type {
     CommandFeedback,
 } from "./CommandFeedbackContract";
 
+
 export interface MysticCommandSurfaceState {
 
     realityState:
@@ -161,9 +162,9 @@ export function MysticCommandSurface({
 
         setCommandFeedback(
 
-            previous => [
+            current => [
 
-                ...previous,
+                ...current,
 
                 feedback,
 
@@ -240,7 +241,10 @@ export function MysticCommandSurface({
             commandFeedback
 
         );
-return (
+
+
+
+    return (
 
         <section
 
@@ -526,7 +530,7 @@ return (
 
 
             {/* ==================================================
-                LIVING COMMAND GRID
+                SECONDARY INSPECTION GRID
                ================================================== */}
 
             <div
@@ -534,23 +538,45 @@ return (
                 className="command-surface-grid"
 
                 style={{
-                    pointerEvents:
-                        "none",
+                    position:
+                        "absolute",
+
+                    top:
+                        "78px",
+
+                    left:
+                        "18px",
 
                     width:
-                        "100%",
+                        "320px",
 
-                    minWidth:
-                        0,
+                    maxWidth:
+                        "calc(100% - 36px)",
 
-                    minHeight:
-                        0,
+                    maxHeight:
+                        "none",
+
+                    overflow:
+                        "visible",
+
+                    display:
+                        "flex",
+
+                    flexDirection:
+                        "column",
+
+                    gap:
+                        "10px",
 
                     boxSizing:
                         "border-box",
+
+                    pointerEvents:
+                        "auto",
                 }}
 
             >
+
                 {/* ------------------------------------------------
                    Reality Health
                    ------------------------------------------------ */}
@@ -562,20 +588,6 @@ return (
                     label="Reality Runtime"
 
                     message="Runtime operational"
-
-                />
-
-
-
-                {/* ------------------------------------------------
-                   Command Action
-                   ------------------------------------------------ */}
-
-                <CommandActionPanel
-
-                    onCommandExecuted={
-                        handleCommandFeedback
-                    }
 
                 />
 
@@ -650,6 +662,20 @@ return (
                 />
 
             </div>
+
+
+
+            {/* ==================================================
+               PRIMARY COMMAND ACTION
+               ================================================== */}
+
+            <CommandActionPanel
+
+                onCommandExecuted={
+                    handleCommandFeedback
+                }
+
+            />
 
 
 
