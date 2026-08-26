@@ -16,79 +16,77 @@ import {
 
 
 describe(
-"MCK-BI-CANH-EVIDENCE-RETRIEVAL-001.3 Council Live Retrieval",
-()=>{
+  "MCK-BI-CANH-EVIDENCE-RETRIEVAL-001.3 Council Live Retrieval",
+  () => {
+
+    it(
+      "Council retrieves file evidence through Bí Cảnh",
+      async () => {
+
+        await bootCommunication();
 
 
-it(
-"Council retrieves file evidence through BÃ­ Cảnh",
-async()=>{
+        const invocation =
+          new CouncilBicanhEvidenceRetrievalInvocation();
 
 
-await bootCommunication();
+        const response =
+          await invocation.invoke({
+
+            requester:
+              "COUNCIL",
+
+            resource:
+  "http://localhost:5174/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+
+          });
 
 
-const invocation =
- new CouncilBicanhEvidenceRetrievalInvocation();
+        expect(response)
+          .not
+          .toBeNull();
 
 
-const response =
- invocation.invoke({
-
-   requester:
-    "COUNCIL",
-
-   resource:
-    "src/App.tsx",
-
- });
+        expect(
+          response?.source,
+        )
+          .toBe(
+            "BICANH",
+          );
 
 
+        expect(
+          response?.capability,
+        )
+          .toBe(
+            "GET_FILE_EVIDENCE",
+          );
 
-expect(response)
- .not
- .toBeNull();
+
+        expect(
+          response?.available,
+        )
+          .toBe(true);
 
 
-expect(
- response?.source,
-)
-.toBe(
- "BICANH",
+        expect(
+          response?.evidence?.kind,
+        )
+          .toBe(
+            "FILE_CONTENT",
+          );
+
+
+        expect(
+          response?.evidence?.content,
+        )
+          .toContain(
+            "COUNCIL_EVIDENCE_SENTINEL_001",
+          );
+
+      },
+
+    );
+
+  },
 );
-
-
-expect(
- response?.capability,
-)
-.toBe(
- "GET_FILE_EVIDENCE",
-);
-
-
-expect(
- response?.available,
-)
-.toBe(true);
-
-
-expect(
- response?.evidence?.kind,
-)
-.toBe(
- "FILE_CONTENT",
-);
-
-
-expect(
- response?.evidence?.content,
-)
-.toContain(
- "Mystic",
-);
-
-
-});
-
-
-});

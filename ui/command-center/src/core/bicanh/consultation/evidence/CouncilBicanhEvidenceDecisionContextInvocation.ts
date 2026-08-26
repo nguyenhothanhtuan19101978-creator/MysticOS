@@ -1,34 +1,43 @@
 import {
+  queryBus,
+} from "../../../communication";
+
+
+import {
   CouncilBicanhRealityAssessmentInvocation,
 } from "./CouncilBicanhRealityAssessmentInvocation";
 
 
-export interface CouncilBicanhEvidenceDecisionContext {
+import type {
+  EvidenceContentSnapshot,
+} from "../../evidence/content/EvidenceContentContract";
 
+
+export interface CouncilBicanhEvidenceDecisionContext {
 
   readonly kind:
     "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT";
 
-
   readonly checkpoint:
     string;
-
 
   readonly assessment:
     string;
 
-
   readonly severity:
     string;
-
 
   readonly question:
     string;
 
-
   readonly decisionReady:
     boolean;
 
+  readonly dashboardSnapshot:
+    EvidenceContentSnapshot;
+
+  readonly fileEvidenceContent:
+    string | null;
 
   readonly createdAt:
     string;
@@ -36,31 +45,48 @@ export interface CouncilBicanhEvidenceDecisionContext {
 }
 
 
-
 export class CouncilBicanhEvidenceDecisionContextInvocation {
-
 
   private readonly assessment =
     new CouncilBicanhRealityAssessmentInvocation();
 
 
-
-  invoke(
-    request:{
-      requester:string;
-      checkpoint:string;
-      question:string;
+  async invoke(
+    request: {
+      requester: string;
+      checkpoint: string;
+      question: string;
+      resource?: string;
     },
   ):
-    CouncilBicanhEvidenceDecisionContext {
-
+    Promise<CouncilBicanhEvidenceDecisionContext> {
 
 
     const reality =
-      this.assessment.invoke(
+      await this.assessment.invoke(
         request,
       );
 
+
+    const dashboardSnapshot =
+      queryBus.execute<EvidenceContentSnapshot>({
+        name:
+          "GET_DASHBOARD_SNAPSHOT",
+
+        payload: {
+          requester:
+            request.requester,
+        },
+      });
+
+
+    if (dashboardSnapshot === null) {
+
+      throw new Error(
+        "Council Decision Context requires GET_DASHBOARD_SNAPSHOT",
+      );
+
+    }
 
 
     return {
@@ -68,26 +94,25 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
       kind:
         "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
 
-
       checkpoint:
         request.checkpoint,
-
 
       assessment:
         reality.assessment,
 
-
       severity:
         reality.severity,
-
 
       question:
         request.question,
 
-
       decisionReady:
         reality.assessment === "OBSERVED",
 
+      dashboardSnapshot,
+
+      fileEvidenceContent:
+        reality.fileEvidenceContent,
 
       createdAt:
         new Date().toISOString(),

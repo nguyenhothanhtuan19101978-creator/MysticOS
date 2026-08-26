@@ -64,6 +64,10 @@ export interface CouncilBicanhEvidenceFinding {
     readonly string[];
 
 
+  readonly fileEvidenceContent:
+    string | null;
+
+
   readonly capturedAt:
     string;
 

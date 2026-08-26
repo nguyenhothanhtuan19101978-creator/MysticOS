@@ -15,27 +15,156 @@ import {
   ConsultationEvidenceGroundingBuilder,
 } from "./grounding/ConsultationEvidenceGroundingBuilder";
 
+import type {
+  EvidenceContentSnapshot,
+} from "../evidence/content/EvidenceContentContract";
+
+
 export class BicanhConsultationGateway {
+
   private readonly resolver =
     new BicanhConsultationKnowledgeResolver();
 
   private readonly groundingBuilder =
     new ConsultationEvidenceGroundingBuilder();
 
+
   consult(
     request: BicanhConsultationRequest,
   ): BicanhConsultationResponse {
+
     const normalized =
       request.question.toLowerCase();
 
+
+    /*
+     * Council → Bí Cảnh → GET_DASHBOARD_SNAPSHOT
+     *
+     * Hội đồng yêu cầu nội dung dashboard live.
+     */
+    if (
+      normalized.includes("dashboard") ||
+      normalized.includes("bảng điều khiển") ||
+      normalized.includes("bảng điều khiển hiện tại") ||
+      normalized.includes("live dashboard") ||
+      normalized.includes("current dashboard")
+    ) {
+
+      const snapshot =
+        queryBus.execute<EvidenceContentSnapshot>({
+          name:
+            "GET_DASHBOARD_SNAPSHOT",
+
+          payload: {
+            requester:
+              "COUNCIL",
+          },
+        });
+
+
+      if (snapshot === null) {
+
+        return {
+
+          source:
+            "BICANH",
+
+          question:
+            request.question,
+
+          answer:
+            "Bí Cảnh không thể cung cấp dashboard snapshot.",
+
+          references: [
+            "GET_DASHBOARD_SNAPSHOT",
+          ],
+
+          grounding:
+            this.groundingBuilder.build([
+              {
+                kind: "FILE",
+                reference:
+                  "GET_DASHBOARD_SNAPSHOT",
+                description:
+                  "Bí Cảnh live dashboard snapshot capability",
+              },
+            ]),
+
+          createdAt:
+            new Date().toISOString(),
+
+        };
+
+      }
+
+
+      const answer =
+        [
+          "LIVE DASHBOARD",
+          "",
+          `Source: ${snapshot.source.url}`,
+          `Title: ${snapshot.source.title || "(untitled)"}`,
+          `Route: ${snapshot.source.route}`,
+          "",
+          "Headings:",
+          ...snapshot.headings.map(
+            (heading) =>
+              `- ${heading}`,
+          ),
+          "",
+          "Visible Text:",
+          snapshot.visibleText || "(empty)",
+          "",
+          "Counts:",
+          `- Headings: ${snapshot.counts.headings}`,
+          `- Interactive: ${snapshot.counts.interactive}`,
+          `- Total elements: ${snapshot.counts.totalElements}`,
+        ].join("\n");
+
+
+      return {
+
+        source:
+          "BICANH",
+
+        question:
+          request.question,
+
+        answer,
+
+        references: [
+          "GET_DASHBOARD_SNAPSHOT",
+          "src/core/bicanh/evidence/content/",
+        ],
+
+        grounding:
+          this.groundingBuilder.build([
+            {
+              kind: "FILE",
+              reference:
+                "GET_DASHBOARD_SNAPSHOT",
+              description:
+                "Bí Cảnh live dashboard snapshot capability",
+            },
+            {
+              kind: "FILE",
+              reference:
+                "src/core/bicanh/evidence/content/",
+              description:
+                "Browser evidence content snapshot pipeline",
+            },
+          ]),
+
+        createdAt:
+          new Date().toISOString(),
+
+      };
+
+    }
+
+
     /*
      * Council → Bí Cảnh → GET_CONTENT
-     *
-     * Khi Hội đồng yêu cầu evidence/content,
-     * Bí Cảnh không tự dựng lại nội dung.
-     *
-     * Nó sử dụng Communication QueryBus để gọi
-     * capability GET_CONTENT đã được boot.
      */
     if (
       request.kind === "EVIDENCE" ||
@@ -44,10 +173,13 @@ export class BicanhConsultationGateway {
       normalized.includes("nội dung") ||
       normalized.includes("bằng chứng")
     ) {
+
       const content =
         queryBus.execute({
-          name: "GET_CONTENT",
+          name:
+            "GET_CONTENT",
         });
+
 
       const contentText =
         typeof content === "string"
@@ -58,8 +190,11 @@ export class BicanhConsultationGateway {
               2,
             );
 
+
       return {
-        source: "BICANH",
+
+        source:
+          "BICANH",
 
         question:
           request.question,
@@ -92,12 +227,15 @@ export class BicanhConsultationGateway {
 
         createdAt:
           new Date().toISOString(),
+
       };
+
     }
 
+
     /*
-     * Các câu hỏi consultation thông thường
-     * vẫn đi qua knowledge resolver hiện hữu.
+     * Các consultation thông thường
+     * vẫn đi qua knowledge resolver.
      */
     const result =
       this.resolver.resolve(
@@ -105,8 +243,11 @@ export class BicanhConsultationGateway {
         request.kind,
       );
 
+
     return {
-      source: "BICANH",
+
+      source:
+        "BICANH",
 
       question:
         request.question,
@@ -131,6 +272,9 @@ export class BicanhConsultationGateway {
 
       createdAt:
         new Date().toISOString(),
+
     };
+
   }
+
 }

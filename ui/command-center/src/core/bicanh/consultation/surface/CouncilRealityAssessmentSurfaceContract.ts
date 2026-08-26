@@ -4,31 +4,39 @@ import type {
 
 
 export interface CouncilRealityAssessmentSurfaceRequest {
-  readonly requester: string;
-  readonly checkpoint: string;
+
+  readonly requester:
+    string;
+
+
+  readonly checkpoint:
+    string;
+
+
+  readonly resource?:
+    string;
+
 }
 
 
 export interface CouncilRealityAssessmentSurfaceState {
 
   readonly status:
-    | "IDLE"
-    | "LOADING"
-    | "READY"
+    "READY"
     | "ERROR";
 
 
   readonly assessment:
-    | CouncilBicanhRealityAssessmentResponse
+    CouncilBicanhRealityAssessmentResponse
     | null;
 
 
   readonly error:
-    | string
+    string
     | null;
 
 
   readonly updatedAt:
-    | string
-    | null;
+    string;
+
 }

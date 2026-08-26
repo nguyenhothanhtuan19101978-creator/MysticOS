@@ -13,8 +13,21 @@ import type {
 } from "./CouncilBicanhEvidenceFindingContract";
 
 
-export class CouncilBicanhEvidenceFindingInvocation {
+export interface CouncilBicanhEvidenceFindingRequest {
 
+  readonly requester:
+    string;
+
+  readonly checkpoint:
+    string;
+
+  readonly resource?:
+    string;
+
+}
+
+
+export class CouncilBicanhEvidenceFindingInvocation {
 
   private readonly bundle =
     new CouncilBicanhEvidenceBundleInvocation();
@@ -24,22 +37,30 @@ export class CouncilBicanhEvidenceFindingInvocation {
     new CouncilBicanhEvidenceFindingConsumer();
 
 
-
-  invoke(
-    request: {
-      requester:string;
-      checkpoint:string;
-    },
+  async invoke(
+    request:
+      CouncilBicanhEvidenceFindingRequest,
   ):
-    CouncilBicanhEvidenceFinding {
+    Promise<CouncilBicanhEvidenceFinding> {
 
 
-    const evidence =
-      this.bundle.invoke(request);
+    const bundle =
+      await this.bundle.invoke({
+
+        requester:
+          request.requester,
+
+        checkpoint:
+          request.checkpoint,
+
+        resource:
+          request.resource,
+
+      });
 
 
     return this.consumer.assess(
-      evidence,
+      bundle,
     );
 
   }

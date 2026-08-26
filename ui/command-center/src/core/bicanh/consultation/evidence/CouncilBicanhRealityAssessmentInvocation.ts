@@ -13,16 +13,13 @@ export interface CouncilBicanhRealityAssessment {
   readonly kind:
     "COUNCIL_BICANH_REALITY_ASSESSMENT";
 
-
   readonly checkpoint:
     string;
-
 
   readonly assessment:
     "OBSERVED"
     | "PARTIAL"
     | "UNAVAILABLE";
-
 
   readonly severity:
     "INFO"
@@ -30,13 +27,31 @@ export interface CouncilBicanhRealityAssessment {
     | "CRITICAL";
 
 
+  readonly evidence: {
+
+    readonly content:
+      boolean;
+
+    readonly runtime:
+      boolean;
+
+    readonly manifest:
+      boolean;
+
+    readonly file:
+      boolean;
+
+  };
+
+
   readonly finding:
     string;
-
 
   readonly recommendation:
     string;
 
+  readonly fileEvidenceContent:
+    string | null;
 
   readonly capturedAt:
     string;
@@ -44,9 +59,7 @@ export interface CouncilBicanhRealityAssessment {
 }
 
 
-
 export class CouncilBicanhRealityAssessmentInvocation {
-
 
   private readonly bundle =
     new CouncilBicanhEvidenceBundleInvocation();
@@ -56,18 +69,18 @@ export class CouncilBicanhRealityAssessmentInvocation {
     new CouncilBicanhEvidenceFindingConsumer();
 
 
-
-  invoke(
-    request:{
-      requester:string;
-      checkpoint:string;
+  async invoke(
+    request: {
+      requester: string;
+      checkpoint: string;
+      resource?: string;
     },
   ):
-    CouncilBicanhRealityAssessment {
+    Promise<CouncilBicanhRealityAssessment> {
 
 
     const bundle =
-      this.bundle.invoke(
+      await this.bundle.invoke(
         request,
       );
 
@@ -78,32 +91,46 @@ export class CouncilBicanhRealityAssessmentInvocation {
       );
 
 
-
     return {
 
       kind:
         "COUNCIL_BICANH_REALITY_ASSESSMENT",
 
-
       checkpoint:
         request.checkpoint,
 
-
       assessment:
         finding.assessment,
-
 
       severity:
         finding.severity,
 
 
+      evidence: {
+
+        content:
+          bundle.content.available === true,
+
+        runtime:
+          bundle.runtime.available === true,
+
+        manifest:
+          bundle.manifest.complete === true,
+
+        file:
+          bundle.fileEvidence.available === true,
+
+      },
+
+
       finding:
         finding.finding,
-
 
       recommendation:
         finding.recommendation,
 
+      fileEvidenceContent:
+        finding.fileEvidenceContent,
 
       capturedAt:
         finding.capturedAt,

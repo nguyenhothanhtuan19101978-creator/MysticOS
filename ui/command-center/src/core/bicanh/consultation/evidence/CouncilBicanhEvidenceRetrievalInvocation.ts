@@ -2,33 +2,31 @@ import {
   queryBus,
 } from "../../../communication";
 
-
 import type {
   CouncilBicanhEvidenceRetrievalRequest,
   CouncilBicanhEvidenceRetrievalResponse,
-} from "../../../bicanh/evidence/retrieval/CouncilBicanhEvidenceRetrievalContract";
+} from "../../evidence/retrieval/CouncilBicanhEvidenceRetrievalContract";
 
 
 export class CouncilBicanhEvidenceRetrievalInvocation {
 
-
-  invoke(
+  async invoke(
     request:
       CouncilBicanhEvidenceRetrievalRequest,
   ):
-    CouncilBicanhEvidenceRetrievalResponse | null {
+    Promise<CouncilBicanhEvidenceRetrievalResponse | null> {
 
-
-    return queryBus.execute<
+    return await queryBus.executeAsync<
       CouncilBicanhEvidenceRetrievalResponse
     >({
+
       name:
         "GET_FILE_EVIDENCE",
 
       payload:
         request,
-    });
 
+    });
 
   }
 

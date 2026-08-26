@@ -19,11 +19,9 @@ describe(
   "MCK-BI-CANH-CONSULTATION-014.2 — Council Reality Assessment Surface",
   () => {
 
-
     it(
       "exposes Bí Cảnh Reality Assessment through a stable surface",
       async () => {
-
 
         await bootCommunication();
 
@@ -33,7 +31,7 @@ describe(
 
 
         const state =
-          surface.get({
+          await surface.get({
 
             requester:
               "COUNCIL",

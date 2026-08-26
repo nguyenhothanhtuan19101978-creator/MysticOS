@@ -4,66 +4,136 @@ import {
   it,
 } from "vitest";
 
+
 import {
   queryBus,
 } from "../../../../communication";
+
 
 import {
   bootCommunication,
 } from "../../../../kernel/boot/bootCommunication";
 
+
 import {
   DefaultCouncilBicanhEvidenceFindingConsumer,
 } from "../CouncilBicanhEvidenceFindingConsumer";
+
 
 import type {
   CouncilBicanhEvidenceBundle,
 } from "../../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
+
 describe(
   "MCK-BI-CANH-CONSULTATION-014.1 — Council Reality Finding",
   () => {
+
     it(
       "Council derives a Reality Finding from live Evidence Bundle",
       async () => {
+
         await bootCommunication();
 
+
         const bundle =
-          queryBus.execute<CouncilBicanhEvidenceBundle>({
-            name: "GET_EVIDENCE_BUNDLE",
+          await queryBus.executeAsync<CouncilBicanhEvidenceBundle>({
+            name:
+              "GET_EVIDENCE_BUNDLE",
+
             payload: {
-              requester: "COUNCIL",
+
+              requester:
+                "COUNCIL",
+
               checkpoint:
                 "MCK-BI-CANH-CONSULTATION-014",
+
+              resource:
+                "http://localhost:5174/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+
             },
+
           });
 
-        expect(bundle).toBeDefined();
-        expect(bundle).not.toBeNull();
+
+        expect(
+          bundle,
+        )
+          .toBeDefined();
+
+
+        expect(
+          bundle,
+        )
+          .not
+          .toBeNull();
+
 
         if (!bundle) {
+
           throw new Error(
             "Council did not receive live Evidence Bundle",
           );
+
         }
+
+
+        expect(
+          bundle.content,
+        )
+          .toBeDefined();
+
+
+        expect(
+          bundle.runtime,
+        )
+          .toBeDefined();
+
+
+        expect(
+          bundle.fileEvidence,
+        )
+          .toBeDefined();
+
+
+        expect(
+          bundle.manifest,
+        )
+          .toBeDefined();
+
 
         const consumer =
           new DefaultCouncilBicanhEvidenceFindingConsumer();
 
+
         const finding =
-          consumer.assess(bundle);
+          consumer.assess(
+            bundle,
+          );
 
-        expect(finding.kind).toBe(
-          "COUNCIL_BICANH_EVIDENCE_FINDING",
-        );
 
-        expect(finding.checkpoint).toBe(
-          "MCK-BI-CANH-CONSULTATION-014",
-        );
+        expect(
+          finding.kind,
+        )
+          .toBe(
+            "COUNCIL_BICANH_EVIDENCE_FINDING",
+          );
+
+
+        expect(
+          finding.checkpoint,
+        )
+          .toBe(
+            "MCK-BI-CANH-CONSULTATION-014",
+          );
+
 
         expect(
           finding.assessment,
-        ).toBeDefined();
+        )
+          .toBeDefined();
+
 
         expect(
           [
@@ -71,9 +141,11 @@ describe(
             "PARTIAL",
             "UNAVAILABLE",
           ],
-        ).toContain(
-          finding.assessment,
-        );
+        )
+          .toContain(
+            finding.assessment,
+          );
+
 
         expect(
           [
@@ -81,62 +153,105 @@ describe(
             "WARNING",
             "CRITICAL",
           ],
-        ).toContain(
-          finding.severity,
-        );
+        )
+          .toContain(
+            finding.severity,
+          );
+
 
         expect(
           finding.evidenceAvailable,
-        ).toBeDefined();
+        )
+          .toBeDefined();
+
 
         expect(
           finding.contentAvailable,
-        ).toBeDefined();
+        )
+          .toBeDefined();
+
 
         expect(
           finding.runtimeAvailable,
-        ).toBeDefined();
+        )
+          .toBeDefined();
+
 
         expect(
           finding.manifestComplete,
-        ).toBeDefined();
+        )
+          .toBeDefined();
+
 
         expect(
           finding.runtimeSource,
-        ).toBeTruthy();
+        )
+          .toBeTruthy();
+
 
         expect(
           typeof finding.runtimeRendering,
-        ).toBe("boolean");
+        )
+          .toBe(
+            "boolean",
+          );
+
 
         expect(
           typeof finding.runtimeOnline,
-        ).toBe("boolean");
+        )
+          .toBe(
+            "boolean",
+          );
+
 
         expect(
           Array.isArray(
             finding.runtimeHealthErrors,
           ),
-        ).toBe(true);
+        )
+          .toBe(
+            true,
+          );
+
 
         expect(
           Array.isArray(
             finding.runtimeHealthWarnings,
           ),
-        ).toBe(true);
+        )
+          .toBe(
+            true,
+          );
+
+
+        expect(
+          finding.fileEvidenceContent,
+        )
+          .toContain(
+            "COUNCIL_EVIDENCE_SENTINEL_001",
+          );
+
 
         expect(
           finding.capturedAt,
-        ).toBeTruthy();
+        )
+          .toBeTruthy();
+
 
         expect(
           finding.finding,
-        ).toBeTruthy();
+        )
+          .toBeTruthy();
+
 
         expect(
           finding.recommendation,
-        ).toBeTruthy();
+        )
+          .toBeTruthy();
+
       },
     );
+
   },
 );

@@ -1,36 +1,36 @@
 import {
-  bootCommunication,
-} from "../../../kernel/boot/bootCommunication";
-
-import {
   queryBus,
 } from "../../../communication";
 
-
-async function run() {
-
-  await bootCommunication();
-
-  const evidence =
-    queryBus.execute({
-      name: "GET_FILE_CONTENT",
-
-      payload: {
-        requester: "COUNCIL",
-        path: "src/App.tsx",
-      },
-    });
+import type {
+  CouncilBicanhEvidenceRetrievalResponse,
+} from "./CouncilBicanhEvidenceRetrievalContract";
 
 
-  console.log(
-    JSON.stringify(
-      evidence,
-      null,
-      2,
-    ),
-  );
+export async function runCouncilFileRetrieval(
+  path: string,
+) : Promise<CouncilBicanhEvidenceRetrievalResponse | null> {
+
+  return await queryBus.executeAsync<
+    CouncilBicanhEvidenceRetrievalResponse
+  >({
+
+    name:
+      "GET_FILE_EVIDENCE",
+
+    payload: {
+
+      requester:
+        "COUNCIL",
+
+      resource:
+        path.startsWith("http://") ||
+        path.startsWith("https://")
+          ? path
+          : `http://localhost:5174/${path.replace(/^\/+/, "")}`,
+
+    },
+
+  });
 
 }
-
-
-run();

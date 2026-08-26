@@ -3,30 +3,26 @@ import type {
   CouncilBicanhEvidenceRetrievalResponse,
 } from "./CouncilBicanhEvidenceRetrievalContract";
 
-
 import {
   BrowserCouncilBicanhEvidenceFileProvider,
 } from "./BrowserCouncilBicanhEvidenceFileProvider";
 
 
-
 export class CouncilBicanhEvidenceRetrievalService {
-
 
   private readonly provider =
     new BrowserCouncilBicanhEvidenceFileProvider();
 
 
-
-  retrieve(
+  async retrieve(
     request:
       CouncilBicanhEvidenceRetrievalRequest,
   ):
-    CouncilBicanhEvidenceRetrievalResponse {
+    Promise<CouncilBicanhEvidenceRetrievalResponse> {
 
 
     const file =
-      this.provider.capture(
+      await this.provider.capture(
         request.resource,
       );
 
@@ -39,30 +35,27 @@ export class CouncilBicanhEvidenceRetrievalService {
       capability:
         "GET_FILE_EVIDENCE",
 
-
       available:
         file.available,
 
-
       evidence:
         file.available
-        ? {
+          ? {
 
-            kind:
-              "FILE_CONTENT",
+              kind:
+                "FILE_CONTENT",
 
-            resource:
-              file.resource,
+              resource:
+                file.resource,
 
-            content:
-              file.content ?? "",
+              content:
+                file.content ?? "",
 
-            capturedAt:
-              file.capturedAt,
+              capturedAt:
+                file.capturedAt,
 
-          }
-        : null,
-
+            }
+          : null,
 
       retrievedAt:
         new Date().toISOString(),

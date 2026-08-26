@@ -4,59 +4,121 @@ import {
   it,
 } from "vitest";
 
+
 import {
   queryBus,
 } from "../../../../communication";
+
+
 import {
   bootCommunication,
 } from "../../../../kernel/boot/bootCommunication";
 
+
+import type {
+  CouncilBicanhEvidenceRetrievalResponse,
+} from "../CouncilBicanhEvidenceRetrievalContract";
+
+
 describe(
-"MCK-BI-CANH-EVIDENCE-RETRIEVAL-008 Council File Content Retrieval",
-()=>{
+  "MCK-BI-CANH-EVIDENCE-RETRIEVAL-008 Council File Content Retrieval",
+  () => {
 
-it(
-"Council can retrieve src/App.tsx through Bì Cảnh",
-async()=>{
+    it(
+      "Council can retrieve src/App.tsx through Bí Cảnh",
+      async () => {
 
-await bootCommunication();
-
-
-const evidence =
-queryBus.execute<any>({
- name:
- "GET_FILE_CONTENT",
-
- payload:{
-   requester:
-   "COUNCIL",
-
-   path:
-   "src/App.tsx",
- }
-});
+        await bootCommunication();
 
 
-expect(evidence)
-.toBeDefined();
+        const evidence =
+          await queryBus.executeAsync<
+            CouncilBicanhEvidenceRetrievalResponse
+          >({
+
+            name:
+              "GET_FILE_EVIDENCE",
+
+            payload: {
+
+              requester:
+                "COUNCIL",
+
+              resource:
+                "http://localhost:5174/src/App.tsx",
+
+            },
+
+          });
 
 
-expect(evidence?.available)
-.toBe(true);
+        expect(
+          evidence,
+        )
+          .toBeDefined();
 
 
-expect(evidence?.path)
-.toBe(
-"src/App.tsx"
+        expect(
+          evidence,
+        )
+          .not
+          .toBeNull();
+
+
+        expect(
+          evidence?.source,
+        )
+          .toBe(
+            "BICANH",
+          );
+
+
+        expect(
+          evidence?.capability,
+        )
+          .toBe(
+            "GET_FILE_EVIDENCE",
+          );
+
+
+        expect(
+          evidence?.available,
+        )
+          .toBe(
+            true,
+          );
+
+
+        expect(
+          evidence?.evidence,
+        )
+          .not
+          .toBeNull();
+
+
+        expect(
+          evidence?.evidence?.kind,
+        )
+          .toBe(
+            "FILE_CONTENT",
+          );
+
+
+        expect(
+          evidence?.evidence?.resource,
+        )
+          .toBe(
+            "http://localhost:5174/src/App.tsx",
+          );
+
+
+        expect(
+          evidence?.evidence?.content,
+        )
+          .toBeTruthy();
+
+      },
+    );
+
+  },
 );
-
-
-expect(evidence?.content)
-.toContain(
-""
-);
-
-
-});
-
-});

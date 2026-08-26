@@ -1,33 +1,55 @@
-import type {
-  CouncilBicanhRealityAssessment,
-} from "./CouncilBicanhRealityAssessmentInvocation";
-
-export interface CouncilBicanhRealityAssessmentRequest {
-  readonly requester: string;
-  readonly checkpoint: string;
-}
-
 export interface CouncilBicanhRealityAssessmentResponse {
+
   readonly kind:
     "COUNCIL_BICANH_REALITY_ASSESSMENT";
 
-  readonly checkpoint: string;
+
+  readonly checkpoint:
+    string;
+
 
   readonly assessment:
-  CouncilBicanhRealityAssessment["assessment"];
+    "OBSERVED"
+    | "PARTIAL"
+    | "UNAVAILABLE";
 
-readonly severity:
-  CouncilBicanhRealityAssessment["severity"];
+
+  readonly severity:
+    "INFO"
+    | "WARNING"
+    | "CRITICAL";
+
 
   readonly evidence: {
-    readonly content: boolean;
-    readonly runtime: boolean;
-    readonly manifest: boolean;
+
+    readonly content:
+      boolean;
+
+    readonly runtime:
+      boolean;
+
+    readonly manifest:
+      boolean;
+
+    readonly file:
+      boolean;
+
   };
 
-  readonly finding: string;
 
-  readonly recommendation: string;
+  readonly finding:
+    string;
 
-  readonly assessedAt: string;
+
+  readonly recommendation:
+    string;
+
+
+  readonly fileEvidenceContent:
+    string | null;
+
+
+  readonly capturedAt:
+    string;
+
 }

@@ -16,16 +16,20 @@ import type {
 
 export class CouncilRealityAssessmentSurface {
 
-  get(
+  async get(
     request:
       CouncilRealityAssessmentSurfaceRequest,
-  ): CouncilRealityAssessmentSurfaceState {
+  ):
+    Promise<CouncilRealityAssessmentSurfaceState> {
 
 
     try {
 
       const assessment =
-        queryBus.execute<CouncilBicanhRealityAssessmentResponse>({
+        await queryBus.executeAsync<
+          CouncilBicanhRealityAssessmentResponse
+        >({
+
           name:
             "GET_BICANH_REALITY_ASSESSMENT",
 
@@ -37,7 +41,11 @@ export class CouncilRealityAssessmentSurface {
             checkpoint:
               request.checkpoint,
 
+            resource:
+              request.resource,
+
           },
+
         });
 
 
@@ -79,7 +87,6 @@ export class CouncilRealityAssessmentSurface {
 
 
     } catch (error) {
-
 
       return {
 

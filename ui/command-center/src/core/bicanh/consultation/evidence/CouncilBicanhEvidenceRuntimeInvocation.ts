@@ -1,4 +1,7 @@
-import { BrowserEvidenceRuntimeSource } from "../../evidence/runtime/BrowserEvidenceRuntimeSource";
+import {
+  queryBus,
+} from "../../../communication";
+
 
 import type {
   CouncilBicanhEvidenceRuntimeRequest,
@@ -7,25 +10,108 @@ import type {
 
 
 export class CouncilBicanhEvidenceRuntimeInvocation {
-  invoke(
-    request: CouncilBicanhEvidenceRuntimeRequest,
-  ): CouncilBicanhEvidenceRuntimeResponse {
-    void request;
 
-    const runtimeSource =
-      new BrowserEvidenceRuntimeSource();
+  invoke(
+    request:
+      CouncilBicanhEvidenceRuntimeRequest,
+  ):
+    CouncilBicanhEvidenceRuntimeResponse {
 
     const runtime =
-      runtimeSource.capture();
+      queryBus.execute<
+        CouncilBicanhEvidenceRuntimeResponse
+      >({
 
-    return {
-      ...runtime,
+        name:
+          "GET_RUNTIME",
 
-      capability: "GET_RUNTIME",
+        payload: {
 
-      available: true,
+          requester:
+            request.requester,
 
-      retrievedAt: new Date().toISOString(),
-    };
+        },
+
+      });
+
+
+    if (runtime === null) {
+
+      return {
+
+        source: {
+
+          url:
+            "",
+
+          route:
+            "",
+
+          title:
+            "",
+
+        },
+
+        capability:
+          "GET_RUNTIME",
+
+        available:
+          false,
+
+        capturedAt:
+          new Date().toISOString(),
+
+        document: {
+
+          readyState:
+            "complete",
+
+          hasBody:
+            false,
+
+          bodyChildCount:
+            0,
+
+        },
+
+        runtime: {
+
+          userAgent:
+            "",
+
+          online:
+            false,
+
+        },
+
+        rendering: {
+
+          hasRenderableSurface:
+            false,
+
+        },
+
+        health: {
+
+          errors: [
+            "GET_RUNTIME unavailable",
+          ],
+
+          warnings:
+            [],
+
+        },
+
+        retrievedAt:
+          new Date().toISOString(),
+
+      };
+
+    }
+
+
+    return runtime;
+
   }
+
 }

@@ -6,43 +6,91 @@ import type {
   CouncilBicanhEvidenceRuntimeResponse,
 } from "../../consultation/evidence/CouncilBicanhEvidenceRuntimeContract";
 
+import type {
+  CouncilBicanhEvidenceRetrievalResponse,
+} from "../retrieval/CouncilBicanhEvidenceRetrievalContract";
+
+
 export interface CouncilBicanhEvidenceBundleRequest {
-  readonly requester: string;
-  readonly checkpoint: string;
+
+  readonly requester:
+    string;
+
+  readonly checkpoint:
+    string;
+
+  readonly resource?:
+    string;
+
 }
+
 
 export interface CouncilBicanhEvidenceBundle {
-  readonly kind: "COUNCIL_BICANH_EVIDENCE_BUNDLE";
-  readonly checkpoint: string;
-  readonly available: boolean;
-  readonly capturedAt: string;
 
-  readonly content: CouncilBicanhEvidenceContentResponse;
-  readonly runtime: CouncilBicanhEvidenceRuntimeResponse;
+  readonly kind:
+    "COUNCIL_BICANH_EVIDENCE_BUNDLE";
 
-  readonly manifest: CouncilBicanhEvidenceManifest;
+  readonly checkpoint:
+    string;
+
+  readonly available:
+    boolean;
+
+  readonly capturedAt:
+    string;
+
+  readonly content:
+    CouncilBicanhEvidenceContentResponse;
+
+  readonly runtime:
+    CouncilBicanhEvidenceRuntimeResponse;
+
+  readonly fileEvidence:
+    CouncilBicanhEvidenceRetrievalResponse;
+
+  readonly manifest:
+    CouncilBicanhEvidenceManifest;
+
 }
+
 
 export interface CouncilBicanhEvidenceManifest {
-  readonly kind: "COUNCIL_BICANH_EVIDENCE_MANIFEST";
-  readonly checkpoint: string;
-  readonly capturedAt: string;
 
-  readonly sources: readonly [
-    "BICANH_CONTENT",
-    "BICANH_RUNTIME"
-  ];
+  readonly kind:
+    "COUNCIL_BICANH_EVIDENCE_MANIFEST";
 
-  readonly capabilities: readonly [
-    "GET_CONTENT",
-    "GET_RUNTIME"
-  ];
+  readonly checkpoint:
+    string;
 
-  readonly complete: boolean;
+  readonly capturedAt:
+    string;
+
+  readonly sources:
+    readonly [
+      "BICANH_CONTENT",
+      "BICANH_RUNTIME",
+      "BICANH_FILE_EVIDENCE"
+    ];
+
+  readonly capabilities:
+    readonly [
+      "GET_CONTENT",
+      "GET_RUNTIME",
+      "GET_FILE_EVIDENCE"
+    ];
+
+  readonly complete:
+    boolean;
+
 }
 
+
 export interface CouncilBicanhEvidenceBundleInvocation {
+
   invoke(
-    request: CouncilBicanhEvidenceBundleRequest,
-  ): CouncilBicanhEvidenceBundle;
+    request:
+      CouncilBicanhEvidenceBundleRequest,
+  ):
+    Promise<CouncilBicanhEvidenceBundle>;
+
 }

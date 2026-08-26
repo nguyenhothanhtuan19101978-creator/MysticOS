@@ -42,6 +42,18 @@ import {
   CouncilBicanhEvidenceRetrievalService,
 } from "../../bicanh/evidence/retrieval/CouncilBicanhEvidenceRetrievalService";
 
+import {
+  BrowserCouncilBicanhDashboardSnapshotProvider,
+} from "../../bicanh/evidence/dashboard/BrowserCouncilBicanhDashboardSnapshotProvider";
+
+import type {
+  EvidenceContentSnapshot,
+} from "../../bicanh/evidence/content/EvidenceContentContract";
+
+import {
+  BicanhConsultationGateway,
+} from "../../bicanh/consultation/BicanhConsultationGateway";
+
 
 export async function bootCommunication(): Promise<void> {
 
@@ -52,6 +64,12 @@ export async function bootCommunication(): Promise<void> {
   const evidenceRetrievalService =
   new CouncilBicanhEvidenceRetrievalService();
 
+  const dashboardSnapshotProvider =
+  new BrowserCouncilBicanhDashboardSnapshotProvider();
+
+
+  const councilConsultationGateway =
+  new BicanhConsultationGateway();
   //
   // Evidence Content
   //
@@ -70,6 +88,62 @@ export async function bootCommunication(): Promise<void> {
   },
 );
 
+//
+// Dashboard Snapshot
+//
+queryBus.register(
+  "GET_DASHBOARD_SNAPSHOT",
+  () => {
+
+    return dashboardSnapshotProvider.capture();
+
+  },
+);
+//
+// Browser Council Bridge
+//
+if (typeof window !== "undefined") {
+
+  window.__MYSTICOS_COUNCIL_GET_DASHBOARD_SNAPSHOT__ =
+    () =>
+      queryBus.execute<EvidenceContentSnapshot>({
+        name:
+          "GET_DASHBOARD_SNAPSHOT",
+
+        payload: {
+          requester:
+            "COUNCIL",
+        },
+      });
+
+
+  window.__MYSTICOS_COUNCIL_CONSULT__ =
+    (
+      question: string,
+    ) =>
+      councilConsultationGateway.consult({
+        requester:
+  "COUNCIL",
+        kind:
+          "EVIDENCE",
+
+        question,
+      });
+
+}
+
+//
+// Dashboard Snapshot
+//
+queryBus.register(
+  "GET_DASHBOARD_SNAPSHOT",
+  () => {
+
+    return captureCurrentEvidenceContent()
+      .content;
+
+  },
+);
 
   ///
 // Runtime Snapshot
@@ -95,7 +169,7 @@ queryBus.register(
 //
 // File Evidence Retrieval
 //
-queryBus.register(
+queryBus.registerAsync(
   "GET_FILE_EVIDENCE",
   (payload) => {
 
@@ -155,24 +229,52 @@ queryBus.register(
   );
 
 
+//
+// Evidence Manifest
+//
+queryBus.registerAsync(
+  "GET_EVIDENCE_MANIFEST",
+  async (payload) => {
 
-  //
-  // Evidence Manifest
-  //
-  queryBus.register(
-    "GET_EVIDENCE_MANIFEST",
-    () => {
+    const request =
+      (
+        payload ??
+        {
+          requester:
+            "COUNCIL",
 
-      return new CouncilBicanhEvidenceManifestInvocation()
-        .invoke(
-          {
-            requester: "COUNCIL",
-          },
-        );
+          checkpoint:
+            "LIVE",
+        }
+      ) as {
+        requester:
+          string;
 
-    },
-  );
+        checkpoint?:
+          string;
 
+        resource?:
+          string;
+      };
+
+
+    return await new CouncilBicanhEvidenceManifestInvocation()
+      .invoke({
+
+        requester:
+          request.requester,
+
+        checkpoint:
+          request.checkpoint ??
+          "LIVE",
+
+        resource:
+          request.resource,
+
+      });
+
+  },
+);
 
 
   //

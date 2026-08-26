@@ -1,4 +1,7 @@
-import { queryBus } from "../../../communication";
+import {
+  queryBus,
+} from "../../../communication";
+
 
 import type {
   CouncilBicanhEvidenceContentResponse,
@@ -18,52 +21,103 @@ import {
   CouncilBicanhEvidenceBundleAssembler,
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleAssembler";
 
+import type {
+  CouncilBicanhEvidenceRetrievalResponse,
+} from "../../evidence/retrieval/CouncilBicanhEvidenceRetrievalContract";
+
+
 export class CouncilBicanhEvidenceBundleInvocation
   implements InvocationContract
 {
+
   private readonly assembler =
     new CouncilBicanhEvidenceBundleAssembler();
 
-  invoke(
-    request: CouncilBicanhEvidenceBundleRequest,
-  ): CouncilBicanhEvidenceBundle {
+
+  async invoke(
+    request:
+      CouncilBicanhEvidenceBundleRequest,
+  ):
+    Promise<CouncilBicanhEvidenceBundle> {
+
+
     const content =
-  queryBus.execute<CouncilBicanhEvidenceContentResponse>({
-    name: "GET_CONTENT",
+      queryBus.execute<CouncilBicanhEvidenceContentResponse>({
+        name:
+          "GET_CONTENT",
 
-    payload: {
-      requester:
-        request.requester,
-    },
-  });
+        payload: {
+          requester:
+            request.requester,
+        },
+      });
 
 
-const runtime =
-  queryBus.execute<CouncilBicanhEvidenceRuntimeResponse>({
-    name: "GET_RUNTIME",
+    const runtime =
+      queryBus.execute<CouncilBicanhEvidenceRuntimeResponse>({
+        name:
+          "GET_RUNTIME",
 
-    payload: {
-      requester:
-        request.requester,
-    },
-  });
+        payload: {
+          requester:
+            request.requester,
+        },
+      });
+
+
+    const resource =
+      request.resource ??
+      "http://localhost:5174/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt";
+
+
+    const fileEvidence =
+      await queryBus.executeAsync<CouncilBicanhEvidenceRetrievalResponse>({
+        name:
+          "GET_FILE_EVIDENCE",
+
+        payload: {
+          requester:
+            request.requester,
+
+          resource,
+        },
+      });
+
 
     if (content === null) {
+
       throw new Error(
         "Council Evidence Bundle requires GET_CONTENT evidence",
       );
+
     }
 
+
     if (runtime === null) {
+
       throw new Error(
         "Council Evidence Bundle requires GET_RUNTIME evidence",
       );
+
     }
+
+
+    if (fileEvidence === null) {
+
+      throw new Error(
+        "Council Evidence Bundle requires GET_FILE_EVIDENCE evidence",
+      );
+
+    }
+
 
     return this.assembler.assemble(
       request,
       content,
       runtime,
+      fileEvidence,
     );
+
   }
+
 }

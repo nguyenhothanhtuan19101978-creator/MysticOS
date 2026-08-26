@@ -27,6 +27,12 @@ export class CouncilBicanhEvidenceFindingConsumer {
     const manifestComplete =
       bundle.manifest.complete === true;
 
+      const fileEvidenceContent =
+  bundle.fileEvidence.available === true &&
+  bundle.fileEvidence.evidence !== null
+    ? bundle.fileEvidence.evidence.content
+    : null;
+
 
     const rendering =
       bundle.runtime.rendering
@@ -135,11 +141,15 @@ export class CouncilBicanhEvidenceFindingConsumer {
 
       contentAvailable,
 
+      fileEvidenceContent,
+
 
       runtimeAvailable,
 
 
       manifestComplete,
+
+      
 
 
       runtimeSource:

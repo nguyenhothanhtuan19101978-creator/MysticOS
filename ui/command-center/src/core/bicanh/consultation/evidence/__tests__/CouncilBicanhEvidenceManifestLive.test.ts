@@ -1,85 +1,184 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
-import { queryBus } from "../../../../communication";
+
+import {
+  queryBus,
+} from "../../../../communication";
+
 
 import {
   bootCommunication,
 } from "../../../../kernel/boot/bootCommunication";
 
-import type {
-  CouncilBicanhEvidenceManifestResponse,
-} from "../CouncilBicanhEvidenceManifestContract";
 
 describe(
   "MCK-BI-CANH-CONSULTATION-013.4 — Council Live Evidence Manifest",
   () => {
+
     it(
       "Council requests live evidence manifest through Bí Cảnh communication",
       async () => {
+
         await bootCommunication();
 
-        const response =
-  queryBus.execute<CouncilBicanhEvidenceManifestResponse>({
-    name: "GET_EVIDENCE_MANIFEST",
-  });
 
-        expect(response).toBeDefined();
-        expect(response).not.toBeNull();
+        const response =
+          await queryBus.executeAsync<{
+            source:
+              "BICANH";
+
+            capability:
+              "GET_EVIDENCE_MANIFEST";
+
+            available:
+              boolean;
+
+            manifest: {
+
+              kind:
+                "COUNCIL_BICANH_EVIDENCE_MANIFEST";
+
+              checkpoint:
+                string;
+
+              capturedAt:
+                string;
+
+              sources:
+                readonly string[];
+
+              capabilities:
+                readonly string[];
+
+              complete:
+                boolean;
+
+            };
+
+            retrievedAt:
+              string;
+
+          }>({
+
+            name:
+              "GET_EVIDENCE_MANIFEST",
+
+            payload: {
+
+              requester:
+                "COUNCIL",
+
+              checkpoint:
+                "LIVE",
+
+              resource:
+                "http://localhost:5174/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+
+            },
+
+          });
+
+
+        expect(
+          response,
+        )
+          .not
+          .toBeNull();
+
 
         expect(
           response?.source,
-        ).toBe("BICANH");
+        )
+          .toBe(
+            "BICANH",
+          );
+
 
         expect(
           response?.capability,
-        ).toBe(
-          "GET_EVIDENCE_MANIFEST",
-        );
+        )
+          .toBe(
+            "GET_EVIDENCE_MANIFEST",
+          );
+
 
         expect(
           response?.available,
-        ).toBeDefined();
+        )
+          .toBe(
+            true,
+          );
+
 
         expect(
           response?.manifest,
-        ).toBeDefined();
+        )
+          .toBeDefined();
+
 
         expect(
           response?.manifest.kind,
-        ).toBe(
-          "COUNCIL_BICANH_EVIDENCE_MANIFEST",
-        );
+        )
+          .toBe(
+            "COUNCIL_BICANH_EVIDENCE_MANIFEST",
+          );
+
 
         expect(
           response?.manifest.checkpoint,
-        ).toBe("LIVE");
+        )
+          .toBe(
+            "LIVE",
+          );
+
 
         expect(
           response?.manifest.sources,
-        ).toEqual([
-          "BICANH_CONTENT",
-          "BICANH_RUNTIME",
-        ]);
+        )
+          .toEqual([
+            "BICANH_CONTENT",
+            "BICANH_RUNTIME",
+            "BICANH_FILE_EVIDENCE",
+          ]);
+
 
         expect(
           response?.manifest.capabilities,
-        ).toEqual([
-          "GET_CONTENT",
-          "GET_RUNTIME",
-        ]);
+        )
+          .toEqual([
+            "GET_CONTENT",
+            "GET_RUNTIME",
+            "GET_FILE_EVIDENCE",
+          ]);
+
 
         expect(
           response?.manifest.complete,
-        ).toBe(response?.available);
+        )
+          .toBe(
+            true,
+          );
 
-        expect(
-          response?.manifest.capturedAt,
-        ).toBeTruthy();
 
-        expect(
-          response?.retrievedAt,
-        ).toBeTruthy();
+        console.log(
+          "=== COUNCIL LIVE EVIDENCE MANIFEST ===",
+        );
+
+
+        console.log(
+          JSON.stringify(
+            response,
+            null,
+            2,
+          ),
+        );
+
       },
     );
+
   },
 );

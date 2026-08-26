@@ -57,6 +57,9 @@ describe(
           manifestComplete:
             true,
 
+            fileEvidenceContent:
+  null,
+
 
           runtimeSource:
             "browser",

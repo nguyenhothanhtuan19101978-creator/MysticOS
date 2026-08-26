@@ -3,40 +3,113 @@ export interface CouncilBicanhEvidenceFileProvider {
   capture(
     resource: string,
   ):
-  {
-    available: boolean;
-
-    resource: string;
-
-    content: string | null;
-
-    capturedAt: string;
-  };
+    Promise<{
+      available: boolean;
+      resource: string;
+      content: string | null;
+      capturedAt: string;
+    }>;
 
 }
 
 
-
 export class BrowserCouncilBicanhEvidenceFileProvider
-implements CouncilBicanhEvidenceFileProvider {
+  implements CouncilBicanhEvidenceFileProvider {
 
 
-  capture(
+  async capture(
     resource: string,
   ) {
 
-    return {
+    const capturedAt =
+      new Date().toISOString();
 
-      available: false,
 
-      resource,
+    const baseOrigin =
+      typeof globalThis.location !== "undefined" &&
+      globalThis.location.origin &&
+      globalThis.location.origin !== "null"
+        ? globalThis.location.origin
+        : "http://localhost:5174";
 
-      content: null,
 
-      capturedAt:
-        new Date().toISOString(),
+    const resolvedResource =
+      resource.startsWith("http://") ||
+      resource.startsWith("https://")
+        ? resource
+        : new URL(
+            resource,
+            baseOrigin,
+          ).toString();
 
-    };
+
+    try {
+
+      const response =
+        await fetch(
+          resolvedResource,
+        );
+
+
+      if (!response.ok) {
+
+        return {
+
+          available:
+            false,
+
+          resource:
+
+            resource,
+
+          content:
+            null,
+
+          capturedAt,
+
+        };
+
+      }
+
+
+      const content =
+        await response.text();
+
+
+      return {
+
+        available:
+          true,
+
+        resource:
+
+          resource,
+
+        content,
+
+        capturedAt,
+
+      };
+
+    } catch {
+
+      return {
+
+        available:
+          false,
+
+        resource:
+
+          resource,
+
+        content:
+          null,
+
+        capturedAt,
+
+      };
+
+    }
 
   }
 

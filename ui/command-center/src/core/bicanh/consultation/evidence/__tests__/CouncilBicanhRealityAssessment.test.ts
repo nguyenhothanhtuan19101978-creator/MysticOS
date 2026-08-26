@@ -24,17 +24,15 @@ describe(
   "MCK-BI-CANH-CONSULTATION-014.1 — Council Reality Assessment Gateway",
   () => {
 
-
     it(
       "Council receives filtered Reality Assessment from Bí Cảnh",
       async () => {
-
 
         await bootCommunication();
 
 
         const assessment =
-          queryBus.execute<CouncilBicanhRealityAssessmentResponse>({
+          await queryBus.executeAsync<CouncilBicanhRealityAssessmentResponse>({
             name:
               "GET_BICANH_REALITY_ASSESSMENT",
 
@@ -45,6 +43,9 @@ describe(
 
               checkpoint:
                 "CURRENT",
+
+              resource:
+                "http://localhost:5174/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
 
             },
 
@@ -79,6 +80,11 @@ describe(
 
 
         expect(
+          assessment?.evidence.file,
+        ).toBe(true);
+
+
+        expect(
           assessment?.finding,
         ).toBeTruthy();
 
@@ -86,6 +92,7 @@ describe(
         expect(
           assessment?.recommendation,
         ).toBeTruthy();
+
 
       },
     );
