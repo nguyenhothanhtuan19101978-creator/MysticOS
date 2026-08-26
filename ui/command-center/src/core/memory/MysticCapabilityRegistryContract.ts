@@ -1,3 +1,12 @@
+export type MysticCapabilityType =
+  | "CAPABILITY"
+  | "TOOL"
+  | "SERVICE"
+  | "WORKFLOW"
+  | "MODULE"
+  | "RESOURCE";
+
+
 export type MysticCapabilityStatus =
   | "ONLINE"
   | "AVAILABLE"
@@ -9,25 +18,41 @@ export interface MysticCapabilityRecord {
 
   readonly id: string;
 
+
   /**
    * Human-readable function name.
    */
   readonly name: string;
+
 
   /**
    * MysticOS functional domain.
    */
   readonly domain: string;
 
+
+  /**
+   * Extensible classification.
+   *
+   * Optional for backward compatibility with
+   * existing capability registrations.
+   */
+  readonly type?:
+    MysticCapabilityType;
+
+
   /**
    * What the function does.
    */
   readonly description: string;
 
+
   /**
    * Current availability state.
    */
-  readonly status: MysticCapabilityStatus;
+  readonly status:
+    MysticCapabilityStatus;
+
 
   /**
    * Exact syntax used to invoke the function.
@@ -37,6 +62,7 @@ export interface MysticCapabilityRecord {
    */
   readonly syntax: string;
 
+
   /**
    * Concrete execution path inside MysticOS.
    *
@@ -45,15 +71,40 @@ export interface MysticCapabilityRecord {
    */
   readonly executionPath: string;
 
+
   /**
    * Optional evidence or verification reference.
    */
   readonly evidence?: string;
 
+
+  /**
+   * Optional checkpoint.
+   */
+  readonly checkpoint?: string;
+
+
+  /**
+   * Optional consumers / usages.
+   */
+  readonly usedBy?:
+    readonly string[];
+
+
   /**
    * Registration origin.
    */
   readonly registeredAt: string;
+
+
+  /**
+   * Extensible metadata.
+   */
+  readonly metadata?:
+    Readonly<
+      Record<string, unknown>
+    >;
+
 }
 
 
@@ -62,8 +113,10 @@ export interface MysticCapabilityRegistry {
   list():
     readonly MysticCapabilityRecord[];
 
+
   register(
-    capability: MysticCapabilityRecord,
+    capability:
+      MysticCapabilityRecord,
   ): void;
 
 }

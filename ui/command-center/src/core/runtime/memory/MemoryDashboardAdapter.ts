@@ -1,109 +1,117 @@
-// src/core/runtime/memory/MemoryDashboardAdapter.ts
-
-
 import {
-
-    memoryRuntimeMonitor
-
-}
-
-from "./MemoryRuntimeMonitor";
-
+  memoryRuntimeMonitor,
+} from "./MemoryRuntimeMonitor";
 
 
 import type {
-
-    MemoryDashboardState
-
-}
-
-from "./MemoryDashboardState";
+  MemoryDashboardState,
+} from "./MemoryDashboardState";
 
 
+import {
+  mysticMemoryCapabilityService,
+} from "../../memory/MysticMemoryCapabilityService";
 
+
+import {
+  mysticSystemMemoryService,
+} from "../../memory/MysticSystemMemoryService";
 
 
 export class MemoryDashboardAdapter {
 
 
-
-    getState():
-
+  getState():
     MemoryDashboardState {
 
+    const runtime =
+      memoryRuntimeMonitor.status();
 
 
-        const runtime =
-
-            memoryRuntimeMonitor
-            .status();
-
+    const capabilities =
+      mysticMemoryCapabilityService
+        .getCapabilities();
 
 
+    const tools =
+      mysticSystemMemoryService
+        .getTools();
 
 
-        return {
+    const functions =
+      mysticSystemMemoryService
+        .getFunctions();
 
 
-            healthScore:
-
-                runtime.memory.active
-
-                ?
-
-                100
-
-                :
-
-                0,
+    const verified =
+      mysticMemoryCapabilityService
+        .getVerifiedCapabilities();
 
 
+    const unused =
+      mysticMemoryCapabilityService
+        .getUnusedCapabilities();
 
 
+    return {
 
-            learningStatus:
-
-                "ready",
-
-
-
-
-
-            evolutionStatus:
-
-                "monitoring",
+      healthScore:
+        runtime.memory.active
+          ? 100
+          : 0,
 
 
+      learningStatus:
+        "ready",
 
 
-
-            activityCount:
-
-                runtime.telemetry.total,
+      evolutionStatus:
+        "monitoring",
 
 
+      activityCount:
+        runtime.telemetry.total,
 
 
-
-            lastUpdate:
-
-                Date.now()
+      lastUpdate:
+        Date.now(),
 
 
+      capabilityCount:
+        capabilities.length,
 
-        };
+
+      toolCount:
+        tools.length,
 
 
-    }
+      functionCount:
+        functions.length,
 
+
+      verifiedCapabilityCount:
+        verified.length,
+
+
+      unusedCapabilityCount:
+        unused.length,
+
+
+      capabilities,
+
+
+      tools,
+
+
+      functions,
+
+    };
+
+  }
 
 
 }
 
 
-
-
-
 export const memoryDashboardAdapter =
-
-    new MemoryDashboardAdapter();
+  new MemoryDashboardAdapter();

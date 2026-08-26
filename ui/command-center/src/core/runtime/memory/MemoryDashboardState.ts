@@ -1,49 +1,109 @@
-// src/core/runtime/memory/MemoryDashboardState.ts
+import type {
+  MysticCapabilityRecord,
+} from "../../memory/MysticCapabilityRegistryContract";
+
+
+import type {
+  MysticMemoryFunctionRecord,
+} from "../../memory/MysticMemoryFunctionContract";
 
 
 export interface MemoryDashboardState {
 
-
-    healthScore:number;
-
-
-    learningStatus:string;
+  healthScore:
+    number;
 
 
-    evolutionStatus:string;
+  learningStatus:
+    string;
 
 
-    activityCount:number;
+  evolutionStatus:
+    string;
 
 
-    lastUpdate:number;
+  activityCount:
+    number;
 
+
+  lastUpdate:
+    number;
+
+
+  capabilityCount:
+    number;
+
+
+  toolCount:
+    number;
+
+
+  functionCount:
+    number;
+
+
+  verifiedCapabilityCount:
+    number;
+
+
+  unusedCapabilityCount:
+    number;
+
+
+  capabilities:
+    readonly MysticCapabilityRecord[];
+
+
+  tools:
+    readonly MysticCapabilityRecord[];
+
+
+  functions:
+    readonly MysticMemoryFunctionRecord[];
 
 }
 
 
-
-
-
-
 export const emptyMemoryDashboardState:
+  MemoryDashboardState = {
 
-MemoryDashboardState = {
+    healthScore:
+      0,
 
+    learningStatus:
+      "idle",
 
-    healthScore:0,
+    evolutionStatus:
+      "idle",
 
+    activityCount:
+      0,
 
-    learningStatus:"idle",
+    lastUpdate:
+      Date.now(),
 
+    capabilityCount:
+      0,
 
-    evolutionStatus:"idle",
+    toolCount:
+      0,
 
+    functionCount:
+      0,
 
-    activityCount:0,
+    verifiedCapabilityCount:
+      0,
 
+    unusedCapabilityCount:
+      0,
 
-    lastUpdate:Date.now()
+    capabilities:
+      [],
 
+    tools:
+      [],
 
-};
+    functions:
+      [],
+
+  };

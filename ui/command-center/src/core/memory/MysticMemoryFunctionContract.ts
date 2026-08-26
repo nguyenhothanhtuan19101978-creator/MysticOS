@@ -1,10 +1,23 @@
+export type MysticMemoryEntryType =
+  | "FUNCTION"
+  | "TOOL"
+  | "WORKFLOW";
+
+
 export interface MysticMemoryExecutionPath {
+
   id: string;
+
   label: string;
-  path: readonly string[];
+
+  path:
+    readonly string[];
+
 }
 
+
 export interface MysticMemoryFunctionRecord {
+
   id: string;
 
   name: string;
@@ -13,9 +26,37 @@ export interface MysticMemoryFunctionRecord {
 
   description: string;
 
-  syntax: readonly string[];
+  type?:
+    MysticMemoryEntryType;
 
-  executionPaths: readonly MysticMemoryExecutionPath[];
 
-  evidence?: string;
+  syntax:
+    readonly string[];
+
+
+  executionPaths:
+    readonly MysticMemoryExecutionPath[];
+
+
+  evidence?:
+    string;
+
+
+  checkpoint?:
+    string;
+
+
+  status?:
+    "AVAILABLE"
+    | "ONLINE"
+    | "UNKNOWN";
+
+
+  usedBy?:
+    readonly string[];
+
+
+  metadata?:
+    Readonly<Record<string, unknown>>;
+
 }

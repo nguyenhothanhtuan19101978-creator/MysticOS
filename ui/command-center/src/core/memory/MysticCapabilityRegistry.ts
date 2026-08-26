@@ -15,7 +15,29 @@ implements MysticCapabilityRegistry {
   register(
     capability:
       MysticCapabilityRecord,
-  ): void {
+  ):
+    void {
+
+    const existingIndex =
+      this.capabilities.findIndex(
+        existing =>
+          existing.id === capability.id,
+      );
+
+
+    if (
+      existingIndex >= 0
+    ) {
+
+      this.capabilities[
+        existingIndex
+      ] =
+        capability;
+
+      return;
+
+    }
+
 
     this.capabilities.push(
       capability,
@@ -34,3 +56,7 @@ implements MysticCapabilityRegistry {
   }
 
 }
+
+
+export const mysticCapabilityRegistry =
+  new DefaultMysticCapabilityRegistry();

@@ -2,6 +2,12 @@ import {
   MysticCapabilityCatalog,
 } from "./MysticCapabilityCatalog";
 
+
+import {
+  mysticCapabilityRegistry,
+} from "./MysticCapabilityRegistry";
+
+
 import type {
   MysticCapabilityRecord,
 } from "./MysticCapabilityRegistryContract";
@@ -11,36 +17,82 @@ export class MysticMemoryCapabilityService {
 
 
   getCapabilities():
-    readonly MysticCapabilityRecord[]
-  {
+    readonly MysticCapabilityRecord[] {
+
+    const catalog =
+      [
+        ...MysticCapabilityCatalog,
+      ];
+
+
+    const registered =
+      mysticCapabilityRegistry.list();
+
+
+    const merged =
+      new Map<
+        string,
+        MysticCapabilityRecord
+      >();
+
+
+    for (
+      const capability
+      of catalog
+    ) {
+
+      merged.set(
+        capability.id,
+        {
+          type:
+            "CAPABILITY",
+
+          ...capability,
+        },
+      );
+
+    }
+
+
+    for (
+      const capability
+      of registered
+    ) {
+
+      merged.set(
+        capability.id,
+        capability,
+      );
+
+    }
+
 
     return [
-      ...MysticCapabilityCatalog,
+      ...merged.values(),
     ];
 
   }
 
 
   getCapability(
-    id: string,
+    id:
+      string,
   ):
-    MysticCapabilityRecord |
-    undefined
-  {
+    MysticCapabilityRecord
+    | undefined {
 
     return this
       .getCapabilities()
       .find(
         capability =>
-          capability.id === id
+          capability.id === id,
       );
 
   }
 
 
   getDomains():
-    readonly string[]
-  {
+    readonly string[] {
 
     return Array.from(
       new Set(
@@ -48,27 +100,77 @@ export class MysticMemoryCapabilityService {
           .getCapabilities()
           .map(
             capability =>
-              capability.domain
-          )
-      )
+              capability.domain,
+          ),
+      ),
     );
 
   }
 
 
   getCapabilitiesByDomain(
-    domain: string,
+    domain:
+      string,
   ):
-    readonly MysticCapabilityRecord[]
-  {
+    readonly MysticCapabilityRecord[] {
 
     return this
       .getCapabilities()
       .filter(
         capability =>
-          capability.domain === domain
+          capability.domain === domain,
+      );
+
+  }
+
+
+  getCapabilitiesByType(
+    type:
+      MysticCapabilityRecord["type"],
+  ):
+    readonly MysticCapabilityRecord[] {
+
+    return this
+      .getCapabilities()
+      .filter(
+        capability =>
+          capability.type === type,
+      );
+
+  }
+
+
+  getVerifiedCapabilities():
+    readonly MysticCapabilityRecord[] {
+
+    return this
+      .getCapabilities()
+      .filter(
+        capability =>
+          Boolean(
+            capability.evidence ||
+            capability.checkpoint,
+          ),
+      );
+
+  }
+
+
+  getUnusedCapabilities():
+    readonly MysticCapabilityRecord[] {
+
+    return this
+      .getCapabilities()
+      .filter(
+        capability =>
+          !capability.usedBy ||
+          capability.usedBy.length === 0,
       );
 
   }
 
 }
+
+
+export const mysticMemoryCapabilityService =
+  new MysticMemoryCapabilityService();
