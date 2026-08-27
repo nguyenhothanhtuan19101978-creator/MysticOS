@@ -431,10 +431,10 @@ describe(
         createMainScreenCompositionRuntime();
 
       expect(
-        runtime.composition.id,
-      ).toBe(
-        "MCK-UI-SCREEN-001.1",
-      );
+  runtime.composition.id,
+).toBe(
+  "mystic-os.main-screen-composition",
+);
 
       expect(
         runtime.composition.schemaVersion,

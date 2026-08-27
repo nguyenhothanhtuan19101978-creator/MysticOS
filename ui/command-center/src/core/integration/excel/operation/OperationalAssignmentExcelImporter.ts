@@ -1,4 +1,4 @@
-﻿import type {
+import type {
     OperationalAssignment
 } from "../../../operation/assignment/OperationalAssignment";
 
@@ -13,11 +13,19 @@ import type {
 
 export class OperationalAssignmentExcelImporter {
 
+    private readonly mapper:
+        OperationalAssignmentExcelMapper;
+
+
     constructor(
-        private readonly mapper:
+        mapper:
             OperationalAssignmentExcelMapper =
                 new OperationalAssignmentExcelMapper()
-    ) {}
+    ) {
+
+        this.mapper = mapper;
+
+    }
 
 
     import(

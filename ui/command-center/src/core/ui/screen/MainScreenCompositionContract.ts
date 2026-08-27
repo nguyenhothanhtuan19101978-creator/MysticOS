@@ -17,7 +17,7 @@ export const MAIN_SCREEN_CONTRACT_ID =
 
 
 export const MAIN_SCREEN_COMPOSITION_ID =
-  "MCK-UI-SCREEN-001.1" as const;
+  "mystic-os.main-screen-composition" as const;
 
 // ============================================================
 // LAYERS

@@ -15,6 +15,8 @@ const createAssignment = (
     status: "PLANNING",
     evidenceRequired: false,
     source: "EXCEL",
+    createdAt: "2026-08-27T10:00:00Z",
+    updatedAt: "2026-08-27T10:00:00Z",
 });
 
 describe(

@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   CouncilBicanhEvidenceRetrievalRequest,
   CouncilBicanhEvidenceRetrievalResponse,
 } from "./CouncilBicanhEvidenceRetrievalContract";
@@ -7,11 +7,27 @@ import {
   BrowserCouncilBicanhEvidenceFileProvider,
 } from "./BrowserCouncilBicanhEvidenceFileProvider";
 
+import type {
+  CouncilBicanhEvidenceFileProvider,
+} from "./CouncilBicanhEvidenceFileProvider";
+
 
 export class CouncilBicanhEvidenceRetrievalService {
 
-  private readonly provider =
-    new BrowserCouncilBicanhEvidenceFileProvider();
+  private readonly provider:
+    CouncilBicanhEvidenceFileProvider;
+
+
+  constructor(
+    provider:
+      CouncilBicanhEvidenceFileProvider =
+        new BrowserCouncilBicanhEvidenceFileProvider(),
+  ) {
+
+    this.provider =
+      provider;
+
+  }
 
 
   async retrieve(
@@ -19,7 +35,6 @@ export class CouncilBicanhEvidenceRetrievalService {
       CouncilBicanhEvidenceRetrievalRequest,
   ):
     Promise<CouncilBicanhEvidenceRetrievalResponse> {
-
 
     const file =
       await this.provider.capture(
@@ -46,7 +61,7 @@ export class CouncilBicanhEvidenceRetrievalService {
                 "FILE_CONTENT",
 
               resource:
-                file.resource,
+                request.resource,
 
               content:
                 file.content ?? "",

@@ -1,4 +1,4 @@
-﻿import type {
+import type {
     OperationalAssignmentRealitySyncContract
 }
 from "./contracts/OperationalAssignmentRealitySyncContract";
@@ -22,18 +22,38 @@ export class OperationalAssignmentRealitySyncEngine
     implements OperationalAssignmentRealitySyncContract {
 
 
+    private readonly registry:
+        OperationalAssignmentRealityRegistry;
+
+    private readonly evidenceBuilder:
+        OperationalAssignmentEvidenceBuilder;
+
+    private readonly evidenceStore:
+        OperationalAssignmentEvidenceStore;
+
+
     constructor(
 
-        private readonly registry:
+        registry:
             OperationalAssignmentRealityRegistry,
 
-        private readonly evidenceBuilder:
+        evidenceBuilder:
             OperationalAssignmentEvidenceBuilder,
 
-        private readonly evidenceStore:
+        evidenceStore:
             OperationalAssignmentEvidenceStore
 
-    ) {}
+    ) {
+
+        this.registry = registry;
+
+        this.evidenceBuilder =
+            evidenceBuilder;
+
+        this.evidenceStore =
+            evidenceStore;
+
+    }
 
 
     async sync(

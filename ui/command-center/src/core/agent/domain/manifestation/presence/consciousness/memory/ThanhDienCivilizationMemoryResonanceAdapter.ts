@@ -85,10 +85,10 @@ export function bindThanhDienCivilizationMemoryResonance(
 
 
         evidenceReferences:
-            [
-                ...state.evidenceReferences,
-                "civilization-memory-resonance-binding"
-            ]
+    [
+        ...state.evidenceReferences,
+        "memory-resonance-binding"
+    ]
 
     };
 

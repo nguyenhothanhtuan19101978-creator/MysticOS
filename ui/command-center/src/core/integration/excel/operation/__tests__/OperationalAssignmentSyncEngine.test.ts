@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 
 import { OperationalAssignmentSyncEngine }
     from "../OperationalAssignmentSyncEngine";
@@ -19,7 +19,7 @@ import { OperationalAssignmentRealitySyncEngine }
     from "../reality/OperationalAssignmentRealitySyncEngine";
 
 import type { OperationalAssignment }
-    from "../../../operation/assignment/OperationalAssignment";
+    from "../../../../operation/assignment/OperationalAssignment";
 
 
 describe("OperationalAssignmentSyncEngine", () => {

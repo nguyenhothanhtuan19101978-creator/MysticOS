@@ -1,4 +1,4 @@
-import {
+﻿import {
   readFileSync,
   existsSync,
 } from "fs";
@@ -13,10 +13,9 @@ import type {
 
 
 export class NodeCouncilBicanhEvidenceFileProvider
-implements CouncilBicanhEvidenceFileProvider {
+  implements CouncilBicanhEvidenceFileProvider {
 
-
-  capture(
+  async capture(
     resource: string,
   ) {
 
@@ -26,40 +25,29 @@ implements CouncilBicanhEvidenceFileProvider {
         resource,
       );
 
+    const capturedAt =
+      new Date().toISOString();
 
     if (!existsSync(absolutePath)) {
 
       return {
-
         available: false,
-
         resource,
-
         content: null,
-
-        capturedAt:
-          new Date().toISOString(),
-
+        capturedAt,
       };
 
     }
 
-
     return {
-
       available: true,
-
       resource,
-
       content:
         readFileSync(
           absolutePath,
           "utf-8",
         ),
-
-      capturedAt:
-        new Date().toISOString(),
-
+      capturedAt,
     };
 
   }

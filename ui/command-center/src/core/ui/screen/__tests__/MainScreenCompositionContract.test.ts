@@ -16,9 +16,11 @@ import {
   validateMainScreenCompositionContract,
 } from "../MainScreenCompositionContract";
 
+
 describe(
-  "MCK-UI-SCREEN-001.1 â€” Main Screen Composition Contract",
+  "MCK-UI-SCREEN-001.1 — Main Screen Composition Contract",
   () => {
+
     it("defines the canonical schema", () => {
       expect(
         MAIN_SCREEN_COMPOSITION_CONTRACT.schemaVersion,
@@ -26,13 +28,16 @@ describe(
 
       expect(
         MAIN_SCREEN_COMPOSITION_CONTRACT.id,
-      ).toBe("MCK-UI-SCREEN-001.1");
+      ).toBe(
+        "mystic-os.main-screen-composition",
+      );
     });
 
+
     it("defines the canonical screen surfaces", () => {
-      expect(MAIN_SCREEN_SURFACES).toHaveLength(
-        6,
-      );
+      expect(
+        MAIN_SCREEN_SURFACES,
+      ).toHaveLength(6);
 
       expect(
         MAIN_SCREEN_SURFACES.map(
@@ -49,6 +54,7 @@ describe(
       ]);
     });
 
+
     it("keeps reality as the deepest visual layer", () => {
       const reality =
         MAIN_SCREEN_SURFACES.find(
@@ -57,12 +63,17 @@ describe(
             MainScreenSurface.REALITY,
         );
 
-      expect(reality?.layer).toBe(
+      expect(
+        reality?.layer,
+      ).toBe(
         MainScreenLayer.REALITY,
       );
 
-      expect(reality?.required).toBe(true);
+      expect(
+        reality?.required,
+      ).toBe(true);
     });
+
 
     it("keeps presence above reality", () => {
       const reality =
@@ -86,15 +97,18 @@ describe(
       );
     });
 
+
     it("requires the primary composition surfaces", () => {
       const requiredSurfaces =
-        MAIN_SCREEN_SURFACES.filter(
-          (surface) =>
-            surface.required,
-        ).map(
-          (surface) =>
-            surface.surface,
-        );
+        MAIN_SCREEN_SURFACES
+          .filter(
+            (surface) =>
+              surface.required,
+          )
+          .map(
+            (surface) =>
+              surface.surface,
+          );
 
       expect(
         requiredSurfaces,
@@ -107,6 +121,7 @@ describe(
         ]),
       );
     });
+
 
     it("keeps intelligence optional", () => {
       const intelligence =
@@ -121,6 +136,7 @@ describe(
       ).toBe(false);
     });
 
+
     it("keeps system overlay optional", () => {
       const system =
         MAIN_SCREEN_SURFACES.find(
@@ -134,6 +150,7 @@ describe(
       ).toBe(false);
     });
 
+
     it("defines desktop responsive mode", () => {
       const desktop =
         MAIN_SCREEN_RESPONSIVE_CONTRACTS.find(
@@ -142,7 +159,9 @@ describe(
             MainScreenResponsiveMode.DESKTOP,
         );
 
-      expect(desktop).toBeDefined();
+      expect(
+        desktop,
+      ).toBeDefined();
 
       expect(
         desktop?.fullViewportReality,
@@ -153,6 +172,7 @@ describe(
       ).toBe(false);
     });
 
+
     it("defines tablet responsive mode", () => {
       const tablet =
         MAIN_SCREEN_RESPONSIVE_CONTRACTS.find(
@@ -161,7 +181,9 @@ describe(
             MainScreenResponsiveMode.TABLET,
         );
 
-      expect(tablet).toBeDefined();
+      expect(
+        tablet,
+      ).toBeDefined();
 
       expect(
         tablet?.fullViewportReality,
@@ -172,6 +194,7 @@ describe(
       ).toBe(true);
     });
 
+
     it("defines mobile responsive mode", () => {
       const mobile =
         MAIN_SCREEN_RESPONSIVE_CONTRACTS.find(
@@ -180,7 +203,9 @@ describe(
             MainScreenResponsiveMode.MOBILE,
         );
 
-      expect(mobile).toBeDefined();
+      expect(
+        mobile,
+      ).toBeDefined();
 
       expect(
         mobile?.fullViewportReality,
@@ -195,6 +220,7 @@ describe(
       ).toBe(true);
     });
 
+
     it("uses IDLE as the default visual state", () => {
       expect(
         DEFAULT_MAIN_SCREEN_STATE.visualState,
@@ -203,11 +229,13 @@ describe(
       );
     });
 
+
     it("starts without an active surface", () => {
       expect(
         DEFAULT_MAIN_SCREEN_STATE.activeSurface,
       ).toBeNull();
     });
+
 
     it("defaults to desktop composition", () => {
       expect(
@@ -217,6 +245,7 @@ describe(
       );
     });
 
+
     it("validates the canonical contract", () => {
       expect(
         validateMainScreenCompositionContract(
@@ -224,6 +253,7 @@ describe(
         ),
       ).toBe(true);
     });
+
 
     it("rejects an invalid contract identity", () => {
       const invalid = {
@@ -237,6 +267,6 @@ describe(
         ),
       ).toBe(false);
     });
+
   },
 );
-

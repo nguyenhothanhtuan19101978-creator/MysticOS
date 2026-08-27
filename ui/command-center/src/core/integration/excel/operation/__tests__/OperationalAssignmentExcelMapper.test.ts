@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 
 import { OperationalAssignmentExcelMapper } from "../OperationalAssignmentExcelMapper";
 
-import type { OperationalAssignment } from "../../../operation/assignment/OperationalAssignment";
+import type { OperationalAssignment } from "../../../../operation/assignment/OperationalAssignment";
 import type { OperationalAssignmentExcelRow } from "../contracts/OperationalAssignmentExcelContract";
 
 
