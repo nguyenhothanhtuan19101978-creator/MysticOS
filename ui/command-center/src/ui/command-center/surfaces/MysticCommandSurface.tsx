@@ -13,29 +13,12 @@ import {
 } from "../evidence/EvidenceDashboard";
 
 
-import {
-    RealityHealthPanel,
-} from "./RealityHealthPanel";
 
 
 import {
     CommandActionPanel,
 } from "./CommandActionPanel";
 
-
-import {
-    CommandHistoryPanel,
-} from "./CommandHistoryPanel";
-
-
-import {
-    CommandEvidenceTimelinePanel,
-} from "./CommandEvidenceTimelinePanel";
-
-
-import {
-    GovernanceEvidencePanel,
-} from "./GovernanceEvidencePanel";
 
 
 import {
@@ -48,9 +31,7 @@ import {
 } from "./CommandIntelligencePanel";
 
 
-import {
-    mapCommandHistory,
-} from "./CommandHistoryMapper";
+
 
 
 import {
@@ -63,9 +44,7 @@ import {
 } from "./RealityEvidenceMapper";
 
 
-import {
-    mapGovernanceEvidence,
-} from "./GovernanceEvidenceMapper";
+
 
 
 import {
@@ -182,13 +161,7 @@ export function MysticCommandSurface({
      * ------------------------------------------------------------
      */
 
-    const commandHistory =
-
-        mapCommandHistory(
-
-            commandFeedback
-
-        );
+    
 
 
     const commandEvidence =
@@ -216,14 +189,7 @@ export function MysticCommandSurface({
         );
 
 
-    const governanceEvidence =
-
-        mapGovernanceEvidence(
-
-            commandFeedback
-
-        );
-
+    
 
     const constitutionDecision =
 
@@ -579,7 +545,7 @@ export function MysticCommandSurface({
 
                 {/* ------------------------------------------------
                    Reality Health
-                   ------------------------------------------------ */}
+                   ------------------------------------------------ 
 
                 <RealityHealthPanel
 
@@ -589,13 +555,13 @@ export function MysticCommandSurface({
 
                     message="Runtime operational"
 
-                />
+                />/}
 
 
 
                 {/* ------------------------------------------------
                    Command History
-                   ------------------------------------------------ */}
+                   ------------------------------------------------ 
 
                 <CommandHistoryPanel
 
@@ -603,13 +569,13 @@ export function MysticCommandSurface({
                         commandHistory
                     }
 
-                />
+                />/}
 
 
 
                 {/* ------------------------------------------------
                    Living Evidence
-                   ------------------------------------------------ */}
+                   ------------------------------------------------ *
 
                 <CommandEvidenceTimelinePanel
 
@@ -617,13 +583,13 @@ export function MysticCommandSurface({
                         commandEvidence
                     }
 
-                />
+                />/}
 
 
 
                 {/* ------------------------------------------------
                    Governance Evidence
-                   ------------------------------------------------ */}
+                   ------------------------------------------------ 
 
                 <GovernanceEvidencePanel
 
@@ -631,7 +597,7 @@ export function MysticCommandSurface({
                         governanceEvidence
                     }
 
-                />
+                />/}
 
 
 
