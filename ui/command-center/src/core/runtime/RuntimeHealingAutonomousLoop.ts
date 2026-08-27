@@ -294,19 +294,11 @@ export class RuntimeHealingAutonomousLoop {
 
 
 
-        let healingReport:any = null;
-
-
-
-        if(
-            insight.healingRequired
-        ){
-
-            healingReport =
-
-                this.intelligence.heal();
-
-        }
+        /*
+         * Intelligence observes and reasons only.
+         * Healing execution must remain behind the Governance boundary.
+         */
+        const healingReport:any = null;
 
 
 
