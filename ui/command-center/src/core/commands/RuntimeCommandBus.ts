@@ -1,121 +1,73 @@
 // src/core/commands/RuntimeCommandBus.ts
 
-
 import type {
-
     RuntimeCommand
-
-}
-
-from "./RuntimeCommand";
-
-
+} from "./RuntimeCommand";
 
 import {
-
-    commandExecutor
-
-}
-
-from "./CommandExecutor";
+    runtimeCommandRegistry
+} from "./RuntimeCommandRegistry";
 
 
-
-export type CommandHandler =
-
-(
-
+export type CommandHandler = (
     command: RuntimeCommand
-
-)
-
-=> void;
-
+) => unknown | Promise<unknown>;
 
 
 export class RuntimeCommandBus {
 
-
-
     private handlers:
-
-    CommandHandler[] = [];
-
-
+        CommandHandler[] = [];
 
 
     register(
-
         handler: CommandHandler
-
-    ){
+    ): void {
 
         this.handlers.push(
-
             handler
-
         );
 
     }
 
 
-
-
     constructor(){
-
 
         this.register(
 
             command => {
 
-
-                commandExecutor.execute({
-
-                    commandId:
-                        command.id,
-
-
-                    actorId:
-                        "FOUNDER-001",
-
-
-                });
-
+                return runtimeCommandRegistry.execute(
+                    command.type,
+                    command.payload
+                );
 
             }
 
         );
 
-
     }
 
 
-
-
-    dispatch(
-
+    async dispatch(
         command: RuntimeCommand
+    ): Promise<unknown[]> {
 
-    ){
+        return await Promise.all(
 
+            this.handlers.map(
 
-        this.handlers.forEach(
+                handler =>
+                    handler(command)
 
-            handler =>
-
-                handler(command)
+            )
 
         );
 
-
     }
-
 
 }
 
 
-
-
 export const runtimeCommandBus =
-
-new RuntimeCommandBus();
+    new RuntimeCommandBus();

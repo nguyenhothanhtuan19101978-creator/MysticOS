@@ -1,64 +1,39 @@
 // src/core/commands/RuntimeCommandRegistry.ts
 
-
 export type RuntimeHandler = (
-
     payload?: unknown
-
-) => void;
-
+) => unknown | Promise<unknown>;
 
 
 class RuntimeCommandRegistry {
 
-
     private handlers:
-
-    Map<string, RuntimeHandler>
-
-    = new Map();
-
+        Map<string, RuntimeHandler>
+        = new Map();
 
 
     register(
-
-        id:string,
-
-        handler:RuntimeHandler
-
-    ){
-
+        id: string,
+        handler: RuntimeHandler
+    ): void {
 
         this.handlers.set(
-
             id,
-
             handler
-
         );
-
 
     }
 
 
-
-    execute(
-
-        id:string,
-
-        payload?:unknown
-
-    ){
-
+    async execute(
+        id: string,
+        payload?: unknown
+    ): Promise<unknown> {
 
         const handler =
-
-        this.handlers.get(
-
-            id
-
-        );
-
+            this.handlers.get(
+                id
+            );
 
 
         if(!handler){
@@ -68,44 +43,35 @@ class RuntimeCommandRegistry {
         }
 
 
-
-        handler(
-
+        return await handler(
             payload
-
         );
 
-
-
-        return true;
-
-
     }
-
 
 
     has(
-
-        id:string
-
-    ){
-
+        id: string
+    ): boolean {
 
         return this.handlers.has(
-
             id
-
         );
-
 
     }
 
+
+    all(): string[] {
+
+        return [
+            ...this.handlers.keys()
+        ];
+
+    }
 
 
 }
 
 
-
 export const runtimeCommandRegistry =
-
-new RuntimeCommandRegistry();
+    new RuntimeCommandRegistry();
