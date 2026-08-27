@@ -1,11 +1,18 @@
-﻿import type {
+import type {
     OperationalAssignment
 } from "../../../operation/assignment/OperationalAssignment";
 
+import {
+    OperationalAssignmentStore
+} from "../../../operation/assignment/OperationalAssignmentStore";
+
+import {
+    OperationalAssignmentExcelImporter
+} from "./OperationalAssignmentExcelImporter";
+
 import type {
-    OperationalAssignmentSyncContract,
-    OperationalAssignmentSyncResult
-} from "./contracts/OperationalAssignmentSyncContract";
+    OperationalAssignmentExcelRow
+} from "./contracts/OperationalAssignmentExcelContract";
 
 import {
     OperationalAssignmentEvidenceBuilder
@@ -28,59 +35,224 @@ import {
 } from "./reality/OperationalAssignmentRealitySyncEngine";
 
 
-export class OperationalAssignmentSyncEngine
-implements OperationalAssignmentSyncContract {
+export interface OperationalAssignmentSyncResult {
+
+    imported: OperationalAssignment[];
+
+    count: number;
+
+}
+
+
+export interface OperationalAssignmentSynchronizationResult {
+
+    imported: number;
+
+    exported: number;
+
+    validationPassed: boolean;
+
+    evidenceCreated: boolean;
+
+}
+
+
+export class OperationalAssignmentSyncEngine {
+
+
+    private readonly store:
+        OperationalAssignmentStore;
+
+
+    private readonly importer:
+        OperationalAssignmentExcelImporter;
+
+
+    private readonly evidenceStore:
+        OperationalAssignmentEvidenceStore;
+
+
+    private readonly evidenceBuilder:
+        OperationalAssignmentEvidenceBuilder;
+
+
+    private readonly realityMapper:
+        OperationalAssignmentRealityMapper;
+
+
+    private readonly realityRegistry:
+        OperationalAssignmentRealityRegistry;
+
+
+    private readonly realitySyncEngine:
+        OperationalAssignmentRealitySyncEngine;
 
 
     constructor(
 
-        private readonly evidenceStore:
-            OperationalAssignmentEvidenceStore,
+        evidenceStore:
+            OperationalAssignmentEvidenceStore =
+                new OperationalAssignmentEvidenceStore(),
 
-        private readonly evidenceBuilder:
-            OperationalAssignmentEvidenceBuilder,
+        evidenceBuilder:
+            OperationalAssignmentEvidenceBuilder =
+                new OperationalAssignmentEvidenceBuilder(),
 
-        private readonly realityMapper:
-            OperationalAssignmentRealityMapper,
+        realityMapper:
+            OperationalAssignmentRealityMapper =
+                new OperationalAssignmentRealityMapper(),
 
-        private readonly realityRegistry:
-            OperationalAssignmentRealityRegistry,
+        realityRegistry:
+            OperationalAssignmentRealityRegistry =
+                new OperationalAssignmentRealityRegistry(),
 
-        private readonly realitySyncEngine:
-            OperationalAssignmentRealitySyncEngine
+        realitySyncEngine:
+            OperationalAssignmentRealitySyncEngine =
+                new OperationalAssignmentRealitySyncEngine(
+                    realityRegistry,
+                    evidenceBuilder,
+                    evidenceStore
+                )
 
-    ) {}
+    ) {
+
+        this.store =
+            new OperationalAssignmentStore();
+
+        this.importer =
+            new OperationalAssignmentExcelImporter();
+
+        this.evidenceStore =
+            evidenceStore;
+
+        this.evidenceBuilder =
+            evidenceBuilder;
+
+        this.realityMapper =
+            realityMapper;
+
+        this.realityRegistry =
+            realityRegistry;
+
+        this.realitySyncEngine =
+            realitySyncEngine;
+
+    }
 
 
+    /**
+     * Excel snapshot synchronization.
+     *
+     * Preserved as the low-level Excel import path.
+     */
+    sync(
+        rows: OperationalAssignmentExcelRow[]
+    ): OperationalAssignmentSyncResult {
+
+        const assignments =
+            this.importer.import(rows);
+
+
+        this.store.replaceAll(
+            assignments
+        );
+
+
+        const imported =
+            this.store.getAll();
+
+
+        return {
+
+            imported,
+
+            count:
+                imported.length
+
+        };
+
+    }
+
+
+    /**
+     * Operational synchronization pipeline:
+     *
+     * Assignment
+     *     ↓
+     * Validation
+     *     ↓
+     * Store
+     *     ↓
+     * EXCEL Evidence
+     *     ↓
+     * Reality Mapper
+     *     ↓
+     * Reality Registry
+     *     ↓
+     * Reality Synchronization
+     *     ↓
+     * SYSTEM Evidence
+     */
     async synchronize(
         assignments: OperationalAssignment[]
-    ): Promise<OperationalAssignmentSyncResult> {
+    ): Promise<OperationalAssignmentSynchronizationResult> {
 
 
-        const validAssignments =
-            assignments.filter(
+        const validationPassed =
+            assignments.every(
                 assignment =>
-                    this.isValid(assignment)
+                    this.isValidAssignment(
+                        assignment
+                    )
             );
 
 
-        for (const assignment of validAssignments) {
+        if (!validationPassed) {
+
+            return {
+
+                imported:
+                    0,
+
+                exported:
+                    0,
+
+                validationPassed:
+                    false,
+
+                evidenceCreated:
+                    false
+
+            };
+
+        }
 
 
-            /*
-             * ---------------------------------------------------------
-             * 1. OPERATIONAL ASSIGNMENT EVIDENCE
-             * ---------------------------------------------------------
-             */
+        this.store.replaceAll(
+            assignments
+        );
 
-            const evidence =
+
+        let evidenceCreated =
+            false;
+
+
+        for (const assignment of assignments) {
+
+
+            const importEvidence =
                 this.evidenceBuilder.create(
 
                     assignment.id,
 
                     "IMPORT",
 
-                    `Operational assignment ${assignment.id} synchronized from Excel`,
+                    [
+                        "Operational assignment imported",
+                        `source=EXCEL`,
+                        `journey=${assignment.journey}`,
+                        `objective=${assignment.objective}`
+                    ].join(", "),
 
                     "EXCEL"
 
@@ -88,15 +260,13 @@ implements OperationalAssignmentSyncContract {
 
 
             this.evidenceStore.append(
-                evidence
+                importEvidence
             );
 
 
-            /*
-             * ---------------------------------------------------------
-             * 2. MAP OPERATIONAL ASSIGNMENT → REALITY STATE
-             * ---------------------------------------------------------
-             */
+            evidenceCreated =
+                true;
+
 
             const realityState =
                 this.realityMapper.map(
@@ -104,22 +274,10 @@ implements OperationalAssignmentSyncContract {
                 );
 
 
-            /*
-             * ---------------------------------------------------------
-             * 3. REGISTER / UPDATE REALITY STATE
-             * ---------------------------------------------------------
-             */
-
             this.realityRegistry.synchronize(
                 realityState
             );
 
-
-            /*
-             * ---------------------------------------------------------
-             * 4. SYNCHRONIZE REGISTERED REALITY STATE
-             * ---------------------------------------------------------
-             */
 
             await this.realitySyncEngine.sync(
                 assignment.id
@@ -131,41 +289,87 @@ implements OperationalAssignmentSyncContract {
         return {
 
             imported:
-                validAssignments.length,
+                assignments.length,
 
             exported:
                 0,
 
             validationPassed:
-                validAssignments.length === assignments.length,
+                true,
 
-            evidenceCreated:
-                validAssignments.length > 0
+            evidenceCreated
 
         };
 
     }
 
 
-    private isValid(
+    private isValidAssignment(
         assignment: OperationalAssignment
     ): boolean {
 
-
         return (
 
+            typeof assignment.id === "string" &&
             assignment.id.trim().length > 0 &&
 
+            typeof assignment.journey === "string" &&
             assignment.journey.trim().length > 0 &&
 
+            typeof assignment.objective === "string" &&
             assignment.objective.trim().length > 0 &&
 
+            typeof assignment.owner === "string" &&
             assignment.owner.trim().length > 0 &&
 
+            typeof assignment.domain === "string" &&
             assignment.domain.trim().length > 0 &&
 
-            assignment.status !== undefined
+            Array.isArray(
+                assignment.resource
+            ) &&
 
+            typeof assignment.evidenceRequired === "boolean" &&
+
+            (
+                assignment.source === "EXCEL" ||
+                assignment.source === "FOUNDER_UI"
+            ) &&
+
+            typeof assignment.createdAt === "string" &&
+            assignment.createdAt.trim().length > 0 &&
+
+            typeof assignment.updatedAt === "string" &&
+            assignment.updatedAt.trim().length > 0
+
+        );
+
+    }
+
+
+    getStore():
+        OperationalAssignmentStore {
+
+        return this.store;
+
+    }
+
+
+    getAssignments():
+        OperationalAssignment[] {
+
+        return this.store.getAll();
+
+    }
+
+
+    getAssignment(
+        id: string
+    ):
+        OperationalAssignment | undefined {
+
+        return this.store.getById(
+            id
         );
 
     }
