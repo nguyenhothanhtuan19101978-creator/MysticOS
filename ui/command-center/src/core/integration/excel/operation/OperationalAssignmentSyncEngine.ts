@@ -15,22 +15,47 @@ import {
     OperationalAssignmentEvidenceStore
 } from "./evidence/OperationalAssignmentEvidenceStore";
 
+import {
+    OperationalAssignmentRealityMapper
+} from "./reality/OperationalAssignmentRealityMapper";
+
+import {
+    OperationalAssignmentRealityRegistry
+} from "./reality/OperationalAssignmentRealityRegistry";
+
+import {
+    OperationalAssignmentRealitySyncEngine
+} from "./reality/OperationalAssignmentRealitySyncEngine";
+
 
 export class OperationalAssignmentSyncEngine
 implements OperationalAssignmentSyncContract {
 
+
     constructor(
+
         private readonly evidenceStore:
             OperationalAssignmentEvidenceStore,
 
         private readonly evidenceBuilder:
-            OperationalAssignmentEvidenceBuilder
+            OperationalAssignmentEvidenceBuilder,
+
+        private readonly realityMapper:
+            OperationalAssignmentRealityMapper,
+
+        private readonly realityRegistry:
+            OperationalAssignmentRealityRegistry,
+
+        private readonly realitySyncEngine:
+            OperationalAssignmentRealitySyncEngine
+
     ) {}
 
 
     async synchronize(
         assignments: OperationalAssignment[]
     ): Promise<OperationalAssignmentSyncResult> {
+
 
         const validAssignments =
             assignments.filter(
@@ -41,15 +66,64 @@ implements OperationalAssignmentSyncContract {
 
         for (const assignment of validAssignments) {
 
+
+            /*
+             * ---------------------------------------------------------
+             * 1. OPERATIONAL ASSIGNMENT EVIDENCE
+             * ---------------------------------------------------------
+             */
+
             const evidence =
                 this.evidenceBuilder.create(
+
                     assignment.id,
+
                     "IMPORT",
+
                     `Operational assignment ${assignment.id} synchronized from Excel`,
+
                     "EXCEL"
+
                 );
 
-            this.evidenceStore.append(evidence);
+
+            this.evidenceStore.append(
+                evidence
+            );
+
+
+            /*
+             * ---------------------------------------------------------
+             * 2. MAP OPERATIONAL ASSIGNMENT → REALITY STATE
+             * ---------------------------------------------------------
+             */
+
+            const realityState =
+                this.realityMapper.map(
+                    assignment
+                );
+
+
+            /*
+             * ---------------------------------------------------------
+             * 3. REGISTER / UPDATE REALITY STATE
+             * ---------------------------------------------------------
+             */
+
+            this.realityRegistry.synchronize(
+                realityState
+            );
+
+
+            /*
+             * ---------------------------------------------------------
+             * 4. SYNCHRONIZE REGISTERED REALITY STATE
+             * ---------------------------------------------------------
+             */
+
+            await this.realitySyncEngine.sync(
+                assignment.id
+            );
 
         }
 
@@ -76,6 +150,7 @@ implements OperationalAssignmentSyncContract {
     private isValid(
         assignment: OperationalAssignment
     ): boolean {
+
 
         return (
 

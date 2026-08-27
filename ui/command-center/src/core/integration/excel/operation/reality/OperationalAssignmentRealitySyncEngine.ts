@@ -1,30 +1,110 @@
 ﻿import type {
- OperationalAssignmentRealitySyncContract
+    OperationalAssignmentRealitySyncContract
 }
 from "./contracts/OperationalAssignmentRealitySyncContract";
 
+import type {
+    OperationalAssignmentRealityState
+}
+from "./contracts/OperationalAssignmentRealityContract";
+
+import { OperationalAssignmentRealityRegistry }
+    from "./OperationalAssignmentRealityRegistry";
+
+import { OperationalAssignmentEvidenceBuilder }
+    from "../evidence/OperationalAssignmentEvidenceBuilder";
+
+import { OperationalAssignmentEvidenceStore }
+    from "../evidence/OperationalAssignmentEvidenceStore";
+
 
 export class OperationalAssignmentRealitySyncEngine
-implements OperationalAssignmentRealitySyncContract {
+    implements OperationalAssignmentRealitySyncContract {
 
 
- async sync(
-  assignmentId:string
- ){
+    constructor(
 
-  return {
+        private readonly registry:
+            OperationalAssignmentRealityRegistry,
 
-   assignmentId,
+        private readonly evidenceBuilder:
+            OperationalAssignmentEvidenceBuilder,
 
-   synchronized:true,
+        private readonly evidenceStore:
+            OperationalAssignmentEvidenceStore
 
-   realityUpdated:true,
+    ) {}
 
-   evidenceGenerated:true
 
-  };
+    async sync(
+        assignmentId: string
+    ) {
 
- }
+        const state:
+            OperationalAssignmentRealityState | undefined =
+                this.registry.getRealityState(
+                    assignmentId
+                );
 
+
+        if (!state) {
+
+            return {
+
+                assignmentId,
+
+                synchronized: false,
+
+                realityUpdated: false,
+
+                evidenceGenerated: false
+
+            };
+
+        }
+
+
+        this.registry.synchronize(
+            state
+        );
+
+
+        const evidence =
+            this.evidenceBuilder.create(
+
+                assignmentId,
+
+                "REALITY_SYNCHRONIZED",
+
+                [
+                    "Reality synchronized",
+                    `node=${state.realityNode}`,
+                    `state=${state.operationalState}`,
+                    `progress=${state.progress}`
+                ].join(", "),
+
+                "SYSTEM"
+
+            );
+
+
+        this.evidenceStore.append(
+            evidence
+        );
+
+
+        return {
+
+            assignmentId,
+
+            synchronized: true,
+
+            realityUpdated: true,
+
+            evidenceGenerated: true
+
+        };
+
+    }
 
 }

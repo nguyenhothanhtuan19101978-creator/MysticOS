@@ -1,14 +1,29 @@
 import { describe, expect, it } from "vitest";
 
-import { OperationalAssignmentSyncEngine } from "../OperationalAssignmentSyncEngine";
+import { OperationalAssignmentSyncEngine }
+    from "../OperationalAssignmentSyncEngine";
 
-import { OperationalAssignmentEvidenceBuilder } from "../evidence/OperationalAssignmentEvidenceBuilder";
-import { OperationalAssignmentEvidenceStore } from "../evidence/OperationalAssignmentEvidenceStore";
+import { OperationalAssignmentEvidenceBuilder }
+    from "../evidence/OperationalAssignmentEvidenceBuilder";
 
-import type { OperationalAssignment } from "../../../operation/assignment/OperationalAssignment";
+import { OperationalAssignmentEvidenceStore }
+    from "../evidence/OperationalAssignmentEvidenceStore";
+
+import { OperationalAssignmentRealityMapper }
+    from "../reality/OperationalAssignmentRealityMapper";
+
+import { OperationalAssignmentRealityRegistry }
+    from "../reality/OperationalAssignmentRealityRegistry";
+
+import { OperationalAssignmentRealitySyncEngine }
+    from "../reality/OperationalAssignmentRealitySyncEngine";
+
+import type { OperationalAssignment }
+    from "../../../operation/assignment/OperationalAssignment";
 
 
 describe("OperationalAssignmentSyncEngine", () => {
+
 
     function createAssignment(
         overrides: Partial<OperationalAssignment> = {}
@@ -16,29 +31,39 @@ describe("OperationalAssignmentSyncEngine", () => {
 
         return {
 
-            id: "OA-001",
+            id:
+                "OA-001",
 
-            journey: "Journey Alpha",
+            journey:
+                "Journey Alpha",
 
-            objective: "Complete operational route",
+            objective:
+                "Complete operational route",
 
-            owner: "Founder",
+            owner:
+                "Founder",
 
-            domain: "Operations",
+            domain:
+                "Operations",
 
             resource: [
                 "Vehicle A"
             ],
 
-            status: "PLANNING",
+            status:
+                "PLANNING",
 
-            evidenceRequired: true,
+            evidenceRequired:
+                true,
 
-            source: "EXCEL",
+            source:
+                "EXCEL",
 
-            createdAt: "2026-08-27T10:00:00Z",
+            createdAt:
+                "2026-08-27T10:00:00Z",
 
-            updatedAt: "2026-08-27T10:00:00Z",
+            updatedAt:
+                "2026-08-27T10:00:00Z",
 
             ...overrides
 
@@ -47,141 +72,459 @@ describe("OperationalAssignmentSyncEngine", () => {
     }
 
 
-    it("synchronizes valid assignments", async () => {
+    function createEngine() {
 
-        const evidenceStore =
-            new OperationalAssignmentEvidenceStore();
+    const evidenceStore =
+        new OperationalAssignmentEvidenceStore();
 
-        const evidenceBuilder =
-            new OperationalAssignmentEvidenceBuilder();
+    const evidenceBuilder =
+        new OperationalAssignmentEvidenceBuilder();
 
-        const engine =
-            new OperationalAssignmentSyncEngine(
-                evidenceStore,
-                evidenceBuilder
-            );
+    const realityMapper =
+        new OperationalAssignmentRealityMapper();
 
+    const realityRegistry =
+        new OperationalAssignmentRealityRegistry();
 
-        const assignments = [
-            createAssignment(),
+    const realitySyncEngine =
+        new OperationalAssignmentRealitySyncEngine(
+            realityRegistry,
+            evidenceBuilder,
+            evidenceStore
+        );
 
-            createAssignment({
-                id: "OA-002",
-                journey: "Journey Beta"
-            })
-        ];
+    const engine =
+        new OperationalAssignmentSyncEngine(
 
+            evidenceStore,
 
-        const result =
-            await engine.synchronize(assignments);
+            evidenceBuilder,
 
+            realityMapper,
 
-        expect(result).toEqual({
+            realityRegistry,
 
-            imported: 2,
+            realitySyncEngine
 
-            exported: 0,
+        );
 
-            validationPassed: true,
+    return {
 
-            evidenceCreated: true
+        engine,
 
-        });
+        evidenceStore,
 
+        evidenceBuilder,
 
-        expect(
-            evidenceStore.getByAssignment("OA-001")
-        ).toHaveLength(1);
+        realityMapper,
 
+        realityRegistry,
 
-        expect(
-            evidenceStore.getByAssignment("OA-002")
-        ).toHaveLength(1);
+        realitySyncEngine
 
-    });
+    };
 
-
-    it("rejects an invalid assignment", async () => {
-
-        const evidenceStore =
-            new OperationalAssignmentEvidenceStore();
-
-        const evidenceBuilder =
-            new OperationalAssignmentEvidenceBuilder();
-
-        const engine =
-            new OperationalAssignmentSyncEngine(
-                evidenceStore,
-                evidenceBuilder
-            );
+}
 
 
-        const invalidAssignment =
-            createAssignment({
-                id: ""
+    it(
+        "synchronizes valid assignments",
+        async () => {
+
+            const {
+
+                engine,
+
+                evidenceStore
+
+            } = createEngine();
+
+
+            const assignments = [
+
+                createAssignment(),
+
+                createAssignment({
+
+                    id:
+                        "OA-002",
+
+                    journey:
+                        "Journey Beta"
+
+                })
+
+            ];
+
+
+            const result =
+                await engine.synchronize(
+                    assignments
+                );
+
+
+            expect(result).toEqual({
+
+                imported:
+                    2,
+
+                exported:
+                    0,
+
+                validationPassed:
+                    true,
+
+                evidenceCreated:
+                    true
+
             });
 
 
-        const result =
+            const oa001Evidence =
+                evidenceStore.getByAssignment(
+                    "OA-001"
+                );
+
+
+            const oa002Evidence =
+                evidenceStore.getByAssignment(
+                    "OA-002"
+                );
+
+
+            expect(
+                oa001Evidence
+            ).toHaveLength(2);
+
+
+            expect(
+                oa002Evidence
+            ).toHaveLength(2);
+
+
+            expect(
+                oa001Evidence.some(
+                    evidence =>
+                        evidence.action === "IMPORT"
+                )
+            ).toBe(true);
+
+
+            expect(
+                oa001Evidence.some(
+                    evidence =>
+                        evidence.action ===
+                        "REALITY_SYNCHRONIZED"
+                )
+            ).toBe(true);
+
+
+            expect(
+                oa002Evidence.some(
+                    evidence =>
+                        evidence.action === "IMPORT"
+                )
+            ).toBe(true);
+
+
+            expect(
+                oa002Evidence.some(
+                    evidence =>
+                        evidence.action ===
+                        "REALITY_SYNCHRONIZED"
+                )
+            ).toBe(true);
+
+        }
+    );
+
+
+    it(
+        "rejects an invalid assignment",
+        async () => {
+
+            const {
+
+                engine,
+
+                evidenceStore,
+
+                realityRegistry
+
+            } = createEngine();
+
+
+            const invalidAssignment =
+                createAssignment({
+
+                    id:
+                        ""
+
+                });
+
+
+            const result =
+                await engine.synchronize([
+
+                    invalidAssignment
+
+                ]);
+
+
+            expect(
+                result.validationPassed
+            ).toBe(false);
+
+
+            expect(
+                result.imported
+            ).toBe(0);
+
+
+            expect(
+                result.evidenceCreated
+            ).toBe(false);
+
+
+            expect(
+                evidenceStore.getByAssignment(
+                    ""
+                )
+            ).toHaveLength(0);
+
+
+            expect(
+                realityRegistry.getRealityState(
+                    ""
+                )
+            ).toBeUndefined();
+
+        }
+    );
+
+
+    it(
+        "creates EXCEL evidence for synchronized assignments",
+        async () => {
+
+            const {
+
+                engine,
+
+                evidenceStore
+
+            } = createEngine();
+
+
             await engine.synchronize([
-                invalidAssignment
+
+                createAssignment()
+
             ]);
 
 
-        expect(result.validationPassed)
-            .toBe(false);
+            const evidence =
+                evidenceStore.getByAssignment(
+                    "OA-001"
+                );
 
 
-        expect(result.imported)
-            .toBe(0);
+            const excelEvidence =
+                evidence.find(
+                    item =>
+                        item.action === "IMPORT"
+                );
 
 
-        expect(result.evidenceCreated)
-            .toBe(false);
+            expect(
+                excelEvidence
+            ).toBeDefined();
 
 
-        expect(
-            evidenceStore.getByAssignment("")
-        ).toHaveLength(0);
+            expect(
+                excelEvidence?.source
+            ).toBe("EXCEL");
 
+
+            expect(
+                excelEvidence?.action
+            ).toBe("IMPORT");
+
+
+            expect(
+                excelEvidence?.assignmentId
+            ).toBe("OA-001");
+
+        }
+    );
+
+
+    it(
+        "synchronizes valid assignments into Reality",
+        async () => {
+
+            const {
+
+                engine,
+
+                evidenceStore,
+
+                realityMapper,
+
+                realityRegistry
+
+            } = createEngine();
+
+
+            const assignment =
+                createAssignment({
+
+                    id:
+                        "OA-003",
+
+                    status:
+                        "RUNNING"
+
+                });
+
+
+            const expectedRealityState =
+                realityMapper.map(
+                    assignment
+                );
+
+
+            const result =
+                await engine.synchronize([
+
+                    assignment
+
+                ]);
+
+
+            expect(result).toEqual({
+
+                imported:
+                    1,
+
+                exported:
+                    0,
+
+                validationPassed:
+                    true,
+
+                evidenceCreated:
+                    true
+
+            });
+
+
+            const actualRealityState =
+    realityRegistry.getRealityState(
+        "OA-003"
+    );
+
+expect(actualRealityState)
+    .toBeDefined();
+
+expect(actualRealityState)
+    .toMatchObject({
+        assignmentId:
+            "OA-003",
+
+        realityNode:
+            expectedRealityState.realityNode,
+
+        operationalState:
+            expectedRealityState.operationalState,
+
+        progress:
+            expectedRealityState.progress
     });
 
+expect(actualRealityState?.updatedAt)
+    .toBeTypeOf("string");
 
-    it("creates EXCEL evidence for synchronized assignments", async () => {
 
-        const evidenceStore =
-            new OperationalAssignmentEvidenceStore();
+            const evidence =
+                evidenceStore.getByAssignment(
+                    "OA-003"
+                );
 
-        const evidenceBuilder =
-            new OperationalAssignmentEvidenceBuilder();
 
-        const engine =
-            new OperationalAssignmentSyncEngine(
-                evidenceStore,
-                evidenceBuilder
+            expect(
+                evidence
+            ).toHaveLength(2);
+
+
+            const excelEvidence =
+                evidence.find(
+                    item =>
+                        item.action === "IMPORT"
+                );
+
+
+            const realityEvidence =
+                evidence.find(
+                    item =>
+                        item.action ===
+                        "REALITY_SYNCHRONIZED"
+                );
+
+
+            expect(
+                excelEvidence
+            ).toBeDefined();
+
+
+            expect(
+                excelEvidence?.source
+            ).toBe("EXCEL");
+
+
+            expect(
+                realityEvidence
+            ).toBeDefined();
+
+
+            expect(
+                realityEvidence?.source
+            ).toBe("SYSTEM");
+
+
+            expect(
+                realityEvidence?.assignmentId
+            ).toBe("OA-003");
+
+
+            expect(
+                realityEvidence?.details
+            ).toContain(
+                "Reality synchronized"
             );
 
 
-        await engine.synchronize([
-            createAssignment()
-        ]);
+            expect(
+                realityEvidence?.details
+            ).toContain(
+                `node=${expectedRealityState.realityNode}`
+            );
 
 
-        const evidence =
-            evidenceStore.getByAssignment("OA-001")[0];
+            expect(
+                realityEvidence?.details
+            ).toContain(
+                `state=${expectedRealityState.operationalState}`
+            );
 
 
-        expect(evidence).toBeDefined();
+            expect(
+                realityEvidence?.details
+            ).toContain(
+                `progress=${expectedRealityState.progress}`
+            );
 
-        expect(evidence.source)
-            .toBe("EXCEL");
-
-        expect(evidence.action)
-            .toBe("IMPORT");
-
-        expect(evidence.assignmentId)
-            .toBe("OA-001");
-
-    });
+        }
+    );
 
 });
