@@ -1,16 +1,14 @@
 // src/core/commands/registerCommands.ts
 
 import "./handlers/RuntimeHealingCommandHandlers";
-
 import "./handlers/RuntimeCommandHandlers";
-
+import {
+    registerRuntimeCommandService
+} from "./RuntimeCommandService";
 
 let initialized = false;
 
-
-
-export function registerCommands():void {
-
+export function registerCommands(): void {
 
     if(initialized){
 
@@ -18,15 +16,9 @@ export function registerCommands():void {
 
     }
 
-
-
     initialized = true;
 
 
-
-    console.log(
-        "? Runtime Commands Registered"
-    );
-
+    registerRuntimeCommandService();
 
 }

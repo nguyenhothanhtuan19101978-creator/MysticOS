@@ -70,6 +70,10 @@ import {
     registerSceneComponents
 } from "./registerSceneComponents";
 
+import {
+    registerCommands
+} from "../commands/registerCommands";
+
 
 let initialized = false;
 
@@ -117,6 +121,8 @@ export async function MysticOSRuntimeBootstrap(){
     registerSceneComponents();
 
     startFounderCommandBinding();
+
+    registerCommands();
 
     await bootCommunication();
 

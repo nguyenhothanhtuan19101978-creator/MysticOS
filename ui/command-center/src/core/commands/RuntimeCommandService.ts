@@ -1,46 +1,41 @@
 // src/core/commands/RuntimeCommandService.ts
 
-
 import {
-
     runtimeCommandBus
-
-}
-
-from "./RuntimeCommandBus";
-
-
+} from "./RuntimeCommandBus";
 
 import {
-
     logRuntimeActivity
-
-}
-
-from "../events";
+} from "../events";
 
 
+let initialized = false;
 
 
+export function registerRuntimeCommandService(): void {
 
-runtimeCommandBus.register(
+    if(initialized){
 
-    command => {
-
-
-
-        logRuntimeActivity(
-
-            "Command",
-
-            `Executed ${command.type}`,
-
-            "COMMAND"
-
-        );
-
-
+        return;
 
     }
 
-);
+
+    initialized = true;
+
+
+    runtimeCommandBus.register(
+
+        command => {
+
+            logRuntimeActivity(
+                "Command",
+                `Executed ${command.type}`,
+                "COMMAND"
+            );
+
+        }
+
+    );
+
+}
