@@ -1,24 +1,38 @@
-export type FounderContinuityDomain =
-    | "VISION"
-    | "PRINCIPLE"
-    | "ARCHITECTURE"
-    | "GOVERNANCE"
-    | "LEGACY";
+export type FounderContinuityEvent =
+  | "DECISION_RECORDED"
+  | "ACTION_RECORDED"
+  | "EXECUTION_COMPLETED"
+  | "FEEDBACK_RECEIVED"
+  | "ADAPTATION_CREATED"
+  | "RESTORE"
+  | "ACTIVATE"
+  | "DEACTIVATE"
+  | "REFLECT"
+  | "SYNC";
 
 
 export interface FounderContinuityIntent {
 
-    id: string;
+  id?: string;
 
-    domain:
-        FounderContinuityDomain;
+  type?: FounderContinuityEvent;
 
-    statement: string;
 
-    purpose: string;
+  domain?: string;
 
-    authority:
-        "FOUNDER";
 
-    timestamp: number;
+  statement?: string;
+
+
+  purpose?: string;
+
+
+  authority?: string;
+
+
+  timestamp?: number;
+
+
+  value?: string;
+
 }

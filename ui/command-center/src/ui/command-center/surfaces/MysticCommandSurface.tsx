@@ -207,7 +207,7 @@ export function MysticCommandSurface({
      * It does NOT mutate Reality State.
      */
 
-    const realityEvidence =
+    //const realityEvidence =
 
         mapEvidenceToRealitySignal(
 

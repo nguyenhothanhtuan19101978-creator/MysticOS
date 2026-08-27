@@ -1,5 +1,4 @@
-import type {
-    FounderLegacyRecord
+import type { FounderLegacyRecord
 } from "./FounderLegacyMemoryEngine";
 
 
@@ -62,3 +61,4 @@ export class FounderContinuityProtectionBoundary {
         };
     }
 }
+

@@ -1,5 +1,4 @@
-import type {
-    FounderContinuityIntent
+import type { FounderContinuityIntent
 } from "./FounderContinuityIntentContract";
 
 
@@ -73,3 +72,4 @@ export class FounderLegacyMemoryEngine {
         ];
     }
 }
+
