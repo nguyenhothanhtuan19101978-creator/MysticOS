@@ -1,42 +1,17 @@
-export interface OperationalAssignment {
-
-  id: string;
-
-  journey: string;
-
-  objective: string;
-
-  owner: string;
-
-  domain: string;
-
-  resource: string[];
-
-  status:
-    | "PLANNING"
-    | "ASSIGNED"
-    | "RUNNING"
-    | "REVIEW"
-    | "COMPLETED";
-
-
-  evidenceRequired: boolean;
-
-  createdAt: string;
-
-}
+import type {
+    OperationalAssignment
+} from "../../../core/operation/assignment/OperationalAssignment";
 
 
 export interface OperationalAssignmentCommandContract {
 
-  getAssignments():
-    OperationalAssignment[];
+    getAssignments():
+        OperationalAssignment[];
 
 
-  createAssignment(
-    assignment: OperationalAssignment
-  ):
-    void;
+    createAssignment(
+        assignment: OperationalAssignment
+    ):
+        void;
 
 }
-

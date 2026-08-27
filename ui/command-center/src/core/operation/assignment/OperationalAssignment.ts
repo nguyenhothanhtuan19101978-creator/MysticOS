@@ -1,21 +1,32 @@
 export interface OperationalAssignment {
 
-    id:string;
+    id: string;
 
-    journey:string;
+    journey: string;
 
-    owner:string;
+    objective: string;
+
+    owner: string;
+
+    domain: string;
+
+    resource: string[];
 
     status:
-        | "PLANNED"
-        | "ACTIVE"
-        | "COMPLETED"
-        | "BLOCKED";
+        | "PLANNING"
+        | "ASSIGNED"
+        | "RUNNING"
+        | "REVIEW"
+        | "COMPLETED";
+
+    evidenceRequired: boolean;
 
     source:
         | "EXCEL"
         | "FOUNDER_UI";
 
-    updatedAt:string;
+    createdAt: string;
+
+    updatedAt: string;
 
 }

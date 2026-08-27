@@ -1,32 +1,36 @@
+import type {
+    OperationalAssignmentEvidence
+} from "./contracts/OperationalAssignmentEvidenceContract";
+
+
 export class OperationalAssignmentEvidenceBuilder {
 
+    create(
+        assignmentId: string,
+        action: string,
+        details: string,
+        source:
+            OperationalAssignmentEvidence["source"] = "SYSTEM"
+    ): OperationalAssignmentEvidence {
 
- create(
-  assignmentId:string,
-  action:string,
-  details:string
- ){
+        return {
 
-  return {
+            id:
+                crypto.randomUUID(),
 
-   id:
-    crypto.randomUUID(),
+            assignmentId,
 
-   assignmentId,
+            action,
 
-   action,
+            source,
 
-   source:
-    "FOUNDER",
+            timestamp:
+                new Date().toISOString(),
 
-   timestamp:
-    new Date().toISOString(),
+            details
 
-   details
+        };
 
-  };
-
- }
-
+    }
 
 }
