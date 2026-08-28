@@ -1,8 +1,4 @@
 import type {
-    SecurityContext
-} from "../context/SecurityContextTypes";
-
-import type {
     RevocationRequest,
     RevocationResult
 } from "./RevocationTypes";

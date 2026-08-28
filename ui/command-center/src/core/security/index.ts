@@ -311,7 +311,6 @@ export type {
 
 export {
     SecurityEvidenceService,
-    securityEvidenceService,
     SecurityEvidenceBinding,
     securityEvidenceBinding
 } from "./evidence";
@@ -356,6 +355,17 @@ export type {
     DefaultDenyResult
 } from "./default-deny";
 
+export {
+    CapabilityGate,
+    capabilityGate
+} from "./capability";
+
+
+export type {
+    CapabilityGateRequest,
+    CapabilityGateResult
+} from "./capability";
+
 
 
 
@@ -378,3 +388,12 @@ export type {
     AuthenticationRequest,
     AuthenticationResult
 } from "./authentication";
+
+export {
+    SecurityContextIntegrityGate,
+    securityContextIntegrityGate
+} from "./context/integrity";
+
+export type {
+    SecurityContextIntegrityResult
+} from "./context/integrity";

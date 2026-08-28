@@ -28,3 +28,12 @@ export {
 export {
     bootstrapFounderSecurityContext
 } from "./SecurityContextBootstrap";
+
+export type {
+    SecurityContextIntegrityResult
+} from "./integrity";
+
+export {
+    SecurityContextIntegrityGate,
+    securityContextIntegrityGate
+} from "./integrity";
