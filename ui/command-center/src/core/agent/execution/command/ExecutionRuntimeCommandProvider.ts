@@ -1,41 +1,129 @@
-/**
- * MCK-100.9.3
+﻿/**
+ * MCK-SECURITY-FOUNDATION-001.17
  *
- * Execution Runtime Command Provider v0.1
+ * Execution Runtime Command Provider
  *
- * Provides command access from Command Center
- * into Execution Runtime Command Handler.
+ * Security is enforced before execution handler acceptance.
+ * The active SecurityContext is resolved exclusively from
+ * SecurityContextManager and is never supplied by the caller.
  */
 
 import type {
-  ExecutionRuntimeCommandRequest,
-  ExecutionRuntimeCommandResult,
+    ExecutionRuntimeCommandRequest,
+    ExecutionRuntimeCommandResult,
 } from "./ExecutionRuntimeCommandContract";
 
 import {
-  ExecutionRuntimeCommandHandler,
+    ExecutionRuntimeCommandHandler,
 } from "./ExecutionRuntimeCommandHandler";
 
+import {
+    executionRuntimeCommandSecurityPolicy,
+} from "./ExecutionRuntimeCommandSecurityPolicy";
+
+import {
+    securityContextManager,
+} from "../../../security/context/SecurityContextManager";
+
+import {
+    securityEnforcementChain,
+} from "../../../security/enforcement/SecurityEnforcementChain";
+
+
 export interface ExecutionRuntimeCommandProviderContract {
-  execute(
-    request: ExecutionRuntimeCommandRequest,
-  ): Promise<ExecutionRuntimeCommandResult>;
+
+    execute(
+        request:
+            ExecutionRuntimeCommandRequest,
+    ):
+        Promise<ExecutionRuntimeCommandResult>;
+
 }
+
 
 export class ExecutionRuntimeCommandProvider
-  implements ExecutionRuntimeCommandProviderContract
+    implements ExecutionRuntimeCommandProviderContract
 {
-  private readonly handler: ExecutionRuntimeCommandHandler;
 
-constructor(
-  handler: ExecutionRuntimeCommandHandler,
-) {
-  this.handler = handler;
-}
+    private readonly handler:
+        ExecutionRuntimeCommandHandler;
 
-  async execute(
-    request: ExecutionRuntimeCommandRequest,
-  ): Promise<ExecutionRuntimeCommandResult> {
-    return this.handler.execute(request);
-  }
+
+    constructor(
+        handler:
+            ExecutionRuntimeCommandHandler,
+    ) {
+
+        this.handler =
+            handler;
+
+    }
+
+
+    async execute(
+        request:
+            ExecutionRuntimeCommandRequest,
+    ):
+        Promise<ExecutionRuntimeCommandResult> {
+
+        const requirement =
+            executionRuntimeCommandSecurityPolicy.resolve(
+                request.type,
+            );
+
+
+        const context =
+            securityContextManager.getContext();
+
+
+        const enforcement =
+            securityEnforcementChain.enforce({
+
+                context,
+
+                capability:
+                    requirement.capability,
+
+                resource:
+                    requirement.resource,
+
+            });
+
+
+        if(
+            !enforcement.allowed
+        ){
+
+            return {
+
+                commandId:
+                    request.commandId,
+
+                accepted:
+                    false,
+
+                status:
+                    "BLOCKED",
+
+                error: {
+
+                    code:
+                        "SECURITY_ENFORCEMENT_DENIED",
+
+                    message:
+                        enforcement.reason,
+
+                },
+
+            };
+
+        }
+
+
+        return this.handler.execute(
+            request,
+        );
+
+    }
+
 }

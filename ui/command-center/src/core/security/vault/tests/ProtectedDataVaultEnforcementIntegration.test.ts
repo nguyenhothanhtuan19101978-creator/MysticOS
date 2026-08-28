@@ -178,6 +178,8 @@ describe(
 
                 const result =
                     vault.read({
+                        context:
+    context,
 
                         contextId:
                             context.contextId,
@@ -231,6 +233,8 @@ describe(
 
                 const result =
                     vault.read({
+                        context:
+    context,
 
                         contextId:
                             context.contextId,
@@ -282,6 +286,8 @@ describe(
 
                 const result =
                     vault.read({
+                        context:
+    context,
 
                         contextId:
                             context.contextId,
@@ -349,6 +355,8 @@ describe(
                 const result =
                     vault.read({
 
+                        context:
+    context,
                         contextId:
                             context.contextId,
 
@@ -400,6 +408,8 @@ describe(
                 const before =
                     vault.read({
 
+                        context:
+    context,
                         contextId:
                             context.contextId,
 
@@ -483,6 +493,8 @@ describe(
 
                 const after =
                     vault.read({
+                        context:
+    context,
 
                         contextId:
                             context.contextId,
@@ -534,6 +546,8 @@ describe(
 
                 const result =
                     vault.read({
+                        context:
+    context,
 
                         contextId:
                             "forged-context",
@@ -585,6 +599,8 @@ describe(
 
                 const result =
                     vault.read({
+                        context:
+    context,
 
                         contextId:
                             context.contextId,

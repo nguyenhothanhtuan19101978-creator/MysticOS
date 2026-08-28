@@ -128,23 +128,26 @@ describe(
 
 
                 const result =
-                    vault.read(
-                        context,
-                        {
-                            contextId:
-                                context.contextId,
+    vault.read(
+        context,
+        {
+            context:
+                context,
 
-                            identityId:
-                                "attacker-001",
+            contextId:
+                context.contextId,
 
-                            capability:
-                                "IDENTITY_READ",
+            identityId:
+                "attacker-001",
 
-                            recordId:
-                                record.id,
+            capability:
+                "IDENTITY_READ",
 
-                        }
-                    );
+            recordId:
+                record.id,
+
+        }
+    );
 
 
                 expect(
@@ -180,23 +183,26 @@ describe(
 
 
                 const result =
-                    vault.read(
-                        context,
-                        {
-                            contextId:
-                                context.contextId,
+    vault.read(
+        context,
+        {
+            context:
+                context,
 
-                            identityId:
-                                "founder-001",
+            contextId:
+                context.contextId,
 
-                            capability:
-                                "MACHINE_INTERVENTION",
+            identityId:
+                "founder-001",
 
-                            recordId:
-                                record.id,
+            capability:
+                "MACHINE_INTERVENTION",
 
-                        }
-                    );
+            recordId:
+                record.id,
+
+        }
+    );
 
 
                 expect(
