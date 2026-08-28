@@ -316,6 +316,19 @@ export {
     securityEvidenceBinding
 } from "./evidence";
 
+export {
+    ProtectedDataVault,
+    protectedDataVault
+} from "./vault";
+
+
+export type {
+    ProtectedDataClassification,
+    ProtectedDataRecord,
+    ProtectedDataAccessRequest,
+    ProtectedDataAccessResult
+} from "./vault";
+
 
 
 
