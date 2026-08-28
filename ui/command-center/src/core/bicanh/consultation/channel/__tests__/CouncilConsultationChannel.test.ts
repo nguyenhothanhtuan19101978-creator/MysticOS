@@ -1,38 +1,127 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
-import { queryBus } from "../../../../communication";
+
+import {
+  queryBus,
+} from "../../../../communication";
+
 
 import {
   CouncilConsultationChannel,
 } from "../CouncilConsultationChannel";
 
+
 import type {
   CouncilConsultationChannelResponse,
 } from "../CouncilConsultationChannelContract";
+
 
 import {
   COUNCIL_BICANH_CONSULTATION_QUERY,
 } from "../CouncilConsultationChannelContract";
 
 
+import {
+  createCouncilConsultationTestSecurityContext,
+} from "./CouncilConsultationSecurityTestContext";
+
+
+import {
+  bootCommunication,
+} from "../../../../kernel/boot/bootCommunication";
+
 
 describe(
   "Council Live Consultation Channel",
   () => {
+
+
     it(
-      "answers a council member through the live channel",
-      () => {
+      "denies consultation without a security context",
+      async () => {
+
+        await bootCommunication();
+
+
         const channel =
           new CouncilConsultationChannel();
 
-        channel.register();
 
         const result =
-  queryBus.execute<CouncilConsultationChannelResponse>({
+          channel.ask({
+
+            requester:
+              "council.member.01",
+
+            question:
+              "Evidence ở đâu?",
+
+            kind:
+              "EVIDENCE",
+
+            securityContext:
+              null,
+
+          });
+
+
+        expect(
+          result.accepted,
+        ).toBe(false);
+
+
+        expect(
+          result.security.allowed,
+        ).toBe(false);
+
+
+        expect(
+          result.security.capability,
+        ).toBe(
+          "EVIDENCE_READ",
+        );
+
+
+        expect(
+          result.security.reason,
+        ).toContain(
+          "Security context",
+        );
+
+      },
+    );
+
+
+    it(
+      "answers a council member through the live channel",
+      async () => {
+
+        await bootCommunication();
+
+
+        const channel =
+          new CouncilConsultationChannel();
+
+
+        channel.register();
+
+
+        const securityContext =
+          createCouncilConsultationTestSecurityContext();
+
+
+        const result =
+          queryBus.execute<CouncilConsultationChannelResponse>({
+
             name:
               COUNCIL_BICANH_CONSULTATION_QUERY,
 
             payload: {
+
               requester:
                 "council.member.01",
 
@@ -41,10 +130,18 @@ describe(
 
               kind:
                 "HOW",
+
+              securityContext,
+
             },
+
           });
 
-        expect(result).toBeDefined();
+
+        expect(
+          result,
+        ).toBeDefined();
+
 
         expect(
           result.channel,
@@ -52,9 +149,23 @@ describe(
           "COUNCIL_BICANH_CONSULTATION",
         );
 
+
         expect(
           result.accepted,
         ).toBe(true);
+
+
+        expect(
+          result.security.allowed,
+        ).toBe(true);
+
+
+        expect(
+          result.security.capability,
+        ).toBe(
+          "EVIDENCE_READ",
+        );
+
 
         expect(
           result.requester,
@@ -62,22 +173,35 @@ describe(
           "council.member.01",
         );
 
+
         expect(
           result.consultation.source,
         ).toBe(
           "BICANH",
         );
+
       },
     );
 
+
     it(
       "returns grounded consultation",
-      () => {
+      async () => {
+
+        await bootCommunication();
+
+
         const channel =
           new CouncilConsultationChannel();
 
+
+        const securityContext =
+          createCouncilConsultationTestSecurityContext();
+
+
         const result =
           channel.ask({
+
             requester:
               "council.member.02",
 
@@ -86,20 +210,90 @@ describe(
 
             kind:
               "EVIDENCE",
+
+            securityContext,
+
           });
+
 
         expect(
           result.accepted,
         ).toBe(true);
 
+
+        expect(
+          result.security.allowed,
+        ).toBe(true);
+
+
         expect(
           result.consultation.grounding.grounded,
         ).toBe(true);
 
+
         expect(
           result.consultation.references.length,
         ).toBeGreaterThan(0);
+
       },
     );
+
+
+    it(
+      "denies a context without EVIDENCE_READ",
+      async () => {
+
+        await bootCommunication();
+
+
+        const context =
+          createCouncilConsultationTestSecurityContext();
+
+
+        context.authorization.capabilities =
+          [];
+
+
+        const channel =
+          new CouncilConsultationChannel();
+
+
+        const result =
+          channel.ask({
+
+            requester:
+              "council.member.03",
+
+            question:
+              "Evidence ở đâu?",
+
+            kind:
+              "EVIDENCE",
+
+            securityContext:
+              context,
+
+          });
+
+
+        expect(
+          result.accepted,
+        ).toBe(false);
+
+
+        expect(
+          result.security.allowed,
+        ).toBe(false);
+
+
+        expect(
+          result.security.reason,
+        ).toContain(
+          "capability",
+        );
+
+      },
+    );
+
   },
 );

@@ -8,41 +8,76 @@ import type {
 } from "./CouncilConsultationSurfaceContract";
 
 export class CouncilConsultationSurface {
+
   private readonly channel =
     new CouncilConsultationChannel();
 
   private state:
     CouncilConsultationSurfaceState = {
       status: "IDLE",
-      request: null,
-      answer: null,
-      references: [],
-      grounded: false,
-      createdAt: null,
+
+      request:
+        null,
+
+      answer:
+        null,
+
+      references:
+        [],
+
+      grounded:
+        false,
+
+      createdAt:
+        null,
     };
 
+
   constructor() {
+
     this.channel.register();
+
   }
+
 
   ask(
     request: CouncilConsultationSurfaceRequest,
   ): CouncilConsultationSurfaceState {
+
     this.state = {
-      status: "ASKING",
+
+      status:
+        "ASKING",
+
       request,
-      answer: null,
-      references: [],
-      grounded: false,
-      createdAt: null,
+
+      answer:
+        null,
+
+      references:
+        [],
+
+      grounded:
+        false,
+
+      createdAt:
+        null,
+
     };
 
+
     try {
+
       const response =
-        this.channel.ask(request);
+        this.channel.ask(
+          request,
+        );
+
 
       this.state = {
-        status: "ANSWERED",
+
+        status:
+          "ANSWERED",
 
         request,
 
@@ -57,24 +92,47 @@ export class CouncilConsultationSurface {
 
         createdAt:
           response.consultation.createdAt,
+
       };
 
+
       return this.state;
+
     } catch {
+
       this.state = {
-        status: "ERROR",
+
+        status:
+          "ERROR",
+
         request,
-        answer: null,
-        references: [],
-        grounded: false,
-        createdAt: null,
+
+        answer:
+          null,
+
+        references:
+          [],
+
+        grounded:
+          false,
+
+        createdAt:
+          null,
+
       };
 
+
       return this.state;
+
     }
+
   }
+
 
   current(): CouncilConsultationSurfaceState {
+
     return this.state;
+
   }
+
 }

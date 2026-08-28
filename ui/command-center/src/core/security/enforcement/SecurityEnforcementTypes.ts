@@ -1,55 +1,53 @@
 import type {
-    SecurityCapability,
-    SecurityContext
+  SecurityCapability,
+  SecurityContext
 } from "../context/SecurityContextTypes";
-
 
 export interface SecurityEnforcementRequest {
 
-    context:
-        SecurityContext | null;
+  context:
+    SecurityContext | null;
 
-    capability:
-        SecurityCapability;
+  capability:
+    SecurityCapability;
 
-    resource:
-        string;
+  resource:
+    string;
 
-    governanceDecisionId?:
-        string;
+  governanceDecisionId?:
+    string;
 
 }
 
-
 export interface SecurityEnforcementResult {
 
-    allowed:
-        boolean;
+  allowed:
+    boolean;
 
-    reason:
-        string;
+  reason:
+    string;
 
-    capability:
-        SecurityCapability;
+  capability:
+    SecurityCapability;
 
-    resource:
-        string;
+  resource:
+    string;
 
-    contextId:
-        string | null;
+  contextId:
+    string | null;
 
-    identityId:
-        string | null;
+  identityId:
+    string | null;
 
-    governanceDecisionId:
-        string | null;
+  governanceDecisionId?:
+    string;
 
-    timestamp:
-        number;
+  timestamp:
+    number;
 
-    stage:
-        | "INTEGRITY"
-        | "CAPABILITY"
-        | "GOVERNANCE";
+  stage:
+    | "INTEGRITY"
+    | "CAPABILITY"
+    | "GOVERNANCE";
 
 }

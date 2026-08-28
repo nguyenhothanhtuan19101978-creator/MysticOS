@@ -16,12 +16,18 @@ import {
   COUNCIL_BICANH_CONSULTATION_QUERY,
 } from "../CouncilConsultationChannelContract";
 
+import {
+  createCouncilConsultationTestSecurityContext,
+} from "./CouncilConsultationSecurityTestContext";
+
 describe(
   "MCK-BI-CANH-CONSULTATION-010",
   () => {
+
     it(
       "activates the live council consultation channel",
       () => {
+
         const channel =
           new CouncilConsultationChannel();
 
@@ -33,6 +39,7 @@ describe(
               COUNCIL_BICANH_CONSULTATION_QUERY,
 
             payload: {
+
               requester:
                 "council.member.010",
 
@@ -41,18 +48,33 @@ describe(
 
               kind:
                 "HOW",
+
+              securityContext:
+                createCouncilConsultationTestSecurityContext(),
+
             },
+
           });
 
-        expect(result).toBeDefined();
+        expect(
+          result,
+        ).toBeDefined();
 
         const response =
           result as {
             channel: string;
+
             accepted: boolean;
+
             requester: string;
+
             consultation: {
               source: string;
+            };
+
+            security: {
+              allowed: boolean;
+              capability: string;
             };
           };
 
@@ -67,6 +89,16 @@ describe(
         ).toBe(true);
 
         expect(
+          response.security.allowed,
+        ).toBe(true);
+
+        expect(
+          response.security.capability,
+        ).toBe(
+          "EVIDENCE_READ",
+        );
+
+        expect(
           response.requester,
         ).toBe(
           "council.member.010",
@@ -77,7 +109,9 @@ describe(
         ).toBe(
           "BICANH",
         );
+
       },
     );
+
   },
 );

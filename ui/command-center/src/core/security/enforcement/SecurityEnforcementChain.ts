@@ -1,4 +1,3 @@
-
 import type {
     SecurityEnforcementRequest,
     SecurityEnforcementResult
@@ -63,6 +62,9 @@ export class SecurityEnforcementChain {
                     request.context?.identity?.id ??
                     null,
 
+                governanceDecisionId:
+                    null,
+
                 timestamp,
 
                 stage:
@@ -112,6 +114,9 @@ export class SecurityEnforcementChain {
                 identityId:
                     capability.identityId,
 
+                governanceDecisionId:
+                    null,
+
                 timestamp:
                     capability.timestamp,
 
@@ -123,6 +128,10 @@ export class SecurityEnforcementChain {
         }
 
 
+        /*
+         * MACHINE_INTERVENTION is the only capability
+         * that requires an additional Founder governance boundary.
+         */
         if (
             request.capability ===
             "MACHINE_INTERVENTION"
@@ -193,13 +202,13 @@ export class SecurityEnforcementChain {
                         request.context?.identity?.id ??
                         null,
 
+                    governanceDecisionId:
+                        governanceRequest.reviewRequest.id,
+
                     timestamp,
 
                     stage:
                         "GOVERNANCE",
-
-                    governanceRequestId:
-                        governanceRequest.reviewRequest.id,
 
                 };
 
@@ -239,13 +248,13 @@ export class SecurityEnforcementChain {
                         request.context?.identity?.id ??
                         null,
 
+                    governanceDecisionId:
+                        governanceDecisionId,
+
                     timestamp,
 
                     stage:
                         "GOVERNANCE",
-
-                    governanceRequestId:
-                        governanceDecisionId,
 
                 };
 
@@ -279,13 +288,13 @@ export class SecurityEnforcementChain {
                         request.context?.identity?.id ??
                         null,
 
+                    governanceDecisionId:
+                        governanceDecision.reviewRequest.id,
+
                     timestamp,
 
                     stage:
                         "GOVERNANCE",
-
-                    governanceRequestId:
-                        governanceDecision.reviewRequest.id,
 
                 };
 
@@ -314,13 +323,13 @@ export class SecurityEnforcementChain {
                     request.context?.identity?.id ??
                     null,
 
+                governanceDecisionId:
+                    governanceDecision.reviewRequest.id,
+
                 timestamp,
 
                 stage:
                     "GOVERNANCE",
-
-                governanceRequestId:
-                    governanceDecision.reviewRequest.id,
 
             };
 
@@ -346,6 +355,9 @@ export class SecurityEnforcementChain {
 
             identityId:
                 capability.identityId,
+
+            governanceDecisionId:
+                null,
 
             timestamp:
                 capability.timestamp,

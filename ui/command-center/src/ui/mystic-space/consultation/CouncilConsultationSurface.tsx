@@ -10,19 +10,28 @@ import type {
   BicanhQuestionKind,
 } from "../../../core/bicanh/consultation/BicanhConsultationContract";
 
+import {
+  securityContextManager,
+} from "../../../core/security";
+
+
 const consultation =
   new ConsultationRuntime();
 
+
 export function CouncilConsultationSurface() {
+
   const [
     question,
     setQuestion,
   ] = useState("");
 
+
   const [
     kind,
     setKind,
   ] = useState<BicanhQuestionKind>("HOW");
+
 
   const [
     answer,
@@ -33,25 +42,42 @@ export function CouncilConsultationSurface() {
     > | null
   >(null);
 
+
   function ask() {
+
     const trimmed =
       question.trim();
+
 
     if (!trimmed) {
       return;
     }
 
+
+    const securityContext =
+      securityContextManager.getContext();
+
+
     const result =
       consultation.ask({
+
         requester:
           "council.surface",
+
         question:
           trimmed,
+
         kind,
+
+        securityContext,
+
       });
 
+
     setAnswer(result);
+
   }
+
 
   return (
     <section
@@ -69,11 +95,13 @@ export function CouncilConsultationSurface() {
           "blur(14px)",
       }}
     >
+
       <div
         style={{
           marginBottom: 16,
         }}
       >
+
         <div
           style={{
             fontSize: 12,
@@ -85,6 +113,7 @@ export function CouncilConsultationSurface() {
           Bí Cảnh Consultation
         </div>
 
+
         <h2
           style={{
             margin:
@@ -93,6 +122,7 @@ export function CouncilConsultationSurface() {
         >
           Council → Bí Cảnh
         </h2>
+
 
         <div
           style={{
@@ -104,7 +134,9 @@ export function CouncilConsultationSurface() {
           biết làm thế nào, ở đâu hoặc
           bằng chứng ở đâu.
         </div>
+
       </div>
+
 
       <div
         style={{
@@ -113,6 +145,7 @@ export function CouncilConsultationSurface() {
           marginBottom: 10,
         }}
       >
+
         {(
           [
             "HOW",
@@ -122,6 +155,7 @@ export function CouncilConsultationSurface() {
             "EVIDENCE",
           ] as BicanhQuestionKind[]
         ).map((item) => (
+
           <button
             key={item}
             type="button"
@@ -144,8 +178,11 @@ export function CouncilConsultationSurface() {
           >
             {item}
           </button>
+
         ))}
+
       </div>
+
 
       <div
         style={{
@@ -153,6 +190,7 @@ export function CouncilConsultationSurface() {
           gap: 10,
         }}
       >
+
         <input
           value={question}
           onChange={(event) =>
@@ -161,11 +199,13 @@ export function CouncilConsultationSurface() {
             )
           }
           onKeyDown={(event) => {
+
             if (
               event.key === "Enter"
             ) {
               ask();
             }
+
           }}
           placeholder="Hỏi Bí Cảnh..."
           style={{
@@ -181,6 +221,7 @@ export function CouncilConsultationSurface() {
             outline: "none",
           }}
         />
+
 
         <button
           type="button"
@@ -198,9 +239,12 @@ export function CouncilConsultationSurface() {
         >
           Hỏi
         </button>
+
       </div>
 
+
       {answer && (
+
         <div
           style={{
             marginTop: 20,
@@ -209,6 +253,7 @@ export function CouncilConsultationSurface() {
               "1px solid rgba(255,255,255,0.10)",
           }}
         >
+
           <div
             style={{
               fontSize: 11,
@@ -220,6 +265,7 @@ export function CouncilConsultationSurface() {
             BÍ CẢNH RESPONSE
           </div>
 
+
           <div
             style={{
               lineHeight: 1.6,
@@ -228,6 +274,7 @@ export function CouncilConsultationSurface() {
             {answer.answer ??
               "Không có câu trả lời."}
           </div>
+
 
           <div
             style={{
@@ -242,13 +289,16 @@ export function CouncilConsultationSurface() {
               : "NO"}
           </div>
 
+
           {answer.references.length >
             0 && (
+
             <div
               style={{
                 marginTop: 12,
               }}
             >
+
               <div
                 style={{
                   fontSize: 11,
@@ -259,8 +309,10 @@ export function CouncilConsultationSurface() {
                 REFERENCES
               </div>
 
+
               {answer.references.map(
                 (reference) => (
+
                   <div
                     key={reference}
                     style={{
@@ -273,12 +325,18 @@ export function CouncilConsultationSurface() {
                   >
                     {reference}
                   </div>
+
                 ),
               )}
+
             </div>
+
           )}
+
         </div>
+
       )}
+
     </section>
   );
 }

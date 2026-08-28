@@ -4,6 +4,10 @@ import {
   CouncilBicanhConsultationInvocation,
 } from "../CouncilBicanhConsultationInvocation";
 
+import {
+  createCouncilConsultationTestSecurityContext,
+} from "../../channel/__tests__/CouncilConsultationSecurityTestContext";
+
 describe(
   "Council → Bí Cảnh Consultation Invocation",
   () => {
@@ -19,6 +23,8 @@ describe(
             question:
               "Làm thế nào để lấy evidence?",
             kind: "EVIDENCE",
+            securityContext:
+    createCouncilConsultationTestSecurityContext(),
           });
 
         expect(result.invoked).toBe(true);
@@ -57,6 +63,8 @@ describe(
             question:
               "Làm thế nào để truy vấn capability?",
             kind: "HOW",
+            securityContext:
+    createCouncilConsultationTestSecurityContext(),
           });
 
         expect(result.invoked).toBe(true);
@@ -79,6 +87,8 @@ describe(
             question:
               "Chức năng này ở đâu?",
             kind: "WHERE",
+            securityContext:
+    createCouncilConsultationTestSecurityContext(),
           });
 
         expect(result.invoked).toBe(true);

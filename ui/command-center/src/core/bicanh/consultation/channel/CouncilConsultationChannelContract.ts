@@ -3,26 +3,50 @@ import type {
   BicanhConsultationResponse,
 } from "../BicanhConsultationContract";
 
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
+import type {
+  SecurityEnforcementResult,
+} from "../../../security/enforcement/SecurityEnforcementTypes";
+
 export interface CouncilConsultationChannelRequest {
+
   readonly requester: string;
+
   readonly question: string;
+
   readonly kind: BicanhQuestionKind;
+
+  readonly securityContext:
+    SecurityContext | null;
+
 }
 
 export interface CouncilConsultationChannelResponse {
+
   readonly channel:
     "COUNCIL_BICANH_CONSULTATION";
 
-  readonly accepted: boolean;
+  readonly accepted:
+    boolean;
 
-  readonly requester: string;
+  readonly requester:
+    string;
 
-  readonly question: string;
+  readonly question:
+    string;
+
+  readonly security:
+    SecurityEnforcementResult;
 
   readonly consultation:
     BicanhConsultationResponse;
 
-  readonly respondedAt: string;
+  readonly respondedAt:
+    string;
+
 }
 
 export const COUNCIL_BICANH_CONSULTATION_QUERY =
