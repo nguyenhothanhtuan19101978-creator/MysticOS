@@ -8,38 +8,10 @@ import type {
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
 
-export interface CouncilBicanhEvidenceManifestRequest {
-
-  readonly requester:
-    string;
-
-  readonly checkpoint?:
-    string;
-
-  readonly resource?:
-    string;
-
-}
-
-
-export interface CouncilBicanhEvidenceManifestResponse {
-
-  readonly source:
-    "BICANH";
-
-  readonly capability:
-    "GET_EVIDENCE_MANIFEST";
-
-  readonly available:
-    boolean;
-
-  readonly manifest:
-    CouncilBicanhEvidenceManifest;
-
-  readonly retrievedAt:
-    string;
-
-}
+import type {
+  CouncilBicanhEvidenceManifestRequest,
+  CouncilBicanhEvidenceManifestResponse,
+} from "./CouncilBicanhEvidenceManifestContract";
 
 
 export class CouncilBicanhEvidenceManifestInvocation {
@@ -72,6 +44,11 @@ export class CouncilBicanhEvidenceManifestInvocation {
       });
 
 
+    const manifest:
+      CouncilBicanhEvidenceManifest =
+      bundle.manifest;
+
+
     return {
 
       source:
@@ -81,10 +58,9 @@ export class CouncilBicanhEvidenceManifestInvocation {
         "GET_EVIDENCE_MANIFEST",
 
       available:
-        bundle.manifest.complete,
+        manifest.complete,
 
-      manifest:
-        bundle.manifest,
+      manifest,
 
       retrievedAt:
         new Date().toISOString(),

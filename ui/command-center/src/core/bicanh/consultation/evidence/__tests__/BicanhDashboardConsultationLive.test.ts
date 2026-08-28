@@ -4,72 +4,109 @@
   it,
 } from "vitest";
 
+
 import {
   chromium,
 } from "playwright";
 
+
+import type {
+  BicanhConsultationResponse,
+} from "../../BicanhConsultationContract";
+
+
 describe(
   "MCK-BI-CANH-DASHBOARD-READ-004 Council dashboard consultation",
   () => {
+
     it(
       "answers a live dashboard question through GET_DASHBOARD_SNAPSHOT",
       async () => {
-        const browser = await chromium.launch({
-          headless: true,
-        });
 
-        const page = await browser.newPage({
-          viewport: {
-            width: 1440,
-            height: 1000,
-          },
-        });
+        const browser =
+          await chromium.launch({
+            headless: true,
+          });
+
+
+        const page =
+          await browser.newPage({
+            viewport: {
+              width: 1440,
+              height: 1000,
+            },
+          });
+
 
         try {
+
           await page.goto(
             "http://localhost:5174/",
             {
-              waitUntil: "domcontentloaded",
-              timeout: 15000,
+              waitUntil:
+                "domcontentloaded",
+
+              timeout:
+                15000,
             },
           );
+
 
           await page.waitForFunction(
             () =>
               typeof window.__MYSTICOS_COUNCIL_CONSULT__ ===
               "function",
+
             undefined,
+
             {
-              timeout: 15000,
+              timeout:
+                15000,
             },
           );
+
 
           await page.waitForFunction(
             () =>
               document.querySelectorAll(
                 "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role=button],[role=status],[aria-label]",
               ).length > 0,
+
             undefined,
+
             {
-              timeout: 15000,
+              timeout:
+                15000,
             },
           );
 
-          const result = await page.evaluate(
-            (question) => {
-              const consult =
-                window.__MYSTICOS_COUNCIL_CONSULT__;
 
-              if (!consult) {
-                throw new Error(
-                  "Council consultation bridge is not available",
+          const result =
+            await page.evaluate(
+              (question): BicanhConsultationResponse => {
+
+                const consult =
+                  window.__MYSTICOS_COUNCIL_CONSULT__;
+
+
+                if (!consult) {
+
+                  throw new Error(
+                    "Council consultation bridge is not available",
+                  );
+
+                }
+
+
+                return consult(
+                  question,
                 );
-              }
 
-              return consult(question);
-            },
-            "Bí Cảnh, dashboard hiện tại có nội dung gì?",
-          );
+              },
+
+              "Bí Cảnh, dashboard hiện tại có nội dung gì?",
+            );
+
 
           expect(
             result.source,
@@ -77,11 +114,13 @@ describe(
             "BICANH",
           );
 
+
           expect(
             result.answer,
           ).toContain(
             "LIVE DASHBOARD",
           );
+
 
           expect(
             result.answer,
@@ -89,11 +128,13 @@ describe(
             "http://localhost:5174/",
           );
 
+
           expect(
             result.references,
           ).toContain(
             "GET_DASHBOARD_SNAPSHOT",
           );
+
 
           expect(
             result.answer,
@@ -101,18 +142,26 @@ describe(
             "Total elements: 0",
           );
 
+
           console.log(
             "=== COUNCIL LIVE DASHBOARD ANSWER ===",
           );
 
+
           console.log(
             result.answer,
           );
+
         } finally {
+
           await browser.close();
+
         }
+
       },
+
       20000,
     );
+
   },
 );

@@ -1,0 +1,284 @@
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
+
+
+import {
+  bootCommunication,
+} from "../../../../kernel/boot/bootCommunication";
+
+
+import {
+  queryBus,
+} from "../../../../communication";
+
+
+describe(
+  "MCK-BI-CANH-CONSULTATION-014.5 — Council Evidence Decision Context Working Memory",
+  () => {
+
+    it(
+      "persists Council Decision Context into controlled Working Memory",
+      async () => {
+
+        await bootCommunication();
+
+
+        const result =
+          await queryBus.executeAsync<{
+            kind:
+              "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY";
+
+            checkpoint:
+              string;
+
+            assessment:
+              string;
+
+            severity:
+              string;
+
+            decisionReady:
+              boolean;
+
+            remembered:
+              boolean;
+
+            entry: {
+              kind:
+                "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY";
+
+              requester:
+                string;
+
+              checkpoint:
+                string;
+
+              question:
+                string;
+
+              assessment:
+                string;
+
+              severity:
+                string;
+
+              decisionReady:
+                boolean;
+
+              context: {
+                kind:
+                  string;
+
+                checkpoint:
+                  string;
+
+                assessment:
+                  string;
+
+                severity:
+                  string;
+
+                decisionReady:
+                  boolean;
+
+              };
+
+              rememberedAt:
+                string;
+            };
+
+            createdAt:
+              string;
+
+          }>({
+
+            name:
+              "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY",
+
+            payload: {
+
+              requester:
+                "COUNCIL",
+
+              checkpoint:
+                "MCK-BI-CANH-CONSULTATION-014.5",
+
+              question:
+                "Dashboard hiện tại có trạng thái gì?",
+
+            },
+
+          });
+
+
+        expect(
+          result,
+        )
+          .toBeDefined();
+
+
+        expect(
+          result.kind,
+        )
+          .toBe(
+            "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY",
+          );
+
+
+        expect(
+          result.checkpoint,
+        )
+          .toBe(
+            "MCK-BI-CANH-CONSULTATION-014.5",
+          );
+
+
+        expect(
+          result.remembered,
+        )
+          .toBe(
+            true,
+          );
+
+
+        expect(
+          result.entry,
+        )
+          .toBeDefined();
+
+
+        expect(
+          result.entry.kind,
+        )
+          .toBe(
+            "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY",
+          );
+
+
+        expect(
+          result.entry.requester,
+        )
+          .toBe(
+            "COUNCIL",
+          );
+
+
+        expect(
+          result.entry.checkpoint,
+        )
+          .toBe(
+            result.checkpoint,
+          );
+
+
+        expect(
+          result.entry.assessment,
+        )
+          .toBe(
+            result.assessment,
+          );
+
+
+        expect(
+          result.entry.severity,
+        )
+          .toBe(
+            result.severity,
+          );
+
+
+        expect(
+          result.entry.decisionReady,
+        )
+          .toBe(
+            result.decisionReady,
+          );
+
+
+        expect(
+          result.entry.context,
+        )
+          .toBeDefined();
+
+
+        expect(
+          result.entry.context.kind,
+        )
+          .toBe(
+            "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
+          );
+
+
+        expect(
+          result.entry.context.checkpoint,
+        )
+          .toBe(
+            "MCK-BI-CANH-CONSULTATION-014.5",
+          );
+
+
+        expect(
+          result.entry.context.assessment,
+        )
+          .toBe(
+            result.assessment,
+          );
+
+
+        expect(
+          result.entry.context.severity,
+        )
+          .toBe(
+            result.severity,
+          );
+
+
+        expect(
+          result.entry.context.decisionReady,
+        )
+          .toBe(
+            result.assessment === "OBSERVED",
+          );
+
+
+        expect(
+          result.entry.rememberedAt,
+        )
+          .toBeDefined();
+
+
+        expect(
+          result.createdAt,
+        )
+          .toBeDefined();
+
+
+        expect(
+          queryBus.listQueries(),
+        )
+          .toContain(
+            "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY",
+          );
+
+
+        console.log(
+          "=== COUNCIL EVIDENCE DECISION CONTEXT WORKING MEMORY ===",
+        );
+
+
+        console.log(
+          JSON.stringify(
+            result,
+            null,
+            2,
+          ),
+        );
+
+      },
+    );
+
+  },
+);
