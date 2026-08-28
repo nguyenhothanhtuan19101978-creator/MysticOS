@@ -346,5 +346,53 @@ describe(
         );
 
 
+        it(
+            "denies machine intervention when governance approval is deferred",
+            () => {
+
+                const context =
+                    createValidContext();
+
+
+                context.authorization.capabilities =
+                    [
+                        "MACHINE_INTERVENTION"
+                    ];
+
+
+                const result =
+                    securityEnforcementChain.enforce({
+
+                        context,
+
+                        capability:
+                            "MACHINE_INTERVENTION",
+
+                        resource:
+                            "machine",
+
+                    });
+
+
+                expect(
+                    result.allowed
+                ).toBe(false);
+
+
+                expect(
+                    result.stage
+                ).toBe("GOVERNANCE");
+
+
+                expect(
+                    result.reason
+                ).toBe(
+                    "Awaiting Founder governance review"
+                );
+
+            }
+        );
+
+
     }
 );

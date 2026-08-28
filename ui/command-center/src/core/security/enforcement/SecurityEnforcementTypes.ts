@@ -40,7 +40,8 @@ export interface SecurityEnforcementResult {
         number;
 
     stage:
-        "INTEGRITY"
-        | "CAPABILITY";
+    | "INTEGRITY"
+    | "CAPABILITY"
+    | "GOVERNANCE";
 
 }
