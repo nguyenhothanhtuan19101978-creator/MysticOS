@@ -1,76 +1,118 @@
-import {
+﻿import {
   describe,
   expect,
   it,
 } from "vitest";
 
 import {
-  bootCommunication,
-} from "../../../../kernel/boot/bootCommunication";
-
-import {
-  BicanhConsultationGateway,
-} from "../../BicanhConsultationGateway";
-
+  chromium,
+} from "playwright";
 
 describe(
   "MCK-BI-CANH-DASHBOARD-READ-004 Council dashboard consultation",
   () => {
-
     it(
-      "answers a dashboard question through GET_DASHBOARD_SNAPSHOT",
+      "answers a live dashboard question through GET_DASHBOARD_SNAPSHOT",
       async () => {
+        const browser = await chromium.launch({
+          headless: true,
+        });
 
-        await bootCommunication();
+        const page = await browser.newPage({
+          viewport: {
+            width: 1440,
+            height: 1000,
+          },
+        });
 
+        try {
+          await page.goto(
+            "http://localhost:5174/",
+            {
+              waitUntil: "domcontentloaded",
+              timeout: 15000,
+            },
+          );
 
-        const gateway =
-          new BicanhConsultationGateway();
+          await page.waitForFunction(
+            () =>
+              typeof window.__MYSTICOS_COUNCIL_CONSULT__ ===
+              "function",
+            undefined,
+            {
+              timeout: 15000,
+            },
+          );
 
+          await page.waitForFunction(
+            () =>
+              document.querySelectorAll(
+                "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role=button],[role=status],[aria-label]",
+              ).length > 0,
+            undefined,
+            {
+              timeout: 15000,
+            },
+          );
 
-        const response =
-          gateway.consult({
-  requester:
-    "COUNCIL",
+          const result = await page.evaluate(
+            (question) => {
+              const consult =
+                window.__MYSTICOS_COUNCIL_CONSULT__;
 
-  kind:
-    "EVIDENCE",
+              if (!consult) {
+                throw new Error(
+                  "Council consultation bridge is not available",
+                );
+              }
 
-  question:
-    "Bí Cảnh, dashboard hiện tại có nội dung gì?",
-});
+              return consult(question);
+            },
+            "Bí Cảnh, dashboard hiện tại có nội dung gì?",
+          );
 
+          expect(
+            result.source,
+          ).toBe(
+            "BICANH",
+          );
 
-        expect(
-          response.source,
-        ).toBe(
-          "BICANH",
-        );
+          expect(
+            result.answer,
+          ).toContain(
+            "LIVE DASHBOARD",
+          );
 
+          expect(
+            result.answer,
+          ).toContain(
+            "http://localhost:5174/",
+          );
 
-        expect(
-          response.answer,
-        ).toContain(
-          "LIVE DASHBOARD",
-        );
+          expect(
+            result.references,
+          ).toContain(
+            "GET_DASHBOARD_SNAPSHOT",
+          );
 
+          expect(
+            result.answer,
+          ).not.toContain(
+            "Total elements: 0",
+          );
 
-        expect(
-          response.references,
-        ).toContain(
-          "GET_DASHBOARD_SNAPSHOT",
-        );
+          console.log(
+            "=== COUNCIL LIVE DASHBOARD ANSWER ===",
+          );
 
-        console.log(
-          "=== COUNCIL DASHBOARD ANSWER ===",
-        );
-
-        console.log(
-          response.answer,
-        );
-
+          console.log(
+            result.answer,
+          );
+        } finally {
+          await browser.close();
+        }
       },
+      20000,
     );
-
   },
 );
