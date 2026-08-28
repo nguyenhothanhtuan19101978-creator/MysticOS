@@ -1,45 +1,70 @@
-/**
- * MCK-100.9.5
+﻿/**
+ * MCK-SECURITY-FOUNDATION-001.18
  *
- * Execution Runtime Command Runtime Bridge Adapter v0.1
+ * Execution Runtime Command Runtime Bridge Security Boundary
  *
- * Bridges Agent Command Layer with Execution Runtime Domain.
+ * The runtime bridge never authorizes execution itself.
+ * Every command is delegated to the security-bound
+ * ExecutionRuntimeCommandProvider.
  */
 
 import type {
-  ExecutionRuntimeCommandRequest,
-  ExecutionRuntimeCommandResult,
+    ExecutionRuntimeCommandRequest,
+    ExecutionRuntimeCommandResult,
 } from "./ExecutionRuntimeCommandContract";
 
+import {
+    ExecutionRuntimeCommandProvider,
+} from "./ExecutionRuntimeCommandProvider";
+
+import {
+    ExecutionRuntimeCommandHandler,
+} from "./ExecutionRuntimeCommandHandler";
+
+
 export interface ExecutionRuntimeBridge {
-  execute(
-    request: ExecutionRuntimeCommandRequest,
-  ): Promise<ExecutionRuntimeCommandResult>;
+
+    execute(
+        request:
+            ExecutionRuntimeCommandRequest,
+    ):
+        Promise<ExecutionRuntimeCommandResult>;
+
 }
 
+
 export class ExecutionRuntimeCommandRuntimeBridgeAdapter
-  implements ExecutionRuntimeBridge
+    implements ExecutionRuntimeBridge
 {
-  async execute(
-    request: ExecutionRuntimeCommandRequest,
-  ): Promise<ExecutionRuntimeCommandResult> {
-    return {
-      commandId: request.commandId,
-      accepted: true,
-      status: "PENDING",
-      evidence: {
-        evidenceId:
-          `runtime-bridge-${request.commandId}`,
-        createdAt: new Date().toISOString(),
-        status: "PENDING",
-        summary:
-          "Execution runtime command forwarded through bridge adapter.",
-        metadata: {
-          runtimeId: request.runtimeId,
-          commandType: request.type,
-          correlationId: request.correlationId,
-        },
-      },
-    };
-  }
+
+    private readonly provider:
+        ExecutionRuntimeCommandProvider;
+
+
+    constructor(
+        provider?:
+            ExecutionRuntimeCommandProvider,
+    ) {
+
+        this.provider =
+            provider ??
+            new ExecutionRuntimeCommandProvider(
+                new ExecutionRuntimeCommandHandler(),
+            );
+
+    }
+
+
+    async execute(
+        request:
+            ExecutionRuntimeCommandRequest,
+    ):
+        Promise<ExecutionRuntimeCommandResult> {
+
+        return this.provider.execute(
+            request,
+        );
+
+    }
+
 }
