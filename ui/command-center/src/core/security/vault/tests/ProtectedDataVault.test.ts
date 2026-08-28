@@ -17,6 +17,62 @@ describe(
     "MCK-SECURITY-FOUNDATION-001.9 Protected Data Vault",
     () => {
 
+        const createAuthenticatedContext = () => {
+
+            const context =
+                createSecurityContext({
+                    id:
+                        "founder-001",
+
+                    type:
+                        "FOUNDER",
+
+                    name:
+                        "Founder",
+
+                    source:
+                        "system",
+
+                    verified:
+                        true,
+
+                    createdAt:
+                        Date.now(),
+
+                });
+
+
+            context.authentication.status =
+                "AUTHENTICATED";
+
+            context.authentication.provider =
+                "ZALO";
+
+            context.authentication.authenticatedAt =
+                Date.now();
+
+
+            context.session.status =
+                "ACTIVE";
+
+            context.session.sessionId =
+                "session-test";
+
+            context.session.createdAt =
+                Date.now();
+
+            context.session.lastActiveAt =
+                Date.now();
+
+
+            context.status =
+                "VALID";
+
+
+            return context;
+
+        };
+
 
         it(
             "stores protected data for the authenticated owner",
@@ -26,30 +82,7 @@ describe(
                     new ProtectedDataVault();
 
                 const context =
-                    createSecurityContext({
-                        id:
-                            "founder-001",
-
-                        type:
-                            "FOUNDER",
-
-                        name:
-                            "Founder",
-
-                        source:
-                            "system",
-
-                        verified:
-                            true,
-
-                        createdAt:
-                            Date.now(),
-
-                    });
-
-
-                context.status =
-                    "VALID";
+                    createAuthenticatedContext();
 
 
                 const record =
@@ -82,32 +115,8 @@ describe(
                 const vault =
                     new ProtectedDataVault();
 
-
                 const context =
-                    createSecurityContext({
-                        id:
-                            "founder-001",
-
-                        type:
-                            "FOUNDER",
-
-                        name:
-                            "Founder",
-
-                        source:
-                            "system",
-
-                        verified:
-                            true,
-
-                        createdAt:
-                            Date.now(),
-
-                    });
-
-
-                context.status =
-                    "VALID";
+                    createAuthenticatedContext();
 
 
                 const record =
@@ -119,21 +128,23 @@ describe(
 
 
                 const result =
-                    vault.read({
+                    vault.read(
+                        context,
+                        {
+                            contextId:
+                                context.contextId,
 
-                        contextId:
-                            context.contextId,
+                            identityId:
+                                "attacker-001",
 
-                        identityId:
-                            "attacker-001",
+                            capability:
+                                "IDENTITY_READ",
 
-                        capability:
-                            "IDENTITY_READ",
+                            recordId:
+                                record.id,
 
-                        recordId:
-                            record.id,
-
-                    });
+                        }
+                    );
 
 
                 expect(
@@ -156,32 +167,8 @@ describe(
                 const vault =
                     new ProtectedDataVault();
 
-
                 const context =
-                    createSecurityContext({
-                        id:
-                            "founder-001",
-
-                        type:
-                            "FOUNDER",
-
-                        name:
-                            "Founder",
-
-                        source:
-                            "system",
-
-                        verified:
-                            true,
-
-                        createdAt:
-                            Date.now(),
-
-                    });
-
-
-                context.status =
-                    "VALID";
+                    createAuthenticatedContext();
 
 
                 const record =
@@ -193,21 +180,23 @@ describe(
 
 
                 const result =
-                    vault.read({
+                    vault.read(
+                        context,
+                        {
+                            contextId:
+                                context.contextId,
 
-                        contextId:
-                            context.contextId,
+                            identityId:
+                                "founder-001",
 
-                        identityId:
-                            "founder-001",
+                            capability:
+                                "MACHINE_INTERVENTION",
 
-                        capability:
-                            "MACHINE_INTERVENTION",
+                            recordId:
+                                record.id,
 
-                        recordId:
-                            record.id,
-
-                    });
+                        }
+                    );
 
 
                 expect(
@@ -217,6 +206,5 @@ describe(
             }
         );
 
-
-}
+    }
 );
