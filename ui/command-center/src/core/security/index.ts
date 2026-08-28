@@ -242,7 +242,32 @@ export {
 }
 from "./bridge/SecurityRuntimeEventBridge";
 
+export {
+    createSecurityContext
+} from "./context";
 
+
+export {
+    securityContextManager
+} from "./context";
+
+
+export {
+    securityContextValidator,
+    SecurityContextValidator
+} from "./context";
+
+
+export type {
+    SecurityContext,
+    SecurityCapability,
+    AuthenticationStatus,
+    SecurityContextStatus,
+    SecurityAuthenticationState,
+    SecuritySessionState,
+    SecurityAuthorizationState,
+    SecurityEvidenceState,
+} from "./context";
 
 
 
