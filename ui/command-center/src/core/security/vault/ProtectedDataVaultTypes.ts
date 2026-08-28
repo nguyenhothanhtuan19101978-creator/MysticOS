@@ -1,5 +1,6 @@
 import type {
-    SecurityCapability
+    SecurityCapability,
+    SecurityContext
 } from "../context/SecurityContextTypes";
 
 
@@ -30,6 +31,8 @@ export interface ProtectedDataRecord {
 
 
 export interface ProtectedDataAccessRequest {
+
+    context: SecurityContext;
 
     contextId: string;
 
