@@ -3,6 +3,7 @@ import type {
     SecurityContext
 } from "../context/SecurityContextTypes";
 
+
 export interface SecurityEnforcementRequest {
 
     context:
@@ -14,7 +15,11 @@ export interface SecurityEnforcementRequest {
     resource:
         string;
 
+    governanceDecisionId?:
+        string;
+
 }
+
 
 export interface SecurityEnforcementResult {
 
@@ -36,12 +41,15 @@ export interface SecurityEnforcementResult {
     identityId:
         string | null;
 
+    governanceDecisionId:
+        string | null;
+
     timestamp:
         number;
 
     stage:
-    | "INTEGRITY"
-    | "CAPABILITY"
-    | "GOVERNANCE";
+        | "INTEGRITY"
+        | "CAPABILITY"
+        | "GOVERNANCE";
 
 }

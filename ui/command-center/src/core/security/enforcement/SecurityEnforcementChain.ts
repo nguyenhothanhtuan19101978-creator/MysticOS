@@ -1,27 +1,23 @@
+
 import type {
     SecurityEnforcementRequest,
     SecurityEnforcementResult
 } from "./SecurityEnforcementTypes";
 
-
 import {
     securityContextIntegrityGate
 } from "../context/integrity/SecurityContextIntegrityGate";
 
-
 import {
     capabilityGate
 } from "../capability/CapabilityGate";
-
 
 import {
     securityGovernanceDecisionService
 } from "../governance/SecurityGovernanceDecisionService";
 
 
-
 export class SecurityEnforcementChain {
-
 
 
     enforce(
@@ -31,17 +27,14 @@ export class SecurityEnforcementChain {
         SecurityEnforcementResult {
 
 
-
         const timestamp =
             Date.now();
-
 
 
         const integrity =
             securityContextIntegrityGate.check(
                 request.context
             );
-
 
 
         if (
@@ -80,7 +73,6 @@ export class SecurityEnforcementChain {
         }
 
 
-
         const capability =
             capabilityGate.enforce({
 
@@ -94,7 +86,6 @@ export class SecurityEnforcementChain {
                     request.resource,
 
             });
-
 
 
         if (
@@ -132,14 +123,61 @@ export class SecurityEnforcementChain {
         }
 
 
-
         if (
             request.capability ===
             "MACHINE_INTERVENTION"
         ) {
 
-            const governance =
-                securityGovernanceDecisionService.createDecision({
+            const governanceDecisionId =
+                request.governanceDecisionId;
+
+
+            if (
+                !governanceDecisionId
+            ) {
+
+                const governanceRequest =
+                    securityGovernanceDecisionService
+                        .createDecision({
+
+                            id:
+                                crypto.randomUUID(),
+
+                            signal: {
+
+                                id:
+                                    crypto.randomUUID(),
+
+                                sourceEventId:
+                                    `security-enforcement-${Date.now()}`,
+
+                                level:
+                                    "HIGH",
+
+                                description:
+                                    `Founder governance approval required for MACHINE_INTERVENTION on ${request.resource}`,
+
+                                timestamp:
+                                    Date.now(),
+
+                            },
+
+                            status:
+                                "PENDING",
+
+                            createdAt:
+                                Date.now(),
+
+                        });
+
+
+                return {
+
+                    allowed:
+                        false,
+
+                    reason:
+                        "Awaiting Founder governance review",
 
                     capability:
                         request.capability,
@@ -147,20 +185,120 @@ export class SecurityEnforcementChain {
                     resource:
                         request.resource,
 
-                    context:
-                        request.context,
+                    contextId:
+                        request.context?.contextId ??
+                        null,
 
-                });
+                    identityId:
+                        request.context?.identity?.id ??
+                        null,
 
+                    timestamp,
+
+                    stage:
+                        "GOVERNANCE",
+
+                    governanceRequestId:
+                        governanceRequest.reviewRequest.id,
+
+                };
+
+            }
+
+
+            const governanceDecision =
+                securityGovernanceDecisionService
+                    .getDecision(
+                        governanceDecisionId
+                    );
+
+
+            if (
+                !governanceDecision
+            ) {
+
+                return {
+
+                    allowed:
+                        false,
+
+                    reason:
+                        "Founder governance decision not found",
+
+                    capability:
+                        request.capability,
+
+                    resource:
+                        request.resource,
+
+                    contextId:
+                        request.context?.contextId ??
+                        null,
+
+                    identityId:
+                        request.context?.identity?.id ??
+                        null,
+
+                    timestamp,
+
+                    stage:
+                        "GOVERNANCE",
+
+                    governanceRequestId:
+                        governanceDecisionId,
+
+                };
+
+            }
+
+
+            if (
+                governanceDecision.status !==
+                "APPROVED"
+            ) {
+
+                return {
+
+                    allowed:
+                        false,
+
+                    reason:
+                        governanceDecision.rationale,
+
+                    capability:
+                        request.capability,
+
+                    resource:
+                        request.resource,
+
+                    contextId:
+                        request.context?.contextId ??
+                        null,
+
+                    identityId:
+                        request.context?.identity?.id ??
+                        null,
+
+                    timestamp,
+
+                    stage:
+                        "GOVERNANCE",
+
+                    governanceRequestId:
+                        governanceDecision.reviewRequest.id,
+
+                };
+
+            }
 
 
             return {
 
                 allowed:
-                    false,
+                    true,
 
                 reason:
-                    governance.rationale,
+                    "Approved by Founder governance",
 
                 capability:
                     request.capability,
@@ -176,16 +314,17 @@ export class SecurityEnforcementChain {
                     request.context?.identity?.id ??
                     null,
 
-                timestamp:
-                    governance.decidedAt,
+                timestamp,
 
                 stage:
                     "GOVERNANCE",
 
+                governanceRequestId:
+                    governanceDecision.reviewRequest.id,
+
             };
 
         }
-
 
 
         return {
@@ -219,7 +358,6 @@ export class SecurityEnforcementChain {
     }
 
 }
-
 
 
 export const securityEnforcementChain =

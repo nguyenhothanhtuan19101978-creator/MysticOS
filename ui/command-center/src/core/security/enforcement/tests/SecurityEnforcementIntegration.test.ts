@@ -1,4 +1,5 @@
-﻿import {
+
+import {
     describe,
     expect,
     it
@@ -11,6 +12,10 @@ import {
 import {
     securityEnforcementChain
 } from "../SecurityEnforcementChain";
+
+import {
+    securityGovernanceDecisionService
+} from "../../governance/SecurityGovernanceDecisionService";
 
 
 describe(
@@ -388,6 +393,136 @@ describe(
                     result.reason
                 ).toBe(
                     "Awaiting Founder governance review"
+                );
+
+            }
+        );
+
+
+        it(
+            "allows machine intervention after Founder governance approval",
+            () => {
+
+                const context =
+                    createValidContext();
+
+
+                context.authorization.capabilities =
+                    [
+                        "MACHINE_INTERVENTION"
+                    ];
+
+
+                const deferred =
+                    securityEnforcementChain.enforce({
+
+                        context,
+
+                        capability:
+                            "MACHINE_INTERVENTION",
+
+                        resource:
+                            "machine",
+
+                    });
+
+
+                expect(
+                    deferred.allowed
+                ).toBe(false);
+
+
+                expect(
+                    deferred.stage
+                ).toBe("GOVERNANCE");
+
+
+                const governanceDecisions =
+                    (
+                        securityGovernanceDecisionService as unknown as {
+                            decisions:
+                                Map<
+                                    string,
+                                    {
+                                        id: string;
+                                        reviewRequest: {
+                                            id: string;
+                                        };
+                                        status: string;
+                                    }
+                                >;
+                        }
+                    ).decisions;
+
+
+                const requestEntry =
+                    Array.from(
+                        governanceDecisions.entries()
+                    ).at(-1);
+
+
+                expect(
+                    requestEntry
+                ).toBeDefined();
+
+
+                const requestId =
+                    requestEntry?.[0];
+
+
+                expect(
+                    requestId
+                ).toBeDefined();
+
+
+                const approved =
+                    securityGovernanceDecisionService
+                        .approveDecision(
+                            requestId!
+                        );
+
+
+                expect(
+                    approved
+                ).not.toBeNull();
+
+
+                expect(
+                    approved?.status
+                ).toBe("APPROVED");
+
+
+                const result =
+                    securityEnforcementChain.enforce({
+
+                        context,
+
+                        capability:
+                            "MACHINE_INTERVENTION",
+
+                        resource:
+                            "machine",
+
+                        governanceDecisionId:
+                            approved?.reviewRequest.id,
+
+                    });
+
+
+                expect(
+                    result.allowed
+                ).toBe(true);
+
+
+                expect(
+                    result.stage
+                ).toBe("GOVERNANCE");
+
+
+                expect(
+                    result.reason
+                ).toBe(
+                    "Approved by Founder governance"
                 );
 
             }
