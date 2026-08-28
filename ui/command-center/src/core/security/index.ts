@@ -329,6 +329,23 @@ export type {
     ProtectedDataAccessResult
 } from "./vault";
 
+export {
+    SecretEncryptionService,
+    secretEncryptionService,
+    SecretIsolationService,
+    secretIsolationService
+} from "./vault";
+
+
+export type {
+    SecretClassification,
+    SecretRecord,
+    SecretStoreRequest,
+    SecretReadRequest,
+    SecretAccessResult,
+    SecretEncryptionBoundary
+} from "./vault";
+
 
 
 
