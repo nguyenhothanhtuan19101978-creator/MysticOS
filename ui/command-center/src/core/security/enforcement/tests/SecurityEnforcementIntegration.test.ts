@@ -1,112 +1,24 @@
-import {
-describe,
-expect,
-it
+﻿import {
+    describe,
+    expect,
+    it
 } from "vitest";
 
 import {
-createSecurityContext
+    createSecurityContext
 } from "../../context/SecurityContext";
 
 import {
-SecurityContextIntegrityGate
-} from "../../context/integrity/SecurityContextIntegrityGate";
+    securityEnforcementChain
+} from "../SecurityEnforcementChain";
 
-import {
-capabilityGate
-} from "../../capability/CapabilityGate";
 
 describe(
-"MCK-SECURITY-FOUNDATION-001.13 Security Enforcement Integration Boundary",
-() => {
+    "MCK-SECURITY-FOUNDATION-001.13 Security Enforcement Integration Boundary",
+    () => {
 
 
-    const createValidContext = () => {
-
-        const context =
-            createSecurityContext({
-
-                id:
-                    "founder",
-
-                type:
-                    "FOUNDER",
-
-                name:
-                    "Founder",
-
-                source:
-                    "test",
-
-                verified:
-                    true,
-
-                createdAt:
-                    Date.now(),
-
-            });
-
-
-        context.authentication.status =
-            "AUTHENTICATED";
-
-
-        context.authentication.provider =
-            "ZALO";
-
-
-        context.authentication.authenticatedAt =
-            Date.now();
-
-
-        context.session.status =
-            "ACTIVE";
-
-
-        context.session.sessionId =
-            "session-test";
-
-
-        context.session.createdAt =
-            Date.now();
-
-
-        context.session.lastActiveAt =
-            Date.now();
-
-
-        context.status =
-            "VALID";
-
-
-        return context;
-
-    };
-
-
-    it(
-        "denies the enforcement chain when context is missing",
-        () => {
-
-            const integrityGate =
-                new SecurityContextIntegrityGate();
-
-
-            const integrity =
-                integrityGate.check(null);
-
-
-            expect(
-                integrity.allowed
-            ).toBe(false);
-
-        }
-    );
-
-
-    it(
-        "denies the enforcement chain for unauthenticated context",
-        () => {
+        const createValidContext = () => {
 
             const context =
                 createSecurityContext({
@@ -132,234 +44,307 @@ describe(
                 });
 
 
-            const integrityGate =
-                new SecurityContextIntegrityGate();
+            context.authentication.status =
+                "AUTHENTICATED";
 
 
-            const integrity =
-                integrityGate.check(context);
+            context.authentication.provider =
+                "ZALO";
 
 
-            expect(
-                integrity.allowed
-            ).toBe(false);
-
-        }
-    );
-
-
-    it(
-        "denies the enforcement chain for inactive session",
-        () => {
-
-            const context =
-                createValidContext();
+            context.authentication.authenticatedAt =
+                Date.now();
 
 
             context.session.status =
-                "INACTIVE";
+                "ACTIVE";
 
 
-            const integrityGate =
-                new SecurityContextIntegrityGate();
+            context.session.sessionId =
+                "session-test";
 
 
-            const integrity =
-                integrityGate.check(context);
+            context.session.createdAt =
+                Date.now();
 
 
-            expect(
-                integrity.allowed
-            ).toBe(false);
-
-        }
-    );
-
-
-    it(
-        "denies the enforcement chain for revoked context",
-        () => {
-
-            const context =
-                createValidContext();
+            context.session.lastActiveAt =
+                Date.now();
 
 
             context.status =
-                "REVOKED";
+                "VALID";
 
 
-            const integrityGate =
-                new SecurityContextIntegrityGate();
+            return context;
 
+        };
 
-            const integrity =
-                integrityGate.check(context);
 
+        it(
+            "denies the enforcement chain when context is missing",
+            () => {
 
-            expect(
-                integrity.allowed
-            ).toBe(false);
+                const result =
+                    securityEnforcementChain.enforce({
 
-        }
-    );
+                        context:
+                            null,
 
+                        capability:
+                            "COMMAND_EXECUTE",
 
-    it(
-        "allows the enforcement chain when context and capability are valid",
-        () => {
+                        resource:
+                            "command",
 
-            const context =
-                createValidContext();
+                    });
 
 
-            context.authorization.capabilities =
-                [
-                    "COMMAND_EXECUTE"
-                ];
+                expect(
+                    result.allowed
+                ).toBe(false);
 
 
-            const integrityGate =
-                new SecurityContextIntegrityGate();
+                expect(
+                    result.stage
+                ).toBe("INTEGRITY");
 
+            }
+        );
 
-            const integrity =
-                integrityGate.check(context);
 
+        it(
+            "denies the enforcement chain for unauthenticated context",
+            () => {
 
-            expect(
-                integrity.allowed
-            ).toBe(true);
+                const context =
+                    createSecurityContext({
 
+                        id:
+                            "founder",
 
-            const capability =
-                capabilityGate.enforce({
+                        type:
+                            "FOUNDER",
 
-                    context,
+                        name:
+                            "Founder",
 
-                    capability:
-                        "COMMAND_EXECUTE",
+                        source:
+                            "test",
 
-                    resource:
-                        "command",
+                        verified:
+                            true,
 
-                });
+                        createdAt:
+                            Date.now(),
 
+                    });
 
-            expect(
-                capability.allowed
-            ).toBe(true);
 
+                const result =
+                    securityEnforcementChain.enforce({
 
-            expect(
-                capability.reason
-            ).toBe(
-                "Authorization explicitly granted"
-            );
+                        context,
 
-        }
-    );
+                        capability:
+                            "COMMAND_EXECUTE",
 
+                        resource:
+                            "command",
 
-    it(
-        "denies capability access when capability is not explicitly granted",
-        () => {
+                    });
 
-            const context =
-                createValidContext();
 
+                expect(
+                    result.allowed
+                ).toBe(false);
 
-            context.authorization.capabilities =
-                [];
 
+                expect(
+                    result.stage
+                ).toBe("INTEGRITY");
 
-            const integrityGate =
-                new SecurityContextIntegrityGate();
+            }
+        );
 
 
-            const integrity =
-                integrityGate.check(context);
+        it(
+            "denies the enforcement chain for inactive session",
+            () => {
 
+                const context =
+                    createValidContext();
 
-            expect(
-                integrity.allowed
-            ).toBe(true);
 
+                context.session.status =
+                    "INACTIVE";
 
-            const capability =
-                capabilityGate.enforce({
 
-                    context,
+                const result =
+                    securityEnforcementChain.enforce({
 
-                    capability:
-                        "COMMAND_EXECUTE",
+                        context,
 
-                    resource:
-                        "command",
+                        capability:
+                            "COMMAND_EXECUTE",
 
-                });
+                        resource:
+                            "command",
 
+                    });
 
-            expect(
-                capability.allowed
-            ).toBe(false);
 
-        }
-    );
+                expect(
+                    result.allowed
+                ).toBe(false);
 
 
-    it(
-        "proves revoked context cannot use an otherwise granted capability",
-        () => {
+                expect(
+                    result.stage
+                ).toBe("INTEGRITY");
 
-            const context =
-                createValidContext();
+            }
+        );
 
 
-            context.authorization.capabilities =
-                [
-                    "COMMAND_EXECUTE"
-                ];
+        it(
+            "denies revoked context even when capability is granted",
+            () => {
 
+                const context =
+                    createValidContext();
 
-            context.status =
-                "REVOKED";
 
+                context.authorization.capabilities =
+                    [
+                        "COMMAND_EXECUTE"
+                    ];
 
-            const integrityGate =
-                new SecurityContextIntegrityGate();
 
+                context.status =
+                    "REVOKED";
 
-            const integrity =
-                integrityGate.check(context);
 
+                const result =
+                    securityEnforcementChain.enforce({
 
-            expect(
-                integrity.allowed
-            ).toBe(false);
+                        context,
 
+                        capability:
+                            "COMMAND_EXECUTE",
 
-            const capability =
-                capabilityGate.enforce({
+                        resource:
+                            "command",
 
-                    context,
+                    });
 
-                    capability:
-                        "COMMAND_EXECUTE",
 
-                    resource:
-                        "command",
+                expect(
+                    result.allowed
+                ).toBe(false);
 
-                });
 
+                expect(
+                    result.stage
+                ).toBe("INTEGRITY");
 
-            expect(
-                capability.allowed
-            ).toBe(false);
+            }
+        );
 
-        }
-    );
 
-}
+        it(
+            "allows the enforcement chain when context and capability are valid",
+            () => {
 
+                const context =
+                    createValidContext();
 
+
+                context.authorization.capabilities =
+                    [
+                        "COMMAND_EXECUTE"
+                    ];
+
+
+                const result =
+                    securityEnforcementChain.enforce({
+
+                        context,
+
+                        capability:
+                            "COMMAND_EXECUTE",
+
+                        resource:
+                            "command",
+
+                    });
+
+
+                expect(
+                    result.allowed
+                ).toBe(true);
+
+
+                expect(
+                    result.stage
+                ).toBe("CAPABILITY");
+
+
+                expect(
+                    result.reason
+                ).toBe(
+                    "Authorization explicitly granted"
+                );
+
+            }
+        );
+
+
+        it(
+            "denies capability access when capability is not explicitly granted",
+            () => {
+
+                const context =
+                    createValidContext();
+
+
+                context.authorization.capabilities =
+                    [];
+
+
+                const result =
+                    securityEnforcementChain.enforce({
+
+                        context,
+
+                        capability:
+                            "COMMAND_EXECUTE",
+
+                        resource:
+                            "command",
+
+                    });
+
+
+                expect(
+                    result.allowed
+                ).toBe(false);
+
+
+                expect(
+                    result.stage
+                ).toBe("CAPABILITY");
+
+
+                expect(
+                    result.reason
+                ).toBe(
+                    "Default deny: capability is not explicitly granted"
+                );
+
+            }
+        );
+
+
+    }
 );
