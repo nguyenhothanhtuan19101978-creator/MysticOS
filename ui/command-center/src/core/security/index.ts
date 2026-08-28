@@ -269,6 +269,72 @@ export type {
     SecurityEvidenceState,
 } from "./context";
 
+export {
+    founderIdentityBootstrap,
+    FounderIdentityBootstrap
+} from "./identity/FounderIdentityBootstrap";
+
+export {
+    AuthenticationSecurityContextBridge,
+    authenticationSecurityContextBridge
+} from "./authentication";
+
+export {
+    AuthorizationService,
+    authorizationService
+} from "./authorization/AuthorizationService";
+
+
+export type {
+    AuthorizationRequest,
+    AuthorizationResult
+} from "./authorization";
+
+export {
+    RevocationService,
+    revocationService
+} from "./revocation/RevocationService";
+
+
+export type {
+    RevocationTarget,
+    RevocationRequest,
+    RevocationResult
+} from "./revocation";
+
+export type {
+    SecurityEvidenceEventType,
+    SecurityEvidenceRecord,
+    SecurityEvidenceInput
+} from "./evidence";
+
+
+export {
+    SecurityEvidenceService,
+    securityEvidenceService,
+    SecurityEvidenceBinding,
+    securityEvidenceBinding
+} from "./evidence";
 
 
 
+
+
+export {
+    AuthenticationService,
+    authenticationService
+} from "./authentication/AuthenticationService";
+
+
+export {
+    ZaloAuthenticationProvider,
+    zaloAuthenticationProvider
+} from "./authentication/ZaloAuthenticationProvider";
+
+
+export type {
+    AuthenticationProvider,
+    AuthenticationProviderId,
+    AuthenticationRequest,
+    AuthenticationResult
+} from "./authentication";

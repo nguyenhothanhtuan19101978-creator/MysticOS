@@ -24,3 +24,7 @@ export {
 export {
     securityContextManager
 } from "./SecurityContextManager";
+
+export {
+    bootstrapFounderSecurityContext
+} from "./SecurityContextBootstrap";
