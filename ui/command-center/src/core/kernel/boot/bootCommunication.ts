@@ -132,18 +132,7 @@ if (typeof window !== "undefined") {
 
 }
 
-//
-// Dashboard Snapshot
-//
-queryBus.register(
-  "GET_DASHBOARD_SNAPSHOT",
-  () => {
 
-    return captureCurrentEvidenceContent()
-      .content;
-
-  },
-);
 
   ///
 // Runtime Snapshot

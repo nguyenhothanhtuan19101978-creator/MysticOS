@@ -16,6 +16,11 @@ try {
     waitUntil: "networkidle",
   });
 
+  await page.locator("h2").first().waitFor({
+    state: "attached",
+    timeout: 15000,
+  });
+
   await page.waitForTimeout(2000);
 
   const snapshot = await page.evaluate(() => {
@@ -93,15 +98,44 @@ try {
     );
   }
 
+  if (snapshot.counts.headings <= 0) {
+    throw new Error(
+      "GET_DASHBOARD_SNAPSHOT returned no observable dashboard headings",
+    );
+  }
+
+  const requiredHeadings = [
+    "CONSTITUTION DECISION",
+    "AUTONOMOUS COMMAND INTELLIGENCE",
+  ];
+
+  for (const heading of requiredHeadings) {
+    if (!snapshot.headings.includes(heading)) {
+      throw new Error(
+        `Dashboard snapshot does not contain required heading: ${heading}`,
+      );
+    }
+  }
+
   if (
     !snapshot.visibleText.includes(
-      "MYSTIC REALITY",
+      "Runtime observation and intelligence insights",
     )
   ) {
     throw new Error(
-      "Dashboard snapshot does not contain MYSTIC REALITY",
+      "Dashboard snapshot does not contain current runtime intelligence text",
     );
   }
+
+  if (snapshot.counts.interactive <= 0) {
+    throw new Error(
+      "GET_DASHBOARD_SNAPSHOT returned no observable interactive elements",
+    );
+  }
+
+  console.log(
+    "=== GET_DASHBOARD_SNAPSHOT VERIFIED ===",
+  );
 
 } finally {
   await browser.close();

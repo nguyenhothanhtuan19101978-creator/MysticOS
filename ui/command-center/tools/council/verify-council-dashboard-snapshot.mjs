@@ -25,16 +25,10 @@ try {
 
 
   await page.locator("h2").first().waitFor({
-  state: "attached",
-  timeout: 15000,
-});
+    state: "attached",
+    timeout: 15000,
+  });
 
-await page.getByText("MYSTIC REALITY", {
-  exact: true,
-}).waitFor({
-  state: "attached",
-  timeout: 15000,
-});
 
   await page.waitForTimeout(
     2000,
@@ -97,26 +91,60 @@ await page.getByText("MYSTIC REALITY", {
 
 
   if (
-    !snapshot.visibleText.includes(
-      "MYSTIC REALITY",
-    )
+    snapshot.headings.length === 0
   ) {
 
     throw new Error(
-      "Council dashboard snapshot does not contain MYSTIC REALITY",
+      "Council dashboard snapshot contains no headings",
     );
+
+  }
+
+
+  const requiredHeadings = [
+    "CONSTITUTION DECISION",
+    "AUTONOMOUS COMMAND INTELLIGENCE",
+  ];
+
+
+  for (
+    const heading of requiredHeadings
+  ) {
+
+    if (
+      !snapshot.headings.includes(
+        heading,
+      )
+    ) {
+
+      throw new Error(
+        `Council dashboard snapshot does not contain required heading: ${heading}`,
+      );
+
+    }
 
   }
 
 
   if (
     !snapshot.visibleText.includes(
-      "REALITY HEALTH",
+      "Runtime observation and intelligence insights",
     )
   ) {
 
     throw new Error(
-      "Council dashboard snapshot does not contain REALITY HEALTH",
+      "Council dashboard snapshot does not contain current runtime intelligence text",
+    );
+
+  }
+
+
+  if (
+    snapshot.counts.interactive < 1
+  ) {
+
+    throw new Error(
+      "Council dashboard snapshot contains no interactive elements",
     );
 
   }
