@@ -346,6 +346,16 @@ export type {
     SecretEncryptionBoundary
 } from "./vault";
 
+export {
+    DefaultDenyEnforcementService,
+    defaultDenyEnforcementService
+} from "./default-deny";
+
+export type {
+    DefaultDenyRequest,
+    DefaultDenyResult
+} from "./default-deny";
+
 
 
 
