@@ -1,4 +1,4 @@
-import {
+﻿import {
   queryBus,
 } from "../../../communication";
 
@@ -13,36 +13,9 @@ import type {
 } from "../../evidence/content/EvidenceContentContract";
 
 
-export interface CouncilBicanhEvidenceDecisionContext {
-
-  readonly kind:
-    "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT";
-
-  readonly checkpoint:
-    string;
-
-  readonly assessment:
-    string;
-
-  readonly severity:
-    string;
-
-  readonly question:
-    string;
-
-  readonly decisionReady:
-    boolean;
-
-  readonly dashboardSnapshot:
-    EvidenceContentSnapshot;
-
-  readonly fileEvidenceContent:
-    string | null;
-
-  readonly createdAt:
-    string;
-
-}
+import type {
+  CouncilBicanhEvidenceDecisionContext,
+} from "./CouncilBicanhEvidenceDecisionContextContract";
 
 
 export class CouncilBicanhEvidenceDecisionContextInvocation {
@@ -112,7 +85,7 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
       dashboardSnapshot,
 
       fileEvidenceContent:
-        reality.fileEvidenceContent,
+        reality.fileEvidenceContent ?? "",
 
       createdAt:
         new Date().toISOString(),
