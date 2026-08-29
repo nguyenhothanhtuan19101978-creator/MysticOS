@@ -2,11 +2,16 @@ import {
   describe,
   expect,
   it,
+  beforeEach,
 } from "vitest";
 
 import {
   queryBus,
 } from "../../../../communication";
+
+import {
+  bootCommunication,
+} from "../../../../kernel/boot/bootCommunication";
 
 import {
   CouncilConsultationChannel,
@@ -20,9 +25,19 @@ import {
   createCouncilConsultationTestSecurityContext,
 } from "./CouncilConsultationSecurityTestContext";
 
+
 describe(
   "MCK-BI-CANH-CONSULTATION-010",
   () => {
+
+    beforeEach(
+      async () => {
+
+        await bootCommunication();
+
+      },
+    );
+
 
     it(
       "activates the live council consultation channel",
@@ -32,6 +47,7 @@ describe(
           new CouncilConsultationChannel();
 
         channel.register();
+
 
         const result =
           queryBus.execute({
@@ -44,7 +60,7 @@ describe(
                 "council.member.010",
 
               question:
-                "How do I obtain evidence from Bí Cảnh?",
+                "How do I obtain evidence from BÃ­ Cáº£nh?",
 
               kind:
                 "HOW",
@@ -56,27 +72,43 @@ describe(
 
           });
 
+
         expect(
           result,
         ).toBeDefined();
 
+
         const response =
           result as {
-            channel: string;
 
-            accepted: boolean;
+            channel:
+              string;
 
-            requester: string;
+            accepted:
+              boolean;
+
+            requester:
+              string;
 
             consultation: {
-              source: string;
+
+              source:
+                string;
+
             };
 
             security: {
-              allowed: boolean;
-              capability: string;
+
+              allowed:
+                boolean;
+
+              capability:
+                string;
+
             };
+
           };
+
 
         expect(
           response.channel,
@@ -84,13 +116,16 @@ describe(
           "COUNCIL_BICANH_CONSULTATION",
         );
 
+
         expect(
           response.accepted,
         ).toBe(true);
 
+
         expect(
           response.security.allowed,
         ).toBe(true);
+
 
         expect(
           response.security.capability,
@@ -98,11 +133,13 @@ describe(
           "EVIDENCE_READ",
         );
 
+
         expect(
           response.requester,
         ).toBe(
           "council.member.010",
         );
+
 
         expect(
           response.consultation.source,

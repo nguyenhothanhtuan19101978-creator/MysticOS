@@ -158,7 +158,22 @@ export async function bootCommunication(): Promise<void> {
     },
   );
 
+   /*
+ * ============================================================
+ * EVIDENCE CONTENT
+ *
+ * Council → Bí Cảnh → GET_CONTENT → live DOM
+ * ============================================================
+ */
 
+queryBus.register(
+  "GET_CONTENT",
+  () => {
+
+    return captureCurrentEvidenceContent();
+
+  },
+);
 
   /*
    * ============================================================

@@ -84,12 +84,56 @@ export class CouncilBicanhRealityAssessmentInvocation {
         request,
       );
 
+    console.log(
+  "=== REALITY ASSESSMENT DEBUG: BUNDLE ===",
+  JSON.stringify(
+    {
+      available: bundle.available,
+      checkpoint: bundle.checkpoint,
 
+      contentAvailable:
+        bundle.content.available,
+
+      runtimeAvailable:
+        bundle.runtime.available,
+
+      manifestComplete:
+        bundle.manifest.complete,
+
+      fileEvidenceAvailable:
+        bundle.fileEvidence.available,
+
+      manifest:
+        bundle.manifest,
+
+      runtime:
+        {
+          rendering:
+            bundle.runtime.rendering,
+
+          online:
+            bundle.runtime.runtime.online,
+
+          health:
+            bundle.runtime.health,
+        },
+    },
+    null,
+    2,
+  ),
+);
     const finding =
       this.findingConsumer.assess(
         bundle,
       );
-
+console.log(
+  "=== REALITY ASSESSMENT DEBUG: FINDING ===",
+  JSON.stringify(
+    finding,
+    null,
+    2,
+  ),
+);
 
     return {
 

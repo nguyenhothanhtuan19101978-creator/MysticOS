@@ -30,7 +30,7 @@ export class BrowserCouncilBicanhEvidenceFileProvider
       globalThis.location.origin &&
       globalThis.location.origin !== "null"
         ? globalThis.location.origin
-        : "http://localhost:5174";
+        : "http://localhost:5173";
 
 
     const resolvedResource =

@@ -67,7 +67,7 @@ export class CouncilBicanhEvidenceBundleInvocation
 
     const resource =
       request.resource ??
-      "http://localhost:5174/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt";
+      "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt";
 
 
     const fileEvidence =

@@ -39,10 +39,25 @@ export class CouncilBicanhEvidenceBundleAssembler {
       new Date().toISOString();
 
 
+    /*
+     * Bundle availability represents the availability
+     * of all evidence sources required by the bundle.
+     */
     const available =
       content.available === true &&
-      runtime.rendering !== undefined &&
-      runtime.health !== undefined &&
+      runtime.available === true &&
+      fileEvidence.available === true;
+
+
+    /*
+     * Manifest completeness represents the presence
+     * of the three declared evidence capabilities.
+     *
+     * It must not depend on rendering/health details.
+     */
+    const manifestComplete =
+      content.available === true &&
+      runtime.available === true &&
       fileEvidence.available === true;
 
 
@@ -92,7 +107,7 @@ export class CouncilBicanhEvidenceBundleAssembler {
 
 
         complete:
-          available,
+          manifestComplete,
 
       },
 
