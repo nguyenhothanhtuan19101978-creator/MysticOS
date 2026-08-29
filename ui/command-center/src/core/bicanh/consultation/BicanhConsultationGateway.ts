@@ -207,13 +207,16 @@ if (
 
       payload: {
 
-        requester:
-          request.requester,
+  requester:
+    request.requester,
 
-        checkpoint:
-          "LIVE",
+  checkpoint:
+    "LIVE",
 
-      },
+  resource:
+    request.resource,
+
+},
 
     });
 
@@ -306,7 +309,11 @@ const answer =
     "LIVE CONTENT:",
     contentText || "(empty)",
     "",
-    "FILE EVIDENCE CONTENT:",
+    "FILE EVIDENCE:",
+    `Resource: ${request.resource}`,
+    `Available: ${evidenceBundle.fileEvidence.available}`,
+    "",
+    "Content:",
     normalizedFileEvidence || "(empty)",
   ].join("\n");
 

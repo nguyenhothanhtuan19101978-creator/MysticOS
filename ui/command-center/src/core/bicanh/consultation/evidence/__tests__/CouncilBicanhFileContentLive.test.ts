@@ -1,0 +1,167 @@
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
+
+import {
+  chromium,
+} from "playwright";
+
+
+describe(
+  "MCK-BI-CANH-CONSULTATION-015 — Council live file content retrieval",
+  () => {
+
+    it(
+      "retrieves real evidence file content through GET_FILE_EVIDENCE",
+      async () => {
+
+        const browser =
+          await chromium.launch({
+            headless: true,
+          });
+
+
+        const page =
+          await browser.newPage({
+            viewport: {
+              width: 1440,
+              height: 1000,
+            },
+          });
+
+
+        try {
+
+          await page.goto(
+  "http://localhost:5173/",
+  {
+    waitUntil:
+      "networkidle",
+
+    timeout:
+      15000,
+  },
+);
+
+await page.waitForTimeout(1000);
+
+
+          await page.waitForFunction(
+            () =>
+              typeof window.__MYSTICOS_COUNCIL_CONSULT__ ===
+              "function",
+
+            undefined,
+
+            {
+              timeout:
+                15000,
+            },
+          );
+
+
+          const result =
+            await page.evaluate(
+              async (
+                resource,
+              ) => {
+
+                const consult =
+                  window.__MYSTICOS_COUNCIL_CONSULT__;
+
+
+                if (!consult) {
+
+                  throw new Error(
+                    "Council consultation bridge is not available",
+                  );
+
+                }
+
+
+                return await consult(
+                  `Bí Cảnh, hãy lấy nội dung thật của evidence resource: ${resource}`,
+                );
+
+              },
+
+              "/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+            );
+
+
+          console.log(
+            "=== COUNCIL LIVE FILE CONTENT ===",
+          );
+
+
+          console.log(
+            JSON.stringify(
+              result,
+              null,
+              2,
+            ),
+          );
+
+
+          expect(
+            result.source,
+          ).toBe(
+            "BICANH",
+          );
+
+
+          expect(
+            result.answer,
+          ).toBeTruthy();
+
+
+          expect(
+            result.answer.length,
+          ).toBeGreaterThan(
+            0,
+          );
+
+
+          expect(
+            result.answer,
+          ).not.toContain(
+            "available: false",
+          );
+
+
+          expect(
+            result.answer,
+          ).not.toContain(
+            "content: null",
+          );
+
+
+          expect(
+            result.answer,
+          ).toContain(
+            "MCK-UI-REALITY-REFINEMENT-001-search.txt",
+          );
+
+
+          expect(
+            result.answer,
+          ).toContain(
+            "COUNCIL_EVIDENCE_SENTINEL_001",
+          );
+
+
+        } finally {
+
+          await browser.close();
+
+        }
+
+      },
+
+      20000,
+    );
+
+  },
+);

@@ -19,6 +19,8 @@ export interface BicanhConsultationRequest {
 
   readonly kind: BicanhQuestionKind;
 
+  readonly resource?: string;
+
 }
 
 
