@@ -19,35 +19,121 @@ export class NodeCouncilBicanhEvidenceFileProvider
     resource: string,
   ) {
 
-    const absolutePath =
-      resolve(
-        process.cwd(),
-        resource,
-      );
-
     const capturedAt =
       new Date().toISOString();
 
-    if (!existsSync(absolutePath)) {
+
+    let filePath =
+      resource;
+
+
+    /*
+     * Node evidence provider may receive either:
+     *
+     *   src/App.tsx
+     *
+     * or:
+     *
+     *   http://localhost:5174/src/App.tsx
+     *
+     * Normalize browser-style resources into
+     * workspace-relative filesystem paths.
+     */
+
+    if (
+      resource.startsWith("http://") ||
+      resource.startsWith("https://")
+    ) {
+
+      try {
+
+        const url =
+          new URL(resource);
+
+        filePath =
+          decodeURIComponent(
+            url.pathname,
+          );
+
+      } catch {
+
+        return {
+
+          available:
+            false,
+
+          resource,
+
+          content:
+            null,
+
+          capturedAt,
+
+        };
+
+      }
+
+    }
+
+
+    /*
+     * Remove leading slashes so that the
+     * filesystem path remains relative to
+     * the MysticOS command-center workspace.
+     */
+
+    filePath =
+      filePath.replace(
+        /^\/+/,
+        "",
+      );
+
+
+    const absolutePath =
+      resolve(
+        process.cwd(),
+        filePath,
+      );
+
+
+    if (
+      !existsSync(
+        absolutePath,
+      )
+    ) {
 
       return {
-        available: false,
+
+        available:
+          false,
+
         resource,
-        content: null,
+
+        content:
+          null,
+
         capturedAt,
+
       };
 
     }
 
+
     return {
-      available: true,
+
+      available:
+        true,
+
       resource,
+
       content:
         readFileSync(
           absolutePath,
           "utf-8",
         ),
+
       capturedAt,
+
     };
 
   }

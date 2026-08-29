@@ -53,6 +53,16 @@ import {
 } from "../../bicanh/evidence/retrieval/CouncilBicanhEvidenceRetrievalService";
 
 
+import type {
+  CouncilBicanhEvidenceFileProvider,
+} from "../../bicanh/evidence/retrieval/CouncilBicanhEvidenceFileProvider";
+
+
+import {
+  BrowserCouncilBicanhEvidenceFileProvider,
+} from "../../bicanh/evidence/retrieval/BrowserCouncilBicanhEvidenceFileProvider";
+
+
 import {
   BrowserCouncilBicanhDashboardSnapshotProvider,
 } from "../../bicanh/evidence/dashboard/BrowserCouncilBicanhDashboardSnapshotProvider";
@@ -67,36 +77,43 @@ import {
   BicanhConsultationGateway,
 } from "../../bicanh/consultation/BicanhConsultationGateway";
 
+
 import {
   CouncilBicanhEvidenceDecisionContextProvenanceInvocation,
 } from "../../bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextProvenanceInvocation";
+
 
 import {
   CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation,
 } from "../../bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation";
 
+
 /**
  * MysticOS Communication Boot
  *
  * Council
- *   ↓
+ *   â†“
  * Consultation Channel
- *   ↓
- * Bí Cảnh
- *   ↓
+ *   â†“
+ * BÃ­ Cáº£nh
+ *   â†“
  * Evidence
- *   ├── GET_CONTENT
- *   ├── GET_RUNTIME
- *   ├── GET_FILE_EVIDENCE
- *   ├── GET_EVIDENCE_MANIFEST
- *   ├── GET_EVIDENCE_BUNDLE
- *   ├── GET_BICANH_REALITY_ASSESSMENT
- *   └── GET_BICANH_EVIDENCE_DECISION_CONTEXT
+ *   â”œâ”€â”€ GET_CONTENT
+ *   â”œâ”€â”€ GET_RUNTIME
+ *   â”œâ”€â”€ GET_FILE_EVIDENCE
+ *   â”œâ”€â”€ GET_EVIDENCE_MANIFEST
+ *   â”œâ”€â”€ GET_EVIDENCE_BUNDLE
+ *   â”œâ”€â”€ GET_BICANH_REALITY_ASSESSMENT
+ *   â””â”€â”€ GET_BICANH_EVIDENCE_DECISION_CONTEXT
  *
  * Decision Context is the 014.x bridge between
  * observed Reality Evidence and Council decision readiness.
  */
-export async function bootCommunication(): Promise<void> {
+export async function bootCommunication(
+  evidenceFileProvider:
+    CouncilBicanhEvidenceFileProvider =
+      new BrowserCouncilBicanhEvidenceFileProvider(),
+): Promise<void> {
 
 
   /*
@@ -111,7 +128,9 @@ export async function bootCommunication(): Promise<void> {
 
 
   const evidenceRetrievalService =
-    new CouncilBicanhEvidenceRetrievalService();
+    new CouncilBicanhEvidenceRetrievalService(
+      evidenceFileProvider,
+    );
 
 
   const dashboardSnapshotProvider =
@@ -127,59 +146,22 @@ export async function bootCommunication(): Promise<void> {
    * ============================================================
    * EVIDENCE CONTENT
    *
-   * Council → Bí Cảnh → GET_CONTENT
+   * Council ? Bí C?nh ? GET_CONTENT ? live DOM
    * ============================================================
    */
-
 
   queryBus.register(
     "GET_CONTENT",
     () => {
-
-      return {
-
-        source:
-          "BICANH",
-
-        capability:
-          "GET_CONTENT",
-
-        available:
-          true,
-
-        content:
-          captureCurrentEvidenceContent(),
-
-        retrievedAt:
-          new Date().toISOString(),
-
-      };
-
+      return captureCurrentEvidenceContent();
     },
   );
-
-   /*
- * ============================================================
- * EVIDENCE CONTENT
- *
- * Council → Bí Cảnh → GET_CONTENT → live DOM
- * ============================================================
- */
-
-queryBus.register(
-  "GET_CONTENT",
-  () => {
-
-    return captureCurrentEvidenceContent();
-
-  },
-);
 
   /*
    * ============================================================
    * DASHBOARD SNAPSHOT
    *
-   * Council → Bí Cảnh → live browser surface
+   * Council â†’ BÃ­ Cáº£nh â†’ live browser surface
    * ============================================================
    */
 
@@ -247,7 +229,7 @@ queryBus.register(
    * ============================================================
    * RUNTIME SNAPSHOT
    *
-   * Council → Bí Cảnh → GET_RUNTIME
+   * Council â†’ BÃ­ Cáº£nh â†’ GET_RUNTIME
    * ============================================================
    */
 
@@ -318,7 +300,7 @@ queryBus.registerAsync(
    * GET_RUNTIME
    * GET_FILE_EVIDENCE
    * GET_MANIFEST
-   *       ↓
+   *       â†“
    * CouncilBicanhEvidenceBundleAssembler
    * ============================================================
    */
@@ -358,11 +340,11 @@ queryBus.registerAsync(
    * 014.1
    *
    * Evidence Bundle
-   *       ↓
+   *       â†“
    * Evidence Finding Consumer
-   *       ↓
+   *       â†“
    * OBSERVED / PARTIAL / UNAVAILABLE
-   *       ↓
+   *       â†“
    * INFO / WARNING / CRITICAL
    * ============================================================
    */
@@ -501,7 +483,7 @@ queryBus.registerAsync(
    * Dashboard Snapshot
    *       +
    * Evidence Content
-   *       ↓
+   *       â†“
    * Council Evidence Decision Context
    *
    * decisionReady =
@@ -556,7 +538,7 @@ queryBus.registerAsync(
             "LIVE",
 
           question:
-            "Dashboard hiện tại có trạng thái gì?",
+            "Dashboard hiá»‡n táº¡i cÃ³ tráº¡ng thÃ¡i gÃ¬?",
         }
       ) as {
         requester:
@@ -624,10 +606,10 @@ queryBus.registerAsync(
    * Final communication surface:
    *
    * Council
-   *   ↓
+   *   â†“
    * Consultation Channel
-   *   ↓
-   * Bí Cảnh
+   *   â†“
+   * BÃ­ Cáº£nh
    * ============================================================
    */
 

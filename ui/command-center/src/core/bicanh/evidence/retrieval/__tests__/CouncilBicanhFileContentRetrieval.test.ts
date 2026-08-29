@@ -15,6 +15,11 @@ import {
 } from "../../../../kernel/boot/bootCommunication";
 
 
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../NodeCouncilBicanhEvidenceFileProvider";
+
+
 import type {
   CouncilBicanhEvidenceRetrievalResponse,
 } from "../CouncilBicanhEvidenceRetrievalContract";
@@ -28,7 +33,9 @@ describe(
       "Council can retrieve src/App.tsx through Bí Cảnh",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+          new NodeCouncilBicanhEvidenceFileProvider(),
+        );
 
 
         const evidence =

@@ -30,6 +30,14 @@ describe(
 
         await bootCommunication();
 
+document.body.innerHTML = `
+  <main>
+    <h1>MysticOS</h1>
+    <p>Council Live Evidence</p>
+    <button type="button">Consultation</button>
+  </main>
+`;
+
 
         const bundle =
           await queryBus.executeAsync<
@@ -153,7 +161,8 @@ describe(
           );
 
 
-        expect(
+
+expect(
           bundle?.manifest.complete,
         )
           .toBe(

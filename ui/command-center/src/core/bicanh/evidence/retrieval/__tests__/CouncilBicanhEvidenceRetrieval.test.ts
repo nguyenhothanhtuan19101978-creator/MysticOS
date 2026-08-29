@@ -1,3 +1,4 @@
+
 import {
   describe,
   expect,
@@ -10,6 +11,11 @@ import {
 } from "../CouncilBicanhEvidenceRetrievalService";
 
 
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../NodeCouncilBicanhEvidenceFileProvider";
+
+
 describe(
   "MCK-BI-CANH-EVIDENCE-RETRIEVAL-001.2",
   () => {
@@ -19,7 +25,9 @@ describe(
       async () => {
 
         const service =
-          new CouncilBicanhEvidenceRetrievalService();
+          new CouncilBicanhEvidenceRetrievalService(
+            new NodeCouncilBicanhEvidenceFileProvider(),
+          );
 
 
         const result =
@@ -29,7 +37,7 @@ describe(
               "COUNCIL",
 
             resource:
-              "http://localhost:5174/src/App.tsx",
+              "src/App.tsx",
 
           });
 
@@ -50,7 +58,9 @@ describe(
 
         expect(
           result.available,
-        ).toBe(true);
+        ).toBe(
+          true,
+        );
 
 
         expect(
