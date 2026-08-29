@@ -1,4 +1,4 @@
-﻿import {
+import {
   queryBus,
 } from "../../communication";
 
@@ -41,14 +41,14 @@ export class BicanhConsultationGateway {
 
 
     /*
-     * Council â†’ BÃ­ Cáº£nh â†’ GET_DASHBOARD_SNAPSHOT
+     * Council → Bí Cảnh → GET_DASHBOARD_SNAPSHOT
      *
-     * Há»™i Ä‘á»“ng yÃªu cáº§u ná»™i dung dashboard live.
+     * Hội đồng yêu cầu nội dung dashboard live.
      */
     if (
       normalized.includes("dashboard") ||
-      normalized.includes("báº£ng Ä‘iá»u khiá»ƒn") ||
-      normalized.includes("báº£ng Ä‘iá»u khiá»ƒn hiá»‡n táº¡i") ||
+      normalized.includes("bảng điều khiển") ||
+      normalized.includes("bảng điều khiển hiện tại") ||
       normalized.includes("live dashboard") ||
       normalized.includes("current dashboard")
     ) {
@@ -76,7 +76,7 @@ export class BicanhConsultationGateway {
             request.question,
 
           answer:
-            "BÃ­ Cáº£nh khÃ´ng thá»ƒ cung cáº¥p dashboard snapshot.",
+            "Bí Cảnh không thể cung cấp dashboard snapshot.",
 
           references: [
             "GET_DASHBOARD_SNAPSHOT",
@@ -89,7 +89,7 @@ export class BicanhConsultationGateway {
                 reference:
                   "GET_DASHBOARD_SNAPSHOT",
                 description:
-                  "BÃ­ Cáº£nh live dashboard snapshot capability",
+                  "Bí Cảnh live dashboard snapshot capability",
               },
             ]),
 
@@ -147,7 +147,7 @@ export class BicanhConsultationGateway {
               reference:
                 "GET_DASHBOARD_SNAPSHOT",
               description:
-                "BÃ­ Cáº£nh live dashboard snapshot capability",
+                "Bí Cảnh live dashboard snapshot capability",
             },
             {
               kind: "FILE",
@@ -168,7 +168,7 @@ export class BicanhConsultationGateway {
 
    /*
  * ============================================================
- * COUNCIL â†’ BÃ Cáº¢NH â†’ GET_EVIDENCE_BUNDLE
+ * COUNCIL → BÍ CẢNH → GET_EVIDENCE_BUNDLE
  *
  * MCK-BI-CANH-CONSULTATION-013.4
  *
@@ -185,9 +185,9 @@ export class BicanhConsultationGateway {
  * CouncilConsultationChannel:
  *
  *   EVIDENCE_READ
- *        â†“
+ *        ↓
  *   Bicanh Consultation
- *        â†“
+ *        ↓
  *   GET_EVIDENCE_BUNDLE
  * ============================================================
  */
@@ -196,8 +196,8 @@ if (
   request.kind === "EVIDENCE" ||
   normalized.includes("evidence") ||
   normalized.includes("content") ||
-  normalized.includes("ná»™i dung") ||
-  normalized.includes("báº±ng chá»©ng")
+  normalized.includes("nội dung") ||
+  normalized.includes("bằng chứng")
 ) {
 
   const bundle =
@@ -229,7 +229,7 @@ if (
         request.question,
 
       answer:
-        "BÃ­ Cáº£nh khÃ´ng thá»ƒ cung cáº¥p Evidence Bundle.",
+        "Bí Cảnh không thể cung cấp Evidence Bundle.",
 
       references: [
         "GET_EVIDENCE_BUNDLE",
@@ -245,7 +245,7 @@ if (
               "GET_EVIDENCE_BUNDLE",
 
             description:
-              "BÃ­ Cáº£nh live Council Evidence Bundle capability",
+              "Bí Cảnh live Council Evidence Bundle capability",
           },
         ]),
 
@@ -263,23 +263,52 @@ if (
 
 
 
-  const answer =
-    [
-      "LIVE EVIDENCE BUNDLE",
-      "",
-      `Kind: ${evidenceBundle.kind}`,
-      `Checkpoint: ${evidenceBundle.checkpoint}`,
-      `Available: ${evidenceBundle.available}`,
-      `Captured At: ${evidenceBundle.capturedAt}`,
-      "",
-      "Evidence Sources:",
-      `- Content: ${evidenceBundle.content.available}`,
-      `- Runtime: ${evidenceBundle.runtime.available}`,
-      `- File Evidence: ${evidenceBundle.fileEvidence.available}`,
-      "",
-      "Manifest:",
-      `- Complete: ${evidenceBundle.manifest.complete}`,
-    ].join("\n");
+  const contentText =
+  typeof evidenceBundle.content.content === "string"
+    ? evidenceBundle.content.content
+    : JSON.stringify(
+        evidenceBundle.content.content,
+        null,
+        2,
+      );
+
+const fileEvidenceContent =
+  evidenceBundle.fileEvidence.evidence?.content ?? "";
+
+
+const normalizedFileEvidence =
+  typeof fileEvidenceContent === "string"
+    ? fileEvidenceContent
+    : JSON.stringify(
+        fileEvidenceContent,
+        null,
+        2,
+      );
+
+
+const answer =
+  [
+    "LIVE EVIDENCE BUNDLE",
+    "",
+    `Kind: ${evidenceBundle.kind}`,
+    `Checkpoint: ${evidenceBundle.checkpoint}`,
+    `Available: ${evidenceBundle.available}`,
+    `Captured At: ${evidenceBundle.capturedAt}`,
+    "",
+    "Evidence Sources:",
+    `- Content: ${evidenceBundle.content.available}`,
+    `- Runtime: ${evidenceBundle.runtime.available}`,
+    `- File Evidence: ${evidenceBundle.fileEvidence.available}`,
+    "",
+    "Manifest:",
+    `- Complete: ${evidenceBundle.manifest.complete}`,
+    "",
+    "LIVE CONTENT:",
+    contentText || "(empty)",
+    "",
+    "FILE EVIDENCE CONTENT:",
+    normalizedFileEvidence || "(empty)",
+  ].join("\n");
 
 
   return {
@@ -309,7 +338,7 @@ if (
             "GET_EVIDENCE_BUNDLE",
 
           description:
-            "BÃ­ Cáº£nh live Council Evidence Bundle capability",
+            "Bí Cảnh live Council Evidence Bundle capability",
         },
         {
           kind:
@@ -319,7 +348,7 @@ if (
             "GET_CONTENT",
 
           description:
-            "BÃ­ Cáº£nh live evidence content source",
+            "Bí Cảnh live evidence content source",
         },
         {
           kind:
@@ -329,7 +358,7 @@ if (
             "GET_RUNTIME",
 
           description:
-            "BÃ­ Cáº£nh runtime evidence source",
+            "Bí Cảnh runtime evidence source",
         },
         {
           kind:
@@ -339,7 +368,7 @@ if (
             "GET_FILE_EVIDENCE",
 
           description:
-            "BÃ­ Cáº£nh file evidence retrieval source",
+            "Bí Cảnh file evidence retrieval source",
         },
       ]),
 
@@ -358,14 +387,50 @@ if (
         });
 
 
-      const contentText =
-        typeof content === "string"
-          ? content
-          : JSON.stringify(
-              content,
-              null,
-              2,
-            );
+        const contentText =
+    typeof evidenceBundle.content.content === "string"
+      ? evidenceBundle.content.content
+      : JSON.stringify(
+          evidenceBundle.content.content,
+          null,
+          2,
+        );
+
+  const fileEvidenceContent =
+    evidenceBundle.fileEvidence.evidence?.content ?? "";
+
+  const normalizedFileEvidence =
+    typeof fileEvidenceContent === "string"
+      ? fileEvidenceContent
+      : JSON.stringify(
+          fileEvidenceContent,
+          null,
+          2,
+        );
+
+  const answer =
+    [
+      "LIVE EVIDENCE BUNDLE",
+      "",
+      `Kind: ${evidenceBundle.kind}`,
+      `Checkpoint: ${evidenceBundle.checkpoint}`,
+      `Available: ${evidenceBundle.available}`,
+      `Captured At: ${evidenceBundle.capturedAt}`,
+      "",
+      "Evidence Sources:",
+      `- Content: ${evidenceBundle.content.available}`,
+      `- Runtime: ${evidenceBundle.runtime.available}`,
+      `- File Evidence: ${evidenceBundle.fileEvidence.available}`,
+      "",
+      "Manifest:",
+      `- Complete: ${evidenceBundle.manifest.complete}`,
+      "",
+      "LIVE CONTENT:",
+      contentText || "(empty)",
+      "",
+      "FILE EVIDENCE CONTENT:",
+      normalizedFileEvidence || "(empty)",
+    ].join("\n");
 
 
       return {
@@ -391,14 +456,14 @@ if (
               reference:
                 "GET_CONTENT",
               description:
-                "BÃ­ Cáº£nh live evidence content capability",
+                "Bí Cảnh live evidence content capability",
             },
             {
               kind: "FILE",
               reference:
                 "src/core/bicanh/evidence/",
               description:
-                "BÃ­ Cáº£nh evidence pipeline",
+                "Bí Cảnh evidence pipeline",
             },
           ]),
 
@@ -411,8 +476,8 @@ if (
 
 
     /*
-     * CÃ¡c consultation thÃ´ng thÆ°á»ng
-     * váº«n Ä‘i qua knowledge resolver.
+     * Các consultation thông thường
+     * vẫn đi qua knowledge resolver.
      */
     const result =
       this.resolver.resolve(
@@ -442,7 +507,7 @@ if (
               kind: "FILE",
               reference,
               description:
-                "BÃ­ Cáº£nh operational reference",
+                "Bí Cảnh operational reference",
             }),
           ),
         ),

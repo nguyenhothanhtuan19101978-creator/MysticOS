@@ -43,7 +43,7 @@ export function CouncilConsultationSurface() {
   >(null);
 
 
-  function ask() {
+  async function ask() {
 
     const trimmed =
       question.trim();
@@ -59,7 +59,7 @@ export function CouncilConsultationSurface() {
 
 
     const result =
-      consultation.ask({
+      await consultation.ask({
 
         requester:
           "council.surface",

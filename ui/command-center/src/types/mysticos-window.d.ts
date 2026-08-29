@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   BicanhConsultationResponse,
 } from "../core/bicanh/consultation/BicanhConsultationContract";
 
@@ -17,7 +17,7 @@ declare global {
       () => EvidenceContentSnapshot;
 
     __MYSTICOS_COUNCIL_CONSULT__:
-      (question: string) => BicanhConsultationResponse;
+      (question: string) => Promise<BicanhConsultationResponse>;
 
   }
 

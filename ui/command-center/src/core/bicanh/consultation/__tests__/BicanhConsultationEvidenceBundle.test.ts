@@ -9,6 +9,10 @@ import {
   bootCommunication,
 } from "../../../kernel/boot/bootCommunication";
 
+import type {
+  CouncilBicanhEvidenceFileProvider,
+} from "../../evidence/retrieval/CouncilBicanhEvidenceFileProvider";
+
 
 import {
   BicanhConsultationGateway,
@@ -32,6 +36,33 @@ describe(
             </button>
           </main>
         `;
+        const evidenceFileProvider:
+  CouncilBicanhEvidenceFileProvider = {
+
+  async capture(resource: string) {
+
+    return {
+
+      available:
+        true,
+
+      resource,
+
+      content:
+        "COUNCIL_EVIDENCE_SENTINEL_001",
+
+      capturedAt:
+        new Date().toISOString(),
+
+    };
+
+  },
+
+};
+
+await bootCommunication(
+  evidenceFileProvider,
+);
 
 
         await bootCommunication();
@@ -54,6 +85,10 @@ describe(
               "EVIDENCE",
 
           });
+          console.log(
+  "\n===== COUNCIL 013.4 ACTUAL ANSWER =====\n",
+  result.answer,
+);
 
 
         expect(
@@ -96,6 +131,36 @@ describe(
         ).toContain(
           "LIVE EVIDENCE BUNDLE",
         );
+                expect(
+          result.answer,
+        )
+          .toContain(
+            "LIVE CONTENT:",
+          );
+
+
+        expect(
+          result.answer,
+        )
+          .toContain(
+            "Council Evidence Bundle",
+          );
+
+
+        expect(
+          result.answer,
+        )
+          .toContain(
+            "FILE EVIDENCE CONTENT:",
+          );
+
+
+        expect(
+          result.answer,
+        )
+          .toContain(
+            "COUNCIL_EVIDENCE_SENTINEL_001",
+          );
 
 
         expect(
@@ -124,6 +189,18 @@ describe(
         ).toContain(
           "File Evidence: true",
         );
+        expect(
+  result.answer,
+).toContain(
+  "FILE EVIDENCE CONTENT:",
+);
+
+expect(
+  result.answer,
+).toContain(
+  "COUNCIL_EVIDENCE_SENTINEL_001",
+);
+
 
 
         expect(
