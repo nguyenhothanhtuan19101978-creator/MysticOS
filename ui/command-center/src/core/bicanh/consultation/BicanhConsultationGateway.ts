@@ -1,4 +1,4 @@
-import {
+﻿import {
   queryBus,
 } from "../../communication";
 
@@ -19,6 +19,9 @@ import type {
   EvidenceContentSnapshot,
 } from "../evidence/content/EvidenceContentContract";
 
+import type {
+  CouncilBicanhEvidenceBundle,
+} from "../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
 export class BicanhConsultationGateway {
 
@@ -29,23 +32,23 @@ export class BicanhConsultationGateway {
     new ConsultationEvidenceGroundingBuilder();
 
 
-  consult(
-    request: BicanhConsultationRequest,
-  ): BicanhConsultationResponse {
+  async consult(
+  request: BicanhConsultationRequest,
+): Promise<BicanhConsultationResponse> {
 
     const normalized =
       request.question.toLowerCase();
 
 
     /*
-     * Council → Bí Cảnh → GET_DASHBOARD_SNAPSHOT
+     * Council â†’ BÃ­ Cáº£nh â†’ GET_DASHBOARD_SNAPSHOT
      *
-     * Hội đồng yêu cầu nội dung dashboard live.
+     * Há»™i Ä‘á»“ng yÃªu cáº§u ná»™i dung dashboard live.
      */
     if (
       normalized.includes("dashboard") ||
-      normalized.includes("bảng điều khiển") ||
-      normalized.includes("bảng điều khiển hiện tại") ||
+      normalized.includes("báº£ng Ä‘iá»u khiá»ƒn") ||
+      normalized.includes("báº£ng Ä‘iá»u khiá»ƒn hiá»‡n táº¡i") ||
       normalized.includes("live dashboard") ||
       normalized.includes("current dashboard")
     ) {
@@ -73,7 +76,7 @@ export class BicanhConsultationGateway {
             request.question,
 
           answer:
-            "Bí Cảnh không thể cung cấp dashboard snapshot.",
+            "BÃ­ Cáº£nh khÃ´ng thá»ƒ cung cáº¥p dashboard snapshot.",
 
           references: [
             "GET_DASHBOARD_SNAPSHOT",
@@ -86,7 +89,7 @@ export class BicanhConsultationGateway {
                 reference:
                   "GET_DASHBOARD_SNAPSHOT",
                 description:
-                  "Bí Cảnh live dashboard snapshot capability",
+                  "BÃ­ Cáº£nh live dashboard snapshot capability",
               },
             ]),
 
@@ -144,7 +147,7 @@ export class BicanhConsultationGateway {
               reference:
                 "GET_DASHBOARD_SNAPSHOT",
               description:
-                "Bí Cảnh live dashboard snapshot capability",
+                "BÃ­ Cáº£nh live dashboard snapshot capability",
             },
             {
               kind: "FILE",
@@ -163,16 +166,190 @@ export class BicanhConsultationGateway {
     }
 
 
-    /*
-     * Council → Bí Cảnh → GET_CONTENT
-     */
-    if (
-      request.kind === "EVIDENCE" ||
-      normalized.includes("evidence") ||
-      normalized.includes("content") ||
-      normalized.includes("nội dung") ||
-      normalized.includes("bằng chứng")
-    ) {
+   /*
+ * ============================================================
+ * COUNCIL â†’ BÃ Cáº¢NH â†’ GET_EVIDENCE_BUNDLE
+ *
+ * MCK-BI-CANH-CONSULTATION-013.4
+ *
+ * Evidence requests must use the live Evidence Bundle rather
+ * than reading GET_CONTENT directly.
+ *
+ * Bundle:
+ *
+ *   GET_CONTENT
+ *   GET_RUNTIME
+ *   GET_FILE_EVIDENCE
+ *
+ * Security authorization remains owned by
+ * CouncilConsultationChannel:
+ *
+ *   EVIDENCE_READ
+ *        â†“
+ *   Bicanh Consultation
+ *        â†“
+ *   GET_EVIDENCE_BUNDLE
+ * ============================================================
+ */
+
+if (
+  request.kind === "EVIDENCE" ||
+  normalized.includes("evidence") ||
+  normalized.includes("content") ||
+  normalized.includes("ná»™i dung") ||
+  normalized.includes("báº±ng chá»©ng")
+) {
+
+  const bundle =
+    await queryBus.executeAsync({
+      name:
+        "GET_EVIDENCE_BUNDLE",
+
+      payload: {
+
+        requester:
+          request.requester,
+
+        checkpoint:
+          "LIVE",
+
+      },
+
+    });
+
+
+  if (bundle === null) {
+
+    return {
+
+      source:
+        "BICANH",
+
+      question:
+        request.question,
+
+      answer:
+        "BÃ­ Cáº£nh khÃ´ng thá»ƒ cung cáº¥p Evidence Bundle.",
+
+      references: [
+        "GET_EVIDENCE_BUNDLE",
+      ],
+
+      grounding:
+        this.groundingBuilder.build([
+          {
+            kind:
+              "FILE",
+
+            reference:
+              "GET_EVIDENCE_BUNDLE",
+
+            description:
+              "BÃ­ Cáº£nh live Council Evidence Bundle capability",
+          },
+        ]),
+
+      createdAt:
+        new Date().toISOString(),
+
+    };
+
+  }
+
+
+  const evidenceBundle =
+  bundle as CouncilBicanhEvidenceBundle;
+
+
+
+
+  const answer =
+    [
+      "LIVE EVIDENCE BUNDLE",
+      "",
+      `Kind: ${evidenceBundle.kind}`,
+      `Checkpoint: ${evidenceBundle.checkpoint}`,
+      `Available: ${evidenceBundle.available}`,
+      `Captured At: ${evidenceBundle.capturedAt}`,
+      "",
+      "Evidence Sources:",
+      `- Content: ${evidenceBundle.content.available}`,
+      `- Runtime: ${evidenceBundle.runtime.available}`,
+      `- File Evidence: ${evidenceBundle.fileEvidence.available}`,
+      "",
+      "Manifest:",
+      `- Complete: ${evidenceBundle.manifest.complete}`,
+    ].join("\n");
+
+
+  return {
+
+    source:
+      "BICANH",
+
+    question:
+      request.question,
+
+    answer,
+
+    references: [
+      "GET_EVIDENCE_BUNDLE",
+      "GET_CONTENT",
+      "GET_RUNTIME",
+      "GET_FILE_EVIDENCE",
+    ],
+
+    grounding:
+      this.groundingBuilder.build([
+        {
+          kind:
+            "FILE",
+
+          reference:
+            "GET_EVIDENCE_BUNDLE",
+
+          description:
+            "BÃ­ Cáº£nh live Council Evidence Bundle capability",
+        },
+        {
+          kind:
+            "FILE",
+
+          reference:
+            "GET_CONTENT",
+
+          description:
+            "BÃ­ Cáº£nh live evidence content source",
+        },
+        {
+          kind:
+            "FILE",
+
+          reference:
+            "GET_RUNTIME",
+
+          description:
+            "BÃ­ Cáº£nh runtime evidence source",
+        },
+        {
+          kind:
+            "FILE",
+
+          reference:
+            "GET_FILE_EVIDENCE",
+
+          description:
+            "BÃ­ Cáº£nh file evidence retrieval source",
+        },
+      ]),
+
+    createdAt:
+      new Date().toISOString(),
+
+  };
+
+}
+    if (request.kind === "GET_CONTENT") {
 
       const content =
         queryBus.execute({
@@ -214,14 +391,14 @@ export class BicanhConsultationGateway {
               reference:
                 "GET_CONTENT",
               description:
-                "Bí Cảnh live evidence content capability",
+                "BÃ­ Cáº£nh live evidence content capability",
             },
             {
               kind: "FILE",
               reference:
                 "src/core/bicanh/evidence/",
               description:
-                "Bí Cảnh evidence pipeline",
+                "BÃ­ Cáº£nh evidence pipeline",
             },
           ]),
 
@@ -234,8 +411,8 @@ export class BicanhConsultationGateway {
 
 
     /*
-     * Các consultation thông thường
-     * vẫn đi qua knowledge resolver.
+     * CÃ¡c consultation thÃ´ng thÆ°á»ng
+     * váº«n Ä‘i qua knowledge resolver.
      */
     const result =
       this.resolver.resolve(
@@ -265,7 +442,7 @@ export class BicanhConsultationGateway {
               kind: "FILE",
               reference,
               description:
-                "Bí Cảnh operational reference",
+                "BÃ­ Cáº£nh operational reference",
             }),
           ),
         ),

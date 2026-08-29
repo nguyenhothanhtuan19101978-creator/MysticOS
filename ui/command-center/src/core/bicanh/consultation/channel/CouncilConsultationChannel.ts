@@ -35,9 +35,9 @@ export class CouncilConsultationChannel {
 
   register(): void {
 
-    queryBus.register(
+    queryBus.registerAsync(
       COUNCIL_BICANH_CONSULTATION_QUERY,
-      (payload) => {
+      async (payload) => {
 
         return this.handle(
           payload as CouncilConsultationChannelRequest,
@@ -62,17 +62,17 @@ export class CouncilConsultationChannel {
 
   }
 
-  ask(
+  async ask(
     request: CouncilConsultationChannelRequest,
-  ): CouncilConsultationChannelResponse {
+  ): Promise<CouncilConsultationChannelResponse> {
 
-    return this.handle(request);
+    return await this.handle(request);
 
   }
 
-  private handle(
+  private async handle(
     request: CouncilConsultationChannelRequest,
-  ): CouncilConsultationChannelResponse {
+  ): Promise<CouncilConsultationChannelResponse> {
 
     /*
      * Security context belongs to the request boundary.
@@ -176,7 +176,7 @@ export class CouncilConsultationChannel {
     };
 
     const result =
-      this.invocation.invoke(
+      await this.invocation.invoke(
         invocationRequest,
       );
 

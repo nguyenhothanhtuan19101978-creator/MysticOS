@@ -1,4 +1,4 @@
-import {
+﻿import {
     BicanhConsultationGateway,
 } from "../BicanhConsultationGateway";
 
@@ -10,20 +10,17 @@ import type {
 
 export class CouncilBicanhConsultationInvocation {
 
-
     private readonly gateway =
         new BicanhConsultationGateway();
 
-
-    invoke(
+    async invoke(
         request:
             CouncilBicanhConsultationInvocationRequest,
     ):
-        CouncilBicanhConsultationInvocationResponse {
-
+        Promise<CouncilBicanhConsultationInvocationResponse> {
 
         const consultation =
-            this.gateway.consult({
+            await this.gateway.consult({
 
                 requester:
                     request.requester,
@@ -35,7 +32,6 @@ export class CouncilBicanhConsultationInvocation {
                     request.kind,
 
             });
-
 
         return {
 
@@ -52,3 +48,4 @@ export class CouncilBicanhConsultationInvocation {
     }
 
 }
+

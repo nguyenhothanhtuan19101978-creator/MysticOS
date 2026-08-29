@@ -20,7 +20,7 @@ describe(
 
 it(
 "answers council challenge with evidence",
-()=>{
+async ()=>{
 
 
 const protocol =
@@ -29,7 +29,7 @@ new CouncilChallengeProtocol();
 
 
 const response =
-protocol.challenge({
+await protocol.challenge({
 
 memberId:
 "COUNCIL_MEMBER_A",

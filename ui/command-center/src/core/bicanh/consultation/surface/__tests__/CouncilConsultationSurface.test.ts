@@ -2,6 +2,7 @@ import {
   describe,
   expect,
   it,
+  beforeEach,
 } from "vitest";
 
 import {
@@ -12,19 +13,29 @@ import {
   createCouncilConsultationTestSecurityContext,
 } from "../../channel/__tests__/CouncilConsultationSecurityTestContext";
 
+import {
+  bootCommunication,
+} from "../../../../kernel/boot/bootCommunication";
+
 describe(
   "MCK-BI-CANH-CONSULTATION-011",
   () => {
 
+        beforeEach(
+      async () => {
+        await bootCommunication();
+      },
+    );
+
     it(
-      "provides a grounded council consultation surface",
-      () => {
+  "provides a grounded council consultation surface",
+  async () => {
 
         const surface =
           new CouncilConsultationSurface();
 
         const result =
-          surface.ask({
+  await surface.ask({
 
             requester:
               "council.surface",
@@ -63,13 +74,13 @@ describe(
 
 
     it(
-      "preserves the current consultation state",
-      () => {
+  "preserves the current consultation state",
+  async () => {
 
         const surface =
           new CouncilConsultationSurface();
 
-        surface.ask({
+        await surface.ask({
 
           requester:
             "council.surface",

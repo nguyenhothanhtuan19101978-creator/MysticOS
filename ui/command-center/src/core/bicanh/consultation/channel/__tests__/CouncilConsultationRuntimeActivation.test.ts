@@ -40,8 +40,8 @@ describe(
 
 
     it(
-      "activates the live council consultation channel",
-      () => {
+  "activates the live council consultation channel",
+  async () => {
 
         const channel =
           new CouncilConsultationChannel();
@@ -50,7 +50,7 @@ describe(
 
 
         const result =
-          queryBus.execute({
+          await queryBus.executeAsync({
             name:
               COUNCIL_BICANH_CONSULTATION_QUERY,
 

@@ -4,11 +4,9 @@
   it,
 } from "vitest";
 
-
 import {
   chromium,
 } from "playwright";
-
 
 import type {
   BicanhConsultationResponse,
@@ -41,7 +39,7 @@ describe(
         try {
 
           await page.goto(
-            "http://localhost:5174/",
+            "http://localhost:5173/",
             {
               waitUntil:
                 "domcontentloaded",
@@ -83,7 +81,9 @@ describe(
 
           const result =
             await page.evaluate(
-              (question): BicanhConsultationResponse => {
+              async (
+                question,
+              ): Promise<BicanhConsultationResponse> => {
 
                 const consult =
                   window.__MYSTICOS_COUNCIL_CONSULT__;
@@ -98,7 +98,7 @@ describe(
                 }
 
 
-                return consult(
+                return await consult(
                   question,
                 );
 
@@ -125,7 +125,7 @@ describe(
           expect(
             result.answer,
           ).toContain(
-            "http://localhost:5174/",
+            "http://localhost:5173/",
           );
 
 
@@ -151,6 +151,7 @@ describe(
           console.log(
             result.answer,
           );
+
 
         } finally {
 

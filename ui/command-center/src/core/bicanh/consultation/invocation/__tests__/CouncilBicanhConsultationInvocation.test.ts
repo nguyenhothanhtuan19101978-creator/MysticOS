@@ -13,12 +13,12 @@ describe(
   () => {
     it(
       "invokes Bí Cảnh directly for a council member",
-      () => {
+      async () => {
         const invocation =
           new CouncilBicanhConsultationInvocation();
 
         const result =
-          invocation.invoke({
+          await invocation.invoke({
             requester: "COUNCIL_MEMBER",
             question:
               "Làm thế nào để lấy evidence?",
@@ -53,12 +53,12 @@ describe(
 
     it(
       "supports HOW consultation",
-      () => {
+      async () => {
         const invocation =
           new CouncilBicanhConsultationInvocation();
 
         const result =
-          invocation.invoke({
+          await invocation.invoke({
             requester: "COUNCIL_MEMBER",
             question:
               "Làm thế nào để truy vấn capability?",
@@ -77,12 +77,12 @@ describe(
 
     it(
       "supports WHERE consultation",
-      () => {
+      async () => {
         const invocation =
           new CouncilBicanhConsultationInvocation();
 
         const result =
-          invocation.invoke({
+          await invocation.invoke({
             requester: "COUNCIL_MEMBER",
             question:
               "Chức năng này ở đâu?",
@@ -100,3 +100,5 @@ describe(
     );
   },
 );
+
+

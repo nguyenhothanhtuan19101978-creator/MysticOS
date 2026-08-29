@@ -20,7 +20,7 @@ describe(
 
 it(
 "answers member HOW question",
-()=>{
+async ()=>{
 
 
 const gateway =
@@ -29,7 +29,7 @@ new BicanhConsultationGateway();
 
 
 const response =
-gateway.consult({
+await gateway.consult({
 
 requester:
 "COUNCIL_MEMBER",

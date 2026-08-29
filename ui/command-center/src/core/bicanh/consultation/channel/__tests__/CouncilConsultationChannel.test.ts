@@ -52,7 +52,7 @@ describe(
 
 
         const result =
-          channel.ask({
+          await channel.ask({
 
             requester:
               "council.member.01",
@@ -115,7 +115,7 @@ describe(
 
 
         const result =
-          queryBus.execute<CouncilConsultationChannelResponse>({
+  await queryBus.executeAsync<CouncilConsultationChannelResponse>({
 
             name:
               COUNCIL_BICANH_CONSULTATION_QUERY,
@@ -200,7 +200,7 @@ describe(
 
 
         const result =
-          channel.ask({
+          await channel.ask({
 
             requester:
               "council.member.02",
@@ -259,7 +259,7 @@ describe(
 
 
         const result =
-          channel.ask({
+          await channel.ask({
 
             requester:
               "council.member.03",

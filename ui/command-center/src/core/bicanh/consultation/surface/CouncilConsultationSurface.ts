@@ -40,9 +40,9 @@ export class CouncilConsultationSurface {
   }
 
 
-  ask(
+  async ask(
     request: CouncilConsultationSurfaceRequest,
-  ): CouncilConsultationSurfaceState {
+  ): Promise<CouncilConsultationSurfaceState> {
 
     this.state = {
 
@@ -69,7 +69,7 @@ export class CouncilConsultationSurface {
     try {
 
       const response =
-        this.channel.ask(
+        await this.channel.ask(
           request,
         );
 
@@ -136,3 +136,5 @@ export class CouncilConsultationSurface {
   }
 
 }
+
+

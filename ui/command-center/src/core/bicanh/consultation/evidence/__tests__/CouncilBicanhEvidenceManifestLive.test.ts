@@ -16,14 +16,22 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-013.4 — Council Live Evidence Manifest",
+  "MCK-BI-CANH-CONSULTATION-013.4 � Council Live Evidence Manifest",
   () => {
 
     it(
-      "Council requests live evidence manifest through Bí Cảnh communication",
+      "Council requests live evidence manifest through B� C?nh communication",
       async () => {
 
         await bootCommunication();
+        document.body.innerHTML = `
+  <main>
+    <h1>MysticOS</h1>
+    <p>Council Live Evidence</p>
+    <button type="button">Consultation</button>
+  </main>
+`;
+
 
 
         const response =
@@ -104,8 +112,6 @@ describe(
           .toBe(
             "GET_EVIDENCE_MANIFEST",
           );
-
-
         expect(
           response?.available,
         )
@@ -164,21 +170,12 @@ describe(
           );
 
 
-        console.log(
-          "=== COUNCIL LIVE EVIDENCE MANIFEST ===",
-        );
-
-
-        console.log(
-          JSON.stringify(
-            response,
-            null,
-            2,
-          ),
-        );
 
       },
     );
 
   },
 );
+
+
+

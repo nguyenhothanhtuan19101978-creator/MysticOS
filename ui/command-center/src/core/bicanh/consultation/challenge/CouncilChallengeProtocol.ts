@@ -1,84 +1,67 @@
-import type {
-CouncilChallengeRequest,
-CouncilChallengeResponse,
-}
-from "./CouncilChallengeContract";
-
+﻿import type {
+    CouncilChallengeRequest,
+    CouncilChallengeResponse,
+} from "./CouncilChallengeContract";
 
 import {
-BicanhConsultationGateway,
-}
-from "../BicanhConsultationGateway";
-
+    BicanhConsultationGateway,
+} from "../BicanhConsultationGateway";
 
 
 export class CouncilChallengeProtocol {
 
+    private readonly gateway =
+        new BicanhConsultationGateway();
 
-private readonly gateway =
-new BicanhConsultationGateway();
+    async challenge(
+        request:
+            CouncilChallengeRequest,
+    ):
+        Promise<CouncilChallengeResponse> {
 
+        const consultation =
+            await this.gateway.consult({
 
+                requester:
+                    request.memberId,
 
-challenge(
-request:
-CouncilChallengeRequest,
-):
-CouncilChallengeResponse {
+                question:
+                    request.question,
 
+                kind:
+                    request.type === "VALIDATION"
+                        ? "EVIDENCE"
+                        : request.type,
 
-const consultation =
-this.gateway.consult({
+            });
 
-requester:
-request.memberId,
+        return {
 
+            challengeId:
+                `challenge-${Date.now()}`,
 
-question:
-request.question,
+            status:
+                consultation.grounding.grounded
+                    ? "ANSWERED"
+                    : "OPEN",
 
+            answer:
+                consultation.answer,
 
-kind:
-request.type === "VALIDATION"
-? "EVIDENCE"
-: request.type,
+            evidence:
+                consultation.grounding.references
+                    .map(
+                        item =>
+                            item.reference,
+                    ),
 
-});
+            createdAt:
+                new Date()
+                    .toISOString(),
 
+        };
 
-
-return {
-
-
-challengeId:
-`challenge-${Date.now()}`,
-
-
-status:
-consultation.grounding.grounded
-? "ANSWERED"
-: "OPEN",
-
-
-answer:
-consultation.answer,
-
-
-evidence:
-consultation.grounding.references
-.map(
-item =>
-item.reference
-),
-
-
-createdAt:
-new Date()
-.toISOString(),
-
-};
-
+    }
 
 }
 
-}

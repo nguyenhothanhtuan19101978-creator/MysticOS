@@ -34,6 +34,13 @@ describe(
       async () => {
 
         await bootCommunication();
+        document.body.innerHTML = `
+  <main>
+    <h1>MysticOS</h1>
+    <p>Council Live Evidence</p>
+    <button type="button">Consultation</button>
+  </main>
+`;
 
 
         const bundle =
@@ -50,7 +57,7 @@ describe(
                 "MCK-BI-CANH-CONSULTATION-EVIDENCE-BUNDLE",
 
               resource:
-                "http://localhost:5174/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+                "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
 
             },
 
