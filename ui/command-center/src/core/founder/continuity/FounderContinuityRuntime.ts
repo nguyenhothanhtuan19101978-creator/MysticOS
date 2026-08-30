@@ -22,6 +22,36 @@ export class FounderContinuityRuntime {
 
   private lifecycle: FounderContinuityLifecycle;
 
+  private calculateContinuityScore(): number {
+
+  const hasDecision =
+    Boolean(this.state.previousDecision);
+
+  const hasAction =
+    Boolean(this.state.latestAction);
+
+  const hasExecution =
+    Boolean(this.state.latestExecution);
+
+  const hasFeedback =
+    this.state.feedbackHistory.length > 0;
+
+  const hasAdaptation =
+    this.state.adaptationNotes.length > 0;
+
+  const completedSignals = [
+    hasDecision,
+    hasAction,
+    hasExecution,
+    hasFeedback,
+    hasAdaptation,
+  ].filter(Boolean).length;
+
+  return completedSignals === 5
+    ? 1
+    : completedSignals / 5;
+}
+
 
 
   constructor(
@@ -44,19 +74,56 @@ export class FounderContinuityRuntime {
 
 
 
-  dispatch(
-    intent: FounderContinuityIntent
-  ){
+ dispatch(
+  intent: FounderContinuityIntent
+) {
+  this.state.currentIntent = intent;
 
-    this.state.currentIntent = intent;
+  switch (intent.type) {
 
-    this.state.updatedAt =
-      Date.now();
+    case "DECISION_RECORDED":
+      this.state.previousDecision =
+        intent.value;
+      break;
 
+    case "ACTION_RECORDED":
+      this.state.latestAction =
+        intent.value;
+      break;
 
-    return this.state;
+    case "EXECUTION_COMPLETED":
+      this.state.latestExecution =
+        intent.value;
+      break;
 
+    case "FEEDBACK_RECEIVED":
+      if (intent.value !== undefined) {
+        this.state.feedbackHistory.push(
+          intent.value
+        );
+      }
+      break;
+
+    case "ADAPTATION_CREATED":
+      if (intent.value !== undefined) {
+        this.state.adaptationNotes.push(
+          intent.value
+        );
+      }
+      break;
+
+    default:
+      break;
   }
+
+  this.state.continuityScore =
+    this.calculateContinuityScore();
+
+  this.state.updatedAt =
+    Date.now();
+
+  return this.state;
+}
 
 
 
