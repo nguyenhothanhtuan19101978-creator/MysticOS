@@ -85,6 +85,11 @@ export class CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation {
 
       kind:
         "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE",
+        workId:
+  work.workId,
+
+objective:
+  work.objective,
 
 
       checkpoint:

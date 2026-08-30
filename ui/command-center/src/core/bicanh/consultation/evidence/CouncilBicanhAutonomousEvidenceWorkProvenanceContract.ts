@@ -51,5 +51,10 @@ export interface CouncilBicanhAutonomousEvidenceWorkProvenance {
 
   readonly createdAt:
     string;
+    readonly workId:
+  string;
+
+readonly objective:
+  string;
 
 }

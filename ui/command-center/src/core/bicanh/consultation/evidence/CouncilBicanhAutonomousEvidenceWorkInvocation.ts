@@ -66,53 +66,47 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
     return {
 
-      kind:
-        "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK",
+  kind:
+    "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK",
 
+  workId:
+    request.workId,
 
-      checkpoint:
-        context.checkpoint,
+  objective:
+    request.objective,
 
+  checkpoint:
+    context.checkpoint,
 
-      assessment:
-        context.assessment,
+  assessment:
+    context.assessment,
 
+  severity:
+    context.severity,
 
-      severity:
-        context.severity,
+  decisionReady:
+    context.decisionReady,
 
+  evidenceAvailable,
 
-      decisionReady:
-        context.decisionReady,
+  remembered:
+    result.remembered,
 
+  decisionContext:
+    context,
 
-      evidenceAvailable,
+  workingMemoryEntry:
+    result.entry,
 
+  summary:
+    evidenceAvailable
+      ? "Council autonomously retrieved live Bí Cảnh evidence, established decision context, and remembered the resulting state."
+      : "Council autonomously retrieved Bí Cảnh evidence, but the resulting evidence state is not decision-ready.",
 
-      remembered:
-        result.remembered,
+  createdAt:
+    new Date().toISOString(),
 
-
-      decisionContext:
-        context,
-
-
-      workingMemoryEntry:
-        result.entry,
-
-
-      summary:
-        evidenceAvailable
-
-          ? "Council autonomously retrieved live Bí Cảnh evidence, established decision context, and remembered the resulting state."
-
-          : "Council autonomously retrieved Bí Cảnh evidence, but the resulting evidence state is not decision-ready.",
-
-
-      createdAt:
-        new Date().toISOString(),
-
-    };
+};
 
   }
 

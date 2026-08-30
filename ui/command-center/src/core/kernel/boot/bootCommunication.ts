@@ -648,12 +648,14 @@ queryBus.registerAsync(
   async (payload) => {
 
     const request =
-      payload as {
-        requester: string;
-        checkpoint: string;
-        question: string;
-        resource?: string;
-      };
+  payload as {
+    workId: string;
+    objective: string;
+    requester: string;
+    checkpoint: string;
+    question: string;
+    resource?: string;
+  };
 
 
     return await councilAutonomousEvidenceWorkInvocation

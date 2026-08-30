@@ -2,12 +2,19 @@ import type {
   CouncilBicanhEvidenceDecisionContext,
 } from "./CouncilBicanhEvidenceDecisionContextContract";
 
+
 import type {
   CouncilDecisionContextWorkingMemoryEntry,
 } from "../memory/CouncilDecisionContextWorkingMemoryContract";
 
 
 export interface CouncilBicanhAutonomousEvidenceWorkRequest {
+
+  readonly workId:
+    string;
+
+  readonly objective:
+    string;
 
   readonly requester:
     string;
@@ -28,6 +35,12 @@ export interface CouncilBicanhAutonomousEvidenceWorkResponse {
 
   readonly kind:
     "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK";
+
+  readonly workId:
+    string;
+
+  readonly objective:
+    string;
 
   readonly checkpoint:
     string;
