@@ -1,0 +1,178 @@
+﻿import {
+  describe,
+  expect,
+  it,
+} from "vitest";
+
+
+import {
+  bootCommunication,
+} from "../../../../kernel/boot/bootCommunication";
+
+
+import {
+  queryBus,
+} from "../../../../communication";
+
+
+import type {
+  CouncilBicanhAutonomousEvidenceWorkProvenance,
+} from "../CouncilBicanhAutonomousEvidenceWorkProvenanceContract";
+
+
+describe(
+  "MCK-BI-CANH-CONSULTATION-015.5 — Council Autonomous Evidence Work Provenance",
+  () => {
+
+    it(
+      "retrieves autonomous evidence work provenance through the query bus",
+      async () => {
+
+        await bootCommunication();
+
+
+        const result =
+          await queryBus.executeAsync<
+            CouncilBicanhAutonomousEvidenceWorkProvenance
+          >({
+
+            name:
+              "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE",
+
+            payload: {
+
+              requester:
+                "COUNCIL",
+
+              checkpoint:
+                "MCK-BI-CANH-CONSULTATION-015.5",
+
+              question:
+                "Dashboard hiện tại có trạng thái gì?",
+
+            },
+
+          });
+
+
+        expect(result)
+          .not
+          .toBeNull();
+
+
+        if (result === null) {
+
+          throw new Error(
+            "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE returned null",
+          );
+
+        }
+
+
+        expect(result.kind)
+          .toBe(
+            "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE",
+          );
+
+
+        expect(result.checkpoint)
+          .toBe(
+            "MCK-BI-CANH-CONSULTATION-015.5",
+          );
+
+
+        expect(result.requester)
+          .toBe(
+            "COUNCIL",
+          );
+
+
+        expect(result.question)
+          .toBe(
+            "Dashboard hiện tại có trạng thái gì?",
+          );
+
+
+        expect(result.assessment)
+          .toBeDefined();
+
+
+        expect(result.severity)
+          .toBeDefined();
+
+
+        expect(
+  typeof result.decisionReady,
+)
+  .toBe(
+    "boolean",
+  );
+
+
+        expect(result.evidenceAvailable)
+          .toBe(
+            result.assessment === "OBSERVED" &&
+            result.decisionReady === true,
+          );
+
+
+        expect(result.sources)
+          .toEqual(
+            expect.arrayContaining([
+
+              "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK",
+
+              "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
+
+              "GET_EVIDENCE_BUNDLE",
+
+              "GET_BICANH_REALITY_ASSESSMENT",
+
+              "GET_EVIDENCE_MANIFEST",
+
+              "GET_CONTENT",
+
+              "GET_RUNTIME",
+
+              "GET_FILE_EVIDENCE",
+
+              "GET_DASHBOARD_SNAPSHOT",
+
+            ]),
+          );
+
+
+        expect(result.sources.length)
+          .toBe(9);
+
+
+        expect(result.createdAt)
+          .toBeDefined();
+
+
+        expect(
+          Number.isNaN(
+            Date.parse(result.createdAt),
+          ),
+        )
+          .toBe(false);
+
+
+        console.log(
+          "=== COUNCIL AUTONOMOUS EVIDENCE WORK PROVENANCE ===",
+        );
+
+
+        console.log(
+          JSON.stringify(
+            result,
+            null,
+            2,
+          ),
+        );
+
+      },
+    );
+
+  },
+);

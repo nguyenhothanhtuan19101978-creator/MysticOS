@@ -95,6 +95,10 @@ import {
   CouncilBicanhAutonomousEvidenceWorkInvocation,
 } from "../../bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkInvocation";
 
+
+import {
+  CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation,
+} from "../../bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation";
 /**
  * MysticOS Communication Boot
  *
@@ -158,7 +162,8 @@ const councilAutonomousEvidenceWorkInvocation =
   new CouncilBicanhAutonomousEvidenceWorkInvocation(
     councilDecisionContextWorkingMemory,
   );
-
+const councilBicanhAutonomousEvidenceWorkProvenanceInvocation =
+  new CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation();
 
   /*
    * ============================================================
@@ -650,8 +655,27 @@ queryBus.registerAsync(
         resource?: string;
       };
 
+
     return await councilAutonomousEvidenceWorkInvocation
       .invoke(request);
+
+  },
+);
+
+
+queryBus.registerAsync(
+  "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE",
+  async (payload) => {
+
+    return await councilBicanhAutonomousEvidenceWorkProvenanceInvocation
+      .invoke(
+        payload as {
+          requester: string;
+          checkpoint: string;
+          question: string;
+          resource?: string;
+        },
+      );
 
   },
 );

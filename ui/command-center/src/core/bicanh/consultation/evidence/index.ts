@@ -34,3 +34,6 @@ export * from "./CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation";
 
 export * from "./CouncilBicanhAutonomousEvidenceWorkContract";
 export * from "./CouncilBicanhAutonomousEvidenceWorkInvocation";
+
+export * from "./CouncilBicanhAutonomousEvidenceWorkProvenanceContract";
+export * from "./CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation";
