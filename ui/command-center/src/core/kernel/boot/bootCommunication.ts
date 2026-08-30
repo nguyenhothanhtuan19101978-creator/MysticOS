@@ -672,10 +672,23 @@ queryBus.registerAsync(
     return await councilBicanhAutonomousEvidenceWorkProvenanceInvocation
       .invoke(
         payload as {
-          requester: string;
-          checkpoint: string;
-          question: string;
-          resource?: string;
+          workId:
+            string;
+
+          objective:
+            string;
+
+          requester:
+            string;
+
+          checkpoint:
+            string;
+
+          question:
+            string;
+
+          resource?:
+            string;
         },
       );
 

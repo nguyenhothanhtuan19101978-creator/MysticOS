@@ -32,6 +32,12 @@ export class CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation {
 
         payload: {
 
+          workId:
+            request.workId,
+
+          objective:
+            request.objective,
+
           requester:
             request.requester,
 
@@ -85,11 +91,14 @@ export class CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation {
 
       kind:
         "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE",
-        workId:
-  work.workId,
 
-objective:
-  work.objective,
+
+      workId:
+        work.workId,
+
+
+      objective:
+        work.objective,
 
 
       checkpoint:

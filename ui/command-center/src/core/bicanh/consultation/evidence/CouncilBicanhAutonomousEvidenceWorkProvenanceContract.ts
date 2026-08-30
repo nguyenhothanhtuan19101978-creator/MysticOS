@@ -1,9 +1,10 @@
-import type {
-  CouncilBicanhEvidenceDecisionContext,
-} from "./CouncilBicanhEvidenceDecisionContextContract";
-
-
 export interface CouncilBicanhAutonomousEvidenceWorkProvenanceRequest {
+
+  readonly workId:
+    string;
+
+  readonly objective:
+    string;
 
   readonly requester:
     string;
@@ -16,7 +17,6 @@ export interface CouncilBicanhAutonomousEvidenceWorkProvenanceRequest {
 
   readonly resource?:
     string;
-
 }
 
 
@@ -24,6 +24,12 @@ export interface CouncilBicanhAutonomousEvidenceWorkProvenance {
 
   readonly kind:
     "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE";
+
+  readonly workId:
+    string;
+
+  readonly objective:
+    string;
 
   readonly checkpoint:
     string;
@@ -35,10 +41,10 @@ export interface CouncilBicanhAutonomousEvidenceWorkProvenance {
     string;
 
   readonly assessment:
-    CouncilBicanhEvidenceDecisionContext["assessment"];
+    string;
 
   readonly severity:
-    CouncilBicanhEvidenceDecisionContext["severity"];
+    string;
 
   readonly decisionReady:
     boolean;
@@ -51,10 +57,4 @@ export interface CouncilBicanhAutonomousEvidenceWorkProvenance {
 
   readonly createdAt:
     string;
-    readonly workId:
-  string;
-
-readonly objective:
-  string;
-
 }
