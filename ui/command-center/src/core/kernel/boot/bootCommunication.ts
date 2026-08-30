@@ -168,19 +168,6 @@ const councilDecisionContextWorkingMemoryInvocation =
     },
   );
 
-<<<<<<< HEAD
-=======
-   /*
- * ============================================================
- * EVIDENCE CONTENT
- *
- * Council ? Bí C?nh ? GET_CONTENT ? live DOM
- * ============================================================
- */
-
-
-
->>>>>>> 76985d57 (feat(bicanh): complete council evidence decision context 014.3-014.5)
   /*
    * ============================================================
    * DASHBOARD SNAPSHOT
@@ -684,4 +671,7 @@ queryBus.register(
   );
 
 }
+
+
+
 
