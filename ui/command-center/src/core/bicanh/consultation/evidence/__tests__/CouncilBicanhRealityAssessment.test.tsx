@@ -1,24 +1,65 @@
-import {
+﻿import {
   describe,
   expect,
   it,
+  vi,
 } from "vitest";
 
+import type {
+  ReactNode,
+} from "react";
+
+import {
+  render,
+} from "@testing-library/react";
 
 import {
   queryBus,
 } from "../../../../communication";
 
-
 import {
   bootCommunication,
 } from "../../../../kernel/boot/bootCommunication";
-
 
 import type {
   CouncilBicanhRealityAssessmentResponse,
 } from "../CouncilBicanhRealityAssessmentContract";
 
+import {
+  BrowserEvidenceRuntimeSource,
+} from "../../../evidence/runtime/BrowserEvidenceRuntimeSource";
+
+vi.mock(
+  "../../../../../ui/mystic-space/render3d/components/MysticReality3DRenderer",
+  () => ({
+    MysticReality3DRenderer: ({
+      children,
+    }: {
+      children: ReactNode;
+    }) => (
+      <div
+        data-reality-3d-surface="true"
+      >
+        {children}
+      </div>
+    ),
+  }),
+);
+
+vi.mock(
+  "../../../../../ui/mystic-space/render3d/scene/MysticLivingReality3DScene",
+  () => ({
+    MysticLivingReality3DScene: () => (
+      <div
+        data-mystic-reality-surface="true"
+      />
+    ),
+  }),
+);
+
+import {
+  MysticOSSpatialCompositionRoot,
+} from "../../../../../ui/mystic-space/layout/MysticOSSpatialCompositionRoot";
 
 describe(
   "MCK-BI-CANH-CONSULTATION-014.1 — Council Reality Assessment Gateway",
@@ -28,8 +69,25 @@ describe(
       "Council receives filtered Reality Assessment from Bí Cảnh",
       async () => {
 
-        await bootCommunication();
+        render(
+          <MysticOSSpatialCompositionRoot />,
+        );
 
+        expect(
+          document.querySelector(
+            "[data-reality-3d-surface]",
+          ),
+        ).not.toBeNull();
+
+        const runtime =
+          new BrowserEvidenceRuntimeSource()
+            .capture();
+
+        expect(
+          runtime.rendering.hasRenderableSurface,
+        ).toBe(true);
+
+        await bootCommunication();
 
         const assessment =
           await queryBus.executeAsync<CouncilBicanhRealityAssessmentResponse>({
@@ -51,11 +109,9 @@ describe(
 
           });
 
-
         expect(
           assessment,
         ).not.toBeNull();
-
 
         expect(
           assessment?.kind,
@@ -63,36 +119,43 @@ describe(
           "COUNCIL_BICANH_REALITY_ASSESSMENT",
         );
 
-
         expect(
           assessment?.evidence.content,
         ).toBe(true);
-
 
         expect(
           assessment?.evidence.runtime,
         ).toBe(true);
 
-
         expect(
           assessment?.evidence.manifest,
         ).toBe(true);
-
 
         expect(
           assessment?.evidence.file,
         ).toBe(true);
 
+        expect(
+          assessment?.assessment,
+        ).toBe(
+          "OBSERVED",
+        );
+
+        expect(
+          assessment?.severity,
+        ).toBe(
+          "INFO",
+        );
 
         expect(
           assessment?.finding,
-        ).toBeTruthy();
-
+        ).toContain(
+          "Reality evidence is complete",
+        );
 
         expect(
           assessment?.recommendation,
         ).toBeTruthy();
-
 
       },
     );

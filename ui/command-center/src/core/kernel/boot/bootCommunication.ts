@@ -1,4 +1,4 @@
-﻿import {
+import {
   queryBus,
 } from "../../communication";
 
@@ -87,24 +87,27 @@ import {
   CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation,
 } from "../../bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation";
 
+import {
+  CouncilDecisionContextWorkingMemoryRuntime,
+} from "../../bicanh/consultation/memory/CouncilDecisionContextWorkingMemoryRuntime";
 
 /**
  * MysticOS Communication Boot
  *
  * Council
- *   Ã¢â€ â€œ
+ *   â†“
  * Consultation Channel
- *   Ã¢â€ â€œ
- * BÃƒÂ­ CÃ¡ÂºÂ£nh
- *   Ã¢â€ â€œ
+ *   â†“
+ * BÃ­ Cáº£nh
+ *   â†“
  * Evidence
- *   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ GET_CONTENT
- *   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ GET_RUNTIME
- *   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ GET_FILE_EVIDENCE
- *   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ GET_EVIDENCE_MANIFEST
- *   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ GET_EVIDENCE_BUNDLE
- *   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ GET_BICANH_REALITY_ASSESSMENT
- *   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ GET_BICANH_EVIDENCE_DECISION_CONTEXT
+ *   â”œâ”€â”€ GET_CONTENT
+ *   â”œâ”€â”€ GET_RUNTIME
+ *   â”œâ”€â”€ GET_FILE_EVIDENCE
+ *   â”œâ”€â”€ GET_EVIDENCE_MANIFEST
+ *   â”œâ”€â”€ GET_EVIDENCE_BUNDLE
+ *   â”œâ”€â”€ GET_BICANH_REALITY_ASSESSMENT
+ *   â””â”€â”€ GET_BICANH_EVIDENCE_DECISION_CONTEXT
  *
  * Decision Context is the 014.x bridge between
  * observed Reality Evidence and Council decision readiness.
@@ -126,6 +129,9 @@ export async function bootCommunication(
   const councilWorkingMemory =
     new CouncilWorkingMemoryRuntime();
 
+const councilDecisionContextWorkingMemory =
+  new CouncilDecisionContextWorkingMemoryRuntime();
+
 
   const evidenceRetrievalService =
     new CouncilBicanhEvidenceRetrievalService(
@@ -140,13 +146,18 @@ export async function bootCommunication(
   const councilConsultationGateway =
     new BicanhConsultationGateway();
 
+const councilDecisionContextWorkingMemoryInvocation =
+  new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
+    councilDecisionContextWorkingMemory,
+  );
+
 
 
   /*
    * ============================================================
    * EVIDENCE CONTENT
    *
-   * Council ? BÃ­ C?nh ? GET_CONTENT ? live DOM
+   * Council ? Bí C?nh ? GET_CONTENT ? live DOM
    * ============================================================
    */
 
@@ -157,11 +168,24 @@ export async function bootCommunication(
     },
   );
 
+<<<<<<< HEAD
+=======
+   /*
+ * ============================================================
+ * EVIDENCE CONTENT
+ *
+ * Council ? B� C?nh ? GET_CONTENT ? live DOM
+ * ============================================================
+ */
+
+
+
+>>>>>>> 76985d57 (feat(bicanh): complete council evidence decision context 014.3-014.5)
   /*
    * ============================================================
    * DASHBOARD SNAPSHOT
    *
-   * Council Ã¢â€ â€™ BÃƒÂ­ CÃ¡ÂºÂ£nh Ã¢â€ â€™ live browser surface
+   * Council â†’ BÃ­ Cáº£nh â†’ live browser surface
    * ============================================================
    */
 
@@ -229,7 +253,7 @@ export async function bootCommunication(
    * ============================================================
    * RUNTIME SNAPSHOT
    *
-   * Council Ã¢â€ â€™ BÃƒÂ­ CÃ¡ÂºÂ£nh Ã¢â€ â€™ GET_RUNTIME
+   * Council â†’ BÃ­ Cáº£nh â†’ GET_RUNTIME
    * ============================================================
    */
 
@@ -300,7 +324,7 @@ queryBus.registerAsync(
    * GET_RUNTIME
    * GET_FILE_EVIDENCE
    * GET_MANIFEST
-   *       Ã¢â€ â€œ
+   *       â†“
    * CouncilBicanhEvidenceBundleAssembler
    * ============================================================
    */
@@ -340,11 +364,11 @@ queryBus.registerAsync(
    * 014.1
    *
    * Evidence Bundle
-   *       Ã¢â€ â€œ
+   *       â†“
    * Evidence Finding Consumer
-   *       Ã¢â€ â€œ
+   *       â†“
    * OBSERVED / PARTIAL / UNAVAILABLE
-   *       Ã¢â€ â€œ
+   *       â†“
    * INFO / WARNING / CRITICAL
    * ============================================================
    */
@@ -483,7 +507,7 @@ queryBus.registerAsync(
    * Dashboard Snapshot
    *       +
    * Evidence Content
-   *       Ã¢â€ â€œ
+   *       â†“
    * Council Evidence Decision Context
    *
    * decisionReady =
@@ -538,7 +562,7 @@ queryBus.registerAsync(
             "LIVE",
 
           question:
-            "Dashboard hiÃ¡Â»â€¡n tÃ¡ÂºÂ¡i cÃƒÂ³ trÃ¡ÂºÂ¡ng thÃƒÂ¡i gÃƒÂ¬?",
+            "Dashboard hiá»‡n táº¡i cÃ³ tráº¡ng thÃ¡i gÃ¬?",
         }
       ) as {
         requester:
@@ -583,7 +607,7 @@ queryBus.registerAsync(
       };
 
 
-    return await new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation()
+    return await councilDecisionContextWorkingMemoryInvocation
       .invoke({
 
         requester:
@@ -599,6 +623,27 @@ queryBus.registerAsync(
 
   },
 );
+
+queryBus.register(
+  "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL",
+  (payload) => {
+
+    const request =
+      (
+        payload ??
+        {}
+      ) as {
+        checkpoint?: string;
+      };
+
+
+    return councilDecisionContextWorkingMemoryInvocation
+      .recall(
+        request.checkpoint,
+      );
+
+  },
+);
   /*
    * ============================================================
    * COUNCIL CONSULTATION CHANNEL
@@ -606,10 +651,10 @@ queryBus.registerAsync(
    * Final communication surface:
    *
    * Council
-   *   Ã¢â€ â€œ
+   *   â†“
    * Consultation Channel
-   *   Ã¢â€ â€œ
-   * BÃƒÂ­ CÃ¡ÂºÂ£nh
+   *   â†“
+   * BÃ­ Cáº£nh
    * ============================================================
    */
 
@@ -639,3 +684,4 @@ queryBus.registerAsync(
   );
 
 }
+

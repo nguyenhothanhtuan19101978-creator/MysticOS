@@ -6,11 +6,24 @@
 function hasRenderableSurface(): boolean {
   const body = document.body;
 
-  if (!body) return false;
+  if (!body) {
+    return false;
+  }
 
   return Boolean(
     body.querySelector(
-      "canvas,svg,img,video,[data-mystic-reality],[data-reality-surface],main,[role='main']",
+      [
+        "canvas",
+        "svg",
+        "img",
+        "video",
+        "[data-mystic-reality]",
+        "[data-mystic-reality-surface]",
+        "[data-reality-surface]",
+        "[data-reality-3d-surface]",
+        "main",
+        "[role='main']",
+      ].join(","),
     ),
   );
 }

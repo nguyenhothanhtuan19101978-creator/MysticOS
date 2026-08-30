@@ -1,4 +1,3 @@
-
 import {
   describe,
   expect,
@@ -37,7 +36,7 @@ describe(
               "COUNCIL",
 
             resource:
-              "src/App.tsx",
+              "http://localhost:5173/src/App.tsx",
 
           });
 
