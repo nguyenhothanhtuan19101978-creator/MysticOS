@@ -7,6 +7,10 @@ import type {
   CouncilDecisionContextWorkingMemoryEntry,
 } from "../memory/CouncilDecisionContextWorkingMemoryContract";
 
+import type {
+  CouncilBicanhAutonomousEvidenceWorkLifecycle,
+} from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
+
 
 export interface CouncilBicanhAutonomousEvidenceWorkRequest {
 
@@ -68,6 +72,9 @@ export interface CouncilBicanhAutonomousEvidenceWorkResponse {
 
   readonly summary:
     string;
+
+  readonly lifecycle:
+    CouncilBicanhAutonomousEvidenceWorkLifecycle;
 
   readonly createdAt:
     string;
