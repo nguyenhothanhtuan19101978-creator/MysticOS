@@ -672,6 +672,3 @@ queryBus.register(
 
 }
 
-
-
-
