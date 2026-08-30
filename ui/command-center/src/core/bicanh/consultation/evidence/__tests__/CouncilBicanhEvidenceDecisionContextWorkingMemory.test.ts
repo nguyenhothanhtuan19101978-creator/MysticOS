@@ -255,6 +255,194 @@ describe(
         )
           .toBeDefined();
 
+const recalled =
+  await queryBus.executeAsync<
+    Array<{
+      kind:
+        "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY";
+
+      requester:
+        string;
+
+      checkpoint:
+        string;
+
+      question:
+        string;
+
+      assessment:
+        string;
+
+      severity:
+        string;
+
+      decisionReady:
+        boolean;
+
+      context: {
+        kind:
+          string;
+
+        checkpoint:
+          string;
+
+        assessment:
+          string;
+
+        severity:
+          string;
+
+        decisionReady:
+          boolean;
+      };
+
+      rememberedAt:
+        string;
+    }>
+  >({
+
+    name:
+      "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL",
+
+    payload: {
+
+      checkpoint:
+        "MCK-BI-CANH-CONSULTATION-014.5",
+
+    },
+
+  });
+
+
+expect(
+  recalled,
+)
+  .toHaveLength(1);
+
+
+expect(
+  recalled[0].kind,
+)
+  .toBe(
+    "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY",
+  );
+
+
+expect(
+  recalled[0].requester,
+)
+  .toBe(
+    "COUNCIL",
+  );
+
+
+expect(
+  recalled[0].checkpoint,
+)
+  .toBe(
+    result.checkpoint,
+  );
+
+
+expect(
+  recalled[0].question,
+)
+  .toBe(
+    "Dashboard hiện tại có trạng thái gì?",
+  );
+
+
+expect(
+  recalled[0].assessment,
+)
+  .toBe(
+    result.assessment,
+  );
+
+
+expect(
+  recalled[0].severity,
+)
+  .toBe(
+    result.severity,
+  );
+
+
+expect(
+  recalled[0].decisionReady,
+)
+  .toBe(
+    result.decisionReady,
+  );
+
+
+expect(
+  recalled[0].context.kind,
+)
+  .toBe(
+    "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
+  );
+
+
+expect(
+  recalled[0].context.checkpoint,
+)
+  .toBe(
+    result.checkpoint,
+  );
+
+
+expect(
+  recalled[0].context.assessment,
+)
+  .toBe(
+    result.assessment,
+  );
+
+
+expect(
+  recalled[0].context.severity,
+)
+  .toBe(
+    result.severity,
+  );
+
+
+expect(
+  recalled[0].context.decisionReady,
+)
+  .toBe(
+    result.decisionReady,
+  );
+
+
+expect(
+  recalled[0].rememberedAt,
+)
+  .toBeDefined();
+
+
+expect(
+  queryBus.listQueries(),
+)
+  .toContain(
+    "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL",
+  );
+
+
+console.log(
+  "=== COUNCIL EVIDENCE DECISION CONTEXT WORKING MEMORY RECALL ===",
+);
+
+
+console.log(
+  JSON.stringify(
+    recalled,
+    null,
+    2,
+  ),
+);
+
 
         expect(
           queryBus.listQueries(),

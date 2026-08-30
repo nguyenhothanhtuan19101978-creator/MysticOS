@@ -34,17 +34,34 @@ export function Reality3DLazySurface() {
 
     return (
 
-        <Suspense
-            fallback={null}
+        <div
+            data-reality-3d-surface="true"
+
+            data-mystic-reality-surface="true"
+
+            style={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                pointerEvents: "none",
+                overflow: "hidden",
+            }}
         >
 
-            <MysticReality3DRenderer>
+            <Suspense
+                fallback={null}
+            >
 
-                <MysticLivingReality3DScene />
+                <MysticReality3DRenderer>
 
-            </MysticReality3DRenderer>
+                    <MysticLivingReality3DScene />
 
-        </Suspense>
+                </MysticReality3DRenderer>
+
+            </Suspense>
+
+        </div>
 
     );
 

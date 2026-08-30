@@ -1,4 +1,4 @@
-﻿import {
+import {
   describe,
   expect,
   it,
@@ -41,7 +41,7 @@ describe(
         try {
 
           await page.goto(
-            "http://localhost:5174/",
+            "http://localhost:5173/",
             {
               waitUntil:
                 "domcontentloaded",
@@ -125,7 +125,7 @@ describe(
           expect(
             result.answer,
           ).toContain(
-            "http://localhost:5174/",
+            "http://localhost:5173/",
           );
 
 

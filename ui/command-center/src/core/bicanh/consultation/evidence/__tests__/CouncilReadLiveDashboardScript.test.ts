@@ -30,7 +30,7 @@ describe(
             requester: "COUNCIL",
 
             resource:
-              "http://localhost:5174/evidence/read-live-dashboard.mjs",
+              "http://localhost:5173/evidence/read-live-dashboard.mjs",
           });
 
         expect(response)

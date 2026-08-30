@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   CouncilBicanhEvidenceDecisionContext,
 } from "./CouncilBicanhEvidenceDecisionContextContract";
 
@@ -76,8 +76,20 @@ export class CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation {
     new CouncilBicanhEvidenceDecisionContextInvocation();
 
 
-  private readonly workingMemory =
-    new CouncilDecisionContextWorkingMemoryRuntime();
+  private readonly workingMemory:
+    CouncilDecisionContextWorkingMemoryRuntime;
+
+
+  constructor(
+    workingMemory?:
+      CouncilDecisionContextWorkingMemoryRuntime,
+  ) {
+
+    this.workingMemory =
+      workingMemory ??
+      new CouncilDecisionContextWorkingMemoryRuntime();
+
+  }
 
 
   async invoke(

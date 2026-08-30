@@ -57,7 +57,7 @@ describe('MCK-BI-CANH-EVIDENCE-001 Evidence Contract', () => {
         provenance: {
           capturedAt: new Date().toISOString(),
           method: 'browser-runtime',
-          locator: { uri: 'http://localhost:5174/' },
+          locator: { uri: 'http://localhost:5173/' },
         },
       },
       artifacts: [

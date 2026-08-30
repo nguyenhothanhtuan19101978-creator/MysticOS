@@ -75,6 +75,10 @@ import {
   CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation,
 } from "../../bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation";
 
+import {
+  CouncilDecisionContextWorkingMemoryRuntime,
+} from "../../bicanh/consultation/memory/CouncilDecisionContextWorkingMemoryRuntime";
+
 /**
  * MysticOS Communication Boot
  *
@@ -109,6 +113,9 @@ export async function bootCommunication(): Promise<void> {
   const councilWorkingMemory =
     new CouncilWorkingMemoryRuntime();
 
+const councilDecisionContextWorkingMemory =
+  new CouncilDecisionContextWorkingMemoryRuntime();
+
 
   const evidenceRetrievalService =
     new CouncilBicanhEvidenceRetrievalService();
@@ -120,6 +127,11 @@ export async function bootCommunication(): Promise<void> {
 
   const councilConsultationGateway =
     new BicanhConsultationGateway();
+
+const councilDecisionContextWorkingMemoryInvocation =
+  new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
+    councilDecisionContextWorkingMemory,
+  );
 
 
 
@@ -166,14 +178,7 @@ export async function bootCommunication(): Promise<void> {
  * ============================================================
  */
 
-queryBus.register(
-  "GET_CONTENT",
-  () => {
 
-    return captureCurrentEvidenceContent();
-
-  },
-);
 
   /*
    * ============================================================
@@ -601,7 +606,7 @@ queryBus.registerAsync(
       };
 
 
-    return await new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation()
+    return await councilDecisionContextWorkingMemoryInvocation
       .invoke({
 
         requester:
@@ -614,6 +619,27 @@ queryBus.registerAsync(
           request.question,
 
       });
+
+  },
+);
+
+queryBus.register(
+  "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL",
+  (payload) => {
+
+    const request =
+      (
+        payload ??
+        {}
+      ) as {
+        checkpoint?: string;
+      };
+
+
+    return councilDecisionContextWorkingMemoryInvocation
+      .recall(
+        request.checkpoint,
+      );
 
   },
 );
