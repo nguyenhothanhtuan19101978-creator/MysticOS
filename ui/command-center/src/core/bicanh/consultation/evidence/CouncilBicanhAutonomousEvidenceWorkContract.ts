@@ -1,0 +1,62 @@
+import type {
+  CouncilBicanhEvidenceDecisionContext,
+} from "./CouncilBicanhEvidenceDecisionContextContract";
+
+import type {
+  CouncilDecisionContextWorkingMemoryEntry,
+} from "../memory/CouncilDecisionContextWorkingMemoryContract";
+
+
+export interface CouncilBicanhAutonomousEvidenceWorkRequest {
+
+  readonly requester:
+    string;
+
+  readonly checkpoint:
+    string;
+
+  readonly question:
+    string;
+
+  readonly resource?:
+    string;
+
+}
+
+
+export interface CouncilBicanhAutonomousEvidenceWorkResponse {
+
+  readonly kind:
+    "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK";
+
+  readonly checkpoint:
+    string;
+
+  readonly assessment:
+    CouncilBicanhEvidenceDecisionContext["assessment"];
+
+  readonly severity:
+    CouncilBicanhEvidenceDecisionContext["severity"];
+
+  readonly decisionReady:
+    boolean;
+
+  readonly evidenceAvailable:
+    boolean;
+
+  readonly remembered:
+    boolean;
+
+  readonly decisionContext:
+    CouncilBicanhEvidenceDecisionContext;
+
+  readonly workingMemoryEntry:
+    CouncilDecisionContextWorkingMemoryEntry;
+
+  readonly summary:
+    string;
+
+  readonly createdAt:
+    string;
+
+}

@@ -1,32 +1,33 @@
 ﻿import { BrowserEvidenceContentSource } from "./content/BrowserEvidenceContentSource";
 
 export function captureCurrentEvidenceContent() {
-
   const snapshot =
     new BrowserEvidenceContentSource()
       .capture();
 
-
   return {
-
     source:
-      "BICANH",
-
+      "BICANH" as const,
 
     capability:
-      "GET_CONTENT",
+      "GET_CONTENT" as const,
 
-
+    /*
+     * Evidence availability means that Bí Cảnh
+     * successfully captured the current content snapshot.
+     *
+     * It must not depend on snapshot.elements.length.
+     *
+     * An empty/quiet DOM is still a valid observation.
+     */
     available:
-      snapshot.elements.length > 0,
-
+      snapshot !== null &&
+      snapshot !== undefined,
 
     content:
       snapshot,
 
-
     retrievedAt:
       new Date().toISOString(),
-
   };
 }

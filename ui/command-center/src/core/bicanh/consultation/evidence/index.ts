@@ -31,3 +31,6 @@ export * from "./CouncilBicanhRealityAssessmentContract";
 export * from "./CouncilBicanhRealityAssessmentInvocation";
 
 export * from "./CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation";
+
+export * from "./CouncilBicanhAutonomousEvidenceWorkContract";
+export * from "./CouncilBicanhAutonomousEvidenceWorkInvocation";
