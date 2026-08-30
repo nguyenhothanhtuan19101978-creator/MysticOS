@@ -1,0 +1,300 @@
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
+
+
+import {
+  bootCommunication,
+} from "../../../../kernel/boot/bootCommunication";
+
+
+import {
+  queryBus,
+} from "../../../../communication";
+
+
+import type {
+  CouncilBicanhAutonomousEvidenceWorkResponse,
+} from "../CouncilBicanhAutonomousEvidenceWorkContract";
+
+describe(
+  "MCK-BI-CANH-CONSULTATION-015.4 — Council Autonomous Evidence Work",
+  () => {
+
+    it(
+      "retrieves evidence, establishes decision context, and remembers the result",
+      async () => {
+
+        await bootCommunication();
+
+
+        const result =
+  await queryBus.executeAsync<
+    CouncilBicanhAutonomousEvidenceWorkResponse
+  >({
+
+    name:
+      "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK",
+
+    payload: {
+
+      requester:
+        "COUNCIL",
+
+      checkpoint:
+        "MCK-BI-CANH-CONSULTATION-015.4",
+
+      question:
+        "Dashboard hiện tại có trạng thái gì?",
+
+    },
+
+  });
+
+
+expect(result)
+  .not
+  .toBeNull();
+
+
+if (result === null) {
+
+  throw new Error(
+    "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK returned null",
+  );
+
+}
+
+
+        expect(
+          result,
+        )
+          .toBeDefined();
+
+
+        expect(
+          result.kind,
+        )
+          .toBe(
+            "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK",
+          );
+
+
+        expect(
+          result.checkpoint,
+        )
+          .toBe(
+            "MCK-BI-CANH-CONSULTATION-015.4",
+          );
+
+
+        expect(
+          result.decisionContext,
+        )
+          .toBeDefined();
+
+
+        expect(
+          result.decisionContext.kind,
+        )
+          .toBe(
+            "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
+          );
+
+
+        expect(
+          result.decisionContext.checkpoint,
+        )
+          .toBe(
+            result.checkpoint,
+          );
+
+
+        expect(
+          result.workingMemoryEntry,
+        )
+          .toBeDefined();
+
+
+        expect(
+          result.workingMemoryEntry.context,
+        )
+          .toBeDefined();
+
+
+        expect(
+          result.workingMemoryEntry.context.kind,
+        )
+          .toBe(
+            "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
+          );
+
+
+        expect(
+          result.remembered,
+        )
+          .toBe(
+            true,
+          );
+
+
+        expect(
+          result.workingMemoryEntry.checkpoint,
+        )
+          .toBe(
+            result.checkpoint,
+          );
+
+
+        expect(
+          result.workingMemoryEntry.assessment,
+        )
+          .toBe(
+            result.assessment,
+          );
+
+
+        expect(
+          result.workingMemoryEntry.severity,
+        )
+          .toBe(
+            result.severity,
+          );
+
+
+        expect(
+          result.workingMemoryEntry.decisionReady,
+        )
+          .toBe(
+            result.decisionReady,
+          );
+
+
+        expect(
+          result.evidenceAvailable,
+        )
+          .toBe(
+            result.assessment === "OBSERVED" &&
+            result.decisionReady === true,
+          );
+
+
+        const recalled =
+          await queryBus.executeAsync<
+            Array<{
+              kind:
+                "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY";
+
+              checkpoint:
+                string;
+
+              requester:
+                string;
+
+              question:
+                string;
+
+              assessment:
+                string;
+
+              severity:
+                string;
+
+              decisionReady:
+                boolean;
+
+              context: {
+                kind:
+                  string;
+              };
+
+              rememberedAt:
+                string;
+            }>
+          >({
+
+            name:
+              "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL",
+
+            payload: {
+
+              checkpoint:
+                result.checkpoint,
+
+            },
+
+          });
+
+
+        expect(
+          recalled,
+        )
+          .toHaveLength(1);
+
+
+        expect(
+          recalled[0].checkpoint,
+        )
+          .toBe(
+            result.checkpoint,
+          );
+
+
+        expect(
+          recalled[0].requester,
+        )
+          .toBe(
+            "COUNCIL",
+          );
+
+
+        expect(
+          recalled[0].question,
+        )
+          .toBe(
+            "Dashboard hiện tại có trạng thái gì?",
+          );
+
+
+        expect(
+          recalled[0].context.kind,
+        )
+          .toBe(
+            "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
+          );
+
+
+        console.log(
+          "=== COUNCIL AUTONOMOUS EVIDENCE WORK ===",
+        );
+
+
+        console.log(
+          JSON.stringify(
+            result,
+            null,
+            2,
+          ),
+        );
+
+
+        console.log(
+          "=== COUNCIL AUTONOMOUS EVIDENCE WORK RECALL ===",
+        );
+
+
+        console.log(
+          JSON.stringify(
+            recalled,
+            null,
+            2,
+          ),
+        );
+
+      },
+    );
+
+  },
+);

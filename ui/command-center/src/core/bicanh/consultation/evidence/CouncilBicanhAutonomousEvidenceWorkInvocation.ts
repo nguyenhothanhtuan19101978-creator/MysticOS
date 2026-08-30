@@ -1,11 +1,11 @@
 import {
-  CouncilBicanhEvidenceFindingInvocation,
-} from "./CouncilBicanhEvidenceFindingInvocation";
+  CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation,
+} from "./CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation";
 
 
 import {
-  CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation,
-} from "./CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation";
+  CouncilDecisionContextWorkingMemoryRuntime,
+} from "../memory/CouncilDecisionContextWorkingMemoryRuntime";
 
 
 import type {
@@ -16,12 +16,21 @@ import type {
 
 export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
-  private readonly findingInvocation =
-    new CouncilBicanhEvidenceFindingInvocation();
+  private readonly workingMemory:
+    CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation;
 
 
-  private readonly workingMemory =
-    new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation();
+  constructor(
+    workingMemory?:
+      CouncilDecisionContextWorkingMemoryRuntime,
+  ) {
+
+    this.workingMemory =
+      new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
+        workingMemory,
+      );
+
+  }
 
 
   async invoke(
@@ -30,40 +39,6 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
   ):
     Promise<CouncilBicanhAutonomousEvidenceWorkResponse> {
 
-
-    /*
-     * ============================================================
-     * STEP 1 — LIVE EVIDENCE FINDING
-     *
-     * Autonomous Council does not assume Reality state.
-     * It first asks Bí Cảnh to produce an evidence finding.
-     * ============================================================
-     */
-
-    const finding =
-      await this.findingInvocation.invoke({
-
-        requester:
-          request.requester,
-
-        checkpoint:
-          request.checkpoint,
-
-        resource:
-          request.resource,
-
-      });
-
-
-    /*
-     * ============================================================
-     * STEP 2 — DECISION CONTEXT + WORKING MEMORY
-     *
-     * The existing Decision Context invocation remains the
-     * controlled path for creating the Council decision context
-     * and remembering it.
-     * ============================================================
-     */
 
     const result =
       await this.workingMemory.invoke({
@@ -84,18 +59,7 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
       result.entry.context;
 
 
-    /*
-     * ============================================================
-     * STEP 3 — AUTONOMOUS EVIDENCE DECISION
-     *
-     * Decision readiness must agree with the observed evidence
-     * finding and the resulting decision context.
-     * ============================================================
-     */
-
     const evidenceAvailable =
-      finding.assessment === "OBSERVED" &&
-      finding.evidenceAvailable === true &&
       context.assessment === "OBSERVED" &&
       context.decisionReady === true;
 
@@ -119,8 +83,7 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
 
       decisionReady:
-        context.decisionReady &&
-        finding.assessment === "OBSERVED",
+        context.decisionReady,
 
 
       evidenceAvailable,
