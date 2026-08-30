@@ -11,8 +11,8 @@ import type {
 
 import {
   render,
+  waitFor,
 } from "@testing-library/react";
-
 
 vi.mock(
   "../../../../../ui/mystic-space/render3d/components/MysticReality3DRenderer",
@@ -75,6 +75,16 @@ describe(
         render(
           <MysticOSSpatialCompositionRoot />,
         );
+
+        await waitFor(() => {
+  expect(
+    document.querySelector(
+      "[data-command-surface]",
+    ),
+  )
+    .not
+    .toBeNull();
+});
 
 
         const realitySurface =
