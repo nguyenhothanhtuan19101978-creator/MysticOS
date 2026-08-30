@@ -14,6 +14,11 @@ import type {
 } from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
 
 
+import type {
+  CouncilBicanhAutonomousEvidenceWorkObservation,
+} from "./CouncilBicanhAutonomousEvidenceWorkObservationContract";
+
+
 export class CouncilBicanhAutonomousEvidenceWorkRuntime {
 
   private readonly work:
@@ -206,8 +211,75 @@ export class CouncilBicanhAutonomousEvidenceWorkRuntime {
 
     return (
       this.lifecycle.get(workId)
-      ?? null
+      ??
+      null
     );
+
+  }
+
+
+  getObservation(
+    workId:
+      string,
+  ):
+    CouncilBicanhAutonomousEvidenceWorkObservation
+    | null {
+
+    const lifecycle =
+      this.lifecycle.get(
+        workId,
+      );
+
+
+    if (
+      lifecycle ===
+      undefined
+    ) {
+
+      return null;
+
+    }
+
+
+    return {
+
+      workId:
+        lifecycle.workId,
+
+      objective:
+        lifecycle.objective,
+
+      status:
+        lifecycle.status,
+
+      createdAt:
+        lifecycle.createdAt,
+
+      ...(lifecycle.startedAt !== undefined
+        ? {
+            startedAt:
+              lifecycle.startedAt,
+          }
+        : {}),
+
+      ...(lifecycle.completedAt !== undefined
+        ? {
+            completedAt:
+              lifecycle.completedAt,
+          }
+        : {}),
+
+      ...(lifecycle.failureReason !== undefined
+        ? {
+            failureReason:
+              lifecycle.failureReason,
+          }
+        : {}),
+
+      observedAt:
+        new Date().toISOString(),
+
+    };
 
   }
 
