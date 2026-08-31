@@ -2,6 +2,10 @@ import type {
  ConsultationEvidenceGrounding,
 } from "./grounding/ConsultationEvidenceGroundingContract";
 
+import type {
+  SecurityContext,
+} from "../../security/context/SecurityContextTypes";
+
 export type BicanhQuestionKind =
   | "HOW"
   | "WHERE"
@@ -13,13 +17,20 @@ export type BicanhQuestionKind =
 
 export interface BicanhConsultationRequest {
 
-  readonly requester: string;
+  readonly requester:
+    string;
 
-  readonly question: string;
+  readonly question:
+    string;
 
-  readonly kind: BicanhQuestionKind;
+  readonly kind:
+    BicanhQuestionKind;
 
-  readonly resource?: string;
+  readonly resource?:
+    string;
+
+  readonly securityContext?:
+  SecurityContext | null;
 
 }
 
