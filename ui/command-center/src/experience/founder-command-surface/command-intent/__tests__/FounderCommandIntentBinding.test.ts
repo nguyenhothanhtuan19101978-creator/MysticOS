@@ -1,80 +1,36 @@
-﻿import { describe,
-  it,
-  expect,
- } from "vitest";
-
+import { describe, expect, it } from "vitest";
 
 import {
-  FounderCommandIntentBinding
+    FounderCommandIntentBinding,
 } from "../FounderCommandIntentBinding";
 
 describe(
-  "FounderCommandIntentBinding",
-  ()=>{
+    "FounderCommandIntentBinding",
+    () => {
+        it(
+            "binds Founder surface intent into a runtime-neutral command",
+            () => {
+                const binding =
+                    new FounderCommandIntentBinding();
 
+                const bound =
+                    binding.bind({
+                        intentId: "intent-001",
+                        type: "MISSION_UPDATE",
+                        target: "FOUNDER_DOMAIN",
+                        instruction: "Update Founder mission",
+                        createdAt: Date.now(),
+                    });
 
-    it(
-      "should bind founder intent into domain command",
-      ()=>{
+                expect(bound.commandType)
+                    .toBe("MISSION_UPDATE");
 
+                expect(bound.payload)
+                    .toBe("Update Founder mission");
 
-        const binding =
-          new FounderCommandIntentBinding();
-
-
-        const command =
-          binding.bind({
-
-            intentId:
-              "intent-001",
-
-            type:
-              "ASSET_OPERATION",
-
-            target:
-              "mysticos-core",
-
-            instruction:
-              "Evolve Founder Domain",
-
-            createdAt:
-              Date.now(),
-
-          });
-
-
-
-        expect(
-          command.commandType
-        )
-        .toBe(
-          "ASSET_OPERATION"
+                expect(bound.source)
+                    .toBe("FOUNDER_SURFACE");
+            },
         );
-
-
-        expect(
-          command.payload
-        )
-        .toBe(
-          "Evolve Founder Domain"
-        );
-
-
-        expect(
-          command.source
-        )
-        .toBe(
-          "FOUNDER_SURFACE"
-        );
-
-
-      }
-    );
-
-
-  }
+    },
 );
-
-
-
-

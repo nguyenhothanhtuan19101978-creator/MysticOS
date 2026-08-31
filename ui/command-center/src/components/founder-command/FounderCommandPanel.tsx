@@ -1,12 +1,17 @@
 import { useState } from "react";
+
 import type {
     FounderCommandType,
 } from "../../core/founder/authority/FounderCommand";
 
+import type {
+    FounderCommandIntent,
+    FounderCommandIntentType,
+} from "../../experience/founder-command-surface/command-intent/FounderCommandIntent";
+
 export interface FounderCommandPanelProps {
     onCommandPrepared?: (
-        type: FounderCommandType,
-        intent: string,
+        intent: FounderCommandIntent,
     ) => void;
 }
 
@@ -16,6 +21,14 @@ const commandTypes: FounderCommandType[] = [
     "EXECUTE",
     "EMERGENCY",
 ];
+
+const intentTypeByCommandType:
+    Record<FounderCommandType, FounderCommandIntentType> = {
+        QUERY: "DECISION_REQUEST",
+        REQUEST: "MISSION_UPDATE",
+        EXECUTE: "ASSET_OPERATION",
+        EMERGENCY: "DECISION_REQUEST",
+    };
 
 export function FounderCommandPanel({
     onCommandPrepared,
@@ -27,13 +40,31 @@ export function FounderCommandPanel({
         useState("");
 
     const prepareCommand = () => {
-        const normalized = intent.trim();
+        const normalized =
+            intent.trim();
 
         if (!normalized) {
             return;
         }
 
-        onCommandPrepared?.(type, normalized);
+        const commandIntent:
+            FounderCommandIntent = {
+                intentId:
+                    crypto.randomUUID(),
+
+                type:
+                    intentTypeByCommandType[type],
+
+                instruction:
+                    normalized,
+
+                createdAt:
+                    Date.now(),
+            };
+
+        onCommandPrepared?.(
+            commandIntent,
+        );
     };
 
     return (
@@ -44,6 +75,7 @@ export function FounderCommandPanel({
 
             <label>
                 Command type
+
                 <select
                     value={type}
                     onChange={(event) =>
@@ -52,23 +84,28 @@ export function FounderCommandPanel({
                         )
                     }
                 >
-                    {commandTypes.map((commandType) => (
-                        <option
-                            key={commandType}
-                            value={commandType}
-                        >
-                            {commandType}
-                        </option>
-                    ))}
+                    {commandTypes.map(
+                        (commandType) => (
+                            <option
+                                key={commandType}
+                                value={commandType}
+                            >
+                                {commandType}
+                            </option>
+                        ),
+                    )}
                 </select>
             </label>
 
             <label>
                 Founder intent
+
                 <textarea
                     value={intent}
                     onChange={(event) =>
-                        setIntent(event.target.value)
+                        setIntent(
+                            event.target.value,
+                        )
                     }
                     placeholder="Describe the command Founder intends to issue..."
                     rows={5}
@@ -86,7 +123,9 @@ export function FounderCommandPanel({
 
                 <button
                     type="button"
-                    onClick={() => setIntent("")}
+                    onClick={() =>
+                        setIntent("")
+                    }
                 >
                     CLEAR
                 </button>
