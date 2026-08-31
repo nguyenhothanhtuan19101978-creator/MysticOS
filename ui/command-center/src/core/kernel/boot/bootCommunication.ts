@@ -17,11 +17,9 @@ import {
   CouncilBicanhEvidenceBundleInvocation,
 } from "../../bicanh/consultation/evidence/CouncilBicanhEvidenceBundleInvocation";
 
-
 import {
-  CouncilConsultationChannel,
-} from "../../bicanh/consultation/channel/CouncilConsultationChannel";
-
+  councilConsultationChannelRuntime,
+} from "../../bicanh/consultation/channel/CouncilConsultationChannelRuntime";
 
 import {
   CouncilBicanhEvidenceManifestInvocation,
@@ -709,12 +707,7 @@ queryBus.registerAsync(
    */
 
 
-  const consultationChannel =
-    new CouncilConsultationChannel();
-
-
-  consultationChannel.register();
-
+  councilConsultationChannelRuntime.start();
 
 
   /*

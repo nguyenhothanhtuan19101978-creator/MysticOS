@@ -10,6 +10,10 @@ import type {
   BicanhQuestionKind,
 } from "../../../core/bicanh/consultation/BicanhConsultationContract";
 
+import type {
+  CouncilConsultationSurfaceState,
+} from "../../../core/bicanh/consultation/surface/CouncilConsultationSurfaceContract";
+
 import {
   securityContextManager,
 } from "../../../core/security";
@@ -24,7 +28,7 @@ export function CouncilConsultationSurface() {
   const [
     question,
     setQuestion,
-  ] = useState("");
+  ] = useState<string>("");
 
 
   const [
@@ -36,11 +40,7 @@ export function CouncilConsultationSurface() {
   const [
     answer,
     setAnswer,
-  ] = useState<
-    ReturnType<
-      ConsultationRuntime["current"]
-    > | null
-  >(null);
+  ] = useState<CouncilConsultationSurfaceState | null>(null);
 
 
   async function ask() {
@@ -143,6 +143,7 @@ export function CouncilConsultationSurface() {
           display: "flex",
           gap: 8,
           marginBottom: 10,
+          flexWrap: "wrap",
         }}
       >
 
@@ -203,7 +204,7 @@ export function CouncilConsultationSurface() {
             if (
               event.key === "Enter"
             ) {
-              ask();
+              void ask();
             }
 
           }}
@@ -225,7 +226,9 @@ export function CouncilConsultationSurface() {
 
         <button
           type="button"
-          onClick={ask}
+          onClick={() => {
+            void ask();
+          }}
           style={{
             padding:
               "0 18px",
@@ -266,70 +269,103 @@ export function CouncilConsultationSurface() {
           </div>
 
 
-          <div
-            style={{
-              lineHeight: 1.6,
-            }}
-          >
-            {answer.answer ??
-              "Không có câu trả lời."}
-          </div>
-
-
-          <div
-            style={{
-              marginTop: 14,
-              fontSize: 12,
-              opacity: 0.7,
-            }}
-          >
-            Grounded:{" "}
-            {answer.grounded
-              ? "YES"
-              : "NO"}
-          </div>
-
-
-          {answer.references.length >
-            0 && (
+          {answer.status === "ASKING" && (
 
             <div
               style={{
-                marginTop: 12,
+                opacity: 0.65,
               }}
             >
+              Bí Cảnh đang xử lý...
+            </div>
 
+          )}
+
+
+          {answer.status === "ERROR" && (
+
+            <div
+              style={{
+                opacity: 0.75,
+              }}
+            >
+              Không thể nhận phản hồi từ Bí Cảnh.
+            </div>
+
+          )}
+
+
+          {answer.status === "ANSWERED" && (
+
+            <>
               <div
                 style={{
-                  fontSize: 11,
-                  opacity: 0.5,
-                  marginBottom: 6,
+                  lineHeight: 1.6,
                 }}
               >
-                REFERENCES
+                {answer.answer ??
+                  "Không có câu trả lời."}
               </div>
 
 
-              {answer.references.map(
-                (reference) => (
+              <div
+                style={{
+                  marginTop: 14,
+                  fontSize: 12,
+                  opacity: 0.7,
+                }}
+              >
+                Grounded:{" "}
+                {answer.grounded
+                  ? "YES"
+                  : "NO"}
+              </div>
+
+
+              {answer.references.length >
+                0 && (
+
+                <div
+                  style={{
+                    marginTop: 12,
+                  }}
+                >
 
                   <div
-                    key={reference}
                     style={{
-                      fontFamily:
-                        "monospace",
-                      fontSize: 12,
-                      opacity: 0.75,
-                      marginBottom: 4,
+                      fontSize: 11,
+                      opacity: 0.5,
+                      marginBottom: 6,
                     }}
                   >
-                    {reference}
+                    REFERENCES
                   </div>
 
-                ),
+
+                  {answer.references.map(
+                    (reference) => (
+
+                      <div
+                        key={reference}
+                        style={{
+                          fontFamily:
+                            "monospace",
+                          fontSize: 12,
+                          opacity: 0.75,
+                          marginBottom: 4,
+                        }}
+                      >
+                        {reference}
+                      </div>
+
+                    ),
+                  )}
+
+                </div>
+
               )}
 
-            </div>
+            </>
 
           )}
 

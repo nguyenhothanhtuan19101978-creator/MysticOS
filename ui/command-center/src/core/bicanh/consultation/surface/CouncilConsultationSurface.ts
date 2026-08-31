@@ -1,48 +1,49 @@
 import {
-  CouncilConsultationChannel,
-} from "../channel/CouncilConsultationChannel";
+  councilConsultationChannelRuntime,
+} from "../channel/CouncilConsultationChannelRuntime";
+
 
 import type {
   CouncilConsultationSurfaceRequest,
   CouncilConsultationSurfaceState,
 } from "./CouncilConsultationSurfaceContract";
 
+
 export class CouncilConsultationSurface {
 
   private readonly channel =
-    new CouncilConsultationChannel();
+    councilConsultationChannelRuntime.current();
+
 
   private state:
     CouncilConsultationSurfaceState = {
-      status: "IDLE",
 
-      request:
-        null,
+    status:
+      "IDLE",
 
-      answer:
-        null,
+    request:
+      null,
 
-      references:
-        [],
+    answer:
+      null,
 
-      grounded:
-        false,
+    references:
+      [],
 
-      createdAt:
-        null,
-    };
+    grounded:
+      false,
 
+    createdAt:
+      null,
 
-  constructor() {
-
-    this.channel.register();
-
-  }
+  };
 
 
   async ask(
-    request: CouncilConsultationSurfaceRequest,
-  ): Promise<CouncilConsultationSurfaceState> {
+    request:
+      CouncilConsultationSurfaceRequest,
+  ):
+    Promise<CouncilConsultationSurfaceState> {
 
     this.state = {
 
@@ -129,12 +130,11 @@ export class CouncilConsultationSurface {
   }
 
 
-  current(): CouncilConsultationSurfaceState {
+  current():
+    CouncilConsultationSurfaceState {
 
     return this.state;
 
   }
 
 }
-
-
