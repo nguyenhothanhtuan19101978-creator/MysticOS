@@ -115,7 +115,7 @@ describe(
 
 
         const result =
-  await queryBus.executeAsync<CouncilConsultationChannelResponse>({
+          await queryBus.executeAsync<CouncilConsultationChannelResponse>({
 
             name:
               COUNCIL_BICANH_CONSULTATION_QUERY,
@@ -130,6 +130,9 @@ describe(
 
               kind:
                 "HOW",
+
+              resource:
+                "http://localhost:5173/evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt",
 
               securityContext,
 
@@ -179,6 +182,105 @@ describe(
         ).toBe(
           "BICANH",
         );
+
+      },
+    );
+
+
+    it(
+      "forwards resource through the live council consultation channel",
+      async () => {
+
+        await bootCommunication();
+
+
+        const channel =
+          new CouncilConsultationChannel();
+
+
+        channel.register();
+
+
+        const securityContext =
+          createCouncilConsultationTestSecurityContext();
+
+
+        const resource =
+          "http://localhost:5173/evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt";
+
+
+        const result =
+          await queryBus.executeAsync<CouncilConsultationChannelResponse>({
+
+            name:
+              COUNCIL_BICANH_CONSULTATION_QUERY,
+
+            payload: {
+
+              requester:
+                "council.member.resource",
+
+              question:
+                "Hãy lấy evidence từ resource được chỉ định.",
+
+              kind:
+                "EVIDENCE",
+
+              resource,
+
+              securityContext,
+
+            },
+
+          });
+
+
+        expect(
+          result,
+        ).toBeDefined();
+
+
+        expect(
+          result.accepted,
+        ).toBe(true);
+
+
+        expect(
+          result.security.allowed,
+        ).toBe(true);
+
+
+        expect(
+          result.security.capability,
+        ).toBe(
+          "EVIDENCE_READ",
+        );
+
+
+        expect(
+          result.consultation.source,
+        ).toBe(
+          "BICANH",
+        );
+
+
+        expect(
+          result.consultation.answer,
+        ).toContain(
+          resource,
+        );
+
+
+        expect(
+          result.consultation.references,
+        ).toContain(
+          "GET_FILE_EVIDENCE",
+        );
+
+
+        expect(
+          result.consultation.grounding.grounded,
+        ).toBe(true);
 
       },
     );
