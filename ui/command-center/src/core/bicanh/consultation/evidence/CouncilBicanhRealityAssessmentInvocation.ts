@@ -8,6 +8,11 @@ import {
 } from "./CouncilBicanhEvidenceFindingConsumer";
 
 
+import type {
+  CouncilBicanhEvidenceBundle,
+} from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
+
+
 export interface CouncilBicanhRealityAssessment {
 
   readonly kind:
@@ -59,6 +64,23 @@ export interface CouncilBicanhRealityAssessment {
 }
 
 
+export interface CouncilBicanhRealityAssessmentRequest {
+
+  readonly requester:
+    string;
+
+  readonly checkpoint:
+    string;
+
+  readonly resource?:
+    string;
+
+  readonly evidenceBundle?:
+    CouncilBicanhEvidenceBundle;
+
+}
+
+
 export class CouncilBicanhRealityAssessmentInvocation {
 
   private readonly bundle =
@@ -70,70 +92,90 @@ export class CouncilBicanhRealityAssessmentInvocation {
 
 
   async invoke(
-    request: {
-      requester: string;
-      checkpoint: string;
-      resource?: string;
-    },
+    request:
+      CouncilBicanhRealityAssessmentRequest,
   ):
     Promise<CouncilBicanhRealityAssessment> {
 
 
+    /*
+     * Reuse an evidence bundle already acquired by Council.
+     *
+     * Only acquire here when this invocation is used
+     * independently of Autonomous Evidence Work.
+     */
     const bundle =
-      await this.bundle.invoke(
-        request,
-      );
+      request.evidenceBundle ??
+      await this.bundle.invoke({
+        requester:
+          request.requester,
+
+        checkpoint:
+          request.checkpoint,
+
+        resource:
+          request.resource,
+      });
+
 
     console.log(
-  "=== REALITY ASSESSMENT DEBUG: BUNDLE ===",
-  JSON.stringify(
-    {
-      available: bundle.available,
-      checkpoint: bundle.checkpoint,
-
-      contentAvailable:
-        bundle.content.available,
-
-      runtimeAvailable:
-        bundle.runtime.available,
-
-      manifestComplete:
-        bundle.manifest.complete,
-
-      fileEvidenceAvailable:
-        bundle.fileEvidence.available,
-
-      manifest:
-        bundle.manifest,
-
-      runtime:
+      "=== REALITY ASSESSMENT DEBUG: BUNDLE ===",
+      JSON.stringify(
         {
-          rendering:
-            bundle.runtime.rendering,
+          available:
+            bundle.available,
 
-          online:
-            bundle.runtime.runtime.online,
+          checkpoint:
+            bundle.checkpoint,
 
-          health:
-            bundle.runtime.health,
+          contentAvailable:
+            bundle.content.available,
+
+          runtimeAvailable:
+            bundle.runtime.available,
+
+          manifestComplete:
+            bundle.manifest.complete,
+
+          fileEvidenceAvailable:
+            bundle.fileEvidence.available,
+
+          manifest:
+            bundle.manifest,
+
+          runtime:
+            {
+              rendering:
+                bundle.runtime.rendering,
+
+              online:
+                bundle.runtime.runtime.online,
+
+              health:
+                bundle.runtime.health,
+            },
         },
-    },
-    null,
-    2,
-  ),
-);
+        null,
+        2,
+      ),
+    );
+
+
     const finding =
       this.findingConsumer.assess(
         bundle,
       );
-console.log(
-  "=== REALITY ASSESSMENT DEBUG: FINDING ===",
-  JSON.stringify(
-    finding,
-    null,
-    2,
-  ),
-);
+
+
+    console.log(
+      "=== REALITY ASSESSMENT DEBUG: FINDING ===",
+      JSON.stringify(
+        finding,
+        null,
+        2,
+      ),
+    );
+
 
     return {
 

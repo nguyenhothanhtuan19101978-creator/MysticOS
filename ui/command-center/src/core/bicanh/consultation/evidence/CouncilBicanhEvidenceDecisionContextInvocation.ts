@@ -1,4 +1,4 @@
-﻿import {
+import {
   queryBus,
 } from "../../../communication";
 
@@ -9,13 +9,14 @@ import {
 
 
 import type {
-  EvidenceContentSnapshot,
-} from "../../evidence/content/EvidenceContentContract";
+  CouncilBicanhEvidenceDecisionContext,
+  CouncilBicanhEvidenceDecisionContextRequest,
+} from "./CouncilBicanhEvidenceDecisionContextContract";
 
 
 import type {
-  CouncilBicanhEvidenceDecisionContext,
-} from "./CouncilBicanhEvidenceDecisionContextContract";
+  EvidenceContentSnapshot,
+} from "../../evidence/content/EvidenceContentContract";
 
 
 export class CouncilBicanhEvidenceDecisionContextInvocation {
@@ -25,20 +26,28 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
 
 
   async invoke(
-    request: {
-      requester: string;
-      checkpoint: string;
-      question: string;
-      resource?: string;
-    },
+    request:
+      CouncilBicanhEvidenceDecisionContextRequest,
   ):
     Promise<CouncilBicanhEvidenceDecisionContext> {
 
 
     const reality =
-      await this.assessment.invoke(
-        request,
-      );
+      await this.assessment.invoke({
+
+        requester:
+          request.requester,
+
+        checkpoint:
+          request.checkpoint,
+
+        resource:
+          request.resource,
+
+        evidenceBundle:
+          request.evidenceBundle,
+
+      });
 
 
     const dashboardSnapshot =
@@ -66,6 +75,17 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
 
       kind:
         "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
+
+      requester:
+        request.requester,
+
+      workId:
+        request.workId ??
+        request.checkpoint,
+
+      objective:
+        request.objective ??
+        request.question,
 
       checkpoint:
         request.checkpoint,

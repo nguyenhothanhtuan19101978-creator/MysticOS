@@ -8,6 +8,11 @@ import {
 } from "../memory/CouncilDecisionContextWorkingMemoryRuntime";
 
 
+import {
+  councilAutonomousEvidenceAcquisition,
+} from "./CouncilAutonomousEvidenceAcquisition";
+
+
 import type {
   CouncilBicanhAutonomousEvidenceWorkRequest,
   CouncilBicanhAutonomousEvidenceWorkResponse,
@@ -23,6 +28,10 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
   private readonly workingMemory:
     CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation;
+
+
+  private readonly acquisition =
+    councilAutonomousEvidenceAcquisition;
 
 
   constructor(
@@ -80,17 +89,93 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
     try {
 
+      /*
+       * =========================================================
+       * STEP 1 — AUTONOMOUS EVIDENCE ACQUISITION
+       *
+       * Council MUST determine whether evidence is needed
+       * before establishing decision context.
+       *
+       * Missing authoritative evidence state is intentionally
+       * treated as unavailable by the acquisition layer.
+       * =========================================================
+       */
+
+      const acquisition =
+        await this.acquisition.acquire({
+
+          requester:
+            request.requester,
+
+          workId:
+            request.workId,
+
+          objective:
+            request.objective,
+
+          question:
+            request.question,
+
+          checkpoint:
+            request.checkpoint,
+
+          resource:
+            request.resource,
+
+        });
+
+
+      /*
+       * Autonomous acquisition is required for this Work path.
+       *
+       * If Council could not obtain authoritative evidence,
+       * do not manufacture a decision context from an absent
+       * evidence substrate.
+       */
+      if (
+        acquisition.bundle === null
+        ||
+        acquisition.available !== true
+      ) {
+
+        throw new Error(
+          "Council autonomous evidence work requires authoritative evidence bundle",
+        );
+
+      }
+
+
+      /*
+       * =========================================================
+       * STEP 2 — DECISION CONTEXT
+       *
+       * Pass the already acquired bundle downstream.
+       *
+       * Reality Assessment MUST reuse this bundle and therefore
+       * MUST NOT call GET_EVIDENCE_BUNDLE a second time.
+       * =========================================================
+       */
+
       const result =
         await this.workingMemory.invoke({
 
           requester:
             request.requester,
 
+          workId:
+            request.workId,
+
+          objective:
+            request.objective,
+
           checkpoint:
             request.checkpoint,
 
           question:
             request.question,
+
+          evidenceBundle:
+            acquisition.bundle,
 
         });
 
@@ -100,7 +185,10 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
 
       const evidenceAvailable =
-        context.assessment === "OBSERVED" &&
+        acquisition.available === true
+        &&
+        context.assessment === "OBSERVED"
+        &&
         context.decisionReady === true;
 
 
@@ -153,8 +241,8 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
         summary:
           evidenceAvailable
-            ? "Council autonomously retrieved live Bí Cảnh evidence, established decision context, and remembered the resulting state."
-            : "Council autonomously retrieved Bí Cảnh evidence, but the resulting evidence state is not decision-ready.",
+            ? "Council autonomously acquired authoritative Bí C?nh evidence, established decision context, and remembered the resulting state."
+            : "Council autonomously acquired evidence, but the resulting evidence state is not decision-ready.",
 
         lifecycle,
 

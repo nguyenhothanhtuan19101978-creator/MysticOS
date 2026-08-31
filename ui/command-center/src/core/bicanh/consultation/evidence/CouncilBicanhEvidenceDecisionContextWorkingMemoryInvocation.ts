@@ -1,8 +1,3 @@
-﻿import type {
-  CouncilBicanhEvidenceDecisionContext,
-} from "./CouncilBicanhEvidenceDecisionContextContract";
-
-
 import {
   CouncilBicanhEvidenceDecisionContextInvocation,
 } from "./CouncilBicanhEvidenceDecisionContextInvocation";
@@ -14,8 +9,18 @@ import {
 
 
 import type {
+  CouncilBicanhEvidenceDecisionContext,
+} from "./CouncilBicanhEvidenceDecisionContextContract";
+
+
+import type {
   CouncilDecisionContextWorkingMemoryEntry,
 } from "../memory/CouncilDecisionContextWorkingMemoryContract";
+
+
+import type {
+  CouncilBicanhEvidenceBundle,
+} from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
 
 export interface CouncilBicanhEvidenceDecisionContextWorkingMemoryRequest {
@@ -23,13 +28,20 @@ export interface CouncilBicanhEvidenceDecisionContextWorkingMemoryRequest {
   readonly requester:
     string;
 
+  readonly workId?: string;
+readonly objective?: string;
 
   readonly checkpoint:
     string;
 
-
   readonly question:
     string;
+
+  readonly resource?:
+    string;
+
+  readonly evidenceBundle?:
+    CouncilBicanhEvidenceBundle;
 
 }
 
@@ -39,30 +51,23 @@ export interface CouncilBicanhEvidenceDecisionContextWorkingMemoryResponse {
   readonly kind:
     "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY";
 
-
   readonly checkpoint:
     string;
-
 
   readonly assessment:
     CouncilBicanhEvidenceDecisionContext["assessment"];
 
-
   readonly severity:
     CouncilBicanhEvidenceDecisionContext["severity"];
-
 
   readonly decisionReady:
     boolean;
 
-
   readonly remembered:
     boolean;
 
-
   readonly entry:
     CouncilDecisionContextWorkingMemoryEntry;
-
 
   readonly createdAt:
     string;
@@ -100,17 +105,30 @@ export class CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation {
       CouncilBicanhEvidenceDecisionContextWorkingMemoryResponse
     > {
 
+
     const context =
       await this.contextInvocation.invoke({
 
         requester:
           request.requester,
 
+        workId:
+          request.workId,
+
+        objective:
+          request.objective,
+
         checkpoint:
           request.checkpoint,
 
         question:
           request.question,
+
+        resource:
+          request.resource,
+
+        evidenceBundle:
+          request.evidenceBundle,
 
       });
 
@@ -127,29 +145,22 @@ export class CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation {
       kind:
         "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY",
 
-
       checkpoint:
         context.checkpoint,
-
 
       assessment:
         context.assessment,
 
-
       severity:
         context.severity,
-
 
       decisionReady:
         context.decisionReady,
 
-
       remembered:
         true,
 
-
       entry,
-
 
       createdAt:
         new Date().toISOString(),

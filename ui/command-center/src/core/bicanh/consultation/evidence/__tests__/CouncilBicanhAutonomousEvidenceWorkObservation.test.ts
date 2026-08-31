@@ -1,4 +1,4 @@
-﻿import {
+import {
   describe,
   expect,
   it,
@@ -17,7 +17,7 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-AUTONOMY-001.5 — Autonomous Work Observation",
+  "MCK-BI-CANH-AUTONOMY-001.5 � Autonomous Work Observation",
   () => {
 
     it(
@@ -66,6 +66,13 @@ describe(
           kind:
             "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT" as const,
 
+          requester:
+            "COUNCIL",
+
+          workId,
+
+          objective,
+
           checkpoint,
 
           assessment:
@@ -90,14 +97,17 @@ describe(
 
         };
 
-
         const workingMemoryEntry = {
 
           kind:
             "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY" as const,
 
-          requester:
+                   requester:
             "COUNCIL",
+
+          workId,
+
+          objective,
 
           checkpoint,
 
@@ -377,3 +387,9 @@ describe(
 
   },
 );
+
+
+
+
+
+

@@ -2,6 +2,10 @@ import type {
   EvidenceContentSnapshot,
 } from "../../evidence/content/EvidenceContentContract";
 
+import type {
+  CouncilBicanhEvidenceBundle,
+} from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
+
 
 export type CouncilBicanhEvidenceDecisionAssessment =
   | "OBSERVED"
@@ -20,11 +24,23 @@ export interface CouncilBicanhEvidenceDecisionContextRequest {
   readonly requester:
     string;
 
+  readonly workId?:
+    string;
+
+  readonly objective?:
+    string;
+
   readonly checkpoint:
     string;
 
   readonly question:
     string;
+
+  readonly resource?:
+    string;
+
+  readonly evidenceBundle?:
+    CouncilBicanhEvidenceBundle;
 
 }
 
@@ -33,6 +49,15 @@ export interface CouncilBicanhEvidenceDecisionContextResponse {
 
   readonly kind:
     "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT";
+
+  readonly requester:
+    string;
+
+  readonly workId:
+    string;
+
+  readonly objective:
+    string;
 
   readonly checkpoint:
     string;
@@ -57,7 +82,6 @@ export interface CouncilBicanhEvidenceDecisionContextResponse {
 
   readonly createdAt:
     string;
-
 }
 
 
@@ -67,6 +91,9 @@ export interface CouncilBicanhEvidenceDecisionContextResponse {
  * 014.3
  * 014.4
  * 014.5
+ *
+ * 015.x extends the context with
+ * requester / workId / objective identity.
  *
  * Provenance and Working Memory consume this
  * canonical context rather than redefining it.

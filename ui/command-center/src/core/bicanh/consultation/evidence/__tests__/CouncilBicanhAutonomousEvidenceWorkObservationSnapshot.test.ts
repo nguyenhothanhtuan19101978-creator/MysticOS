@@ -1,4 +1,4 @@
-﻿import {
+import {
   describe,
   expect,
   it,
@@ -17,7 +17,7 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-AUTONOMY-001.6 — Autonomous Work Observation Snapshot",
+  "MCK-BI-CANH-AUTONOMY-001.6 � Autonomous Work Observation Snapshot",
   () => {
 
     it(
@@ -57,10 +57,17 @@ describe(
 
         const context = {
 
-          kind:
-            "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT" as const,
+  kind:
+    "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT" as const,
 
-          checkpoint:
+  requester:
+    "COUNCIL",
+
+  workId,
+
+  objective,
+
+  checkpoint:
             "MCK-BI-CANH-AUTONOMY-001.6",
 
           assessment:
@@ -128,6 +135,11 @@ describe(
 
             requester:
               "COUNCIL",
+
+            workId,
+
+            objective:
+              "Observe autonomous evidence work failure without re-execution.",
 
             checkpoint:
               context.checkpoint,
@@ -359,3 +371,8 @@ describe(
 
   },
 );
+
+
+
+
+

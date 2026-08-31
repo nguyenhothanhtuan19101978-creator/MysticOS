@@ -43,32 +43,38 @@ export class CouncilDecisionContextWorkingMemoryRuntime {
     const entry:
       CouncilDecisionContextWorkingMemoryEntry = {
 
-        kind:
-          "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY",
+      kind:
+        "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY",
 
-        requester,
+      requester,
 
-        checkpoint:
-          context.checkpoint,
+      workId:
+        context.workId,
 
-        question:
-          context.question,
+      objective:
+        context.objective,
 
-        assessment:
-          context.assessment,
+      checkpoint:
+        context.checkpoint,
 
-        severity:
-          context.severity,
+      question:
+        context.question,
 
-        decisionReady:
-          context.decisionReady,
+      assessment:
+        context.assessment,
 
-        context,
+      severity:
+        context.severity,
 
-        rememberedAt:
-          new Date().toISOString(),
+      decisionReady:
+        context.decisionReady,
 
-      };
+      context,
+
+      rememberedAt:
+        new Date().toISOString(),
+
+    };
 
 
     this.store.remember(

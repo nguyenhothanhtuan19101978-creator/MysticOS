@@ -1,3 +1,4 @@
+﻿
 import { queryBus } from "../../../communication";
 
 import {
@@ -11,6 +12,8 @@ import type {
 import {
   COUNCIL_BICANH_CONSULTATION_QUERY,
   COUNCIL_EVIDENCE_REQUEST_QUERY,
+  COUNCIL_AUTONOMOUS_EVIDENCE_WORK_QUERY,
+  COUNCIL_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE_QUERY,
 } from "./CouncilConsultationChannelContract";
 
 import type {
@@ -18,6 +21,10 @@ import type {
   CouncilConsultationChannelResponse,
   CouncilEvidenceRequestChannelRequest,
   CouncilEvidenceRequestChannelResponse,
+  CouncilAutonomousEvidenceWorkChannelRequest,
+  CouncilAutonomousEvidenceWorkChannelResponse,
+  CouncilAutonomousEvidenceWorkProvenanceChannelRequest,
+  CouncilAutonomousEvidenceWorkProvenanceChannelResponse,
 } from "./CouncilConsultationChannelContract";
 
 import {
@@ -29,6 +36,14 @@ import {
 } from "../evidence/CouncilEvidenceRequestInvocation";
 
 import {
+  CouncilBicanhAutonomousEvidenceWorkInvocation,
+} from "../evidence/CouncilBicanhAutonomousEvidenceWorkInvocation";
+
+import {
+  CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation,
+} from "../evidence/CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation";
+
+import {
   securityEnforcementChain,
 } from "../../../security";
 
@@ -38,11 +53,21 @@ export class CouncilConsultationChannel {
   private readonly invocation =
     new CouncilBicanhConsultationInvocation();
 
+
   private readonly evidenceSurface =
     new CouncilBicanhEvidenceRetrievalSurface();
 
+
   private readonly evidenceRequestInvocation =
     new CouncilEvidenceRequestInvocation();
+
+
+  private readonly autonomousEvidenceWorkInvocation =
+    new CouncilBicanhAutonomousEvidenceWorkInvocation();
+
+
+  private readonly autonomousEvidenceWorkProvenanceInvocation =
+    new CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation();
 
 
   register(): void {
@@ -65,9 +90,10 @@ export class CouncilConsultationChannel {
       COUNCIL_BICANH_CONSULTATION_QUERY,
       async (payload) => {
 
-        return this.handle(
-          payload as CouncilConsultationChannelRequest,
-        );
+        const request =
+          payload as CouncilConsultationChannelRequest;
+
+        return this.handle(request);
 
       },
     );
@@ -103,8 +129,74 @@ export class CouncilConsultationChannel {
       COUNCIL_EVIDENCE_REQUEST_QUERY,
       async (payload) => {
 
-        return this.requestEvidence(
-          payload as CouncilEvidenceRequestChannelRequest,
+        const request =
+          payload as CouncilEvidenceRequestChannelRequest;
+
+        return this.requestEvidence(request);
+
+      },
+    );
+
+
+    /*
+     * ============================================================
+     * COUNCIL AUTONOMOUS EVIDENCE WORK
+     *
+     * MCK-BI-CANH-CONSULTATION-015
+     *
+     * Council Work / Objective
+     *        ↓
+     * CouncilConsultationChannel
+     *        ↓
+     * Autonomous Evidence Work
+     *        ↓
+     * Bí Cảnh Evidence Substrate
+     *
+     * Đây là primary Council Work evidence path.
+     *
+     * Council không tự thu thập evidence.
+     * Council gửi Work / Objective / Question xuống Bí Cảnh.
+     * Bí Cảnh thực hiện evidence acquisition.
+     * ============================================================
+     */
+
+    queryBus.registerAsync(
+      COUNCIL_AUTONOMOUS_EVIDENCE_WORK_QUERY,
+      async (payload) => {
+
+        const request =
+          payload as CouncilAutonomousEvidenceWorkChannelRequest;
+
+        return this.requestAutonomousEvidenceWork(request);
+
+      },
+    );
+
+
+    /*
+     * ============================================================
+     * COUNCIL AUTONOMOUS EVIDENCE WORK PROVENANCE
+     *
+     * Council
+     *   ↓
+     * Autonomous Evidence Work Provenance Request
+     *   ↓
+     * Autonomous Evidence Work
+     *   ↓
+     * Evidence provenance
+     * ============================================================
+     */
+
+    queryBus.registerAsync(
+      COUNCIL_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE_QUERY,
+      async (payload) => {
+
+        const request =
+          payload as
+            CouncilAutonomousEvidenceWorkProvenanceChannelRequest;
+
+        return this.requestAutonomousEvidenceWorkProvenance(
+          request,
         );
 
       },
@@ -125,11 +217,14 @@ export class CouncilConsultationChannel {
       "COUNCIL_EVIDENCE_RETRIEVAL",
       (payload) => {
 
-        return this.evidenceSurface.retrieve(
+        const request =
           payload as {
             requester: string;
             query: string;
-          },
+          };
+
+        return this.evidenceSurface.retrieve(
+          request,
         );
 
       },
@@ -142,7 +237,188 @@ export class CouncilConsultationChannel {
     request: CouncilConsultationChannelRequest,
   ): Promise<CouncilConsultationChannelResponse> {
 
-    return await this.handle(request);
+    return this.handle(request);
+
+  }
+
+
+  /*
+   * ============================================================
+   * REQUEST AUTONOMOUS EVIDENCE WORK
+   *
+   * Council Work → Bí Cảnh
+   *
+   * Security được enforce tại channel boundary.
+   * ============================================================
+   */
+
+  async requestAutonomousEvidenceWork(
+    request: CouncilAutonomousEvidenceWorkChannelRequest,
+  ): Promise<CouncilAutonomousEvidenceWorkChannelResponse> {
+
+    const security =
+      securityEnforcementChain.enforce({
+
+        context:
+          request.securityContext,
+
+        capability:
+          "EVIDENCE_READ",
+
+        resource:
+          "bicanh.consultation",
+
+      });
+
+
+    /*
+     * ------------------------------------------------------------
+     * DENIED
+     * ------------------------------------------------------------
+     */
+
+    if (!security.allowed) {
+
+      throw new Error(
+        "Council autonomous evidence work denied by security boundary",
+      );
+
+    }
+
+
+    /*
+     * ------------------------------------------------------------
+     * ACCEPTED
+     *
+     * Delegate autonomous evidence work to Bí Cảnh.
+     *
+     * Council không tự GET_CONTENT.
+     * Council không tự GET_FILE_EVIDENCE.
+     * Council không tự dựng evidence bundle.
+     * ------------------------------------------------------------
+     */
+
+    const work =
+      await this.autonomousEvidenceWorkInvocation.invoke({
+
+        workId:
+          request.workId,
+
+        objective:
+          request.objective,
+
+        requester:
+          request.requester,
+
+        checkpoint:
+          request.checkpoint,
+
+        question:
+          request.question,
+
+        resource:
+          request.resource,
+
+      });
+
+
+    return {
+
+      work,
+
+      security,
+
+    };
+
+  }
+
+
+  /*
+   * ============================================================
+   * REQUEST AUTONOMOUS EVIDENCE WORK PROVENANCE
+   *
+   * Council
+   *   ↓
+   * Consultation Channel
+   *   ↓
+   * Autonomous Evidence Work Provenance
+   *   ↓
+   * Evidence substrate provenance
+   * ============================================================
+   */
+
+  async requestAutonomousEvidenceWorkProvenance(
+    request:
+      CouncilAutonomousEvidenceWorkProvenanceChannelRequest,
+  ): Promise<CouncilAutonomousEvidenceWorkProvenanceChannelResponse> {
+
+    const security =
+      securityEnforcementChain.enforce({
+
+        context:
+          request.securityContext,
+
+        capability:
+          "EVIDENCE_READ",
+
+        resource:
+          "bicanh.consultation",
+
+      });
+
+
+    /*
+     * ------------------------------------------------------------
+     * DENIED
+     * ------------------------------------------------------------
+     */
+
+    if (!security.allowed) {
+
+      throw new Error(
+        "Council autonomous evidence work provenance denied by security boundary",
+      );
+
+    }
+
+
+    /*
+     * ------------------------------------------------------------
+     * ACCEPTED
+     * ------------------------------------------------------------
+     */
+
+    const provenance =
+      await this.autonomousEvidenceWorkProvenanceInvocation.invoke({
+
+        workId:
+          request.workId,
+
+        objective:
+          request.objective,
+
+        requester:
+          request.requester,
+
+        checkpoint:
+          request.checkpoint,
+
+        question:
+          request.question,
+
+        resource:
+          request.resource,
+
+      });
+
+
+    return {
+
+      provenance,
+
+      security,
+
+    };
 
   }
 
@@ -233,33 +509,34 @@ export class CouncilConsultationChannel {
      * Delegate acquisition to Bí Cảnh.
      *
      * Council không tự thu thập evidence.
+     * ------------------------------------------------------------
      */
 
     const response =
-  await this.evidenceRequestInvocation.invoke({
+      await this.evidenceRequestInvocation.invoke({
 
-    requester:
-      request.requester,
+        requester:
+          request.requester,
 
-    checkpoint:
-      request.checkpoint,
+        checkpoint:
+          request.checkpoint,
 
-    resource:
-      request.resource,
+        resource:
+          request.resource,
 
-    kind:
-      request.kind,
+        kind:
+          request.kind,
 
-    workId:
-      request.workId,
+        workId:
+          request.workId,
 
-    objective:
-      request.objective,
+        objective:
+          request.objective,
 
-    question:
-      request.question,
+        question:
+          request.question,
 
-  });
+      });
 
 
     /*
@@ -289,6 +566,20 @@ export class CouncilConsultationChannel {
 
   }
 
+
+  /*
+   * ============================================================
+   * STANDARD CONSULTATION
+   *
+   * Council
+   *   ↓
+   * Consultation Channel
+   *   ↓
+   * Bicanh Consultation Invocation
+   *   ↓
+   * Bí Cảnh
+   * ============================================================
+   */
 
   private async handle(
     request: CouncilConsultationChannelRequest,
@@ -320,6 +611,12 @@ export class CouncilConsultationChannel {
 
       });
 
+
+    /*
+     * ------------------------------------------------------------
+     * DENIED
+     * ------------------------------------------------------------
+     */
 
     if (!security.allowed) {
 
@@ -383,6 +680,12 @@ export class CouncilConsultationChannel {
     }
 
 
+    /*
+     * ------------------------------------------------------------
+     * ACCEPTED
+     * ------------------------------------------------------------
+     */
+
     const invocationRequest:
       CouncilBicanhConsultationInvocationRequest = {
 
@@ -437,3 +740,4 @@ export class CouncilConsultationChannel {
   }
 
 }
+
