@@ -1,0 +1,258 @@
+import {
+  CouncilBicanhEvidenceBundleInvocation,
+} from "../CouncilBicanhEvidenceBundleInvocation";
+
+import type {
+  CouncilAutonomousEvidenceSupplyRequest,
+  CouncilAutonomousEvidenceSupplyResponse,
+} from "./CouncilAutonomousEvidenceSupplyContract";
+
+
+export class CouncilAutonomousEvidenceSupply {
+
+  private readonly bundleInvocation =
+    new CouncilBicanhEvidenceBundleInvocation();
+
+
+  async supply(
+    request:
+      CouncilAutonomousEvidenceSupplyRequest,
+  ):
+    Promise<CouncilAutonomousEvidenceSupplyResponse> {
+
+    const suppliedAt =
+      new Date().toISOString();
+
+
+    if (
+      request.requester.trim().length === 0 ||
+      request.checkpoint.trim().length === 0 ||
+      request.work.trim().length === 0 ||
+      request.question.trim().length === 0
+    ) {
+
+      return {
+
+        kind:
+          "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY_RESPONSE",
+
+        source:
+          "BICANH",
+
+        capability:
+          "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY",
+
+        accepted:
+          false,
+
+        availability:
+          "UNAVAILABLE",
+
+        grounding:
+          "UNGROUNDED",
+
+        work:
+          request.work,
+
+        question:
+          request.question,
+
+        evidence:
+          null,
+
+        references: [],
+
+        reason:
+          "Invalid autonomous evidence supply request.",
+
+        suppliedAt,
+
+      };
+
+    }
+
+
+    try {
+
+      const bundle =
+        await this.bundleInvocation.invoke({
+
+          requester:
+            request.requester,
+
+          checkpoint:
+            request.checkpoint,
+
+          resource:
+            request.resource,
+
+        });
+
+
+      const available =
+        bundle.available === true;
+
+
+      const grounded =
+        available &&
+        bundle.manifest.complete === true;
+
+
+      const references = [
+        {
+          kind:
+            "QUERY" as const,
+
+          reference:
+            "GET_EVIDENCE_BUNDLE",
+
+          description:
+            "Live Council Evidence Bundle supplied by Bí C?nh.",
+        },
+
+        {
+          kind:
+            "QUERY" as const,
+
+          reference:
+            "GET_CONTENT",
+
+          description:
+            "Live Bí C?nh content evidence source.",
+        },
+
+        {
+          kind:
+            "QUERY" as const,
+
+          reference:
+            "GET_RUNTIME",
+
+          description:
+            "Live Bí C?nh runtime evidence source.",
+        },
+
+        {
+          kind:
+            "QUERY" as const,
+
+          reference:
+            "GET_FILE_EVIDENCE",
+
+          description:
+            "Live Bí C?nh file evidence source.",
+        },
+
+      ];
+
+
+      return {
+
+        kind:
+          "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY_RESPONSE",
+
+        source:
+          "BICANH",
+
+        capability:
+          "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY",
+
+        accepted:
+          true,
+
+        availability:
+          available
+            ? "AVAILABLE"
+            : "UNAVAILABLE",
+
+        grounding:
+          grounded
+            ? "GROUNDED"
+            : "UNGROUNDED",
+
+        work:
+          request.work,
+
+        question:
+          request.question,
+
+        evidence:
+          available
+            ? bundle
+            : null,
+
+        references,
+
+        ...(available
+          ? {}
+          : {
+              reason:
+                "Live Council Evidence Bundle is unavailable or incomplete.",
+            }),
+
+        suppliedAt,
+
+      };
+
+    } catch (error) {
+
+      return {
+
+        kind:
+          "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY_RESPONSE",
+
+        source:
+          "BICANH",
+
+        capability:
+          "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY",
+
+        accepted:
+          false,
+
+        availability:
+          "UNAVAILABLE",
+
+        grounding:
+          "UNGROUNDED",
+
+        work:
+          request.work,
+
+        question:
+          request.question,
+
+        evidence:
+          null,
+
+        references: [
+          {
+            kind:
+              "QUERY",
+
+            reference:
+              "GET_EVIDENCE_BUNDLE",
+
+            description:
+              "Live Council Evidence Bundle acquisition.",
+          },
+        ],
+
+        reason:
+          error instanceof Error
+            ? error.message
+            : "Autonomous evidence supply failed.",
+
+        suppliedAt,
+
+      };
+
+    }
+
+  }
+
+}
+
+
+export const councilAutonomousEvidenceSupply =
+  new CouncilAutonomousEvidenceSupply();
