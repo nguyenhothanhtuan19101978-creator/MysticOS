@@ -5,8 +5,7 @@ import type {
 
 
 export class DefaultBicanhRuntimeFileProvider
-implements BicanhRuntimeFileProvider {
-
+  implements BicanhRuntimeFileProvider {
 
   provide(
     request:
@@ -14,25 +13,25 @@ implements BicanhRuntimeFileProvider {
   ):
     string | null {
 
-
     /*
-      Runtime provider boundary.
-
-      Ở môi trường hiện tại:
-      Vite browser không có quyền
-      đọc filesystem trực tiếp.
-
-      Provider này là điểm cắm
-      cho host runtime thật.
-    */
-
+     * Host-runtime filesystem boundary.
+     *
+     * Browser runtime MUST NOT read the local filesystem directly.
+     *
+     * Live Council file evidence currently uses:
+     *
+     *   BrowserCouncilBicanhEvidenceFileProvider
+     *
+     * through HTTP evidence resources.
+     *
+     * This provider remains the host-runtime extension point.
+     */
 
     if (
       request.path === ""
     ) {
       return null;
     }
-
 
     return null;
 

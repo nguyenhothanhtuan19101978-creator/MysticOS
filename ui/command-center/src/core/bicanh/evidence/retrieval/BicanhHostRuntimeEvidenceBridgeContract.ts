@@ -12,6 +12,11 @@ export interface BicanhHostRuntimeEvidenceBridge {
     request:
       BicanhHostRuntimeFileRequest,
   ):
-    string | null;
+    Promise<{
+      available: boolean;
+      resource: string;
+      content: string | null;
+      capturedAt: string;
+    }>;
 
 }

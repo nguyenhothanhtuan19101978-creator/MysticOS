@@ -3,35 +3,40 @@ import type {
   BicanhRuntimeFileReaderRequest,
 } from "./BicanhRuntimeFileReaderContract";
 
-
 import {
   DefaultBicanhHostRuntimeEvidenceBridge,
 } from "./BicanhHostRuntimeEvidenceBridge";
 
 
 export class DefaultBicanhRuntimeFileReader
-implements BicanhRuntimeFileReader {
+  implements BicanhRuntimeFileReader
+{
+
+  private readonly bridge =
+    new DefaultBicanhHostRuntimeEvidenceBridge();
 
 
- private readonly bridge =
-  new DefaultBicanhHostRuntimeEvidenceBridge();
+  async read(
+    request:
+      BicanhRuntimeFileReaderRequest,
+  ):
+    Promise<string | null>
+  {
+
+    const result =
+      await this.bridge.readFile({
+        path:
+          request.path,
+      });
 
 
-
- read(
-  request:
-    BicanhRuntimeFileReaderRequest,
- ):
- string | null {
+    if (!result.available) {
+      return null;
+    }
 
 
-  return this.bridge.readFile({
-    path:
-      request.path,
-  });
+    return result.content;
 
-
- }
-
+  }
 
 }

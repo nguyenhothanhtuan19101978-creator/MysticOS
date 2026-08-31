@@ -1,58 +1,57 @@
+
 import {
- describe,
- expect,
- it,
+  describe,
+  expect,
+  it,
 } from "vitest";
 
 
 import {
- BicanhFileRetrievalAdapter,
+  BicanhFileRetrievalAdapter,
 } from "../BicanhFileRetrievalAdapter";
 
 
 describe(
- "MCK-BI-CANH-EVIDENCE-RETRIEVAL-004",
- ()=>{
+  "MCK-BI-CANH-EVIDENCE-RETRIEVAL-004",
+  () => {
+
+    it(
+      "Council can request file evidence",
+      async () => {
+
+        const adapter =
+          new BicanhFileRetrievalAdapter();
 
 
- it(
- "Council can request file evidence",
- ()=>{
+        const evidence =
+          await adapter.retrieve({
+
+            requester:
+              "COUNCIL",
+
+            path:
+              "src/App.tsx",
+
+          });
 
 
- const adapter =
-  new BicanhFileRetrievalAdapter();
+        expect(
+          evidence.kind,
+        )
+          .toBe(
+            "BICANH_FILE_CONTENT_EVIDENCE",
+          );
 
 
- const evidence =
-  adapter.retrieve({
+        expect(
+          evidence.path,
+        )
+          .toBe(
+            "src/App.tsx",
+          );
 
-    requester:
-      "COUNCIL",
+      },
+    );
 
-    path:
-      "src/App.tsx",
-
-  });
-
-
- expect(
-  evidence.kind,
- )
- .toBe(
-  "BICANH_FILE_CONTENT_EVIDENCE",
- );
-
-
- expect(
-  evidence.path,
- )
- .toBe(
-  "src/App.tsx",
- );
-
-
- });
-
-
-});
+  },
+);

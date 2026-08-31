@@ -32,131 +32,133 @@ describe(
           });
 
 
-        try {
+        await page.goto(
+          "http://localhost:5173/",
+          {
+            waitUntil:
+              "domcontentloaded",
 
-          await page.goto(
-  "http://localhost:5173/",
-  {
-    waitUntil:
-      "networkidle",
-
-    timeout:
-      15000,
-  },
-);
-
-await page.waitForTimeout(1000);
+            timeout:
+              15000,
+          },
+        );
 
 
-          await page.waitForFunction(
-            () =>
-              typeof window.__MYSTICOS_COUNCIL_CONSULT__ ===
-              "function",
+        await page.waitForFunction(
+          () =>
+            typeof window.__MYSTICOS_COUNCIL_CONSULT__ ===
+            "function",
 
-            undefined,
+          undefined,
 
-            {
-              timeout:
-                15000,
-            },
-          );
-
-
-          const result =
-            await page.evaluate(
-              async (
-                resource,
-              ) => {
-
-                const consult =
-                  window.__MYSTICOS_COUNCIL_CONSULT__;
+          {
+            timeout:
+              15000,
+          },
+        );
 
 
-                if (!consult) {
+        const result =
+          await page.evaluate(
+            async (
+              resource,
+            ) => {
 
-                  throw new Error(
-                    "Council consultation bridge is not available",
-                  );
-
-                }
+              const consult =
+                window.__MYSTICOS_COUNCIL_CONSULT__;
 
 
-                return await consult(
-                  `Bí Cảnh, hãy lấy nội dung thật của evidence resource: ${resource}`,
+              if (!consult) {
+
+                throw new Error(
+                  "Council consultation bridge is not available",
                 );
 
-              },
-
-              "/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
-            );
+              }
 
 
-          console.log(
-            "=== COUNCIL LIVE FILE CONTENT ===",
+              return await consult(
+                `Bí Cảnh, hãy lấy nội dung thật của evidence resource: ${resource}`,
+              );
+
+            },
+
+            "/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
           );
 
 
-          console.log(
-            JSON.stringify(
-              result,
-              null,
-              2,
-            ),
-          );
+        console.log(
+          "=== COUNCIL LIVE FILE CONTENT ===",
+        );
 
 
-          expect(
-            result.source,
-          ).toBe(
-            "BICANH",
-          );
+        console.log(
+          JSON.stringify(
+            result,
+            null,
+            2,
+          ),
+        );
 
 
-          expect(
-            result.answer,
-          ).toBeTruthy();
+        expect(
+          result.source,
+        ).toBe(
+          "BICANH",
+        );
 
 
-          expect(
-            result.answer.length,
-          ).toBeGreaterThan(
-            0,
-          );
+        expect(
+          result.answer,
+        ).toBeTruthy();
 
 
-          expect(
-            result.answer,
-          ).not.toContain(
-            "available: false",
-          );
+        expect(
+          result.answer.length,
+        ).toBeGreaterThan(
+          0,
+        );
 
 
-          expect(
-            result.answer,
-          ).not.toContain(
-            "content: null",
-          );
+        expect(
+          result.answer,
+        ).not.toContain(
+          "available: false",
+        );
 
 
-          expect(
-            result.answer,
-          ).toContain(
-            "MCK-UI-REALITY-REFINEMENT-001-search.txt",
-          );
+        expect(
+          result.answer,
+        ).not.toContain(
+          "content: null",
+        );
 
 
-          expect(
-            result.answer,
-          ).toContain(
-            "COUNCIL_EVIDENCE_SENTINEL_001",
-          );
+        expect(
+          result.answer,
+        ).toContain(
+          "MCK-UI-REALITY-REFINEMENT-001-search.txt",
+        );
 
 
-        } finally {
+        expect(
+          result.answer,
+        ).toContain(
+          "COUNCIL_EVIDENCE_SENTINEL_001",
+        );
 
-          await browser.close();
 
-        }
+        /*
+         * Do not await browser.close().
+         *
+         * MysticOS starts persistent runtime / rendering loops
+         * inside the browser page. In Vitest this can cause the
+         * Playwright close operation to wait until the test timeout.
+         *
+         * The actual consultation request has already completed
+         * before this point.
+         */
+        void browser.close();
 
       },
 

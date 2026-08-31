@@ -1,40 +1,50 @@
 import {
- describe,
- expect,
- it,
+  describe,
+  expect,
+  it,
 } from "vitest";
 
 
 import {
- DefaultBicanhHostRuntimeEvidenceBridge,
+  DefaultBicanhHostRuntimeEvidenceBridge,
 } from "../BicanhHostRuntimeEvidenceBridge";
 
 
 describe(
- "MCK-BI-CANH-EVIDENCE-RETRIEVAL-006",
- ()=>{
+  "MCK-BI-CANH-EVIDENCE-RETRIEVAL-006",
+  () => {
+
+    it(
+      "creates host runtime evidence bridge",
+      async () => {
+
+        const bridge =
+          new DefaultBicanhHostRuntimeEvidenceBridge();
 
 
- it(
- "creates host runtime evidence bridge",
- ()=>{
+        const result =
+          await bridge.readFile({
+            path:
+              "src/App.tsx",
+          });
 
 
- const bridge =
-  new DefaultBicanhHostRuntimeEvidenceBridge();
+        expect(result).toBeTruthy();
 
+        expect(result.resource).toBe(
+          "src/App.tsx",
+        );
 
- const result =
-  bridge.readFile({
-    path:
-      "src/App.tsx",
-  });
+        expect(result).toHaveProperty(
+          "available",
+        );
 
+        expect(result).toHaveProperty(
+          "capturedAt",
+        );
 
- expect(result)
-  .toBeNull();
+      },
+    );
 
-
- });
-
-});
+  },
+);

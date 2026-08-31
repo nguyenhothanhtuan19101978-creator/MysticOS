@@ -3,34 +3,34 @@ import type {
   BicanhHostRuntimeFileRequest,
 } from "./BicanhHostRuntimeEvidenceBridgeContract";
 
-
 import {
-  DefaultBicanhRuntimeFileProvider,
-} from "./BicanhRuntimeFileProvider";
+  BrowserCouncilBicanhEvidenceFileProvider,
+} from "./BrowserCouncilBicanhEvidenceFileProvider";
 
 
 export class DefaultBicanhHostRuntimeEvidenceBridge
-implements BicanhHostRuntimeEvidenceBridge {
+  implements BicanhHostRuntimeEvidenceBridge
+{
+
+  private readonly provider =
+    new BrowserCouncilBicanhEvidenceFileProvider();
 
 
- private readonly provider =
-  new DefaultBicanhRuntimeFileProvider();
+  async readFile(
+    request:
+      BicanhHostRuntimeFileRequest,
+  ):
+    Promise<{
+      available: boolean;
+      resource: string;
+      content: string | null;
+      capturedAt: string;
+    }> {
 
-
-
- readFile(
-  request:
-   BicanhHostRuntimeFileRequest,
- ):
- string | null {
-
-
-  return this.provider.provide({
-    path:
+    return await this.provider.capture(
       request.path,
-  });
+    );
 
-
- }
+  }
 
 }

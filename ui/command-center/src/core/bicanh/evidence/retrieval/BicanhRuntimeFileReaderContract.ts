@@ -4,7 +4,10 @@ export interface BicanhRuntimeFileReaderRequest {
 
 
 export interface BicanhRuntimeFileReader {
+
   read(
     request: BicanhRuntimeFileReaderRequest,
-  ): string | null;
+  ):
+    Promise<string | null>;
+
 }
