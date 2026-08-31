@@ -390,7 +390,7 @@ export class BicanhConsultationGateway {
 
           "",
 
-          "Content:",
+          "FILE EVIDENCE CONTENT:",
 
           normalizedFileEvidence || "(empty)",
 
@@ -532,4 +532,6 @@ export class BicanhConsultationGateway {
   }
 
 }
+
+
 
