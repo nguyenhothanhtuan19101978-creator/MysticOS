@@ -1,27 +1,18 @@
-﻿import {
-MysticCommandCenterReality
-}
-from "../MysticCommandCenterReality";
-
+import {
+  MysticCommandCenterReality,
+} from "../MysticCommandCenterReality";
 
 import {
-CommandCenterSpatialRoot
-}
-from "../../spatial-layout/layout/CommandCenterSpatialRoot";
+  CommandCenterSpatialRoot,
+} from "../../spatial-layout/layout/CommandCenterSpatialRoot";
 
 
-export function CommandCenterLiveSurfaceMount(){
+export function CommandCenterLiveSurfaceMount() {
 
-
-return (
-
-<CommandCenterSpatialRoot>
-
-<MysticCommandCenterReality />
-
-</CommandCenterSpatialRoot>
-
-);
-
+  return (
+    <CommandCenterSpatialRoot>
+      <MysticCommandCenterReality />
+    </CommandCenterSpatialRoot>
+  );
 
 }

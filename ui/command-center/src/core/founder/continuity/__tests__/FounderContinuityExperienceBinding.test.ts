@@ -1,26 +1,23 @@
 import { describe,
   it,
   expect,
- } from "vitest";
+} from "vitest";
 
-
-import { FounderContinuityExperienceBinding,
- } from "../FounderContinuityExperienceBinding";
+import {
+  FounderContinuityExperienceBinding,
+} from "../FounderContinuityExperienceBinding";
 
 
 describe(
   "FounderContinuityExperienceBinding",
-  ()=>{
-
+  () => {
 
     it(
       "should bind continuity projection into founder experience context",
-      ()=>{
-
+      () => {
 
         const binding =
           new FounderContinuityExperienceBinding();
-
 
 
         const context =
@@ -39,7 +36,7 @@ describe(
               "Implement Continuity",
 
             lastExecution:
-              "Runtime completed",
+              "Execute Continuity",
 
             latestOutcome:
               "Stable",
@@ -50,13 +47,12 @@ describe(
               ],
 
             continuityLevel:
-              3,
+              0.6,
 
             generatedAt:
               Date.now(),
 
           });
-
 
 
         expect(
@@ -80,11 +76,8 @@ describe(
         )
         .toBe(4);
 
-
       }
     );
 
   }
 );
-
-

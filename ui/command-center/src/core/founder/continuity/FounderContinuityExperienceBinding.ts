@@ -17,7 +17,6 @@ export interface FounderExperienceContext {
 }
 
 
-
 export class FounderContinuityExperienceBinding {
 
 
@@ -25,22 +24,18 @@ export class FounderContinuityExperienceBinding {
     projection: FounderContinuityProjectionView
   ): FounderExperienceContext {
 
-
     return {
 
       founderId:
         projection.founderId,
-
 
       continuityState:
         this.resolveContinuityState(
           projection.continuityLevel
         ),
 
-
       strategicMemory:
         projection.learningSignals,
-
 
       activityTrail:
         [
@@ -53,19 +48,17 @@ export class FounderContinuityExperienceBinding {
           Boolean
         ) as string[],
 
-
       updatedAt:
         Date.now(),
+
     };
 
   }
 
 
-
   private resolveContinuityState(
     level: number
   ): string {
-
 
     if(level <= 0){
 
@@ -74,14 +67,14 @@ export class FounderContinuityExperienceBinding {
     }
 
 
-    if(level < 3){
+    if(level < 0.4){
 
       return "FORMING";
 
     }
 
 
-    if(level < 10){
+    if(level < 0.8){
 
       return "STABLE";
 
@@ -93,5 +86,3 @@ export class FounderContinuityExperienceBinding {
   }
 
 }
-
-

@@ -1,23 +1,21 @@
-﻿
-export function FounderCommandSurface(){
+import {
+  FounderCommandSurface as FounderExperienceSurface,
+} from "../../../../experience/founder-command-surface/FounderCommandSurface";
+
+import {
+  createFounderCommandModel,
+} from "../../../../experience/founder-command-surface/FounderCommandComposition";
 
 
-return (
+export function FounderCommandSurface() {
 
-<section className="founder-command-surface">
+  const model =
+    createFounderCommandModel();
 
-<h2>
-Founder Command
-</h2>
-
-<p>
-Decision and governance surface
-</p>
-
-</section>
-
-);
-
+  return (
+    <FounderExperienceSurface
+      model={model}
+    />
+  );
 
 }
-
