@@ -10,6 +10,31 @@ import type {
 import type {
   SecurityEnforcementResult,
 } from "../../../security/enforcement/SecurityEnforcementTypes";
+import type {
+  CouncilEvidenceRequest,
+} from "../evidence/CouncilEvidenceRequestContract";
+
+import type {
+  CouncilEvidenceResponse,
+} from "../evidence/CouncilEvidenceResponseContract";
+export interface CouncilEvidenceRequestChannelRequest
+  extends CouncilEvidenceRequest {
+
+  readonly securityContext:
+    SecurityContext | null;
+
+}
+
+
+export interface CouncilEvidenceRequestChannelResponse
+  extends CouncilEvidenceResponse {
+
+  readonly security:
+    SecurityEnforcementResult;
+
+}
+export const COUNCIL_EVIDENCE_REQUEST_QUERY =
+  "bicanh.council.evidence.request";
 
 export interface CouncilConsultationChannelRequest {
 

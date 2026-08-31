@@ -1,0 +1,74 @@
+import {
+  queryBus,
+} from "../../../communication";
+
+import type {
+  CouncilBicanhEvidenceBundle,
+} from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
+
+import type {
+  CouncilEvidenceRequest,
+} from "./CouncilEvidenceRequestContract";
+
+import type {
+  CouncilEvidenceResponse,
+} from "./CouncilEvidenceResponseContract";
+
+
+export class CouncilEvidenceRequestInvocation {
+
+  async invoke(
+    request:
+      CouncilEvidenceRequest,
+  ):
+    Promise<CouncilEvidenceResponse> {
+
+    const bundle =
+      await queryBus.executeAsync<CouncilBicanhEvidenceBundle>({
+        name:
+          "GET_EVIDENCE_BUNDLE",
+
+        payload: {
+
+          requester:
+            request.requester,
+
+          checkpoint:
+            request.checkpoint,
+
+          resource:
+            request.resource,
+
+        },
+
+      });
+
+
+    const now =
+      new Date().toISOString();
+
+
+    return {
+
+      kind:
+        "COUNCIL_EVIDENCE_RESPONSE",
+
+      request,
+
+      accepted:
+        bundle !== null,
+
+      available:
+        bundle?.available === true,
+
+      bundle:
+        bundle ?? null,
+
+      respondedAt:
+        now,
+
+    };
+
+  }
+
+}
