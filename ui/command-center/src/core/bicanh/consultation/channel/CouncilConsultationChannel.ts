@@ -159,21 +159,24 @@ export class CouncilConsultationChannel {
     }
 
     const invocationRequest:
-      CouncilBicanhConsultationInvocationRequest = {
+  CouncilBicanhConsultationInvocationRequest = {
 
-      requester:
-        request.requester,
+  requester:
+    request.requester,
 
-      question:
-        request.question,
+  question:
+    request.question,
 
-      kind:
-        request.kind,
+  kind:
+    request.kind,
 
-      securityContext:
-        context!,
+  resource:
+    request.resource,
 
-    };
+  securityContext:
+    context!,
+
+};
 
     const result =
       await this.invocation.invoke(

@@ -18,6 +18,8 @@ export interface CouncilConsultationChannelRequest {
   readonly question: string;
 
   readonly kind: BicanhQuestionKind;
+  readonly resource?:
+  string;
 
   readonly securityContext:
     SecurityContext | null;
