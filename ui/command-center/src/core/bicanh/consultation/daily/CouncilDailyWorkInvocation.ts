@@ -1,13 +1,11 @@
+
 import {
   CouncilBicanhAutonomousEvidenceWorkInvocation,
 } from "../evidence/CouncilBicanhAutonomousEvidenceWorkInvocation";
 
-
-
 import {
   councilDailyWorkInterpretation,
 } from "./CouncilDailyWorkInterpretation";
-
 
 import type {
   CouncilDailyWorkRequest,
@@ -16,7 +14,6 @@ import type {
 
 
 export class CouncilDailyWorkInvocation {
-
 
   private readonly autonomousEvidenceWork =
     new CouncilBicanhAutonomousEvidenceWorkInvocation();
@@ -28,29 +25,29 @@ export class CouncilDailyWorkInvocation {
   ):
     Promise<CouncilDailyWorkResponse> {
 
-
     const capturedAt =
       new Date().toISOString();
 
 
     /*
      * =========================================================
+     * MCK-BI-CANH-CONSULTATION-016.3
+     *
      * STEP 1 — CANONICAL AUTONOMOUS EVIDENCE WORK
      * =========================================================
      *
-     * Daily Work does not create another evidence pipeline.
+     * Daily Work owns orchestration only.
      *
-     * Council asks Autonomous Evidence Work to:
+     * It MUST NOT:
      *
-     *   evidence acquisition
-     *        ↓
-     *   authority evaluation
-     *        ↓
-     *   reality assessment
-     *        ↓
-     *   decision context
-     *        ↓
-     *   working memory
+     *   - acquire evidence directly
+     *   - retrieve evidence directly
+     *   - create another evidence snapshot
+     *   - independently evaluate authority
+     *   - reconstruct Decision Context
+     *
+     * Autonomous Evidence Work is the canonical upstream
+     * authority/evidence boundary.
      * =========================================================
      */
 
@@ -78,87 +75,62 @@ export class CouncilDailyWorkInvocation {
       });
 
 
+    /*
+     * =========================================================
+     * STEP 2 — CANONICAL DECISION CONTEXT
+     * =========================================================
+     */
+
     const context =
       work.decisionContext;
 
 
     /*
      * =========================================================
-     * STEP 2 — CANONICAL AUTHORITY
+     * STEP 3 — CANONICAL AUTHORITY
      * =========================================================
      *
-     * Runtime Autonomous Evidence Work now provides authority.
+     * Authority MUST come from Autonomous Evidence Work.
      *
-     * For legacy response implementations where authority is not
-     * populated, evaluate from the canonical bundle is impossible
-     * here because Daily Work intentionally does not retrieve or
-     * reacquire evidence.
+     * Do NOT derive authority here from:
      *
-     * Therefore the runtime response should normally always carry
-     * authority.
+     *   evidenceAvailable
+     *   decisionReady
+     *   assessment
+     *   severity
      *
-     * The fallback below preserves type-safe compatibility with
-     * legacy work responses.
+     * Those values describe different semantic dimensions.
+     *
+     * In particular:
+     *
+     *   evidenceAvailable !== authority
+     *   decisionReady      !== authority
+     *
+     * This keeps the Daily Work layer observational rather than
+     * manufacturing an authority judgment.
      * =========================================================
      */
 
     const authority =
-      work.authority
-      ??
-      (
-        work.evidenceAvailable
-          ? {
-              state:
-                "AUTHORITATIVE" as const,
-
-              authoritative:
-                true,
-
-              complete:
-                work.decisionReady,
-
-              available:
-                true,
-
-              reasons:
-                [
-                  "COUNCIL_AUTONOMOUS_EVIDENCE_WORK_LEGACY_AUTHORITY_FALLBACK",
-                ],
-
-            }
-          : {
-              state:
-                "UNAVAILABLE" as const,
-
-              authoritative:
-                false,
-
-              complete:
-                false,
-
-              available:
-                false,
-
-              reasons:
-                [
-                  "BICANH_EVIDENCE_UNAVAILABLE",
-                ],
-
-            }
-      );
+      work.authority;
 
 
     /*
      * =========================================================
-     * STEP 3 — CANONICAL EVIDENCE
+     * STEP 4 — CANONICAL EVIDENCE CONTENT
      * =========================================================
      *
-     * Daily Work consumes the evidence already produced by
+     * Evidence is consumed from the already completed upstream
      * Autonomous Evidence Work.
      *
-     * No second acquisition.
-     * No second retrieval.
-     * No new snapshot.
+     * There is deliberately NO:
+     *
+     *   acquire()
+     *   retrieve()
+     *   provider call
+     *   second snapshot
+     *
+     * in this layer.
      * =========================================================
      */
 
@@ -172,8 +144,7 @@ export class CouncilDailyWorkInvocation {
 
     const fileEvidenceContent =
       work.fileEvidenceContent
-      ??
-      "";
+      ?? "";
 
 
     const evidenceAvailable =
@@ -182,7 +153,13 @@ export class CouncilDailyWorkInvocation {
 
     /*
      * =========================================================
-     * STEP 4 — REALITY PROJECTION
+     * STEP 5 — REALITY PROJECTION
+     * =========================================================
+     *
+     * Reality is a projection of the canonical Decision Context
+     * plus the canonical evidence availability signal.
+     *
+     * Do not infer evidence availability from assessment.
      * =========================================================
      */
 
@@ -204,18 +181,24 @@ export class CouncilDailyWorkInvocation {
 
     /*
      * =========================================================
-     * STEP 5 — DAILY WORK INTERPRETATION
+     * STEP 6 — DETERMINISTIC DAILY WORK INTERPRETATION
      * =========================================================
      *
-     * Interpretation is now a separate deterministic layer.
+     * Interpretation receives only already-established state.
      *
-     * It consumes:
+     * It MUST NOT:
      *
-     *   authority
-     *   decision context
-     *   reality
+     *   - acquire evidence
+     *   - retrieve evidence
+     *   - create snapshots
+     *   - create Council decisions
      *
-     * It does NOT retrieve evidence.
+     * Its responsibility is to derive grounded:
+     *
+     *   changes
+     *   decisions
+     *   risks
+     *   nextWork
      * =========================================================
      */
 
@@ -233,7 +216,7 @@ export class CouncilDailyWorkInvocation {
 
     /*
      * =========================================================
-     * STEP 6 — DAILY WORK RESULT
+     * STEP 7 — CANONICAL DAILY WORK RESPONSE
      * =========================================================
      */
 
