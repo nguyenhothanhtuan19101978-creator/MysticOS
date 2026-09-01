@@ -156,9 +156,7 @@ export class CouncilAutonomousEvidenceDecisionBridge {
 
 
     const evidenceRequired =
-      !effectiveAuthoritative
-      ||
-      !effectiveComplete;
+  acquisitionResult.need.needed;
 
 
     /*
