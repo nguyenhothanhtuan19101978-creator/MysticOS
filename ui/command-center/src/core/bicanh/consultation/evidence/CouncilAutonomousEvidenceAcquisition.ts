@@ -1,26 +1,33 @@
+
 import {
   CouncilEvidenceNeedDetector,
 } from "./CouncilEvidenceNeedDetector";
+
 
 import {
   CouncilEvidenceRequestPlanner,
 } from "./CouncilEvidenceRequestPlanner";
 
+
 import {
   CouncilEvidenceRequestInvocation,
 } from "./CouncilEvidenceRequestInvocation";
+
 
 import type {
   CouncilEvidenceNeed,
 } from "./CouncilEvidenceNeedContract";
 
+
 import type {
   CouncilEvidenceRequest,
 } from "./CouncilEvidenceRequestContract";
 
+
 import type {
   CouncilEvidenceResponse,
 } from "./CouncilEvidenceResponseContract";
+
 
 import type {
   CouncilAutonomousEvidenceAcquisitionInput,
@@ -29,6 +36,7 @@ import type {
 
 
 export class CouncilAutonomousEvidenceAcquisition {
+
 
   private readonly needDetector =
     new CouncilEvidenceNeedDetector();
@@ -42,7 +50,6 @@ export class CouncilAutonomousEvidenceAcquisition {
     new CouncilEvidenceRequestInvocation();
 
 
-
   detectNeed(
     input:
       CouncilAutonomousEvidenceAcquisitionInput,
@@ -54,31 +61,27 @@ export class CouncilAutonomousEvidenceAcquisition {
       checkpoint:
         input.checkpoint,
 
-
       workId:
         input.workId,
-
 
       objective:
         input.objective,
 
-
       question:
         input.question,
 
-
       /*
-       * Council only skips acquisition when
-       * authoritative evidence state explicitly confirms:
+       * Council may suppress a new evidence request only when
+       * authoritative evidence state explicitly confirms that
+       * evidence is both available and complete.
        *
-       * 1. evidence exists
-       * 2. evidence is complete
+       * Missing state is intentionally treated as unavailable
+       * and incomplete.
        *
-       * Missing state is treated as unavailable.
+       * Bí Cảnh remains the authoritative evidence substrate.
        */
       evidenceAvailable:
         input.evidenceAvailable === true,
-
 
       evidenceComplete:
         input.evidenceComplete === true,
@@ -88,17 +91,14 @@ export class CouncilAutonomousEvidenceAcquisition {
   }
 
 
-
   planRequest(
     input:
       CouncilAutonomousEvidenceAcquisitionInput,
 
     need:
       CouncilEvidenceNeed,
-
   ):
     CouncilEvidenceRequest | null {
-
 
     if (!need.needed) {
 
@@ -112,26 +112,20 @@ export class CouncilAutonomousEvidenceAcquisition {
       requester:
         input.requester,
 
-
       workId:
         input.workId,
-
 
       objective:
         input.objective,
 
-
       question:
         input.question,
-
 
       checkpoint:
         input.checkpoint,
 
-
       resource:
         input.resource,
-
 
       need,
 
@@ -140,15 +134,11 @@ export class CouncilAutonomousEvidenceAcquisition {
   }
 
 
-
-
   async requestEvidence(
     request:
       CouncilEvidenceRequest,
-
   ):
     Promise<CouncilEvidenceResponse> {
-
 
     return await this.invocation.invoke(
       request,
@@ -157,50 +147,38 @@ export class CouncilAutonomousEvidenceAcquisition {
   }
 
 
-
-
-
   async acquire(
     input:
       CouncilAutonomousEvidenceAcquisitionInput,
-
   ):
     Promise<CouncilAutonomousEvidenceAcquisitionResult> {
-
 
     const need =
       this.detectNeed(input);
 
 
-
     /*
-     * Evidence already authoritative and complete.
+     * Evidence is already authoritative, available, and complete.
      *
-     * Council does not request again.
+     * Council does not request evidence again.
      */
     if (!need.needed) {
-
 
       return {
 
         need,
 
-
         request:
           null,
-
 
         response:
           null,
 
-
         acquired:
           false,
 
-
         available:
           true,
-
 
         bundle:
           null,
@@ -208,8 +186,6 @@ export class CouncilAutonomousEvidenceAcquisition {
       };
 
     }
-
-
 
 
     const request =
@@ -219,30 +195,23 @@ export class CouncilAutonomousEvidenceAcquisition {
       );
 
 
-
     if (request === null) {
-
 
       return {
 
         need,
 
-
         request:
           null,
-
 
         response:
           null,
 
-
         acquired:
           false,
 
-
         available:
           false,
-
 
         bundle:
           null,
@@ -252,20 +221,9 @@ export class CouncilAutonomousEvidenceAcquisition {
     }
 
 
-
-
     /*
-     * Council requests evidence through:
-     *
-     * Council
-     *    ↓
-     * Consultation Channel
-     *    ↓
-     * Bí Cảnh
-     *    ↓
-     * Evidence Bundle
-     *
-     * Council does not inspect substrate directly.
+     * Council requests authoritative evidence through the
+     * Council ↔ Bí Cảnh Consultation Channel.
      */
     const response =
       await this.requestEvidence(
@@ -273,60 +231,26 @@ export class CouncilAutonomousEvidenceAcquisition {
       );
 
 
-
-
-
-    /*
-     * IMPORTANT:
-     *
-     * A returned bundle means Bí Cảnh completed
-     * evidence acquisition.
-     *
-     * Bundle completeness / authority is evaluated
-     * by Decision Bridge.
-     *
-     * Example:
-     *
-     * bundle exists
-     *     |
-     *     +-- content available
-     *     +-- runtime available
-     *     +-- file evidence missing
-     *     |
-     *     +--> acquired = true
-     *     +--> decisionReady = false
-     *
-     */
     const available =
-      response.bundle !== null;
-
-
-
-
-    const acquired =
-      response.accepted === true
+      response.available === true
       &&
       response.bundle !== null;
-
-
 
 
     return {
 
       need,
 
-
       request,
-
 
       response,
 
-
-      acquired,
-
+      acquired:
+        response.accepted === true
+        &&
+        available,
 
       available,
-
 
       bundle:
         response.bundle,
@@ -338,7 +262,6 @@ export class CouncilAutonomousEvidenceAcquisition {
 }
 
 
-
-
 export const councilAutonomousEvidenceAcquisition =
   new CouncilAutonomousEvidenceAcquisition();
+

@@ -17,7 +17,7 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-AUTONOMY-001.6 — Autonomous Work Observation Snapshot",
+  "MCK-BI-CANH-AUTONOMY-001.6 ï¿½ Autonomous Work Observation Snapshot",
   () => {
 
     it(
@@ -121,6 +121,8 @@ describe(
 
           evidenceAvailable:
             true,
+          fileEvidenceContent:
+  "COUNCIL_EVIDENCE_SENTINEL_001",
 
           remembered:
             true,

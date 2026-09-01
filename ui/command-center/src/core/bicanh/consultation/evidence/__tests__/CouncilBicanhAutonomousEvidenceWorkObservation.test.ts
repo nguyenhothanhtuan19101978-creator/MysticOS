@@ -17,7 +17,7 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-AUTONOMY-001.5 — Autonomous Work Observation",
+  "MCK-BI-CANH-AUTONOMY-001.5 ï¿½ Autonomous Work Observation",
   () => {
 
     it(
@@ -153,6 +153,8 @@ describe(
 
           evidenceAvailable:
             true,
+          fileEvidenceContent:
+  null,
 
           remembered:
             true,

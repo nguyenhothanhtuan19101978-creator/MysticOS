@@ -60,6 +60,7 @@ export interface CouncilBicanhAutonomousEvidenceWorkResponse {
 
   readonly evidenceAvailable:
     boolean;
+  
 
   readonly remembered:
     boolean;
@@ -69,6 +70,9 @@ export interface CouncilBicanhAutonomousEvidenceWorkResponse {
 
   readonly workingMemoryEntry:
     CouncilDecisionContextWorkingMemoryEntry;
+
+  readonly fileEvidenceContent:
+    string | null;
 
   readonly summary:
     string;

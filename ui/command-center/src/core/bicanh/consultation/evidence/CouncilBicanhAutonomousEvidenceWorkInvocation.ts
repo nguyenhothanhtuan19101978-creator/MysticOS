@@ -228,7 +228,10 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
         decisionReady:
           context.decisionReady,
 
-        evidenceAvailable,
+                evidenceAvailable,
+
+        fileEvidenceContent:
+          context.fileEvidenceContent,
 
         remembered:
           result.remembered,
@@ -236,9 +239,12 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
         decisionContext:
           context,
 
+        
+
         workingMemoryEntry:
           result.entry,
 
+       
         summary:
           evidenceAvailable
             ? "Council autonomously acquired authoritative Bí C?nh evidence, established decision context, and remembered the resulting state."

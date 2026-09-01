@@ -90,10 +90,32 @@ if (result === null) {
           );
 
 
-        expect(
+                expect(
           result.decisionContext,
         )
           .toBeDefined();
+
+
+        expect(
+          result.fileEvidenceContent,
+        )
+          .toBe(
+            result.decisionContext.fileEvidenceContent,
+          );
+
+
+        expect(
+          result.fileEvidenceContent,
+        )
+          .toEqual(
+            expect.any(String),
+          );
+
+
+        expect(
+          result.fileEvidenceContent!.trim().length,
+        )
+          .toBeGreaterThan(0);
 
 
         expect(
@@ -102,6 +124,7 @@ if (result === null) {
           .toBe(
             "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
           );
+          
 
 
         expect(
@@ -138,6 +161,32 @@ if (result === null) {
           .toBe(
             true,
           );
+
+        expect(
+  result.fileEvidenceContent,
+)
+  .toBeDefined();
+
+expect(
+  typeof result.fileEvidenceContent,
+)
+  .toBe(
+    "string",
+  );
+
+expect(
+  result.fileEvidenceContent!.length,
+)
+  .toBeGreaterThan(
+    0,
+  );
+
+expect(
+  result.decisionContext.fileEvidenceContent,
+)
+  .toBe(
+    result.fileEvidenceContent,
+  );
 
 
         expect(
@@ -179,6 +228,30 @@ if (result === null) {
             result.assessment === "OBSERVED" &&
             result.decisionReady === true,
           );
+
+          expect(
+  result.fileEvidenceContent,
+)
+  .toBe(
+    result.decisionContext.fileEvidenceContent,
+  );
+  if (
+  result.evidenceAvailable
+) {
+
+  expect(
+    result.fileEvidenceContent,
+  )
+    .not
+    .toBeNull();
+
+  expect(
+    result.fileEvidenceContent,
+  )
+    .not
+    .toBe("");
+
+}
 
 
         const recalled =
@@ -270,6 +343,14 @@ if (result === null) {
           "=== COUNCIL AUTONOMOUS EVIDENCE WORK ===",
         );
 
+                console.log(
+          "=== COUNCIL RECEIVED FILE EVIDENCE CONTENT ===",
+        );
+
+
+        console.log(
+          result.fileEvidenceContent,
+        );
 
         console.log(
           JSON.stringify(
