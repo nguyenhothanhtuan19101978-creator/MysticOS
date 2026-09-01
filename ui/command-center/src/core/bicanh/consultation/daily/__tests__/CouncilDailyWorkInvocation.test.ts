@@ -224,11 +224,42 @@ describe(
 
 
         expect(
-          result.nextWork,
-        )
-          .toEqual(
-            [],
-          );
+  result.nextWork,
+).toHaveLength(
+  1,
+);
+
+expect(
+  result.nextWork[0],
+).toMatchObject(
+  {
+    id:
+      "MCK-BI-CANH-CONSULTATION-016.1:INSPECT-REALITY",
+
+    title:
+      "Inspect incomplete Reality state",
+
+    priority:
+      "HIGH",
+
+    decisionRequired:
+      false,
+
+  },
+);
+
+expect(
+  result.nextWork[0].evidenceBasis,
+).toEqual(
+  [
+    "checkpoint:MCK-BI-CANH-CONSULTATION-016.1",
+    "assessment:PARTIAL",
+    "severity:WARNING",
+    "decisionReady:false",
+    "evidenceAvailable:true",
+    "authority:AUTHORITATIVE",
+  ],
+);
 
 
         console.log(
