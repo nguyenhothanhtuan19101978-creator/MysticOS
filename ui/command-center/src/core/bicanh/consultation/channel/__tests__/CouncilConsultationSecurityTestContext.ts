@@ -6,89 +6,92 @@ import type {
     SecurityContext,
 } from "../../../../security/context/SecurityContextTypes";
 
+import type {
+  SecurityCapability,
 
-export function createCouncilConsultationTestSecurityContext():
-    SecurityContext {
-
-
-    const context =
-        createSecurityContext({
-
-            id:
-                "council-test-identity",
-
-            type:
-                "COUNCIL",
-
-            name:
-                "Council Test Member",
-
-            source:
-                "vitest",
-
-            verified:
-                true,
-
-            createdAt:
-                Date.now(),
-
-        });
+} from "../../../../security/context/SecurityContextTypes";
 
 
-    const now =
-        Date.now();
+export function createCouncilConsultationTestSecurityContext(
+  capabilities:
+    SecurityCapability[] = [
+      "EVIDENCE_READ",
+    ],
+): SecurityContext {
+
+  const context =
+    createSecurityContext({
+
+      id:
+        "council-test-identity",
+
+      type:
+        "COUNCIL",
+
+      name:
+        "Council Test Member",
+
+      source:
+        "vitest",
+
+      verified:
+        true,
+
+      createdAt:
+        Date.now(),
+
+    });
 
 
-    return {
+  const now =
+    Date.now();
 
-        ...context,
 
-        authentication: {
+  return {
 
-            status:
-                "AUTHENTICATED",
+    ...context,
 
-            provider:
-                "test-authentication-provider",
+    authentication: {
 
-            authenticatedAt:
-                now,
+      status:
+        "AUTHENTICATED",
 
-        },
+      provider:
+        "test-authentication-provider",
 
-        session: {
+      authenticatedAt:
+        now,
 
-            sessionId:
-                "test-session",
+    },
 
-            status:
-                "ACTIVE",
+    session: {
 
-            createdAt:
-                now,
+      sessionId:
+        "test-session",
 
-            lastActiveAt:
-                now,
+      status:
+        "ACTIVE",
 
-        },
+      createdAt:
+        now,
 
-        authorization: {
+      lastActiveAt:
+        now,
 
-            capabilities:
-                [
+    },
 
-                    "EVIDENCE_READ",
+    authorization: {
 
-                ],
+      capabilities,
 
-        },
+    },
 
-        status:
-            "VALID",
+    status:
+      "VALID",
 
-        updatedAt:
-            now,
+    updatedAt:
+      now,
 
-    };
+  };
 
 }
