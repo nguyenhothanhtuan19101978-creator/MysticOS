@@ -1,60 +1,102 @@
-﻿# MysticOS Work Context Checkpoint
+﻿# MysticOS Work Checkpoint
 
+## Current Checkpoint
 
-Created:
+MCK-BI-CANH-CONSULTATION-016.2 — Council Daily Work Interpretation + Evidence Authority Integration
 
-2026-09-01 16:45:06
+## Date
 
+2026-09-01
 
+## Repository
 
-## Git State
+MysticOS / ui/command-center
 
-
-Branch:
+## Branch
 
 council-daily-work-016
 
+## HEAD
 
-Commit:
+edbd8937 feat(bicanh): integrate evidence authority into daily work
 
-547c1b2d
+## Remote
 
+origin/council-daily-work-016
 
-Message:
+## Working Tree
 
-feat(bicanh): complete daily work interpretation 
+CLEAN
 
+## Completed
 
-Working Tree:
+- MCK-BI-CANH-CONSULTATION-018 — Evidence Authority Evaluation completed.
+- Council Autonomous Evidence Work consumes authoritative evidence and propagates authority state.
+- Council Daily Work contract updated with authority/evidence state.
+- Council Daily Work Invocation integrates Evidence Authority.
+- Council Daily Work Interpretation completed.
+- Daily Work Interpretation derives grounded next work from canonical Reality state.
+- Daily Work does not acquire evidence independently.
+- Daily Work does not manufacture Council decisions.
+- Partial Reality produces grounded inspection work.
+- Unavailable Reality produces authoritative evidence acquisition work.
+- Observed + decision-ready Reality does not manufacture a decision.
+- Authority integration test added.
 
-DIRTY
+## Validation
 
+### CouncilDailyWorkInterpretation
 
+3/3 tests PASS
 
-## Current Mission
+### CouncilDailyWorkAuthorityIntegration
 
+3/3 tests PASS
 
-MCK-BI-CANH-CONSULTATION-017
+### Combined targeted validation
 
+6/6 tests PASS
 
-Council Autonomous Evidence Decision Bridge COMPLETE
+### Production Build
 
+npm run build — PASS
 
+TypeScript compilation — PASS
 
-## Resume Point
+Vite production build — PASS
 
+## Build Note
 
-MCK-BI-CANH-CONSULTATION-018
+Vite reports a chunk-size warning for bundles larger than 500 kB.
+This is a warning only and does not constitute a build failure.
 
+## Commit
 
-Evidence Authority Evaluation Layer
+edbd8937
 
+## Push
 
+SUCCESS
 
-## Rule
+origin/council-daily-work-016
 
+## Machine Transfer State
 
-Do not rebuild completed architecture layers.
+READY FOR MACHINE TRANSFER
 
-Continue from current milestone.
+## Next Step
 
+Continue from this checkpoint without reverting the completed
+Council Daily Work / Evidence Authority integration.
+
+First action on the next machine:
+verify branch, HEAD, remote tracking state, and working tree,
+then continue the next approved MCK milestone from this checkpoint.
+
+## Important Constraints
+
+- Do not revert the completed 016.2 implementation.
+- Do not create a second evidence acquisition path inside Daily Work.
+- Do not allow Daily Work Interpretation to fabricate Council decisions.
+- Preserve canonical Evidence Authority and Reality state established upstream.
+- Re-run targeted tests and build after the next implementation change.
