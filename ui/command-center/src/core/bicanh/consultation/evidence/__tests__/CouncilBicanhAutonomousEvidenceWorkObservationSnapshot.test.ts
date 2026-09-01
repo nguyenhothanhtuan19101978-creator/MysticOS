@@ -163,6 +163,8 @@ describe(
             rememberedAt,
 
           },
+           evidenceContent:
+    null,
 
           summary:
             "Test fixture completed autonomous evidence work.",

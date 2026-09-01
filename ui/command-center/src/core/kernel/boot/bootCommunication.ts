@@ -93,6 +93,10 @@ import {
   CouncilBicanhAutonomousEvidenceWorkInvocation,
 } from "../../bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkInvocation";
 
+import {
+  CouncilDailyWorkInvocation,
+} from "../../bicanh/consultation/daily/CouncilDailyWorkInvocation";
+
 
 import {
   CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation,
@@ -162,6 +166,8 @@ const councilAutonomousEvidenceWorkInvocation =
   );
 const councilBicanhAutonomousEvidenceWorkProvenanceInvocation =
   new CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation();
+const councilDailyWorkInvocation =
+  new CouncilDailyWorkInvocation();
 
   /*
    * ============================================================
@@ -621,6 +627,15 @@ queryBus.registerAsync(
   },
 );
 
+/*
+ * ============================================================
+ * DECISION CONTEXT WORKING MEMORY RECALL
+ *
+ * Council can recall previously remembered decision contexts
+ * without executing evidence acquisition again.
+ * ============================================================
+ */
+
 queryBus.register(
   "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL",
   (payload) => {
@@ -646,17 +661,37 @@ queryBus.registerAsync(
   async (payload) => {
 
     const request =
-  payload as {
-    workId: string;
-    objective: string;
-    requester: string;
-    checkpoint: string;
-    question: string;
-    resource?: string;
-  };
-
+      payload as {
+        workId: string;
+        objective: string;
+        requester: string;
+        checkpoint: string;
+        question: string;
+        resource?: string;
+      };
 
     return await councilAutonomousEvidenceWorkInvocation
+      .invoke(request);
+
+  },
+);
+
+
+queryBus.registerAsync(
+  "GET_BICANH_DAILY_WORK",
+  async (payload) => {
+
+    const request =
+      payload as {
+        requester: string;
+        workId: string;
+        objective: string;
+        question: string;
+        checkpoint: string;
+        resource?: string;
+      };
+
+    return await councilDailyWorkInvocation
       .invoke(request);
 
   },
@@ -670,28 +705,20 @@ queryBus.registerAsync(
     return await councilBicanhAutonomousEvidenceWorkProvenanceInvocation
       .invoke(
         payload as {
-          workId:
-            string;
-
-          objective:
-            string;
-
-          requester:
-            string;
-
-          checkpoint:
-            string;
-
-          question:
-            string;
-
-          resource?:
-            string;
+          workId: string;
+          objective: string;
+          requester: string;
+          checkpoint: string;
+          question: string;
+          resource?: string;
         },
       );
 
   },
 );
+
+
+    
   /*
    * ============================================================
    * COUNCIL CONSULTATION CHANNEL

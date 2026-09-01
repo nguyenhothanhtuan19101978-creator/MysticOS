@@ -11,6 +11,10 @@ import type {
   CouncilBicanhAutonomousEvidenceWorkLifecycle,
 } from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
 
+import type {
+  CouncilBicanhEvidenceContentResponse,
+} from "./CouncilBicanhEvidenceContentContract";
+
 
 export interface CouncilBicanhAutonomousEvidenceWorkRequest {
 
@@ -70,6 +74,8 @@ export interface CouncilBicanhAutonomousEvidenceWorkResponse {
 
   readonly workingMemoryEntry:
     CouncilDecisionContextWorkingMemoryEntry;
+    readonly evidenceContent:
+  CouncilBicanhEvidenceContentResponse | null;
 
   readonly fileEvidenceContent:
     string | null;
