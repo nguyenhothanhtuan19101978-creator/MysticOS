@@ -1,4 +1,4 @@
-﻿# MysticOS Work Context Checkpoint
+# MysticOS Work Context Checkpoint
 
 
 Created:
@@ -22,7 +22,7 @@ Commit:
 
 Message:
 
-feat(bicanh): enforce canonical authority boundary in daily work 
+feat(bicanh): enforce canonical authority boundary in daily work
 
 
 Working Tree:
@@ -57,4 +57,3 @@ Evidence Authority Evaluation Layer
 Do not rebuild completed architecture layers.
 
 Continue from current milestone.
-
