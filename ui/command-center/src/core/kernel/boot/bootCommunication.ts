@@ -513,7 +513,7 @@ queryBus.registerAsync(
    */
 
 
-  queryBus.register(
+  queryBus.registerAsync(
     "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
     (payload) => {
 

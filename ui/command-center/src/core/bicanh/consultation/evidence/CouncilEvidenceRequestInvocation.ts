@@ -24,7 +24,7 @@ export class CouncilEvidenceRequestInvocation {
     Promise<CouncilEvidenceResponse> {
 
     const bundle =
-      await queryBus.executeAsync<CouncilBicanhEvidenceBundle>({
+      await queryBus.executeAsync<CouncilBicanhEvidenceBundle | null>({
         name:
           "GET_EVIDENCE_BUNDLE",
 

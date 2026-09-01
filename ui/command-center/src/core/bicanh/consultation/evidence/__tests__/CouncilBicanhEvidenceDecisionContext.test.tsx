@@ -1,4 +1,5 @@
-﻿import {
+﻿
+import {
   describe,
   expect,
   it,
@@ -13,6 +14,7 @@ import {
   render,
   waitFor,
 } from "@testing-library/react";
+
 
 vi.mock(
   "../../../../../ui/mystic-space/render3d/components/MysticReality3DRenderer",
@@ -39,6 +41,47 @@ vi.mock(
       <div
         data-mystic-reality-surface="true"
       />
+    ),
+  }),
+);
+
+
+/*
+ * ============================================================
+ * SPATIAL TEMPLE SHELL
+ *
+ * MCK-BI-CANH-CONSULTATION-014.3
+ *
+ * The production SpatialTempleShellSurface is lazy-loaded
+ * by MysticOSSpatialCompositionRoot.
+ *
+ * This test is validating:
+ *
+ *   Spatial Root
+ *       +
+ *   live Decision Context
+ *
+ * It is NOT testing React.lazy / Suspense itself.
+ *
+ * Therefore the lazy boundary is mocked while preserving
+ * the production DOM contract required by this test:
+ *
+ *   data-spatial-surface="command"
+ *   data-command-surface="true"
+ * ============================================================
+ */
+
+vi.mock(
+  "../../../../../ui/mystic-space/layout/SpatialTempleShellSurface",
+  () => ({
+    SpatialTempleShellSurface: () => (
+      <div
+        data-spatial-surface="command"
+      >
+        <section
+          data-command-surface="true"
+        />
+      </div>
     ),
   }),
 );
@@ -76,16 +119,31 @@ describe(
           <MysticOSSpatialCompositionRoot />,
         );
 
-        await waitFor(() => {
-  expect(
-    document.querySelector(
-      "[data-command-surface]",
-    ),
-  )
-    .not
-    .toBeNull();
-});
 
+        /*
+         * ======================================================
+         * SPATIAL COMMAND SURFACE
+         * ======================================================
+         */
+
+        await waitFor(() => {
+
+          expect(
+            document.querySelector(
+              "[data-command-surface]",
+            ),
+          )
+            .not
+            .toBeNull();
+
+        });
+
+
+        /*
+         * ======================================================
+         * REALITY 3D SURFACE
+         * ======================================================
+         */
 
         const realitySurface =
           document.querySelector(
@@ -100,6 +158,12 @@ describe(
           .toBeNull();
 
 
+        /*
+         * ======================================================
+         * MYSTIC REALITY SURFACE
+         * ======================================================
+         */
+
         const mysticRealitySurface =
           document.querySelector(
             "[data-mystic-reality-surface]",
@@ -113,8 +177,20 @@ describe(
           .toBeNull();
 
 
+        /*
+         * ======================================================
+         * BOOT COMMUNICATION
+         * ======================================================
+         */
+
         await bootCommunication();
 
+
+        /*
+         * ======================================================
+         * LIVE COUNCIL → BÍ CẢNH DECISION CONTEXT
+         * ======================================================
+         */
 
         const context =
           await queryBus.executeAsync<
@@ -143,12 +219,24 @@ describe(
           });
 
 
+        /*
+         * ======================================================
+         * DECISION CONTEXT EXISTENCE
+         * ======================================================
+         */
+
         expect(
           context,
         )
           .not
           .toBeNull();
 
+
+        /*
+         * ======================================================
+         * DECISION CONTEXT IDENTITY
+         * ======================================================
+         */
 
         expect(
           context?.kind,
@@ -166,6 +254,12 @@ describe(
           );
 
 
+        /*
+         * ======================================================
+         * REALITY ASSESSMENT
+         * ======================================================
+         */
+
         expect(
           context?.assessment,
         )
@@ -182,6 +276,12 @@ describe(
           );
 
 
+        /*
+         * ======================================================
+         * DECISION READINESS
+         * ======================================================
+         */
+
         expect(
           context?.decisionReady,
         )
@@ -189,6 +289,12 @@ describe(
             true,
           );
 
+
+        /*
+         * ======================================================
+         * DASHBOARD SNAPSHOT
+         * ======================================================
+         */
 
         expect(
           context?.dashboardSnapshot,
@@ -211,6 +317,12 @@ describe(
           );
 
 
+        /*
+         * ======================================================
+         * LIVE FILE EVIDENCE
+         * ======================================================
+         */
+
         expect(
           context?.fileEvidenceContent,
         )
@@ -218,6 +330,12 @@ describe(
             "COUNCIL_EVIDENCE_SENTINEL_001",
           );
 
+
+        /*
+         * ======================================================
+         * TEMPORAL IDENTITY
+         * ======================================================
+         */
 
         expect(
           context?.createdAt,
@@ -229,3 +347,4 @@ describe(
 
   },
 );
+
