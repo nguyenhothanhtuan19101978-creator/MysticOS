@@ -1,4 +1,4 @@
-import type { IdentityContext } from "../identity/IdentityTypes";
+﻿import type { IdentityContext } from "../identity/IdentityTypes";
 
 export type AuthenticationStatus =
     | "AUTHENTICATED"
@@ -16,6 +16,7 @@ export type SecurityCapability =
     | "IDENTITY_READ"
     | "MEMORY_READ"
     | "EVIDENCE_READ"
+    | "KNOWLEDGE_READ"
     | "COMMAND_EXECUTE"
     | "MACHINE_INTERVENTION";
 
