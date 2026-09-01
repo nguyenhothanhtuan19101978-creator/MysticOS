@@ -1,25 +1,34 @@
-import {
+﻿import {
     afterEach,
     describe,
     expect,
     it,
-    vi
+    vi,
 } from "vitest";
 
+
 import {
-    createSecurityContext
+    createSecurityContext,
 } from "../../../../security/context/SecurityContext";
 
+
 import {
-    securityContextManager
+    securityContextManager,
 } from "../../../../security/context/SecurityContextManager";
 
-import {
-    ExecutionRuntimeCommandHandler
-} from "../ExecutionRuntimeCommandHandler";
 
 import {
-    ExecutionRuntimeCommandProvider
+    securityGovernanceDecisionService,
+} from "../../../../security/governance/SecurityGovernanceDecisionService";
+
+
+import {
+    ExecutionRuntimeCommandHandler,
+} from "../ExecutionRuntimeCommandHandler";
+
+
+import {
+    ExecutionRuntimeCommandProvider,
 } from "../ExecutionRuntimeCommandProvider";
 
 
@@ -115,6 +124,7 @@ describe(
 
 
             return {
+
                 provider:
                     new ExecutionRuntimeCommandProvider(
                         handler
@@ -128,7 +138,7 @@ describe(
 
 
         it(
-            "allows EXECUTE_RUNTIME_ACTION only with MACHINE_INTERVENTION",
+            "allows EXECUTE_RUNTIME_ACTION only with MACHINE_INTERVENTION and approved Founder governance",
             async () => {
 
                 createContext([
@@ -150,6 +160,90 @@ describe(
                     );
 
 
+                /*
+                 * First attempt:
+                 *
+                 * Capability exists, but Founder governance
+                 * has not yet approved the intervention.
+                 */
+                const pending =
+                    await provider.execute({
+
+                        commandId:
+                            "command-001",
+
+                        type:
+                            "EXECUTE_RUNTIME_ACTION",
+
+                        source:
+                            "security-boundary-test",
+
+                        correlationId:
+                            "correlation-001",
+
+                    });
+
+
+                expect(
+                    pending.accepted
+                ).toBe(false);
+
+
+                expect(
+                    pending.status
+                ).toBe("BLOCKED");
+
+
+                expect(
+                    pending.error?.code
+                ).toBe(
+                    "SECURITY_ENFORCEMENT_DENIED"
+                );
+
+
+                expect(
+                    pending.error?.governanceDecisionId
+                ).toBeDefined();
+
+
+                expect(
+                    execute
+                ).not.toHaveBeenCalled();
+
+
+                /*
+                 * Founder governance approval.
+                 */
+                const governanceDecisionId =
+                    pending.error?.governanceDecisionId;
+
+
+                const approved =
+                    securityGovernanceDecisionService
+                        .approveDecision(
+                            governanceDecisionId!
+                        );
+
+
+                expect(
+                    approved
+                ).not.toBeNull();
+
+
+                expect(
+                    approved?.status
+                ).toBe(
+                    "APPROVED"
+                );
+
+
+                /*
+                 * Second attempt:
+                 *
+                 * The caller supplies only the governance
+                 * reference. SecurityEnforcementChain verifies
+                 * the actual decision.
+                 */
                 const result =
                     await provider.execute({
 
@@ -164,6 +258,9 @@ describe(
 
                         correlationId:
                             "correlation-001",
+
+                        governanceDecisionId:
+                            governanceDecisionId,
 
                     });
 
@@ -506,6 +603,10 @@ describe(
                     );
 
 
+                /*
+                 * Deliberately inject identity-looking data into
+                 * payload. The Provider MUST NOT use it as identity.
+                 */
                 const result =
                     await provider.execute({
 
@@ -521,6 +622,24 @@ describe(
                         correlationId:
                             "correlation-007",
 
+                        payload: {
+
+                            identity: {
+
+                                id:
+                                    "founder",
+
+                                type:
+                                    "FOUNDER",
+
+                            },
+
+                            capabilities: [
+                                "MACHINE_INTERVENTION"
+                            ],
+
+                        },
+
                     });
 
 
@@ -532,6 +651,13 @@ describe(
                 expect(
                     result.status
                 ).toBe("BLOCKED");
+
+
+                expect(
+                    result.error?.code
+                ).toBe(
+                    "SECURITY_ENFORCEMENT_DENIED"
+                );
 
 
                 expect(

@@ -5,6 +5,17 @@
  *
  * Defines the stable command boundary between
  * Agent Command Layer and Execution Runtime.
+ *
+ * Security note:
+ *
+ * Identity is NEVER supplied by the caller.
+ *
+ * The authoritative SecurityContext is resolved by
+ * SecurityContextManager inside the security-bound provider.
+ *
+ * governanceDecisionId is only a governance reference.
+ * It is NOT an identity and MUST NOT be treated as authorization
+ * by the caller or bridge.
  */
 
 export type ExecutionRuntimeCommandType =
@@ -12,36 +23,65 @@ export type ExecutionRuntimeCommandType =
   | "INSPECT_RUNTIME_STATE"
   | "QUERY_RUNTIME_EVIDENCE";
 
-export interface ExecutionRuntimeCommandRequest {
-  commandId: string;
 
-  type: ExecutionRuntimeCommandType;
+export interface ExecutionRuntimeCommandRequest {
+
+  commandId:
+    string;
+
+  type:
+    ExecutionRuntimeCommandType;
 
   /**
    * Runtime target identifier.
    */
-  runtimeId?: string;
+  runtimeId?:
+    string;
 
   /**
    * Optional execution payload.
    */
-  payload?: Record<string, unknown>;
+  payload?:
+    Record<string, unknown>;
 
   /**
    * Request origin.
+   *
+   * This is provenance metadata only.
+   * It is NOT a security identity.
    */
-  source: string;
+  source:
+    string;
 
   /**
-   * Governance trace.
+   * Governance decision reference.
+   *
+   * This value may identify a previously created
+   * Founder governance decision.
+   *
+   * It MUST NOT be interpreted as identity or
+   * authorization by the caller.
+   *
+   * SecurityEnforcementChain remains authoritative.
    */
-  correlationId: string;
+  governanceDecisionId?:
+    string;
+
+  /**
+   * Governance / execution trace.
+   */
+  correlationId:
+    string;
 }
+
 
 export interface ExecutionRuntimeCommandEvidence {
-  evidenceId: string;
 
-  createdAt: string;
+  evidenceId:
+    string;
+
+  createdAt:
+    string;
 
   status:
     | "SUCCESS"
@@ -49,15 +89,21 @@ export interface ExecutionRuntimeCommandEvidence {
     | "BLOCKED"
     | "PENDING";
 
-  summary: string;
+  summary:
+    string;
 
-  metadata?: Record<string, unknown>;
+  metadata?:
+    Record<string, unknown>;
 }
+
 
 export interface ExecutionRuntimeCommandResult {
-  commandId: string;
 
-  accepted: boolean;
+  commandId:
+    string;
+
+  accepted:
+    boolean;
 
   status:
     | "SUCCESS"
@@ -65,16 +111,38 @@ export interface ExecutionRuntimeCommandResult {
     | "BLOCKED"
     | "PENDING";
 
-  evidence?: ExecutionRuntimeCommandEvidence;
+  evidence?:
+    ExecutionRuntimeCommandEvidence;
 
   error?: {
-    code: string;
-    message: string;
+
+    code:
+      string;
+
+    message:
+      string;
+
+    /**
+     * Governance decision created by the
+     * security enforcement boundary.
+     *
+     * Present when execution is deferred
+     * pending Founder governance.
+     */
+    governanceDecisionId?:
+      string;
+
   };
+
 }
 
+
 export interface ExecutionRuntimeCommandHandler {
+
   execute(
-    request: ExecutionRuntimeCommandRequest
-  ): Promise<ExecutionRuntimeCommandResult>;
+    request:
+      ExecutionRuntimeCommandRequest
+  ):
+    Promise<ExecutionRuntimeCommandResult>;
+
 }

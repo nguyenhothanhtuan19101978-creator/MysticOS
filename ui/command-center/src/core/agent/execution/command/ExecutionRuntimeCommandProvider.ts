@@ -4,8 +4,12 @@
  * Execution Runtime Command Provider
  *
  * Security is enforced before execution handler acceptance.
+ *
  * The active SecurityContext is resolved exclusively from
  * SecurityContextManager and is never supplied by the caller.
+ *
+ * The provider does NOT authorize identity itself.
+ * SecurityEnforcementChain is authoritative.
  */
 
 import type {
@@ -13,17 +17,21 @@ import type {
     ExecutionRuntimeCommandResult,
 } from "./ExecutionRuntimeCommandContract";
 
+
 import {
     ExecutionRuntimeCommandHandler,
 } from "./ExecutionRuntimeCommandHandler";
+
 
 import {
     executionRuntimeCommandSecurityPolicy,
 } from "./ExecutionRuntimeCommandSecurityPolicy";
 
+
 import {
     securityContextManager,
 } from "../../../security/context/SecurityContextManager";
+
 
 import {
     securityEnforcementChain,
@@ -72,6 +80,14 @@ export class ExecutionRuntimeCommandProvider
             );
 
 
+        /*
+         * SECURITY BOUNDARY
+         *
+         * The caller cannot provide the authoritative identity.
+         *
+         * The only accepted SecurityContext is the active context
+         * held by SecurityContextManager.
+         */
         const context =
             securityContextManager.getContext();
 
@@ -87,12 +103,21 @@ export class ExecutionRuntimeCommandProvider
                 resource:
                     requirement.resource,
 
+                /*
+                 * This is only a governance reference.
+                 *
+                 * SecurityEnforcementChain verifies the actual
+                 * decision and its APPROVED state.
+                 */
+                governanceDecisionId:
+                    request.governanceDecisionId,
+
             });
 
 
-        if(
+        if (
             !enforcement.allowed
-        ){
+        ) {
 
             return {
 
@@ -113,6 +138,9 @@ export class ExecutionRuntimeCommandProvider
                     message:
                         enforcement.reason,
 
+                    governanceDecisionId:
+                        enforcement.governanceDecisionId,
+
                 },
 
             };
@@ -120,6 +148,9 @@ export class ExecutionRuntimeCommandProvider
         }
 
 
+        /*
+         * Only an allowed command reaches the execution handler.
+         */
         return this.handler.execute(
             request,
         );

@@ -6,21 +6,31 @@
     vi,
 } from "vitest";
 
+
 import {
     createSecurityContext,
 } from "../../../../security/context/SecurityContext";
+
 
 import {
     securityContextManager,
 } from "../../../../security/context/SecurityContextManager";
 
+
+import {
+    securityGovernanceDecisionService,
+} from "../../../../security/governance/SecurityGovernanceDecisionService";
+
+
 import {
     ExecutionRuntimeCommandHandler,
 } from "../ExecutionRuntimeCommandHandler";
 
+
 import {
     ExecutionRuntimeCommandProvider,
 } from "../ExecutionRuntimeCommandProvider";
+
 
 import {
     ExecutionRuntimeCommandRuntimeBridgeAdapter,
@@ -132,7 +142,7 @@ describe(
 
 
         it(
-            "delegates to the security-bound provider",
+            "delegates to the security-bound provider and requires approved Founder governance",
             async () => {
 
                 createContext([
@@ -163,12 +173,85 @@ describe(
                     );
 
 
-                const result =
+                /*
+                 * First bridge call.
+                 *
+                 * Bridge itself does not authorize.
+                 * Provider -> EnforcementChain creates governance
+                 * request and blocks execution.
+                 */
+                const pending =
                     await bridge.execute(
                         request(
                             "bridge-001"
                         )
                     );
+
+
+                expect(
+                    pending.accepted
+                ).toBe(false);
+
+
+                expect(
+                    pending.status
+                ).toBe("BLOCKED");
+
+
+                expect(
+                    pending.error?.code
+                ).toBe(
+                    "SECURITY_ENFORCEMENT_DENIED"
+                );
+
+
+                expect(
+                    pending.error?.governanceDecisionId
+                ).toBeDefined();
+
+
+                expect(
+                    execute
+                ).not.toHaveBeenCalled();
+
+
+                /*
+                 * Founder approves the governance decision.
+                 */
+                const governanceDecisionId =
+                    pending.error?.governanceDecisionId;
+
+
+                const approved =
+                    securityGovernanceDecisionService
+                        .approveDecision(
+                            governanceDecisionId!
+                        );
+
+
+                expect(
+                    approved?.status
+                ).toBe(
+                    "APPROVED"
+                );
+
+
+                /*
+                 * Second bridge call carries only the governance
+                 * reference. Authorization still belongs to the
+                 * Provider / EnforcementChain.
+                 */
+                const result =
+                    await bridge.execute({
+
+                        ...request(
+                            "bridge-001"
+                        ),
+
+                        governanceDecisionId:
+                            governanceDecisionId,
+
+                    });
 
 
                 expect(
