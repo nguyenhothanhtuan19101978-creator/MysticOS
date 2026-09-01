@@ -1,3 +1,4 @@
+
 import {
   describe,
   expect,
@@ -5,8 +6,8 @@ import {
 } from "vitest";
 
 import {
-  queryBus,
-} from "../../../../communication";
+  CouncilChallengeDecisionMemoryIntegration,
+} from "../../memory/CouncilChallengeDecisionMemoryIntegration";
 
 import {
   CouncilDecisionMemoryStore,
@@ -16,71 +17,104 @@ import {
   CouncilKnowledgeGraphRuntime,
 } from "../CouncilKnowledgeGraphRuntime";
 
-import {
-  COUNCIL_KNOWLEDGE_QUERY,
-} from "../../bridge/CouncilKnowledgeGraphBridgeContract";
-
-import type {
-  CouncilKnowledgeGraphBridgeResponse,
-} from "../../bridge/CouncilKnowledgeGraphBridgeContract";
 
 describe(
-  "Council Knowledge Graph Runtime",
+  "MCK-BI-CANH-CONSULTATION-016.3 — Knowledge Graph Runtime Lifecycle",
   () => {
+
     it(
-      "builds live graph from decision memory",
+      "projects a recorded challenge decision into the knowledge graph",
       () => {
+
         const memory =
           new CouncilDecisionMemoryStore();
 
-        memory.save({
-          id: "decision-008",
-          memberId: "COUNCIL_MEMBER_A",
-          question: "Evidence nằm ở đâu?",
-          answer:
-            "Bí Cảnh evidence pipeline",
-          evidence: [
-            "src/core/bicanh/evidence/",
-          ],
-          status: "VERIFIED",
-          createdAt:
-            new Date().toISOString(),
-        });
+        const integration =
+          new CouncilChallengeDecisionMemoryIntegration(
+            memory,
+          );
 
         const runtime =
           new CouncilKnowledgeGraphRuntime(
             memory,
           );
+
+        integration.record({
+          memberId:
+            "member-graph",
+
+          question:
+            "What is the dashboard state?",
+
+          response: {
+            challengeId:
+              "challenge-graph-001",
+
+            status:
+              "ANSWERED",
+
+            answer:
+              "Dashboard is online.",
+
+            evidence: [
+              "dashboard-evidence",
+            ],
+
+            createdAt:
+              "2026-09-01T12:20:00.000Z",
+          },
+        });
 
         const graph =
           runtime.start();
 
-        expect(
-          graph.snapshot().nodes.length,
-        ).toBeGreaterThan(0);
+        const nodes =
+          graph.nodes();
 
-        const result =
-          queryBus.execute<CouncilKnowledgeGraphBridgeResponse>({
-            name:
-              COUNCIL_KNOWLEDGE_QUERY,
-
-            payload: {
-              requester: "COUNCIL",
-              query: "Evidence",
-            },
-          });
-
-        expect(result).toBeDefined();
 
         expect(
-          result.found,
+          nodes.some(
+            node =>
+              node.id ===
+              "member:member-graph",
+          ),
         ).toBe(true);
+
+
+        expect(
+          nodes.some(
+            node =>
+              node.id ===
+              "question:decision-challenge-graph-001",
+          ),
+        ).toBe(true);
+
+
+        expect(
+          nodes.some(
+            node =>
+              node.id ===
+              "decision:decision-challenge-graph-001",
+          ),
+        ).toBe(true);
+
+
+        expect(
+          nodes.some(
+            node =>
+              node.id ===
+              "evidence:decision-challenge-graph-001:dashboard-evidence",
+          ),
+        ).toBe(true);
+
       },
     );
 
+
     it(
-      "refreshes graph from updated decision memory",
+      "exposes the started graph through current()",
       () => {
+
         const memory =
           new CouncilDecisionMemoryStore();
 
@@ -89,35 +123,244 @@ describe(
             memory,
           );
 
-        runtime.start();
-
-        memory.save({
-          id: "decision-refresh-001",
-          memberId: "COUNCIL_MEMBER_B",
-          question:
-            "Runtime evidence ở đâu?",
-          answer:
-            "Bí Cảnh runtime evidence",
-          evidence: [
-            "src/core/bicanh/evidence/runtime/",
-          ],
-          status: "VERIFIED",
-          createdAt:
-            new Date().toISOString(),
-        });
-
-        const graph =
-          runtime.refresh();
 
         expect(
-          graph.snapshot().nodes.some(
-            (node) =>
-              node.label.includes(
-                "Runtime evidence",
-              ),
-          ),
-        ).toBe(true);
+          runtime.current(),
+        ).toBeNull();
+
+
+        const graph =
+          runtime.start();
+
+
+        expect(
+          runtime.current(),
+        ).toBe(graph);
+
       },
     );
+
+
+    it(
+      "keeps the current graph stable across repeated start() calls",
+      () => {
+
+        const memory =
+          new CouncilDecisionMemoryStore();
+
+        const runtime =
+          new CouncilKnowledgeGraphRuntime(
+            memory,
+          );
+
+
+        const first =
+          runtime.start();
+
+        const second =
+          runtime.start();
+
+
+        expect(
+          second,
+        ).toBe(first);
+
+
+        expect(
+          runtime.current(),
+        ).toBe(first);
+
+      },
+    );
+
+
+    it(
+      "refresh() rebuilds and replaces the current graph",
+      () => {
+
+        const memory =
+          new CouncilDecisionMemoryStore();
+
+        const integration =
+          new CouncilChallengeDecisionMemoryIntegration(
+            memory,
+          );
+
+        const runtime =
+          new CouncilKnowledgeGraphRuntime(
+            memory,
+          );
+
+
+        integration.record({
+          memberId:
+            "member-refresh",
+
+          question:
+            "What is the runtime state?",
+
+          response: {
+            challengeId:
+              "challenge-refresh-001",
+
+            status:
+              "ANSWERED",
+
+            answer:
+              "Runtime is online.",
+
+            evidence: [
+              "runtime-evidence",
+            ],
+
+            createdAt:
+              "2026-09-01T12:30:00.000Z",
+          },
+        });
+
+
+        const first =
+          runtime.start();
+
+
+        const refreshed =
+          runtime.refresh();
+
+
+        expect(
+          refreshed,
+        ).not.toBe(first);
+
+
+        expect(
+          runtime.current(),
+        ).toBe(refreshed);
+
+
+        expect(
+          refreshed.nodes(),
+        ).toEqual(
+          first.nodes(),
+        );
+
+      },
+    );
+
+
+    it(
+      "refresh() projects newly recorded decisions into the replacement graph",
+      () => {
+
+        const memory =
+          new CouncilDecisionMemoryStore();
+
+        const integration =
+          new CouncilChallengeDecisionMemoryIntegration(
+            memory,
+          );
+
+        const runtime =
+          new CouncilKnowledgeGraphRuntime(
+            memory,
+          );
+
+
+        integration.record({
+          memberId:
+            "member-before-refresh",
+
+          question:
+            "What existed before refresh?",
+
+          response: {
+            challengeId:
+              "challenge-before-refresh",
+
+            status:
+              "ANSWERED",
+
+            answer:
+              "Initial decision.",
+
+            evidence: [
+              "initial-evidence",
+            ],
+
+            createdAt:
+              "2026-09-01T12:40:00.000Z",
+          },
+        });
+
+
+        const first =
+          runtime.start();
+
+
+        expect(
+          first.nodes().some(
+            node =>
+              node.id ===
+              "decision:decision-challenge-before-refresh",
+          ),
+        ).toBe(true);
+
+
+        integration.record({
+          memberId:
+            "member-after-refresh",
+
+          question:
+            "What was recorded after the first graph?",
+
+          response: {
+            challengeId:
+              "challenge-after-refresh",
+
+            status:
+              "ANSWERED",
+
+            answer:
+              "New decision.",
+
+            evidence: [
+              "new-evidence",
+            ],
+
+            createdAt:
+              "2026-09-01T12:50:00.000Z",
+          },
+        });
+
+
+        const refreshed =
+          runtime.refresh();
+
+
+        expect(
+          refreshed,
+        ).not.toBe(first);
+
+
+        expect(
+          refreshed.nodes().some(
+            node =>
+              node.id ===
+              "decision:decision-challenge-before-refresh",
+          ),
+        ).toBe(true);
+
+
+        expect(
+          refreshed.nodes().some(
+            node =>
+              node.id ===
+              "decision:decision-challenge-after-refresh",
+          ),
+        ).toBe(true);
+
+      },
+    );
+
   },
 );
+

@@ -1,59 +1,38 @@
 import type {
- CouncilChallengeResponse,
+  CouncilChallengeResponse,
 } from "../challenge/CouncilChallengeContract";
 
-
 import type {
- CouncilDecisionMemoryRecord,
+  CouncilDecisionMemoryRecord,
 } from "./CouncilDecisionMemoryContract";
 
-
-
 export class CouncilDecisionMemoryAdapter {
+  adapt(
+    memberId: string,
+    question: string,
+    response: CouncilChallengeResponse,
+  ): CouncilDecisionMemoryRecord | null {
+    /*
+     * REJECTED is not a decision-memory record.
+     *
+     * A rejected challenge may be retained by the challenge
+     * subsystem, but it must not silently become a decision.
+     */
+    if (response.status === "REJECTED") {
+      return null;
+    }
 
-
-adapt(
- memberId:string,
- question:string,
- response:
- CouncilChallengeResponse,
-):
-CouncilDecisionMemoryRecord {
-
-
-return {
-
-id:
-`decision-${Date.now()}`,
-
-
-memberId,
-
-
-question,
-
-
-answer:
-response.answer,
-
-
-evidence:
-response.evidence,
-
-
-status:
-response.status === "ANSWERED"
-? "VERIFIED"
-: "PROPOSED",
-
-
-createdAt:
-new Date()
-.toISOString(),
-
-};
-
-
-}
-
+    return {
+      id: `decision-${response.challengeId}`,
+      memberId,
+      question,
+      answer: response.answer,
+      evidence: [...response.evidence],
+      status:
+        response.status === "OPEN"
+          ? "PROPOSED"
+          : response.status,
+      createdAt: response.createdAt,
+    };
+  }
 }
