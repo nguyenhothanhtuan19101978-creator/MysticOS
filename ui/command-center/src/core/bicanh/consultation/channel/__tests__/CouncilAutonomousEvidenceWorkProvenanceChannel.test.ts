@@ -177,14 +177,8 @@ describe(
 
         channel.register();
 
-        const deniedContext = {
-  ...createCouncilConsultationTestSecurityContext(),
-
-  authorization: {
-    capabilities: [],
-  },
-
-};
+        const deniedContext =
+  createCouncilConsultationTestSecurityContext([]);
 
         await expect(
           channel.requestAutonomousEvidenceWorkProvenance({
