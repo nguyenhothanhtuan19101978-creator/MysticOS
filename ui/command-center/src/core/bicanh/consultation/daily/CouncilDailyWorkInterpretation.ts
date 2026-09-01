@@ -1,17 +1,45 @@
 import type {
-  CouncilDailyWorkReality,
-  CouncilDailyWorkChanges,
-  CouncilDailyWorkDecisions,
-  CouncilDailyWorkRisks,
-  CouncilDailyWorkNextItem,
-} from "./CouncilDailyWorkContract";
-
-import type {
   CouncilDailyWorkInterpretationRequest,
   CouncilDailyWorkInterpretationResponse,
 } from "./CouncilDailyWorkInterpretationContract";
 
+import type {
+  CouncilEvidenceAuthorityEvaluation,
+} from "../evidence/CouncilEvidenceAuthorityEvaluatorContract";
 
+
+/**
+ * MCK-BI-CANH-CONSULTATION-016.2
+ *
+ * Council Daily Work Interpretation
+ *
+ * Canonical flow:
+ *
+ *   Evidence Acquisition
+ *          ↓
+ *   Reality Assessment
+ *          ↓
+ *   Decision Context
+ *          ↓
+ *   Authority Evaluation
+ *          ↓
+ *   Daily Work Interpretation
+ *
+ * This class only interprets authoritative state already
+ * established upstream.
+ *
+ * It MUST NOT:
+ *
+ *   - acquire evidence
+ *   - retrieve evidence
+ *   - create another snapshot
+ *   - redefine Reality Assessment
+ *   - fabricate Council decisions
+ *   - silently promote evidence into authority
+ *
+ * `authority` is optional in the request contract for backward
+ * compatibility with the original 016.2 callers/tests.
+ */
 export class CouncilDailyWorkInterpretation {
 
   interpret(
@@ -25,6 +53,16 @@ export class CouncilDailyWorkInterpretation {
       reality,
     } = request;
 
+    /*
+     * Authority is supplied by the newer production pipeline.
+     *
+     * Older 016.2 callers do not provide it.
+     *
+     * Never dereference request.authority directly.
+     */
+    const authority:
+      CouncilEvidenceAuthorityEvaluation | undefined =
+        request.authority;
 
     const changes:
       string[] = [];
@@ -36,34 +74,178 @@ export class CouncilDailyWorkInterpretation {
       string[] = [];
 
     const nextWork:
-      CouncilDailyWorkNextItem[] = [];
+      CouncilDailyWorkInterpretationResponse["nextWork"] = [];
 
 
     /*
      * =========================================================
-     * MCK-BI-CANH-CONSULTATION-016.2
+     * 1. EVIDENCE / REALITY UNAVAILABLE
+     * =========================================================
      *
-     * DAILY WORK INTERPRETATION
+     * No grounded interpretation can be produced.
      *
-     * This layer consumes the canonical Decision Context.
+     * Daily Work requests acquisition of authoritative evidence.
      *
-     * It MUST NOT:
-     *
-     *   - acquire evidence
-     *   - retrieve evidence
-     *   - create another snapshot
-     *   - redefine Reality Assessment
-     *   - fabricate Council decisions
-     *
-     * Interpretation is derived only from authoritative
-     * Reality state already established upstream.
+     * No Council decision is created.
      * =========================================================
      */
 
+    if (
+      !reality.evidenceAvailable
+      ||
+      reality.assessment === "UNAVAILABLE"
+    ) {
+
+      risks.push(
+        "Authoritative Reality evidence is unavailable for Daily Work interpretation.",
+      );
+
+      nextWork.push({
+
+        id:
+          `${context.checkpoint}:ACQUIRE-EVIDENCE`,
+
+        title:
+          "Acquire authoritative evidence",
+
+        reason:
+          "Daily Work cannot establish a grounded interpretation without authoritative evidence.",
+
+        priority:
+          "CRITICAL",
+
+        evidenceBasis: [
+
+          `checkpoint:${context.checkpoint}`,
+
+          `assessment:${context.assessment}`,
+
+          `evidenceAvailable:${reality.evidenceAvailable}`,
+
+          ...(authority
+            ? [
+                `authority:${authority.state}`,
+              ]
+            : []),
+
+        ],
+
+        decisionRequired:
+          false,
+
+      });
+
+      return {
+
+        changes: {
+          items:
+            changes,
+        },
+
+        decisions: {
+          items:
+            decisions,
+        },
+
+        risks: {
+          items:
+            risks,
+        },
+
+        nextWork,
+
+      };
+    }
+
 
     /*
      * =========================================================
-     * PARTIAL REALITY
+     * 2. AUTHORITY EXISTS BUT DOES NOT ESTABLISH AUTHORITY
+     * =========================================================
+     *
+     * This branch only applies when the new authority evaluation
+     * is actually supplied.
+     *
+     * Legacy 016.2 callers skip this branch.
+     *
+     * Authority failure NEVER becomes a Council decision.
+     * =========================================================
+     */
+
+    if (
+      authority !== undefined
+      &&
+      authority.authoritative !== true
+    ) {
+
+      risks.push(
+        "Evidence exists, but the evidence authority evaluation does not establish authoritative evidence.",
+      );
+
+      /*
+       * If Reality is already PARTIAL, the canonical PARTIAL
+       * recovery item below remains the single next-work item.
+       *
+       * Do not create a duplicate authority item.
+       */
+      if (
+        reality.assessment !== "PARTIAL"
+      ) {
+
+        nextWork.push({
+
+          id:
+            `${context.checkpoint}:VERIFY-EVIDENCE-AUTHORITY`,
+
+          title:
+            "Verify evidence authority",
+
+          reason:
+            "Council cannot promote evidence into authoritative decision substrate while authority remains unresolved.",
+
+          priority:
+            reality.severity === "CRITICAL"
+              ? "CRITICAL"
+              : "HIGH",
+
+          evidenceBasis: [
+
+            `checkpoint:${context.checkpoint}`,
+
+            `assessment:${context.assessment}`,
+
+            `severity:${context.severity}`,
+
+            `decisionReady:${context.decisionReady}`,
+
+            `evidenceAvailable:${reality.evidenceAvailable}`,
+
+            `authority:${authority.state}`,
+
+          ],
+
+          decisionRequired:
+            false,
+
+        });
+
+      }
+
+    }
+
+
+    /*
+     * =========================================================
+     * 3. PARTIAL REALITY
+     * =========================================================
+     *
+     * Evidence exists.
+     *
+     * Reality is incomplete.
+     *
+     * Produce exactly ONE canonical next-work item.
+     *
+     * No decision is manufactured.
      * =========================================================
      */
 
@@ -77,7 +259,12 @@ export class CouncilDailyWorkInterpretation {
         "Authoritative evidence exists, but Reality state is incomplete.",
       );
 
-
+      /*
+       * IMPORTANT:
+       *
+       * This is intentionally the only nextWork item produced
+       * for the legacy 016.2 PARTIAL scenario.
+       */
       nextWork.push({
 
         id:
@@ -108,6 +295,12 @@ export class CouncilDailyWorkInterpretation {
 
           `evidenceAvailable:${reality.evidenceAvailable}`,
 
+          ...(authority
+            ? [
+                `authority:${authority.state}`,
+              ]
+            : []),
+
         ],
 
         decisionRequired:
@@ -120,32 +313,46 @@ export class CouncilDailyWorkInterpretation {
 
     /*
      * =========================================================
-     * UNAVAILABLE REALITY
+     * 4. DECISION CONTEXT NOT READY
+     * =========================================================
+     *
+     * Evidence exists but decision context is not ready.
+     *
+     * Do not duplicate PARTIAL handling.
      * =========================================================
      */
 
     if (
-      reality.assessment === "UNAVAILABLE"
+      reality.evidenceAvailable
+      &&
+      !reality.decisionReady
+      &&
+      reality.assessment !== "PARTIAL"
+      &&
+      reality.assessment !== "UNAVAILABLE"
     ) {
 
       risks.push(
-        "Authoritative Reality evidence is unavailable for Daily Work interpretation.",
+        "Evidence exists but decision context is not ready.",
       );
-
 
       nextWork.push({
 
         id:
-          `${context.checkpoint}:ACQUIRE-EVIDENCE`,
+          `${context.checkpoint}:COMPLETE-DECISION-CONTEXT`,
 
         title:
-          "Acquire authoritative evidence",
+          "Complete decision context",
 
         reason:
-          "Daily Work cannot establish a grounded interpretation without authoritative evidence.",
+          "Authoritative evidence exists, but the canonical decision context is not ready for Council decision.",
 
         priority:
-          "CRITICAL",
+          reality.severity === "CRITICAL"
+            ? "CRITICAL"
+            : reality.severity === "WARNING"
+              ? "HIGH"
+              : "MEDIUM",
 
         evidenceBasis: [
 
@@ -153,7 +360,17 @@ export class CouncilDailyWorkInterpretation {
 
           `assessment:${context.assessment}`,
 
+          `severity:${context.severity}`,
+
+          `decisionReady:${context.decisionReady}`,
+
           `evidenceAvailable:${reality.evidenceAvailable}`,
+
+          ...(authority
+            ? [
+                `authority:${authority.state}`,
+              ]
+            : []),
 
         ],
 
@@ -167,13 +384,18 @@ export class CouncilDailyWorkInterpretation {
 
     /*
      * =========================================================
-     * OBSERVED / DECISION READY
+     * 5. OBSERVED + DECISION READY
      * =========================================================
      *
-     * Do not manufacture a Council decision.
+     * Reality being observed does NOT constitute a Council
+     * decision.
      *
-     * A later decision layer must receive an explicit decision
-     * request before a decision is recorded.
+     * Therefore:
+     *
+     *   decisions = []
+     *   nextWork  = []
+     *
+     * unless another explicit condition requires work.
      * =========================================================
      */
 
@@ -186,12 +408,18 @@ export class CouncilDailyWorkInterpretation {
       /*
        * Intentionally empty.
        *
-       * The current evidence establishes Reality, but does not
-       * itself constitute a Council decision.
+       * An explicit Council Decision layer must receive an
+       * explicit decision request before recording a decision.
        */
 
     }
 
+
+    /*
+     * =========================================================
+     * 6. FINAL RESPONSE
+     * =========================================================
+     */
 
     return {
 
@@ -219,7 +447,15 @@ export class CouncilDailyWorkInterpretation {
       nextWork,
 
     };
-
   }
-
 }
+
+
+/**
+ * Canonical singleton used by CouncilDailyWorkInvocation.
+ *
+ * This keeps the invocation layer from constructing a second
+ * interpretation implementation.
+ */
+export const councilDailyWorkInterpretation =
+  new CouncilDailyWorkInterpretation();

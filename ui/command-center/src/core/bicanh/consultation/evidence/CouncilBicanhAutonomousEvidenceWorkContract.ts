@@ -7,13 +7,20 @@ import type {
   CouncilDecisionContextWorkingMemoryEntry,
 } from "../memory/CouncilDecisionContextWorkingMemoryContract";
 
+
 import type {
   CouncilBicanhAutonomousEvidenceWorkLifecycle,
 } from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
 
+
 import type {
   CouncilBicanhEvidenceContentResponse,
 } from "./CouncilBicanhEvidenceContentContract";
+
+
+import type {
+  CouncilEvidenceAuthorityEvaluation,
+} from "./CouncilEvidenceAuthorityEvaluatorContract";
 
 
 export interface CouncilBicanhAutonomousEvidenceWorkRequest {
@@ -64,7 +71,17 @@ export interface CouncilBicanhAutonomousEvidenceWorkResponse {
 
   readonly evidenceAvailable:
     boolean;
-  
+
+  /**
+   * Authority evaluation produced from the canonical
+   * evidence bundle.
+   *
+   * Optional for backwards compatibility with existing
+   * observation/snapshot fixtures. New runtime responses
+   * always populate this field.
+   */
+  readonly authority?:
+    CouncilEvidenceAuthorityEvaluation;
 
   readonly remembered:
     boolean;
@@ -74,8 +91,9 @@ export interface CouncilBicanhAutonomousEvidenceWorkResponse {
 
   readonly workingMemoryEntry:
     CouncilDecisionContextWorkingMemoryEntry;
-    readonly evidenceContent:
-  CouncilBicanhEvidenceContentResponse | null;
+
+  readonly evidenceContent:
+    CouncilBicanhEvidenceContentResponse | null;
 
   readonly fileEvidenceContent:
     string | null;

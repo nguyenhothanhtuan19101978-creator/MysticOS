@@ -2,9 +2,10 @@ import type {
   CouncilBicanhEvidenceBundle,
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
+
 import type {
   CouncilEvidenceAuthorityEvaluation,
-  CouncilEvidenceAuthorityEvaluator as CouncilEvidenceAuthorityEvaluatorContract,
+  CouncilEvidenceAuthorityEvaluatorContract,
 } from "./CouncilEvidenceAuthorityEvaluatorContract";
 
 
@@ -18,6 +19,12 @@ export class CouncilEvidenceAuthorityEvaluator
   ):
     CouncilEvidenceAuthorityEvaluation {
 
+
+    /*
+     * =========================================================
+     * NO BUNDLE
+     * =========================================================
+     */
 
     if (bundle === null) {
 
@@ -45,6 +52,12 @@ export class CouncilEvidenceAuthorityEvaluator
     }
 
 
+    /*
+     * =========================================================
+     * CANONICAL AVAILABILITY
+     * =========================================================
+     */
+
     const available =
       bundle.available === true;
 
@@ -65,6 +78,12 @@ export class CouncilEvidenceAuthorityEvaluator
       bundle.manifest.complete === true;
 
 
+    /*
+     * =========================================================
+     * COMPLETE AUTHORITATIVE SUBSTRATE
+     * =========================================================
+     */
+
     const complete =
       available
       &&
@@ -76,6 +95,12 @@ export class CouncilEvidenceAuthorityEvaluator
       &&
       manifestComplete;
 
+
+    /*
+     * =========================================================
+     * BUNDLE UNAVAILABLE
+     * =========================================================
+     */
 
     if (!available) {
 
@@ -102,6 +127,12 @@ export class CouncilEvidenceAuthorityEvaluator
 
     }
 
+
+    /*
+     * =========================================================
+     * BUNDLE AVAILABLE BUT INCOMPLETE
+     * =========================================================
+     */
 
     if (!complete) {
 
@@ -168,11 +199,21 @@ export class CouncilEvidenceAuthorityEvaluator
 
 
     /*
-     * Bí Cảnh is authoritative only when the
-     * complete evidence substrate has been returned.
+     * =========================================================
+     * AUTHORITATIVE
+     * =========================================================
      *
-     * Merely having content/runtime is insufficient.
+     * Bí Cảnh is authoritative only when the complete
+     * evidence substrate has been returned.
+     *
+     * Content alone is insufficient.
+     * Runtime alone is insufficient.
+     * File evidence alone is insufficient.
+     *
+     * The complete canonical bundle is required.
+     * =========================================================
      */
+
     return {
 
       state:

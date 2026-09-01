@@ -1,52 +1,72 @@
-
 import {
   CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation,
 } from "./CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation";
+
 
 import {
   CouncilDecisionContextWorkingMemoryRuntime,
 } from "../memory/CouncilDecisionContextWorkingMemoryRuntime";
 
+
 import {
   councilAutonomousEvidenceAcquisition,
 } from "./CouncilAutonomousEvidenceAcquisition";
+
+
+import {
+  councilEvidenceAuthorityEvaluator,
+} from "./CouncilEvidenceAuthorityEvaluator";
+
 
 import type {
   CouncilBicanhAutonomousEvidenceWorkRequest,
   CouncilBicanhAutonomousEvidenceWorkResponse,
 } from "./CouncilBicanhAutonomousEvidenceWorkContract";
 
+
 import type {
   CouncilBicanhAutonomousEvidenceWorkLifecycle,
 } from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
 
+
 export class CouncilBicanhAutonomousEvidenceWorkInvocation {
+
+
   private readonly workingMemory:
     CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation;
 
+
   private readonly acquisition =
     councilAutonomousEvidenceAcquisition;
+
 
   constructor(
     workingMemory?:
       CouncilDecisionContextWorkingMemoryRuntime,
   ) {
+
     this.workingMemory =
       new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
         workingMemory,
       );
+
   }
+
 
   async invoke(
     request:
       CouncilBicanhAutonomousEvidenceWorkRequest,
   ):
     Promise<CouncilBicanhAutonomousEvidenceWorkResponse> {
+
+
     const createdAt =
       new Date().toISOString();
 
+
     let lifecycle:
       CouncilBicanhAutonomousEvidenceWorkLifecycle = {
+
       workId:
         request.workId,
 
@@ -57,9 +77,12 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
         "CREATED",
 
       createdAt,
+
     };
 
+
     lifecycle = {
+
       ...lifecycle,
 
       status:
@@ -67,23 +90,21 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
       startedAt:
         new Date().toISOString(),
+
     };
 
+
     try {
+
       /*
-       * =========================================================
-       * STEP 1 — AUTONOMOUS EVIDENCE ACQUISITION
-       *
-       * Council MUST determine whether authoritative evidence
-       * exists before establishing decision context.
-       *
-       * The acquisition layer is the canonical source for the
-       * evidence bundle consumed by Autonomous Evidence Work.
-       * =========================================================
+       * =======================================================
+       * STEP 1 — CANONICAL EVIDENCE ACQUISITION
+       * =======================================================
        */
 
       const acquisition =
         await this.acquisition.acquire({
+
           requester:
             request.requester,
 
@@ -101,74 +122,79 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
           resource:
             request.resource,
+
         });
 
+
       /*
-       * Autonomous acquisition is required for this Work path.
+       * =======================================================
+       * STEP 2 — AUTHORITY EVALUATION
+       * =======================================================
        *
-       * If authoritative evidence cannot be obtained, do not
-       * manufacture a decision context from an absent bundle.
+       * Authority is evaluated against the ACTUAL bundle
+       * returned by the canonical acquisition layer.
+       *
+       * No inference from "acquired".
+       * No inference from decisionReady.
+       * No second retrieval.
+       * =======================================================
+       */
+
+      const authority =
+        councilEvidenceAuthorityEvaluator.evaluate(
+          acquisition.bundle,
+        );
+
+
+      /*
+       * =======================================================
+       * STEP 3 — REQUIRE AUTHORITATIVE EVIDENCE
+       * =======================================================
        */
 
       if (
-        acquisition.bundle === null ||
+        acquisition.bundle === null
+        ||
         acquisition.available !== true
+        ||
+        !authority.authoritative
       ) {
+
         throw new Error(
           "Council autonomous evidence work requires authoritative evidence bundle",
         );
+
       }
 
+
       /*
-       * =========================================================
-       * STEP 2 — CANONICAL EVIDENCE CONTENT
-       *
-       * The authoritative evidence content comes directly from
-       * the already-acquired bundle.
-       *
-       * Do NOT retrieve evidence again here.
-       * =========================================================
+       * =======================================================
+       * STEP 4 — CANONICAL EVIDENCE CONTENT
+       * =======================================================
        */
 
       const evidenceContent =
         acquisition.bundle.content;
 
-      /*
-       * Evidence availability means that authoritative evidence
-       * actually exists.
-       *
-       * It is intentionally NOT equivalent to decisionReady.
-       *
-       * Example:
-       *
-       *   assessment       = PARTIAL
-       *   decisionReady    = false
-       *   evidenceAvailable = true
-       *
-       * This represents real evidence with incomplete Reality
-       * state, which is exactly what Daily Work must observe.
-       *
-       * Therefore evidenceAvailable MUST come from the canonical
-       * acquisition result and MUST NOT be derived from
-       * assessment or decisionReady.
-       */
 
       const evidenceAvailable =
         acquisition.available === true;
 
+
       /*
-       * =========================================================
-       * STEP 3 — DECISION CONTEXT
+       * =======================================================
+       * STEP 5 — DECISION CONTEXT
+       * =======================================================
        *
-       * Pass the already acquired bundle downstream.
+       * The already-acquired bundle is passed downstream.
        *
-       * Reality Assessment / Decision Context MUST reuse this
-       * bundle and MUST NOT perform a second evidence acquisition.
-       * =========================================================
+       * Decision Context MUST NOT acquire evidence again.
+       * =======================================================
        */
 
       const result =
         await this.workingMemory.invoke({
+
           requester:
             request.requester,
 
@@ -186,18 +212,22 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
           evidenceBundle:
             acquisition.bundle,
+
         });
+
 
       const context =
         result.entry.context;
 
+
       /*
-       * =========================================================
-       * STEP 4 — COMPLETE LIFECYCLE
-       * =========================================================
+       * =======================================================
+       * STEP 6 — COMPLETE LIFECYCLE
+       * =======================================================
        */
 
       lifecycle = {
+
         ...lifecycle,
 
         status:
@@ -205,25 +235,18 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
         completedAt:
           new Date().toISOString(),
+
       };
 
+
       /*
-       * =========================================================
-       * STEP 5 — AUTONOMOUS EVIDENCE WORK RESPONSE
-       *
-       * Important semantic separation:
-       *
-       * evidenceAvailable
-       *   = authoritative evidence exists
-       *
-       * decisionReady
-       *   = Reality state is sufficient for Council decision
-       *
-       * They MUST NOT be conflated.
-       * =========================================================
+       * =======================================================
+       * STEP 7 — RESPONSE
+       * =======================================================
        */
 
       return {
+
         kind:
           "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK",
 
@@ -247,6 +270,8 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
         evidenceAvailable,
 
+        authority,
+
         evidenceContent,
 
         fileEvidenceContent:
@@ -262,22 +287,24 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
           result.entry,
 
         summary:
-          evidenceAvailable
-            ? "Council autonomously acquired authoritative Bí Cảnh evidence, established decision context, and remembered the resulting state."
-            : "Council autonomously acquired evidence, but no authoritative evidence content was available.",
+          "Council autonomously acquired authoritative Bí Cảnh evidence, established decision context, and remembered the resulting state.",
 
         lifecycle,
 
         createdAt,
+
       };
+
     } catch (error) {
+
       /*
-       * =========================================================
+       * =======================================================
        * FAILED LIFECYCLE
-       * =========================================================
+       * =======================================================
        */
 
       lifecycle = {
+
         ...lifecycle,
 
         status:
@@ -290,10 +317,14 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
         completedAt:
           new Date().toISOString(),
+
       };
 
-      throw error;
-    }
-  }
-}
 
+      throw error;
+
+    }
+
+  }
+
+}

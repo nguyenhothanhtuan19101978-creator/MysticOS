@@ -29,7 +29,16 @@ export interface CouncilEvidenceAuthorityEvaluation {
 }
 
 
-export interface CouncilEvidenceAuthorityEvaluator {
+/**
+ * Contract-only name.
+ *
+ * The implementation class is intentionally named
+ * CouncilEvidenceAuthorityEvaluator.
+ *
+ * Keeping these two exported names distinct prevents
+ * barrel-export collisions.
+ */
+export interface CouncilEvidenceAuthorityEvaluatorContract {
 
   evaluate(
     bundle:
