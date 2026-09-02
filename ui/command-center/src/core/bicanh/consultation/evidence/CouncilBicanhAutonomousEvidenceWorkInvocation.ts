@@ -9,8 +9,8 @@ import {
 
 
 import {
-  councilAutonomousEvidenceAcquisition,
-} from "./CouncilAutonomousEvidenceAcquisition";
+  councilAutonomousEvidenceDecisionBridge,
+} from "./CouncilAutonomousEvidenceDecisionBridge";
 
 
 import type {
@@ -30,8 +30,8 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
     CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation;
 
 
-  private readonly acquisition =
-    councilAutonomousEvidenceAcquisition;
+  private readonly decisionBridge =
+  councilAutonomousEvidenceDecisionBridge;
 
 
   constructor(
@@ -101,28 +101,28 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
        * =========================================================
        */
 
-      const acquisition =
-        await this.acquisition.acquire({
+      const decisionBridge =
+  await this.decisionBridge.evaluate({
 
-          requester:
-            request.requester,
+  requester:
+    request.requester,
 
-          workId:
-            request.workId,
+  workId:
+    request.workId,
 
-          objective:
-            request.objective,
+  objective:
+    request.objective,
 
-          question:
-            request.question,
+  question:
+    request.question,
 
-          checkpoint:
-            request.checkpoint,
+  checkpoint:
+    request.checkpoint,
 
-          resource:
-            request.resource,
+  resource:
+    request.resource,
 
-        });
+});
 
 
       /*
@@ -133,10 +133,12 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
        * evidence substrate.
        */
       if (
-        acquisition.bundle === null
-        ||
-        acquisition.available !== true
-      ) {
+  decisionBridge.acquisition.bundle === null
+  ||
+  decisionBridge.acquisition.available !== true
+  ||
+  decisionBridge.decisionReady !== true
+) {
 
         throw new Error(
           "Council autonomous evidence work requires authoritative evidence bundle",
@@ -175,7 +177,7 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
             request.question,
 
           evidenceBundle:
-            acquisition.bundle,
+  decisionBridge.acquisition.bundle,
 
         });
 
@@ -185,7 +187,7 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
 
       const evidenceAvailable =
-        acquisition.available === true
+        decisionBridge.acquisition.available === true
         &&
         context.assessment === "OBSERVED"
         &&
