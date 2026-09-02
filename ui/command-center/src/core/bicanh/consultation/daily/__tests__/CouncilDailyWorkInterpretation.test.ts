@@ -68,7 +68,12 @@ describe(
 
           fileEvidenceContent:
             "COUNCIL_EVIDENCE_SENTINEL_001",
-
+           realityDiagnostics: {
+  runtimeRendering: true,
+  runtimeOnline: true,
+  runtimeHealthErrors: [],
+  runtimeHealthWarnings: [],
+},
           createdAt:
             new Date().toISOString(),
 
@@ -241,7 +246,12 @@ describe(
 
           fileEvidenceContent:
             "COUNCIL_EVIDENCE_SENTINEL_001",
-
+          realityDiagnostics: {
+  runtimeRendering: true,
+  runtimeOnline: true,
+  runtimeHealthErrors: [],
+  runtimeHealthWarnings: [],
+},
           createdAt:
             new Date().toISOString(),
 
@@ -354,7 +364,12 @@ describe(
 
           fileEvidenceContent:
             "",
-
+           realityDiagnostics: {
+  runtimeRendering: true,
+  runtimeOnline: true,
+  runtimeHealthErrors: [],
+  runtimeHealthWarnings: [],
+},
           createdAt:
             new Date().toISOString(),
 

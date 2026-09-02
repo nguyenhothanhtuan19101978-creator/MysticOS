@@ -257,10 +257,13 @@ expect(
     "severity:WARNING",
     "decisionReady:false",
     "evidenceAvailable:true",
+    "runtimeRendering:false",
+    "runtimeOnline:true",
+    "runtimeHealthErrors:[]",
+    "runtimeHealthWarnings:[]",
     "authority:AUTHORITATIVE",
   ],
 );
-
 
         console.log(
           "=== COUNCIL DAILY WORK 016.1 ===",

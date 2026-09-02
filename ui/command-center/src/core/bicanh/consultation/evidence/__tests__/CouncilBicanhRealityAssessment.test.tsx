@@ -146,7 +146,17 @@ describe(
         ).toBe(
           "INFO",
         );
+        expect(assessment?.diagnostics.runtimeRendering)
+  .toBe(true);
 
+expect(assessment?.diagnostics.runtimeOnline)
+  .toBe(true);
+
+expect(assessment?.diagnostics.runtimeHealthErrors)
+  .toEqual([]);
+
+expect(assessment?.diagnostics.runtimeHealthWarnings)
+  .toEqual([]);
         expect(
           assessment?.finding,
         ).toContain(

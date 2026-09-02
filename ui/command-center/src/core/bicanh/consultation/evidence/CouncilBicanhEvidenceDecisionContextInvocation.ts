@@ -100,7 +100,10 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
         request.question,
 
       decisionReady:
-        reality.assessment === "OBSERVED",
+       reality.assessment === "OBSERVED",
+
+      realityDiagnostics:
+       reality.diagnostics,
 
       dashboardSnapshot,
 

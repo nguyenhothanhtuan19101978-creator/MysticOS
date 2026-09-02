@@ -6,6 +6,10 @@ import type {
   CouncilBicanhEvidenceBundle,
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
+import type {
+  CouncilBicanhRealityDiagnostics,
+} from "./CouncilBicanhRealityAssessmentContract";
+
 
 export type CouncilBicanhEvidenceDecisionAssessment =
   | "OBSERVED"
@@ -73,6 +77,8 @@ export interface CouncilBicanhEvidenceDecisionContextResponse {
 
   readonly decisionReady:
     boolean;
+  readonly realityDiagnostics:
+  CouncilBicanhRealityDiagnostics;
 
   readonly dashboardSnapshot:
     EvidenceContentSnapshot | null;

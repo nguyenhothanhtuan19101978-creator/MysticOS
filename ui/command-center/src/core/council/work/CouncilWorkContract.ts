@@ -1,0 +1,91 @@
+import type {
+  CouncilDailyWorkRequest,
+  CouncilDailyWorkResponse,
+} from "../../bicanh/consultation/daily/CouncilDailyWorkContract";
+
+
+export interface CouncilWorkRequest {
+
+  readonly requester:
+    string;
+
+  readonly workId:
+    string;
+
+  readonly objective:
+    string;
+
+  readonly question:
+    string;
+
+  readonly checkpoint:
+    string;
+
+  readonly resource?:
+    string;
+
+  readonly maxIterations?:
+    number;
+}
+
+
+export interface CouncilWorkContinuation {
+
+  readonly sourceWorkId:
+    string;
+
+  readonly sourceNextWorkId:
+    string;
+
+  readonly action:
+    "ACQUIRE-EVIDENCE"
+    | "INSPECT-REALITY"
+    | "COMPLETE-DECISION-CONTEXT";
+
+  readonly request:
+    CouncilDailyWorkRequest;
+
+}
+
+
+export type CouncilWorkStatus =
+  | "COMPLETED"
+  | "BLOCKED"
+  | "MAX_ITERATIONS";
+
+
+export interface CouncilWorkIteration {
+
+  readonly index:
+    number;
+
+  readonly request:
+    CouncilDailyWorkRequest;
+
+  readonly response:
+    CouncilDailyWorkResponse;
+
+  readonly continuation:
+    CouncilWorkContinuation | null;
+
+}
+
+
+export interface CouncilWorkResult {
+
+  readonly kind:
+    "COUNCIL_WORK";
+
+  readonly workId:
+    string;
+
+  readonly status:
+    CouncilWorkStatus;
+
+  readonly iterations:
+    CouncilWorkIteration[];
+
+  readonly finalResponse:
+    CouncilDailyWorkResponse;
+
+}

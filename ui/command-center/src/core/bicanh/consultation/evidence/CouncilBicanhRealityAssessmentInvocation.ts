@@ -2,15 +2,17 @@ import {
   CouncilBicanhEvidenceBundleInvocation,
 } from "./CouncilBicanhEvidenceBundleInvocation";
 
-
 import {
   CouncilBicanhEvidenceFindingConsumer,
 } from "./CouncilBicanhEvidenceFindingConsumer";
 
-
 import type {
   CouncilBicanhEvidenceBundle,
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
+
+import type {
+  CouncilBicanhRealityDiagnostics,
+} from "./CouncilBicanhRealityAssessmentContract";
 
 
 export interface CouncilBicanhRealityAssessment {
@@ -31,7 +33,6 @@ export interface CouncilBicanhRealityAssessment {
     | "WARNING"
     | "CRITICAL";
 
-
   readonly evidence: {
 
     readonly content:
@@ -48,6 +49,8 @@ export interface CouncilBicanhRealityAssessment {
 
   };
 
+  readonly diagnostics:
+    CouncilBicanhRealityDiagnostics;
 
   readonly finding:
     string;
@@ -86,7 +89,6 @@ export class CouncilBicanhRealityAssessmentInvocation {
   private readonly bundle =
     new CouncilBicanhEvidenceBundleInvocation();
 
-
   private readonly findingConsumer =
     new CouncilBicanhEvidenceFindingConsumer();
 
@@ -96,7 +98,6 @@ export class CouncilBicanhRealityAssessmentInvocation {
       CouncilBicanhRealityAssessmentRequest,
   ):
     Promise<CouncilBicanhRealityAssessment> {
-
 
     /*
      * Reuse an evidence bundle already acquired by Council.
@@ -167,6 +168,16 @@ export class CouncilBicanhRealityAssessmentInvocation {
       );
 
 
+    const rendering =
+      bundle.runtime.rendering.hasRenderableSurface;
+
+    const online =
+      bundle.runtime.runtime.online;
+
+    const errors =
+      bundle.runtime.health.errors;
+
+
     console.log(
       "=== REALITY ASSESSMENT DEBUG: FINDING ===",
       JSON.stringify(
@@ -191,7 +202,6 @@ export class CouncilBicanhRealityAssessmentInvocation {
       severity:
         finding.severity,
 
-
       evidence: {
 
         content:
@@ -208,6 +218,21 @@ export class CouncilBicanhRealityAssessmentInvocation {
 
       },
 
+      diagnostics: {
+
+        runtimeRendering:
+          rendering,
+
+        runtimeOnline:
+          online,
+
+        runtimeHealthErrors:
+          errors,
+
+        runtimeHealthWarnings:
+          bundle.runtime.health.warnings,
+
+      },
 
       finding:
         finding.finding,

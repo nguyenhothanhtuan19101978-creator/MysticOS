@@ -213,13 +213,11 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
 
       const context =
-        result.entry.context;
+  result.entry.context;
 
-
-      const evidenceAvailable =
-        context.assessment === "OBSERVED" &&
-        context.decisionReady === true;
-
+const evidenceAvailable =
+  acquisition.available === true &&
+  authority.authoritative === true;
 
       /*
        * =======================================================

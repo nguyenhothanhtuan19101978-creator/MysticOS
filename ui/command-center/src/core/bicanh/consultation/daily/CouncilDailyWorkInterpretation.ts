@@ -120,6 +120,10 @@ export class CouncilDailyWorkInterpretation {
 
           `assessment:${context.assessment}`,
 
+          `severity:${context.severity}`,
+
+          `decisionReady:${context.decisionReady}`,
+
           `evidenceAvailable:${reality.evidenceAvailable}`,
 
           ...(authority
@@ -245,6 +249,9 @@ export class CouncilDailyWorkInterpretation {
      *
      * Produce exactly ONE canonical next-work item.
      *
+     * Diagnostics are included here because they are the
+     * evidence basis for WHY Council must inspect Reality.
+     *
      * No decision is manufactured.
      * =========================================================
      */
@@ -294,6 +301,18 @@ export class CouncilDailyWorkInterpretation {
           `decisionReady:${context.decisionReady}`,
 
           `evidenceAvailable:${reality.evidenceAvailable}`,
+
+          `runtimeRendering:${context.realityDiagnostics.runtimeRendering}`,
+
+          `runtimeOnline:${context.realityDiagnostics.runtimeOnline}`,
+
+          `runtimeHealthErrors:${JSON.stringify(
+            context.realityDiagnostics.runtimeHealthErrors,
+          )}`,
+
+          `runtimeHealthWarnings:${JSON.stringify(
+            context.realityDiagnostics.runtimeHealthWarnings,
+          )}`,
 
           ...(authority
             ? [

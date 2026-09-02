@@ -97,27 +97,33 @@ import {
   CouncilDailyWorkInvocation,
 } from "../../bicanh/consultation/daily/CouncilDailyWorkInvocation";
 
+import {
+  CouncilWorkLoop,
+} from "../../council/work/CouncilWorkLoop";
+
 
 import {
   CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation,
 } from "../../bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation";
+
+
 /**
  * MysticOS Communication Boot
  *
  * Council
- *   â†“
+ *   ↓
  * Consultation Channel
- *   â†“
- * BÃ­ Cáº£nh
- *   â†“
+ *   ↓
+ * Bí Cảnh
+ *   ↓
  * Evidence
- *   â”œâ”€â”€ GET_CONTENT
- *   â”œâ”€â”€ GET_RUNTIME
- *   â”œâ”€â”€ GET_FILE_EVIDENCE
- *   â”œâ”€â”€ GET_EVIDENCE_MANIFEST
- *   â”œâ”€â”€ GET_EVIDENCE_BUNDLE
- *   â”œâ”€â”€ GET_BICANH_REALITY_ASSESSMENT
- *   â””â”€â”€ GET_BICANH_EVIDENCE_DECISION_CONTEXT
+ *   ├── GET_CONTENT
+ *   ├── GET_RUNTIME
+ *   ├── GET_FILE_EVIDENCE
+ *   ├── GET_EVIDENCE_MANIFEST
+ *   ├── GET_EVIDENCE_BUNDLE
+ *   ├── GET_BICANH_REALITY_ASSESSMENT
+ *   └── GET_BICANH_EVIDENCE_DECISION_CONTEXT
  *
  * Decision Context is the 014.x bridge between
  * observed Reality Evidence and Council decision readiness.
@@ -139,8 +145,9 @@ export async function bootCommunication(
   const councilWorkingMemory =
     new CouncilWorkingMemoryRuntime();
 
-const councilDecisionContextWorkingMemory =
-  new CouncilDecisionContextWorkingMemoryRuntime();
+
+  const councilDecisionContextWorkingMemory =
+    new CouncilDecisionContextWorkingMemoryRuntime();
 
 
   const evidenceRetrievalService =
@@ -156,24 +163,36 @@ const councilDecisionContextWorkingMemory =
   const councilConsultationGateway =
     new BicanhConsultationGateway();
 
-const councilDecisionContextWorkingMemoryInvocation =
-  new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
-    councilDecisionContextWorkingMemory,
-  );
-const councilAutonomousEvidenceWorkInvocation =
-  new CouncilBicanhAutonomousEvidenceWorkInvocation(
-    councilDecisionContextWorkingMemory,
-  );
-const councilBicanhAutonomousEvidenceWorkProvenanceInvocation =
-  new CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation();
-const councilDailyWorkInvocation =
-  new CouncilDailyWorkInvocation();
+
+  const councilDecisionContextWorkingMemoryInvocation =
+    new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
+      councilDecisionContextWorkingMemory,
+    );
+
+
+  const councilAutonomousEvidenceWorkInvocation =
+    new CouncilBicanhAutonomousEvidenceWorkInvocation(
+      councilDecisionContextWorkingMemory,
+    );
+
+
+  const councilBicanhAutonomousEvidenceWorkProvenanceInvocation =
+    new CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation();
+
+
+  const councilDailyWorkInvocation =
+    new CouncilDailyWorkInvocation();
+
+
+  const councilWorkLoop =
+    new CouncilWorkLoop();
+
 
   /*
    * ============================================================
    * EVIDENCE CONTENT
    *
-   * Council ? Bí C?nh ? GET_CONTENT ? live DOM
+   * Council → Bí Cảnh → GET_CONTENT → live DOM
    * ============================================================
    */
 
@@ -184,14 +203,14 @@ const councilDailyWorkInvocation =
     },
   );
 
+
   /*
    * ============================================================
    * DASHBOARD SNAPSHOT
    *
-   * Council â†’ BÃ­ Cáº£nh â†’ live browser surface
+   * Council → Bí Cảnh → live browser surface
    * ============================================================
    */
-
 
   queryBus.register(
     "GET_DASHBOARD_SNAPSHOT",
@@ -203,7 +222,6 @@ const councilDailyWorkInvocation =
   );
 
 
-
   /*
    * ============================================================
    * BROWSER COUNCIL BRIDGE
@@ -212,9 +230,7 @@ const councilDailyWorkInvocation =
    * ============================================================
    */
 
-
   if (typeof window !== "undefined") {
-
 
     window.__MYSTICOS_COUNCIL_GET_DASHBOARD_SNAPSHOT__ =
       () =>
@@ -251,15 +267,13 @@ const councilDailyWorkInvocation =
   }
 
 
-
   /*
    * ============================================================
    * RUNTIME SNAPSHOT
    *
-   * Council â†’ BÃ­ Cáº£nh â†’ GET_RUNTIME
+   * Council → Bí Cảnh → GET_RUNTIME
    * ============================================================
    */
-
 
   queryBus.register(
     "GET_RUNTIME",
@@ -281,40 +295,41 @@ const councilDailyWorkInvocation =
 
     },
   );
+  /*
+   * ============================================================
+   * FILE EVIDENCE RETRIEVAL
+   *
+   * Council → Bí Cảnh → GET_FILE_EVIDENCE
+   *       ↓
+   * CouncilBicanhEvidenceRetrievalService
+   *       ↓
+   * CouncilBicanhEvidenceFileProvider
+   * ============================================================
+   */
+
+  queryBus.registerAsync(
+    "GET_FILE_EVIDENCE",
+    async (payload) => {
+
+      const request =
+        payload as {
+          requester:
+            string;
+
+          resource:
+            string;
+        };
 
 
+      return await evidenceRetrievalService
+        .retrieve(request);
+
+    },
+  );
 
   //
-// File Evidence Retrieval
-//
-queryBus.registerAsync(
-  "GET_FILE_EVIDENCE",
-  (payload) => {
-
-    const request =
-      payload as {
-        requester:
-          string;
-
-        resource:
-          string;
-      };
-
-
-    return evidenceRetrievalService
-      .retrieve({
-
-        requester:
-          request.requester,
-
-        resource:
-          request.resource,
-
-      });
-
-  },
-);
-
+  // File Evidence Retrieval
+  //
 
 
   /*
@@ -327,11 +342,10 @@ queryBus.registerAsync(
    * GET_RUNTIME
    * GET_FILE_EVIDENCE
    * GET_MANIFEST
-   *       â†“
+   *       ↓
    * CouncilBicanhEvidenceBundleAssembler
    * ============================================================
    */
-
 
   queryBus.register(
     "GET_EVIDENCE_BUNDLE",
@@ -359,7 +373,6 @@ queryBus.registerAsync(
   );
 
 
-
   /*
    * ============================================================
    * REALITY ASSESSMENT
@@ -367,15 +380,14 @@ queryBus.registerAsync(
    * 014.1
    *
    * Evidence Bundle
-   *       â†“
+   *       ↓
    * Evidence Finding Consumer
-   *       â†“
+   *       ↓
    * OBSERVED / PARTIAL / UNAVAILABLE
-   *       â†“
+   *       ↓
    * INFO / WARNING / CRITICAL
    * ============================================================
    */
-
 
   queryBus.register(
     "GET_BICANH_REALITY_ASSESSMENT",
@@ -403,7 +415,6 @@ queryBus.registerAsync(
   );
 
 
-
   /*
    * ============================================================
    * EVIDENCE MANIFEST
@@ -411,7 +422,6 @@ queryBus.registerAsync(
    * 013.x / 014.x supporting capability
    * ============================================================
    */
-
 
   queryBus.registerAsync(
     "GET_EVIDENCE_MANIFEST",
@@ -462,7 +472,6 @@ queryBus.registerAsync(
   );
 
 
-
   /*
    * ============================================================
    * COUNCIL WORKING MEMORY
@@ -470,7 +479,6 @@ queryBus.registerAsync(
    * Council can recall evidence-derived working state.
    * ============================================================
    */
-
 
   queryBus.register(
     "GET_COUNCIL_WORKING_MEMORY",
@@ -498,7 +506,6 @@ queryBus.registerAsync(
   );
 
 
-
   /*
    * ============================================================
    * DECISION CONTEXT
@@ -510,14 +517,13 @@ queryBus.registerAsync(
    * Dashboard Snapshot
    *       +
    * Evidence Content
-   *       â†“
+   *       ↓
    * Council Evidence Decision Context
    *
    * decisionReady =
    *     assessment === "OBSERVED"
    * ============================================================
    */
-
 
   queryBus.registerAsync(
     "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
@@ -547,163 +553,128 @@ queryBus.registerAsync(
     },
   );
 
-//
-// Decision Context Provenance
-//
-queryBus.registerAsync(
-  "GET_BICANH_EVIDENCE_DECISION_CONTEXT_PROVENANCE",
-  async (payload) => {
 
-    const request =
-      (
-        payload ??
-        {
+  //
+  // Decision Context Provenance
+  //
+
+  queryBus.registerAsync(
+    "GET_BICANH_EVIDENCE_DECISION_CONTEXT_PROVENANCE",
+    async (payload) => {
+
+      const request =
+        (
+          payload ??
+          {
+            requester:
+              "COUNCIL",
+
+            checkpoint:
+              "LIVE",
+
+            question:
+              "Dashboard hiện tại có trạng thái gì?",
+          }
+        ) as {
           requester:
-            "COUNCIL",
+            string;
 
           checkpoint:
-            "LIVE",
+            string;
 
           question:
-            "Dashboard hiá»‡n táº¡i cÃ³ tráº¡ng thÃ¡i gÃ¬?",
-        }
-      ) as {
-        requester:
-          string;
-
-        checkpoint:
-          string;
-
-        question:
-          string;
-      };
+            string;
+        };
 
 
-    return await new CouncilBicanhEvidenceDecisionContextProvenanceInvocation()
-      .invoke({
+      return await new CouncilBicanhEvidenceDecisionContextProvenanceInvocation()
+        .invoke({
 
-        requester:
-          request.requester,
+          requester:
+            request.requester,
 
-        checkpoint:
+          checkpoint:
+            request.checkpoint,
+
+          question:
+            request.question,
+
+        });
+
+    },
+  );
+
+
+  //
+  // Decision Context Working Memory
+  //
+
+  queryBus.registerAsync(
+    "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY",
+    async (payload) => {
+
+      const request =
+        payload as {
+          requester: string;
+          checkpoint: string;
+          question: string;
+        };
+
+
+      return await councilDecisionContextWorkingMemoryInvocation
+        .invoke({
+
+          requester:
+            request.requester,
+
+          checkpoint:
+            request.checkpoint,
+
+          question:
+            request.question,
+
+        });
+
+    },
+  );
+
+
+  /*
+   * ============================================================
+   * DECISION CONTEXT WORKING MEMORY RECALL
+   *
+   * Council can recall previously remembered decision contexts
+   * without executing evidence acquisition again.
+   * ============================================================
+   */
+
+  queryBus.register(
+    "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL",
+    (payload) => {
+
+      const request =
+        (
+          payload ??
+          {}
+        ) as {
+          checkpoint?: string;
+        };
+
+
+      return councilDecisionContextWorkingMemoryInvocation
+        .recall(
           request.checkpoint,
+        );
 
-        question:
-          request.question,
-
-      });
-
-  },
-);
-//
-// Decision Context Working Memory
-//
-queryBus.registerAsync(
-  "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY",
-  async (payload) => {
-
-    const request =
-      payload as {
-        requester: string;
-        checkpoint: string;
-        question: string;
-      };
+    },
+  );
 
 
-    return await councilDecisionContextWorkingMemoryInvocation
-      .invoke({
+  queryBus.registerAsync(
+    "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK",
+    async (payload) => {
 
-        requester:
-          request.requester,
-
-        checkpoint:
-          request.checkpoint,
-
-        question:
-          request.question,
-
-      });
-
-  },
-);
-
-/*
- * ============================================================
- * DECISION CONTEXT WORKING MEMORY RECALL
- *
- * Council can recall previously remembered decision contexts
- * without executing evidence acquisition again.
- * ============================================================
- */
-
-queryBus.register(
-  "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL",
-  (payload) => {
-
-    const request =
-      (
-        payload ??
-        {}
-      ) as {
-        checkpoint?: string;
-      };
-
-
-    return councilDecisionContextWorkingMemoryInvocation
-      .recall(
-        request.checkpoint,
-      );
-
-  },
-);
-queryBus.registerAsync(
-  "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK",
-  async (payload) => {
-
-    const request =
-      payload as {
-        workId: string;
-        objective: string;
-        requester: string;
-        checkpoint: string;
-        question: string;
-        resource?: string;
-      };
-
-    return await councilAutonomousEvidenceWorkInvocation
-      .invoke(request);
-
-  },
-);
-
-
-queryBus.registerAsync(
-  "GET_BICANH_DAILY_WORK",
-  async (payload) => {
-
-    const request =
-      payload as {
-        requester: string;
-        workId: string;
-        objective: string;
-        question: string;
-        checkpoint: string;
-        resource?: string;
-      };
-
-    return await councilDailyWorkInvocation
-      .invoke(request);
-
-  },
-);
-
-
-queryBus.registerAsync(
-  "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE",
-  async (payload) => {
-
-    return await councilBicanhAutonomousEvidenceWorkProvenanceInvocation
-      .invoke(
+      const request =
         payload as {
           workId: string;
           objective: string;
@@ -711,14 +682,81 @@ queryBus.registerAsync(
           checkpoint: string;
           question: string;
           resource?: string;
-        },
-      );
-
-  },
-);
+        };
 
 
-    
+      return await councilAutonomousEvidenceWorkInvocation
+        .invoke(request);
+
+    },
+  );
+
+
+  queryBus.registerAsync(
+    "GET_BICANH_DAILY_WORK",
+    async (payload) => {
+
+      const request =
+        payload as {
+          requester: string;
+          workId: string;
+          objective: string;
+          question: string;
+          checkpoint: string;
+          resource?: string;
+        };
+
+
+      return await councilDailyWorkInvocation
+        .invoke(request);
+
+    },
+  );
+
+
+  queryBus.registerAsync(
+    "GET_BICANH_COUNCIL_WORK",
+    async (payload) => {
+
+      const request =
+        payload as {
+          requester: string;
+          workId: string;
+          objective: string;
+          question: string;
+          checkpoint: string;
+          resource?: string;
+          maxIterations?: number;
+        };
+
+
+      return await councilWorkLoop
+        .invoke(request);
+
+    },
+  );
+
+
+  queryBus.registerAsync(
+    "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE",
+    async (payload) => {
+
+      return await councilBicanhAutonomousEvidenceWorkProvenanceInvocation
+        .invoke(
+          payload as {
+            workId: string;
+            objective: string;
+            requester: string;
+            checkpoint: string;
+            question: string;
+            resource?: string;
+          },
+        );
+
+    },
+  );
+
+
   /*
    * ============================================================
    * COUNCIL CONSULTATION CHANNEL
@@ -726,13 +764,12 @@ queryBus.registerAsync(
    * Final communication surface:
    *
    * Council
-   *   â†“
+   *   ↓
    * Consultation Channel
-   *   â†“
-   * BÃ­ Cáº£nh
+   *   ↓
+   * Bí Cảnh
    * ============================================================
    */
-
 
   councilConsultationChannelRuntime.start();
 
@@ -742,7 +779,6 @@ queryBus.registerAsync(
    * COMMUNICATION STATUS
    * ============================================================
    */
-
 
   console.log(
     "Communication ONLINE",
@@ -754,4 +790,3 @@ queryBus.registerAsync(
   );
 
 }
-

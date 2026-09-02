@@ -1,3 +1,4 @@
+
 import {
   describe,
   expect,
@@ -17,7 +18,7 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-AUTONOMY-001.6 � Autonomous Work Observation Snapshot",
+  "MCK-BI-CANH-AUTONOMY-001.6 — Autonomous Work Observation Snapshot",
   () => {
 
     it(
@@ -57,17 +58,17 @@ describe(
 
         const context = {
 
-  kind:
-    "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT" as const,
+          kind:
+            "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT" as const,
 
-  requester:
-    "COUNCIL",
+          requester:
+            "COUNCIL",
 
-  workId,
+          workId,
 
-  objective,
+          objective,
 
-  checkpoint:
+          checkpoint:
             "MCK-BI-CANH-AUTONOMY-001.6",
 
           assessment:
@@ -87,6 +88,22 @@ describe(
 
           fileEvidenceContent:
             "COUNCIL_EVIDENCE_SENTINEL_001",
+
+          realityDiagnostics: {
+
+            runtimeRendering:
+              true,
+
+            runtimeOnline:
+              true,
+
+            runtimeHealthErrors:
+              [],
+
+            runtimeHealthWarnings:
+              [],
+
+          },
 
           createdAt:
             new Date().toISOString(),
@@ -121,8 +138,9 @@ describe(
 
           evidenceAvailable:
             true,
+
           fileEvidenceContent:
-  "COUNCIL_EVIDENCE_SENTINEL_001",
+            "COUNCIL_EVIDENCE_SENTINEL_001",
 
           remembered:
             true,
@@ -141,7 +159,7 @@ describe(
             workId,
 
             objective:
-              "Observe autonomous evidence work failure without re-execution.",
+              objective,
 
             checkpoint:
               context.checkpoint,
@@ -163,8 +181,9 @@ describe(
             rememberedAt,
 
           },
-           evidenceContent:
-    null,
+
+          evidenceContent:
+            null,
 
           summary:
             "Test fixture completed autonomous evidence work.",
@@ -375,8 +394,4 @@ describe(
 
   },
 );
-
-
-
-
 

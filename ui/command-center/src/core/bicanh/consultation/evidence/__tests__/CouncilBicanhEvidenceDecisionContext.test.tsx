@@ -274,7 +274,17 @@ describe(
           .toBe(
             "INFO",
           );
+          expect(context?.realityDiagnostics.runtimeRendering)
+  .toBe(true);
 
+expect(context?.realityDiagnostics.runtimeOnline)
+  .toBe(true);
+
+expect(context?.realityDiagnostics.runtimeHealthErrors)
+  .toEqual([]);
+
+expect(context?.realityDiagnostics.runtimeHealthWarnings)
+  .toEqual([]);
 
         /*
          * ======================================================

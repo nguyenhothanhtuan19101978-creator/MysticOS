@@ -1,4 +1,3 @@
-
 import {
   describe,
   expect,
@@ -93,6 +92,22 @@ describe(
 
           fileEvidenceContent:
             "COUNCIL_EVIDENCE_SENTINEL_001",
+
+          realityDiagnostics: {
+
+            runtimeRendering:
+              true,
+
+            runtimeOnline:
+              true,
+
+            runtimeHealthErrors:
+              [],
+
+            runtimeHealthWarnings:
+              [],
+
+          },
 
           createdAt,
 
@@ -395,4 +410,3 @@ describe(
 
   },
 );
-

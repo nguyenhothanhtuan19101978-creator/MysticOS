@@ -1,3 +1,20 @@
+export interface CouncilBicanhRealityDiagnostics {
+
+  readonly runtimeRendering:
+    boolean;
+
+  readonly runtimeOnline:
+    boolean;
+
+  readonly runtimeHealthErrors:
+    readonly string[];
+
+  readonly runtimeHealthWarnings:
+    readonly string[];
+
+}
+
+
 export interface CouncilBicanhRealityAssessmentResponse {
 
   readonly kind:
@@ -35,6 +52,10 @@ export interface CouncilBicanhRealityAssessmentResponse {
       boolean;
 
   };
+
+
+  readonly diagnostics:
+    CouncilBicanhRealityDiagnostics;
 
 
   readonly finding:
