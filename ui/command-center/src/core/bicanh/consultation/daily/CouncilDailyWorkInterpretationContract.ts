@@ -13,7 +13,9 @@ import type {
 import type {
   CouncilEvidenceAuthorityEvaluation,
 } from "../evidence/CouncilEvidenceAuthorityEvaluatorContract";
-
+import type {
+  CouncilDecisionContext,
+} from "../../../council/work/CouncilDecisionContextContract";
 
 export interface CouncilDailyWorkInterpretationRequest {
 
@@ -38,6 +40,23 @@ export interface CouncilDailyWorkInterpretationRequest {
    */
   readonly authority?:
     CouncilEvidenceAuthorityEvaluation;
+    /**
+ * Unified Council Decision Context.
+ *
+ * Phase 2B:
+ *
+ *   canonical Evidence Decision Context
+ *                 +
+ *   RealityInspectionReport
+ *                 ↓
+ *   CouncilDecisionContext
+ *
+ * This is supplied only after Reality Inspection has
+ * actually produced a report through the Consultation
+ * Channel.
+ */
+readonly decisionContext?:
+  CouncilDecisionContext;
 }
 
 

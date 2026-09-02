@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 import {
   bootCommunication,
@@ -12,6 +16,10 @@ import type {
   CouncilWorkResult,
 } from "../CouncilWorkContract";
 
+import {
+  councilWorkLoop,
+} from "../CouncilWorkLoop";
+
 
 describe(
   "Council Work production path",
@@ -23,6 +31,7 @@ describe(
 
         await bootCommunication();
 
+
         const result =
           await queryBus.executeAsync<CouncilWorkResult>(
             {
@@ -30,6 +39,7 @@ describe(
                 "GET_BICANH_COUNCIL_WORK",
 
               payload: {
+
                 requester:
                   "COUNCIL-PRODUCTION-TEST",
 
@@ -44,47 +54,50 @@ describe(
 
                 checkpoint:
                   "MCK-BI-CANH-COUNCIL-WORK-PRODUCTION-001",
+
               },
+
             },
           );
 
 
-        /*
-         * ============================================================
-         * PRODUCTION COUNCIL WORK CONTRACT
-         * ============================================================
-         */
-
-        expect(result)
+        expect(
+          result,
+        )
           .toBeDefined();
 
-        expect(result.kind)
-          .toBe("COUNCIL_WORK");
 
-        expect(result.workId)
+        expect(
+          result.kind,
+        )
+          .toBe(
+            "COUNCIL_WORK",
+          );
+
+
+        expect(
+          result.workId,
+        )
           .toBe(
             "MCK-BI-CANH-COUNCIL-WORK-PRODUCTION-001",
           );
 
 
-        /*
-         * ============================================================
-         * PRODUCTION WORK LOOP
-         * ============================================================
-         */
-
-        expect(result.iterations.length)
-          .toBeGreaterThanOrEqual(1);
-
-        expect(result.finalResponse.kind)
-          .toBe("COUNCIL_DAILY_WORK");
+        expect(
+          result.iterations.length,
+        )
+          .toBeGreaterThanOrEqual(
+            1,
+          );
 
 
-        /*
-         * ============================================================
-         * AUTHORITATIVE BÍ CẢNH EVIDENCE
-         * ============================================================
-         */
+        expect(
+          result.finalResponse.kind,
+        )
+          .toBe(
+            "COUNCIL_DAILY_WORK",
+          );
+
 
         expect(
           result.finalResponse.evidenceContent,
@@ -92,11 +105,13 @@ describe(
           .not
           .toBeNull();
 
+
         expect(
           result.finalResponse.evidenceSnapshot,
         )
           .not
           .toBeNull();
+
 
         expect(
           result.finalResponse.fileEvidenceContent,
@@ -106,50 +121,168 @@ describe(
           );
 
 
-        /*
-         * ============================================================
-         * FIRST COUNCIL WORK ITERATION
-         * ============================================================
-         */
-
         const firstIteration =
           result.iterations[0];
 
-        expect(firstIteration)
+
+        expect(
+          firstIteration,
+        )
           .toBeDefined();
 
-        expect(firstIteration.response.kind)
-          .toBe("COUNCIL_DAILY_WORK");
 
-        expect(firstIteration.response.reality)
+        expect(
+          firstIteration.response.kind,
+        )
+          .toBe(
+            "COUNCIL_DAILY_WORK",
+          );
+
+
+        expect(
+          firstIteration.response.reality,
+        )
           .toBeDefined();
 
-        expect(firstIteration.continuation)
+
+        expect(
+          firstIteration.continuation,
+        )
           .not
           .toBeNull();
 
 
-        /*
-         * ============================================================
-         * CURRENT PRODUCTION CONTINUATION
-         *
-         * Evidence acquisition has completed, while the current
-         * Council Work continuation requires reality inspection.
-         * Therefore BLOCKED is an expected domain state.
-         * ============================================================
-         */
+        expect(
+          firstIteration.continuation?.action,
+        )
+          .toBe(
+            "INSPECT-REALITY",
+          );
+
+
+        expect(
+          result.status,
+        )
+          .toBe(
+            "BLOCKED",
+          );
+
+      },
+    );
+
+
+    it(
+      "executes INSPECT-REALITY and propagates its report into the next Council iteration",
+      async () => {
+
+        await bootCommunication();
+
+
+        const result =
+          await councilWorkLoop.invoke({
+
+            requester:
+              "COUNCIL-PRODUCTION-REALITY-TEST",
+
+            workId:
+              "MCK-BI-CANH-COUNCIL-WORK-REALITY-EXECUTION-001",
+
+            objective:
+              "Continue Council Work into Reality inspection.",
+
+            question:
+              "What is incomplete in the current Reality state?",
+
+            checkpoint:
+              "MCK-BI-CANH-CONSULTATION-014.5",
+
+            maxIterations:
+              2,
+
+          });
+
+
+        expect(
+          result.iterations.length,
+        )
+          .toBe(
+            2,
+          );
+
+
+        const firstIteration =
+          result.iterations[0];
+
+
+        expect(
+          firstIteration.continuation,
+        )
+          .not
+          .toBeNull();
+
 
         expect(
           firstIteration.continuation?.action,
         )
-          .toBe("INSPECT-REALITY");
+          .toBe(
+            "INSPECT-REALITY",
+          );
 
-        expect(result.status)
-          .toBe("BLOCKED");
+
+        const secondIteration =
+          result.iterations[1];
+
+
+        expect(
+          secondIteration,
+        )
+          .toBeDefined();
+
+
+        expect(
+          secondIteration.request.workId,
+        )
+          .toBe(
+            "MCK-BI-CANH-COUNCIL-WORK-REALITY-EXECUTION-001/inspect-reality",
+          );
+
+
+        /*
+         * ======================================================
+         * PHASE 2A — REALITY REPORT PROPAGATION
+         * ======================================================
+         */
+
+        expect(
+          secondIteration.request.realityInspection,
+        )
+          .toBeDefined();
+
+
+        expect(
+          secondIteration.request.realityInspection?.status,
+        )
+          .toBe(
+            "PASS",
+          );
+
+
+        expect(
+          secondIteration.response.reality.inspection,
+        )
+          .not
+          .toBeNull();
+
+
+        expect(
+          secondIteration.response.reality.inspection?.status,
+        )
+          .toBe(
+            "PASS",
+          );
 
       },
     );
 
   },
 );
-

@@ -1,13 +1,25 @@
-
-import { describe, expect, it, vi } from "vitest";
+﻿
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import {
   CouncilWorkLoop,
 } from "../CouncilWorkLoop";
 
+import {
+  bootCommunication,
+} from "../../../kernel/boot/bootCommunication";
+
 import type {
   CouncilDailyWorkResponse,
 } from "../../../bicanh/consultation/daily/CouncilDailyWorkContract";
+
+
 
 function createResponse(
   nextWork: CouncilDailyWorkResponse["nextWork"],
@@ -26,6 +38,75 @@ function createResponse(
   available: true,
   reasons: [],
 },
+
+    decisionContext: {
+      kind:
+        "COUNCIL_DECISION_CONTEXT",
+
+      evidence: {
+        kind:
+          "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
+
+        requester:
+          "COUNCIL",
+
+        workId:
+          "WORK-001",
+
+        objective:
+          "Test Council Work",
+
+        checkpoint:
+          "CHECKPOINT-001",
+
+        assessment:
+          "OBSERVED",
+
+        severity:
+          "INFO",
+
+        question:
+          "Is the current state understood?",
+
+        decisionReady:
+          true,
+
+        realityDiagnostics: {
+          runtimeRendering:
+            true,
+
+          runtimeOnline:
+            true,
+
+          runtimeHealthErrors:
+            [],
+
+          runtimeHealthWarnings:
+            [],
+        },
+
+        dashboardSnapshot:
+          null,
+
+        fileEvidenceContent:
+          null,
+
+        createdAt:
+          new Date().toISOString(),
+      },
+
+      realityInspection:
+        null,
+
+      realityInspectionAvailable:
+        false,
+
+      decisionReady:
+        true,
+
+      createdAt:
+        new Date().toISOString(),
+    },
 
     reality: {
       assessment: "OBSERVED",
@@ -58,6 +139,12 @@ function createResponse(
 describe(
   "CouncilWorkLoop",
   () => {
+
+    beforeEach(
+      async () => {
+        await bootCommunication();
+      },
+    );
 
     it(
       "completes when Daily Work has no next work",

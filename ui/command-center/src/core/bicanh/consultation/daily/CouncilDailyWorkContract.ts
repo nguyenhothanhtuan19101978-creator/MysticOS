@@ -11,7 +11,13 @@ import type {
 import type {
   CouncilEvidenceAuthorityEvaluation,
 } from "../evidence/CouncilEvidenceAuthorityEvaluatorContract";
+import type {
+  RealityInspectionReport,
+} from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 
+import type {
+  CouncilDecisionContext,
+} from "../../../council/work/CouncilDecisionContextContract";
 
 export type CouncilDailyWorkPriority =
   | "LOW"
@@ -56,6 +62,22 @@ export interface CouncilDailyWorkReality {
 
   readonly evidenceAvailable:
     boolean;
+    /**
+ * Reality inspection produced by an earlier
+ * INSPECT-REALITY continuation.
+ *
+ * This is an active Reality observation result.
+ *
+ * It is intentionally separate from:
+ *
+ *   - GET_RUNTIME
+ *   - evidenceContent
+ *   - evidenceSnapshot
+ *   - Decision Context authority
+ */
+readonly inspection?:
+  RealityInspectionReport
+  | null;
 
 }
 
@@ -103,6 +125,15 @@ export interface CouncilDailyWorkRequest {
 
   readonly resource?:
     string;
+    /**
+ * Reality evidence produced by an earlier
+ * INSPECT-REALITY continuation.
+ *
+ * Council Work carries this result into the
+ * next Daily Work iteration.
+ */
+readonly realityInspection?:
+  RealityInspectionReport;
 
 }
 
@@ -126,6 +157,13 @@ export interface CouncilDailyWorkResponse {
 
   readonly authority:
     CouncilEvidenceAuthorityEvaluation;
+    /**
+ * Unified Council Decision Context assembled from the
+ * canonical Evidence Decision Context plus any Reality
+ * Inspection result produced through the Consultation Channel.
+ */
+readonly decisionContext:
+  CouncilDecisionContext;
 
   readonly reality:
     CouncilDailyWorkReality;

@@ -9,6 +9,9 @@ import type {
 import {
   councilWorkContinuationResolver,
 } from "./CouncilWorkContinuationResolver";
+import {
+  councilWorkContinuationExecutor,
+} from "./CouncilWorkContinuationExecutor";
 
 import type {
   CouncilWorkRequest,
@@ -179,39 +182,98 @@ export class CouncilWorkLoop {
       }
 
       seenContinuations.add(
-        continuationKey,
-      );
+  continuationKey,
+);
 
-      iterations.push({
-        index,
-        request: currentRequest,
-        response,
-        continuation,
-      });
+const execution =
+  councilWorkContinuationExecutor.execute(
+    continuation,
+  );
 
-      if (
-        index + 1 >= maxIterations
-      ) {
+if (
+  continuation.action ===
+    "INSPECT-REALITY"
+  &&
+  !execution.executed
+) {
 
-        return {
-          kind:
-            "COUNCIL_WORK",
+  iterations.push({
+    index,
+    request: currentRequest,
+    response,
+    continuation,
+  });
 
-          workId:
-            request.workId,
+  return {
+    kind:
+      "COUNCIL_WORK",
 
-          status:
-            "MAX_ITERATIONS",
+    workId:
+      request.workId,
 
-          iterations,
+    status:
+      "BLOCKED",
 
-          finalResponse:
-            response,
-        };
-      }
+    iterations,
 
-      currentRequest =
-        continuation.request;
+    finalResponse:
+      response,
+  };
+}
+
+iterations.push({
+  index,
+  request: currentRequest,
+  response,
+  continuation,
+});
+
+if (
+  index + 1 >= maxIterations
+) {
+
+  return {
+    kind:
+      "COUNCIL_WORK",
+
+    workId:
+      request.workId,
+
+    status:
+      "MAX_ITERATIONS",
+
+    iterations,
+
+    finalResponse:
+      response,
+  };
+}
+
+let nextRequest:
+  CouncilDailyWorkRequest =
+    continuation.request;
+
+if (
+  continuation.action ===
+    "INSPECT-REALITY"
+  &&
+  execution.realityInspection
+    ?.available === true
+  &&
+  execution.realityInspection.report
+    !== null
+) {
+
+  nextRequest = {
+    ...continuation.request,
+
+    realityInspection:
+      execution.realityInspection.report,
+  };
+}
+
+currentRequest =
+  nextRequest;
     }
 
     throw new Error(

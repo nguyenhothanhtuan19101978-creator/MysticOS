@@ -2,6 +2,9 @@
 import {
   CouncilBicanhAutonomousEvidenceWorkInvocation,
 } from "../evidence/CouncilBicanhAutonomousEvidenceWorkInvocation";
+import {
+  councilDecisionContextAssembler,
+} from "../../../council/work/CouncilDecisionContextAssembler";
 
 import {
   councilDailyWorkInterpretation,
@@ -82,7 +85,19 @@ export class CouncilDailyWorkInvocation {
      */
 
     const context =
-      work.decisionContext;
+  work.decisionContext;
+
+const councilDecisionContext =
+  councilDecisionContextAssembler.assemble({
+
+    evidence:
+      context,
+
+    realityInspection:
+      request.realityInspection
+      ?? null,
+
+  });
 
 
     /*
@@ -165,18 +180,21 @@ export class CouncilDailyWorkInvocation {
 
     const reality = {
 
-      assessment:
-        context.assessment,
+  assessment:
+    context.assessment,
 
-      severity:
-        context.severity,
+  severity:
+    context.severity,
 
-      decisionReady:
-        context.decisionReady,
+  decisionReady:
+    councilDecisionContext.decisionReady,
 
-      evidenceAvailable,
+  evidenceAvailable,
 
-    };
+  inspection:
+    councilDecisionContext.realityInspection,
+
+};
 
 
     /*
@@ -203,15 +221,18 @@ export class CouncilDailyWorkInvocation {
      */
 
     const interpretation =
-      councilDailyWorkInterpretation.interpret({
+  councilDailyWorkInterpretation.interpret({
 
-        context,
+    context,
 
-        reality,
+    reality,
 
-        authority,
+    authority,
 
-      });
+    decisionContext:
+      councilDecisionContext,
+
+  });
 
 
     /*
@@ -238,7 +259,9 @@ export class CouncilDailyWorkInvocation {
 
       authority,
 
-      reality,
+      decisionContext:
+    councilDecisionContext,
+          reality,
 
       changes:
         interpretation.changes,
