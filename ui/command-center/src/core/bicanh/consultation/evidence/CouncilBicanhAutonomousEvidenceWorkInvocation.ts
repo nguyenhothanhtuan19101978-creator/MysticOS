@@ -177,10 +177,6 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
         acquisition.bundle.content;
 
 
-      const evidenceAvailable =
-        acquisition.available === true;
-
-
       /*
        * =======================================================
        * STEP 5 — DECISION CONTEXT
@@ -218,6 +214,11 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
       const context =
         result.entry.context;
+
+
+      const evidenceAvailable =
+        context.assessment === "OBSERVED" &&
+        context.decisionReady === true;
 
 
       /*
