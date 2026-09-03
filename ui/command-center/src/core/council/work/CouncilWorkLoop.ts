@@ -60,7 +60,10 @@ export class CouncilWorkLoop {
         request.checkpoint,
 
       resource:
-        request.resource,
+  request.resource,
+
+securityContext:
+  request.securityContext,
     };
 
     const iterations:
@@ -257,25 +260,15 @@ if (
   continuation.action ===
     "INSPECT-REALITY"
   &&
-  execution.realityInspection
+  execution.realityInspection?.report
 ) {
 
   nextRequest = {
 
     ...continuation.request,
 
-    realityInspection: {
-
-      status:
-        execution.realityInspection.available
-          === true
-          ? "PASS"
-          : "FAIL",
-
-
-      ...execution.realityInspection,
-
-    },
+    realityInspection:
+      execution.realityInspection.report,
 
   };
 }

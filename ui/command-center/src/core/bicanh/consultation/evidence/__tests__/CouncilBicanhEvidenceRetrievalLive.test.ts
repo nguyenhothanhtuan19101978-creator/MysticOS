@@ -1,3 +1,6 @@
+﻿import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
 import {
   describe,
   expect,
@@ -20,7 +23,7 @@ describe(
   () => {
 
     it(
-      "Council retrieves file evidence through Bí Cảnh",
+      "Council retrieves file evidence through BÃ­ Cáº£nh",
       async () => {
 
         await bootCommunication();
@@ -90,5 +93,6 @@ describe(
 
   },
 );
+
 
 

@@ -19,7 +19,9 @@ import type {
 import {
   councilWorkLoop,
 } from "../CouncilWorkLoop";
-
+import {
+  createTestSecurityContext,
+} from "../../../security/context/__tests__/createTestSecurityContext";
 
 describe(
   "Council Work production path",
@@ -53,10 +55,12 @@ describe(
                   "Can production Council Work acquire and use authoritative Bí Cảnh evidence through the production communication boundary?",
 
                 checkpoint:
-                  "MCK-BI-CANH-COUNCIL-WORK-PRODUCTION-001",
+                "MCK-BI-CANH-COUNCIL-WORK-PRODUCTION-001",
+
+              securityContext:
+                createTestSecurityContext(),
 
               },
-
             },
           );
 
@@ -195,6 +199,8 @@ describe(
 
             checkpoint:
               "MCK-BI-CANH-CONSULTATION-014.5",
+            securityContext:
+  createTestSecurityContext(),  
 
             maxIterations:
               2,
@@ -286,3 +292,5 @@ describe(
 
   },
 );
+
+

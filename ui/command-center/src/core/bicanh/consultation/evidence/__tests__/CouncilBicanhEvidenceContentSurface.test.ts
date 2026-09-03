@@ -9,11 +9,11 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-013.2 — Council GET_CONTENT Request Surface",
+  "MCK-BI-CANH-CONSULTATION-013.2 ï¿½ Council GET_CONTENT Request Surface",
   () => {
 
     it(
-      "provides a direct Council request surface to Bí C?nh",
+      "provides a direct Council request surface to Bï¿½ C?nh",
       () => {
 
         const liveContent = {
@@ -44,7 +44,10 @@ describe(
         const result =
           surface.getContent({
             requester:
+            
               "council.member.01",
+            securityContext:
+              createTestSecurityContext(),
           });
 
 
@@ -95,7 +98,7 @@ describe(
 
 
     it(
-      "preserves unavailable state when Bí C?nh has no content",
+      "preserves unavailable state when Bï¿½ C?nh has no content",
       () => {
 
         const executeSpy =
@@ -115,6 +118,8 @@ describe(
           surface.getContent({
             requester:
               "council.member.02",
+            securityContext:
+                createTestSecurityContext(),
           });
 
 

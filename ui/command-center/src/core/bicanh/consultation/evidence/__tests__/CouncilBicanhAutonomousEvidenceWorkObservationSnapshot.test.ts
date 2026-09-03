@@ -15,7 +15,9 @@ import {
 import {
   CouncilBicanhAutonomousEvidenceWorkInvocation,
 } from "../CouncilBicanhAutonomousEvidenceWorkInvocation";
-
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
 
 describe(
   "MCK-BI-CANH-AUTONOMY-001.6 — Autonomous Work Observation Snapshot",
@@ -244,6 +246,8 @@ describe(
 
           question:
             context.question,
+          securityContext:
+             createTestSecurityContext(),  
 
         });
 
@@ -358,6 +362,8 @@ describe(
 
             question:
               "Can failed autonomous evidence work be observed?",
+            securityContext:
+              createTestSecurityContext(),  
 
           }),
         )

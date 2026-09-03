@@ -15,6 +15,11 @@ import {
 } from "../../../../communication";
 
 
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
+
+
 describe(
   "MCK-BI-CANH-CONSULTATION-014.5 — Council Evidence Decision Context Working Memory",
   () => {
@@ -25,6 +30,10 @@ describe(
 
         await bootCommunication();
 
+
+        
+        const securityContext =
+          createTestSecurityContext();
 
         const result =
           await queryBus.executeAsync<{
@@ -108,6 +117,8 @@ describe(
 
               question:
                 "Dashboard hiện tại có trạng thái gì?",
+
+              securityContext,
 
             },
 
@@ -309,8 +320,9 @@ const recalled =
       checkpoint:
         "MCK-BI-CANH-CONSULTATION-014.5",
 
-    },
+      securityContext,
 
+    },
   });
 
 
@@ -470,3 +482,8 @@ console.log(
 
   },
 );
+
+
+
+
+

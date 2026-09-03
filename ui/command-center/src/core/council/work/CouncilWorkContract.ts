@@ -2,7 +2,9 @@ import type {
   CouncilDailyWorkRequest,
   CouncilDailyWorkResponse,
 } from "../../bicanh/consultation/daily/CouncilDailyWorkContract";
-
+import type {
+  SecurityContext,
+} from "../../security/context/SecurityContextTypes";
 
 export interface CouncilWorkRequest {
 
@@ -23,6 +25,9 @@ export interface CouncilWorkRequest {
 
   readonly resource?:
     string;
+
+  readonly securityContext:
+    SecurityContext;
 
   readonly maxIterations?:
     number;

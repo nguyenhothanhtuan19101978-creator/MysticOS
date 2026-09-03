@@ -61,8 +61,10 @@ export class CouncilWorkContinuationResolver {
         sourceRequest.checkpoint,
 
       resource:
-        sourceRequest.resource,
+  sourceRequest.resource,
 
+securityContext:
+  sourceRequest.securityContext,
     };
 
 

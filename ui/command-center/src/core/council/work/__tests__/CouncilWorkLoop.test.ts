@@ -18,7 +18,9 @@ import {
 import type {
   CouncilDailyWorkResponse,
 } from "../../../bicanh/consultation/daily/CouncilDailyWorkContract";
-
+import {
+  createTestSecurityContext,
+} from "../../../security/context/__tests__/createTestSecurityContext";
 
 
 function createResponse(
@@ -179,6 +181,8 @@ describe(
             question: "Is the current state understood?",
             checkpoint: "CHECKPOINT-001",
             maxIterations: 3,
+            securityContext:
+  createTestSecurityContext(),
           });
 
         expect(
@@ -264,6 +268,8 @@ describe(
             question: "Is the current state understood?",
             checkpoint: "CHECKPOINT-001",
             maxIterations: 3,
+            securityContext:
+  createTestSecurityContext(),
           });
 
         expect(
@@ -354,6 +360,8 @@ describe(
             question: "What should Council inspect?",
             checkpoint: "CHECKPOINT-001",
             maxIterations: 3,
+            securityContext:
+  createTestSecurityContext(),
           });
 
         expect(
@@ -428,6 +436,8 @@ describe(
             question: "What should Council decide?",
             checkpoint: "CHECKPOINT-001",
             maxIterations: 5,
+            securityContext:
+  createTestSecurityContext(),
           });
 
         expect(
@@ -543,6 +553,7 @@ describe(
             question: "What remains to inspect?",
             checkpoint: "CHECKPOINT-001",
             maxIterations: 2,
+            securityContext: createTestSecurityContext(),
           });
 
         expect(

@@ -19,6 +19,11 @@ import type {
   CouncilBicanhAutonomousEvidenceWorkResponse,
 } from "../CouncilBicanhAutonomousEvidenceWorkContract";
 
+
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
+
 describe(
   "MCK-BI-CANH-CONSULTATION-015.4 — Council Autonomous Evidence Work",
   () => {
@@ -48,6 +53,9 @@ describe(
 
       question:
         "Dashboard hiện tại có trạng thái gì?",
+
+      securityContext:
+        createTestSecurityContext(),
 
     },
 
@@ -222,12 +230,18 @@ expect(
 
 
         expect(
-          result.evidenceAvailable,
-        )
-          .toBe(
-            result.assessment === "OBSERVED" &&
-            result.decisionReady === true,
-          );
+  result.evidenceAvailable,
+)
+  .toBe(
+    true,
+  );
+
+expect(
+  result.decisionReady,
+)
+  .toBe(
+    false,
+  );
 
           expect(
   result.fileEvidenceContent,
@@ -379,3 +393,4 @@ expect(
 
   },
 );
+

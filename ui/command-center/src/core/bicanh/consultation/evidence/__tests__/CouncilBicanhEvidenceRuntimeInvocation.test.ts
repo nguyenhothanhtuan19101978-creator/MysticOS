@@ -1,3 +1,6 @@
+﻿import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
 import {
   describe,
   expect,
@@ -17,11 +20,11 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-013.2 — Council Live GET_RUNTIME",
+  "MCK-BI-CANH-CONSULTATION-013.2 â€” Council Live GET_RUNTIME",
   () => {
 
     it(
-      "allows Council to request live runtime evidence through Bí Cảnh",
+      "allows Council to request live runtime evidence through BÃ­ Cáº£nh",
       () => {
 
         const executeSpy =
@@ -244,4 +247,5 @@ describe(
 
   },
 );
+
 

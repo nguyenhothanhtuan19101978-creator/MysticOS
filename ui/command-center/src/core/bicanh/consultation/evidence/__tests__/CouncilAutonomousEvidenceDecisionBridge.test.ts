@@ -11,6 +11,10 @@ import {
 } from "../../../../kernel/boot/bootCommunication";
 
 import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
+
+import {
   councilAutonomousEvidenceDecisionBridge,
 } from "../CouncilAutonomousEvidenceDecisionBridge";
 beforeEach(async () => {
@@ -53,6 +57,8 @@ describe(
 
             evidenceComplete:
               false,
+            securityContext:
+                 createTestSecurityContext(),
 
           });
 
@@ -142,6 +148,8 @@ console.log(
             evidenceComplete:
               true,
 
+            securityContext:
+              createTestSecurityContext(),
           });
 
 

@@ -761,33 +761,47 @@ export async function bootCommunication(
   //
 
   queryBus.registerAsync(
-    "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY",
-    async (payload) => {
+  "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY",
+  async (payload) => {
 
-      const request =
-        payload as {
-          requester: string;
-          checkpoint: string;
-          question: string;
-        };
+    const request =
+      payload as {
+        requester: string;
+        checkpoint: string;
+        question: string;
+        securityContext:
+          SecurityContext;
+      };
 
 
-      return await councilDecisionContextWorkingMemoryInvocation
-        .invoke({
+    if (
+      !request.securityContext
+    ) {
+      throw new Error(
+        "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY requires request-scoped SecurityContext",
+      );
+    }
 
-          requester:
-            request.requester,
 
-          checkpoint:
-            request.checkpoint,
+    return await councilDecisionContextWorkingMemoryInvocation
+      .invoke({
 
-          question:
-            request.question,
+        requester:
+          request.requester,
 
-        });
+        checkpoint:
+          request.checkpoint,
 
-    },
-  );
+        question:
+          request.question,
+
+        securityContext:
+          request.securityContext,
+
+      });
+
+  },
+);
 
 
   /*

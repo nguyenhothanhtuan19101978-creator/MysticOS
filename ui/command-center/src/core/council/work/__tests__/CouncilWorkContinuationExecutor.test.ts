@@ -12,6 +12,10 @@ import type {
   CouncilWorkContinuation,
 } from "../CouncilWorkContract";
 
+import {
+  createTestSecurityContext,
+} from "../../../security/context/__tests__/createTestSecurityContext";
+
 describe(
   "CouncilWorkContinuationExecutor",
   () => {
@@ -33,6 +37,8 @@ describe(
             "INSPECT-REALITY",
 
           request: {
+            securityContext:
+  createTestSecurityContext(),
 
             requester:
               "COUNCIL",

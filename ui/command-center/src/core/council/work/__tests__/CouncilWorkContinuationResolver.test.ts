@@ -15,7 +15,9 @@ import type {
   CouncilDailyWorkRequest,
 } from "../../../bicanh/consultation/daily/CouncilDailyWorkContract";
 
-
+import {
+  createTestSecurityContext,
+} from "../../../security/context/__tests__/createTestSecurityContext";
 describe(
   "Council Work Continuation Resolver",
   () => {
@@ -23,7 +25,8 @@ describe(
 
     const request:
       CouncilDailyWorkRequest = {
-
+      securityContext:
+  createTestSecurityContext(),
       requester:
         "COUNCIL",
 
@@ -31,10 +34,10 @@ describe(
         "MCK-BI-CANH-CONSULTATION-016.1",
 
       objective:
-        "Council th?c s? s? d?ng Bí C?nh trong công vi?c h?ng ngày.",
+        "Council th?c s? s? d?ng Bï¿½ C?nh trong cï¿½ng vi?c h?ng ngï¿½y.",
 
       question:
-        "Bí C?nh hi?n t?i cung c?p b?ng ch?ng gì cho công vi?c h?ng ngày c?a H?i d?ng?",
+        "Bï¿½ C?nh hi?n t?i cung c?p b?ng ch?ng gï¿½ cho cï¿½ng vi?c h?ng ngï¿½y c?a H?i d?ng?",
 
       checkpoint:
         "MCK-BI-CANH-CONSULTATION-016.1",

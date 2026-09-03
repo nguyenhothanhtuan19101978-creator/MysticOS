@@ -50,6 +50,9 @@ export class CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation {
           resource:
             request.resource,
 
+          securityContext:
+            request.securityContext,
+
         },
 
       });

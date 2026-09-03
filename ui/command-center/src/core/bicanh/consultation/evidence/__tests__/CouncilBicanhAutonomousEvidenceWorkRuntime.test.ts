@@ -14,10 +14,12 @@ import {
 import {
   bootCommunication,
 } from "../../../../kernel/boot/bootCommunication";
-
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
 
 describe(
-  "MCK-BI-CANH-AUTONOMY-001.3 — Autonomous Work Execution Runtime",
+  "MCK-BI-CANH-AUTONOMY-001.3 ï¿½ Autonomous Work Execution Runtime",
   () => {
 
     it(
@@ -36,7 +38,7 @@ describe(
 
 
         const objective =
-          "Council autonomously executes live Bí C?nh evidence work without manual content extraction.";
+          "Council autonomously executes live Bï¿½ C?nh evidence work without manual content extraction.";
 
 
         const result =
@@ -53,8 +55,9 @@ describe(
               "MCK-BI-CANH-AUTONOMY-001.3",
 
             question:
-              "Can Council autonomously execute the complete Bí C?nh evidence work lifecycle?",
-
+              "Can Council autonomously execute the complete Bï¿½ C?nh evidence work lifecycle?",
+            securityContext:
+               createTestSecurityContext(),
           });
 
 
@@ -140,7 +143,8 @@ describe(
 
           question:
             "Does the autonomous work remain addressable by workId?",
-
+          securityContext:
+           createTestSecurityContext(),
         });
 
 

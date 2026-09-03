@@ -412,6 +412,9 @@ export class CouncilConsultationChannel {
         resource:
           request.resource,
 
+        securityContext:
+          request.securityContext,
+
       });
 
 

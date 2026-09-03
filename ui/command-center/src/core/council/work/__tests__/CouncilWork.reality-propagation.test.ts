@@ -11,7 +11,9 @@ import {
 import {
   councilWorkLoop,
 } from "../CouncilWorkLoop";
-
+import {
+  createTestSecurityContext,
+} from "../../../security/context/__tests__/createTestSecurityContext";
 
 describe(
   "Council Work Reality propagation",
@@ -44,7 +46,8 @@ describe(
 
             maxIterations:
               2,
-
+            securityContext:
+  createTestSecurityContext(),
           });
 
 

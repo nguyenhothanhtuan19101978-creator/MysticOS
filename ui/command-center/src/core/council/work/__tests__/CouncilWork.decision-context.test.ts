@@ -11,7 +11,9 @@ import {
 import {
   councilWorkLoop,
 } from "../CouncilWorkLoop";
-
+import {
+  createTestSecurityContext,
+} from "../../../security/context/__tests__/createTestSecurityContext";
 describe(
   "Council Work Decision Context",
   () => {
@@ -39,6 +41,8 @@ describe(
 
             checkpoint:
               "MCK-BI-CANH-CONSULTATION-014.5",
+            securityContext:
+  createTestSecurityContext(),
 
             maxIterations:
               2,

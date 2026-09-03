@@ -13,7 +13,9 @@ import {
 import {
   CouncilBicanhAutonomousEvidenceWorkInvocation,
 } from "../CouncilBicanhAutonomousEvidenceWorkInvocation";
-
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
 
 class FailingCouncilBicanhAutonomousEvidenceWorkInvocation
   extends CouncilBicanhAutonomousEvidenceWorkInvocation {
@@ -105,7 +107,8 @@ describe(
 
             question:
               "Does failed autonomous evidence work preserve its identity?",
-
+            securityContext:
+                createTestSecurityContext(),
           }),
         )
           .rejects
@@ -196,6 +199,8 @@ describe(
 
             question:
               "Does failed autonomous work remain addressable?",
+            securityContext:
+               createTestSecurityContext(),
 
           }),
         )

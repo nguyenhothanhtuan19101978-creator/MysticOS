@@ -1,4 +1,4 @@
-﻿import {
+import {
   describe,
   expect,
   it,
@@ -20,8 +20,13 @@ import type {
 } from "../CouncilDailyWorkContract";
 
 
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
+
+
 describe(
-  "MCK-BI-CANH-CONSULTATION-016.1 — Council Daily Work",
+  "MCK-BI-CANH-CONSULTATION-016.1 � Council Daily Work",
   () => {
 
     it(
@@ -48,13 +53,16 @@ describe(
                 "MCK-BI-CANH-CONSULTATION-016.1",
 
               objective:
-                "Council thực sự sử dụng Bí Cảnh trong công việc hằng ngày.",
+                "Council th?c s? s? d?ng B� C?nh trong c�ng vi?c h?ng ng�y.",
 
               checkpoint:
                 "MCK-BI-CANH-CONSULTATION-016.1",
 
               question:
-                "Bí Cảnh hiện tại cung cấp bằng chứng gì cho công việc hằng ngày của Hội đồng?",
+                "B� C?nh hi?n t?i cung c?p b?ng ch?ng g� cho c�ng vi?c h?ng ng�y c?a H?i d?ng?",
+
+              securityContext:
+                createTestSecurityContext(),
 
             },
 
@@ -293,3 +301,5 @@ expect(
 
   },
 );
+
+

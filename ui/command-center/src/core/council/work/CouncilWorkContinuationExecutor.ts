@@ -87,14 +87,7 @@ export class CouncilWorkContinuationExecutor {
 
 
           realityInspectionReport:
-            inspection.report
-            ??
-            inspection.inspection
-            ??
-            inspection.realityInspection
-            ??
-            null,
-
+  inspection.report,
         };
 
       }

@@ -1,3 +1,6 @@
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
 export interface CouncilBicanhAutonomousEvidenceWorkProvenanceRequest {
 
   readonly workId:
@@ -17,6 +20,8 @@ export interface CouncilBicanhAutonomousEvidenceWorkProvenanceRequest {
 
   readonly resource?:
     string;
+  readonly securityContext:
+    SecurityContext;  
 }
 
 

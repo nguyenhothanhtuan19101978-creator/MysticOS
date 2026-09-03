@@ -1,3 +1,6 @@
+﻿import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
 import {
   describe,
   expect,
@@ -17,7 +20,7 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-016 — Council Autonomous Evidence Acquisition",
+  "MCK-BI-CANH-CONSULTATION-016 â€” Council Autonomous Evidence Acquisition",
   () => {
         beforeEach(async () => {
 
@@ -63,7 +66,7 @@ describe(
 
 
     it(
-      "Council detects missing evidence, plans a request, requests Bí Cảnh evidence, and receives a real bundle",
+      "Council detects missing evidence, plans a request, requests BÃ­ Cáº£nh evidence, and receives a real bundle",
       async () => {
 
         const result =
@@ -400,4 +403,5 @@ describe(
 
   },
 );
+
 
