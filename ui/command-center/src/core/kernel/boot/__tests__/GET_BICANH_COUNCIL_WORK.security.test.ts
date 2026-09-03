@@ -17,8 +17,12 @@ import {
   createTestSecurityContext,
 } from "../../../security/context/__tests__/createTestSecurityContext";
 
+import type {
+  CouncilWorkResult,
+} from "../../../council/work/CouncilWorkContract";
+
 describe(
-  "MCK-SECURITY-FOUNDATION-001.18 — GET_BICANH_COUNCIL_WORK security boundary",
+  "MCK-SECURITY-FOUNDATION-001.18 â€” GET_BICANH_COUNCIL_WORK security boundary",
   () => {
     beforeEach(async () => {
       await bootCommunication();
@@ -28,7 +32,7 @@ describe(
       "denies missing request-scoped SecurityContext before Council Work execution",
       async () => {
         await expect(
-          queryBus.executeAsync({
+          queryBus.executeAsync<CouncilWorkResult>({
             name:
               "GET_BICANH_COUNCIL_WORK",
 
@@ -65,7 +69,7 @@ describe(
           });
 
         await expect(
-          queryBus.executeAsync({
+          queryBus.executeAsync<CouncilWorkResult>({
             name:
               "GET_BICANH_COUNCIL_WORK",
 
@@ -100,7 +104,7 @@ describe(
           createTestSecurityContext();
 
         const result =
-          await queryBus.executeAsync({
+          await queryBus.executeAsync<CouncilWorkResult>({
             name:
               "GET_BICANH_COUNCIL_WORK",
 
