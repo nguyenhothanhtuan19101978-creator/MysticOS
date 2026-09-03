@@ -6,6 +6,10 @@ import {
   bootCommunication,
 } from "../../../../kernel/boot/bootCommunication";
 
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
+
 import type {
   EvidenceRuntimeSnapshot,
 } from "../../../evidence/runtime/EvidenceRuntimeContract";
@@ -18,9 +22,16 @@ describe(
       async () => {
         await bootCommunication();
 
+        const securityContext =
+          createTestSecurityContext();
+
         const runtime =
           queryBus.execute<EvidenceRuntimeSnapshot>({
             name: "GET_RUNTIME",
+            payload: {
+              requester: "COUNCIL",
+              securityContext,
+            },
           });
 
         expect(runtime).toBeDefined();

@@ -51,46 +51,46 @@ export class CouncilWorkContinuationExecutor {
 
       case "INSPECT-REALITY": {
 
-        const inspection =
-          councilRealityInspectionInvocation
-            .invoke({
+  const inspection =
+    councilRealityInspectionInvocation
+      .invoke({
 
-              requester:
-                continuation.request
-                  .requester,
+        requester:
+          continuation.request
+            .requester,
 
+        workId:
+          continuation.request
+            .workId,
 
-              workId:
-                continuation.request
-                  .workId,
+        question:
+          continuation.request
+            .question,
 
+        securityContext:
+          continuation.request
+            .securityContext,
 
-              question:
-                continuation.request
-                  .question,
-
-            });
-
-
-        return {
-
-          action:
-            continuation.action,
+      });
 
 
-          executed:
-            inspection.available === true,
+  return {
 
+    action:
+      continuation.action,
 
-          realityInspection:
-            inspection,
+    executed:
+      inspection.available === true,
 
+    realityInspection:
+      inspection,
 
-          realityInspectionReport:
-  inspection.report,
-        };
+    realityInspectionReport:
+      inspection.report,
 
-      }
+  };
+
+}
 
 
 

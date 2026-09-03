@@ -103,14 +103,15 @@ describe(
 
         });
 
-
+        const securityContext =
+           createTestSecurityContext();
         const invocation =
           new CouncilBicanhEvidenceRuntimeInvocation();
 
 
         const response =
           invocation.invoke({
-            securityContext: createTestSecurityContext(),
+            securityContext,
             requester:
               "council.member.01",
 
@@ -127,10 +128,12 @@ describe(
 
             payload: {
 
-              requester:
-                "council.member.01",
+  requester:
+    "council.member.01",
 
-            },
+  securityContext,
+
+},
 
           });
 
@@ -178,14 +181,15 @@ describe(
           null,
         );
 
-
+        const securityContext =
+           createTestSecurityContext();
         const invocation =
           new CouncilBicanhEvidenceRuntimeInvocation();
 
 
         const response =
           invocation.invoke({
-            securityContext: createTestSecurityContext(),
+            securityContext,
             requester:
               "council.member.02",
 
@@ -193,22 +197,23 @@ describe(
 
 
         expect(
-          executeSpy,
-        )
-          .toHaveBeenCalledWith({
+  executeSpy,
+)
+  .toHaveBeenCalledWith({
 
-            name:
-              "GET_RUNTIME",
+    name:
+      "GET_RUNTIME",
 
-            payload: {
+    payload: {
 
-              requester:
-                "council.member.02",
+      requester:
+        "council.member.02",
 
-            },
+      securityContext,
 
-          });
+    },
 
+  });
 
         expect(
           response,

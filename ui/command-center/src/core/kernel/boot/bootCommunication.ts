@@ -348,25 +348,72 @@ export async function bootCommunication(
    */
 
   queryBus.register(
-    "GET_RUNTIME",
-    () => {
+  "GET_RUNTIME",
+  (payload) => {
 
-      const snapshot =
-        new BrowserEvidenceRuntimeSource()
-          .capture();
+    const request =
+      payload as {
+        requester:
+          string;
 
-
-      return {
-
-        available:
-          true,
-
-        ...snapshot,
-
+        securityContext:
+          SecurityContext;
       };
 
-    },
-  );
+
+    if (
+      !request.securityContext
+    ) {
+
+      throw new Error(
+        "GET_RUNTIME requires request-scoped SecurityContext",
+      );
+
+    }
+
+
+    const security =
+      securityEnforcementChain.enforce({
+
+        context:
+          request.securityContext,
+
+        capability:
+          "EVIDENCE_READ",
+
+        resource:
+          "GET_RUNTIME",
+
+      });
+
+
+    if (
+      !security.allowed
+    ) {
+
+      throw new Error(
+        security.reason,
+      );
+
+    }
+
+
+    const snapshot =
+      new BrowserEvidenceRuntimeSource()
+        .capture();
+
+
+    return {
+
+      available:
+        true,
+
+      ...snapshot,
+
+    };
+
+  },
+);
   /*
    * ============================================================
    * FILE EVIDENCE RETRIEVAL
@@ -518,21 +565,42 @@ export async function bootCommunication(
   },
 );
   queryBus.register(
-    "INSPECT_REALITY",
-    (payload) => {
+  "INSPECT_REALITY",
+  (payload) => {
 
-      const request =
-        payload as {
-          requester: string;
-          workId: string;
-          question: string;
-        };
+    const request =
+      payload as {
+        requester:
+          string;
 
-      return councilBicanhRealityInspectionInvocation
-        .invoke(request);
+        workId:
+          string;
 
-    },
-  );
+        question:
+          string;
+
+        securityContext:
+          import("../../security/context/SecurityContextTypes")
+            .SecurityContext;
+      };
+
+
+    if (
+      !request.securityContext
+    ) {
+
+      throw new Error(
+        "INSPECT_REALITY requires request-scoped SecurityContext",
+      );
+
+    }
+
+
+    return councilBicanhRealityInspectionInvocation
+      .invoke(request);
+
+  },
+);
 
   /*
    * ============================================================
@@ -616,29 +684,66 @@ export async function bootCommunication(
    */
 
   queryBus.register(
-    "GET_COUNCIL_WORKING_MEMORY",
-    (payload) => {
+  "GET_COUNCIL_WORKING_MEMORY",
+  (payload) => {
+
+    const request =
+  (
+    payload ??
+    {}
+  ) as {
+    checkpoint?:
+      string;
+
+    securityContext:
+      import("../../security/context/SecurityContextTypes")
+        .SecurityContext;
+  };
+
+    if (
+      !request.securityContext
+    ) {
+
+      throw new Error(
+        "GET_COUNCIL_WORKING_MEMORY requires request-scoped SecurityContext",
+      );
+
+    }
 
 
-      const request =
-        (
-          payload ??
-          {}
-        ) as {
+    const security =
+      securityEnforcementChain.enforce({
 
-          checkpoint?:
-            string;
+        context:
+          request.securityContext,
 
-        };
+        capability:
+          "MEMORY_READ",
+
+        resource:
+          "council.working-memory",
+
+      });
 
 
-      return councilWorkingMemory
-        .recall(
-          request.checkpoint,
-        );
+    if (
+      !security.allowed
+    ) {
 
-    },
-  );
+      throw new Error(
+        security.reason,
+      );
+
+    }
+
+
+    return councilWorkingMemory
+      .recall(
+        request.checkpoint,
+      );
+
+  },
+);
 
 
   /*
@@ -710,50 +815,88 @@ export async function bootCommunication(
   //
 
   queryBus.registerAsync(
-    "GET_BICANH_EVIDENCE_DECISION_CONTEXT_PROVENANCE",
-    async (payload) => {
+  "GET_BICANH_EVIDENCE_DECISION_CONTEXT_PROVENANCE",
+  async (payload) => {
 
-      const request =
-        (
-          payload ??
-          {
-            requester:
-              "COUNCIL",
+    const request =
+  (
+    payload ??
+    {}
+  ) as {
+    requester:
+      string;
 
-            checkpoint:
-              "LIVE",
+    workId:
+      string;
 
-            question:
-              "Dashboard hiện tại có trạng thái gì?",
-          }
-        ) as {
-          requester:
-            string;
+    question:
+      string;
 
-          checkpoint:
-            string;
+    checkpoint?:
+      string;
 
-          question:
-            string;
-        };
+    securityContext:
+      import("../../security/context/SecurityContextTypes")
+        .SecurityContext;
+  };
 
 
-      return await new CouncilBicanhEvidenceDecisionContextProvenanceInvocation()
-        .invoke({
+    if (
+      !request.securityContext
+    ) {
 
-          requester:
-            request.requester,
+      throw new Error(
+        "GET_BICANH_EVIDENCE_DECISION_CONTEXT_PROVENANCE requires request-scoped SecurityContext",
+      );
 
-          checkpoint:
-            request.checkpoint,
+    }
 
-          question:
-            request.question,
 
-        });
+    const security =
+      securityEnforcementChain.enforce({
 
-    },
-  );
+        context:
+          request.securityContext,
+
+        capability:
+          "EVIDENCE_READ",
+
+        resource:
+          "bicanh.decision-context.provenance",
+
+      });
+
+
+    if (
+      !security.allowed
+    ) {
+
+      throw new Error(
+        security.reason,
+      );
+
+    }
+
+
+    return await new CouncilBicanhEvidenceDecisionContextProvenanceInvocation()
+      .invoke({
+
+        requester:
+          request.requester,
+
+        checkpoint:
+          request.checkpoint,
+
+        question:
+          request.question,
+
+        securityContext:
+          request.securityContext,
+
+      });
+
+  },
+);
 
 
   //
@@ -814,25 +957,67 @@ export async function bootCommunication(
    */
 
   queryBus.register(
-    "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL",
-    (payload) => {
+  "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL",
+  (payload) => {
 
-      const request =
-        (
-          payload ??
-          {}
-        ) as {
-          checkpoint?: string;
-        };
+    const request =
+      (
+        payload ??
+        {}
+      ) as {
+        checkpoint?:
+          string;
+
+        securityContext:
+          import("../../security/context/SecurityContextTypes")
+            .SecurityContext;
+      };
 
 
-      return councilDecisionContextWorkingMemoryInvocation
-        .recall(
-          request.checkpoint,
-        );
+    if (
+      !request.securityContext
+    ) {
 
-    },
-  );
+      throw new Error(
+        "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL requires request-scoped SecurityContext",
+      );
+
+    }
+
+
+    const security =
+      securityEnforcementChain.enforce({
+
+        context:
+          request.securityContext,
+
+        capability:
+          "MEMORY_READ",
+
+        resource:
+          "bicanh.decision-context.working-memory",
+
+      });
+
+
+    if (
+      !security.allowed
+    ) {
+
+      throw new Error(
+        security.reason,
+      );
+
+    }
+
+
+    return councilDecisionContextWorkingMemoryInvocation
+      .recall(
+        request.checkpoint,
+      );
+
+  },
+);
 
 
   queryBus.registerAsync(
@@ -909,45 +1094,47 @@ export async function bootCommunication(
   );
 
 
-  queryBus.registerAsync(
-    "GET_BICANH_COUNCIL_WORK",
-    async (payload) => {
+ queryBus.registerAsync(
+  "GET_BICANH_COUNCIL_WORK",
+  async (payload) => {
+    const request =
+      payload as {
+        requester:
+          string;
 
-      const request =
-  payload as {
-    requester:
-      string;
+        workId:
+          string;
 
-    workId:
-      string;
+        objective:
+          string;
 
-    objective:
-      string;
+        question:
+          string;
 
-    question:
-      string;
+        checkpoint:
+          string;
 
-    checkpoint:
-      string;
+        resource?:
+          string;
 
-    resource?:
-      string;
+        maxIterations?:
+          number;
 
-    maxIterations?:
-      number;
+        securityContext:
+          import("../../security/context/SecurityContextTypes")
+            .SecurityContext;
+      };
 
-    securityContext:
-      import("../../security/context/SecurityContextTypes")
-        .SecurityContext;
-  };
+    if (!request.securityContext) {
+      throw new Error(
+        "GET_BICANH_COUNCIL_WORK requires request-scoped SecurityContext",
+      );
+    }
 
-
-      return await councilWorkLoop
-        .invoke(request);
-
-    },
-  );
-
+    return await councilWorkLoop
+      .invoke(request);
+  },
+);
 
   queryBus.registerAsync(
     "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE",

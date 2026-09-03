@@ -63,9 +63,14 @@ export class BicanhConsultationGateway {
             "GET_DASHBOARD_SNAPSHOT",
 
           payload: {
-            requester:
-              request.requester,
-          },
+
+  requester:
+    request.requester,
+
+  securityContext:
+    request.securityContext,
+
+},
         });
 
 
@@ -218,24 +223,27 @@ export class BicanhConsultationGateway {
     ) {
 
       const bundle =
-        await queryBus.executeAsync<CouncilBicanhEvidenceBundle>({
-          name:
-            "GET_EVIDENCE_BUNDLE",
+  await queryBus.executeAsync<CouncilBicanhEvidenceBundle>({
+    name:
+      "GET_EVIDENCE_BUNDLE",
 
-          payload: {
+    payload: {
 
-            requester:
-              request.requester,
+      requester:
+        request.requester,
 
-            checkpoint:
-              "LIVE",
+      checkpoint:
+        "LIVE",
 
-            resource:
-              request.resource,
+      resource:
+        request.resource,
 
-          },
+      securityContext:
+        request.securityContext,
 
-        });
+    },
+
+  });
 
 
       if (bundle === null) {

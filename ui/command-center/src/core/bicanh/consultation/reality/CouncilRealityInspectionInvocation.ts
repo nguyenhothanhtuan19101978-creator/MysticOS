@@ -6,11 +6,27 @@ import type {
   CouncilBicanhRealityInspectionResponse,
 } from "./CouncilBicanhRealityInspectionContract";
 
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
+
 export interface CouncilRealityInspectionRequest {
-  readonly requester: string;
-  readonly workId: string;
-  readonly question: string;
+
+  readonly requester:
+    string;
+
+  readonly workId:
+    string;
+
+  readonly question:
+    string;
+
+  readonly securityContext:
+    SecurityContext;
+
 }
+
 
 export class CouncilRealityInspectionInvocation {
 
@@ -24,8 +40,11 @@ export class CouncilRealityInspectionInvocation {
       councilBicanhRealityInspectionInvocation
         .invoke(request)
     );
+
   }
+
 }
+
 
 export const councilRealityInspectionInvocation =
   new CouncilRealityInspectionInvocation();

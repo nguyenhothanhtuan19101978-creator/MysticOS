@@ -11,20 +11,23 @@ import type {
 import type {
   CouncilBicanhEvidenceDecisionContextProvenance,
 } from "./CouncilBicanhEvidenceDecisionContextProvenanceContract";
-
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
 
 export interface CouncilBicanhEvidenceDecisionContextProvenanceRequest {
 
   readonly requester:
     string;
 
-
   readonly checkpoint:
     string;
 
-
   readonly question:
     string;
+
+  readonly securityContext:
+    SecurityContext;
 
 }
 
@@ -39,12 +42,13 @@ export class CouncilBicanhEvidenceDecisionContextProvenanceInvocation {
     Promise<CouncilBicanhEvidenceDecisionContextProvenance> {
 
 
-    const context =
+        const context =
       await queryBus.executeAsync<CouncilBicanhEvidenceDecisionContext>({
         name:
           "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
 
         payload: {
+
           requester:
             request.requester,
 
@@ -53,7 +57,12 @@ export class CouncilBicanhEvidenceDecisionContextProvenanceInvocation {
 
           question:
             request.question,
+
+          securityContext:
+            request.securityContext,
+
         },
+
       });
 
 

@@ -23,7 +23,7 @@ export interface CouncilBicanhConsultationInvocationRequest {
     string;
 
   readonly securityContext:
-    SecurityContext | null;
+    SecurityContext;
 
 }
 

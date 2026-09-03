@@ -1,3 +1,8 @@
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
+
 export type CouncilChallengeType =
   | "HOW"
   | "WHERE"
@@ -21,28 +26,27 @@ export interface CouncilChallengeRequest {
 
   readonly type: CouncilChallengeType;
 
+  readonly securityContext:
+    SecurityContext;
+
 }
 
 
 export interface CouncilChallengeResponse {
 
+  readonly challengeId:
+    string;
 
-readonly challengeId: string;
+  readonly status:
+    CouncilChallengeStatus;
 
+  readonly answer:
+    string;
 
-readonly status:
-CouncilChallengeStatus;
+  readonly evidence:
+    readonly string[];
 
-
-readonly answer:
-string;
-
-
-readonly evidence:
-readonly string[];
-
-
-readonly createdAt:
-string;
+  readonly createdAt:
+    string;
 
 }

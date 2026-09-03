@@ -15,6 +15,11 @@ import {
 } from "../../../../kernel/boot/bootCommunication";
 
 
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
+
+
 import type {
   CouncilBicanhEvidenceBundle,
 } from "../../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
@@ -30,13 +35,18 @@ describe(
 
         await bootCommunication();
 
-document.body.innerHTML = `
+
+        document.body.innerHTML = `
   <main>
     <h1>MysticOS</h1>
     <p>Council Live Evidence</p>
     <button type="button">Consultation</button>
   </main>
 `;
+
+
+        const securityContext =
+          createTestSecurityContext();
 
 
         const bundle =
@@ -57,6 +67,8 @@ document.body.innerHTML = `
 
               resource:
                 "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+
+              securityContext,
 
             },
 
@@ -161,8 +173,7 @@ document.body.innerHTML = `
           );
 
 
-
-expect(
+        expect(
           bundle?.manifest.complete,
         )
           .toBe(

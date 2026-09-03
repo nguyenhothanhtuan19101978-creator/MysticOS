@@ -12,6 +12,10 @@ import type {
   CouncilWorkResult,
 } from "../../../council/work/CouncilWorkContract";
 
+import {
+  createTestSecurityContext,
+} from "../../../security/context/__tests__/createTestSecurityContext";
+
 describe(
   "bootCommunication Council Work integration",
   () => {
@@ -43,6 +47,9 @@ describe(
 
                 checkpoint:
                   "MCK-BI-CANH-CONSULTATION-016.2",
+
+                securityContext:
+                  createTestSecurityContext(),
 
                 
               },

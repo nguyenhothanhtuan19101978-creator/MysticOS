@@ -18,7 +18,9 @@ import {
 import {
   CouncilBicanhEvidenceDecisionContextProvenanceInvocation,
 } from "../CouncilBicanhEvidenceDecisionContextProvenanceInvocation";
-
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
 
 describe(
   "MCK-BI-CANH-CONSULTATION-014.4 — Council Evidence Decision Context Provenance",
@@ -35,9 +37,8 @@ describe(
           new CouncilBicanhEvidenceDecisionContextProvenanceInvocation();
 
 
-        const provenance =
+                const provenance =
           await invocation.invoke({
-
             requester:
               "COUNCIL",
 
@@ -47,8 +48,9 @@ describe(
             question:
               "Dashboard hiện tại có trạng thái gì?",
 
+            securityContext:
+              createTestSecurityContext(),
           });
-
 
         expect(
           provenance,
