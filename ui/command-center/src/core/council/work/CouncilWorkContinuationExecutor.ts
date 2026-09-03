@@ -10,6 +10,7 @@ import type {
   CouncilWorkContinuation,
 } from "./CouncilWorkContract";
 
+
 export interface CouncilWorkContinuationExecution {
 
   readonly action:
@@ -20,12 +21,21 @@ export interface CouncilWorkContinuationExecution {
   readonly executed:
     boolean;
 
+
   readonly realityInspection:
     CouncilBicanhRealityInspectionResponse
     | null;
+
+
+  readonly realityInspectionReport:
+    unknown
+    | null;
 }
 
+
+
 export class CouncilWorkContinuationExecutor {
+
 
   execute(
     continuation:
@@ -33,9 +43,11 @@ export class CouncilWorkContinuationExecutor {
   ):
     CouncilWorkContinuationExecution {
 
+
     switch (
       continuation.action
     ) {
+
 
       case "INSPECT-REALITY": {
 
@@ -47,9 +59,11 @@ export class CouncilWorkContinuationExecutor {
                 continuation.request
                   .requester,
 
+
               workId:
                 continuation.request
                   .workId,
+
 
               question:
                 continuation.request
@@ -57,50 +71,108 @@ export class CouncilWorkContinuationExecutor {
 
             });
 
+
         return {
 
           action:
             continuation.action,
 
+
           executed:
             inspection.available === true,
 
+
           realityInspection:
             inspection,
+
+
+          realityInspectionReport:
+            inspection.report
+            ??
+            inspection.inspection
+            ??
+            inspection.realityInspection
+            ??
+            null,
 
         };
 
       }
 
-      case "ACQUIRE-EVIDENCE":
+
+
+      case "ACQUIRE-EVIDENCE": {
 
         return {
 
           action:
             continuation.action,
 
+
           executed:
             false,
+
 
           realityInspection:
             null,
 
+
+          realityInspectionReport:
+            null,
+
         };
 
-      case "COMPLETE-DECISION-CONTEXT":
+      }
+
+
+
+      case "COMPLETE-DECISION-CONTEXT": {
 
         return {
 
           action:
             continuation.action,
 
+
           executed:
             false,
+
 
           realityInspection:
             null,
 
+
+          realityInspectionReport:
+            null,
+
         };
+
+      }
+
+
+
+      default: {
+
+        return {
+
+          action:
+            continuation.action,
+
+
+          executed:
+            false,
+
+
+          realityInspection:
+            null,
+
+
+          realityInspectionReport:
+            null,
+
+        };
+
+      }
 
     }
 
@@ -108,6 +180,7 @@ export class CouncilWorkContinuationExecutor {
 
 }
 
+
+
 export const councilWorkContinuationExecutor =
   new CouncilWorkContinuationExecutor();
-

@@ -47,6 +47,9 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
         evidenceBundle:
           request.evidenceBundle,
 
+        securityContext:
+          request.securityContext,
+
       });
 
 
@@ -58,6 +61,9 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
         payload: {
           requester:
             request.requester,
+
+          securityContext:
+            request.securityContext,
         },
       });
 
@@ -100,10 +106,10 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
         request.question,
 
       decisionReady:
-       reality.assessment === "OBSERVED",
+        reality.assessment === "OBSERVED",
 
       realityDiagnostics:
-       reality.diagnostics,
+        reality.diagnostics,
 
       dashboardSnapshot,
 

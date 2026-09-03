@@ -7,9 +7,11 @@ import type {
   CouncilBicanhEvidenceContentResponse,
 } from "./CouncilBicanhEvidenceContentContract";
 
+
 import type {
   CouncilBicanhEvidenceRuntimeResponse,
 } from "./CouncilBicanhEvidenceRuntimeContract";
+
 
 import type {
   CouncilBicanhEvidenceBundle,
@@ -17,9 +19,11 @@ import type {
   CouncilBicanhEvidenceBundleRequest,
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
+
 import {
   CouncilBicanhEvidenceBundleAssembler,
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleAssembler";
+
 
 import type {
   CouncilBicanhEvidenceRetrievalResponse,
@@ -27,8 +31,7 @@ import type {
 
 
 export class CouncilBicanhEvidenceBundleInvocation
-  implements InvocationContract
-{
+  implements InvocationContract {
 
   private readonly assembler =
     new CouncilBicanhEvidenceBundleAssembler();
@@ -40,7 +43,6 @@ export class CouncilBicanhEvidenceBundleInvocation
   ):
     Promise<CouncilBicanhEvidenceBundle> {
 
-
     const content =
       queryBus.execute<CouncilBicanhEvidenceContentResponse>({
         name:
@@ -49,6 +51,9 @@ export class CouncilBicanhEvidenceBundleInvocation
         payload: {
           requester:
             request.requester,
+
+          securityContext:
+            request.securityContext,
         },
       });
 
@@ -61,6 +66,9 @@ export class CouncilBicanhEvidenceBundleInvocation
         payload: {
           requester:
             request.requester,
+
+          securityContext:
+            request.securityContext,
         },
       });
 
@@ -71,7 +79,9 @@ export class CouncilBicanhEvidenceBundleInvocation
 
 
     const fileEvidence =
-      await queryBus.executeAsync<CouncilBicanhEvidenceRetrievalResponse>({
+      await queryBus.executeAsync<
+        CouncilBicanhEvidenceRetrievalResponse
+      >({
         name:
           "GET_FILE_EVIDENCE",
 
@@ -80,34 +90,37 @@ export class CouncilBicanhEvidenceBundleInvocation
             request.requester,
 
           resource,
+
+          securityContext:
+            request.securityContext,
         },
       });
 
 
-    if (content === null) {
-
+    if (
+      content === null
+    ) {
       throw new Error(
         "Council Evidence Bundle requires GET_CONTENT evidence",
       );
-
     }
 
 
-    if (runtime === null) {
-
+    if (
+      runtime === null
+    ) {
       throw new Error(
         "Council Evidence Bundle requires GET_RUNTIME evidence",
       );
-
     }
 
 
-    if (fileEvidence === null) {
-
+    if (
+      fileEvidence === null
+    ) {
       throw new Error(
         "Council Evidence Bundle requires GET_FILE_EVIDENCE evidence",
       );
-
     }
 
 
@@ -117,7 +130,5 @@ export class CouncilBicanhEvidenceBundleInvocation
       runtime,
       fileEvidence,
     );
-
   }
-
 }

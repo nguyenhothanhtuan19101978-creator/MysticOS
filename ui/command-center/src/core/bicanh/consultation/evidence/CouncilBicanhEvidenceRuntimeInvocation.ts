@@ -2,7 +2,6 @@ import {
   queryBus,
 } from "../../../communication";
 
-
 import type {
   CouncilBicanhEvidenceRuntimeRequest,
   CouncilBicanhEvidenceRuntimeResponse,
@@ -21,35 +20,26 @@ export class CouncilBicanhEvidenceRuntimeInvocation {
       queryBus.execute<
         CouncilBicanhEvidenceRuntimeResponse
       >({
-
         name:
           "GET_RUNTIME",
 
         payload: {
-
           requester:
             request.requester,
 
+          securityContext:
+            request.securityContext,
         },
-
       });
 
-
-    if (runtime === null) {
-
+    if (
+      runtime === null
+    ) {
       return {
-
         source: {
-
-          url:
-            "",
-
-          route:
-            "",
-
-          title:
-            "",
-
+          url: "",
+          route: "",
+          title: "",
         },
 
         capability:
@@ -62,7 +52,6 @@ export class CouncilBicanhEvidenceRuntimeInvocation {
           new Date().toISOString(),
 
         document: {
-
           readyState:
             "complete",
 
@@ -71,47 +60,35 @@ export class CouncilBicanhEvidenceRuntimeInvocation {
 
           bodyChildCount:
             0,
-
         },
 
         runtime: {
-
           userAgent:
             "",
 
           online:
             false,
-
         },
 
         rendering: {
-
           hasRenderableSurface:
             false,
-
         },
 
         health: {
-
           errors: [
             "GET_RUNTIME unavailable",
           ],
 
           warnings:
             [],
-
         },
 
         retrievedAt:
           new Date().toISOString(),
-
       };
-
     }
 
-
     return runtime;
-
   }
-
 }

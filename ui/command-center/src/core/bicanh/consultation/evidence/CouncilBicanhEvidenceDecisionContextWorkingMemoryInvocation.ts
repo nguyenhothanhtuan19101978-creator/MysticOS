@@ -22,6 +22,9 @@ import type {
   CouncilBicanhEvidenceBundle,
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
+import type {
+    SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
 
 export interface CouncilBicanhEvidenceDecisionContextWorkingMemoryRequest {
 
@@ -42,7 +45,8 @@ readonly objective?: string;
 
   readonly evidenceBundle?:
     CouncilBicanhEvidenceBundle;
-
+  readonly securityContext:
+    SecurityContext;
 }
 
 
@@ -129,6 +133,9 @@ export class CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation {
 
         evidenceBundle:
           request.evidenceBundle,
+
+        securityContext:
+          request.securityContext,
 
       });
 

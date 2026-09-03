@@ -2,13 +2,16 @@ import {
   queryBus,
 } from "../../../communication";
 
+
 import type {
   CouncilBicanhEvidenceBundle,
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
+
 import type {
   CouncilEvidenceRequest,
 } from "./CouncilEvidenceRequestContract";
+
 
 import type {
   CouncilEvidenceResponse,
@@ -24,7 +27,10 @@ export class CouncilEvidenceRequestInvocation {
     Promise<CouncilEvidenceResponse> {
 
     const bundle =
-      await queryBus.executeAsync<CouncilBicanhEvidenceBundle | null>({
+      await queryBus.executeAsync<
+        CouncilBicanhEvidenceBundle | null
+      >({
+
         name:
           "GET_EVIDENCE_BUNDLE",
 
@@ -39,8 +45,9 @@ export class CouncilEvidenceRequestInvocation {
           resource:
             request.resource,
 
+          securityContext:
+            request.securityContext,
         },
-
       });
 
 
@@ -66,9 +73,6 @@ export class CouncilEvidenceRequestInvocation {
 
       respondedAt:
         now,
-
     };
-
   }
-
 }

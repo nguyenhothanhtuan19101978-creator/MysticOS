@@ -13,6 +13,11 @@ import type {
 } from "./CouncilBicanhEvidenceFindingContract";
 
 
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
+
 export interface CouncilBicanhEvidenceFindingRequest {
 
   readonly requester:
@@ -23,6 +28,9 @@ export interface CouncilBicanhEvidenceFindingRequest {
 
   readonly resource?:
     string;
+
+  readonly securityContext:
+    SecurityContext;
 
 }
 
@@ -55,6 +63,9 @@ export class CouncilBicanhEvidenceFindingInvocation {
 
         resource:
           request.resource,
+
+        securityContext:
+          request.securityContext,
 
       });
 

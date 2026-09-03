@@ -106,30 +106,30 @@ export class CouncilAutonomousEvidenceAcquisition {
 
     }
 
+return this.requestPlanner.plan({
+  requester:
+    input.requester,
 
-    return this.requestPlanner.plan({
+  workId:
+    input.workId,
 
-      requester:
-        input.requester,
+  objective:
+    input.objective,
 
-      workId:
-        input.workId,
+  question:
+    input.question,
 
-      objective:
-        input.objective,
+  checkpoint:
+    input.checkpoint,
 
-      question:
-        input.question,
+  resource:
+    input.resource,
 
-      checkpoint:
-        input.checkpoint,
+  securityContext:
+    input.securityContext,
 
-      resource:
-        input.resource,
-
-      need,
-
-    });
+  need,
+});
 
   }
 

@@ -1,4 +1,4 @@
-﻿import {
+import {
   describe,
   expect,
   it,
@@ -11,33 +11,35 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-017 — Council Evidence Request Planning",
+  "MCK-BI-CANH-CONSULTATION-017 � Council Evidence Request Planning",
   () => {
 
-    it(
+        it(
       "creates a Council evidence request from an evidence need",
       () => {
 
         const request =
           councilEvidenceRequestPlanner.plan({
 
-            needed:
-              true,
+            need: {
+              needed:
+                true,
 
-            reason:
-              "Evidence is unavailable.",
+              reason:
+                "Evidence is unavailable.",
 
-            checkpoint:
-              "MCK-BI-CANH-CONSULTATION-017",
+              checkpoint:
+                "MCK-BI-CANH-CONSULTATION-017",
 
-            workId:
-              "WORK-017",
+              workId:
+                "WORK-017",
 
-            objective:
-              "Validate autonomous evidence acquisition.",
+              objective:
+                "Validate autonomous evidence acquisition.",
 
-            question:
-              "Does Council have sufficient evidence?",
+              question:
+                "Does Council have sufficient evidence?",
+            },
 
           });
 
@@ -101,24 +103,25 @@ describe(
           () =>
             councilEvidenceRequestPlanner.plan({
 
-              needed:
-                false,
+              need: {
+  needed:
+    false,
 
-              reason:
-                "Evidence is available and complete.",
+  reason:
+    "Evidence is available and complete.",
 
-              checkpoint:
-                "MCK-BI-CANH-CONSULTATION-017",
+  checkpoint:
+    "MCK-BI-CANH-CONSULTATION-017",
 
-              workId:
-                "WORK-017",
+  workId:
+    "WORK-017",
 
-              objective:
-                "No evidence request required.",
+  objective:
+    "No evidence request required.",
 
-              question:
-                "Is evidence sufficient?",
-
+  question:
+    "Is evidence sufficient?",
+}
             }),
         )
           .toThrow(
@@ -134,30 +137,32 @@ describe(
       () => {
 
         const request =
-          councilEvidenceRequestPlanner.plan({
+  councilEvidenceRequestPlanner.plan({
 
-            needed:
-              true,
+    need: {
+      needed:
+        true,
 
-            reason:
-              "Evidence is available but incomplete.",
+      reason:
+        "Evidence is unavailable.",
 
-            checkpoint:
-              "MCK-BI-CANH-CONSULTATION-017",
+      checkpoint:
+        "MCK-BI-CANH-CONSULTATION-017",
 
-            workId:
-              "WORK-017",
+      workId:
+        "WORK-017",
 
-            objective:
-              "Complete evidence.",
+      objective:
+        "Validate autonomous evidence acquisition.",
 
-            question:
-              "What evidence is missing?",
+      question:
+        "Does Council have sufficient evidence?",
+    },
 
-          });
+  });
 
 
-        expect(
+expect(
           request.checkpoint,
         )
           .toBe(
@@ -193,3 +198,4 @@ describe(
 
   },
 );
+

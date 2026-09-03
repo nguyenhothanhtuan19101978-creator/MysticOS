@@ -55,27 +55,30 @@ export class CouncilDailyWorkInvocation {
      */
 
     const work =
-      await this.autonomousEvidenceWork.invoke({
+  await this.autonomousEvidenceWork.invoke({
 
-        requester:
-          request.requester,
+    requester:
+      request.requester,
 
-        workId:
-          request.workId,
+    workId:
+      request.workId,
 
-        objective:
-          request.objective,
+    objective:
+      request.objective,
 
-        checkpoint:
-          request.checkpoint,
+    checkpoint:
+      request.checkpoint,
 
-        question:
-          request.question,
+    question:
+      request.question,
 
-        resource:
-          request.resource,
+    resource:
+      request.resource,
 
-      });
+    securityContext:
+      request.securityContext,
+
+  });
 
 
     /*

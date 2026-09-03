@@ -1,4 +1,8 @@
 import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
+import type {
   CouncilEvidenceNeed,
 } from "./CouncilEvidenceNeedContract";
 
@@ -27,77 +31,28 @@ export interface CouncilEvidenceRequestPlannerInput {
   readonly resource?:
     string;
 
+  readonly securityContext:
+    SecurityContext;
+
   readonly need:
     CouncilEvidenceNeed;
-
 }
 
 
 export class CouncilEvidenceRequestPlanner {
 
   plan(
-    need:
-      CouncilEvidenceNeed,
-  ):
-    CouncilEvidenceRequest;
-
-  plan(
     input:
-      CouncilEvidenceRequestPlannerInput,
-  ):
-    CouncilEvidenceRequest;
-
-
-  plan(
-    input:
-      CouncilEvidenceNeed
-      |
       CouncilEvidenceRequestPlannerInput,
   ):
     CouncilEvidenceRequest {
 
-    const need =
-      "need" in input
-        ? input.need
-        : input;
-
-
-    if (!need.needed) {
-
+    if (
+      !input.need.needed
+    ) {
       throw new Error(
         "Cannot create an evidence request when evidence is not needed.",
       );
-
-    }
-
-
-    if ("need" in input) {
-
-      return {
-
-        kind:
-          "COUNCIL_EVIDENCE_REQUEST",
-
-        requester:
-          input.requester,
-
-        workId:
-          input.workId,
-
-        objective:
-          input.objective,
-
-        question:
-          input.question,
-
-        checkpoint:
-          input.checkpoint,
-
-        resource:
-          input.resource,
-
-      };
-
     }
 
 
@@ -107,24 +62,27 @@ export class CouncilEvidenceRequestPlanner {
         "COUNCIL_EVIDENCE_REQUEST",
 
       requester:
-        "COUNCIL",
+        input.requester,
 
       workId:
-        need.workId,
+        input.workId,
 
       objective:
-        need.objective,
+        input.objective,
 
       question:
-        need.question,
+        input.question,
 
       checkpoint:
-        need.checkpoint,
+        input.checkpoint,
 
+      resource:
+        input.resource,
+
+      securityContext:
+        input.securityContext,
     };
-
   }
-
 }
 
 

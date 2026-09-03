@@ -1,6 +1,7 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { queryBus } from "../../../../communication";
+import { createTestSecurityContext } from "../../../../security/context/__tests__/createTestSecurityContext";
 
 import {
   bootCommunication,
@@ -12,11 +13,11 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-013.1 — Council Live GET_CONTENT",
+  "MCK-BI-CANH-CONSULTATION-013.1 � Council Live GET_CONTENT",
   () => {
 
     it(
-      "Council requests live evidence content through Bí Cảnh communication",
+      "Council requests live evidence content through B� C?nh communication",
       async () => {
 
         await bootCommunication();
@@ -35,7 +36,7 @@ describe(
 
         const result =
           invocation.invoke({
-            requester:
+            securityContext: createTestSecurityContext(),            requester:
               "council.member.01",
           });
 
@@ -75,3 +76,5 @@ describe(
 
   },
 );
+
+

@@ -1,8 +1,24 @@
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
+
 export interface CouncilBicanhEvidenceRetrievalRequest {
   readonly requester: string;
 
   readonly resource:
     string;
+
+  /**
+   * Request-scoped security context.
+   *
+   * This context MUST be propagated from
+   * Council → Consultation Channel → Evidence Retrieval.
+   *
+   * No global SecurityContext fallback is permitted.
+   */
+  readonly securityContext:
+    SecurityContext;
 }
 
 

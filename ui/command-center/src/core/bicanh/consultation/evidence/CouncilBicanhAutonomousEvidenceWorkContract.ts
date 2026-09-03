@@ -1,4 +1,9 @@
 import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
+
+import type {
   CouncilBicanhEvidenceDecisionContext,
 } from "./CouncilBicanhEvidenceDecisionContextContract";
 
@@ -43,6 +48,8 @@ export interface CouncilBicanhAutonomousEvidenceWorkRequest {
   readonly resource?:
     string;
 
+  readonly securityContext:
+    SecurityContext;
 }
 
 
@@ -72,14 +79,6 @@ export interface CouncilBicanhAutonomousEvidenceWorkResponse {
   readonly evidenceAvailable:
     boolean;
 
-  /**
-   * Authority evaluation produced from the canonical
-   * evidence bundle.
-   *
-   * Optional for backwards compatibility with existing
-   * observation/snapshot fixtures. New runtime responses
-   * always populate this field.
-   */
   readonly authority?:
     CouncilEvidenceAuthorityEvaluation;
 
@@ -106,5 +105,4 @@ export interface CouncilBicanhAutonomousEvidenceWorkResponse {
 
   readonly createdAt:
     string;
-
 }

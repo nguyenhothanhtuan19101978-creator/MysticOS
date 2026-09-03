@@ -258,17 +258,25 @@ if (
     "INSPECT-REALITY"
   &&
   execution.realityInspection
-    ?.available === true
-  &&
-  execution.realityInspection.report
-    !== null
 ) {
 
   nextRequest = {
+
     ...continuation.request,
 
-    realityInspection:
-      execution.realityInspection.report,
+    realityInspection: {
+
+      status:
+        execution.realityInspection.available
+          === true
+          ? "PASS"
+          : "FAIL",
+
+
+      ...execution.realityInspection,
+
+    },
+
   };
 }
 

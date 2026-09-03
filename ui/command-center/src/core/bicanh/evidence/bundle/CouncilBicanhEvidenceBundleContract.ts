@@ -1,4 +1,8 @@
 import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
+import type {
   CouncilBicanhEvidenceContentResponse,
 } from "../../consultation/evidence/CouncilBicanhEvidenceContentContract";
 
@@ -12,7 +16,6 @@ import type {
 
 
 export interface CouncilBicanhEvidenceBundleRequest {
-
   readonly requester:
     string;
 
@@ -22,11 +25,12 @@ export interface CouncilBicanhEvidenceBundleRequest {
   readonly resource?:
     string;
 
+  readonly securityContext:
+    SecurityContext;
 }
 
 
 export interface CouncilBicanhEvidenceBundle {
-
   readonly kind:
     "COUNCIL_BICANH_EVIDENCE_BUNDLE";
 
@@ -50,12 +54,10 @@ export interface CouncilBicanhEvidenceBundle {
 
   readonly manifest:
     CouncilBicanhEvidenceManifest;
-
 }
 
 
 export interface CouncilBicanhEvidenceManifest {
-
   readonly kind:
     "COUNCIL_BICANH_EVIDENCE_MANIFEST";
 
@@ -81,16 +83,13 @@ export interface CouncilBicanhEvidenceManifest {
 
   readonly complete:
     boolean;
-
 }
 
 
 export interface CouncilBicanhEvidenceBundleInvocation {
-
   invoke(
     request:
       CouncilBicanhEvidenceBundleRequest,
   ):
     Promise<CouncilBicanhEvidenceBundle>;
-
 }

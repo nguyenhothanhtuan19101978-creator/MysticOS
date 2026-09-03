@@ -32,7 +32,7 @@ describe(
 
         const response =
           await invocation.invoke({
-
+            securityContext: createTestSecurityContext(),
             requester:
               "COUNCIL",
 
@@ -90,3 +90,5 @@ describe(
 
   },
 );
+
+

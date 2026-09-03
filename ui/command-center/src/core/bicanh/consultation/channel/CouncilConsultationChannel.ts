@@ -299,27 +299,30 @@ export class CouncilConsultationChannel {
      */
 
     const work =
-      await this.autonomousEvidenceWorkInvocation.invoke({
+  await this.autonomousEvidenceWorkInvocation.invoke({
 
-        workId:
-          request.workId,
+    workId:
+      request.workId,
 
-        objective:
-          request.objective,
+    objective:
+      request.objective,
 
-        requester:
-          request.requester,
+    requester:
+      request.requester,
 
-        checkpoint:
-          request.checkpoint,
+    checkpoint:
+      request.checkpoint,
 
-        question:
-          request.question,
+    question:
+      request.question,
 
-        resource:
-          request.resource,
+    resource:
+      request.resource,
 
-      });
+    securityContext:
+      request.securityContext,
+
+  });
 
 
     return {
@@ -513,30 +516,33 @@ export class CouncilConsultationChannel {
      */
 
     const response =
-      await this.evidenceRequestInvocation.invoke({
+  await this.evidenceRequestInvocation.invoke({
 
-        requester:
-          request.requester,
+    requester:
+      request.requester,
 
-        checkpoint:
-          request.checkpoint,
+    checkpoint:
+      request.checkpoint,
 
-        resource:
-          request.resource,
+    resource:
+      request.resource,
 
-        kind:
-          request.kind,
+    kind:
+      request.kind,
 
-        workId:
-          request.workId,
+    workId:
+      request.workId,
 
-        objective:
-          request.objective,
+    objective:
+      request.objective,
 
-        question:
-          request.question,
+    question:
+      request.question,
 
-      });
+    securityContext:
+      request.securityContext,
+
+  });
 
 
     /*

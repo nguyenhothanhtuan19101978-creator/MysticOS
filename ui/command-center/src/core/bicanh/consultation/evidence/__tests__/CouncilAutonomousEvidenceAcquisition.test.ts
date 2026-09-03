@@ -68,7 +68,7 @@ describe(
 
         const result =
           await councilAutonomousEvidenceAcquisition.acquire({
-
+            securityContext: createTestSecurityContext(),
             ...baseInput,
 
           });
@@ -166,7 +166,7 @@ describe(
 
         const result =
           await councilAutonomousEvidenceAcquisition.acquire({
-
+            securityContext: createTestSecurityContext(),
             ...baseInput,
 
             evidenceAvailable:
@@ -243,7 +243,7 @@ describe(
 
         const result =
           await councilAutonomousEvidenceAcquisition.acquire({
-
+            securityContext: createTestSecurityContext(),
             ...baseInput,
 
             evidenceAvailable:
@@ -327,7 +327,7 @@ describe(
 
         const result =
           await councilAutonomousEvidenceAcquisition.acquire({
-
+            securityContext: createTestSecurityContext(),
             ...baseInput,
 
           });
@@ -400,3 +400,4 @@ describe(
 
   },
 );
+

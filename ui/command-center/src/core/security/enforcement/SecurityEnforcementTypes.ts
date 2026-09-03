@@ -1,10 +1,10 @@
 import type {
   SecurityCapability,
-  SecurityContext
+  SecurityContext,
 } from "../context/SecurityContextTypes";
 
-export interface SecurityEnforcementRequest {
 
+export interface SecurityEnforcementRequest {
   context:
     SecurityContext | null;
 
@@ -16,11 +16,10 @@ export interface SecurityEnforcementRequest {
 
   governanceDecisionId?:
     string;
-
 }
 
-export interface SecurityEnforcementResult {
 
+export interface SecurityEnforcementResult {
   allowed:
     boolean;
 
@@ -49,5 +48,4 @@ export interface SecurityEnforcementResult {
     | "INTEGRITY"
     | "CAPABILITY"
     | "GOVERNANCE";
-
 }

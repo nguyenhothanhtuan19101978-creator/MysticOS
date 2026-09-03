@@ -11,6 +11,10 @@ import type {
   CouncilBicanhEvidenceFileProvider,
 } from "./CouncilBicanhEvidenceFileProvider";
 
+import {
+  securityEnforcementChain,
+} from "../../../security/enforcement/SecurityEnforcementChain";
+
 
 export class CouncilBicanhEvidenceRetrievalService {
 
@@ -35,6 +39,73 @@ export class CouncilBicanhEvidenceRetrievalService {
       CouncilBicanhEvidenceRetrievalRequest,
   ):
     Promise<CouncilBicanhEvidenceRetrievalResponse> {
+
+    /*
+     * ============================================================
+     * SECURITY ENFORCEMENT BOUNDARY
+     *
+     * GET_FILE_EVIDENCE is an evidence-read operation.
+     *
+     * The request-scoped SecurityContext MUST arrive from the
+     * caller. This service MUST NOT:
+     *
+     *   - create a SecurityContext
+     *   - read SecurityContextManager as fallback
+     *   - authenticate again
+     *   - bypass the enforcement chain
+     * ============================================================
+     */
+
+    const security =
+      securityEnforcementChain.enforce({
+
+        context:
+          request.securityContext,
+
+        capability:
+          "EVIDENCE_READ",
+
+        resource:
+          request.resource,
+
+      });
+
+
+    /*
+     * ------------------------------------------------------------
+     * DEFAULT DENY
+     * ------------------------------------------------------------
+     */
+
+    if (!security.allowed) {
+
+      return {
+
+        source:
+          "BICANH",
+
+        capability:
+          "GET_FILE_EVIDENCE",
+
+        available:
+          false,
+
+        evidence:
+          null,
+
+        retrievedAt:
+          new Date().toISOString(),
+
+      };
+
+    }
+
+
+    /*
+     * ------------------------------------------------------------
+     * AUTHORIZED EVIDENCE ACQUISITION
+     * ------------------------------------------------------------
+     */
 
     const file =
       await this.provider.capture(

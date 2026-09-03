@@ -103,27 +103,28 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
        */
 
       const acquisition =
-        await this.acquisition.acquire({
+  await this.acquisition.acquire({
+    requester:
+      request.requester,
 
-          requester:
-            request.requester,
+    workId:
+      request.workId,
 
-          workId:
-            request.workId,
+    objective:
+      request.objective,
 
-          objective:
-            request.objective,
+    question:
+      request.question,
 
-          question:
-            request.question,
+    checkpoint:
+      request.checkpoint,
 
-          checkpoint:
-            request.checkpoint,
+    resource:
+      request.resource,
 
-          resource:
-            request.resource,
-
-        });
+    securityContext:
+      request.securityContext,
+  });
 
 
       /*
@@ -208,7 +209,8 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
           evidenceBundle:
             acquisition.bundle,
-
+          securityContext:
+            request.securityContext,
         });
 
 

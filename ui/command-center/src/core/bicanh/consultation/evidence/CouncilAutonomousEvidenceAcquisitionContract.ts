@@ -14,6 +14,10 @@ import type {
   CouncilBicanhEvidenceBundle,
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
 
 export interface CouncilAutonomousEvidenceAcquisitionInput {
 
@@ -35,6 +39,9 @@ export interface CouncilAutonomousEvidenceAcquisitionInput {
   readonly resource?:
     string;
 
+  readonly securityContext:
+    SecurityContext;
+
   /**
    * Authoritative evidence state already known
    * by the current Council work context.
@@ -47,7 +54,6 @@ export interface CouncilAutonomousEvidenceAcquisitionInput {
 
   readonly evidenceComplete?:
     boolean;
-
 }
 
 
@@ -70,5 +76,4 @@ export interface CouncilAutonomousEvidenceAcquisitionResult {
 
   readonly bundle:
     CouncilBicanhEvidenceBundle | null;
-
 }

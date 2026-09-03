@@ -1,6 +1,7 @@
-﻿import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { queryBus } from "../../../../communication";
+import { createTestSecurityContext } from "../../../../security/context/__tests__/createTestSecurityContext";
 
 import {
   CouncilBicanhEvidenceContentSurface,
@@ -8,11 +9,11 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-013.2 — Council GET_CONTENT Request Surface",
+  "MCK-BI-CANH-CONSULTATION-013.2 � Council GET_CONTENT Request Surface",
   () => {
 
     it(
-      "provides a direct Council request surface to Bí Cảnh",
+      "provides a direct Council request surface to B� C?nh",
       () => {
 
         const liveContent = {
@@ -94,7 +95,7 @@ describe(
 
 
     it(
-      "preserves unavailable state when Bí Cảnh has no content",
+      "preserves unavailable state when B� C?nh has no content",
       () => {
 
         const executeSpy =
@@ -152,3 +153,4 @@ describe(
 
   },
 );
+

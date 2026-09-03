@@ -31,7 +31,7 @@ describe(
 
         const result =
           await service.retrieve({
-
+            securityContext: createTestSecurityContext(),
             requester:
               "COUNCIL",
 
@@ -72,3 +72,5 @@ describe(
 
   },
 );
+
+

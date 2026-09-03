@@ -27,7 +27,7 @@ describe(
 
         const response =
           await invocation.invoke({
-            requester: "COUNCIL",
+            securityContext: createTestSecurityContext(),            requester: "COUNCIL",
 
             resource:
               "http://localhost:5173/evidence/read-live-dashboard.mjs",
@@ -74,3 +74,4 @@ expect(response?.evidence?.content)
 
   },
 );
+

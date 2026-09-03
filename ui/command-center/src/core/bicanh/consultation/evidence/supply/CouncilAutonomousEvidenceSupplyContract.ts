@@ -1,38 +1,72 @@
+import type {
+  SecurityContext,
+} from "../../../../security/context/SecurityContextTypes";
+
+
 export const COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY_QUERY =
   "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY" as const;
+
 
 export type EvidenceSupplyAvailability =
   | "AVAILABLE"
   | "UNAVAILABLE";
 
+
 export type EvidenceSupplyGrounding =
   | "GROUNDED"
   | "UNGROUNDED";
 
+
 export interface CouncilAutonomousEvidenceSupplyRequest {
-  readonly requester: string;
-  readonly checkpoint: string;
-  readonly work: string;
-  readonly question: string;
-  readonly resource?: string;
+
+  readonly requester:
+    string;
+
+  readonly checkpoint:
+    string;
+
+  readonly work:
+    string;
+
+  readonly question:
+    string;
+
+  readonly resource?:
+    string;
+
+  readonly securityContext:
+    SecurityContext;
+
 }
+
 
 export interface CouncilAutonomousEvidenceSupplyReference {
-  readonly kind: "QUERY";
-  readonly reference: string;
-  readonly description: string;
+
+  readonly kind:
+    "QUERY";
+
+  readonly reference:
+    string;
+
+  readonly description:
+    string;
+
 }
 
+
 export interface CouncilAutonomousEvidenceSupplyResponse {
+
   readonly kind:
     "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY_RESPONSE";
 
-  readonly source: "BICANH";
+  readonly source:
+    "BICANH";
 
   readonly capability:
     "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY";
 
-  readonly accepted: boolean;
+  readonly accepted:
+    boolean;
 
   readonly availability:
     EvidenceSupplyAvailability;
@@ -40,15 +74,22 @@ export interface CouncilAutonomousEvidenceSupplyResponse {
   readonly grounding:
     EvidenceSupplyGrounding;
 
-  readonly work: string;
-  readonly question: string;
+  readonly work:
+    string;
 
-  readonly evidence: unknown | null;
+  readonly question:
+    string;
+
+  readonly evidence:
+    unknown | null;
 
   readonly references:
     readonly CouncilAutonomousEvidenceSupplyReference[];
 
-  readonly reason?: string;
+  readonly reason?:
+    string;
 
-  readonly suppliedAt: string;
+  readonly suppliedAt:
+    string;
+
 }

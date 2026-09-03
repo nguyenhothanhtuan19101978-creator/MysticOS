@@ -2,17 +2,25 @@ import {
   CouncilBicanhEvidenceBundleInvocation,
 } from "./CouncilBicanhEvidenceBundleInvocation";
 
+
 import {
   CouncilBicanhEvidenceFindingConsumer,
 } from "./CouncilBicanhEvidenceFindingConsumer";
+
 
 import type {
   CouncilBicanhEvidenceBundle,
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
+
 import type {
   CouncilBicanhRealityDiagnostics,
 } from "./CouncilBicanhRealityAssessmentContract";
+
+
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
 
 
 export interface CouncilBicanhRealityAssessment {
@@ -78,6 +86,9 @@ export interface CouncilBicanhRealityAssessmentRequest {
   readonly resource?:
     string;
 
+  readonly securityContext:
+    SecurityContext;
+
   readonly evidenceBundle?:
     CouncilBicanhEvidenceBundle;
 
@@ -104,10 +115,14 @@ export class CouncilBicanhRealityAssessmentInvocation {
      *
      * Only acquire here when this invocation is used
      * independently of Autonomous Evidence Work.
+     *
+     * When acquisition is required, the same request-scoped
+     * SecurityContext MUST cross the evidence boundary.
      */
     const bundle =
       request.evidenceBundle ??
       await this.bundle.invoke({
+
         requester:
           request.requester,
 
@@ -116,6 +131,10 @@ export class CouncilBicanhRealityAssessmentInvocation {
 
         resource:
           request.resource,
+
+        securityContext:
+          request.securityContext,
+
       });
 
 

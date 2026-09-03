@@ -19,6 +19,11 @@ import type {
 } from "./CouncilEvidenceAuthorityEvaluatorContract";
 
 
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
+
 export interface CouncilAutonomousEvidenceDecisionBridgeInput {
 
   readonly checkpoint:
@@ -38,6 +43,9 @@ export interface CouncilAutonomousEvidenceDecisionBridgeInput {
 
   readonly resource?:
     string;
+
+  readonly securityContext:
+    SecurityContext;
 
   readonly evidenceAvailable?:
     boolean;
@@ -101,6 +109,9 @@ export class CouncilAutonomousEvidenceDecisionBridge {
       resource:
         input.resource,
 
+      securityContext:
+        input.securityContext,
+
       evidenceAvailable:
         input.evidenceAvailable,
 
@@ -156,7 +167,7 @@ export class CouncilAutonomousEvidenceDecisionBridge {
 
 
     const evidenceRequired =
-  acquisitionResult.need.needed;
+      acquisitionResult.need.needed;
 
 
     /*

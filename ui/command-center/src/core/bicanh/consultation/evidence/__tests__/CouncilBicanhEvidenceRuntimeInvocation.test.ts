@@ -107,7 +107,7 @@ describe(
 
         const response =
           invocation.invoke({
-
+            securityContext: createTestSecurityContext(),
             requester:
               "council.member.01",
 
@@ -182,7 +182,7 @@ describe(
 
         const response =
           invocation.invoke({
-
+            securityContext: createTestSecurityContext(),
             requester:
               "council.member.02",
 
@@ -244,3 +244,4 @@ describe(
 
   },
 );
+

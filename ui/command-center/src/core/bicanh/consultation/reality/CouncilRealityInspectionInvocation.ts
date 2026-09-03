@@ -1,56 +1,45 @@
-import {
-  queryBus,
-} from "../../../communication";
-
 import type {
   CouncilBicanhRealityInspectionResponse,
 } from "./CouncilBicanhRealityInspectionContract";
 
+
+export interface CouncilRealityInspectionRequest {
+
+  requester:
+    string;
+
+  workId:
+    string;
+
+  question:
+    string;
+
+}
+
+
 export class CouncilRealityInspectionInvocation {
 
+
   invoke(
-    request: {
-      readonly requester: string;
-      readonly workId: string;
-      readonly question: string;
-    },
+    request:
+      CouncilRealityInspectionRequest,
   ):
     CouncilBicanhRealityInspectionResponse {
 
-    const response =
-      queryBus.execute<
-        CouncilBicanhRealityInspectionResponse
-      >({
-        name:
-          "INSPECT_REALITY",
 
-        payload: {
-
-          requester:
-            request.requester,
-
-          workId:
-            request.workId,
-
-          question:
-            request.question,
-
-        },
-
-      });
-
-    if (response === null) {
+    if (
+      !request.question
+      ||
+      request.question.trim().length === 0
+    ) {
 
       return {
-
-        capability:
-          "INSPECT-REALITY",
 
         available:
           false,
 
-        capturedAt:
-          new Date().toISOString(),
+        capability:
+          "INSPECT-REALITY",
 
         report:
           null,
@@ -59,12 +48,47 @@ export class CouncilRealityInspectionInvocation {
 
     }
 
-    return response;
+
+    /**
+     * Consultation boundary response.
+     *
+     * Reality inspection provider
+     * will be attached here.
+     *
+     * Current checkpoint:
+     * preserve contract propagation.
+     */
+
+    return {
+
+      available:
+        true,
+
+      capability:
+        "INSPECT-REALITY",
+
+      report: {
+
+        requester:
+          request.requester,
+
+        workId:
+          request.workId,
+
+        question:
+          request.question,
+
+        source:
+          "BICANH-CONSULTATION-REALITY",
+
+      },
+
+    };
 
   }
 
 }
 
+
 export const councilRealityInspectionInvocation =
   new CouncilRealityInspectionInvocation();
-

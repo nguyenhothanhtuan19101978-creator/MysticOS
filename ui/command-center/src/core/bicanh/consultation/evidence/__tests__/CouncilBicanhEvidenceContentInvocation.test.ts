@@ -1,16 +1,17 @@
-﻿import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { queryBus } from "../../../../communication";
+import { createTestSecurityContext } from "../../../../security/context/__tests__/createTestSecurityContext";
 
 import {
   CouncilBicanhEvidenceContentInvocation,
 } from "../CouncilBicanhEvidenceContentInvocation";
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-013.1 — Council Live GET_CONTENT Verification",
+  "MCK-BI-CANH-CONSULTATION-013.1 � Council Live GET_CONTENT Verification",
   () => {
     it(
-      "allows Council to request live evidence content through Bí Cảnh",
+      "allows Council to request live evidence content through B� C?nh",
       () => {
         const liveContent = {
           checkpoint:
@@ -36,7 +37,7 @@ describe(
 
         const result =
           invocation.invoke({
-            requester:
+            securityContext: createTestSecurityContext(),            requester:
               "council.member.01",
           });
 
@@ -88,7 +89,7 @@ describe(
 
         const result =
           invocation.invoke({
-            requester:
+            securityContext: createTestSecurityContext(),            requester:
               "council.member.02",
           });
 
@@ -111,3 +112,5 @@ describe(
     );
   },
 );
+
+

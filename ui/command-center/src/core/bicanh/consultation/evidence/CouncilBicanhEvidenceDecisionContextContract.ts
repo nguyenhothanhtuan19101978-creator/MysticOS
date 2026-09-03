@@ -10,6 +10,10 @@ import type {
   CouncilBicanhRealityDiagnostics,
 } from "./CouncilBicanhRealityAssessmentContract";
 
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
 
 export type CouncilBicanhEvidenceDecisionAssessment =
   | "OBSERVED"
@@ -46,6 +50,9 @@ export interface CouncilBicanhEvidenceDecisionContextRequest {
   readonly evidenceBundle?:
     CouncilBicanhEvidenceBundle;
 
+  readonly securityContext:
+    SecurityContext;
+
 }
 
 
@@ -77,8 +84,9 @@ export interface CouncilBicanhEvidenceDecisionContextResponse {
 
   readonly decisionReady:
     boolean;
+
   readonly realityDiagnostics:
-  CouncilBicanhRealityDiagnostics;
+    CouncilBicanhRealityDiagnostics;
 
   readonly dashboardSnapshot:
     EvidenceContentSnapshot | null;

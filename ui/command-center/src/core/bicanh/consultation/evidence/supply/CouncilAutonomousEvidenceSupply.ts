@@ -2,6 +2,7 @@ import {
   CouncilBicanhEvidenceBundleInvocation,
 } from "../CouncilBicanhEvidenceBundleInvocation";
 
+
 import type {
   CouncilAutonomousEvidenceSupplyRequest,
   CouncilAutonomousEvidenceSupplyResponse,
@@ -86,6 +87,9 @@ export class CouncilAutonomousEvidenceSupply {
           resource:
             request.resource,
 
+          securityContext:
+            request.securityContext,
+
         });
 
 
@@ -107,7 +111,7 @@ export class CouncilAutonomousEvidenceSupply {
             "GET_EVIDENCE_BUNDLE",
 
           description:
-            "Live Council Evidence Bundle supplied by B� C?nh.",
+            "Live Council Evidence Bundle supplied by Bí Cảnh.",
         },
 
         {
@@ -118,7 +122,7 @@ export class CouncilAutonomousEvidenceSupply {
             "GET_CONTENT",
 
           description:
-            "Live B� C?nh content evidence source.",
+            "Live Bí Cảnh content evidence source.",
         },
 
         {
@@ -129,7 +133,7 @@ export class CouncilAutonomousEvidenceSupply {
             "GET_RUNTIME",
 
           description:
-            "Live B� C?nh runtime evidence source.",
+            "Live Bí Cảnh runtime evidence source.",
         },
 
         {
@@ -140,7 +144,7 @@ export class CouncilAutonomousEvidenceSupply {
             "GET_FILE_EVIDENCE",
 
           description:
-            "Live B� C?nh file evidence source.",
+            "Live Bí Cảnh file evidence source.",
         },
 
       ];

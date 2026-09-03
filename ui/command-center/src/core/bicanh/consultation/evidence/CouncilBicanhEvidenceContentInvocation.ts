@@ -1,28 +1,48 @@
-﻿import { queryBus } from "../../../communication";
+﻿import {
+  queryBus,
+} from "../../../communication";
 
 import type {
   CouncilBicanhEvidenceContentRequest,
   CouncilBicanhEvidenceContentResponse,
 } from "./CouncilBicanhEvidenceContentContract";
 
+
 export class CouncilBicanhEvidenceContentInvocation {
+
   invoke(
-    request: CouncilBicanhEvidenceContentRequest,
-  ): CouncilBicanhEvidenceContentResponse {
-    void request;
+    request:
+      CouncilBicanhEvidenceContentRequest,
+  ):
+    CouncilBicanhEvidenceContentResponse {
 
     const content =
       queryBus.execute({
-        name: "GET_CONTENT",
+        name:
+          "GET_CONTENT",
+
+        payload: {
+          requester:
+            request.requester,
+
+          securityContext:
+            request.securityContext,
+        },
       });
 
     return {
-      source: "BICANH",
-      capability: "GET_CONTENT",
+      source:
+        "BICANH",
+
+      capability:
+        "GET_CONTENT",
+
       available:
         content !== null &&
         content !== undefined,
+
       content,
+
       retrievedAt:
         new Date().toISOString(),
     };

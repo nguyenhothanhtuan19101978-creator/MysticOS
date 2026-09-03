@@ -1,5 +1,9 @@
-export interface CouncilEvidenceRequest {
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
 
+
+export interface CouncilEvidenceRequest {
   readonly kind:
     "COUNCIL_EVIDENCE_REQUEST";
 
@@ -21,4 +25,6 @@ export interface CouncilEvidenceRequest {
   readonly resource?:
     string;
 
+  readonly securityContext:
+    SecurityContext;
 }

@@ -1,4 +1,4 @@
-﻿import {
+import {
   describe,
   expect,
   it,
@@ -17,7 +17,7 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-AUTONOMY-001.3 — Autonomous Work Execution Runtime",
+  "MCK-BI-CANH-AUTONOMY-001.3 � Autonomous Work Execution Runtime",
   () => {
 
     it(
@@ -36,7 +36,7 @@ describe(
 
 
         const objective =
-          "Council autonomously executes live Bí Cảnh evidence work without manual content extraction.";
+          "Council autonomously executes live B� C?nh evidence work without manual content extraction.";
 
 
         const result =
@@ -53,7 +53,7 @@ describe(
               "MCK-BI-CANH-AUTONOMY-001.3",
 
             question:
-              "Can Council autonomously execute the complete Bí Cảnh evidence work lifecycle?",
+              "Can Council autonomously execute the complete B� C?nh evidence work lifecycle?",
 
           });
 
@@ -173,3 +173,4 @@ describe(
   },
 
 );
+

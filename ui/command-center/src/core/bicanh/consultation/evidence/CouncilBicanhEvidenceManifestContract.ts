@@ -2,6 +2,10 @@ import type {
   CouncilBicanhEvidenceManifest,
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
 
 export type {
   CouncilBicanhEvidenceManifest,
@@ -18,6 +22,9 @@ export interface CouncilBicanhEvidenceManifestRequest {
 
   readonly resource?:
     string;
+
+  readonly securityContext:
+    SecurityContext;
 
 }
 
