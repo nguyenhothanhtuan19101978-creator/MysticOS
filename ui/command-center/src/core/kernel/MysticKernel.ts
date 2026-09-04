@@ -1,92 +1,91 @@
-import {
- eventBus
+﻿import {
+    eventBus
 } from "./EventBus";
 
-
 import {
- memoryCore
+    memoryCore
 } from "./MemoryCore";
 
-
 import {
- identityCore
+    identityCore
 } from "./IdentityCore";
 
-
 import {
- securityGuard
+    securityGuard
 } from "./SecurityGuard";
 
+import {
+    securityContextManager
+} from "../security/context/SecurityContextManager";
 
 
 class MysticKernel {
 
+    status = "OFFLINE";
 
- status="OFFLINE";
+    boot() {
 
+        console.log(
+            "🜂 MysticOS Kernel Booting..."
+        );
 
- boot(){
+        if (!securityContextManager.hasContext()) {
+            securityGuard.bootstrap();
+        }
 
+        const context =
+            securityContextManager.getContext();
 
-  console.log(
-   "🜂 MysticOS Kernel Booting..."
-  );
+        if (
+            !securityGuard.authenticate(context)
+        ) {
+            console.log(
+                "🔴 MysticOS Kernel security activation denied"
+            );
 
+            return;
+        }
 
-  if(
-   securityGuard.authenticate()
-  ){
+        this.status = "ONLINE";
 
-   this.status="ONLINE";
+        memoryCore.remember({
 
+            id: "boot-001",
 
-   memoryCore.remember({
+            type: "system",
 
-    id:"boot-001",
+            content:
+                "MysticOS Kernel initialized",
 
-    type:"system",
+            timestamp:
+                Date.now()
 
-    content:
-    "MysticOS Kernel initialized",
+        });
 
-    timestamp:
-    Date.now()
+        eventBus.emit(
+            "kernel.ready"
+        );
 
-   });
+        console.log(
+            "🟢 MysticOS Kernel ONLINE"
+        );
+    }
 
+    getStatus() {
 
-   eventBus.emit(
-    "kernel.ready"
-   );
+        return {
 
+            status: this.status,
 
-   console.log(
-    "🟢 MysticOS Kernel ONLINE"
-   );
+            founder:
+                identityCore.getIdentity()
 
-  }
+        };
 
-
- }
-
-
-
- getStatus(){
-
-  return {
-
-   status:this.status,
-
-   founder:
-   identityCore.getIdentity()
-
-  }
-
- }
-
+    }
 
 }
 
 
 export const mysticKernel =
- new MysticKernel();
+    new MysticKernel();
