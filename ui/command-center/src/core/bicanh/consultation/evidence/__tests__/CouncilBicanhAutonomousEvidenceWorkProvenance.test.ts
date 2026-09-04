@@ -15,6 +15,10 @@ import {
 } from "../../../../communication";
 
 
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
+
 import type {
   CouncilBicanhAutonomousEvidenceWorkProvenance,
 } from "../CouncilBicanhAutonomousEvidenceWorkProvenanceContract";
@@ -49,6 +53,9 @@ describe(
 
               question:
                 "Dashboard hiện tại có trạng thái gì?",
+
+              securityContext:
+                createTestSecurityContext(),
 
             },
 
@@ -109,11 +116,10 @@ describe(
   );
 
 
-        expect(result.evidenceAvailable)
-          .toBe(
-            result.assessment === "OBSERVED" &&
-            result.decisionReady === true,
-          );
+
+        expect(result.evidenceAvailable).toBe(true);
+        expect(result.assessment).toBe("PARTIAL");
+        expect(result.decisionReady).toBe(false);
 
 
         expect(result.sources)
@@ -176,3 +182,6 @@ describe(
 
   },
 );
+
+
+

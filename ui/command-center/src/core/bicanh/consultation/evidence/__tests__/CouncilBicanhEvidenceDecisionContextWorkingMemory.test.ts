@@ -1,4 +1,4 @@
-import {
+﻿import {
   describe,
   expect,
   it,
@@ -21,7 +21,7 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-014.5 — Council Evidence Decision Context Working Memory",
+  "MCK-BI-CANH-CONSULTATION-014.5 â€” Council Evidence Decision Context Working Memory",
   () => {
 
     it(
@@ -33,7 +33,15 @@ describe(
 
         
         const securityContext =
-          createTestSecurityContext();
+          {
+            ...createTestSecurityContext(),
+            authorization: {
+              capabilities: [
+                "EVIDENCE_READ",
+                "MEMORY_READ",
+              ],
+            },
+          };
 
         const result =
           await queryBus.executeAsync<{
@@ -116,7 +124,7 @@ describe(
                 "MCK-BI-CANH-CONSULTATION-014.5",
 
               question:
-                "Dashboard hiện tại có trạng thái gì?",
+                "Dashboard hiá»‡n táº¡i cÃ³ tráº¡ng thÃ¡i gÃ¬?",
 
               securityContext,
 
@@ -360,7 +368,7 @@ expect(
   recalled[0].question,
 )
   .toBe(
-    "Dashboard hiện tại có trạng thái gì?",
+    "Dashboard hiá»‡n táº¡i cÃ³ tráº¡ng thÃ¡i gÃ¬?",
   );
 
 
@@ -482,6 +490,7 @@ console.log(
 
   },
 );
+
 
 
 

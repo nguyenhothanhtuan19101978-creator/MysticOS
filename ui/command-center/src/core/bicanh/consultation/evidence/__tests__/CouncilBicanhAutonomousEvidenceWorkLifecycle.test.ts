@@ -1,4 +1,4 @@
-import {
+﻿import {
   describe,
   expect,
   it,
@@ -9,6 +9,10 @@ import {
   queryBus,
 } from "../../../../communication";
 
+
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
 
 import type {
   CouncilBicanhAutonomousEvidenceWorkResponse,
@@ -21,7 +25,7 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-AUTONOMY-001.2 — Autonomous Work Lifecycle",
+  "MCK-BI-CANH-AUTONOMY-001.2 â€” Autonomous Work Lifecycle",
   () => {
 
     it(
@@ -55,6 +59,9 @@ describe(
 
               question:
                 "Can Council execute autonomous evidence work through a complete lifecycle?",
+
+              securityContext:
+                createTestSecurityContext(),
 
             },
 

@@ -1,4 +1,4 @@
-import {
+﻿import {
   describe,
   expect,
   it,
@@ -25,7 +25,7 @@ import {
 } from "../../../../security/context/__tests__/createTestSecurityContext";
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-015.4 — Council Autonomous Evidence Work",
+  "MCK-BI-CANH-CONSULTATION-015.4 â€” Council Autonomous Evidence Work",
   () => {
 
     it(
@@ -52,7 +52,7 @@ describe(
         "MCK-BI-CANH-CONSULTATION-015.4",
 
       question:
-        "Dashboard hiện tại có trạng thái gì?",
+        "Dashboard hiá»‡n táº¡i cÃ³ tráº¡ng thÃ¡i gÃ¬?",
 
       securityContext:
         createTestSecurityContext(),
@@ -310,6 +310,16 @@ expect(
               checkpoint:
                 result.checkpoint,
 
+              securityContext: {
+                ...createTestSecurityContext(),
+                authorization: {
+                  capabilities: [
+                    "EVIDENCE_READ",
+                    "MEMORY_READ",
+                  ],
+                },
+              },
+
             },
 
           });
@@ -341,7 +351,7 @@ expect(
           recalled[0].question,
         )
           .toBe(
-            "Dashboard hiện tại có trạng thái gì?",
+            "Dashboard hiá»‡n táº¡i cÃ³ tráº¡ng thÃ¡i gÃ¬?",
           );
 
 
@@ -393,4 +403,5 @@ expect(
 
   },
 );
+
 

@@ -1,4 +1,4 @@
-import {
+﻿import {
   describe,
   expect,
   it,
@@ -9,9 +9,15 @@ import {
 } from "../../../../communication";
 
 
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
+
 import type {
   CouncilBicanhAutonomousEvidenceWorkResponse,
 } from "../CouncilBicanhAutonomousEvidenceWorkContract";
+
+
 
 
 import type {
@@ -25,7 +31,7 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-AUTONOMY-001.1 — Autonomous Work Identity & Objective",
+  "MCK-BI-CANH-AUTONOMY-001.1 â€” Autonomous Work Identity & Objective",
   () => {
 
     it(
@@ -40,7 +46,7 @@ describe(
 
 
         const objective =
-          "Verify that Council can autonomously retrieve and establish live Bí Cảnh evidence without manual content extraction.";
+          "Verify that Council can autonomously retrieve and establish live BÃ­ Cáº£nh evidence without manual content extraction.";
 
 
         const request = {
@@ -56,7 +62,10 @@ describe(
             "MCK-BI-CANH-AUTONOMY-001.1",
 
           question:
-            "Can Council retrieve the current Bí Cảnh evidence autonomously?",
+            "Can Council retrieve the current BÃ­ Cáº£nh evidence autonomously?",
+
+          securityContext:
+            createTestSecurityContext(),
 
         };
 
@@ -121,3 +130,4 @@ describe(
   },
 
 );
+
