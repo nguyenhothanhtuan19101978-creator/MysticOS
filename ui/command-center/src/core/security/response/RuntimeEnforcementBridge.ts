@@ -1,4 +1,4 @@
-import type {
+﻿import type {
 
     RuntimeEnforcementRequest
 
@@ -121,7 +121,29 @@ export class RuntimeEnforcementBridge {
 
 
 
-        const command = {
+        
+        const enforcementRequest =
+            actionEvent.enforcementRequest;
+
+        if (
+            enforcementRequest.status !==
+            "AUTHORIZED"
+        ) {
+
+            return;
+
+        }
+
+        if (
+            !enforcementRequest
+                .responsePlan
+                .approved
+        ) {
+
+            return;
+
+        }
+const command = {
 
 
             id:
@@ -185,3 +207,4 @@ export class RuntimeEnforcementBridge {
 export const runtimeEnforcementBridge =
 
     new RuntimeEnforcementBridge();
+

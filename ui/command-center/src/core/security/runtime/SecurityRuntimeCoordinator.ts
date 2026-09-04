@@ -1,4 +1,4 @@
-import type {
+﻿import type {
     SecurityEventRecord
 }
 from "../events/SecurityEventTypes";
@@ -213,55 +213,40 @@ export class SecurityRuntimeCoordinator {
                 responsePlan
 
         });
-
-
-
-
-
         const enforcementRequest = {
-
 
             id:
                 crypto.randomUUID(),
 
-
             responsePlan,
 
-
             status:
-                "PENDING" as const,
-
+                responsePlan.approved
+                    ? "AUTHORIZED" as const
+                    : "BLOCKED" as const,
 
             requestedAt:
                 Date.now()
 
-
         };
 
-
-
-
-
         const actionEvent =
-
             runtimeEnforcementBridge
                 .createActionEvent(
-
                     enforcementRequest
-
                 );
 
+        if (
+            enforcementRequest.status ===
+            "AUTHORIZED"
+        ) {
 
-        runtimeEnforcementBridge
-            .dispatchAction(
+            runtimeEnforcementBridge
+                .dispatchAction(
+                    actionEvent
+                );
 
-                actionEvent
-
-            );
-
-
-
-
+        }
 
         securityAuditTimelineRegistry.record({
 
@@ -275,7 +260,10 @@ export class SecurityRuntimeCoordinator {
                 actionEvent.id,
 
             description:
-                "Runtime security action created",
+                enforcementRequest.status ===
+                "AUTHORIZED"
+                    ? "Runtime security action authorized"
+                    : "Runtime security action blocked pending governance",
 
             timestamp:
                 Date.now(),
@@ -322,4 +310,5 @@ export class SecurityRuntimeCoordinator {
 export const securityRuntimeCoordinator =
 
     new SecurityRuntimeCoordinator();
+
 
