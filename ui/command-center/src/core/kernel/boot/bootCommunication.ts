@@ -1,4 +1,4 @@
-import {
+﻿import {
   queryBus,
 } from "../../communication";
 
@@ -116,19 +116,19 @@ import type {
  * MysticOS Communication Boot
  *
  * Council
- *   ↓
+ *   â†“
  * Consultation Channel
- *   ↓
- * Bí Cảnh
- *   ↓
+ *   â†“
+ * BÃ­ Cáº£nh
+ *   â†“
  * Evidence
- *   ├── GET_CONTENT
- *   ├── GET_RUNTIME
- *   ├── GET_FILE_EVIDENCE
- *   ├── GET_EVIDENCE_MANIFEST
- *   ├── GET_EVIDENCE_BUNDLE
- *   ├── GET_BICANH_REALITY_ASSESSMENT
- *   └── GET_BICANH_EVIDENCE_DECISION_CONTEXT
+ *   â”œâ”€â”€ GET_CONTENT
+ *   â”œâ”€â”€ GET_RUNTIME
+ *   â”œâ”€â”€ GET_FILE_EVIDENCE
+ *   â”œâ”€â”€ GET_EVIDENCE_MANIFEST
+ *   â”œâ”€â”€ GET_EVIDENCE_BUNDLE
+ *   â”œâ”€â”€ GET_BICANH_REALITY_ASSESSMENT
+ *   â””â”€â”€ GET_BICANH_EVIDENCE_DECISION_CONTEXT
  *
  * Decision Context is the 014.x bridge between
  * observed Reality Evidence and Council decision readiness.
@@ -198,7 +198,7 @@ export async function bootCommunication(
    * ============================================================
    * EVIDENCE CONTENT
    *
-   * Council → Bí Cảnh → GET_CONTENT → live DOM
+   * Council â†’ BÃ­ Cáº£nh â†’ GET_CONTENT â†’ live DOM
    * ============================================================
    */
 
@@ -251,7 +251,7 @@ export async function bootCommunication(
    * ============================================================
    * DASHBOARD SNAPSHOT
    *
-   * Council → Bí Cảnh → live browser surface
+   * Council â†’ BÃ­ Cáº£nh â†’ live browser surface
    * ============================================================
    */
 
@@ -343,7 +343,7 @@ export async function bootCommunication(
    * ============================================================
    * RUNTIME SNAPSHOT
    *
-   * Council → Bí Cảnh → GET_RUNTIME
+   * Council â†’ BÃ­ Cáº£nh â†’ GET_RUNTIME
    * ============================================================
    */
 
@@ -418,10 +418,10 @@ export async function bootCommunication(
    * ============================================================
    * FILE EVIDENCE RETRIEVAL
    *
-   * Council → Bí Cảnh → GET_FILE_EVIDENCE
-   *       ↓
+   * Council â†’ BÃ­ Cáº£nh â†’ GET_FILE_EVIDENCE
+   *       â†“
    * CouncilBicanhEvidenceRetrievalService
-   *       ↓
+   *       â†“
    * CouncilBicanhEvidenceFileProvider
    * ============================================================
    */
@@ -465,7 +465,7 @@ export async function bootCommunication(
    * GET_RUNTIME
    * GET_FILE_EVIDENCE
    * GET_MANIFEST
-   *       ↓
+   *       â†“
    * CouncilBicanhEvidenceBundleAssembler
    * ============================================================
    */
@@ -517,11 +517,11 @@ export async function bootCommunication(
    * 014.1
    *
    * Evidence Bundle
-   *       ↓
+   *       â†“
    * Evidence Finding Consumer
-   *       ↓
+   *       â†“
    * OBSERVED / PARTIAL / UNAVAILABLE
-   *       ↓
+   *       â†“
    * INFO / WARNING / CRITICAL
    * ============================================================
    */
@@ -757,7 +757,7 @@ export async function bootCommunication(
    * Dashboard Snapshot
    *       +
    * Evidence Content
-   *       ↓
+   *       â†“
    * Council Evidence Decision Context
    *
    * decisionReady =
@@ -1165,10 +1165,10 @@ export async function bootCommunication(
    * Final communication surface:
    *
    * Council
-   *   ↓
+   *   â†“
    * Consultation Channel
-   *   ↓
-   * Bí Cảnh
+   *   â†“
+   * BÃ­ Cáº£nh
    * ============================================================
    */
 
