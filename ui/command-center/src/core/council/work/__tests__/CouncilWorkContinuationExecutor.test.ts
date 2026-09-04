@@ -22,7 +22,7 @@ describe(
 
     it(
       "executes INSPECT-REALITY through the consultation boundary",
-      () => {
+       async () => {
 
         const continuation:
           CouncilWorkContinuation = {
@@ -60,10 +60,9 @@ describe(
         };
 
         const result =
-          councilWorkContinuationExecutor
-            .execute(
-              continuation,
-            );
+ await councilWorkContinuationExecutor.execute(
+    continuation,
+  );
 
         expect(
           result.action,

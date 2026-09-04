@@ -189,7 +189,7 @@ securityContext:
 );
 
 const execution =
-  councilWorkContinuationExecutor.execute(
+  await councilWorkContinuationExecutor.execute(
     continuation,
   );
 
