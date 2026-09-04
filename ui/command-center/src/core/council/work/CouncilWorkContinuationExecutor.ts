@@ -57,32 +57,34 @@ export class CouncilWorkContinuationExecutor {
 
       case "ACQUIRE-EVIDENCE": {
 
-        const evidenceWork =
-          await queryBus.executeAsync({
-            name:
-              "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK",
+  const evidenceWork =
+    await queryBus.executeAsync({
+      name:
+        "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK",
 
-            payload: {
-              requester:
-                continuation.request.requester,
+      payload: {
+        requester:
+          continuation.request.requester,
 
-              workId:
-                continuation.request.workId,
+        workId:
+          continuation.request.workId,
 
-              objective:
-                continuation.request.objective,
+        objective:
+          continuation.request.objective,
 
-              checkpoint:
-                continuation.request.checkpoint,
+        checkpoint:
+          continuation.request.checkpoint,
 
-              question:
-                continuation.request.question,
+        question:
+          continuation.request.question,
 
-              resource:
-                continuation.request.resource,
-            },
-          });
+        resource:
+          continuation.request.resource,
 
+        securityContext:
+          continuation.request.securityContext,
+      },
+    });
         return {
 
           action:
@@ -154,27 +156,30 @@ export class CouncilWorkContinuationExecutor {
       }
 
 
-      case "COMPLETE-DECISION-CONTEXT": {
+     case "COMPLETE-DECISION-CONTEXT": {
 
-        const decisionContext =
-          await queryBus.executeAsync({
-            name:
-              "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
+  const decisionContext =
+    await queryBus.executeAsync({
+      name:
+        "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
 
-            payload: {
-              requester:
-                continuation.request.requester,
+      payload: {
+        requester:
+          continuation.request.requester,
 
-              checkpoint:
-                continuation.request.checkpoint,
+        checkpoint:
+          continuation.request.checkpoint,
 
-              question:
-                continuation.request.question,
+        question:
+          continuation.request.question,
 
-              resource:
-                continuation.request.resource,
-            },
-          });
+        resource:
+          continuation.request.resource,
+
+        securityContext:
+          continuation.request.securityContext,
+      },
+    });
 
 
         const executed =
