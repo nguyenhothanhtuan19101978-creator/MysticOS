@@ -21,7 +21,7 @@ class IdentityService {
 
     id: "FOUNDER-001",
 
-    name: "Founder",
+    name: "Nguyễn Hồ Thanh Tuấn",
 
     role: "System Founder",
 
