@@ -1,38 +1,34 @@
-﻿// src/core/runtime/RuntimeSelfHealingEngine.ts
-
-
-import type {
+﻿import type {
     RuntimeHealthReport
 } from "./RuntimeHealthMonitor";
-
 
 import {
     RuntimeFailureDetector
 } from "./RuntimeFailureDetector";
 
-
 import type {
     RuntimeFailureReport
 } from "./RuntimeFailureDetector";
-
 
 import {
     RuntimeRecoveryStrategy
 } from "./RuntimeRecoveryStrategy";
 
-
 import type {
     RuntimeRecoveryPlan
 } from "./RuntimeRecoveryStrategy";
-
 
 import {
     RuntimeRegistry
 } from "./RuntimeRegistry";
 
+import {
+    securityContextManager
+} from "../security/context/SecurityContextManager";
 
-
-
+import {
+    securityEnforcementChain
+} from "../security/enforcement/SecurityEnforcementChain";
 
 
 
@@ -40,16 +36,9 @@ import {
  * Healing execution status
  */
 export type HealingStatus =
-
     | "SUCCESS"
-
     | "FAILED"
-
     | "SKIPPED";
-
-
-
-
 
 
 
@@ -57,160 +46,101 @@ export type HealingStatus =
  * Healing report
  */
 export interface RuntimeHealingReport {
-
-
-    runtime:string;
-
-
-    action:string;
-
-
-    success:boolean;
-
-
-    status:HealingStatus;
-
-
-    attempt:number;
-
-
-    reason:string;
-
-
-    completedAt:number;
-
-
+    runtime: string;
+    action: string;
+    success: boolean;
+    status: HealingStatus;
+    attempt: number;
+    reason: string;
+    governanceDecisionId?: string | null;
+    completedAt: number;
 }
-
-
-
-
 
 
 
 /**
  * Runtime Self Healing Engine
  *
- * Detect -> Decide -> Recover -> Verify
+ * Detect -> Decide -> Security Enforcement -> Recover -> Verify
  */
 export class RuntimeSelfHealingEngine {
-
-
-
 
     private readonly detector:
         RuntimeFailureDetector;
 
-
-
     private readonly strategy:
         RuntimeRecoveryStrategy;
-
-
 
     private readonly registry:
         RuntimeRegistry;
 
-
-
     private history:
-        RuntimeHealingReport[] =
-        [];
-
-
-
-
+        RuntimeHealingReport[] = [];
 
 
 
     constructor(
-        registry:RuntimeRegistry
-    ){
-
-
-        this.registry =
-            registry;
-
+        registry: RuntimeRegistry
+    ) {
+        this.registry = registry;
 
         this.detector =
             new RuntimeFailureDetector();
 
-
         this.strategy =
             new RuntimeRecoveryStrategy();
-
     }
 
 
 
-
-
-
-
     /**
-     * Execute healing from reports
+     * Execute healing from reports.
+     *
+     * Runtime mutation is protected by the authoritative
+     * SecurityEnforcementChain.
      */
     async heal(
-        reports:RuntimeHealthReport[]
-    ):
-    Promise<RuntimeHealingReport[]> {
-
-
+        reports: RuntimeHealthReport[],
+        governanceDecisionId?: string
+    ): Promise<RuntimeHealingReport[]> {
 
         const failures =
             this.detector.detectAll(
                 reports
             );
 
-
-
         const results:
-            RuntimeHealingReport[] =
-            [];
+            RuntimeHealingReport[] = [];
 
-
-
-        for(
+        for (
             const failure
             of failures
-        ){
-
-
+        ) {
             const result =
                 await this.recover(
-                    failure
+                    failure,
+                    governanceDecisionId
                 );
 
-
-            results.push(
-                result
-            );
-
-
+            results.push(result);
         }
 
-
-
         return results;
-
     }
 
 
 
-
-
-
-
     /**
-     * Recover one runtime
+     * Recover one runtime.
+     *
+     * RuntimeRegistry.restart() remains a lifecycle primitive.
+     * Security authorization is enforced here, immediately before
+     * the machine mutation can occur.
      */
     private async recover(
-        failure:
-        RuntimeFailureReport
-    ):
-    Promise<RuntimeHealingReport> {
-
-
+        failure: RuntimeFailureReport,
+        governanceDecisionId?: string
+    ): Promise<RuntimeHealingReport> {
 
         const plan:
             RuntimeRecoveryPlan =
@@ -218,272 +148,158 @@ export class RuntimeSelfHealingEngine {
                 failure
             );
 
-
-
-        if(
+        if (
             !this.strategy.canRecover(
                 plan
             )
-        ){
-
-
+        ) {
             return this.record({
-
-
-                runtime:
-                    failure.name,
-
-
-                action:
-                    plan.action,
-
-
-                success:false,
-
-
-                status:
-                    "SKIPPED",
-
-
-                attempt:0,
-
-
-                reason:
-                    plan.reason,
-
-
-                completedAt:
-                    Date.now()
-
-
+                runtime: failure.name,
+                action: plan.action,
+                success: false,
+                status: "SKIPPED",
+                attempt: 0,
+                reason: plan.reason,
+                governanceDecisionId: null,
+                completedAt: Date.now()
             });
-
-
         }
 
 
 
+        const securityContext =
+            securityContextManager.getContext();
+
+        const enforcement =
+            securityEnforcementChain.enforce({
+                context: securityContext,
+                capability: "MACHINE_INTERVENTION",
+                resource: `runtime:${failure.id}`,
+                governanceDecisionId
+            });
+
+        if (!enforcement.allowed) {
+            return this.record({
+                runtime: failure.name,
+                action: plan.action,
+                success: false,
+                status: "SKIPPED",
+                attempt: 0,
+                reason: enforcement.reason,
+                governanceDecisionId:
+                    enforcement.governanceDecisionId ??
+                    null,
+                completedAt: Date.now()
+            });
+        }
 
 
 
         let attempt = 0;
 
-
-
         try {
-
-
-            while(
-                attempt <
-                plan.retry
-            ){
-
-
+            while (
+                attempt < plan.retry
+            ) {
                 attempt++;
 
-
-
-                if(
-                    plan.action ===
-                    "RESTART"
-                ){
-
-
-                    await this.registry
-                        .restart(
-                            failure.id
-                        );
-
+                if (
+                    plan.action === "RESTART"
+                ) {
+                    await this.registry.restart(
+                        failure.id
+                    );
 
                     break;
-
                 }
-
-
             }
-
-
-
-
-
 
             const runtime =
                 this.registry.get(
                     failure.id
                 );
 
-
-
             const success =
-                runtime !== undefined
-                &&
-                runtime.descriptor.state ===
-                "RUNNING";
-
-
-
-
-
+                runtime !== undefined &&
+                runtime.descriptor.state === "RUNNING";
 
             return this.record({
-
-
-                runtime:
-                    failure.name,
-
-
-                action:
-                    plan.action,
-
-
+                runtime: failure.name,
+                action: plan.action,
                 success,
-
-
                 status:
                     success
-                    ?
-                    "SUCCESS"
-                    :
-                    "FAILED",
-
-
+                        ? "SUCCESS"
+                        : "FAILED",
                 attempt,
-
-
-                reason:
-                    plan.reason,
-
-
-                completedAt:
-                    Date.now()
-
-
+                reason: plan.reason,
+                governanceDecisionId:
+                    enforcement.governanceDecisionId ??
+                    governanceDecisionId ??
+                    null,
+                completedAt: Date.now()
             });
 
-
-
-        }
-        catch(error){
-
-
+        } catch (error) {
             return this.record({
-
-
-                runtime:
-                    failure.name,
-
-
-                action:
-                    plan.action,
-
-
-                success:false,
-
-
-                status:
-                    "FAILED",
-
-
+                runtime: failure.name,
+                action: plan.action,
+                success: false,
+                status: "FAILED",
                 attempt,
-
-
-                reason:
-                    String(error),
-
-
-                completedAt:
-                    Date.now()
-
-
+                reason: String(error),
+                governanceDecisionId:
+                    enforcement.governanceDecisionId ??
+                    governanceDecisionId ??
+                    null,
+                completedAt: Date.now()
             });
-
-
         }
-
-
     }
 
 
 
-
-
-
+    /**
+     * Runtime healing statistics.
+     *
+     * Compatibility API preserved for RuntimeHealingManager.
+     */
+    stats() {
+        return {
+            total: this.history.length,
+            success: this.history.filter(
+                report => report.status === "SUCCESS"
+            ).length,
+            failed: this.history.filter(
+                report => report.status === "FAILED"
+            ).length,
+            skipped: this.history.filter(
+                report => report.status === "SKIPPED"
+            ).length,
+        };
+    }
 
     /**
-     * Save history
+     * Return healing history.
+     *
+     * Compatibility API preserved for RuntimeHealingManager.
+     */
+    getHistory(): RuntimeHealingReport[] {
+        return [...this.history];
+    }
+
+    /**
+     * Record healing history.
      */
     private record(
-        report:
-        RuntimeHealingReport
-    ):
-    RuntimeHealingReport {
-
+        report: RuntimeHealingReport
+    ): RuntimeHealingReport {
 
         this.history.push(
             report
         );
 
-
         return report;
-
     }
-
-
-
-
-
-
-
-    /**
-     * Healing history
-     */
-    getHistory():
-    RuntimeHealingReport[] {
-
-
-        return [
-            ...this.history
-        ];
-
-    }
-
-
-
-
-
-
-
-    /**
-     * Statistics
-     */
-    stats(){
-
-
-        return {
-
-
-            total:
-                this.history.length,
-
-
-            success:
-                this.history.filter(
-                    h =>
-                    h.success
-                ).length,
-
-
-            failed:
-                this.history.filter(
-                    h =>
-                    !h.success
-                ).length
-
-
-        };
-
-
-    }
-
-
 }
+
