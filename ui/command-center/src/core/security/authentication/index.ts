@@ -29,4 +29,6 @@ export {
 export {
     AuthenticationSessionBinding,
     authenticationSessionBinding
-} from "./bridge/AuthenticationSessionBinding";
+} from "./bridge/AuthenticationSessionBinding";export * from "./FounderAuthenticationSource";
+export * from "./DefaultDenyFounderAuthenticationSource";
+export * from "./FounderAuthenticationGateway";
