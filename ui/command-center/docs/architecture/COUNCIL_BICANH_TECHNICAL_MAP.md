@@ -998,3 +998,232 @@ Execution / UI / Spatial maps
 ```
 
 That is the future **complete MysticOS Technical Map**.
+## Security / Authentication Boundary — Verified 2026-09-04
+
+### Current production state
+
+The Council Work production path requires a request-scoped `SecurityContext`, and the evidence path propagates that context through the Consultation Channel and evidence retrieval/runtime boundaries.
+
+However, the production application currently has **no verified authentication-to-SecurityContext activation path**.
+
+Verified findings:
+
+* `AuthenticationService.authenticate()` only dispatches to a registered `AuthenticationProvider` and returns `AuthenticationResult`.
+* `ZaloAuthenticationProvider` currently never authenticates successfully. With a credential it returns:
+
+  * `authenticated: false`
+  * `identityId: null`
+  * reason: `"Zalo authentication provider boundary is ready"`
+* `FounderMFA` can produce an `MFASession`, but there is currently no production caller.
+* `FounderEmergencyAuth` can produce an `EmergencyAuthToken`, but this is not connected to `SecurityContext`.
+* `FounderSovereignAccess.authenticate()` returns only a boolean and is not connected to `SecurityContext`.
+* `AuthenticationSecurityContextBridge.apply()` exists but has no production caller.
+* `AuthenticationSessionBinding.bind()` exists but has no production caller.
+* `bootstrapFounderSecurityContext()` exists and calls `securityContextManager.setContext()`, but has no production caller.
+* `SecurityContextManager.setContext()` therefore has no verified production activation path.
+* `AuthorizationService` requires a `VALID` context, `AUTHENTICATED` authentication, `ACTIVE` session, and the required capability before authorization succeeds.
+* `FounderEmergencyBridge` connects `FounderAuthority` to emergency command authorization only. It does **not** activate or mutate the request-scoped `SecurityContext`.
+
+### Architectural consequence
+
+The Council autonomous evidence loop must **not** manufacture or bypass security state.
+
+Do not set `SecurityContext.status`, authentication state, session state, or capabilities directly inside Council Work merely to make evidence acquisition succeed.
+
+The missing boundary is:
+
+```text
+Founder / Authentication Authority
+        ↓
+AuthenticationResult / verified authority
+        ↓
+AuthenticationSecurityContextBridge
+        ↓
+AuthenticationSessionBinding
+        ↓
+SecurityContextManager
+        ↓
+VALID + AUTHENTICATED + ACTIVE + authorized capabilities
+        ↓
+Council Work request-scoped SecurityContext
+        ↓
+Consultation Channel
+        ↓
+Evidence acquisition
+        ↓
+Decision Context
+        ↓
+Work continuation
+```
+
+### Verified non-goals
+
+The following are **not** currently considered autonomous Council triggers:
+
+* `AutonomousLoop`
+* generic `Scheduler`
+* `RuntimeScheduler` / `UpdateLoop`
+* `RuntimeAutonomousOperationController`
+* `RuntimeAutonomousOperationLoop`
+
+The inspected implementations do not provide a verified production trigger for `COUNCIL_WORK`.
+
+### Current implementation priority
+
+Before extending the Council autonomous trigger, close the production authentication → SecurityContext activation boundary using the existing security abstractions.
+
+The existing Council request-scoped security propagation should remain authoritative and must not be weakened.
+
+### Evidence status
+
+Verified from production source inspection on 2026-09-04:
+
+* Council Work requires request-scoped `SecurityContext`.
+* Continuation executor preserves the request-scoped context.
+* Evidence/runtime paths enforce security boundaries.
+* Production authentication activation is currently absent.
+* ZALO authentication is a non-authenticating provider boundary.
+* Founder authentication mechanisms are currently disconnected from the SecurityContext lifecycle.
+
+---
+
+## MCK � Founder Authentication Activation Boundary
+
+### Current Build State
+
+The Council/Bi Canh autonomous evidence work path is production-proven through:
+
+```text
+COUNCIL_WORK
+  -> GET_BICANH_COUNCIL_WORK
+  -> Council Daily Work
+  -> Autonomous Evidence Acquisition
+  -> GET_EVIDENCE_BUNDLE
+      -> GET_CONTENT
+      -> GET_RUNTIME
+      -> GET_MANIFEST
+  -> Reality Assessment
+  -> Evidence Decision Context
+  -> Authority Evaluation
+  -> Daily Work Interpretation
+  -> Continuation Executor
+  -> Council Work Loop
+```
+
+Request-scoped SecurityContext is propagated through the Council/Bi Canh evidence path.
+
+### Security Activation Finding
+
+Founder authentication is NOT currently activated in production.
+
+Existing components: FounderIdentityBootstrap, FounderMFA, FounderCredential, AuthenticationService, AuthenticationSecurityContextBridge, AuthenticationSessionBinding, SessionManager, SecurityContextManager, SecurityContextValidator, FounderSecurityVault, SecretIsolationService.
+
+Production activation chain is incomplete:
+
+```text
+Founder Credential Provisioning
+        X
+        |
+    FounderMFA
+        X
+        |
+ AuthenticationResult
+        X
+        |
+AuthenticationSecurityContextBridge
+        X
+        |
+AuthenticationSessionBinding
+        X
+        |
+SecurityContextManager
+        |
+VALID + AUTHENTICATED + ACTIVE
+```
+
+No production credential provisioning or production FounderMFA activation has been established.
+
+### Vault Boundary Finding
+
+FounderSecurityVault protects Founder authority / Genesis state and provides vault access auditing.
+
+It does NOT implement FounderCredential provisioning.
+
+SecretIsolationService requires an already valid SecurityContext for secret store/read operations.
+
+Therefore it cannot serve as the initial authentication root-of-trust without creating a bootstrap cycle.
+
+### Cryptographic Finding
+
+SecretEncryptionService currently uses Base64 encoding. Base64 is encoding, not cryptographic encryption.
+
+FounderMFA currently generates session tokens from founderId and timestamp. This is not sufficient as a production-grade authentication token.
+
+### Required Security Boundary
+
+```text
+Founder Credential Provisioning
+        |
+        v
+Credential Verification
+        |
+        v
+FounderMFA
+        |
+        v
+AuthenticationResult
+        |
+        +--> AuthenticationSecurityContextBridge
+        |
+        +--> AuthenticationSessionBinding
+                    |
+                    v
+          SecurityContextManager
+                    |
+                    v
+       VALID / AUTHENTICATED / ACTIVE
+                    |
+                    v
+              Council Work
+                    |
+                    v
+          Bi Canh Consultation
+                    |
+                    v
+          Evidence Decision Context
+                    |
+                    v
+          Autonomous Work Continuation
+```
+
+### Security Invariant
+
+Council Work MUST NOT manufacture or promote authentication state.
+
+The authoritative security state must originate from the authentication boundary and flow into Council as request-scoped SecurityContext.
+
+### Current Capability Status
+
+| Capability | Status |
+|---|---|
+| Council autonomous evidence acquisition | PROVEN |
+| Evidence -> Decision Context | PROVEN |
+| Council continuation loop | PROVEN |
+| Request-scoped SecurityContext propagation | PROVEN |
+| Founder identity bootstrap | EXISTS |
+| Founder MFA implementation | EXISTS |
+| Founder MFA production activation | MISSING |
+| Founder credential provisioning | MISSING |
+| Authentication -> SecurityContext bridge activation | MISSING |
+| Production-grade secret encryption | MISSING |
+| Production-grade session/token boundary | MISSING |
+
+### Implementation Rule
+
+The next security milestone is: MCK � Founder Authentication Activation.
+
+This milestone MUST be implemented independently of Council Work.
+
+Do not modify the Council evidence/work path merely to make authentication tests pass.
+
+---
