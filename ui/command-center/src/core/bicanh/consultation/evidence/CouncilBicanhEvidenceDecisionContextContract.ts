@@ -14,6 +14,9 @@ import type {
   SecurityContext,
 } from "../../../security/context/SecurityContextTypes";
 
+import type {
+  RealityInspectionReport,
+} from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 
 export type CouncilBicanhEvidenceDecisionAssessment =
   | "OBSERVED"
@@ -52,6 +55,9 @@ export interface CouncilBicanhEvidenceDecisionContextRequest {
 
   readonly securityContext:
     SecurityContext;
+  readonly realityInspection?:
+  RealityInspectionReport | null;
+
 
 }
 
@@ -114,3 +120,4 @@ export interface CouncilBicanhEvidenceDecisionContextResponse {
  */
 export type CouncilBicanhEvidenceDecisionContext =
   CouncilBicanhEvidenceDecisionContextResponse;
+

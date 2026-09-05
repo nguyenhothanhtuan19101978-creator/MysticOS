@@ -23,8 +23,13 @@ import type {
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
 import type {
-    SecurityContext,
+  SecurityContext,
 } from "../../../security/context/SecurityContextTypes";
+
+import type {
+  RealityInspectionReport,
+} from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
+
 
 export interface CouncilBicanhEvidenceDecisionContextWorkingMemoryRequest {
 
@@ -43,7 +48,10 @@ readonly objective?: string;
   readonly resource?:
     string;
 
-  readonly evidenceBundle?:
+
+  readonly realityInspection?:
+    RealityInspectionReport | null;
+readonly evidenceBundle?:
     CouncilBicanhEvidenceBundle;
   readonly securityContext:
     SecurityContext;
@@ -130,6 +138,9 @@ export class CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation {
 
         resource:
           request.resource,
+
+        realityInspection:
+          request.realityInspection ?? null,
 
         evidenceBundle:
           request.evidenceBundle,

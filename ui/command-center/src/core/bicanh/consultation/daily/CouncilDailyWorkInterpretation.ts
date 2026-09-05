@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   CouncilDailyWorkInterpretationRequest,
   CouncilDailyWorkInterpretationResponse,
 } from "./CouncilDailyWorkInterpretationContract";
@@ -16,13 +16,13 @@ import type {
  * Canonical flow:
  *
  *   Evidence Acquisition
- *          ↓
+ *          â†“
  *   Reality Assessment
- *          ↓
+ *          â†“
  *   Decision Context
- *          ↓
+ *          â†“
  *   Authority Evaluation
- *          ↓
+ *          â†“
  *   Daily Work Interpretation
  *
  * This class only interprets authoritative state already
@@ -260,6 +260,8 @@ export class CouncilDailyWorkInterpretation {
       reality.evidenceAvailable
       &&
       reality.assessment === "PARTIAL"
+      &&
+      reality.inspection?.status !== "PASS"
     ) {
 
       risks.push(
@@ -346,9 +348,13 @@ export class CouncilDailyWorkInterpretation {
       &&
       !reality.decisionReady
       &&
-      reality.assessment !== "PARTIAL"
-      &&
       reality.assessment !== "UNAVAILABLE"
+      &&
+      (
+        reality.assessment !== "PARTIAL"
+        ||
+        reality.inspection?.status === "PASS"
+      )
     ) {
 
       risks.push(

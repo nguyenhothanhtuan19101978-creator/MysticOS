@@ -121,7 +121,6 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
     resource:
       request.resource,
-
     securityContext:
       request.securityContext,
   });
@@ -209,6 +208,10 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
           evidenceBundle:
             acquisition.bundle,
+
+          realityInspection:
+            request.realityInspection ?? null,
+
           securityContext:
             request.securityContext,
         });
@@ -329,3 +332,8 @@ const evidenceAvailable =
   }
 
 }
+
+
+
+
+

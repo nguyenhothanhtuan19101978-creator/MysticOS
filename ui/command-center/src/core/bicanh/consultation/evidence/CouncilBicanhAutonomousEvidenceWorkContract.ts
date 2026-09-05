@@ -27,6 +27,9 @@ import type {
   CouncilEvidenceAuthorityEvaluation,
 } from "./CouncilEvidenceAuthorityEvaluatorContract";
 
+import type {
+  RealityInspectionReport,
+} from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 
 export interface CouncilBicanhAutonomousEvidenceWorkRequest {
 
@@ -47,6 +50,8 @@ export interface CouncilBicanhAutonomousEvidenceWorkRequest {
 
   readonly resource?:
     string;
+  readonly realityInspection?:
+    RealityInspectionReport | null;
 
   readonly securityContext:
     SecurityContext;

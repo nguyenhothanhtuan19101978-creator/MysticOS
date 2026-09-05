@@ -22,7 +22,9 @@ import type {
   SecurityContext,
 } from "../../../security/context/SecurityContextTypes";
 
-
+import type {
+  RealityInspectionReport,
+} from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 export interface CouncilBicanhRealityAssessment {
 
   readonly kind:
@@ -91,7 +93,8 @@ export interface CouncilBicanhRealityAssessmentRequest {
 
   readonly evidenceBundle?:
     CouncilBicanhEvidenceBundle;
-
+  readonly realityInspection?:
+  RealityInspectionReport | null;
 }
 
 
@@ -185,7 +188,61 @@ export class CouncilBicanhRealityAssessmentInvocation {
       this.findingConsumer.assess(
         bundle,
       );
+    const inspectionPassed =
+  request.realityInspection?.status === "PASS"
+  &&
+  request.realityInspection.observations.length > 0
+  &&
+  request.realityInspection.observations.every(
+    observation =>
+      observation.visible === true
+      &&
+      observation.mounted === true
+      &&
+      observation.responsive === true
+      &&
+      Array.isArray(observation.issues)
+      &&
+      observation.issues.length === 0,
+  );
 
+    console.log(
+      "=== REALITY ASSESSMENT DEBUG: INSPECTION ===",
+      JSON.stringify(
+        {
+          findingAssessment:
+            finding.assessment,
+
+          inspectionPresent:
+            request.realityInspection !== null &&
+            request.realityInspection !== undefined,
+
+          inspectionStatus:
+            request.realityInspection?.status,
+
+          observationCount:
+            request.realityInspection?.observations.length,
+
+          inspectionPassed,
+
+          observations:
+            request.realityInspection?.observations,
+        },
+        null,
+        2,
+      ),
+    );
+const assessment =
+  finding.assessment === "PARTIAL"
+  &&
+  inspectionPassed
+    ? "OBSERVED"
+    : finding.assessment;
+
+const severity =
+  assessment === "OBSERVED"
+    ? "INFO"
+    : finding.severity;
 
     const rendering =
       bundle.runtime.rendering.hasRenderableSurface;
@@ -215,11 +272,9 @@ export class CouncilBicanhRealityAssessmentInvocation {
       checkpoint:
         request.checkpoint,
 
-      assessment:
-        finding.assessment,
+     assessment,
 
-      severity:
-        finding.severity,
+      severity,
 
       evidence: {
 

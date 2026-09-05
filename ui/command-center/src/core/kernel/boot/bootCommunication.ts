@@ -1,4 +1,4 @@
-﻿import {
+import {
   queryBus,
 } from "../../communication";
 
@@ -116,19 +116,19 @@ import type {
  * MysticOS Communication Boot
  *
  * Council
- *   â†“
+ *   ↓
  * Consultation Channel
- *   â†“
- * BÃ­ Cáº£nh
- *   â†“
+ *   ↓
+ * Bí Cảnh
+ *   ↓
  * Evidence
- *   â”œâ”€â”€ GET_CONTENT
- *   â”œâ”€â”€ GET_RUNTIME
- *   â”œâ”€â”€ GET_FILE_EVIDENCE
- *   â”œâ”€â”€ GET_EVIDENCE_MANIFEST
- *   â”œâ”€â”€ GET_EVIDENCE_BUNDLE
- *   â”œâ”€â”€ GET_BICANH_REALITY_ASSESSMENT
- *   â””â”€â”€ GET_BICANH_EVIDENCE_DECISION_CONTEXT
+ *   ├── GET_CONTENT
+ *   ├── GET_RUNTIME
+ *   ├── GET_FILE_EVIDENCE
+ *   ├── GET_EVIDENCE_MANIFEST
+ *   ├── GET_EVIDENCE_BUNDLE
+ *   ├── GET_BICANH_REALITY_ASSESSMENT
+ *   └── GET_BICANH_EVIDENCE_DECISION_CONTEXT
  *
  * Decision Context is the 014.x bridge between
  * observed Reality Evidence and Council decision readiness.
@@ -198,7 +198,7 @@ export async function bootCommunication(
    * ============================================================
    * EVIDENCE CONTENT
    *
-   * Council â†’ BÃ­ Cáº£nh â†’ GET_CONTENT â†’ live DOM
+   * Council → Bí Cảnh → GET_CONTENT → live DOM
    * ============================================================
    */
 
@@ -251,7 +251,7 @@ export async function bootCommunication(
    * ============================================================
    * DASHBOARD SNAPSHOT
    *
-   * Council â†’ BÃ­ Cáº£nh â†’ live browser surface
+   * Council → Bí Cảnh → live browser surface
    * ============================================================
    */
 
@@ -343,7 +343,7 @@ export async function bootCommunication(
    * ============================================================
    * RUNTIME SNAPSHOT
    *
-   * Council â†’ BÃ­ Cáº£nh â†’ GET_RUNTIME
+   * Council → Bí Cảnh → GET_RUNTIME
    * ============================================================
    */
 
@@ -418,10 +418,10 @@ export async function bootCommunication(
    * ============================================================
    * FILE EVIDENCE RETRIEVAL
    *
-   * Council â†’ BÃ­ Cáº£nh â†’ GET_FILE_EVIDENCE
-   *       â†“
+   * Council → Bí Cảnh → GET_FILE_EVIDENCE
+   *       ↓
    * CouncilBicanhEvidenceRetrievalService
-   *       â†“
+   *       ↓
    * CouncilBicanhEvidenceFileProvider
    * ============================================================
    */
@@ -465,7 +465,7 @@ export async function bootCommunication(
    * GET_RUNTIME
    * GET_FILE_EVIDENCE
    * GET_MANIFEST
-   *       â†“
+   *       ↓
    * CouncilBicanhEvidenceBundleAssembler
    * ============================================================
    */
@@ -517,11 +517,11 @@ export async function bootCommunication(
    * 014.1
    *
    * Evidence Bundle
-   *       â†“
+   *       ↓
    * Evidence Finding Consumer
-   *       â†“
+   *       ↓
    * OBSERVED / PARTIAL / UNAVAILABLE
-   *       â†“
+   *       ↓
    * INFO / WARNING / CRITICAL
    * ============================================================
    */
@@ -552,6 +552,10 @@ export async function bootCommunication(
 
         resource?:
           string;
+
+        realityInspection?:
+          import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport")
+            .RealityInspectionReport | null;
 
         securityContext:
           import("../../security/context/SecurityContextTypes")
@@ -636,6 +640,10 @@ export async function bootCommunication(
 
         resource?:
           string;
+
+        realityInspection?:
+          import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport")
+            .RealityInspectionReport | null;
 
         securityContext:
           import("../../security/context/SecurityContextTypes")
@@ -757,7 +765,7 @@ export async function bootCommunication(
    * Dashboard Snapshot
    *       +
    * Evidence Content
-   *       â†“
+   *       ↓
    * Council Evidence Decision Context
    *
    * decisionReady =
@@ -795,6 +803,10 @@ export async function bootCommunication(
 
         resource?:
           string;
+
+        realityInspection?:
+          import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport")
+            .RealityInspectionReport | null;
 
         securityContext:
           import("../../security/context/SecurityContextTypes")
@@ -1042,9 +1054,13 @@ export async function bootCommunication(
       string;
 
     resource?:
-      string;
+          string;
 
-    securityContext:
+        realityInspection?:
+          import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport")
+            .RealityInspectionReport | null;
+
+        securityContext:
       import("../../security/context/SecurityContextTypes")
         .SecurityContext;
   };
@@ -1079,9 +1095,13 @@ export async function bootCommunication(
       string;
 
     resource?:
-      string;
+          string;
 
-    securityContext:
+        realityInspection?:
+          import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport")
+            .RealityInspectionReport | null;
+
+        securityContext:
       import("../../security/context/SecurityContextTypes")
         .SecurityContext;
   };
@@ -1148,8 +1168,14 @@ export async function bootCommunication(
             requester: string;
             checkpoint: string;
             question: string;
-            resource?: string;
-            securityContext:
+            resource?:
+          string;
+
+        realityInspection?:
+          import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport")
+            .RealityInspectionReport | null;
+
+        securityContext:
               SecurityContext;
           },
         );
@@ -1165,10 +1191,10 @@ export async function bootCommunication(
    * Final communication surface:
    *
    * Council
-   *   â†“
+   *   ↓
    * Consultation Channel
-   *   â†“
-   * BÃ­ Cáº£nh
+   *   ↓
+   * Bí Cảnh
    * ============================================================
    */
 

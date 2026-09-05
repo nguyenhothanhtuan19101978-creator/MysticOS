@@ -32,6 +32,27 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
     Promise<CouncilBicanhEvidenceDecisionContext> {
 
 
+    console.log(
+      "=== DECISION CONTEXT INVOCATION REQUEST ===",
+      JSON.stringify(
+        {
+          hasRealityInspection:
+            request.realityInspection !== null &&
+            request.realityInspection !== undefined,
+
+          realityInspectionStatus:
+            request.realityInspection?.status,
+
+          observationCount:
+            request.realityInspection?.observations?.length,
+
+          requestKeys:
+            Object.keys(request),
+        },
+        null,
+        2,
+      ),
+    );
     const reality =
       await this.assessment.invoke({
 
@@ -46,9 +67,12 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
 
         evidenceBundle:
           request.evidenceBundle,
+        realityInspection:
+          request.realityInspection ?? null,
 
         securityContext:
           request.securityContext,
+
 
       });
 
@@ -77,6 +101,20 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
     }
 
 
+    console.log(
+      "=== DECISION CONTEXT INVOCATION RESULT ===",
+      JSON.stringify(
+        {
+          assessment: reality.assessment,
+          severity: reality.severity,
+          decisionReady: reality.assessment === "OBSERVED",
+          realityInspectionStatus:
+            request.realityInspection?.status,
+        },
+        null,
+        2,
+      ),
+    );
     return {
 
       kind:

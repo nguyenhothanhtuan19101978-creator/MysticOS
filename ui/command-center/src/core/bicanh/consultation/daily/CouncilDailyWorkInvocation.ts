@@ -75,6 +75,8 @@ export class CouncilDailyWorkInvocation {
     resource:
       request.resource,
 
+    realityInspection:
+      request.realityInspection ?? null,
     securityContext:
       request.securityContext,
 

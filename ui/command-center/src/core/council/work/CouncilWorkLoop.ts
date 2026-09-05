@@ -114,7 +114,25 @@ securityContext:
       const nextWork =
         response.nextWork[0];
 
-      const continuation =
+      console.log(
+      "=== WORK LOOP BEFORE RESOLVE ===",
+      JSON.stringify(
+        {
+          index,
+          action: nextWork.id,
+          hasRealityInspection:
+            currentRequest.realityInspection !== null &&
+            currentRequest.realityInspection !== undefined,
+          realityInspectionStatus:
+            currentRequest.realityInspection?.status,
+          observationCount:
+            currentRequest.realityInspection?.observations?.length,
+        },
+        null,
+        2,
+      ),
+    );
+    const continuation =
         councilWorkContinuationResolver.resolve(
           currentRequest,
           nextWork,
@@ -257,22 +275,34 @@ let nextRequest:
     continuation.request;
 
 if (
-  continuation.action ===
-    "INSPECT-REALITY"
-  &&
+  execution.action === "INSPECT-REALITY" &&
   execution.realityInspection?.report
 ) {
-
   nextRequest = {
-
     ...continuation.request,
-
-    realityInspection:
-      execution.realityInspection.report,
-
+    realityInspection: execution.realityInspection.report,
   };
 }
 
+console.log(
+  "=== WORK LOOP NEXT REQUEST ===",
+  JSON.stringify(
+    {
+      index,
+      continuationAction:
+        continuation.action,
+      hasRealityInspection:
+        nextRequest.realityInspection !== null &&
+        nextRequest.realityInspection !== undefined,
+      realityInspectionStatus:
+        nextRequest.realityInspection?.status,
+      observationCount:
+        nextRequest.realityInspection?.observations?.length,
+    },
+    null,
+    2,
+  ),
+);
 currentRequest =
   nextRequest;
     }

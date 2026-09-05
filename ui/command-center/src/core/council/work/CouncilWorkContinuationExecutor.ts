@@ -176,9 +176,12 @@ export class CouncilWorkContinuationExecutor {
         resource:
           continuation.request.resource,
 
+        realityInspection:
+           continuation.request.realityInspection ?? null,
+
         securityContext:
           continuation.request.securityContext,
-      },
+        },
     });
 
 

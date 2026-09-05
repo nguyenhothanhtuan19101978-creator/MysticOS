@@ -62,7 +62,8 @@ export class CouncilWorkContinuationResolver {
 
       resource:
   sourceRequest.resource,
-
+      realityInspection:
+  sourceRequest.realityInspection ?? null,
 securityContext:
   sourceRequest.securityContext,
     };
