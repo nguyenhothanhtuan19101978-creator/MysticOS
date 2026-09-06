@@ -1,10 +1,13 @@
 import type {
   EvidenceContentSnapshot,
 } from "../../evidence/content/EvidenceContentContract";
-
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
 
 export interface CouncilBicanhDashboardSnapshotRequest {
   readonly requester: string;
+  readonly securityContext: SecurityContext;
 }
 
 

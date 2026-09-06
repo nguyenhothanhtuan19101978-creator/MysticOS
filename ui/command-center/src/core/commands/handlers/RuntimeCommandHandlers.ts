@@ -19,7 +19,25 @@ import {
 
 from "../../events";
 
+import {
+    queryBus
+} from "../../communication/queryBus";
 
+import type {
+    CouncilWorkRequest
+} from "../../council/work/CouncilWorkContract";
+
+runtimeCommandRegistry.register(
+    "COUNCIL_WORK",
+    async (payload?: unknown) => {
+
+        return await queryBus.executeAsync({
+            name: "GET_BICANH_COUNCIL_WORK",
+            payload: payload as CouncilWorkRequest,
+        });
+
+    }
+);
 
 
 
