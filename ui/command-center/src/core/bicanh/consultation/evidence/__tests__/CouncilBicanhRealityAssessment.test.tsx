@@ -24,7 +24,9 @@ import {
 import type {
   CouncilBicanhRealityAssessmentResponse,
 } from "../CouncilBicanhRealityAssessmentContract";
-
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
 import {
   BrowserEvidenceRuntimeSource,
 } from "../../../evidence/runtime/BrowserEvidenceRuntimeSource";
@@ -104,6 +106,14 @@ describe(
 
               resource:
                 "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+                securityContext: {
+  ...createTestSecurityContext(),
+  authorization: {
+    capabilities: [
+      "EVIDENCE_READ",
+    ],
+  },
+},
 
             },
 

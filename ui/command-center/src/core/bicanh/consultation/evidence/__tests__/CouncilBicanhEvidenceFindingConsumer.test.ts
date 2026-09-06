@@ -18,7 +18,9 @@ import {
 import {
   DefaultCouncilBicanhEvidenceFindingConsumer,
 } from "../CouncilBicanhEvidenceFindingConsumer";
-
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
 
 import type {
   CouncilBicanhEvidenceBundle,
@@ -51,6 +53,14 @@ describe(
 
               resource:
                 "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+                securityContext: {
+  ...createTestSecurityContext(),
+  authorization: {
+    capabilities: [
+      "EVIDENCE_READ",
+    ],
+  },
+},
 
             },
 

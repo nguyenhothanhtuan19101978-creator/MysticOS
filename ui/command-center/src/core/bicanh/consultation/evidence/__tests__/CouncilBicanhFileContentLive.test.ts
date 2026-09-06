@@ -58,6 +58,15 @@ describe(
         );
 
 
+        await page.addScriptTag({
+          url:
+            "/src/test/browser/bootstrapFounderSecurityContext.ts",
+
+          type:
+            "module",
+        });
+
+
         const result =
           await page.evaluate(
             async (
@@ -167,3 +176,4 @@ describe(
 
   },
 );
+

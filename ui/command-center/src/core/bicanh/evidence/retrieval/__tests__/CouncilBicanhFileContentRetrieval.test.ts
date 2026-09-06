@@ -4,73 +4,72 @@ import {
   it,
 } from "vitest";
 
-
 import {
   queryBus,
 } from "../../../../communication";
-
 
 import {
   bootCommunication,
 } from "../../../../kernel/boot/bootCommunication";
 
-
 import {
   NodeCouncilBicanhEvidenceFileProvider,
 } from "../NodeCouncilBicanhEvidenceFileProvider";
-
 
 import type {
   CouncilBicanhEvidenceRetrievalResponse,
 } from "../CouncilBicanhEvidenceRetrievalContract";
 
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
 
 describe(
   "MCK-BI-CANH-EVIDENCE-RETRIEVAL-008 Council File Content Retrieval",
   () => {
-
     it(
       "Council can retrieve src/App.tsx through Bí Cảnh",
       async () => {
-
         await bootCommunication(
           new NodeCouncilBicanhEvidenceFileProvider(),
         );
-
 
         const evidence =
           await queryBus.executeAsync<
             CouncilBicanhEvidenceRetrievalResponse
           >({
-
             name:
               "GET_FILE_EVIDENCE",
 
             payload: {
-
               requester:
                 "COUNCIL",
 
               resource:
                 "http://localhost:5173/src/App.tsx",
 
+              securityContext: {
+                ...createTestSecurityContext(),
+
+                authorization: {
+                  capabilities: [
+                    "EVIDENCE_READ",
+                  ],
+                },
+              },
             },
-
           });
-
 
         expect(
           evidence,
         )
           .toBeDefined();
 
-
         expect(
           evidence,
         )
           .not
           .toBeNull();
-
 
         expect(
           evidence?.source,
@@ -79,14 +78,12 @@ describe(
             "BICANH",
           );
 
-
         expect(
           evidence?.capability,
         )
           .toBe(
             "GET_FILE_EVIDENCE",
           );
-
 
         expect(
           evidence?.available,
@@ -95,13 +92,11 @@ describe(
             true,
           );
 
-
         expect(
           evidence?.evidence,
         )
           .not
           .toBeNull();
-
 
         expect(
           evidence?.evidence?.kind,
@@ -110,7 +105,6 @@ describe(
             "FILE_CONTENT",
           );
 
-
         expect(
           evidence?.evidence?.resource,
         )
@@ -118,14 +112,11 @@ describe(
             "http://localhost:5173/src/App.tsx",
           );
 
-
         expect(
           evidence?.evidence?.content,
         )
           .toBeTruthy();
-
       },
     );
-
   },
 );

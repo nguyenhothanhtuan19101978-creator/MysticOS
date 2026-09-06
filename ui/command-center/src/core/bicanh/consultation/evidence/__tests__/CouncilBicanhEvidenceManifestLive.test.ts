@@ -8,7 +8,9 @@ import {
 import {
   queryBus,
 } from "../../../../communication";
-
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
 
 import {
   bootCommunication,
@@ -85,6 +87,14 @@ describe(
 
               resource:
                 "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+                securityContext: {
+  ...createTestSecurityContext(),
+  authorization: {
+    capabilities: [
+      "EVIDENCE_READ",
+    ],
+  },
+},
 
             },
 
