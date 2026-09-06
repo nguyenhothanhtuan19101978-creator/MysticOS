@@ -1,40 +1,37 @@
 import type {
-  CouncilBicanhRealityAssessmentResponse,
-} from "../evidence/CouncilBicanhRealityAssessmentContract";
-
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
 
 export interface CouncilRealityAssessmentSurfaceRequest {
 
   readonly requester:
     string;
 
-
   readonly checkpoint:
     string;
-
 
   readonly resource?:
     string;
 
-}
+  readonly securityContext:
+    SecurityContext | null;
 
+}
 
 export interface CouncilRealityAssessmentSurfaceState {
 
   readonly status:
-    "READY"
+    | "IDLE"
+    | "READY"
     | "ERROR";
 
-
   readonly assessment:
-    CouncilBicanhRealityAssessmentResponse
+    | import("../evidence/CouncilBicanhRealityAssessmentContract")
+        .CouncilBicanhRealityAssessmentResponse
     | null;
-
 
   readonly error:
-    string
-    | null;
-
+    string | null;
 
   readonly updatedAt:
     string;

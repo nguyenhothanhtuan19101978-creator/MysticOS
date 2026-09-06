@@ -44,6 +44,9 @@ export class CouncilRealityAssessmentSurface {
             resource:
               request.resource,
 
+            securityContext:
+              request.securityContext,
+
           },
 
         });
@@ -111,3 +114,4 @@ export class CouncilRealityAssessmentSurface {
   }
 
 }
+

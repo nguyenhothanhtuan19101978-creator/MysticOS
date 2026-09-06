@@ -14,7 +14,9 @@ import {
   CouncilRealityAssessmentSurface,
 } from "../CouncilRealityAssessmentSurface";
 
-
+import {
+  createCouncilConsultationTestSecurityContext,
+} from "../../channel/__tests__/CouncilConsultationSecurityTestContext";
 describe(
   "MCK-BI-CANH-CONSULTATION-014.2 — Council Reality Assessment Surface",
   () => {
@@ -31,15 +33,18 @@ describe(
 
 
         const state =
-          await surface.get({
+  await surface.get({
 
-            requester:
-              "COUNCIL",
+    requester:
+      "COUNCIL",
 
-            checkpoint:
-              "CURRENT",
+    checkpoint:
+      "CURRENT",
 
-          });
+    securityContext:
+      createCouncilConsultationTestSecurityContext(),
+
+  });
 
 
         expect(
