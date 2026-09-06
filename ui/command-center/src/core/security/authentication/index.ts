@@ -32,3 +32,5 @@ export {
 } from "./bridge/AuthenticationSessionBinding";export * from "./FounderAuthenticationSource";
 export * from "./DefaultDenyFounderAuthenticationSource";
 export * from "./FounderAuthenticationGateway";
+
+export * from "./FounderCredentialSource";
