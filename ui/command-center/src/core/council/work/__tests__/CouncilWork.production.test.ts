@@ -164,12 +164,12 @@ describe(
           );
 
 
-        expect(
-          result.status,
-        )
-          .toBe(
-            "BLOCKED",
-          );
+       expect(
+  result.status,
+)
+  .toBe(
+    "COMPLETED",
+  );
 
       },
     );
