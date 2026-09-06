@@ -21,15 +21,18 @@ export class CouncilBicanhDashboardSnapshotInvocation {
     CouncilBicanhDashboardSnapshotResponse {
 
     const snapshot =
-      queryBus.execute<EvidenceContentSnapshot>({
-        name:
-          "GET_DASHBOARD_SNAPSHOT",
+  queryBus.execute<EvidenceContentSnapshot>({
+    name:
+      "GET_DASHBOARD_SNAPSHOT",
 
-        payload: {
-          requester:
-            request.requester,
-        },
-      });
+    payload: {
+      requester:
+        request.requester,
+
+      securityContext:
+        request.securityContext,
+    },
+  });
 
 
     if (snapshot === null) {

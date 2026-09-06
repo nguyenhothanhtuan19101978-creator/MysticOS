@@ -8,10 +8,10 @@ import {
 } from "../CouncilBicanhEvidenceContentInvocation";
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-013.1 — Council Live GET_CONTENT Verification",
+  "MCK-BI-CANH-CONSULTATION-013.1 ï¿½ Council Live GET_CONTENT Verification",
   () => {
     it(
-      "allows Council to request live evidence content through Bí C?nh",
+      "allows Council to request live evidence content through Bï¿½ C?nh",
       () => {
         const liveContent = {
           checkpoint:
@@ -41,11 +41,13 @@ describe(
               "council.member.01",
           });
 
-        expect(
-          executeSpy,
-        ).toHaveBeenCalledWith({
-          name: "GET_CONTENT",
-        });
+        expect(executeSpy).toHaveBeenCalledWith({
+  name: "GET_CONTENT",
+  payload: {
+    requester: "council.member.01",
+    securityContext: expect.any(Object),
+  },
+});
 
         expect(
           result.source,
@@ -93,11 +95,15 @@ describe(
               "council.member.02",
           });
 
-        expect(
-          executeSpy,
-        ).toHaveBeenCalledWith({
-          name: "GET_CONTENT",
-        });
+        expect(executeSpy).toHaveBeenNthCalledWith(1, {
+  name: "GET_CONTENT",
+  payload: {
+    requester: "council.member.02",
+    securityContext: expect.any(Object),
+  },
+});
+
+
 
         expect(
           result.available,

@@ -15,8 +15,20 @@ import {
 import {
   CouncilBicanhDashboardSnapshotInvocation,
 } from "../CouncilBicanhDashboardSnapshotInvocation";
+import {
+  founderIdentityBootstrap,
+} from "../../../../security/identity/FounderIdentityBootstrap";
 
+import {
+  createSecurityContext,
+} from "../../../../security/context/SecurityContext";
 
+import {
+  founderAuthenticationActivation,
+} from "../../../../security/authentication/FounderAuthenticationActivation";
+import {
+  securityContextManager,
+} from "../../../../security/context/SecurityContextManager";
 describe(
   "MCK-BI-CANH-DASHBOARD-READ-003 Dashboard Snapshot",
   () => {
@@ -26,15 +38,40 @@ describe(
       async () => {
 
         await bootCommunication();
+        const identity =
+  founderIdentityBootstrap.bootstrap();
 
-        const invocation =
-          new CouncilBicanhDashboardSnapshotInvocation();
+const context =
+  createSecurityContext(
+    identity,
+  );
 
-        const response =
-          invocation.invoke({
-            requester:
-              "COUNCIL",
-          });
+const activation =
+  founderAuthenticationActivation.activateFromAuthentication(
+    context,
+    {
+      authenticated: true,
+      provider: "SECONDARY",
+      identityId: identity.id,
+      authenticatedAt: Date.now(),
+      reason: "Test Founder authentication",
+    },
+  );
+
+expect(
+  activation.success,
+).toBe(true);
+
+securityContextManager.setContext(
+  activation.context,
+);
+const invocation =
+  new CouncilBicanhDashboardSnapshotInvocation();
+const response =
+  invocation.invoke({
+    requester: "COUNCIL",
+    securityContext: activation.context,
+  });
 
 
         expect(

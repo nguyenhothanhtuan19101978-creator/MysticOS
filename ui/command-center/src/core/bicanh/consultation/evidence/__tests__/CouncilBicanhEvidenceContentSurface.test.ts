@@ -51,12 +51,13 @@ describe(
           });
 
 
-        expect(
-          executeSpy,
-        ).toHaveBeenCalledWith({
-          name:
-            "GET_CONTENT",
-        });
+        expect(executeSpy).toHaveBeenCalledWith({
+  name: "GET_CONTENT",
+  payload: {
+    requester: "council.member.01",
+    securityContext: expect.any(Object),
+  },
+});
 
 
         expect(
@@ -123,13 +124,13 @@ describe(
           });
 
 
-        expect(
-          executeSpy,
-        ).toHaveBeenCalledWith({
-          name:
-            "GET_CONTENT",
-        });
-
+        expect(executeSpy).toHaveBeenCalledWith({
+  name: "GET_CONTENT",
+  payload: {
+    requester: "council.member.02",
+    securityContext: expect.any(Object),
+  },
+});
 
         expect(
           result.source,

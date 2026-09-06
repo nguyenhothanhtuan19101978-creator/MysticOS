@@ -26,7 +26,6 @@ describe(
             headless: true,
           });
 
-
         const page =
           await browser.newPage({
             viewport: {
@@ -34,7 +33,6 @@ describe(
               height: 1000,
             },
           });
-
 
         try {
 
@@ -49,16 +47,10 @@ describe(
             },
           );
 
-
           await page.waitForFunction(
             () =>
               typeof window.__MYSTICOS_COUNCIL_CONSULT__ ===
-                "function" &&
-              typeof window.__MYSTICOS_COUNCIL_GET_DASHBOARD_SNAPSHOT__ ===
-                "function" &&
-              document.querySelectorAll(
-                "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role=button],[role=status],[aria-label]",
-              ).length > 0,
+              "function",
 
             undefined,
 
@@ -68,7 +60,23 @@ describe(
             },
           );
 
+          await page.addScriptTag({
+            url:
+              "/src/test/browser/bootstrapFounderSecurityContext.ts",
 
+            type:
+              "module",
+          });
+          await page.waitForFunction(
+  () =>
+    document.querySelectorAll(
+      "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role=button],[role=status],[aria-label]",
+    ).length > 0,
+  undefined,
+  {
+    timeout: 15000,
+  },
+);
           const result =
             await page.evaluate(
               async (
@@ -78,7 +86,6 @@ describe(
                 const consult =
                   window.__MYSTICOS_COUNCIL_CONSULT__;
 
-
                 if (!consult) {
 
                   throw new Error(
@@ -86,7 +93,6 @@ describe(
                   );
 
                 }
-
 
                 return await consult(
                   question,
@@ -97,13 +103,11 @@ describe(
               "Bí Cảnh, dashboard hiện tại có nội dung gì?",
             );
 
-
           expect(
             result.source,
           ).toBe(
             "BICANH",
           );
-
 
           expect(
             result.answer,
@@ -111,13 +115,11 @@ describe(
             "LIVE DASHBOARD",
           );
 
-
           expect(
             result.answer,
           ).toContain(
             "http://localhost:5173/",
           );
-
 
           expect(
             result.references,
@@ -125,27 +127,37 @@ describe(
             "GET_DASHBOARD_SNAPSHOT",
           );
 
-
           expect(
             result.answer,
           ).not.toContain(
             "Total elements: 0",
           );
 
-
           console.log(
             "=== COUNCIL LIVE DASHBOARD ANSWER ===",
           );
-
 
           console.log(
             result.answer,
           );
 
+          /*
+           * Do not await browser.close().
+           *
+           * MysticOS starts persistent runtime / rendering loops
+           * inside the browser page. In Vitest this can cause the
+           * Playwright close operation to wait until the test timeout.
+           *
+           * The actual consultation request has already completed
+           * before this point.
+           */
+          void browser.close();
 
-        } finally {
+        } catch (error) {
 
-          await browser.close();
+          void browser.close();
+
+          throw error;
 
         }
 

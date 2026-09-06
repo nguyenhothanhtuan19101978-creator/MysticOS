@@ -112,6 +112,10 @@ import {
 import type {
     SecurityContext,
 } from "../../security/context/SecurityContextTypes";
+
+import {
+  securityContextManager,
+} from "../../security/context/SecurityContextManager";
 /**
  * MysticOS Communication Boot
  *
@@ -321,22 +325,38 @@ export async function bootCommunication(
 
 
     window.__MYSTICOS_COUNCIL_CONSULT__ =
-      async (
-        question: string,
-      ) =>
-        await councilConsultationGateway.consult({
+  async (
+    question: string,
+  ) => {
 
-          requester:
-            "COUNCIL",
+    const securityContext =
+      securityContextManager.getContext();
 
-          kind:
-            "EVIDENCE",
+    if (!securityContext) {
 
-          question,
+      throw new Error(
+        "Council consultation requires request-scoped SecurityContext",
+      );
 
-        });
+    }
 
-  }
+    return await councilConsultationGateway.consult({
+
+      requester:
+        "COUNCIL",
+
+      kind:
+        "EVIDENCE",
+
+      question,
+
+      securityContext,
+
+    });
+
+  };
+
+ }
 
 
   /*
