@@ -90,7 +90,9 @@ import {
 }
 from "../runtime/observability/RuntimeObservabilityEventCollector";
 
-
+import {
+    securityGuard
+} from "./SecurityGuard";
 
 
 
@@ -519,7 +521,7 @@ export async function bootstrap(): Promise<Kernel> {
     await kernel.boot();
 
 
-
+securityGuard.bootstrap();
 
 
 
