@@ -82,7 +82,9 @@ import {
 }
 from "./founder/perception/context/startAwarenessPipelineRuntime";
 
-
+import {
+    councilAutonomousActivation,
+} from "./council/work/CouncilAutonomousActivation";
 
 
 
@@ -302,7 +304,21 @@ export async function GenesisActivation(){
         }
 
 
+                /*
+         * Council Autonomous Work
+         *
+         * Security remains authoritative inside
+         * CouncilAutonomousActivation.
+         *
+         * No work is consumed when the security
+         * context is not authenticated/valid.
+         */
 
+        console.log(
+            "🏛 Activating Council Autonomous Work..."
+        );
+
+        await councilAutonomousActivation.activateNext();
 
 
 
