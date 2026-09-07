@@ -21,7 +21,7 @@ import type {
 } from "./CouncilWorkContract";
 
 describe(
-  "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision context completion",
+  "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 ï¿½ Council decision context completion",
   () => {
     it(
       "autonomously completes the canonical decision context after Reality continuation",
@@ -65,8 +65,6 @@ describe(
 
         expect(result.iterations.length).toBeGreaterThanOrEqual(2);
 
-        expect(result.iterations.length).toBeGreaterThanOrEqual(2);
-
         const inspectionIteration =
           result.iterations.find(
             (iteration) =>
@@ -81,41 +79,29 @@ describe(
 
         expect(inspectionRequest).toBeDefined();
 
+        
         const finalIteration =
           result.iterations[result.iterations.length - 1];
 
         expect(finalIteration).toBeDefined();
 
-        expect(finalIteration.response).toBeDefined();
-
         expect(
-          finalIteration.response.decisionContext,
-        ).toBeDefined();
-
-        expect(
-          finalIteration.response.decisionContext?.realityInspection?.status,
+          finalIteration?.response.decisionContext?.realityInspection?.status,
         ).toBe("PASS");
 
         expect(
-          finalIteration.response.decisionContext?.realityInspection
+          finalIteration?.response.decisionContext?.realityInspection
             ?.observations.length,
         ).toBeGreaterThan(0);
 
         expect(
-          finalIteration.response.decisionContext?.decisionReady,
+          finalIteration?.response.decisionContext?.decisionReady,
         ).toBe(true);
 
-        expect(result.status).toBe("COMPLETED");
-        expect(finalIteration.response.decisionContext).toBeDefined();
-expect(finalIteration.response.decisionContext?.decisionReady).toBe(true);
+        expect(finalIteration?.continuation).toBeNull();
 
         expect(result.status).toBe("COMPLETED");
       },
     );
   },
 );
-
-
-
-
-
