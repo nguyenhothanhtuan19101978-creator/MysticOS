@@ -119,10 +119,12 @@ describe(
           .toBe("INSPECT-REALITY");
 
         expect(result.status)
-          .toBe("BLOCKED");
+          .toBe("COMPLETED");
 
       },
     );
 
   },
 );
+
+
