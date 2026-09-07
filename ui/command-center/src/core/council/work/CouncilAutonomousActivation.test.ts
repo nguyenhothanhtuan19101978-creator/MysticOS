@@ -17,11 +17,20 @@ import {
   createTestSecurityContext,
 } from "../../security/context/__tests__/createTestSecurityContext";
 import { bootCommunication } from "../../kernel/boot/bootCommunication";
+import {
+  councilWorkIntentQueue,
+} from "./CouncilWorkIntentSource";
+
 describe(
   "Council Autonomous Activation",
   () => {
 
     beforeEach(async () => {
+      while (
+  councilWorkIntentQueue.size() > 0
+) {
+  await councilWorkIntentQueue.getNextIntent();
+}
   securityContextManager.clearContext();
   await bootCommunication();
 });
@@ -126,4 +135,60 @@ describe(
   },
 );
 
+it(
+  "autonomously consumes a producer-published intent and enters the Council Work loop",
+  async () => {
 
+    const context =
+      createTestSecurityContext();
+
+    securityContextManager.setContext(
+      context,
+    );
+
+    councilWorkIntentQueue.publish({
+      intentId:
+        "MCK-COUNCIL-AUTONOMOUS-WORK-001",
+
+      requester:
+        "COUNCIL-AUTONOMOUS-PRODUCER",
+
+      objective:
+        "Prove Council can autonomously consume published work.",
+
+      question:
+        "Can Council obtain work from the producer without a user invoking GET_BICANH_COUNCIL_WORK?",
+
+      checkpoint:
+        "MCK-COUNCIL-AUTONOMOUS-WORK-001",
+    });
+
+    const result =
+      await councilAutonomousActivation
+        .activateNext();
+
+    expect(
+      result.activated,
+    ).toBe(true);
+
+    expect(
+      result.result,
+    ).not.toBeNull();
+
+    expect(
+      result.result?.kind,
+    ).toBe(
+      "COUNCIL_WORK",
+    );
+
+    expect(
+      result.result?.workId,
+    ).toBe(
+      "MCK-COUNCIL-AUTONOMOUS-WORK-001",
+    );
+
+    expect(
+      councilWorkIntentQueue.size(),
+    ).toBe(0);
+  },
+);
