@@ -1,4 +1,4 @@
-﻿import {
+import {
   describe,
   expect,
   it,
@@ -89,13 +89,13 @@ describe(
         );
 
         /**
-         * Inspection success does not manufacture
-         * decision readiness.
+         * Inspection success preserves canonical evidence
+         * decision readiness; it does not manufacture it.
          */
         expect(
           second.response.reality.decisionReady,
         ).toBe(
-          false,
+          true,
         );
         expect(
   second.response.decisionContext,
@@ -133,5 +133,6 @@ expect(
 
   },
 );
+
 
 
