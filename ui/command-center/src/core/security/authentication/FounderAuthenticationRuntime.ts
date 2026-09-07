@@ -6,6 +6,10 @@ import {
     defaultDenyFounderAuthenticationSource,
 } from "./DefaultDenyFounderAuthenticationSource";
 
+import type {
+    FounderAuthenticationSource,
+} from "./FounderAuthenticationSource";
+
 import {
     bootstrapFounderSecurityContext,
 } from "../context/SecurityContextBootstrap";
@@ -15,26 +19,21 @@ import {
 } from "../context/SecurityContextManager";
 
 export class FounderAuthenticationRuntime {
+    private readonly source: FounderAuthenticationSource;
 
-    async activate(): Promise<{
-        success: boolean;
-        reason: string;
-    }> {
+    constructor(
+        source: FounderAuthenticationSource =
+            defaultDenyFounderAuthenticationSource,
+    ) {
+        this.source = source;
+    }
 
-        const context =
-            bootstrapFounderSecurityContext().context;
+    async activate(): Promise<{ success: boolean; reason: string }> {
+        const context = bootstrapFounderSecurityContext().context;
+        const gateway = new FounderAuthenticationGateway(this.source);
+        const result = await gateway.authenticate(context);
 
-        const gateway =
-            new FounderAuthenticationGateway(
-                defaultDenyFounderAuthenticationSource,
-            );
-
-        const result =
-            await gateway.authenticate(context);
-
-        securityContextManager.setContext(
-            result.context,
-        );
+        securityContextManager.setContext(result.context);
 
         return {
             success: result.success,
