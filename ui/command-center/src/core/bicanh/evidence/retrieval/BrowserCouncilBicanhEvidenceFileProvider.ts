@@ -70,7 +70,23 @@ export class BrowserCouncilBicanhEvidenceFileProvider
         };
 
       }
+      const contentType =
+  response.headers.get("content-type") ?? "";
 
+const requestedPath =
+  new URL(resolvedResource).pathname;
+
+if (
+  contentType.includes("text/html") &&
+  /\.[^/]+$/.test(requestedPath)
+) {
+  return {
+    available: false,
+    resource,
+    content: null,
+    capturedAt,
+  };
+}
 
       const content =
         await response.text();

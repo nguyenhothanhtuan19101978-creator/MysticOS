@@ -2,9 +2,11 @@ import type {
   CouncilDailyWorkRequest,
   CouncilDailyWorkResponse,
 } from "../../bicanh/consultation/daily/CouncilDailyWorkContract";
+
 import type {
   SecurityContext,
 } from "../../security/context/SecurityContextTypes";
+
 
 export interface CouncilWorkRequest {
 
@@ -31,6 +33,7 @@ export interface CouncilWorkRequest {
 
   readonly maxIterations?:
     number;
+
 }
 
 
@@ -76,6 +79,21 @@ export interface CouncilWorkIteration {
 }
 
 
+export interface CouncilWorkFailure {
+
+  readonly code:
+    | "DAILY_WORK_FAILED"
+    | "CONTINUATION_FAILED";
+
+  readonly message:
+    string;
+
+  readonly iterationIndex:
+    number;
+
+}
+
+
 export interface CouncilWorkResult {
 
   readonly kind:
@@ -91,6 +109,10 @@ export interface CouncilWorkResult {
     CouncilWorkIteration[];
 
   readonly finalResponse:
-    CouncilDailyWorkResponse;
+    CouncilDailyWorkResponse
+    | null;
+
+  readonly failure?:
+    CouncilWorkFailure;
 
 }

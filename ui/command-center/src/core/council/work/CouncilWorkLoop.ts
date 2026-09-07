@@ -1,14 +1,14 @@
-import {
-  CouncilDailyWorkInvocation,
-} from "../../bicanh/consultation/daily/CouncilDailyWorkInvocation";
+import { CouncilDailyWorkInvocation } from "../../bicanh/consultation/daily/CouncilDailyWorkInvocation";
 
 import type {
   CouncilDailyWorkRequest,
+  CouncilDailyWorkResponse,
 } from "../../bicanh/consultation/daily/CouncilDailyWorkContract";
 
 import {
   councilWorkContinuationResolver,
 } from "./CouncilWorkContinuationResolver";
+
 import {
   councilWorkContinuationExecutor,
 } from "./CouncilWorkContinuationExecutor";
@@ -19,58 +19,68 @@ import type {
   CouncilWorkIteration,
 } from "./CouncilWorkContract";
 
+
 export class CouncilWorkLoop {
 
-  static readonly DEFAULT_MAX_ITERATIONS = 8;
+  static readonly DEFAULT_MAX_ITERATIONS =
+    8;
 
   private readonly dailyWork =
     new CouncilDailyWorkInvocation();
 
+
   async invoke(
-    request:
-      CouncilWorkRequest,
-  ):
-    Promise<CouncilWorkResult> {
+    request: CouncilWorkRequest,
+  ): Promise<CouncilWorkResult> {
 
     const maxIterations =
       request.maxIterations
       ?? CouncilWorkLoop.DEFAULT_MAX_ITERATIONS;
 
+
     if (maxIterations < 1) {
+
       throw new Error(
         "Council Work maxIterations must be at least 1",
       );
+
     }
+
 
     let currentRequest:
       CouncilDailyWorkRequest = {
-      requester:
-        request.requester,
 
-      workId:
-        request.workId,
+        requester:
+          request.requester,
 
-      objective:
-        request.objective,
+        workId:
+          request.workId,
 
-      question:
-        request.question,
+        objective:
+          request.objective,
 
-      checkpoint:
-        request.checkpoint,
+        question:
+          request.question,
 
-      resource:
-  request.resource,
+        checkpoint:
+          request.checkpoint,
 
-securityContext:
-  request.securityContext,
-    };
+        resource:
+          request.resource,
+
+        securityContext:
+          request.securityContext,
+
+      };
+
 
     const iterations:
       CouncilWorkIteration[] = [];
 
+
     const seenContinuations =
       new Set<string>();
+
 
     for (
       let index = 0;
@@ -78,23 +88,88 @@ securityContext:
       index += 1
     ) {
 
-      const response =
-        await this.dailyWork.invoke(
-          currentRequest,
-        );
+      let response:
+        CouncilDailyWorkResponse;
+
+
+      /*
+       * Phase 4 failure boundary.
+       *
+       * Daily Work is allowed to fail when the canonical
+       * evidence substrate cannot establish authoritative
+       * evidence.
+       *
+       * The failure MUST NOT be converted into a fabricated
+       * CouncilDailyWorkResponse or Decision Context.
+       *
+       * Instead Council Work terminates honestly as BLOCKED.
+       */
+      try {
+
+        response =
+          await this.dailyWork.invoke(
+            currentRequest,
+          );
+
+      } catch (error) {
+
+        return {
+
+          kind:
+            "COUNCIL_WORK",
+
+          workId:
+            request.workId,
+
+          status:
+            "BLOCKED",
+
+          iterations,
+
+          finalResponse:
+            null,
+
+          failure: {
+
+            code:
+              "DAILY_WORK_FAILED",
+
+            message:
+              error instanceof Error
+                ? error.message
+                : String(error),
+
+            iterationIndex:
+              index,
+
+          },
+
+        };
+
+      }
+
 
       if (
         response.nextWork.length === 0
       ) {
 
         iterations.push({
+
           index,
-          request: currentRequest,
+
+          request:
+            currentRequest,
+
           response,
-          continuation: null,
+
+          continuation:
+            null,
+
         });
 
+
         return {
+
           kind:
             "COUNCIL_WORK",
 
@@ -108,48 +183,71 @@ securityContext:
 
           finalResponse:
             response,
+
         };
+
       }
+
 
       const nextWork =
         response.nextWork[0];
 
+
       console.log(
-      "=== WORK LOOP BEFORE RESOLVE ===",
-      JSON.stringify(
-        {
-          index,
-          action: nextWork.id,
-          hasRealityInspection:
-            currentRequest.realityInspection !== null &&
-            currentRequest.realityInspection !== undefined,
-          realityInspectionStatus:
-            currentRequest.realityInspection?.status,
-          observationCount:
-            currentRequest.realityInspection?.observations?.length,
-        },
-        null,
-        2,
-      ),
-    );
-    const continuation =
+        "=== WORK LOOP BEFORE RESOLVE ===",
+        JSON.stringify(
+          {
+
+            index,
+
+            action:
+              nextWork.id,
+
+            hasRealityInspection:
+              currentRequest.realityInspection !== null &&
+              currentRequest.realityInspection !== undefined,
+
+            realityInspectionStatus:
+              currentRequest.realityInspection?.status,
+
+            observationCount:
+              currentRequest.realityInspection?.observations?.length,
+
+          },
+          null,
+          2,
+        ),
+      );
+
+
+      const continuation =
         councilWorkContinuationResolver.resolve(
           currentRequest,
           nextWork,
         );
+
 
       if (
         continuation === null
       ) {
 
         iterations.push({
+
           index,
-          request: currentRequest,
+
+          request:
+            currentRequest,
+
           response,
-          continuation: null,
+
+          continuation:
+            null,
+
         });
 
+
         return {
+
           kind:
             "COUNCIL_WORK",
 
@@ -163,14 +261,21 @@ securityContext:
 
           finalResponse:
             response,
+
         };
+
       }
 
+
       const continuationKey =
-  [
-    currentRequest.checkpoint,
-    continuation.action,
-  ].join(":");
+        [
+
+          currentRequest.checkpoint,
+
+          continuation.action,
+
+        ].join(":");
+
 
       if (
         seenContinuations.has(
@@ -179,13 +284,21 @@ securityContext:
       ) {
 
         iterations.push({
+
           index,
-          request: currentRequest,
+
+          request:
+            currentRequest,
+
           response,
+
           continuation,
+
         });
 
+
         return {
+
           kind:
             "COUNCIL_WORK",
 
@@ -199,119 +312,168 @@ securityContext:
 
           finalResponse:
             response,
+
         };
+
       }
 
+
       seenContinuations.add(
-  continuationKey,
-);
+        continuationKey,
+      );
 
-const execution =
-  await councilWorkContinuationExecutor.execute(
-    continuation,
-  );
 
-if (
-  continuation.action ===
-    "INSPECT-REALITY"
-  &&
-  !execution.executed
-) {
+      const execution =
+        await councilWorkContinuationExecutor.execute(
+          continuation,
+        );
 
-  iterations.push({
-    index,
-    request: currentRequest,
-    response,
-    continuation,
-  });
 
-  return {
-    kind:
-      "COUNCIL_WORK",
+      if (
+        continuation.action ===
+          "INSPECT-REALITY" &&
+        !execution.executed
+      ) {
 
-    workId:
-      request.workId,
+        iterations.push({
 
-    status:
-      "BLOCKED",
+          index,
 
-    iterations,
+          request:
+            currentRequest,
 
-    finalResponse:
-      response,
-  };
-}
+          response,
 
-iterations.push({
-  index,
-  request: currentRequest,
-  response,
-  continuation,
-});
+          continuation,
 
-if (
-  index + 1 >= maxIterations
-) {
+        });
 
-  return {
-    kind:
-      "COUNCIL_WORK",
 
-    workId:
-      request.workId,
+        return {
 
-    status:
-      "MAX_ITERATIONS",
+          kind:
+            "COUNCIL_WORK",
 
-    iterations,
+          workId:
+            request.workId,
 
-    finalResponse:
-      response,
-  };
-}
+          status:
+            "BLOCKED",
 
-let nextRequest:
-  CouncilDailyWorkRequest =
-    continuation.request;
+          iterations,
 
-if (
-  execution.action === "INSPECT-REALITY" &&
-  execution.realityInspection?.report
-) {
-  nextRequest = {
-    ...continuation.request,
-    realityInspection: execution.realityInspection.report,
-  };
-}
+          finalResponse:
+            response,
 
-console.log(
-  "=== WORK LOOP NEXT REQUEST ===",
-  JSON.stringify(
-    {
-      index,
-      continuationAction:
-        continuation.action,
-      hasRealityInspection:
-        nextRequest.realityInspection !== null &&
-        nextRequest.realityInspection !== undefined,
-      realityInspectionStatus:
-        nextRequest.realityInspection?.status,
-      observationCount:
-        nextRequest.realityInspection?.observations?.length,
-    },
-    null,
-    2,
-  ),
-);
-currentRequest =
-  nextRequest;
+        };
+
+      }
+
+
+      iterations.push({
+
+        index,
+
+        request:
+          currentRequest,
+
+        response,
+
+        continuation,
+
+      });
+
+
+      if (
+        index + 1 >=
+        maxIterations
+      ) {
+
+        return {
+
+          kind:
+            "COUNCIL_WORK",
+
+          workId:
+            request.workId,
+
+          status:
+            "MAX_ITERATIONS",
+
+          iterations,
+
+          finalResponse:
+            response,
+
+        };
+
+      }
+
+
+      let nextRequest:
+        CouncilDailyWorkRequest =
+          continuation.request;
+
+
+      if (
+        execution.action ===
+          "INSPECT-REALITY" &&
+        execution.realityInspection?.report
+      ) {
+
+        nextRequest = {
+
+          ...continuation.request,
+
+          realityInspection:
+            execution.realityInspection.report,
+
+        };
+
+      }
+
+
+      console.log(
+        "=== WORK LOOP NEXT REQUEST ===",
+        JSON.stringify(
+          {
+
+            index,
+
+            continuationAction:
+              continuation.action,
+
+            hasRealityInspection:
+              nextRequest.realityInspection !== null &&
+              nextRequest.realityInspection !== undefined,
+
+            realityInspectionStatus:
+              nextRequest.realityInspection?.status,
+
+            observationCount:
+              nextRequest.realityInspection?.observations?.length,
+
+          },
+          null,
+          2,
+        ),
+      );
+
+
+      currentRequest =
+        nextRequest;
+
     }
+
 
     throw new Error(
       "Council Work loop terminated unexpectedly",
     );
+
   }
+
 }
+
 
 export const councilWorkLoop =
   new CouncilWorkLoop();
