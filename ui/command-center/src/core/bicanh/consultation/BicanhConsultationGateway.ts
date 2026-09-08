@@ -222,6 +222,7 @@ export class BicanhConsultationGateway {
       isStatusRequest
     ) {
 
+      console.log("[CDP-PROBE] GATEWAY:bundle-before");
       const bundle =
   await queryBus.executeAsync<CouncilBicanhEvidenceBundle>({
     name:
@@ -246,6 +247,7 @@ export class BicanhConsultationGateway {
   });
 
 
+      console.log("[CDP-PROBE] GATEWAY:bundle-after");
       if (bundle === null) {
 
         return {

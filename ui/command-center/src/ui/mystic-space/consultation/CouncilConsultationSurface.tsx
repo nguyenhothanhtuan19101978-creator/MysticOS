@@ -19,6 +19,8 @@ import {
 } from "../../../core/security";
 
 
+console.log("[CDP-PROBE] UI-MODULE-IDENTITY:20260908-A");
+
 const consultation =
   new ConsultationRuntime();
 
@@ -45,14 +47,22 @@ export function CouncilConsultationSurface() {
 
   async function ask() {
 
+    console.log("[CDP-PROBE] UI:ASK-INVOKED", {
+      question,
+      kind,
+    });
+
     const trimmed =
       question.trim();
 
 
     if (!trimmed) {
+      console.log("[CDP-PROBE] UI:ASK-EMPTY");
       return;
     }
 
+
+    console.log("[CDP-PROBE] UI:ask-enter");
 
     const securityContext =
       securityContextManager.getContext();
@@ -73,6 +83,8 @@ export function CouncilConsultationSurface() {
 
       });
 
+
+    console.log("[CDP-PROBE] UI:ask-after");
 
     setAnswer(result);
 
@@ -194,11 +206,13 @@ export function CouncilConsultationSurface() {
 
         <input
           value={question}
-          onChange={(event) =>
-            setQuestion(
+          onChange={(event) => {
+            console.log(
+              "[CDP-PROBE] UI:INPUT-CHANGE",
               event.target.value,
-            )
-          }
+            );
+            setQuestion(event.target.value);
+          }}
           onKeyDown={(event) => {
 
             if (
@@ -227,6 +241,7 @@ export function CouncilConsultationSurface() {
         <button
           type="button"
           onClick={() => {
+            console.log("[CDP-PROBE] UI:BUTTON-CLICK");
             void ask();
           }}
           style={{
