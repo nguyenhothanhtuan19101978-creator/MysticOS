@@ -265,3 +265,34 @@ opacity:.7;
 
 
 }
+
+/* ============================================================
+ * MysticOS compatibility reset
+ * ============================================================ */
+
+#root {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  text-align: initial;
+  border-inline: 0;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2 {
+  color: inherit;
+}
+
+h1,
+h2,
+p {
+  margin-block-start: 0;
+}
