@@ -17,7 +17,9 @@ import type {
 import {
   BicanhConsultationGateway,
 } from "../BicanhConsultationGateway";
-
+import {
+  createCouncilConsultationTestSecurityContext,
+} from "../channel/__tests__/CouncilConsultationSecurityTestContext";
 
 describe(
   "MCK-BI-CANH-CONSULTATION-013.4 — Council Evidence Bundle Consultation",
@@ -83,6 +85,8 @@ await bootCommunication(
 
             kind:
               "EVIDENCE",
+            securityContext:
+  createCouncilConsultationTestSecurityContext(),
 
           });
           console.log(

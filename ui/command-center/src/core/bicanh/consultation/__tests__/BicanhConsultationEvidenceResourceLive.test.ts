@@ -1,4 +1,4 @@
-﻿import {
+import {
   describe,
   expect,
   it,
@@ -12,13 +12,15 @@ import {
   BicanhConsultationGateway,
 } from "../BicanhConsultationGateway";
 
-
+import {
+  createCouncilConsultationTestSecurityContext,
+} from "../channel/__tests__/CouncilConsultationSecurityTestContext";
 describe(
-  "MCK-BI-CANH-CONSULTATION-016 — Council Directed Evidence Resource",
+  "MCK-BI-CANH-CONSULTATION-016 � Council Directed Evidence Resource",
   () => {
 
     it(
-      "Council receives the exact file explicitly requested through Bí Cảnh",
+      "Council receives the exact file explicitly requested through B� C?nh",
       async () => {
 
         document.body.innerHTML = `
@@ -50,13 +52,14 @@ describe(
               "COUNCIL",
 
             question:
-              "Hãy lấy đúng evidence resource mà Hội đồng chỉ định.",
+              "H�y l?y d�ng evidence resource m� H?i d?ng ch? d?nh.",
 
             kind:
               "EVIDENCE",
 
             resource,
-
+            securityContext:
+  createCouncilConsultationTestSecurityContext(),
           });
 
 
