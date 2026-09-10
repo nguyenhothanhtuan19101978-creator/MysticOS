@@ -67,7 +67,6 @@ await bootCommunication(
 );
 
 
-        await bootCommunication();
 
 
         const gateway =
