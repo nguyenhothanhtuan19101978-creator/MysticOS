@@ -6,9 +6,9 @@ import type {
   CouncilBicanhEvidenceBundle,
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
-import {
-  NodeCouncilBicanhCodeEvidenceProvider,
-} from "../../evidence/retrieval/NodeCouncilBicanhCodeEvidenceProvider";
+import type {
+  CouncilBicanhCodeEvidenceProvider,
+} from "../../evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
 
 import type {
   CouncilEvidenceRequest,
@@ -20,8 +20,16 @@ import type {
 
 export class CouncilEvidenceRequestInvocation {
 
-  private readonly codeEvidenceProvider =
-    new NodeCouncilBicanhCodeEvidenceProvider();
+  private readonly codeEvidenceProvider?:
+    CouncilBicanhCodeEvidenceProvider;
+
+  constructor(
+    codeEvidenceProvider?:
+      CouncilBicanhCodeEvidenceProvider,
+  ) {
+    this.codeEvidenceProvider =
+      codeEvidenceProvider;
+  }
 
   async invoke(
     request:
@@ -55,14 +63,16 @@ export class CouncilEvidenceRequestInvocation {
 
     let codeEvidence;
 
-    try {
-      codeEvidence =
-        await this.codeEvidenceProvider.capture(
-          request.question,
-        );
-    } catch {
-      codeEvidence =
-        undefined;
+    if (this.codeEvidenceProvider) {
+      try {
+        codeEvidence =
+          await this.codeEvidenceProvider.capture(
+            request.question,
+          );
+      } catch {
+        codeEvidence =
+          undefined;
+      }
     }
 
     const now =

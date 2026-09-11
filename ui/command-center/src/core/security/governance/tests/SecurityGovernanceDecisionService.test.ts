@@ -50,6 +50,16 @@ describe(
                 createdAt:
                     Date.now(),
 
+                scope: {
+
+                    capability:
+                        "MACHINE_INTERVENTION",
+
+                    resource:
+                        "machine-intervention-test",
+
+                },
+
             };
 
         };

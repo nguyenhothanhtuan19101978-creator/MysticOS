@@ -46,7 +46,9 @@ import {
 import {
   securityEnforcementChain,
 } from "../../../security";
-
+import type {
+  CouncilBicanhCodeEvidenceProvider,
+} from "../../evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
 
 export class CouncilConsultationChannel {
 
@@ -58,17 +60,29 @@ export class CouncilConsultationChannel {
     new CouncilBicanhEvidenceRetrievalSurface();
 
 
-  private readonly evidenceRequestInvocation =
-    new CouncilEvidenceRequestInvocation();
+  private readonly evidenceRequestInvocation:
+  CouncilEvidenceRequestInvocation;
 
-
-  private readonly autonomousEvidenceWorkInvocation =
-    new CouncilBicanhAutonomousEvidenceWorkInvocation();
-
+  private readonly autonomousEvidenceWorkInvocation:
+  CouncilBicanhAutonomousEvidenceWorkInvocation;
 
   private readonly autonomousEvidenceWorkProvenanceInvocation =
     new CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation();
+constructor(
+  codeEvidenceProvider?:
+    CouncilBicanhCodeEvidenceProvider,
+) {
+  this.evidenceRequestInvocation =
+    new CouncilEvidenceRequestInvocation(
+      codeEvidenceProvider,
+    );
 
+  this.autonomousEvidenceWorkInvocation =
+    new CouncilBicanhAutonomousEvidenceWorkInvocation(
+      undefined,
+      codeEvidenceProvider,
+    );
+}
 
   register(): void {
 

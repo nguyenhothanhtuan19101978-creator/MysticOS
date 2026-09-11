@@ -19,7 +19,9 @@ import {
 import {
   bootCommunication,
 } from "../../../kernel/boot/bootCommunication";
-
+import {
+  NodeCouncilBicanhCodeEvidenceProvider,
+} from "../../../bicanh/evidence/retrieval/NodeCouncilBicanhCodeEvidenceProvider";
 describe(
   "CouncilWorkContinuationExecutor",
   () => {
@@ -113,7 +115,10 @@ it(
   "executes ACQUIRE-EVIDENCE and carries autonomous code evidence into decision context",
   async () => {
 
-    await bootCommunication();
+    await bootCommunication(
+  undefined,
+  new NodeCouncilBicanhCodeEvidenceProvider(),
+);
 
     const continuation:
       CouncilWorkContinuation = {

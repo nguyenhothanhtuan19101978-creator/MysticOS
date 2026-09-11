@@ -168,7 +168,8 @@ export class SecurityRuntimeCoordinator {
 
             rationale:
                 "Awaiting governance decision",
-
+            scope:
+    reviewRequest.scope,
 
             decidedAt:
                 Date.now()

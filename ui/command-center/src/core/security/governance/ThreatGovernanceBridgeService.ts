@@ -43,7 +43,12 @@ export class ThreatGovernanceBridgeService {
             status:
 
                 "PENDING",
-
+            scope: {
+    capability:
+        "MACHINE_INTERVENTION",
+    resource:
+        signal.sourceEventId,
+},
 
             createdAt:
 

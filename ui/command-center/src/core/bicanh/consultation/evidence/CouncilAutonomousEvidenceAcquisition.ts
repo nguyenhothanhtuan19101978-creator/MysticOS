@@ -34,6 +34,9 @@ import type {
   CouncilAutonomousEvidenceAcquisitionResult,
 } from "./CouncilAutonomousEvidenceAcquisitionContract";
 
+import type {
+  CouncilBicanhCodeEvidenceProvider,
+} from "../../evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
 
 export class CouncilAutonomousEvidenceAcquisition {
 
@@ -46,9 +49,18 @@ export class CouncilAutonomousEvidenceAcquisition {
     new CouncilEvidenceRequestPlanner();
 
 
-  private readonly invocation =
-    new CouncilEvidenceRequestInvocation();
+  private readonly invocation:
+  CouncilEvidenceRequestInvocation;
 
+constructor(
+  codeEvidenceProvider?:
+    CouncilBicanhCodeEvidenceProvider,
+) {
+  this.invocation =
+    new CouncilEvidenceRequestInvocation(
+      codeEvidenceProvider,
+    );
+}
 
   detectNeed(
     input:

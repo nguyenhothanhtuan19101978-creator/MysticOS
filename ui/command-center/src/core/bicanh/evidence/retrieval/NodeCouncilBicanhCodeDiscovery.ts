@@ -22,6 +22,7 @@ const SOURCE_EXTENSIONS = new Set([
   ".jsx",
 ]);
 
+
 const IGNORED_DIRECTORIES = new Set([
   ".git",
   "node_modules",
@@ -30,10 +31,23 @@ const IGNORED_DIRECTORIES = new Set([
   "coverage",
 ]);
 
-const MAX_FILE_BYTES = 512 * 1024;
+
+const MAX_FILE_BYTES =
+  512 * 1024;
+
+
+/*
+ * Internal mutable accumulator.
+ *
+ * The public response contract may expose readonly results,
+ * but discovery needs a mutable collection while walking files.
+ */
+type MutableCodeDiscoveryResults =
+  CouncilBicanhCodeDiscoveryResponse["results"][number][];
 
 
 export class NodeCouncilBicanhCodeDiscovery {
+
 
   discover(
     request: CouncilBicanhCodeDiscoveryRequest,
@@ -42,31 +56,47 @@ export class NodeCouncilBicanhCodeDiscovery {
     const discoveredAt =
       new Date().toISOString();
 
+
     const root =
       resolve(
         process.cwd(),
         request.root ?? ".",
       );
 
+
     const maxResults =
       request.maxResults ?? 12;
 
+
     if (!existsSync(root)) {
+
       return {
-        available: false,
+
+        available:
+          false,
+
         root,
-        results: [],
+
+        results:
+          [],
+
         discoveredAt,
+
       };
+
     }
+
 
     const terms =
       this.extractTerms(
         request.question,
       );
 
+
     const results:
-      CouncilBicanhCodeDiscoveryResponse["results"] = [];
+      MutableCodeDiscoveryResults =
+        [];
+
 
     this.walk(
       root,
@@ -76,12 +106,20 @@ export class NodeCouncilBicanhCodeDiscovery {
       results,
     );
 
+
     return {
-      available: true,
+
+      available:
+        results.length > 0,
+
       root,
+
       results,
+
       discoveredAt,
+
     };
+
   }
 
 
@@ -90,58 +128,102 @@ export class NodeCouncilBicanhCodeDiscovery {
     directory: string,
     terms: readonly string[],
     maxResults: number,
-    results: CouncilBicanhCodeDiscoveryResponse["results"],
+    results: MutableCodeDiscoveryResults,
   ): void {
 
-    if (results.length >= maxResults) {
+    if (
+      results.length >=
+      maxResults
+    ) {
+
       return;
+
     }
+
 
     let entries;
 
     try {
+
       entries =
         readdirSync(
           directory,
-          { withFileTypes: true },
+          {
+            withFileTypes:
+              true,
+          },
         );
+
     } catch {
+
       return;
+
     }
 
-    for (const entry of entries) {
 
-      if (results.length >= maxResults) {
+    for (
+      const entry of entries
+    ) {
+
+      if (
+        results.length >=
+        maxResults
+      ) {
+
         return;
+
       }
+
 
       if (
         entry.isDirectory() &&
-        !IGNORED_DIRECTORIES.has(entry.name)
+        !IGNORED_DIRECTORIES.has(
+          entry.name,
+        )
       ) {
+
         this.walk(
           root,
-          resolve(directory, entry.name),
+          resolve(
+            directory,
+            entry.name,
+          ),
           terms,
           maxResults,
           results,
         );
 
+
         continue;
+
       }
 
-      if (!entry.isFile()) {
+
+      if (
+        !entry.isFile()
+      ) {
+
         continue;
+
       }
+
 
       const extension =
         entry.name.slice(
           entry.name.lastIndexOf("."),
         );
 
-      if (!SOURCE_EXTENSIONS.has(extension)) {
+
+      if (
+        !SOURCE_EXTENSIONS.has(
+          extension,
+        )
+      ) {
+
         continue;
+
       }
+
 
       const file =
         resolve(
@@ -149,19 +231,33 @@ export class NodeCouncilBicanhCodeDiscovery {
           entry.name,
         );
 
-      let content: string;
+
+      let content:
+        string;
+
 
       try {
+
         const size =
-          readdirSync(directory, {
-            withFileTypes: true,
-          }).find(
-            item => item.name === entry.name,
+          readdirSync(
+            directory,
+            {
+              withFileTypes:
+                true,
+            },
+          ).find(
+            item =>
+              item.name ===
+              entry.name,
           );
 
+
         if (!size) {
+
           continue;
+
         }
+
 
         content =
           readFileSync(
@@ -171,37 +267,65 @@ export class NodeCouncilBicanhCodeDiscovery {
             0,
             MAX_FILE_BYTES,
           );
+
       } catch {
+
         continue;
+
       }
+
 
       const lowerContent =
         content.toLowerCase();
 
+
+      const lowerName =
+        entry.name.toLowerCase();
+
+
       const matchedTerms =
         terms.filter(
           term =>
-            lowerContent.includes(term) ||
-            entry.name.toLowerCase().includes(term),
+            lowerContent.includes(
+              term,
+            ) ||
+            lowerName.includes(
+              term,
+            ),
         );
 
-      if (matchedTerms.length === 0) {
+
+      if (
+        matchedTerms.length === 0
+      ) {
+
         continue;
+
       }
 
+
       results.push({
+
         path:
           relative(
             root,
             file,
-          ).replaceAll("\\", "/"),
+          ).replaceAll(
+            "\\",
+            "/",
+          ),
+
 
         name:
           entry.name,
 
+
         matchedTerms,
+
       });
+
     }
+
   }
 
 
@@ -210,15 +334,23 @@ export class NodeCouncilBicanhCodeDiscovery {
   ): readonly string[] {
 
     return [
+
       ...new Set(
+
         question
           .toLowerCase()
           .match(
             /[a-zA-Z_$][a-zA-Z0-9_$.-]{2,}/g,
           )
           ?? [],
+
       ),
-    ].slice(0, 12);
+
+    ].slice(
+      0,
+      12,
+    );
+
   }
 
 }

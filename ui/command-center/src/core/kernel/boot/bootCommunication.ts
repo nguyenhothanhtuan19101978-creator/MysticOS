@@ -116,6 +116,15 @@ import type {
 import {
   securityContextManager,
 } from "../../security/context/SecurityContextManager";
+
+import {
+  BrowserCouncilBicanhCodeEvidenceProvider,
+} from "../../bicanh/evidence/retrieval/BrowserCouncilBicanhCodeEvidenceProvider";
+
+import type {
+  CouncilBicanhCodeEvidenceProvider,
+} from "../../bicanh/evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
+
 /**
  * MysticOS Communication Boot
  *
@@ -141,8 +150,11 @@ export async function bootCommunication(
   evidenceFileProvider:
     CouncilBicanhEvidenceFileProvider =
       new BrowserCouncilBicanhEvidenceFileProvider(),
-): Promise<void> {
 
+  codeEvidenceProvider:
+    CouncilBicanhCodeEvidenceProvider =
+      new BrowserCouncilBicanhCodeEvidenceProvider(),
+): Promise<void> {
 
   /*
    * ============================================================
@@ -180,9 +192,10 @@ export async function bootCommunication(
 
 
   const councilAutonomousEvidenceWorkInvocation =
-    new CouncilBicanhAutonomousEvidenceWorkInvocation(
-      councilDecisionContextWorkingMemory,
-    );
+  new CouncilBicanhAutonomousEvidenceWorkInvocation(
+    councilDecisionContextWorkingMemory,
+    codeEvidenceProvider,
+  );
 
 
   const councilBicanhAutonomousEvidenceWorkProvenanceInvocation =
@@ -1218,7 +1231,9 @@ export async function bootCommunication(
    * ============================================================
    */
 
-  councilConsultationChannelRuntime.start();
+  councilConsultationChannelRuntime.start(
+  new BrowserCouncilBicanhCodeEvidenceProvider(),
+);
 
 
   /*

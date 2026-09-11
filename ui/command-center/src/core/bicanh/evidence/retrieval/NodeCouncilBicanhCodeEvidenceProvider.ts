@@ -12,9 +12,10 @@ import {
 import type {
   CouncilBicanhCodeEvidence,
   CouncilBicanhCodeEvidenceResult,
-} from "./CouncilBicanhCodeEvidenceContract";
-
-
+} from "./CouncilBicanhCodeEvidenceContract.js";
+import type {
+  CouncilBicanhCodeEvidenceProvider,
+} from "./CouncilBicanhCodeEvidenceProvider.js";
 const SOURCE_EXTENSIONS = new Set([
   ".ts",
   ".tsx",
@@ -35,7 +36,8 @@ const MAX_FILE_BYTES = 256 * 1024;
 const MAX_EVIDENCE_BYTES = 32 * 1024;
 
 
-export class NodeCouncilBicanhCodeEvidenceProvider {
+export class NodeCouncilBicanhCodeEvidenceProvider
+  implements CouncilBicanhCodeEvidenceProvider {
 
   capture(
     question: string,

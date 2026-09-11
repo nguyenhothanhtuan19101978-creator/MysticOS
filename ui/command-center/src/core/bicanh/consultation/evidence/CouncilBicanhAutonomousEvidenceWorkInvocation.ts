@@ -9,8 +9,12 @@ import {
 
 
 import {
-  councilAutonomousEvidenceAcquisition,
+  CouncilAutonomousEvidenceAcquisition,
 } from "./CouncilAutonomousEvidenceAcquisition";
+
+import type {
+  CouncilBicanhCodeEvidenceProvider,
+} from "../../evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
 
 
 import {
@@ -36,21 +40,29 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
     CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation;
 
 
-  private readonly acquisition =
-    councilAutonomousEvidenceAcquisition;
+  private readonly acquisition:
+  CouncilAutonomousEvidenceAcquisition;
 
 
   constructor(
-    workingMemory?:
-      CouncilDecisionContextWorkingMemoryRuntime,
-  ) {
+  workingMemory?:
+    CouncilDecisionContextWorkingMemoryRuntime,
 
-    this.workingMemory =
-      new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
-        workingMemory,
-      );
+  codeEvidenceProvider?:
+    CouncilBicanhCodeEvidenceProvider,
+) {
 
-  }
+  this.workingMemory =
+    new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
+      workingMemory,
+    );
+
+  this.acquisition =
+    new CouncilAutonomousEvidenceAcquisition(
+      codeEvidenceProvider,
+    );
+
+}
 
 
   async invoke(

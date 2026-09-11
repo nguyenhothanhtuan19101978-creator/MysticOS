@@ -15,7 +15,9 @@ import {
 import {
   createCouncilConsultationTestSecurityContext,
 } from "../../channel/__tests__/CouncilConsultationSecurityTestContext";
-
+import {
+  NodeCouncilBicanhCodeEvidenceProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhCodeEvidenceProvider";
 
 describe(
   "Council autonomous code evidence",
@@ -28,7 +30,9 @@ describe(
         await bootCommunication();
 
         const invocation =
-          new CouncilEvidenceRequestInvocation();
+  new CouncilEvidenceRequestInvocation(
+    new NodeCouncilBicanhCodeEvidenceProvider(),
+  );
 
         const response =
           await invocation.invoke({
@@ -47,7 +51,8 @@ describe(
 
             checkpoint:
               "CODE-DISCOVERY",
-
+            workId: "MCK-BI-CANH-COUNCIL-WORK-CODE-DISCOVERY",
+            
             securityContext:
               createCouncilConsultationTestSecurityContext(),
 
