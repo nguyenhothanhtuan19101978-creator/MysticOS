@@ -115,7 +115,7 @@ from "./core/intelligence/subscribers/registerSubscribers";
 
 import {
     registerSceneComponents
-} from "./core/runtime/registerSceneComponents";
+} from "./composition/registerSceneComponents";
 
 
 import "./core/runtime/SceneController";

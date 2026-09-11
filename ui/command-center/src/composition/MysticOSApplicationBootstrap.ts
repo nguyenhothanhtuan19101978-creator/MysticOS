@@ -1,70 +1,70 @@
 ﻿import {
     bootstrap
-} from "../kernel/Bootstrap";
+} from "../core/kernel/Bootstrap";
 
 import {
     bootCommunication
-} from "../kernel/boot/bootCommunication";
+} from "../core/kernel/boot/bootCommunication";
 
 import {
     GenesisActivation
-} from "../BootSequence";
+} from "../core/BootSequence";
 
 import {
     registerScenes
-} from "../../scenes/registerScenes";
+} from "../scenes/registerScenes";
 
 import {
     registerPortals
-} from "../spatial/registerPortals";
+} from "../core/spatial/registerPortals";
 
 import {
     registerIntelligenceSpace
-} from "../world/registerIntelligenceSpace";
+} from "../core/world/registerIntelligenceSpace";
 
 import {
     registerCouncil
-} from "../ai/council/registerCouncil";
+} from "../core/ai/council/registerCouncil";
 
 import {
     registerAgents
-} from "../ai/registerAgents";
+} from "../core/ai/registerAgents";
 
 import {
     registerDepartments
-} from "../ai/workforce/registerDepartments";
+} from "../core/ai/workforce/registerDepartments";
 
 import {
     registerTasks
-} from "../ai/tasks/registerTasks";
+} from "../core/ai/tasks/registerTasks";
 
 import {
     registerMemory
-} from "../ai/memory/registerMemory";
+} from "../core/ai/memory/registerMemory";
 
 import {
     registerDecisions
-} from "../ai/decision/registerDecisions";
+} from "../core/ai/decision/registerDecisions";
 
 import {
     registerIntelligence
-} from "./../intelligence/registerIntelligence";
+} from "../core/intelligence/registerIntelligence";
 
 import {
     registerQueries
-} from "../intelligence/query/registerQueries";
+} from "../core/intelligence/query/registerQueries";
 
 import {
     registerExecutive
-} from "../intelligence/executive/registerExecutive";
+} from "../core/intelligence/executive/registerExecutive";
 
 import {
     registerSubscribers
-} from "../intelligence/subscribers/registerSubscribers";
+} from "../core/intelligence/subscribers/registerSubscribers";
 
 import {
     startFounderCommandBinding
-} from "../founder/runtime/startFounderCommandBinding";
+} from "../core/founder/runtime/startFounderCommandBinding";
 
 import {
     registerSceneComponents
@@ -72,7 +72,7 @@ import {
 
 import {
     registerCommands
-} from "../commands/registerCommands";
+} from "../core/commands/registerCommands";
 
 
 let initialized = false;
@@ -82,7 +82,7 @@ let initializing:
     null;
 
 
-export async function MysticOSRuntimeBootstrap():
+export async function MysticOSApplicationBootstrap():
     Promise<void> {
 
 
@@ -429,9 +429,7 @@ export async function MysticOSRuntimeBootstrap():
              * ====================================================
              */
 
-            initialized =
-                true;
-
+            initialized = true;
 
             console.log(
                 "[MYSTICOS-BOOT] READY",

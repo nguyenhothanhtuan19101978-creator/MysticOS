@@ -8,12 +8,11 @@ import "./App.css";
 import App from "./App";
 
 import {
-    MysticOSRuntimeBootstrap
-} from "./core/runtime/MysticOSRuntimeBootstrap";
+    MysticOSApplicationBootstrap
+} from "./composition/MysticOSApplicationBootstrap";
 
 
-const rootElement =
-    document.getElementById("root");
+const rootElement = document.getElementById("root");
 
 
 if(!rootElement){
@@ -27,7 +26,7 @@ if(!rootElement){
 
 async function start(){
 
-    await MysticOSRuntimeBootstrap();
+    await MysticOSApplicationBootstrap();
 
 
     createRoot(rootElement)

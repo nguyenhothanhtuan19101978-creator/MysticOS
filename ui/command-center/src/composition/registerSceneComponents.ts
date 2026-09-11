@@ -1,24 +1,24 @@
 ﻿import {
  sceneComponentRegistry
-} from "./SceneComponentRegistry";
+} from "../core/runtime/SceneComponentRegistry";
 import KnowledgeGalaxyScene
-from "../../scenes/KnowledgeGalaxyScene";
+from "../scenes/KnowledgeGalaxyScene";
 import LegacyLibraryScene
-from "../../scenes/LegacyLibraryScene";
+from "../scenes/LegacyLibraryScene";
 
 
 import SimulationScene
-from "../../scenes/SimulationScene";
+from "../scenes/SimulationScene";
 
 
 import IntelligenceCenterScene
-from "../../scenes/IntelligenceCenterScene";
+from "../scenes/IntelligenceCenterScene";
 
 import AICouncilScene
-from "../../scenes/AICouncilScene";
+from "../scenes/AICouncilScene";
 
 import CommandCenterScene
-from "../../scenes/CommandCenterScene";
+from "../scenes/CommandCenterScene";
 
 sceneComponentRegistry.register(
  "KnowledgeGalaxyScene",
