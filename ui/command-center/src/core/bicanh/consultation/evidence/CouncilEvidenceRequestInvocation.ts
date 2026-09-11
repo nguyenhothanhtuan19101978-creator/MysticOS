@@ -2,23 +2,26 @@ import {
   queryBus,
 } from "../../../communication";
 
-
 import type {
   CouncilBicanhEvidenceBundle,
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
+import {
+  NodeCouncilBicanhCodeEvidenceProvider,
+} from "../../evidence/retrieval/NodeCouncilBicanhCodeEvidenceProvider";
 
 import type {
   CouncilEvidenceRequest,
 } from "./CouncilEvidenceRequestContract";
 
-
 import type {
   CouncilEvidenceResponse,
 } from "./CouncilEvidenceResponseContract";
 
-
 export class CouncilEvidenceRequestInvocation {
+
+  private readonly codeEvidenceProvider =
+    new NodeCouncilBicanhCodeEvidenceProvider();
 
   async invoke(
     request:
@@ -50,10 +53,20 @@ export class CouncilEvidenceRequestInvocation {
         },
       });
 
+    let codeEvidence;
+
+    try {
+      codeEvidence =
+        await this.codeEvidenceProvider.capture(
+          request.question,
+        );
+    } catch {
+      codeEvidence =
+        undefined;
+    }
 
     const now =
       new Date().toISOString();
-
 
     return {
 
@@ -69,7 +82,12 @@ export class CouncilEvidenceRequestInvocation {
         bundle?.available === true,
 
       bundle:
-        bundle ?? null,
+        bundle
+          ? {
+              ...bundle,
+              codeEvidence,
+            }
+          : null,
 
       respondedAt:
         now,

@@ -99,6 +99,9 @@ export interface CouncilBicanhEvidenceDecisionContextResponse {
 
   readonly fileEvidenceContent:
     string | null;
+    
+  readonly codeEvidence?:
+  CouncilBicanhEvidenceBundle["codeEvidence"];
 
   readonly createdAt:
     string;

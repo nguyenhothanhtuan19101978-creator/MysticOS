@@ -13,7 +13,9 @@ import type {
 import type {
   CouncilBicanhEvidenceRetrievalResponse,
 } from "../retrieval/CouncilBicanhEvidenceRetrievalContract";
-
+import type {
+  CouncilBicanhCodeEvidence,
+} from "../retrieval/CouncilBicanhCodeEvidenceContract";
 
 export interface CouncilBicanhEvidenceBundleRequest {
   readonly requester:
@@ -54,6 +56,8 @@ export interface CouncilBicanhEvidenceBundle {
 
   readonly manifest:
     CouncilBicanhEvidenceManifest;
+    readonly codeEvidence?:
+  CouncilBicanhCodeEvidence;
 }
 
 

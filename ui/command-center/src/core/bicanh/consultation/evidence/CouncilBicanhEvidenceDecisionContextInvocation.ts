@@ -153,7 +153,10 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
 
       fileEvidenceContent:
         reality.fileEvidenceContent ?? "",
-
+      
+      codeEvidence:
+  request.evidenceBundle?.codeEvidence,
+    
       createdAt:
         new Date().toISOString(),
 
