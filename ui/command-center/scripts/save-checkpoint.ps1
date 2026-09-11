@@ -1,4 +1,4 @@
-$root =
+﻿$root =
 Get-Location
 
 
@@ -74,20 +74,17 @@ $tree
 ## Current Mission
 
 
-MCK-BI-CANH-CONSULTATION-017
+MCK-BI-CANH-CONSULTATION-018
 
 
-Council Autonomous Evidence Decision Bridge COMPLETE
+Evidence Authority Evaluation Layer COMPLETE
 
 
 
 ## Resume Point
 
 
-MCK-BI-CANH-CONSULTATION-018
-
-
-Evidence Authority Evaluation Layer
+MCK-BI-CANH-CONSULTATION-019
 
 
 
@@ -117,3 +114,4 @@ Set-Content `
 Write-Host ""
 Write-Host "CHECKPOINT SAVED"
 Write-Host $path
+
