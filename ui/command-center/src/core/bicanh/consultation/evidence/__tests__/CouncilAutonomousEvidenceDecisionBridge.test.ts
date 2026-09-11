@@ -10,20 +10,26 @@ import {
   bootCommunication,
 } from "../../../../kernel/boot/bootCommunication";
 
+
 import {
   createTestSecurityContext,
 } from "../../../../security/context/__tests__/createTestSecurityContext";
 
+
 import {
   councilAutonomousEvidenceDecisionBridge,
 } from "../CouncilAutonomousEvidenceDecisionBridge";
+
+
 beforeEach(async () => {
 
   await bootCommunication();
 
 });
+
+
 describe(
-  "MCK-BI-CANH-CONSULTATION-017 — Council Autonomous Evidence Decision Bridge",
+  "MCK-BI-CANH-CONSULTATION-018 — Council Autonomous Evidence Decision Bridge",
   () => {
 
 
@@ -38,10 +44,10 @@ describe(
               "COUNCIL",
 
             checkpoint:
-              "MCK-BI-CANH-CONSULTATION-017",
+              "MCK-BI-CANH-CONSULTATION-018",
 
             workId:
-              "COUNCIL-WORK-017-001",
+              "COUNCIL-WORK-018-001",
 
             objective:
               "Validate current Bí Cảnh evidence state",
@@ -57,8 +63,9 @@ describe(
 
             evidenceComplete:
               false,
+
             securityContext:
-                 createTestSecurityContext(),
+              createTestSecurityContext(),
 
           });
 
@@ -77,21 +84,7 @@ describe(
           .toBe(
             true,
           );
-console.log(
-  JSON.stringify(
-    result,
-    null,
-    2,
-  ),
-);
-console.log(
-  "DECISION BRIDGE RESULT",
-  JSON.stringify(
-    result,
-    null,
-    2,
-  ),
-);
+
 
         expect(
           result.acquisition.acquired,
@@ -109,6 +102,30 @@ console.log(
 
 
         expect(
+          result.authority.state,
+        )
+          .toBe(
+            "AUTHORITATIVE",
+          );
+
+
+        expect(
+          result.authority.authoritative,
+        )
+          .toBe(
+            true,
+          );
+
+
+        expect(
+          result.authority.complete,
+        )
+          .toBe(
+            true,
+          );
+
+
+        expect(
           result.decisionReady,
         )
           .toBe(
@@ -121,7 +138,7 @@ console.log(
 
 
     it(
-      "skips acquisition when evidence is already authoritative and complete",
+      "does not self-authorize from caller evidence flags without authoritative provenance",
       async () => {
 
         const result =
@@ -131,13 +148,13 @@ console.log(
               "COUNCIL",
 
             checkpoint:
-              "MCK-BI-CANH-CONSULTATION-017",
+              "MCK-BI-CANH-CONSULTATION-018",
 
             workId:
-              "COUNCIL-WORK-017-002",
+              "COUNCIL-WORK-018-002",
 
             objective:
-              "Use existing evidence",
+              "Reject caller-provided evidence authority without provenance",
 
             question:
               "Is current evidence sufficient?",
@@ -150,9 +167,18 @@ console.log(
 
             securityContext:
               createTestSecurityContext(),
+
           });
 
 
+        /*
+         * The caller claims that evidence is available
+         * and complete, so acquisition may legitimately
+         * skip requesting new evidence.
+         *
+         * These flags are acquisition context only.
+         * They must not create Council evidence authority.
+         */
         expect(
           result.evidenceRequired,
         )
@@ -177,11 +203,52 @@ console.log(
           );
 
 
+        /*
+         * No authoritative Bí Cảnh bundle was supplied
+         * to the evaluator.
+         */
+        expect(
+          result.acquisition.bundle,
+        )
+          .toBe(
+            null,
+          );
+
+
+        expect(
+          result.authority.state,
+        )
+          .toBe(
+            "UNAVAILABLE",
+          );
+
+
+        expect(
+          result.authority.authoritative,
+        )
+          .toBe(
+            false,
+          );
+
+
+        expect(
+          result.authority.complete,
+        )
+          .toBe(
+            false,
+          );
+
+
+        /*
+         * Caller-provided evidenceAvailable=true and
+         * evidenceComplete=true must never self-authorize
+         * a Council decision.
+         */
         expect(
           result.decisionReady,
         )
           .toBe(
-            true,
+            false,
           );
 
       },
@@ -190,4 +257,3 @@ console.log(
 
   },
 );
-

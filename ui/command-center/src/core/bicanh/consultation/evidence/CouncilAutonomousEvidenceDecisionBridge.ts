@@ -140,44 +140,25 @@ export class CouncilAutonomousEvidenceDecisionBridge {
       );
 
 
-    /*
-     * If Council already possessed authoritative
-     * evidence, acquisition intentionally returns
-     * no bundle because no new request was required.
-     *
-     * In that case the input state is authoritative
-     * and complete by contract.
-     */
-    const existingEvidenceAuthoritative =
-      input.evidenceAvailable === true
-      &&
-      input.evidenceComplete === true;
-
-
-    const effectiveAuthoritative =
-      authority.authoritative
-      ||
-      existingEvidenceAuthoritative;
-
-
-    const effectiveComplete =
-      authority.complete
-      ||
-      existingEvidenceAuthoritative;
-
-
     const evidenceRequired =
       acquisitionResult.need.needed;
 
 
     /*
-     * A decision may proceed only when authoritative
-     * and complete evidence exists.
+     * Authority comes exclusively from the evaluated
+     * Bí Cảnh evidence bundle.
+     *
+     * Caller-provided evidenceAvailable /
+     * evidenceComplete values are contextual hints
+     * used by evidence acquisition to determine
+     * whether a new evidence request is needed.
+     *
+     * They must never self-authorize a Council decision.
      */
     const decisionReady =
-      effectiveAuthoritative
+      authority.authoritative
       &&
-      effectiveComplete;
+      authority.complete;
 
 
     return {
@@ -187,30 +168,7 @@ export class CouncilAutonomousEvidenceDecisionBridge {
       acquisition:
         acquisitionResult,
 
-      authority:
-        effectiveAuthoritative
-          && effectiveComplete
-          && !authority.authoritative
-          ? {
-              state:
-                "AUTHORITATIVE",
-
-              authoritative:
-                true,
-
-              complete:
-                true,
-
-              available:
-                true,
-
-              reasons:
-                [
-                  "COUNCIL_EXISTING_AUTHORITATIVE_EVIDENCE",
-                ],
-
-            }
-          : authority,
+      authority,
 
       decisionReady,
 
