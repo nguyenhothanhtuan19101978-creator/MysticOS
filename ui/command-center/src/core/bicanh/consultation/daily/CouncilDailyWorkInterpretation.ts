@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   CouncilDailyWorkInterpretationRequest,
   CouncilDailyWorkInterpretationResponse,
 } from "./CouncilDailyWorkInterpretationContract";
@@ -16,13 +16,13 @@ import type {
  * Canonical flow:
  *
  *   Evidence Acquisition
- *          â†“
+ *          ↓
  *   Reality Assessment
- *          â†“
+ *          ↓
  *   Decision Context
- *          â†“
+ *          ↓
  *   Authority Evaluation
- *          â†“
+ *          ↓
  *   Daily Work Interpretation
  *
  * This class only interprets authoritative state already
@@ -179,7 +179,13 @@ export class CouncilDailyWorkInterpretation {
     if (
       authority !== undefined
       &&
-      authority.authoritative !== true
+      (
+        authority.authoritative !== true
+        ||
+        authority.complete !== true
+        ||
+        authority.available !== true
+      )
     ) {
 
       risks.push(
@@ -484,3 +490,5 @@ export class CouncilDailyWorkInterpretation {
  */
 export const councilDailyWorkInterpretation =
   new CouncilDailyWorkInterpretation();
+
+

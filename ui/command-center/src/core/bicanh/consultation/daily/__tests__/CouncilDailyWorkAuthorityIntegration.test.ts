@@ -254,6 +254,87 @@ describe(
 
       },
     );
+    it(
+      "blocks interpretation when authority is marked authoritative but incomplete",
+      () => {
 
+        const interpretation =
+          new CouncilDailyWorkInterpretation();
+
+        const incompleteAuthority:
+          CouncilEvidenceAuthorityEvaluation =
+        {
+          state:
+            "AUTHORITATIVE",
+
+          authoritative:
+            true,
+
+          complete:
+            false,
+
+          available:
+            true,
+
+          reasons:
+            [
+              "BICANH_EVIDENCE_MANIFEST_INCOMPLETE",
+            ],
+        };
+
+        const request:
+          CouncilDailyWorkInterpretationRequest =
+        {
+          context:
+            createContext(),
+
+          reality:
+          {
+            assessment:
+              "OBSERVED",
+
+            severity:
+              "INFO",
+
+            decisionReady:
+              true,
+
+            evidenceAvailable:
+              true,
+          },
+
+          authority:
+            incompleteAuthority,
+        };
+
+        const result =
+          interpretation.interpret(
+            request,
+          );
+
+        expect(
+          result.decisions.items,
+        )
+          .toEqual([]);
+
+        expect(
+          result.nextWork,
+        )
+          .toHaveLength(1);
+
+        expect(
+          result.nextWork[0]?.decisionRequired,
+        )
+          .toBe(false);
+
+        expect(
+          result.nextWork[0]?.title,
+        )
+          .toBe(
+            "Verify evidence authority",
+          );
+
+      },
+    );
   },
 );
