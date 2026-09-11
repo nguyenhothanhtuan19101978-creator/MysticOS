@@ -39,24 +39,27 @@ export class SecurityGovernanceDecisionService {
 
 
         const decision:
-            SecurityGovernanceDecision = {
+    SecurityGovernanceDecision = {
 
-                id:
-                    crypto.randomUUID(),
+    id:
+        crypto.randomUUID(),
 
-                reviewRequest:
-                    request,
+    reviewRequest:
+        request,
 
-                status:
-                    "DEFERRED",
+    scope:
+        request.scope,
 
-                rationale:
-                    "Awaiting Founder governance review",
+    status:
+        "DEFERRED",
 
-                decidedAt:
-                    Date.now()
+    rationale:
+        "Awaiting Founder governance review",
 
-            };
+    decidedAt:
+        Date.now()
+
+};
 
 
         this.decisions.set(

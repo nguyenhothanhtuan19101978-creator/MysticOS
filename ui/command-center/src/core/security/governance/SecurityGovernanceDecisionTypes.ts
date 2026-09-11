@@ -1,41 +1,43 @@
 ﻿import type {
-
     ThreatGovernanceReviewRequest
+} from "./ThreatGovernanceReviewTypes";
+
+
+export interface SecurityGovernanceDecisionScope {
+
+    capability:
+        string;
+
+    resource:
+        string;
 
 }
-from "./ThreatGovernanceReviewTypes";
-
-
 
 
 export type SecurityDecisionStatus =
-
-
     | "APPROVED"
-
     | "REJECTED"
-
     | "DEFERRED";
-
-
 
 
 export interface SecurityGovernanceDecision {
 
+    id:
+        string;
 
-    id:string;
+    reviewRequest:
+        ThreatGovernanceReviewRequest;
 
+    scope:
+        SecurityGovernanceDecisionScope;
 
-    reviewRequest:ThreatGovernanceReviewRequest;
+    status:
+        SecurityDecisionStatus;
 
+    rationale:
+        string;
 
-    status:SecurityDecisionStatus;
-
-
-    rationale:string;
-
-
-    decidedAt:number;
-
+    decidedAt:
+        number;
 
 }

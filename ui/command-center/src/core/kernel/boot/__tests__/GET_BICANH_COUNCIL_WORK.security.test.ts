@@ -68,8 +68,8 @@ describe(
               "REVOKED",
           });
 
-        await expect(
-          queryBus.executeAsync<CouncilWorkResult>({
+        const result =
+          await queryBus.executeAsync<CouncilWorkResult>({
             name:
               "GET_BICANH_COUNCIL_WORK",
 
@@ -92,8 +92,37 @@ describe(
               securityContext:
                 revokedContext,
             },
-          }),
-        ).rejects.toThrow();
+          });
+
+        expect(
+          result,
+        ).toBeDefined();
+
+        expect(
+          result,
+        ).not.toBeNull();
+
+        expect(
+          result.status,
+        ).toBe(
+          "BLOCKED",
+        );
+
+        expect(
+          result.failure,
+        ).toBeDefined();
+
+        expect(
+          result.failure?.code,
+        ).toBe(
+          "DAILY_WORK_FAILED",
+        );
+
+        expect(
+          result.failure?.message,
+        ).toMatch(
+          /security context is revoked/i,
+        );
       },
     );
 

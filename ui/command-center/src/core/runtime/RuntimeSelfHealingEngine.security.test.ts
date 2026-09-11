@@ -387,5 +387,109 @@ describe(
 
     }
 );
+it(
+    "rejects a Founder approval when reused for another runtime",
+    async () => {
 
+        createAuthenticatedFounderContext();
+
+        const registry =
+            new RuntimeRegistry();
+
+        const runtimeA =
+            createRuntime(
+                "TEST-GOVERNANCE-RUNTIME-A"
+            );
+
+        const runtimeB =
+            createRuntime(
+                "TEST-GOVERNANCE-RUNTIME-B"
+            );
+
+        registry.register(runtimeA);
+        registry.register(runtimeB);
+
+        const restartSpy =
+            vi.spyOn(
+                registry,
+                "restart"
+            )
+            .mockImplementation(
+                async (
+                    id: string
+                ) => {
+
+                    const target =
+                        registry.get(id);
+
+                    if (!target) {
+                        throw new Error(
+                            `Runtime '${id}' not found.`
+                        );
+                    }
+
+                    target.descriptor.state =
+                        "RUNNING";
+                }
+            );
+
+        const engine =
+            new RuntimeSelfHealingEngine(
+                registry
+            );
+
+        const firstResult =
+            await engine.heal([
+                createErrorReport(
+                    runtimeA
+                ),
+            ]);
+
+        const governanceDecisionId =
+            firstResult[0]
+                .governanceDecisionId;
+
+        expect(
+            governanceDecisionId
+        ).toBeTruthy();
+
+        const approved =
+            securityGovernanceDecisionService
+                .approveDecision(
+                    governanceDecisionId!
+                );
+
+        expect(
+            approved
+        ).not.toBeNull();
+
+        expect(
+            approved!.status
+        ).toBe("APPROVED");
+
+        const secondResult =
+            await engine.heal(
+                [
+                    createErrorReport(
+                        runtimeB
+                    ),
+                ],
+                governanceDecisionId
+            );
+
+        expect(
+            restartSpy
+        ).not.toHaveBeenCalled();
+
+        expect(
+            secondResult[0].status
+        ).toBe("SKIPPED");
+
+        expect(
+            secondResult[0].reason
+        ).toMatch(
+            /governance/i
+        );
+    }
+);
 

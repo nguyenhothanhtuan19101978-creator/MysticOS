@@ -176,7 +176,15 @@ export class SecurityEnforcementChain {
 
                             createdAt:
                                 Date.now(),
+                            scope: {
 
+    capability:
+        request.capability,
+
+    resource:
+        request.resource,
+
+},
                         });
 
 
@@ -299,7 +307,46 @@ export class SecurityEnforcementChain {
                 };
 
             }
+           if (
+    governanceDecision.scope.capability !==
+        request.capability ||
+    governanceDecision.scope.resource !==
+        request.resource
+) {
 
+    return {
+
+        allowed:
+            false,
+
+        reason:
+            "Founder governance decision scope mismatch",
+
+        capability:
+            request.capability,
+
+        resource:
+            request.resource,
+
+        contextId:
+            request.context?.contextId ??
+            null,
+
+        identityId:
+            request.context?.identity?.id ??
+            null,
+
+        governanceDecisionId:
+            governanceDecision.reviewRequest.id,
+
+        timestamp,
+
+        stage:
+            "GOVERNANCE",
+
+    };
+
+}
 
             return {
 

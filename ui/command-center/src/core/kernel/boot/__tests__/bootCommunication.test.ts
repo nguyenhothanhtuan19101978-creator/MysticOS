@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { queryBus } from "../../../communication";
+import { createTestSecurityContext } from "../../../security/context/__tests__/createTestSecurityContext";
 import { bootCommunication } from "../bootCommunication";
 
 describe("Bicanh Evidence Query Operation", () => {
@@ -9,6 +10,11 @@ describe("Bicanh Evidence Query Operation", () => {
 
     const evidence = queryBus.execute({
       name: "GET_CONTENT",
+
+      payload: {
+        securityContext:
+          createTestSecurityContext(),
+      },
     });
 
     expect(evidence).toBeDefined();
