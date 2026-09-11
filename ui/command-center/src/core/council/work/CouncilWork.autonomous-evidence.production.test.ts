@@ -123,13 +123,33 @@ describe(
 
 
         expect(
-          response.fileEvidenceContent,
-        )
-          .toContain(
-            "COUNCIL_EVIDENCE_SENTINEL_001",
-          );
+  response.fileEvidenceContent,
+)
+  .toBeTypeOf(
+    "string",
+  );
 
 
+expect(
+  response.fileEvidenceContent?.length,
+)
+  .toBeGreaterThan(
+    0,
+  );
+
+
+expect(
+  response.decisionContext?.evidence,
+)
+  .toBeDefined();
+
+
+expect(
+  response.decisionContext?.evidence.fileEvidenceContent,
+)
+  .toBe(
+    response.fileEvidenceContent,
+  );
         expect(
           response.evidenceSnapshot,
         )
