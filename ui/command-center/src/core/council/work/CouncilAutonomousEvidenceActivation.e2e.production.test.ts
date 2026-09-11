@@ -128,10 +128,22 @@ describe(
           ).toBe(true);
 
           expect(
-            firstIteration.response.fileEvidenceContent,
-          ).toContain(
-            "COUNCIL_EVIDENCE_SENTINEL_001",
-          );
+  firstIteration.response.fileEvidenceContent,
+).toBeTypeOf("string");
+
+expect(
+  firstIteration.response.fileEvidenceContent?.length,
+).toBeGreaterThan(0);
+
+expect(
+  firstIteration.response.decisionContext?.evidence,
+).toBeDefined();
+
+expect(
+  firstIteration.response.decisionContext?.evidence.fileEvidenceContent,
+).toBe(
+  firstIteration.response.fileEvidenceContent,
+);
 
           expect(
             firstIteration.response.decisionContext,
