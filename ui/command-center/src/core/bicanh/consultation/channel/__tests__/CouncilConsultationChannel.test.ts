@@ -185,7 +185,92 @@ describe(
 
       },
     );
+    it(
+      "routes natural-language evidence request through autonomous evidence work",
+      async () => {
 
+        await bootCommunication();
+
+
+        const channel =
+          new CouncilConsultationChannel();
+
+
+        channel.register();
+
+
+        const securityContext =
+          createCouncilConsultationTestSecurityContext();
+
+
+        const result =
+          await queryBus.executeAsync<CouncilConsultationChannelResponse>({
+
+            name:
+              COUNCIL_BICANH_CONSULTATION_QUERY,
+
+            payload: {
+
+              requester:
+                "council.member.01",
+
+              question:
+                "Hãy cung cấp bằng chứng hiện tại.",
+
+              kind:
+                "HOW",
+
+              securityContext,
+
+            },
+
+          });
+
+
+        expect(
+          result.accepted,
+        ).toBe(true);
+
+
+        expect(
+          result.security.allowed,
+        ).toBe(true);
+
+
+        expect(
+          result.consultation.source,
+        ).toBe(
+          "BICANH",
+        );
+
+
+        expect(
+          result.consultation.references,
+        ).toContain(
+          "COUNCIL_AUTONOMOUS_EVIDENCE_WORK",
+        );
+
+
+        expect(
+          result.consultation.references,
+        ).toContain(
+          "COUNCIL_DECISION_CONTEXT",
+        );
+
+
+        expect(
+          result.consultation.grounding.grounded,
+        ).toBe(true);
+
+
+        expect(
+          result.consultation.answer,
+        ).toContain(
+          "AUTONOMOUS LIVE EVIDENCE WORK",
+        );
+
+      },
+    );
 
     it(
       "forwards resource through the live council consultation channel",

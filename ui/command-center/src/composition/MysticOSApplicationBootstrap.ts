@@ -73,7 +73,8 @@ import {
 import {
     registerCommands
 } from "../core/commands/registerCommands";
-
+import { FounderAuthenticationRuntime } from "../core/security/authentication/FounderAuthenticationRuntime";
+import { LocalFounderAuthenticationSource } from "../core/security/authentication/LocalFounderAuthenticationSource";
 
 let initialized = false;
 
@@ -355,7 +356,35 @@ export async function MysticOSApplicationBootstrap():
              * browser bridge.
              * ====================================================
              */
+ console.log(
+    "[MYSTICOS-BOOT] AUTH-GATE",
+    {
+        dev: import.meta.env.DEV,
+        mode: import.meta.env.MODE,
+    },
+);
+            if (import.meta.env.DEV) {
+    console.log("[MYSTICOS-BOOT] local founder authentication");
 
+    const localFounderAuthenticationRuntime =
+        new FounderAuthenticationRuntime(
+            new LocalFounderAuthenticationSource(),
+        );
+
+    const authentication =
+        await localFounderAuthenticationRuntime.activate();
+
+    console.log(
+        "[MYSTICOS-BOOT] founder authentication",
+        authentication,
+    );
+
+    if (!authentication.success) {
+        throw new Error(
+            `Founder authentication failed: ${authentication.reason}`,
+        );
+    }
+}
             console.log(
                 "[MYSTICOS-BOOT] bootCommunication",
             );

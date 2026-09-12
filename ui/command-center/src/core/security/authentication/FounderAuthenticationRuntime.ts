@@ -35,6 +35,27 @@ export class FounderAuthenticationRuntime {
 
         securityContextManager.setContext(result.context);
 
+console.log(
+  "[SECCTX-AUTH-ACTIVATED]",
+  JSON.stringify({
+    success: result.success,
+    reason: result.reason,
+    contextId: result.context.contextId,
+    status: result.context.status,
+    identityId: result.context.identity?.id ?? null,
+    authentication: {
+      status: result.context.authentication.status,
+      provider: result.context.authentication.provider,
+      authenticatedAt:
+        result.context.authentication.authenticatedAt,
+    },
+    session: {
+      sessionId: result.context.session.sessionId,
+      status: result.context.session.status,
+    },
+    capabilities: result.context.authorization.capabilities,
+  }),
+);
         return {
             success: result.success,
             reason: result.reason,

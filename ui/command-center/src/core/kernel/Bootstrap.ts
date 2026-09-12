@@ -18,6 +18,9 @@
 
 import { Kernel } from "./Kernel";
 
+import {
+    securityContextManager
+} from "../security/context/SecurityContextManager";
 
 import { ConstitutionService } from "../constitution/ConstitutionService";
 
@@ -521,7 +524,9 @@ export async function bootstrap(): Promise<Kernel> {
     await kernel.boot();
 
 
-securityGuard.bootstrap();
+if (!securityContextManager.hasContext()) {
+    securityGuard.bootstrap();
+}
 
 
 

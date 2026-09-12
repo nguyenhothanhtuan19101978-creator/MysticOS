@@ -1,4 +1,4 @@
-﻿
+
 import { queryBus } from "../../../communication";
 
 import {
@@ -50,6 +50,10 @@ import type {
   CouncilBicanhCodeEvidenceProvider,
 } from "../../evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
 
+import {
+  isCouncilEvidenceRequest,
+} from "../CouncilConsultationSemanticRouting";
+
 export class CouncilConsultationChannel {
 
   private readonly invocation =
@@ -91,12 +95,12 @@ constructor(
      * COUNCIL CONSULTATION CHANNEL
      *
      * Council
-     *   ↓
+     *   ?
      * CouncilConsultationChannel
-     *   ↓
+     *   ?
      * BicanhConsultationInvocation
-     *   ↓
-     * Bí Cảnh
+     *   ?
+     * Bí C?nh
      * ============================================================
      */
 
@@ -120,22 +124,22 @@ constructor(
      * MCK-BI-CANH-CONSULTATION-015
      *
      * Council
-     *   ↓
+     *   ?
      * Evidence Request
-     *   ↓
+     *   ?
      * CouncilEvidenceRequestInvocation
-     *   ↓
+     *   ?
      * GET_EVIDENCE_BUNDLE
-     *   ↓
-     * Bí Cảnh Evidence Substrate
-     *   ↓
+     *   ?
+     * Bí C?nh Evidence Substrate
+     *   ?
      * Evidence Response
      *
-     * Đây là đường evidence chính thức của Council.
+     * Ðây là du?ng evidence chính th?c c?a Council.
      *
-     * Council KHÔNG tự GET_CONTENT.
-     * Council KHÔNG tự GET_FILE_EVIDENCE.
-     * Council yêu cầu Bí Cảnh cung cấp evidence.
+     * Council KHÔNG t? GET_CONTENT.
+     * Council KHÔNG t? GET_FILE_EVIDENCE.
+     * Council yêu c?u Bí C?nh cung c?p evidence.
      * ============================================================
      */
 
@@ -159,18 +163,18 @@ constructor(
      * MCK-BI-CANH-CONSULTATION-015
      *
      * Council Work / Objective
-     *        ↓
+     *        ?
      * CouncilConsultationChannel
-     *        ↓
+     *        ?
      * Autonomous Evidence Work
-     *        ↓
-     * Bí Cảnh Evidence Substrate
+     *        ?
+     * Bí C?nh Evidence Substrate
      *
-     * Đây là primary Council Work evidence path.
+     * Ðây là primary Council Work evidence path.
      *
-     * Council không tự thu thập evidence.
-     * Council gửi Work / Objective / Question xuống Bí Cảnh.
-     * Bí Cảnh thực hiện evidence acquisition.
+     * Council không t? thu th?p evidence.
+     * Council g?i Work / Objective / Question xu?ng Bí C?nh.
+     * Bí C?nh th?c hi?n evidence acquisition.
      * ============================================================
      */
 
@@ -192,11 +196,11 @@ constructor(
      * COUNCIL AUTONOMOUS EVIDENCE WORK PROVENANCE
      *
      * Council
-     *   ↓
+     *   ?
      * Autonomous Evidence Work Provenance Request
-     *   ↓
+     *   ?
      * Autonomous Evidence Work
-     *   ↓
+     *   ?
      * Evidence provenance
      * ============================================================
      */
@@ -221,9 +225,9 @@ constructor(
      * ============================================================
      * LEGACY / DIRECT RETRIEVAL SURFACE
      *
-     * Giữ lại để tương thích các capability retrieval hiện hữu.
+     * Gi? l?i d? tuong thích các capability retrieval hi?n h?u.
      *
-     * Đây KHÔNG phải đường Council Evidence Request chính.
+     * Ðây KHÔNG ph?i du?ng Council Evidence Request chính.
      * ============================================================
      */
 
@@ -260,15 +264,16 @@ constructor(
    * ============================================================
    * REQUEST AUTONOMOUS EVIDENCE WORK
    *
-   * Council Work → Bí Cảnh
+   * Council Work ? Bí C?nh
    *
-   * Security được enforce tại channel boundary.
+   * Security du?c enforce t?i channel boundary.
    * ============================================================
    */
 
   async requestAutonomousEvidenceWork(
     request: CouncilAutonomousEvidenceWorkChannelRequest,
   ): Promise<CouncilAutonomousEvidenceWorkChannelResponse> {
+
 
     const security =
       securityEnforcementChain.enforce({
@@ -304,11 +309,11 @@ constructor(
      * ------------------------------------------------------------
      * ACCEPTED
      *
-     * Delegate autonomous evidence work to Bí Cảnh.
+     * Delegate autonomous evidence work to Bí C?nh.
      *
-     * Council không tự GET_CONTENT.
-     * Council không tự GET_FILE_EVIDENCE.
-     * Council không tự dựng evidence bundle.
+     * Council không t? GET_CONTENT.
+     * Council không t? GET_FILE_EVIDENCE.
+     * Council không t? d?ng evidence bundle.
      * ------------------------------------------------------------
      */
 
@@ -355,11 +360,11 @@ constructor(
    * REQUEST AUTONOMOUS EVIDENCE WORK PROVENANCE
    *
    * Council
-   *   ↓
+   *   ?
    * Consultation Channel
-   *   ↓
+   *   ?
    * Autonomous Evidence Work Provenance
-   *   ↓
+   *   ?
    * Evidence substrate provenance
    * ============================================================
    */
@@ -447,9 +452,9 @@ constructor(
    * ============================================================
    * REQUEST EVIDENCE
    *
-   * Council thực sự yêu cầu Bí Cảnh lấy evidence.
+   * Council th?c s? yêu c?u Bí C?nh l?y evidence.
    *
-   * Đây là boundary của Evidence Request / Response Channel.
+   * Ðây là boundary c?a Evidence Request / Response Channel.
    * ============================================================
    */
 
@@ -464,7 +469,7 @@ constructor(
     /*
      * Security belongs to the request boundary.
      *
-     * Không lấy security context từ global state.
+     * Không l?y security context t? global state.
      */
 
     const security =
@@ -480,13 +485,12 @@ constructor(
 
       });
 
-
     /*
      * ------------------------------------------------------------
      * DENIED
      *
-     * Trả về một Evidence Response hợp lệ,
-     * thay vì undefined hoặc throw.
+     * Tr? v? m?t Evidence Response h?p l?,
+     * thay vì undefined ho?c throw.
      * ------------------------------------------------------------
      */
 
@@ -526,9 +530,9 @@ constructor(
      * ------------------------------------------------------------
      * ACCEPTED
      *
-     * Delegate acquisition to Bí Cảnh.
+     * Delegate acquisition to Bí C?nh.
      *
-     * Council không tự thu thập evidence.
+     * Council không t? thu th?p evidence.
      * ------------------------------------------------------------
      */
 
@@ -566,7 +570,7 @@ constructor(
      * ------------------------------------------------------------
      * Attach channel-level security result.
      *
-     * Invocation response đã chứa:
+     * Invocation response dã ch?a:
      *
      *   kind
      *   request
@@ -575,7 +579,7 @@ constructor(
      *   bundle
      *   respondedAt
      *
-     * Channel bổ sung security.
+     * Channel b? sung security.
      * ------------------------------------------------------------
      */
 
@@ -595,12 +599,12 @@ constructor(
    * STANDARD CONSULTATION
    *
    * Council
-   *   ↓
+   *   ?
    * Consultation Channel
-   *   ↓
+   *   ?
    * Bicanh Consultation Invocation
-   *   ↓
-   * Bí Cảnh
+   *   ?
+   * Bí C?nh
    * ============================================================
    */
 
@@ -633,6 +637,8 @@ constructor(
           "bicanh.consultation",
 
       });
+
+
 
 
     /*
@@ -705,7 +711,186 @@ constructor(
 
     /*
      * ------------------------------------------------------------
-     * ACCEPTED
+     * AUTONOMOUS EVIDENCE CONSULTATION
+     *
+     * Standard Council consultation remains the public surface.
+     * For explicit EVIDENCE requests, reuse the existing
+     * Autonomous Evidence Work substrate so Bí C?nh performs
+     * evidence acquisition, code evidence discovery, authority
+     * evaluation, and Decision Context establishment.
+     * ------------------------------------------------------------
+     */
+
+    if (
+  isCouncilEvidenceRequest(
+    request.question,
+    request.kind,
+  )
+) {
+
+      const work =
+        await this.autonomousEvidenceWorkInvocation.invoke({
+
+          workId:
+            `COUNCIL-CONSULTATION-${Date.now()}`,
+
+          objective:
+            "Acquire current authoritative Bí C?nh evidence for Council consultation",
+
+          requester:
+            request.requester,
+
+          checkpoint:
+            "LIVE",
+
+          question:
+            request.question,
+
+          resource:
+            request.resource,
+
+          securityContext:
+            context!,
+
+        });
+
+      const now =
+        new Date().toISOString();
+
+     const references = [
+  "COUNCIL_AUTONOMOUS_EVIDENCE_WORK",
+  "GET_EVIDENCE_BUNDLE",
+  "GET_CONTENT",
+  "GET_RUNTIME",
+  "GET_FILE_EVIDENCE",
+  "COUNCIL_EVIDENCE_AUTHORITY",
+  "COUNCIL_DECISION_CONTEXT",
+];
+
+const groundingReferences = [
+  {
+    kind: "CAPABILITY",
+    reference: "COUNCIL_AUTONOMOUS_EVIDENCE_WORK",
+    description:
+      "Autonomous Council evidence acquisition and Decision Context workflow.",
+  },
+  {
+    kind: "CAPABILITY",
+    reference: "GET_EVIDENCE_BUNDLE",
+    description:
+      "Assembled current Bí C?nh evidence bundle.",
+  },
+  {
+    kind: "CAPABILITY",
+    reference: "GET_CONTENT",
+    description:
+      "Current Bí C?nh content evidence.",
+  },
+  {
+    kind: "CAPABILITY",
+    reference: "GET_RUNTIME",
+    description:
+      "Current Bí C?nh runtime evidence.",
+  },
+  {
+    kind: "FILE",
+    reference: "GET_FILE_EVIDENCE",
+    description:
+      "Retrieved file evidence through the authorized evidence boundary.",
+  },
+  {
+    kind: "CAPABILITY",
+    reference: "COUNCIL_EVIDENCE_AUTHORITY",
+    description:
+      "Evidence authority evaluation for Council decision use.",
+  },
+  {
+    kind: "CHECKPOINT",
+    reference: "COUNCIL_DECISION_CONTEXT",
+    description:
+      "Decision Context established from authoritative evidence.",
+  },
+] as const;
+
+      const answer = [
+  "AUTONOMOUS LIVE EVIDENCE WORK",
+  `Resource: ${request.resource ?? "default"}`,
+  `Work ID: ${work.workId}`,
+        `Checkpoint: ${work.checkpoint}`,
+        `Evidence Available: ${work.evidenceAvailable}`,
+        `Authority: ${work.authority?.authoritative ?? false}`,
+        `Decision Ready: ${work.decisionReady}`,
+        `Assessment: ${work.assessment}`,
+        `Severity: ${work.severity}`,
+        "",
+        "EVIDENCE CONTENT:",
+        JSON.stringify(work.evidenceContent, null, 2),
+        "",
+        "FILE EVIDENCE CONTENT:",
+        work.fileEvidenceContent ?? "",
+        "",
+        "DECISION CONTEXT:",
+        JSON.stringify(work.decisionContext, null, 2),
+        "",
+        `Summary: ${work.summary}`,
+      ].join("\\n");
+
+      return {
+
+        channel:
+          "COUNCIL_BICANH_CONSULTATION",
+
+        accepted:
+          true,
+
+        requester:
+          request.requester,
+
+        question:
+          request.question,
+
+        security,
+
+        consultation: {
+
+          source:
+            "BICANH",
+
+          question:
+            request.question,
+
+          answer,
+
+          references,
+
+          grounding: {
+  grounded:
+    work.evidenceAvailable === true &&
+    work.authority?.authoritative === true,
+
+  references:
+    groundingReferences,
+
+  createdAt:
+    now,
+},
+
+          createdAt:
+            now,
+
+        },
+
+        respondedAt:
+          now,
+
+      };
+
+    }
+
+
+    /*
+     * ------------------------------------------------------------
+     * STANDARD CONSULTATION
      * ------------------------------------------------------------
      */
 
@@ -736,6 +921,7 @@ constructor(
       );
 
 
+
     return {
 
       channel:
@@ -763,4 +949,3 @@ constructor(
   }
 
 }
-

@@ -23,7 +23,9 @@ import type {
 import type {
   CouncilBicanhEvidenceBundle,
 } from "../evidence/bundle/CouncilBicanhEvidenceBundleContract";
-
+import {
+  isCouncilEvidenceRequest,
+} from "./CouncilConsultationSemanticRouting";
 export class BicanhConsultationGateway {
 
   private readonly resolver =
@@ -206,11 +208,10 @@ export class BicanhConsultationGateway {
      */
 
     const isEvidenceRequest =
-      request.kind === "EVIDENCE" ||
-      normalized.includes("evidence") ||
-      normalized.includes("content") ||
-      normalized.includes("nội dung") ||
-      normalized.includes("bằng chứng");
+  isCouncilEvidenceRequest(
+    request.question,
+    request.kind,
+  );
 
 
     const isStatusRequest =
@@ -498,11 +499,13 @@ export class BicanhConsultationGateway {
      * ============================================================
      */
 
-    const result =
-      this.resolver.resolve(
-        request.question,
-        request.kind,
-      );
+
+
+const result =
+  this.resolver.resolve(
+    request.question,
+    request.kind,
+  );
 
 
     return {
@@ -542,6 +545,3 @@ export class BicanhConsultationGateway {
   }
 
 }
-
-
-
