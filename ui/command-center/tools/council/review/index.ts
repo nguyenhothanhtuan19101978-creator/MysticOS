@@ -1,4 +1,7 @@
 ﻿import { CouncilReviewEngine } from "./CouncilReviewEngine";
+import { CouncilLearningExtractor } from "../learning/CouncilLearningExtractor";
+import { ProposalStorage } from "../learning/ProposalStorage";
+import type { LearningProposalDocument } from "../learning/LearningProposal";
 import fs from "fs";
 import path from "path";
 
@@ -7,12 +10,10 @@ const engine =
     new CouncilReviewEngine();
 
 
-
 const report =
     engine.generate(
         "MXA-AUTO-001.A.4"
     );
-
 
 
 const output =
@@ -20,7 +21,6 @@ const output =
         "docs/council/reviews",
         "latest-review.json"
     );
-
 
 
 fs.writeFileSync(
@@ -33,6 +33,45 @@ fs.writeFileSync(
     "utf8"
 );
 
+
+// MXA-AUTO-001.A.5.2
+// Convert the completed review into a
+// Founder-gated learning proposal.
+
+const learningProposal =
+    new CouncilLearningExtractor()
+        .extract(
+            report
+        );
+
+
+const proposalDocument:
+    LearningProposalDocument = {
+
+    id:
+        "LEARNING-" +
+        Date.now(),
+
+    createdAt:
+        new Date().toISOString(),
+
+    proposal:
+        learningProposal,
+
+    status:
+        "PENDING_FOUNDER_APPROVAL"
+
+};
+
+
+// MXA-AUTO-001.A.5.3.2
+// Persist the proposal for Founder review.
+
+const proposalPath =
+    new ProposalStorage()
+        .save(
+            proposalDocument
+        );
 
 
 console.log(
@@ -52,4 +91,19 @@ console.log(
 console.log(
     "Saved:",
     output
+);
+
+
+console.log(
+    "Learning Proposal Created:",
+    proposalPath
+);
+
+
+console.log(
+    JSON.stringify(
+        proposalDocument,
+        null,
+        2
+    )
 );

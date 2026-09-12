@@ -24,5 +24,19 @@
       ],
       "source": "SELF_REVIEW"
     }
+  },
+  {
+    "type": "GOVERNANCE_DECISION_MEMORY",
+    "timestamp": "2026-09-12T08:08:42.801Z",
+    "data": {
+      "memoryType": "COUNCIL_OPERATION_LESSON",
+      "lessons": [
+        "Evidence before recommendation"
+      ],
+      "improvementTargets": [
+        "Need deeper memory integration"
+      ],
+      "source": "SELF_REVIEW"
+    }
   }
 ]
