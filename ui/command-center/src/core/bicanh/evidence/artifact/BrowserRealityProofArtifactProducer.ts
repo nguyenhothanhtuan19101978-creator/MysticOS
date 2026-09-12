@@ -14,7 +14,9 @@ export class LiveBrowserRealityProofArtifactProducer
   implements BrowserRealityProofArtifactProducer
 {
   private readonly screenshotProvider =
-    new PlaywrightBrowserScreenshotProvider();
+    new PlaywrightBrowserScreenshotProvider({
+      targetUrl: "http://localhost:5173/",
+    });
 
   private readonly interpreter =
     new BrowserScreenshotRealityInterpreter();

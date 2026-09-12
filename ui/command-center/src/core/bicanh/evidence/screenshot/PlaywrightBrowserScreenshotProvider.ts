@@ -15,6 +15,7 @@ export interface RealBrowserScreenshot {
 export interface PlaywrightBrowserScreenshotOptions {
   readonly cdpEndpoint?: string;
   readonly pageIndex?: number;
+  readonly targetUrl?: string;
 }
 
 export class PlaywrightBrowserScreenshotProvider {
@@ -61,6 +62,12 @@ export class PlaywrightBrowserScreenshotProvider {
       throw new Error(
         `REAL_BROWSER_PAGE_NOT_FOUND: index=${pageIndex}`,
       );
+    }
+
+    if (this.options.targetUrl) {
+      await page.goto(this.options.targetUrl, {
+        waitUntil: "domcontentloaded",
+      });
     }
 
     const buffer = await page.screenshot({

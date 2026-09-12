@@ -53,5 +53,5 @@ describe("LiveBrowserRealityProofArtifactProducer", () => {
     expect(
       artifact.proof.evidenceAccepted,
     ).toBe(true);
-  });
+  }, 15000);
 });
