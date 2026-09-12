@@ -42,20 +42,7 @@ export class CouncilBicanhEvidenceBundleConsumer {
       contentAvailable &&
       runtimeAvailable &&
       manifestComplete;
-
-
-      console.log(
-  "COUNCIL BUNDLE REVIEW DEBUG",
-  {
-    bundleAvailable: bundle.available,
-    contentAvailable,
-    runtimeAvailable,
-    manifestComplete,
-    manifest: bundle.manifest,
-    runtime: bundle.runtime,
-  },
-);
-
+     
     return {
       kind:
        "COUNCIL_BICANH_EVIDENCE_BUNDLE_REVIEW",

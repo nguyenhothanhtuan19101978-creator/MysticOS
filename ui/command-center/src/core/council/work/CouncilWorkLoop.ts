@@ -368,7 +368,49 @@ export class CouncilWorkLoop {
         };
 
       }
+      if (
+        (
+          continuation.action ===
+            "ACQUIRE-EVIDENCE" ||
+          continuation.action ===
+            "COMPLETE-DECISION-CONTEXT"
+        ) &&
+        !execution.executed
+      ) {
 
+        iterations.push({
+
+          index,
+
+          request:
+            currentRequest,
+
+          response,
+
+          continuation,
+
+        });
+
+
+        return {
+
+          kind:
+            "COUNCIL_WORK",
+
+          workId:
+            request.workId,
+
+          status:
+            "BLOCKED",
+
+          iterations,
+
+          finalResponse:
+            response,
+
+        };
+
+      }
 
       iterations.push({
 
