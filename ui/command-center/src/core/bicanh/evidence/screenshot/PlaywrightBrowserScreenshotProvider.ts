@@ -1,4 +1,19 @@
-import { chromium, type Browser, type Page } from "playwright";
+import {
+  chromium,
+  type Browser,
+  type Page,
+} from "playwright";
+
+import type {
+  PlaywrightBrowserRuntimeOwner,
+} from "../runtime/PlaywrightBrowserRuntimeOwner";
+import type {
+  EvidenceContentSnapshot,
+} from "../content/EvidenceContentContract";
+
+import type {
+  EvidenceRuntimeSnapshot,
+} from "../runtime/EvidenceRuntimeContract";
 
 export interface RealBrowserScreenshot {
   readonly imageData: string;
@@ -16,6 +31,7 @@ export interface PlaywrightBrowserScreenshotOptions {
   readonly cdpEndpoint?: string;
   readonly pageIndex?: number;
   readonly targetUrl?: string;
+  readonly runtime?: PlaywrightBrowserRuntimeOwner;
 }
 
 export class PlaywrightBrowserScreenshotProvider {
@@ -30,13 +46,21 @@ export class PlaywrightBrowserScreenshotProvider {
   }
 
   async connect(): Promise<void> {
+    if (this.options.runtime) {
+      return;
+    }
+
     const endpoint =
       this.options.cdpEndpoint ?? "http://127.0.0.1:9222";
 
     this.browser = await chromium.connectOverCDP(endpoint);
   }
 
-  async capture(): Promise<RealBrowserScreenshot> {
+  private resolvePage(): Page {
+    if (this.options.runtime) {
+      return this.options.runtime.page();
+    }
+
     if (!this.browser) {
       throw new Error(
         "REAL_BROWSER_NOT_CONNECTED: connect() must be called before capture().",
@@ -56,13 +80,160 @@ export class PlaywrightBrowserScreenshotProvider {
     }
 
     const pageIndex = this.options.pageIndex ?? 0;
-    const page: Page | undefined = pages[pageIndex];
+    const page = pages[pageIndex];
 
     if (!page) {
       throw new Error(
         `REAL_BROWSER_PAGE_NOT_FOUND: index=${pageIndex}`,
       );
     }
+
+    return page;
+  }
+async captureContent(): Promise<EvidenceContentSnapshot> {
+  const page = this.resolvePage();
+
+  return page.evaluate(() => {
+    const TEXT_SELECTOR =
+      "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role='button'],[role='status'],[aria-label]";
+
+    const clean = (
+      value: string | null | undefined,
+    ): string =>
+      (value ?? "").replace(/\s+/g, " ").trim();
+
+    const classify = (
+      element: Element,
+    ):
+      | "heading"
+      | "paragraph"
+      | "button"
+      | "link"
+      | "input"
+      | "status"
+      | "other" => {
+      const tag = element.tagName.toLowerCase();
+      const role = element.getAttribute("role");
+
+      if (/^h[1-6]$/.test(tag)) return "heading";
+      if (tag === "button" || role === "button") return "button";
+      if (tag === "a") return "link";
+      if (
+        tag === "input" ||
+        tag === "textarea" ||
+        tag === "select"
+      ) {
+        return "input";
+      }
+      if (role === "status") return "status";
+      if (tag === "p") return "paragraph";
+
+      return "other";
+    };
+
+    const isVisible = (element: Element): boolean => {
+      if (!(element instanceof HTMLElement)) {
+        return false;
+      }
+
+      const style = window.getComputedStyle(element);
+
+      return (
+        style.display !== "none" &&
+        style.visibility !== "hidden" &&
+        Number(style.opacity) !== 0
+      );
+    };
+
+    const elements = Array.from(
+      document.querySelectorAll(TEXT_SELECTOR),
+    )
+      .filter(isVisible)
+      .map((element) => {
+        const text = clean(
+          element.textContent ||
+            element.getAttribute("aria-label") ||
+            (
+              element instanceof HTMLInputElement
+                ? element.value
+                : ""
+            ),
+        );
+
+        if (!text) {
+          return null;
+        }
+
+        const role =
+          element.getAttribute("role") ?? undefined;
+
+        const accessibleName =
+          element.getAttribute("aria-label") ??
+          (
+            element instanceof HTMLButtonElement
+              ? clean(element.textContent)
+              : undefined
+          );
+
+        return {
+          kind: classify(element),
+          text,
+          role,
+          accessibleName,
+        };
+      })
+      .filter(
+        (
+          element,
+        ): element is {
+          kind:
+            | "heading"
+            | "paragraph"
+            | "button"
+            | "link"
+            | "input"
+            | "status"
+            | "other";
+          text: string;
+          role?: string;
+          accessibleName?: string;
+        } => Boolean(element),
+      );
+
+    const headings = elements
+      .filter((element) => element.kind === "heading")
+      .map((element) => element.text);
+
+    const interactive = elements.filter((element) =>
+      ["button", "link", "input"].includes(element.kind),
+    );
+
+    return {
+      capturedAt: new Date().toISOString(),
+      source: {
+        url: window.location.href,
+        title: document.title,
+        route: window.location.pathname,
+      },
+      visibleText: clean(
+        elements
+          .map((element) => element.text)
+          .filter(Boolean)
+          .join("\n"),
+      ),
+      headings,
+      elements,
+      counts: {
+        headings: headings.length,
+        interactive: interactive.length,
+        totalElements: elements.length,
+      },
+    };
+  });
+}
+
+  async capture(): Promise<RealBrowserScreenshot> {
+    const page = this.resolvePage();
 
     if (this.options.targetUrl) {
       await page.goto(this.options.targetUrl, {
@@ -96,8 +267,65 @@ export class PlaywrightBrowserScreenshotProvider {
       },
     };
   }
+async captureRuntime(): Promise<EvidenceRuntimeSnapshot> {
+  const page = this.resolvePage();
 
+  return page.evaluate(() => {
+    const body = document.body;
+
+    const hasRenderableSurface = Boolean(
+      body?.querySelector(
+        [
+          "canvas",
+          "svg",
+          "img",
+          "video",
+          "[data-mystic-reality]",
+          "[data-mystic-reality-surface]",
+          "[data-reality-surface]",
+          "[data-reality-3d-surface]",
+          "main",
+          "[role='main']",
+        ].join(","),
+      ),
+    );
+
+    return {
+      capturedAt: new Date().toISOString(),
+
+      source: {
+        url: window.location.href,
+        route: window.location.pathname,
+        title: document.title,
+      },
+
+      document: {
+        readyState: document.readyState,
+        hasBody: Boolean(body),
+        bodyChildCount: body?.children.length ?? 0,
+      },
+
+      runtime: {
+        userAgent: navigator.userAgent,
+        online: navigator.onLine,
+      },
+
+      rendering: {
+        hasRenderableSurface,
+      },
+
+      health: {
+        errors: [],
+        warnings: [],
+      },
+    };
+  });
+}
   async disconnect(): Promise<void> {
+    if (this.options.runtime) {
+      return;
+    }
+
     if (this.browser) {
       await this.browser.close();
       this.browser = null;

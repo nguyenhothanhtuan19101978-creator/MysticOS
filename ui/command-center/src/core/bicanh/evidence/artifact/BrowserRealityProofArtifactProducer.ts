@@ -3,6 +3,7 @@ import { BrowserScreenshotRealityObserver } from "../observation/BrowserScreensh
 import { BrowserRealityEvidenceAssembler } from "../assembly/BrowserRealityEvidenceAssembler";
 import { BrowserRealityEvidenceConsumer } from "../consumer/BrowserRealityEvidenceConsumer";
 import { PlaywrightBrowserScreenshotProvider } from "../screenshot/PlaywrightBrowserScreenshotProvider";
+import { PlaywrightBrowserRuntimeOwner } from "../runtime/PlaywrightBrowserRuntimeOwner";
 import { DefaultBrowserRealityProofArtifactBuilder } from "./BrowserRealityProofArtifactBuilder";
 import type { BrowserRealityProofArtifact } from "./BrowserRealityProofArtifactContract";
 
@@ -10,13 +11,16 @@ export interface BrowserRealityProofArtifactProducer {
   produce(): Promise<BrowserRealityProofArtifact>;
 }
 
+export interface LiveBrowserRealityProofArtifactProducerOptions {
+  readonly targetUrl?: string;
+  readonly headless?: boolean;
+}
+
 export class LiveBrowserRealityProofArtifactProducer
   implements BrowserRealityProofArtifactProducer
 {
-  private readonly screenshotProvider =
-    new PlaywrightBrowserScreenshotProvider({
-      targetUrl: "http://localhost:5173/",
-    });
+  private readonly runtime: PlaywrightBrowserRuntimeOwner;
+  private readonly screenshotProvider: PlaywrightBrowserScreenshotProvider;
 
   private readonly interpreter =
     new BrowserScreenshotRealityInterpreter();
@@ -33,13 +37,31 @@ export class LiveBrowserRealityProofArtifactProducer
   private readonly artifactBuilder =
     new DefaultBrowserRealityProofArtifactBuilder();
 
+  constructor(
+    options: LiveBrowserRealityProofArtifactProducerOptions = {},
+  ) {
+    this.runtime =
+      new PlaywrightBrowserRuntimeOwner({
+        targetUrl:
+          options.targetUrl ?? "http://localhost:5173/",
+        headless:
+          options.headless ?? true,
+      });
+
+    this.screenshotProvider =
+      new PlaywrightBrowserScreenshotProvider({
+        runtime: this.runtime,
+      });
+  }
+
   async produce(): Promise<BrowserRealityProofArtifact> {
-    await this.screenshotProvider.connect();
+    await this.runtime.start();
 
     try {
       const screenshot =
         await this.screenshotProvider.capture();
-
+            const content =
+        await this.screenshotProvider.captureContent();
       const interpretation =
         this.interpreter.interpret(screenshot);
 
@@ -62,6 +84,16 @@ export class LiveBrowserRealityProofArtifactProducer
         url: record.url,
         title: record.title,
         capturedAt: record.capturedAt,
+                content: {
+          visibleText:
+            content.visibleText,
+
+          headings:
+            content.headings,
+
+          counts:
+            content.counts,
+        },
         viewport: record.viewport,
         signals: observation.signals,
 
@@ -81,7 +113,7 @@ export class LiveBrowserRealityProofArtifactProducer
           record.accepted,
       });
     } finally {
-      await this.screenshotProvider.disconnect();
+      await this.runtime.stop();
     }
   }
 }

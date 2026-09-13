@@ -1,62 +1,29 @@
-﻿/**
- * MysticOS Recommendation Runner
- *
- * MXA-AUTO-002.B.2
- */
+﻿import type {
+    CouncilWorkResult,
+} from "../../../src/core/council/work/CouncilWorkContract";
 
-
-import {
-    RecommendationEvidenceConnector
-}
-from "./RecommendationEvidenceConnector";
-
-
-import {
-    RecommendationEngine
-}
-from "./RecommendationEngine";
+import { RecommendationEvidenceConnector } from "./RecommendationEvidenceConnector";
+import { RecommendationEngine } from "./RecommendationEngine";
 
 
 export class RecommendationRunner {
 
-
-
-    run(
-        bootstrapReport:any
-    ){
-
+    async run(
+        councilWorkResult: CouncilWorkResult,
+    ) {
 
         const evidence =
             new RecommendationEvidenceConnector()
-                .connect(
-                    bootstrapReport
-                );
-
+                .connect(councilWorkResult);
 
         const recommendations =
             new RecommendationEngine()
-                .analyze(
-                    evidence.evidence
-                );
-
+                .analyze(evidence.evidence);
 
         return {
-
-
             evidence,
-
-
             recommendations,
-
-
-            authority:
-                "FOUNDER_DECISION_REQUIRED"
-
-
+            authority: "FOUNDER_DECISION_REQUIRED",
         };
-
-
     }
-
-
 }

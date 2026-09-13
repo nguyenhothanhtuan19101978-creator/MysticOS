@@ -1,30 +1,55 @@
 import { describe, expect, it } from "vitest";
-import { PlaywrightBrowserScreenshotProvider } from "../screenshot/PlaywrightBrowserScreenshotProvider";
+
+import {
+  PlaywrightBrowserRuntimeOwner,
+} from "../runtime/PlaywrightBrowserRuntimeOwner";
+
+import {
+  PlaywrightBrowserScreenshotProvider,
+} from "../screenshot/PlaywrightBrowserScreenshotProvider";
 
 describe("RealBrowserEvidenceAcquisition", () => {
-  it("captures content and runtime from the real browser through CDP", async () => {
-    const provider =
-      new PlaywrightBrowserScreenshotProvider({
-        cdpEndpoint: "http://127.0.0.1:9222",
-        pageIndex: 0,
+  it("captures content and runtime from the real browser through owned runtime", async () => {
+    const runtime =
+      new PlaywrightBrowserRuntimeOwner({
+        targetUrl:
+          "data:text/html," +
+          "<title>MysticOS Evidence Runtime</title>" +
+          "<main><h1>MysticOS Evidence Runtime</h1></main>",
       });
 
-    await provider.connect();
+    await runtime.start();
 
     try {
-      const content = await provider.captureContent();
-      const runtime = await provider.captureRuntime();
+      const provider =
+        new PlaywrightBrowserScreenshotProvider({
+          runtime,
+        });
 
-      expect(content.source.url).toMatch(/^https?:\/\//);
-      expect(content.source.title).toBeTruthy();
-      expect(content.counts.totalElements).toBeGreaterThanOrEqual(0);
+      const content =
+        await provider.captureContent();
 
-      expect(runtime.source.url).toMatch(/^https?:\/\//);
-      expect(runtime.document.hasBody).toBe(true);
-      expect(runtime.document.bodyChildCount).toBeGreaterThan(0);
-      expect(runtime.runtime.userAgent).toBeTruthy();
+      const runtimeEvidence =
+        await provider.captureRuntime();
+
+      expect(content.source.url).toMatch(/^data:text\/html/);
+      expect(content.source.title).toBe(
+        "MysticOS Evidence Runtime",
+      );
+      expect(content.counts.totalElements).toBeGreaterThanOrEqual(1);
+
+      expect(runtimeEvidence.source.url).toMatch(
+        /^data:text\/html/,
+      );
+      expect(runtimeEvidence.document.hasBody).toBe(true);
+      expect(
+        runtimeEvidence.document.bodyChildCount,
+      ).toBeGreaterThan(0);
+      expect(
+        runtimeEvidence.runtime.userAgent,
+      ).toBeTruthy();
     } finally {
-      await provider.disconnect();
+      await runtime.stop();
     }
   }, 15000);
 });

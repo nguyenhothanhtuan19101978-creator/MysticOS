@@ -70,7 +70,10 @@ describe(
             },
           });
 
-
+console.log(
+  "=== COUNCIL WORK RESULT ===",
+  JSON.stringify(result, null, 2),
+);
         expect(
           result.kind,
         )

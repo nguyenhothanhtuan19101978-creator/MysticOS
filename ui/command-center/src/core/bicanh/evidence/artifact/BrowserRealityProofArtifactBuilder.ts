@@ -27,7 +27,7 @@ export class DefaultBrowserRealityProofArtifactBuilder
       url: input.url,
       title: input.title,
       capturedAt: input.capturedAt,
-
+      content: input.content,
       viewport: input.viewport,
 
       realityState: "OBSERVED",
@@ -39,7 +39,8 @@ export class DefaultBrowserRealityProofArtifactBuilder
         screenshotPresent: input.screenshotPresent,
         pngSignatureValid: input.pngSignatureValid,
         viewportValid: input.viewportValid,
-        browserRealityReachable: input.browserRealityReachable,
+        browserRealityReachable:
+          input.browserRealityReachable,
         evidenceAccepted: input.evidenceAccepted,
       },
     };

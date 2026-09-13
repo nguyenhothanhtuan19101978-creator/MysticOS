@@ -113,7 +113,7 @@ case "VERIFY-EVIDENCE-AUTHORITY": {
       case "INSPECT-REALITY": {
 
         const inspection =
-          councilRealityInspectionInvocation
+          await councilRealityInspectionInvocation
             .invoke({
 
               requester:

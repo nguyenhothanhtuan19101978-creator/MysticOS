@@ -1,66 +1,33 @@
-import {
-describe,
-expect,
-it,
-}
-from "vitest";
+import { describe, expect, it } from "vitest";
+import { BicanhConsultationGateway } from "../BicanhConsultationGateway";
+import { bootCommunication } from "../../../kernel/boot/bootCommunication";
+import { createTestSecurityContext } from "../../../security/context/__tests__/createTestSecurityContext";
 
+describe("Bicanh Consultation Channel", () => {
+  it("answers member HOW question through live evidence bundle", async () => {
+    await bootCommunication();
 
-import {
-BicanhConsultationGateway,
-}
-from "../BicanhConsultationGateway";
+    document.body.innerHTML = `
+      <main>
+        <h1>MysticOS</h1>
+        <p>Council Gateway Evidence</p>
+      </main>
+    `;
 
+    const gateway = new BicanhConsultationGateway();
 
+    const response = await gateway.consult({
+      requester: "COUNCIL_MEMBER",
+      question: "Làm thế nào lấy Evidence?",
+      kind: "HOW",
+      securityContext: createTestSecurityContext(),
+    });
 
-describe(
-"Bicanh Consultation Channel",
-()=>{
+    expect(response.source).toBe("BICANH");
+    expect(response.references).toContain("GET_EVIDENCE_BUNDLE");
 
-
-it(
-"answers member HOW question",
-async ()=>{
-
-
-const gateway =
-new BicanhConsultationGateway();
-
-
-
-const response =
-await gateway.consult({
-
-requester:
-"COUNCIL_MEMBER",
-
-
-question:
-"Làm thế nào lấy Evidence?",
-
-
-kind:
-"HOW",
-
-});
-
-
-
-expect(response.source)
-.toBe(
-"BICANH"
-);
-
-
-
-expect(
-response.references.length
-)
-.toBeGreaterThan(0);
-
-
-
-});
-
-
+    expect(response.answer).toContain("LIVE EVIDENCE BUNDLE");
+    expect(response.answer).toContain("Evidence Sources:");
+    expect(response.answer).toContain("File Evidence:");
+  });
 });

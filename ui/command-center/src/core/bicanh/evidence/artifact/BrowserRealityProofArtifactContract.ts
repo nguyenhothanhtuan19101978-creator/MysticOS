@@ -9,7 +9,15 @@ export interface BrowserRealityProofArtifact {
   readonly url: string;
   readonly title: string;
   readonly capturedAt: string;
-
+  readonly content: {
+    readonly visibleText: string;
+    readonly headings: readonly string[];
+    readonly counts: {
+      readonly headings: number;
+      readonly interactive: number;
+      readonly totalElements: number;
+    };
+  };
   readonly viewport: {
     readonly width: number;
     readonly height: number;
@@ -38,6 +46,15 @@ export interface BrowserRealityProofArtifactBuilder {
     readonly viewport: {
       readonly width: number;
       readonly height: number;
+    };
+        readonly content: {
+      readonly visibleText: string;
+      readonly headings: readonly string[];
+      readonly counts: {
+        readonly headings: number;
+        readonly interactive: number;
+        readonly totalElements: number;
+      };
     };
     readonly signals: readonly string[];
     readonly screenshotPresent: boolean;

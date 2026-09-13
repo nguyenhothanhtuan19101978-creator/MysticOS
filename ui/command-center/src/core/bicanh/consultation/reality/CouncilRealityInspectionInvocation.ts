@@ -30,13 +30,13 @@ export interface CouncilRealityInspectionRequest {
 
 export class CouncilRealityInspectionInvocation {
 
-  invoke(
+  async invoke(
     request:
       CouncilRealityInspectionRequest,
   ):
-    CouncilBicanhRealityInspectionResponse {
+    Promise<CouncilBicanhRealityInspectionResponse> {
 
-    return (
+    return await (
       councilBicanhRealityInspectionInvocation
         .invoke(request)
     );

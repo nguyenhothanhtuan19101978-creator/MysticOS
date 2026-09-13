@@ -603,7 +603,7 @@ export async function bootCommunication(
 );
   queryBus.register(
   "INSPECT_REALITY",
-  (payload) => {
+  async (payload) => {
 
     const request =
       payload as {
@@ -633,7 +633,7 @@ export async function bootCommunication(
     }
 
 
-    return councilBicanhRealityInspectionInvocation
+    return await councilBicanhRealityInspectionInvocation
       .invoke(request);
 
   },

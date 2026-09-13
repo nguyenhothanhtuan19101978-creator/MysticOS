@@ -1,32 +1,25 @@
-﻿/**
- * MysticOS Recommendation Evidence Connector
- *
- * MXA-AUTO-002.B.2
- */
-
-
-import {
-    BootstrapEvidenceCollector
-}
-from "../evidence/BootstrapEvidenceCollector";
+﻿import type {
+    CouncilWorkResult,
+} from "../../../src/core/council/work/CouncilWorkContract";
 
 
 export class RecommendationEvidenceConnector {
 
+    connect(councilWorkResult: CouncilWorkResult) {
 
+        const decisionContext =
+            councilWorkResult.finalResponse?.decisionContext;
 
-    connect(
-        bootstrapReport:any
-    ){
-
-
-        return new BootstrapEvidenceCollector()
-            .collect(
-                bootstrapReport
+        if (!decisionContext) {
+            throw new Error(
+                "Recommendation requires canonical Council Decision Context",
             );
+        }
 
-
+        return {
+            source: "COUNCIL_WORK_DECISION_CONTEXT",
+            timestamp: new Date().toISOString(),
+            evidence: decisionContext,
+        };
     }
-
-
 }

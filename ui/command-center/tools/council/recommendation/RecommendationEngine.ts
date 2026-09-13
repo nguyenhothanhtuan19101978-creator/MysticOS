@@ -7,48 +7,106 @@
  * No execution authority.
  */
 
+import type {
+    CouncilDecisionContext,
+} from "../../../src/core/council/work/CouncilDecisionContextContract";
+
 
 export interface Recommendation {
 
-
-    category:string;
-
+    category: string;
 
     priority:
-        "LOW"
-        |
-        "MEDIUM"
-        |
-        "HIGH";
+        | "LOW"
+        | "MEDIUM"
+        | "HIGH";
 
+    message: string;
 
-    message:string;
-
-
-    requiresFounderDecision:boolean;
-
+    requiresFounderDecision: boolean;
 }
-
 
 
 export class RecommendationEngine {
 
-
-
     analyze(
-        report:any
-    ):Recommendation[] {
-
-
+        context: CouncilDecisionContext,
+    ): Recommendation[] {
 
         const recommendations:
             Recommendation[] = [];
 
+        const evidence =
+            context.evidence;
+
+        /*
+         * Canonical healthy state:
+         *
+         * OBSERVED + INFO + decisionReady
+         *
+         * means Council has authoritative evidence
+         * and no advisory intervention is required.
+         */
+        if (
+            evidence.assessment === "OBSERVED"
+            &&
+            evidence.severity === "INFO"
+            &&
+            evidence.decisionReady === true
+        ) {
+            return recommendations;
+        }
 
 
-        if(
-            report.systemHealth === "GOOD"
-        ){
+        if (
+            evidence.assessment === "UNAVAILABLE"
+        ) {
+
+            recommendations.push({
+
+                category:
+                    "EVIDENCE",
+
+                priority:
+                    "HIGH",
+
+                message:
+                    "Authoritative evidence is unavailable. Evidence acquisition or authority verification requires review.",
+
+                requiresFounderDecision:
+                    false,
+
+            });
+
+        }
+
+
+        if (
+            evidence.assessment === "PARTIAL"
+        ) {
+
+            recommendations.push({
+
+                category:
+                    "EVIDENCE",
+
+                priority:
+                    "MEDIUM",
+
+                message:
+                    "Evidence is only partially observed. Additional evidence acquisition or Reality inspection is recommended.",
+
+                requiresFounderDecision:
+                    false,
+
+            });
+
+        }
+
+
+        if (
+            evidence.severity === "CRITICAL"
+        ) {
 
             recommendations.push({
 
@@ -56,72 +114,21 @@ export class RecommendationEngine {
                     "SYSTEM",
 
                 priority:
-                    "LOW",
-
-                message:
-                    "System operating normally. Continue monitoring.",
-
-                requiresFounderDecision:
-                    false
-
-            });
-
-        }
-
-
-
-        if(
-            report.checks?.architecture !== "PASS"
-        ){
-
-            recommendations.push({
-
-                category:
-                    "ARCHITECTURE",
-
-                priority:
                     "HIGH",
 
                 message:
-                    "Architecture review recommended.",
+                    "Critical evidence condition detected. Founder decision may be required after Council assessment.",
 
                 requiresFounderDecision:
-                    true
+                    true,
 
             });
 
         }
-
-
-
-        if(
-            report.checks?.governance !== "PASS"
-        ){
-
-            recommendations.push({
-
-                category:
-                    "GOVERNANCE",
-
-                priority:
-                    "HIGH",
-
-                message:
-                    "Governance boundary review required.",
-
-                requiresFounderDecision:
-                    true
-
-            });
-
-        }
-
 
 
         return recommendations;
 
-
     }
-
 
 }

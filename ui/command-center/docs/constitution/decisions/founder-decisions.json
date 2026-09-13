@@ -388,5 +388,25 @@
     "requiresFounderDecision": true,
     "decidedAt": "2026-09-13T02:50:16.319Z",
     "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1789434282029",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "category": "SYSTEM",
+      "message": "Continue monitoring architecture health"
+    },
+    "status": "PENDING",
+    "requiresFounderDecision": true
+  },
+  {
+    "id": "DECISION-1789435599189",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "category": "SYSTEM",
+      "message": "Continue monitoring architecture health"
+    },
+    "status": "PENDING",
+    "requiresFounderDecision": true
   }
 ]
