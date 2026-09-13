@@ -6,77 +6,99 @@
  * Stores proposals for Founder review.
  */
 
-
 import fs from "fs";
 import path from "path";
 
+import type {
+    LearningProposalDocument,
+    LearningProposalDecision,
+    LearningProposalStatus,
+} from "./LearningProposal";
 
 export class ProposalStorage {
+    private directory: string;
 
-
-
-    private directory:string;
-
-
-
-    constructor(){
-
+    constructor() {
         this.directory =
-            path.resolve(
-                "docs/constitution/proposals"
-            );
+            path.resolve("docs/constitution/proposals");
 
-
-        fs.mkdirSync(
-            this.directory,
-            {
-                recursive:true
-            }
-        );
-
+        fs.mkdirSync(this.directory, {
+            recursive: true,
+        });
     }
 
-
-
-    save(
-        proposal:any
-    ){
-
-
+    save(proposal: LearningProposalDocument) {
         const filename =
             "proposal-" +
             Date.now() +
             ".json";
 
-
-
         const target =
             path.join(
                 this.directory,
-                filename
+                filename,
             );
 
-
-
         fs.writeFileSync(
-
             target,
-
             JSON.stringify(
                 proposal,
                 null,
-                2
+                2,
             ),
-
-            "utf8"
-
+            "utf8",
         );
 
-
-
         return target;
-
     }
 
+    updateDecision(
+        target: string,
+        status: Extract<
+            LearningProposalStatus,
+            "APPROVED" | "REJECTED"
+        >,
+        decision: LearningProposalDecision,
+    ) {
+        if (!fs.existsSync(target)) {
+            throw new Error(
+                `Learning proposal not found: ${target}`,
+            );
+        }
 
+        const document =
+            JSON.parse(
+                fs.readFileSync(
+                    target,
+                    "utf8",
+                ),
+            ) as LearningProposalDocument;
+
+        if (
+            document.status !==
+            "PENDING_FOUNDER_APPROVAL"
+        ) {
+            throw new Error(
+                `Learning proposal is not pending Founder approval: ${target}`,
+            );
+        }
+
+        const updated: LearningProposalDocument = {
+            ...document,
+            status,
+            decision,
+        };
+
+        fs.writeFileSync(
+            target,
+            JSON.stringify(
+                updated,
+                null,
+                2,
+            ),
+            "utf8",
+        );
+
+        return updated;
+    }
 }

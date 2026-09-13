@@ -126,6 +126,23 @@ describe(
           expect(
             firstIteration.response.evidenceAvailable,
           ).toBe(true);
+                    expect(
+            firstIteration.response.authority.authoritative,
+          ).toBe(true);
+
+          expect(
+            firstIteration.response.authority.complete,
+          ).toBe(true);
+
+          expect(
+            firstIteration.response.authority.available,
+          ).toBe(true);
+
+          expect(
+            firstIteration.response.authority.state,
+          ).toBe(
+            "AUTHORITATIVE",
+          );
 
           expect(
   firstIteration.response.fileEvidenceContent,

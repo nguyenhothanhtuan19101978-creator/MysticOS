@@ -3,81 +3,76 @@
  *
  * MXA-AUTO-001.A.5.3.3
  *
- * Manages Constitution proposals waiting
+ * Manages Learning Proposals waiting
  * for Founder decision.
  */
-
 
 import fs from "fs";
 import path from "path";
 
+import type {
+    LearningProposalDocument,
+} from "./LearningProposal";
 
 export class FounderApprovalQueue {
+    private directory: string;
 
-
-    private directory:string;
-
-
-
-    constructor(){
-
-
+    constructor() {
         this.directory =
             path.resolve(
-                "docs/constitution/proposals"
+                "docs/constitution/proposals",
             );
-
-
     }
 
-
-
-    listPending(){
-
-
-        if(
+    listPending() {
+        if (
             !fs.existsSync(
-                this.directory
+                this.directory,
             )
-        ){
-
+        ) {
             return [];
-
         }
 
+        return fs
+            .readdirSync(
+                this.directory,
+            )
+            .filter(
+                file =>
+                    file.endsWith(".json"),
+            )
+            .filter(file => {
+                const target =
+                    path.join(
+                        this.directory,
+                        file,
+                    );
 
+                try {
+                    const document =
+                        JSON.parse(
+                            fs.readFileSync(
+                                target,
+                                "utf8",
+                            ),
+                        ) as LearningProposalDocument;
 
-        return fs.readdirSync(
-            this.directory
-        )
-        .filter(
-            file =>
-                file.endsWith(".json")
-        )
-        .map(
-            file => ({
-
-                file,
-
-                status:
-                    "PENDING_FOUNDER_APPROVAL"
-
+                    return (
+                        document.status ===
+                        "PENDING_FOUNDER_APPROVAL"
+                    );
+                } catch {
+                    return false;
+                }
             })
-        );
-
-
+            .map(file => ({
+                file,
+                status:
+                    "PENDING_FOUNDER_APPROVAL" as const,
+            }));
     }
 
-
-
-    getCount(){
-
-
-        return this.listPending()
-            .length;
-
-
+    getCount() {
+        return this.listPending().length;
     }
-
-
 }

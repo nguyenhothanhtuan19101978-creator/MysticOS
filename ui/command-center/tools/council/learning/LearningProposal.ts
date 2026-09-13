@@ -4,21 +4,27 @@
  * MXA-AUTO-001.A.5.2
  */
 
+export type LearningProposalStatus =
+    | "PENDING_FOUNDER_APPROVAL"
+    | "APPROVED"
+    | "REJECTED";
+
+export interface LearningProposalDecision {
+    decision:
+        | "APPROVED"
+        | "REJECTED";
+
+    decidedBy:
+        "FOUNDER";
+
+    decidedAt:
+        string;
+}
 
 export interface LearningProposalDocument {
-
-
-    id:string;
-
-
-    createdAt:string;
-
-
-    proposal:any;
-
-
-    status:
-        "PENDING_FOUNDER_APPROVAL";
-
-
+    id: string;
+    createdAt: string;
+    proposal: any;
+    status: LearningProposalStatus;
+    decision?: LearningProposalDecision;
 }
