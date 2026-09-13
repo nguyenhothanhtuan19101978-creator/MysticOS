@@ -369,15 +369,16 @@ export class CouncilWorkLoop {
 
       }
       if (
-        (
-          continuation.action ===
-            "ACQUIRE-EVIDENCE" ||
-          continuation.action ===
-            "COMPLETE-DECISION-CONTEXT"
-        ) &&
-        !execution.executed
-      ) {
-
+  (
+    continuation.action ===
+      "ACQUIRE-EVIDENCE" ||
+    continuation.action ===
+      "VERIFY-EVIDENCE-AUTHORITY" ||
+    continuation.action ===
+      "COMPLETE-DECISION-CONTEXT"
+  ) &&
+  !execution.executed
+) {
         iterations.push({
 
           index,

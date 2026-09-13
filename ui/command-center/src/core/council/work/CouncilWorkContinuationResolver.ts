@@ -100,7 +100,13 @@ securityContext:
     ) {
       return "ACQUIRE-EVIDENCE";
     }
-
+    if (
+  id.endsWith(
+    ":VERIFY-EVIDENCE-AUTHORITY",
+  )
+) {
+  return "VERIFY-EVIDENCE-AUTHORITY";
+}
 
     if (
       id.endsWith(
@@ -138,7 +144,10 @@ securityContext:
         return (
           "Acquire authoritative evidence required for Council work."
         );
-
+      case "VERIFY-EVIDENCE-AUTHORITY":
+  return (
+    "Verify the authority and completeness of the evidence required for Council work."
+  );
       case "INSPECT-REALITY":
         return (
           "Inspect the incomplete Reality state identified by Council Work."
@@ -173,12 +182,15 @@ securityContext:
         return (
           `Acquire authoritative evidence required to answer the Council question: ${sourceRequest.question}`
         );
-
+      case "VERIFY-EVIDENCE-AUTHORITY":
+  return (
+    `Verify authoritative evidence required to answer the Council question: ${sourceRequest.question}`
+  );
       case "INSPECT-REALITY":
         return (
           `Inspect the incomplete Reality state identified by "${nextWork.title}" for the Council question: ${sourceRequest.question}`
         );
-
+      
       case "COMPLETE-DECISION-CONTEXT":
         return (
           `Complete the canonical decision context required for the Council question: ${sourceRequest.question}`

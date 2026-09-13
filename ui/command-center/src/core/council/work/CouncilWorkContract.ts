@@ -46,9 +46,10 @@ export interface CouncilWorkContinuation {
     string;
 
   readonly action:
-    "ACQUIRE-EVIDENCE"
-    | "INSPECT-REALITY"
-    | "COMPLETE-DECISION-CONTEXT";
+  "ACQUIRE-EVIDENCE"
+  | "VERIFY-EVIDENCE-AUTHORITY"
+  | "INSPECT-REALITY"
+  | "COMPLETE-DECISION-CONTEXT";
 
   readonly request:
     CouncilDailyWorkRequest;

@@ -55,7 +55,8 @@ export class CouncilWorkContinuationExecutor {
       continuation.action
     ) {
 
-      case "ACQUIRE-EVIDENCE": {
+      case "ACQUIRE-EVIDENCE":
+case "VERIFY-EVIDENCE-AUTHORITY": {
 
   const evidenceWork =
     await queryBus.executeAsync({

@@ -18,14 +18,17 @@ import type {
 export class ProposalStorage {
     private directory: string;
 
-    constructor() {
-        this.directory =
-            path.resolve("docs/constitution/proposals");
+    constructor(
+    directory = path.resolve(
+        "docs/constitution/proposals",
+    ),
+) {
+    this.directory = directory;
 
-        fs.mkdirSync(this.directory, {
-            recursive: true,
-        });
-    }
+    fs.mkdirSync(this.directory, {
+        recursive: true,
+    });
+}
 
     save(proposal: LearningProposalDocument) {
         const filename =
@@ -51,7 +54,52 @@ export class ProposalStorage {
 
         return target;
     }
+    
+    listApproved() {
+    if (!fs.existsSync(this.directory)) {
+        return [];
+    }
 
+    return fs
+        .readdirSync(this.directory)
+        .filter(
+            filename =>
+                filename.endsWith(".json"),
+        )
+        .flatMap(filename => {
+            const target =
+                path.join(
+                    this.directory,
+                    filename,
+                );
+
+            try {
+                const document =
+                    JSON.parse(
+                        fs.readFileSync(
+                            target,
+                            "utf8",
+                        ),
+                    ) as LearningProposalDocument;
+
+                if (
+                    document.status !==
+                    "APPROVED"
+                ) {
+                    return [];
+                }
+
+                return [
+                    {
+                        file: target,
+                        document,
+                    },
+                ];
+            } catch {
+                return [];
+            }
+        });
+}
     updateDecision(
         target: string,
         status: Extract<
