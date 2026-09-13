@@ -1,0 +1,41 @@
+[
+  {
+    "id": "DECISION-1789262473742",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "docs/constitution/proposals/proposal-1789260939657.json",
+      "proposal": {
+        "id": "LEARNING-1789260939656",
+        "createdAt": "2026-09-13T00:55:39.656Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "LEARNING-1789260939656",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-09-13T01:21:13.742Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-09-13T01:22:18.597Z",
+    "decidedBy": "FOUNDER"
+  }
+]

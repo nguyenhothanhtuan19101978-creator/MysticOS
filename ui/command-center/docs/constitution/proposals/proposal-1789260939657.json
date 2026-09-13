@@ -16,5 +16,10 @@
     ],
     "requiresFounderApproval": true
   },
-  "status": "PENDING_FOUNDER_APPROVAL"
+  "status": "APPROVED",
+  "decision": {
+    "decision": "APPROVED",
+    "decidedBy": "FOUNDER",
+    "decidedAt": "2026-09-13T01:21:13.742Z"
+  }
 }
