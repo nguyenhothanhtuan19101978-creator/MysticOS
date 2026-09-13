@@ -28,11 +28,17 @@ export class FounderAuthenticationRuntime {
         this.source = source;
     }
 
-    async activate(): Promise<{ success: boolean; reason: string }> {
-        const context = bootstrapFounderSecurityContext().context;
-        const gateway = new FounderAuthenticationGateway(this.source);
-        const result = await gateway.authenticate(context);
-
+    async activate(
+    secret?: string,
+    deviceFingerprint?: string,
+): Promise<{ success: boolean; reason: string }> {
+    const context = bootstrapFounderSecurityContext().context;
+    const gateway = new FounderAuthenticationGateway(this.source);
+    const result = await gateway.authenticate(
+        context,
+        secret,
+        deviceFingerprint,
+    );
         securityContextManager.setContext(result.context);
 
 console.log(

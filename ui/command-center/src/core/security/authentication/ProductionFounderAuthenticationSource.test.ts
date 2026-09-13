@@ -31,7 +31,10 @@ describe("ProductionFounderAuthenticationSource", () => {
 
         const source = new ProductionFounderAuthenticationSource(authority);
 
-        const result = await source.authenticate();
+        const result = await source.authenticate(
+    "founder-secret",
+    "DEVICE-001",
+);
 
         expect(result).toEqual(trustedAssertion);
     });

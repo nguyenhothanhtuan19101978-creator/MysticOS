@@ -9,5 +9,8 @@ export interface FounderAuthenticationAssertion
 }
 
 export interface FounderAuthenticationSource {
-    authenticate(): Promise<FounderAuthenticationAssertion | null>;
+    authenticate(
+        secret?: string,
+        deviceFingerprint?: string,
+    ): Promise<FounderAuthenticationAssertion | null>;
 }

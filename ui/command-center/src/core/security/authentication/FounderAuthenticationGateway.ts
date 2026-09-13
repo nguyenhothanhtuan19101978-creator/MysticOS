@@ -30,11 +30,16 @@ export class FounderAuthenticationGateway {
     }
 
     async authenticate(
-        context: SecurityContext,
-    ): Promise<FounderAuthenticationGatewayResult> {
+    context: SecurityContext,
+    secret?: string,
+    deviceFingerprint?: string,
+): Promise<FounderAuthenticationGatewayResult> {
 
         const assertion =
-            await this.source.authenticate();
+    await this.source.authenticate(
+        secret,
+        deviceFingerprint,
+    );
 
         if (!assertion) {
             return {

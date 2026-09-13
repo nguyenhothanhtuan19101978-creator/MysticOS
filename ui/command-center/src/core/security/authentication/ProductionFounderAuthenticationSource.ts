@@ -4,7 +4,10 @@
 } from "./FounderAuthenticationSource";
 
 export interface FounderAuthenticationAuthority {
-    authenticate(): Promise<FounderAuthenticationAssertion | null>;
+    authenticate(
+        secret: string,
+        deviceFingerprint: string,
+    ): Promise<FounderAuthenticationAssertion | null>;
 }
 
 export class ProductionFounderAuthenticationSource
@@ -18,26 +21,28 @@ export class ProductionFounderAuthenticationSource
         this.authority = authority;
     }
 
-    async authenticate(): Promise<FounderAuthenticationAssertion | null> {
-        if (!this.authority) {
+    async authenticate(
+        secret?: string,
+        deviceFingerprint?: string,
+    ): Promise<FounderAuthenticationAssertion | null> {
+        if (
+            !this.authority ||
+            !secret ||
+            !deviceFingerprint
+        ) {
             return null;
         }
 
-        const assertion = await this.authority.authenticate();
+        const assertion = await this.authority.authenticate(
+            secret,
+            deviceFingerprint,
+        );
 
-        if (!assertion) {
+        if (!assertion?.authenticated) {
             return null;
         }
 
-        if (!assertion.authenticated) {
-            return null;
-        }
-
-        if (!assertion.identityId) {
-            return null;
-        }
-
-        if (!assertion.authenticatedAt) {
+        if (!assertion.identityId || !assertion.authenticatedAt) {
             return null;
         }
 
