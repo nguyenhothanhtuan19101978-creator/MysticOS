@@ -18,9 +18,10 @@ import type {
 export interface CouncilWorkContinuationExecution {
 
   readonly action:
-    | "ACQUIRE-EVIDENCE"
-    | "INSPECT-REALITY"
-    | "COMPLETE-DECISION-CONTEXT";
+  | "ACQUIRE-EVIDENCE"
+  | "VERIFY-EVIDENCE-AUTHORITY"
+  | "INSPECT-REALITY"
+  | "COMPLETE-DECISION-CONTEXT";
 
   readonly executed:
     boolean;
