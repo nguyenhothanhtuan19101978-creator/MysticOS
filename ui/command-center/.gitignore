@@ -52,4 +52,4 @@ tools/architecture/runtime/history/
 *.backup
 
 # Archived historical artifacts
-docs/archive/
+docs/archive/.worktrees/
