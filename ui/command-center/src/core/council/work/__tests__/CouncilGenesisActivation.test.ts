@@ -26,7 +26,28 @@ import type {
 import type {
     CouncilWorkRequest,
 } from "../CouncilWorkContract";
+import {
+  StrategicAwarenessDemandProducer,
+} from "../StrategicAwarenessDemandProducer";
 
+import {
+  ProductionDemandFormationBoundary,
+} from "../ProductionDemandFormationBoundary";
+
+import type {
+  StrategicAwarenessSurface,
+  StrategicAwarenessSurfaceListener,
+} from "../../../world/constitution/StrategicAwarenessSurfaceContract";
+
+import {
+  councilWorkIntentQueue,
+} from "../CouncilWorkIntentSource";
+import {
+  createTestSecurityContext,
+} from "../../../security/context/__tests__/createTestSecurityContext";
+import {
+  councilAutonomousActivation,
+} from "../CouncilAutonomousActivation";
 function createIntent(): CouncilWorkIntent {
     return {
         intentId: "genesis-integration-001",
@@ -150,3 +171,145 @@ describe("Council Genesis Autonomous Activation", () => {
             .toBe(securityContext);
     });
 });
+class IntegrationAwarenessSignal {
+  private listener:
+    StrategicAwarenessSurfaceListener | undefined;
+
+  constructor(
+    private readonly surface:
+      StrategicAwarenessSurface,
+  ) {}
+
+  subscribe(
+    listener: StrategicAwarenessSurfaceListener,
+  ): () => void {
+    this.listener = listener;
+    listener(this.surface);
+
+    return () => {
+      this.listener = undefined;
+    };
+  }
+}
+
+
+function createIntegrationDemandSurface():
+  StrategicAwarenessSurface {
+  return {
+    surfaceId:
+      "MCK-PRODUCTION-DEMAND-INTEGRATION-SURFACE-001",
+
+    timestamp: 1,
+
+    awarenessLevel:
+      "CRITICAL",
+
+    health:
+      "WARNING",
+
+    metrics: [],
+
+    signals: [
+      {
+        signalId:
+          "MCK-PRODUCTION-DEMAND-INTEGRATION-001",
+
+        source:
+          "StrategicRuntime",
+
+        level:
+          "CRITICAL",
+
+        message:
+          "Strategic planning awareness projection updated.",
+
+        demand: {
+          issue:
+            "missing-runtime-evidence",
+
+          target:
+            "CouncilRuntime",
+
+          provenance:
+            "StrategicRuntime",
+
+          evidencePath:
+            "runtime://council",
+
+          objective:
+            "verify-runtime-evidence",
+
+          question:
+            "What runtime evidence is currently available for CouncilRuntime?",
+
+          checkpoint:
+            "MCK-PRODUCTION-DEMAND-INTEGRATION-001",
+        },
+
+        timestamp: 1,
+      },
+    ],
+  };
+}
+
+
+it(
+  "runs autonomous demand from Awareness through Candidate, Intent Queue, and Council WorkLoop",
+  async () => {
+    while (
+      councilWorkIntentQueue.size() > 0
+    ) {
+      await councilWorkIntentQueue.getNextIntent();
+    }
+
+    const context =
+      createTestSecurityContext();
+
+    securityContextManager.setContext(
+      context,
+    );
+
+    const awarenessSignal =
+      new IntegrationAwarenessSignal(
+        createIntegrationDemandSurface(),
+      );
+
+    const producer =
+      new StrategicAwarenessDemandProducer(
+        awarenessSignal,
+        new ProductionDemandFormationBoundary(),
+        councilWorkIntentQueue,
+      );
+
+    producer.start();
+
+    expect(
+      councilWorkIntentQueue.size(),
+    ).toBe(1);
+
+    const result =
+      await councilAutonomousActivation
+        .activateNext();
+
+    expect(
+      result.activated,
+    ).toBe(true);
+
+    expect(
+      result.result,
+    ).not.toBeNull();
+
+expect(result.activated).toBe(true);
+expect(result.result).not.toBeNull();
+    expect(
+  result.result?.success,
+).toBe(true);
+
+expect(
+  councilWorkIntentQueue.size(),
+).toBe(0);
+    expect(
+      councilWorkIntentQueue.size(),
+    ).toBe(0);
+  },
+);

@@ -46,7 +46,15 @@ export interface StrategicAwarenessMetric {
 
 }
 
-
+export interface StrategicAwarenessDemand {
+  readonly issue: string;
+  readonly target: string;
+  readonly provenance: string;
+  readonly evidencePath: string;
+  readonly objective: string;
+  readonly question: string;
+  readonly checkpoint: string;
+}
 
 export interface StrategicAwarenessSignal {
 
@@ -60,6 +68,7 @@ export interface StrategicAwarenessSignal {
   readonly message:string;
 
   readonly timestamp:number;
+  readonly demand?: StrategicAwarenessDemand;
 
 }
 

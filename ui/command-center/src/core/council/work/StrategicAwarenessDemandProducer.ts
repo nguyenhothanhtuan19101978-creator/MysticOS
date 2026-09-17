@@ -1,0 +1,129 @@
+import type {
+  StrategicAwarenessSurfaceSignal,
+} from "../../world/constitution/StrategicAwarenessSurfaceSignalContract";
+
+import type {
+  StrategicAwarenessSurface,
+} from "../../world/constitution/StrategicAwarenessSurfaceContract";
+
+import {
+  ProductionDemandFormationBoundary,
+} from "./ProductionDemandFormationBoundary";
+
+import {
+  createDemandCandidate,
+  type DemandCandidate,
+} from "./DemandCandidate";
+
+import type {
+  CouncilWorkIntent,
+} from "./CouncilWorkIntentSource";
+
+export interface CouncilWorkIntentPublisher {
+  publish(intent: CouncilWorkIntent): void;
+}
+
+export class StrategicAwarenessDemandProducer {
+
+  private unsubscribe:
+    (() => void) | undefined;
+
+  constructor(
+    private readonly awarenessSignal:
+      StrategicAwarenessSurfaceSignal,
+
+    private readonly demandBoundary:
+      ProductionDemandFormationBoundary,
+
+    private readonly intentQueue:
+      CouncilWorkIntentPublisher,
+  ) {}
+
+  start(): void {
+
+    if (this.unsubscribe) {
+      return;
+    }
+
+    this.unsubscribe =
+      this.awarenessSignal.subscribe(
+        (surface: StrategicAwarenessSurface) => {
+          this.consume(surface);
+        },
+      );
+  }
+
+  stop(): void {
+
+    if (!this.unsubscribe) {
+      return;
+    }
+
+    this.unsubscribe();
+
+    this.unsubscribe = undefined;
+  }
+
+  private consume(
+    surface: StrategicAwarenessSurface,
+  ): void {
+
+    const candidate =
+      this.formDemandCandidate(surface);
+
+    if (!candidate) {
+      return;
+    }
+
+    this.demandBoundary.submitCandidate(
+      candidate,
+      this.intentQueue,
+    );
+  }
+
+  private formDemandCandidate(
+    surface: StrategicAwarenessSurface,
+  ): DemandCandidate | null {
+
+    const signal = surface.signals.find(
+      (candidate) =>
+        candidate.message.trim().length > 0 &&
+        candidate.source.trim().length > 0 &&
+        candidate.level !== "DORMANT",
+    );
+
+    if (!signal) {
+      return null;
+    }
+
+    if (!signal.demand) {
+      return null;
+    }
+
+    return createDemandCandidate({
+      candidateId:
+        signal.signalId,
+
+      issue:
+        signal.demand.issue,
+
+      target:
+        signal.demand.target,
+
+      provenance:
+        signal.demand.provenance,
+
+      evidencePath:
+        signal.demand.evidencePath,
+
+      objective:
+        signal.demand.objective,
+
+      question:
+        signal.demand.question,
+
+      checkpoint:
+        signal.demand.checkpoint,
+    });
+  }
+}
