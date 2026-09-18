@@ -86,6 +86,29 @@ import {
     councilAutonomousActivation,
 } from "./council/work/CouncilAutonomousActivation";
 
+import {
+    StrategicAwarenessDemandProducer,
+} from "./council/work/StrategicAwarenessDemandProducer";
+
+import {
+    strategicAwarenessSurfaceSignal,
+} from "./world/constitution/StrategicAwarenessSurfaceSignal";
+
+import {
+    ProductionDemandFormationBoundary,
+} from "./council/work/ProductionDemandFormationBoundary";
+
+import {
+    councilWorkIntentQueue,
+} from "./council/work/CouncilWorkIntentSource";
+
+export const strategicAwarenessDemandProducer =
+    new StrategicAwarenessDemandProducer(
+        strategicAwarenessSurfaceSignal,
+        new ProductionDemandFormationBoundary(),
+        councilWorkIntentQueue,
+    );
+
 
 
 
@@ -317,6 +340,7 @@ export async function GenesisActivation(){
         console.log(
             "🏛 Activating Council Autonomous Work..."
         );
+strategicAwarenessDemandProducer.start();
 
         await councilAutonomousActivation.activateNext();
 
@@ -403,6 +427,9 @@ export async function GenesisBoot(){
 
 
 }
+
+
+
 
 
 

@@ -1,8 +1,7 @@
 import type {
   RealityEvidenceAssembly,
   RealityEvidenceAssembler,
-} from "./RealityEvidenceAssemblyContract";
-
+} from "./RealityEvidenceAssemblyContract.js";
 export class BrowserRealityEvidenceAssembler
   implements RealityEvidenceAssembler
 {

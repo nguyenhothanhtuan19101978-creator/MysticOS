@@ -1,137 +1,137 @@
 ﻿import type {
   StrategicAwarenessMetric,
   StrategicAwarenessSurface,
-  StrategicAwarenessSurfaceProvider as StrategicAwarenessSurfaceProviderContract
+  StrategicAwarenessSurfaceProvider as StrategicAwarenessSurfaceProviderContract,
 } from "./StrategicAwarenessSurfaceContract";
 
+import type {
+  StrategicPlanningWorldStateProjection,
+  StrategicPlanningWorldStateProjectionProvider,
+} from "./StrategicPlanningWorldStateProjectionContract";
 
 import {
-  strategicPlanningWorldStateProjectionProvider
+  strategicPlanningWorldStateProjectionProvider,
 } from "./StrategicPlanningWorldStateProjectionProvider";
 
+import type {
+   ProductionObjectiveSource,
+} from "../../council/work/ProductionObjectiveSource";
 
+import {
+  productionObjectiveSource,
+} from "../../council/work/ProductionObjectiveSource";
 
 export class StrategicAwarenessSurfaceProvider
-implements StrategicAwarenessSurfaceProviderContract {
+  implements StrategicAwarenessSurfaceProviderContract
+{
+  private readonly projectionProvider:
+  StrategicPlanningWorldStateProjectionProvider;
 
+private readonly objectiveSource:
+  ProductionObjectiveSource;
+  constructor(
+  projectionProvider:
+    StrategicPlanningWorldStateProjectionProvider =
+      strategicPlanningWorldStateProjectionProvider,
+  objectiveSource:
+    ProductionObjectiveSource =
+      productionObjectiveSource,
+) {
+  this.projectionProvider = projectionProvider;
+  this.objectiveSource = objectiveSource;
+}
 
-  getSurface():
-    StrategicAwarenessSurface {
-
-
-    const projection =
-      strategicPlanningWorldStateProjectionProvider.project();
-
-
+  getSurface(): StrategicAwarenessSurface {
+    const projection:
+      StrategicPlanningWorldStateProjection =
+        this.projectionProvider.project();
 
     const metrics: StrategicAwarenessMetric[] = [
       {
-        id:
-          "strategic.total-plans",
-
-        name:
-          "Total Strategic Plans",
-
-        value:
-          projection.totalPlans,
-
+        id: "strategic.total-plans",
+        name: "Total Strategic Plans",
+        value: projection.totalPlans,
         status:
           projection.totalPlans > 0
             ? "HEALTHY"
-            : "WARNING"
+            : "WARNING",
       },
-
-
       {
-        id:
-          "strategic.active-plans",
-
-        name:
-          "Active Strategic Plans",
-
-        value:
-          projection.activePlans,
-
+        id: "strategic.active-plans",
+        name: "Active Strategic Plans",
+        value: projection.activePlans,
         status:
           projection.activePlans > 0
             ? "HEALTHY"
-            : "WARNING"
+            : "WARNING",
       },
-
-
       {
-        id:
-          "strategic.completed-plans",
-
-        name:
-          "Completed Strategic Plans",
-
-        value:
-          projection.completedPlans,
-
-        status:
-          "HEALTHY"
-      }
+        id: "strategic.completed-plans",
+        name: "Completed Strategic Plans",
+        value: projection.completedPlans,
+        status: "HEALTHY",
+      },
     ];
 
-
+    const productionObjective =
+      this.objectiveSource.getCurrentObjective();
 
     return {
-
-      surfaceId:
-        crypto.randomUUID(),
-
-
-      timestamp:
-        Date.now(),
-
+      surfaceId: crypto.randomUUID(),
+      timestamp: Date.now(),
 
       awarenessLevel:
         projection.totalPlans > 0
           ? "ACTIVE"
           : "OBSERVING",
 
-
-      health:
-        projection.totalPlans >= 0
-          ? "HEALTHY"
-          : "DEGRADED",
-
+      health: "HEALTHY",
 
       metrics,
 
-
       signals: [
-
         {
-          signalId:
-            projection.projectionId,
-
+          signalId: projection.projectionId,
           source:
+            productionObjective?.source ??
             "StrategicPlanningWorldStateProjection",
-
           level:
-            projection.totalPlans > 0
+            productionObjective
               ? "ACTIVE"
               : "OBSERVING",
-
           message:
-            "Strategic planning awareness projection updated.",
-
+            productionObjective
+              ? "Production strategic objective detected."
+              : "Strategic planning awareness projection updated.",
           timestamp:
-            projection.timestamp
-        }
+            productionObjective?.timestamp ??
+            projection.timestamp,
 
-      ]
-
+          ...(productionObjective
+            ? {
+                demand: {
+                  issue:
+                    "strategic-plan-requires-runtime-evidence",
+                  target:
+                    productionObjective.objectiveId,
+                  provenance:
+                    productionObjective.source,
+                  evidencePath:
+                    "runtime://council",
+                  objective:
+                    productionObjective.objective,
+                  question:
+                    "What runtime evidence is currently available for Council?",
+                  checkpoint:
+                    projection.projectionId,
+                },
+              }
+            : {}),
+        },
+      ],
     };
-
   }
-
 }
-
 
 export const strategicAwarenessSurfaceProvider =
   new StrategicAwarenessSurfaceProvider();
-
-

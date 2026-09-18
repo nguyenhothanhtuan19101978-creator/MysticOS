@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type {
   StrategicAwarenessSurface,
-  StrategicAwarenessSurfaceListener,
 } from "../../world/constitution/StrategicAwarenessSurfaceContract";
 
+import type {
+  StrategicAwarenessSurfaceListener,
+} from "../../world/constitution/StrategicAwarenessSurfaceSignalContract";
 import {
   ProductionDemandFormationBoundary,
 } from "./ProductionDemandFormationBoundary";
@@ -44,16 +46,8 @@ class RecordingDemandBoundary
       queue,
     );
   }
-
-  override submit(
-    _surface: StrategicAwarenessSurface,
-    _queue: RecordingIntentQueue,
-  ) {
-    throw new Error(
-      "StrategicAwarenessDemandProducer must submit DemandCandidate, not Surface",
-    );
-  }
 }
+  
 class RecordingAwarenessSignal {
   private listener:
     StrategicAwarenessSurfaceListener | undefined;
@@ -78,7 +72,10 @@ class RecordingAwarenessSignal {
       this.listener = undefined;
     };
   }
-
+getSnapshot():
+  StrategicAwarenessSurface {
+  return this.surface;
+}
   emit(
     surface: StrategicAwarenessSurface,
   ): void {

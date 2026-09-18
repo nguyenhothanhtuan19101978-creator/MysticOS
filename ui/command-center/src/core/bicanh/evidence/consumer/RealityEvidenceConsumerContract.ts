@@ -1,7 +1,6 @@
 import type {
   RealityEvidenceAssembly,
-} from "../assembly/RealityEvidenceAssemblyContract";
-
+} from "../assembly/RealityEvidenceAssemblyContract.js";
 export interface RealityEvidenceRecord {
   readonly kind: "REALITY_EVIDENCE_RECORD";
   readonly accepted: boolean;

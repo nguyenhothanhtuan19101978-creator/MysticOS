@@ -1,6 +1,6 @@
-import {
-  LiveBrowserRealityProofArtifactProducer,
-} from "../../evidence/artifact/BrowserRealityProofArtifactProducer";
+import type {
+  CouncilRealityInspectionProvider,
+} from "./CouncilRealityInspectionProvider";
 
 import type {
   BrowserRealityProofArtifact,
@@ -23,10 +23,9 @@ import {
   securityEnforcementChain,
 } from "../../../security/enforcement/SecurityEnforcementChain";
 
-export interface CouncilBicanhRealityInspectionInvocationOptions {
-  readonly targetUrl?: string;
-  readonly headless?: boolean;
-}
+import {
+  CouncilRealityInspectionHttpProvider,
+} from "./CouncilRealityInspectionHttpProvider";
 
 function toRealityObservation(
   artifact: BrowserRealityProofArtifact,
@@ -77,6 +76,14 @@ function toRealityObservation(
       artifact.proof.viewportValid,
 
     issues,
+      visibleText:
+      artifact.content.visibleText,
+
+    headings:
+      artifact.content.headings,
+
+    counts:
+      artifact.content.counts,
   };
 }
 
@@ -101,22 +108,15 @@ function toRealityInspectionReport(
 }
 
 export class CouncilBicanhRealityInspectionInvocation {
-  private readonly producer:
-    LiveBrowserRealityProofArtifactProducer;
+  private readonly provider:
+  CouncilRealityInspectionProvider;
 
   constructor(
-    options:
-      CouncilBicanhRealityInspectionInvocationOptions = {},
-  ) {
-    this.producer =
-      new LiveBrowserRealityProofArtifactProducer({
-        targetUrl:
-          options.targetUrl,
-
-        headless:
-          options.headless,
-      });
-  }
+  provider:
+    CouncilRealityInspectionProvider,
+) {
+  this.provider = provider;
+}
 
   async invoke(
     request:
@@ -154,8 +154,7 @@ export class CouncilBicanhRealityInspectionInvocation {
 
     try {
       const artifact =
-        await this.producer.produce();
-
+  await this.provider.inspect();
       const report =
         toRealityInspectionReport(
           artifact,
@@ -195,4 +194,6 @@ export class CouncilBicanhRealityInspectionInvocation {
 }
 
 export const councilBicanhRealityInspectionInvocation =
-  new CouncilBicanhRealityInspectionInvocation();
+  new CouncilBicanhRealityInspectionInvocation(
+    new CouncilRealityInspectionHttpProvider(),
+  );

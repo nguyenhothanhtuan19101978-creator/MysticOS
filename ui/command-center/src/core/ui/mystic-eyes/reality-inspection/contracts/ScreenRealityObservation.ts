@@ -1,20 +1,19 @@
 export interface ScreenRealityObservation {
 
+  target: string;
 
-target:string;
+  visible: boolean;
 
+  mounted: boolean;
 
-visible:boolean;
+  responsive: boolean;
 
+  issues: string[];
 
-mounted:boolean;
+  visibleText?: string;
 
+  headings?: readonly string[];
 
-responsive:boolean;
-
-
-issues:string[];
-
+  counts?: Record<string, number>;
 
 }
-

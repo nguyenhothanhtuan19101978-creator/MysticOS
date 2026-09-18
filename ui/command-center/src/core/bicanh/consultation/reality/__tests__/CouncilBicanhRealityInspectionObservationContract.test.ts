@@ -116,8 +116,11 @@ describe(
       "returns semantic ScreenRealityObservation entries for a valid browser inspection",
       async () => {
         const invocation =
-          new CouncilBicanhRealityInspectionInvocation();
-
+          new CouncilBicanhRealityInspectionInvocation(
+  {
+    inspect: async () => produceMock(),
+  },
+);
         const response =
           await invocation.invoke({
             requester:
@@ -155,3 +158,4 @@ describe(
     );
   },
 );
+

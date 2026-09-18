@@ -80,13 +80,28 @@ vi.mock("../CouncilAutonomousActivation", () => ({
     },
 }));
 
+const { producerStart, producerConstruct } = vi.hoisted(() => ({
+    producerStart: vi.fn(),
+    producerConstruct: vi.fn(),
+}));
+
+vi.mock("../StrategicAwarenessDemandProducer", () => ({
+    StrategicAwarenessDemandProducer: class {
+        constructor() {
+            producerConstruct();
+        }
+
+        start = producerStart;
+    },
+}));
 import {
     GenesisActivation,
 } from "../../../BootSequence";
 
-describe("GenesisActivation → Council Autonomous Work", () => {
+describe("GenesisActivation ? Council Autonomous Work", () => {
     beforeEach(() => {
-        vi.clearAllMocks();
+        activateNext.mockClear();
+        producerStart.mockClear();
 
         activateNext.mockResolvedValue({
             activated: false,
@@ -104,4 +119,26 @@ describe("GenesisActivation → Council Autonomous Work", () => {
             activateNext,
         ).toHaveBeenCalledTimes(1);
     });
+
+    it("starts the Strategic Awareness Demand Producer during Genesis", async () => {
+        await GenesisActivation();
+
+        expect(
+            producerStart,
+        ).toHaveBeenCalledTimes(1);
+    });
+    it("creates only one Strategic Awareness Demand Producer across repeated Genesis activation", async () => {
+        await GenesisActivation();
+        await GenesisActivation();
+
+        expect(
+            producerConstruct,
+        ).toHaveBeenCalledTimes(1);
+    });
 });
+
+
+
+
+
+

@@ -2,8 +2,7 @@ import type {
   MysticEyesRealityObservation,
   MysticEyesRealityObservationInput,
   MysticEyesRealityObserver,
-} from "./MysticEyesRealityObservationContract";
-
+} from "./MysticEyesRealityObservationContract.js";
 export class BrowserScreenshotRealityObserver
   implements MysticEyesRealityObserver
 {

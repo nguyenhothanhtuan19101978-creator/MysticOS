@@ -36,8 +36,11 @@ import {
 
 import type {
   StrategicAwarenessSurface,
-  StrategicAwarenessSurfaceListener,
 } from "../../../world/constitution/StrategicAwarenessSurfaceContract";
+
+import type {
+  StrategicAwarenessSurfaceListener,
+} from "../../../world/constitution/StrategicAwarenessSurfaceSignalContract";
 
 import {
   councilWorkIntentQueue,
@@ -131,11 +134,15 @@ describe("Council Genesis Autonomous Activation", () => {
         ).mockReturnValue(securityContext);
 
         const invokeSpy = vi.spyOn(
-            councilWorkLoop,
-            "invoke",
-        ).mockResolvedValue({
-            success: true,
-        } as never);
+    councilWorkLoop,
+    "invoke",
+).mockResolvedValue({
+    kind: "COUNCIL_WORK",
+    workId: intent.intentId,
+    status: "COMPLETED",
+    iterations: [],
+    finalResponse: null,
+} as never);
 
         const activation =
             new CouncilAutonomousActivation(source);
@@ -172,23 +179,29 @@ describe("Council Genesis Autonomous Activation", () => {
     });
 });
 class IntegrationAwarenessSignal {
-  private listener:
-    StrategicAwarenessSurfaceListener | undefined;
+
+  private readonly surface:
+    StrategicAwarenessSurface;
 
   constructor(
-    private readonly surface:
+    surface:
       StrategicAwarenessSurface,
-  ) {}
+  ) {
+    this.surface =
+      surface;
+  }
 
   subscribe(
     listener: StrategicAwarenessSurfaceListener,
   ): () => void {
-    this.listener = listener;
     listener(this.surface);
 
-    return () => {
-      this.listener = undefined;
-    };
+    return () => {};
+  }
+
+  getSnapshot():
+    StrategicAwarenessSurface {
+    return this.surface;
   }
 }
 
@@ -299,17 +312,14 @@ it(
       result.result,
     ).not.toBeNull();
 
-expect(result.activated).toBe(true);
-expect(result.result).not.toBeNull();
+    
     expect(
-  result.result?.success,
-).toBe(true);
+      result.result?.status,
+    ).toBe("COMPLETED");
 
-expect(
-  councilWorkIntentQueue.size(),
-).toBe(0);
     expect(
       councilWorkIntentQueue.size(),
     ).toBe(0);
   },
 );
+

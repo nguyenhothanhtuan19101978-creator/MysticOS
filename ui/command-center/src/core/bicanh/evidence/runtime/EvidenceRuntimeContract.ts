@@ -1,37 +1,36 @@
-﻿export interface EvidenceRuntimeHealth {
-  errors: string[];
-  warnings: string[];
-}
-
-export interface EvidenceRuntimeDocumentState {
-  readyState: DocumentReadyState;
-  hasBody: boolean;
-  bodyChildCount: number;
-}
-
-export interface EvidenceRuntimeRenderingState {
-  hasRenderableSurface: boolean;
-}
+﻿export type EvidenceDocumentReadyState =
+  | "loading"
+  | "interactive"
+  | "complete";
 
 export interface EvidenceRuntimeSnapshot {
-  capturedAt: string;
+  readonly capturedAt: string;
 
-  source: {
-    url: string;
-    route: string;
-    title: string;
+  readonly source: {
+    readonly url: string;
+    readonly route: string;
+    readonly title: string;
   };
 
-  document: EvidenceRuntimeDocumentState;
-
-  runtime: {
-    userAgent: string;
-    online: boolean;
+  readonly document: {
+    readonly readyState: EvidenceDocumentReadyState;
+    readonly hasBody: boolean;
+    readonly bodyChildCount: number;
   };
 
-  rendering: EvidenceRuntimeRenderingState;
+  readonly runtime: {
+    readonly userAgent: string;
+    readonly online: boolean;
+  };
 
-  health: EvidenceRuntimeHealth;
+  readonly rendering: {
+    readonly hasRenderableSurface: boolean;
+  };
+
+  readonly health: {
+    readonly errors: readonly string[];
+    readonly warnings: readonly string[];
+  };
 }
 
 export interface EvidenceRuntimeSource {

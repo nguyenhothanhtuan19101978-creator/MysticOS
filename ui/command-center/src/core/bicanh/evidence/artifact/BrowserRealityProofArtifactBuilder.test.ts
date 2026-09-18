@@ -2,11 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import { DefaultBrowserRealityProofArtifactBuilder } from "./BrowserRealityProofArtifactBuilder";
 
+import {
+  createBrowserRealityProofArtifactFixture,
+} from "./testing/createBrowserRealityProofArtifactFixture";
+
 describe("DefaultBrowserRealityProofArtifactBuilder", () => {
   it("builds a valid durable browser reality proof artifact", () => {
     const builder = new DefaultBrowserRealityProofArtifactBuilder();
 
-    const artifact = builder.build({
+    const artifact = builder.build(
+  createBrowserRealityProofArtifactFixture({
       proofId: "MCK-BI-CANH-EVIDENCE-005",
       url: "http://127.0.0.1:5173/",
       title: "command-center",
@@ -26,7 +31,8 @@ describe("DefaultBrowserRealityProofArtifactBuilder", () => {
       viewportValid: true,
       browserRealityReachable: true,
       evidenceAccepted: true,
-    });
+})
+);
 
     expect(artifact.kind).toBe(
       "BROWSER_REALITY_PROOF_ARTIFACT",
@@ -41,7 +47,8 @@ describe("DefaultBrowserRealityProofArtifactBuilder", () => {
   it("does not mark invalid evidence as a valid proof artifact", () => {
     const builder = new DefaultBrowserRealityProofArtifactBuilder();
 
-    const artifact = builder.build({
+    const artifact = builder.build(
+  createBrowserRealityProofArtifactFixture({
       proofId: "MCK-BI-CANH-EVIDENCE-005-INVALID",
       url: "chrome-error://chromewebdata/",
       title: "localhost",
@@ -60,8 +67,9 @@ describe("DefaultBrowserRealityProofArtifactBuilder", () => {
       pngSignatureValid: true,
       viewportValid: false,
       browserRealityReachable: false,
-      evidenceAccepted: false,
-    });
+      evidenceAccepted:      false,
+  })
+);
 
     expect(artifact.valid).toBe(false);
     expect(artifact.proof.evidenceAccepted).toBe(false);
@@ -70,7 +78,8 @@ describe("DefaultBrowserRealityProofArtifactBuilder", () => {
   it("preserves the original browser evidence metadata", () => {
     const builder = new DefaultBrowserRealityProofArtifactBuilder();
 
-    const artifact = builder.build({
+    const artifact = builder.build(
+  createBrowserRealityProofArtifactFixture({
       proofId: "MCK-BI-CANH-EVIDENCE-005-METADATA",
       url: "http://127.0.0.1:5173/",
       title: "command-center",
@@ -85,7 +94,8 @@ describe("DefaultBrowserRealityProofArtifactBuilder", () => {
       viewportValid: true,
       browserRealityReachable: true,
       evidenceAccepted: true,
-    });
+})
+);
 
     expect(artifact.proofId).toBe(
       "MCK-BI-CANH-EVIDENCE-005-METADATA",

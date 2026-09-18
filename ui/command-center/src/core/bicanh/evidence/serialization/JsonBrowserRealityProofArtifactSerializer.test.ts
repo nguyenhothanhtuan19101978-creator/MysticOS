@@ -5,7 +5,10 @@ import { DefaultBrowserRealityProofArtifactBuilder } from "../artifact/BrowserRe
 import {
   JsonBrowserRealityProofArtifactSerializer,
 } from "./JsonBrowserRealityProofArtifactSerializer";
-
+import {
+  createBrowserRealityProofArtifactFixture
+}
+from "../artifact/testing/createBrowserRealityProofFixture";
 describe(
   "JsonBrowserRealityProofArtifactSerializer",
   () => {
@@ -16,7 +19,8 @@ describe(
       const serializer =
         new JsonBrowserRealityProofArtifactSerializer();
 
-      const original = builder.build({
+      const original = builder.build(
+  createBrowserRealityProofArtifactFixture({
         proofId:
           "MCK-BI-CANH-EVIDENCE-006",
         url:
@@ -40,7 +44,8 @@ describe(
         viewportValid: true,
         browserRealityReachable: true,
         evidenceAccepted: true,
-      });
+})
+);
 
       const serialized =
         serializer.serialize(original);
@@ -58,7 +63,8 @@ describe(
       const serializer =
         new JsonBrowserRealityProofArtifactSerializer();
 
-      const original = builder.build({
+      const original = builder.build(
+  createBrowserRealityProofArtifactFixture({
         proofId:
           "MCK-BI-CANH-EVIDENCE-006-VALIDITY",
         url:
@@ -82,7 +88,8 @@ describe(
         viewportValid: true,
         browserRealityReachable: true,
         evidenceAccepted: true,
-      });
+        })
+);
 
       const restored =
         serializer.deserialize(

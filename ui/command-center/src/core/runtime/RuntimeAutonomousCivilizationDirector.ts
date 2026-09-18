@@ -32,6 +32,18 @@ import {
 
 } from "./RuntimeMissionIntelligenceEngine";
 
+import {
+
+    productionStrategicSignalRuntime
+
+} from "../council/work/ProductionStrategicSignalRuntime";
+
+import {
+
+    runtimeEventStream
+
+} from "../events/RuntimeEventStream";
+
 
 
 
@@ -260,6 +272,33 @@ export class RuntimeAutonomousCivilizationDirector {
 
 
 
+        
+        productionStrategicSignalRuntime.publish(
+            objective,
+            "Autonomous civilization direction requires Council runtime evidence.",
+            "RuntimeAutonomousCivilizationDirector",
+        );
+        runtimeEventStream.publish({
+            id:
+                crypto.randomUUID(),
+
+            type:
+                "STRATEGIC_OBJECTIVE_UPDATED",
+
+            source:
+                "RuntimeAutonomousCivilizationDirector",
+
+            message:
+                "Production strategic objective updated.",
+
+            timestamp:
+                Date.now(),
+
+            payload: {
+                objective,
+            },
+        });
+
         this.state =
             "STABLE";
 
@@ -353,3 +392,4 @@ export class RuntimeAutonomousCivilizationDirector {
 
 export const runtimeAutonomousCivilizationDirector =
     new RuntimeAutonomousCivilizationDirector();
+

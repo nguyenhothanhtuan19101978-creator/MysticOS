@@ -1,14 +1,14 @@
 {
     "summary": {
-        "files": 13254,
-        "imports": 10061,
+        "files": 13371,
+        "imports": 10294,
         "cycles": 0,
         "violations": 8
     },
     "hotspots": [
         {
             "file": "vitest",
-            "incoming": 421,
+            "incoming": 451,
             "outgoing": 0,
             "risk": "HIGH"
         },
@@ -19,26 +19,26 @@
             "risk": "HIGH"
         },
         {
-            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/communication",
-            "incoming": 58,
-            "outgoing": 0,
-            "risk": "HIGH"
-        },
-        {
-            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/security/context/SecurityContextTypes",
-            "incoming": 56,
-            "outgoing": 0,
-            "risk": "HIGH"
-        },
-        {
             "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/kernel/boot/bootCommunication",
-            "incoming": 55,
+            "incoming": 61,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/communication",
+            "incoming": 60,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
             "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/security/context/__tests__/createTestSecurityContext",
-            "incoming": 50,
+            "incoming": 59,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/security/context/SecurityContextTypes",
+            "incoming": 58,
             "outgoing": 0,
             "risk": "HIGH"
         },
@@ -73,6 +73,12 @@
             "risk": "HIGH"
         },
         {
+            "file": "src/core/kernel/boot/bootCommunication.ts",
+            "incoming": 0,
+            "outgoing": 29,
+            "risk": "HIGH"
+        },
+        {
             "file": "src/core/automation-intelligence/index.ts",
             "incoming": 0,
             "outgoing": 28,
@@ -91,13 +97,13 @@
             "risk": "HIGH"
         },
         {
-            "file": "src/core/kernel/boot/bootCommunication.ts",
-            "incoming": 0,
-            "outgoing": 26,
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/security/context/SecurityContextManager",
+            "incoming": 26,
+            "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/security/context/SecurityContextManager",
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/council/work/CouncilWorkContract",
             "incoming": 22,
             "outgoing": 0,
             "risk": "HIGH"
@@ -109,20 +115,14 @@
             "risk": "HIGH"
         },
         {
-            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/bicanh/evidence/bundle/CouncilBicanhEvidenceBundleContract",
-            "incoming": 21,
-            "outgoing": 0,
-            "risk": "HIGH"
-        },
-        {
-            "file": "src/core/governance-intelligence/index.ts",
+            "file": "src/composition/MysticOSApplicationBootstrap.ts",
             "incoming": 0,
             "outgoing": 21,
             "risk": "HIGH"
         },
         {
-            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/council/work/CouncilWorkContract",
-            "incoming": 20,
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/bicanh/evidence/bundle/CouncilBicanhEvidenceBundleContract",
+            "incoming": 21,
             "outgoing": 0,
             "risk": "HIGH"
         }

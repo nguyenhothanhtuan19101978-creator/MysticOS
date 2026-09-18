@@ -6,11 +6,17 @@ import {
   Sha256BrowserRealityProofIntegrityVerifier,
 } from "./Sha256BrowserRealityProofIntegrityVerifier";
 
+import {
+  createBrowserRealityProofArtifactFixture
+}
+from "../artifact/testing/createBrowserRealityProofFixture";
+
 function createArtifact() {
   const builder =
     new DefaultBrowserRealityProofArtifactBuilder();
 
-  return builder.build({
+  return builder.build(
+  createBrowserRealityProofArtifactFixture({
     proofId:
       "MCK-BI-CANH-EVIDENCE-007",
     url:
@@ -33,8 +39,9 @@ function createArtifact() {
     pngSignatureValid: true,
     viewportValid: true,
     browserRealityReachable: true,
-    evidenceAccepted: true,
-  });
+        evidenceAccepted: true,
+  })
+);
 }
 
 describe(
@@ -57,8 +64,8 @@ describe(
       );
 
       expect(first.fingerprint).toBe(
-        second.fingerprint,
-      );
+  second.fingerprint,
+);
 
       expect(first.fingerprint).toMatch(
         /^[a-f0-9]{64}$/,

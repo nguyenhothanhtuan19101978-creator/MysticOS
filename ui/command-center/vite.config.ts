@@ -5,8 +5,15 @@ import {
   NodeCouncilBicanhCodeEvidenceProvider,
 } from "./src/core/bicanh/evidence/retrieval/NodeCouncilBicanhCodeEvidenceProvider.js";
 
-export default defineConfig({
+import {
+  CouncilRealityInspectionNodeHandler,
+} from "./src/core/bicanh/consultation/reality/CouncilRealityInspectionNodeHandler.js";
 
+import {
+  LiveBrowserRealityProofArtifactProducer,
+} from "./src/core/bicanh/evidence/artifact/BrowserRealityProofArtifactProducer.js";
+
+export default defineConfig({
   plugins: [
     react(),
 
@@ -14,16 +21,18 @@ export default defineConfig({
       name: "mysticos-council-code-evidence",
 
       configureServer(server) {
-
         const provider =
           new NodeCouncilBicanhCodeEvidenceProvider();
+
+        const realityInspectionHandler =
+          new CouncilRealityInspectionNodeHandler(
+            new LiveBrowserRealityProofArtifactProducer(),
+          );
 
         server.middlewares.use(
           "/__mysticos/council/code-evidence",
           async (req, res) => {
-
             if (req.method !== "POST") {
-
               res.statusCode = 405;
               res.setHeader(
                 "Content-Type",
@@ -40,12 +49,9 @@ export default defineConfig({
             }
 
             try {
-
               const chunks: Buffer[] = [];
 
-              for await (
-                const chunk of req
-              ) {
+              for await (const chunk of req) {
                 chunks.push(
                   Buffer.from(chunk),
                 );
@@ -63,7 +69,6 @@ export default defineConfig({
                 typeof body.question !== "string" ||
                 body.question.trim().length === 0
               ) {
-
                 res.statusCode = 400;
                 res.setHeader(
                   "Content-Type",
@@ -72,8 +77,7 @@ export default defineConfig({
 
                 res.end(
                   JSON.stringify({
-                    error:
-                      "question is required",
+                    error: "question is required",
                   }),
                 );
 
@@ -94,9 +98,7 @@ export default defineConfig({
               res.end(
                 JSON.stringify(evidence),
               );
-
             } catch (error) {
-
               res.statusCode = 500;
               res.setHeader(
                 "Content-Type",
@@ -114,20 +116,25 @@ export default defineConfig({
             }
           },
         );
+
+        server.middlewares.use(
+          "/__mysticos/council/reality-inspection",
+          async (req, res) => {
+            await realityInspectionHandler.handleHttp(
+              req,
+              res,
+            );
+          },
+        );
       },
     },
   ],
 
   build: {
-
     rollupOptions: {
-
       output: {
-
         manualChunks(id) {
-
           if (id.includes("node_modules")) {
-
             if (
               id.includes("three") ||
               id.includes("@react-three")

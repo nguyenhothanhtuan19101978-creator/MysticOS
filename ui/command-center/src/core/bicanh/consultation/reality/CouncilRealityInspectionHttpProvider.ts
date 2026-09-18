@@ -1,0 +1,51 @@
+import type {
+  BrowserRealityProofArtifact,
+} from "../../evidence/artifact/BrowserRealityProofArtifactContract";
+
+import type {
+  CouncilRealityInspectionProvider,
+} from "./CouncilRealityInspectionProvider";
+
+export interface CouncilRealityInspectionHttpProviderOptions {
+  readonly baseUrl?: string;
+}
+
+export class CouncilRealityInspectionHttpProvider
+  implements CouncilRealityInspectionProvider
+{
+  private readonly endpoint: string;
+
+  constructor(
+    options: CouncilRealityInspectionHttpProviderOptions = {},
+  ) {
+    const baseUrl =
+      options.baseUrl ??
+      "http://localhost:5173";
+
+    this.endpoint =
+      `${baseUrl.replace(/\/$/, "")}/__mysticos/council/reality-inspection`;
+  }
+
+  async inspect(): Promise<BrowserRealityProofArtifact> {
+    const response =
+      await fetch(
+        this.endpoint,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/json",
+          },
+          body: JSON.stringify({}),
+        },
+      );
+
+    if (!response.ok) {
+      throw new Error(
+        `Reality inspection request failed: ${response.status}`,
+      );
+    }
+
+    return await response.json() as BrowserRealityProofArtifact;
+  }
+}

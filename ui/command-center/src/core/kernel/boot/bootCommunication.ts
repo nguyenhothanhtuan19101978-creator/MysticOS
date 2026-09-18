@@ -125,6 +125,10 @@ import type {
   CouncilBicanhCodeEvidenceProvider,
 } from "../../bicanh/evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
 
+import {
+  CouncilRealityInspectionHttpProvider,
+} from "../../bicanh/consultation/reality/CouncilRealityInspectionHttpProvider.js";
+
 /**
  * MysticOS Communication Boot
  *
@@ -209,7 +213,9 @@ export async function bootCommunication(
   const councilWorkLoop =
     new CouncilWorkLoop();
   const councilBicanhRealityInspectionInvocation =
-  new CouncilBicanhRealityInspectionInvocation();
+ new CouncilBicanhRealityInspectionInvocation(
+  new CouncilRealityInspectionHttpProvider(),
+);
 
   /*
    * ============================================================

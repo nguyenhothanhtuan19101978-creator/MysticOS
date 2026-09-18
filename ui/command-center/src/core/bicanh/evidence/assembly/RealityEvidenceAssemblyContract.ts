@@ -1,5 +1,10 @@
-import type { ScreenshotRealityInterpretation } from "../interpretation/ScreenshotRealityInterpretationContract";
-import type { MysticEyesRealityObservation } from "../observation/MysticEyesRealityObservationContract";
+import type {
+  ScreenshotRealityInterpretation,
+} from "../interpretation/ScreenshotRealityInterpretationContract.js";
+
+import type {
+  MysticEyesRealityObservation,
+} from "../observation/MysticEyesRealityObservationContract.js";
 
 export interface RealityEvidenceAssembly {
   readonly kind: "REALITY_EVIDENCE_ASSEMBLY";

@@ -1,11 +1,11 @@
-import { BrowserScreenshotRealityInterpreter } from "../interpretation/BrowserScreenshotRealityInterpreter";
-import { BrowserScreenshotRealityObserver } from "../observation/BrowserScreenshotRealityObserver";
-import { BrowserRealityEvidenceAssembler } from "../assembly/BrowserRealityEvidenceAssembler";
-import { BrowserRealityEvidenceConsumer } from "../consumer/BrowserRealityEvidenceConsumer";
-import { PlaywrightBrowserScreenshotProvider } from "../screenshot/PlaywrightBrowserScreenshotProvider";
-import { PlaywrightBrowserRuntimeOwner } from "../runtime/PlaywrightBrowserRuntimeOwner";
-import { DefaultBrowserRealityProofArtifactBuilder } from "./BrowserRealityProofArtifactBuilder";
-import type { BrowserRealityProofArtifact } from "./BrowserRealityProofArtifactContract";
+import { BrowserScreenshotRealityInterpreter } from "../interpretation/BrowserScreenshotRealityInterpreter.js";
+import { BrowserScreenshotRealityObserver } from "../observation/BrowserScreenshotRealityObserver.js";
+import { BrowserRealityEvidenceAssembler } from "../assembly/BrowserRealityEvidenceAssembler.js";
+import { BrowserRealityEvidenceConsumer } from "../consumer/BrowserRealityEvidenceConsumer.js";
+import { PlaywrightBrowserScreenshotProvider } from "../screenshot/PlaywrightBrowserScreenshotProvider.js";
+import { PlaywrightBrowserRuntimeOwner } from "../runtime/PlaywrightBrowserRuntimeOwner.js";
+import { DefaultBrowserRealityProofArtifactBuilder } from "./BrowserRealityProofArtifactBuilder.js";
+import type { BrowserRealityProofArtifact } from "./BrowserRealityProofArtifactContract.js";
 
 export interface BrowserRealityProofArtifactProducer {
   produce(): Promise<BrowserRealityProofArtifact>;

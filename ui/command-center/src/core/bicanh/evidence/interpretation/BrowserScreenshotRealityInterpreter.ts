@@ -2,7 +2,7 @@ import type {
   ScreenshotRealityInterpretation,
   ScreenshotRealityInterpretationInput,
   ScreenshotRealityInterpreter,
-} from "./ScreenshotRealityInterpretationContract";
+} from "./ScreenshotRealityInterpretationContract.js";
 
 const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
 

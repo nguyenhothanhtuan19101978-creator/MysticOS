@@ -1,8 +1,7 @@
 import type {
   BrowserRealityProofArtifact,
   BrowserRealityProofArtifactBuilder,
-} from "./BrowserRealityProofArtifactContract";
-
+} from "./BrowserRealityProofArtifactContract.js";
 export class DefaultBrowserRealityProofArtifactBuilder
   implements BrowserRealityProofArtifactBuilder
 {

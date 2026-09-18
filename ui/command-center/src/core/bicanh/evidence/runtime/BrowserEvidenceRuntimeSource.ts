@@ -1,7 +1,7 @@
 ﻿import type {
   EvidenceRuntimeSnapshot,
   EvidenceRuntimeSource,
-} from "./EvidenceRuntimeContract";
+} from "./EvidenceRuntimeContract.js";
 
 function hasRenderableSurface(): boolean {
   const body = document.body;

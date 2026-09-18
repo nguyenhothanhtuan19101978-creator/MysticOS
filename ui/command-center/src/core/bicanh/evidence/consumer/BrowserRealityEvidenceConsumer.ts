@@ -1,7 +1,7 @@
 import type {
   RealityEvidenceConsumer,
   RealityEvidenceRecord,
-} from "./RealityEvidenceConsumerContract";
+} from "./RealityEvidenceConsumerContract.js";
 
 export class BrowserRealityEvidenceConsumer
   implements RealityEvidenceConsumer

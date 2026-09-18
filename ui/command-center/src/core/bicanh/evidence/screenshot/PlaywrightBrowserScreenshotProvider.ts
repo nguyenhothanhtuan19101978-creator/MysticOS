@@ -6,14 +6,15 @@ import {
 
 import type {
   PlaywrightBrowserRuntimeOwner,
-} from "../runtime/PlaywrightBrowserRuntimeOwner";
+} from "../runtime/PlaywrightBrowserRuntimeOwner.js";
+
 import type {
   EvidenceContentSnapshot,
-} from "../content/EvidenceContentContract";
+} from "../content/EvidenceContentContract.js";
 
 import type {
   EvidenceRuntimeSnapshot,
-} from "../runtime/EvidenceRuntimeContract";
+} from "../runtime/EvidenceRuntimeContract.js";
 
 export interface RealBrowserScreenshot {
   readonly imageData: string;
@@ -34,6 +35,193 @@ export interface PlaywrightBrowserScreenshotOptions {
   readonly runtime?: PlaywrightBrowserRuntimeOwner;
 }
 
+/**
+ * Browser-page code is intentionally kept as runtime JavaScript.
+ *
+ * This module is also reachable from the Vite/Node configuration graph.
+ * Therefore Node TypeScript compilation must not require DOM libraries.
+ *
+ * The script is executed by Playwright inside the real browser page.
+ */
+const CAPTURE_CONTENT_SCRIPT = `
+(() => {
+  const TEXT_SELECTOR =
+    "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role='button'],[role='status'],[aria-label]";
+
+  const clean = (value) =>
+    (value ?? "").replace(/\\\\s+/g, " ").trim();
+
+  const classify = (element) => {
+    const tag = element.tagName.toLowerCase();
+    const role = element.getAttribute("role");
+
+    if (/^h[1-6]$/.test(tag)) return "heading";
+    if (tag === "button" || role === "button") return "button";
+    if (tag === "a") return "link";
+
+    if (
+      tag === "input" ||
+      tag === "textarea" ||
+      tag === "select"
+    ) {
+      return "input";
+    }
+
+    if (role === "status") return "status";
+    if (tag === "p") return "paragraph";
+
+    return "other";
+  };
+
+  const isVisible = (element) => {
+    if (!(element instanceof HTMLElement)) {
+      return false;
+    }
+
+    const style = window.getComputedStyle(element);
+
+    return (
+      style.display !== "none" &&
+      style.visibility !== "hidden" &&
+      Number(style.opacity) !== 0
+    );
+  };
+
+  const elements = Array.from(
+    document.querySelectorAll(TEXT_SELECTOR),
+  )
+    .filter(isVisible)
+    .map((element) => {
+      const text = clean(
+        element.textContent ||
+          element.getAttribute("aria-label") ||
+          (
+            element instanceof HTMLInputElement
+              ? element.value
+              : ""
+          ),
+      );
+
+      if (!text) {
+        return null;
+      }
+
+      const role =
+        element.getAttribute("role") ?? undefined;
+
+      const accessibleName =
+        element.getAttribute("aria-label") ??
+        (
+          element instanceof HTMLButtonElement
+            ? clean(element.textContent)
+            : undefined
+        );
+
+      return {
+        kind: classify(element),
+        text,
+        role,
+        accessibleName,
+      };
+    })
+    .filter(Boolean);
+
+  const headings = elements
+    .filter((element) => element.kind === "heading")
+    .map((element) => element.text);
+
+  const interactive = elements.filter((element) =>
+    ["button", "link", "input"].includes(element.kind),
+  );
+
+  return {
+    capturedAt: new Date().toISOString(),
+
+    source: {
+      url: window.location.href,
+      title: document.title,
+      route: window.location.pathname,
+    },
+
+    visibleText: clean(
+      elements
+        .map((element) => element.text)
+        .filter(Boolean)
+        .join("\\n"),
+    ),
+
+    headings,
+
+    elements,
+
+    counts: {
+      headings: headings.length,
+      interactive: interactive.length,
+      totalElements: elements.length,
+    },
+  };
+})()
+`;
+
+/**
+ * Runtime inspection also executes entirely inside the real browser.
+ *
+ * Keeping it as a string prevents DOM globals from entering the Node
+ * TypeScript compilation graph.
+ */
+const CAPTURE_RUNTIME_SCRIPT = `
+(() => {
+  const body = document.body;
+
+  const hasRenderableSurface = Boolean(
+    body?.querySelector(
+      [
+        "canvas",
+        "svg",
+        "img",
+        "video",
+        "[data-mystic-reality]",
+        "[data-mystic-reality-surface]",
+        "[data-reality-surface]",
+        "[data-reality-3d-surface]",
+        "main",
+        "[role='main']",
+      ].join(","),
+    ),
+  );
+
+  return {
+    capturedAt: new Date().toISOString(),
+
+    source: {
+      url: window.location.href,
+      route: window.location.pathname,
+      title: document.title,
+    },
+
+    document: {
+      readyState: document.readyState,
+      hasBody: Boolean(body),
+      bodyChildCount: body?.children.length ?? 0,
+    },
+
+    runtime: {
+      userAgent: navigator.userAgent,
+      online: navigator.onLine,
+    },
+
+    rendering: {
+      hasRenderableSurface,
+    },
+
+    health: {
+      errors: [],
+      warnings: [],
+    },
+  };
+})()
+`;
+
 export class PlaywrightBrowserScreenshotProvider {
   private browser: Browser | null = null;
 
@@ -51,9 +239,11 @@ export class PlaywrightBrowserScreenshotProvider {
     }
 
     const endpoint =
-      this.options.cdpEndpoint ?? "http://127.0.0.1:9222";
+      this.options.cdpEndpoint ??
+      "http://127.0.0.1:9222";
 
-    this.browser = await chromium.connectOverCDP(endpoint);
+    this.browser =
+      await chromium.connectOverCDP(endpoint);
   }
 
   private resolvePage(): Page {
@@ -67,20 +257,31 @@ export class PlaywrightBrowserScreenshotProvider {
       );
     }
 
-    const contexts = this.browser.contexts();
+    const contexts =
+      this.browser.contexts();
 
     if (contexts.length === 0) {
-      throw new Error("REAL_BROWSER_NO_CONTEXT");
+      throw new Error(
+        "REAL_BROWSER_NO_CONTEXT",
+      );
     }
 
-    const pages = contexts.flatMap((context) => context.pages());
+    const pages =
+      contexts.flatMap(
+        (context) => context.pages(),
+      );
 
     if (pages.length === 0) {
-      throw new Error("REAL_BROWSER_NO_PAGE");
+      throw new Error(
+        "REAL_BROWSER_NO_PAGE",
+      );
     }
 
-    const pageIndex = this.options.pageIndex ?? 0;
-    const page = pages[pageIndex];
+    const pageIndex =
+      this.options.pageIndex ?? 0;
+
+    const page =
+      pages[pageIndex];
 
     if (!page) {
       throw new Error(
@@ -90,238 +291,97 @@ export class PlaywrightBrowserScreenshotProvider {
 
     return page;
   }
-async captureContent(): Promise<EvidenceContentSnapshot> {
-  const page = this.resolvePage();
 
-  return page.evaluate(() => {
-    const TEXT_SELECTOR =
-      "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role='button'],[role='status'],[aria-label]";
+  async captureContent():
+    Promise<EvidenceContentSnapshot> {
+    const page =
+      this.resolvePage();
 
-    const clean = (
-      value: string | null | undefined,
-    ): string =>
-      (value ?? "").replace(/\s+/g, " ").trim();
-
-    const classify = (
-      element: Element,
-    ):
-      | "heading"
-      | "paragraph"
-      | "button"
-      | "link"
-      | "input"
-      | "status"
-      | "other" => {
-      const tag = element.tagName.toLowerCase();
-      const role = element.getAttribute("role");
-
-      if (/^h[1-6]$/.test(tag)) return "heading";
-      if (tag === "button" || role === "button") return "button";
-      if (tag === "a") return "link";
-      if (
-        tag === "input" ||
-        tag === "textarea" ||
-        tag === "select"
-      ) {
-        return "input";
-      }
-      if (role === "status") return "status";
-      if (tag === "p") return "paragraph";
-
-      return "other";
-    };
-
-    const isVisible = (element: Element): boolean => {
-      if (!(element instanceof HTMLElement)) {
-        return false;
-      }
-
-      const style = window.getComputedStyle(element);
-
-      return (
-        style.display !== "none" &&
-        style.visibility !== "hidden" &&
-        Number(style.opacity) !== 0
-      );
-    };
-
-    const elements = Array.from(
-      document.querySelectorAll(TEXT_SELECTOR),
-    )
-      .filter(isVisible)
-      .map((element) => {
-        const text = clean(
-          element.textContent ||
-            element.getAttribute("aria-label") ||
-            (
-              element instanceof HTMLInputElement
-                ? element.value
-                : ""
-            ),
-        );
-
-        if (!text) {
-          return null;
-        }
-
-        const role =
-          element.getAttribute("role") ?? undefined;
-
-        const accessibleName =
-          element.getAttribute("aria-label") ??
-          (
-            element instanceof HTMLButtonElement
-              ? clean(element.textContent)
-              : undefined
-          );
-
-        return {
-          kind: classify(element),
-          text,
-          role,
-          accessibleName,
-        };
-      })
-      .filter(
-        (
-          element,
-        ): element is {
-          kind:
-            | "heading"
-            | "paragraph"
-            | "button"
-            | "link"
-            | "input"
-            | "status"
-            | "other";
-          text: string;
-          role?: string;
-          accessibleName?: string;
-        } => Boolean(element),
+    const result =
+      await page.evaluate(
+        CAPTURE_CONTENT_SCRIPT,
       );
 
-    const headings = elements
-      .filter((element) => element.kind === "heading")
-      .map((element) => element.text);
+    return result as EvidenceContentSnapshot;
+  }
 
-    const interactive = elements.filter((element) =>
-      ["button", "link", "input"].includes(element.kind),
-    );
-
-    return {
-      capturedAt: new Date().toISOString(),
-      source: {
-        url: window.location.href,
-        title: document.title,
-        route: window.location.pathname,
-      },
-      visibleText: clean(
-        elements
-          .map((element) => element.text)
-          .filter(Boolean)
-          .join("\n"),
-      ),
-      headings,
-      elements,
-      counts: {
-        headings: headings.length,
-        interactive: interactive.length,
-        totalElements: elements.length,
-      },
-    };
-  });
-}
-
-  async capture(): Promise<RealBrowserScreenshot> {
-    const page = this.resolvePage();
+  async capture():
+    Promise<RealBrowserScreenshot> {
+    const page =
+      this.resolvePage();
 
     if (this.options.targetUrl) {
-      await page.goto(this.options.targetUrl, {
-        waitUntil: "domcontentloaded",
-      });
+      await page.goto(
+        this.options.targetUrl,
+        {
+          waitUntil:
+            "domcontentloaded",
+        },
+      );
     }
 
-    const buffer = await page.screenshot({
-      type: "png",
-      fullPage: false,
-    });
+    const buffer =
+      await page.screenshot({
+        type: "png",
+        fullPage: false,
+      });
 
-    const viewport = page.viewportSize();
+    const viewport =
+      page.viewportSize();
 
     const dimensions =
       viewport ??
-      await page.evaluate(() => ({
-        width: window.innerWidth,
-        height: window.innerHeight,
-      }));
+      await page.evaluate(`
+        ({
+          width: window.innerWidth,
+          height: window.innerHeight,
+        })
+      `) as {
+        width: number;
+        height: number;
+      };
 
     return {
-      imageData: `data:image/png;base64,${buffer.toString("base64")}`,
-      mimeType: "image/png",
-      url: page.url(),
-      title: await page.title(),
-      capturedAt: new Date().toISOString(),
+      imageData:
+        `data:image/png;base64,${buffer.toString("base64")}`,
+
+      mimeType:
+        "image/png",
+
+      url:
+        page.url(),
+
+      title:
+        await page.title(),
+
+      capturedAt:
+        new Date().toISOString(),
+
       viewport: {
-        width: dimensions.width,
-        height: dimensions.height,
+        width:
+          dimensions.width,
+
+        height:
+          dimensions.height,
       },
     };
   }
-async captureRuntime(): Promise<EvidenceRuntimeSnapshot> {
-  const page = this.resolvePage();
 
-  return page.evaluate(() => {
-    const body = document.body;
+  async captureRuntime():
+    Promise<EvidenceRuntimeSnapshot> {
+    const page =
+      this.resolvePage();
 
-    const hasRenderableSurface = Boolean(
-      body?.querySelector(
-        [
-          "canvas",
-          "svg",
-          "img",
-          "video",
-          "[data-mystic-reality]",
-          "[data-mystic-reality-surface]",
-          "[data-reality-surface]",
-          "[data-reality-3d-surface]",
-          "main",
-          "[role='main']",
-        ].join(","),
-      ),
-    );
+    const result =
+      await page.evaluate(
+        CAPTURE_RUNTIME_SCRIPT,
+      );
 
-    return {
-      capturedAt: new Date().toISOString(),
+    return result as EvidenceRuntimeSnapshot;
+  }
 
-      source: {
-        url: window.location.href,
-        route: window.location.pathname,
-        title: document.title,
-      },
-
-      document: {
-        readyState: document.readyState,
-        hasBody: Boolean(body),
-        bodyChildCount: body?.children.length ?? 0,
-      },
-
-      runtime: {
-        userAgent: navigator.userAgent,
-        online: navigator.onLine,
-      },
-
-      rendering: {
-        hasRenderableSurface,
-      },
-
-      health: {
-        errors: [],
-        warnings: [],
-      },
-    };
-  });
-}
-  async disconnect(): Promise<void> {
+  async disconnect():
+    Promise<void> {
     if (this.options.runtime) {
       return;
     }

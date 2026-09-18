@@ -1,7 +1,7 @@
-﻿/**
+/**
  * MysticOS Founder Learning Approval
  *
- * Family A — Founder-gated Council learning.
+ * Family A � Founder-gated Council learning.
  */
 
 import {
@@ -86,7 +86,7 @@ export class FounderLearningApproval {
                     .founderApproval,
             );
 
-        return this.storage.updateDecision(
+                return this.storage.updateDecision(
             proposalFile,
             "APPROVED",
             {
@@ -145,3 +145,4 @@ export class FounderLearningApproval {
         );
     }
 }
+

@@ -28,16 +28,34 @@ export class StrategicAwarenessDemandProducer {
   private unsubscribe:
     (() => void) | undefined;
 
-  constructor(
-    private readonly awarenessSignal:
-      StrategicAwarenessSurfaceSignal,
+  private readonly awarenessSignal:
+  StrategicAwarenessSurfaceSignal;
 
-    private readonly demandBoundary:
-      ProductionDemandFormationBoundary,
+private readonly demandBoundary:
+  ProductionDemandFormationBoundary;
 
-    private readonly intentQueue:
-      CouncilWorkIntentPublisher,
-  ) {}
+private readonly intentQueue:
+  CouncilWorkIntentPublisher;
+
+constructor(
+  awarenessSignal:
+    StrategicAwarenessSurfaceSignal,
+
+  demandBoundary:
+    ProductionDemandFormationBoundary,
+
+  intentQueue:
+    CouncilWorkIntentPublisher,
+) {
+  this.awarenessSignal =
+    awarenessSignal;
+
+  this.demandBoundary =
+    demandBoundary;
+
+  this.intentQueue =
+    intentQueue;
+}
 
   start(): void {
 
