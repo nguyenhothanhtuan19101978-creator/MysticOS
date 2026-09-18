@@ -108,92 +108,53 @@ function toRealityInspectionReport(
 }
 
 export class CouncilBicanhRealityInspectionInvocation {
-  private readonly provider:
-  CouncilRealityInspectionProvider;
+  private readonly provider: CouncilRealityInspectionProvider;
 
-  constructor(
-  provider:
-    CouncilRealityInspectionProvider,
-) {
-  this.provider = provider;
-}
+  constructor(provider: CouncilRealityInspectionProvider) {
+    this.provider = provider;
+  }
 
   async invoke(
-    request:
-      CouncilBicanhRealityInspectionRequest,
-  ):
-    Promise<CouncilBicanhRealityInspectionResponse> {
-
-    const security =
-      securityEnforcementChain.enforce({
-        context:
-          request.securityContext,
-
-        capability:
-          "EVIDENCE_READ",
-
-        resource:
-          "bicanh.reality-inspection",
-      });
+    request: CouncilBicanhRealityInspectionRequest,
+  ): Promise<CouncilBicanhRealityInspectionResponse> {
+    const security = securityEnforcementChain.enforce({
+      context: request.securityContext,
+      capability: "EVIDENCE_READ",
+      resource: "bicanh.reality-inspection",
+    });
 
     if (!security.allowed) {
       return {
-        capability:
-          "INSPECT-REALITY",
-
-        available:
-          false,
-
-        capturedAt:
-          new Date().toISOString(),
-
-        report:
-          null,
+        capability: "INSPECT-REALITY",
+        available: false,
+        capturedAt: new Date().toISOString(),
+        report: null,
       };
     }
 
     try {
-      const artifact =
-  await this.provider.inspect();
-      const report =
-        toRealityInspectionReport(
-          artifact,
-        );
+      const artifact = await this.provider.inspect();
+      const report = toRealityInspectionReport(artifact);
 
       return {
-        capability:
-          "INSPECT-REALITY",
-
-        available:
-          artifact.valid,
-
-        capturedAt:
-          artifact.capturedAt,
-
-        report:
-          artifact.valid
-            ? report
-            : null,
+        capability: "INSPECT-REALITY",
+        available: artifact.valid,
+        capturedAt: artifact.capturedAt,
+        report: artifact.valid ? report : null,
       };
     } catch {
       return {
-        capability:
-          "INSPECT-REALITY",
-
-        available:
-          false,
-
-        capturedAt:
-          new Date().toISOString(),
-
-        report:
-          null,
+        capability: "INSPECT-REALITY",
+        available: false,
+        capturedAt: new Date().toISOString(),
+        report: null,
       };
     }
   }
 }
-
 export const councilBicanhRealityInspectionInvocation =
   new CouncilBicanhRealityInspectionInvocation(
     new CouncilRealityInspectionHttpProvider(),
   );
+
+

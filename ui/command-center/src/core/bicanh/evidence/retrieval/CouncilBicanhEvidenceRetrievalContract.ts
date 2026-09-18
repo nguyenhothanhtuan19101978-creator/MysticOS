@@ -4,7 +4,8 @@ import type {
 
 
 export interface CouncilBicanhEvidenceRetrievalRequest {
-  readonly requester: string;
+  readonly requester:
+    string;
 
   readonly resource:
     string;

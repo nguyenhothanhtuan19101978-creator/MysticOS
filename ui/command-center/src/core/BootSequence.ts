@@ -83,8 +83,8 @@ import {
 from "./founder/perception/context/startAwarenessPipelineRuntime";
 
 import {
-    councilAutonomousActivation,
-} from "./council/work/CouncilAutonomousActivation";
+    councilAutonomousWorkRuntime,
+} from "./council/work/CouncilAutonomousWorkRuntime";
 
 import {
     StrategicAwarenessDemandProducer,
@@ -342,7 +342,7 @@ export async function GenesisActivation(){
         );
 strategicAwarenessDemandProducer.start();
 
-        await councilAutonomousActivation.activateNext();
+        councilAutonomousWorkRuntime.start();
 
 
 
@@ -427,6 +427,8 @@ export async function GenesisBoot(){
 
 
 }
+
+
 
 
 

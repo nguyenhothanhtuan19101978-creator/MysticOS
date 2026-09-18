@@ -46,19 +46,18 @@ export class CouncilEvidenceRequestInvocation {
           "GET_EVIDENCE_BUNDLE",
 
         payload: {
+  requester:
+    request.requester,
 
-          requester:
-            request.requester,
+  checkpoint:
+    request.checkpoint,
 
-          checkpoint:
-            request.checkpoint,
+  resource:
+    request.resource,
 
-          resource:
-            request.resource,
-
-          securityContext:
-            request.securityContext,
-        },
+  securityContext:
+    request.securityContext,
+},
       });
 
     let codeEvidence;
@@ -86,12 +85,12 @@ export class CouncilEvidenceRequestInvocation {
       request,
 
       accepted:
-        bundle !== null,
+  bundle !== null,
 
-      available:
-        bundle?.available === true,
+available:
+  bundle?.available === true,
 
-      bundle:
+bundle:
         bundle
           ? {
               ...bundle,

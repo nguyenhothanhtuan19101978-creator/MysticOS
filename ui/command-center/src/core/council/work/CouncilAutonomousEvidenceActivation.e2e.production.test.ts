@@ -99,7 +99,10 @@ describe(
 
           const result =
             activationResult.result as CouncilWorkResult;
-
+console.log(
+  "=== AUTONOMOUS ACTIVATION RESULT ===",
+  JSON.stringify(result, null, 2),
+);
           expect(
             result.kind,
           ).toBe(

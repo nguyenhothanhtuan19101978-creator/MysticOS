@@ -52,7 +52,11 @@ describe(
 
             kind:
               "EVIDENCE",
+
+resource:
+  "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
             securityContext:
+
   createCouncilConsultationTestSecurityContext(),
           });
 
