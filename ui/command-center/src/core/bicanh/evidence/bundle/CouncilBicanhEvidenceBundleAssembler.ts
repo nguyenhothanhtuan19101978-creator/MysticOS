@@ -69,17 +69,18 @@ export class CouncilBicanhEvidenceBundleAssembler {
       checkpoint:
         request.checkpoint,
 
+      resource:
+        request.resource!,
+
       available,
 
       capturedAt,
-
 
       content,
 
       runtime,
 
       fileEvidence,
-
 
       manifest: {
 
@@ -91,20 +92,17 @@ export class CouncilBicanhEvidenceBundleAssembler {
 
         capturedAt,
 
-
         sources: [
           "BICANH_CONTENT",
           "BICANH_RUNTIME",
           "BICANH_FILE_EVIDENCE",
         ],
 
-
         capabilities: [
           "GET_CONTENT",
           "GET_RUNTIME",
           "GET_FILE_EVIDENCE",
         ],
-
 
         complete:
           manifestComplete,

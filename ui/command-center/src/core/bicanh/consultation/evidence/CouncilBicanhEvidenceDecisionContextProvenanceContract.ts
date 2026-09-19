@@ -11,7 +11,8 @@ export interface CouncilBicanhEvidenceDecisionContextProvenance {
 
   readonly checkpoint:
     string;
-
+    readonly resource:
+    string;
 
   readonly contextKind:
     CouncilBicanhEvidenceDecisionContext["kind"];

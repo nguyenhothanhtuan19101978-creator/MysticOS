@@ -18,6 +18,7 @@ import type {
   RealityInspectionReport,
 } from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 
+
 export type CouncilBicanhEvidenceDecisionAssessment =
   | "OBSERVED"
   | "PARTIAL"
@@ -44,10 +45,10 @@ export interface CouncilBicanhEvidenceDecisionContextRequest {
   readonly checkpoint:
     string;
 
-  readonly question:
+  readonly resource?:
     string;
 
-  readonly resource?:
+  readonly question:
     string;
 
   readonly evidenceBundle?:
@@ -55,9 +56,9 @@ export interface CouncilBicanhEvidenceDecisionContextRequest {
 
   readonly securityContext:
     SecurityContext;
-  readonly realityInspection?:
-  RealityInspectionReport | null;
 
+  readonly realityInspection?:
+    RealityInspectionReport | null;
 
 }
 
@@ -77,6 +78,9 @@ export interface CouncilBicanhEvidenceDecisionContextResponse {
     string;
 
   readonly checkpoint:
+    string;
+
+  readonly resource:
     string;
 
   readonly assessment:
@@ -99,28 +103,15 @@ export interface CouncilBicanhEvidenceDecisionContextResponse {
 
   readonly fileEvidenceContent:
     string | null;
-    
+
   readonly codeEvidence?:
-  CouncilBicanhEvidenceBundle["codeEvidence"];
+    CouncilBicanhEvidenceBundle["codeEvidence"];
 
   readonly createdAt:
     string;
+
 }
 
 
-/*
- * Canonical Decision Context
- *
- * 014.3
- * 014.4
- * 014.5
- *
- * 015.x extends the context with
- * requester / workId / objective identity.
- *
- * Provenance and Working Memory consume this
- * canonical context rather than redefining it.
- */
 export type CouncilBicanhEvidenceDecisionContext =
   CouncilBicanhEvidenceDecisionContextResponse;
-

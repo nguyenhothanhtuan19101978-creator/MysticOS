@@ -25,7 +25,8 @@ export interface CouncilBicanhEvidenceDecisionContextProvenanceRequest {
 
   readonly question:
     string;
-
+    readonly resource?:
+    string;
   readonly securityContext:
     SecurityContext;
 
@@ -54,7 +55,8 @@ export class CouncilBicanhEvidenceDecisionContextProvenanceInvocation {
 
           checkpoint:
             request.checkpoint,
-
+                    resource:
+            request.resource,
           question:
             request.question,
 
@@ -78,7 +80,15 @@ export class CouncilBicanhEvidenceDecisionContextProvenanceInvocation {
     const dashboardAvailable =
       context.dashboardSnapshot !== null &&
       context.dashboardSnapshot !== undefined;
+        const resource =
+      context.resource ??
+      request.resource;
 
+    if (!resource) {
+      throw new Error(
+        "Council Evidence Decision Context Provenance requires an evidence resource",
+      );
+    }
 
     const sources = [
 
@@ -109,7 +119,7 @@ export class CouncilBicanhEvidenceDecisionContextProvenanceInvocation {
 
       checkpoint:
         context.checkpoint,
-
+            resource,
 
       contextKind:
         context.kind,

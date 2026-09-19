@@ -47,7 +47,9 @@ describe(
 
             question:
               "Dashboard hiện tại có trạng thái gì?",
-
+            
+  resource:
+  "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
             securityContext:
               createTestSecurityContext(),
           });
@@ -72,7 +74,12 @@ describe(
   .toBe(
     "MCK-BI-CANH-CONSULTATION-014.4",
   );
-
+expect(
+  provenance.resource,
+)
+  .toBe(
+     "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+  );
 
         expect(
           provenance.contextKind,

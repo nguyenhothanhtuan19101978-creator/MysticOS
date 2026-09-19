@@ -39,6 +39,16 @@ export interface CouncilBicanhEvidenceBundle {
   readonly checkpoint:
     string;
 
+  /**
+   * Exact evidence resource selected by autonomous acquisition.
+   *
+   * This identity MUST travel with the evidence bundle so
+   * downstream Decision Context provenance can identify the
+   * actual evidence artifact used by Council.
+   */
+  readonly resource:
+    string;
+
   readonly available:
     boolean;
 

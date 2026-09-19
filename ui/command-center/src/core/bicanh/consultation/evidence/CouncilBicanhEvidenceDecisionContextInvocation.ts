@@ -115,6 +115,15 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
         2,
       ),
     );
+        const resource =
+      request.resource ??
+      request.evidenceBundle?.resource;
+
+    if (!resource) {
+      throw new Error(
+        "Council Decision Context requires an evidence resource",
+      );
+    }
     return {
 
       kind:
@@ -131,8 +140,10 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
         request.objective ??
         request.question,
 
-      checkpoint:
+            checkpoint:
         request.checkpoint,
+
+      resource,
 
       assessment:
         reality.assessment,
