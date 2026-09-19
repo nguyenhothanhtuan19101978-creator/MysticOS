@@ -1,0 +1,266 @@
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+
+import {
+  ProductionStrategicSignalRuntime,
+} from "../ProductionStrategicSignalRuntime";
+
+import {
+  StrategicProductionObjectiveSource,
+} from "../ProductionObjectiveSource";
+
+import {
+  StrategicAwarenessSurfaceProvider,
+} from "../../../world/constitution/StrategicAwarenessSurfaceProvider";
+
+import {
+  StrategicAwarenessDemandProducer,
+} from "../StrategicAwarenessDemandProducer";
+
+import {
+  ProductionDemandFormationBoundary,
+} from "../ProductionDemandFormationBoundary";
+
+import {
+  councilWorkIntentQueue,
+} from "../CouncilWorkIntentSource";
+
+import {
+  CouncilAutonomousWorkRuntime,
+} from "../CouncilAutonomousWorkRuntime";
+
+import {
+  securityContextManager,
+} from "../../../security/context/SecurityContextManager";
+
+import {
+  bootCommunication,
+} from "../../../kernel/boot/bootCommunication";
+
+import {
+  createTestSecurityContext,
+} from "../../../security/context/__tests__/createTestSecurityContext";
+
+import type {
+  StrategicAwarenessSurfaceListener,
+  StrategicAwarenessSurfaceSignal,
+} from "../../../world/constitution/StrategicAwarenessSurfaceSignalContract";
+
+import type {
+  StrategicAwarenessSurface,
+} from "../../../world/constitution/StrategicAwarenessSurfaceContract";
+
+import type {
+  StrategicPlanningWorldStateProjection,
+} from "../../../world/constitution/StrategicPlanningWorldStateProjectionContract";
+import {
+  CouncilAutonomousActivation,
+  type CouncilAutonomousActivationResult,
+} from "../CouncilAutonomousActivation";
+class ProductionRealityAwarenessSignal
+  implements StrategicAwarenessSurfaceSignal
+{
+  private readonly provider:
+    StrategicAwarenessSurfaceProvider;
+
+  constructor(
+    provider:
+      StrategicAwarenessSurfaceProvider,
+  ) {
+    this.provider = provider;
+  }
+
+  subscribe(
+    listener:
+      StrategicAwarenessSurfaceListener,
+  ): () => void {
+    listener(
+      this.provider.getSurface(),
+    );
+
+    return () => {};
+  }
+
+  getSnapshot():
+    StrategicAwarenessSurface {
+    return this.provider.getSurface();
+  }
+}
+
+async function waitForActivationResult(
+  getResult: () => CouncilAutonomousActivationResult | null,
+  timeoutMs = 5000,
+): Promise<CouncilAutonomousActivationResult> {
+  const startedAt = Date.now();
+
+  while (getResult() === null) {
+    if (Date.now() - startedAt >= timeoutMs) {
+      throw new Error(
+        "Timed out waiting for Council autonomous activation result",
+      );
+    }
+
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 10);
+    });
+  }
+
+  return getResult() as CouncilAutonomousActivationResult;
+}
+
+describe(
+  "MCK-COUNCIL-PRODUCTION-DEMAND-AUTONOMOUS-ACTIVATION-E2E",
+  () => {
+    beforeEach(() => {
+      vi.restoreAllMocks();
+
+      while (
+        councilWorkIntentQueue.size() > 0
+      ) {
+        void councilWorkIntentQueue
+          .getNextIntent();
+      }
+    });
+
+    it(
+      "carries a real production signal through autonomous demand formation, runtime activation, real evidence acquisition, and Decision Context",
+      async () => {
+        await bootCommunication();
+
+        const securityContext =
+          createTestSecurityContext();
+
+        const contextSpy =
+          vi
+            .spyOn(
+              securityContextManager,
+              "getContext",
+            )
+            .mockReturnValue(
+              securityContext,
+            );
+
+        const signalRuntime =
+          new ProductionStrategicSignalRuntime();
+
+        signalRuntime.publish(
+          "Autonomously inspect current Council runtime",
+          "Production reality requires runtime verification.",
+        );
+
+        const objectiveSource =
+          new StrategicProductionObjectiveSource(
+            signalRuntime,
+          );
+
+        const projectionProvider = {
+          project():
+            StrategicPlanningWorldStateProjection {
+            return {
+              projectionId:
+                "MCK-PRODUCTION-DEMAND-ACTIVATION-PROJECTION-001",
+
+              timestamp: Date.now(),
+
+              totalPlans: 0,
+
+              activePlans: 0,
+
+              completedPlans: 0,
+
+              plans: [],
+            };
+          },
+        };
+
+        const awarenessProvider =
+          new StrategicAwarenessSurfaceProvider(
+            projectionProvider,
+            objectiveSource,
+          );
+
+        const awarenessSignal =
+          new ProductionRealityAwarenessSignal(
+            awarenessProvider,
+          );
+
+        const producer =
+          new StrategicAwarenessDemandProducer(
+            awarenessSignal,
+            new ProductionDemandFormationBoundary(),
+            councilWorkIntentQueue,
+          );
+       let activationResult: CouncilAutonomousActivationResult | null = null;
+
+const activation =
+  new CouncilAutonomousActivation(councilWorkIntentQueue);
+
+const originalActivateNext =
+  activation.activateNext.bind(activation);
+
+vi.spyOn(activation, "activateNext")
+  .mockImplementation(async () => {
+    const result =
+      await originalActivateNext();
+
+    activationResult = result;
+
+    return result;
+  });
+
+const runtime =
+  new CouncilAutonomousWorkRuntime({
+    activation,
+  });
+        try {
+          producer.start();
+
+          expect(
+            councilWorkIntentQueue.size(),
+          ).toBe(1);
+
+          runtime.start();
+
+const completedActivation =
+  await waitForActivationResult(
+    () => activationResult,
+  );
+ expect(completedActivation.activated).toBe(true);
+
+expect(
+  completedActivation.result,
+).not.toBeNull();
+
+expect(
+  completedActivation.result?.status,
+).toBe("COMPLETED");
+
+expect(
+  completedActivation.result?.finalResponse,
+).not.toBeNull();
+
+expect(
+  completedActivation.result?.finalResponse?.evidenceAvailable,
+).toBe(true);
+
+expect(
+  completedActivation.result?.finalResponse?.authority.authoritative,
+).toBe(true);
+
+expect(
+  completedActivation.result?.finalResponse?.decisionContext,
+).toBeDefined();
+        } finally {
+          runtime.stop();
+          producer.stop();
+          contextSpy.mockRestore();
+        }
+      },
+    );
+  },
+);
