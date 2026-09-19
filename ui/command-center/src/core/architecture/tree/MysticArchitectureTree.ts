@@ -21,7 +21,7 @@ export const MysticArchitectureTree:
 
 
     state:
-      "DEVELOPING",
+      "STABLE",
 
 
     contracts:
@@ -59,7 +59,7 @@ export const MysticArchitectureTree:
 
 
     nextAction:
-      "Connect qualified demand to Council activation pipeline.",
+      "Maintain production-to-Council autonomous activation proof.",
   },
 
 
