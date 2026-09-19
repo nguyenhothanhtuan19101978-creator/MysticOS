@@ -1,6 +1,6 @@
-import {
-  queryBus,
-} from "../../../communication";
+﻿import {
+  CouncilAutonomousEvidenceSupply,
+} from "./supply/CouncilAutonomousEvidenceSupply";
 
 import type {
   CouncilBicanhEvidenceBundle,
@@ -19,87 +19,65 @@ import type {
 } from "./CouncilEvidenceResponseContract";
 
 export class CouncilEvidenceRequestInvocation {
-
-  private readonly codeEvidenceProvider?:
-    CouncilBicanhCodeEvidenceProvider;
+  private readonly codeEvidenceProvider?: CouncilBicanhCodeEvidenceProvider;
+  private readonly evidenceSupply: CouncilAutonomousEvidenceSupply;
 
   constructor(
-    codeEvidenceProvider?:
-      CouncilBicanhCodeEvidenceProvider,
+    codeEvidenceProvider?: CouncilBicanhCodeEvidenceProvider,
+    evidenceSupply: CouncilAutonomousEvidenceSupply =
+      new CouncilAutonomousEvidenceSupply(),
   ) {
-    this.codeEvidenceProvider =
-      codeEvidenceProvider;
+    this.codeEvidenceProvider = codeEvidenceProvider;
+    this.evidenceSupply = evidenceSupply;
   }
 
   async invoke(
-    request:
-      CouncilEvidenceRequest,
-  ):
-    Promise<CouncilEvidenceResponse> {
-
-    const bundle =
-      await queryBus.executeAsync<
-        CouncilBicanhEvidenceBundle | null
-      >({
-
-        name:
-          "GET_EVIDENCE_BUNDLE",
-
-        payload: {
-  requester:
-    request.requester,
-
-  checkpoint:
-    request.checkpoint,
-
-  resource:
-    request.resource,
-
-  securityContext:
-    request.securityContext,
-},
+    request: CouncilEvidenceRequest,
+  ): Promise<CouncilEvidenceResponse> {
+    const supplied =
+      await this.evidenceSupply.supply({
+        requester: request.requester,
+        checkpoint: request.checkpoint,
+        work: request.workId,
+        question: request.question,
+        resource: request.resource,
+        securityContext: request.securityContext,
       });
+
+    
+    const bundle =
+      supplied.evidence as CouncilBicanhEvidenceBundle | null;
 
     let codeEvidence;
 
     if (this.codeEvidenceProvider) {
       try {
         codeEvidence =
-          await this.codeEvidenceProvider.capture(
-            request.question,
-          );
+          await this.codeEvidenceProvider.capture(request.question);
       } catch {
-        codeEvidence =
-          undefined;
+        codeEvidence = undefined;
       }
     }
 
-    const now =
-      new Date().toISOString();
+    const now = new Date().toISOString();
 
     return {
-
-      kind:
-        "COUNCIL_EVIDENCE_RESPONSE",
-
+      kind: "COUNCIL_EVIDENCE_RESPONSE",
       request,
-
       accepted:
-  bundle !== null,
-
-available:
-  bundle?.available === true,
-
-bundle:
+        supplied.accepted &&
+        bundle !== null,
+      available:
+        supplied.availability === "AVAILABLE" &&
+        bundle !== null,
+      bundle:
         bundle
           ? {
               ...bundle,
               codeEvidence,
             }
           : null,
-
-      respondedAt:
-        now,
+      respondedAt: now,
     };
   }
 }
