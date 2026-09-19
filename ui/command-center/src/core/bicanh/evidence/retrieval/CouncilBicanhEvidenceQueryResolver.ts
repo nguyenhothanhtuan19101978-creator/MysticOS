@@ -30,7 +30,7 @@ export class CouncilBicanhEvidenceQueryResolver {
       matches.push({
 
         resource:
-          "src/ui/mystic-space/render3d",
+          "src/ui/mystic-space/render3d/components/MysticReality3DRenderer.tsx",
 
         relevance:
           0.95,

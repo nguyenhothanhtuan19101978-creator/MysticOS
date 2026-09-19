@@ -18,6 +18,9 @@ import {
   bootCommunication,
 } from "../../../../kernel/boot/bootCommunication";
 
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
 describe(
   "MCK-BI-CANH-CONSULTATION-016 â€” Council Autonomous Evidence Acquisition",
@@ -35,8 +38,9 @@ describe(
       `;
 
 
-      await bootCommunication();
-
+      await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
     });
 
     /*
@@ -57,7 +61,7 @@ describe(
         "Validate autonomous evidence acquisition readiness.",
 
       question:
-        "Does Council have sufficient evidence for the decision?",
+  "Which renderer implementation should Council inspect?",
 
       checkpoint:
         "MCK-BI-CANH-CONSULTATION-016",
@@ -164,7 +168,42 @@ describe(
 
       },
     );
+    it(
+  "discovers an evidence resource from the Council question when resource is not supplied",
+  async () => {
 
+    const result =
+      await councilAutonomousEvidenceAcquisition.acquire({
+
+        securityContext:
+          createTestSecurityContext(),
+
+        ...baseInput,
+
+        resource:
+          undefined,
+
+        question:
+          "Which renderer implementation should Council inspect?",
+
+      });
+
+    expect(result.request).not.toBeNull();
+
+    expect(result.request?.resource).toBe(
+      "src/ui/mystic-space/render3d/components/MysticReality3DRenderer.tsx",
+    );
+
+    expect(result.response).not.toBeNull();
+    
+    expect(result.available).toBe(true);
+
+    expect(result.acquired).toBe(true);
+
+    expect(result.bundle).not.toBeNull();
+
+  },
+);
 
     it(
       "does not request evidence again when current evidence is available and complete",

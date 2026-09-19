@@ -1,4 +1,3 @@
-
 import {
   CouncilEvidenceNeedDetector,
 } from "./CouncilEvidenceNeedDetector";
@@ -12,6 +11,11 @@ import {
 import {
   CouncilEvidenceRequestInvocation,
 } from "./CouncilEvidenceRequestInvocation";
+
+
+import {
+  CouncilBicanhEvidenceRetrievalSurface,
+} from "./CouncilBicanhEvidenceRetrievalSurface";
 
 
 import type {
@@ -34,9 +38,11 @@ import type {
   CouncilAutonomousEvidenceAcquisitionResult,
 } from "./CouncilAutonomousEvidenceAcquisitionContract";
 
+
 import type {
   CouncilBicanhCodeEvidenceProvider,
 } from "../../evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
+
 
 export class CouncilAutonomousEvidenceAcquisition {
 
@@ -49,18 +55,26 @@ export class CouncilAutonomousEvidenceAcquisition {
     new CouncilEvidenceRequestPlanner();
 
 
-  private readonly invocation:
-  CouncilEvidenceRequestInvocation;
+  private readonly retrieval =
+    new CouncilBicanhEvidenceRetrievalSurface();
 
-constructor(
-  codeEvidenceProvider?:
-    CouncilBicanhCodeEvidenceProvider,
-) {
-  this.invocation =
-    new CouncilEvidenceRequestInvocation(
-      codeEvidenceProvider,
-    );
-}
+
+  private readonly invocation:
+    CouncilEvidenceRequestInvocation;
+
+
+  constructor(
+    codeEvidenceProvider?:
+      CouncilBicanhCodeEvidenceProvider,
+  ) {
+
+    this.invocation =
+      new CouncilEvidenceRequestInvocation(
+        codeEvidenceProvider,
+      );
+
+  }
+
 
   detectNeed(
     input:
@@ -90,7 +104,7 @@ constructor(
        * Missing state is intentionally treated as unavailable
        * and incomplete.
        *
-       * Bí Cảnh remains the authoritative evidence substrate.
+       * Bicanh remains the authoritative evidence substrate.
        */
       evidenceAvailable:
         input.evidenceAvailable === true,
@@ -99,6 +113,53 @@ constructor(
         input.evidenceComplete === true,
 
     });
+
+  }
+
+
+  private resolveResource(
+    input:
+      CouncilAutonomousEvidenceAcquisitionInput,
+  ):
+    string | undefined {
+
+    if (input.resource) {
+      return input.resource;
+    }
+
+
+    const retrieval =
+      this.retrieval.retrieve({
+
+        requester:
+          input.requester,
+
+        query:
+          input.question,
+
+      });
+
+
+    if (
+      retrieval.matches.length === 0
+    ) {
+      return undefined;
+    }
+
+
+    const bestMatch =
+      retrieval.matches.reduce(
+        (
+          best,
+          current,
+        ) =>
+          current.relevance > best.relevance
+            ? current
+            : best,
+      );
+
+
+    return bestMatch.resource;
 
   }
 
@@ -118,30 +179,33 @@ constructor(
 
     }
 
-return this.requestPlanner.plan({
-  requester:
-    input.requester,
 
-  workId:
-    input.workId,
+    return this.requestPlanner.plan({
 
-  objective:
-    input.objective,
+      requester:
+        input.requester,
 
-  question:
-    input.question,
+      workId:
+        input.workId,
 
-  checkpoint:
-    input.checkpoint,
+      objective:
+        input.objective,
 
-  resource:
-    input.resource,
+      question:
+        input.question,
 
-  securityContext:
-    input.securityContext,
+      checkpoint:
+        input.checkpoint,
 
-  need,
-});
+      resource:
+        input.resource,
+
+      securityContext:
+        input.securityContext,
+
+      need,
+
+    });
 
   }
 
@@ -200,9 +264,50 @@ return this.requestPlanner.plan({
     }
 
 
+    const resource =
+      this.resolveResource(
+        input,
+      );
+
+
+    /*
+     * Council must fail closed when neither the caller nor
+     * Bicanh retrieval can identify an evidence resource.
+     */
+    if (!resource) {
+
+      return {
+
+        need,
+
+        request:
+          null,
+
+        response:
+          null,
+
+        acquired:
+          false,
+
+        available:
+          false,
+
+        bundle:
+          null,
+
+      };
+
+    }
+
+
     const request =
       this.planRequest(
-        input,
+        {
+          ...input,
+
+          resource,
+
+        },
         need,
       );
 
@@ -235,7 +340,7 @@ return this.requestPlanner.plan({
 
     /*
      * Council requests authoritative evidence through the
-     * Council ↔ Bí Cảnh Consultation Channel.
+     * Council <-> Bicanh Consultation Channel.
      */
     const response =
       await this.requestEvidence(
@@ -276,4 +381,3 @@ return this.requestPlanner.plan({
 
 export const councilAutonomousEvidenceAcquisition =
   new CouncilAutonomousEvidenceAcquisition();
-
