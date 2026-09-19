@@ -186,6 +186,46 @@ describe(
 
   },
 );
+it(
+  "fails closed when Council does not specify an evidence resource",
+  async () => {
 
+    await bootCommunication();
+
+    await expect(
+      queryBus.executeAsync({
+        name:
+          "GET_EVIDENCE_MANIFEST",
+
+        payload: {
+
+          requester:
+            "COUNCIL",
+
+          checkpoint:
+            "MCK-BI-CANH-CONSULTATION-013.4-RESOURCE-BOUNDARY",
+
+          securityContext: {
+            ...createTestSecurityContext(),
+
+            authorization: {
+              capabilities: [
+                "EVIDENCE_READ",
+              ],
+            },
+
+          },
+
+        },
+
+      }),
+    )
+      .rejects
+      .toThrow(
+        "Council Evidence Bundle requires an evidence resource",
+      );
+
+  },
+);
 
 

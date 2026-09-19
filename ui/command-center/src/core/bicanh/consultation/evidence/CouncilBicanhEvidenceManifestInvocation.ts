@@ -21,30 +21,38 @@ export class CouncilBicanhEvidenceManifestInvocation {
 
 
   async invoke(
-    request:
-      CouncilBicanhEvidenceManifestRequest,
-  ):
-    Promise<CouncilBicanhEvidenceManifestResponse> {
+  request:
+    CouncilBicanhEvidenceManifestRequest,
+):
+  Promise<CouncilBicanhEvidenceManifestResponse> {
 
+  if (!request.resource) {
+    throw new Error(
+      "Council Evidence Bundle requires an evidence resource",
+    );
+  }
 
-    const bundle =
-      await this.bundle.invoke({
+  const resource =
+    request.resource;
 
-        requester:
-          request.requester,
+  const bundle =
+    await this.bundle.invoke({
 
-        checkpoint:
-          request.checkpoint ??
-          "LIVE",
+      requester:
+        request.requester,
 
-        resource:
-          request.resource ??
-          "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+      checkpoint:
+        request.checkpoint ??
+        "LIVE",
 
-        securityContext:
-          request.securityContext,
+      resource:
+        resource,
 
-      });
+      securityContext:
+        request.securityContext,
+
+    });
+
 
 
     const manifest:
