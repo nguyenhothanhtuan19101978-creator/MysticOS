@@ -73,9 +73,14 @@ export class CouncilBicanhEvidenceBundleInvocation
       });
 
 
+    if (!request.resource) {
+      throw new Error(
+        "Council Evidence Bundle requires an evidence resource",
+      );
+    }
+
     const resource =
-      request.resource ??
-      "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt";
+      request.resource;
 
 
     const fileEvidence =

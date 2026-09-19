@@ -62,6 +62,8 @@ describe(
 
               checkpoint:
                 "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016",
+              resource:
+                "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
 
               securityContext,
 

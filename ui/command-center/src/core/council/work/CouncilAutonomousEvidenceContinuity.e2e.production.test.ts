@@ -73,6 +73,9 @@ describe(
 
             checkpoint:
               "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-001",
+
+            resource:
+              "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
           });
 
           const activation =
@@ -126,6 +129,9 @@ describe(
 
             checkpoint:
               "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-002",
+
+            resource:
+              "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
           });
 
           const secondActivation =

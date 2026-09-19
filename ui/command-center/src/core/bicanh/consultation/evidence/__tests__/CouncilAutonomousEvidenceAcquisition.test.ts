@@ -1,4 +1,4 @@
-﻿import {
+import {
   createTestSecurityContext,
 } from "../../../../security/context/__tests__/createTestSecurityContext";
 import {
@@ -61,6 +61,9 @@ describe(
 
       checkpoint:
         "MCK-BI-CANH-CONSULTATION-016",
+
+      resource:
+        "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
 
     };
 
@@ -403,5 +406,3 @@ describe(
 
   },
 );
-
-
