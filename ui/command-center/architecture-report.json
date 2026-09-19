@@ -1,14 +1,14 @@
 {
     "summary": {
-        "files": 13371,
-        "imports": 10294,
+        "files": 13375,
+        "imports": 10315,
         "cycles": 0,
         "violations": 8
     },
     "hotspots": [
         {
             "file": "vitest",
-            "incoming": 451,
+            "incoming": 453,
             "outgoing": 0,
             "risk": "HIGH"
         },
@@ -20,18 +20,18 @@
         },
         {
             "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/kernel/boot/bootCommunication",
-            "incoming": 61,
-            "outgoing": 0,
-            "risk": "HIGH"
-        },
-        {
-            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/communication",
-            "incoming": 60,
+            "incoming": 62,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
             "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/security/context/__tests__/createTestSecurityContext",
+            "incoming": 60,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/communication",
             "incoming": 59,
             "outgoing": 0,
             "risk": "HIGH"
@@ -85,6 +85,12 @@
             "risk": "HIGH"
         },
         {
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/security/context/SecurityContextManager",
+            "incoming": 27,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
             "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/security/context/SecurityContext",
             "incoming": 27,
             "outgoing": 0,
@@ -94,12 +100,6 @@
             "file": "src/ui/temple/MysticTemple.tsx",
             "incoming": 0,
             "outgoing": 27,
-            "risk": "HIGH"
-        },
-        {
-            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/security/context/SecurityContextManager",
-            "incoming": 26,
-            "outgoing": 0,
             "risk": "HIGH"
         },
         {

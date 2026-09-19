@@ -57,6 +57,9 @@ describe(
                 checkpoint:
                 "MCK-BI-CANH-COUNCIL-WORK-PRODUCTION-001",
 
+              resource:
+                "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+
               securityContext:
                 createTestSecurityContext(),
 
@@ -199,6 +202,10 @@ describe(
 
             checkpoint:
               "MCK-BI-CANH-CONSULTATION-014.5",
+
+            resource:
+              "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+
             securityContext:
   createTestSecurityContext(),  
 
@@ -292,5 +299,4 @@ describe(
 
   },
 );
-
 
