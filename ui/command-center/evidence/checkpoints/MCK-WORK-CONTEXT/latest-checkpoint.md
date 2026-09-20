@@ -3,7 +3,7 @@
 
 Created:
 
-2026-09-19 16:55:10
+2026-09-20 12:11:31
 
 
 
@@ -17,17 +17,17 @@ council-daily-work-016
 
 Commit:
 
-0851499a
+13bb0c0a
 
 
 Message:
 
-checkpoint(council): preserve evidence resource provenance 
+checkpoint: pause Family A regression investigation 
 
 
 Working Tree:
 
-DIRTY
+CLEAN
 
 
 
