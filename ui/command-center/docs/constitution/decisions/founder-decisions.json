@@ -1264,5 +1264,44 @@
     "requiresFounderDecision": true,
     "decidedAt": "2026-09-20T04:51:47.885Z",
     "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1789887427629",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "C:\\Users\\Admin\\AppData\\Local\\Temp\\mysticos-learning-continuity-q9r6jo\\proposal-1789887427623.json",
+      "proposal": {
+        "id": "CONTINUITY-1789887427619",
+        "createdAt": "2026-09-20T06:57:07.623Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "CONTINUITY-1789887427619",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-09-20T06:57:07.629Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-09-20T06:57:07.631Z",
+    "decidedBy": "FOUNDER"
   }
 ]
