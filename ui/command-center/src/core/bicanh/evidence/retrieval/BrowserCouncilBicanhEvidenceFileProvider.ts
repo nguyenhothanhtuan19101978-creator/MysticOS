@@ -22,25 +22,32 @@ export class BrowserCouncilBicanhEvidenceFileProvider
   ) {
 
     const capturedAt =
-      new Date().toISOString();
+  new Date().toISOString();
 
+const baseOrigin =
+  "http://localhost:5173";
 
-    const baseOrigin =
-      typeof globalThis.location !== "undefined" &&
-      globalThis.location.origin &&
-      globalThis.location.origin !== "null"
-        ? globalThis.location.origin
-       : "http://localhost:5173";
+const resolvedResource =
+  resource.startsWith("http://") ||
+  resource.startsWith("https://")
+    ? resource
+    : new URL(
+        resource,
+        baseOrigin,
+      ).toString();
 
-
-    const resolvedResource =
-      resource.startsWith("http://") ||
-      resource.startsWith("https://")
-        ? resource
-        : new URL(
-            resource,
-            baseOrigin,
-          ).toString();
+    console.log(
+      "=== BICANH FILE PROVIDER DIAGNOSTIC ===",
+      JSON.stringify(
+        {
+          resource,
+          baseOrigin,
+          resolvedResource,
+        },
+        null,
+        2,
+      ),
+    );
 
 
     try {
@@ -53,14 +60,29 @@ export class BrowserCouncilBicanhEvidenceFileProvider
 
       if (!response.ok) {
 
+        console.log(
+          "=== BICANH FILE PROVIDER HTTP FAILURE ===",
+          JSON.stringify(
+            {
+              resource,
+              resolvedResource,
+              status:
+                response.status,
+              statusText:
+                response.statusText,
+            },
+            null,
+            2,
+          ),
+        );
+
+
         return {
 
           available:
             false,
 
-          resource:
-
-            resource,
+          resource,
 
           content:
             null,
@@ -70,23 +92,60 @@ export class BrowserCouncilBicanhEvidenceFileProvider
         };
 
       }
+
+
       const contentType =
-  response.headers.get("content-type") ?? "";
+        response.headers.get(
+          "content-type",
+        ) ?? "";
 
-const requestedPath =
-  new URL(resolvedResource).pathname;
 
-if (
-  contentType.includes("text/html") &&
-  /\.[^/]+$/.test(requestedPath)
-) {
-  return {
-    available: false,
-    resource,
-    content: null,
-    capturedAt,
-  };
-}
+      const requestedPath =
+        new URL(
+          resolvedResource,
+        ).pathname;
+
+
+      if (
+        contentType.includes(
+          "text/html",
+        ) &&
+        /\.[^/]+$/.test(
+          requestedPath,
+        )
+      ) {
+
+        console.log(
+          "=== BICANH FILE PROVIDER HTML FALLBACK ===",
+          JSON.stringify(
+            {
+              resource,
+              resolvedResource,
+              contentType,
+              requestedPath,
+            },
+            null,
+            2,
+          ),
+        );
+
+
+        return {
+
+          available:
+            false,
+
+          resource,
+
+          content:
+            null,
+
+          capturedAt,
+
+        };
+
+      }
+
 
       const content =
         await response.text();
@@ -97,9 +156,7 @@ if (
         available:
           true,
 
-        resource:
-
-          resource,
+        resource,
 
         content,
 
@@ -107,16 +164,32 @@ if (
 
       };
 
-    } catch {
+    } catch (error) {
+
+      console.log(
+        "=== BICANH FILE PROVIDER ERROR ===",
+        JSON.stringify(
+          {
+            resource,
+            baseOrigin,
+            resolvedResource,
+            error:
+              error instanceof Error
+                ? error.message
+                : String(error),
+          },
+          null,
+          2,
+        ),
+      );
+
 
       return {
 
         available:
           false,
 
-        resource:
-
-          resource,
+        resource,
 
         content:
           null,

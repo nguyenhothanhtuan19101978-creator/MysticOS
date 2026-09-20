@@ -101,15 +101,38 @@ if (
                     createTestSecurityContext();
 
                 const directBundle =
-                    await queryBus.executeAsync({
-                        name: "GET_EVIDENCE_BUNDLE",
-                        payload: {
-                            requester: "COUNCIL-LEARNING",
-                            checkpoint: "FAMILY-A-DIAGNOSTIC",
-                            securityContext,
-                        },
-                    });
-
+    await queryBus.executeAsync({
+        name: "GET_EVIDENCE_BUNDLE",
+        payload: {
+            requester: "COUNCIL-LEARNING",
+            checkpoint: "FAMILY-A-DIAGNOSTIC",
+            resource:
+                "http://localhost:5173/evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt",
+            securityContext,
+        },
+    });
+console.log(
+    "=== FAMILY A DIRECT BUNDLE DIAGNOSTIC ===",
+    JSON.stringify(
+        {
+            available: directBundle.available,
+            contentAvailable:
+                directBundle.content?.available,
+            runtimeAvailable:
+                directBundle.runtime?.available,
+            fileEvidenceAvailable:
+                directBundle.fileEvidence?.available,
+            manifestComplete:
+                directBundle.manifest?.complete,
+            resource:
+                directBundle.resource,
+            fileEvidenceResource:
+                directBundle.fileEvidence?.evidence?.resource,
+        },
+        null,
+        2,
+    ),
+);
                 if (directBundle === null) {
                     throw new Error(
                         "FAMILY A DIAGNOSTIC: GET_EVIDENCE_BUNDLE returned null",

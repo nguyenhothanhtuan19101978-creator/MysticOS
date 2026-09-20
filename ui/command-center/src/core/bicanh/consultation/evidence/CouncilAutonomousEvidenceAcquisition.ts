@@ -2,88 +2,83 @@ import {
   CouncilEvidenceNeedDetector,
 } from "./CouncilEvidenceNeedDetector";
 
-
 import {
   CouncilEvidenceRequestPlanner,
 } from "./CouncilEvidenceRequestPlanner";
-
 
 import {
   CouncilEvidenceRequestInvocation,
 } from "./CouncilEvidenceRequestInvocation";
 
-
-import {
-  CouncilBicanhEvidenceRetrievalSurface,
-} from "./CouncilBicanhEvidenceRetrievalSurface";
-
-
 import type {
   CouncilEvidenceNeed,
 } from "./CouncilEvidenceNeedContract";
-
 
 import type {
   CouncilEvidenceRequest,
 } from "./CouncilEvidenceRequestContract";
 
-
 import type {
   CouncilEvidenceResponse,
 } from "./CouncilEvidenceResponseContract";
-
 
 import type {
   CouncilAutonomousEvidenceAcquisitionInput,
   CouncilAutonomousEvidenceAcquisitionResult,
 } from "./CouncilAutonomousEvidenceAcquisitionContract";
 
-
 import type {
   CouncilBicanhCodeEvidenceProvider,
 } from "../../evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
 
+import {
+  DefaultCouncilBicanhEvidenceResourceDiscovery,
+} from "../../evidence/discovery/CouncilBicanhEvidenceResourceDiscovery";
+
+import {
+  NodeCouncilBicanhEvidenceResourceCatalog,
+} from "../../evidence/discovery/NodeCouncilBicanhEvidenceResourceCatalog";
+
+import type {
+  CouncilBicanhEvidenceResourceDiscovery,
+} from "../../evidence/discovery/CouncilBicanhEvidenceResourceDiscoveryContract";
 
 export class CouncilAutonomousEvidenceAcquisition {
-
+  private readonly resourceDiscovery:
+    CouncilBicanhEvidenceResourceDiscovery;
 
   private readonly needDetector =
     new CouncilEvidenceNeedDetector();
 
-
   private readonly requestPlanner =
     new CouncilEvidenceRequestPlanner();
-
-
-  private readonly retrieval =
-    new CouncilBicanhEvidenceRetrievalSurface();
-
 
   private readonly invocation:
     CouncilEvidenceRequestInvocation;
 
-
   constructor(
-    codeEvidenceProvider?:
-      CouncilBicanhCodeEvidenceProvider,
+    codeEvidenceProvider?: CouncilBicanhCodeEvidenceProvider,
+    resourceDiscovery:
+      CouncilBicanhEvidenceResourceDiscovery =
+        new DefaultCouncilBicanhEvidenceResourceDiscovery(
+          new NodeCouncilBicanhEvidenceResourceCatalog(),
+        ),
   ) {
+    this.resourceDiscovery =
+      resourceDiscovery;
 
     this.invocation =
       new CouncilEvidenceRequestInvocation(
         codeEvidenceProvider,
       );
-
   }
-
 
   detectNeed(
     input:
       CouncilAutonomousEvidenceAcquisitionInput,
   ):
     CouncilEvidenceNeed {
-
     return this.needDetector.detect({
-
       checkpoint:
         input.checkpoint,
 
@@ -111,58 +106,67 @@ export class CouncilAutonomousEvidenceAcquisition {
 
       evidenceComplete:
         input.evidenceComplete === true,
-
     });
-
   }
 
-
-  private resolveResource(
+  private async resolveResource(
     input:
       CouncilAutonomousEvidenceAcquisitionInput,
   ):
-    string | undefined {
-
+    Promise<string | undefined> {
+    /*
+     * An explicitly supplied resource remains authoritative for
+     * the current request. Discovery is only required when the
+     * caller has not supplied one.
+     */
     if (input.resource) {
       return input.resource;
     }
 
-
-    const retrieval =
-      this.retrieval.retrieve({
-
+    const discovery =
+      await this.resourceDiscovery.discover({
         requester:
           input.requester,
 
-        query:
+        workId:
+          input.workId,
+
+        objective:
+          input.objective,
+
+        question:
           input.question,
 
+        checkpoint:
+          input.checkpoint,
       });
-
-
+console.log("=== AUTONOMOUS EVIDENCE DISCOVERY ===");
+console.log(
+  JSON.stringify(
+    {
+      objective: input.objective,
+      question: input.question,
+      checkpoint: input.checkpoint,
+      available: discovery.available,
+      candidates: discovery.candidates,
+    },
+    null,
+    2,
+  ),
+);
     if (
-      retrieval.matches.length === 0
+      !discovery.available ||
+      discovery.candidates.length === 0
     ) {
       return undefined;
     }
 
-
-    const bestMatch =
-      retrieval.matches.reduce(
-        (
-          best,
-          current,
-        ) =>
-          current.relevance > best.relevance
-            ? current
-            : best,
-      );
-
-
-    return bestMatch.resource;
-
+    /*
+     * Discovery already orders candidates by relevance.
+     * Council therefore consumes the highest-ranked candidate.
+     */
+    return discovery.candidates[0]?.resource;
   }
-
 
   planRequest(
     input:
@@ -170,18 +174,16 @@ export class CouncilAutonomousEvidenceAcquisition {
 
     need:
       CouncilEvidenceNeed,
+
+    resource?:
+      string,
   ):
     CouncilEvidenceRequest | null {
-
     if (!need.needed) {
-
       return null;
-
     }
 
-
     return this.requestPlanner.plan({
-
       requester:
         input.requester,
 
@@ -198,40 +200,32 @@ export class CouncilAutonomousEvidenceAcquisition {
         input.checkpoint,
 
       resource:
-        input.resource,
+        resource ?? input.resource,
 
       securityContext:
         input.securityContext,
 
       need,
-
     });
-
   }
-
 
   async requestEvidence(
     request:
       CouncilEvidenceRequest,
   ):
     Promise<CouncilEvidenceResponse> {
-
     return await this.invocation.invoke(
       request,
     );
-
   }
-
 
   async acquire(
     input:
       CouncilAutonomousEvidenceAcquisitionInput,
   ):
     Promise<CouncilAutonomousEvidenceAcquisitionResult> {
-
     const need =
       this.detectNeed(input);
-
 
     /*
      * Evidence is already authoritative, available, and complete.
@@ -239,9 +233,7 @@ export class CouncilAutonomousEvidenceAcquisition {
      * Council does not request evidence again.
      */
     if (!need.needed) {
-
       return {
-
         need,
 
         request:
@@ -258,26 +250,26 @@ export class CouncilAutonomousEvidenceAcquisition {
 
         bundle:
           null,
-
       };
-
     }
 
-
+    /*
+     * When no resource is supplied, Council autonomously asks
+     * the dedicated evidence-resource discovery boundary to
+     * identify an evidence resource.
+     */
     const resource =
-      this.resolveResource(
+      await this.resolveResource(
         input,
       );
 
-
     /*
      * Council must fail closed when neither the caller nor
-     * Bicanh retrieval can identify an evidence resource.
+     * autonomous resource discovery can identify an evidence
+     * resource.
      */
     if (!resource) {
-
       return {
-
         need,
 
         request:
@@ -294,28 +286,18 @@ export class CouncilAutonomousEvidenceAcquisition {
 
         bundle:
           null,
-
       };
-
     }
-
 
     const request =
       this.planRequest(
-        {
-          ...input,
-
-          resource,
-
-        },
+        input,
         need,
+        resource,
       );
 
-
     if (request === null) {
-
       return {
-
         need,
 
         request:
@@ -332,30 +314,59 @@ export class CouncilAutonomousEvidenceAcquisition {
 
         bundle:
           null,
-
       };
-
     }
-
 
     /*
      * Council requests authoritative evidence through the
      * Council <-> Bicanh Consultation Channel.
      */
     const response =
-      await this.requestEvidence(
-        request,
-      );
+  await this.requestEvidence(
+    request,
+  );
 
+console.log(
+  "=== AUTONOMOUS EVIDENCE RESPONSE DIAGNOSTIC ===",
+  JSON.stringify(
+    {
+      accepted:
+        response.accepted,
 
-    const available =
-      response.available === true
-      &&
-      response.bundle !== null;
+      available:
+        response.available,
 
+      hasBundle:
+        response.bundle !== null,
+
+      reason:
+        response.reason,
+
+      requestResource:
+        request.resource,
+
+      requestRequester:
+        request.requester,
+
+      requestCheckpoint:
+        request.checkpoint,
+
+      requestWorkId:
+        request.workId,
+
+      requestSecurityContext:
+        request.securityContext,
+    },
+    null,
+    2,
+  ),
+);
+
+const available =
+  response.available === true &&
+  response.bundle !== null;
 
     return {
-
       need,
 
       request,
@@ -363,21 +374,16 @@ export class CouncilAutonomousEvidenceAcquisition {
       response,
 
       acquired:
-        response.accepted === true
-        &&
+        response.accepted === true &&
         available,
 
       available,
 
       bundle:
         response.bundle,
-
     };
-
   }
-
 }
-
 
 export const councilAutonomousEvidenceAcquisition =
   new CouncilAutonomousEvidenceAcquisition();

@@ -43,7 +43,23 @@ export class CouncilEvidenceRequestInvocation {
         resource: request.resource,
         securityContext: request.securityContext,
       });
-
+console.log(
+  "=== AUTONOMOUS EVIDENCE SUPPLY DIAGNOSTIC ===",
+  JSON.stringify(
+    {
+      accepted: supplied.accepted,
+      availability: supplied.availability,
+      grounding: supplied.grounding,
+      reason: supplied.reason,
+      resource: request.resource,
+      requester: request.requester,
+      checkpoint: request.checkpoint,
+      work: request.work,
+    },
+    null,
+    2,
+  ),
+);
     
     const bundle =
       supplied.evidence as CouncilBicanhEvidenceBundle | null;

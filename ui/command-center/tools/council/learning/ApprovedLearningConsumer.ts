@@ -1,7 +1,4 @@
-import {
-    ProposalStorage,
-} from "./ProposalStorage";
-
+import { ProposalStorage } from "./ProposalStorage";
 import {
     CouncilWorkIntentQueue,
     councilWorkIntentQueue,
@@ -9,7 +6,6 @@ import {
 
 export class ApprovedLearningConsumer {
     private readonly storage: ProposalStorage;
-
     private readonly queue: CouncilWorkIntentQueue;
 
     constructor(
@@ -21,29 +17,24 @@ export class ApprovedLearningConsumer {
     }
 
     publishApprovedLearning(): number {
-        const approved =
-            this.storage.listApproved();
+        const approved = this.storage.listApproved();
 
         for (const item of approved) {
-            const proposal =
-                item.document;
+            const proposal = item.document;
 
             this.queue.publish({
-                intentId:
-                    `LEARNING-${proposal.id}`,
-
-                requester:
-                    "COUNCIL-LEARNING",
-
+                intentId: `LEARNING-${proposal.id}`,
+                requester: "COUNCIL-LEARNING",
                 objective:
                     "Execute Founder-approved Council learning operationally.",
-
-                question:
-                    "Apply the approved learning through the canonical Council Work pipeline and determine the next operational continuation.",
-
-                checkpoint:
-                    `LEARNING-${proposal.id}`,
-                
+                question: [
+                    "Apply the approved learning through the canonical Council Work pipeline.",
+                    `Lessons: ${proposal.proposal.lessons.join("; ")}`,
+                    `Improvement areas: ${proposal.proposal.improvementAreas.join("; ")}`,
+                    `Recommendations: ${proposal.proposal.recommendations.join("; ")}`,
+                    "Determine the next operational continuation using authoritative evidence.",
+                ].join(" "),
+                checkpoint: `LEARNING-${proposal.id}`,
             });
         }
 

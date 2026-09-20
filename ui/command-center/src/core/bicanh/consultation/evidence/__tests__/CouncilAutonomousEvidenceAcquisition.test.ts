@@ -1,6 +1,7 @@
 import {
   createTestSecurityContext,
 } from "../../../../security/context/__tests__/createTestSecurityContext";
+
 import {
   describe,
   expect,
@@ -8,11 +9,9 @@ import {
   beforeEach,
 } from "vitest";
 
-
 import {
   councilAutonomousEvidenceAcquisition,
 } from "../CouncilAutonomousEvidenceAcquisition";
-
 
 import {
   bootCommunication,
@@ -23,10 +22,9 @@ import {
 } from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-016 â€” Council Autonomous Evidence Acquisition",
+  "MCK-BI-CANH-CONSULTATION-016 — Council Autonomous Evidence Acquisition",
   () => {
-        beforeEach(async () => {
-
+    beforeEach(async () => {
       document.body.innerHTML = `
         <main>
           <h1>MysticOS</h1>
@@ -37,10 +35,9 @@ describe(
         </main>
       `;
 
-
       await bootCommunication(
-  new NodeCouncilBicanhEvidenceFileProvider(),
-);
+        new NodeCouncilBicanhEvidenceFileProvider(),
+      );
     });
 
     /*
@@ -50,7 +47,6 @@ describe(
      * the same Council context.
      */
     const baseInput = {
-
       requester:
         "COUNCIL",
 
@@ -61,34 +57,30 @@ describe(
         "Validate autonomous evidence acquisition readiness.",
 
       question:
-  "Which renderer implementation should Council inspect?",
+        "Which renderer implementation should Council inspect?",
 
       checkpoint:
         "MCK-BI-CANH-CONSULTATION-016",
 
       resource:
         "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
-
     };
 
-
     it(
-      "Council detects missing evidence, plans a request, requests BÃ­ Cáº£nh evidence, and receives a real bundle",
+      "Council detects missing evidence, plans a request, requests Bí Cảnh evidence, and receives a real bundle",
       async () => {
-
         const result =
           await councilAutonomousEvidenceAcquisition.acquire({
-            securityContext: createTestSecurityContext(),
+            securityContext:
+              createTestSecurityContext(),
+
             ...baseInput,
-
           });
-
 
         expect(
           result,
         )
           .toBeDefined();
-
 
         expect(
           result.need.needed,
@@ -97,13 +89,11 @@ describe(
             true,
           );
 
-
         expect(
           result.request,
         )
           .not
           .toBeNull();
-
 
         expect(
           result.request?.kind,
@@ -112,13 +102,11 @@ describe(
             "COUNCIL_EVIDENCE_REQUEST",
           );
 
-
         expect(
           result.response,
         )
           .not
           .toBeNull();
-
 
         expect(
           result.response?.kind,
@@ -127,14 +115,12 @@ describe(
             "COUNCIL_EVIDENCE_RESPONSE",
           );
 
-
         expect(
           result.response?.accepted,
         )
           .toBe(
             true,
           );
-
 
         expect(
           result.available,
@@ -143,6 +129,70 @@ describe(
             true,
           );
 
+        expect(
+          result.acquired,
+        )
+          .toBe(
+            true,
+          );
+
+        expect(
+          result.bundle,
+        )
+          .not
+          .toBeNull();
+
+        expect(
+          result.bundle?.kind,
+        )
+          .toBe(
+            "COUNCIL_BICANH_EVIDENCE_BUNDLE",
+          );
+      },
+    );
+
+    it(
+      "discovers the canonical Bí Cảnh evidence resource when resource is not supplied",
+      async () => {
+        const result =
+          await councilAutonomousEvidenceAcquisition.acquire({
+            securityContext:
+              createTestSecurityContext(),
+
+            ...baseInput,
+
+            resource:
+              undefined,
+
+            question:
+              "Which authoritative Council consultation evidence resource should Council inspect?",
+          });
+
+        expect(
+          result.request,
+        )
+          .not
+          .toBeNull();
+
+        expect(
+          result.request?.resource,
+        )
+          .toBe(
+            "evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt",
+          );
+
+        expect(
+          result.response,
+        )
+          .not
+          .toBeNull();
+
+        expect(
+          result.available,
+        )
+          .toBe(
+            true,
+          );
 
         expect(
           result.acquired,
@@ -151,67 +201,22 @@ describe(
             true,
           );
 
-
         expect(
           result.bundle,
         )
           .not
           .toBeNull();
-
-
-        expect(
-          result.bundle?.kind,
-        )
-          .toBe(
-            "COUNCIL_BICANH_EVIDENCE_BUNDLE",
-          );
-
       },
     );
-    it(
-  "discovers an evidence resource from the Council question when resource is not supplied",
-  async () => {
-
-    const result =
-      await councilAutonomousEvidenceAcquisition.acquire({
-
-        securityContext:
-          createTestSecurityContext(),
-
-        ...baseInput,
-
-        resource:
-          undefined,
-
-        question:
-          "Which renderer implementation should Council inspect?",
-
-      });
-
-    expect(result.request).not.toBeNull();
-
-    expect(result.request?.resource).toBe(
-      "src/ui/mystic-space/render3d/components/MysticReality3DRenderer.tsx",
-    );
-
-    expect(result.response).not.toBeNull();
-    
-    expect(result.available).toBe(true);
-
-    expect(result.acquired).toBe(true);
-
-    expect(result.bundle).not.toBeNull();
-
-  },
-);
 
     it(
       "does not request evidence again when current evidence is available and complete",
       async () => {
-
         const result =
           await councilAutonomousEvidenceAcquisition.acquire({
-            securityContext: createTestSecurityContext(),
+            securityContext:
+              createTestSecurityContext(),
+
             ...baseInput,
 
             evidenceAvailable:
@@ -219,9 +224,7 @@ describe(
 
             evidenceComplete:
               true,
-
           });
-
 
         expect(
           result.need.needed,
@@ -229,7 +232,6 @@ describe(
           .toBe(
             false,
           );
-
 
         expect(
           result.need.reason,
@@ -238,7 +240,6 @@ describe(
             "Evidence is available and complete.",
           );
 
-
         expect(
           result.request,
         )
@@ -246,14 +247,12 @@ describe(
             null,
           );
 
-
         expect(
           result.response,
         )
           .toBe(
             null,
           );
-
 
         expect(
           result.acquired,
@@ -262,7 +261,6 @@ describe(
             false,
           );
 
-
         expect(
           result.available,
         )
@@ -270,25 +268,23 @@ describe(
             true,
           );
 
-
         expect(
           result.bundle,
         )
           .toBe(
             null,
           );
-
       },
     );
-
 
     it(
       "requests evidence when current evidence is available but incomplete",
       async () => {
-
         const result =
           await councilAutonomousEvidenceAcquisition.acquire({
-            securityContext: createTestSecurityContext(),
+            securityContext:
+              createTestSecurityContext(),
+
             ...baseInput,
 
             evidenceAvailable:
@@ -296,9 +292,7 @@ describe(
 
             evidenceComplete:
               false,
-
           });
-
 
         expect(
           result.need.needed,
@@ -306,7 +300,6 @@ describe(
           .toBe(
             true,
           );
-
 
         expect(
           result.need.reason,
@@ -315,20 +308,17 @@ describe(
             "Evidence is available but incomplete.",
           );
 
-
         expect(
           result.request,
         )
           .not
           .toBeNull();
 
-
         expect(
           result.response,
         )
           .not
           .toBeNull();
-
 
         expect(
           result.response?.accepted,
@@ -337,14 +327,12 @@ describe(
             true,
           );
 
-
         expect(
           result.available,
         )
           .toBe(
             true,
           );
-
 
         expect(
           result.acquired,
@@ -353,7 +341,6 @@ describe(
             true,
           );
 
-
         expect(
           result.bundle,
         )
@@ -361,22 +348,19 @@ describe(
           .toBe(
             null,
           );
-
       },
     );
-
 
     it(
       "requests evidence when no authoritative evidence state is supplied",
       async () => {
-
         const result =
           await councilAutonomousEvidenceAcquisition.acquire({
-            securityContext: createTestSecurityContext(),
+            securityContext:
+              createTestSecurityContext(),
+
             ...baseInput,
-
           });
-
 
         expect(
           result.need.needed,
@@ -385,7 +369,6 @@ describe(
             true,
           );
 
-
         expect(
           result.need.reason,
         )
@@ -393,20 +376,17 @@ describe(
             "Evidence is unavailable.",
           );
 
-
         expect(
           result.request,
         )
           .not
           .toBeNull();
 
-
         expect(
           result.response,
         )
           .not
           .toBeNull();
-
 
         expect(
           result.response?.accepted,
@@ -415,14 +395,12 @@ describe(
             true,
           );
 
-
         expect(
           result.available,
         )
           .toBe(
             true,
           );
-
 
         expect(
           result.acquired,
@@ -431,7 +409,6 @@ describe(
             true,
           );
 
-
         expect(
           result.bundle,
         )
@@ -439,9 +416,7 @@ describe(
           .toBe(
             null,
           );
-
       },
     );
-
   },
 );
