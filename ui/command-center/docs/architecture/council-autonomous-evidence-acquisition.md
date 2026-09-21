@@ -1,4 +1,4 @@
-﻿# MysticOS — Council Autonomous Evidence Acquisition
+# MysticOS — Council Autonomous Evidence Acquisition
 # ARCHITECTURE MAP / SOURCE OF TRUTH
 
 Architecture ID:
@@ -84,7 +84,7 @@ Founder/governance boundary. Must not become routine automation dependency.
 |---|---|---|
 | DemandCandidate | 🟢 VERIFIED | KEEP |
 | DemandCandidateQualification | 🟢 VERIFIED | KEEP |
-| ProductionDemandFormationBoundary | 🟢 VERIFIED / 🔵 INCOMPLETE | BUILD upstream adapter |
+| ProductionDemandFormationBoundary | 🟢 VERIFIED | KEEP |
 | CouncilWorkIntent | 🟢 VERIFIED | KEEP |
 | CouncilWorkIntentQueue | 🟢 VERIFIED | KEEP |
 | CouncilAutonomousActivation | 🟢 VERIFIED | KEEP |
@@ -94,27 +94,49 @@ Founder/governance boundary. Must not become routine automation dependency.
 | Evidence Bundle | 🟢 VERIFIED | KEEP |
 | Evidence Authority | 🟢 VERIFIED | KEEP |
 | Decision Context | 🟢 VERIFIED | KEEP |
-| Real Production Demand Source | 🔵 MISSING | PRIMARY NEXT TARGET |
+| Real Production Demand Source | 🟢 VERIFIED | KEEP |
 | Post-boot activation trigger | 🔵 REQUIRED | BUILD AFTER SOURCE |
 | Dedup / storm protection | 🔵 REQUIRED | BUILD AFTER SOURCE |
-| End-to-end autonomous demand test | 🔵 REQUIRED | BUILD AFTER pipeline |
+| End-to-end autonomous demand test | 🟢 VERIFIED | KEEP / MAINTAIN |
 
 ---
 
-## 4. PRIMARY MISSING EDGE
+## 4. VERIFIED PRODUCTION SIGNAL LIFECYCLE
 
-The main unresolved architectural edge is:
+The previously unresolved upstream edge is now proven:
 
-REAL PRODUCTION SIGNAL
+ProductionStrategicSignalRuntime
         ↓
-        ?
+StrategicProductionObjectiveSource
+        ↓
+StrategicAwarenessSurfaceProvider
+        ↓
+StrategicAwarenessDemandProducer
         ↓
 DemandCandidate
+        ↓
+ProductionDemandFormationBoundary
+        ↓
+CouncilWorkIntent
+        ↓
+CouncilWorkIntentQueue
 
-This is the only primary upstream gap currently authorized
-for investigation.
+ProductionDemandFormationBoundary qualifies the candidate and
+fails closed when demand semantics are insufficient.
 
-Do not create another demand source before this edge is resolved.
+Production proof:
+
+src/core/council/work/__tests__/ProductionRealityDemandActivation.e2e.production.test.ts
+
+The production E2E proves that a published production strategic signal
+becomes a Council work intent, activates autonomous Council Work,
+acquires real evidence, verifies evidence authority, and produces
+Decision Context.
+
+Therefore the primary upstream gap is RESOLVED.
+
+Do not create another demand source merely because an alternate
+production-like signal exists.
 
 ---
 
@@ -592,16 +614,39 @@ No routine Founder intervention.
 Architecture ID:
 MCK-COUNCIL-AUTONOMOUS-EVIDENCE-ARCHITECTURE-001
 
-Current task:
+Completed:
 TRACE REAL PRODUCTION SIGNAL → DemandCandidate
 
-Current investigation:
-CouncilBicanhRealityInspectionInvocation
+Verified production lifecycle:
+ProductionStrategicSignalRuntime
+→ StrategicProductionObjectiveSource
+→ StrategicAwarenessSurfaceProvider
+→ StrategicAwarenessDemandProducer
+→ DemandCandidate
+→ ProductionDemandFormationBoundary
+→ CouncilWorkIntent
+→ CouncilWorkIntentQueue
+→ CouncilAutonomousActivation
+→ CouncilWorkLoop
+→ Reality Inspection
+→ Bí Cảnh Evidence Providers
+→ Evidence Bundle
+→ Evidence Authority
+→ Decision Context
+→ Assessment
+
+Proof:
+src/core/council/work/__tests__/ProductionRealityDemandActivation.e2e.production.test.ts
+
+Current classification:
+🟢 VERIFIED
 
 Next action:
-Trace production caller and issue lifecycle.
+Maintain production-to-Council autonomous activation proof.
 
-Do not broaden search until this edge is classified.
+Do not connect Reality Inspection issue output to Council Demand Formation
+without a separate verified production lifecycle, provenance, semantics,
+and end-to-end proof.
 
 ---
 

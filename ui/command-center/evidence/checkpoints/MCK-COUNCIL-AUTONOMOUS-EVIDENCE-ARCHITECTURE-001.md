@@ -1,4 +1,4 @@
-﻿# MCK-COUNCIL-AUTONOMOUS-EVIDENCE-ARCHITECTURE-001
+# MCK-COUNCIL-AUTONOMOUS-EVIDENCE-ARCHITECTURE-001
 
 Status: ACTIVE ARCHITECTURE CHECKPOINT
 Canonical map:
@@ -63,15 +63,36 @@ Demand formation primitives exist:
 - DemandCandidateQualification
 - ProductionDemandFormationBoundary
 
-Current critical gap:
+Previous critical gap:
 
 REAL PRODUCTION SIGNAL
         ↓
-        ??? 
+        ???
         ↓
 DemandCandidate
 
-This is the next architectural problem to solve.
+STATUS: RESOLVED.
+
+Verified lifecycle:
+
+ProductionStrategicSignalRuntime
+        ↓
+StrategicProductionObjectiveSource
+        ↓
+StrategicAwarenessSurfaceProvider
+        ↓
+StrategicAwarenessDemandProducer
+        ↓
+DemandCandidate
+        ↓
+ProductionDemandFormationBoundary
+        ↓
+CouncilWorkIntent
+        ↓
+CouncilWorkIntentQueue
+
+Production E2E proof:
+src/core/council/work/__tests__/ProductionRealityDemandActivation.e2e.production.test.ts
 
 ## CURRENT SOURCE CLASSIFICATION
 
@@ -87,8 +108,8 @@ This is the next architectural problem to solve.
 
 🟡 TRACE / UNCERTAIN
 - CouncilBicanhRealityInspection
-- exact production lifecycle feeding Reality Inspection
-- any real production signal capable of forming a complete DemandCandidate
+- any alternate production lifecycle feeding Reality Inspection
+- alternate signals not yet proven as complete DemandCandidate sources
 
 ⚫ DO NOT CONNECT
 - generic WorldEventBus
