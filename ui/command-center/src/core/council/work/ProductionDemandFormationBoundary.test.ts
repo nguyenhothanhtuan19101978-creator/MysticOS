@@ -15,7 +15,8 @@ import type {
 } from "./CouncilWorkIntentSource";
 
 class RecordingIntentQueue
-implements CouncilWorkIntentSource {
+  implements CouncilWorkIntentSource
+{
   readonly published: CouncilWorkIntent[] = [];
 
   publish(intent: CouncilWorkIntent): void {
@@ -51,7 +52,7 @@ describe("Council Production Demand Formation", () => {
     expect(formation.form(surface)).toEqual({
       status: "WAIT",
       reason: "INSUFFICIENT_DEMAND_SEMANTICS",
-  });
+    });
   });
 
   it("forms a CouncilWorkIntent only when the signal carries complete demand semantics", () => {
@@ -125,6 +126,7 @@ describe("Council Production Demand Formation", () => {
       },
     ]);
   });
+
   it("does not publish when demand semantics are insufficient", () => {
     const surface: StrategicAwarenessSurface = {
       surfaceId: "surface-test-004",
@@ -156,7 +158,7 @@ describe("Council Production Demand Formation", () => {
 
     expect(queue.published).toEqual([]);
   });
-  
+
   it("forms and publishes a qualified DemandCandidate without parsing a surface message", () => {
     const candidate: DemandCandidate = {
       candidateId: "candidate-boundary-001",
@@ -190,5 +192,44 @@ describe("Council Production Demand Formation", () => {
 
     expect(queue.published).toHaveLength(1);
   });
-});
 
+  it("suppresses the same DemandCandidate from being published twice", () => {
+    const candidate: DemandCandidate = {
+      candidateId: "candidate-boundary-duplicate-001",
+      issue: "missing-runtime-evidence",
+      target: "CouncilRuntime",
+      provenance: "StrategicRuntime",
+      evidencePath: "runtime://council",
+      objective: "verify-runtime-evidence",
+      question:
+        "What runtime evidence is currently available for CouncilRuntime?",
+      checkpoint: "MCK-DEMAND-DUPLICATE-001",
+    };
+
+    const queue = new RecordingIntentQueue();
+    const boundary = new ProductionDemandFormationBoundary();
+
+    const firstResult = boundary.submitCandidate(candidate, queue);
+    const secondResult = boundary.submitCandidate(candidate, queue);
+
+    expect(firstResult).toEqual({
+      status: "FORM",
+      intent: {
+        intentId: "candidate-boundary-duplicate-001",
+        requester: "StrategicRuntime",
+        objective: "verify-runtime-evidence",
+        question:
+          "What runtime evidence is currently available for CouncilRuntime?",
+        checkpoint: "MCK-DEMAND-DUPLICATE-001",
+        resource: "runtime://council",
+      },
+    });
+
+    expect(secondResult).toEqual({
+      status: "WAIT",
+      reason: "DUPLICATE_DEMAND",
+    });
+
+    expect(queue.published).toHaveLength(1);
+  });
+});

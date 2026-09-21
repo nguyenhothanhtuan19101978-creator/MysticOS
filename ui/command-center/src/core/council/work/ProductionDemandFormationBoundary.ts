@@ -8,7 +8,9 @@ import {
 export type ProductionDemandFormationResult =
   | {
       readonly status: "WAIT";
-      readonly reason: "INSUFFICIENT_DEMAND_SEMANTICS";
+      readonly reason:
+        | "INSUFFICIENT_DEMAND_SEMANTICS"
+        | "DUPLICATE_DEMAND";
     }
   | {
       readonly status: "FORM";
@@ -30,6 +32,8 @@ type DemandFields = {
 };
 
 export class ProductionDemandFormationBoundary {
+  private readonly formedCandidateIds = new Set<string>();
+
   form(
     surface: StrategicAwarenessSurface,
   ): ProductionDemandFormationResult {
@@ -88,9 +92,19 @@ export class ProductionDemandFormationBoundary {
   ): ProductionDemandFormationResult {
     const result = qualifyDemandCandidate(candidate);
 
-    if (result.status === "FORM") {
-      queue.publish(result.intent);
+    if (result.status !== "FORM") {
+      return result;
     }
+
+    if (this.formedCandidateIds.has(candidate.candidateId)) {
+      return {
+        status: "WAIT",
+        reason: "DUPLICATE_DEMAND",
+      };
+    }
+
+    this.formedCandidateIds.add(candidate.candidateId);
+    queue.publish(result.intent);
 
     return result;
   }

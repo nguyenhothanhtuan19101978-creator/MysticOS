@@ -95,7 +95,7 @@ Founder/governance boundary. Must not become routine automation dependency.
 | Evidence Authority | 🟢 VERIFIED | KEEP |
 | Decision Context | 🟢 VERIFIED | KEEP |
 | Real Production Demand Source | 🟢 VERIFIED | KEEP |
-| Post-boot activation trigger | 🔵 REQUIRED | BUILD AFTER SOURCE |
+| Post-boot activation trigger | 🟢 VERIFIED | KEEP |
 | Dedup / storm protection | 🔵 REQUIRED | BUILD AFTER SOURCE |
 | End-to-end autonomous demand test | 🟢 VERIFIED | KEEP / MAINTAIN |
 

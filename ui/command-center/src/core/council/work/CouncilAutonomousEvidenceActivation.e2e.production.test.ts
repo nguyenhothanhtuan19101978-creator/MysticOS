@@ -1,4 +1,6 @@
 import {
+  afterAll,
+  beforeAll,
   describe,
   expect,
   it,
@@ -29,15 +31,32 @@ import type {
   CouncilWorkResult,
 } from "./CouncilWorkContract";
 
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+
+import {
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../test/e2e/ViteE2ERuntime";
+
 describe(
   "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-ACTIVATION-E2E",
   () => {
+    beforeAll(async () => {
+      await startViteE2ERuntime();
+    });
+
+    afterAll(async () => {
+      await stopViteE2ERuntime();
+    });
 
     it(
       "carries an autonomous Council intent through real evidence acquisition and Decision Context",
       async () => {
-
-        await bootCommunication();
+        await bootCommunication(
+          new NodeCouncilBicanhEvidenceFileProvider(),
+        );
 
         const securityContext =
           createTestSecurityContext();
@@ -46,7 +65,6 @@ describe(
           new CouncilWorkIntentQueue();
 
         queue.publish({
-
           intentId:
             "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-ACTIVATION-E2E-001",
 
@@ -80,7 +98,6 @@ describe(
             );
 
         try {
-
           const activation =
             new CouncilAutonomousActivation(
               queue,
@@ -99,10 +116,12 @@ describe(
 
           const result =
             activationResult.result as CouncilWorkResult;
-console.log(
-  "=== AUTONOMOUS ACTIVATION RESULT ===",
-  JSON.stringify(result, null, 2),
-);
+
+          console.log(
+            "=== AUTONOMOUS ACTIVATION RESULT ===",
+            JSON.stringify(result, null, 2),
+          );
+
           expect(
             result.kind,
           ).toBe(
@@ -129,7 +148,8 @@ console.log(
           expect(
             firstIteration.response.evidenceAvailable,
           ).toBe(true);
-                    expect(
+
+          expect(
             firstIteration.response.authority.authoritative,
           ).toBe(true);
 
@@ -148,22 +168,22 @@ console.log(
           );
 
           expect(
-  firstIteration.response.fileEvidenceContent,
-).toBeTypeOf("string");
+            firstIteration.response.fileEvidenceContent,
+          ).toBeTypeOf("string");
 
-expect(
-  firstIteration.response.fileEvidenceContent?.length,
-).toBeGreaterThan(0);
+          expect(
+            firstIteration.response.fileEvidenceContent?.length,
+          ).toBeGreaterThan(0);
 
-expect(
-  firstIteration.response.decisionContext?.evidence,
-).toBeDefined();
+          expect(
+            firstIteration.response.decisionContext?.evidence,
+          ).toBeDefined();
 
-expect(
-  firstIteration.response.decisionContext?.evidence.fileEvidenceContent,
-).toBe(
-  firstIteration.response.fileEvidenceContent,
-);
+          expect(
+            firstIteration.response.decisionContext?.evidence.fileEvidenceContent,
+          ).toBe(
+            firstIteration.response.fileEvidenceContent,
+          );
 
           expect(
             firstIteration.response.decisionContext,
@@ -188,9 +208,7 @@ expect(
           expect(
             queue.size(),
           ).toBe(0);
-
         } finally {
-
           contextSpy.mockRestore();
 
           void originalContext;

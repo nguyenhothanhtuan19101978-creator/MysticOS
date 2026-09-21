@@ -1,10 +1,17 @@
 import {
+  afterAll,
+  beforeAll,
   beforeEach,
   describe,
   expect,
   it,
   vi,
 } from "vitest";
+
+import {
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../../test/e2e/ViteE2ERuntime";
 
 import {
   ProductionStrategicSignalRuntime,
@@ -58,10 +65,13 @@ import type {
 import type {
   StrategicPlanningWorldStateProjection,
 } from "../../../world/constitution/StrategicPlanningWorldStateProjectionContract";
+
 import {
   CouncilAutonomousActivation,
   type CouncilAutonomousActivationResult,
 } from "../CouncilAutonomousActivation";
+
+
 class ProductionRealityAwarenessSignal
   implements StrategicAwarenessSurfaceSignal
 {
@@ -92,14 +102,27 @@ class ProductionRealityAwarenessSignal
   }
 }
 
+
 async function waitForActivationResult(
   getResult: () => CouncilAutonomousActivationResult | null,
+  getError: () => unknown,
   timeoutMs = 5000,
 ): Promise<CouncilAutonomousActivationResult> {
   const startedAt = Date.now();
 
   while (getResult() === null) {
-    if (Date.now() - startedAt >= timeoutMs) {
+    const error = getError();
+
+    if (
+      error !== null &&
+      error !== undefined
+    ) {
+      throw error;
+    }
+
+    if (
+      Date.now() - startedAt >= timeoutMs
+    ) {
       throw new Error(
         "Timed out waiting for Council autonomous activation result",
       );
@@ -113,9 +136,19 @@ async function waitForActivationResult(
   return getResult() as CouncilAutonomousActivationResult;
 }
 
+
 describe(
   "MCK-COUNCIL-PRODUCTION-DEMAND-AUTONOMOUS-ACTIVATION-E2E",
   () => {
+
+    beforeAll(async () => {
+      await startViteE2ERuntime();
+    });
+
+    afterAll(async () => {
+      await stopViteE2ERuntime();
+    });
+
     beforeEach(() => {
       vi.restoreAllMocks();
 
@@ -130,6 +163,7 @@ describe(
     it(
       "carries a real production signal through autonomous demand formation, runtime activation, real evidence acquisition, and Decision Context",
       async () => {
+
         await bootCommunication();
 
         const securityContext =
@@ -195,28 +229,48 @@ describe(
             new ProductionDemandFormationBoundary(),
             councilWorkIntentQueue,
           );
-       let activationResult: CouncilAutonomousActivationResult | null = null;
 
-const activation =
-  new CouncilAutonomousActivation(councilWorkIntentQueue);
+        let activationResult:
+          CouncilAutonomousActivationResult | null = null;
 
-const originalActivateNext =
-  activation.activateNext.bind(activation);
+        let activationError:
+          unknown = null;
 
-vi.spyOn(activation, "activateNext")
-  .mockImplementation(async () => {
-    const result =
-      await originalActivateNext();
+        const activation =
+          new CouncilAutonomousActivation(
+            councilWorkIntentQueue,
+          );
 
-    activationResult = result;
+        const originalActivateNext =
+          activation.activateNext.bind(
+            activation,
+          );
 
-    return result;
-  });
+        vi.spyOn(
+          activation,
+          "activateNext",
+        ).mockImplementation(
+          async () => {
+            try {
+              const result =
+                await originalActivateNext();
 
-const runtime =
-  new CouncilAutonomousWorkRuntime({
-    activation,
-  });
+              activationResult = result;
+
+              return result;
+            } catch (error) {
+              activationError = error;
+
+              throw error;
+            }
+          },
+        );
+
+        const runtime =
+          new CouncilAutonomousWorkRuntime({
+            activation,
+          });
+
         try {
           producer.start();
 
@@ -226,35 +280,42 @@ const runtime =
 
           runtime.start();
 
-const completedActivation =
-  await waitForActivationResult(
-    () => activationResult,
-  );
- expect(completedActivation.activated).toBe(true);
+          const completedActivation =
+            await waitForActivationResult(
+              () => activationResult,
+              () => activationError,
+            );
 
-expect(
-  completedActivation.result,
-).not.toBeNull();
+          expect(
+            completedActivation.activated,
+          ).toBe(true);
 
-expect(
-  completedActivation.result?.status,
-).toBe("COMPLETED");
+          expect(
+            completedActivation.result,
+          ).not.toBeNull();
 
-expect(
-  completedActivation.result?.finalResponse,
-).not.toBeNull();
+          expect(
+            completedActivation.result?.status,
+          ).toBe(
+            "COMPLETED",
+          );
 
-expect(
-  completedActivation.result?.finalResponse?.evidenceAvailable,
-).toBe(true);
+          expect(
+            completedActivation.result?.finalResponse,
+          ).not.toBeNull();
 
-expect(
-  completedActivation.result?.finalResponse?.authority.authoritative,
-).toBe(true);
+          expect(
+            completedActivation.result?.finalResponse?.evidenceAvailable,
+          ).toBe(true);
 
-expect(
-  completedActivation.result?.finalResponse?.decisionContext,
-).toBeDefined();
+          expect(
+            completedActivation.result?.finalResponse?.authority.authoritative,
+          ).toBe(true);
+
+          expect(
+            completedActivation.result?.finalResponse?.decisionContext,
+          ).toBeDefined();
+
         } finally {
           runtime.stop();
           producer.stop();
