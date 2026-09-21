@@ -231,7 +231,7 @@ describe(
         expect(
           request.resource,
         ).toBe(
-          "runtime://council",
+          "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
         );
 
         expect(

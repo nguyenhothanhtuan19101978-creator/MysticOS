@@ -552,6 +552,7 @@ describe(
             objective: "Test Council Work",
             question: "What remains to inspect?",
             checkpoint: "CHECKPOINT-001",
+            resource: "integration-test",
             maxIterations: 2,
             securityContext: createTestSecurityContext(),
           });
