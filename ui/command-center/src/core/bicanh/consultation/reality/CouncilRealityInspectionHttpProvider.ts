@@ -27,6 +27,12 @@ export class CouncilRealityInspectionHttpProvider
   }
 
   async inspect(): Promise<BrowserRealityProofArtifact> {
+    const startedAt = Date.now();
+
+    console.log("=== REALITY HTTP FETCH START ===", {
+      endpoint: this.endpoint,
+    });
+
     const response =
       await fetch(
         this.endpoint,
@@ -40,12 +46,25 @@ export class CouncilRealityInspectionHttpProvider
         },
       );
 
+    console.log("=== REALITY HTTP FETCH RESPONSE ===", {
+      status: response.status,
+      elapsedMs: Date.now() - startedAt,
+    });
+
     if (!response.ok) {
       throw new Error(
         `Reality inspection request failed: ${response.status}`,
       );
     }
 
-    return await response.json() as BrowserRealityProofArtifact;
+    const artifact =
+      await response.json() as BrowserRealityProofArtifact;
+
+    console.log("=== REALITY HTTP FETCH COMPLETE ===", {
+      elapsedMs: Date.now() - startedAt,
+      valid: artifact.valid,
+    });
+
+    return artifact;
   }
 }

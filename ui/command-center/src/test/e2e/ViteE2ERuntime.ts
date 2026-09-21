@@ -1,7 +1,7 @@
 import { createServer, type ViteDevServer } from "vite";
 import viteConfig from "../../../vite.config";
 
-const E2E_HOST = "127.0.0.1";
+const E2E_HOST = "localhost";
 const E2E_PORT = 5173;
 
 let server: ViteDevServer | null = null;
