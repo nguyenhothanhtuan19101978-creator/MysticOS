@@ -45,20 +45,25 @@ describe(
 
     payload: {
 
-      requester:
-        "COUNCIL",
+  workId:
+    "MCK-BI-CANH-CONSULTATION-015.4-WORK",
 
-      checkpoint:
-        "MCK-BI-CANH-CONSULTATION-015.4",
+  objective:
+    "Acquire verified evidence for the current dashboard state.",
 
-      question:
-        "Dashboard hiá»‡n táº¡i cÃ³ tráº¡ng thÃ¡i gÃ¬?",
+  requester:
+    "COUNCIL",
 
-      securityContext:
-        createTestSecurityContext(),
+  checkpoint:
+    "MCK-BI-CANH-CONSULTATION-015.4",
 
-    },
+  question:
+    "Dashboard hiện tại có trạng thái gì?",
 
+  securityContext:
+    createTestSecurityContext(),
+
+},
   });
 
 
@@ -351,8 +356,8 @@ expect(
           recalled[0].question,
         )
           .toBe(
-            "Dashboard hiá»‡n táº¡i cÃ³ tráº¡ng thÃ¡i gÃ¬?",
-          );
+  "Dashboard hiện tại có trạng thái gì?",
+);
 
 
         expect(

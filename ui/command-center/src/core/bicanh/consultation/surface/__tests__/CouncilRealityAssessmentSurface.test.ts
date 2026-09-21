@@ -33,17 +33,13 @@ describe(
 
 
         const state =
+
   await surface.get({
-
-    requester:
-      "COUNCIL",
-
-    checkpoint:
-      "CURRENT",
-
-    securityContext:
-      createCouncilConsultationTestSecurityContext(),
-
+    requester: "COUNCIL",
+    checkpoint: "CURRENT",
+    resource:
+      "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+    securityContext: createCouncilConsultationTestSecurityContext(),
   });
 
 

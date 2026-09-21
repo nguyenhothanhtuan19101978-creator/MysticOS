@@ -45,20 +45,25 @@ describe(
 
             payload: {
 
-              requester:
-                "COUNCIL",
+  workId:
+    "MCK-BI-CANH-CONSULTATION-015.5-WORK",
 
-              checkpoint:
-                "MCK-BI-CANH-CONSULTATION-015.5",
+  objective:
+    "Acquire verified evidence provenance for the current dashboard state.",
 
-              question:
-                "Dashboard hiện tại có trạng thái gì?",
+  requester:
+    "COUNCIL",
 
-              securityContext:
-                createTestSecurityContext(),
+  checkpoint:
+    "MCK-BI-CANH-CONSULTATION-015.5",
 
-            },
+  question:
+    "Dashboard hiện tại có trạng thái gì?",
 
+  securityContext:
+    createTestSecurityContext(),
+
+},
           });
 
 

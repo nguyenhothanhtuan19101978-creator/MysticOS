@@ -954,32 +954,26 @@ export async function bootCommunication(
   // Decision Context Working Memory
   //
 
-  queryBus.registerAsync(
+ queryBus.registerAsync(
   "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY",
   async (payload) => {
-
     const request =
       payload as {
         requester: string;
         checkpoint: string;
         question: string;
-        securityContext:
-          SecurityContext;
+        resource?: string;
+        securityContext: SecurityContext;
       };
 
-
-    if (
-      !request.securityContext
-    ) {
+    if (!request.securityContext) {
       throw new Error(
         "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY requires request-scoped SecurityContext",
       );
     }
 
-
     return await councilDecisionContextWorkingMemoryInvocation
       .invoke({
-
         requester:
           request.requester,
 
@@ -989,15 +983,14 @@ export async function bootCommunication(
         question:
           request.question,
 
+        resource:
+          request.resource,
+
         securityContext:
           request.securityContext,
-
       });
-
   },
 );
-
-
   /*
    * ============================================================
    * DECISION CONTEXT WORKING MEMORY RECALL

@@ -44,8 +44,8 @@ describe(
             checkpoint:
               "MCK-BI-CANH-CONSULTATION-015",
 
-            work:
-              "Validate autonomous evidence supply.",
+            
+              workId: "MCK-BI-CANH-CONSULTATION-SUPPLY-WORK",
 
             question:
               "What evidence is currently available?",

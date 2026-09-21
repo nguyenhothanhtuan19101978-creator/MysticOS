@@ -125,6 +125,8 @@ describe(
 
               question:
                 "Dashboard hiá»‡n táº¡i cÃ³ tráº¡ng thÃ¡i gÃ¬?",
+                resource:
+  "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
 
               securityContext,
 

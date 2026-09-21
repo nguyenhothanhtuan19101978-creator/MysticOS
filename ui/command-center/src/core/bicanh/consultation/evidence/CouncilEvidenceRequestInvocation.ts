@@ -1,4 +1,4 @@
-﻿import {
+import {
   CouncilAutonomousEvidenceSupply,
 } from "./supply/CouncilAutonomousEvidenceSupply";
 
@@ -18,49 +18,62 @@ import type {
   CouncilEvidenceResponse,
 } from "./CouncilEvidenceResponseContract";
 
+import {
+  DefaultCouncilBicanhEvidenceResourceDiscovery,
+} from "../../evidence/discovery/CouncilBicanhEvidenceResourceDiscovery";
+
+import {
+  NodeCouncilBicanhEvidenceResourceCatalog,
+} from "../../evidence/discovery/NodeCouncilBicanhEvidenceResourceCatalog";
+
 export class CouncilEvidenceRequestInvocation {
   private readonly codeEvidenceProvider?: CouncilBicanhCodeEvidenceProvider;
+
   private readonly evidenceSupply: CouncilAutonomousEvidenceSupply;
+
+  private readonly resourceDiscovery:
+    DefaultCouncilBicanhEvidenceResourceDiscovery;
 
   constructor(
     codeEvidenceProvider?: CouncilBicanhCodeEvidenceProvider,
     evidenceSupply: CouncilAutonomousEvidenceSupply =
       new CouncilAutonomousEvidenceSupply(),
+    resourceDiscovery: DefaultCouncilBicanhEvidenceResourceDiscovery =
+      new DefaultCouncilBicanhEvidenceResourceDiscovery(
+        new NodeCouncilBicanhEvidenceResourceCatalog(),
+      ),
   ) {
     this.codeEvidenceProvider = codeEvidenceProvider;
     this.evidenceSupply = evidenceSupply;
+    this.resourceDiscovery = resourceDiscovery;
   }
 
   async invoke(
     request: CouncilEvidenceRequest,
   ): Promise<CouncilEvidenceResponse> {
+    const discoveredResource =
+      request.resource ??
+      (
+        await this.resourceDiscovery.discover({
+          requester: request.requester,
+          workId: request.workId,
+          objective: request.objective,
+          question: request.question,
+          checkpoint: request.checkpoint,
+        })
+      ).candidates[0]?.resource;
+
     const supplied =
       await this.evidenceSupply.supply({
         requester: request.requester,
         checkpoint: request.checkpoint,
-        work: request.workId,
+        workId: request.workId,
+        objective: request.objective,
         question: request.question,
-        resource: request.resource,
+        resource: discoveredResource,
         securityContext: request.securityContext,
       });
-console.log(
-  "=== AUTONOMOUS EVIDENCE SUPPLY DIAGNOSTIC ===",
-  JSON.stringify(
-    {
-      accepted: supplied.accepted,
-      availability: supplied.availability,
-      grounding: supplied.grounding,
-      reason: supplied.reason,
-      resource: request.resource,
-      requester: request.requester,
-      checkpoint: request.checkpoint,
-      work: request.work,
-    },
-    null,
-    2,
-  ),
-);
-    
+
     const bundle =
       supplied.evidence as CouncilBicanhEvidenceBundle | null;
 

@@ -1303,5 +1303,122 @@
     "requiresFounderDecision": true,
     "decidedAt": "2026-09-20T06:57:07.631Z",
     "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1789989743189",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\docs\\constitution\\proposals\\proposal-1789989743185.json",
+      "proposal": {
+        "id": "TEST-LEARNING-FAMILY-A-1789989743184",
+        "createdAt": "2026-09-21T11:22:23.184Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "TEST-LEARNING-FAMILY-A-1789989743184",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-09-21T11:22:23.189Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-09-21T11:22:23.198Z",
+    "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1789991585643",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "C:\\Users\\Admin\\AppData\\Local\\Temp\\mysticos-learning-continuity-2a5brA\\proposal-1789991585638.json",
+      "proposal": {
+        "id": "CONTINUITY-1789991585633",
+        "createdAt": "2026-09-21T11:53:05.638Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "CONTINUITY-1789991585633",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-09-21T11:53:05.643Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-09-21T11:53:05.645Z",
+    "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1789991690921",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\docs\\constitution\\proposals\\proposal-1789991690916.json",
+      "proposal": {
+        "id": "TEST-LEARNING-FAMILY-A-1789991690915",
+        "createdAt": "2026-09-21T11:54:50.915Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "TEST-LEARNING-FAMILY-A-1789991690915",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-09-21T11:54:50.921Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-09-21T11:54:50.932Z",
+    "decidedBy": "FOUNDER"
   }
 ]

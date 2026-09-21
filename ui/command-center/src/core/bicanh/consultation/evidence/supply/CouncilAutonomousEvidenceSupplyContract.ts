@@ -25,7 +25,7 @@ export interface CouncilAutonomousEvidenceSupplyRequest {
   readonly checkpoint:
     string;
 
-  readonly work:
+  readonly workId:
     string;
 
   readonly question:
@@ -74,7 +74,7 @@ export interface CouncilAutonomousEvidenceSupplyResponse {
   readonly grounding:
     EvidenceSupplyGrounding;
 
-  readonly work:
+  readonly workId:
     string;
 
   readonly question:
@@ -93,3 +93,4 @@ export interface CouncilAutonomousEvidenceSupplyResponse {
     string;
 
 }
+

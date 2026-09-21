@@ -28,7 +28,7 @@ export class CouncilAutonomousEvidenceSupply {
     if (
       request.requester.trim().length === 0 ||
       request.checkpoint.trim().length === 0 ||
-      request.work.trim().length === 0 ||
+      request.workId.trim().length === 0 ||
       request.question.trim().length === 0
     ) {
 
@@ -52,9 +52,8 @@ export class CouncilAutonomousEvidenceSupply {
         grounding:
           "UNGROUNDED",
 
-        work:
-          request.work,
-
+        workId:
+  request.workId,
         question:
           request.question,
 
@@ -174,8 +173,8 @@ export class CouncilAutonomousEvidenceSupply {
             ? "GROUNDED"
             : "UNGROUNDED",
 
-        work:
-          request.work,
+        workId:
+          request.workId,
 
         question:
           request.question,
@@ -220,8 +219,8 @@ export class CouncilAutonomousEvidenceSupply {
         grounding:
           "UNGROUNDED",
 
-        work:
-          request.work,
+       workId:
+          request.workId,
 
         question:
           request.question,

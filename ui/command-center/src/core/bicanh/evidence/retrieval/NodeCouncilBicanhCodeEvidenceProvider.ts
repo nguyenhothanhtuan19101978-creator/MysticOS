@@ -13,9 +13,11 @@ import type {
   CouncilBicanhCodeEvidence,
   CouncilBicanhCodeEvidenceResult,
 } from "./CouncilBicanhCodeEvidenceContract.js";
+
 import type {
   CouncilBicanhCodeEvidenceProvider,
 } from "./CouncilBicanhCodeEvidenceProvider.js";
+
 const SOURCE_EXTENSIONS = new Set([
   ".ts",
   ".tsx",
@@ -34,7 +36,6 @@ const IGNORED_DIRECTORIES = new Set([
 const MAX_RESULTS = 8;
 const MAX_FILE_BYTES = 256 * 1024;
 const MAX_EVIDENCE_BYTES = 32 * 1024;
-
 
 export class NodeCouncilBicanhCodeEvidenceProvider
   implements CouncilBicanhCodeEvidenceProvider {
@@ -69,23 +70,10 @@ export class NodeCouncilBicanhCodeEvidenceProvider
         terms,
       );
 
-    if (exactCandidates.length > 0) {
-      return {
-        kind: "COUNCIL_BICANH_CODE_EVIDENCE",
-        available: true,
-        question,
-        root,
-        capturedAt,
-        results:
-          exactCandidates.slice(
-            0,
-            MAX_RESULTS,
-          ),
-      };
-    }
-
     const results:
-      CouncilBicanhCodeEvidenceResult[] = [];
+      CouncilBicanhCodeEvidenceResult[] = [
+        ...exactCandidates,
+      ];
 
     this.walkForContentMatches(
       root,
@@ -94,16 +82,25 @@ export class NodeCouncilBicanhCodeEvidenceProvider
       results,
     );
 
+    const deduplicatedResults =
+      this.deduplicateResults(
+        results,
+      ).slice(
+        0,
+        MAX_RESULTS,
+      );
+
     return {
       kind: "COUNCIL_BICANH_CODE_EVIDENCE",
-      available: results.length > 0,
+      available:
+        deduplicatedResults.length > 0,
       question,
       root,
       capturedAt,
-      results,
+      results:
+        deduplicatedResults,
     };
   }
-
 
   private findExactFileCandidates(
     root: string,
@@ -128,7 +125,6 @@ export class NodeCouncilBicanhCodeEvidenceProvider
 
     return candidates;
   }
-
 
   private findExactFiles(
     root: string,
@@ -270,7 +266,6 @@ export class NodeCouncilBicanhCodeEvidenceProvider
     }
   }
 
-
   private walkForContentMatches(
     root: string,
     directory: string,
@@ -405,6 +400,34 @@ export class NodeCouncilBicanhCodeEvidenceProvider
     }
   }
 
+  private deduplicateResults(
+    results: readonly CouncilBicanhCodeEvidenceResult[],
+  ): CouncilBicanhCodeEvidenceResult[] {
+
+    const seen =
+      new Set<string>();
+
+    const deduplicated:
+      CouncilBicanhCodeEvidenceResult[] = [];
+
+    for (const result of results) {
+
+      const key =
+        result.path
+          .toLowerCase();
+
+      if (
+        seen.has(key)
+      ) {
+        continue;
+      }
+
+      seen.add(key);
+      deduplicated.push(result);
+    }
+
+    return deduplicated;
+  }
 
   private extractTerms(
     question: string,
@@ -424,5 +447,4 @@ export class NodeCouncilBicanhCodeEvidenceProvider
       ),
     ].slice(0, 12);
   }
-
 }

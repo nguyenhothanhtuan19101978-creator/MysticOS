@@ -1,4 +1,4 @@
-﻿
+
 import {
   describe,
   expect,
@@ -27,11 +27,11 @@ import type {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-015 — Council Evidence Request / Response Channel",
+  "MCK-BI-CANH-CONSULTATION-015 � Council Evidence Request / Response Channel",
   () => {
 
     it(
-      "Council requests evidence from Bí Cảnh and receives an Evidence Response",
+      "Council requests evidence from B� C?nh and receives an Evidence Response",
       async () => {
 
         await bootCommunication();
@@ -42,7 +42,7 @@ describe(
          * TEST SECURITY CONTEXT
          *
          * Council must cross the real Security Enforcement
-         * boundary before requesting evidence from Bí Cảnh.
+         * boundary before requesting evidence from B� C?nh.
          *
          * The production security chain must NOT be bypassed.
          * --------------------------------------------------------
@@ -127,10 +127,10 @@ describe(
 
         /*
          * --------------------------------------------------------
-         * COUNCIL → BÍ CẢNH
+         * COUNCIL ? B� C?NH
          *
          * Council requests evidence through the official
-         * Council ↔ Bí Cảnh Consultation Channel.
+         * Council ? B� C?nh Consultation Channel.
          *
          * Council does NOT directly retrieve:
          *
@@ -138,7 +138,7 @@ describe(
          *   GET_RUNTIME
          *   GET_FILE_EVIDENCE
          *
-         * Bí Cảnh remains the evidence substrate.
+         * B� C?nh remains the evidence substrate.
          * --------------------------------------------------------
          */
 
@@ -147,24 +147,28 @@ describe(
             name:
               COUNCIL_EVIDENCE_REQUEST_QUERY,
 
-            payload: {
+           payload: {
+  requester:
+    "COUNCIL",
 
-              requester:
-                "COUNCIL",
+  workId:
+    "COUNCIL-EVIDENCE-REQUEST-015",
 
-              checkpoint:
-                "MCK-BI-CANH-CONSULTATION-015",
+  objective:
+    "Verify the current production reality evidence.",
 
-              resource:
-                "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+  question:
+    "What evidence is currently available from the production reality source?",
 
-              securityContext:
-                securityContext,
+  checkpoint:
+    "MCK-BI-CANH-CONSULTATION-015",
 
-            },
+  resource:
+    "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
 
-          });
-
+          securityContext: securityContext,
+          },
+        });
 
         /*
          * --------------------------------------------------------
@@ -262,7 +266,7 @@ describe(
 
         /*
          * --------------------------------------------------------
-         * BÍ CẢNH → COUNCIL
+         * B� C?NH ? COUNCIL
          *
          * The evidence bundle must actually cross the
          * Request / Response boundary.
@@ -389,4 +393,5 @@ describe(
 
   },
 );
+
 
