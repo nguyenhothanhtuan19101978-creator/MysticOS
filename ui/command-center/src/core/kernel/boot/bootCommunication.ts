@@ -359,6 +359,14 @@ export async function bootCommunication(
 
     }
 
+    const resourceMatch =
+      question.match(
+        /(?:evidence resource|resource)\s*:\s*(\/evidence\/\S+)/i,
+      );
+
+    const resource =
+      resourceMatch?.[1];
+
     return await councilConsultationGateway.consult({
 
       requester:
@@ -368,6 +376,8 @@ export async function bootCommunication(
         "EVIDENCE",
 
       question,
+
+      resource,
 
       securityContext,
 
