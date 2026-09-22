@@ -1,8 +1,15 @@
 import {
+  afterAll,
+  beforeAll,
   describe,
   expect,
   it,
 } from "vitest";
+
+import {
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../../test/e2e/ViteE2ERuntime";
 
 import {
   councilWorkContinuationExecutor,
@@ -19,16 +26,26 @@ import {
 import {
   bootCommunication,
 } from "../../../kernel/boot/bootCommunication";
+
 import {
   NodeCouncilBicanhCodeEvidenceProvider,
 } from "../../../bicanh/evidence/retrieval/NodeCouncilBicanhCodeEvidenceProvider";
+
 describe(
   "CouncilWorkContinuationExecutor",
   () => {
 
+    beforeAll(async () => {
+      await startViteE2ERuntime();
+    });
+
+    afterAll(async () => {
+      await stopViteE2ERuntime();
+    });
+
     it(
       "executes INSPECT-REALITY through the consultation boundary",
-       async () => {
+      async () => {
 
         const continuation:
           CouncilWorkContinuation = {
@@ -44,7 +61,7 @@ describe(
 
           request: {
             securityContext:
-  createTestSecurityContext(),
+              createTestSecurityContext(),
 
             requester:
               "COUNCIL",
@@ -60,15 +77,13 @@ describe(
 
             checkpoint:
               "MCK-BI-CANH-CONSULTATION-014.5",
-
           },
-
         };
 
         const result =
- await councilWorkContinuationExecutor.execute(
-    continuation,
-  );
+          await councilWorkContinuationExecutor.execute(
+            continuation,
+          );
 
         expect(
           result.action,
@@ -108,125 +123,126 @@ describe(
       },
     );
 
-  },
-);
+    it(
+      "executes ACQUIRE-EVIDENCE and carries autonomous code evidence into decision context",
+      async () => {
 
-it(
-  "executes ACQUIRE-EVIDENCE and carries autonomous code evidence into decision context",
-  async () => {
+        await bootCommunication(
+          undefined,
+          new NodeCouncilBicanhCodeEvidenceProvider(),
+        );
 
-    await bootCommunication(
-  undefined,
-  new NodeCouncilBicanhCodeEvidenceProvider(),
-);
+        const continuation:
+          CouncilWorkContinuation = {
 
-    const continuation:
-      CouncilWorkContinuation = {
+          sourceWorkId:
+            "MCK-BI-CANH-COUNCIL-WORK-CODE-DISCOVERY",
 
-      sourceWorkId:
-        "MCK-BI-CANH-COUNCIL-WORK-CODE-DISCOVERY",
+          sourceNextWorkId:
+            "MCK-BI-CANH-CONSULTATION-CODE-DISCOVERY:ACQUIRE-EVIDENCE",
 
-      sourceNextWorkId:
-        "MCK-BI-CANH-CONSULTATION-CODE-DISCOVERY:ACQUIRE-EVIDENCE",
+          action:
+            "ACQUIRE-EVIDENCE",
 
-      action:
-        "ACQUIRE-EVIDENCE",
+          request: {
+            securityContext:
+              createTestSecurityContext(),
 
-      request: {
-        securityContext:
-          createTestSecurityContext(),
+            requester:
+              "COUNCIL",
 
-        requester:
-          "COUNCIL",
+            workId:
+              "MCK-BI-CANH-COUNCIL-WORK-CODE-DISCOVERY",
 
-        workId:
-          "MCK-BI-CANH-COUNCIL-WORK-CODE-DISCOVERY",
+            objective:
+              "Find the implementation of the Council evidence request invocation.",
 
-        objective:
-          "Find the implementation of the Council evidence request invocation.",
+            question:
+              "Find CouncilEvidenceRequestInvocation implementation",
 
-        question:
-          "Find CouncilEvidenceRequestInvocation implementation",
+            checkpoint:
+              "CODE-DISCOVERY",
 
-        checkpoint:
-          "CODE-DISCOVERY",
+            resource:
+              "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+          },
+        };
+
+        const result =
+          await councilWorkContinuationExecutor.execute(
+            continuation,
+          );
+
+        expect(
+          result.action,
+        ).toBe(
+          "ACQUIRE-EVIDENCE",
+        );
+
+        expect(
+          result.executed,
+        ).toBe(
+          true,
+        );
+
+        expect(
+          result.evidenceWork,
+        ).not.toBeNull();
+
+        const evidenceWork =
+          result.evidenceWork as {
+            decisionContext?: {
+              codeEvidence?: {
+                available?: boolean;
+
+                results?: Array<{
+                  path: string;
+                  content: string;
+                }>;
+              };
+            };
+          };
+
+        expect(
+          evidenceWork
+            .decisionContext
+            ?.codeEvidence
+            ?.available,
+        ).toBe(
+          true,
+        );
+
+        expect(
+          evidenceWork
+            .decisionContext
+            ?.codeEvidence
+            ?.results
+            ?.some(
+              evidence =>
+                evidence.path.includes(
+                  "CouncilEvidenceRequestInvocation.ts",
+                ),
+            ),
+        ).toBe(
+          true,
+        );
+
+        expect(
+          evidenceWork
+            .decisionContext
+            ?.codeEvidence
+            ?.results
+            ?.some(
+              evidence =>
+                evidence.content.includes(
+                  "GET_EVIDENCE_BUNDLE",
+                ),
+            ),
+        ).toBe(
+          true,
+        );
 
       },
-
-    };
-
-    const result =
-      await councilWorkContinuationExecutor.execute(
-        continuation,
-      );
-
-    expect(
-      result.action,
-    ).toBe(
-      "ACQUIRE-EVIDENCE",
-    );
-
-    expect(
-      result.executed,
-    ).toBe(
-      true,
-    );
-
-    expect(
-      result.evidenceWork,
-    ).not.toBeNull();
-
-    const evidenceWork =
-      result.evidenceWork as {
-        decisionContext?: {
-          codeEvidence?: {
-            available?: boolean;
-
-            results?: Array<{
-              path: string;
-              content: string;
-            }>;
-          };
-        };
-      };
-
-    expect(
-      evidenceWork
-        .decisionContext
-        ?.codeEvidence
-        ?.available,
-    ).toBe(
-      true,
-    );
-
-    expect(
-      evidenceWork
-        .decisionContext
-        ?.codeEvidence
-        ?.results
-        ?.some(
-          evidence =>
-            evidence.path.includes(
-              "CouncilEvidenceRequestInvocation.ts",
-            ),
-        ),
-    ).toBe(
-      true,
-    );
-
-    expect(
-      evidenceWork
-        .decisionContext
-        ?.codeEvidence
-        ?.results
-        ?.some(
-          evidence =>
-            evidence.content.includes(
-              "GET_EVIDENCE_BUNDLE",
-            ),
-        ),
-    ).toBe(
-      true,
     );
 
   },

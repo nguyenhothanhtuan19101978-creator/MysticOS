@@ -106,7 +106,7 @@ class ProductionRealityAwarenessSignal
 async function waitForActivationResult(
   getResult: () => CouncilAutonomousActivationResult | null,
   getError: () => unknown,
-  timeoutMs = 5000,
+  timeoutMs = 30000,
 ): Promise<CouncilAutonomousActivationResult> {
   const startedAt = Date.now();
 
@@ -161,10 +161,10 @@ describe(
     });
 
     it(
-      "carries a real production signal through autonomous demand formation, runtime activation, real evidence acquisition, and Decision Context",
-      async () => {
+  "carries a real production signal through autonomous demand formation, runtime activation, real evidence acquisition, and Decision Context",
+  async () => {
 
-        await bootCommunication();
+    await bootCommunication();
 
         const securityContext =
           createTestSecurityContext();
@@ -322,6 +322,7 @@ describe(
           contextSpy.mockRestore();
         }
       },
+      30000,
     );
   },
 );

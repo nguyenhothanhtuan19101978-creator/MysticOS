@@ -1,8 +1,15 @@
 import {
+  afterAll,
+  beforeAll,
   describe,
   expect,
   it,
 } from "vitest";
+
+import {
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../../test/e2e/ViteE2ERuntime";
 
 import {
   bootCommunication,
@@ -17,7 +24,13 @@ import {
 describe(
   "Council Work Decision Context",
   () => {
+    beforeAll(async () => {
+      await startViteE2ERuntime();
+    });
 
+    afterAll(async () => {
+      await stopViteE2ERuntime();
+    });
     it(
       "combines canonical evidence context with Reality inspection without changing evidence semantics",
       async () => {

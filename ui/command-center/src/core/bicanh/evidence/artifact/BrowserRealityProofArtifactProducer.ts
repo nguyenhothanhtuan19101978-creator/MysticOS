@@ -55,67 +55,105 @@ export class LiveBrowserRealityProofArtifactProducer
   }
 
   async produce(): Promise<BrowserRealityProofArtifact> {
-    await this.runtime.start();
+  console.log(
+    "=== REALITY PRODUCER: RUNTIME START ===",
+  );
 
-    try {
-      const screenshot =
-        await this.screenshotProvider.capture();
-            const content =
-        await this.screenshotProvider.captureContent();
-      const interpretation =
-        this.interpreter.interpret(screenshot);
+  await this.runtime.start();
 
-      const observation =
-        this.observer.observe({
-          interpretation,
-        });
+  console.log(
+    "=== REALITY PRODUCER: RUNTIME START COMPLETE ===",
+  );
 
-      const assembly =
-        this.assembler.assemble({
-          interpretation,
-          observation,
-        });
+  try {
+    console.log(
+      "=== REALITY PRODUCER: SCREENSHOT START ===",
+    );
 
-      const record =
-        this.consumer.consume(assembly);
+    const screenshot =
+      await this.screenshotProvider.capture();
 
-      return this.artifactBuilder.build({
-        proofId: `browser-reality-${Date.now()}`,
-        url: record.url,
-        title: record.title,
-        capturedAt: record.capturedAt,
-                content: {
-          visibleText:
-            content.visibleText,
+    console.log(
+      "=== REALITY PRODUCER: SCREENSHOT COMPLETE ===",
+    );
 
-          headings:
-            content.headings,
+    console.log(
+      "=== REALITY PRODUCER: CONTENT START ===",
+    );
 
-          counts:
-            content.counts,
-        },
-        viewport: record.viewport,
-        signals: observation.signals,
+    const content =
+      await this.screenshotProvider.captureContent();
 
-        screenshotPresent:
-          interpretation.imagePresent,
+    console.log(
+      "=== REALITY PRODUCER: CONTENT COMPLETE ===",
+    );
 
-        pngSignatureValid:
-          interpretation.pngSignatureValid,
+    const interpretation =
+      this.interpreter.interpret(screenshot);
 
-        viewportValid:
-          interpretation.viewportValid,
-
-        browserRealityReachable:
-          interpretation.browserRealityReachable,
-
-        evidenceAccepted:
-          record.accepted,
+    const observation =
+      this.observer.observe({
+        interpretation,
       });
-    } finally {
-      await this.runtime.stop();
-    }
+
+    const assembly =
+      this.assembler.assemble({
+        interpretation,
+        observation,
+      });
+
+    const record =
+      this.consumer.consume(assembly);
+
+    return this.artifactBuilder.build({
+      proofId:
+        `browser-reality-${Date.now()}`,
+
+      url:
+        record.url,
+
+      title:
+        record.title,
+
+      capturedAt:
+        record.capturedAt,
+
+      content: {
+        visibleText:
+          content.visibleText,
+
+        headings:
+          content.headings,
+
+        counts:
+          content.counts,
+      },
+
+      viewport:
+        record.viewport,
+
+      signals:
+        observation.signals,
+
+      screenshotPresent:
+        interpretation.imagePresent,
+
+      pngSignatureValid:
+        interpretation.pngSignatureValid,
+
+      viewportValid:
+        interpretation.viewportValid,
+
+      browserRealityReachable:
+        interpretation.browserRealityReachable,
+
+      evidenceAccepted:
+        record.accepted,
+    });
+  } finally {
+    await this.runtime.stop();
   }
+}
 }
 
 

@@ -25,9 +25,13 @@ export default defineConfig({
           new NodeCouncilBicanhCodeEvidenceProvider();
 
         const realityInspectionHandler =
-          new CouncilRealityInspectionNodeHandler(
-            new LiveBrowserRealityProofArtifactProducer(),
-          );
+  new CouncilRealityInspectionNodeHandler(
+    new LiveBrowserRealityProofArtifactProducer({
+      targetUrl:
+        process.env.MYSTICOS_REALITY_TARGET_URL ??
+        "http://localhost:5173/",
+    }),
+  );
 
         server.middlewares.use(
           "/__mysticos/council/code-evidence",

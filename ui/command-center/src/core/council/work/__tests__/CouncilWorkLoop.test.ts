@@ -1,5 +1,6 @@
-﻿
 import {
+  afterAll,
+  beforeAll,
   beforeEach,
   describe,
   expect,
@@ -8,20 +9,26 @@ import {
 } from "vitest";
 
 import {
-  CouncilWorkLoop,
-} from "../CouncilWorkLoop";
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../../test/e2e/ViteE2ERuntime";
 
 import {
-  bootCommunication,
-} from "../../../kernel/boot/bootCommunication";
+  CouncilWorkLoop,
+  councilWorkLoop,
+} from "../CouncilWorkLoop";
 
 import type {
   CouncilDailyWorkResponse,
 } from "../../../bicanh/consultation/daily/CouncilDailyWorkContract";
+
 import {
   createTestSecurityContext,
 } from "../../../security/context/__tests__/createTestSecurityContext";
 
+import {
+  bootCommunication,
+} from "../../../kernel/boot/bootCommunication";
 
 function createResponse(
   nextWork: CouncilDailyWorkResponse["nextWork"],
@@ -141,7 +148,13 @@ function createResponse(
 describe(
   "CouncilWorkLoop",
   () => {
+    beforeAll(async () => {
+      await startViteE2ERuntime();
+    });
 
+    afterAll(async () => {
+      await stopViteE2ERuntime();
+    });
     beforeEach(
       async () => {
         await bootCommunication();

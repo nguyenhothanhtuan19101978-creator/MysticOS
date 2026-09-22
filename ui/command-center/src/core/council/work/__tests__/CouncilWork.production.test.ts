@@ -1,8 +1,15 @@
 import {
+  afterAll,
+  beforeAll,
   describe,
   expect,
   it,
 } from "vitest";
+
+import {
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../../test/e2e/ViteE2ERuntime";
 
 import {
   bootCommunication,
@@ -26,6 +33,16 @@ import {
 describe(
   "Council Work production path",
   () => {
+
+    beforeAll(async () => {
+      await startViteE2ERuntime();
+    });
+
+    afterAll(async () => {
+      await stopViteE2ERuntime();
+    });
+
+    // giữ nguyên 2 test
 
     it(
       "executes Council Work through production QueryBus and reaches authoritative Bí Cảnh file evidence",

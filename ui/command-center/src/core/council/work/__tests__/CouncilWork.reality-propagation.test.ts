@@ -1,8 +1,15 @@
 import {
+  afterAll,
+  beforeAll,
   describe,
   expect,
   it,
 } from "vitest";
+
+import {
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../../test/e2e/ViteE2ERuntime";
 
 import {
   bootCommunication,
@@ -11,6 +18,7 @@ import {
 import {
   councilWorkLoop,
 } from "../CouncilWorkLoop";
+
 import {
   createTestSecurityContext,
 } from "../../../security/context/__tests__/createTestSecurityContext";
@@ -19,12 +27,19 @@ describe(
   "Council Work Reality propagation",
   () => {
 
-    it(
+    beforeAll(async () => {
+      await startViteE2ERuntime();
+    });
+
+    afterAll(async () => {
+      await stopViteE2ERuntime();
+    });
+
+        it(
       "carries INSPECT-REALITY report into the next Council Work iteration",
       async () => {
 
         await bootCommunication();
-
 
         const result =
           await councilWorkLoop.invoke({
@@ -44,12 +59,24 @@ describe(
             checkpoint:
               "MCK-BI-CANH-CONSULTATION-014.5",
 
+            resource:
+              "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+
             maxIterations:
               2,
+
             securityContext:
-  createTestSecurityContext(),
+              createTestSecurityContext(),
           });
 
+        console.log(
+          "=== REALITY PROPAGATION RESULT ===",
+          JSON.stringify(
+            result,
+            null,
+            2,
+          ),
+        );
 
         expect(
           result.iterations.length,
@@ -58,14 +85,11 @@ describe(
             2,
           );
 
-
         const first =
           result.iterations[0];
 
-
         const second =
           result.iterations[1];
-
 
         /*
          * ======================================================
@@ -78,13 +102,11 @@ describe(
         )
           .toBeDefined();
 
-
         expect(
           first.continuation,
         )
           .not
           .toBeNull();
-
 
         expect(
           first.continuation?.action,
@@ -92,7 +114,6 @@ describe(
           .toBe(
             "INSPECT-REALITY",
           );
-
 
         /*
          * ======================================================
@@ -105,14 +126,12 @@ describe(
         )
           .toBeDefined();
 
-
         expect(
           second.request.realityInspection?.status,
         )
           .toBe(
             "PASS",
           );
-
 
         /*
          * ======================================================
@@ -126,7 +145,6 @@ describe(
           .not
           .toBeNull();
 
-
         expect(
           second.response.reality.inspection?.status,
         )
@@ -135,6 +153,7 @@ describe(
           );
 
       },
+      30000,
     );
 
   },

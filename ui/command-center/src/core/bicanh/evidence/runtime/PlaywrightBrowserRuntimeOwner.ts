@@ -21,33 +21,106 @@ export class PlaywrightBrowserRuntimeOwner {
     this.options = options;
   }
 
-async start(): Promise<void> {
-  if (this.browser) {
-    return;
-  }
+  async start(): Promise<void> {
+    if (this.browser) {
+      return;
+    }
 
-  this.browser = await chromium.launch({
-    headless: this.options.headless ?? true,
-  });
+    const targetUrl =
+      this.options.targetUrl;
 
-  this.currentPage = await this.browser.newPage();
+    if (!targetUrl) {
+      throw new Error(
+        "PLAYWRIGHT_TARGET_URL_NOT_DEFINED",
+      );
+    }
 
-  if (this.options.targetUrl) {
-    await this.currentPage.goto(this.options.targetUrl, {
-      waitUntil: "domcontentloaded",
-    });
-  }
-}
+    await fetch(
+      targetUrl,
+      {
+        signal:
+          AbortSignal.timeout(5000),
+      },
+    );
 
-page(): Page {
-  if (!this.currentPage) {
-    throw new Error(
-      "REAL_BROWSER_RUNTIME_NOT_STARTED: start() must be called before page().",
+    this.browser =
+      await chromium.launch({
+        headless:
+          this.options.headless ?? true,
+      });
+
+    try {
+      const context =
+        await Promise.race([
+          this.browser.newContext(),
+
+          new Promise<never>(
+            (_, reject) => {
+              setTimeout(
+                () => {
+                  reject(
+                    new Error(
+                      "PLAYWRIGHT_NEW_CONTEXT_TIMEOUT_AFTER_15000MS",
+                    ),
+                  );
+                },
+                15000,
+              );
+            },
+          ),
+        ]);
+
+      this.currentPage =
+        await Promise.race([
+          context.newPage(),
+
+          new Promise<never>(
+            (_, reject) => {
+              setTimeout(
+                () => {
+                  reject(
+                    new Error(
+                      "PLAYWRIGHT_CONTEXT_NEW_PAGE_TIMEOUT_AFTER_15000MS",
+                    ),
+                  );
+                },
+                15000,
+              );
+            },
+          ),
+        ]);
+    } catch (error) {
+      try {
+        await this.browser.close();
+      } catch {
+        // Preserve the original startup error.
+      }
+
+      this.browser = null;
+      this.currentPage = null;
+
+      throw error;
+    }
+
+    await this.currentPage.goto(
+      targetUrl,
+      {
+        waitUntil: "commit",
+        timeout: 3000,
+      },
     );
   }
 
-  return this.currentPage;
-}
+  page(): Page {
+    if (!this.currentPage) {
+      throw new Error(
+        "REAL_BROWSER_RUNTIME_NOT_STARTED: start() must be called before page().",
+      );
+    }
+
+    return this.currentPage;
+  }
+
   async stop(): Promise<void> {
     if (this.browser) {
       await this.browser.close();
