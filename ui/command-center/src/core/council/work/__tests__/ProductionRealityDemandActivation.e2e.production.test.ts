@@ -106,8 +106,10 @@ class ProductionRealityAwarenessSignal
 async function waitForActivationResult(
   getResult: () => CouncilAutonomousActivationResult | null,
   getError: () => unknown,
+<<<<<<< HEAD
   timeoutMs = 30000,
-): Promise<CouncilAutonomousActivationResult> {
+=======
+  ): Promise<CouncilAutonomousActivationResult> {
   const startedAt = Date.now();
 
   while (getResult() === null) {
@@ -251,14 +253,28 @@ describe(
           "activateNext",
         ).mockImplementation(
           async () => {
+            console.log(
+              "=== E2E ACTIVATE NEXT ENTER ===",
+            );
+
             try {
               const result =
                 await originalActivateNext();
+
+              console.log(
+                "=== E2E ACTIVATE NEXT RESOLVED ===",
+                result,
+              );
 
               activationResult = result;
 
               return result;
             } catch (error) {
+              console.error(
+                "=== E2E ACTIVATE NEXT ERROR ===",
+                error,
+              );
+
               activationError = error;
 
               throw error;
@@ -278,7 +294,15 @@ describe(
             councilWorkIntentQueue.size(),
           ).toBe(1);
 
+          console.log(
+            "=== E2E ACTIVATION INSTANCE READY ===",
+          );
+
           runtime.start();
+
+          console.log(
+            "=== E2E RUNTIME START RETURNED ===",
+          );
 
           const completedActivation =
             await waitForActivationResult(
@@ -322,7 +346,11 @@ describe(
           contextSpy.mockRestore();
         }
       },
+<<<<<<< HEAD
       30000,
+=======
+      15000,
+>>>>>>> 784856bb (test: verify production autonomous reality demand activation)
     );
   },
 );
