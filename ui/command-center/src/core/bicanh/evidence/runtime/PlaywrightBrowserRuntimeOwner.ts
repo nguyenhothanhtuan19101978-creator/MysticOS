@@ -35,11 +35,12 @@ export class PlaywrightBrowserRuntimeOwner {
       );
     }
 
-    await fetch(
-      targetUrl,
+    console.log(
+      "=== PLAYWRIGHT RUNTIME: BEFORE LAUNCH ===",
       {
-        signal:
-          AbortSignal.timeout(5000),
+        targetUrl,
+        headless:
+          this.options.headless ?? true,
       },
     );
 
@@ -48,6 +49,10 @@ export class PlaywrightBrowserRuntimeOwner {
         headless:
           this.options.headless ?? true,
       });
+
+    console.log(
+      "=== PLAYWRIGHT RUNTIME: LAUNCH COMPLETE ===",
+    );
 
     try {
       const context =
@@ -70,6 +75,10 @@ export class PlaywrightBrowserRuntimeOwner {
           ),
         ]);
 
+      console.log(
+        "=== PLAYWRIGHT RUNTIME: CONTEXT COMPLETE ===",
+      );
+
       this.currentPage =
         await Promise.race([
           context.newPage(),
@@ -89,6 +98,10 @@ export class PlaywrightBrowserRuntimeOwner {
             },
           ),
         ]);
+
+      console.log(
+        "=== PLAYWRIGHT RUNTIME: PAGE COMPLETE ===",
+      );
     } catch (error) {
       try {
         await this.browser.close();
@@ -102,12 +115,23 @@ export class PlaywrightBrowserRuntimeOwner {
       throw error;
     }
 
+    console.log(
+      "=== PLAYWRIGHT RUNTIME: BEFORE GOTO ===",
+      {
+        targetUrl,
+      },
+    );
+
     await this.currentPage.goto(
       targetUrl,
       {
         waitUntil: "commit",
         timeout: 3000,
       },
+    );
+
+    console.log(
+      "=== PLAYWRIGHT RUNTIME: GOTO COMPLETE ===",
     );
   }
 

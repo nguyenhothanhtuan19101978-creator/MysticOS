@@ -77,6 +77,9 @@ describe(
 
           checkpoint,
 
+          resource:
+            checkpoint,
+
           assessment:
             "OBSERVED" as const,
 
@@ -160,6 +163,9 @@ describe(
           objective,
 
           checkpoint,
+
+          resource:
+            checkpoint,
 
           assessment:
             context.assessment,

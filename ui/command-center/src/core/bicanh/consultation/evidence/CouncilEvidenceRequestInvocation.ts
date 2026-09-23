@@ -68,7 +68,6 @@ export class CouncilEvidenceRequestInvocation {
         requester: request.requester,
         checkpoint: request.checkpoint,
         workId: request.workId,
-        objective: request.objective,
         question: request.question,
         resource: discoveredResource,
         securityContext: request.securityContext,

@@ -53,6 +53,10 @@ export async function startViteE2ERuntime(): Promise<void> {
 
     plugins: browserPlugins,
 
+    optimizeDeps: {
+      disabled: true,
+    },
+
     server: {
       ...(viteConfig.server ?? {}),
       host: E2E_HOST,
@@ -61,8 +65,72 @@ export async function startViteE2ERuntime(): Promise<void> {
     },
   });
 
+  browserServer.middlewares.use(
+    (req, res, next) => {
+      console.log(
+        "=== E2E BROWSER SERVER REQUEST ===",
+        {
+          method: req.method,
+          url: req.url,
+        },
+      );
+
+      res.on("finish", () => {
+        console.log(
+          "=== E2E BROWSER SERVER RESPONSE ===",
+          {
+            method: req.method,
+            url: req.url,
+            statusCode: res.statusCode,
+          },
+        );
+      });
+
+      next();
+    },
+  );
+
   await server.listen();
+
+  console.log(
+    "=== E2E SERVER 5173 READY ===",
+  );
+
   await browserServer.listen();
+
+  console.log(
+    "=== E2E BROWSER SERVER 5174 READY ===",
+  );
+
+  console.log(
+    "=== E2E BROWSER TARGET ===",
+    E2E_BROWSER_TARGET_URL,
+  );
+
+  const response =
+    await fetch(
+      E2E_BROWSER_TARGET_URL,
+    );
+
+  console.log(
+    "=== E2E BROWSER DIRECT FETCH ===",
+    {
+      status: response.status,
+      ok: response.ok,
+      url: response.url,
+    },
+  );
+
+  const body =
+    await response.text();
+
+  console.log(
+    "=== E2E BROWSER DIRECT FETCH BODY ===",
+    {
+      length: body.length,
+      preview: body.slice(0, 300),
+    },
+  );
 }
 
 export async function stopViteE2ERuntime(): Promise<void> {

@@ -43,7 +43,9 @@ export class LiveBrowserRealityProofArtifactProducer
     this.runtime =
       new PlaywrightBrowserRuntimeOwner({
         targetUrl:
-          options.targetUrl ?? "http://localhost:5173/",
+          options.targetUrl ??
+  process.env.MYSTICOS_REALITY_TARGET_URL ??
+  "http://127.0.0.1:5173/",
         headless:
           options.headless ?? true,
       });
@@ -56,8 +58,12 @@ export class LiveBrowserRealityProofArtifactProducer
 
   async produce(): Promise<BrowserRealityProofArtifact> {
   console.log(
-    "=== REALITY PRODUCER: RUNTIME START ===",
-  );
+  "=== REALITY PRODUCER: RUNTIME START ===",
+  {
+    targetUrl:
+      process.env.MYSTICOS_REALITY_TARGET_URL,
+  },
+);
 
   await this.runtime.start();
 

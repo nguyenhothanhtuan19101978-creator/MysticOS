@@ -24,9 +24,13 @@ const GENERIC_TERMS = new Set([
 export class DefaultCouncilBicanhEvidenceResourceDiscovery
   implements CouncilBicanhEvidenceResourceDiscovery
 {
+  private readonly catalog: CouncilBicanhEvidenceResourceCatalog;
+
   constructor(
-    private readonly catalog: CouncilBicanhEvidenceResourceCatalog,
-  ) {}
+    catalog: CouncilBicanhEvidenceResourceCatalog,
+  ) {
+    this.catalog = catalog;
+  }
 
   async discover(
     request: CouncilBicanhEvidenceResourceDiscoveryRequest,

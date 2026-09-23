@@ -339,8 +339,6 @@ console.log(
       hasBundle:
         response.bundle !== null,
 
-      reason:
-        response.reason,
 
       requestResource:
         request.resource,

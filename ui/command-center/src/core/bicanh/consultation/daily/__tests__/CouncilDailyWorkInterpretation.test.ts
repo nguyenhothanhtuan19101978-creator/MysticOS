@@ -22,7 +22,7 @@ import type {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-016.2 — Council Daily Work Interpretation",
+  "MCK-BI-CANH-CONSULTATION-016.2 ï¿½ Council Daily Work Interpretation",
   () => {
 
     it(
@@ -46,9 +46,12 @@ describe(
             "MCK-BI-CANH-CONSULTATION-016.2",
 
           objective:
-            "Council s? d?ng Bí C?nh trong công vi?c h?ng ngày.",
+            "Council s? d?ng Bï¿½ C?nh trong cï¿½ng vi?c h?ng ngï¿½y.",
 
           checkpoint:
+            "MCK-BI-CANH-CONSULTATION-016.2",
+
+          resource:
             "MCK-BI-CANH-CONSULTATION-016.2",
 
           assessment:
@@ -58,7 +61,7 @@ describe(
             "WARNING",
 
           question:
-            "Bí C?nh hi?n t?i cung c?p b?ng ch?ng gì?",
+            "Bï¿½ C?nh hi?n t?i cung c?p b?ng ch?ng gï¿½?",
 
           decisionReady:
             false,
@@ -229,6 +232,9 @@ describe(
           checkpoint:
             "MCK-BI-CANH-CONSULTATION-016.2-OBSERVED",
 
+          resource:
+            "MCK-BI-CANH-CONSULTATION-016.2-OBSERVED",
+
           assessment:
             "OBSERVED",
 
@@ -236,7 +242,7 @@ describe(
             "INFO",
 
           question:
-            "Reality có quan sát du?c không?",
+            "Reality cï¿½ quan sï¿½t du?c khï¿½ng?",
 
           decisionReady:
             true,
@@ -347,6 +353,9 @@ describe(
           checkpoint:
             "MCK-BI-CANH-CONSULTATION-016.2-UNAVAILABLE",
 
+          resource:
+            "MCK-BI-CANH-CONSULTATION-016.2-UNAVAILABLE",
+
           assessment:
             "UNAVAILABLE",
 
@@ -354,7 +363,7 @@ describe(
             "CRITICAL",
 
           question:
-            "Bí C?nh có b?ng ch?ng không?",
+            "Bï¿½ C?nh cï¿½ b?ng ch?ng khï¿½ng?",
 
           decisionReady:
             false,

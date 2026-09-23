@@ -73,6 +73,9 @@ describe(
           checkpoint:
             "MCK-BI-CANH-AUTONOMY-001.6",
 
+          resource:
+            "MCK-BI-CANH-AUTONOMY-001.6",
+
           assessment:
             "OBSERVED" as const,
 
@@ -400,5 +403,3 @@ describe(
 
   },
 );
-
-

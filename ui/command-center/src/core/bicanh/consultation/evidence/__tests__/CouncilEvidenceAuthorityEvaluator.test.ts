@@ -30,6 +30,9 @@ const createBundle = (
     checkpoint:
       "MCK-BI-CANH-CONSULTATION-018",
 
+    resource:
+      "MCK-BI-CANH-CONSULTATION-018",
+
     available:
       true,
 

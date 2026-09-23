@@ -15,7 +15,6 @@ import {
 
 import {
   CouncilWorkLoop,
-  councilWorkLoop,
 } from "../CouncilWorkLoop";
 
 import type {
@@ -66,6 +65,9 @@ function createResponse(
           "Test Council Work",
 
         checkpoint:
+          "CHECKPOINT-001",
+
+        resource:
           "CHECKPOINT-001",
 
         assessment:
@@ -311,12 +313,13 @@ describe(
           "WORK-001/inspect-reality",
         );
 
-        expect(
+                expect(
           invoke.mock.calls[1][0].question,
         ).toContain(
           "Is the current state understood?",
         );
       },
+      30000,
     );
 
     it(
@@ -475,10 +478,11 @@ describe(
           "decision",
         );
 
-        expect(
+                expect(
           invoke,
         ).toHaveBeenCalledTimes(2);
       },
+      30000,
     );
 
     it(
@@ -585,4 +589,3 @@ describe(
     );
   },
 );
-

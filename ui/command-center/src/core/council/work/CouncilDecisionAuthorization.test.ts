@@ -31,7 +31,7 @@ const createRequest =
           "COUNCIL",
 
         question:
-          "Có du?c phép ghi nh?n quy?t d?nh Council không?",
+          "Cï¿½ du?c phï¿½p ghi nh?n quy?t d?nh Council khï¿½ng?",
 
         reason:
           "Explicit Council decision request",
@@ -60,6 +60,9 @@ const createRequest =
           checkpoint:
             "MCK-BI-CANH-CONSULTATION-021",
 
+          resource:
+            "MCK-BI-CANH-CONSULTATION-021",
+
           assessment:
             "OBSERVED",
 
@@ -67,7 +70,7 @@ const createRequest =
             "INFO",
 
           question:
-            "Có du?c phép ghi nh?n quy?t d?nh Council không?",
+            "Cï¿½ du?c phï¿½p ghi nh?n quy?t d?nh Council khï¿½ng?",
 
           decisionReady:
             true,
@@ -130,7 +133,7 @@ const createRequest =
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-021 — Council Decision Authorization",
+  "MCK-BI-CANH-CONSULTATION-021 ï¿½ Council Decision Authorization",
   () => {
 
 

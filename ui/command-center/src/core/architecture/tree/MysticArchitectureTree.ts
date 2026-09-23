@@ -115,5 +115,6 @@ export const MysticArchitectureTree:
     ],
 
 
-    nextAction: "Maintain registered evidence providers and live acquisition proof."
+    nextAction: "Maintain registered evidence providers and live acquisition proof.",
+  },
 ];

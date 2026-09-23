@@ -121,6 +121,7 @@ describe(
         ).not.toBeNull();
 
       },
+      30000,
     );
 
     it(

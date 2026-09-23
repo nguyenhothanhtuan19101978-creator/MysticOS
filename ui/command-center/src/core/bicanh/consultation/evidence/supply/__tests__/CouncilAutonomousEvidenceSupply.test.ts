@@ -127,8 +127,9 @@ expect(
             checkpoint:
               "MCK-BI-CANH-CONSULTATION-015",
 
-            work:
-              "Validate autonomous evidence supply.",
+            workId:
+              "INVALID-WORK-001",
+
 
             question:
               "What evidence is currently available?",
