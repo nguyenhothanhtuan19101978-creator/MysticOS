@@ -3,7 +3,7 @@ import {
   startViteE2ERuntime,
   stopViteE2ERuntime,
 } from "../../../../test/e2e/ViteE2ERuntime";
-import { CouncilRealityInspectionHttpProvider } from "../CouncilRealityInspectionHttpProvider";
+import { CouncilRealityInspectionHttpProvider } from "./CouncilRealityInspectionHttpProvider";
 
 describe("Council Reality Inspection HTTP isolation", () => {
   beforeAll(async () => {

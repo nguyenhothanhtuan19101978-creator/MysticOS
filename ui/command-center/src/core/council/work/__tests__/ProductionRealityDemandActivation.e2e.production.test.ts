@@ -106,10 +106,8 @@ class ProductionRealityAwarenessSignal
 async function waitForActivationResult(
   getResult: () => CouncilAutonomousActivationResult | null,
   getError: () => unknown,
-<<<<<<< HEAD
   timeoutMs = 30000,
-=======
-  ): Promise<CouncilAutonomousActivationResult> {
+): Promise<CouncilAutonomousActivationResult> {
   const startedAt = Date.now();
 
   while (getResult() === null) {
@@ -346,11 +344,7 @@ describe(
           contextSpy.mockRestore();
         }
       },
-<<<<<<< HEAD
       30000,
-=======
-      15000,
->>>>>>> 784856bb (test: verify production autonomous reality demand activation)
     );
   },
 );
