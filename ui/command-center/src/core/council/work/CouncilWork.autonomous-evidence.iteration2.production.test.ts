@@ -1,8 +1,15 @@
 import {
+  afterAll,
+  beforeAll,
   describe,
   expect,
   it,
 } from "vitest";
+
+import {
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../test/e2e/ViteE2ERuntime";
 
 import {
   queryBus,
@@ -20,10 +27,16 @@ import type {
   CouncilWorkResult,
 } from "./CouncilWorkContract";
 
-
 describe(
-  "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.2 — Council autonomous evidence iteration 2",
+  "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.2 â€” Council autonomous evidence iteration 2",
   () => {
+    beforeAll(async () => {
+      await startViteE2ERuntime();
+    });
+
+    afterAll(async () => {
+      await stopViteE2ERuntime();
+    });
 
     it(
       "carries the Reality Inspection result into the next Council Work iteration",
@@ -65,7 +78,6 @@ describe(
             },
           });
 
-
         expect(
           result,
         ).toBeDefined();
@@ -80,13 +92,11 @@ describe(
           "COUNCIL_WORK",
         );
 
-
         expect(
           result.iterations.length,
         ).toBeGreaterThanOrEqual(
           1,
         );
-
 
         const firstIteration =
           result.iterations[0];
@@ -95,13 +105,11 @@ describe(
           firstIteration,
         ).toBeDefined();
 
-
         expect(
           firstIteration.response.kind,
         ).toBe(
           "COUNCIL_DAILY_WORK",
         );
-
 
         expect(
           firstIteration.response.evidenceAvailable,
@@ -109,13 +117,11 @@ describe(
           true,
         );
 
-
         expect(
           firstIteration.response.fileEvidenceContent,
         ).toContain(
           "COUNCIL_EVIDENCE_SENTINEL_001",
         );
-
 
         expect(
           firstIteration.response.reality.assessment,
@@ -123,16 +129,13 @@ describe(
           "PARTIAL",
         );
 
-
         expect(
           firstIteration.response.reality.inspection,
         ).toBeNull();
 
-
         expect(
           firstIteration.continuation,
         ).toBeDefined();
-
 
         expect(
           firstIteration.continuation?.action,
@@ -140,13 +143,11 @@ describe(
           "INSPECT-REALITY",
         );
 
-
         expect(
           result.iterations.length,
         ).toBeGreaterThanOrEqual(
           2,
         );
-
 
         const secondIteration =
           result.iterations[1];
@@ -155,26 +156,21 @@ describe(
           secondIteration,
         ).toBeDefined();
 
-
         expect(
           secondIteration.request,
         ).toBeDefined();
 
-
         expect(
           secondIteration.request.realityInspection,
         ).toBeDefined();
-
 
         expect(
           secondIteration.request.realityInspection,
         ).not.toBeNull();
 
-
         expect(
           secondIteration.response,
         ).toBeDefined();
-
 
         expect(
           secondIteration.response.kind,
@@ -182,21 +178,19 @@ describe(
           "COUNCIL_DAILY_WORK",
         );
 
-
         expect(
           secondIteration.response.reality.inspection,
         ).toBeDefined();
-
 
         expect(
           secondIteration.response.reality.inspection,
         ).not.toBeNull();
 
-
         expect(
           result.status,
         ).toBeDefined();
       },
+      30000,
     );
   },
 );

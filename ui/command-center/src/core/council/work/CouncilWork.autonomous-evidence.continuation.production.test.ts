@@ -1,8 +1,15 @@
 import {
+  afterAll,
+  beforeAll,
   describe,
   expect,
   it,
 } from "vitest";
+
+import {
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../test/e2e/ViteE2ERuntime";
 
 import {
   queryBus,
@@ -23,6 +30,13 @@ import type {
 describe(
   "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.1 — Council autonomous evidence continuation",
   () => {
+    beforeAll(async () => {
+      await startViteE2ERuntime();
+    });
+
+    afterAll(async () => {
+      await stopViteE2ERuntime();
+    });
 
     it(
       "autonomously acquires evidence and preserves production Council continuation",
@@ -129,6 +143,7 @@ describe(
           result.status,
         ).toBeDefined();
       },
+      30000,
     );
   },
 );

@@ -1,8 +1,15 @@
 import {
+  afterAll,
+  beforeAll,
   describe,
   expect,
   it,
 } from "vitest";
+
+import {
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../test/e2e/ViteE2ERuntime";
 
 import {
   queryBus,
@@ -23,6 +30,13 @@ import type {
 describe(
   "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 � Council decision context completion",
   () => {
+      beforeAll(async () => {
+      await startViteE2ERuntime();
+    });
+
+    afterAll(async () => {
+      await stopViteE2ERuntime();
+    });
     it(
       "autonomously completes the canonical decision context after Reality continuation",
       async () => {
@@ -101,7 +115,8 @@ describe(
         expect(finalIteration?.continuation).toBeNull();
 
         expect(result.status).toBe("COMPLETED");
-      },
+           },
+      30000,
     );
   },
 );
