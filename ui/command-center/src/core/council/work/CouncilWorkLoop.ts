@@ -111,7 +111,28 @@ export class CouncilWorkLoop {
             currentRequest,
           );
 
-      } catch (error) {
+            } catch (error) {
+
+        console.error(
+          "=== COUNCIL WORK DAILY WORK FAILED ===",
+          JSON.stringify(
+            {
+              iterationIndex: index,
+              workId: request.workId,
+              checkpoint: request.checkpoint,
+              error:
+                error instanceof Error
+                  ? {
+                      name: error.name,
+                      message: error.message,
+                      stack: error.stack,
+                    }
+                  : String(error),
+            },
+            null,
+            2,
+          ),
+        );
 
         return {
 

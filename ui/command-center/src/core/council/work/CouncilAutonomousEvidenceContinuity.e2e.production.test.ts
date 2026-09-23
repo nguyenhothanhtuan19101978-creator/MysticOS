@@ -1,4 +1,6 @@
 import {
+  afterAll,
+  beforeAll,
   describe,
   expect,
   it,
@@ -28,16 +30,32 @@ import {
 import type {
   CouncilWorkResult,
 } from "./CouncilWorkContract";
+import {
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../test/e2e/ViteE2ERuntime";
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
 describe(
   "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-E2E",
   () => {
+    beforeAll(async () => {
+      await startViteE2ERuntime();
+    });
+
+    afterAll(async () => {
+      await stopViteE2ERuntime();
+    });
 
     it(
       "autonomously processes two separate Council intents without Founder-provided evidence",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+      new NodeCouncilBicanhEvidenceFileProvider(),
+    );
 
         const securityContext =
           createTestSecurityContext();
@@ -176,3 +194,6 @@ describe(
     );
   },
 );
+
+
+
