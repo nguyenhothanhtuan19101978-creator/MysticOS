@@ -131,7 +131,9 @@ import type {
 import {
   CouncilRealityInspectionHttpProvider,
 } from "../../bicanh/consultation/reality/CouncilRealityInspectionHttpProvider.js";
-
+import {
+  CouncilAuthorizedDecisionInvocation,
+} from "../../council/work/CouncilAuthorizedDecisionInvocation";
 /**
  * MysticOS Communication Boot
  *
@@ -229,6 +231,8 @@ export async function bootCommunication(
    */
   const councilDecisionRequestFormation =
     new CouncilDecisionRequestFormation();
+    const councilAuthorizedDecisionInvocation =
+  new CouncilAuthorizedDecisionInvocation();
   queryBus.register(
   "GET_CONTENT",
   (payload) => {
@@ -1070,6 +1074,82 @@ export async function bootCommunication(
 
         resource:
           request.resource,
+
+        securityContext:
+          request.securityContext,
+      });
+  },
+);
+/*
+ * ============================================================
+ * AUTHORIZED COUNCIL DECISION HANDOFF
+ *
+ * MCK-019
+ *
+ * Explicit CouncilDecisionRequest
+ *       +
+ * DecisionContext
+ *       +
+ * EvidenceAuthority
+ *       +
+ * SecurityContext
+ *       ↓
+ * CouncilDecisionAuthorization
+ *       ↓
+ * CouncilAuthorizedDecisionHandoff
+ *
+ * Production integration only.
+ * No execution / command / status creation.
+ * ============================================================
+ */
+
+queryBus.register(
+  "AUTHORIZE_COUNCIL_DECISION",
+  (payload) => {
+
+    if (
+      payload === null ||
+      payload === undefined
+    ) {
+      throw new Error(
+        "AUTHORIZE_COUNCIL_DECISION requires explicit request input",
+      );
+    }
+
+    const request =
+      payload as {
+        requester: string;
+        question: string;
+        reason: string;
+        decisionContext:
+          import("../../council/work/CouncilDecisionContextContract")
+            .CouncilDecisionContext;
+        evidenceAuthority:
+          import("../../council/work/CouncilEvidenceAuthorityContract")
+            .CouncilEvidenceAuthorityEvaluation;
+        securityContext:
+          import("../../security/context/SecurityContextTypes")
+            .SecurityContext;
+      };
+
+    return councilAuthorizedDecisionInvocation
+      .invoke({
+        decisionRequest: {
+          requester:
+            request.requester,
+
+          question:
+            request.question,
+
+          reason:
+            request.reason,
+        },
+
+        decisionContext:
+          request.decisionContext,
+
+        evidenceAuthority:
+          request.evidenceAuthority,
 
         securityContext:
           request.securityContext,
