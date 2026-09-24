@@ -96,6 +96,9 @@ import {
   CouncilWorkLoop,
 } from "../../council/work/CouncilWorkLoop";
 
+import {
+  CouncilDecisionRequestFormation,
+} from "../../council/work/CouncilDecisionRequestFormation";
 
 import {
   CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation,
@@ -224,7 +227,8 @@ export async function bootCommunication(
    * Council → Bí Cảnh → GET_CONTENT → live DOM
    * ============================================================
    */
-
+  const councilDecisionRequestFormation =
+    new CouncilDecisionRequestFormation();
   queryBus.register(
   "GET_CONTENT",
   (payload) => {
@@ -958,7 +962,78 @@ export async function bootCommunication(
 
   },
 );
+  /*
+   * ============================================================
+   * EXPLICIT COUNCIL DECISION REQUEST
+   *
+   * MCK-018.5
+   *
+   * Decision Context
+   *       +
+   * explicit requester / question / reason
+   *       ↓
+   * CouncilDecisionRequest
+   *
+   * Formation only.
+   * Authorization / handoff belong to MCK-019.
+   * ============================================================
+   */
 
+  queryBus.register(
+    "REQUEST_COUNCIL_DECISION",
+    (payload) => {
+
+      if (
+        payload === null ||
+        payload === undefined
+      ) {
+
+        throw new Error(
+          "REQUEST_COUNCIL_DECISION requires explicit request input",
+        );
+
+      }
+
+      const request =
+        payload as {
+          requester:
+            string;
+
+          question:
+            string;
+
+          reason:
+            string;
+
+          decisionContext:
+            import("../../council/work/CouncilDecisionContextContract")
+              .CouncilDecisionContext;
+
+          evidenceAuthority:
+            import("../../council/work/CouncilEvidenceAuthorityContract")
+              .CouncilEvidenceAuthorityEvaluation;
+        };
+
+      return councilDecisionRequestFormation
+        .form({
+          requester:
+            request.requester,
+
+          question:
+            request.question,
+
+          reason:
+            request.reason,
+
+          decisionContext:
+            request.decisionContext,
+
+          evidenceAuthority:
+            request.evidenceAuthority,
+        });
+
+    },
+  );
 
   //
   // Decision Context Working Memory
