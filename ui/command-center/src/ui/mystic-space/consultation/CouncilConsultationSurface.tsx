@@ -45,6 +45,12 @@ export function CouncilConsultationSurface() {
   ] = useState<CouncilConsultationSurfaceState | null>(null);
 
 
+  const [
+    collapsed,
+    setCollapsed,
+  ] = useState<boolean>(false);
+
+
   async function ask() {
 
     console.log("[CDP-PROBE] UI:ASK-INVOKED", {
@@ -110,281 +116,360 @@ export function CouncilConsultationSurface() {
 
       <div
         style={{
-          marginBottom: 16,
+          marginBottom:
+            collapsed ? 0 : 16,
         }}
       >
 
         <div
           style={{
-            fontSize: 12,
-            letterSpacing: 2,
-            opacity: 0.55,
-            textTransform: "uppercase",
+            display: "flex",
+            alignItems: "flex-start",
+            justifyContent: "space-between",
+            gap: 12,
           }}
         >
-          Bí Cảnh Consultation
-        </div>
+
+          <div>
+
+            <div
+              style={{
+                fontSize: 12,
+                letterSpacing: 2,
+                opacity: 0.55,
+                textTransform: "uppercase",
+              }}
+            >
+              Bí Cảnh Consultation
+            </div>
 
 
-        <h2
-          style={{
-            margin:
-              "6px 0 4px",
-          }}
-        >
-          Council → Bí Cảnh
-        </h2>
+            <h2
+              style={{
+                margin:
+                  "6px 0 4px",
+              }}
+            >
+              Council → Bí Cảnh
+            </h2>
 
+          </div>
 
-        <div
-          style={{
-            fontSize: 13,
-            opacity: 0.65,
-          }}
-        >
-          Hỏi Bí Cảnh khi Hội đồng cần
-          biết làm thế nào, ở đâu hoặc
-          bằng chứng ở đâu.
-        </div>
-
-      </div>
-
-
-      <div
-        style={{
-          display: "flex",
-          gap: 8,
-          marginBottom: 10,
-          flexWrap: "wrap",
-        }}
-      >
-
-        {(
-          [
-            "HOW",
-            "WHERE",
-            "WHY",
-            "STATUS",
-            "EVIDENCE",
-          ] as BicanhQuestionKind[]
-        ).map((item) => (
 
           <button
-            key={item}
             type="button"
             onClick={() =>
-              setKind(item)
+              setCollapsed(true)
             }
+            aria-label="Thu nhỏ Bí Cảnh Consultation"
+            title="Thu nhỏ"
             style={{
+              flexShrink: 0,
               padding:
                 "6px 10px",
               borderRadius: 8,
               border:
                 "1px solid rgba(255,255,255,0.14)",
               background:
-                kind === item
-                  ? "rgba(255,255,255,0.16)"
-                  : "transparent",
+                "transparent",
               color: "#fff",
               cursor: "pointer",
+              fontSize: 16,
+              lineHeight: 1,
             }}
           >
-            {item}
+            −
           </button>
 
-        ))}
+        </div>
+
+
+        {!collapsed && (
+
+          <div
+            style={{
+              fontSize: 13,
+              opacity: 0.65,
+            }}
+          >
+            Hỏi Bí Cảnh khi Hội đồng cần
+            biết làm thế nào, ở đâu hoặc
+            bằng chứng ở đâu.
+          </div>
+
+        )}
 
       </div>
 
 
-      <div
-        style={{
-          display: "flex",
-          gap: 10,
-        }}
-      >
-
-        <input
-          value={question}
-          onChange={(event) => {
-            console.log(
-              "[CDP-PROBE] UI:INPUT-CHANGE",
-              event.target.value,
-            );
-            setQuestion(event.target.value);
-          }}
-          onKeyDown={(event) => {
-
-            if (
-              event.key === "Enter"
-            ) {
-              void ask();
-            }
-
-          }}
-          placeholder="Hỏi Bí Cảnh..."
-          style={{
-            flex: 1,
-            padding:
-              "12px 14px",
-            borderRadius: 10,
-            border:
-              "1px solid rgba(255,255,255,0.14)",
-            background:
-              "rgba(255,255,255,0.05)",
-            color: "#fff",
-            outline: "none",
-          }}
-        />
-
+      {collapsed ? (
 
         <button
           type="button"
-          onClick={() => {
-            console.log("[CDP-PROBE] UI:BUTTON-CLICK");
-            void ask();
-          }}
+          onClick={() =>
+            setCollapsed(false)
+          }
+          aria-label="Mở Bí Cảnh Consultation"
+          title="Mở Consultation"
           style={{
             padding:
-              "0 18px",
-            borderRadius: 10,
-            border: "none",
+              "8px 12px",
+            borderRadius: 8,
+            border:
+              "1px solid rgba(255,255,255,0.14)",
             background:
-              "rgba(255,255,255,0.16)",
+              "rgba(255,255,255,0.08)",
             color: "#fff",
             cursor: "pointer",
           }}
         >
-          Hỏi
+          Mở Consultation
         </button>
 
-      </div>
+      ) : (
 
-
-      {answer && (
-
-        <div
-          style={{
-            marginTop: 20,
-            paddingTop: 18,
-            borderTop:
-              "1px solid rgba(255,255,255,0.10)",
-          }}
-        >
+        <>
 
           <div
             style={{
-              fontSize: 11,
-              letterSpacing: 1.5,
-              opacity: 0.5,
-              marginBottom: 8,
+              display: "flex",
+              gap: 8,
+              marginBottom: 10,
+              flexWrap: "wrap",
             }}
           >
-            BÍ CẢNH RESPONSE
+
+            {(
+              [
+                "HOW",
+                "WHERE",
+                "WHY",
+                "STATUS",
+                "EVIDENCE",
+              ] as BicanhQuestionKind[]
+            ).map((item) => (
+
+              <button
+                key={item}
+                type="button"
+                onClick={() =>
+                  setKind(item)
+                }
+                style={{
+                  padding:
+                    "6px 10px",
+                  borderRadius: 8,
+                  border:
+                    "1px solid rgba(255,255,255,0.14)",
+                  background:
+                    kind === item
+                      ? "rgba(255,255,255,0.16)"
+                      : "transparent",
+                  color: "#fff",
+                  cursor: "pointer",
+                }}
+              >
+                {item}
+              </button>
+
+            ))}
+
           </div>
 
 
-          {answer.status === "ASKING" && (
+          <div
+            style={{
+              display: "flex",
+              gap: 10,
+            }}
+          >
+
+            <input
+              value={question}
+              onChange={(event) => {
+                console.log(
+                  "[CDP-PROBE] UI:INPUT-CHANGE",
+                  event.target.value,
+                );
+                setQuestion(event.target.value);
+              }}
+              onKeyDown={(event) => {
+
+                if (
+                  event.key === "Enter"
+                ) {
+                  void ask();
+                }
+
+              }}
+              placeholder="Hỏi Bí Cảnh..."
+              style={{
+                flex: 1,
+                padding:
+                  "12px 14px",
+                borderRadius: 10,
+                border:
+                  "1px solid rgba(255,255,255,0.14)",
+                background:
+                  "rgba(255,255,255,0.05)",
+                color: "#fff",
+                outline: "none",
+              }}
+            />
+
+
+            <button
+              type="button"
+              onClick={() => {
+                console.log("[CDP-PROBE] UI:BUTTON-CLICK");
+                void ask();
+              }}
+              style={{
+                padding:
+                  "0 18px",
+                borderRadius: 10,
+                border: "none",
+                background:
+                  "rgba(255,255,255,0.16)",
+                color: "#fff",
+                cursor: "pointer",
+              }}
+            >
+              Hỏi
+            </button>
+
+          </div>
+
+
+          {answer && (
 
             <div
               style={{
-                opacity: 0.65,
+                marginTop: 20,
+                paddingTop: 18,
+                borderTop:
+                  "1px solid rgba(255,255,255,0.10)",
               }}
             >
-              Bí Cảnh đang xử lý...
-            </div>
-
-          )}
-
-
-          {answer.status === "ERROR" && (
-
-            <div
-              style={{
-                opacity: 0.75,
-              }}
-            >
-              Không thể nhận phản hồi từ Bí Cảnh.
-            </div>
-
-          )}
-
-
-          {answer.status === "ANSWERED" && (
-
-            <>
-              <div
-                style={{
-                  lineHeight: 1.6,
-                }}
-              >
-                {answer.answer ??
-                  "Không có câu trả lời."}
-              </div>
-
 
               <div
                 style={{
-                  marginTop: 14,
-                  fontSize: 12,
-                  opacity: 0.7,
+                  fontSize: 11,
+                  letterSpacing: 1.5,
+                  opacity: 0.5,
+                  marginBottom: 8,
                 }}
               >
-                Grounded:{" "}
-                {answer.grounded
-                  ? "YES"
-                  : "NO"}
+                BÍ CẢNH RESPONSE
               </div>
 
 
-              {answer.references.length >
-                0 && (
+              {answer.status === "ASKING" && (
 
                 <div
                   style={{
-                    marginTop: 12,
+                    opacity: 0.65,
                   }}
                 >
-
-                  <div
-                    style={{
-                      fontSize: 11,
-                      opacity: 0.5,
-                      marginBottom: 6,
-                    }}
-                  >
-                    REFERENCES
-                  </div>
-
-
-                  {answer.references.map(
-                    (reference) => (
-
-                      <div
-                        key={reference}
-                        style={{
-                          fontFamily:
-                            "monospace",
-                          fontSize: 12,
-                          opacity: 0.75,
-                          marginBottom: 4,
-                        }}
-                      >
-                        {reference}
-                      </div>
-
-                    ),
-                  )}
-
+                  Bí Cảnh đang xử lý...
                 </div>
 
               )}
 
-            </>
+
+              {answer.status === "ERROR" && (
+
+                <div
+                  style={{
+                    opacity: 0.75,
+                  }}
+                >
+                  Không thể nhận phản hồi từ Bí Cảnh.
+                </div>
+
+              )}
+
+
+              {answer.status === "ANSWERED" && (
+
+                <>
+
+                  <div
+                    style={{
+                      lineHeight: 1.6,
+                    }}
+                  >
+                    {answer.answer ??
+                      "Không có câu trả lời."}
+                  </div>
+
+
+                  <div
+                    style={{
+                      marginTop: 14,
+                      fontSize: 12,
+                      opacity: 0.7,
+                    }}
+                  >
+                    Grounded:{" "}
+                    {answer.grounded
+                      ? "YES"
+                      : "NO"}
+                  </div>
+
+
+                  {answer.references.length >
+                    0 && (
+
+                    <div
+                      style={{
+                        marginTop: 12,
+                      }}
+                    >
+
+                      <div
+                        style={{
+                          fontSize: 11,
+                          opacity: 0.5,
+                          marginBottom: 6,
+                        }}
+                      >
+                        REFERENCES
+                      </div>
+
+
+                      {answer.references.map(
+                        (reference) => (
+
+                          <div
+                            key={reference}
+                            style={{
+                              fontFamily:
+                                "monospace",
+                              fontSize: 12,
+                              opacity: 0.75,
+                              marginBottom: 4,
+                            }}
+                          >
+                            {reference}
+                          </div>
+
+                        ),
+                      )}
+
+                    </div>
+
+                  )}
+
+                </>
+
+              )}
+
+            </div>
 
           )}
 
-        </div>
+        </>
 
       )}
 
