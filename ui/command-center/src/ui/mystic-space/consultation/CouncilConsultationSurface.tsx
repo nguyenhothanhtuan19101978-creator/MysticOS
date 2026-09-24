@@ -100,91 +100,115 @@ export function CouncilConsultationSurface() {
   return (
     <section
       style={{
-        width: "100%",
-        maxWidth: 720,
-        padding: 24,
+        width:
+          collapsed
+            ? "auto"
+            : "100%",
+
+        maxWidth:
+          collapsed
+            ? "none"
+            : 720,
+
+        padding:
+          collapsed
+            ? 0
+            : 24,
+
         border:
-          "1px solid rgba(255,255,255,0.12)",
-        borderRadius: 16,
+          collapsed
+            ? "none"
+            : "1px solid rgba(255,255,255,0.12)",
+
+        borderRadius:
+          collapsed
+            ? 0
+            : 16,
+
         background:
-          "rgba(8,10,18,0.78)",
+          collapsed
+            ? "transparent"
+            : "rgba(8,10,18,0.78)",
+
         color: "#fff",
+
         backdropFilter:
-          "blur(14px)",
+          collapsed
+            ? "none"
+            : "blur(14px)",
       }}
     >
 
-      <div
-        style={{
-          marginBottom:
-            collapsed ? 0 : 16,
-        }}
-      >
+      {!collapsed && (
 
         <div
           style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            gap: 12,
+            marginBottom: 16,
           }}
         >
 
-          <div>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "flex-start",
+              justifyContent: "space-between",
+              gap: 12,
+            }}
+          >
 
-            <div
-              style={{
-                fontSize: 12,
-                letterSpacing: 2,
-                opacity: 0.55,
-                textTransform: "uppercase",
-              }}
-            >
-              Bí Cảnh Consultation
+            <div>
+
+              <div
+                style={{
+                  fontSize: 12,
+                  letterSpacing: 2,
+                  opacity: 0.55,
+                  textTransform: "uppercase",
+                }}
+              >
+                Bí Cảnh Consultation
+              </div>
+
+
+              <h2
+                style={{
+                  margin:
+                    "6px 0 4px",
+                }}
+              >
+                Council → Bí Cảnh
+              </h2>
+
             </div>
 
 
-            <h2
+            <button
+              type="button"
+              onClick={() =>
+                setCollapsed(true)
+              }
+              aria-label="Thu nhỏ Bí Cảnh Consultation"
+              title="Thu nhỏ"
               style={{
-                margin:
-                  "6px 0 4px",
+                flexShrink: 0,
+                padding:
+                  "6px 10px",
+                borderRadius: 8,
+                border:
+                  "1px solid rgba(255,255,255,0.14)",
+                background:
+                  "transparent",
+                color: "#fff",
+                cursor: "pointer",
+                fontSize: 16,
+                lineHeight: 1,
               }}
             >
-              Council → Bí Cảnh
-            </h2>
+              −
+            </button>
 
           </div>
 
-
-          <button
-            type="button"
-            onClick={() =>
-              setCollapsed(true)
-            }
-            aria-label="Thu nhỏ Bí Cảnh Consultation"
-            title="Thu nhỏ"
-            style={{
-              flexShrink: 0,
-              padding:
-                "6px 10px",
-              borderRadius: 8,
-              border:
-                "1px solid rgba(255,255,255,0.14)",
-              background:
-                "transparent",
-              color: "#fff",
-              cursor: "pointer",
-              fontSize: 16,
-              lineHeight: 1,
-            }}
-          >
-            −
-          </button>
-
-        </div>
-
-
-        {!collapsed && (
 
           <div
             style={{
@@ -197,12 +221,12 @@ export function CouncilConsultationSurface() {
             bằng chứng ở đâu.
           </div>
 
-        )}
+        </div>
 
-      </div>
+      )}
 
 
-      {collapsed ? (
+      {collapsed && (
 
         <button
           type="button"
@@ -212,21 +236,29 @@ export function CouncilConsultationSurface() {
           aria-label="Mở Bí Cảnh Consultation"
           title="Mở Consultation"
           style={{
-            padding:
-              "8px 12px",
-            borderRadius: 8,
+            width: 40,
+            height: 40,
+            padding: 0,
+            borderRadius: 10,
             border:
               "1px solid rgba(255,255,255,0.14)",
             background:
-              "rgba(255,255,255,0.08)",
+              "rgba(8,10,18,0.78)",
             color: "#fff",
             cursor: "pointer",
+            fontSize: 22,
+            lineHeight: 1,
+            backdropFilter:
+              "blur(14px)",
           }}
         >
-          Mở Consultation
+          +
         </button>
 
-      ) : (
+      )}
+
+
+      {!collapsed && (
 
         <>
 
@@ -321,7 +353,9 @@ export function CouncilConsultationSurface() {
             <button
               type="button"
               onClick={() => {
-                console.log("[CDP-PROBE] UI:BUTTON-CLICK");
+                console.log(
+                  "[CDP-PROBE] UI:BUTTON-CLICK",
+                );
                 void ask();
               }}
               style={{
