@@ -292,6 +292,39 @@ export class PlaywrightBrowserScreenshotProvider {
     return page;
   }
 
+  async waitForRenderableSurface(): Promise<void> {
+    const page = this.resolvePage();
+    const timeoutMs = 3000;
+    const pollIntervalMs = 50;
+    const startedAt = Date.now();
+
+    while (Date.now() - startedAt < timeoutMs) {
+      const runtime =
+        await page.evaluate(
+          CAPTURE_RUNTIME_SCRIPT,
+        );
+
+      if (
+        runtime.rendering.hasRenderableSurface
+      ) {
+        return;
+      }
+
+      await new Promise<void>(
+        (resolve) => {
+          setTimeout(
+            resolve,
+            pollIntervalMs,
+          );
+        },
+      );
+    }
+
+    throw new Error(
+      "REAL_BROWSER_RENDERABLE_SURFACE_TIMEOUT",
+    );
+  }
+
   async captureContent():
     Promise<EvidenceContentSnapshot> {
     const page =
