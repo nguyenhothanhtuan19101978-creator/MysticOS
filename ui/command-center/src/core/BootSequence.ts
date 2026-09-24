@@ -102,6 +102,10 @@ import {
     councilWorkIntentQueue,
 } from "./council/work/CouncilWorkIntentSource";
 
+import {
+  productionCouncilObjectiveActivation,
+} from "./council/work/ProductionCouncilObjectiveActivation";
+
 export const strategicAwarenessDemandProducer =
     new StrategicAwarenessDemandProducer(
         strategicAwarenessSurfaceSignal,
@@ -341,6 +345,7 @@ export async function GenesisActivation(){
             "🏛 Activating Council Autonomous Work..."
         );
 strategicAwarenessDemandProducer.start();
+productionCouncilObjectiveActivation.start();
 
         councilAutonomousWorkRuntime.start();
 

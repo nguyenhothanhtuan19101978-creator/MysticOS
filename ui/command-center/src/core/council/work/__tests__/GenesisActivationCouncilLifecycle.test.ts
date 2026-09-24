@@ -95,15 +95,25 @@ vi.mock("../StrategicAwarenessDemandProducer", () => ({
     },
 }));
 
+const { objectiveActivationStart } = vi.hoisted(() => ({
+    objectiveActivationStart: vi.fn(),
+}));
+
+vi.mock("../ProductionCouncilObjectiveActivation", () => ({
+    productionCouncilObjectiveActivation: {
+        start: objectiveActivationStart,
+    },
+}));
+
 import {
     GenesisActivation,
 } from "../../../BootSequence";
 
-describe("GenesisActivation — Council Autonomous Work", () => {
+describe("GenesisActivation � Council Autonomous Work", () => {
     beforeEach(() => {
         runtimeStart.mockClear();
         producerStart.mockClear();
-        
+        objectiveActivationStart.mockClear();
     });
 
     it("starts the Council autonomous work runtime during Genesis", async () => {
@@ -121,6 +131,14 @@ describe("GenesisActivation — Council Autonomous Work", () => {
 
         expect(
             producerStart,
+        ).toHaveBeenCalledTimes(1);
+    });
+
+    it("starts the production Council objective activation during Genesis", async () => {
+        await GenesisActivation();
+
+        expect(
+            objectiveActivationStart,
         ).toHaveBeenCalledTimes(1);
     });
 
