@@ -3,14 +3,6 @@ import type {
 } from "./CouncilDecisionAuthorizationContract";
 
 import type {
-  CouncilDecisionContext
-} from "./CouncilDecisionContextContract";
-
-import type {
-  CouncilEvidenceAuthorityEvaluation
-} from "./CouncilEvidenceAuthorityContract";
-
-import type {
   CouncilDecisionRequestFormationInput,
   CouncilDecisionRequestFormationResult
 } from "./CouncilDecisionRequestFormationContract";

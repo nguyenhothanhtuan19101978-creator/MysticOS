@@ -4,7 +4,7 @@ import type {
 
 import type {
   CouncilEvidenceAuthorityEvaluation
-} from "./CouncilEvidenceAuthorityContract";
+} from "../../bicanh/consultation/evidence/CouncilEvidenceAuthorityEvaluatorContract";
 
 export interface CouncilDecisionRequestFormationInput {
   readonly requester: string;

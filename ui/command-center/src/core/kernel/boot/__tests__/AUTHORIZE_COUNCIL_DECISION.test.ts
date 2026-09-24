@@ -18,7 +18,7 @@ import type {
 
 import type {
   CouncilEvidenceAuthorityEvaluation,
-} from "../../../council/work/CouncilEvidenceAuthorityContract";
+} from "../../../bicanh/consultation/evidence/CouncilEvidenceAuthorityEvaluatorContract";
 
 import {
   createTestSecurityContext,

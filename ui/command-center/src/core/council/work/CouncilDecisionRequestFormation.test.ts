@@ -14,7 +14,7 @@ import type {
 
 import type {
   CouncilEvidenceAuthorityEvaluation
-} from "./CouncilEvidenceAuthorityContract";
+} from "../../bicanh/consultation/evidence/CouncilEvidenceAuthorityEvaluatorContract";
 
 describe("CouncilDecisionRequestFormation", () => {
   const formation =

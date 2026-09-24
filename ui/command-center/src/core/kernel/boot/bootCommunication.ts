@@ -1024,7 +1024,7 @@ export async function bootCommunication(
               .CouncilDecisionContext;
 
           evidenceAuthority:
-            import("../../council/work/CouncilEvidenceAuthorityContract")
+            import("../../bicanh/consultation/evidence/CouncilEvidenceAuthorityEvaluatorContract")
               .CouncilEvidenceAuthorityEvaluation;
         };
 
@@ -1135,7 +1135,7 @@ queryBus.register(
           import("../../council/work/CouncilDecisionContextContract")
             .CouncilDecisionContext;
         evidenceAuthority:
-          import("../../council/work/CouncilEvidenceAuthorityContract")
+          import("../../bicanh/consultation/evidence/CouncilEvidenceAuthorityEvaluatorContract")
             .CouncilEvidenceAuthorityEvaluation;
         securityContext:
           import("../../security/context/SecurityContextTypes")
