@@ -97,6 +97,14 @@ import {
 } from "../../council/work/CouncilWorkLoop";
 
 import {
+  CouncilDecisionHandoffConsumer,
+} from "../../council/work/CouncilDecisionHandoffConsumer";
+
+import type {
+  CouncilAuthorizedDecisionHandoff,
+} from "../../council/work/CouncilAuthorizedDecisionHandoffContract";
+
+import {
   CouncilDecisionRequestFormation,
 } from "../../council/work/CouncilDecisionRequestFormation";
 
@@ -175,6 +183,8 @@ export async function bootCommunication(
   const councilWorkingMemory =
     new CouncilWorkingMemoryRuntime();
 
+  const councilDecisionHandoffConsumer =
+  new CouncilDecisionHandoffConsumer();
 
   const councilDecisionContextWorkingMemory =
     new CouncilDecisionContextWorkingMemoryRuntime();
@@ -1154,6 +1164,29 @@ queryBus.register(
         securityContext:
           request.securityContext,
       });
+  },
+);
+queryBus.register(
+  "CONSUME_COUNCIL_DECISION_HANDOFF",
+  (payload) => {
+    if (
+      payload === null ||
+      payload === undefined
+    ) {
+      throw new Error(
+        "CONSUME_COUNCIL_DECISION_HANDOFF requires handoff",
+      );
+    }
+
+    const request =
+      payload as {
+        handoff:
+          CouncilAuthorizedDecisionHandoff;
+      };
+
+    return councilDecisionHandoffConsumer.consume(
+      request.handoff,
+    );
   },
 );
   /*
