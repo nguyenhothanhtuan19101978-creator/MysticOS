@@ -91,6 +91,21 @@ describe(
           "INSPECT-REALITY",
         );
 
+        console.log(
+          "=== INSPECT REALITY EXECUTION RESULT ===",
+          JSON.stringify(
+            {
+              executed: result.executed,
+              action: result.action,
+              realityInspection: result.realityInspection,
+              realityInspectionReport:
+                result.realityInspectionReport,
+            },
+            null,
+            2,
+          ),
+        );
+
         expect(
           result.executed,
         ).toBe(
@@ -235,8 +250,11 @@ describe(
             ?.results
             ?.some(
               evidence =>
+                evidence.path.endsWith(
+                  "src/core/bicanh/consultation/evidence/CouncilEvidenceRequestInvocation.ts",
+                ) &&
                 evidence.content.includes(
-                  "GET_EVIDENCE_BUNDLE",
+                  "CouncilAutonomousEvidenceSupply",
                 ),
             ),
         ).toBe(

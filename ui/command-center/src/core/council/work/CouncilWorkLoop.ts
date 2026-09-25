@@ -25,9 +25,17 @@ export class CouncilWorkLoop {
   static readonly DEFAULT_MAX_ITERATIONS =
     8;
 
-  private readonly dailyWork =
-    new CouncilDailyWorkInvocation();
+  private readonly dailyWork:
+    CouncilDailyWorkInvocation;
 
+  constructor(
+    dailyWork:
+      CouncilDailyWorkInvocation =
+        new CouncilDailyWorkInvocation(),
+  ) {
+    this.dailyWork =
+      dailyWork;
+  }
 
   async invoke(
     request: CouncilWorkRequest,

@@ -117,3 +117,27 @@ export interface CouncilWorkResult {
     CouncilWorkFailure;
 
 }
+export type CouncilWorkLifecycleState =
+  | "PENDING"
+  | "ACTIVE"
+  | "WAITING_FOR_FOUNDER"
+  | "COMPLETED"
+  | "BLOCKED";
+
+export type CouncilWorkAction =
+  | {
+      readonly type: "START";
+    }
+  | {
+      readonly type: "REQUEST_FOUNDER_ACTION";
+    }
+  | {
+      readonly type: "COMPLETE";
+    }
+  | {
+      readonly type: "BLOCK";
+      readonly reason: string;
+    }
+  | {
+      readonly type: "REOPEN";
+    };

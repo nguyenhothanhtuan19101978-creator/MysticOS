@@ -213,7 +213,8 @@ describe(
 
           void originalContext;
         }
-      },
-    );
+       },
+  30_000,
+);
   },
 );

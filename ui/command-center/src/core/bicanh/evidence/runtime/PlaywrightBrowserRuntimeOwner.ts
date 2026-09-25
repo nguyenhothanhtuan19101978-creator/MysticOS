@@ -133,6 +133,20 @@ export class PlaywrightBrowserRuntimeOwner {
     console.log(
       "=== PLAYWRIGHT RUNTIME: GOTO COMPLETE ===",
     );
+    const diagnostic =
+  await this.currentPage.evaluate(() => ({
+    readyState: document.readyState,
+    url: window.location.href,
+    body: document.body?.innerHTML ?? null,
+    root: document.getElementById("root")?.innerHTML ?? null,
+    mainCount: document.querySelectorAll("main").length,
+    scriptCount: document.scripts.length,
+  }));
+
+console.log(
+  "=== PLAYWRIGHT RUNTIME: POST GOTO DOM ===",
+  JSON.stringify(diagnostic, null, 2),
+);
   }
 
   page(): Page {

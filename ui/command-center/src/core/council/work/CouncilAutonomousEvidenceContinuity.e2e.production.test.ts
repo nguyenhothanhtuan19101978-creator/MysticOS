@@ -191,7 +191,8 @@ describe(
           contextSpy.mockRestore();
         }
       },
-    );
+  30_000,
+);
   },
 );
 

@@ -163,7 +163,28 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
        * STEP 3 — REQUIRE AUTHORITATIVE EVIDENCE
        * =======================================================
        */
+console.error(
+  "=== AUTONOMOUS EVIDENCE AUTHORITY GATE ===",
+  JSON.stringify(
+    {
+      bundleIsNull:
+        acquisition.bundle === null,
 
+      acquisitionAvailable:
+        acquisition.available,
+
+      authorityAuthoritative:
+        authority.authoritative,
+
+      authority,
+
+      bundle:
+        acquisition.bundle,
+    },
+    null,
+    2,
+  ),
+);
       if (
         acquisition.bundle === null
         ||

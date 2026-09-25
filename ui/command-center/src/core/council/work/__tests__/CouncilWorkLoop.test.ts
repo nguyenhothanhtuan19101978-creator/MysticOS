@@ -29,6 +29,11 @@ import {
   bootCommunication,
 } from "../../../kernel/boot/bootCommunication";
 
+import {
+  councilWorkContinuationExecutor,
+} from "../CouncilWorkContinuationExecutor";
+
+
 function createResponse(
   nextWork: CouncilDailyWorkResponse["nextWork"],
 ): CouncilDailyWorkResponse {
@@ -40,12 +45,12 @@ function createResponse(
     capturedAt: new Date().toISOString(),
 
     authority: {
-  authoritative: true,
-  state: "AUTHORITATIVE",
-  complete: true,
-  available: true,
-  reasons: [],
-},
+      authoritative: true,
+      state: "AUTHORITATIVE",
+      complete: true,
+      available: true,
+      reasons: [],
+    },
 
     decisionContext: {
       kind:
@@ -140,28 +145,41 @@ function createResponse(
 
     nextWork,
 
-    evidenceContent: null,
-    evidenceSnapshot: null,
-    fileEvidenceContent: "",
-    evidenceAvailable: true,
+    evidenceContent:
+      null,
+
+    evidenceSnapshot:
+      null,
+
+    fileEvidenceContent:
+      "",
+
+    evidenceAvailable:
+      true,
   };
 }
+
 
 describe(
   "CouncilWorkLoop",
   () => {
+
     beforeAll(async () => {
       await startViteE2ERuntime();
     });
 
+
     afterAll(async () => {
       await stopViteE2ERuntime();
     });
+
+
     beforeEach(
       async () => {
         await bootCommunication();
       },
     );
+
 
     it(
       "completes when Daily Work has no next work",
@@ -172,6 +190,7 @@ describe(
 
         const response =
           createResponse([]);
+
 
         vi.spyOn(
           (
@@ -188,31 +207,55 @@ describe(
           response,
         );
 
+
         const result =
           await loop.invoke({
-            requester: "COUNCIL",
-            workId: "WORK-001",
-            objective: "Test Council Work",
-            question: "Is the current state understood?",
-            checkpoint: "CHECKPOINT-001",
-            maxIterations: 3,
+            requester:
+              "COUNCIL",
+
+            workId:
+              "WORK-001",
+
+            objective:
+              "Test Council Work",
+
+            question:
+              "Is the current state understood?",
+
+            checkpoint:
+              "CHECKPOINT-001",
+
+            maxIterations:
+              3,
+
             securityContext:
-  createTestSecurityContext(),
+              createTestSecurityContext(),
           });
+
 
         expect(
           result.status,
-        ).toBe("COMPLETED");
+        ).toBe(
+          "COMPLETED",
+        );
+
 
         expect(
           result.iterations,
-        ).toHaveLength(1);
+        ).toHaveLength(
+          1,
+        );
+
 
         expect(
           result.finalResponse,
-        ).toBe(response);
+        ).toBe(
+          response,
+        );
+
       },
     );
+
 
     it(
       "continues through INSPECT-REALITY",
@@ -220,6 +263,7 @@ describe(
 
         const loop =
           new CouncilWorkLoop();
+
 
         const firstResponse =
           createResponse([
@@ -250,8 +294,10 @@ describe(
             },
           ]);
 
+
         const secondResponse =
           createResponse([]);
+
 
         const invoke =
           vi.fn()
@@ -261,6 +307,7 @@ describe(
             .mockResolvedValueOnce(
               secondResponse,
             );
+
 
         vi.spyOn(
           (
@@ -275,37 +322,88 @@ describe(
           invoke,
         );
 
+
+        vi.spyOn(
+          councilWorkContinuationExecutor,
+          "execute",
+        ).mockResolvedValue({
+          action:
+            "INSPECT-REALITY",
+
+          executed:
+            true,
+
+          realityInspection:
+            null,
+
+          realityInspectionReport:
+            null,
+
+          evidenceWork:
+            null,
+
+          decisionContext:
+            null,
+        });
+
+
         const result =
           await loop.invoke({
-            requester: "COUNCIL",
-            workId: "WORK-001",
-            objective: "Test Council Work",
-            question: "Is the current state understood?",
-            checkpoint: "CHECKPOINT-001",
-            maxIterations: 3,
+            requester:
+              "COUNCIL",
+
+            workId:
+              "WORK-001",
+
+            objective:
+              "Test Council Work",
+
+            question:
+              "Is the current state understood?",
+
+            checkpoint:
+              "CHECKPOINT-001",
+
+            maxIterations:
+              3,
+
             securityContext:
-  createTestSecurityContext(),
+              createTestSecurityContext(),
           });
+
 
         expect(
           result.status,
-        ).toBe("COMPLETED");
+        ).toBe(
+          "COMPLETED",
+        );
+
 
         expect(
           result.iterations,
-        ).toHaveLength(2);
+        ).toHaveLength(
+          2,
+        );
+
 
         expect(
           result.iterations[0].continuation?.action,
-        ).toBe("INSPECT-REALITY");
+        ).toBe(
+          "INSPECT-REALITY",
+        );
+
 
         expect(
           result.iterations[1].continuation,
         ).toBeNull();
 
+
         expect(
           invoke,
-        ).toHaveBeenCalledTimes(2);
+        ).toHaveBeenCalledTimes(
+          2,
+        );
+
 
         expect(
           invoke.mock.calls[1][0].workId,
@@ -313,14 +411,17 @@ describe(
           "WORK-001/inspect-reality",
         );
 
-                expect(
+
+        expect(
           invoke.mock.calls[1][0].question,
         ).toContain(
           "Is the current state understood?",
         );
+
       },
       30000,
     );
+
 
     it(
       "blocks on an unknown continuation",
@@ -328,6 +429,7 @@ describe(
 
         const loop =
           new CouncilWorkLoop();
+
 
         const response =
           createResponse([
@@ -353,6 +455,7 @@ describe(
             },
           ]);
 
+
         vi.spyOn(
           (
             loop as unknown as {
@@ -368,31 +471,53 @@ describe(
           response,
         );
 
+
         const result =
           await loop.invoke({
-            requester: "COUNCIL",
-            workId: "WORK-001",
-            objective: "Test Council Work",
-            question: "What should Council inspect?",
-            checkpoint: "CHECKPOINT-001",
-            maxIterations: 3,
+            requester:
+              "COUNCIL",
+
+            workId:
+              "WORK-001",
+
+            objective:
+              "Test Council Work",
+
+            question:
+              "What should Council inspect?",
+
+            checkpoint:
+              "CHECKPOINT-001",
+
+            maxIterations:
+              3,
+
             securityContext:
-  createTestSecurityContext(),
+              createTestSecurityContext(),
           });
+
 
         expect(
           result.status,
-        ).toBe("BLOCKED");
+        ).toBe(
+          "BLOCKED",
+        );
+
 
         expect(
           result.iterations,
-        ).toHaveLength(1);
+        ).toHaveLength(
+          1,
+        );
+
 
         expect(
           result.iterations[0].continuation,
         ).toBeNull();
+
       },
     );
+
 
     it(
       "blocks instead of creating a governance decision when continuation repeats",
@@ -400,6 +525,7 @@ describe(
 
         const loop =
           new CouncilWorkLoop();
+
 
         const response =
           createResponse([
@@ -425,11 +551,13 @@ describe(
             },
           ]);
 
+
         const invoke =
           vi.fn()
             .mockResolvedValue(
               response,
             );
+
 
         vi.spyOn(
           (
@@ -444,33 +572,83 @@ describe(
           invoke,
         );
 
+
+        vi.spyOn(
+          councilWorkContinuationExecutor,
+          "execute",
+        ).mockResolvedValue({
+          action:
+            "INSPECT-REALITY",
+
+          executed:
+            true,
+
+          realityInspection:
+            null,
+
+          realityInspectionReport:
+            null,
+
+          evidenceWork:
+            null,
+
+          decisionContext:
+            null,
+        });
+
+
         const result =
           await loop.invoke({
-            requester: "COUNCIL",
-            workId: "WORK-001",
-            objective: "Test Council Work",
-            question: "What should Council decide?",
-            checkpoint: "CHECKPOINT-001",
-            maxIterations: 5,
+            requester:
+              "COUNCIL",
+
+            workId:
+              "WORK-001",
+
+            objective:
+              "Test Council Work",
+
+            question:
+              "What should Council decide?",
+
+            checkpoint:
+              "CHECKPOINT-001",
+
+            maxIterations:
+              5,
+
             securityContext:
-  createTestSecurityContext(),
+              createTestSecurityContext(),
           });
+
 
         expect(
           result.status,
-        ).toBe("BLOCKED");
+        ).toBe(
+          "BLOCKED",
+        );
+
 
         expect(
           result.iterations,
-        ).toHaveLength(2);
+        ).toHaveLength(
+          2,
+        );
+
 
         expect(
           result.iterations[0].continuation?.action,
-        ).toBe("INSPECT-REALITY");
+        ).toBe(
+          "INSPECT-REALITY",
+        );
+
 
         expect(
           result.iterations[1].continuation?.action,
-        ).toBe("INSPECT-REALITY");
+        ).toBe(
+          "INSPECT-REALITY",
+        );
+
 
         expect(
           result,
@@ -478,12 +656,17 @@ describe(
           "decision",
         );
 
-                expect(
+
+        expect(
           invoke,
-        ).toHaveBeenCalledTimes(2);
+        ).toHaveBeenCalledTimes(
+          2,
+        );
+
       },
       30000,
     );
+
 
     it(
       "stops at maxIterations",
@@ -491,6 +674,7 @@ describe(
 
         const loop =
           new CouncilWorkLoop();
+
 
         const firstResponse =
           createResponse([
@@ -516,6 +700,7 @@ describe(
             },
           ]);
 
+
         const secondResponse =
           createResponse([
             {
@@ -540,6 +725,7 @@ describe(
             },
           ]);
 
+
         const invoke =
           vi.fn()
             .mockResolvedValueOnce(
@@ -548,6 +734,7 @@ describe(
             .mockResolvedValueOnce(
               secondResponse,
             );
+
 
         vi.spyOn(
           (
@@ -562,30 +749,122 @@ describe(
           invoke,
         );
 
+
+        vi.spyOn(
+          councilWorkContinuationExecutor,
+          "execute",
+        )
+          .mockImplementation(
+            async (
+              continuation,
+            ) => {
+
+              if (
+                continuation.action ===
+                  "INSPECT-REALITY"
+              ) {
+
+                return {
+
+                  action:
+                    "INSPECT-REALITY",
+
+                  executed:
+                    true,
+
+                  realityInspection:
+                    null,
+
+                  realityInspectionReport:
+                    null,
+
+                  evidenceWork:
+                    null,
+
+                  decisionContext:
+                    null,
+
+                };
+
+              }
+
+
+              return {
+
+                action:
+                  continuation.action,
+
+                executed:
+                  true,
+
+                realityInspection:
+                  null,
+
+                realityInspectionReport:
+                  null,
+
+                evidenceWork:
+                  null,
+
+                decisionContext:
+                  {},
+
+              };
+
+            },
+          );
+
+
         const result =
           await loop.invoke({
-            requester: "COUNCIL",
-            workId: "WORK-001",
-            objective: "Test Council Work",
-            question: "What remains to inspect?",
-            checkpoint: "CHECKPOINT-001",
-            resource: "integration-test",
-            maxIterations: 2,
-            securityContext: createTestSecurityContext(),
+            requester:
+              "COUNCIL",
+
+            workId:
+              "WORK-001",
+
+            objective:
+              "Test Council Work",
+
+            question:
+              "What remains to inspect?",
+
+            checkpoint:
+              "CHECKPOINT-001",
+
+            resource:
+              "integration-test",
+
+            maxIterations:
+              2,
+
+            securityContext:
+              createTestSecurityContext(),
           });
+
 
         expect(
           result.status,
-        ).toBe("MAX_ITERATIONS");
+        ).toBe(
+          "MAX_ITERATIONS",
+        );
+
 
         expect(
           result.iterations,
-        ).toHaveLength(2);
+        ).toHaveLength(
+          2,
+        );
+
 
         expect(
           invoke,
-        ).toHaveBeenCalledTimes(2);
+        ).toHaveBeenCalledTimes(
+          2,
+        );
+
       },
     );
+
   },
 );

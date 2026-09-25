@@ -3,8 +3,8 @@ import {
 } from "../../communication";
 
 import {
-  councilRealityInspectionInvocation,
-} from "../../bicanh/consultation/reality/CouncilRealityInspectionInvocation";
+  councilBicanhRealityInspectionInvocation,
+} from "../../bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation";
 
 import type {
   CouncilBicanhRealityInspectionResponse,
@@ -18,10 +18,10 @@ import type {
 export interface CouncilWorkContinuationExecution {
 
   readonly action:
-  | "ACQUIRE-EVIDENCE"
-  | "VERIFY-EVIDENCE-AUTHORITY"
-  | "INSPECT-REALITY"
-  | "COMPLETE-DECISION-CONTEXT";
+    | "ACQUIRE-EVIDENCE"
+    | "VERIFY-EVIDENCE-AUTHORITY"
+    | "INSPECT-REALITY"
+    | "COMPLETE-DECISION-CONTEXT";
 
   readonly executed:
     boolean;
@@ -57,36 +57,37 @@ export class CouncilWorkContinuationExecutor {
     ) {
 
       case "ACQUIRE-EVIDENCE":
-case "VERIFY-EVIDENCE-AUTHORITY": {
+      case "VERIFY-EVIDENCE-AUTHORITY": {
 
-  const evidenceWork =
-    await queryBus.executeAsync({
-      name:
-        "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK",
+        const evidenceWork =
+          await queryBus.executeAsync({
+            name:
+              "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK",
 
-      payload: {
-        requester:
-          continuation.request.requester,
+            payload: {
+              requester:
+                continuation.request.requester,
 
-        workId:
-          continuation.request.workId,
+              workId:
+                continuation.request.workId,
 
-        objective:
-          continuation.request.objective,
+              objective:
+                continuation.request.objective,
 
-        checkpoint:
-          continuation.request.checkpoint,
+              checkpoint:
+                continuation.request.checkpoint,
 
-        question:
-          continuation.request.question,
+              question:
+                continuation.request.question,
 
-        resource:
-          continuation.request.resource,
+              resource:
+                continuation.request.resource,
 
-        securityContext:
-          continuation.request.securityContext,
-      },
-    });
+              securityContext:
+                continuation.request.securityContext,
+            },
+          });
+
         return {
 
           action:
@@ -112,8 +113,33 @@ case "VERIFY-EVIDENCE-AUTHORITY": {
 
       case "INSPECT-REALITY": {
 
+        console.log(
+          "=== INSPECT REALITY EXECUTOR START ===",
+          JSON.stringify(
+            {
+              requester:
+                continuation.request.requester,
+
+              workId:
+                continuation.request.workId,
+
+              checkpoint:
+                continuation.request.checkpoint,
+
+              question:
+                continuation.request.question,
+
+              objective:
+                continuation.request.objective,
+            },
+            null,
+            2,
+          ),
+        );
+
+
         const inspection =
-          await councilRealityInspectionInvocation
+          await councilBicanhRealityInspectionInvocation
             .invoke({
 
               requester:
@@ -133,6 +159,45 @@ case "VERIFY-EVIDENCE-AUTHORITY": {
                   .securityContext,
 
             });
+
+
+        console.log(
+          "=== INSPECT REALITY INVOCATION RESULT ===",
+          JSON.stringify(
+            {
+              capability:
+                inspection.capability,
+
+              available:
+                inspection.available,
+
+              report:
+                inspection.report,
+            },
+            null,
+            2,
+          ),
+        );
+
+
+        console.log(
+          "=== INSPECT REALITY EXECUTOR DECISION ===",
+          JSON.stringify(
+            {
+              available:
+                inspection.available,
+
+              executed:
+                inspection.available === true,
+
+              hasReport:
+                inspection.report !== null
+                && inspection.report !== undefined,
+            },
+            null,
+            2,
+          ),
+        );
 
 
         return {
@@ -158,33 +223,34 @@ case "VERIFY-EVIDENCE-AUTHORITY": {
       }
 
 
-     case "COMPLETE-DECISION-CONTEXT": {
+      case "COMPLETE-DECISION-CONTEXT": {
 
-  const decisionContext =
-    await queryBus.executeAsync({
-      name:
-        "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
+        const decisionContext =
+          await queryBus.executeAsync({
+            name:
+              "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
 
-      payload: {
-        requester:
-          continuation.request.requester,
+            payload: {
+              requester:
+                continuation.request.requester,
 
-        checkpoint:
-          continuation.request.checkpoint,
+              checkpoint:
+                continuation.request.checkpoint,
 
-        question:
-          continuation.request.question,
+              question:
+                continuation.request.question,
 
-        resource:
-          continuation.request.resource,
+              resource:
+                continuation.request.resource,
 
-        realityInspection:
-           continuation.request.realityInspection ?? null,
+              realityInspection:
+                continuation.request.realityInspection
+                ?? null,
 
-        securityContext:
-          continuation.request.securityContext,
-        },
-    });
+              securityContext:
+                continuation.request.securityContext,
+            },
+          });
 
 
         const executed =

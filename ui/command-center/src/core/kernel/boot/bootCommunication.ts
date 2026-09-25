@@ -216,17 +216,15 @@ export async function bootCommunication(
     codeEvidenceProvider,
   );
 
+const councilDailyWorkInvocation =
+  new CouncilDailyWorkInvocation(
+    councilAutonomousEvidenceWorkInvocation,
+  );
 
-  const councilBicanhAutonomousEvidenceWorkProvenanceInvocation =
-    new CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation();
-
-
-  const councilDailyWorkInvocation =
-    new CouncilDailyWorkInvocation();
-
-
-  const councilWorkLoop =
-    new CouncilWorkLoop();
+const councilWorkLoop =
+  new CouncilWorkLoop(
+    councilDailyWorkInvocation,
+  );
   const councilBicanhRealityInspectionInvocation =
  new CouncilBicanhRealityInspectionInvocation(
   new CouncilRealityInspectionHttpProvider(),

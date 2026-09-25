@@ -19,7 +19,9 @@ import {
 import type {
   CouncilWorkResult,
 } from "./CouncilWorkContract";
-
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
 describe(
   "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016 � Council autonomous evidence acquisition",
@@ -29,7 +31,9 @@ describe(
       "Council Work autonomously acquires authoritative B� C?nh evidence when evidence state is not supplied",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
         document.body.innerHTML = `
   <main>

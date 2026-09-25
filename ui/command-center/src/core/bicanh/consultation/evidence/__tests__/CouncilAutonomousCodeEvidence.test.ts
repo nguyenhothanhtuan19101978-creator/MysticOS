@@ -1,8 +1,15 @@
 import {
+  afterAll,
+  beforeAll,
   describe,
   expect,
   it,
 } from "vitest";
+
+import {
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../../../test/e2e/ViteE2ERuntime";
 
 import {
   CouncilEvidenceRequestInvocation,
@@ -15,6 +22,7 @@ import {
 import {
   createCouncilConsultationTestSecurityContext,
 } from "../../channel/__tests__/CouncilConsultationSecurityTestContext";
+
 import {
   NodeCouncilBicanhCodeEvidenceProvider,
 } from "../../../evidence/retrieval/NodeCouncilBicanhCodeEvidenceProvider";
@@ -23,6 +31,18 @@ describe(
   "Council autonomous code evidence",
   () => {
 
+    beforeAll(
+      async () => {
+        await startViteE2ERuntime();
+      },
+    );
+
+    afterAll(
+      async () => {
+        await stopViteE2ERuntime();
+      },
+    );
+
     it(
       "discovers source evidence from a technical question without founder file input",
       async () => {
@@ -30,9 +50,9 @@ describe(
         await bootCommunication();
 
         const invocation =
-  new CouncilEvidenceRequestInvocation(
-    new NodeCouncilBicanhCodeEvidenceProvider(),
-  );
+          new CouncilEvidenceRequestInvocation(
+            new NodeCouncilBicanhCodeEvidenceProvider(),
+          );
 
         const response =
           await invocation.invoke({
@@ -51,8 +71,10 @@ describe(
 
             checkpoint:
               "CODE-DISCOVERY",
-            workId: "MCK-BI-CANH-COUNCIL-WORK-CODE-DISCOVERY",
-            
+
+            workId:
+              "MCK-BI-CANH-COUNCIL-WORK-CODE-DISCOVERY",
+
             securityContext:
               createCouncilConsultationTestSecurityContext(),
 
@@ -70,21 +92,24 @@ describe(
           response.bundle?.codeEvidence?.results.length,
         ).toBeGreaterThan(0);
 
-        expect(
-          response.bundle?.codeEvidence?.results.some(
+        const codeEvidenceResults =
+          response.bundle?.codeEvidence?.results ?? [];
+
+        const targetResult =
+          codeEvidenceResults.find(
             result =>
-              result.path.includes(
-                "CouncilEvidenceRequestInvocation.ts",
+              result.path.endsWith(
+                "src/core/bicanh/consultation/evidence/CouncilEvidenceRequestInvocation.ts",
               ),
-          ),
-        ).toBe(true);
+          );
 
         expect(
-          response.bundle?.codeEvidence?.results.some(
-            result =>
-              result.content.includes(
-                "GET_EVIDENCE_BUNDLE",
-              ),
+          targetResult,
+        ).toBeDefined();
+
+        expect(
+          targetResult?.content.includes(
+            "CouncilAutonomousEvidenceSupply",
           ),
         ).toBe(true);
 

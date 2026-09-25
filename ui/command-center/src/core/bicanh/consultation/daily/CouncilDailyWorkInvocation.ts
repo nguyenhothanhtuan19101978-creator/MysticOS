@@ -1,7 +1,7 @@
-
 import {
   CouncilBicanhAutonomousEvidenceWorkInvocation,
 } from "../evidence/CouncilBicanhAutonomousEvidenceWorkInvocation";
+
 import {
   councilDecisionContextAssembler,
 } from "../../../council/work/CouncilDecisionContextAssembler";
@@ -18,8 +18,18 @@ import type {
 
 export class CouncilDailyWorkInvocation {
 
-  private readonly autonomousEvidenceWork =
-    new CouncilBicanhAutonomousEvidenceWorkInvocation();
+  private readonly autonomousEvidenceWork:
+    CouncilBicanhAutonomousEvidenceWorkInvocation;
+
+
+  constructor(
+    autonomousEvidenceWork:
+      CouncilBicanhAutonomousEvidenceWorkInvocation =
+        new CouncilBicanhAutonomousEvidenceWorkInvocation(),
+  ) {
+    this.autonomousEvidenceWork =
+      autonomousEvidenceWork;
+  }
 
 
   async invoke(
@@ -55,32 +65,33 @@ export class CouncilDailyWorkInvocation {
      */
 
     const work =
-  await this.autonomousEvidenceWork.invoke({
+      await this.autonomousEvidenceWork.invoke({
 
-    requester:
-      request.requester,
+        requester:
+          request.requester,
 
-    workId:
-      request.workId,
+        workId:
+          request.workId,
 
-    objective:
-      request.objective,
+        objective:
+          request.objective,
 
-    checkpoint:
-      request.checkpoint,
+        checkpoint:
+          request.checkpoint,
 
-    question:
-      request.question,
+        question:
+          request.question,
 
-    resource:
-      request.resource,
+        resource:
+          request.resource,
 
-    realityInspection:
-      request.realityInspection ?? null,
-    securityContext:
-      request.securityContext,
+        realityInspection:
+          request.realityInspection ?? null,
 
-  });
+        securityContext:
+          request.securityContext,
+
+      });
 
 
     /*
@@ -90,19 +101,19 @@ export class CouncilDailyWorkInvocation {
      */
 
     const context =
-  work.decisionContext;
+      work.decisionContext;
 
-const councilDecisionContext =
-  councilDecisionContextAssembler.assemble({
+    const councilDecisionContext =
+      councilDecisionContextAssembler.assemble({
 
-    evidence:
-      context,
+        evidence:
+          context,
 
-    realityInspection:
-      request.realityInspection
-      ?? null,
+        realityInspection:
+          request.realityInspection
+          ?? null,
 
-  });
+      });
 
 
     /*
@@ -185,21 +196,21 @@ const councilDecisionContext =
 
     const reality = {
 
-  assessment:
-    context.assessment,
+      assessment:
+        context.assessment,
 
-  severity:
-    context.severity,
+      severity:
+        context.severity,
 
-  decisionReady:
-    councilDecisionContext.decisionReady,
+      decisionReady:
+        councilDecisionContext.decisionReady,
 
-  evidenceAvailable,
+      evidenceAvailable,
 
-  inspection:
-    councilDecisionContext.realityInspection,
+      inspection:
+        councilDecisionContext.realityInspection,
 
-};
+    };
 
 
     /*
@@ -226,18 +237,18 @@ const councilDecisionContext =
      */
 
     const interpretation =
-  councilDailyWorkInterpretation.interpret({
+      councilDailyWorkInterpretation.interpret({
 
-    context,
+        context,
 
-    reality,
+        reality,
 
-    authority,
+        authority,
 
-    decisionContext:
-      councilDecisionContext,
+        decisionContext:
+          councilDecisionContext,
 
-  });
+      });
 
 
     /*
@@ -265,8 +276,9 @@ const councilDecisionContext =
       authority,
 
       decisionContext:
-    councilDecisionContext,
-          reality,
+        councilDecisionContext,
+
+      reality,
 
       changes:
         interpretation.changes,

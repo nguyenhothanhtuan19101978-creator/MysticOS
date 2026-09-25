@@ -29,6 +29,10 @@ import {
   councilAutonomousActivation,
 } from "./CouncilAutonomousActivation";
 
+import {
+  CouncilWorkLifecycleRuntime,
+} from "./CouncilWorkLifecycleRuntime";
+
 describe(
   "Council Autonomous Activation",
   () => {
@@ -80,7 +84,7 @@ describe(
     );
 
     it(
-      "uses the authoritative security context when valid",
+      "uses the authoritative security context and records Council Work lifecycle",
       async () => {
 
         const context =
@@ -90,13 +94,24 @@ describe(
           context,
         );
 
+        const lifecycle =
+          new CouncilWorkLifecycleRuntime();
+
+        const activation =
+          new CouncilAutonomousActivation(
+            undefined,
+            lifecycle,
+          );
+
+        const workId =
+          "MCK-COUNCIL-AUTONOMOUS-ACTIVATION-001";
+
         const result =
-          await councilAutonomousActivation.activate({
+          await activation.activate({
             requester:
               "COUNCIL-AUTONOMOUS-ACTIVATION-TEST",
 
-            workId:
-              "MCK-COUNCIL-AUTONOMOUS-ACTIVATION-001",
+            workId,
 
             objective:
               "Prove autonomous Council activation reaches the Council Work loop.",
@@ -105,7 +120,7 @@ describe(
               "Can autonomous Council activation enter the production Council Work loop?",
 
             checkpoint:
-              "MCK-COUNCIL-AUTONOMOUS-ACTIVATION-001",
+              workId,
 
             securityContext:
               context,
@@ -131,7 +146,28 @@ describe(
         expect(
           result.result?.workId,
         ).toBe(
-          "MCK-COUNCIL-AUTONOMOUS-ACTIVATION-001",
+          workId,
+        );
+
+        const lifecycleState =
+          lifecycle.get(workId);
+
+        expect(
+          lifecycleState,
+        ).not.toBeNull();
+
+        expect(
+          lifecycleState?.state,
+        ).toBe(
+          result.result?.status === "COMPLETED"
+            ? "COMPLETED"
+            : "BLOCKED",
+        );
+
+        expect(
+          lifecycleState?.updatedAt,
+        ).toEqual(
+          expect.any(String),
         );
       },
     );
@@ -150,14 +186,21 @@ describe(
         const intentQueue =
           new CouncilWorkIntentQueue();
 
+        const lifecycle =
+          new CouncilWorkLifecycleRuntime();
+
         const activation =
           new CouncilAutonomousActivation(
             intentQueue,
+            lifecycle,
           );
+
+        const workId =
+          "MCK-COUNCIL-AUTONOMOUS-WORK-001";
 
         intentQueue.publish({
           intentId:
-            "MCK-COUNCIL-AUTONOMOUS-WORK-001",
+            workId,
 
           requester:
             "COUNCIL-AUTONOMOUS-PRODUCER",
@@ -169,7 +212,7 @@ describe(
             "Can Council obtain work from the producer without a user invoking GET_BICANH_COUNCIL_WORK?",
 
           checkpoint:
-            "MCK-COUNCIL-AUTONOMOUS-WORK-001",
+            workId,
         });
 
         const result =
@@ -192,12 +235,27 @@ describe(
         expect(
           result.result?.workId,
         ).toBe(
-          "MCK-COUNCIL-AUTONOMOUS-WORK-001",
+          workId,
         );
 
         expect(
           intentQueue.size(),
         ).toBe(0);
+
+        const lifecycleState =
+          lifecycle.get(workId);
+
+        expect(
+          lifecycleState,
+        ).not.toBeNull();
+
+        expect(
+          lifecycleState?.state,
+        ).toBe(
+          result.result?.status === "COMPLETED"
+            ? "COMPLETED"
+            : "BLOCKED",
+        );
       },
     );
   },

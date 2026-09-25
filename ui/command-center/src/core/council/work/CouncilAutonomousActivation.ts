@@ -1,10 +1,6 @@
-import {
-  securityContextManager,
-} from "../../security/context/SecurityContextManager";
+import { securityContextManager } from "../../security/context/SecurityContextManager";
 
-import {
-  councilWorkLoop,
-} from "./CouncilWorkLoop";
+import { councilWorkLoop } from "./CouncilWorkLoop";
 
 import {
   councilWorkIntentQueue,
@@ -17,6 +13,8 @@ import type {
   CouncilWorkResult,
 } from "./CouncilWorkContract";
 
+import { CouncilWorkLifecycleRuntime } from "./CouncilWorkLifecycleRuntime";
+
 export interface CouncilAutonomousActivationResult {
   activated: boolean;
   reason: string;
@@ -24,28 +22,27 @@ export interface CouncilAutonomousActivationResult {
 }
 
 export class CouncilAutonomousActivation {
+  private readonly intentSource: CouncilWorkIntentSource;
 
-  private readonly intentSource:
-    CouncilWorkIntentSource;
+  private readonly lifecycle: CouncilWorkLifecycleRuntime;
 
   constructor(
-    intentSource:
-      CouncilWorkIntentSource =
-        councilWorkIntentQueue,
+    intentSource: CouncilWorkIntentSource = councilWorkIntentQueue,
+
+    lifecycle: CouncilWorkLifecycleRuntime = new CouncilWorkLifecycleRuntime(),
   ) {
-    this.intentSource =
-      intentSource;
+    this.intentSource = intentSource;
+
+    this.lifecycle = lifecycle;
   }
 
   private getValidatedSecurityContext() {
-    const context =
-      securityContextManager.getContext();
+    const context = securityContextManager.getContext();
 
     if (context === null) {
       return {
         context: null,
-        reason:
-          "Council autonomous activation denied: no security context",
+        reason: "Council autonomous activation denied: no security context",
       };
     }
 
@@ -57,10 +54,7 @@ export class CouncilAutonomousActivation {
       };
     }
 
-    if (
-      context.authentication.status !==
-      "AUTHENTICATED"
-    ) {
+    if (context.authentication.status !== "AUTHENTICATED") {
       return {
         context: null,
         reason:
@@ -68,10 +62,7 @@ export class CouncilAutonomousActivation {
       };
     }
 
-    if (
-      context.session.status !==
-      "ACTIVE"
-    ) {
+    if (context.session.status !== "ACTIVE") {
       return {
         context: null,
         reason:
@@ -79,11 +70,7 @@ export class CouncilAutonomousActivation {
       };
     }
 
-    if (
-      !context.authorization.capabilities.includes(
-        "EVIDENCE_READ",
-      )
-    ) {
+    if (!context.authorization.capabilities.includes("EVIDENCE_READ")) {
       return {
         context: null,
         reason:
@@ -97,46 +84,72 @@ export class CouncilAutonomousActivation {
     };
   }
 
-  async activate(
-    request:
-      CouncilWorkRequest,
-  ): Promise<CouncilAutonomousActivationResult> {
+  private startLifecycle(workId: string): void {
+    this.lifecycle.create(workId);
 
-    const security =
-      this.getValidatedSecurityContext();
-
-    if (security.context === null) {
-      return {
-        activated: false,
-        reason: security.reason,
-        result: null,
-      };
-    }
-
-    const result =
-      await councilWorkLoop.invoke({
-        ...request,
-        securityContext:
-          security.context,
-      });
-
-    return {
-      activated: true,
-      reason:
-        "Council autonomous work activated",
-      result,
-    };
+    this.lifecycle.transition(workId, {
+      type: "START",
+    });
   }
 
-  async activateNext():
-    Promise<CouncilAutonomousActivationResult> {
+  private transitionLifecycle(
+    request: CouncilWorkRequest,
 
-    /*
-     * Security MUST be validated before consuming
-     * an autonomous intent from the producer.
-     */
-    const security =
-      this.getValidatedSecurityContext();
+    result: CouncilWorkResult,
+  ): void {
+    switch (result.status) {
+      case "COMPLETED":
+        this.lifecycle.transition(request.workId, {
+          type: "COMPLETE",
+        });
+
+        return;
+
+      case "BLOCKED":
+        this.lifecycle.transition(request.workId, {
+          type: "BLOCK",
+          reason: result.failure?.message ?? "Council Work blocked",
+        });
+
+        return;
+
+      case "MAX_ITERATIONS":
+        this.lifecycle.transition(request.workId, {
+          type: "BLOCK",
+          reason: "Council Work reached maximum iterations",
+        });
+
+        return;
+    }
+  }
+
+  private blockLifecycleOnError(
+    workId: string,
+
+    error: unknown,
+  ): void {
+    const message = error instanceof Error ? error.message : String(error);
+
+    const lifecycle = this.lifecycle.get(workId);
+
+    if (
+      lifecycle === null ||
+      lifecycle.state === "COMPLETED" ||
+      lifecycle.state === "BLOCKED"
+    ) {
+      return;
+    }
+
+    this.lifecycle.transition(workId, {
+      type: "BLOCK",
+      reason: message,
+    });
+  }
+
+  async activate(
+    request: CouncilWorkRequest,
+  ): Promise<CouncilAutonomousActivationResult> {
+    const security = this.getValidatedSecurityContext();
 
     if (security.context === null) {
       return {
@@ -146,37 +159,80 @@ export class CouncilAutonomousActivation {
       };
     }
 
-    const intent =
-      await this.intentSource.getNextIntent();
+    const activatedRequest: CouncilWorkRequest = {
+      ...request,
+
+      securityContext: security.context,
+    };
+
+    this.startLifecycle(activatedRequest.workId);
+
+    try {
+      const result = await councilWorkLoop.invoke(activatedRequest);
+
+      this.transitionLifecycle(activatedRequest, result);
+
+      return {
+        activated: true,
+
+        reason: "Council autonomous work activated",
+
+        result,
+      };
+    } catch (error) {
+      this.blockLifecycleOnError(activatedRequest.workId, error);
+
+      throw error;
+    }
+  }
+
+      /*
+   * Security MUST be validated before consuming
+   * an autonomous intent from the producer.
+   */
+  async activateNext(): Promise<CouncilAutonomousActivationResult> {
+    const security = this.getValidatedSecurityContext();
+
+    if (security.context === null) {
+      return {
+        activated: false,
+        reason: security.reason,
+        result: null,
+      };
+    }
+
+    const intent = await this.intentSource.getNextIntent();
 
     if (intent === null) {
       return {
         activated: false,
-        reason:
-          "No autonomous Council work intent available",
+        reason: "No autonomous Council work intent available",
         result: null,
       };
     }
 
-    const request =
-      councilWorkIntentToRequest(
-        intent,
-        security.context,
-      );
+    const request = councilWorkIntentToRequest(intent, security.context);
 
-    const result =
-      await councilWorkLoop.invoke(
-        request,
-      );
+    this.startLifecycle(request.workId);
 
-    return {
-      activated: true,
-      reason:
-        "Council autonomous work activated from intent",
-      result,
-    };
+    try {
+      const result = await councilWorkLoop.invoke(request);
+
+      this.transitionLifecycle(request, result);
+
+      return {
+        activated: true,
+
+        reason: "Council autonomous work activated from intent",
+
+        result,
+      };
+    } catch (error) {
+      this.blockLifecycleOnError(request.workId, error);
+
+      throw error;
+    }
   }
 }
 
-export const councilAutonomousActivation =
-  new CouncilAutonomousActivation();
+export const councilAutonomousActivation = new CouncilAutonomousActivation();

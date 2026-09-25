@@ -323,3 +323,200 @@ it(
   },
 );
 
+it(
+    "completes lifecycle when Council Work completes",
+    async () => {
+        const source: CouncilWorkIntentSource = {
+            getNextIntent: vi.fn()
+                .mockResolvedValue(createIntent()),
+        };
+
+        const securityContext = {
+            contextId: "lifecycle-completed-001",
+            authentication: {
+                status: "AUTHENTICATED",
+            },
+            session: {
+                status: "ACTIVE",
+            },
+            status: "VALID",
+            authorization: {
+                capabilities: ["EVIDENCE_READ"],
+            },
+        } as never;
+
+        vi.spyOn(
+            securityContextManager,
+            "getContext",
+        ).mockReturnValue(securityContext);
+
+        vi.spyOn(
+            councilWorkLoop,
+            "invoke",
+        ).mockResolvedValue({
+            kind: "COUNCIL_WORK",
+            workId: "genesis-integration-001",
+            status: "COMPLETED",
+            iterations: [],
+            finalResponse: null,
+        });
+
+        const {
+            CouncilWorkLifecycleRuntime,
+        } = await import("../CouncilWorkLifecycleRuntime");
+
+        const lifecycle =
+            new CouncilWorkLifecycleRuntime();
+
+        const activation =
+            new CouncilAutonomousActivation(
+                source,
+                lifecycle,
+            );
+
+        const result =
+            await activation.activateNext();
+
+        expect(result.activated).toBe(true);
+
+        expect(
+            lifecycle.get("genesis-integration-001")?.state,
+        ).toBe("COMPLETED");
+    },
+);
+
+
+it(
+    "blocks lifecycle when Council Work returns BLOCKED",
+    async () => {
+        const source: CouncilWorkIntentSource = {
+            getNextIntent: vi.fn()
+                .mockResolvedValue(createIntent()),
+        };
+
+        const securityContext = {
+            contextId: "lifecycle-blocked-001",
+            authentication: {
+                status: "AUTHENTICATED",
+            },
+            session: {
+                status: "ACTIVE",
+            },
+            status: "VALID",
+            authorization: {
+                capabilities: ["EVIDENCE_READ"],
+            },
+        } as never;
+
+        vi.spyOn(
+            securityContextManager,
+            "getContext",
+        ).mockReturnValue(securityContext);
+
+        vi.spyOn(
+            councilWorkLoop,
+            "invoke",
+        ).mockResolvedValue({
+            kind: "COUNCIL_WORK",
+            workId: "genesis-integration-001",
+            status: "BLOCKED",
+            iterations: [],
+            finalResponse: null,
+            failure: {
+                code: "DAILY_WORK_FAILED",
+                message: "evidence unavailable",
+                iterationIndex: 0,
+            },
+        });
+
+        const {
+            CouncilWorkLifecycleRuntime,
+        } = await import("../CouncilWorkLifecycleRuntime");
+
+        const lifecycle =
+            new CouncilWorkLifecycleRuntime();
+
+        const activation =
+            new CouncilAutonomousActivation(
+                source,
+                lifecycle,
+            );
+
+        const result =
+            await activation.activateNext();
+
+        expect(result.activated).toBe(true);
+
+        expect(
+            lifecycle.get("genesis-integration-001")?.state,
+        ).toBe("BLOCKED");
+
+        expect(
+            lifecycle.get("genesis-integration-001")?.blockedReason,
+        ).toBe("evidence unavailable");
+    },
+);
+
+
+it(
+    "blocks lifecycle and rethrows when Council Work throws",
+    async () => {
+        const source: CouncilWorkIntentSource = {
+            getNextIntent: vi.fn()
+                .mockResolvedValue(createIntent()),
+        };
+
+        const securityContext = {
+            contextId: "lifecycle-error-001",
+            authentication: {
+                status: "AUTHENTICATED",
+            },
+            session: {
+                status: "ACTIVE",
+            },
+            status: "VALID",
+            authorization: {
+                capabilities: ["EVIDENCE_READ"],
+            },
+        } as never;
+
+        vi.spyOn(
+            securityContextManager,
+            "getContext",
+        ).mockReturnValue(securityContext);
+
+        vi.spyOn(
+            councilWorkLoop,
+            "invoke",
+        ).mockRejectedValue(
+            new Error("Council Work execution failed"),
+        );
+
+        const {
+            CouncilWorkLifecycleRuntime,
+        } = await import("../CouncilWorkLifecycleRuntime");
+
+        const lifecycle =
+            new CouncilWorkLifecycleRuntime();
+
+        const activation =
+            new CouncilAutonomousActivation(
+                source,
+                lifecycle,
+            );
+
+        await expect(
+            activation.activateNext(),
+        ).rejects.toThrow(
+            "Council Work execution failed",
+        );
+
+        expect(
+            lifecycle.get("genesis-integration-001")?.state,
+        ).toBe("BLOCKED");
+
+        expect(
+            lifecycle.get("genesis-integration-001")?.blockedReason,
+        ).toBe("Council Work execution failed");
+    },
+);

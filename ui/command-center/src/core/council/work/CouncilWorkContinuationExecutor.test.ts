@@ -39,9 +39,9 @@ const {
 });
 
 vi.mock(
-  "../../bicanh/consultation/reality/CouncilRealityInspectionInvocation",
+  "../../bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation",
   () => ({
-    councilRealityInspectionInvocation: {
+    councilBicanhRealityInspectionInvocation: {
       invoke: mockInvoke,
     },
   }),
@@ -52,7 +52,7 @@ import {
 } from "./CouncilWorkContinuationExecutor";
 
 describe(
-  "CouncilWorkContinuationExecutor — INSPECT-REALITY",
+  "CouncilWorkContinuationExecutor ï¿½ INSPECT-REALITY",
   () => {
     it(
       "awaits the asynchronous Reality inspection response",
