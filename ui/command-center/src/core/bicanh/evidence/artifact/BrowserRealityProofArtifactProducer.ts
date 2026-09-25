@@ -67,13 +67,10 @@ export class LiveBrowserRealityProofArtifactProducer
 
   await this.runtime.start();
 
+try {
   await this.screenshotProvider.waitForRenderableSurface();
 
-  console.log(
-    "=== REALITY PRODUCER: RUNTIME START COMPLETE ===",
-  );
-
-  try {
+  console.log("=== REALITY PRODUCER: RUNTIME START COMPLETE ===");
     console.log(
       "=== REALITY PRODUCER: SCREENSHOT START ===",
     );

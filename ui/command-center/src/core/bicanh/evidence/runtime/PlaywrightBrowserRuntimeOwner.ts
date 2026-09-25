@@ -122,31 +122,37 @@ export class PlaywrightBrowserRuntimeOwner {
       },
     );
 
-    await this.currentPage.goto(
-      targetUrl,
-      {
-        waitUntil: "commit",
-        timeout: 3000,
-      },
-    );
+    await this.currentPage.goto(targetUrl, {
+      waitUntil: "domcontentloaded",
+      timeout: 10000,
+    });
 
     console.log(
       "=== PLAYWRIGHT RUNTIME: GOTO COMPLETE ===",
     );
-    const diagnostic =
-  await this.currentPage.evaluate(() => ({
-    readyState: document.readyState,
-    url: window.location.href,
-    body: document.body?.innerHTML ?? null,
-    root: document.getElementById("root")?.innerHTML ?? null,
-    mainCount: document.querySelectorAll("main").length,
-    scriptCount: document.scripts.length,
-  }));
 
-console.log(
-  "=== PLAYWRIGHT RUNTIME: POST GOTO DOM ===",
-  JSON.stringify(diagnostic, null, 2),
-);
+    const diagnostic =
+      await this.currentPage.evaluate(() => ({
+        readyState: document.readyState,
+        url: window.location.href,
+        body: document.body?.innerHTML ?? null,
+        root:
+          document.getElementById("root")?.innerHTML ??
+          null,
+        mainCount:
+          document.querySelectorAll("main").length,
+        scriptCount:
+          document.scripts.length,
+      }));
+
+    console.log(
+      "=== PLAYWRIGHT RUNTIME: POST GOTO DOM ===",
+      JSON.stringify(
+        diagnostic,
+        null,
+        2,
+      ),
+    );
   }
 
   page(): Page {
