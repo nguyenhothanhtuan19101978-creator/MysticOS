@@ -1,8 +1,14 @@
 import {
+  afterAll,
+  beforeAll,
   describe,
   expect,
   it,
 } from "vitest";
+import {
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../../../test/e2e/ViteE2ERuntime";
 
 import {
   chromium,
@@ -12,6 +18,17 @@ import {
 describe(
   "MCK-BI-CANH-CONSULTATION-015 — Council live file content retrieval",
   () => {
+        beforeAll(
+      async () => {
+        await startViteE2ERuntime();
+      },
+    );
+
+    afterAll(
+      async () => {
+        await stopViteE2ERuntime();
+      },
+    );
 
     it(
       "retrieves real evidence file content through GET_FILE_EVIDENCE",

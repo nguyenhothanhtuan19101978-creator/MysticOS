@@ -27,34 +27,38 @@ export async function startViteE2ERuntime(): Promise<void> {
   server = await createServer({
     ...viteConfig,
 
+    cacheDir: "node_modules/.vite-e2e-app",
+
     server: {
       ...(viteConfig.server ?? {}),
       host: E2E_HOST,
       port: E2E_PORT,
       strictPort: true,
+      hmr: false,
     },
   });
 
-  const browserPlugins =
-    (viteConfig.plugins ?? []).filter(
-      (plugin) =>
-        !(
-          typeof plugin === "object" &&
-          plugin !== null &&
-          !Array.isArray(plugin) &&
-          "name" in plugin &&
-          plugin.name ===
-            "mysticos-council-code-evidence"
-        ),
-    );
+  const {
+    default: react,
+  } = await import("@vitejs/plugin-react");
+
+  const freshReactPlugin = react();
 
   browserServer = await createServer({
     ...viteConfig,
 
-    plugins: browserPlugins,
+    plugins: [
+      freshReactPlugin,
+    ],
+
+    cacheDir: "node_modules/.vite-e2e-browser",
 
     optimizeDeps: {
-      disabled: true,
+      include: [
+        "react",
+        "react-dom",
+        "react-dom/client",
+      ],
     },
 
     server: {
@@ -62,6 +66,7 @@ export async function startViteE2ERuntime(): Promise<void> {
       host: E2E_HOST,
       port: E2E_BROWSER_PORT,
       strictPort: true,
+      hmr: false,
     },
   });
 
