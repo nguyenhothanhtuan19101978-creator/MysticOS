@@ -142,6 +142,18 @@ import {
 import {
   CouncilAuthorizedDecisionInvocation,
 } from "../../council/work/CouncilAuthorizedDecisionInvocation";
+
+import {
+  CouncilKnowledgeDecisionContextInvocation,
+} from "../../bicanh/consultation/graph/CouncilKnowledgeDecisionContextInvocation";
+
+import {
+  CouncilDecisionMemoryStore,
+} from "../../bicanh/consultation/memory/CouncilDecisionMemoryStore";
+
+import {
+  CouncilKnowledgeGraphRuntime,
+} from "../../bicanh/consultation/runtime/CouncilKnowledgeGraphRuntime";
 /**
  * MysticOS Communication Boot
  *
@@ -225,9 +237,23 @@ const councilWorkLoop =
   new CouncilWorkLoop(
     councilDailyWorkInvocation,
   );
+
+    const councilDecisionMemory =
+     new CouncilDecisionMemoryStore();
+
+  const councilKnowledgeGraphRuntime =
+    new CouncilKnowledgeGraphRuntime(
+      councilDecisionMemory,
+    );
+
+  councilKnowledgeGraphRuntime.start();
+
+    const councilKnowledgeDecisionContextInvocation =
+     new CouncilKnowledgeDecisionContextInvocation();
+
   const councilBicanhRealityInspectionInvocation =
  new CouncilBicanhRealityInspectionInvocation(
-  new CouncilRealityInspectionHttpProvider(),
+   new CouncilRealityInspectionHttpProvider(),
 );
 
   /*
@@ -886,7 +912,82 @@ const councilWorkLoop =
   },
 );
 
+/*
+ * ============================================================
+ * KNOWLEDGE DECISION CONTEXT
+ *
+ * MCK-BI-CANH-CONSULTATION-016.5
+ *
+ * Council
+ *       ↓
+ * Knowledge Decision Context Invocation
+ *       ↓
+ * governed knowledge query
+ *       ↓
+ * Knowledge Graph
+ *       ↓
+ * Council Knowledge Decision Context
+ *
+ * Projection only.
+ * Does NOT manufacture a Council decision.
+ * decisionReady remains false.
+ * ============================================================
+ */
 
+queryBus.register(
+  "GET_BICANH_KNOWLEDGE_DECISION_CONTEXT",
+  (payload) => {
+
+    if (
+      payload === null ||
+      payload === undefined
+    ) {
+
+      throw new Error(
+        "GET_BICANH_KNOWLEDGE_DECISION_CONTEXT requires request-scoped SecurityContext",
+      );
+
+    }
+
+    const request =
+      payload as {
+
+        requester:
+          string;
+
+        query:
+          string;
+
+        securityContext:
+          import("../../security/context/SecurityContextTypes")
+            .SecurityContext;
+
+      };
+
+    if (
+      !request.securityContext
+    ) {
+
+      throw new Error(
+        "GET_BICANH_KNOWLEDGE_DECISION_CONTEXT requires request-scoped SecurityContext",
+      );
+
+    }
+
+    return councilKnowledgeDecisionContextInvocation
+      .invoke({
+        requester:
+          request.requester,
+
+        query:
+          request.query,
+
+        securityContext:
+          request.securityContext,
+      });
+
+  },
+);
   //
   // Decision Context Provenance
   //
