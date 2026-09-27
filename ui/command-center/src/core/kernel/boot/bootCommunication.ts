@@ -109,6 +109,17 @@ import {
 } from "../../council/work/CouncilDecisionRequestFormation";
 
 import {
+  CouncilDecisionProducer,
+} from "../../council/decision/CouncilDecisionProducer";
+import {
+  CouncilDecisionActor,
+} from "../../council/decision/CouncilDecisionActor";
+
+import {
+  CouncilDecisionMemoryIntegration,
+} from "../../council/decision/CouncilDecisionMemoryIntegration";
+
+import {
   CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation,
 } from "../../bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation";
 
@@ -154,6 +165,11 @@ import {
 import {
   CouncilKnowledgeGraphRuntime,
 } from "../../bicanh/consultation/runtime/CouncilKnowledgeGraphRuntime";
+
+import {
+  CouncilDecisionExecution,
+} from "../../council/decision/CouncilDecisionExecution";
+
 /**
  * MysticOS Communication Boot
  *
@@ -198,6 +214,9 @@ export async function bootCommunication(
   const councilDecisionHandoffConsumer =
   new CouncilDecisionHandoffConsumer();
 
+  const councilDecisionProducer =
+    new CouncilDecisionProducer();
+
   const councilDecisionContextWorkingMemory =
     new CouncilDecisionContextWorkingMemoryRuntime();
 
@@ -241,13 +260,22 @@ const councilWorkLoop =
     const councilDecisionMemory =
      new CouncilDecisionMemoryStore();
 
+    const councilDecisionMemoryIntegration =
+      new CouncilDecisionMemoryIntegration(
+        councilDecisionMemory,
+      );
+
   const councilKnowledgeGraphRuntime =
     new CouncilKnowledgeGraphRuntime(
       councilDecisionMemory,
     );
 
   councilKnowledgeGraphRuntime.start();
-
+    const councilDecisionExecution =
+  new CouncilDecisionExecution(
+    councilDecisionMemory,
+    councilKnowledgeGraphRuntime,
+  );
     const councilKnowledgeDecisionContextInvocation =
      new CouncilKnowledgeDecisionContextInvocation();
 
@@ -1268,6 +1296,7 @@ queryBus.register(
 queryBus.register(
   "CONSUME_COUNCIL_DECISION_HANDOFF",
   (payload) => {
+
     if (
       payload === null ||
       payload === undefined
@@ -1281,11 +1310,19 @@ queryBus.register(
       payload as {
         handoff:
           CouncilAuthorizedDecisionHandoff;
+
+        answer:
+          string;
       };
 
-    return councilDecisionHandoffConsumer.consume(
-      request.handoff,
-    );
+    return councilDecisionExecution.execute({
+      handoff:
+        request.handoff,
+
+      answer:
+        request.answer,
+    });
+
   },
 );
   /*
@@ -1548,3 +1585,6 @@ queryBus.register(
   );
 
 }
+
+
+
