@@ -170,6 +170,10 @@ import {
   CouncilDecisionExecution,
 } from "../../council/decision/CouncilDecisionExecution";
 
+import {
+  CouncilDecisionDemandRuntime,
+} from "../../council/work/CouncilDecisionDemandRuntime";
+
 /**
  * MysticOS Communication Boot
  *
@@ -246,7 +250,13 @@ export async function bootCommunication(
     councilDecisionContextWorkingMemory,
     codeEvidenceProvider,
   );
+const councilDecisionDemandRuntime =
+  new CouncilDecisionDemandRuntime({
+    evidenceWork:
+      councilAutonomousEvidenceWorkInvocation,
+  });
 
+councilDecisionDemandRuntime.start();
 const councilDailyWorkInvocation =
   new CouncilDailyWorkInvocation(
     councilAutonomousEvidenceWorkInvocation,
