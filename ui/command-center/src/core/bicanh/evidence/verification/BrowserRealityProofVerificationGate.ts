@@ -1,20 +1,10 @@
-import { createHash } from "node:crypto";
-
 import type {
   BrowserRealityProofVerificationGate,
   BrowserRealityProofVerificationInput,
   BrowserRealityProofVerificationResult,
 } from "./BrowserRealityProofVerificationContract";
 
-function canonicalize(value: unknown): string {
-  return JSON.stringify(value);
-}
-
-function fingerprint(value: unknown): string {
-  return createHash("sha256")
-    .update(canonicalize(value), "utf8")
-    .digest("hex");
-}
+import { Sha256BrowserRealityProofFingerprint } from "../fingerprint/Sha256BrowserRealityProofFingerprint";
 
 function isProofArtifact(value: unknown): boolean {
   if (!value || typeof value !== "object") {
@@ -32,13 +22,22 @@ function isProofArtifact(value: unknown): boolean {
 export class DefaultBrowserRealityProofVerificationGate
   implements BrowserRealityProofVerificationGate
 {
+  private readonly fingerprintAuthority =
+    new Sha256BrowserRealityProofFingerprint();
+
   verify(
     input: BrowserRealityProofVerificationInput,
   ): BrowserRealityProofVerificationResult {
-    const actualFingerprint = fingerprint(input.artifact);
+    const actualFingerprint =
+      this.fingerprintAuthority.fingerprint(
+        input.artifact as Parameters<
+          Sha256BrowserRealityProofFingerprint["fingerprint"]
+        >[0],
+      );
 
     const integrityValid =
-      actualFingerprint === input.expectedFingerprint;
+      actualFingerprint.fingerprint ===
+      input.expectedFingerprint;
 
     const proofValid = isProofArtifact(input.artifact);
 
@@ -69,7 +68,7 @@ export class DefaultBrowserRealityProofVerificationGate
       verified,
       integrityValid,
       proofValid,
-      fingerprint: actualFingerprint,
+      fingerprint: actualFingerprint.fingerprint,
       expectedFingerprint: input.expectedFingerprint,
       reasons,
     };

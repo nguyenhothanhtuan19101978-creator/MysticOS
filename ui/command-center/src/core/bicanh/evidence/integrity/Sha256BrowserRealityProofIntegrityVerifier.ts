@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 import type {
   BrowserRealityProofArtifact,
 } from "../artifact/BrowserRealityProofArtifactContract";
@@ -9,39 +7,23 @@ import type {
   BrowserRealityProofIntegrityVerifier,
 } from "./BrowserRealityProofIntegrityContract";
 
-function canonicalize(
-  artifact: BrowserRealityProofArtifact,
-): string {
-  return JSON.stringify({
-    kind: artifact.kind,
-    version: artifact.version,
-    proofId: artifact.proofId,
-    valid: artifact.valid,
-    source: artifact.source,
-    url: artifact.url,
-    title: artifact.title,
-    capturedAt: artifact.capturedAt,
-    viewport: artifact.viewport,
-    realityState: artifact.realityState,
-    confidence: artifact.confidence,
-    signals: artifact.signals,
-    proof: artifact.proof,
-  });
-}
+import { Sha256BrowserRealityProofFingerprint } from "../fingerprint/Sha256BrowserRealityProofFingerprint";
 
 export class Sha256BrowserRealityProofIntegrityVerifier
   implements BrowserRealityProofIntegrityVerifier
 {
+  private readonly fingerprintAuthority =
+    new Sha256BrowserRealityProofFingerprint();
+
   fingerprint(
     artifact: BrowserRealityProofArtifact,
   ): BrowserRealityProofIntegrity {
-    const fingerprint = createHash("sha256")
-      .update(canonicalize(artifact), "utf8")
-      .digest("hex");
+    const result =
+      this.fingerprintAuthority.fingerprint(artifact);
 
     return {
-      algorithm: "SHA-256",
-      fingerprint,
+      algorithm: result.algorithm,
+      fingerprint: result.fingerprint,
     };
   }
 
@@ -53,10 +35,10 @@ export class Sha256BrowserRealityProofIntegrityVerifier
       return false;
     }
 
-    const current =
-      this.fingerprint(artifact);
+    const current = this.fingerprintAuthority.fingerprint(
+      artifact,
+    );
 
-    return current.fingerprint ===
-      integrity.fingerprint;
+    return current.fingerprint === integrity.fingerprint;
   }
 }
