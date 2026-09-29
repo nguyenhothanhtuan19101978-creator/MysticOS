@@ -38,7 +38,16 @@ export class CouncilKnowledgeGraphLiveBridge {
       );
 
   }
+  updateGraph(
+    graph:
+      CouncilKnowledgeGraph,
+  ): void {
 
+    this.service.updateGraph(
+      graph,
+    );
+
+  }
 
   register(): void {
 

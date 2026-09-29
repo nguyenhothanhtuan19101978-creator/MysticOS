@@ -86,20 +86,12 @@ export class CouncilKnowledgeGraphRuntime {
 
 
   refresh():
-    CouncilKnowledgeGraph {
+  CouncilKnowledgeGraph {
 
     this.graph =
       this.buildGraph();
 
 
-    /*
-     * Refresh only rebuilds projection.
-     *
-     * The query boundary is already registered
-     * during start().
-     *
-     * Avoid duplicate query registration.
-     */
     if (
       this.bridge === null
     ) {
@@ -113,6 +105,13 @@ export class CouncilKnowledgeGraphRuntime {
       this.bridge.register();
 
     }
+    else {
+
+      this.bridge.updateGraph(
+        this.graph,
+      );
+
+    }
 
 
     this.started =
@@ -121,7 +120,7 @@ export class CouncilKnowledgeGraphRuntime {
 
     return this.graph;
 
-  }
+}
 
 
   current():

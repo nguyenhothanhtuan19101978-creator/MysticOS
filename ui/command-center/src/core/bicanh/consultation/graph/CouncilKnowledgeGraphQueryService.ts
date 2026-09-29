@@ -6,6 +6,7 @@ import {
   CouncilKnowledgeGraph,
 } from "./CouncilKnowledgeGraph";
 
+
 export interface CouncilKnowledgeGraphQueryResult {
   readonly found: boolean;
 
@@ -20,56 +21,98 @@ export interface CouncilKnowledgeGraphQueryResult {
   readonly queriedAt: string;
 }
 
+
 export class CouncilKnowledgeGraphQueryService {
-  private readonly graph: CouncilKnowledgeGraph;
+
+  private graph:
+    CouncilKnowledgeGraph;
+
 
   constructor(
-    graph: CouncilKnowledgeGraph,
+    graph:
+      CouncilKnowledgeGraph,
   ) {
-    this.graph = graph;
+
+    this.graph =
+      graph;
+
   }
 
+
+  updateGraph(
+    graph:
+      CouncilKnowledgeGraph,
+  ): void {
+
+    this.graph =
+      graph;
+
+  }
+
+
   query(
-    request: CouncilKnowledgeGraphQuery,
-  ): CouncilKnowledgeGraphQueryResult {
+    request:
+      CouncilKnowledgeGraphQuery,
+  ):
+    CouncilKnowledgeGraphQueryResult {
+
     const nodes =
       this.graph.findNodes(
         request.query,
       );
 
-    const relationMap = new Map<
-      string,
-      ReturnType<
-        CouncilKnowledgeGraph["relationsFor"]
-      >[number]
-    >();
 
-    for (const node of nodes) {
+    const relationMap =
+      new Map<
+        string,
+        ReturnType<
+          CouncilKnowledgeGraph["relationsFor"]
+        >[number]
+      >();
+
+
+    for (
+      const node of nodes
+    ) {
+
       for (
         const relation of
-        this.graph.relationsFor(node.id)
+        this.graph.relationsFor(
+          node.id,
+        )
       ) {
+
         const key =
           `${relation.from}:${relation.to}:${relation.kind}`;
+
 
         relationMap.set(
           key,
           relation,
         );
+
       }
+
     }
 
+
     return {
+
       found:
         nodes.length > 0,
 
       nodes,
 
       relations:
-        [...relationMap.values()],
+        [
+          ...relationMap.values(),
+        ],
 
       queriedAt:
         new Date().toISOString(),
+
     };
+
   }
+
 }
