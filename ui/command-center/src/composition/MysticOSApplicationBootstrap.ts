@@ -386,11 +386,16 @@ export async function MysticOSApplicationBootstrap():
     }
 }
             console.log(
-                "[MYSTICOS-BOOT] bootCommunication",
-            );
+    "[MYSTICOS-BOOT] bootCommunication START",
+    Date.now(),
+);
 
-            await bootCommunication();
+await bootCommunication();
 
+console.log(
+    "[MYSTICOS-BOOT] bootCommunication DONE",
+    Date.now(),
+);
 
             /*
              * ====================================================
@@ -429,11 +434,16 @@ export async function MysticOSApplicationBootstrap():
              */
 
             console.log(
-                "[MYSTICOS-BOOT] bootstrap",
-            );
+    "[MYSTICOS-BOOT] bootstrap START",
+    Date.now(),
+);
 
-            await bootstrap();
+await bootstrap();
 
+console.log(
+    "[MYSTICOS-BOOT] bootstrap DONE",
+    Date.now(),
+);
 
             /*
              * ====================================================
@@ -441,12 +451,17 @@ export async function MysticOSApplicationBootstrap():
              * ====================================================
              */
 
-            console.log(
-                "[MYSTICOS-BOOT] GenesisActivation",
-            );
+           console.log(
+    "[MYSTICOS-BOOT] GenesisActivation START",
+    Date.now(),
+);
 
-            await GenesisActivation();
+await GenesisActivation();
 
+console.log(
+    "[MYSTICOS-BOOT] GenesisActivation DONE",
+    Date.now(),
+);
 
             /*
              * ====================================================

@@ -2,76 +2,108 @@ import { describe, expect, it } from "vitest";
 import { createServer } from "vite";
 import viteConfig from "../../../../../../vite.config";
 import { LiveBrowserRealityProofArtifactProducer } from "../../artifact/BrowserRealityProofArtifactProducer.js";
-describe("LiveBrowserRealityProofArtifactProducer diagnostic", () => {
-  it(
-    "produces browser reality proof against a separate Vite server",
-    async () => {
-      const host = "127.0.0.1";
-      const browserPort = 5192;
 
-      const browserPlugins = (
-        viteConfig.plugins ?? []
-      ).filter(
-        (plugin) =>
-          !(
-            typeof plugin === "object" &&
-            plugin !== null &&
-            !Array.isArray(plugin) &&
-            "name" in plugin &&
-            plugin.name ===
-              "mysticos-council-code-evidence"
-          ),
-      );
 
-      const browserServer =
-        await createServer({
-          ...viteConfig,
-          plugins: browserPlugins,
-          server: {
-            ...(viteConfig.server ?? {}),
-            host,
-            port: browserPort,
-            strictPort: true,
-          },
-        });
+describe(
+  "LiveBrowserRealityProofArtifactProducer isolated worker",
+  () => {
 
-      await browserServer.listen();
+    it(
+      "produces browser reality proof against isolated Vite runtime",
+      async () => {
 
-      try {
-        const targetUrl =
-          `http://${host}:${browserPort}/`;
+        const host = "127.0.0.1";
+        const browserPort = 5192;
 
-        console.log(
-          "=== PRODUCER DIAGNOSTIC TARGET ===",
-          targetUrl,
-        );
 
-        const producer =
-          new LiveBrowserRealityProofArtifactProducer({
-            targetUrl,
+        const browserPlugins =
+          (
+            viteConfig.plugins ?? []
+          )
+          .filter(
+            (plugin) =>
+              !(
+                typeof plugin === "object" &&
+                plugin !== null &&
+                !Array.isArray(plugin) &&
+                "name" in plugin &&
+                plugin.name ===
+                  "mysticos-council-code-evidence"
+              ),
+          );
+
+
+        const browserServer =
+          await createServer({
+            root: process.cwd(),
+
+            plugins: browserPlugins,
+
+            server: {
+              host,
+              port: browserPort,
+              strictPort: true,
+              hmr: false,
+              watch: {
+                ignored: ["**/*"],
+              },
+            },
+
+            logLevel: "error",
           });
 
-        console.log(
-          "=== PRODUCER DIAGNOSTIC PRODUCE START ===",
-        );
 
-        const artifact =
-          await producer.produce();
+        await browserServer.listen();
 
-        console.log(
-          "=== PRODUCER DIAGNOSTIC PRODUCE COMPLETE ===",
-          {
-            valid: artifact.valid,
-            url: artifact.url,
-          },
-        );
 
-        expect(artifact).toBeDefined();
-        expect(artifact.url).toBe(targetUrl);
-      } finally {
-        await browserServer.close();
-      }
-    },
-    15000,
-  );
+        try {
+
+          const targetUrl =
+            `http://${host}:${browserPort}/`;
+
+
+          const producer =
+            new LiveBrowserRealityProofArtifactProducer({
+              targetUrl,
+            });
+
+
+          const artifact =
+            await producer.produce();
+
+
+          expect(
+  artifact,
+).toMatchObject({
+  valid: true,
+  url: targetUrl,
 });
+
+
+expect(
+  artifact.content,
+).toBeDefined();
+
+
+expect(
+  artifact.content.length,
+).toBeGreaterThan(0);
+
+
+expect(
+  artifact.screenshot,
+).toBeDefined();
+
+
+        } finally {
+
+          await browserServer.close();
+
+        }
+
+      },
+      30000,
+    );
+
+  },
+);

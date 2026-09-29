@@ -8,6 +8,11 @@ import {
 } from "../memory/CouncilDecisionContextWorkingMemoryRuntime";
 
 
+import {
+  CouncilWorkingMemoryRuntime,
+} from "../memory/CouncilWorkingMemoryRuntime";
+
+
 import type {
   CouncilBicanhEvidenceDecisionContext,
 } from "./CouncilBicanhEvidenceDecisionContextContract";
@@ -22,13 +27,16 @@ import type {
   CouncilBicanhEvidenceBundle,
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
+
 import type {
   SecurityContext,
 } from "../../../security/context/SecurityContextTypes";
 
+
 import type {
   RealityInspectionReport,
 } from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
+
 
 
 export interface CouncilBicanhEvidenceDecisionContextWorkingMemoryRequest {
@@ -36,14 +44,22 @@ export interface CouncilBicanhEvidenceDecisionContextWorkingMemoryRequest {
   readonly requester:
     string;
 
-  readonly workId?: string;
-readonly objective?: string;
+
+  readonly workId?:
+    string;
+
+
+  readonly objective?:
+    string;
+
 
   readonly checkpoint:
     string;
 
+
   readonly question:
     string;
+
 
   readonly resource?:
     string;
@@ -51,11 +67,17 @@ readonly objective?: string;
 
   readonly realityInspection?:
     RealityInspectionReport | null;
-readonly evidenceBundle?:
+
+
+  readonly evidenceBundle?:
     CouncilBicanhEvidenceBundle;
+
+
   readonly securityContext:
     SecurityContext;
+
 }
+
 
 
 export interface CouncilBicanhEvidenceDecisionContextWorkingMemoryResponse {
@@ -63,23 +85,30 @@ export interface CouncilBicanhEvidenceDecisionContextWorkingMemoryResponse {
   readonly kind:
     "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY";
 
+
   readonly checkpoint:
     string;
+
 
   readonly assessment:
     CouncilBicanhEvidenceDecisionContext["assessment"];
 
+
   readonly severity:
     CouncilBicanhEvidenceDecisionContext["severity"];
+
 
   readonly decisionReady:
     boolean;
 
+
   readonly remembered:
     boolean;
 
+
   readonly entry:
     CouncilDecisionContextWorkingMemoryEntry;
+
 
   readonly createdAt:
     string;
@@ -87,31 +116,50 @@ export interface CouncilBicanhEvidenceDecisionContextWorkingMemoryResponse {
 }
 
 
+
+
 export class CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation {
+
 
   private readonly contextInvocation =
     new CouncilBicanhEvidenceDecisionContextInvocation();
+
 
 
   private readonly workingMemory:
     CouncilDecisionContextWorkingMemoryRuntime;
 
 
-  constructor(
-    workingMemory?:
-      CouncilDecisionContextWorkingMemoryRuntime,
-  ) {
 
-    this.workingMemory =
-      workingMemory ??
-      new CouncilDecisionContextWorkingMemoryRuntime();
+  private readonly evidenceMemory:
+  CouncilWorkingMemoryRuntime;
 
-  }
+
+constructor(
+  workingMemory:
+    CouncilDecisionContextWorkingMemoryRuntime,
+
+  evidenceMemory:
+    CouncilWorkingMemoryRuntime,
+) {
+
+  this.workingMemory =
+    workingMemory;
+
+
+  this.evidenceMemory =
+    evidenceMemory;
+
+}
+
+
 
 
   async invoke(
+
     request:
       CouncilBicanhEvidenceDecisionContextWorkingMemoryRequest,
+
   ):
     Promise<
       CouncilBicanhEvidenceDecisionContextWorkingMemoryResponse
@@ -124,26 +172,34 @@ export class CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation {
         requester:
           request.requester,
 
+
         workId:
           request.workId,
+
 
         objective:
           request.objective,
 
+
         checkpoint:
           request.checkpoint,
+
 
         question:
           request.question,
 
+
         resource:
           request.resource,
+
 
         realityInspection:
           request.realityInspection ?? null,
 
+
         evidenceBundle:
           request.evidenceBundle,
+
 
         securityContext:
           request.securityContext,
@@ -151,11 +207,120 @@ export class CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation {
       });
 
 
+
     const entry =
       this.workingMemory.remember(
+
         request.requester,
+
         context,
+
       );
+
+
+
+    if (request.evidenceBundle) {
+
+      const bundle =
+        request.evidenceBundle;
+
+
+
+      this.evidenceMemory.recordFinding({
+
+        kind:
+          "COUNCIL_BICANH_EVIDENCE_FINDING",
+
+
+
+        checkpoint:
+          bundle.checkpoint,
+
+
+
+        assessment:
+          context.assessment,
+
+
+
+        severity:
+          context.severity,
+
+
+
+        evidenceAvailable:
+          bundle.available,
+
+
+
+        contentAvailable:
+          Boolean(
+            bundle.content,
+          ),
+
+
+
+        runtimeAvailable:
+          bundle.runtime.available,
+
+
+
+        manifestComplete:
+          bundle.manifest.complete,
+
+
+
+        runtimeSource:
+          bundle.runtime.capability,
+
+
+
+        runtimeRendering:
+          false,
+
+
+
+        runtimeOnline:
+          bundle.runtime.available,
+
+
+
+        runtimeHealthErrors:
+          [],
+
+
+
+        runtimeHealthWarnings:
+          [],
+
+
+
+        fileEvidenceContent:
+          null,
+
+
+
+        capturedAt:
+          bundle.capturedAt,
+
+
+
+        finding:
+          context.decisionReady
+            ? "Evidence decision context ready"
+            : "Evidence decision context requires validation",
+
+
+
+        recommendation:
+          context.decisionReady
+            ? "Proceed to decision handoff"
+            : "Collect more evidence",
+
+      });
+
+    }
+
 
 
     return {
@@ -163,22 +328,36 @@ export class CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation {
       kind:
         "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY",
 
+
+
       checkpoint:
         context.checkpoint,
+
+
 
       assessment:
         context.assessment,
 
+
+
       severity:
         context.severity,
+
+
 
       decisionReady:
         context.decisionReady,
 
+
+
       remembered:
         true,
 
+
+
       entry,
+
+
 
       createdAt:
         new Date().toISOString(),
@@ -186,6 +365,8 @@ export class CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation {
     };
 
   }
+
+
 
 
   recall(
@@ -200,11 +381,29 @@ export class CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation {
   }
 
 
+
+
+  recallEvidence(
+    checkpoint?:
+      string,
+  ) {
+
+    return this.evidenceMemory.recall(
+      checkpoint,
+    );
+
+  }
+
+
+
+
   size(): number {
 
     return this.workingMemory.size();
 
   }
+
+
 
 
   clear(): void {

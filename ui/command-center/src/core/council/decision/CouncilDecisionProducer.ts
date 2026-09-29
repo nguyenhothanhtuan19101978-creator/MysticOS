@@ -3,13 +3,13 @@ import type {
 } from "./CouncilDecisionOutcomeContract";
 
 import type {
-  CouncilDecisionProducer,
+  CouncilDecisionProducer as CouncilDecisionProducerContract,
   CouncilDecisionProductionRequest,
 } from "./CouncilDecisionProducerContract";
 
 
 export class CouncilDecisionProducer
-  implements CouncilDecisionProducer
+  implements CouncilDecisionProducerContract
 {
 
   produce(
@@ -68,36 +68,46 @@ export class CouncilDecisionProducer
       `council-decision-${Date.now()}`;
 
 
+    const codeEvidence =
+      handoff.decisionContext.evidence
+        ?.codeEvidence;
+
+
+    const evidence:
+      string[] =
+      handoff.evidenceAuthority.authoritative &&
+      codeEvidence
+        ? [
+            typeof codeEvidence === "string"
+              ? codeEvidence
+              : JSON.stringify(codeEvidence),
+          ]
+        : [];
+
+
     return {
 
       decisionId,
 
+
       requester:
         handoff.decisionRequest.requester,
+
 
       question:
         handoff.decisionRequest.question,
 
+
       answer:
         request.answer.trim(),
 
-      evidence:
-        handoff.evidenceAuthority.authoritative
-          ? [
-              ...handoff.decisionContext.evidence
-                .codeEvidence
-                ?.map(
-                  item =>
-                    typeof item === "string"
-                      ? item
-                      : JSON.stringify(item),
-                )
-                ?? [],
-            ]
-          : [],
+
+      evidence,
+
 
       status:
         "DECIDED",
+
 
       createdAt:
         new Date().toISOString(),

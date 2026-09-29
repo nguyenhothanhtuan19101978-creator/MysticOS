@@ -109,13 +109,6 @@ import {
 } from "../../council/work/CouncilDecisionRequestFormation";
 
 import {
-  CouncilDecisionProducer,
-} from "../../council/decision/CouncilDecisionProducer";
-import {
-  CouncilDecisionActor,
-} from "../../council/decision/CouncilDecisionActor";
-
-import {
   CouncilDecisionMemoryIntegration,
 } from "../../council/decision/CouncilDecisionMemoryIntegration";
 
@@ -170,9 +163,16 @@ import {
   CouncilDecisionExecution,
 } from "../../council/decision/CouncilDecisionExecution";
 
+
 import {
-  CouncilDecisionDemandRuntime,
-} from "../../council/work/CouncilDecisionDemandRuntime";
+  CouncilRealityInspectionMemoryIntegration,
+} from "../../bicanh/consultation/reality/CouncilRealityInspectionMemoryIntegration";
+
+import {
+  CouncilEvidenceWorkingMemoryStore,
+} from "../../bicanh/consultation/memory/CouncilEvidenceWorkingMemoryStore";
+
+
 
 /**
  * MysticOS Communication Boot
@@ -212,15 +212,18 @@ export async function bootCommunication(
    */
 
 
-  const councilWorkingMemory =
-    new CouncilWorkingMemoryRuntime();
+  const councilEvidenceWorkingMemory =
+  new CouncilEvidenceWorkingMemoryStore();
 
-  const councilDecisionHandoffConsumer =
+
+const councilWorkingMemory =
+  new CouncilWorkingMemoryRuntime(
+    councilEvidenceWorkingMemory,
+  );
+
   new CouncilDecisionHandoffConsumer();
 
-  const councilDecisionProducer =
-    new CouncilDecisionProducer();
-
+  
   const councilDecisionContextWorkingMemory =
     new CouncilDecisionContextWorkingMemoryRuntime();
 
@@ -240,59 +243,66 @@ export async function bootCommunication(
 
 
   const councilDecisionContextWorkingMemoryInvocation =
-    new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
-      councilDecisionContextWorkingMemory,
-    );
+  new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
+    councilDecisionContextWorkingMemory,
+    councilWorkingMemory,
+  );
 
 
   const councilAutonomousEvidenceWorkInvocation =
   new CouncilBicanhAutonomousEvidenceWorkInvocation(
     councilDecisionContextWorkingMemory,
     codeEvidenceProvider,
-  );
-const councilDecisionDemandRuntime =
-  new CouncilDecisionDemandRuntime({
-    evidenceWork:
-      councilAutonomousEvidenceWorkInvocation,
-  });
-
-councilDecisionDemandRuntime.start();
-const councilDailyWorkInvocation =
-  new CouncilDailyWorkInvocation(
-    councilAutonomousEvidenceWorkInvocation,
+    councilWorkingMemory,
   );
 
-const councilWorkLoop =
-  new CouncilWorkLoop(
-    councilDailyWorkInvocation,
-  );
+  const councilBicanhAutonomousEvidenceWorkProvenanceInvocation =
+  new CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation();
+  
 
-    const councilDecisionMemory =
-     new CouncilDecisionMemoryStore();
+  const councilDailyWorkInvocation =
+  new CouncilDailyWorkInvocation();
 
-    const councilDecisionMemoryIntegration =
-      new CouncilDecisionMemoryIntegration(
-        councilDecisionMemory,
-      );
+
+  const councilWorkLoop =
+  new CouncilWorkLoop();
+
+
+  const councilDecisionMemory =
+    new CouncilDecisionMemoryStore();
+
 
   const councilKnowledgeGraphRuntime =
     new CouncilKnowledgeGraphRuntime(
       councilDecisionMemory,
     );
 
-  councilKnowledgeGraphRuntime.start();
-    const councilDecisionExecution =
-  new CouncilDecisionExecution(
-    councilDecisionMemory,
-    councilKnowledgeGraphRuntime,
-  );
-    const councilKnowledgeDecisionContextInvocation =
-     new CouncilKnowledgeDecisionContextInvocation();
 
-  const councilBicanhRealityInspectionInvocation =
- new CouncilBicanhRealityInspectionInvocation(
-   new CouncilRealityInspectionHttpProvider(),
-);
+  councilKnowledgeGraphRuntime.start();
+
+
+ 
+  const councilDecisionExecution =
+    new CouncilDecisionExecution(
+      councilDecisionMemory,
+      councilKnowledgeGraphRuntime,
+    );
+
+
+  const councilKnowledgeDecisionContextInvocation =
+    new CouncilKnowledgeDecisionContextInvocation();
+
+
+  const councilRealityInspectionMemoryIntegration =
+    new CouncilRealityInspectionMemoryIntegration(
+      councilWorkingMemory.getStore(),
+    );
+
+const councilBicanhRealityInspectionInvocation =
+  new CouncilBicanhRealityInspectionInvocation(
+    new CouncilRealityInspectionHttpProvider(),
+    councilRealityInspectionMemoryIntegration,
+  );
 
   /*
    * ============================================================

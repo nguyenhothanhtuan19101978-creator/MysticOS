@@ -12,6 +12,7 @@ import {
   CouncilAutonomousEvidenceAcquisition,
 } from "./CouncilAutonomousEvidenceAcquisition";
 
+
 import type {
   CouncilBicanhCodeEvidenceProvider,
 } from "../../evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
@@ -33,6 +34,14 @@ import type {
 } from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
 
 
+import {
+  CouncilWorkingMemoryRuntime,
+} from "../memory/CouncilWorkingMemoryRuntime";
+
+import {
+  BrowserCouncilBicanhCodeEvidenceProvider,
+} from "../../evidence/retrieval/BrowserCouncilBicanhCodeEvidenceProvider";
+
 export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
 
@@ -40,30 +49,54 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
     CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation;
 
 
+  private readonly evidenceMemory:
+    CouncilWorkingMemoryRuntime;
+
+
   private readonly acquisition:
-  CouncilAutonomousEvidenceAcquisition;
+    CouncilAutonomousEvidenceAcquisition;
 
 
-  constructor(
+
+ constructor(
   workingMemory?:
     CouncilDecisionContextWorkingMemoryRuntime,
 
   codeEvidenceProvider?:
     CouncilBicanhCodeEvidenceProvider,
+
+  evidenceMemory?:
+    CouncilWorkingMemoryRuntime,
 ) {
+
+  const decisionMemory =
+    workingMemory ??
+    new CouncilDecisionContextWorkingMemoryRuntime();
+
+
+  const provider =
+    codeEvidenceProvider ??
+    new BrowserCouncilBicanhCodeEvidenceProvider();
+
+
+  this.evidenceMemory =
+    evidenceMemory ??
+    new CouncilWorkingMemoryRuntime();
+
 
   this.workingMemory =
     new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
-      workingMemory,
+      decisionMemory,
+      this.evidenceMemory,
     );
+
 
   this.acquisition =
     new CouncilAutonomousEvidenceAcquisition(
-      codeEvidenceProvider,
+      provider,
     );
 
 }
-
 
   async invoke(
     request:
@@ -74,6 +107,7 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
     const createdAt =
       new Date().toISOString();
+
 
 
     let lifecycle:
@@ -93,6 +127,7 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
     };
 
 
+
     lifecycle = {
 
       ...lifecycle,
@@ -106,51 +141,37 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
     };
 
 
+
     try {
 
-      /*
-       * =======================================================
-       * STEP 1 — CANONICAL EVIDENCE ACQUISITION
-       * =======================================================
-       */
 
       const acquisition =
-  await this.acquisition.acquire({
-    requester:
-      request.requester,
+        await this.acquisition.acquire({
 
-    workId:
-      request.workId,
+          requester:
+            request.requester,
 
-    objective:
-      request.objective,
+          workId:
+            request.workId,
 
-    question:
-      request.question,
+          objective:
+            request.objective,
 
-    checkpoint:
-      request.checkpoint,
+          question:
+            request.question,
 
-    resource:
-      request.resource,
-    securityContext:
-      request.securityContext,
-  });
+          checkpoint:
+            request.checkpoint,
+
+          resource:
+            request.resource,
+
+          securityContext:
+            request.securityContext,
+
+        });
 
 
-      /*
-       * =======================================================
-       * STEP 2 — AUTHORITY EVALUATION
-       * =======================================================
-       *
-       * Authority is evaluated against the ACTUAL bundle
-       * returned by the canonical acquisition layer.
-       *
-       * No inference from "acquired".
-       * No inference from decisionReady.
-       * No second retrieval.
-       * =======================================================
-       */
 
       const authority =
         councilEvidenceAuthorityEvaluator.evaluate(
@@ -158,33 +179,34 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
         );
 
 
-      /*
-       * =======================================================
-       * STEP 3 — REQUIRE AUTHORITATIVE EVIDENCE
-       * =======================================================
-       */
-console.error(
-  "=== AUTONOMOUS EVIDENCE AUTHORITY GATE ===",
-  JSON.stringify(
-    {
-      bundleIsNull:
-        acquisition.bundle === null,
 
-      acquisitionAvailable:
-        acquisition.available,
+      console.error(
+        "=== AUTONOMOUS EVIDENCE AUTHORITY GATE ===",
+        JSON.stringify(
+          {
 
-      authorityAuthoritative:
-        authority.authoritative,
+            bundleIsNull:
+              acquisition.bundle === null,
 
-      authority,
 
-      bundle:
-        acquisition.bundle,
-    },
-    null,
-    2,
-  ),
-);
+            acquisitionAvailable:
+              acquisition.available,
+
+
+            authorityAuthoritative:
+              authority.authoritative,
+
+
+            authority,
+
+          },
+          null,
+          2,
+        ),
+      );
+
+
+
       if (
         acquisition.bundle === null
         ||
@@ -200,26 +222,11 @@ console.error(
       }
 
 
-      /*
-       * =======================================================
-       * STEP 4 — CANONICAL EVIDENCE CONTENT
-       * =======================================================
-       */
 
       const evidenceContent =
         acquisition.bundle.content;
 
 
-      /*
-       * =======================================================
-       * STEP 5 — DECISION CONTEXT
-       * =======================================================
-       *
-       * The already-acquired bundle is passed downstream.
-       *
-       * Decision Context MUST NOT acquire evidence again.
-       * =======================================================
-       */
 
       const result =
         await this.workingMemory.invoke({
@@ -227,41 +234,49 @@ console.error(
           requester:
             request.requester,
 
+
           workId:
             request.workId,
+
 
           objective:
             request.objective,
 
+
           checkpoint:
             request.checkpoint,
+
 
           question:
             request.question,
 
+
           evidenceBundle:
             acquisition.bundle,
+
 
           realityInspection:
             request.realityInspection ?? null,
 
+
           securityContext:
             request.securityContext,
+
         });
 
 
+
       const context =
-  result.entry.context;
+        result.entry.context;
 
-const evidenceAvailable =
-  acquisition.available === true &&
-  authority.authoritative === true;
 
-      /*
-       * =======================================================
-       * STEP 6 — COMPLETE LIFECYCLE
-       * =======================================================
-       */
+
+      const evidenceAvailable =
+        acquisition.available === true
+        &&
+        authority.authoritative;
+
+
 
       lifecycle = {
 
@@ -270,87 +285,115 @@ const evidenceAvailable =
         status:
           "COMPLETED",
 
+
         completedAt:
           new Date().toISOString(),
 
       };
 
 
-      /*
-       * =======================================================
-       * STEP 7 — RESPONSE
-       * =======================================================
-       */
 
       return {
+
 
         kind:
           "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK",
 
+
+
         workId:
           request.workId,
+
+
 
         objective:
           request.objective,
 
+
+
         checkpoint:
           context.checkpoint,
+
+
 
         assessment:
           context.assessment,
 
+
+
         severity:
           context.severity,
+
+
 
         decisionReady:
           context.decisionReady,
 
+
+
         evidenceAvailable,
+
+
 
         authority,
 
+
+
         evidenceContent,
+
+
 
         fileEvidenceContent:
           context.fileEvidenceContent,
 
+
+
         remembered:
           result.remembered,
+
+
 
         decisionContext:
           context,
 
+
+
         workingMemoryEntry:
           result.entry,
+
+
 
         summary:
           "Council autonomously acquired authoritative Bí Cảnh evidence, established decision context, and remembered the resulting state.",
 
+
+
         lifecycle,
+
+
 
         createdAt,
 
       };
 
+
     } catch (error) {
 
-      /*
-       * =======================================================
-       * FAILED LIFECYCLE
-       * =======================================================
-       */
 
       lifecycle = {
 
         ...lifecycle,
 
+
         status:
           "FAILED",
+
 
         failureReason:
           error instanceof Error
             ? error.message
             : String(error),
+
 
         completedAt:
           new Date().toISOString(),
@@ -365,8 +408,3 @@ const evidenceAvailable =
   }
 
 }
-
-
-
-
-

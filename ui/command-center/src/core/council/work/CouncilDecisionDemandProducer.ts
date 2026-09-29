@@ -7,23 +7,53 @@ import {
   councilDecisionDemandFormation,
 } from "./CouncilDecisionDemandFormation";
 
+
 export interface CouncilDecisionDemandPublisher {
-  publish(demand: CouncilDecisionDemand): void;
+
+  publish(
+    demand:
+      CouncilDecisionDemand,
+  ): void;
+
 }
 
+
 export class CouncilDecisionDemandProducer {
+
+  private readonly publisher:
+    CouncilDecisionDemandPublisher;
+
+
   constructor(
-    private readonly publisher: CouncilDecisionDemandPublisher,
-  ) {}
+    publisher:
+      CouncilDecisionDemandPublisher,
+  ) {
+
+    this.publisher =
+      publisher;
+
+  }
+
 
   produce(
-    input: CouncilDecisionDemandFormationInput,
-  ): CouncilDecisionDemand {
-    const result =
-      councilDecisionDemandFormation.form(input);
+    input:
+      CouncilDecisionDemandFormationInput,
+  ):
+    CouncilDecisionDemand {
 
-    this.publisher.publish(result.demand);
+    const result =
+      councilDecisionDemandFormation.form(
+        input,
+      );
+
+
+    this.publisher.publish(
+      result.demand,
+    );
+
 
     return result.demand;
+
   }
+
 }

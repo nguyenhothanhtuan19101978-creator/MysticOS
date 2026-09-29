@@ -25,6 +25,7 @@ export class BrowserCouncilBicanhEvidenceFileProvider
   new Date().toISOString();
 
 const baseOrigin =
+  globalThis.location?.origin ??
   "http://localhost:5173";
 
 const resolvedResource =
@@ -148,10 +149,26 @@ const resolvedResource =
 
 
       const content =
-        await response.text();
+  await response.text();
 
 
-      return {
+console.log(
+  "=== BICANH FILE PROVIDER CAPTURED ===",
+  JSON.stringify(
+    {
+      resource,
+      resolvedResource,
+      contentType,
+      size:
+        content.length,
+    },
+    null,
+    2,
+  ),
+);
+
+
+return {
 
         available:
           true,

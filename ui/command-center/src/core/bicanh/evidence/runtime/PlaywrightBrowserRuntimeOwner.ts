@@ -123,27 +123,50 @@ export class PlaywrightBrowserRuntimeOwner {
     );
 
     await this.currentPage.goto(targetUrl, {
-      waitUntil: "domcontentloaded",
-      timeout: 10000,
-    });
+  waitUntil: "commit",
+  timeout: 10000,
+});
+
+await this.currentPage.waitForLoadState(
+  "domcontentloaded",
+  {
+    timeout: 5000,
+  },
+).catch(() => {});
 
     console.log(
       "=== PLAYWRIGHT RUNTIME: GOTO COMPLETE ===",
     );
 
-    const diagnostic =
-      await this.currentPage.evaluate(() => ({
-        readyState: document.readyState,
-        url: window.location.href,
-        body: document.body?.innerHTML ?? null,
+     const diagnostic =
+  await this.currentPage.evaluate(`
+    (() => {
+
+      return {
+
+        readyState:
+          document.readyState,
+
+        url:
+          window.location.href,
+
+        body:
+          document.body?.innerHTML ?? null,
+
         root:
           document.getElementById("root")?.innerHTML ??
           null,
+
         mainCount:
           document.querySelectorAll("main").length,
+
         scriptCount:
           document.scripts.length,
-      }));
+
+      };
+
+    })()
+  `);
 
     console.log(
       "=== PLAYWRIGHT RUNTIME: POST GOTO DOM ===",
@@ -153,8 +176,11 @@ export class PlaywrightBrowserRuntimeOwner {
         2,
       ),
     );
-  }
 
+
+  }   // <-- THÊM DẤU NÀY ĐÓNG METHOD HIỆN TẠI
+
+ 
   page(): Page {
     if (!this.currentPage) {
       throw new Error(

@@ -1,40 +1,128 @@
 import {
-    createRoot
+  createRoot
 } from "react-dom/client";
 
 import "./index.css";
 import "./App.css";
 
-import App from "./App";
 
-import {
+console.log(
+  "=== MAIN MODULE LOADED ===",
+);
+
+
+async function start() {
+
+  console.log(
+    "=== START ENTER ===",
+  );
+
+
+  console.log(
+    "=== BEFORE APP IMPORT ===",
+  );
+
+
+  const {
+    default: App
+  } =
+    await import("./App");
+
+
+  console.log(
+    "=== AFTER APP IMPORT ===",
+  );
+
+
+  console.log(
+    "=== BEFORE BOOTSTRAP IMPORT ===",
+  );
+
+
+  const {
     MysticOSApplicationBootstrap
-} from "./composition/MysticOSApplicationBootstrap";
-
-
-const rootElement = document.getElementById("root");
-
-
-if(!rootElement){
-
-    throw new Error(
-        "MysticOS root element not found"
+  } =
+    await import(
+      "./composition/MysticOSApplicationBootstrap"
     );
 
+
+  console.log(
+    "=== AFTER BOOTSTRAP IMPORT ===",
+  );
+
+
+  const rootElement =
+    document.getElementById(
+      "root",
+    );
+
+
+  if (!rootElement) {
+    throw new Error(
+      "ROOT MISSING",
+    );
+  }
+
+
+  console.log(
+    "=== BEFORE BOOTSTRAP CALL ===",
+  );
+
+
+  const bootstrapPromise =
+    MysticOSApplicationBootstrap();
+
+
+  console.log(
+    "=== BOOTSTRAP PROMISE CREATED ===",
+  );
+
+
+  await Promise.race([
+    bootstrapPromise,
+
+    new Promise(
+      (_, reject) =>
+        setTimeout(
+          () =>
+            reject(
+              new Error(
+                "BOOTSTRAP TIMEOUT 10s",
+              ),
+            ),
+          10000,
+        ),
+    ),
+  ]);
+
+
+  console.log(
+    "=== BOOTSTRAP FINISHED ===",
+  );
+
+
+  createRoot(rootElement)
+    .render(
+      <App />,
+    );
+
+
+  console.log(
+    "=== RENDER FINISHED ===",
+  );
+
 }
 
 
-async function start(){
+start()
+.catch(
+  error => {
 
-    await MysticOSApplicationBootstrap();
+    console.error(
+      "=== MAIN FAILED ===",
+      error,
+    );
 
-
-    createRoot(rootElement)
-        .render(
-            <App />
-        );
-
-}
-
-
-start();
+  },
+);

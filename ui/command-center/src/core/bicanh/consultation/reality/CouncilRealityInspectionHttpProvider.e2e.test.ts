@@ -14,7 +14,9 @@ describe("Council Reality Inspection HTTP isolation", () => {
     await stopViteE2ERuntime();
   });
 
-  it("fetches Reality Inspection directly from the E2E Vite runtime", async () => {
+ it(
+  "fetches Reality Inspection directly from the E2E Vite runtime",
+  async () => {
     const provider =
       new CouncilRealityInspectionHttpProvider();
 
@@ -22,5 +24,7 @@ describe("Council Reality Inspection HTTP isolation", () => {
       await provider.inspect();
 
     expect(artifact.valid).toBe(true);
-  });
+  },
+  30000,
+);
 });

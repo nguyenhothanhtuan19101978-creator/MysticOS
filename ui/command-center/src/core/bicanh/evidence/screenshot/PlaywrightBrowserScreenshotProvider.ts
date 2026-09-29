@@ -16,6 +16,7 @@ import type {
   EvidenceRuntimeSnapshot,
 } from "../runtime/EvidenceRuntimeContract.js";
 
+
 export interface RealBrowserScreenshot {
   readonly imageData: string;
   readonly mimeType: "image/png";
@@ -300,9 +301,9 @@ export class PlaywrightBrowserScreenshotProvider {
 
     while (Date.now() - startedAt < timeoutMs) {
       const runtime =
-        await page.evaluate(
-          CAPTURE_RUNTIME_SCRIPT,
-        );
+  await page.evaluate(
+    CAPTURE_RUNTIME_SCRIPT,
+  ) as EvidenceRuntimeSnapshot;
 
       if (
         runtime.rendering.hasRenderableSurface

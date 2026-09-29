@@ -38,18 +38,32 @@ export async function startViteE2ERuntime(): Promise<void> {
     },
   });
 
-  const {
-    default: react,
-  } = await import("@vitejs/plugin-react");
-
-  const freshReactPlugin = react();
-
   browserServer = await createServer({
-    ...viteConfig,
 
-    plugins: [
-      freshReactPlugin,
-    ],
+  root:
+    viteConfig.root,
+
+  cacheDir:
+    "node_modules/.vite-e2e-browser",
+
+  server: {
+    host:
+      E2E_HOST,
+
+    port:
+      E2E_BROWSER_PORT,
+
+    strictPort:
+      true,
+
+    hmr:
+      false,
+  },
+
+  appType:
+    "spa",
+
+});
 
     cacheDir: "node_modules/.vite-e2e-browser",
 

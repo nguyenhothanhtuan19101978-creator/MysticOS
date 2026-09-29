@@ -3,8 +3,7 @@ import type {
 } from "../work/CouncilAuthorizedDecisionHandoffContract";
 
 import type {
-  CouncilDecisionActor,
-  CouncilDecisionAnswer,
+   CouncilDecisionAnswer,
 } from "./CouncilDecisionActorContract";
 
 import type {
