@@ -1,55 +1,89 @@
 import type {
- CouncilDecisionMemoryRecord,
+  CouncilDecisionMemoryRecord,
 } from "./CouncilDecisionMemoryContract";
 
 
 export class CouncilDecisionMemoryStore {
 
 
-private records:
-CouncilDecisionMemoryRecord[] =
-[];
+  private records:
+    CouncilDecisionMemoryRecord[] =
+    [];
 
 
-
-save(
-record:
-CouncilDecisionMemoryRecord,
-)
-{
-
-this.records.push(record);
-
-}
+  private listeners:
+    Array<
+      (
+        record:
+          CouncilDecisionMemoryRecord,
+      ) => void
+    > =
+    [];
 
 
+  save(
+    record:
+      CouncilDecisionMemoryRecord,
+  ) {
 
-findByQuestion(
-question:string,
-)
-{
-
-return this.records.filter(
- record =>
- record.question
- .toLowerCase()
- .includes(
- question.toLowerCase()
- )
-);
-
-}
+    this.records.push(
+      record,
+    );
 
 
+    for (
+      const listener
+      of this.listeners
+    ) {
 
-all()
-{
+      listener(
+        record,
+      );
 
-return [
- ...this.records
- ];
+    }
 
-}
+  }
+
+
+  subscribe(
+    listener:
+      (
+        record:
+          CouncilDecisionMemoryRecord,
+      ) => void,
+  ) {
+
+    this.listeners.push(
+      listener,
+    );
+
+  }
+
+
+  findByQuestion(
+    question:
+      string,
+  ) {
+
+    return this.records.filter(
+      record =>
+        record.question
+          .toLowerCase()
+          .includes(
+            question.toLowerCase(),
+          ),
+    );
+
+  }
+
+
+  all() {
+
+    return [
+      ...this.records,
+    ];
+
+  }
 
 
 }

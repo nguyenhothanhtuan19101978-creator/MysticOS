@@ -3,7 +3,7 @@
 
 Created:
 
-2026-09-21 20:16:08
+2026-09-30 07:22:37
 
 
 
@@ -17,12 +17,12 @@ council-daily-work-016
 
 Commit:
 
-d9d106bc
+ebb3ca74
 
 
 Message:
 
-checkpoint: trace reality inspection http boundary 
+feat: add knowledge decision context provenance surface 
 
 
 Working Tree:

@@ -64,13 +64,22 @@ export class CouncilKnowledgeGraphRuntime {
 
 
     this.graph =
-      this.buildGraph();
+  this.buildGraph();
 
 
-    this.bridge =
-      new CouncilKnowledgeGraphLiveBridge(
-        this.graph,
-      );
+this.memory.subscribe(
+  () => {
+
+    this.refresh();
+
+  },
+);
+
+
+this.bridge =
+  new CouncilKnowledgeGraphLiveBridge(
+    this.graph,
+  );
 
 
     this.bridge.register();
