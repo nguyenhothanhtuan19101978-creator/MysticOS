@@ -152,6 +152,10 @@ import {
 } from "../../bicanh/consultation/graph/CouncilKnowledgeDecisionContextInvocation";
 
 import {
+  CouncilKnowledgeDecisionContextProvenanceInvocation,
+} from "../../bicanh/consultation/graph/CouncilKnowledgeDecisionContextProvenanceInvocation";
+
+import {
   CouncilDecisionMemoryStore,
 } from "../../bicanh/consultation/memory/CouncilDecisionMemoryStore";
 
@@ -290,7 +294,11 @@ const councilWorkingMemory =
 
 
   const councilKnowledgeDecisionContextInvocation =
-    new CouncilKnowledgeDecisionContextInvocation();
+  new CouncilKnowledgeDecisionContextInvocation();
+
+
+const councilKnowledgeDecisionContextProvenanceInvocation =
+  new CouncilKnowledgeDecisionContextProvenanceInvocation();
 
 
   const councilRealityInspectionMemoryIntegration =
@@ -1035,7 +1043,69 @@ queryBus.register(
       });
 
   },
-);
+);  //
+  // Knowledge Decision Context Provenance
+  //
+
+  queryBus.registerAsync(
+    "GET_BICANH_KNOWLEDGE_DECISION_CONTEXT_PROVENANCE",
+    async (payload) => {
+
+      if (
+        payload === null ||
+        payload === undefined
+      ) {
+
+        throw new Error(
+          "GET_BICANH_KNOWLEDGE_DECISION_CONTEXT_PROVENANCE requires request-scoped SecurityContext",
+        );
+
+      }
+
+
+      const request =
+        payload as {
+
+          requester:
+            string;
+
+          query:
+            string;
+
+          securityContext:
+            import("../../security/context/SecurityContextTypes")
+              .SecurityContext;
+
+        };
+
+
+      if (
+        !request.securityContext
+      ) {
+
+        throw new Error(
+          "GET_BICANH_KNOWLEDGE_DECISION_CONTEXT_PROVENANCE requires request-scoped SecurityContext",
+        );
+
+      }
+
+
+      return await councilKnowledgeDecisionContextProvenanceInvocation
+        .invoke({
+
+          requester:
+            request.requester,
+
+          query:
+            request.query,
+
+          securityContext:
+            request.securityContext,
+
+        });
+
+    },
+  );
   //
   // Decision Context Provenance
   //

@@ -6,3 +6,6 @@ export * from "./CouncilKnowledgeGraphQueryService";
 export * from "./CouncilKnowledgeDecisionContextContract";
 export * from "./CouncilKnowledgeDecisionContextProjector";
 export * from "./CouncilKnowledgeDecisionContextInvocation";
+
+export * from "./CouncilKnowledgeDecisionContextProvenanceContract";
+export * from "./CouncilKnowledgeDecisionContextProvenanceInvocation";
