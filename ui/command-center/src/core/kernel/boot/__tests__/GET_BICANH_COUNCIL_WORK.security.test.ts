@@ -21,22 +21,27 @@ import type {
   CouncilWorkResult,
 } from "../../../council/work/CouncilWorkContract";
 
+
 describe(
   "MCK-SECURITY-FOUNDATION-001.18 — GET_BICANH_COUNCIL_WORK security boundary",
   () => {
+
     beforeEach(async () => {
       await bootCommunication();
     });
 
+
     it(
       "denies missing request-scoped SecurityContext before Council Work execution",
       async () => {
+
         await expect(
           queryBus.executeAsync<CouncilWorkResult>({
             name:
               "GET_BICANH_COUNCIL_WORK",
 
             payload: {
+
               requester:
                 "COUNCIL-SECURITY-TEST",
 
@@ -51,29 +56,35 @@ describe(
 
               checkpoint:
                 "MCK-SECURITY-FOUNDATION-001.18",
+
             },
           }),
         ).rejects.toThrow(
           "GET_BICANH_COUNCIL_WORK requires request-scoped SecurityContext",
         );
+
       },
     );
+
 
     it(
       "denies revoked request-scoped SecurityContext before Council Work execution",
       async () => {
+
         const revokedContext =
           createTestSecurityContext({
             status:
               "REVOKED",
           });
 
-        const result =
-          await queryBus.executeAsync<CouncilWorkResult>({
+
+        await expect(
+          queryBus.executeAsync<CouncilWorkResult>({
             name:
               "GET_BICANH_COUNCIL_WORK",
 
             payload: {
+
               requester:
                 "COUNCIL-SECURITY-TEST",
 
@@ -91,46 +102,24 @@ describe(
 
               securityContext:
                 revokedContext,
+
             },
-          });
-
-        expect(
-          result,
-        ).toBeDefined();
-
-        expect(
-          result,
-        ).not.toBeNull();
-
-        expect(
-          result.status,
-        ).toBe(
-          "BLOCKED",
-        );
-
-        expect(
-          result.failure,
-        ).toBeDefined();
-
-        expect(
-          result.failure?.code,
-        ).toBe(
-          "DAILY_WORK_FAILED",
-        );
-
-        expect(
-          result.failure?.message,
-        ).toMatch(
+          }),
+        ).rejects.toThrow(
           /security context is revoked/i,
         );
+
       },
     );
+
 
     it(
       "accepts valid request-scoped SecurityContext and reaches Council Work",
       async () => {
+
         const securityContext =
           createTestSecurityContext();
+
 
         const result =
           await queryBus.executeAsync<CouncilWorkResult>({
@@ -138,6 +127,7 @@ describe(
               "GET_BICANH_COUNCIL_WORK",
 
             payload: {
+
               requester:
                 "COUNCIL-SECURITY-TEST",
 
@@ -154,23 +144,29 @@ describe(
                 "MCK-SECURITY-FOUNDATION-001.18",
 
               securityContext,
+
             },
           });
+
 
         expect(
           result,
         ).toBeDefined();
 
+
         expect(
           result,
         ).not.toBeNull();
+
 
         expect(
           result.kind,
         ).toBe(
           "COUNCIL_WORK",
         );
+
       },
     );
+
   },
 );

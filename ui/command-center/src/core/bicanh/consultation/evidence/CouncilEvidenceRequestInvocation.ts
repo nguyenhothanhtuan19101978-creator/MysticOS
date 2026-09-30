@@ -72,7 +72,33 @@ export class CouncilEvidenceRequestInvocation {
         resource: discoveredResource,
         securityContext: request.securityContext,
       });
+console.log(
+  "=== EVIDENCE REQUEST SUPPLY RESULT ===",
+  JSON.stringify(
+    {
+      accepted:
+        supplied.accepted,
 
+      availability:
+        supplied.availability,
+
+      grounding:
+        supplied.grounding,
+
+      hasEvidence:
+        supplied.evidence !== null,
+
+      reason:
+        supplied.reason,
+
+      evidenceType:
+        supplied.evidence?.constructor?.name,
+
+    },
+    null,
+    2,
+  ),
+);
     const bundle =
       supplied.evidence as CouncilBicanhEvidenceBundle | null;
 

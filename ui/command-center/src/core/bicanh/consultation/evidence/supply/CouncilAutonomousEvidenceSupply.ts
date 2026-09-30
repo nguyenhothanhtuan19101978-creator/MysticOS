@@ -149,55 +149,65 @@ export class CouncilAutonomousEvidenceSupply {
       ];
 
 
-      return {
+     return {
 
-        kind:
-          "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY_RESPONSE",
+  kind:
+    "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY_RESPONSE",
 
-        source:
-          "BICANH",
+  source:
+    "BICANH",
 
-        capability:
-          "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY",
+  capability:
+    "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY",
 
-        accepted:
-          true,
+  accepted:
+    available &&
+    grounded,
 
-        availability:
-          available
-            ? "AVAILABLE"
-            : "UNAVAILABLE",
+  availability:
+    available
+      ? "AVAILABLE"
+      : "UNAVAILABLE",
 
-        grounding:
-          grounded
-            ? "GROUNDED"
-            : "UNGROUNDED",
+  grounding:
+    grounded
+      ? "GROUNDED"
+      : "UNGROUNDED",
 
-        workId:
-          request.workId,
+  workId:
+    request.workId,
 
-        question:
-          request.question,
+  question:
+    request.question,
 
-        evidence:
-          available
-            ? bundle
-            : null,
+  evidence:
+    available
+      ? bundle
+      : null,
 
-        references,
+  references,
 
-        ...(available
-          ? {}
-          : {
-              reason:
-                "Live Council Evidence Bundle is unavailable or incomplete.",
-            }),
+  ...(available
+    ? {}
+    : {
+        reason:
+          "Live Council Evidence Bundle is unavailable or incomplete.",
+      }),
 
-        suppliedAt,
+  suppliedAt,
 
-      };
-
+};
     } catch (error) {
+      console.error(
+  "=== AUTONOMOUS EVIDENCE SUPPLY FAILURE ===",
+  error instanceof Error
+    ? {
+        name: error.name,
+        message: error.message,
+        stack: error.stack,
+      }
+    : error,
+);
 
       return {
 

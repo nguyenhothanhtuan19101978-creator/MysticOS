@@ -121,12 +121,11 @@ describe(
           .toBeNull();
 
         expect(
-          result.finalResponse
-            .fileEvidenceContent,
-        )
-          .toContain(
-            "COUNCIL_EVIDENCE_SENTINEL_001",
-          );
+  result.finalResponse.fileEvidenceContent,
+)
+.toContain(
+  "COUNCIL_CUSTOM_RESOURCE_SENTINEL_001",
+);
 
 
         expect(

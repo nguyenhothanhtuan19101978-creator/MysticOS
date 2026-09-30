@@ -18,6 +18,7 @@ import type {
 } from "../retrieval/CouncilBicanhCodeEvidenceContract";
 
 export interface CouncilBicanhEvidenceBundleRequest {
+
   readonly requester:
     string;
 
@@ -26,6 +27,13 @@ export interface CouncilBicanhEvidenceBundleRequest {
 
   readonly resource?:
     string;
+
+
+  readonly acquisitionContext?: {
+    readonly question?: string;
+    readonly kind?: string;
+  };
+
 
   readonly securityContext:
     SecurityContext;

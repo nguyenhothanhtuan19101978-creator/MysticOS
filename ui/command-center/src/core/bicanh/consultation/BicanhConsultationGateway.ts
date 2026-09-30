@@ -26,6 +26,11 @@ import type {
 import {
   isCouncilEvidenceRequest,
 } from "./CouncilConsultationSemanticRouting";
+
+import {
+  CouncilAutonomousEvidenceAcquisition,
+} from "./evidence/CouncilAutonomousEvidenceAcquisition";
+
 export class BicanhConsultationGateway {
 
   private readonly resolver =
@@ -33,6 +38,9 @@ export class BicanhConsultationGateway {
 
   private readonly groundingBuilder =
     new ConsultationEvidenceGroundingBuilder();
+
+  private readonly acquisition =
+    new CouncilAutonomousEvidenceAcquisition();
 
 
   async consult(
@@ -224,7 +232,54 @@ export class BicanhConsultationGateway {
     ) {
 
       console.log("[CDP-PROBE] GATEWAY:bundle-before");
-      const bundle =
+      console.log(
+  "GATEWAY QUERY BUS",
+  queryBus.listQueries(),
+);
+      const acquisition =
+  await this.acquisition.acquire({
+
+    requester:
+      request.requester,
+
+    workId:
+      "consultation-live-evidence",
+
+    objective:
+      "Acquire live evidence bundle for consultation",
+
+    question:
+      request.question,
+
+    checkpoint:
+      "LIVE",
+
+    resource:
+      request.resource,
+
+    securityContext:
+      request.securityContext,
+
+  });
+
+
+
+const resource =
+  acquisition.bundle?.resource;
+
+
+
+if (!resource) {
+
+  throw new Error(
+    "Consultation evidence acquisition failed: no resource",
+  );
+
+}
+
+
+
+const bundle =
   await queryBus.executeAsync<CouncilBicanhEvidenceBundle>({
     name:
       "GET_EVIDENCE_BUNDLE",
@@ -237,14 +292,12 @@ export class BicanhConsultationGateway {
       checkpoint:
         "LIVE",
 
-      resource:
-        request.resource,
+      resource,
 
       securityContext:
         request.securityContext,
 
     },
-
   });
 
 

@@ -80,6 +80,12 @@ export {
 
 } from "./RuntimeCommandRegistry";
 
+// Runtime Command Handlers
+
+import "./handlers/RuntimeCommandHandlers";
+
+import "./handlers/RuntimeHealingCommandHandlers";
+
 
 export type {
 

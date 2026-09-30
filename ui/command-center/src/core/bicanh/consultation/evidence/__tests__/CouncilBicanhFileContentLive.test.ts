@@ -5,6 +5,7 @@ import {
   expect,
   it,
 } from "vitest";
+
 import {
   startViteE2ERuntime,
   stopViteE2ERuntime,
@@ -18,39 +19,124 @@ import {
 describe(
   "MCK-BI-CANH-CONSULTATION-015 — Council live file content retrieval",
   () => {
-        beforeAll(
+
+
+    beforeAll(
       async () => {
+
+        console.log(
+          "=== BEFORE E2E RUNTIME START ===",
+        );
+
         await startViteE2ERuntime();
+
+        console.log(
+          "=== AFTER E2E RUNTIME START ===",
+        );
+
       },
     );
 
+
+
     afterAll(
       async () => {
+
+        console.log(
+          "=== STOP E2E RUNTIME ===",
+        );
+
         await stopViteE2ERuntime();
+
       },
     );
+
+
 
     it(
       "retrieves real evidence file content through GET_FILE_EVIDENCE",
       async () => {
 
+
+        console.log(
+          "=== TEST START ===",
+        );
+
+
+
         const browser =
           await chromium.launch({
-            headless: true,
+            headless:
+              true,
           });
+
 
 
         const page =
           await browser.newPage({
             viewport: {
-              width: 1440,
-              height: 1000,
+              width:
+                1440,
+
+              height:
+                1000,
             },
           });
 
 
+
+        page.on(
+          "console",
+          msg => {
+
+            console.log(
+              "=== BROWSER CONSOLE ===",
+              msg.type(),
+              msg.text(),
+            );
+
+          },
+        );
+
+
+
+        page.on(
+          "pageerror",
+          error => {
+
+            console.log(
+              "=== BROWSER PAGE ERROR ===",
+              error.message,
+            );
+
+          },
+        );
+
+
+
+        page.on(
+          "requestfailed",
+          request => {
+
+            console.log(
+              "=== REQUEST FAILED ===",
+              request.url(),
+              request.failure()?.errorText,
+            );
+
+          },
+        );
+
+
+
+        console.log(
+          "=== PAGE CREATED ===",
+        );
+
+
+
         await page.goto(
-          "http://localhost:5173/",
+          "http://127.0.0.1:5174/e2e-reality.html",
           {
             waitUntil:
               "domcontentloaded",
@@ -61,10 +147,44 @@ describe(
         );
 
 
+
+        console.log(
+          "=== PAGE LOADED ===",
+        );
+
+
+
+        console.log(
+          "=== CHECK WINDOW BEFORE WAIT ===",
+          await page.evaluate(
+            () => ({
+
+              keys:
+                Object.keys(window)
+                  .filter(
+                    key =>
+                      key.includes("MYSTIC") ||
+                      key.includes("COUNCIL") ||
+                      key.includes("CONSULT"),
+                  ),
+
+
+              consult:
+                typeof (
+                  window as any
+                ).__MYSTICOS_COUNCIL_CONSULT__,
+
+            }),
+          ),
+        );
+
+
+
         await page.waitForFunction(
           () =>
-            typeof window.__MYSTICOS_COUNCIL_CONSULT__ ===
-            "function",
+            typeof (
+              window as any
+            ).__MYSTICOS_COUNCIL_CONSULT__ === "function",
 
           undefined,
 
@@ -75,13 +195,34 @@ describe(
         );
 
 
+
+        console.log(
+          "=== COUNCIL BRIDGE READY ===",
+        );
+
+
+
         await page.addScriptTag({
+
           url:
             "/src/test/browser/bootstrapFounderSecurityContext.ts",
 
           type:
             "module",
+
         });
+
+
+
+        console.log(
+          "=== SECURITY CONTEXT BOOTSTRAPPED ===",
+        );
+
+
+
+        const resource =
+          "/evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt";
+
 
 
         const result =
@@ -90,8 +231,12 @@ describe(
               resource,
             ) => {
 
+
               const consult =
-                window.__MYSTICOS_COUNCIL_CONSULT__;
+                (
+                  window as any
+                ).__MYSTICOS_COUNCIL_CONSULT__;
+
 
 
               if (!consult) {
@@ -103,19 +248,24 @@ describe(
               }
 
 
+
               return await consult(
                 `Bí Cảnh, hãy lấy nội dung thật của evidence resource: ${resource}`,
               );
 
+
             },
 
-            "/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+            resource,
+
           );
+
 
 
         console.log(
           "=== COUNCIL LIVE FILE CONTENT ===",
         );
+
 
 
         console.log(
@@ -127,6 +277,7 @@ describe(
         );
 
 
+
         expect(
           result.source,
         ).toBe(
@@ -134,9 +285,11 @@ describe(
         );
 
 
+
         expect(
           result.answer,
         ).toBeTruthy();
+
 
 
         expect(
@@ -146,11 +299,13 @@ describe(
         );
 
 
+
         expect(
           result.answer,
         ).not.toContain(
           "available: false",
         );
+
 
 
         expect(
@@ -160,37 +315,32 @@ describe(
         );
 
 
-        expect(
-          result.answer,
-        ).toContain(
-          "MCK-UI-REALITY-REFINEMENT-001-search.txt",
-        );
-
 
         expect(
           result.answer,
         ).toContain(
-          "COUNCIL_EVIDENCE_SENTINEL_001",
+          "MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt",
         );
 
 
-        /*
-         * Do not await browser.close().
-         *
-         * MysticOS starts persistent runtime / rendering loops
-         * inside the browser page. In Vitest this can cause the
-         * Playwright close operation to wait until the test timeout.
-         *
-         * The actual consultation request has already completed
-         * before this point.
-         */
+
+        expect(
+          result.answer,
+        ).toContain(
+          "COUNCIL_CUSTOM_RESOURCE_SENTINEL_001",
+        );
+
+
+
         void browser.close();
+
 
       },
 
       20000,
+
     );
+
 
   },
 );
-

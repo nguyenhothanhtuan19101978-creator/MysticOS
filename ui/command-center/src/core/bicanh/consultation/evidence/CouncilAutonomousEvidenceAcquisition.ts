@@ -233,25 +233,25 @@ console.log(
      * Council does not request evidence again.
      */
     if (!need.needed) {
-      return {
-        need,
+  return {
+    need,
 
-        request:
-          null,
+    request:
+      null,
 
-        response:
-          null,
+    response:
+      null,
 
-        acquired:
-          false,
+    acquired:
+      false,
 
-        available:
-          true,
+    available:
+      false,
 
-        bundle:
-          null,
-      };
-    }
+    bundle:
+      null,
+  };
+}
 
     /*
      * When no resource is supplied, Council autonomously asks

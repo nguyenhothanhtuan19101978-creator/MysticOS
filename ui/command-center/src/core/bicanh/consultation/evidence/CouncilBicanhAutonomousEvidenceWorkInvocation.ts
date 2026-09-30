@@ -205,7 +205,44 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
         ),
       );
 
+console.error(
+  "=== AUTONOMOUS EVIDENCE FAILURE DIAGNOSTIC ===",
+  JSON.stringify(
+    {
+      hasBundle:
+        acquisition.bundle !== null,
 
+      acquisitionAvailable:
+        acquisition.available,
+
+      responseAccepted:
+        acquisition.response?.accepted,
+
+      responseAvailable:
+        acquisition.response?.available,
+
+      responseBundle:
+        acquisition.response?.bundle !== null,
+
+      authority,
+      
+      manifest:
+        acquisition.bundle?.manifest,
+
+      resource:
+        acquisition.request?.resource,
+
+      checkpoint:
+        request.checkpoint,
+
+      workId:
+        request.workId,
+
+    },
+    null,
+    2,
+  ),
+);
 
       if (
         acquisition.bundle === null

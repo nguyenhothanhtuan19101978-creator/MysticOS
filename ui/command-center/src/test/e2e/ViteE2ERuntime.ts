@@ -13,157 +13,233 @@ const E2E_BROWSER_TARGET_URL =
 let server: ViteDevServer | null = null;
 let browserServer: ViteDevServer | null = null;
 
+
 export async function startViteE2ERuntime(): Promise<void> {
+
   if (server || browserServer) {
     return;
   }
 
+
   process.env.MYSTICOS_REALITY_TARGET_URL =
     E2E_BROWSER_TARGET_URL;
+
 
   const { default: viteConfig } =
     await import("../../../vite.config");
 
-  server = await createServer({
-    ...viteConfig,
 
-    cacheDir: "node_modules/.vite-e2e-app",
+  server =
+    await createServer({
 
-    server: {
-      ...(viteConfig.server ?? {}),
-      host: E2E_HOST,
-      port: E2E_PORT,
-      strictPort: true,
-      hmr: false,
-    },
-  });
+      ...viteConfig,
 
-  browserServer = await createServer({
+      cacheDir:
+        "node_modules/.vite-e2e-app",
 
-  root:
-    viteConfig.root,
+      server: {
+        ...(viteConfig.server ?? {}),
+        host:
+          E2E_HOST,
+        port:
+          E2E_PORT,
+        strictPort:
+          true,
+        hmr:
+          false,
+      },
 
-  cacheDir:
-    "node_modules/.vite-e2e-browser",
+    });
 
-  server: {
-    host:
-      E2E_HOST,
 
-    port:
-      E2E_BROWSER_PORT,
 
-    strictPort:
-      true,
+  browserServer =
+    await createServer({
 
-    hmr:
-      false,
-  },
+      root:
+        viteConfig.root,
 
-  appType:
-    "spa",
 
-});
+      cacheDir:
+        "node_modules/.vite-e2e-browser",
 
-    cacheDir: "node_modules/.vite-e2e-browser",
 
-    optimizeDeps: {
-      include: [
-        "react",
-        "react-dom",
-        "react-dom/client",
-      ],
-    },
+      optimizeDeps: {
+        include: [
+          "react",
+          "react-dom",
+          "react-dom/client",
+        ],
+      },
 
-    server: {
-      ...(viteConfig.server ?? {}),
-      host: E2E_HOST,
-      port: E2E_BROWSER_PORT,
-      strictPort: true,
-      hmr: false,
-    },
-  });
+
+      server: {
+        host:
+          E2E_HOST,
+
+        port:
+          E2E_BROWSER_PORT,
+
+        strictPort:
+          true,
+
+        hmr:
+          false,
+      },
+
+
+      appType:
+        "spa",
+
+    });
+
+
 
   browserServer.middlewares.use(
-    (req, res, next) => {
+    (
+      req,
+      res,
+      next,
+    ) => {
+
       console.log(
         "=== E2E BROWSER SERVER REQUEST ===",
         {
-          method: req.method,
-          url: req.url,
+          method:
+            req.method,
+
+          url:
+            req.url,
         },
       );
 
-      res.on("finish", () => {
-        console.log(
-          "=== E2E BROWSER SERVER RESPONSE ===",
-          {
-            method: req.method,
-            url: req.url,
-            statusCode: res.statusCode,
-          },
-        );
-      });
+
+      res.on(
+        "finish",
+        () => {
+
+          console.log(
+            "=== E2E BROWSER SERVER RESPONSE ===",
+            {
+              method:
+                req.method,
+
+              url:
+                req.url,
+
+              statusCode:
+                res.statusCode,
+            },
+          );
+
+        },
+      );
+
 
       next();
+
     },
   );
 
+
+
   await server.listen();
+
 
   console.log(
     "=== E2E SERVER 5173 READY ===",
   );
 
+
+
   await browserServer.listen();
+
 
   console.log(
     "=== E2E BROWSER SERVER 5174 READY ===",
   );
+
+
 
   console.log(
     "=== E2E BROWSER TARGET ===",
     E2E_BROWSER_TARGET_URL,
   );
 
+
+
   const response =
     await fetch(
       E2E_BROWSER_TARGET_URL,
     );
 
+
+
   console.log(
     "=== E2E BROWSER DIRECT FETCH ===",
     {
-      status: response.status,
-      ok: response.ok,
-      url: response.url,
+      status:
+        response.status,
+
+      ok:
+        response.ok,
+
+      url:
+        response.url,
     },
   );
+
+
 
   const body =
     await response.text();
 
+
+
   console.log(
     "=== E2E BROWSER DIRECT FETCH BODY ===",
     {
-      length: body.length,
-      preview: body.slice(0, 300),
+      length:
+        body.length,
+
+      preview:
+        body.slice(
+          0,
+          300,
+        ),
     },
   );
+
 }
 
+
+
 export async function stopViteE2ERuntime(): Promise<void> {
-  const currentServer = server;
-  const currentBrowserServer = browserServer;
+
+  const currentServer =
+    server;
+
+  const currentBrowserServer =
+    browserServer;
+
 
   server = null;
   browserServer = null;
 
+
+
   if (currentBrowserServer) {
+
     await currentBrowserServer.close();
+
   }
 
+
+
   if (currentServer) {
+
     await currentServer.close();
+
   }
+
 }

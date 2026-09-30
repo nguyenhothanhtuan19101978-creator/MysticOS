@@ -1,3 +1,7 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
+
 export interface CouncilBicanhEvidenceFileProvider {
 
   capture(
@@ -13,6 +17,7 @@ export interface CouncilBicanhEvidenceFileProvider {
 }
 
 
+
 export class BrowserCouncilBicanhEvidenceFileProvider
   implements CouncilBicanhEvidenceFileProvider {
 
@@ -22,20 +27,23 @@ export class BrowserCouncilBicanhEvidenceFileProvider
   ) {
 
     const capturedAt =
-  new Date().toISOString();
+      new Date().toISOString();
 
-const baseOrigin =
-  globalThis.location?.origin ??
-  "http://localhost:5173";
 
-const resolvedResource =
-  resource.startsWith("http://") ||
-  resource.startsWith("https://")
-    ? resource
-    : new URL(
-        resource,
-        baseOrigin,
-      ).toString();
+    const baseOrigin =
+      globalThis.location?.origin ??
+      "http://localhost:5173";
+
+
+    const resolvedResource =
+      resource.startsWith("http://") ||
+      resource.startsWith("https://")
+        ? resource
+        : new URL(
+            resource,
+            baseOrigin,
+          ).toString();
+
 
     console.log(
       "=== BICANH FILE PROVIDER DIAGNOSTIC ===",
@@ -51,7 +59,101 @@ const resolvedResource =
     );
 
 
+
     try {
+
+
+      /*
+       * ==========================================================
+       * NODE / VITEST LOCAL EVIDENCE FALLBACK
+       *
+       * evidence/MCK-xxx.txt
+       *        ↓
+       * projectRoot/evidence/MCK-xxx.txt
+       *
+       * ==========================================================
+       */
+
+      if (
+        typeof process !== "undefined" &&
+        process.versions?.node
+      ) {
+
+        const filename =
+          path.basename(resource);
+
+
+        const localEvidencePath =
+          path.resolve(
+            process.cwd(),
+            "evidence",
+            filename,
+          );
+
+
+        try {
+
+          const content =
+            await readFile(
+              localEvidencePath,
+              "utf8",
+            );
+
+
+          console.log(
+            "=== BICANH FILE PROVIDER LOCAL CAPTURED ===",
+            JSON.stringify(
+              {
+                resource,
+                localEvidencePath,
+                size:
+                  content.length,
+              },
+              null,
+              2,
+            ),
+          );
+
+
+          return {
+
+            available:
+              true,
+
+            resource,
+
+            content,
+
+            capturedAt,
+
+          };
+
+
+        } catch {
+
+          console.log(
+            "=== BICANH LOCAL EVIDENCE NOT FOUND ===",
+            JSON.stringify(
+              {
+                localEvidencePath,
+              },
+              null,
+              2,
+            ),
+          );
+
+        }
+
+      }
+
+
+
+      /*
+       * ==========================================================
+       * BROWSER HTTP PROVIDER
+       * ==========================================================
+       */
+
 
       const response =
         await fetch(
@@ -60,6 +162,7 @@ const resolvedResource =
 
 
       if (!response.ok) {
+
 
         console.log(
           "=== BICANH FILE PROVIDER HTTP FAILURE ===",
@@ -95,16 +198,19 @@ const resolvedResource =
       }
 
 
+
       const contentType =
         response.headers.get(
           "content-type",
         ) ?? "";
 
 
+
       const requestedPath =
         new URL(
           resolvedResource,
         ).pathname;
+
 
 
       if (
@@ -115,6 +221,7 @@ const resolvedResource =
           requestedPath,
         )
       ) {
+
 
         console.log(
           "=== BICANH FILE PROVIDER HTML FALLBACK ===",
@@ -148,27 +255,30 @@ const resolvedResource =
       }
 
 
+
       const content =
-  await response.text();
+        await response.text();
 
 
-console.log(
-  "=== BICANH FILE PROVIDER CAPTURED ===",
-  JSON.stringify(
-    {
-      resource,
-      resolvedResource,
-      contentType,
-      size:
-        content.length,
-    },
-    null,
-    2,
-  ),
-);
+
+      console.log(
+        "=== BICANH FILE PROVIDER CAPTURED ===",
+        JSON.stringify(
+          {
+            resource,
+            resolvedResource,
+            contentType,
+            size:
+              content.length,
+          },
+          null,
+          2,
+        ),
+      );
 
 
-return {
+
+      return {
 
         available:
           true,
@@ -181,7 +291,9 @@ return {
 
       };
 
+
     } catch (error) {
+
 
       console.log(
         "=== BICANH FILE PROVIDER ERROR ===",

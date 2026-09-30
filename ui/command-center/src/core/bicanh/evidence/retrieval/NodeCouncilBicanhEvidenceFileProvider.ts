@@ -1,11 +1,8 @@
 ﻿import {
-  readFileSync,
-  existsSync,
-} from "fs";
+  readFile,
+} from "node:fs/promises";
 
-import {
-  resolve,
-} from "path";
+import path from "node:path";
 
 import type {
   CouncilBicanhEvidenceFileProvider,
@@ -15,6 +12,7 @@ import type {
 export class NodeCouncilBicanhEvidenceFileProvider
   implements CouncilBicanhEvidenceFileProvider {
 
+
   async capture(
     resource: string,
   ) {
@@ -23,84 +21,92 @@ export class NodeCouncilBicanhEvidenceFileProvider
       new Date().toISOString();
 
 
-    let filePath =
-      resource;
-
-
-    /*
-     * Node evidence provider may receive either:
-     *
-     *   src/App.tsx
-     *
-     * or:
-     *
-     *   http://localhost:5173/src/App.tsx
-     *
-     * Normalize browser-style resources into
-     * workspace-relative filesystem paths.
-     */
-
-    if (
-      resource.startsWith("http://") ||
-      resource.startsWith("https://")
-    ) {
-
-      try {
-
-        const url =
-          new URL(resource);
-
-        filePath =
-          decodeURIComponent(
-            url.pathname,
-          );
-
-      } catch {
-
-        return {
-
-          available:
-            false,
-
+    console.log(
+      "=== NODE BICANH FILE PROVIDER DIAGNOSTIC ===",
+      JSON.stringify(
+        {
           resource,
-
-          content:
-            null,
-
-          capturedAt,
-
-        };
-
-      }
-
-    }
+        },
+        null,
+        2,
+      ),
+    );
 
 
-    /*
-     * Remove leading slashes so that the
-     * filesystem path remains relative to
-     * the MysticOS command-center workspace.
-     */
+    try {
 
-    filePath =
-      filePath.replace(
-        /^\/+/,
-        "",
+      const filePath =
+        resource.startsWith("http")
+          ? new URL(resource).pathname
+          : resource;
+
+
+      const normalizedPath =
+        path.resolve(
+          process.cwd(),
+          filePath.replace(
+            /^\/+/,
+            "",
+          ),
+        );
+
+
+      const content =
+        await readFile(
+          normalizedPath,
+          "utf-8",
+        );
+
+
+      console.log(
+        "=== NODE BICANH FILE PROVIDER CAPTURED ===",
+        JSON.stringify(
+          {
+            resource,
+            normalizedPath,
+            size:
+              content.length,
+          },
+          null,
+          2,
+        ),
       );
 
 
-    const absolutePath =
-      resolve(
-        process.cwd(),
-        filePath,
+      return {
+
+        available:
+          true,
+
+        resource,
+
+        content,
+
+        capturedAt,
+
+      };
+
+
+    } catch(error) {
+
+
+      console.log(
+        "=== NODE BICANH FILE PROVIDER ERROR ===",
+        JSON.stringify(
+          {
+            resource,
+
+            error:
+              error instanceof Error
+                ? error.message
+                : String(error),
+
+          },
+          null,
+          2,
+        ),
       );
 
-
-    if (
-      !existsSync(
-        absolutePath,
-      )
-    ) {
 
       return {
 
@@ -117,24 +123,6 @@ export class NodeCouncilBicanhEvidenceFileProvider
       };
 
     }
-
-
-    return {
-
-      available:
-        true,
-
-      resource,
-
-      content:
-        readFileSync(
-          absolutePath,
-          "utf-8",
-        ),
-
-      capturedAt,
-
-    };
 
   }
 

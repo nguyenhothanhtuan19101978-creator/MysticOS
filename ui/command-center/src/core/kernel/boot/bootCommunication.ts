@@ -55,6 +55,10 @@ import type {
   CouncilBicanhEvidenceFileProvider,
 } from "../../bicanh/evidence/retrieval/CouncilBicanhEvidenceFileProvider";
 
+import type {
+  CouncilRealityInspectionProvider,
+} from "../../bicanh/consultation/reality/CouncilRealityInspectionProvider";
+
 
 import {
   BrowserCouncilBicanhEvidenceFileProvider,
@@ -176,8 +180,17 @@ import {
   CouncilEvidenceWorkingMemoryStore,
 } from "../../bicanh/consultation/memory/CouncilEvidenceWorkingMemoryStore";
 
+import {
+  FounderCouncilRuntime,
+} from "../../founder/council/FounderCouncilRuntime";
 
+import {
+  FounderCouncilContextInvocation,
+} from "../../founder/council/FounderCouncilContextInvocation";
 
+import {
+  securityContextIntegrityGate,
+} from "../../security/context/integrity/SecurityContextIntegrityGate";
 /**
  * MysticOS Communication Boot
  *
@@ -207,8 +220,12 @@ export async function bootCommunication(
   codeEvidenceProvider:
     CouncilBicanhCodeEvidenceProvider =
       new BrowserCouncilBicanhCodeEvidenceProvider(),
-): Promise<void> {
 
+  realityInspectionProvider:
+    CouncilRealityInspectionProvider =
+      new CouncilRealityInspectionHttpProvider(),
+
+): Promise<void> {
   /*
    * ============================================================
    * RUNTIME SERVICES
@@ -284,7 +301,17 @@ const councilWorkingMemory =
 
   councilKnowledgeGraphRuntime.start();
 
+  const founderCouncilRuntime =
+  new FounderCouncilRuntime(
+    councilDecisionMemory
+  );
 
+founderCouncilRuntime.start();
+
+  const founderCouncilContextInvocation =
+  new FounderCouncilContextInvocation(
+    founderCouncilRuntime,
+  );
  
   const councilDecisionExecution =
     new CouncilDecisionExecution(
@@ -308,7 +335,7 @@ const councilKnowledgeDecisionContextProvenanceInvocation =
 
 const councilBicanhRealityInspectionInvocation =
   new CouncilBicanhRealityInspectionInvocation(
-    new CouncilRealityInspectionHttpProvider(),
+    realityInspectionProvider,
     councilRealityInspectionMemoryIntegration,
   );
 
@@ -336,7 +363,16 @@ const councilBicanhRealityInspectionInvocation =
           import("../../security/context/SecurityContextTypes")
             .SecurityContext;
       };
+  queryBus.register(
+  "GET_FOUNDER_COUNCIL_DECISION_CONTEXT",
+  (payload) => {
 
+    return founderCouncilContextInvocation.invoke(
+      payload ?? {},
+    );
+
+  },
+);
 
     const security =
       securityEnforcementChain.enforce({
@@ -620,6 +656,10 @@ const councilBicanhRealityInspectionInvocation =
   queryBus.register(
   "GET_EVIDENCE_BUNDLE",
   (payload) => {
+     console.log(
+      "ENTER GET_EVIDENCE_BUNDLE HANDLER",
+      payload,
+    );
 
     if (
       payload === null ||
@@ -631,7 +671,10 @@ const councilBicanhRealityInspectionInvocation =
       );
 
     }
-
+console.log(
+  "AFTER REGISTER GET_EVIDENCE_BUNDLE",
+  queryBus.listQueries(),
+);
 
     const request =
       payload as CouncilBicanhEvidenceBundleRequest;
@@ -1570,45 +1613,51 @@ queryBus.register(
   );
 
 
- queryBus.registerAsync(
+queryBus.registerAsync(
   "GET_BICANH_COUNCIL_WORK",
   async (payload) => {
     const request =
       payload as {
-        requester:
-          string;
-
-        workId:
-          string;
-
-        objective:
-          string;
-
-        question:
-          string;
-
-        checkpoint:
-          string;
-
-        resource?:
-          string;
-
-        maxIterations?:
-          number;
+        requester: string;
+        workId: string;
+        objective: string;
+        question: string;
+        checkpoint: string;
+        resource?: string;
+        maxIterations?: number;
 
         securityContext:
           import("../../security/context/SecurityContextTypes")
             .SecurityContext;
       };
 
+
     if (!request.securityContext) {
+
       throw new Error(
         "GET_BICANH_COUNCIL_WORK requires request-scoped SecurityContext",
       );
+
     }
 
-    return await councilWorkLoop
-      .invoke(request);
+
+    const integrity =
+      securityContextIntegrityGate.check(
+        request.securityContext,
+      );
+
+
+    if (!integrity.allowed) {
+
+      throw new Error(
+        integrity.reason,
+      );
+
+    }
+
+
+    return await councilWorkLoop.invoke(request);
+
   },
 );
 

@@ -102,3 +102,8 @@ class QueryBus {
 
 export const queryBus =
   new QueryBus();
+
+console.log(
+  "QUERY BUS INSTANCE CREATED",
+  queryBus,
+);

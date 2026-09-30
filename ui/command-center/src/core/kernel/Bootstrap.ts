@@ -38,9 +38,9 @@ from "../constitution/ConstitutionObservationBridge";
 
 
 import {
-    mysticEyeAwarenessRuntimeConnector
+    FounderRuntimeBootstrap
 }
-from "../founder/perception/startMysticEyeAwarenessRuntime";
+from "../founder/runtime/FounderRuntimeBootstrap";
 
 
 import {
@@ -97,7 +97,12 @@ import {
     securityGuard
 } from "./SecurityGuard";
 
+import "../commands/handlers/RuntimeCommandHandlers";
+import "../commands/handlers/RuntimeHealingCommandHandlers";
 
+import {
+    registerCommands
+} from "../commands/registerCommands";
 
 
 
@@ -381,19 +386,17 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
-    const intelligenceCommandService =
+   const intelligenceCommandService =
+    new IntelligenceCommandService(
 
-        new IntelligenceCommandService(
+        constitutionObservationBridge,
+
+        constitutionQueryService
+
+    );
 
 
-            constitutionObservationBridge,
-
-
-            constitutionQueryService
-
-
-        );
-
+registerCommands();
 
 
 
@@ -477,17 +480,11 @@ export async function bootstrap(): Promise<Kernel> {
 
 
 
-    console.log(
-        "👁 Start Mystic Eye Awareness Runtime"
-    );
+   console.log(
+    "👑 Start Founder Runtime"
+);
 
-
-
-
-
-    mysticEyeAwarenessRuntimeConnector.start();
-
-
+FounderRuntimeBootstrap.initialize();
 
 
 
