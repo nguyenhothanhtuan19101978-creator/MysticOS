@@ -16,6 +16,9 @@ import {
   createTestSecurityContext,
 } from "../../../security/context/__tests__/createTestSecurityContext";
 
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
 describe(
   "bootCommunication Council Work OBSERVED production",
@@ -31,7 +34,9 @@ describe(
           </main>
         `;
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
         const result =
           await queryBus.executeAsync<CouncilWorkResult>({
@@ -50,7 +55,8 @@ describe(
 
               question:
                 "Can Council Work autonomously acquire authoritative Bí Cảnh evidence, inspect Reality, and reach a decision-ready context?",
-
+              resource:
+  "http://localhost:5173/evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt",
               checkpoint:
                 "MCK-BI-CANH-CONSULTATION-016.3",
 

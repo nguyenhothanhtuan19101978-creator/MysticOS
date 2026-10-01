@@ -15,6 +15,7 @@ export default defineConfig({
       "dist/**",
       "family-a-screen-backup/**",
       ".worktrees/**",
+      "src/core/reality/temple/**/tests/**",
     ],
   },
 });

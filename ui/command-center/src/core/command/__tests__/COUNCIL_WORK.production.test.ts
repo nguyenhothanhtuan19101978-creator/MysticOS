@@ -21,6 +21,9 @@ import {
     createTestSecurityContext
 } from "../../security/context/__tests__/createTestSecurityContext";
 
+import {
+    NodeCouncilBicanhEvidenceFileProvider
+} from "../../bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
 describe(
     "COUNCIL_WORK command production integration",
@@ -40,8 +43,9 @@ describe(
     <div>Reality Surface</div>
   </main>
 `;
-                await bootCommunication();
-
+                await bootCommunication(
+    new NodeCouncilBicanhEvidenceFileProvider()
+);
                 registerCommands();
 
                 const command =
@@ -68,6 +72,8 @@ describe(
 
                     checkpoint:
                         "MCK-COUNCIL-COMMAND-001",
+                    resource:
+        "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",    
 
                     securityContext:
                         createTestSecurityContext()

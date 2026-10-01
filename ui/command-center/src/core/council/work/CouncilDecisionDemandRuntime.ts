@@ -422,13 +422,3 @@ export class CouncilDecisionDemandRuntime {
 
 
 }
-
-
-
-export const councilDecisionDemandRuntime =
-  new CouncilDecisionDemandRuntime(
-    {
-      evidenceWork:
-        undefined as never,
-    },
-  );

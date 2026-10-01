@@ -53,12 +53,25 @@ describe(
           };
 
         const provider =
-          new StrategicAwarenessSurfaceProvider(
-            {
-              project: () => projection,
-            },
-          );
+  new StrategicAwarenessSurfaceProvider(
+    {
+      project: () => projection,
+    },
+    {
+      getCurrentObjective: () => ({
+        objectiveId:
+          "plan-runtime-evidence-001",
 
+        objective:
+          "Verify runtime evidence availability for Council",
+
+        source:
+          "StrategicPlanningWorldStateProjection",
+
+        timestamp: 1,
+      }),
+    },
+  );
         const surface =
           provider.getSurface();
 
@@ -76,7 +89,7 @@ describe(
               "StrategicPlanningWorldStateProjection",
 
             evidencePath:
-              "runtime://council",
+  "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
 
             objective:
               "Verify runtime evidence availability for Council",

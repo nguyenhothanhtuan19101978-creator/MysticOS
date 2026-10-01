@@ -21,6 +21,10 @@ import {
 import {
   createTestSecurityContext,
 } from "../../../security/context/__tests__/createTestSecurityContext";
+
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 describe(
   "Council Work Decision Context",
   () => {
@@ -35,7 +39,9 @@ describe(
       "combines canonical evidence context with Reality inspection without changing evidence semantics",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
         const result =
           await councilWorkLoop.invoke({
@@ -51,6 +57,8 @@ describe(
 
             question:
               "Can Council combine authoritative evidence context with the inspected Reality result?",
+            resource:
+  "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",  
 
             checkpoint:
               "MCK-BI-CANH-CONSULTATION-014.5",
