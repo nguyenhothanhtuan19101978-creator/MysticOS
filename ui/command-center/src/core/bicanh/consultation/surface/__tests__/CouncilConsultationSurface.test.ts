@@ -1,4 +1,7 @@
 import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+import {
   describe,
   expect,
   it,
@@ -23,7 +26,9 @@ describe(
 
         beforeEach(
       async () => {
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
       },
     );
 
@@ -116,3 +121,4 @@ describe(
 
   },
 );
+

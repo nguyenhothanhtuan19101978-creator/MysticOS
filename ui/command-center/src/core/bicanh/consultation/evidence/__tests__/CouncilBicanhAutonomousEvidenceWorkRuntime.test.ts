@@ -14,6 +14,10 @@ import {
 import {
   bootCommunication,
 } from "../../../../kernel/boot/bootCommunication";
+
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 import {
   createTestSecurityContext,
 } from "../../../../security/context/__tests__/createTestSecurityContext";
@@ -26,7 +30,9 @@ describe(
       "executes autonomous evidence work from CREATED to RUNNING to COMPLETED",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const runtime =
@@ -114,7 +120,9 @@ describe(
       "keeps lifecycle identity available after autonomous execution",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const runtime =
@@ -177,4 +185,6 @@ describe(
   },
 
 );
+
+
 

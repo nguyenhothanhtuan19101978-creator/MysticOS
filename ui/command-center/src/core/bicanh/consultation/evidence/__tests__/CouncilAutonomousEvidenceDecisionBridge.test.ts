@@ -20,11 +20,15 @@ import {
   councilAutonomousEvidenceDecisionBridge,
 } from "../CouncilAutonomousEvidenceDecisionBridge";
 
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+
 
 beforeEach(async () => {
-
-  await bootCommunication();
-
+  await bootCommunication(
+    new NodeCouncilBicanhEvidenceFileProvider(),
+  );
 });
 
 

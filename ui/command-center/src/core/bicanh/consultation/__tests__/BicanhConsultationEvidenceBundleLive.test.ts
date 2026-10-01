@@ -1,4 +1,7 @@
 ﻿import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+import {
   describe,
   expect,
   it,
@@ -34,7 +37,9 @@ describe(
         `;
 
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const gateway =
@@ -127,3 +132,5 @@ resource:
 
   },
 );
+
+

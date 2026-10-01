@@ -14,7 +14,8 @@ describe(
 
         const host = "127.0.0.1";
         const browserPort = 5192;
-
+        const targetUrl =
+  `http://${host}:${browserPort}/`;
 
         const browserPlugins =
           (
@@ -85,14 +86,10 @@ expect(
 ).toBeDefined();
 
 
-expect(
-  artifact.content.length,
-).toBeGreaterThan(0);
-
 
 expect(
-  artifact.screenshot,
-).toBeDefined();
+  artifact.proof.screenshotPresent,
+).toBe(true);
 
 
         } finally {

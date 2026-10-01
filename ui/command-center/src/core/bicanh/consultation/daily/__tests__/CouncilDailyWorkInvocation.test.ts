@@ -24,91 +24,96 @@ import {
   createTestSecurityContext,
 } from "../../../../security/context/__tests__/createTestSecurityContext";
 
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-016.1 � Council Daily Work",
+  "MCK-BI-CANH-CONSULTATION-016.1 � Council Daily Work",
   () => {
 
     it(
       "consumes authoritative evidence through Autonomous Evidence Work",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
+
+      const result =
+  await queryBus.executeAsync<
+    CouncilDailyWorkResponse
+  >({
+
+    name:
+      "GET_BICANH_DAILY_WORK",
+
+    payload: {
+
+      requester:
+        "COUNCIL",
+
+      workId:
+        "MCK-BI-CANH-CONSULTATION-016.1",
+
+      objective:
+        "Bí Cảnh thực sự sử dụng bằng chứng trong công việc hằng ngày.",
+
+      checkpoint:
+        "MCK-BI-CANH-CONSULTATION-016.1",
+
+      question:
+        "Bí Cảnh hiện tại cung cấp bằng chứng gì cho công việc hằng ngày của Hội đồng?",
+
+      resource:
+        "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+
+      securityContext:
+        createTestSecurityContext(),
+
+    },
+
+  });
 
 
-        const result =
-          await queryBus.executeAsync<
-            CouncilDailyWorkResponse
-          >({
-
-            name:
-              "GET_BICANH_DAILY_WORK",
-
-            payload: {
-
-              requester:
-                "COUNCIL",
-
-              workId:
-                "MCK-BI-CANH-CONSULTATION-016.1",
-
-              objective:
-                "Council th?c s? s? d?ng B� C?nh trong c�ng vi?c h?ng ng�y.",
-
-              checkpoint:
-                "MCK-BI-CANH-CONSULTATION-016.1",
-
-              question:
-                "B� C?nh hi?n t?i cung c?p b?ng ch?ng g� cho c�ng vi?c h?ng ng�y c?a H?i d?ng?",
-
-              securityContext:
-                createTestSecurityContext(),
-
-            },
-
-          });
+expect(
+  result,
+)
+  .not
+  .toBeNull();
 
 
-        expect(
-          result,
-        )
-          .not
-          .toBeNull();
+if (result === null) {
+
+  throw new Error(
+    "GET_BICANH_DAILY_WORK returned null",
+  );
+
+}
 
 
-        if (result === null) {
-
-          throw new Error(
-            "GET_BICANH_DAILY_WORK returned null",
-          );
-
-        }
-
-
-        expect(
-          result.kind,
-        )
-          .toBe(
-            "COUNCIL_DAILY_WORK",
-          );
+expect(
+  result.kind,
+)
+  .toBe(
+    "COUNCIL_DAILY_WORK",
+  );
 
 
-        expect(
-          result.workId,
-        )
-          .toBe(
-            "MCK-BI-CANH-CONSULTATION-016.1",
-          );
+expect(
+  result.workId,
+)
+  .toBe(
+    "MCK-BI-CANH-CONSULTATION-016.1",
+  );
 
 
-        expect(
-          result.checkpoint,
-        )
-          .toBe(
-            "MCK-BI-CANH-CONSULTATION-016.1",
-          );
-
-
+expect(
+  result.checkpoint,
+)
+  .toBe(
+    "MCK-BI-CANH-CONSULTATION-016.1",
+  );
         /*
          * =======================================================
          * AUTHORITATIVE EVIDENCE

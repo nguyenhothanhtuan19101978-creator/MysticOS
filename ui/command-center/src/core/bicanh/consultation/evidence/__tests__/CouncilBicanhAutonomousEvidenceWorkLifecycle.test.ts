@@ -1,4 +1,4 @@
-﻿import {
+import {
   describe,
   expect,
   it,
@@ -23,16 +23,22 @@ import {
   bootCommunication,
 } from "../../../../kernel/boot/bootCommunication";
 
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+
 
 describe(
-  "MCK-BI-CANH-AUTONOMY-001.2 â€” Autonomous Work Lifecycle",
+  "MCK-BI-CANH-AUTONOMY-001.2 — Autonomous Work Lifecycle",
   () => {
 
     it(
       "completes an autonomous evidence work through its lifecycle",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const result =
@@ -119,3 +125,5 @@ describe(
   },
 
 );
+
+

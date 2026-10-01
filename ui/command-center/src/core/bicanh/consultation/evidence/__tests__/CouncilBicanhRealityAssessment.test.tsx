@@ -1,4 +1,7 @@
 ﻿import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+import {
   describe,
   expect,
   it,
@@ -89,7 +92,9 @@ describe(
           runtime.rendering.hasRenderableSurface,
         ).toBe(true);
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
         const assessment =
           await queryBus.executeAsync<CouncilBicanhRealityAssessmentResponse>({
@@ -182,3 +187,5 @@ expect(assessment?.diagnostics.runtimeHealthWarnings)
 
   },
 );
+
+

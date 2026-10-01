@@ -20,6 +20,11 @@ import type {
   CouncilBicanhEvidenceBundle,
 } from "../../../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
+import { 
+  NodeCouncilBicanhEvidenceFileProvider 
+
+} from "../../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+
 describe(
   "Council Autonomous Evidence Supply",
   () => {
@@ -28,7 +33,9 @@ describe(
       "supplies live evidence through the existing bundle pipeline",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const supply =

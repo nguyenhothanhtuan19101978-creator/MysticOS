@@ -226,321 +226,229 @@ export class BicanhConsultationGateway {
       request.kind === "STATUS";
 
 
-    if (
-      isEvidenceRequest ||
-      isStatusRequest
-    ) {
-
-      console.log("[CDP-PROBE] GATEWAY:bundle-before");
-      console.log(
-  "GATEWAY QUERY BUS",
-  queryBus.listQueries(),
-);
-      const acquisition =
-  await this.acquisition.acquire({
-
-    requester:
-      request.requester,
-
-    workId:
-      "consultation-live-evidence",
-
-    objective:
-      "Acquire live evidence bundle for consultation",
-
-    question:
-      request.question,
-
-    checkpoint:
-      "LIVE",
-
-    resource:
-      request.resource,
-
-    securityContext:
-      request.securityContext,
-
-  });
-
-
-
-const resource =
-  acquisition.bundle?.resource;
-
-
-
-if (!resource) {
-
-  throw new Error(
-    "Consultation evidence acquisition failed: no resource",
-  );
-
-}
-
-
-
-const bundle =
-  await queryBus.executeAsync<CouncilBicanhEvidenceBundle>({
-    name:
-      "GET_EVIDENCE_BUNDLE",
-
-    payload: {
-
+    
+if (isEvidenceRequest || isStatusRequest) {
+  const acquisition =
+    await this.acquisition.acquire({
       requester:
         request.requester,
+
+      workId:
+        "consultation-live-evidence",
+
+      objective:
+        "Acquire live evidence bundle for consultation",
+
+      question:
+        request.question,
 
       checkpoint:
         "LIVE",
 
-      resource,
+      resource:
+        request.resource,
 
       securityContext:
         request.securityContext,
+    });
 
-    },
-  });
+  /*
+   * Autonomous acquisition đã đi qua:
+   *
+   * CouncilEvidenceRequestInvocation
+   *        ↓
+   * CouncilAutonomousEvidenceSupply
+   *        ↓
+   * GET_EVIDENCE_BUNDLE
+   *
+   * Vì vậy không gọi GET_EVIDENCE_BUNDLE lần thứ hai ở đây.
+   */
+  const bundle =
+    acquisition.bundle;
 
+  if (!bundle) {
+    return {
+      source:
+        "BICANH",
 
-      console.log("[CDP-PROBE] GATEWAY:bundle-after");
-      if (bundle === null) {
+      question:
+        request.question,
 
-        return {
+      answer:
+        isStatusRequest
+          ? "Bí Cảnh không thể tự động thu thập Live Evidence Bundle."
+          : "Bí Cảnh không thể cung cấp Evidence Bundle.",
 
-          source:
-            "BICANH",
+      references: [
+        "GET_EVIDENCE_BUNDLE",
+      ],
 
-          question:
-            request.question,
+      grounding:
+        this.groundingBuilder.build([
+          {
+            kind:
+              "FILE",
 
-          answer:
-            isStatusRequest
-              ? "Bí Cảnh không thể tự động thu thập Live Evidence Bundle."
-              : "Bí Cảnh không thể cung cấp Evidence Bundle.",
+            reference:
+              "GET_EVIDENCE_BUNDLE",
 
-          references: [
+            description:
+              isStatusRequest
+                ? "Bí Cảnh autonomous live evidence acquisition capability"
+                : "Bí Cảnh live Council Evidence Bundle capability",
+          },
+        ]),
+
+      createdAt:
+        new Date().toISOString(),
+    };
+  }
+
+  const contentText =
+    typeof bundle.content.content === "string"
+      ? bundle.content.content
+      : JSON.stringify(
+          bundle.content.content,
+          null,
+          2,
+        );
+
+  const fileEvidence =
+    bundle.fileEvidence.evidence;
+
+  const fileEvidenceContent =
+    fileEvidence?.content ?? "";
+
+  const normalizedFileEvidence =
+    typeof fileEvidenceContent === "string"
+      ? fileEvidenceContent
+      : JSON.stringify(
+          fileEvidenceContent,
+          null,
+          2,
+        );
+
+  const fileEvidenceResource =
+    fileEvidence?.resource ??
+    request.resource ??
+    "(unknown)";
+
+  const answer = [
+    isStatusRequest
+      ? "AUTONOMOUS LIVE OPERATIONAL ASSESSMENT"
+      : "LIVE EVIDENCE BUNDLE",
+
+    "",
+
+    `Kind: ${bundle.kind}`,
+    `Checkpoint: ${bundle.checkpoint}`,
+    `Available: ${bundle.available}`,
+    `Captured At: ${bundle.capturedAt}`,
+
+    "",
+
+    "Evidence Sources:",
+    `- Content: ${bundle.content.available}`,
+    `- Runtime: ${bundle.runtime.available}`,
+    `- File Evidence: ${bundle.fileEvidence.available}`,
+
+    "",
+
+    "Manifest:",
+    `- Complete: ${bundle.manifest.complete}`,
+
+    "",
+
+    "LIVE CONTENT:",
+    contentText || "(empty)",
+
+    "",
+
+    "FILE EVIDENCE:",
+    `Resource: ${fileEvidenceResource}`,
+    `Available: ${bundle.fileEvidence.available}`,
+
+    "",
+
+    "FILE EVIDENCE CONTENT:",
+    normalizedFileEvidence || "(empty)",
+
+    ...(isStatusRequest
+      ? [
+          "",
+          "NEXT STEP:",
+          "Continue from the current live evidence state.",
+        ]
+      : []),
+  ].join("\n");
+
+  return {
+    source:
+      "BICANH",
+
+    question:
+      request.question,
+
+    answer,
+
+    references: [
+      "GET_EVIDENCE_BUNDLE",
+      "GET_CONTENT",
+      "GET_RUNTIME",
+      "GET_FILE_EVIDENCE",
+    ],
+
+    grounding:
+      this.groundingBuilder.build([
+        {
+          kind:
+            "FILE",
+
+          reference:
             "GET_EVIDENCE_BUNDLE",
-          ],
 
-          grounding:
-            this.groundingBuilder.build([
-              {
-                kind:
-                  "FILE",
+          description:
+            "Bí Cảnh live Council Evidence Bundle capability",
+        },
 
-                reference:
-                  "GET_EVIDENCE_BUNDLE",
+        {
+          kind:
+            "FILE",
 
-                description:
-                  isStatusRequest
-                    ? "Bí Cảnh autonomous live evidence acquisition capability"
-                    : "Bí Cảnh live Council Evidence Bundle capability",
-              },
-            ]),
+          reference:
+            "GET_CONTENT",
 
-          createdAt:
-            new Date().toISOString(),
+          description:
+            "Bí Cảnh live evidence content capability",
+        },
 
-        };
+        {
+          kind:
+            "FILE",
 
-      }
+          reference:
+            "GET_RUNTIME",
 
+          description:
+            "Bí Cảnh live runtime evidence capability",
+        },
 
-      /*
-       * ------------------------------------------------------------
-       * Normalize live content
-       * ------------------------------------------------------------
-       */
+        {
+          kind:
+            "FILE",
 
-      const contentText =
-        typeof bundle.content.content === "string"
-          ? bundle.content.content
-          : JSON.stringify(
-              bundle.content.content,
-              null,
-              2,
-            );
+          reference:
+            "GET_FILE_EVIDENCE",
 
+          description:
+            "Bí Cảnh live file evidence capability",
+        },
+      ]),
 
-      /*
-       * ------------------------------------------------------------
-       * Normalize file evidence
-       *
-       * IMPORTANT:
-       *
-       * bundle.fileEvidence.evidence
-       *        ↓
-       * content
-       * resource
-       *
-       * Đây là nguồn sự thật cho GET_FILE_EVIDENCE.
-       * ------------------------------------------------------------
-       */
-
-      const fileEvidence =
-        bundle.fileEvidence.evidence;
-
-
-      const fileEvidenceContent =
-        fileEvidence?.content ?? "";
-
-
-      const normalizedFileEvidence =
-        typeof fileEvidenceContent === "string"
-          ? fileEvidenceContent
-          : JSON.stringify(
-              fileEvidenceContent,
-              null,
-              2,
-            );
-
-
-      const fileEvidenceResource =
-        fileEvidence?.resource ??
-        request.resource ??
-        "(unknown)";
-
-
-      /*
-       * ------------------------------------------------------------
-       * Build live evidence answer
-       * ------------------------------------------------------------
-       */
-
-      const answer =
-        [
-          isStatusRequest
-            ? "AUTONOMOUS LIVE OPERATIONAL ASSESSMENT"
-            : "LIVE EVIDENCE BUNDLE",
-
-          "",
-
-          `Kind: ${bundle.kind}`,
-
-          `Checkpoint: ${bundle.checkpoint}`,
-
-          `Available: ${bundle.available}`,
-
-          `Captured At: ${bundle.capturedAt}`,
-
-          "",
-
-          "Evidence Sources:",
-
-          `- Content: ${bundle.content.available}`,
-
-          `- Runtime: ${bundle.runtime.available}`,
-
-          `- File Evidence: ${bundle.fileEvidence.available}`,
-
-          "",
-
-          "Manifest:",
-
-          `- Complete: ${bundle.manifest.complete}`,
-
-          "",
-
-          "LIVE CONTENT:",
-
-          contentText || "(empty)",
-
-          "",
-
-          "FILE EVIDENCE:",
-
-          `Resource: ${fileEvidenceResource}`,
-
-          `Available: ${bundle.fileEvidence.available}`,
-
-          "",
-
-          "FILE EVIDENCE CONTENT:",
-
-          normalizedFileEvidence || "(empty)",
-
-          ...(isStatusRequest
-            ? [
-                "",
-                "NEXT STEP:",
-                "Continue from the current live evidence state.",
-              ]
-            : []),
-
-        ].join("\n");
-
-
-      return {
-
-        source:
-          "BICANH",
-
-        question:
-          request.question,
-
-        answer,
-
-        references: [
-          "GET_EVIDENCE_BUNDLE",
-          "GET_CONTENT",
-          "GET_RUNTIME",
-          "GET_FILE_EVIDENCE",
-        ],
-
-        grounding:
-          this.groundingBuilder.build([
-            {
-              kind:
-                "FILE",
-
-              reference:
-                "GET_EVIDENCE_BUNDLE",
-
-              description:
-                isStatusRequest
-                  ? "Bí Cảnh autonomous live Council Evidence Bundle acquisition"
-                  : "Bí Cảnh live Council Evidence Bundle capability",
-            },
-
-            {
-              kind:
-                "FILE",
-
-              reference:
-                "GET_CONTENT",
-
-              description:
-                "Bí Cảnh live evidence content source",
-            },
-
-            {
-              kind:
-                "FILE",
-
-              reference:
-                "GET_RUNTIME",
-
-              description:
-                "Bí Cảnh live runtime evidence source",
-            },
-
-            {
-              kind:
-                "FILE",
-
-              reference:
-                "GET_FILE_EVIDENCE",
-
-              description:
-                "Bí Cảnh live file evidence retrieval source",
-            },
-          ]),
-
-        createdAt:
-          new Date().toISOString(),
-
-      };
-
-    }
+    createdAt:
+      new Date().toISOString(),
+  };
+}
 
 
     /*

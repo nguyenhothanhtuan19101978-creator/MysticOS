@@ -25,16 +25,19 @@ import type {
   CouncilEvidenceRequestChannelResponse,
 } from "../../channel/CouncilConsultationChannelContract";
 
+import { NodeCouncilBicanhEvidenceFileProvider } from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-015 — Council Evidence Request / Response Channel",
+  "MCK-BI-CANH-CONSULTATION-015 ï¿½ Council Evidence Request / Response Channel",
   () => {
 
     it(
-      "Council requests evidence from Bí C?nh and receives an Evidence Response",
+      "Council requests evidence from Bï¿½ C?nh and receives an Evidence Response",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         /*
@@ -42,7 +45,7 @@ describe(
          * TEST SECURITY CONTEXT
          *
          * Council must cross the real Security Enforcement
-         * boundary before requesting evidence from Bí C?nh.
+         * boundary before requesting evidence from Bï¿½ C?nh.
          *
          * The production security chain must NOT be bypassed.
          * --------------------------------------------------------
@@ -127,10 +130,10 @@ describe(
 
         /*
          * --------------------------------------------------------
-         * COUNCIL ? BÍ C?NH
+         * COUNCIL ? Bï¿½ C?NH
          *
          * Council requests evidence through the official
-         * Council ? Bí C?nh Consultation Channel.
+         * Council ? Bï¿½ C?nh Consultation Channel.
          *
          * Council does NOT directly retrieve:
          *
@@ -138,7 +141,7 @@ describe(
          *   GET_RUNTIME
          *   GET_FILE_EVIDENCE
          *
-         * Bí C?nh remains the evidence substrate.
+         * Bï¿½ C?nh remains the evidence substrate.
          * --------------------------------------------------------
          */
 
@@ -266,7 +269,7 @@ describe(
 
         /*
          * --------------------------------------------------------
-         * BÍ C?NH ? COUNCIL
+         * Bï¿½ C?NH ? COUNCIL
          *
          * The evidence bundle must actually cross the
          * Request / Response boundary.

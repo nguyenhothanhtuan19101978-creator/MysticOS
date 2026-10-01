@@ -246,7 +246,7 @@ console.log(
       false,
 
     available:
-      false,
+      input.evidenceAvailable === true,
 
     bundle:
       null,
@@ -321,67 +321,122 @@ console.log(
      * Council requests authoritative evidence through the
      * Council <-> Bicanh Consultation Channel.
      */
-    const response =
-  await this.requestEvidence(
-    request,
-  );
-
-console.log(
-  "=== AUTONOMOUS EVIDENCE RESPONSE DIAGNOSTIC ===",
-  JSON.stringify(
-    {
-      accepted:
-        response.accepted,
-
-      available:
-        response.available,
-
-      hasBundle:
-        response.bundle !== null,
+        const response =
+      await this.requestEvidence(
+        request,
+      );
 
 
-      requestResource:
-        request.resource,
+    console.log(
+      "=== AUTONOMOUS EVIDENCE RESPONSE DIAGNOSTIC ===",
+      JSON.stringify(
+        {
+          accepted:
+            response.accepted,
 
-      requestRequester:
-        request.requester,
+          available:
+            response.available,
 
-      requestCheckpoint:
-        request.checkpoint,
+          hasBundle:
+            response.bundle !== null,
 
-      requestWorkId:
-        request.workId,
+          bundleResource:
+            response.bundle?.resource,
 
-      requestSecurityContext:
-        request.securityContext,
-    },
-    null,
-    2,
-  ),
-);
+          bundleKind:
+            response.bundle?.kind,
 
-const available =
-  response.available === true &&
-  response.bundle !== null;
+          bundleCheckpoint:
+            response.bundle?.checkpoint,
+
+          requestResource:
+            request.resource,
+
+          requestRequester:
+            request.requester,
+
+          requestCheckpoint:
+            request.checkpoint,
+
+          requestWorkId:
+            request.workId,
+
+          requestSecurityContext:
+            request.securityContext,
+
+        },
+        null,
+        2,
+      ),
+    );
+
+
+    const available =
+      response.available === true &&
+      response.bundle !== null;
+
+
+
+    if (!available) {
+
+      console.log(
+        "=== AUTONOMOUS EVIDENCE ACQUISITION FAILED ===",
+        JSON.stringify(
+          {
+            need,
+
+            request,
+
+            responseAccepted:
+              response.accepted,
+
+            responseAvailable:
+              response.available,
+
+            hasBundle:
+              response.bundle !== null,
+
+            reason:
+              "Evidence response did not contain authoritative bundle",
+          },
+          null,
+          2,
+        ),
+      );
+
+    }
+
+
 
     return {
+
       need,
+
 
       request,
 
+
       response,
+
 
       acquired:
         response.accepted === true &&
         available,
 
+
       available,
+
 
       bundle:
         response.bundle,
+
     };
+
   }
+
 }
+
+
 
 export const councilAutonomousEvidenceAcquisition =
   new CouncilAutonomousEvidenceAcquisition();

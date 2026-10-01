@@ -1,4 +1,4 @@
-﻿import {
+import {
   describe,
   expect,
   it,
@@ -8,6 +8,10 @@
 import {
   bootCommunication,
 } from "../../../../kernel/boot/bootCommunication";
+
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
 
 import {
@@ -25,14 +29,16 @@ import {
 } from "../../../../security/context/__tests__/createTestSecurityContext";
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-015.4 â€” Council Autonomous Evidence Work",
+  "MCK-BI-CANH-CONSULTATION-015.4 — Council Autonomous Evidence Work",
   () => {
 
     it(
       "retrieves evidence, establishes decision context, and remembers the result",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const result =
@@ -58,7 +64,7 @@ describe(
     "MCK-BI-CANH-CONSULTATION-015.4",
 
   question:
-    "Dashboard hiện tại có trạng thái gì?",
+    "Dashboard hi?n t?i c� tr?ng th�i g�?",
 
   securityContext:
     createTestSecurityContext(),
@@ -356,7 +362,7 @@ expect(
           recalled[0].question,
         )
           .toBe(
-  "Dashboard hiện tại có trạng thái gì?",
+  "Dashboard hi?n t?i c� tr?ng th�i g�?",
 );
 
 
@@ -408,5 +414,7 @@ expect(
 
   },
 );
+
+
 
 

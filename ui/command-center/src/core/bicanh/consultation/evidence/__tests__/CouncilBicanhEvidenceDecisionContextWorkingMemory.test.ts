@@ -1,4 +1,7 @@
 ﻿import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+import {
   describe,
   expect,
   it,
@@ -28,7 +31,9 @@ describe(
       "persists Council Decision Context into controlled Working Memory",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         
@@ -492,6 +497,8 @@ console.log(
 
   },
 );
+
+
 
 
 

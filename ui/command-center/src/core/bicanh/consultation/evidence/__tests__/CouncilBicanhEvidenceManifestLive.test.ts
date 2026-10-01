@@ -1,3 +1,6 @@
+﻿import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 import {
   describe,
   expect,
@@ -18,14 +21,16 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-013.4 � Council Live Evidence Manifest",
+  "MCK-BI-CANH-CONSULTATION-013.4 ï¿½ Council Live Evidence Manifest",
   () => {
 
     it(
-      "Council requests live evidence manifest through B� C?nh communication",
+      "Council requests live evidence manifest through Bï¿½ C?nh communication",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
         document.body.innerHTML = `
   <main>
     <h1>MysticOS</h1>
@@ -190,7 +195,9 @@ it(
   "fails closed when Council does not specify an evidence resource",
   async () => {
 
-    await bootCommunication();
+    await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
     await expect(
       queryBus.executeAsync({
@@ -227,5 +234,7 @@ it(
 
   },
 );
+
+
 
 

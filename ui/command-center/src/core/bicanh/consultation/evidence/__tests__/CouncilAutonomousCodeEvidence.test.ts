@@ -23,6 +23,11 @@ import {
   createCouncilConsultationTestSecurityContext,
 } from "../../channel/__tests__/CouncilConsultationSecurityTestContext";
 
+
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+
 import {
   NodeCouncilBicanhCodeEvidenceProvider,
 } from "../../../evidence/retrieval/NodeCouncilBicanhCodeEvidenceProvider";
@@ -47,7 +52,9 @@ describe(
       "discovers source evidence from a technical question without founder file input",
       async () => {
 
-        await bootCommunication();
+       await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
         const invocation =
           new CouncilEvidenceRequestInvocation(

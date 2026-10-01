@@ -30,6 +30,7 @@ import type {
 } from "../../evidence/retrieval/CouncilBicanhEvidenceRetrievalContract";
 
 
+
 export class CouncilBicanhEvidenceBundleInvocation
   implements InvocationContract {
 
@@ -65,6 +66,7 @@ export class CouncilBicanhEvidenceBundleInvocation
     );
 
 
+
     if (!request.resource) {
 
       throw new Error(
@@ -75,43 +77,141 @@ export class CouncilBicanhEvidenceBundleInvocation
 
 
 
-    const content =
-      await queryBus.executeAsync<CouncilBicanhEvidenceContentResponse>(
-        {
-          name:
-            "GET_CONTENT",
+    /*
+     * ============================================================
+     * LIVE CONTENT
+     *
+     * Optional.
+     *
+     * Resource scoped content lookup.
+     * ============================================================
+     */
 
-          payload:
+
+    let content:
+      CouncilBicanhEvidenceContentResponse | null =
+        null;
+
+
+
+    try {
+
+      content =
+        await queryBus.executeAsync<CouncilBicanhEvidenceContentResponse>(
           {
-            requester:
-              request.requester,
+            name:
+              "GET_CONTENT",
 
-            securityContext:
-              request.securityContext,
+            payload:
+            {
+              requester:
+                request.requester,
+
+              resource:
+                request.resource,
+
+              securityContext:
+                request.securityContext,
+            },
           },
-        },
+        );
+
+
+    }
+    catch (error) {
+
+      console.warn(
+        "=== GET_CONTENT unavailable, continuing with file evidence ===",
+        error instanceof Error
+          ? error.message
+          : error,
       );
 
+    }
 
 
-    const runtime =
-      await queryBus.executeAsync<CouncilBicanhEvidenceRuntimeResponse>(
-        {
-          name:
-            "GET_RUNTIME",
 
-          payload:
+
+    /*
+     * ============================================================
+     * RUNTIME
+     *
+     * Optional runtime observation.
+     * ============================================================
+     */
+
+
+    let runtime:
+      CouncilBicanhEvidenceRuntimeResponse | null =
+        null;
+
+
+
+    try {
+
+      runtime =
+        await queryBus.executeAsync<CouncilBicanhEvidenceRuntimeResponse>(
           {
-            requester:
-              request.requester,
+            name:
+              "GET_RUNTIME",
 
-            securityContext:
-              request.securityContext,
+            payload:
+            {
+              requester:
+                request.requester,
+
+              resource:
+                request.resource,
+
+              securityContext:
+                request.securityContext,
+            },
           },
-        },
+        );
+
+
+    }
+    catch (error) {
+
+      console.warn(
+        "=== GET_RUNTIME unavailable ===",
+        error instanceof Error
+          ? error.message
+          : error,
       );
 
+    }
 
+
+
+
+
+    /*
+     * ============================================================
+     * FILE EVIDENCE
+     *
+     * REQUIRED.
+     *
+     * Authoritative evidence source.
+     * ============================================================
+     */
+console.log(
+  "=== BEFORE GET_FILE_EVIDENCE ===",
+  JSON.stringify(
+    {
+      resource:
+        request.resource,
+
+      requester:
+        request.requester,
+
+      hasSecurityContext:
+        !!request.securityContext,
+    },
+    null,
+    2,
+  ),
+);
 
     const fileEvidence =
       await queryBus.executeAsync<CouncilBicanhEvidenceRetrievalResponse>(
@@ -124,14 +224,17 @@ export class CouncilBicanhEvidenceBundleInvocation
             requester:
               request.requester,
 
+
             resource:
               request.resource,
+
 
             securityContext:
               request.securityContext,
           },
         },
       );
+
 
 
 
@@ -142,9 +245,6 @@ export class CouncilBicanhEvidenceBundleInvocation
           requester:
             request.requester,
 
-          checkpoint:
-            request.checkpoint,
-
           resource:
             request.resource,
 
@@ -152,21 +252,27 @@ export class CouncilBicanhEvidenceBundleInvocation
           content:
           {
             available:
-              content?.available,
+              content?.available ?? false,
+
+            resource:
+              content?.resource,
           },
 
 
           runtime:
           {
             available:
-              runtime?.available,
+              runtime?.available ?? false,
+
+            resource:
+              runtime?.resource,
           },
 
 
           fileEvidence:
           {
             available:
-              fileEvidence?.available,
+              fileEvidence?.available ?? false,
 
             resource:
               fileEvidence?.evidence?.resource,
@@ -180,32 +286,11 @@ export class CouncilBicanhEvidenceBundleInvocation
 
 
 
-    if (
-      content === null
-    ) {
-
-      throw new Error(
-        "Council Evidence Bundle requires GET_CONTENT evidence",
-      );
-
-    }
-
-
 
     if (
-      runtime === null
-    ) {
-
-      throw new Error(
-        "Council Evidence Bundle requires GET_RUNTIME evidence",
-      );
-
-    }
-
-
-
-    if (
-      fileEvidence === null
+      !fileEvidence
+      ||
+      !fileEvidence.available
     ) {
 
       throw new Error(
@@ -216,10 +301,14 @@ export class CouncilBicanhEvidenceBundleInvocation
 
 
 
+
     return this.assembler.assemble(
       request,
+
       content,
+
       runtime,
+
       fileEvidence,
     );
 

@@ -1,4 +1,7 @@
 ﻿import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+import {
   createTestSecurityContext,
 } from "../../../../security/context/__tests__/createTestSecurityContext";
 import {
@@ -26,7 +29,9 @@ describe(
       "Council retrieves file evidence through BÃ­ Cáº£nh",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const invocation =
@@ -93,6 +98,8 @@ describe(
 
   },
 );
+
+
 
 
 

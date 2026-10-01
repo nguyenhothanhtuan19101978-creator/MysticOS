@@ -28,16 +28,21 @@ import type {
   CouncilAutonomousEvidenceWorkChannelResponse,
 } from "../CouncilConsultationChannelContract";
 
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-015.6 — Council Autonomous Evidence Work Result Channel",
+  "MCK-BI-CANH-CONSULTATION-015.6 ï¿½ Council Autonomous Evidence Work Result Channel",
   () => {
 
     it(
-      "routes autonomous evidence work through the live Council ? Bí C?nh consultation channel",
+      "routes autonomous evidence work through the live Council ? Bï¿½ C?nh consultation channel",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
         const channel =
           new CouncilConsultationChannel();
@@ -70,7 +75,7 @@ describe(
                 "MCK-BI-CANH-CONSULTATION-015.6",
 
               question:
-                "Dashboard hi?n t?i có tr?ng thái gì?",
+                "Dashboard hi?n t?i cï¿½ tr?ng thï¿½i gï¿½?",
 
               securityContext,
 
@@ -165,8 +170,9 @@ describe(
       "denies autonomous evidence work when the security boundary rejects the request",
       async () => {
 
-        await bootCommunication();
-
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
         const channel =
           new CouncilConsultationChannel();
 

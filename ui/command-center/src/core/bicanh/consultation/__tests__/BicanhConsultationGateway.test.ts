@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import { BicanhConsultationGateway } from "../BicanhConsultationGateway";
 import { bootCommunication } from "../../../kernel/boot/bootCommunication";
 import { createTestSecurityContext } from "../../../security/context/__tests__/createTestSecurityContext";
-
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 describe("Bicanh Consultation Channel", () => {
   it("answers member HOW question through live evidence bundle", async () => {
-    await bootCommunication();
+    await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
     document.body.innerHTML = `
       <main>

@@ -1,3 +1,6 @@
+﻿import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 import {
   describe,
   expect,
@@ -28,14 +31,16 @@ import type {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-014.1 — Council Reality Finding",
+  "MCK-BI-CANH-CONSULTATION-014.1 â€” Council Reality Finding",
   () => {
 
     it(
       "Council derives a Reality Finding from live Evidence Bundle",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const bundle =
@@ -265,3 +270,5 @@ describe(
 
   },
 );
+
+

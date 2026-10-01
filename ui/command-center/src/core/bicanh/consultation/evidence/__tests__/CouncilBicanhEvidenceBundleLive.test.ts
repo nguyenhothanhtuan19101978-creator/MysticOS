@@ -1,3 +1,6 @@
+﻿import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 import {
   describe,
   expect,
@@ -26,14 +29,16 @@ import type {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-013.3 — Council Live Evidence Bundle",
+  "MCK-BI-CANH-CONSULTATION-013.3 â€” Council Live Evidence Bundle",
   () => {
 
     it(
-      "Council requests live evidence bundle through Bí Cảnh communication",
+      "Council requests live evidence bundle through BÃ­ Cáº£nh communication",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         document.body.innerHTML = `
@@ -220,3 +225,5 @@ describe(
 
   },
 );
+
+

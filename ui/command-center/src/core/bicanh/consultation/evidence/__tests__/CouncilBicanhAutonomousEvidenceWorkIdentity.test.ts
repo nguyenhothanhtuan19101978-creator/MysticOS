@@ -1,4 +1,4 @@
-﻿import {
+import {
   describe,
   expect,
   it,
@@ -29,16 +29,22 @@ import {
   bootCommunication,
 } from "../../../../kernel/boot/bootCommunication";
 
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+
 
 describe(
-  "MCK-BI-CANH-AUTONOMY-001.1 â€” Autonomous Work Identity & Objective",
+  "MCK-BI-CANH-AUTONOMY-001.1 — Autonomous Work Identity & Objective",
   () => {
 
     it(
       "preserves work identity and objective through autonomous work and provenance",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const workId =
@@ -46,7 +52,7 @@ describe(
 
 
         const objective =
-          "Verify that Council can autonomously retrieve and establish live BÃ­ Cáº£nh evidence without manual content extraction.";
+          "Verify that Council can autonomously retrieve and establish live Bí Cảnh evidence without manual content extraction.";
 
 
         const request = {
@@ -62,7 +68,7 @@ describe(
             "MCK-BI-CANH-AUTONOMY-001.1",
 
           question:
-            "Can Council retrieve the current BÃ­ Cáº£nh evidence autonomously?",
+            "Can Council retrieve the current Bí Cảnh evidence autonomously?",
 
           securityContext:
             createTestSecurityContext(),
@@ -130,4 +136,6 @@ describe(
   },
 
 );
+
+
 

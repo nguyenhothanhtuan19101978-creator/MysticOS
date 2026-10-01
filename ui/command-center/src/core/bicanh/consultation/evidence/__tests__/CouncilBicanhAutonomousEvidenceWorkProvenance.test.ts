@@ -1,4 +1,4 @@
-﻿import {
+import {
   describe,
   expect,
   it,
@@ -8,6 +8,10 @@
 import {
   bootCommunication,
 } from "../../../../kernel/boot/bootCommunication";
+
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
 
 import {
@@ -25,14 +29,16 @@ import type {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-015.5 — Council Autonomous Evidence Work Provenance",
+  "MCK-BI-CANH-CONSULTATION-015.5 � Council Autonomous Evidence Work Provenance",
   () => {
 
     it(
       "retrieves autonomous evidence work provenance through the query bus",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const result =
@@ -58,7 +64,7 @@ describe(
     "MCK-BI-CANH-CONSULTATION-015.5",
 
   question:
-    "Dashboard hiện tại có trạng thái gì?",
+    "Dashboard hi?n t?i c� tr?ng th�i g�?",
 
   securityContext:
     createTestSecurityContext(),
@@ -101,7 +107,7 @@ describe(
 
         expect(result.question)
           .toBe(
-            "Dashboard hiện tại có trạng thái gì?",
+            "Dashboard hi?n t?i c� tr?ng th�i g�?",
           );
 
 
@@ -187,6 +193,8 @@ describe(
 
   },
 );
+
+
 
 
 

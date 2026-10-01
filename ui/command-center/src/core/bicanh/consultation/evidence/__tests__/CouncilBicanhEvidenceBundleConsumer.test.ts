@@ -1,3 +1,6 @@
+﻿import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 import {
   describe,
   expect,
@@ -37,14 +40,16 @@ import {
 } from "../../../../security/context/SecurityContextManager";
 
 describe(
-  "MCK-BI-CANH-CONSULTATION — Council Evidence Bundle Consumer",
+  "MCK-BI-CANH-CONSULTATION â€” Council Evidence Bundle Consumer",
   () => {
 
     it(
-      "Council can receive and consume an Evidence Bundle directly from Bí Cảnh",
+      "Council can receive and consume an Evidence Bundle directly from BÃ­ Cáº£nh",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
         const identity =
           founderIdentityBootstrap.bootstrap();
@@ -115,7 +120,7 @@ describe(
 
         if (!bundle) {
           throw new Error(
-            "Council did not receive Evidence Bundle from Bí Cảnh",
+            "Council did not receive Evidence Bundle from BÃ­ Cáº£nh",
           );
         }
 
@@ -169,3 +174,4 @@ describe(
 
   },
 );
+

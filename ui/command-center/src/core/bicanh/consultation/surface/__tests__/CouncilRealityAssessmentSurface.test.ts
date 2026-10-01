@@ -1,4 +1,7 @@
 import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+import {
   describe,
   expect,
   it,
@@ -25,7 +28,9 @@ describe(
       "exposes Bí Cảnh Reality Assessment through a stable surface",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const surface =
@@ -77,3 +82,4 @@ describe(
 
   },
 );
+

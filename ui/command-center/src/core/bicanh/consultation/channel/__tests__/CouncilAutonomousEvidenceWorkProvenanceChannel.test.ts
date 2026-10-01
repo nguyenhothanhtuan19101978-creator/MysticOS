@@ -28,6 +28,9 @@ import type {
   CouncilAutonomousEvidenceWorkProvenanceChannelResponse,
 } from "../CouncilConsultationChannelContract";
 
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
 describe(
   "MCK-BI-CANH-CONSULTATION-015.5 — Council Autonomous Evidence Work Provenance Channel",
@@ -37,7 +40,9 @@ describe(
       "routes provenance through the live Council → Bí Cảnh consultation channel",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
         const channel =
           new CouncilConsultationChannel();

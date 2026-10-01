@@ -25,6 +25,9 @@ import {
   createCouncilConsultationTestSecurityContext,
 } from "./CouncilConsultationSecurityTestContext";
 
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
 describe(
   "MCK-BI-CANH-CONSULTATION-010",
@@ -33,7 +36,9 @@ describe(
     beforeEach(
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
       },
     );

@@ -68,7 +68,7 @@ describe("Council reality inspection HTTP provider", () => {
     expect(result).toEqual(artifact);
 
     expect(fetchMock).toHaveBeenCalledWith(
-  "http://localhost:5173/__mysticos/council/reality-inspection",
+  "http://127.0.0.1:5173/__mysticos/council/reality-inspection",
   expect.objectContaining({
     method: "POST",
   }),

@@ -34,6 +34,10 @@ import {
   bootCommunication,
 } from "../../../../kernel/boot/bootCommunication";
 
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+
 
 describe(
   "Council Live Consultation Channel",
@@ -100,7 +104,9 @@ describe(
       "answers a council member through the live channel",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const channel =
@@ -189,7 +195,9 @@ describe(
       "routes natural-language evidence request through autonomous evidence work",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const channel =
@@ -276,7 +284,9 @@ describe(
       "forwards resource through the live council consultation channel",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const channel =
@@ -375,7 +385,9 @@ describe(
       "returns grounded consultation",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const channel =

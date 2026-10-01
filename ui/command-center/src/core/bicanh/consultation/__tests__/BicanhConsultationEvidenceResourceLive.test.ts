@@ -1,3 +1,6 @@
+ï»¿import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 import {
   describe,
   expect,
@@ -16,11 +19,11 @@ import {
   createCouncilConsultationTestSecurityContext,
 } from "../channel/__tests__/CouncilConsultationSecurityTestContext";
 describe(
-  "MCK-BI-CANH-CONSULTATION-016 — Council Directed Evidence Resource",
+  "MCK-BI-CANH-CONSULTATION-016 â€” Council Directed Evidence Resource",
   () => {
 
     it(
-      "Council receives the exact file explicitly requested through Bí C?nh",
+      "Council receives the exact file explicitly requested through BÃ­ C?nh",
       async () => {
 
         document.body.innerHTML = `
@@ -34,7 +37,9 @@ describe(
         `;
 
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const gateway =
@@ -52,7 +57,7 @@ describe(
               "COUNCIL",
 
             question:
-              "Hãy l?y dúng evidence resource mà H?i d?ng ch? d?nh.",
+              "HÃ£y l?y dÃºng evidence resource mÃ  H?i d?ng ch? d?nh.",
 
             kind:
               "EVIDENCE",
@@ -115,3 +120,5 @@ describe(
 
   },
 );
+
+

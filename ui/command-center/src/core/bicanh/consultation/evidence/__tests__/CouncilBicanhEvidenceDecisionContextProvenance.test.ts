@@ -1,3 +1,6 @@
+﻿import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 import {
   describe,
   expect,
@@ -23,14 +26,16 @@ import {
 } from "../../../../security/context/__tests__/createTestSecurityContext";
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-014.4 — Council Evidence Decision Context Provenance",
+  "MCK-BI-CANH-CONSULTATION-014.4 â€” Council Evidence Decision Context Provenance",
   () => {
 
     it(
-      "traces Council Decision Context back to live Bí Cảnh evidence capabilities",
+      "traces Council Decision Context back to live BÃ­ Cáº£nh evidence capabilities",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         const invocation =
@@ -46,7 +51,7 @@ describe(
               "MCK-BI-CANH-CONSULTATION-014.4",
 
             question:
-              "Dashboard hiện tại có trạng thái gì?",
+              "Dashboard hiá»‡n táº¡i cÃ³ tráº¡ng thÃ¡i gÃ¬?",
             
   resource:
   "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
@@ -229,3 +234,4 @@ expect(
 
   },
 );
+

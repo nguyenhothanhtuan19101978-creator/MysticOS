@@ -1,4 +1,7 @@
-﻿
+﻿import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+
 import {
   describe,
   expect,
@@ -185,7 +188,9 @@ describe(
          * ======================================================
          */
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
 
         /*
@@ -367,4 +372,6 @@ expect(context?.realityDiagnostics.runtimeHealthWarnings)
 
   },
 );
+
+
 

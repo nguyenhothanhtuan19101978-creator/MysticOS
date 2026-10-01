@@ -26,11 +26,11 @@ export interface BicanhConsultationRequest {
   readonly kind:
     BicanhQuestionKind;
 
-  readonly resource?:
+  readonly resource:
     string;
 
   readonly securityContext?:
-  SecurityContext | null;
+    SecurityContext | null;
 
 }
 

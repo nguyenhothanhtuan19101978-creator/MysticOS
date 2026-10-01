@@ -15,6 +15,7 @@ import {
   CouncilBicanhEvidenceRetrievalInvocation,
 } from "../CouncilBicanhEvidenceRetrievalInvocation";
 
+import { NodeCouncilBicanhEvidenceFileProvider } from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 describe(
   "MCK-BI-CANH-DASHBOARD-READ-002 Council reads live dashboard reader",
   () => {
@@ -23,7 +24,9 @@ describe(
       "reads read-live-dashboard.mjs through file evidence",
       async () => {
 
-        await bootCommunication();
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
         const invocation =
           new CouncilBicanhEvidenceRetrievalInvocation();
