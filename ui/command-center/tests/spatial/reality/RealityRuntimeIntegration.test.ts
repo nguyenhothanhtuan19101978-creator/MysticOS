@@ -1,7 +1,7 @@
-﻿import {
+import {
 RealityEnvironmentRuntimeIntegration
 }
-from "../../src/core/spatial/reality/integration/RealityEnvironmentRuntimeIntegration";
+from "../../../src/core/spatial/reality/integration/RealityEnvironmentRuntimeIntegration";
 
 
 

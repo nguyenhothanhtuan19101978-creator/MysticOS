@@ -26,7 +26,7 @@ describe(
           createTestSecurityContext();
 
         const runtime =
-          queryBus.execute<EvidenceRuntimeSnapshot>({
+           await queryBus.executeAsync<EvidenceRuntimeSnapshot>({
             name: "GET_RUNTIME",
             payload: {
               requester: "COUNCIL",

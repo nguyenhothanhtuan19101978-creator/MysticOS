@@ -1,4 +1,7 @@
-﻿import type { IdentityContext } from "../identity/IdentityTypes";
+﻿import type {
+    IdentityContext,
+} from "../identity/IdentityTypes";
+
 
 export type AuthenticationStatus =
     | "AUTHENTICATED"
@@ -6,11 +9,13 @@ export type AuthenticationStatus =
     | "EXPIRED"
     | "REVOKED";
 
+
 export type SecurityContextStatus =
     | "VALID"
     | "INVALID"
     | "REVOKED"
     | "EXPIRED";
+
 
 export type SecurityCapability =
     | "IDENTITY_READ"
@@ -20,19 +25,25 @@ export type SecurityCapability =
     | "COMMAND_EXECUTE"
     | "MACHINE_INTERVENTION";
 
+
 export interface SecurityAuthenticationState {
 
-    status: AuthenticationStatus;
+    status:
+        AuthenticationStatus;
 
-    provider: string;
+    provider:
+        string;
 
-    authenticatedAt: number | null;
+    authenticatedAt:
+        number | null;
 
 }
 
+
 export interface SecuritySessionState {
 
-    sessionId: string | null;
+    sessionId:
+        string | null;
 
     status:
         | "ACTIVE"
@@ -40,44 +51,61 @@ export interface SecuritySessionState {
         | "REVOKED"
         | "EXPIRED";
 
-    createdAt: number | null;
+    createdAt:
+        number | null;
 
-    lastActiveAt: number | null;
+    lastActiveAt:
+        number | null;
 
 }
+
 
 export interface SecurityAuthorizationState {
 
-    capabilities: SecurityCapability[];
+    capabilities:
+        SecurityCapability[];
 
 }
+
 
 export interface SecurityEvidenceState {
 
-    verificationId: string | null;
+    verificationId:
+        string | null;
 
-    evidenceIds: string[];
+    evidenceIds:
+        string[];
 
 }
 
+
 export interface SecurityContext {
 
-    contextId: string;
+    contextId:
+        string;
 
-    identity: IdentityContext | null;
+    identity:
+        IdentityContext | null;
 
-    authentication: SecurityAuthenticationState;
+    authentication:
+        SecurityAuthenticationState;
 
-    session: SecuritySessionState;
+    session:
+        SecuritySessionState;
 
-    authorization: SecurityAuthorizationState;
+    authorization:
+        SecurityAuthorizationState;
 
-    evidence: SecurityEvidenceState;
+    evidence:
+        SecurityEvidenceState;
 
-    status: SecurityContextStatus;
+    status:
+        SecurityContextStatus;
 
-    createdAt: number;
+    createdAt:
+        number;
 
-    updatedAt: number;
+    updatedAt:
+        number;
 
 }

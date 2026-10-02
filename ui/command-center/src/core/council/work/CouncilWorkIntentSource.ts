@@ -60,26 +60,118 @@ export class CouncilWorkIntentQueue
     new Set<() => void>();
 
   publish(intent: CouncilWorkIntent): void {
+    console.log(
+      "[TRACE INTENT QUEUE] PUBLISH ENTER",
+      {
+        intentId: intent.intentId,
+        requester: intent.requester,
+        objective: intent.objective,
+      },
+    );
+
     this.intents.push(intent);
 
+    console.log(
+      "[TRACE INTENT QUEUE] SIZE AFTER PUBLISH",
+      this.intents.length,
+    );
+
+    console.log(
+      "[TRACE INTENT QUEUE] LISTENER COUNT",
+      this.listeners.size,
+    );
+
     for (const listener of this.listeners) {
+      console.log(
+        "[TRACE INTENT QUEUE] NOTIFY SUBSCRIBER ENTER",
+      );
+
       listener();
+
+      console.log(
+        "[TRACE INTENT QUEUE] NOTIFY SUBSCRIBER EXIT",
+      );
     }
+
+    console.log(
+      "[TRACE INTENT QUEUE] PUBLISH EXIT",
+      {
+        size: this.intents.length,
+      },
+    );
   }
 
   async getNextIntent(): Promise<CouncilWorkIntent | null> {
-    return this.intents.shift() ?? null;
+    console.log(
+      "[TRACE INTENT QUEUE] GET NEXT ENTER",
+      {
+        size: this.intents.length,
+      },
+    );
+
+    const intent =
+      this.intents.shift() ?? null;
+
+    console.log(
+      "[TRACE INTENT QUEUE] GET NEXT EXIT",
+      {
+        found: intent !== null,
+        intentId: intent?.intentId,
+        size: this.intents.length,
+      },
+    );
+
+    return intent;
   }
 
   size(): number {
-    return this.intents.length;
+    const size = this.intents.length;
+
+    console.log(
+      "[TRACE INTENT QUEUE] SIZE",
+      size,
+    );
+
+    return size;
   }
 
   subscribe(listener: () => void): () => void {
+    console.log(
+      "[TRACE INTENT QUEUE] SUBSCRIBE ENTER",
+      {
+        listenerCountBefore:
+          this.listeners.size,
+      },
+    );
+
     this.listeners.add(listener);
 
+    console.log(
+      "[TRACE INTENT QUEUE] SUBSCRIBE COMPLETE",
+      {
+        listenerCountAfter:
+          this.listeners.size,
+      },
+    );
+
     return () => {
+      console.log(
+        "[TRACE INTENT QUEUE] UNSUBSCRIBE",
+        {
+          listenerCountBefore:
+            this.listeners.size,
+        },
+      );
+
       this.listeners.delete(listener);
+
+      console.log(
+        "[TRACE INTENT QUEUE] UNSUBSCRIBE COMPLETE",
+        {
+          listenerCountAfter:
+            this.listeners.size,
+        },
+      );
     };
   }
 }

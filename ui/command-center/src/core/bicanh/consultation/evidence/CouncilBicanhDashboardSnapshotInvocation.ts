@@ -14,14 +14,14 @@ import type {
 
 export class CouncilBicanhDashboardSnapshotInvocation {
 
-  invoke(
-    request:
-      CouncilBicanhDashboardSnapshotRequest,
-  ):
-    CouncilBicanhDashboardSnapshotResponse {
+  async invoke(
+  request:
+    CouncilBicanhDashboardSnapshotRequest,
+):
+  Promise<CouncilBicanhDashboardSnapshotResponse> {
 
     const snapshot =
-  queryBus.execute<EvidenceContentSnapshot>({
+  await queryBus.executeAsync<EvidenceContentSnapshot>({
     name:
       "GET_DASHBOARD_SNAPSHOT",
 

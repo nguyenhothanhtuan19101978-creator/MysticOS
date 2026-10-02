@@ -34,6 +34,36 @@ describe(
             },
           });
 
+        /*
+         * ====================================================
+         * BROWSER DIAGNOSTICS
+         *
+         * Capture browser console and page errors before
+         * navigation so bootstrap failures are visible.
+         * ====================================================
+         */
+
+        page.on(
+          "console",
+          msg => {
+            console.log(
+              "[BROWSER]",
+              msg.type(),
+              msg.text(),
+            );
+          },
+        );
+
+        page.on(
+          "pageerror",
+          error => {
+            console.log(
+              "[BROWSER PAGE ERROR]",
+              error.message,
+            );
+          },
+        );
+
         try {
 
           await page.goto(
@@ -67,16 +97,21 @@ describe(
             type:
               "module",
           });
+
           await page.waitForFunction(
-  () =>
-    document.querySelectorAll(
-      "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role=button],[role=status],[aria-label]",
-    ).length > 0,
-  undefined,
-  {
-    timeout: 15000,
-  },
-);
+            () =>
+              document.querySelectorAll(
+                "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role=button],[role=status],[aria-label]",
+              ).length > 0,
+
+            undefined,
+
+            {
+              timeout:
+                15000,
+            },
+          );
+
           const result =
             await page.evaluate(
               async (

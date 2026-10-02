@@ -1,7 +1,7 @@
-﻿import {
+import {
 RealityIntelligenceSurfaceAdapter
 }
-from "../../src/core/spatial/reality/ui/RealityIntelligenceSurfaceAdapter";
+from "../../../src/core/spatial/reality/ui/RealityIntelligenceSurfaceAdapter";
 
 
 

@@ -1,7 +1,7 @@
-﻿import {
+import {
 RealityLivingCommandCenterProvider
 }
-from "../../src/core/spatial/reality/living/command/RealityLivingCommandCenterProvider";
+from "../../../src/core/spatial/reality/living/command/RealityLivingCommandCenterProvider";
 
 
 const provider =

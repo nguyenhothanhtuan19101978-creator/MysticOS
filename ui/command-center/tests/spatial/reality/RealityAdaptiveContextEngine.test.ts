@@ -1,7 +1,7 @@
-﻿import {
+import {
 RealityAdaptiveContextEngine
 }
-from "../../src/core/spatial/reality/living/context/RealityAdaptiveContextEngine";
+from "../../../src/core/spatial/reality/living/context/RealityAdaptiveContextEngine";
 
 
 

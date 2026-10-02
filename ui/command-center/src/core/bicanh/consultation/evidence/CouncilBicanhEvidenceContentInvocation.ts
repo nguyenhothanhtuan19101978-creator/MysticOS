@@ -10,14 +10,14 @@ import type {
 
 export class CouncilBicanhEvidenceContentInvocation {
 
-  invoke(
-    request:
-      CouncilBicanhEvidenceContentRequest,
-  ):
-    CouncilBicanhEvidenceContentResponse {
+  async invoke(
+  request:
+    CouncilBicanhEvidenceContentRequest,
+):
+  Promise<CouncilBicanhEvidenceContentResponse> {
 
     const content =
-      queryBus.execute({
+  await queryBus.executeAsync({
         name:
           "GET_CONTENT",
 

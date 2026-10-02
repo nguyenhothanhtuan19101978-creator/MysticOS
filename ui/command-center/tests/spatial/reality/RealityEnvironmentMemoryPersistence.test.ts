@@ -1,7 +1,7 @@
-﻿import {
+import {
 RealityEnvironmentMemoryPersistence
 }
-from "../../src/core/spatial/reality/living/memory/RealityEnvironmentMemoryPersistence";
+from "../../../src/core/spatial/reality/living/memory/RealityEnvironmentMemoryPersistence";
 
 
 

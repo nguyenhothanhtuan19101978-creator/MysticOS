@@ -1,7 +1,7 @@
-﻿import {
+import {
 RealityLivingEnvironmentIntelligence
 }
-from "../../src/core/spatial/reality/living/RealityLivingEnvironmentIntelligence";
+from "../../../src/core/spatial/reality/living/RealityLivingEnvironmentIntelligence";
 
 
 const intelligence =

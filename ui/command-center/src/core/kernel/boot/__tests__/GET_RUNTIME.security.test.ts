@@ -23,108 +23,108 @@ import {
 } from "../../../bicanh/evidence/runtime/BrowserEvidenceRuntimeSource";
 
 describe(
-  "MCK-SECURITY-FOUNDATION-001.18 — GET_RUNTIME security boundary",
+  "MCK-SECURITY-FOUNDATION-001.18 ï¿½ GET_RUNTIME security boundary",
   () => {
     beforeEach(async () => {
       await bootCommunication();
     });
 
     it(
-      "denies missing request-scoped SecurityContext before runtime capture",
-      () => {
-        const captureSpy =
-          vi.spyOn(
-            BrowserEvidenceRuntimeSource.prototype,
-            "capture",
-          );
+  "denies missing request-scoped SecurityContext before runtime capture",
+  async () => {
+    const captureSpy =
+      vi.spyOn(
+        BrowserEvidenceRuntimeSource.prototype,
+        "capture",
+      );
 
-        expect(() =>
-          queryBus.execute({
-            name: "GET_RUNTIME",
-            payload: {
-              requester: "COUNCIL",
-            },
-          }),
-        ).toThrow(
-          "GET_RUNTIME requires request-scoped SecurityContext",
-        );
-
-        expect(
-          captureSpy,
-        ).not.toHaveBeenCalled();
-
-        captureSpy.mockRestore();
-      },
+    await expect(
+      queryBus.executeAsync({
+        name: "GET_RUNTIME",
+        payload: {
+          requester: "COUNCIL",
+        },
+      }),
+    ).rejects.toThrow(
+      "GET_RUNTIME requires request-scoped SecurityContext",
     );
 
-    it(
-      "denies revoked request-scoped SecurityContext before runtime capture",
-      () => {
-        const captureSpy =
-          vi.spyOn(
-            BrowserEvidenceRuntimeSource.prototype,
-            "capture",
-          );
+    expect(
+      captureSpy,
+    ).not.toHaveBeenCalled();
 
-        const revokedContext =
-          createTestSecurityContext({
-            status: "REVOKED",
-          });
+    captureSpy.mockRestore();
+  },
+);
 
-        expect(() =>
-          queryBus.execute({
-            name: "GET_RUNTIME",
-            payload: {
-              requester: "COUNCIL",
-              securityContext:
-                revokedContext,
-            },
-          }),
-        ).toThrow();
+it(
+  "denies revoked request-scoped SecurityContext before runtime capture",
+  async () => {
+    const captureSpy =
+      vi.spyOn(
+        BrowserEvidenceRuntimeSource.prototype,
+        "capture",
+      );
 
-        expect(
-          captureSpy,
-        ).not.toHaveBeenCalled();
+    const revokedContext =
+      createTestSecurityContext({
+        status: "REVOKED",
+      });
 
-        captureSpy.mockRestore();
-      },
-    );
+    await expect(
+      queryBus.executeAsync({
+        name: "GET_RUNTIME",
+        payload: {
+          requester: "COUNCIL",
+          securityContext:
+            revokedContext,
+        },
+      }),
+    ).rejects.toThrow();
 
-    it(
-      "accepts valid request-scoped SecurityContext and reaches runtime capture",
-      () => {
-        const captureSpy =
-          vi.spyOn(
-            BrowserEvidenceRuntimeSource.prototype,
-            "capture",
-          );
+    expect(
+      captureSpy,
+    ).not.toHaveBeenCalled();
 
-        const securityContext =
-          createTestSecurityContext();
+    captureSpy.mockRestore();
+  },
+);
 
-        const runtime =
-          queryBus.execute({
-            name: "GET_RUNTIME",
-            payload: {
-              requester: "COUNCIL",
-              securityContext,
-            },
-          });
+it(
+  "accepts valid request-scoped SecurityContext and reaches runtime capture",
+  async () => {
+    const captureSpy =
+      vi.spyOn(
+        BrowserEvidenceRuntimeSource.prototype,
+        "capture",
+      );
 
-        expect(
-          runtime,
-        ).toBeDefined();
+    const securityContext =
+      createTestSecurityContext();
 
-        expect(
-          runtime,
-        ).not.toBeNull();
+    const runtime =
+      await queryBus.executeAsync({
+        name: "GET_RUNTIME",
+        payload: {
+          requester: "COUNCIL",
+          securityContext,
+        },
+      });
 
-        expect(
-          captureSpy,
-        ).toHaveBeenCalledTimes(1);
+    expect(
+      runtime,
+    ).toBeDefined();
 
-        captureSpy.mockRestore();
-      },
-    );
+    expect(
+      runtime,
+    ).not.toBeNull();
+
+    expect(
+      captureSpy,
+    ).toHaveBeenCalledTimes(1);
+
+    captureSpy.mockRestore();
+  },
+);
   },
 );

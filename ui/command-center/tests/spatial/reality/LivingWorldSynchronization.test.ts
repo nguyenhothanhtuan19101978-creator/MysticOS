@@ -1,7 +1,7 @@
-﻿import {
+import {
 LivingWorldSyncService
 }
-from "../../src/core/spatial/reality/synchronization/LivingWorldSyncService";
+from "../../../src/core/spatial/reality/synchronization/LivingWorldSyncService";
 
 
 const service =

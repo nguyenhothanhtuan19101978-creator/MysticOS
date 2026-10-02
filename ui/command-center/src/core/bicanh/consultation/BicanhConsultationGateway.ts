@@ -68,7 +68,7 @@ export class BicanhConsultationGateway {
     ) {
 
       const snapshot =
-        queryBus.execute<EvidenceContentSnapshot>({
+  await queryBus.executeAsync<EvidenceContentSnapshot>({
           name:
             "GET_DASHBOARD_SNAPSHOT",
 

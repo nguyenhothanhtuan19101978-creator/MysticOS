@@ -1,7 +1,7 @@
-﻿import {
+import {
 RealityEnvironmentWorldBinding
 }
-from "../../src/core/spatial/reality/world/RealityEnvironmentWorldBinding";
+from "../../../src/core/spatial/reality/world/RealityEnvironmentWorldBinding";
 
 
 

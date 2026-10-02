@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   StrategicAwarenessSurface
 } from "./StrategicAwarenessSurfaceContract";
 
@@ -150,3 +150,4 @@ private stopIfUnused(): void {
 
 export const strategicAwarenessSurfaceSignal =
 new StrategicAwarenessSurfaceSignalImpl();
+

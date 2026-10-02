@@ -1,15 +1,15 @@
 import type {
-    IdentityContext
+    IdentityContext,
 } from "../identity/IdentityTypes";
 
 import type {
     SecurityCapability,
-    SecurityContext
+    SecurityContext,
 } from "./SecurityContextTypes";
 
 
 export function createSecurityContext(
-    identity: IdentityContext | null = null
+    identity: IdentityContext | null = null,
 ): SecurityContext {
 
     const now =

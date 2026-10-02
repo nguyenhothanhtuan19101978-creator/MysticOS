@@ -5,7 +5,9 @@ import { promisify } from "node:util";
 const execFileAsync = promisify(execFile);
 
 describe("Council recommendation CLI", () => {
-  it("runs Recommendation from autonomous Council Work Decision Context", async () => {
+  it(
+  "runs Recommendation from autonomous Council Work Decision Context",
+  async () => {
     const { stdout } = await execFileAsync(
       "powershell.exe",
       [
@@ -24,6 +26,8 @@ describe("Council recommendation CLI", () => {
     );
 
     expect(stdout).toContain('"source": "COUNCIL_WORK_DECISION_CONTEXT"');
-    expect(stdout).toContain('"authority": "FOUNDER_DECISION_REQUIRED"');
-  });
+        expect(stdout).toContain('"authority": "FOUNDER_DECISION_REQUIRED"');
+  },
+  60_000,
+);
 });

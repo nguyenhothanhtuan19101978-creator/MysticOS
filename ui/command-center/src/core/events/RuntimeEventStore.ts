@@ -26,42 +26,37 @@ class RuntimeEventStore {
 
 
 
-    add(
-        event: RuntimeEvent
-    ): void {
+    add(event: RuntimeEvent): void {
+  console.log("[TRACE RuntimeEventStore] ADD ENTER", {
+    type: event.type,
+    source: event.source,
+    id: event.id,
+  });
 
+  this.events.push(event);
 
+  if (this.events.length > 200) {
+    this.events.shift();
+  }
 
-        this.events.push(
-            event
-        );
+  let index = 0;
 
+  for (const listener of this.listeners) {
+    index++;
 
+    console.log(
+      `[TRACE RuntimeEventStore] LISTENER ${index} ENTER`,
+    );
 
-        if(
-            this.events.length > 200
-        ){
+    listener(event);
 
-            this.events.shift();
+    console.log(
+      `[TRACE RuntimeEventStore] LISTENER ${index} EXIT`,
+    );
+  }
 
-        }
-
-
-
-
-
-        this.listeners.forEach(
-
-            listener =>
-                listener(event)
-
-        );
-
-
-
-    }
-
-
+  console.log("[TRACE RuntimeEventStore] ADD EXIT");
+}
 
 
 

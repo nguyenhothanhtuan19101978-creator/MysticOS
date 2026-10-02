@@ -1,7 +1,7 @@
-﻿import {
+import {
     RealityConsciousObserver
 }
-from "../../src/core/spatial/reality/runtime/RealityConsciousObserver";
+from "../../../src/core/spatial/reality/runtime/RealityConsciousObserver";
 
 
 const observer =

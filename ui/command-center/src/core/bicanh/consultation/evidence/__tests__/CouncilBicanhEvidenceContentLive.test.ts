@@ -13,11 +13,11 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-013.1 — Council Live GET_CONTENT",
+  "MCK-BI-CANH-CONSULTATION-013.1 ï¿½ Council Live GET_CONTENT",
   () => {
 
     it(
-      "Council requests live evidence content through Bí C?nh communication",
+      "Council requests live evidence content through Bï¿½ C?nh communication",
       async () => {
 
         await bootCommunication();
@@ -35,11 +35,11 @@ describe(
 
 
         const result =
-          invocation.invoke({
-            securityContext: createTestSecurityContext(),            requester:
-              "council.member.01",
-          });
-
+  await invocation.invoke({
+    securityContext: createTestSecurityContext(),
+    requester:
+      "council.member.01",
+  });
 
         expect(
           result.source,

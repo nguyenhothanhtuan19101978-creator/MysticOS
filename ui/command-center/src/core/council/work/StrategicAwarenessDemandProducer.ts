@@ -58,6 +58,7 @@ constructor(
 }
 
   start(): void {
+    console.log("[TRACE DEMAND PRODUCER] START");
 
     if (this.unsubscribe) {
       return;
@@ -66,6 +67,15 @@ constructor(
     this.unsubscribe =
       this.awarenessSignal.subscribe(
         (surface: StrategicAwarenessSurface) => {
+          console.log(
+      "[TRACE DEMAND PRODUCER] SURFACE RECEIVED",
+      {
+        signals: surface.signals.length,
+        hasDemand: surface.signals.some(
+          signal => !!signal.demand,
+        ),
+      },
+    );
           this.consume(surface);
         },
       );
@@ -85,6 +95,7 @@ constructor(
   private consume(
     surface: StrategicAwarenessSurface,
   ): void {
+    console.log("[TRACE DEMAND PRODUCER] CONSUME");
 
     const candidate =
       this.formDemandCandidate(surface);
@@ -92,7 +103,10 @@ constructor(
     if (!candidate) {
       return;
     }
-
+console.log(
+  "[TRACE DEMAND PRODUCER] SUBMIT CANDIDATE",
+  candidate,
+);
     this.demandBoundary.submitCandidate(
       candidate,
       this.intentQueue,

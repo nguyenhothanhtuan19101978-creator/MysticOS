@@ -1,7 +1,7 @@
-﻿import {
+import {
 LivingWorldConsciousnessSurfaceProvider
 }
-from "../../src/core/spatial/reality/synchronization/surface/LivingWorldConsciousnessSurfaceProvider";
+from "../../../src/core/spatial/reality/synchronization/surface/LivingWorldConsciousnessSurfaceProvider";
 
 
 const provider =

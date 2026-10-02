@@ -63,15 +63,13 @@ export class CouncilEvidenceAuthorityEvaluator
 
 
     const contentAvailable =
-      bundle.content.available === true;
+  bundle.content?.available === true;
 
+const runtimeAvailable =
+  bundle.runtime?.available === true;
 
-    const runtimeAvailable =
-      bundle.runtime.available === true;
-
-
-    const fileEvidenceAvailable =
-      bundle.fileEvidence.available === true;
+const fileEvidenceAvailable =
+  bundle.fileEvidence?.available === true;
 
 
     const manifestComplete =

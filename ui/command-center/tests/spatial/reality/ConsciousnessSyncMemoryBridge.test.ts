@@ -1,7 +1,7 @@
-﻿import {
+import {
 ConsciousnessSyncMemoryBridge
 }
-from "../../src/core/spatial/reality/synchronization/memory/ConsciousnessSyncMemoryBridge";
+from "../../../src/core/spatial/reality/synchronization/memory/ConsciousnessSyncMemoryBridge";
 
 
 const bridge =

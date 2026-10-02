@@ -1,7 +1,7 @@
-﻿import {
+import {
 RealityEnvironmentGovernanceAdapter
 }
-from "../../src/core/spatial/reality/governance/RealityEnvironmentGovernanceAdapter";
+from "../../../src/core/spatial/reality/governance/RealityEnvironmentGovernanceAdapter";
 
 
 const adapter =

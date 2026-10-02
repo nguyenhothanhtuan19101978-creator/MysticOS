@@ -1,7 +1,7 @@
-﻿import {
+import {
 ConsciousnessSyncGovernanceAdapter
 }
-from "../../src/core/spatial/reality/synchronization/governance/ConsciousnessSyncGovernanceAdapter";
+from "../../../src/core/spatial/reality/synchronization/governance/ConsciousnessSyncGovernanceAdapter";
 
 
 const adapter =

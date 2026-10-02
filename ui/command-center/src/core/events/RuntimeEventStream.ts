@@ -105,18 +105,13 @@ class RuntimeEventStream {
     /**
      * Publish event
      */
-    publish(
-        event:RuntimeEvent
-    ):void {
+    publish(event: RuntimeEvent): void {
+  console.log("[TRACE RuntimeEventStream] PUBLISH ENTER");
 
+  runtimeEventStore.publish(event);
 
-        runtimeEventStore.publish(
-            event
-        );
-
-
-    }
-
+  console.log("[TRACE RuntimeEventStream] PUBLISH EXIT");
+}
 
 
 

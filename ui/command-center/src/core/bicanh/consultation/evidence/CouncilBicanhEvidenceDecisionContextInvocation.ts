@@ -78,7 +78,7 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
 
 
     const dashboardSnapshot =
-      queryBus.execute<EvidenceContentSnapshot>({
+  await queryBus.executeAsync<EvidenceContentSnapshot>({
         name:
           "GET_DASHBOARD_SNAPSHOT",
 

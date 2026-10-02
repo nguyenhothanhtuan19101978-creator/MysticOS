@@ -1,7 +1,7 @@
-﻿import {
+import {
 RealityLivingEvidenceAdapter
 }
-from "../../src/core/spatial/reality/living/evidence/RealityLivingEvidenceAdapter";
+from "../../../src/core/spatial/reality/living/evidence/RealityLivingEvidenceAdapter";
 
 
 const adapter =

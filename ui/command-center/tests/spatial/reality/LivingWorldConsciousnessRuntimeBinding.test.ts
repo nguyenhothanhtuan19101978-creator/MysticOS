@@ -1,7 +1,7 @@
-﻿import {
+import {
 LivingWorldConsciousnessRuntimeProvider
 }
-from "../../src/core/spatial/reality/synchronization/runtime/LivingWorldConsciousnessRuntimeProvider";
+from "../../../src/core/spatial/reality/synchronization/runtime/LivingWorldConsciousnessRuntimeProvider";
 
 
 const provider =

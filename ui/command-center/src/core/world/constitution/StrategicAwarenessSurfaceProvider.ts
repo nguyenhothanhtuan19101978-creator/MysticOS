@@ -75,6 +75,17 @@ private readonly objectiveSource:
 
     const productionObjective =
       this.objectiveSource.getCurrentObjective();
+console.log(
+  "[TRACE AWARENESS SURFACE]",
+  {
+    objective:
+      productionObjective?.objective,
+    source:
+      productionObjective?.source,
+    signalId:
+      productionObjective?.objectiveId,
+  },
+);      
 
     return {
       surfaceId: crypto.randomUUID(),

@@ -68,7 +68,7 @@ securityContextManager.setContext(
 const invocation =
   new CouncilBicanhDashboardSnapshotInvocation();
 const response =
-  invocation.invoke({
+  await invocation.invoke({
     requester: "COUNCIL",
     securityContext: activation.context,
   });

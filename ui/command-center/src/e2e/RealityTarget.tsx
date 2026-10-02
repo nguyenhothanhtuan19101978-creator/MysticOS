@@ -1,19 +1,13 @@
-import {
-  BicanhConsultationGateway,
-} from "../core/bicanh/consultation/BicanhConsultationGateway";
-
+import { bootCommunication } from "../core/kernel/boot/bootCommunication";
 
 const rootElement =
   document.getElementById("root");
 
-
 if (!rootElement) {
   throw new Error(
-    "MysticOS E2E Reality root element not found",
+    "MysticOS Reality E2E root element not found",
   );
 }
-
-
 
 rootElement.innerHTML = `
   <main
@@ -47,58 +41,36 @@ rootElement.innerHTML = `
   </main>
 `;
 
+/*
+ * ============================================================
+ * CANONICAL MYSTICOS COMMUNICATION BOOT
+ *
+ * E2E browser must use the same communication runtime as
+ * the production browser runtime.
+ *
+ * This registers:
+ *
+ *   GET_CONTENT
+ *   GET_RUNTIME
+ *   GET_FILE_EVIDENCE
+ *   GET_EVIDENCE_BUNDLE
+ *   GET_EVIDENCE_MANIFEST
+ *   GET_DASHBOARD_SNAPSHOT
+ *   ...
+ *
+ * and creates the canonical:
+ *
+ *   window.__MYSTICOS_COUNCIL_CONSULT__
+ *
+ * bridge.
+ * ============================================================
+ */
 
-
-const gateway =
-  new BicanhConsultationGateway();
-
-
-
-(
-  window as any
-).__MYSTICOS_COUNCIL_CONSULT__ =
-  async (
-    question: string,
-  ) => {
-
-
-    console.log(
-      "=== E2E COUNCIL CONSULT ===",
-      question,
-    );
-
-
-    const result =
-      await gateway.consult({
-
-        question,
-
-        kind:
-          "EVIDENCE",
-
-        requester:
-          "e2e-browser",
-
-        securityContext:
-          (
-            window as any
-          ).__MYSTICOS_SECURITY_CONTEXT__,
-
-      });
-
-
-    console.log(
-      "=== E2E COUNCIL RESULT ===",
-      result,
-    );
-
-
-    return result;
-
-  };
-
-
+await bootCommunication();
 
 console.log(
   "=== MYSTICOS COUNCIL BRIDGE READY ===",
+  typeof (
+    window as any
+  ).__MYSTICOS_COUNCIL_CONSULT__,
 );

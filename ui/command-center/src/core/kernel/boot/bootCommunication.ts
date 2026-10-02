@@ -112,9 +112,6 @@ import {
   CouncilDecisionRequestFormation,
 } from "../../council/work/CouncilDecisionRequestFormation";
 
-import {
-  CouncilDecisionMemoryIntegration,
-} from "../../council/decision/CouncilDecisionMemoryIntegration";
 
 import {
   CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation,
@@ -191,6 +188,10 @@ import {
 import {
   securityContextIntegrityGate,
 } from "../../security/context/integrity/SecurityContextIntegrityGate";
+
+import type {
+  PlaywrightBrowserScreenshotProvider,
+} from "../../bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider";
 /**
  * MysticOS Communication Boot
  *
@@ -224,6 +225,10 @@ export async function bootCommunication(
   realityInspectionProvider:
     CouncilRealityInspectionProvider =
       new CouncilRealityInspectionHttpProvider(),
+
+  browserEvidenceProvider:
+    PlaywrightBrowserScreenshotProvider | null =
+      null,
 
 ): Promise<void> {
   /*
@@ -350,19 +355,50 @@ const councilBicanhRealityInspectionInvocation =
     new CouncilDecisionRequestFormation();
     const councilAuthorizedDecisionInvocation =
   new CouncilAuthorizedDecisionInvocation();
-  queryBus.register(
+ queryBus.registerAsync(
   "GET_CONTENT",
-  (payload) => {
+  async (payload) => {
 
     const request =
       payload as {
-        requester:
-          string;
-
+        requester: string;
+        resource?: string;
         securityContext:
           import("../../security/context/SecurityContextTypes")
             .SecurityContext;
       };
+
+    const security =
+      securityEnforcementChain.enforce({
+        context: request.securityContext,
+        capability: "EVIDENCE_READ",
+        resource: "GET_CONTENT",
+      });
+
+    if (!security.allowed) {
+      throw new Error(
+        security.reason,
+      );
+    }
+
+    if (browserEvidenceProvider) {
+
+      const snapshot =
+        await browserEvidenceProvider.captureContent();
+
+      return {
+        source: "BICANH" as const,
+        capability: "GET_CONTENT" as const,
+        available: true,
+        content: snapshot,
+        retrievedAt: new Date().toISOString(),
+      };
+    }
+
+    return captureCurrentEvidenceContent();
+
+  },
+);
   queryBus.register(
   "GET_FOUNDER_COUNCIL_DECISION_CONTEXT",
   (payload) => {
@@ -374,36 +410,7 @@ const councilBicanhRealityInspectionInvocation =
   },
 );
 
-    const security =
-      securityEnforcementChain.enforce({
-
-        context:
-          request.securityContext,
-
-        capability:
-          "EVIDENCE_READ",
-
-        resource:
-          "GET_CONTENT",
-
-      });
-
-
-    if (!security.allowed) {
-
-      throw new Error(
-        security.reason,
-      );
-
-    }
-
-
-    return captureCurrentEvidenceContent();
-
-  },
-);
-
-
+   
   /*
    * ============================================================
    * DASHBOARD SNAPSHOT
@@ -412,10 +419,9 @@ const councilBicanhRealityInspectionInvocation =
    * ============================================================
    */
 
-  queryBus.register(
+ queryBus.registerAsync(
   "GET_DASHBOARD_SNAPSHOT",
-  (payload) => {
-
+  async (payload) => {
     const request =
       payload as {
         requester:
@@ -451,7 +457,14 @@ const councilBicanhRealityInspectionInvocation =
     }
 
 
-    return dashboardSnapshotProvider.capture();
+    if (browserEvidenceProvider) {
+  const snapshot =
+    await browserEvidenceProvider.captureContent();
+
+  return snapshot;
+}
+
+return dashboardSnapshotProvider.capture();
 
   },
 );
@@ -530,69 +543,56 @@ const councilBicanhRealityInspectionInvocation =
    * ============================================================
    */
 
-  queryBus.register(
+ queryBus.registerAsync(
   "GET_RUNTIME",
-  (payload) => {
+  async (payload) => {
 
     const request =
       payload as {
-        requester:
-          string;
-
-        securityContext:
-          SecurityContext;
+        requester: string;
+        resource?: string;
+        securityContext: SecurityContext;
       };
 
-
-    if (
-      !request.securityContext
-    ) {
-
+    if (!request.securityContext) {
       throw new Error(
         "GET_RUNTIME requires request-scoped SecurityContext",
       );
-
     }
-
 
     const security =
       securityEnforcementChain.enforce({
-
-        context:
-          request.securityContext,
-
-        capability:
-          "EVIDENCE_READ",
-
-        resource:
-          "GET_RUNTIME",
-
+        context: request.securityContext,
+        capability: "EVIDENCE_READ",
+        resource: "GET_RUNTIME",
       });
 
-
-    if (
-      !security.allowed
-    ) {
-
+    if (!security.allowed) {
       throw new Error(
         security.reason,
       );
-
     }
 
+    if (browserEvidenceProvider) {
+
+      const snapshot =
+        await browserEvidenceProvider.captureRuntime();
+
+      return {
+        available: true,
+        ...snapshot,
+        capability: "GET_RUNTIME",
+        retrievedAt: new Date().toISOString(),
+      };
+    }
 
     const snapshot =
       new BrowserEvidenceRuntimeSource()
         .capture();
 
-
     return {
-
-      available:
-        true,
-
+      available: true,
       ...snapshot,
-
     };
 
   },
@@ -653,9 +653,9 @@ const councilBicanhRealityInspectionInvocation =
    * ============================================================
    */
 
-  queryBus.register(
+  queryBus.registerAsync(
   "GET_EVIDENCE_BUNDLE",
-  (payload) => {
+  async (payload) => {
      console.log(
       "ENTER GET_EVIDENCE_BUNDLE HANDLER",
       payload,

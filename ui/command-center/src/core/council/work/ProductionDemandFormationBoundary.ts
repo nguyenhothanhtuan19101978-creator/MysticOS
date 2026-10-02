@@ -80,7 +80,15 @@ export class ProductionDemandFormationBoundary {
     const result = this.form(surface);
 
     if (result.status === "FORM") {
+
+      console.log(
+  "[TRACE DEMAND BOUNDARY] PUBLISH INTENT",
+  result.intent,
+);
       queue.publish(result.intent);
+      console.log(
+  "[TRACE DEMAND BOUNDARY] PUBLISH COMPLETE",
+);
     }
 
     return result;

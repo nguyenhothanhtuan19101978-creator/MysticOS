@@ -1,7 +1,7 @@
-﻿import {
+import {
 RealityEvolutionIntelligenceService
 }
-from "../../src/core/spatial/reality/living/evolution/RealityEvolutionIntelligenceService";
+from "../../../src/core/spatial/reality/living/evolution/RealityEvolutionIntelligenceService";
 
 
 

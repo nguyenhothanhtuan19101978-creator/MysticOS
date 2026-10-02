@@ -471,15 +471,26 @@ Autonomous Activation
     ↓
 CouncilWorkLoop
 
-### Phase 5
+### Phase 5 — VERIFIED
 
-🔵 REQUIRED
+🟢 POST-BOOT ACTIVATION TRIGGER
 
-Post-boot activation trigger.
+BootSequence already starts:
 
-A producer publishing after Genesis must cause autonomous activation
-without Founder intervention.
+strategicAwarenessDemandProducer
+        ↓
+productionCouncilObjectiveActivation
+        ↓
+councilAutonomousWorkRuntime
 
+CouncilAutonomousWorkRuntime subscribes to the CouncilWorkIntentQueue
+and also drains intents that were published before runtime startup.
+
+No additional BootSequence wiring is required.
+
+Status:
+
+🟢 VERIFIED
 ### Phase 6
 
 🔵 REQUIRED
@@ -488,136 +499,38 @@ Deduplication / cooldown / bounded publication.
 
 Prevent demand storms.
 
-### Phase 7
+### Phase 7 — BUILD NEXT
 
 🔵 REQUIRED
 
-End-to-end live integration proof:
+Post-boot end-to-end autonomous integration proof:
 
-REAL SIGNAL
+GenesisActivation()
+→ REAL PRODUCTION SIGNAL
 → DemandCandidate
 → CouncilWorkIntent
-→ autonomous activation
+→ CouncilWorkIntentQueue
+→ CouncilAutonomousWorkRuntime
+→ CouncilAutonomousActivation
 → CouncilWorkLoop
 → Reality
 → Bí Cảnh
 → Evidence Bundle
+→ Evidence Authority
 → Decision Context
 → Assessment
 
----
+The existing ProductionRealityDemandActivation E2E proves the
+production demand/evidence lifecycle, but it manually starts
+runtime components and manually invokes activation.
 
-## 16. DEPRECATION / REMOVAL REGISTER
-
-Nothing is silently deleted.
-
-Every candidate for removal must record:
-
-- component;
-- current role;
-- why it does not fit;
-- replacement;
-- production callers;
-- migration requirement;
-- removal status.
-
-Current review candidates:
-
-1. Strategic Awareness → direct Council activation
-2. Runtime Health polling → Council demand
-3. Generic WorldEvent → Council intent
-4. Generic MysticEvent → Council intent
-5. ContinuationPlan → routine Council demand
-6. Agent Planning → direct Council intent
-
-Current state:
-
-NOT DELETED.
-
-Marked:
-
-⚫ DO NOT CONNECT
-
-Deletion requires production dependency verification first.
-
----
-
-## 17. CHANGE CONTROL
-
-Before adding or modifying an architectural component, answer:
-
-1. Which node does it belong to?
-2. Which edge does it implement?
-3. What is its input contract?
-4. What is its output contract?
-5. Is it production or placeholder?
-6. Who is its production caller?
-7. What test proves it?
-8. What runtime proof proves it?
-9. Does it replace an existing component?
-10. If yes, what becomes deprecated?
-
-If these cannot be answered:
-
-🟡 TRACE
-
-No production implementation.
-
----
-
-## 18. DEFINITION OF DONE
-
-The architecture is operational only when:
-
-REAL PRODUCTION SIGNAL
-        ↓
-DemandCandidate
-        ↓
-Qualification = FORM
-        ↓
-CouncilWorkIntent
-        ↓
-Queue
-        ↓
-Autonomous Activation
-        ↓
-CouncilWorkLoop
-        ↓
-Reality Inspection
-        ↓
-Bí Cảnh Evidence Providers
-        ↓
-Evidence Bundle
-        ↓
-Evidence Authority
-        ↓
-Decision Context
-        ↓
-Assessment
-
-is proven end-to-end.
-
-Required proof for every edge:
-
-SOURCE
-CALLER
-CONTRACT
-TEST
-RUNTIME PROOF
-
-No routine Founder intervention.
-
----
-
-## 19. CURRENT SESSION POINTER
-
-Architecture ID:
-MCK-COUNCIL-AUTONOMOUS-EVIDENCE-ARCHITECTURE-001
-
+It therefore does not replace the required post-boot proof.
 Completed:
+
 TRACE REAL PRODUCTION SIGNAL → DemandCandidate
 
-Verified production lifecycle:
+Verified:
+
 ProductionStrategicSignalRuntime
 → StrategicProductionObjectiveSource
 → StrategicAwarenessSurfaceProvider
@@ -635,28 +548,25 @@ ProductionStrategicSignalRuntime
 → Decision Context
 → Assessment
 
-Proof:
-src/core/council/work/__tests__/ProductionRealityDemandActivation.e2e.production.test.ts
+Boot wiring:
+
+BootSequence
+→ StrategicAwarenessDemandProducer
+→ ProductionCouncilObjectiveActivation
+→ CouncilAutonomousWorkRuntime
 
 Current classification:
+
 🟢 VERIFIED
 
+Current gap:
+
+POST-BOOT END-TO-END AUTONOMOUS CONSUMPTION PROOF
+
 Next action:
-Maintain production-to-Council autonomous activation proof.
+
+Build one real GenesisActivation integration proof.
 
 Do not connect Reality Inspection issue output to Council Demand Formation
 without a separate verified production lifecycle, provenance, semantics,
 and end-to-end proof.
-
----
-
-## GOVERNING PRINCIPLE
-
-BUILD ONE.
-TRACE ONE.
-VERIFY ONE.
-RECORD ONE.
-
-No broad excavation without a specific missing architectural edge.
-No orphan component becomes a production dependency by assumption.
-No discarded direction disappears without a recorded decision.

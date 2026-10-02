@@ -29,7 +29,13 @@ export class ProductionStrategicSignalRuntime
       source,
       timestamp: Date.now(),
     };
-
+console.log(
+  "[TRACE SIGNAL] PUBLISH",
+  {
+    objective: normalizedObjective,
+    source,
+  },
+);
     this.currentSignal = signal;
 
     return signal;

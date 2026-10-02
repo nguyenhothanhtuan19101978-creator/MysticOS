@@ -186,14 +186,35 @@ export class CouncilAutonomousActivation {
     }
   }
 
-      /*
+  /*
    * Security MUST be validated before consuming
    * an autonomous intent from the producer.
    */
   async activateNext(): Promise<CouncilAutonomousActivationResult> {
+    console.log("[TRACE ACTIVATION] ENTER", {
+      queueSize: this.intentSource.size?.(),
+    });
+
     const security = this.getValidatedSecurityContext();
 
+    console.log("[TRACE ACTIVATION] SECURITY", {
+      valid: security.context !== null,
+      reason: security.reason,
+      status: security.context?.status,
+      authentication: security.context?.authentication.status,
+      session: security.context?.session.status,
+      hasEvidenceRead:
+        security.context?.authorization.capabilities.includes(
+          "EVIDENCE_READ",
+        ),
+    });
+
     if (security.context === null) {
+      console.log("[TRACE ACTIVATION] RETURN SECURITY BLOCK", {
+        reason: security.reason,
+        queueSize: this.intentSource.size?.(),
+      });
+
       return {
         activated: false,
         reason: security.reason,
@@ -201,9 +222,21 @@ export class CouncilAutonomousActivation {
       };
     }
 
+    console.log("[TRACE ACTIVATION] BEFORE GET NEXT INTENT", {
+      queueSize: this.intentSource.size?.(),
+    });
+
     const intent = await this.intentSource.getNextIntent();
 
+    console.log("[TRACE ACTIVATION] AFTER GET NEXT INTENT", {
+      hasIntent: intent !== null,
+      workId: intent?.workId,
+      queueSize: this.intentSource.size?.(),
+    });
+
     if (intent === null) {
+      console.log("[TRACE ACTIVATION] RETURN NO INTENT");
+
       return {
         activated: false,
         reason: "No autonomous Council work intent available",
@@ -211,23 +244,47 @@ export class CouncilAutonomousActivation {
       };
     }
 
-    const request = councilWorkIntentToRequest(intent, security.context);
+    const request = councilWorkIntentToRequest(
+      intent,
+      security.context,
+    );
+
+    console.log("[TRACE ACTIVATION] REQUEST CREATED", {
+      workId: request.workId,
+      queueSize: this.intentSource.size?.(),
+    });
 
     this.startLifecycle(request.workId);
 
+    console.log("[TRACE ACTIVATION] LIFECYCLE STARTED", {
+      workId: request.workId,
+    });
+
     try {
+      console.log("[TRACE ACTIVATION] BEFORE WORK LOOP", {
+        workId: request.workId,
+      });
+
       const result = await councilWorkLoop.invoke(request);
+
+      console.log("[TRACE ACTIVATION] WORK LOOP RESULT", {
+        workId: request.workId,
+        status: result.status,
+      });
 
       this.transitionLifecycle(request, result);
 
       return {
         activated: true,
-
         reason: "Council autonomous work activated from intent",
-
         result,
       };
     } catch (error) {
+      console.log("[TRACE ACTIVATION] WORK LOOP ERROR", {
+        workId: request.workId,
+        error,
+      });
+
       this.blockLifecycleOnError(request.workId, error);
 
       throw error;
@@ -235,4 +292,5 @@ export class CouncilAutonomousActivation {
   }
 }
 
-export const councilAutonomousActivation = new CouncilAutonomousActivation();
+export const councilAutonomousActivation =
+  new CouncilAutonomousActivation();

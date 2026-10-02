@@ -235,7 +235,10 @@ console.log(
         },
       );
 
-
+console.error(
+  "=== GET_FILE_EVIDENCE RAW RESULT ===",
+  JSON.stringify(fileEvidence, null, 2),
+);
 
 
     console.log(

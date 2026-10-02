@@ -1,7 +1,7 @@
-﻿import {
+import {
 ConsciousnessSyncIntelligenceService
 }
-from "../../src/core/spatial/reality/synchronization/intelligence/ConsciousnessSyncIntelligenceService";
+from "../../../src/core/spatial/reality/synchronization/intelligence/ConsciousnessSyncIntelligenceService";
 
 
 const service =
