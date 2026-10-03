@@ -23,3 +23,6 @@ Thumbs.db
 
 # Git worktrees
 ui/command-center/.worktrees/
+
+# Generated local Git hooks
+/.githooks/
