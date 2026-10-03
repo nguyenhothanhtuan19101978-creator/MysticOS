@@ -4,6 +4,18 @@
 
 $ErrorActionPreference = "Stop"
 
+# ------------------------------------------------------------
+# VERIFIED CHECKPOINT
+# ------------------------------------------------------------
+# Latest code commit covered by the completed full regression.
+$verifiedCommit = "c33d2a62"
+$verifiedTestFiles = "518 / 518 PASS"
+$verifiedTests = "1221 / 1221 PASS"
+$verifiedRegression = "GREEN"
+
+# ------------------------------------------------------------
+# CURRENT REPOSITORY SNAPSHOT
+# ------------------------------------------------------------
 $branch = (git branch --show-current).Trim()
 $head = (git rev-parse --short HEAD).Trim()
 $fullHead = (git rev-parse HEAD).Trim()
@@ -24,25 +36,65 @@ if (-not (Test-Path $mapDirectory)) {
     New-Item -ItemType Directory -Path $mapDirectory -Force | Out-Null
 }
 
+# ------------------------------------------------------------
+# TECHNICAL MAP v4
+# ------------------------------------------------------------
 $Lines = @(
-    "# MysticOS Technical Map",
+    "# MysticOS Technical Map v4",
     "",
-    "> Automated technical state surface for the MysticOS command-center architecture.",
+    "> Automated technical control surface for the MysticOS command-center architecture.",
     "",
     "## CURRENT STATE",
     "",
     "- Milestone: **A.1 Verified Foundation**",
     "- Status: **DONE**",
     "- Architecture checkpoint: **Learning → Council Work Intent → Autonomous Activation → Reality / Evidence**",
-    "- Repository state: **GREEN**",
     "- Current development phase: **Foundation → Continuity**",
+    "- Next milestone: **A.2 — Council Daily Work Continuity**",
+    "",
+    "## CHECKPOINT",
+    "",
+    "- ID: **A.1**",
+    "- Name: **Verified Foundation**",
+    "- State: **CLOSED**",
+    "- Verified test files: **$verifiedTestFiles**",
+    "- Verified tests: **$verifiedTests**",
+    "- Verified commit: **$verifiedCommit**",
+    "- Branch: **$branch**",
+    "- Regression: **$verifiedRegression**",
+    "",
+    "Checkpoint rule:",
+    "",
+    "- A milestone is CLOSED only after its acceptance criteria are verified.",
+    "- A later documentation commit does not replace the code verification checkpoint.",
     "",
     "## LAST VERIFIED",
     "",
-    "- Test files: **518 / 518 PASS**",
-    "- Tests: **1221 / 1221 PASS**",
-    "- Regression: **GREEN**",
+    "- Verified code baseline: **$verifiedCommit**",
+    "- Test files: **$verifiedTestFiles**",
+    "- Tests: **$verifiedTests**",
+    "- Regression status: **$verifiedRegression**",
     "- Verification meaning: the latest completed full regression checkpoint passed without test failures.",
+    "",
+    "## VERIFICATION",
+    "",
+    "- Verified commit: **$verifiedCommit**",
+    "- Test files: **$verifiedTestFiles**",
+    "- Tests: **$verifiedTests**",
+    "- Regression status: **$verifiedRegression**",
+    "- Current HEAD: **$head**",
+    "- Verification scope: **code baseline at $verifiedCommit**",
+    "- Current HEAD may contain changes made after the verified regression checkpoint.",
+    "",
+    "### Verification Principle",
+    "",
+    "```text",
+    "WHAT WAS VERIFIED",
+    "        ≠",
+    "WHAT IS CURRENT HEAD",
+    "```",
+    "",
+    "The map must never imply that an older regression result automatically verifies newer code.",
     "",
     "## ACTIVE WORK",
     "",
@@ -62,11 +114,13 @@ $Lines = @(
     "",
     "## NEXT ACTION",
     "",
-    "1. Locate the existing Daily Work contracts and invocations.",
-    "2. Locate checkpoint / evidence persistence already present in the system.",
-    "3. Trace interpretation into Work Intent.",
-    "4. Trace Work Intent into Autonomous Activation.",
-    "5. Define the smallest A.2 implementation boundary.",
+    "| # | Action | Status |",
+    "|---|---|---|",
+    "| 1 | Locate existing Daily Work contracts and invocations | READY |",
+    "| 2 | Locate checkpoint / evidence persistence | READY |",
+    "| 3 | Trace interpretation into Work Intent | READY |",
+    "| 4 | Trace Work Intent into Autonomous Activation | READY |",
+    "| 5 | Define smallest A.2 implementation boundary | READY |",
     "",
     "## ACCEPTANCE CRITERIA",
     "",
@@ -97,6 +151,21 @@ $Lines = @(
     "      ↺",
     '```',
     "",
+    "## DECISION LOG",
+    "",
+    "- **A.1:** Foundation was verified before advancing to A.2.",
+    "- **Architecture:** Reuse existing contracts, persistence, interpretation, and activation boundaries before introducing new abstractions.",
+    "- **Verification:** Documentation-only checkpoints do not trigger another full regression.",
+    "- **Truthfulness:** Historical verification must remain associated with its verified commit.",
+    "- **Control Surface:** The map records state, checkpoint, next action, acceptance, risks, and repository snapshot.",
+    "",
+    "## RISKS",
+    "",
+    "- No active blocker recorded.",
+    "- The full regression checkpoint is historical until a newer full regression is executed.",
+    "- Current HEAD must not be treated as fully regression-verified unless a new regression is run.",
+    "- Repository metadata in this file is a snapshot captured when the map is generated.",
+    "",
     "## PLANNED",
     "",
     "- A.3 — Reality → Evidence Loop",
@@ -118,6 +187,7 @@ $Lines = @(
     "- Reality evidence URL restoration",
     "- Learning proposal persistence collision fix",
     "- Automated Technical Map updater",
+    "- Technical Map v3 — operational state surface",
     "",
     "## SYSTEM FLOW",
     "",
@@ -190,7 +260,7 @@ $Lines = @(
     "        ↺",
     '```',
     "",
-    "## REPOSITORY",
+    "## REPOSITORY SNAPSHOT",
     "",
     "- Branch: **$branch**",
     "- HEAD: **$head**",
@@ -198,28 +268,33 @@ $Lines = @(
     "- Latest commit: **$latestCommit**",
     "- Working tree before map write: **$status**",
     "",
+    "> Repository metadata above is a generation-time snapshot, not a live assertion.",
+    "",
     "## MAP PURPOSE",
     "",
-    "This map answers six operational questions:",
+    "This map answers eight operational questions:",
     "",
     "1. **Where is MysticOS now?**",
-    "2. **What was last verified?**",
-    "3. **What is being worked on next?**",
-    "4. **What is the next concrete action?**",
-    "5. **What conditions define completion?**",
-    "6. **What is blocked or already complete?**",
+    "2. **What checkpoint is closed?**",
+    "3. **What was last verified?**",
+    "4. **What is being worked on next?**",
+    "5. **What is the next concrete action?**",
+    "6. **What conditions define completion?**",
+    "7. **What decisions and risks are active?**",
+    "8. **What is blocked or already complete?**",
     "",
-    "The map is the technical state surface for the MysticOS build loop.",
+    "The map is the technical control surface for the MysticOS build loop.",
     "",
     "> Update this map at every meaningful architecture checkpoint."
 )
 
 $Lines | Set-Content -Path $MapPath -Encoding utf8
 
-Write-Host "Technical Map v3 updated successfully."
+Write-Host "Technical Map v4 updated successfully."
 Write-Host "Map    : $MapPath"
 Write-Host "Branch : $branch"
 Write-Host "HEAD   : $head"
 Write-Host "Status : $status"
-Write-Host "Tests  : 1221 / 1221 PASS"
-Write-Host "Files  : 518 / 518 PASS"
+Write-Host "Verified commit : $verifiedCommit"
+Write-Host "Tests  : $verifiedTests"
+Write-Host "Files  : $verifiedTestFiles"
