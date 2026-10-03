@@ -1,33 +1,66 @@
 ﻿# MysticOS Technical Map
 
-> Automated checkpoint map for the MysticOS command-center architecture.
+> Automated technical state surface for the MysticOS command-center architecture.
 
-## CURRENT
+## CURRENT STATE
 
 - Milestone: **A.1 Verified Foundation**
 - Status: **DONE**
-- Current architectural checkpoint: **Learning → Council Work Intent → Autonomous Activation → Reality / Evidence**
+- Architecture checkpoint: **Learning → Council Work Intent → Autonomous Activation → Reality / Evidence**
+- Repository state: **GREEN**
+- Current development phase: **Foundation → Continuity**
 
-## ACTIVE
+## LAST VERIFIED
 
-- No active implementation item is currently recorded.
-- The repository is at a verified green checkpoint.
-- The next implementation target is A.2.
+- Test files: **518 / 518 PASS**
+- Tests: **1221 / 1221 PASS**
+- Regression: **GREEN**
+- Verification meaning: the latest completed full regression checkpoint passed without test failures.
 
-## NEXT
+## ACTIVE WORK
 
 ### A.2 — Council Daily Work Continuity
 
-Goal: make a completed Council Daily Work cycle produce a durable checkpoint that can identify and drive the next piece of work.
+- Status: **READY**
+- Phase: **NEXT IMPLEMENTATION TARGET**
+- Goal: make a completed Council Daily Work cycle produce a durable checkpoint that can identify and drive the next piece of work.
 
-Expected flow:
+Current intent:
+
+- Inspect the existing Council Daily Work contracts.
+- Identify the existing checkpoint / evidence representation.
+- Identify the existing interpretation boundary.
+- Identify the existing Next Work Intent / activation boundary.
+- Reuse existing architecture before introducing new abstractions.
+
+## NEXT ACTION
+
+1. Locate the existing Daily Work contracts and invocations.
+2. Locate checkpoint / evidence persistence already present in the system.
+3. Trace interpretation into Work Intent.
+4. Trace Work Intent into Autonomous Activation.
+5. Define the smallest A.2 implementation boundary.
+
+## ACCEPTANCE CRITERIA
+
+A.2 is complete when:
+
+- A completed Council Daily Work cycle produces a durable checkpoint.
+- The checkpoint preserves the verified result.
+- The checkpoint can be interpreted.
+- Interpretation can produce a Next Work Intent.
+- Next Work Intent can enter the existing activation path.
+- Existing Reality / Evidence behavior remains intact.
+- Existing regression remains GREEN.
+
+## EXPECTED A.2 FLOW
 
 ```text
 Completed Work
       ↓
 Verified Result
       ↓
-Checkpoint / Evidence
+Durable Checkpoint
       ↓
 Interpretation
       ↓
@@ -46,6 +79,10 @@ Activation
 - A.7 — Mystic Space / 3D Integration
 - A.8 — Observability and System State
 - A.9 — Architecture Checkpoint
+
+## BLOCKED
+
+- None currently recorded.
 
 ## DONE
 
@@ -73,6 +110,11 @@ Council Autonomous Activation
 Reality / Evidence
         ↓
 Council Daily Work Decision
+        ↓
+Verified Result
+        ↓
+Durable Checkpoint
+        ↺
 ```
 
 ## REALITY RUNTIME
@@ -96,29 +138,50 @@ Evidence / Reality Inspection
 - `src/ui/mystic-space/`
 - `src/test/e2e/`
 
-## VERIFICATION
+## ARCHITECTURE PRINCIPLE
 
-- Test files: **518 / 518 PASS**
-- Tests: **1221 / 1221 PASS**
-- Regression status: **GREEN**
+The Technical Map tracks the build loop as:
 
-> These verification numbers represent the latest completed full regression checkpoint.
+```text
+Current System State
+        ↓
+Reality Inspection
+        ↓
+Evidence
+        ↓
+Interpretation
+        ↓
+Next Work Intent
+        ↓
+Execution
+        ↓
+Verification
+        ↓
+Learning
+        ↓
+Current System State'
+        ↺
+```
 
 ## REPOSITORY
 
 - Branch: **council-daily-work-016**
-- HEAD: **b16cd59f**
-- Full HEAD: **b16cd59f3cfb5e7bba9bb259730b775b44e7c5a2**
-- Latest commit: **b16cd59f docs: add automated technical map**
-- Working tree: **MODIFIED**
+- HEAD: **40d9d8b7**
+- Full HEAD: **40d9d8b794282f56a4bd55fd51b29c18e68aaca3**
+- Latest commit: **40d9d8b7 docs: finalize automated technical map**
+- Working tree before map write: **MODIFIED**
 
 ## MAP PURPOSE
 
-This map answers four operational questions:
+This map answers six operational questions:
 
 1. **Where is MysticOS now?**
-2. **What has been verified?**
-3. **What is the current implementation target?**
-4. **What comes next?**
+2. **What was last verified?**
+3. **What is being worked on next?**
+4. **What is the next concrete action?**
+5. **What conditions define completion?**
+6. **What is blocked or already complete?**
 
-The map is intended to become the technical state surface for the MysticOS build loop.
+The map is the technical state surface for the MysticOS build loop.
+
+> Update this map at every meaningful architecture checkpoint.
