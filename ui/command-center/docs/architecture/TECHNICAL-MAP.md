@@ -1,146 +1,148 @@
-﻿# MysticOS Technical Map
+﻿# MysticOS Technical Map v5.1
 
-> Automated technical state surface for the MysticOS command-center architecture.
+> Living technical intelligence surface for the MysticOS build loop.
 
-## CURRENT STATE
+## MACHINE STATE
 
-- Milestone: **A.1 Verified Foundation**
-- Status: **DONE**
-- Architecture checkpoint: **Learning → Council Work Intent → Autonomous Activation → Reality / Evidence**
-- Repository state: **GREEN**
-- Current development phase: **Foundation → Continuity**
+```text
+STATE: A.2_READY
+CHECKPOINT: A.1_CLOSED
+FOUNDER_INTENT: NOT_DEFINED
+VERIFICATION: CURRENT_CODE_BASELINE
+ARCHITECTURE: TRACEABLE
+INTELLIGENCE: TRACEABLE — REVIEW REQUIRED
+BLOCKED: NONE_RECORDED
+NEXT: Define Founder Intent source before encoding new A.2 assumptions
+REGRESSION_REQUIRED: NO
+```
 
-## LAST VERIFIED
+## MAP INTELLIGENCE
 
+- Repository: **MODIFIED**
+- Verification: **CURRENT_CODE_BASELINE**
+- Verification scope: **verified code baseline remains unchanged; later changes are documentation/tooling only**
+- Founder Intent: **NOT_DEFINED**
+- Active milestone: **A.2 — Council Daily Work Continuity**
+- Architecture state: **TRACEABLE**
+- Intelligence state: **TRACEABLE — REVIEW REQUIRED**
+- Intent → System gap: **Founder Intent is not yet defined as a persistent source.**
+- Next action: **Define Founder Intent source before encoding new A.2 assumptions**
+- Full regression required: **NO**
+
+## FOUNDER INTENT
+
+- Source: `docs/architecture/FOUNDER-INTENT.md`
+- State: **NOT_DEFINED**
+- Observation: **No Founder Intent has been defined in the Map source.**
+
+> Founder Intent is human-owned. The Technical Map may analyze it, but must never autonomously modify it.
+
+## CHECKPOINT
+
+- ID: **A.1**
+- Name: **Verified Foundation**
+- State: **CLOSED**
+- Verified commit: **c33d2a62**
 - Test files: **518 / 518 PASS**
 - Tests: **1221 / 1221 PASS**
-- Regression: **GREEN**
-- Verification meaning: the latest completed full regression checkpoint passed without test failures.
+
+## VERIFICATION
+
+- Verified commit: **c33d2a62**
+- Current HEAD: **d7e4638d**
+- Verification state: **CURRENT_CODE_BASELINE**
+- Scope: **verified code baseline remains unchanged; later changes are documentation/tooling only**
+- Regression required: **NO**
+
+```text
+LAST VERIFIED CODE
+        ↓
+c33d2a62
+        │
+        │  docs/tooling changes do not alter code baseline
+        │
+        ▼
+CURRENT HEAD
+d7e4638d
+```
 
 ## ACTIVE WORK
 
 ### A.2 — Council Daily Work Continuity
 
-- Status: **READY**
-- Phase: **NEXT IMPLEMENTATION TARGET**
-- Goal: make a completed Council Daily Work cycle produce a durable checkpoint that can identify and drive the next piece of work.
+- State: **READY**
+- Objective: turn a completed Daily Work result into a durable checkpoint that can drive the next work intent.
 
-Current intent:
+## ARCHITECTURE TRACE
 
-- Inspect the existing Council Daily Work contracts.
-- Identify the existing checkpoint / evidence representation.
-- Identify the existing interpretation boundary.
-- Identify the existing Next Work Intent / activation boundary.
-- Reuse existing architecture before introducing new abstractions.
+| Boundary | State |
+|---|---|
+| Council Daily Work Contract | TRACEABLE |
+| Council Daily Work Invocation | TRACEABLE |
+| Checkpoint / Persistence | TRACEABLE |
+| Interpretation | TRACEABLE |
+| Next Work Intent | TRACEABLE |
+| Autonomous Activation | TRACEABLE |
+| Reality / Evidence | TRACEABLE |
 
-## NEXT ACTION
+> State semantics: **UNKNOWN → FOUND → TRACEABLE → VERIFIED**.
 
-1. Locate the existing Daily Work contracts and invocations.
-2. Locate checkpoint / evidence persistence already present in the system.
-3. Trace interpretation into Work Intent.
-4. Trace Work Intent into Autonomous Activation.
-5. Define the smallest A.2 implementation boundary.
-
-## ACCEPTANCE CRITERIA
-
-A.2 is complete when:
-
-- A completed Council Daily Work cycle produces a durable checkpoint.
-- The checkpoint preserves the verified result.
-- The checkpoint can be interpreted.
-- Interpretation can produce a Next Work Intent.
-- Next Work Intent can enter the existing activation path.
-- Existing Reality / Evidence behavior remains intact.
-- Existing regression remains GREEN.
-
-## EXPECTED A.2 FLOW
+### A.2 Trace
 
 ```text
 Completed Work
       ↓
-Verified Result
-      ↓
-Durable Checkpoint
+Checkpoint
       ↓
 Interpretation
       ↓
 Next Work Intent
       ↓
 Activation
-      ↺
 ```
 
-## PLANNED
+## INTENT → SYSTEM GAP
 
-- A.3 — Reality → Evidence Loop
-- A.4 — Evidence → Decision Loop
-- A.5 — Autonomous Continuation
-- A.6 — Core / Agent Integration
-- A.7 — Mystic Space / 3D Integration
-- A.8 — Observability and System State
-- A.9 — Architecture Checkpoint
+Founder Intent is not yet defined as a persistent source.
 
-## BLOCKED
+The Map observes the gap and proposes investigation. It does not decide or mutate Founder Intent.
 
-- None currently recorded.
+## NEXT ACTION
 
-## DONE
+1. **Define Founder Intent source before encoding new A.2 assumptions**
+2. Preserve existing architecture boundaries.
+3. Implement only the smallest missing A.2 boundary.
+4. Add targeted verification.
 
-- A.1 — Verified Foundation
-- Playwright Reality runtime navigation stabilization
-- Reality evidence URL restoration
-- Learning proposal persistence collision fix
-- Automated Technical Map updater
+## ACCEPTANCE CRITERIA
 
-## SYSTEM FLOW
+- Completed work produces a durable checkpoint.
+- Verified result survives persistence.
+- Checkpoint can be interpreted.
+- Interpretation can produce Next Work Intent.
+- Next Work Intent enters existing activation.
+- Reality / Evidence behavior remains intact.
+- Regression remains GREEN after implementation.
 
-```text
-Founder / Council
-        ↓
-Learning Proposal
-        ↓
-ProposalStorage
-        ↓
-ApprovedLearningConsumer
-        ↓
-Council Work Intent
-        ↓
-Council Autonomous Activation
-        ↓
-Reality / Evidence
-        ↓
-Council Daily Work Decision
-        ↓
-Verified Result
-        ↓
-Durable Checkpoint
-        ↺
-```
+## DECISION LOG
 
-## REALITY RUNTIME
+- A.1 remains CLOSED against its historical verified commit.
+- Existing architecture must be reused before introducing abstractions.
+- Text discovery is not treated as architectural verification.
+- Architecture state progresses UNKNOWN → FOUND → TRACEABLE → VERIFIED.
+- Documentation/tooling changes do not automatically invalidate the verified code baseline.
+- Historical regression results are never silently attributed to newer code.
+- Founder Intent remains human-owned.
+- The Map proposes the next investigation; human decision remains authoritative.
 
-```text
-Playwright
-    ↓
-PlaywrightBrowserRuntimeOwner
-    ↓
-Reality E2E Target
-    ↓
-Evidence / Reality Inspection
-```
+## RISKS
 
-## ARCHITECTURE AREAS
+- Verification may be historical.
+- Architecture boundaries marked UNKNOWN require source inspection.
+- Generic keyword matches are intentionally excluded from architectural proof.
+- No active blocker is currently recorded.
 
-- `src/core/council/`
-- `src/core/bicanh/`
-- `src/core/world/`
-- `src/core/agent/`
-- `src/ui/mystic-space/`
-- `src/test/e2e/`
-
-## ARCHITECTURE PRINCIPLE
-
-The Technical Map tracks the build loop as:
+## SYSTEM LOOP
 
 ```text
 Current System State
@@ -163,25 +165,81 @@ Current System State'
         ↺
 ```
 
-## REPOSITORY
+## MAP PRESENCE
+
+```text
+OBSERVE
+   ↓
+ANALYZE
+   ↓
+SURFACE STATE
+   ↓
+PROPOSE NEXT ACTION
+   ↓
+HUMAN DECISION
+```
+
+The Map is an observer and technical control surface, not an autonomous architecture modifier.
+
+## REALITY RUNTIME
+
+```text
+Playwright
+    ↓
+PlaywrightBrowserRuntimeOwner
+    ↓
+Reality E2E Target
+    ↓
+Evidence / Reality Inspection
+```
+
+## ARCHITECTURE AREAS
+
+- `src/core/council/`
+- `src/core/bicanh/`
+- `src/core/world/`
+- `src/core/agent/`
+- `src/ui/mystic-space/`
+- `src/test/e2e/`
+
+## REPOSITORY SNAPSHOT
 
 - Branch: **council-daily-work-016**
-- HEAD: **40d9d8b7**
-- Full HEAD: **40d9d8b794282f56a4bd55fd51b29c18e68aaca3**
-- Latest commit: **40d9d8b7 docs: finalize automated technical map**
-- Working tree before map write: **MODIFIED**
+- HEAD: **d7e4638d**
+- Full HEAD: **d7e4638d91f446907b4fffc653d7c1a8872bca89**
+- Latest commit: **d7e4638d docs: upgrade technical map v4**
+- Working tree at inspection: **MODIFIED**
+
+> Repository metadata is a generation-time snapshot.
+
+## PLANNED
+
+- A.3 — Reality → Evidence Loop
+- A.4 — Evidence → Decision Loop
+- A.5 — Autonomous Continuation
+- A.6 — Core / Agent Integration
+- A.7 — Mystic Space / 3D Integration
+- A.8 — Observability and System State
+- A.9 — Architecture Checkpoint
+
+## DONE
+
+- A.1 — Verified Foundation
+- Playwright Reality runtime navigation stabilization
+- Reality evidence URL restoration
+- Learning proposal persistence collision fix
+- Automated Technical Map
 
 ## MAP PURPOSE
 
-This map answers six operational questions:
+The Map observes repository state, verification state, Founder Intent, architecture boundaries, milestone state, risks, and the next investigation.
 
-1. **Where is MysticOS now?**
-2. **What was last verified?**
-3. **What is being worked on next?**
-4. **What is the next concrete action?**
-5. **What conditions define completion?**
-6. **What is blocked or already complete?**
+Its operating loop is:
 
-The map is the technical state surface for the MysticOS build loop.
+```text
+OBSERVE → ANALYZE → SURFACE → PROPOSE → HUMAN DECIDES
+```
+
+> The Map can become a presence in Mystic Space, but its authority remains observational and propositional.
 
 > Update this map at every meaningful architecture checkpoint.
