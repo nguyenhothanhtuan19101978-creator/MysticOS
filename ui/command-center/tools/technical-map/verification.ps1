@@ -30,9 +30,18 @@ function Get-TechnicalMapVerificationState {
             --pretty=format:"%H"
     )
 
-    $PostVerificationCodeChanges = @()
+       $PostVerificationCodeChanges = @()
+    $PostVerificationCodeChangeEvidence = @()
 
     foreach ($CommitHash in $PostVerificationCommits) {
+
+        $CommitMessage = (
+            git show -s --format="%s" $CommitHash
+        ).Trim()
+
+        $ShortCommit = (
+            git rev-parse --short $CommitHash
+        ).Trim()
 
         $CommitFiles = @(
             git diff-tree `
@@ -44,15 +53,25 @@ function Get-TechnicalMapVerificationState {
 
         foreach ($File in $CommitFiles) {
 
-            if (
-                -not (
-                    Test-TechnicalMapVerificationFile $File
-                )
-            ) {
-                $PostVerificationCodeChanges += (
-                    $File -replace "\\", "/"
-                )
-            }
+           if (
+    -not (
+        Test-TechnicalMapVerificationFile $File
+    )
+) {
+    $NormalizedFile = (
+        $File -replace "\\", "/"
+    )
+
+    $PostVerificationCodeChanges += $NormalizedFile
+
+    $PostVerificationCodeChangeEvidence += [ordered]@{
+        Commit = $CommitHash
+        ShortCommit = $ShortCommit
+        Message = $CommitMessage
+        File = $NormalizedFile
+        Classification = "RUNTIME_CODE"
+    }
+}
         }
     }
 
@@ -113,5 +132,8 @@ function Get-TechnicalMapVerificationState {
 
         PostVerificationCommits = $PostVerificationCommits
         PostVerificationCodeChanges = $PostVerificationCodeChanges
+                PostVerificationCodeChangeEvidence = (
+            $PostVerificationCodeChangeEvidence
+        )
     }
 }

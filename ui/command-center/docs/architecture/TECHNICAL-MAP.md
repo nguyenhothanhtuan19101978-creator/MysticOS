@@ -31,6 +31,14 @@ REGRESSION_REQUIRED: YES
 - Next action: **Define Founder Intent statement before encoding new A.2 assumptions**
 - Full regression required: **YES**
 
+## REGRESSION EVIDENCE
+
+| Commit | Message | File | Classification |
+|---|---|---|---|
+| `88037cff` | fix council intent activation trace | `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` | **RUNTIME_CODE** |
+
+> Regression evidence explains the verification decision; it does not determine it.
+
 ## FOUNDER INTENT
 
 - Source: `docs/architecture/FOUNDER-INTENT.md`
@@ -66,7 +74,7 @@ REGRESSION_REQUIRED: YES
 ## VERIFICATION
 
 - Verified commit: **c33d2a62**
-- Current HEAD: **88037cff**
+- Current HEAD: **bfdc9d60**
 - Verification state: **HISTORICAL**
 - Scope: **code changes exist after verified checkpoint**
 - Regression required: **YES**
@@ -80,7 +88,7 @@ c33d2a62
         |
         v
 CURRENT HEAD
-88037cff
+bfdc9d60
 ```
 
 ## ACTIVE WORK
@@ -303,9 +311,9 @@ Evidence / Reality Inspection
 ## REPOSITORY SNAPSHOT
 
 - Branch: **council-daily-work-016**
-- HEAD: **88037cff**
-- Full HEAD: **88037cff53bd69e31199e7b6240eb7d6b090f030**
-- Latest commit: **88037cff fix council intent activation trace**
+- HEAD: **bfdc9d60**
+- Full HEAD: **bfdc9d60d8f241c0d58e341db36d8ac4e057cb47**
+- Latest commit: **bfdc9d60 fix technical map tooling classification**
 - Working tree at inspection: **MODIFIED**
 
 > Repository metadata is a generation-time snapshot.

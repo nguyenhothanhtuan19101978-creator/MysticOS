@@ -195,7 +195,53 @@ function Write-TechnicalMap {
         ("- Next action: **{0}**" -f $State.Intelligence.NextAction)
         ("- Full regression required: **{0}**" -f $State.Verification.RegressionRequired)
     )
+        # ========================================================
+    # REGRESSION EVIDENCE
+    # ========================================================
 
+    Add-TechnicalMapLines $Lines @(
+        ""
+        "## REGRESSION EVIDENCE"
+        ""
+    )
+
+    if (
+        $null -eq $State.Verification.PostVerificationCodeChangeEvidence -or
+        $State.Verification.PostVerificationCodeChangeEvidence.Count -eq 0
+    ) {
+        Add-TechnicalMapLine $Lines "- Evidence: **NONE**"
+    }
+    else {
+        Add-TechnicalMapLines $Lines @(
+            "| Commit | Message | File | Classification |"
+            "|---|---|---|---|"
+        )
+
+        foreach (
+            $Evidence in
+            $State.Verification.PostVerificationCodeChangeEvidence
+        ) {
+            $ShortCommit = Get-TechnicalMapInlineCode `
+                $Evidence.ShortCommit
+
+            $File = Get-TechnicalMapInlineCode `
+                $Evidence.File
+
+            $Line = "| {0} | {1} | {2} | **{3}** |" -f `
+                $ShortCommit, `
+                $Evidence.Message, `
+                $File, `
+                $Evidence.Classification
+
+            Add-TechnicalMapLine $Lines $Line
+        }
+    }
+
+    Add-TechnicalMapLine $Lines
+
+    Add-TechnicalMapLine `
+        $Lines `
+        "> Regression evidence explains the verification decision; it does not determine it."
     # ========================================================
     # FOUNDER INTENT
     # ========================================================
