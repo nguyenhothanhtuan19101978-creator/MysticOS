@@ -230,7 +230,7 @@ export class CouncilAutonomousActivation {
 
     console.log("[TRACE ACTIVATION] AFTER GET NEXT INTENT", {
       hasIntent: intent !== null,
-      workId: intent?.workId,
+      workId: intent?.intentId,
       queueSize: this.intentSource.size?.(),
     });
 
