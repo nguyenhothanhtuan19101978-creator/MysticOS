@@ -123,16 +123,9 @@ export class PlaywrightBrowserRuntimeOwner {
     );
 
     await this.currentPage.goto(targetUrl, {
-  waitUntil: "commit",
+  waitUntil: "domcontentloaded",
   timeout: 10000,
 });
-
-await this.currentPage.waitForLoadState(
-  "domcontentloaded",
-  {
-    timeout: 5000,
-  },
-).catch(() => {});
 
     console.log(
       "=== PLAYWRIGHT RUNTIME: GOTO COMPLETE ===",
