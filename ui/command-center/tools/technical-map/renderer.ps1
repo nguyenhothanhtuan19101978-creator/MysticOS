@@ -237,11 +237,86 @@ function Write-TechnicalMap {
         }
     }
 
+        Add-TechnicalMapLine $Lines
+
+    Add-TechnicalMapLine $Lines "### Architecture Impact"
+
+    $ArchitectureImpactCount = 0
+
+    foreach ($ArchitectureProperty in $State.Architecture.Keys) {
+
+        $Boundary = $State.Architecture[$ArchitectureProperty]
+
+       if (
+    $null -eq $Boundary -or
+    $Boundary -isnot [System.Collections.IDictionary]
+) {
+    continue
+}
+
+        if (
+            $null -eq $Boundary.Evidence -or
+            $Boundary.Evidence.Count -eq 0
+        ) {
+            continue
+        }
+
+        foreach (
+            $RegressionEvidence in
+            $State.Verification.PostVerificationCodeChangeEvidence
+        ) {
+
+            $NormalizedRegressionFile = (
+                $RegressionEvidence.File -replace "\\", "/"
+            )
+
+           $ArchitectureMatch = $Boundary.Evidence |
+    ForEach-Object {
+        ($_ -replace "\\", "/").TrimStart("/")
+    } |
+    Where-Object {
+        $NormalizedEvidenceFile = $_
+
+        $NormalizedRegressionFile -eq $NormalizedEvidenceFile -or
+        $NormalizedRegressionFile.EndsWith(
+            "/" + $NormalizedEvidenceFile,
+            [System.StringComparison]::OrdinalIgnoreCase
+        )
+    }
+
+            if ($null -eq $ArchitectureMatch) {
+                continue
+            }
+
+            $ArchitectureImpactCount++
+
+            $BoundaryName = Get-TechnicalMapInlineCode `
+                $ArchitectureProperty
+
+            $BoundaryState = Get-TechnicalMapInlineCode `
+                $Boundary.State
+
+            $ImpactFile = Get-TechnicalMapInlineCode `
+                $NormalizedRegressionFile
+
+            Add-TechnicalMapLine $Lines (
+                "- {0} -> **{1}** -> {2}" -f `
+                    $ImpactFile, `
+                    $BoundaryName, `
+                    $BoundaryState
+            )
+        }
+    }
+
+    if ($ArchitectureImpactCount -eq 0) {
+        Add-TechnicalMapLine $Lines `
+            "- Architecture impact: **NONE_TRACEABLE**"
+    }
+
     Add-TechnicalMapLine $Lines
 
-    Add-TechnicalMapLine `
-        $Lines `
-        "> Regression evidence explains the verification decision; it does not determine it."
+    Add-TechnicalMapLine $Lines `
+        "> Regression evidence explains the verification decision; architecture impact is derived from existing boundary evidence."
     # ========================================================
     # FOUNDER INTENT
     # ========================================================

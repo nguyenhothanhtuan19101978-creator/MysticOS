@@ -37,7 +37,11 @@ REGRESSION_REQUIRED: YES
 |---|---|---|---|
 | `88037cff` | fix council intent activation trace | `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` | **RUNTIME_CODE** |
 
-> Regression evidence explains the verification decision; it does not determine it.
+### Architecture Impact
+- `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` -> **`Activation`** -> `TRACEABLE`
+
+> Regression evidence explains the verification decision; architecture impact is derived from existing boundary evidence.
 
 ## FOUNDER INTENT
 
@@ -74,7 +78,7 @@ REGRESSION_REQUIRED: YES
 ## VERIFICATION
 
 - Verified commit: **c33d2a62**
-- Current HEAD: **bfdc9d60**
+- Current HEAD: **fd210b61**
 - Verification state: **HISTORICAL**
 - Scope: **code changes exist after verified checkpoint**
 - Regression required: **YES**
@@ -88,7 +92,7 @@ c33d2a62
         |
         v
 CURRENT HEAD
-bfdc9d60
+fd210b61
 ```
 
 ## ACTIVE WORK
@@ -311,9 +315,9 @@ Evidence / Reality Inspection
 ## REPOSITORY SNAPSHOT
 
 - Branch: **council-daily-work-016**
-- HEAD: **bfdc9d60**
-- Full HEAD: **bfdc9d60d8f241c0d58e341db36d8ac4e057cb47**
-- Latest commit: **bfdc9d60 fix technical map tooling classification**
+- HEAD: **fd210b61**
+- Full HEAD: **fd210b61c9b2f9bacca0a5aeda86dfdf216b6a80**
+- Latest commit: **fd210b61 feat(technical-map): render regression evidence**
 - Working tree at inspection: **MODIFIED**
 
 > Repository metadata is a generation-time snapshot.
