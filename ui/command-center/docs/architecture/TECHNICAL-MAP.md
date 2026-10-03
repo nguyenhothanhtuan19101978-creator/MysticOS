@@ -1,6 +1,6 @@
-﻿# MysticOS Technical Map v5.1
+﻿# MysticOS Technical Map v5.3
 
-> Living technical intelligence surface for the MysticOS build loop.
+> Intent-aware technical intelligence surface for the MysticOS build loop.
 
 ## MACHINE STATE
 
@@ -8,9 +8,10 @@
 STATE: A.2_READY
 CHECKPOINT: A.1_CLOSED
 FOUNDER_INTENT: NOT_DEFINED
+INTENT_COVERAGE: NOT_DEFINED
 VERIFICATION: CURRENT_CODE_BASELINE
-ARCHITECTURE: TRACEABLE
-INTELLIGENCE: TRACEABLE — REVIEW REQUIRED
+ARCHITECTURE: PARTIAL
+INTELLIGENCE: PARTIAL_INVESTIGATION_REQUIRED
 BLOCKED: NONE_RECORDED
 NEXT: Define Founder Intent statement before encoding new A.2 assumptions
 REGRESSION_REQUIRED: NO
@@ -22,20 +23,36 @@ REGRESSION_REQUIRED: NO
 - Verification: **CURRENT_CODE_BASELINE**
 - Verification scope: **verified code baseline remains unchanged; later changes are documentation/tooling only**
 - Founder Intent: **NOT_DEFINED**
-- Active milestone: **A.2 — Council Daily Work Continuity**
-- Architecture state: **TRACEABLE**
-- Intelligence state: **TRACEABLE — REVIEW REQUIRED**
-- Intent → System gap: **Founder Intent source exists, but no active Intent statement is defined.**
+- Intent coverage: **NOT_DEFINED**
+- Active milestone: **Council Daily Work Continuity**
+- Architecture state: **PARTIAL**
+- Intelligence state: **PARTIAL_INVESTIGATION_REQUIRED**
+- Intent -> System gap: **Founder Intent source exists, but no active Intent statement is defined.**
 - Next action: **Define Founder Intent statement before encoding new A.2 assumptions**
 - Full regression required: **NO**
 
 ## FOUNDER INTENT
 
 - Source: `docs/architecture/FOUNDER-INTENT.md`
+- ID: **NOT_DEFINED**
 - State: **NOT_DEFINED**
-- Observation: **Founder Intent source exists, but no active statement is defined.**
+- Priority: **NOT_DEFINED**
+- Statement: **Founder Intent source exists, but no active statement is defined.**
+- Desired Outcome: **NOT_DEFINED**
 
 > Founder Intent is human-owned. The Technical Map may analyze it, but must never autonomously modify it.
+
+## INTENT -> SYSTEM ALIGNMENT
+
+- Required boundaries: **0**
+- Gap boundaries: **0**
+- Review boundaries: **0**
+
+| Founder Intent Boundary | System State | Coverage |
+|---|---|---|
+| - | - | NO_BOUNDARIES_DECLARED |
+
+> Intent alignment is observational. The Map does not modify Founder Intent.
 
 ## CHECKPOINT
 
@@ -49,26 +66,26 @@ REGRESSION_REQUIRED: NO
 ## VERIFICATION
 
 - Verified commit: **c33d2a62**
-- Current HEAD: **43267dad**
+- Current HEAD: **cb729aab**
 - Verification state: **CURRENT_CODE_BASELINE**
 - Scope: **verified code baseline remains unchanged; later changes are documentation/tooling only**
 - Regression required: **NO**
 
 ```text
 LAST VERIFIED CODE
-        ↓
+        v
 c33d2a62
-        │
-        │  docs/tooling changes do not alter code baseline
-        │
-        ▼
+        |
+        |  docs/tooling changes do not alter code baseline
+        |
+        v
 CURRENT HEAD
-43267dad
+cb729aab
 ```
 
 ## ACTIVE WORK
 
-### A.2 — Council Daily Work Continuity
+### A.2 - Council Daily Work Continuity
 
 - State: **READY**
 - Objective: turn a completed Daily Work result into a durable checkpoint that can drive the next work intent.
@@ -77,31 +94,110 @@ CURRENT HEAD
 
 | Boundary | State |
 |---|---|
-| Council Daily Work Contract | TRACEABLE |
-| Council Daily Work Invocation | TRACEABLE |
-| Checkpoint / Persistence | TRACEABLE |
+| Council Daily Work Contract | VERIFIED |
+| Council Daily Work Invocation | VERIFIED |
+| Checkpoint | TRACEABLE |
+| Persistence | UNKNOWN |
 | Interpretation | TRACEABLE |
 | Next Work Intent | TRACEABLE |
 | Autonomous Activation | TRACEABLE |
 | Reality / Evidence | TRACEABLE |
 
-> State semantics: **UNKNOWN → FOUND → TRACEABLE → VERIFIED**.
+> State semantics: **UNKNOWN -> FOUND -> TRACEABLE -> VERIFIED**.
 
-### A.2 Trace
+## ARCHITECTURE EVIDENCE
 
-```text
-Completed Work
-      ↓
-Checkpoint
-      ↓
-Interpretation
-      ↓
-Next Work Intent
-      ↓
-Activation
-```
+### Council Daily Work Contract
+- `src/core/bicanh/consultation/daily/__tests__/CouncilDailyWorkInterpretation.test.ts`
+- `src/core/bicanh/consultation/daily/__tests__/CouncilDailyWorkInvocation.test.ts`
+- `src/core/bicanh/consultation/daily/CouncilDailyWorkInterpretationContract.ts`
+- `src/core/bicanh/consultation/daily/CouncilDailyWorkInvocation.ts`
+- `src/core/bicanh/consultation/daily/index.ts`
 
-## INTENT → SYSTEM GAP
+### Council Daily Work Invocation
+- `src/core/bicanh/consultation/daily/CouncilDailyWorkInterpretation.ts`
+- `src/core/bicanh/consultation/daily/CouncilDailyWorkInvocation.ts`
+- `src/core/bicanh/consultation/daily/index.ts`
+
+### Checkpoint
+- `src/core/bicanh/consultation/daily/__tests__/CouncilDailyWorkAuthorityIntegration.test.ts`
+- `src/core/bicanh/consultation/daily/__tests__/CouncilDailyWorkInterpretation.test.ts`
+- `src/core/bicanh/consultation/daily/__tests__/CouncilDailyWorkInvocation.test.ts`
+- `src/core/bicanh/consultation/daily/CouncilDailyWorkContract.ts`
+- `src/core/bicanh/consultation/daily/CouncilDailyWorkInterpretation.ts`
+- `src/core/bicanh/consultation/daily/CouncilDailyWorkInvocation.ts`
+
+### Persistence
+- Evidence: **NONE**
+
+### Interpretation
+- `src/core/bicanh/consultation/daily/__tests__/CouncilDailyWorkAuthorityIntegration.test.ts`
+- `src/core/bicanh/consultation/daily/__tests__/CouncilDailyWorkInterpretation.test.ts`
+- `src/core/bicanh/consultation/daily/CouncilDailyWorkInterpretation.ts`
+- `src/core/bicanh/consultation/daily/CouncilDailyWorkInterpretationContract.ts`
+- `src/core/bicanh/consultation/daily/CouncilDailyWorkInvocation.ts`
+- `src/core/bicanh/consultation/daily/index.ts`
+
+### Next Work Intent
+- `src/core/council/work/__tests__/CouncilAutonomousWorkRuntime.test.ts`
+- `src/core/council/work/__tests__/CouncilGenesisActivation.test.ts`
+- `src/core/council/work/__tests__/CouncilPostBootAutonomousConsumption.e2e.production.test.ts`
+- `src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts`
+- `src/core/council/work/__tests__/CouncilWork.intent-burst.drain.e2e.production.test.ts`
+- `src/core/council/work/__tests__/CouncilWork.long-running.autonomy.e2e.production.test.ts`
+- `src/core/council/work/__tests__/ProductionCivilizationDirectorDemand.test.ts`
+- `src/core/council/work/__tests__/ProductionRealityDemandActivation.e2e.production.test.ts`
+- `src/core/council/work/__tests__/ProductionRealityDemandFormation.test.ts`
+- `src/core/council/work/CouncilAutonomousActivation.test.ts`
+- `src/core/council/work/CouncilAutonomousActivation.ts`
+- `src/core/council/work/CouncilAutonomousEvidenceActivation.e2e.production.test.ts`
+- `src/core/council/work/CouncilAutonomousEvidenceContinuity.e2e.production.test.ts`
+- `src/core/council/work/CouncilAutonomousWorkRuntime.ts`
+- `src/core/council/work/CouncilWorkIntentSource.test.ts`
+- `src/core/council/work/CouncilWorkIntentSource.ts`
+- `src/core/council/work/DemandCandidateQualification.ts`
+- `src/core/council/work/ProductionDemandFormationBoundary.test.ts`
+- `src/core/council/work/ProductionDemandFormationBoundary.ts`
+- `src/core/council/work/StrategicAwarenessDemandProducer.test.ts`
+- `src/core/council/work/StrategicAwarenessDemandProducer.ts`
+
+### Autonomous Activation
+- `src/core/council/work/__tests__/CouncilGenesisActivation.test.ts`
+- `src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts`
+- `src/core/council/work/__tests__/CouncilWork.intent-burst.drain.e2e.production.test.ts`
+- `src/core/council/work/__tests__/CouncilWork.long-running.autonomy.e2e.production.test.ts`
+- `src/core/council/work/__tests__/ProductionCivilizationDirectorDemand.test.ts`
+- `src/core/council/work/__tests__/ProductionRealityDemandActivation.e2e.production.test.ts`
+- `src/core/council/work/__tests__/ProductionRealityDemandFormation.test.ts`
+- `src/core/council/work/CouncilAutonomousActivation.test.ts`
+- `src/core/council/work/CouncilAutonomousActivation.ts`
+- `src/core/council/work/CouncilAutonomousEvidenceActivation.e2e.production.test.ts`
+- `src/core/council/work/CouncilAutonomousEvidenceContinuity.e2e.production.test.ts`
+- `src/core/council/work/CouncilAutonomousWorkRuntime.ts`
+
+### Reality / Evidence
+- `src/core/bicanh/consultation/daily/__tests__/CouncilDailyWorkAuthorityIntegration.test.ts`
+- `src/core/bicanh/consultation/daily/__tests__/CouncilDailyWorkInterpretation.test.ts`
+- `src/core/bicanh/consultation/daily/CouncilDailyWorkContract.ts`
+- `src/core/bicanh/consultation/daily/CouncilDailyWorkInterpretationContract.ts`
+- `src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhEvidenceDecisionContext.test.tsx`
+- `src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhEvidenceDecisionContextProvenance.test.ts`
+- `src/core/bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkContract.ts`
+- `src/core/bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkInvocation.ts`
+- `src/core/bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextContract.ts`
+- `src/core/bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextInvocation.ts`
+- `src/core/bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextProvenanceContract.ts`
+- `src/core/bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextProvenanceInvocation.ts`
+- `src/core/bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation.ts`
+- `src/core/bicanh/consultation/evidence/CouncilBicanhRealityAssessmentInvocation.ts`
+- `src/core/bicanh/consultation/evidence/index.ts`
+- `src/core/bicanh/consultation/memory/CouncilDecisionContextWorkingMemoryContract.ts`
+- `src/core/bicanh/consultation/memory/CouncilDecisionContextWorkingMemoryRuntime.ts`
+- `src/core/bicanh/consultation/reality/CouncilBicanhRealityInspectionContract.ts`
+- `src/core/bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation.ts`
+- `src/core/bicanh/consultation/reality/CouncilRealityInspectionInvocation.ts`
+
+## INTENT -> SYSTEM GAP
 
 Founder Intent source exists, but no active Intent statement is defined.
 
@@ -117,6 +213,7 @@ The Map observes the gap and proposes investigation. It does not decide or mutat
 ## ACCEPTANCE CRITERIA
 
 - Completed work produces a durable checkpoint.
+- Durable persistence is explicitly evidenced.
 - Verified result survives persistence.
 - Checkpoint can be interpreted.
 - Interpretation can produce Next Work Intent.
@@ -126,56 +223,58 @@ The Map observes the gap and proposes investigation. It does not decide or mutat
 
 ## DECISION LOG
 
-- A.1 remains CLOSED against its historical verified commit.
-- Existing architecture must be reused before introducing abstractions.
+- A.1 remains CLOSED against its verified code checkpoint.
+- Existing architecture must be reused before introducing new abstractions.
 - Text discovery is not treated as architectural verification.
-- Architecture state progresses UNKNOWN → FOUND → TRACEABLE → VERIFIED.
+- Architecture state progresses UNKNOWN -> FOUND -> TRACEABLE -> VERIFIED.
+- Checkpoint and Persistence are distinct boundaries.
 - Documentation/tooling changes do not automatically invalidate the verified code baseline.
 - Historical regression results are never silently attributed to newer code.
 - Founder Intent remains human-owned.
-- The Map proposes the next investigation; human decision remains authoritative.
+- The Map proposes investigation; human decision remains authoritative.
 
 ## RISKS
 
 - Verification may be historical.
 - Architecture boundaries marked UNKNOWN require source inspection.
 - Generic keyword matches are intentionally excluded from architectural proof.
+- Active Founder Intent may still have unresolved system gaps.
 - No active blocker is currently recorded.
 
 ## SYSTEM LOOP
 
 ```text
 Current System State
-        ↓
+        v
 Reality Inspection
-        ↓
+        v
 Evidence
-        ↓
+        v
 Interpretation
-        ↓
+        v
 Next Work Intent
-        ↓
+        v
 Execution
-        ↓
+        v
 Verification
-        ↓
+        v
 Learning
-        ↓
-Current System State'
-        ↺
+        v
+Current System State
+        ^
 ```
 
 ## MAP PRESENCE
 
 ```text
 OBSERVE
-   ↓
+   v
 ANALYZE
-   ↓
+   v
 SURFACE STATE
-   ↓
+   v
 PROPOSE NEXT ACTION
-   ↓
+   v
 HUMAN DECISION
 ```
 
@@ -185,16 +284,15 @@ The Map is an observer and technical control surface, not an autonomous architec
 
 ```text
 Playwright
-    ↓
+    v
 PlaywrightBrowserRuntimeOwner
-    ↓
+    v
 Reality E2E Target
-    ↓
+    v
 Evidence / Reality Inspection
 ```
 
 ## ARCHITECTURE AREAS
-
 - `src/core/council/`
 - `src/core/bicanh/`
 - `src/core/world/`
@@ -205,30 +303,31 @@ Evidence / Reality Inspection
 ## REPOSITORY SNAPSHOT
 
 - Branch: **council-daily-work-016**
-- HEAD: **43267dad**
-- Full HEAD: **43267dadecfebb625ecd02aa59f1da2c2f7ae426**
-- Latest commit: **43267dad docs: make technical map intelligent**
+- HEAD: **cb729aab**
+- Full HEAD: **cb729aab1c07f3a16bf4981a31a0935aee613d68**
+- Latest commit: **cb729aab docs: add founder intent awareness to technical map**
 - Working tree at inspection: **MODIFIED**
 
 > Repository metadata is a generation-time snapshot.
 
 ## PLANNED
 
-- A.3 — Reality → Evidence Loop
-- A.4 — Evidence → Decision Loop
-- A.5 — Autonomous Continuation
-- A.6 — Core / Agent Integration
-- A.7 — Mystic Space / 3D Integration
-- A.8 — Observability and System State
-- A.9 — Architecture Checkpoint
+- A.3 - Reality -> Evidence Loop
+- A.4 - Evidence -> Decision Loop
+- A.5 - Autonomous Continuation
+- A.6 - Core / Agent Integration
+- A.7 - Mystic Space / 3D Integration
+- A.8 - Observability and System State
+- A.9 - Architecture Checkpoint
 
 ## DONE
 
-- A.1 — Verified Foundation
+- A.1 - Verified Foundation
 - Playwright Reality runtime navigation stabilization
 - Reality evidence URL restoration
 - Learning proposal persistence collision fix
 - Automated Technical Map
+- Founder Intent awareness
 
 ## MAP PURPOSE
 
@@ -237,7 +336,7 @@ The Map observes repository state, verification state, Founder Intent, architect
 Its operating loop is:
 
 ```text
-OBSERVE → ANALYZE → SURFACE → PROPOSE → HUMAN DECIDES
+OBSERVE -> ANALYZE -> SURFACE -> PROPOSE -> HUMAN DECIDES
 ```
 
 > The Map can become a presence in Mystic Space, but its authority remains observational and propositional.
