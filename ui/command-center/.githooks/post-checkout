@@ -1,0 +1,5 @@
+﻿#!/bin/sh
+
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "tools/update-technical-map.ps1"
+
+exit $?
