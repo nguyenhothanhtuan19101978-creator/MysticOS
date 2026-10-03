@@ -31,29 +31,29 @@ export class ProposalStorage {
 }
 
     save(proposal: LearningProposalDocument) {
-        const filename =
-            "proposal-" +
-            Date.now() +
-            ".json";
+    const filename =
+        "proposal-" +
+        proposal.id +
+        ".json";
 
-        const target =
-            path.join(
-                this.directory,
-                filename,
-            );
-
-        fs.writeFileSync(
-            target,
-            JSON.stringify(
-                proposal,
-                null,
-                2,
-            ),
-            "utf8",
+    const target =
+        path.join(
+            this.directory,
+            filename,
         );
 
-        return target;
-    }
+    fs.writeFileSync(
+        target,
+        JSON.stringify(
+            proposal,
+            null,
+            2,
+        ),
+        "utf8",
+    );
+
+    return target;
+}
     
     listApproved() {
     if (!fs.existsSync(this.directory)) {
