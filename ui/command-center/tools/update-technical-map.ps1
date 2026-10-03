@@ -141,35 +141,68 @@ else {
 
 $FounderIntentPath = "docs/architecture/FOUNDER-INTENT.md"
 
-$FounderIntentState = if (Test-Path $FounderIntentPath) {
-    "PRESENT"
-}
-else {
-    "NOT_DEFINED"
-}
+$FounderIntentState = "NOT_DEFINED"
+$FounderIntentStatement = "Founder Intent statement is not defined."
 
-$FounderIntentStatement = (
-    "No Founder Intent has been defined in the Map source."
-)
-
-if ($FounderIntentState -eq "PRESENT") {
+if (Test-Path $FounderIntentPath) {
     $IntentLines = @(
         Get-Content $FounderIntentPath -ErrorAction SilentlyContinue
     )
 
-    $StatementLine = $IntentLines |
+    $StatusLine = $IntentLines |
         Where-Object {
-            $_ -match "^\s*(statement|intent|objective)\s*:"
+            $_ -match "^\s*-\s*Status\s*:"
         } |
         Select-Object -First 1
 
+    $StatementLine = $IntentLines |
+        Where-Object {
+            $_ -match "^\s*-\s*Statement\s*:"
+        } |
+        Select-Object -First 1
+
+    $IntentStatus = "NOT_DEFINED"
+
+    if ($StatusLine) {
+        $IntentStatus = (
+            $StatusLine -replace "^\s*-\s*Status\s*:\s*", ""
+        ).Trim()
+
+        $IntentStatus = $IntentStatus `
+            -replace "\*\*", "" `
+            -replace "`"", ""
+    }
+
+    $StatementValue = ""
+
     if ($StatementLine) {
-        $FounderIntentStatement = $StatementLine.Trim()
+        $StatementValue = (
+            $StatementLine -replace "^\s*-\s*Statement\s*:\s*", ""
+        ).Trim()
+    }
+
+    if (
+        $IntentStatus -eq "ACTIVE" -and
+        -not [string]::IsNullOrWhiteSpace($StatementValue)
+    ) {
+        $FounderIntentState = "ACTIVE"
+        $FounderIntentStatement = $StatementValue
+    }
+    elseif (
+        $IntentStatus -eq "DRAFT"
+    ) {
+        $FounderIntentState = "DRAFT"
+
+        if ([string]::IsNullOrWhiteSpace($StatementValue)) {
+            $FounderIntentStatement = "Founder Intent draft exists without a statement."
+        }
+        else {
+            $FounderIntentStatement = $StatementValue
+        }
     }
     else {
-        $FounderIntentStatement = (
-            "Founder Intent exists; statement field was not detected."
-        )
+        $FounderIntentState = "NOT_DEFINED"
+        $FounderIntentStatement = "Founder Intent source exists, but no active statement is defined."
     }
 }
 
@@ -427,22 +460,27 @@ else {
 $IntentGap = if (
     $FounderIntentState -eq "NOT_DEFINED"
 ) {
-    "Founder Intent is not yet defined as a persistent source."
+    "Founder Intent source exists, but no active Intent statement is defined."
+}
+elseif (
+    $FounderIntentState -eq "DRAFT"
+) {
+    "Founder Intent is drafted but not yet active."
 }
 elseif (
     $WorkIntentState -eq "UNKNOWN"
 ) {
-    "Founder Intent exists, but no traceable Next Work Intent boundary was detected."
+    "Active Founder Intent exists, but no traceable Next Work Intent boundary was detected."
 }
 elseif (
     $CheckpointState -eq "UNKNOWN"
 ) {
-    "Intent exists, but durable checkpoint/persistence boundary remains unknown."
+    "Active Founder Intent exists, but durable checkpoint/persistence boundary remains unknown."
 }
 elseif (
     $InterpretationState -eq "UNKNOWN"
 ) {
-    "Intent exists, but interpretation boundary remains unknown."
+    "Active Founder Intent exists, but interpretation boundary remains unknown."
 }
 else {
     "No immediate Intent → System gap detected by current structural scan."
@@ -456,7 +494,14 @@ if (
     $FounderIntentState -eq "NOT_DEFINED"
 ) {
     $NextAction = (
-        "Define Founder Intent source before encoding new A.2 assumptions"
+        "Define Founder Intent statement before encoding new A.2 assumptions"
+    )
+}
+elseif (
+    $FounderIntentState -eq "DRAFT"
+) {
+    $NextAction = (
+        "Review and activate Founder Intent before encoding new A.2 assumptions"
     )
 }
 elseif (

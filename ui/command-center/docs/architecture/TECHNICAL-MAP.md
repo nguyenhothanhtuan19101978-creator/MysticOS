@@ -12,7 +12,7 @@ VERIFICATION: CURRENT_CODE_BASELINE
 ARCHITECTURE: TRACEABLE
 INTELLIGENCE: TRACEABLE — REVIEW REQUIRED
 BLOCKED: NONE_RECORDED
-NEXT: Define Founder Intent source before encoding new A.2 assumptions
+NEXT: Define Founder Intent statement before encoding new A.2 assumptions
 REGRESSION_REQUIRED: NO
 ```
 
@@ -25,15 +25,15 @@ REGRESSION_REQUIRED: NO
 - Active milestone: **A.2 — Council Daily Work Continuity**
 - Architecture state: **TRACEABLE**
 - Intelligence state: **TRACEABLE — REVIEW REQUIRED**
-- Intent → System gap: **Founder Intent is not yet defined as a persistent source.**
-- Next action: **Define Founder Intent source before encoding new A.2 assumptions**
+- Intent → System gap: **Founder Intent source exists, but no active Intent statement is defined.**
+- Next action: **Define Founder Intent statement before encoding new A.2 assumptions**
 - Full regression required: **NO**
 
 ## FOUNDER INTENT
 
 - Source: `docs/architecture/FOUNDER-INTENT.md`
 - State: **NOT_DEFINED**
-- Observation: **No Founder Intent has been defined in the Map source.**
+- Observation: **Founder Intent source exists, but no active statement is defined.**
 
 > Founder Intent is human-owned. The Technical Map may analyze it, but must never autonomously modify it.
 
@@ -49,7 +49,7 @@ REGRESSION_REQUIRED: NO
 ## VERIFICATION
 
 - Verified commit: **c33d2a62**
-- Current HEAD: **d7e4638d**
+- Current HEAD: **43267dad**
 - Verification state: **CURRENT_CODE_BASELINE**
 - Scope: **verified code baseline remains unchanged; later changes are documentation/tooling only**
 - Regression required: **NO**
@@ -63,7 +63,7 @@ c33d2a62
         │
         ▼
 CURRENT HEAD
-d7e4638d
+43267dad
 ```
 
 ## ACTIVE WORK
@@ -103,13 +103,13 @@ Activation
 
 ## INTENT → SYSTEM GAP
 
-Founder Intent is not yet defined as a persistent source.
+Founder Intent source exists, but no active Intent statement is defined.
 
 The Map observes the gap and proposes investigation. It does not decide or mutate Founder Intent.
 
 ## NEXT ACTION
 
-1. **Define Founder Intent source before encoding new A.2 assumptions**
+1. **Define Founder Intent statement before encoding new A.2 assumptions**
 2. Preserve existing architecture boundaries.
 3. Implement only the smallest missing A.2 boundary.
 4. Add targeted verification.
@@ -205,9 +205,9 @@ Evidence / Reality Inspection
 ## REPOSITORY SNAPSHOT
 
 - Branch: **council-daily-work-016**
-- HEAD: **d7e4638d**
-- Full HEAD: **d7e4638d91f446907b4fffc653d7c1a8872bca89**
-- Latest commit: **d7e4638d docs: upgrade technical map v4**
+- HEAD: **43267dad**
+- Full HEAD: **43267dadecfebb625ecd02aa59f1da2c2f7ae426**
+- Latest commit: **43267dad docs: make technical map intelligent**
 - Working tree at inspection: **MODIFIED**
 
 > Repository metadata is a generation-time snapshot.
