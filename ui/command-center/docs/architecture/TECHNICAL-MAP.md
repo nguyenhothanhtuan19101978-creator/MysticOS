@@ -9,19 +9,19 @@ STATE: A.2_READY
 CHECKPOINT: A.1_CLOSED
 FOUNDER_INTENT: NOT_DEFINED
 INTENT_COVERAGE: NOT_DEFINED
-VERIFICATION: CURRENT_CODE_BASELINE
+VERIFICATION: HISTORICAL
 ARCHITECTURE: PARTIAL
 INTELLIGENCE: PARTIAL_INVESTIGATION_REQUIRED
 BLOCKED: NONE_RECORDED
 NEXT: Define Founder Intent statement before encoding new A.2 assumptions
-REGRESSION_REQUIRED: NO
+REGRESSION_REQUIRED: YES
 ```
 
 ## MAP INTELLIGENCE
 
 - Repository: **MODIFIED**
-- Verification: **CURRENT_CODE_BASELINE**
-- Verification scope: **verified code baseline remains unchanged; later changes are documentation/tooling only**
+- Verification: **HISTORICAL**
+- Verification scope: **code changes exist after verified checkpoint**
 - Founder Intent: **NOT_DEFINED**
 - Intent coverage: **NOT_DEFINED**
 - Active milestone: **Council Daily Work Continuity**
@@ -29,7 +29,7 @@ REGRESSION_REQUIRED: NO
 - Intelligence state: **PARTIAL_INVESTIGATION_REQUIRED**
 - Intent -> System gap: **Founder Intent source exists, but no active Intent statement is defined.**
 - Next action: **Define Founder Intent statement before encoding new A.2 assumptions**
-- Full regression required: **NO**
+- Full regression required: **YES**
 
 ## FOUNDER INTENT
 
@@ -66,10 +66,10 @@ REGRESSION_REQUIRED: NO
 ## VERIFICATION
 
 - Verified commit: **c33d2a62**
-- Current HEAD: **cb729aab**
-- Verification state: **CURRENT_CODE_BASELINE**
-- Scope: **verified code baseline remains unchanged; later changes are documentation/tooling only**
-- Regression required: **NO**
+- Current HEAD: **88037cff**
+- Verification state: **HISTORICAL**
+- Scope: **code changes exist after verified checkpoint**
+- Regression required: **YES**
 
 ```text
 LAST VERIFIED CODE
@@ -80,7 +80,7 @@ c33d2a62
         |
         v
 CURRENT HEAD
-cb729aab
+88037cff
 ```
 
 ## ACTIVE WORK
@@ -94,8 +94,8 @@ cb729aab
 
 | Boundary | State |
 |---|---|
-| Council Daily Work Contract | VERIFIED |
-| Council Daily Work Invocation | VERIFIED |
+| Council Daily Work Contract | TRACEABLE |
+| Council Daily Work Invocation | TRACEABLE |
 | Checkpoint | TRACEABLE |
 | Persistence | UNKNOWN |
 | Interpretation | TRACEABLE |
@@ -303,9 +303,9 @@ Evidence / Reality Inspection
 ## REPOSITORY SNAPSHOT
 
 - Branch: **council-daily-work-016**
-- HEAD: **cb729aab**
-- Full HEAD: **cb729aab1c07f3a16bf4981a31a0935aee613d68**
-- Latest commit: **cb729aab docs: add founder intent awareness to technical map**
+- HEAD: **88037cff**
+- Full HEAD: **88037cff53bd69e31199e7b6240eb7d6b090f030**
+- Latest commit: **88037cff fix council intent activation trace**
 - Working tree at inspection: **MODIFIED**
 
 > Repository metadata is a generation-time snapshot.

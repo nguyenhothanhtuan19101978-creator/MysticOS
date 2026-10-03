@@ -13,11 +13,14 @@ function Test-TechnicalMapDocumentationOrTooling {
 
     $Normalized = Normalize-TechnicalMapPath $File
 
-    return (
-        $Normalized -match "(^|/)docs/" -or
-        $Normalized -match "(^|/)tools/update-technical-map\.ps1$" -or
-        $Normalized -match "\.(md|txt)$"
-    )
+return (
+    $Normalized -match "(^|/)docs/" -or
+    $Normalized -match "(^|/)tools/update-technical-map\.ps1$" -or
+    $Normalized -match "(^|/)tools/technical-map/" -or
+    $Normalized -match "(^|/)\.githooks/" -or
+    $Normalized -match "(^|/)\.gitignore$" -or
+    $Normalized -match "\.(md|txt)$"
+)
 }
 
 function Get-TechnicalMapStatusPath {
