@@ -27,6 +27,7 @@ const SOURCE_EXTENSIONS = new Set([
 
 const IGNORED_DIRECTORIES = new Set([
   ".git",
+  ".worktrees",
   "node_modules",
   "dist",
   "build",
@@ -448,3 +449,4 @@ export class NodeCouncilBicanhCodeEvidenceProvider
     ].slice(0, 12);
   }
 }
+

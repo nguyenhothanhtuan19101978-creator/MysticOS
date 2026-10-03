@@ -21,7 +21,7 @@ import {
 } from "../../../../src/core/council/work/CouncilWorkIntentSource";
 
 describe(
-    "Family A.1 â€” Approved Learning Consumer",
+    "Family A.1 — Approved Learning Consumer",
     () => {
         beforeEach(async () => {
             while (
@@ -33,19 +33,29 @@ describe(
         });
 
         it(
-    "publishes only Founder-approved learning into the canonical Council Work intent queue",
-    async () => {
+            "publishes only Founder-approved learning into the canonical Council Work intent queue",
+            async () => {
+                const tempDirectory =
+                    fs.mkdtempSync(
+                        path.join(
+                            process.cwd(),
+                            "tmp-approved-learning-consumer-",
+                        ),
+                    );
+
                 const storage =
-                    new ProposalStorage();
+                    new ProposalStorage(
+                        tempDirectory,
+                    );
 
                 const approvedId =
-    "TEST-APPROVED-LEARNING-" +
-    Date.now();
+                    "TEST-APPROVED-LEARNING-" +
+                    Date.now();
 
-const approvedPath =
-    storage.save({
-        id:
-            approvedId,
+                const approvedPath =
+                    storage.save({
+                        id:
+                            approvedId,
 
                         createdAt:
                             new Date().toISOString(),
@@ -101,7 +111,9 @@ const approvedPath =
                     });
 
                 const consumer =
-                    new ApprovedLearningConsumer();
+                    new ApprovedLearningConsumer(
+                        storage,
+                    );
 
                 try {
                     const published =
@@ -110,50 +122,55 @@ const approvedPath =
 
                     expect(
                         published,
-                    ).toBeGreaterThanOrEqual(1);
+                    ).toBe(1);
 
-                 const intents = [];
+                    const intents = [];
 
-while (true) {
-    const intent =
-        await councilWorkIntentQueue.getNextIntent();
+                    while (true) {
+                        const intent =
+                            await councilWorkIntentQueue
+                                .getNextIntent();
 
-    if (!intent) {
-        break;
-    }
+                        if (!intent) {
+                            break;
+                        }
 
-    intents.push(intent);
-}
+                        intents.push(intent);
+                    }
 
-const approvedIntent =
-    intents.find(
-        intent =>
-            intent.intentId ===
-            `LEARNING-${approvedId}`,
-    );
+                    const approvedIntent =
+                        intents.find(
+                            intent =>
+                                intent.intentId ===
+                                `LEARNING-${approvedId}`,
+                        );
 
-expect(approvedIntent).toBeDefined();
+                    expect(
+                        approvedIntent,
+                    ).toBeDefined();
 
-expect(
-    approvedIntent?.requester,
-).toBe(
-    "COUNCIL-LEARNING",
-);
+                    expect(
+                        approvedIntent?.requester,
+                    ).toBe(
+                        "COUNCIL-LEARNING",
+                    );
 
-expect(approvedIntent?.resource).toBeUndefined();
+                    expect(
+                        approvedIntent?.resource,
+                    ).toBeUndefined();
 
-expect(
-    intents.some(
-        intent =>
-            intent.intentId.startsWith(
-                "LEARNING-TEST-PENDING-LEARNING-",
-            ),
-    ),
-).toBe(false);
+                    expect(
+                        intents.some(
+                            intent =>
+                                intent.intentId.startsWith(
+                                    "LEARNING-TEST-PENDING-LEARNING-",
+                                ),
+                        ),
+                    ).toBe(false);
 
-expect(
-    councilWorkIntentQueue.size(),
-).toBe(0);
+                    expect(
+                        councilWorkIntentQueue.size(),
+                    ).toBe(0);
                 } finally {
                     if (
                         fs.existsSync(
@@ -172,6 +189,22 @@ expect(
                     ) {
                         fs.unlinkSync(
                             pendingPath,
+                        );
+                    }
+
+                    if (
+                        fs.existsSync(
+                            tempDirectory,
+                        )
+                    ) {
+                        fs.rmSync(
+                            tempDirectory,
+                            {
+                                recursive:
+                                    true,
+                                force:
+                                    true,
+                            },
                         );
                     }
                 }

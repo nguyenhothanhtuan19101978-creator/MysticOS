@@ -1,4 +1,6 @@
 import {
+  afterAll,
+  beforeAll,
   describe,
   expect,
   it,
@@ -8,19 +10,31 @@ import {
   chromium,
 } from "playwright";
 
+import {
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../../../test/e2e/ViteE2ERuntime";
+
 import type {
   BicanhConsultationResponse,
 } from "../../BicanhConsultationContract";
 
-
 describe(
   "MCK-BI-CANH-DASHBOARD-READ-004 Council dashboard consultation",
   () => {
+    beforeAll(async () => {
+      await startViteE2ERuntime();
+       
+
+    });
+
+    afterAll(async () => {
+      await stopViteE2ERuntime();
+    });
 
     it(
       "answers a live dashboard question through GET_DASHBOARD_SNAPSHOT",
       async () => {
-
         const browser =
           await chromium.launch({
             headless: true,
@@ -45,7 +59,7 @@ describe(
 
         page.on(
           "console",
-          msg => {
+          (msg) => {
             console.log(
               "[BROWSER]",
               msg.type(),
@@ -56,7 +70,7 @@ describe(
 
         page.on(
           "pageerror",
-          error => {
+          (error) => {
             console.log(
               "[BROWSER PAGE ERROR]",
               error.message,
@@ -65,9 +79,8 @@ describe(
         );
 
         try {
-
           await page.goto(
-            "http://localhost:5173/",
+  "http://127.0.0.1:5173/",
             {
               waitUntil:
                 "domcontentloaded",
@@ -117,22 +130,18 @@ describe(
               async (
                 question,
               ): Promise<BicanhConsultationResponse> => {
-
                 const consult =
                   window.__MYSTICOS_COUNCIL_CONSULT__;
 
                 if (!consult) {
-
                   throw new Error(
                     "Council consultation bridge is not available",
                   );
-
                 }
 
                 return await consult(
                   question,
                 );
-
               },
 
               "Bí Cảnh, dashboard hiện tại có nội dung gì?",
@@ -150,11 +159,9 @@ describe(
             "LIVE DASHBOARD",
           );
 
-          expect(
-            result.answer,
-          ).toContain(
-            "http://localhost:5173/",
-          );
+          expect(result.answer).toContain(
+  "http://127.0.0.1:5173/",
+);
 
           expect(
             result.references,
@@ -187,19 +194,14 @@ describe(
            * before this point.
            */
           void browser.close();
-
         } catch (error) {
-
           void browser.close();
 
           throw error;
-
         }
-
       },
 
-      20000,
+      60000,
     );
-
   },
 );

@@ -1,4 +1,4 @@
-import {
+﻿import {
     describe,
     expect,
     it,
@@ -34,6 +34,10 @@ import {
 } from "../../../../src/core/kernel/boot/bootCommunication";
 
 import {
+    NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../../src/core/bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+
+import {
     createTestSecurityContext,
 } from "../../../../src/core/security/context/__tests__/createTestSecurityContext";
 
@@ -42,12 +46,14 @@ import type {
 } from "../../../../src/core/council/work/CouncilWorkContract";
 
 describe(
-    "Family A.1 — Approved Learning E2E",
+    "Family A.1 â€” Approved Learning E2E",
     () => {
         it(
             "executes Founder-approved learning through the canonical Council Work pipeline without Founder evidence",
             async () => {
-                await bootCommunication();
+                await bootCommunication(
+                    new NodeCouncilBicanhEvidenceFileProvider(),
+                );
 
                 const securityContext =
                     createTestSecurityContext();
@@ -208,3 +214,4 @@ console.log(
         );
     },
 );
+

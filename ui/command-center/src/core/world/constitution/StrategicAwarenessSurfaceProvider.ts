@@ -128,7 +128,7 @@ console.log(
                   provenance:
                     productionObjective.source,
                   evidencePath:
-  "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+  "/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
                   objective:
                     productionObjective.objective,
                   question:

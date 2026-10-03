@@ -5,13 +5,18 @@ import { securityContextManager } from "../../../src/core/security/context/Secur
 import { councilAutonomousActivation } from "../../../src/core/council/work/CouncilAutonomousActivation";
 import { RecommendationRunner } from "./RecommendationRunner";
 import { bootCommunication } from "../../../src/core/kernel/boot/bootCommunication";
+import {
+  NodeCouncilBicanhEvidenceFileProvider,
+} from "../../../src/core/bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 describe("Recommendation autonomous integration", () => {
   beforeEach(() => {
     securityContextManager.clearContext();
   });
 
   it("feeds RecommendationRunner from autonomous Council Work Decision Context", async () => {
-    await bootCommunication();
+    await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
     const context = createCouncilSecurityContext();
     securityContextManager.setContext(context);
 

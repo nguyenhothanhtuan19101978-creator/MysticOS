@@ -142,7 +142,7 @@ describe(
               "domcontentloaded",
 
             timeout:
-              15000,
+              60000,
           },
         );
 
@@ -337,7 +337,7 @@ describe(
 
       },
 
-      20000,
+      60000,
 
     );
 

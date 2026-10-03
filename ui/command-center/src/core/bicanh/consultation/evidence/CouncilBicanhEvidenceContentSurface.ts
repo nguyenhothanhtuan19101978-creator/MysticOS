@@ -11,9 +11,9 @@ export class CouncilBicanhEvidenceContentSurface {
   private readonly invocation =
     new CouncilBicanhEvidenceContentInvocation();
 
-  getContent(
+  async getContent(
     request: CouncilBicanhEvidenceContentRequest,
-  ): CouncilBicanhEvidenceContentResponse {
-    return this.invocation.invoke(request);
+  ): Promise<CouncilBicanhEvidenceContentResponse> {
+    return await this.invocation.invoke(request);
   }
 }

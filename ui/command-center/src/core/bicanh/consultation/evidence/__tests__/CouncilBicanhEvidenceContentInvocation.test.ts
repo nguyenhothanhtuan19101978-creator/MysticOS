@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+﻿import { describe, expect, it, vi } from "vitest";
 
 import { queryBus } from "../../../../communication";
 import { createTestSecurityContext } from "../../../../security/context/__tests__/createTestSecurityContext";
@@ -8,11 +8,11 @@ import {
 } from "../CouncilBicanhEvidenceContentInvocation";
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-013.1 � Council Live GET_CONTENT Verification",
+  "MCK-BI-CANH-CONSULTATION-013.1 ï¿½ Council Live GET_CONTENT Verification",
   () => {
     it(
-      "allows Council to request live evidence content through B� C?nh",
-      () => {
+      "allows Council to request live evidence content through Bï¿½ C?nh",
+     async () => {
         const liveContent = {
           checkpoint:
             "MCK-BI-CANH-CONSULTATION-013.1",
@@ -25,18 +25,18 @@ describe(
         };
 
         const executeSpy =
-          vi.spyOn(
-            queryBus,
-            "execute",
-          ).mockReturnValue(
-            liveContent,
-          );
+        vi.spyOn(
+  queryBus,
+  "executeAsync",
+).mockResolvedValue(
+  liveContent,
+);
 
         const invocation =
           new CouncilBicanhEvidenceContentInvocation();
 
         const result =
-          invocation.invoke({
+  await invocation.invoke({
             securityContext: createTestSecurityContext(),            requester:
               "council.member.01",
           });
@@ -77,20 +77,20 @@ describe(
 
     it(
       "reports unavailable when GET_CONTENT returns no content",
-      () => {
+    async () => {
         const executeSpy =
-          vi.spyOn(
-            queryBus,
-            "execute",
-          ).mockReturnValue(
-            null,
-          );
+  vi.spyOn(
+    queryBus,
+    "executeAsync",
+  ).mockResolvedValue(
+    null,
+  );
 
         const invocation =
           new CouncilBicanhEvidenceContentInvocation();
 
         const result =
-          invocation.invoke({
+  await invocation.invoke({
             securityContext: createTestSecurityContext(),            requester:
               "council.member.02",
           });
@@ -118,5 +118,6 @@ describe(
     );
   },
 );
+
 
 

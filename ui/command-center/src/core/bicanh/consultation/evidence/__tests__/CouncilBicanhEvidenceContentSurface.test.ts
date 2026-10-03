@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+﻿import { describe, expect, it, vi } from "vitest";
 
 import { queryBus } from "../../../../communication";
 import { createTestSecurityContext } from "../../../../security/context/__tests__/createTestSecurityContext";
@@ -9,12 +9,12 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-013.2 � Council GET_CONTENT Request Surface",
-  () => {
+  "MCK-BI-CANH-CONSULTATION-013.2 ï¿½ Council GET_CONTENT Request Surface",
+   () => {
 
     it(
-      "provides a direct Council request surface to B� C?nh",
-      () => {
+      "provides a direct Council request surface to Bï¿½ C?nh",
+      async () => {
 
         const liveContent = {
           checkpoint:
@@ -29,12 +29,12 @@ describe(
 
 
         const executeSpy =
-          vi.spyOn(
-            queryBus,
-            "execute",
-          ).mockReturnValue(
-            liveContent,
-          );
+        vi.spyOn(
+  queryBus,
+  "executeAsync",
+).mockResolvedValue(
+  liveContent,
+);
 
 
         const surface =
@@ -42,7 +42,7 @@ describe(
 
 
         const result =
-          surface.getContent({
+  await surface.getContent({
             requester:
             
               "council.member.01",
@@ -99,14 +99,14 @@ describe(
 
 
     it(
-      "preserves unavailable state when B� C?nh has no content",
-      () => {
+      "preserves unavailable state when Bï¿½ C?nh has no content",
+      async () => {
 
         const executeSpy =
-          vi.spyOn(
-            queryBus,
-            "execute",
-          ).mockReturnValue(
+    vi.spyOn(
+  queryBus,
+  "executeAsync",
+).mockResolvedValue(
             null,
           );
 
@@ -116,7 +116,7 @@ describe(
 
 
         const result =
-          surface.getContent({
+  await surface.getContent({
             requester:
               "council.member.02",
             securityContext:
@@ -159,4 +159,5 @@ describe(
 
   },
 );
+
 

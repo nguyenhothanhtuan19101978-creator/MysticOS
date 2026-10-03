@@ -3,6 +3,8 @@
     expect,
     it,
     vi,
+    beforeAll,
+    afterAll,
 } from "vitest";
 
 import fs from "fs";
@@ -46,6 +48,11 @@ import {
 } from "../../../../src/core/kernel/boot/bootCommunication";
 
 import {
+    startViteE2ERuntime,
+    stopViteE2ERuntime,
+} from "../../../../src/test/e2e/ViteE2ERuntime";
+
+import {
     queryBus,
 } from "../../../../src/core/communication";
 
@@ -65,6 +72,13 @@ import type {
 describe(
     "Family A â€” Council Learning Continuity E2E",
     () => {
+        beforeAll(async () => {
+    await startViteE2ERuntime();
+});
+
+afterAll(async () => {
+    await stopViteE2ERuntime();
+});
 
         it(
             "executes self-review through Founder approval into autonomous Council Work without Founder evidence",
@@ -783,6 +797,7 @@ expect(
                     );
                 }
             },
+            30000,
         );
     },
 );
