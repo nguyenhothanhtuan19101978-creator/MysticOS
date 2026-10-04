@@ -102,6 +102,38 @@ export class PlaywrightBrowserRuntimeOwner {
       console.log(
         "=== PLAYWRIGHT RUNTIME: PAGE COMPLETE ===",
       );
+
+      this.currentPage.on(
+        "pageerror",
+        (error) => {
+          console.error(
+            "=== PLAYWRIGHT RUNTIME: PAGE ERROR ===",
+            error,
+          );
+        },
+      );
+
+      this.currentPage.on(
+        "console",
+        (message) => {
+          console.log(
+            "=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE ===",
+            message.type(),
+            message.text(),
+          );
+        },
+      );
+
+      this.currentPage.on(
+        "requestfailed",
+        (request) => {
+          console.error(
+            "=== PLAYWRIGHT RUNTIME: REQUEST FAILED ===",
+            request.url(),
+            request.failure()?.errorText,
+          );
+        },
+      );
     } catch (error) {
       try {
         await this.browser.close();
@@ -122,44 +154,60 @@ export class PlaywrightBrowserRuntimeOwner {
       },
     );
 
-    await this.currentPage.goto(targetUrl, {
-  waitUntil: "domcontentloaded",
-  timeout: 10000,
-});
+    await this.currentPage.goto(
+  targetUrl,
+  {
+    waitUntil:
+      "commit",
+    timeout:
+      10000,
+  },
+);
+
+try {
+  await this.currentPage.waitForLoadState(
+    "domcontentloaded",
+    {
+      timeout:
+        5000,
+    },
+  );
+} catch (error) {
+  console.warn(
+    "=== PLAYWRIGHT RUNTIME: DOMCONTENTLOADED WAIT TIMEOUT ===",
+    error,
+  );
+}
 
     console.log(
       "=== PLAYWRIGHT RUNTIME: GOTO COMPLETE ===",
     );
 
-     const diagnostic =
-  await this.currentPage.evaluate(`
-    (() => {
+    const diagnostic =
+      await this.currentPage.evaluate(`
+        (() => {
+          return {
+            readyState:
+              document.readyState,
 
-      return {
+            url:
+              window.location.href,
 
-        readyState:
-          document.readyState,
+            body:
+              document.body?.innerHTML ?? null,
 
-        url:
-          window.location.href,
+            root:
+              document.getElementById("root")?.innerHTML ??
+              null,
 
-        body:
-          document.body?.innerHTML ?? null,
+            mainCount:
+              document.querySelectorAll("main").length,
 
-        root:
-          document.getElementById("root")?.innerHTML ??
-          null,
-
-        mainCount:
-          document.querySelectorAll("main").length,
-
-        scriptCount:
-          document.scripts.length,
-
-      };
-
-    })()
-  `);
+            scriptCount:
+              document.scripts.length,
+          };
+        })()
+      `);
 
     console.log(
       "=== PLAYWRIGHT RUNTIME: POST GOTO DOM ===",
@@ -169,11 +217,8 @@ export class PlaywrightBrowserRuntimeOwner {
         2,
       ),
     );
+  }
 
-
-  }   // <-- THÊM DẤU NÀY ĐÓNG METHOD HIỆN TẠI
-
- 
   page(): Page {
     if (!this.currentPage) {
       throw new Error(

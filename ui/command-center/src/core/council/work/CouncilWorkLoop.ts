@@ -19,6 +19,13 @@ import type {
   CouncilWorkIteration,
 } from "./CouncilWorkContract";
 
+import {
+  InMemoryCouncilWorkContinuityStore,
+} from "./InMemoryCouncilWorkContinuityStore";
+
+import type {
+  CouncilWorkContinuityStore,
+} from "./CouncilWorkContinuityContract";
 
 export class CouncilWorkLoop {
 
@@ -28,14 +35,24 @@ export class CouncilWorkLoop {
   private readonly dailyWork:
     CouncilDailyWorkInvocation;
 
+  private readonly continuityStore:
+    CouncilWorkContinuityStore;
+
   constructor(
-    dailyWork:
-      CouncilDailyWorkInvocation =
-        new CouncilDailyWorkInvocation(),
-  ) {
-    this.dailyWork =
-      dailyWork;
-  }
+  dailyWork:
+    CouncilDailyWorkInvocation =
+      new CouncilDailyWorkInvocation(),
+
+  continuityStore:
+    CouncilWorkContinuityStore =
+      new InMemoryCouncilWorkContinuityStore(),
+) {
+  this.dailyWork =
+    dailyWork;
+
+  this.continuityStore =
+    continuityStore;
+}
 
   async invoke(
     request: CouncilWorkRequest,
@@ -76,6 +93,9 @@ export class CouncilWorkLoop {
         resource:
           request.resource,
 
+        realityInspection:
+  request.realityInspection,  
+
         securityContext:
           request.securityContext,
 
@@ -88,7 +108,11 @@ export class CouncilWorkLoop {
 
     const seenContinuations =
       new Set<string>();
-
+await this.continuityStore.save({
+  workId: currentRequest.workId,
+  request: currentRequest,
+  updatedAt: new Date().toISOString(),
+});
 
     for (
       let index = 0;
@@ -195,7 +219,9 @@ export class CouncilWorkLoop {
             null,
 
         });
-
+await this.continuityStore.clear(
+  currentRequest.workId,
+);
 
         return {
 
@@ -503,7 +529,11 @@ export class CouncilWorkLoop {
         };
 
       }
-
+await this.continuityStore.save({
+  workId: nextRequest.workId,
+  request: nextRequest,
+  updatedAt: new Date().toISOString(),
+});
 
       console.log(
         "=== WORK LOOP NEXT REQUEST ===",

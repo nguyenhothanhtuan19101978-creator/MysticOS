@@ -78,7 +78,7 @@ REGRESSION_REQUIRED: YES
 ## VERIFICATION
 
 - Verified commit: **c33d2a62**
-- Current HEAD: **ab84af95**
+- Current HEAD: **a0cb7fab**
 - Verification state: **HISTORICAL**
 - Scope: **code changes exist after verified checkpoint**
 - Regression required: **YES**
@@ -92,7 +92,7 @@ c33d2a62
         |
         v
 CURRENT HEAD
-ab84af95
+a0cb7fab
 ```
 
 ## ACTIVE WORK
@@ -315,9 +315,9 @@ Evidence / Reality Inspection
 ## REPOSITORY SNAPSHOT
 
 - Branch: **council-daily-work-016**
-- HEAD: **ab84af95**
-- Full HEAD: **ab84af954aa9f0cd31d12a824ae77184cdc266a2**
-- Latest commit: **ab84af95 feat(technical-map): render architecture impact**
+- HEAD: **a0cb7fab**
+- Full HEAD: **a0cb7fab39c9fb83e7eb9f3c3a20d031fbd9a513**
+- Latest commit: **a0cb7fab docs(technical-map): refresh architecture snapshot**
 - Working tree at inspection: **CLEAN**
 
 > Repository metadata is a generation-time snapshot.

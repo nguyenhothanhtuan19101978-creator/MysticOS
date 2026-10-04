@@ -33,6 +33,14 @@ import {
   councilWorkContinuationExecutor,
 } from "../CouncilWorkContinuationExecutor";
 
+import type {
+  CouncilWorkContinuityRecord,
+  CouncilWorkContinuityStore,
+} from "../CouncilWorkContinuityContract";
+
+import {
+  CouncilDailyWorkInvocation,
+} from "../../../bicanh/consultation/daily/CouncilDailyWorkInvocation";
 
 function createResponse(
   nextWork: CouncilDailyWorkResponse["nextWork"],
@@ -158,7 +166,37 @@ function createResponse(
       true,
   };
 }
+class RecordingContinuityStore
+  implements CouncilWorkContinuityStore
+{
+  readonly events: string[] = [];
 
+  async save(
+    record: CouncilWorkContinuityRecord,
+  ): Promise<void> {
+    this.events.push(
+      `save:${record.workId}`,
+    );
+  }
+
+  async load(
+    _workId: string,
+  ): Promise<CouncilWorkContinuityRecord | null> {
+    return null;
+  }
+
+  async loadActive(): Promise<CouncilWorkContinuityRecord | null> {
+    return null;
+  }
+
+  async clear(
+    workId: string,
+  ): Promise<void> {
+    this.events.push(
+      `clear:${workId}`,
+    );
+  }
+}
 
 describe(
   "CouncilWorkLoop",
@@ -179,7 +217,60 @@ describe(
         await bootCommunication();
       },
     );
+it("captures the initial request before daily work starts", async () => {
+  const continuityStore =
+    new RecordingContinuityStore();
 
+  const dailyWork =
+    new CouncilDailyWorkInvocation();
+
+  const invokeSpy =
+    vi.spyOn(dailyWork, "invoke")
+      .mockImplementation(async () => {
+        continuityStore.events.push(
+          "daily-work",
+        );
+
+        return {
+          kind: "COUNCIL_DAILY_WORK",
+          workId: "WORK-CONTINUITY-001",
+          objective: "Test continuity",
+          checkpoint: "CHECKPOINT-001",
+          capturedAt: new Date().toISOString(),
+          authority: {} as never,
+          nextWork: [],
+        };
+      });
+
+  const loop =
+    new CouncilWorkLoop(
+      dailyWork,
+      continuityStore,
+    );
+
+  await loop.invoke({
+    requester: "test",
+    workId: "WORK-CONTINUITY-001",
+    objective: "Test continuity",
+    question: "Can continuity be captured?",
+    checkpoint: "CHECKPOINT-001",
+    securityContext: {} as never,
+  });
+
+  expect(invokeSpy).toHaveBeenCalledTimes(1);
+
+  expect(
+    continuityStore.events[0],
+  ).toBe(
+    "save:WORK-CONTINUITY-001",
+  );
+
+  expect(
+    continuityStore.events[1],
+  ).toBe(
+    "daily-work",
+  );
+});
 
     it(
       "completes when Daily Work has no next work",
@@ -255,7 +346,394 @@ describe(
 
       },
     );
+it("captures the continuation request before the next daily work starts", async () => {
+  const continuityStore =
+    new RecordingContinuityStore();
 
+  const dailyWork =
+    new CouncilDailyWorkInvocation();
+
+  const events =
+    continuityStore.events;
+
+  vi.spyOn(dailyWork, "invoke")
+    .mockImplementationOnce(async () => {
+      events.push("daily-work:0");
+
+      return {
+        kind: "COUNCIL_DAILY_WORK",
+        workId: "WORK-CONTINUITY-002",
+        objective: "Test continuation continuity",
+        checkpoint: "CHECKPOINT-002",
+        capturedAt: new Date().toISOString(),
+        authority: {} as never,
+        nextWork: [
+          {
+            id: "CHECKPOINT-002:INSPECT-REALITY",
+            label: "Inspect Reality",
+          },
+        ],
+      };
+    })
+    .mockImplementationOnce(async () => {
+      events.push("daily-work:1");
+
+      return {
+        kind: "COUNCIL_DAILY_WORK",
+        workId: "WORK-CONTINUITY-002/inspect-reality",
+        objective: "Inspect Reality",
+        checkpoint: "CHECKPOINT-002",
+        capturedAt: new Date().toISOString(),
+        authority: {} as never,
+        nextWork: [],
+      };
+    });
+
+  vi.spyOn(
+    councilWorkContinuationExecutor,
+    "execute",
+  ).mockResolvedValueOnce({
+    executed: true,
+    action: "INSPECT-REALITY",
+    realityInspection: undefined,
+  });
+
+  const loop =
+    new CouncilWorkLoop(
+      dailyWork,
+      continuityStore,
+    );
+
+  await loop.invoke({
+    requester: "test",
+    workId: "WORK-CONTINUITY-002",
+    objective: "Test continuation continuity",
+    question: "Can continuation be captured?",
+    checkpoint: "CHECKPOINT-002",
+    securityContext: {} as never,
+  });
+
+  expect(events).toEqual([
+  "save:WORK-CONTINUITY-002",
+  "daily-work:0",
+  "save:WORK-CONTINUITY-002/inspect-reality",
+  "daily-work:1",
+  "clear:WORK-CONTINUITY-002/inspect-reality",
+]);
+});
+  it("clears continuity when work completes", async () => {
+  const continuityStore =
+    new RecordingContinuityStore();
+
+  const dailyWork =
+    new CouncilDailyWorkInvocation();
+
+  vi.spyOn(dailyWork, "invoke")
+    .mockResolvedValueOnce({
+      kind: "COUNCIL_DAILY_WORK",
+      workId: "WORK-CONTINUITY-003",
+      objective: "Test terminal cleanup",
+      checkpoint: "CHECKPOINT-003",
+      capturedAt: new Date().toISOString(),
+      authority: {} as never,
+      nextWork: [],
+    });
+
+  const loop =
+    new CouncilWorkLoop(
+      dailyWork,
+      continuityStore,
+    );
+
+  await loop.invoke({
+    requester: "test",
+    workId: "WORK-CONTINUITY-003",
+    objective: "Test terminal cleanup",
+    question: "Does completion clear continuity?",
+    checkpoint: "CHECKPOINT-003",
+    securityContext: {} as never,
+  });
+
+  expect(
+    continuityStore.events,
+  ).toEqual([
+    "save:WORK-CONTINUITY-003",
+    "clear:WORK-CONTINUITY-003",
+  ]);
+});
+it("preserves continuity when max iterations is reached", async () => {
+  const continuityStore =
+    new RecordingContinuityStore();
+
+  const dailyWork =
+    new CouncilDailyWorkInvocation();
+
+  vi.spyOn(dailyWork, "invoke")
+    .mockResolvedValue({
+      kind: "COUNCIL_DAILY_WORK",
+      workId: "WORK-CONTINUITY-004",
+      objective: "Test max iterations",
+      checkpoint: "CHECKPOINT-004",
+      capturedAt: new Date().toISOString(),
+      authority: {} as never,
+      nextWork: [
+        {
+          id: "CHECKPOINT-004:INSPECT-REALITY",
+          label: "Inspect Reality",
+        },
+      ],
+    });
+
+  vi.spyOn(
+    councilWorkContinuationExecutor,
+    "execute",
+  ).mockResolvedValue({
+    executed: true,
+    action: "INSPECT-REALITY",
+    realityInspection: undefined,
+  });
+
+  const loop =
+    new CouncilWorkLoop(
+      dailyWork,
+      continuityStore,
+    );
+
+  const result = await loop.invoke({
+    requester: "test",
+    workId: "WORK-CONTINUITY-004",
+    objective: "Test max iterations",
+    question: "Does max iteration preserve continuity?",
+    checkpoint: "CHECKPOINT-004",
+    securityContext: {} as never,
+    maxIterations: 1,
+  });
+
+  expect(result.status).toBe(
+    "MAX_ITERATIONS",
+  );
+
+  expect(
+    continuityStore.events,
+  ).not.toContain(
+    "clear:WORK-CONTINUITY-004",
+  );
+});
+it("preserves continuity when work is blocked", async () => {
+  const continuityStore =
+    new RecordingContinuityStore();
+
+  const dailyWork =
+    new CouncilDailyWorkInvocation();
+
+  vi.spyOn(dailyWork, "invoke")
+    .mockResolvedValue({
+      kind: "COUNCIL_DAILY_WORK",
+      workId: "WORK-CONTINUITY-005",
+      objective: "Test blocked work",
+      checkpoint: "CHECKPOINT-005",
+      capturedAt: new Date().toISOString(),
+      authority: {} as never,
+      nextWork: [
+        {
+          id: "CHECKPOINT-005:UNKNOWN-ACTION",
+          label: "Unknown action",
+        },
+      ],
+    });
+
+  const loop =
+    new CouncilWorkLoop(
+      dailyWork,
+      continuityStore,
+    );
+
+  const result = await loop.invoke({
+    requester: "test",
+    workId: "WORK-CONTINUITY-005",
+    objective: "Test blocked continuity",
+    question: "Does blocked work preserve continuity?",
+    checkpoint: "CHECKPOINT-005",
+    securityContext: {} as never,
+    maxIterations: 1,
+  });
+
+  expect(result.status).toBe(
+    "BLOCKED",
+  );
+
+  expect(
+    continuityStore.events,
+  ).not.toContain(
+    "clear:WORK-CONTINUITY-005",
+  );
+});
+it("persists the complete initial request for continuity", async () => {
+  const continuityStore =
+    new RecordingContinuityStore();
+
+  const savedRecords: CouncilWorkContinuityRecord[] = [];
+
+  continuityStore.save = vi.fn(
+    async (record) => {
+      savedRecords.push(record);
+    },
+  );
+
+  const dailyWork =
+    new CouncilDailyWorkInvocation();
+
+  const securityContext =
+    {
+      scope: "REQUEST_SCOPED",
+    } as never;
+
+  const realityInspection =
+    {
+      assessment: "PARTIAL",
+    } as never;
+
+  vi.spyOn(dailyWork, "invoke")
+    .mockResolvedValue({
+      kind: "COUNCIL_DAILY_WORK",
+      workId: "WORK-CONTINUITY-006",
+      objective: "Persist complete request",
+      checkpoint: "CHECKPOINT-006",
+      capturedAt: new Date().toISOString(),
+      authority: {} as never,
+      nextWork: [],
+    });
+
+  const loop =
+    new CouncilWorkLoop(
+      dailyWork,
+      continuityStore,
+    );
+
+  await loop.invoke({
+    requester: "test-requester",
+    workId: "WORK-CONTINUITY-006",
+    objective: "Persist complete request",
+    question: "Can the complete request be resumed?",
+    checkpoint: "CHECKPOINT-006",
+    resource: "RESOURCE-006",
+    realityInspection,
+    securityContext,
+  });
+
+  expect(savedRecords).toHaveLength(1);
+
+  expect(savedRecords[0].workId).toBe(
+    "WORK-CONTINUITY-006",
+  );
+
+  expect(savedRecords[0].request).toMatchObject({
+    requester: "test-requester",
+    workId: "WORK-CONTINUITY-006",
+    objective: "Persist complete request",
+    question: "Can the complete request be resumed?",
+    checkpoint: "CHECKPOINT-006",
+    resource: "RESOURCE-006",
+    realityInspection,
+    securityContext,
+  });
+
+  expect(savedRecords[0].updatedAt).toEqual(
+    expect.any(String),
+  );
+});
+
+it("preserves reality inspection in the continuation continuity record", async () => {
+  const continuityStore =
+    new RecordingContinuityStore();
+
+  const savedRecords: CouncilWorkContinuityRecord[] = [];
+
+  continuityStore.save = vi.fn(
+    async (record) => {
+      savedRecords.push(record);
+    },
+  );
+
+  const dailyWork =
+    new CouncilDailyWorkInvocation();
+
+  const realityInspection =
+    {
+      assessment: "PARTIAL",
+    } as never;
+
+  let invocationCount = 0;
+
+  vi.spyOn(dailyWork, "invoke")
+    .mockImplementation(async (request) => {
+      invocationCount += 1;
+
+      if (invocationCount === 1) {
+        return {
+          kind: "COUNCIL_DAILY_WORK",
+          workId: request.workId,
+          objective: request.objective,
+          checkpoint: request.checkpoint,
+          capturedAt: new Date().toISOString(),
+          authority: {} as never,
+          nextWork: [
+            {
+              id: "CHECKPOINT-007:INSPECT-REALITY",
+              label: "Inspect Reality",
+            },
+          ],
+        };
+      }
+
+      return {
+        kind: "COUNCIL_DAILY_WORK",
+        workId: request.workId,
+        objective: request.objective,
+        checkpoint: request.checkpoint,
+        capturedAt: new Date().toISOString(),
+        authority: {} as never,
+        nextWork: [],
+      };
+    });
+
+  vi.spyOn(
+    councilWorkContinuationExecutor,
+    "execute",
+  ).mockResolvedValue({
+    executed: true,
+    action: "INSPECT-REALITY",
+    realityInspection,
+  });
+
+  const loop =
+    new CouncilWorkLoop(
+      dailyWork,
+      continuityStore,
+    );
+
+  await loop.invoke({
+    requester: "test-requester",
+    workId: "WORK-CONTINUITY-007",
+    objective: "Preserve Reality inspection",
+    question: "Can Reality inspection survive continuation?",
+    checkpoint: "CHECKPOINT-007",
+    resource: "RESOURCE-007",
+    realityInspection,
+    securityContext: {} as never,
+    maxIterations: 2,
+  });
+
+  expect(savedRecords).toHaveLength(2);
+
+  expect(savedRecords[1].workId).toBe(
+    "WORK-CONTINUITY-007/inspect-reality",
+  );
+
+  expect(
+    savedRecords[1].request.realityInspection,
+  ).toEqual(realityInspection);
+});
 
     it(
       "continues through INSPECT-REALITY",

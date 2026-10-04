@@ -11,6 +11,7 @@ import type {
 } from "react";
 
 import {
+    useEffect,
     useRef
 } from "react";
 
@@ -63,6 +64,22 @@ export function MysticReality3DRenderer({
         >
 
             <Canvas
+            onCreated={({ gl }) => {
+
+    const canvas =
+        gl.domElement;
+
+    canvas.setAttribute(
+        "data-reality-3d-canvas",
+        "true"
+    );
+
+    canvas.setAttribute(
+        "data-reality-3d-ready",
+        "true"
+    );
+
+}}
 
                 camera={{
 

@@ -1,4 +1,17 @@
-import { bootCommunication } from "../core/kernel/boot/bootCommunication";
+import { createRoot } from "react-dom/client";
+
+import {
+  bootCommunication,
+} from "../core/kernel/boot/bootCommunication";
+
+import {
+  MysticReality3DRenderer,
+} from "../ui/mystic-space/render3d/components/MysticReality3DRenderer";
+
+import {
+  MysticLivingReality3DScene,
+} from "../ui/mystic-space/render3d/scene/MysticLivingReality3DScene";
+
 
 const rootElement =
   document.getElementById("root");
@@ -9,60 +22,43 @@ if (!rootElement) {
   );
 }
 
-rootElement.innerHTML = `
-  <main
-    data-mysticos-reality-target="true"
-    style="
-      min-height:100vh;
-      box-sizing:border-box;
-      padding:48px;
-      font-family:sans-serif;
-      background:#090b16;
-      color:white;
-    "
-  >
-    <h1>
-      MysticOS Reality E2E Target
-    </h1>
 
-    <p data-reality-status="ready">
-      REALITY_TARGET_READY
-    </p>
+/*
+ * ============================================================
+ * CANONICAL MYSTICOS REALITY 3D RUNTIME
+ *
+ * The E2E browser target mounts the actual Reality renderer
+ * and Living Reality scene.
+ *
+ * WebGL readiness is emitted by
+ * MysticReality3DRenderer through:
+ *
+ *   data-reality-3d-canvas="true"
+ *   data-reality-3d-ready="true"
+ *
+ * when the R3F Canvas has been created.
+ * ============================================================
+ */
 
-    <section>
-      <h2>
-        Reality Inspection Target
-      </h2>
+createRoot(rootElement).render(
+  <MysticReality3DRenderer>
+    <MysticLivingReality3DScene />
+  </MysticReality3DRenderer>,
+);
 
-      <p>
-        Browser reality inspection target is mounted.
-      </p>
-    </section>
-  </main>
-`;
 
 /*
  * ============================================================
  * CANONICAL MYSTICOS COMMUNICATION BOOT
  *
- * E2E browser must use the same communication runtime as
- * the production browser runtime.
+ * E2E browser uses the same communication runtime as the
+ * production browser runtime.
  *
- * This registers:
- *
- *   GET_CONTENT
- *   GET_RUNTIME
- *   GET_FILE_EVIDENCE
- *   GET_EVIDENCE_BUNDLE
- *   GET_EVIDENCE_MANIFEST
- *   GET_DASHBOARD_SNAPSHOT
- *   ...
- *
- * and creates the canonical:
+ * This registers the canonical Council bridge:
  *
  *   window.__MYSTICOS_COUNCIL_CONSULT__
  *
- * bridge.
+ * together with the supported communication commands.
  * ============================================================
  */
 

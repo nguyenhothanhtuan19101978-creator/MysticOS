@@ -190,6 +190,20 @@ const CAPTURE_RUNTIME_SCRIPT = `
       ].join(","),
     ),
   );
+const realityCanvas =
+  body?.querySelector(
+    'canvas[data-reality-3d-canvas="true"]',
+  );
+
+const realityReady =
+  body?.querySelector(
+    '[data-reality-3d-ready="true"]',
+  );
+
+const livingRealityScene =
+  body?.querySelector(
+    '[data-mystic-living-reality-scene="complete"]',
+  );
 
   return {
     capturedAt: new Date().toISOString(),
@@ -212,8 +226,14 @@ const CAPTURE_RUNTIME_SCRIPT = `
     },
 
     rendering: {
-      hasRenderableSurface,
-    },
+  hasRenderableSurface,
+
+  reality3D: {
+    canvasPresent: Boolean(realityCanvas),
+    ready: Boolean(realityReady),
+    livingScenePresent: Boolean(livingRealityScene),
+  },
+},
 
     health: {
       errors: [],

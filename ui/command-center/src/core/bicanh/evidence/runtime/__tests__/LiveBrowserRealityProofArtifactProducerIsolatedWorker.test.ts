@@ -1,7 +1,18 @@
-import { describe, expect, it } from "vitest";
-import { createServer } from "vite";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
+
+import {
+  createServer,
+} from "vite";
+
 import viteConfig from "../../../../../../vite.config";
-import { LiveBrowserRealityProofArtifactProducer } from "../../artifact/BrowserRealityProofArtifactProducer.js";
+
+import {
+  LiveBrowserRealityProofArtifactProducer,
+} from "../../artifact/BrowserRealityProofArtifactProducer.js";
 
 
 describe(
@@ -12,10 +23,15 @@ describe(
       "produces browser reality proof against isolated Vite runtime",
       async () => {
 
-        const host = "127.0.0.1";
-        const browserPort = 5192;
+        const host =
+          "127.0.0.1";
+
+        const browserPort =
+          5192;
+
         const targetUrl =
-  `http://${host}:${browserPort}/`;
+          `http://${host}:${browserPort}/e2e-reality.html`;
+
 
         const browserPlugins =
           (
@@ -36,21 +52,28 @@ describe(
 
         const browserServer =
           await createServer({
-            root: process.cwd(),
+            root:
+              process.cwd(),
 
-            plugins: browserPlugins,
+            plugins:
+              browserPlugins,
 
             server: {
               host,
-              port: browserPort,
-              strictPort: true,
-              hmr: false,
+              port:
+                browserPort,
+              strictPort:
+                true,
+              hmr:
+                false,
               watch: {
-                ignored: ["**/*"],
+                ignored:
+                  ["**/*"],
               },
             },
 
-            logLevel: "error",
+            logLevel:
+              "error",
           });
 
 
@@ -58,10 +81,6 @@ describe(
 
 
         try {
-
-          const targetUrl =
-            `http://${host}:${browserPort}/`;
-
 
           const producer =
             new LiveBrowserRealityProofArtifactProducer({
@@ -74,23 +93,24 @@ describe(
 
 
           expect(
-  artifact,
-).toMatchObject({
-  valid: true,
-  url: targetUrl,
-});
+            artifact,
+          ).toMatchObject({
+            valid:
+              true,
+
+            url:
+              targetUrl,
+          });
 
 
-expect(
-  artifact.content,
-).toBeDefined();
+          expect(
+            artifact.content,
+          ).toBeDefined();
 
 
-
-expect(
-  artifact.proof.screenshotPresent,
-).toBe(true);
-
+          expect(
+            artifact.proof.screenshotPresent,
+          ).toBe(true);
 
         } finally {
 
