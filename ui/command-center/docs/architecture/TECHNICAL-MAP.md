@@ -19,7 +19,7 @@ REGRESSION_REQUIRED: YES
 
 ## MAP INTELLIGENCE
 
-- Repository: **CLEAN**
+- Repository: **MODIFIED**
 - Verification: **HISTORICAL**
 - Verification scope: **code changes exist after verified checkpoint**
 - Founder Intent: **NOT_DEFINED**
@@ -35,6 +35,22 @@ REGRESSION_REQUIRED: YES
 
 | Commit | Message | File | Classification |
 |---|---|---|---|
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/core/bicanh/evidence/runtime/EvidenceRuntimeContract.ts` | **RUNTIME_CODE** |
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/core/bicanh/evidence/runtime/PlaywrightBrowserRuntimeOwner.ts` | **RUNTIME_CODE** |
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/core/bicanh/evidence/runtime/__tests__/LiveBrowserRealityProofArtifactProducerIsolatedWorker.test.ts` | **RUNTIME_CODE** |
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.ts` | **RUNTIME_CODE** |
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/core/council/work/CouncilWorkContinuityContract.ts` | **RUNTIME_CODE** |
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/core/council/work/CouncilWorkContinuitySerializerContract.ts` | **RUNTIME_CODE** |
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/core/council/work/CouncilWorkLoop.ts` | **RUNTIME_CODE** |
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/core/council/work/FileCouncilWorkContinuityStore.ts` | **RUNTIME_CODE** |
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/core/council/work/InMemoryCouncilWorkContinuityStore.ts` | **RUNTIME_CODE** |
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/core/council/work/JsonCouncilWorkContinuitySerializer.ts` | **RUNTIME_CODE** |
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/core/council/work/__tests__/CouncilWorkLoop.test.ts` | **RUNTIME_CODE** |
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/core/council/work/__tests__/FileCouncilWorkContinuityStore.test.ts` | **RUNTIME_CODE** |
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/core/council/work/__tests__/InMemoryCouncilWorkContinuityStore.test.ts` | **RUNTIME_CODE** |
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/core/council/work/__tests__/JsonCouncilWorkContinuitySerializer.test.ts` | **RUNTIME_CODE** |
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/e2e/RealityTarget.tsx` | **RUNTIME_CODE** |
+| `2e2173fd` | stabilize Reality E2E runtime and evidence proof | `ui/command-center/src/ui/mystic-space/render3d/components/MysticReality3DRenderer.tsx` | **RUNTIME_CODE** |
 | `88037cff` | fix council intent activation trace | `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` | **RUNTIME_CODE** |
 
 ### Architecture Impact
@@ -78,7 +94,7 @@ REGRESSION_REQUIRED: YES
 ## VERIFICATION
 
 - Verified commit: **c33d2a62**
-- Current HEAD: **a0cb7fab**
+- Current HEAD: **2e2173fd**
 - Verification state: **HISTORICAL**
 - Scope: **code changes exist after verified checkpoint**
 - Regression required: **YES**
@@ -92,7 +108,7 @@ c33d2a62
         |
         v
 CURRENT HEAD
-a0cb7fab
+2e2173fd
 ```
 
 ## ACTIVE WORK
@@ -315,10 +331,10 @@ Evidence / Reality Inspection
 ## REPOSITORY SNAPSHOT
 
 - Branch: **council-daily-work-016**
-- HEAD: **a0cb7fab**
-- Full HEAD: **a0cb7fab39c9fb83e7eb9f3c3a20d031fbd9a513**
-- Latest commit: **a0cb7fab docs(technical-map): refresh architecture snapshot**
-- Working tree at inspection: **CLEAN**
+- HEAD: **2e2173fd**
+- Full HEAD: **2e2173fdfac16a49ae55cc37ba154f19d019ed3a**
+- Latest commit: **2e2173fd stabilize Reality E2E runtime and evidence proof**
+- Working tree at inspection: **MODIFIED**
 
 > Repository metadata is a generation-time snapshot.
 

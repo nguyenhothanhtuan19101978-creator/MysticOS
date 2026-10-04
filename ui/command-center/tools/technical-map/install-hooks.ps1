@@ -1,32 +1,25 @@
 $ErrorActionPreference = "Stop"
 
-$RepoRoot = (git rev-parse --show-toplevel).Trim()
+$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..\..")).Path
 
 if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
     throw "Not inside a Git repository."
 }
 
-$HooksPath = Join-Path $RepoRoot ".githooks"
+$CommandCenterRoot = Join-Path $RepoRoot "ui\command-center"
+$HooksPath = Join-Path $CommandCenterRoot ".githooks"
 
 if (-not (Test-Path $HooksPath)) {
-    New-Item `
-        -ItemType Directory `
-        -Path $HooksPath `
-        -Force |
-        Out-Null
+    New-Item -ItemType Directory -Path $HooksPath -Force | Out-Null
 }
 
-$HookContent = @'
-#!/bin/sh
-
-powershell.exe `
-    -NoProfile `
-    -ExecutionPolicy Bypass `
-    -File "tools/update-technical-map.ps1"
-
-exit $?
-'@
-
+$HookContent = @(
+    "#!/bin/sh"
+    ""
+    'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "tools/update-technical-map.ps1"'
+    ""
+    "exit `$?"
+) -join "`n"
 $HookNames = @(
     "post-checkout"
     "post-merge"
@@ -39,12 +32,12 @@ foreach ($HookName in $HookNames) {
 
     [System.IO.File]::WriteAllText(
         $HookPath,
-        $HookContent.Replace("`r`n", "`n"),
-        (New-Object System.Text.UTF8Encoding($false))
+        ($HookContent.Replace("`r`n", "`n") + "`n"),
+        (New-Object System.Text.UTF8Encoding($true))
     )
 }
 
-git config core.hooksPath .githooks
+git config core.hooksPath ui/command-center/.githooks
 
 Write-Host ""
 Write-Host "============================================================"

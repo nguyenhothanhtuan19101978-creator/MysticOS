@@ -5,7 +5,7 @@ Write-Host "============================================================"
 Write-Host "MysticOS Technical Map Hook Verification"
 Write-Host "============================================================"
 
-$repoRoot = (git rev-parse --show-toplevel).Trim()
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..\..")).Path
 $hooksPath = (git config --get core.hooksPath).Trim()
 
 if (-not $hooksPath) {
