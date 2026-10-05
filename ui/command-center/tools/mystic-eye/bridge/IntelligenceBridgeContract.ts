@@ -1,4 +1,4 @@
-﻿/**
+﻿ /**
  * Mystic Eye Intelligence Bridge Contract
  *
  * MXA-EYE-003.A.1
@@ -10,38 +10,17 @@
  * No decision.
  */
 
-
 export interface IntelligenceBridgeSignal {
+    source: "MYSTIC_EYE";
 
-
-    source:
-        "MYSTIC_EYE";
-
-
-    target:
-        "MYSTIC_BRAIN";
-
-
+    target: "MYSTIC_BRAIN";
 
     type:
-
         | "PERCEPTION_SIGNAL"
-
         | "LEARNING_SIGNAL"
-
         | "IMPROVEMENT_PROPOSAL";
 
+    payload: unknown;
 
-
-    payload:
-        any;
-
-
-
-    authority:
-
-        "ANALYSIS_ONLY";
-
-
-
+    authority: "ANALYSIS_ONLY";
 }

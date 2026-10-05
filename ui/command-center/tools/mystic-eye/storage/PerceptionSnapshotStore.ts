@@ -12,40 +12,52 @@
 
 import fs from "fs";
 
+type JsonPrimitive =
+    string
+    | number
+    | boolean
+    | null;
+
+type JsonValue =
+    | JsonPrimitive
+    | JsonValue[]
+    | {
+        readonly [key: string]: JsonValue;
+    };
+
+interface PerceptionHistoryEntry {
+    readonly timestamp: string;
+    readonly snapshot: JsonValue;
+}
 
 export class PerceptionSnapshotStore {
 
-
     private file =
-    "docs/mystic-eye/history/perception-history.json";
-
-
+        "docs/mystic-eye/history/perception-history.json";
 
     save(
-        snapshot:any
-    ){
+        snapshot: JsonValue
+    ): {
+        saved: true;
+        count: number;
+    } {
 
+        let history:
+            PerceptionHistoryEntry[] = [];
 
-        let history:any[] = [];
-
-
-
-        if(
+        if (
             fs.existsSync(this.file)
-        ){
+        ) {
 
-            history = JSON.parse(
-
-                fs.readFileSync(
-                    this.file,
-                    "utf8"
-                )
-
-            );
+            history =
+                JSON.parse(
+                    fs.readFileSync(
+                        this.file,
+                        "utf8"
+                    )
+                ) as PerceptionHistoryEntry[];
 
         }
-
-
 
         history.push({
 
@@ -55,8 +67,6 @@ export class PerceptionSnapshotStore {
             snapshot
 
         });
-
-
 
         fs.writeFileSync(
 
@@ -72,38 +82,28 @@ export class PerceptionSnapshotStore {
 
         );
 
-
-
         return {
-
 
             saved:
                 true,
 
-
             count:
                 history.length
 
-
         };
-
 
     }
 
+    load():
+        PerceptionHistoryEntry[] {
 
-
-    load(){
-
-
-        if(
+        if (
             !fs.existsSync(this.file)
-        ){
+        ) {
 
             return [];
 
         }
-
-
 
         return JSON.parse(
 
@@ -112,10 +112,8 @@ export class PerceptionSnapshotStore {
                 "utf8"
             )
 
-        );
-
+        ) as PerceptionHistoryEntry[];
 
     }
-
 
 }

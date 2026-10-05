@@ -73,6 +73,17 @@ export class CouncilBicanhEvidenceRuntimeInvocation {
         rendering: {
           hasRenderableSurface:
             false,
+
+          reality3D: {
+            canvasPresent:
+              false,
+
+            ready:
+              false,
+
+            livingScenePresent:
+              false,
+          },
         },
 
         health: {
@@ -80,8 +91,7 @@ export class CouncilBicanhEvidenceRuntimeInvocation {
             "GET_RUNTIME unavailable",
           ],
 
-          warnings:
-            [],
+          warnings: [],
         },
 
         retrievedAt:

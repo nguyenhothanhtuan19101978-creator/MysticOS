@@ -1,70 +1,50 @@
-﻿/**
- * Mystic Eye Learning Extractor
- *
- * MXA-EYE-002.A.1
- *
- * Responsibility:
- * Convert perception trends into lessons.
- *
- * No decision authority.
- */
+﻿interface LearningTrendItem {
+    readonly signal?: string;
+}
 
+interface LearningTrend {
+    readonly trends?: readonly LearningTrendItem[];
+}
+
+interface LearningLesson {
+    readonly category: string;
+    readonly lesson: string;
+    readonly source: "MYSTIC_EYE";
+}
 
 export class LearningExtractor {
-
-
     extract(
-        trend:any
-    ){
+        trend: LearningTrend
+    ): {
+        readonly source: "MYSTIC_LEARNING_EXTRACTOR";
+        readonly status: "LEARNED";
+        readonly lessons: LearningLesson[];
+    } {
+        const lessons: LearningLesson[] = [];
 
-
-        const lessons:any[] = [];
-
-
-
-        if(
+        if (
             trend?.trends?.some(
-                (item:any)=>
+                item =>
                     item.signal ===
                     "WARNING_PRESENT"
             )
-        ){
-
+        ) {
             lessons.push({
-
                 category:
                     "SYSTEM_HEALTH",
-
                 lesson:
                     "Warning signals should be tracked continuously",
-
                 source:
                     "MYSTIC_EYE"
-
             });
-
         }
 
-
-
         return {
-
-
             source:
                 "MYSTIC_LEARNING_EXTRACTOR",
-
-
             status:
                 "LEARNED",
-
-
             lessons
-
-
         };
-
-
     }
-
-
 }

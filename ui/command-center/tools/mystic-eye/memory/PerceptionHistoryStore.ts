@@ -4,69 +4,47 @@
  * MXA-EYE-008.A.1
  */
 
-
 import {
- PerceptionHistory
-}
-from "./PerceptionHistory";
-
-
+    PerceptionHistory,
+    PerceptionObservation,
+} from "./PerceptionHistory";
 
 export class PerceptionHistoryStore {
 
-
     private history:
-    PerceptionHistory[] = [];
-
-
+        PerceptionHistory[] = [];
 
     save(
-        observation:any
-    ){
-
+        observation: PerceptionObservation
+    ): PerceptionHistory {
 
         const record:
-        PerceptionHistory = {
-
+            PerceptionHistory = {
 
             source:
                 "MYSTIC_EYE",
 
-
             timestamp:
                 new Date().toISOString(),
 
-
             observation,
-
-
 
             authority:
                 "PERCEPTION_ONLY"
 
-
-
         };
-
-
 
         this.history.push(record);
 
-
         return record;
-
 
     }
 
-
-
-    getHistory(){
-
+    getHistory():
+        PerceptionHistory[] {
 
         return this.history;
 
-
     }
-
 
 }

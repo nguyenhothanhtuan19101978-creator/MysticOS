@@ -1,28 +1,19 @@
-﻿/**
+﻿ /**
  * Mystic Eye Adaptive Observation Policy
  *
  * MXA-EYE-010.A.1
  */
 
-
 export interface AdaptiveObservationPolicy {
+    source: "MYSTIC_EYE";
 
+    type: "ADAPTIVE_OBSERVATION_POLICY";
 
-    source:
-        "MYSTIC_EYE";
+    policy: {
+        readonly interval: number;
+        readonly focus: string;
+        readonly reason: string;
+    };
 
-
-    type:
-        "ADAPTIVE_OBSERVATION_POLICY";
-
-
-    policy:
-        any;
-
-
-    authority:
-        "PERCEPTION_ONLY";
-
-
-
+    authority: "PERCEPTION_ONLY";
 }

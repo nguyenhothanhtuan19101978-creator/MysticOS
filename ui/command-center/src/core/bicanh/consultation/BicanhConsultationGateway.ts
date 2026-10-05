@@ -20,9 +20,7 @@ import type {
   EvidenceContentSnapshot,
 } from "../evidence/content/EvidenceContentContract";
 
-import type {
-  CouncilBicanhEvidenceBundle,
-} from "../evidence/bundle/CouncilBicanhEvidenceBundleContract";
+
 import {
   isCouncilEvidenceRequest,
 } from "./CouncilConsultationSemanticRouting";

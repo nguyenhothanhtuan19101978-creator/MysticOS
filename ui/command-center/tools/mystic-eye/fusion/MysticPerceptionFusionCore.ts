@@ -1,101 +1,57 @@
-﻿/**
- * Mystic Perception Fusion Core
- *
- * MXA-EYE-001.A.5
- *
- * Responsibility:
- * Combine multiple perception signals.
- *
- * No reasoning authority.
- * No decision authority.
- */
-
+﻿interface PerceptionSignal {
+    readonly [key: string]: unknown;
+}
 
 export class MysticPerceptionFusionCore {
-
-
     fuse(
-        architecture:any,
-        runtime:any,
-        council:any
-    ){
+        architecture: PerceptionSignal,
+        runtime: PerceptionSignal,
+        council: PerceptionSignal
+    ): {
+        readonly source: "MYSTIC_PERCEPTION_FUSION";
+        readonly status: "OBSERVED";
+        readonly health: "WARNING" | "HEALTHY";
+        readonly observations: {
+            readonly architecture: PerceptionSignal;
+            readonly runtime: PerceptionSignal;
+            readonly council: PerceptionSignal;
+        };
+        readonly warnings: string[];
+    } {
+        const warnings: string[] = [];
 
-
-        const warnings = [];
-
-
-
-        if(
-            architecture?.health === "WARNING"
-        ){
-
+        if (architecture?.health === "WARNING") {
             warnings.push(
                 "Architecture warning detected"
             );
-
         }
 
-
-
-        if(
-            council?.signals?.weaknesses?.length
-        ){
-
+        const signals = council?.signals;
+        if (
+            typeof signals === "object" &&
+            signals !== null &&
+            "weaknesses" in signals &&
+            Array.isArray(signals.weaknesses) &&
+            signals.weaknesses.length > 0
+        ) {
             warnings.push(
                 "Council improvement area detected"
             );
-
         }
 
-
-
         return {
-
-
-            source:
-                "MYSTIC_PERCEPTION_FUSION",
-
-
-            status:
-                "OBSERVED",
-
-
+            source: "MYSTIC_PERCEPTION_FUSION",
+            status: "OBSERVED",
             health:
-
                 warnings.length > 0
-
-                ?
-
-                "WARNING"
-
-                :
-
-                "HEALTHY",
-
-
-
-            observations:{
-
-
+                    ? "WARNING"
+                    : "HEALTHY",
+            observations: {
                 architecture,
-
-
                 runtime,
-
-
                 council
-
-
             },
-
-
             warnings
-
-
         };
-
-
     }
-
-
 }

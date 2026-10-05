@@ -1,4 +1,4 @@
-﻿/**
+﻿ /**
  * Mystic Eye Awareness Signal
  *
  * MXA-EYE-019.A.1
@@ -10,22 +10,11 @@
  */
 
 export interface AwarenessSignal {
+    source: "MYSTIC_EYE";
 
+    type: "AWARENESS_SIGNAL";
 
-    source:
-        "MYSTIC_EYE";
+    signal: unknown;
 
-
-    type:
-        "AWARENESS_SIGNAL";
-
-
-    signal:
-        any;
-
-
-    authority:
-        "PERCEPTION_ONLY";
-
-
+    authority: "PERCEPTION_ONLY";
 }

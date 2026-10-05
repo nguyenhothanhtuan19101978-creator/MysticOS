@@ -1,4 +1,4 @@
-﻿export interface OptimizationFeedback {
+export interface OptimizationFeedback {
 
     improvement: string;
 
@@ -11,6 +11,8 @@ export class OptimizationFeedbackLoop {
 
 
     generate(input: unknown): OptimizationFeedback {
+
+        void input;
 
         return {
 

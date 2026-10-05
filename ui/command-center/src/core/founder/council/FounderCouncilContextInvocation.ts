@@ -17,10 +17,17 @@ export interface FounderCouncilContextRequest {
 export class FounderCouncilContextInvocation {
 
 
-  constructor(
-    private readonly runtime:
-      FounderCouncilRuntime,
-  ) {}
+  private readonly runtime:
+  FounderCouncilRuntime;
+
+
+constructor(
+  runtime:
+    FounderCouncilRuntime,
+) {
+  this.runtime =
+    runtime;
+}
 
 
 

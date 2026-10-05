@@ -1,61 +1,47 @@
-﻿/**
- * Mystic Eye Awareness Pattern Evolution Engine
- *
- * MXA-EYE-013.A.3
- */
-
-
 import {
- AwarenessPatternEvolution
+    AwarenessPatternEvolution
 }
 from "./AwarenessPatternEvolution";
 
+
+interface AwarenessHistoryEntry {
+
+    domain?: string;
+
+    status?: string;
+
+}
 
 
 export class AwarenessPatternEvolutionEngine {
 
 
-
     analyze(
-        history:any[]
-    ){
+        history: AwarenessHistoryEntry[]
+    ): AwarenessPatternEvolution {
 
 
         const first =
-        history[0];
-
-
-        const last =
-        history[
-            history.length - 1
-        ];
-
+            history[0];
 
 
         const evolution =
-        history.map(
-            item =>
-            item.status
-        );
-
+            history.map(
+                item =>
+                    item.status
+            );
 
 
         const trend =
-
-        evolution.length > 1
-
-        ?
-
-        "ESCALATING"
-
-        :
-
-        "STABLE";
-
+            evolution.length > 1
+                ?
+                "ESCALATING"
+                :
+                "STABLE";
 
 
         const result:
-        AwarenessPatternEvolution = {
+            AwarenessPatternEvolution = {
 
 
             source:
@@ -66,38 +52,30 @@ export class AwarenessPatternEvolutionEngine {
                 "AWARENESS_PATTERN_EVOLUTION",
 
 
-
             pattern:
-            {
+                {
 
-                domain:
-                    first.domain,
+                    domain:
+                        first?.domain ?? "UNKNOWN",
 
+                    evolution,
 
-                evolution,
+                    trend
 
-
-                trend
-
-
-            },
-
+                },
 
 
             authority:
                 "PERCEPTION_ONLY"
 
 
-
         };
-
 
 
         return result;
 
 
     }
-
 
 
 }

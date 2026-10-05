@@ -1,121 +1,73 @@
-﻿/**
- * Mystic Eye Architecture Perception Normalizer
- *
- * MXA-EYE-001.A.2.1
- *
- * Convert raw architecture observation
- * into standard perception signal.
- *
- * No decision authority.
- */
+﻿interface ArchitectureSignals {
+    readonly violations?: readonly unknown[];
+    readonly cycles?: readonly unknown[];
+    readonly files?: number;
+}
 
+interface ArchitectureObservation {
+    readonly signals?: ArchitectureSignals;
+}
 
 export class ArchitecturePerceptionNormalizer {
-
-
-
     normalize(
-        observation:any
-    ){
-
-
+        observation: ArchitectureObservation
+    ): {
+        readonly source:
+            "MYSTIC_EYE_ARCHITECTURE";
+        readonly status: "OBSERVED";
+        readonly health:
+            "HEALTHY" | "WARNING";
+        readonly metrics: {
+            readonly files: number;
+            readonly cycles: number;
+            readonly violations: number;
+        };
+        readonly risks: readonly string[];
+    } {
         const violations =
             Array.isArray(
                 observation.signals?.violations
             )
-            ?
-            observation.signals.violations.length
-            :
-            0;
-
-
+                ? observation.signals.violations.length
+                : 0;
 
         const cycles =
             Array.isArray(
                 observation.signals?.cycles
             )
-            ?
-            observation.signals.cycles.length
-            :
-            0;
-
-
+                ? observation.signals.cycles.length
+                : 0;
 
         const files =
             observation.signals?.files ?? 0;
 
-
-
-        let health =
+        let health:
+            "HEALTHY" | "WARNING" =
             "HEALTHY";
 
-
-
-        if(
-            violations > 0
-            ||
+        if (
+            violations > 0 ||
             cycles > 0
-        ){
-
-            health =
-                "WARNING";
-
+        ) {
+            health = "WARNING";
         }
 
-
-
         return {
-
-
             source:
                 "MYSTIC_EYE_ARCHITECTURE",
-
-
-            status:
-                "OBSERVED",
-
-
+            status: "OBSERVED",
             health,
-
-
-            metrics:{
-
-
+            metrics: {
                 files,
-
-
                 cycles,
-
-
                 violations
-
-
             },
-
-
             risks:
-
-
                 violations > 0
-
-                ?
-
-                [
-
-                    "Architecture layer violation detected"
-
-                ]
-
-                :
-
-                []
-
-
-
+                    ? [
+                        "Architecture layer violation detected"
+                    ]
+                    : []
         };
-
-
     }
-
-
 }

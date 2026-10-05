@@ -1,62 +1,57 @@
-﻿/**
- * Mystic Eye Dynamic Attention Engine
- *
- * MXA-EYE-013.A.2
- */
-
-
 import {
- DynamicAttentionAdaptation
+    DynamicAttentionAdaptation
 }
 from "./DynamicAttentionAdaptation";
 
+
+type PriorityMap =
+    Record<string, string>;
+
+
+type AttentionMap =
+    Record<string, {
+        readonly interval: number;
+    }>;
 
 
 export class DynamicAttentionEngine {
 
 
-
     adapt(
-        priority:any
-    ){
+        priority: PriorityMap
+    ): DynamicAttentionAdaptation {
 
 
-        const attention:any =
-        {};
-
+        const attention:
+            AttentionMap =
+            {};
 
 
         Object.keys(priority)
-        .forEach(
-            domain =>
-            {
-
-
-                attention[domain] =
-
-                priority[domain] === "HIGH"
-
-                ?
-
+            .forEach(
+                domain =>
                 {
-                    interval:1000
+
+
+                    attention[domain] =
+                        priority[domain] === "HIGH"
+                            ?
+                            {
+                                interval: 1000
+                            }
+                            :
+                            {
+                                interval: 5000
+                            };
+
+
                 }
 
-                :
-
-                {
-                    interval:5000
-                };
-
-
-            }
-
-        );
-
+            );
 
 
         const result:
-        DynamicAttentionAdaptation = {
+            DynamicAttentionAdaptation = {
 
 
             source:
@@ -67,25 +62,20 @@ export class DynamicAttentionEngine {
                 "DYNAMIC_ATTENTION_ADAPTATION",
 
 
-
             attention,
-
 
 
             authority:
                 "PERCEPTION_ONLY"
 
 
-
         };
-
 
 
         return result;
 
 
     }
-
 
 
 }

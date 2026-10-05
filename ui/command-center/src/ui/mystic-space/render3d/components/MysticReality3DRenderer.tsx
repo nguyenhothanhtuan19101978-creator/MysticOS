@@ -11,8 +11,7 @@ import type {
 } from "react";
 
 import {
-    useEffect,
-    useRef
+        useRef
 } from "react";
 
 import type {

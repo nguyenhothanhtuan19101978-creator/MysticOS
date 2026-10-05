@@ -1,31 +1,17 @@
 ﻿export interface InsightCandidate {
-
     insight: string;
-
     source: string;
-
 }
 
-
 export class InsightDiscoveryModel {
-
-
     discover(
-        reasoning: unknown
+        reasoning: unknown,
     ): InsightCandidate {
-
+        void reasoning;
 
         return {
-
-            insight:
-                "emerging-intelligence-insight",
-
-            source:
-                "semantic-reasoning"
-
+            insight: "emerging-intelligence-insight",
+            source: "semantic-reasoning",
         };
-
     }
-
-
 }

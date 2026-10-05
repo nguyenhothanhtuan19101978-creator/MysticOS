@@ -1,4 +1,4 @@
-﻿export interface AdaptationPlan {
+export interface AdaptationPlan {
 
     action: string;
 
@@ -11,6 +11,8 @@ export class IntelligenceAdaptationPlanner {
 
 
     create(analysis: unknown): AdaptationPlan {
+
+        void analysis;
 
         return {
 

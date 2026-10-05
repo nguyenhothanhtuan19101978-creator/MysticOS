@@ -1,4 +1,4 @@
-﻿export interface InsightClassification {
+export interface InsightClassification {
 
     category: string;
 
@@ -11,6 +11,8 @@ export class InsightClassificationModel {
 
 
     classify(input: unknown): InsightClassification {
+
+        void input;
 
         return {
 

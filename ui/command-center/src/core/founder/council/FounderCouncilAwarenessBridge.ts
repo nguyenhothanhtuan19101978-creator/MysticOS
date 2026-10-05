@@ -1,21 +1,18 @@
-import type {
-  FounderCouncilDecisionContext,
-} from "./FounderCouncilDecisionContext";
-
-
 export interface FounderCouncilAwarenessContext {
 
-  content: string;
+  content:
+    string;
 
-  source: "COUNCIL";
+  source:
+    "COUNCIL";
 
-  timestamp: number;
+  timestamp:
+    number;
 
 }
 
 
 export class FounderCouncilAwarenessBridge {
-
 
   project(
     insight: {
@@ -25,23 +22,19 @@ export class FounderCouncilAwarenessBridge {
   ):
     FounderCouncilAwarenessContext {
 
-
     if (!insight) {
       throw new Error(
         "FounderCouncilAwarenessBridge requires insight",
       );
     }
 
-
     return {
 
       content:
         insight.summary,
 
-
       source:
         "COUNCIL",
-
 
       timestamp:
         insight.timestamp,

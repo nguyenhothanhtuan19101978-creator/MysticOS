@@ -1,26 +1,35 @@
-﻿/**
- * Mystic Eye Perception Trend Analyzer
- *
- * MXA-EYE-001.A.7
- *
- * Responsibility:
- * Compare perception snapshots.
- *
- * No decision authority.
- */
+interface PerceptionSnapshotEntry {
+
+    snapshot: {
+
+        health?: string;
+
+    };
+
+}
+
+
+interface PerceptionTrend {
+
+    area: string;
+
+    signal: string;
+
+}
 
 
 export class PerceptionTrendAnalyzer {
 
 
     analyze(
-        history:any[]
-    ){
+        history: PerceptionSnapshotEntry[]
+    ) {
 
 
-        if(
+        if (
             history.length === 0
-        ){
+        ) {
+
 
             return {
 
@@ -30,12 +39,11 @@ export class PerceptionTrendAnalyzer {
                 status:
                     "NO_DATA",
 
-                trends:[]
+                trends: []
 
             };
 
         }
-
 
 
         const latest =
@@ -44,27 +52,27 @@ export class PerceptionTrendAnalyzer {
             ];
 
 
-
         const previous =
             history.length > 1
-            ?
-            history[
-                history.length - 2
-            ]
-            :
-            null;
+                ?
+                history[
+                    history.length - 2
+                ]
+                :
+                null;
 
 
+        const trends:
+            PerceptionTrend[] =
+            [];
 
-        const trends:any[] = [];
 
-
-
-        if(
+        if (
             latest.snapshot.health
             ===
             "WARNING"
-        ){
+        ) {
+
 
             trends.push({
 
@@ -79,10 +87,10 @@ export class PerceptionTrendAnalyzer {
         }
 
 
-
-        if(
+        if (
             previous
-        ){
+        ) {
+
 
             trends.push({
 
@@ -97,7 +105,6 @@ export class PerceptionTrendAnalyzer {
         }
 
 
-
         return {
 
 
@@ -110,13 +117,12 @@ export class PerceptionTrendAnalyzer {
 
 
             snapshots:
+                {
 
-            {
+                    total:
+                        history.length
 
-                total:
-                    history.length
-
-            },
+                },
 
 
             trends

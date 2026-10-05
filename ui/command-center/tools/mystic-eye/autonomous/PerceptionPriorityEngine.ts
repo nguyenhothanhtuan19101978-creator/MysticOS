@@ -1,61 +1,63 @@
-﻿/**
- * Mystic Eye Priority Engine
- *
- * MXA-EYE-007.A.1
- */
-
-
 import {
- PerceptionPriority
+    PerceptionPriority
 }
 from "./PerceptionPriority";
 
+
+interface PriorityInput {
+
+    anomaly?: boolean;
+
+    health?: number;
+
+}
 
 
 export class PerceptionPriorityEngine {
 
 
     evaluate(
-        signal:any
-    ){
+        signal: PriorityInput
+    ): PerceptionPriority {
 
 
         let priority:
-        "HIGH" | "MEDIUM" | "LOW"
-        =
-        "LOW";
+            "HIGH" | "MEDIUM" | "LOW"
+            =
+            "LOW";
 
 
-
-        if(
+        if (
             signal.anomaly
-        ){
+        ) {
 
-            priority = "HIGH";
+            priority =
+                "HIGH";
 
         }
 
-        else if(
+        else if (
             signal.health !== undefined &&
             signal.health < 80
-        ){
+        ) {
 
-            priority = "HIGH";
+            priority =
+                "HIGH";
 
         }
 
-        else if(
+        else if (
             signal.health !== undefined
-        ){
+        ) {
 
-            priority = "MEDIUM";
+            priority =
+                "MEDIUM";
 
         }
-
 
 
         const result:
-        PerceptionPriority = {
+            PerceptionPriority = {
 
 
             source:
@@ -76,9 +78,7 @@ export class PerceptionPriorityEngine {
                 "PERCEPTION_ONLY"
 
 
-
         };
-
 
 
         return result;

@@ -1,4 +1,4 @@
-﻿export interface StrategyRefinement {
+export interface StrategyRefinement {
 
     version: string;
 
@@ -13,6 +13,8 @@ export class StrategyRefinementModel {
     refine(
         learning: unknown
     ): StrategyRefinement {
+        void learning;
+
 
 
         return {

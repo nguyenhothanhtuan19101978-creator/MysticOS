@@ -1,4 +1,4 @@
-﻿export interface MeaningResult {
+export interface MeaningResult {
 
     meaning: string;
 
@@ -11,6 +11,8 @@ export class ContextMeaningAnalyzer {
 
 
     analyze(context: unknown): MeaningResult {
+
+        void context;
 
         return {
 

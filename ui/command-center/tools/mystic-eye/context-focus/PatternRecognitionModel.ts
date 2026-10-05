@@ -1,4 +1,4 @@
-﻿export interface PatternResult {
+export interface PatternResult {
 
     pattern: string;
 
@@ -13,6 +13,7 @@ export class PatternRecognitionModel {
     analyze(
         history: unknown
     ): PatternResult {
+        void history;
 
 
         return {

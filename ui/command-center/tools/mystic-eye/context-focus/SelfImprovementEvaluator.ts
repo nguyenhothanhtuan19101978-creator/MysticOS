@@ -1,4 +1,4 @@
-﻿export interface ImprovementEvaluation {
+export interface ImprovementEvaluation {
 
     improvement: string;
 
@@ -13,6 +13,8 @@ export class SelfImprovementEvaluator {
     evaluate(
         feedback: unknown
     ): ImprovementEvaluation {
+        void feedback;
+
 
 
         return {

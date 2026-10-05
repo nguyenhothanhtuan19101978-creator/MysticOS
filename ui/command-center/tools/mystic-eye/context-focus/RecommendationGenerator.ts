@@ -1,4 +1,4 @@
-﻿export interface Recommendation {
+export interface Recommendation {
 
     action: string;
 
@@ -13,6 +13,8 @@ export class RecommendationGenerator {
     generate(
         evaluation: unknown
     ): Recommendation {
+        void evaluation;
+
 
 
         return {

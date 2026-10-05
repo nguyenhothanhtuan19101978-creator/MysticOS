@@ -13,10 +13,17 @@ export class FounderCouncilRuntime {
   private readonly bridge: FounderCouncilBridge;
 
 
-  constructor(
-    private readonly store: CouncilDecisionMemoryStore =
+  private readonly store:
+  CouncilDecisionMemoryStore;
+
+
+constructor(
+  store:
+    CouncilDecisionMemoryStore =
       new CouncilDecisionMemoryStore(),
-  ) {
+) {
+  this.store =
+    store;
     this.bridge = new FounderCouncilBridge(
       new FounderCouncilDecisionProjection(),
     );

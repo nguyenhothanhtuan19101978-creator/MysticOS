@@ -9,56 +9,38 @@
  * No decision authority.
  */
 
-
 import {
- IntelligenceFeedbackSignal
-}
-from "./IntelligenceFeedbackContract";
-
-
+    IntelligenceFeedbackSignal,
+} from "./IntelligenceFeedbackContract";
 
 export class IntelligenceFeedbackLoop {
 
-
     receive(
-        analysisResult:any
-    ){
-
+        analysisResult: Record<string, unknown>
+    ): IntelligenceFeedbackSignal {
 
         const feedback:
         IntelligenceFeedbackSignal = {
 
-
             source:
                 "MYSTIC_BRAIN",
-
 
             target:
                 "MYSTIC_EYE",
 
-
             type:
                 "ANALYSIS_FEEDBACK",
-
-
 
             result:
                 analysisResult,
 
-
-
             authority:
                 "LEARNING_UPDATE_ONLY"
 
-
-
         };
-
 
         return feedback;
 
-
     }
-
 
 }

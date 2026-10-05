@@ -1,4 +1,4 @@
-﻿export interface LearningPattern {
+export interface LearningPattern {
 
     pattern: string;
 
@@ -13,6 +13,7 @@ export class LearningPatternAnalyzer {
     analyze(
         history: unknown
     ): LearningPattern {
+        void history;
 
 
         return {

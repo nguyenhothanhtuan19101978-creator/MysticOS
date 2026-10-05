@@ -1,4 +1,4 @@
-﻿export interface StrategyAnalysis {
+export interface StrategyAnalysis {
 
     strategy: string;
 
@@ -11,6 +11,8 @@ export class LearningStrategyAnalyzer {
 
 
     analyze(history: unknown): StrategyAnalysis {
+
+        void history;
 
         return {
 

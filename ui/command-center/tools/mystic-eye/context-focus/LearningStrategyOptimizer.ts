@@ -1,4 +1,4 @@
-﻿export interface LearningStrategy {
+export interface LearningStrategy {
 
     strategy: string;
 
@@ -13,6 +13,7 @@ export class LearningStrategyOptimizer {
     optimize(
         knowledge: unknown
     ): LearningStrategy {
+        void knowledge;
 
 
         return {

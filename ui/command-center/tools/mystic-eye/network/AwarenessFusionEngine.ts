@@ -1,88 +1,39 @@
-﻿/**
- * Mystic Eye Awareness Fusion Engine
- *
- * MXA-EYE-012.A.1
- */
+﻿import {
+    AwarenessFusion
+} from "./AwarenessFusion";
 
-
-import {
- AwarenessFusion
+interface AwarenessSource {
+    readonly domain?: string;
+    readonly type?: string;
 }
-from "./AwarenessFusion";
-
-
 
 export class AwarenessFusionEngine {
-
-
-
     fuse(
-        sources:any[]
-    ){
-
-
+        sources: readonly AwarenessSource[]
+    ): AwarenessFusion {
         const domains =
-        sources.map(
-            source =>
-            source.domain
-            ??
-            source.type
-        );
-
-
+            sources.map(
+                source =>
+                    source.domain ??
+                    source.type ??
+                    "UNKNOWN"
+            );
 
         const level =
-        sources.length >= 3
-        ?
-        "HIGH"
-        :
-        "NORMAL";
+            sources.length >= 3
+                ? "HIGH"
+                : "NORMAL";
 
-
-
-        const result:
-        AwarenessFusion = {
-
-
-            source:
-                "MYSTIC_EYE",
-
-
-            type:
-                "AWARENESS_FUSION",
-
-
-
-            fusion:
-                {
-
-
-                    domains,
-
-
-                    awarenessLevel:
-                        level
-
-
-
-                },
-
-
-
-            authority:
-                "PERCEPTION_ONLY"
-
-
-
+        const result: AwarenessFusion = {
+            source: "MYSTIC_EYE",
+            type: "AWARENESS_FUSION",
+            fusion: {
+                domains,
+                awarenessLevel: level
+            },
+            authority: "PERCEPTION_ONLY"
         };
 
-
-
         return result;
-
-
     }
-
-
-
 }

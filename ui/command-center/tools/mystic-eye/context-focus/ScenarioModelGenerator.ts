@@ -1,4 +1,4 @@
-﻿export interface ScenarioModel {
+export interface ScenarioModel {
 
     scenario: string;
 
@@ -13,6 +13,7 @@ export class ScenarioModelGenerator {
     generate(
         context: unknown
     ): ScenarioModel {
+        void context;
 
 
         return {

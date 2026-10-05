@@ -1,97 +1,42 @@
-﻿/**
- * Mystic Eye Awareness Mesh Builder
- *
- * MXA-EYE-012.A.3
- */
+﻿import {
+    AwarenessIntelligenceMesh
+} from "./AwarenessIntelligenceMesh";
 
-
-import {
- AwarenessIntelligenceMesh
-}
-from "./AwarenessIntelligenceMesh";
-
-
+type AwarenessMap = Record<string, readonly string[]>;
 
 export class AwarenessMeshBuilder {
-
-
-
     build(
-        map:any
-    ){
-
-
+        map: AwarenessMap
+    ): AwarenessIntelligenceMesh {
         const nodes =
-        Object.keys(map);
+            Object.keys(map);
 
-
-
-        let connections =
-        0;
-
-
+        let connections = 0;
 
         nodes.forEach(
-            node =>
-            {
-
+            node => {
                 connections +=
-                map[node].length;
-
+                    map[node]?.length ?? 0;
             }
-
         );
 
-
-
         const result:
-        AwarenessIntelligenceMesh = {
-
-
-            source:
-                "MYSTIC_EYE",
-
-
+            AwarenessIntelligenceMesh = {
+            source: "MYSTIC_EYE",
             type:
                 "AWARENESS_INTELLIGENCE_MESH",
-
-
-
-            mesh:
-                {
-
-                    nodes:
-                        nodes.length,
-
-
-                    connections,
-
-
-                    state:
-                        connections > 0
-                        ?
-                        "CONNECTED"
-                        :
-                        "ISOLATED"
-
-                },
-
-
-
+            mesh: {
+                nodes: nodes.length,
+                connections,
+                state:
+                    connections > 0
+                        ? "CONNECTED"
+                        : "ISOLATED"
+            },
             authority:
                 "PERCEPTION_ONLY"
-
-
-
         };
 
-
-
         return result;
-
-
     }
-
-
-
 }

@@ -1,4 +1,4 @@
-﻿export interface FutureState {
+export interface FutureState {
 
     scenario: string;
 
@@ -13,6 +13,7 @@ export class FutureStateSimulator {
     simulate(
         pattern: unknown
     ): FutureState {
+        void pattern;
 
 
         return {

@@ -14,6 +14,7 @@ export class AttentionResourceManager {
         state: unknown
     ): AttentionAllocation {
 
+        void state;
 
         return {
 

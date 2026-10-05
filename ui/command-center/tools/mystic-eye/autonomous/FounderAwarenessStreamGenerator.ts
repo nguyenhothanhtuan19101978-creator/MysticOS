@@ -1,29 +1,34 @@
-﻿/**
- * Mystic Eye Founder Awareness Stream Generator
- *
- * MXA-EYE-007.A.4
- */
-
-
 import {
- FounderAwarenessStream
+    FounderAwarenessStream
 }
 from "./FounderAwarenessStream";
 
+
+interface WarningInput {
+
+    warning?: {
+
+        severity?: string;
+
+        area?: string;
+
+        reason?: string;
+
+    };
+
+}
 
 
 export class FounderAwarenessStreamGenerator {
 
 
-
     generate(
-        warning:any
-    ){
-
+        warning: WarningInput
+    ): FounderAwarenessStream {
 
 
         const result:
-        FounderAwarenessStream = {
+            FounderAwarenessStream = {
 
 
             source:
@@ -38,44 +43,42 @@ export class FounderAwarenessStreamGenerator {
                 "AWARENESS_STREAM",
 
 
-
             awareness:
                 {
 
 
                     level:
-                        warning.warning?.severity ?? "NORMAL",
+                        warning.warning?.severity
+                        ??
+                        "NORMAL",
 
 
                     area:
-                        warning.warning?.area ?? "GENERAL",
+                        warning.warning?.area
+                        ??
+                        "GENERAL",
 
 
                     message:
-                        warning.warning?.reason 
+                        warning.warning?.reason
                         ??
                         "No critical awareness"
 
 
-
                 },
-
 
 
             authority:
                 "FOUNDER_REVIEW"
 
 
-
         };
-
 
 
         return result;
 
 
     }
-
 
 
 }

@@ -4,126 +4,95 @@
  * MXA-EYE-008.A.2
  */
 
-
 import {
- AwarenessTimeline
-}
-from "./AwarenessTimeline";
+    AwarenessTimeline,
+} from "./AwarenessTimeline";
 
-
+import type {
+    PerceptionHistory,
+} from "./PerceptionHistory";
 
 export class AwarenessTimelineBuilder {
 
-
-
     build(
-        history:any[]
-    ){
-
+        history: readonly PerceptionHistory[]
+    ): AwarenessTimeline {
 
         let trend =
-        "STABLE";
+            "STABLE";
 
-
-
-        if(
+        if (
             history.length >= 2
-        ){
-
+        ) {
 
             const first =
-            history[0]
-            .observation
-            ?.health;
-
-
+                history[0]
+                    .observation
+                    ?.health;
 
             const last =
-            history[
-                history.length - 1
-            ]
-            .observation
-            ?.health;
+                history[
+                    history.length - 1
+                ]
+                    .observation
+                    ?.health;
 
-
-
-            if(
+            if (
                 first !== undefined &&
                 last !== undefined
-            ){
+            ) {
 
-
-                if(last < first)
-                {
+                if (
+                    last < first
+                ) {
 
                     trend =
-                    "DECLINING";
+                        "DECLINING";
 
                 }
 
-                else if(last > first)
-                {
+                else if (
+                    last > first
+                ) {
 
                     trend =
-                    "IMPROVING";
+                        "IMPROVING";
 
                 }
-
 
             }
 
-
         }
 
-
-
         const result:
-        AwarenessTimeline = {
-
+            AwarenessTimeline = {
 
             source:
                 "MYSTIC_EYE",
 
-
             type:
                 "AWARENESS_TIMELINE",
-
-
 
             timeline:
                 {
 
-
                     period:
                         "RECENT",
-
 
                     events:
                         history.length,
 
-
                     trend
 
-
-
                 },
-
-
 
             authority:
                 "PERCEPTION_ONLY"
 
-
-
         };
-
-
 
         return result;
 
-
     }
-
-
 
 }

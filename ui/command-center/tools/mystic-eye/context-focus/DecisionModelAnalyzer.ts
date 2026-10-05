@@ -1,4 +1,4 @@
-﻿export interface DecisionModel {
+export interface DecisionModel {
 
     option: string;
 
@@ -13,6 +13,7 @@ export class DecisionModelAnalyzer {
     analyze(
         context: unknown
     ): DecisionModel {
+        void context;
 
 
         return {

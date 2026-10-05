@@ -1,4 +1,4 @@
-﻿export interface WisdomPattern {
+export interface WisdomPattern {
 
     pattern: string;
 
@@ -13,6 +13,7 @@ export class WisdomPatternRecognizer {
     recognize(
         experience: unknown
     ): WisdomPattern {
+        void experience;
 
 
         return {

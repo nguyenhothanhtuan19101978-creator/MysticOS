@@ -1,4 +1,4 @@
-﻿export interface FeedbackAnalysis {
+export interface FeedbackAnalysis {
 
     feedback: string;
 
@@ -13,6 +13,7 @@ export class FeedbackAnalysisModel {
     analyze(
         feedback: unknown
     ): FeedbackAnalysis {
+        void feedback;
 
 
         return {

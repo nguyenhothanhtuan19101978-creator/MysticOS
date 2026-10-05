@@ -1,4 +1,4 @@
-﻿export interface OutcomePrediction {
+export interface OutcomePrediction {
 
     probability: number;
 
@@ -13,6 +13,7 @@ export class OutcomePredictionEvaluator {
     predict(
         decision: unknown
     ): OutcomePrediction {
+        void decision;
 
 
         return {

@@ -1,31 +1,17 @@
-﻿export interface StrategicReasoningOutput {
-
+﻿export interface StrategicReasoningOutputContract {
     insight: string;
-
     status: string;
-
 }
 
-
 export class StrategicReasoningOutput {
-
-
     generate(
-        consensus: unknown
-    ): StrategicReasoningOutput {
-
+        consensus: unknown,
+    ): StrategicReasoningOutputContract {
+        void consensus;
 
         return {
-
-            insight:
-                "strategic-collective-reasoning",
-
-            status:
-                "analysis-ready"
-
+            insight: "strategic-collective-reasoning",
+            status: "analysis-ready",
         };
-
     }
-
-
 }

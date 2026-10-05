@@ -1,4 +1,4 @@
-﻿export interface StrategicOption {
+export interface StrategicOption {
 
     option: string;
 
@@ -13,6 +13,8 @@ export class StrategicOptionEvaluator {
     evaluate(
         analysis: unknown
     ): StrategicOption {
+        void analysis;
+
 
 
         return {

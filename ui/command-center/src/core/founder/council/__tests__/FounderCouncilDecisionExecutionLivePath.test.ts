@@ -45,38 +45,127 @@ describe(
 
         const handoff =
           {
-            kind:
-              "COUNCIL_AUTHORIZED_DECISION_HANDOFF",
+           kind:
+  "COUNCIL_AUTHORIZED_DECISION_HANDOFF" as const,
+           decisionRequest:
+  {
+    requester:
+      "COUNCIL",
 
-            decisionRequest:
-{
-  requester:
-    "FOUNDER-COUNCIL",
+    question:
+      "Activate MysticOS founder council?",
 
-  question:
-    "Activate MysticOS founder council?",
-},
+    reason:
+      "Council authorized execution of the founder decision.",
+  },
 
             decisionContext:
-              {
-                question:
-                  "Activate MysticOS founder council?",
-              },
+  {
+    kind:
+      "COUNCIL_DECISION_CONTEXT" as const,
+
+      evidence:
+      {
+        kind:
+          "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT" as const,
+
+        requester:
+          "COUNCIL",
+
+        workId:
+          "FOUNDER-COUNCIL-DECISION",
+
+        objective:
+          "Authorize founder council decision execution.",
+
+        checkpoint:
+          "FOUNDER-COUNCIL-AUTHORIZATION",
+
+        resource:
+          "evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt",
+
+        assessment:
+  "OBSERVED" as const,
+
+        severity:
+  "INFO" as const,
+
+        question:
+          "Activate MysticOS founder council?",
+
+        decisionReady:
+          true,
+
+        realityDiagnostics:
+          {
+            runtimeRendering:
+              true,
+
+            runtimeOnline:
+              true,
+
+            runtimeHealthErrors:
+              [],
+
+            runtimeHealthWarnings:
+              [],
+          },
+
+        dashboardSnapshot:
+          null,
+
+        fileEvidenceContent:
+          null,
+
+        createdAt:
+          new Date().toISOString(),
+      },
+
+    realityInspection:
+      null,
+
+    realityInspectionAvailable:
+      false,
+
+    decisionReady:
+      true,
+
+    createdAt:
+      new Date().toISOString(),
+  },
 
             evidenceAuthority:
-              {
-                authorized:
-                  true,
-              },
+  {
+    state:
+      "AUTHORITATIVE" as const,
+
+    authoritative:
+      true,
+
+    complete:
+      true,
+
+    available:
+      true,
+
+    reasons:
+      [],
+
+    authorized:
+      true,
+  },
 
             authorization:
-              {
-                state:
-                  "AUTHORIZED",
+  {
+    state:
+      "AUTHORIZED" as const,
 
-                authorized:
-                  true,
-              },
+    authorized:
+      true,
+
+    reason:
+      "Council authorization requirements were satisfied.",
+  },
 
             handedOffAt:
               new Date().toISOString(),

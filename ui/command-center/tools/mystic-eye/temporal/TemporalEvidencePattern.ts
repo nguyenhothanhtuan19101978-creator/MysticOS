@@ -9,27 +9,27 @@
  * No reasoning authority.
  */
 
-export interface TemporalEvidencePattern {
+export interface TemporalEvidenceTimelineItem {
+    readonly state: string;
+}
 
+export interface TemporalEvidencePattern {
 
     source:
         "MYSTIC_EYE";
 
-
     type:
         "TEMPORAL_EVIDENCE_PATTERN";
 
-
     timeline:
-        any;
+        readonly TemporalEvidenceTimelineItem[];
 
-
-    pattern:
-        any;
-
+    pattern: {
+        readonly observedCount: number;
+        readonly temporalTrend: string;
+    };
 
     authority:
         "PERCEPTION_ONLY";
-
 
 }

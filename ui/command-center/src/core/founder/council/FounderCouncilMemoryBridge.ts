@@ -1,18 +1,49 @@
-import { CouncilDecisionMemoryStore } from "../../bicanh/consultation/memory/CouncilDecisionMemoryStore";
-import { FounderCouncilDecisionContext } from "./FounderCouncilDecisionContext";
+import {
+  CouncilDecisionMemoryStore,
+} from "../../bicanh/consultation/memory/CouncilDecisionMemoryStore";
+
+import {
+  FounderCouncilDecisionProjection,
+} from "./FounderCouncilDecisionProjection";
+
+import type {
+  FounderCouncilDecisionContext,
+} from "./FounderCouncilDecisionContext";
+
 
 export class FounderCouncilMemoryBridge {
-  constructor(
-    private readonly memory: CouncilDecisionMemoryStore
-  ) {}
 
-  latest(): FounderCouncilDecisionContext[] {
-    return this.memory.all().map(record => ({
-      decisionId: record.id,
-      question: record.question,
-      answer: record.answer,
-      evidence: record.evidence,
-      createdAt: Date.now()
-    }));
+  private readonly memory:
+    CouncilDecisionMemoryStore;
+
+  private readonly projection:
+    FounderCouncilDecisionProjection;
+
+
+  constructor(
+    memory:
+      CouncilDecisionMemoryStore,
+  ) {
+    this.memory =
+      memory;
+
+    this.projection =
+      new FounderCouncilDecisionProjection();
   }
+
+
+  latest():
+    FounderCouncilDecisionContext[] {
+
+    return this.memory
+      .all()
+      .map(
+        record =>
+          this.projection.project(
+            record,
+          ),
+      );
+
+  }
+
 }

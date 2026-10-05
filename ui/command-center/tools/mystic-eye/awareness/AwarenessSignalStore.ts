@@ -1,14 +1,3 @@
-﻿/**
- * Mystic Eye Awareness Signal Store
- *
- * MXA-EYE-020.A.2
- *
- * Responsibility:
- * Persist awareness signal evidence.
- *
- * No decision authority.
- */
-
 import {
     AwarenessSignalRecord
 }
@@ -22,9 +11,8 @@ export class AwarenessSignalStore {
         AwarenessSignalRecord[] = [];
 
 
-
     save(
-        signal:any
+        signal: Record<string, unknown>
     ):
         AwarenessSignalRecord {
 
@@ -54,7 +42,6 @@ export class AwarenessSignalStore {
             };
 
 
-
         this.history.push(
             record
         );
@@ -66,8 +53,8 @@ export class AwarenessSignalStore {
     }
 
 
-
-    getHistory(){
+    getHistory():
+        AwarenessSignalRecord[] {
 
         return this.history;
 

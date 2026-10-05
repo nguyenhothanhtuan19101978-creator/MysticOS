@@ -1,4 +1,4 @@
-﻿export interface ReasoningPath {
+export interface ReasoningPath {
 
     path: string;
 
@@ -13,6 +13,7 @@ export class ReasoningPathAnalyzer {
     analyze(
         reasoning: unknown
     ): ReasoningPath {
+        void reasoning;
 
 
         return {

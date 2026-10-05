@@ -1,4 +1,4 @@
-﻿export interface InsightRanking {
+export interface InsightRanking {
 
     importance: number;
 
@@ -13,6 +13,7 @@ export class InsightRankingEngine {
     rank(
         insight: unknown
     ): InsightRanking {
+        void insight;
 
 
         return {

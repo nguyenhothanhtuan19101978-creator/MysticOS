@@ -6,10 +6,6 @@ import {
   CouncilDecisionMemoryStore,
 } from "../../../bicanh/consultation/memory/CouncilDecisionMemoryStore";
 
-import {
-  FounderCouncilDecisionProjection,
-} from "../FounderCouncilDecisionProjection";
-
 
 describe("Founder Council Decision Execution Integration", () => {
 

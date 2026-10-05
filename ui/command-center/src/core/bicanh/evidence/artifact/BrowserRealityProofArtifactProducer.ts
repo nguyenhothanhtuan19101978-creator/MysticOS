@@ -156,8 +156,16 @@ try {
         record.accepted,
     });
   } finally {
-    await this.runtime.stop();
-  }
+  console.log(
+    "=== REALITY PRODUCER: RUNTIME STOP START ===",
+  );
+
+  await this.runtime.stop();
+
+  console.log(
+    "=== REALITY PRODUCER: RUNTIME STOP COMPLETE ===",
+  );
+}
 }
 }
 

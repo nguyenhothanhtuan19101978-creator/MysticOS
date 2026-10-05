@@ -1,4 +1,4 @@
-﻿export interface PriorityMapping {
+export interface PriorityMapping {
 
     level: string;
 
@@ -13,6 +13,7 @@ export class StrategicPriorityMapper {
     map(
         insight: unknown
     ): PriorityMapping {
+        void insight;
 
         return {
 

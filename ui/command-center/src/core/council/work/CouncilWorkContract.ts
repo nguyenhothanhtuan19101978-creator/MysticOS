@@ -7,6 +7,11 @@ import type {
   SecurityContext,
 } from "../../security/context/SecurityContextTypes";
 
+import type {
+  RealityInspectionReport,
+} from "../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
+
+
 
 export interface CouncilWorkRequest {
 
@@ -27,7 +32,9 @@ export interface CouncilWorkRequest {
 
   readonly resource?:
     string;
-
+  readonly realityInspection?:
+  RealityInspectionReport;
+    
   readonly securityContext:
     SecurityContext;
 

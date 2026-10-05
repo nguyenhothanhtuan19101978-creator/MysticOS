@@ -1,26 +1,22 @@
-﻿/**
- * Mystic Eye Awareness Signal Generator
- *
- * MXA-EYE-019.A.2
- *
- * Responsibility:
- * Generate awareness signals from observations.
- *
- * No decision authority.
- */
-
 import {
     AwarenessSignal
 }
 from "./AwarenessSignal";
 
 
+interface PatternInput {
+
+    pattern: unknown;
+
+}
+
+
 export class AwarenessSignalGenerator {
 
 
     generate(
-        evidencePattern:any,
-        temporalPattern:any
+        evidencePattern: PatternInput,
+        temporalPattern: PatternInput
     ):
         AwarenessSignal {
 
@@ -52,7 +48,6 @@ export class AwarenessSignalGenerator {
 
             authority:
                 "PERCEPTION_ONLY"
-
 
 
         };

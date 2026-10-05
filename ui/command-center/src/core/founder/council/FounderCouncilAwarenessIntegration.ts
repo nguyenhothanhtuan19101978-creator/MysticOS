@@ -1,15 +1,18 @@
 import type {
-  FounderCouncilDecisionContext,
-} from "./FounderCouncilDecisionContext";
+  FounderCouncilAwarenessContext,
+} from "./FounderCouncilAwarenessBridge";
 
 
 export interface FounderCouncilAwarenessResult {
 
-  content: string;
+  content:
+    string;
 
-  source: "COUNCIL";
+  source:
+    "COUNCIL";
 
-  timestamp: number;
+  timestamp:
+    number;
 
 }
 
@@ -19,10 +22,9 @@ export class FounderCouncilAwarenessIntegration {
 
   integrate(
     context:
-      FounderCouncilDecisionContext,
+      FounderCouncilAwarenessContext,
   ):
     FounderCouncilAwarenessResult {
-
 
     if (!context) {
       throw new Error(
@@ -30,11 +32,10 @@ export class FounderCouncilAwarenessIntegration {
       );
     }
 
-
     return {
 
       content:
-        context.decision,
+        context.content,
 
       source:
         "COUNCIL",

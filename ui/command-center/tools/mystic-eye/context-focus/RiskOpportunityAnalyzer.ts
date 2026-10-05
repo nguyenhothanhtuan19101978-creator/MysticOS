@@ -1,4 +1,4 @@
-﻿export interface RiskOpportunity {
+export interface RiskOpportunity {
 
     risk: number;
 
@@ -13,6 +13,7 @@ export class RiskOpportunityAnalyzer {
     analyze(
         scenario: unknown
     ): RiskOpportunity {
+        void scenario;
 
 
         return {

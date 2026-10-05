@@ -1,76 +1,36 @@
-﻿/**
- * Council Awareness Dashboard
- *
- * MXA-EYE-006.A.3
- */
+﻿import {
+    CouncilAwarenessStatus
+} from "./CouncilAwarenessStatus";
 
-
-import {
- CouncilAwarenessStatus
+interface CouncilPerception {
+    readonly health?: number;
+    readonly trend?: string;
+    readonly confidence?: number;
 }
-from "./CouncilAwarenessStatus";
-
-
 
 export class CouncilAwarenessDashboard {
-
-
     generate(
-        perception:any
-    ){
-
-
+        perception: CouncilPerception
+    ): CouncilAwarenessStatus {
         const dashboard:
-        CouncilAwarenessStatus = {
-
-
-            source:
-                "MYSTIC_EYE",
-
-
-            target:
-                "COUNCIL",
-
-
-            type:
-                "AWARENESS_STATUS",
-
-
-
-            status:
-                {
-
-
-                    health:
-                        perception.health ?? 0,
-
-
-                    trend:
-                        perception.trend ?? "UNKNOWN",
-
-
-                    confidence:
-                        perception.confidence ?? 0
-
-
-
-                },
-
-
-
+            CouncilAwarenessStatus = {
+            source: "MYSTIC_EYE",
+            target: "COUNCIL",
+            type: "AWARENESS_STATUS",
+            status: {
+                health:
+                    perception.health ?? 0,
+                trend:
+                    perception.trend ??
+                    "UNKNOWN",
+                confidence:
+                    perception.confidence ??
+                    0
+            },
             authority:
                 "GOVERNANCE_REVIEW"
-
-
-
         };
 
-
-
         return dashboard;
-
-
     }
-
-
 }

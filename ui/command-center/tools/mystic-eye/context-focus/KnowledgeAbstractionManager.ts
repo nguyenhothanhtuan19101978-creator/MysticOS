@@ -1,4 +1,4 @@
-﻿export interface AbstractKnowledge {
+export interface AbstractKnowledge {
 
     concept: string;
 
@@ -13,6 +13,8 @@ export class KnowledgeAbstractionManager {
     abstract(
         pattern: unknown
     ): AbstractKnowledge {
+        void pattern;
+
 
 
         return {

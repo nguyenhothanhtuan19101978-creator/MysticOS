@@ -1,4 +1,4 @@
-﻿export interface FeedbackSignal {
+export interface FeedbackSignal {
 
     source: string;
 
@@ -13,6 +13,7 @@ export class FeedbackLearningEngine {
     learn(
         feedback: unknown
     ): FeedbackSignal {
+        void feedback;
 
 
         return {

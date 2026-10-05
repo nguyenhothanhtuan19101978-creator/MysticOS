@@ -1,28 +1,19 @@
-﻿/**
- * Mystic Eye Early Warning Model
- *
- * MXA-EYE-007.A.3
- */
-
-
 export interface EarlyWarning {
-
 
     source:
         "MYSTIC_EYE";
 
-
     type:
         "EARLY_WARNING";
 
-
     warning:
-        any;
-
+        {
+            readonly area: string;
+            readonly severity: "HIGH" | "MEDIUM";
+            readonly reason: string;
+        } | null;
 
     authority:
         "PERCEPTION_ONLY";
-
-
 
 }

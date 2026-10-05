@@ -1,44 +1,44 @@
 {
     "summary": {
-        "files": 13387,
-        "imports": 10327,
+        "files": 13512,
+        "imports": 10721,
         "cycles": 0,
         "violations": 8
     },
     "hotspots": [
         {
             "file": "vitest",
-            "incoming": 453,
+            "incoming": 499,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
             "file": "react",
-            "incoming": 134,
+            "incoming": 133,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
             "file": "T:/MysticOS/ui/command-center/src/core/kernel/boot/bootCommunication",
-            "incoming": 62,
+            "incoming": 72,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
             "file": "T:/MysticOS/ui/command-center/src/core/security/context/__tests__/createTestSecurityContext",
-            "incoming": 60,
+            "incoming": 69,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
             "file": "T:/MysticOS/ui/command-center/src/core/communication",
-            "incoming": 59,
+            "incoming": 66,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
             "file": "T:/MysticOS/ui/command-center/src/core/security/context/SecurityContextTypes",
-            "incoming": 58,
+            "incoming": 64,
             "outgoing": 0,
             "risk": "HIGH"
         },
@@ -55,8 +55,26 @@
             "risk": "HIGH"
         },
         {
+            "file": "src/core/kernel/boot/bootCommunication.ts",
+            "incoming": 0,
+            "outgoing": 45,
+            "risk": "HIGH"
+        },
+        {
+            "file": "T:/MysticOS/ui/command-center/src/core/bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider",
+            "incoming": 39,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
             "file": "T:/MysticOS/ui/command-center/src/core/ai/memory/MemoryRecord",
             "incoming": 38,
+            "outgoing": 0,
+            "risk": "HIGH"
+        },
+        {
+            "file": "T:/MysticOS/ui/command-center/src/core/security/context/SecurityContextManager",
+            "incoming": 32,
             "outgoing": 0,
             "risk": "HIGH"
         },
@@ -73,21 +91,9 @@
             "risk": "HIGH"
         },
         {
-            "file": "src/core/kernel/boot/bootCommunication.ts",
-            "incoming": 0,
-            "outgoing": 29,
-            "risk": "HIGH"
-        },
-        {
             "file": "src/core/automation-intelligence/index.ts",
             "incoming": 0,
             "outgoing": 28,
-            "risk": "HIGH"
-        },
-        {
-            "file": "T:/MysticOS/ui/command-center/src/core/security/context/SecurityContextManager",
-            "incoming": 27,
-            "outgoing": 0,
             "risk": "HIGH"
         },
         {
@@ -104,26 +110,20 @@
         },
         {
             "file": "T:/MysticOS/ui/command-center/src/core/council/work/CouncilWorkContract",
-            "incoming": 22,
+            "incoming": 23,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "src/ui/mystic-space/render3d/scene/MysticLivingReality3DScene.tsx",
-            "incoming": 0,
-            "outgoing": 22,
+            "file": "T:/MysticOS/ui/command-center/src/core/bicanh/evidence/artifact/BrowserRealityProofArtifactContract",
+            "incoming": 22,
+            "outgoing": 0,
             "risk": "HIGH"
         },
         {
             "file": "src/composition/MysticOSApplicationBootstrap.ts",
             "incoming": 0,
             "outgoing": 21,
-            "risk": "HIGH"
-        },
-        {
-            "file": "T:/MysticOS/ui/command-center/src/core/bicanh/evidence/bundle/CouncilBicanhEvidenceBundleContract",
-            "incoming": 21,
-            "outgoing": 0,
             "risk": "HIGH"
         }
     ],

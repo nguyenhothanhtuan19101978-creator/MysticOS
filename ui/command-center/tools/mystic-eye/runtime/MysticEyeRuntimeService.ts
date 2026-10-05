@@ -9,45 +9,46 @@
  * No reasoning authority.
  */
 
+type RuntimeContextValue =
+    string
+    | number
+    | boolean
+    | null
+    | RuntimeContextValue[]
+    | {
+        readonly [key: string]: RuntimeContextValue;
+    };
 
 export class MysticEyeRuntimeService {
 
-
     observe(
-        context:any
-    ){
-
+        context: RuntimeContextValue
+    ): {
+        source: "MYSTIC_EYE_RUNTIME";
+        status: "OBSERVED";
+        timestamp: string;
+        context: RuntimeContextValue;
+        authority: "PERCEPTION_ONLY";
+    } {
 
         return {
-
 
             source:
                 "MYSTIC_EYE_RUNTIME",
 
-
             status:
                 "OBSERVED",
-
-
 
             timestamp:
                 new Date().toISOString(),
 
-
-
             context,
-
-
 
             authority:
                 "PERCEPTION_ONLY"
 
-
-
         };
 
-
     }
-
 
 }

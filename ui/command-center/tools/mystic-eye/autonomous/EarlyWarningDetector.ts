@@ -1,35 +1,33 @@
-﻿/**
- * Mystic Eye Early Warning Detector
- *
- * MXA-EYE-007.A.3
- */
-
-
 import {
- EarlyWarning
+    EarlyWarning
 }
 from "./EarlyWarning";
 
+
+interface WarningSignal {
+
+    health?: number;
+
+}
 
 
 export class EarlyWarningDetector {
 
 
-
     detect(
-        signal:any
-    ){
+        signal: WarningSignal
+    ): EarlyWarning {
 
 
-        let warning =
-        null;
+        let warning:
+            EarlyWarning["warning"] =
+            null;
 
 
-
-        if(
+        if (
             signal.health !== undefined &&
             signal.health < 80
-        ){
+        ) {
 
             warning = {
 
@@ -40,14 +38,12 @@ export class EarlyWarningDetector {
 
                 severity:
                     signal.health < 60
-                    ? "HIGH"
-                    : "MEDIUM",
-
+                        ? "HIGH"
+                        : "MEDIUM",
 
 
                 reason:
                     "Runtime health below expected level"
-
 
 
             };
@@ -55,9 +51,8 @@ export class EarlyWarningDetector {
         }
 
 
-
         const result:
-        EarlyWarning = {
+            EarlyWarning = {
 
 
             source:
@@ -68,25 +63,20 @@ export class EarlyWarningDetector {
                 "EARLY_WARNING",
 
 
-
             warning,
-
 
 
             authority:
                 "PERCEPTION_ONLY"
 
 
-
         };
-
 
 
         return result;
 
 
     }
-
 
 
 }

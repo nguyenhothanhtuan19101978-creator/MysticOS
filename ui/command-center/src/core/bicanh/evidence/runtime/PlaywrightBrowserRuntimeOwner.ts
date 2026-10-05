@@ -2,6 +2,9 @@ import {
   chromium,
   type Browser,
   type Page,
+  type ConsoleMessage,
+  type Request,
+  type Response,
 } from "playwright";
 
 export interface PlaywrightBrowserRuntimeOwnerOptions {
@@ -26,8 +29,7 @@ export class PlaywrightBrowserRuntimeOwner {
       return;
     }
 
-    const targetUrl =
-      this.options.targetUrl;
+    const targetUrl = this.options.targetUrl;
 
     if (!targetUrl) {
       throw new Error(
@@ -35,19 +37,24 @@ export class PlaywrightBrowserRuntimeOwner {
       );
     }
 
+    const headless =
+      this.options.headless ?? true;
+
     console.log(
       "=== PLAYWRIGHT RUNTIME: BEFORE LAUNCH ===",
       {
         targetUrl,
-        headless:
-          this.options.headless ?? true,
+        headless,
       },
     );
 
     this.browser =
       await chromium.launch({
-        headless:
-          this.options.headless ?? true,
+        args: [
+  "--use-angle=swiftshader",
+  "--enable-unsafe-swiftshader",
+],
+        headless,
       });
 
     console.log(
@@ -103,9 +110,12 @@ export class PlaywrightBrowserRuntimeOwner {
         "=== PLAYWRIGHT RUNTIME: PAGE COMPLETE ===",
       );
 
-      this.currentPage.on(
+      const page =
+        this.currentPage;
+
+      page.on(
         "pageerror",
-        (error) => {
+        (error: Error) => {
           console.error(
             "=== PLAYWRIGHT RUNTIME: PAGE ERROR ===",
             error,
@@ -113,20 +123,18 @@ export class PlaywrightBrowserRuntimeOwner {
         },
       );
 
-      this.currentPage.on(
+      page.on(
         "console",
-        (message) => {
-          console.log(
-            "=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE ===",
-            message.type(),
-            message.text(),
+        (message: ConsoleMessage) => {
+          process.stderr.write(
+            `=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === ${message.type()} ${message.text()}\n`,
           );
         },
       );
 
-      this.currentPage.on(
+      page.on(
         "requestfailed",
-        (request) => {
+        (request: Request) => {
           console.error(
             "=== PLAYWRIGHT RUNTIME: REQUEST FAILED ===",
             request.url(),
@@ -154,37 +162,59 @@ export class PlaywrightBrowserRuntimeOwner {
       },
     );
 
-    await this.currentPage.goto(
-  targetUrl,
-  {
-    waitUntil:
-      "commit",
-    timeout:
-      10000,
-  },
-);
+    const page =
+      this.currentPage;
 
-try {
-  await this.currentPage.waitForLoadState(
-    "domcontentloaded",
-    {
-      timeout:
-        5000,
-    },
-  );
-} catch (error) {
-  console.warn(
-    "=== PLAYWRIGHT RUNTIME: DOMCONTENTLOADED WAIT TIMEOUT ===",
-    error,
-  );
-}
+    page.on(
+      "request",
+      (request: Request) => {
+        console.log(
+          "=== PLAYWRIGHT REQUEST ===",
+          request.method(),
+          request.url(),
+        );
+      },
+    );
+
+    page.on(
+      "response",
+      (response: Response) => {
+        console.log(
+          "=== PLAYWRIGHT RESPONSE ===",
+          response.status(),
+          response.url(),
+        );
+      },
+    );
+
+    await page.goto(
+      targetUrl,
+      {
+        waitUntil: "commit",
+        timeout: 10000,
+      },
+    );
+
+    try {
+      await page.waitForLoadState(
+        "domcontentloaded",
+        {
+          timeout: 5000,
+        },
+      );
+    } catch (error) {
+      console.warn(
+        "=== PLAYWRIGHT RUNTIME: DOMCONTENTLOADED WAIT TIMEOUT ===",
+        error,
+      );
+    }
 
     console.log(
       "=== PLAYWRIGHT RUNTIME: GOTO COMPLETE ===",
     );
 
     const diagnostic =
-      await this.currentPage.evaluate(`
+      await page.evaluate(`
         (() => {
           return {
             readyState:
@@ -230,11 +260,111 @@ try {
   }
 
   async stop(): Promise<void> {
-    if (this.browser) {
-      await this.browser.close();
-    }
+  console.log(
+    "=== PLAYWRIGHT RUNTIME: STOP START ===",
+    {
+      browserPresent:
+        Boolean(this.browser),
 
-    this.currentPage = null;
-    this.browser = null;
+      pagePresent:
+        Boolean(this.currentPage),
+    },
+  );
+
+  const browser =
+    this.browser;
+
+  const page =
+    this.currentPage;
+
+  this.currentPage = null;
+  this.browser = null;
+
+  if (!browser) {
+    console.log(
+      "=== PLAYWRIGHT RUNTIME: STOP COMPLETE ===",
+    );
+
+    return;
   }
+
+  console.log(
+    "=== PLAYWRIGHT RUNTIME: PRE-CLOSE STATE ===",
+    {
+      contexts:
+        browser.contexts().length,
+
+      pages:
+        browser.contexts().reduce(
+          (count, context) =>
+            count + context.pages().length,
+          0,
+        ),
+    },
+  );
+
+  if (page) {
+    console.log(
+      "=== PLAYWRIGHT RUNTIME: PAGE PRESENT BEFORE CLOSE ===",
+      {
+        url:
+          page.url(),
+      },
+    );
+
+    try {
+      await page.close({
+        runBeforeUnload:
+          false,
+      });
+
+      console.log(
+        "=== PLAYWRIGHT RUNTIME: PAGE CLOSE COMPLETE ===",
+      );
+    } catch (error) {
+      console.warn(
+        "=== PLAYWRIGHT RUNTIME: PAGE CLOSE FAILED ===",
+        error,
+      );
+    }
+  }
+
+  console.log(
+    "=== PLAYWRIGHT RUNTIME: BEFORE BROWSER CLOSE ===",
+  );
+
+  try {
+    await Promise.race([
+      browser.close(),
+
+      new Promise<never>(
+        (_, reject) => {
+          setTimeout(
+            () => {
+              reject(
+                new Error(
+                  "PLAYWRIGHT_BROWSER_CLOSE_TIMEOUT_AFTER_5000MS",
+                ),
+              );
+            },
+            5000,
+          );
+        },
+      ),
+    ]);
+
+    console.log(
+      "=== PLAYWRIGHT RUNTIME: AFTER BROWSER CLOSE ===",
+    );
+  } catch (error) {
+    console.warn(
+      "=== PLAYWRIGHT RUNTIME: BROWSER CLOSE FAILED ===",
+      error,
+    );
+  }
+
+  console.log(
+    "=== PLAYWRIGHT RUNTIME: STOP COMPLETE ===",
+  );
+}
 }

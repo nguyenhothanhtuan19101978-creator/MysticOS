@@ -1,4 +1,4 @@
-﻿export interface PerformanceAnalysis {
+export interface PerformanceAnalysis {
 
     metric: string;
 
@@ -13,6 +13,7 @@ export class PerformanceAnalyzer {
     analyze(
         system: unknown
     ): PerformanceAnalysis {
+        void system;
 
 
         return {

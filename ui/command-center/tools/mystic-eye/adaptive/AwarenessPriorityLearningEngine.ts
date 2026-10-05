@@ -1,29 +1,29 @@
-﻿/**
- * Mystic Eye Awareness Priority Learning Engine
- *
- * MXA-EYE-013.A.1
- */
-
-
 import {
- AwarenessPriorityLearning
+    AwarenessPriorityLearning
 }
 from "./AwarenessPriorityLearning";
 
+
+interface PriorityHistoryEntry {
+
+    domain?: string;
+
+    frequency?: number;
+
+}
 
 
 export class AwarenessPriorityLearningEngine {
 
 
-
     learn(
-        history:any[]
-    ){
+        history: PriorityHistoryEntry[]
+    ): AwarenessPriorityLearning {
 
 
-        const priority:any =
-        {};
-
+        const priority:
+            Record<string, string> =
+            {};
 
 
         history.forEach(
@@ -32,28 +32,26 @@ export class AwarenessPriorityLearningEngine {
 
 
                 const domain =
-                item.domain;
+                    item.domain;
 
+
+                if (!domain) {
+                    return;
+                }
 
 
                 const frequency =
-                item.frequency
-                ??
-                0;
-
+                    item.frequency
+                    ??
+                    0;
 
 
                 priority[domain] =
-
-                frequency >= 3
-
-                ?
-
-                "HIGH"
-
-                :
-
-                "NORMAL";
+                    frequency >= 3
+                        ?
+                        "HIGH"
+                        :
+                        "NORMAL";
 
 
             }
@@ -61,9 +59,8 @@ export class AwarenessPriorityLearningEngine {
         );
 
 
-
         const result:
-        AwarenessPriorityLearning = {
+            AwarenessPriorityLearning = {
 
 
             source:
@@ -74,25 +71,20 @@ export class AwarenessPriorityLearningEngine {
                 "AWARENESS_PRIORITY_LEARNING",
 
 
-
             priority,
-
 
 
             authority:
                 "PERCEPTION_ONLY"
 
 
-
         };
-
 
 
         return result;
 
 
     }
-
 
 
 }

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Evidence Persistence Connector
  *
  * MXA-EYE-015.A.3
@@ -13,69 +13,25 @@
 import { EyeTelemetryStore } from "../telemetry/EyeTelemetryStore";
 import { PerceptionHistoryStore } from "../memory/PerceptionHistoryStore";
 
+type EvidenceInput = Parameters<EyeTelemetryStore["save"]>[0];
 
 export class EvidencePersistenceConnector {
+    private telemetry: EyeTelemetryStore;
+    private memory: PerceptionHistoryStore;
 
-
-    private telemetry:
-        EyeTelemetryStore;
-
-
-    private memory:
-        PerceptionHistoryStore;
-
-
-
-    constructor(){
-
-
-        this.telemetry =
-            new EyeTelemetryStore();
-
-
-        this.memory =
-            new PerceptionHistoryStore();
-
-
+    constructor() {
+        this.telemetry = new EyeTelemetryStore();
+        this.memory = new PerceptionHistoryStore();
     }
 
-
-
-    persist(
-        evidence:any
-    ){
-
-
-        const telemetryRecord =
-            this.telemetry.save(
-                evidence
-            );
-
-
-        const perceptionRecord =
-            this.memory.save(
-                evidence
-            );
-
-
+    persist(evidence: EvidenceInput) {
+        const telemetryRecord = this.telemetry.save(evidence);
+        const perceptionRecord = this.memory.save(evidence);
 
         return {
-
-            telemetry:
-                telemetryRecord,
-
-
-            perception:
-                perceptionRecord,
-
-
-            authority:
-                "PERCEPTION_ONLY"
-
+            telemetry: telemetryRecord,
+            perception: perceptionRecord,
+            authority: "PERCEPTION_ONLY",
         };
-
-
     }
-
-
 }

@@ -1,120 +1,58 @@
-﻿/**
- * Mystic Eye Evidence Pattern Recognizer
- *
- * MXA-EYE-017.A.2
- *
- * Responsibility:
- * Detect observed patterns from evidence history.
- *
- * No reasoning authority.
- */
-
-import {
+﻿import {
     EvidencePattern
-}
-from "./EvidencePattern";
+} from "./EvidencePattern";
 
+interface EvidenceHistoryEntry {
+    readonly status?: string;
+}
 
 export class EvidencePatternRecognizer {
-
-
     recognize(
-        evidenceHistory:any[]
-    ):
-        EvidencePattern {
-
-
+        evidenceHistory: readonly EvidenceHistoryEntry[]
+    ): EvidencePattern {
         const statuses =
             evidenceHistory.map(
                 evidence =>
                     evidence.status
             );
 
+        let trend: string = "UNKNOWN";
 
-
-        let trend:
-            string =
-                "UNKNOWN";
-
-
-
-        if(
+        if (
             statuses.length >= 2
-        ){
-
-
+        ) {
             const last =
                 statuses[
                     statuses.length - 1
                 ];
-
 
             const previous =
                 statuses[
                     statuses.length - 2
                 ];
 
-
-
-            if(
+            if (
                 last === previous
-            ){
-
+            ) {
                 trend =
                     last === "PASS"
                         ? "STABLE"
                         : "REPEATED";
-
-
+            } else {
+                trend = "CHANGING";
             }
-            else {
-
-
-                trend =
-                    "CHANGING";
-
-
-            }
-
-
         }
 
-
-
         return {
-
-
-            source:
-                "MYSTIC_EYE",
-
-
-            type:
-                "EVIDENCE_PATTERN",
-
-
-            pattern:
-                {
-
-                    observedCount:
-                        evidenceHistory.length,
-
-
-                    statusTrend:
-                        trend
-
-
-                },
-
-
-            authority:
-                "PERCEPTION_ONLY"
-
-
-
+            source: "MYSTIC_EYE",
+            type: "EVIDENCE_PATTERN",
+            pattern: {
+                observedCount:
+                    evidenceHistory.length,
+                statusTrend:
+                    trend
+            },
+            authority: "PERCEPTION_ONLY"
         };
-
-
     }
-
-
 }

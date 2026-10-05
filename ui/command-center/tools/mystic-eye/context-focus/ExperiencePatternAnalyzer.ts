@@ -1,4 +1,4 @@
-﻿export interface ExperiencePattern {
+export interface ExperiencePattern {
 
     pattern: string;
 
@@ -13,6 +13,7 @@ export class ExperiencePatternAnalyzer {
     analyze(
         experience: unknown
     ): ExperiencePattern {
+        void experience;
 
 
         return {

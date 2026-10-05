@@ -1,4 +1,4 @@
-﻿export interface OptimizationProposal {
+export interface OptimizationProposal {
 
     proposal: string;
 
@@ -13,6 +13,7 @@ export class OptimizationProposalManager {
     create(
         analysis: unknown
     ): OptimizationProposal {
+        void analysis;
 
 
         return {

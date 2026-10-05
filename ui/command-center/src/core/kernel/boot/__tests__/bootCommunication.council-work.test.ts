@@ -32,33 +32,29 @@ const testRealityInspectionProvider:
 
     return {
 
-      url:
-        "http://localhost:3000/",
+      kind:
+        "BROWSER_REALITY_PROOF_ARTIFACT",
 
-      capturedAt:
-        new Date().toISOString(),
+      version:
+        "1.0",
+
+      proofId:
+        "MCK-BI-CANH-EVIDENCE-COUNCIL-WORK-TEST",
 
       valid:
         true,
 
-      proof: {
+      source:
+        "REAL_BROWSER_SCREENSHOT",
 
-        screenshotPresent:
-          true,
+      url:
+        "http://localhost:3000/",
 
-        browserRealityReachable:
-          true,
+      title:
+        "Council Reality Ready",
 
-        viewportValid:
-          true,
-
-        pngSignatureValid:
-          true,
-
-        evidenceAccepted:
-          true,
-
-      },
+      capturedAt:
+        new Date().toISOString(),
 
       content: {
 
@@ -83,11 +79,57 @@ const testRealityInspectionProvider:
 
       },
 
+      viewport: {
+
+        width:
+          1041,
+
+        height:
+          477,
+
+      },
+
+      realityState:
+        "OBSERVED",
+
+      confidence:
+        "HIGH",
+
+      signals: [
+
+        "REAL_SCREENSHOT_PRESENT",
+
+        "PNG_SIGNATURE_VALID",
+
+        "REAL_VIEWPORT_VALID",
+
+        "BROWSER_REALITY_REACHABLE",
+
+      ],
+
+      proof: {
+
+        screenshotPresent:
+          true,
+
+        browserRealityReachable:
+          true,
+
+        viewportValid:
+          true,
+
+        pngSignatureValid:
+          true,
+
+        evidenceAccepted:
+          true,
+
+      },
+
     };
 
   },
 };
-
 
 
 describe(
@@ -121,7 +163,6 @@ describe(
 
 
               payload: {
-
 
                 requester:
                   "COUNCIL-INTEGRATION-TEST",

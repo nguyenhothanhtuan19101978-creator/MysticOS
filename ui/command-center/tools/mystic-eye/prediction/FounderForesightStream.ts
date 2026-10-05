@@ -1,32 +1,14 @@
-﻿/**
- * Mystic Eye Founder Foresight Stream
- *
- * MXA-EYE-009.A.4
- */
-
+﻿export interface FounderForesightData {
+    readonly attention: string;
+    readonly futureRisk: string;
+    readonly trend: string;
+    readonly confidence: number;
+}
 
 export interface FounderForesightStream {
-
-
-    source:
-        "MYSTIC_EYE";
-
-
-    target:
-        "FOUNDER";
-
-
-    type:
-        "FORESIGHT_STREAM";
-
-
-    foresight:
-        any;
-
-
-    authority:
-        "FOUNDER_REVIEW";
-
-
-
+    source: "MYSTIC_EYE";
+    target: "FOUNDER";
+    type: "FORESIGHT_STREAM";
+    foresight: FounderForesightData;
+    authority: "FOUNDER_REVIEW";
 }

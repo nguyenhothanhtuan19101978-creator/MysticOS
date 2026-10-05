@@ -10,26 +10,14 @@ import {
   FounderCouncilAwarenessIntegration,
 } from "./FounderCouncilAwarenessIntegration";
 
-import {
-  FounderCouncilRuntime,
-} from "./FounderCouncilRuntime";
-
 
 export class FounderCouncilAwarenessRuntimeBridge {
-
 
   private readonly bridge =
     new FounderCouncilAwarenessBridge();
 
-
   private readonly integration =
     new FounderCouncilAwarenessIntegration();
-
-
-  constructor(
-    private readonly council:
-      FounderCouncilRuntime,
-  ) {}
 
 
   process(
@@ -42,14 +30,9 @@ export class FounderCouncilAwarenessRuntimeBridge {
         insight,
       );
 
-
-    const result =
-      this.integration.integrate(
-        context,
-      );
-
-
-    return result;
+    return this.integration.integrate(
+      context,
+    );
 
   }
 

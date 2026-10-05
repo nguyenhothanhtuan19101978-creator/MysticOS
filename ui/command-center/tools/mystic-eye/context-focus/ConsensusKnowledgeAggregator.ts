@@ -1,4 +1,4 @@
-﻿export interface ConsensusKnowledge {
+export interface ConsensusKnowledge {
 
     knowledge: string;
 
@@ -13,6 +13,7 @@ export class ConsensusKnowledgeAggregator {
     aggregate(
         sources: unknown[]
     ): ConsensusKnowledge {
+        void sources;
 
 
         return {

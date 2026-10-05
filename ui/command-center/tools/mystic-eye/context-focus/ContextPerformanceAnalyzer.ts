@@ -1,4 +1,4 @@
-﻿export interface ContextPerformance {
+export interface ContextPerformance {
 
     efficiency: number;
 
@@ -11,6 +11,8 @@ export class ContextPerformanceAnalyzer {
 
 
     analyze(input: unknown): ContextPerformance {
+
+        void input;
 
         return {
 

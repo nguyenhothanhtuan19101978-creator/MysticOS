@@ -9,13 +9,26 @@ describe("Founder Council Production Integration", () => {
       new CouncilDecisionMemoryStore();
 
     memory.save({
-      id: "mck-founder-001",
-      question: "Activate Founder Council integration?",
-      answer: "Approved",
-      source: "Council",
-      createdAt: new Date().toISOString(),
-    });
+  id: "mck-founder-001",
 
+  memberId:
+    "COUNCIL",
+
+  question:
+    "Activate Founder Council integration?",
+
+  answer:
+    "Approved",
+
+  evidence:
+    [],
+
+  status:
+    "ACCEPTED",
+
+  createdAt:
+    new Date().toISOString(),
+});
     const founderCouncil =
       new FounderCouncilRuntime(memory);
 

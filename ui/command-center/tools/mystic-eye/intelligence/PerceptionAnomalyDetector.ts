@@ -1,70 +1,34 @@
-﻿/**
- * Perception Anomaly Detector
- *
- * MXA-EYE-005.A.1
- *
- * Responsibility:
- * Detect unusual perception signals.
- *
- * No decision authority.
- */
-
+﻿interface PerceptionMetric {
+    readonly runtime?: string;
+}
 
 export class PerceptionAnomalyDetector {
-
-
     analyze(
-        metric:any
-    ){
+        metric: PerceptionMetric
+    ): {
+        readonly source: "MYSTIC_EYE_ANOMALY_DETECTOR";
+        readonly status: "ANALYZED";
+        readonly anomalies: string[];
+        readonly severity: "WARNING" | "NORMAL";
+        readonly authority: "PERCEPTION_ONLY";
+    } {
+        const anomalies: string[] = [];
 
-
-        const anomalies = [];
-
-
-
-        if(metric.runtime !== "ACTIVE"){
-
+        if (metric.runtime !== "ACTIVE") {
             anomalies.push(
                 "Runtime inactive detected"
             );
-
         }
 
-
-
         return {
-
-
-            source:
-                "MYSTIC_EYE_ANOMALY_DETECTOR",
-
-
-
-            status:
-                "ANALYZED",
-
-
-
+            source: "MYSTIC_EYE_ANOMALY_DETECTOR",
+            status: "ANALYZED",
             anomalies,
-
-
-
             severity:
                 anomalies.length > 0
                     ? "WARNING"
                     : "NORMAL",
-
-
-
-            authority:
-                "PERCEPTION_ONLY"
-
-
-
+            authority: "PERCEPTION_ONLY"
         };
-
-
     }
-
-
 }

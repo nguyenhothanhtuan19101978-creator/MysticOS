@@ -1,4 +1,4 @@
-﻿export interface PatternResult {
+export interface PatternResult {
 
     pattern: string;
 
@@ -11,6 +11,8 @@ export class FuturePatternAnalyzer {
 
 
     analyze(history: unknown): PatternResult {
+
+        void history;
 
         return {
 

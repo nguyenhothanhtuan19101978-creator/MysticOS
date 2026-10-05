@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Brain Perception Receiver
  *
  * MXA-EYE-003.A.2
@@ -9,51 +9,21 @@
  * No reasoning authority.
  */
 
+interface BrainPerceptionSignal {
+    source: string;
+    type: string;
+    payload?: unknown;
+}
 
 export class BrainPerceptionReceiver {
-
-
-    receive(
-        signal:any
-    ){
-
-
+    receive(signal: BrainPerceptionSignal) {
         return {
-
-
-            source:
-                signal.source,
-
-
-            receivedBy:
-                "MYSTIC_BRAIN",
-
-
-
-            status:
-                "ANALYSIS_PENDING",
-
-
-
-            inputType:
-                signal.type,
-
-
-
-            payload:
-                signal.payload,
-
-
-
-            authority:
-                "REASONING_ONLY"
-
-
-
+            source: signal.source,
+            receivedBy: "MYSTIC_BRAIN",
+            status: "ANALYSIS_PENDING",
+            inputType: signal.type,
+            payload: signal.payload,
+            authority: "REASONING_ONLY",
         };
-
-
     }
-
-
 }

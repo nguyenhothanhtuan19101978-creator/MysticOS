@@ -1,4 +1,4 @@
-﻿export interface LearningAdjustment {
+export interface LearningAdjustment {
 
     adjustment: string;
 
@@ -13,6 +13,7 @@ export class LearningAdjustmentManager {
     adjust(
         analysis: unknown
     ): LearningAdjustment {
+        void analysis;
 
 
         return {

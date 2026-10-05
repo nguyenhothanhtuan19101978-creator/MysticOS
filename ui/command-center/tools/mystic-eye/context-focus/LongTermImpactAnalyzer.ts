@@ -1,4 +1,4 @@
-﻿export interface ImpactAnalysis {
+export interface ImpactAnalysis {
 
     horizon: string;
 
@@ -13,6 +13,7 @@ export class LongTermImpactAnalyzer {
     analyze(
         scenario: unknown
     ): ImpactAnalysis {
+        void scenario;
 
 
         return {

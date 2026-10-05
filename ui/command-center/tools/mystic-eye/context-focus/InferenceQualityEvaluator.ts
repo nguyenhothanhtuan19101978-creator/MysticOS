@@ -1,4 +1,4 @@
-﻿export interface InferenceQuality {
+export interface InferenceQuality {
 
     quality: number;
 
@@ -13,6 +13,7 @@ export class InferenceQualityEvaluator {
     evaluate(
         inference: unknown
     ): InferenceQuality {
+        void inference;
 
 
         return {

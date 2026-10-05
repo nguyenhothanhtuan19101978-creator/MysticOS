@@ -1,4 +1,4 @@
-﻿export interface ConsensusResult {
+export interface ConsensusResult {
 
     agreement: number;
 
@@ -11,6 +11,8 @@ export class IntelligenceConsensusManager {
 
 
     analyze(inputs: unknown[]): ConsensusResult {
+
+        void inputs;
 
         return {
 

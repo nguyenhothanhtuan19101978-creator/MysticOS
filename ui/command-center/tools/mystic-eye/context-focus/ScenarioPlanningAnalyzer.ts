@@ -1,4 +1,4 @@
-﻿export interface ScenarioAnalysis {
+export interface ScenarioAnalysis {
 
     scenario: string;
 
@@ -13,6 +13,7 @@ export class ScenarioPlanningAnalyzer {
     analyze(
         context: unknown
     ): ScenarioAnalysis {
+        void context;
 
 
         return {

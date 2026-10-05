@@ -8,12 +8,27 @@ describe("Founder Council Runtime", () => {
     const store = new CouncilDecisionMemoryStore();
 
     store.save({
-      id: "decision-001",
-      question: "Should MysticOS activate founder council?",
-      answer: "Approved",
-      source: "Council",
-      createdAt: new Date().toISOString(),
-    });
+  id:
+    "decision-001",
+
+  memberId:
+    "COUNCIL",
+
+  question:
+    "Should MysticOS activate founder council?",
+
+  answer:
+    "Approved",
+
+  evidence:
+    [],
+
+  status:
+    "ACCEPTED",
+
+  createdAt:
+    new Date().toISOString(),
+});
 
     const runtime = new FounderCouncilRuntime(store);
 
@@ -43,12 +58,27 @@ describe("Founder Council Runtime", () => {
     const memory = runtime.start();
 
     memory.save({
-      id: "decision-002",
-      question: "architecture",
-      answer: "approved",
-      source: "Council",
-      createdAt: new Date().toISOString(),
-    });
+  id:
+    "decision-002",
+
+  memberId:
+    "COUNCIL",
+
+  question:
+    "architecture",
+
+  answer:
+    "approved",
+
+  evidence:
+    [],
+
+  status:
+    "ACCEPTED",
+
+  createdAt:
+    new Date().toISOString(),
+});
 
     const records = runtime.current().findByQuestion(
       "architecture",

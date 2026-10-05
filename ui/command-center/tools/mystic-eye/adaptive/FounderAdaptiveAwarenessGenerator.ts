@@ -1,30 +1,40 @@
-﻿/**
- * Mystic Eye Founder Adaptive Awareness Generator
- *
- * MXA-EYE-010.A.4
- */
-
-
 import {
- FounderAdaptiveAwareness
+    FounderAdaptiveAwareness
 }
 from "./FounderAdaptiveAwareness";
 
+
+interface OptimizationInput {
+
+    optimization?: {
+
+        newInterval?: number;
+
+        reason?: string;
+
+    };
+
+}
+
+
+interface AttentionInput {
+
+    attention?: Record<string, unknown>;
+
+}
 
 
 export class FounderAdaptiveAwarenessGenerator {
 
 
-
     generate(
-        optimization:any,
-        attention:any
-    ){
-
+        optimization: OptimizationInput,
+        attention: AttentionInput
+    ): FounderAdaptiveAwareness {
 
 
         const result:
-        FounderAdaptiveAwareness = {
+            FounderAdaptiveAwareness = {
 
 
             source:
@@ -37,7 +47,6 @@ export class FounderAdaptiveAwarenessGenerator {
 
             type:
                 "ADAPTIVE_AWARENESS",
-
 
 
             awareness:
@@ -54,12 +63,10 @@ export class FounderAdaptiveAwarenessGenerator {
                         "UNKNOWN",
 
 
-
                     observationInterval:
                         optimization.optimization?.newInterval
                         ??
                         5000,
-
 
 
                     reason:
@@ -68,25 +75,20 @@ export class FounderAdaptiveAwarenessGenerator {
                         "No optimization"
 
 
-
                 },
-
 
 
             authority:
                 "FOUNDER_REVIEW"
 
 
-
         };
-
 
 
         return result;
 
 
     }
-
 
 
 }

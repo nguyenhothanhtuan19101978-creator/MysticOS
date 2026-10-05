@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Mystic Eye Council Learning Connector
  *
  * MXA-EYE-002.A.4
@@ -9,48 +9,15 @@
  * No decision authority.
  */
 
-
 export class CouncilLearningConnector {
-
-
-    connect(
-        learningPattern:any
-    ){
-
-
+    connect(learningPattern: Record<string, unknown>) {
         return {
-
-
-            source:
-                "MYSTIC_EYE",
-
-
-            target:
-                "COUNCIL_GOVERNANCE",
-
-
-            type:
-                "LEARNING_SIGNAL",
-
-
-
-            status:
-                "OBSERVED",
-
-
-
+            source: "MYSTIC_EYE",
+            target: "COUNCIL_GOVERNANCE",
+            type: "LEARNING_SIGNAL",
+            status: "OBSERVED",
             signal: learningPattern,
-
-
-
-            action:
-                "FOUNDER_REVIEW_REQUIRED"
-
-
+            action: "FOUNDER_REVIEW_REQUIRED",
         };
-
-
     }
-
-
 }

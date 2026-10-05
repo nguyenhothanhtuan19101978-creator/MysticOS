@@ -4,105 +4,78 @@
  * MXA-EYE-009.A.1
  */
 
-
 import {
- TrendPrediction
+    TrendPrediction,
+} from "./TrendPrediction";
+
+interface TrendPredictionTimeline {
+    readonly timeline?: {
+        readonly trend?: string;
+    };
 }
-from "./TrendPrediction";
-
-
 
 export class TrendPredictionEngine {
 
-
-
     predict(
-        timeline:any
-    ){
-
+        timeline: TrendPredictionTimeline
+    ): TrendPrediction {
 
         let futureTrend =
-        "STABLE";
+            "STABLE";
 
-
-
-        if(
+        if (
             timeline.timeline?.trend
             ===
             "DECLINING"
-        ){
+        ) {
 
             futureTrend =
-            "POSSIBLE_DEGRADATION";
-
+                "POSSIBLE_DEGRADATION";
 
         }
 
-
-
-        else if(
+        else if (
             timeline.timeline?.trend
             ===
             "IMPROVING"
-        ){
+        ) {
 
             futureTrend =
-            "POSSIBLE_IMPROVEMENT";
-
+                "POSSIBLE_IMPROVEMENT";
 
         }
-
-
 
         const result:
         TrendPrediction = {
 
-
             source:
                 "MYSTIC_EYE",
-
 
             type:
                 "TREND_PREDICTION",
 
-
-
             prediction:
                 {
-
 
                     currentTrend:
                         timeline.timeline?.trend
                         ??
                         "UNKNOWN",
 
-
                     futureTrend,
-
 
                     confidence:
                         0.7
 
-
-
                 },
-
-
 
             authority:
                 "PERCEPTION_ONLY"
 
-
-
         };
-
-
 
         return result;
 
-
     }
-
-
 
 }

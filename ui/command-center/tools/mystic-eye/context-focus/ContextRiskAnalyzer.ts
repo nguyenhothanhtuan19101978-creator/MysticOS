@@ -1,4 +1,4 @@
-﻿export interface RiskAssessment {
+export interface RiskAssessment {
 
     riskLevel: string;
 
@@ -11,6 +11,8 @@ export class ContextRiskAnalyzer {
 
 
     analyze(input: unknown): RiskAssessment {
+        void input;
+
 
         return {
 

@@ -1,68 +1,69 @@
-﻿/**
- * Mystic Eye Attention Focus Manager
- *
- * MXA-EYE-007.A.2
- */
-
-
 import {
- AttentionFocus
+    AttentionFocus
 }
 from "./AttentionFocus";
 
+
+interface PrioritySignal {
+
+    signal?: {
+
+        anomaly?: boolean;
+
+    };
+
+    priority?: string;
+
+}
 
 
 export class AttentionFocusManager {
 
 
-
     focus(
-        prioritySignal:any
-    ){
-
+        prioritySignal: PrioritySignal
+    ): AttentionFocus {
 
 
         let area =
-        "GENERAL";
+            "GENERAL";
 
 
         let interval =
-        5000;
+            5000;
 
 
-
-        if(
+        if (
             prioritySignal.signal?.anomaly
-        ){
+        ) {
 
             area =
-            "SYSTEM_HEALTH";
+                "SYSTEM_HEALTH";
 
 
             interval =
-            1000;
+                1000;
 
 
         }
 
-        else if(
+        else if (
             prioritySignal.priority === "MEDIUM"
-        ){
+        ) {
 
             area =
-            "RUNTIME";
+                "RUNTIME";
 
 
             interval =
-            3000;
+                3000;
 
 
         }
-
 
 
         const result:
-        AttentionFocus = {
+            AttentionFocus = {
 
 
             source:
@@ -71,7 +72,6 @@ export class AttentionFocusManager {
 
             type:
                 "ATTENTION_FOCUS",
-
 
 
             focus:
@@ -88,25 +88,20 @@ export class AttentionFocusManager {
                     interval
 
 
-
                 },
-
 
 
             authority:
                 "PERCEPTION_ONLY"
 
 
-
         };
-
 
 
         return result;
 
 
     }
-
 
 
 }

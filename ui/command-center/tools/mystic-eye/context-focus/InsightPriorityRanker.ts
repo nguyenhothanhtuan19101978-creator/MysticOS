@@ -1,4 +1,4 @@
-﻿export interface InsightPriority {
+export interface InsightPriority {
 
     priority: number;
 
@@ -11,6 +11,8 @@ export class InsightPriorityRanker {
 
 
     rank(input: unknown): InsightPriority {
+        void input;
+
 
         return {
 

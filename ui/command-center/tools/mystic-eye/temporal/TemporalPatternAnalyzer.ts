@@ -10,19 +10,16 @@
  */
 
 import {
-    TemporalEvidencePattern
-}
-from "./TemporalEvidencePattern";
-
+    TemporalEvidencePattern,
+    TemporalEvidenceTimelineItem,
+} from "./TemporalEvidencePattern";
 
 export class TemporalPatternAnalyzer {
 
-
     analyze(
-        timeline:any[]
+        timeline: readonly TemporalEvidenceTimelineItem[]
     ):
         TemporalEvidencePattern {
-
 
         const states =
             timeline.map(
@@ -30,66 +27,48 @@ export class TemporalPatternAnalyzer {
                     item.state
             );
 
-
-
         let trend:
             string =
                 "UNKNOWN";
 
-
-
-        if(
+        if (
             states.length >= 3
-        ){
-
+        ) {
 
             const first =
                 states[0];
-
 
             const last =
                 states[
                     states.length - 1
                 ];
 
-
-
-            if(
+            if (
                 first !== last
-            ){
+            ) {
 
                 trend =
                     "EVOLVING";
 
-
             }
             else {
-
 
                 trend =
                     "STABLE";
 
-
             }
-
 
         }
 
-
-
         return {
-
 
             source:
                 "MYSTIC_EYE",
 
-
             type:
                 "TEMPORAL_EVIDENCE_PATTERN",
 
-
             timeline,
-
 
             pattern:
                 {
@@ -97,23 +76,16 @@ export class TemporalPatternAnalyzer {
                     observedCount:
                         timeline.length,
 
-
                     temporalTrend:
                         trend
 
-
                 },
-
 
             authority:
                 "PERCEPTION_ONLY"
 
-
-
         };
 
-
     }
-
 
 }

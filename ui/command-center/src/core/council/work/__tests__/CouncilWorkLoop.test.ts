@@ -231,15 +231,7 @@ it("captures the initial request before daily work starts", async () => {
           "daily-work",
         );
 
-        return {
-          kind: "COUNCIL_DAILY_WORK",
-          workId: "WORK-CONTINUITY-001",
-          objective: "Test continuity",
-          checkpoint: "CHECKPOINT-001",
-          capturedAt: new Date().toISOString(),
-          authority: {} as never,
-          nextWork: [],
-        };
+        return createResponse([]);
       });
 
   const loop =
@@ -360,44 +352,34 @@ it("captures the continuation request before the next daily work starts", async 
     .mockImplementationOnce(async () => {
       events.push("daily-work:0");
 
-      return {
-        kind: "COUNCIL_DAILY_WORK",
-        workId: "WORK-CONTINUITY-002",
-        objective: "Test continuation continuity",
-        checkpoint: "CHECKPOINT-002",
-        capturedAt: new Date().toISOString(),
-        authority: {} as never,
-        nextWork: [
-          {
-            id: "CHECKPOINT-002:INSPECT-REALITY",
-            label: "Inspect Reality",
-          },
-        ],
-      };
+      return createResponse([
+  {
+    id: "CHECKPOINT-002:INSPECT-REALITY",
+    title: "Inspect Reality",
+    reason: "Reality inspection is required.",
+    priority: "HIGH",
+    evidenceBasis: [],
+    decisionRequired: true,
+  },
+]);
     })
     .mockImplementationOnce(async () => {
       events.push("daily-work:1");
 
-      return {
-        kind: "COUNCIL_DAILY_WORK",
-        workId: "WORK-CONTINUITY-002/inspect-reality",
-        objective: "Inspect Reality",
-        checkpoint: "CHECKPOINT-002",
-        capturedAt: new Date().toISOString(),
-        authority: {} as never,
-        nextWork: [],
-      };
+      return createResponse([]);
     });
 
   vi.spyOn(
-    councilWorkContinuationExecutor,
-    "execute",
-  ).mockResolvedValueOnce({
-    executed: true,
-    action: "INSPECT-REALITY",
-    realityInspection: undefined,
-  });
-
+  councilWorkContinuationExecutor,
+  "execute",
+).mockResolvedValueOnce({
+  executed: true,
+  action: "INSPECT-REALITY",
+  realityInspection: undefined,
+  realityInspectionReport: null,
+  evidenceWork: null,
+  decisionContext: null,
+});
   const loop =
     new CouncilWorkLoop(
       dailyWork,
@@ -429,15 +411,9 @@ it("captures the continuation request before the next daily work starts", async 
     new CouncilDailyWorkInvocation();
 
   vi.spyOn(dailyWork, "invoke")
-    .mockResolvedValueOnce({
-      kind: "COUNCIL_DAILY_WORK",
-      workId: "WORK-CONTINUITY-003",
-      objective: "Test terminal cleanup",
-      checkpoint: "CHECKPOINT-003",
-      capturedAt: new Date().toISOString(),
-      authority: {} as never,
-      nextWork: [],
-    });
+  .mockResolvedValueOnce(
+    createResponse([]),
+  );
 
   const loop =
     new CouncilWorkLoop(
@@ -468,30 +444,31 @@ it("preserves continuity when max iterations is reached", async () => {
   const dailyWork =
     new CouncilDailyWorkInvocation();
 
-  vi.spyOn(dailyWork, "invoke")
-    .mockResolvedValue({
-      kind: "COUNCIL_DAILY_WORK",
-      workId: "WORK-CONTINUITY-004",
-      objective: "Test max iterations",
-      checkpoint: "CHECKPOINT-004",
-      capturedAt: new Date().toISOString(),
-      authority: {} as never,
-      nextWork: [
-        {
-          id: "CHECKPOINT-004:INSPECT-REALITY",
-          label: "Inspect Reality",
-        },
-      ],
-    });
+ vi.spyOn(dailyWork, "invoke")
+  .mockResolvedValue(
+    createResponse([
+      {
+        id: "CHECKPOINT-002:INSPECT-REALITY",
+        title: "Inspect Reality",
+        reason: "Reality inspection is required.",
+        priority: "HIGH",
+        evidenceBasis: [],
+        decisionRequired: true,
+      },
+    ]),
+  );
 
   vi.spyOn(
     councilWorkContinuationExecutor,
     "execute",
-  ).mockResolvedValue({
-    executed: true,
-    action: "INSPECT-REALITY",
-    realityInspection: undefined,
-  });
+  ).mockResolvedValueOnce({
+  executed: true,
+  action: "INSPECT-REALITY",
+  realityInspection: undefined,
+  realityInspectionReport: null,
+  evidenceWork: null,
+  decisionContext: null,
+});
 
   const loop =
     new CouncilWorkLoop(
@@ -527,20 +504,18 @@ it("preserves continuity when work is blocked", async () => {
     new CouncilDailyWorkInvocation();
 
   vi.spyOn(dailyWork, "invoke")
-    .mockResolvedValue({
-      kind: "COUNCIL_DAILY_WORK",
-      workId: "WORK-CONTINUITY-005",
-      objective: "Test blocked work",
-      checkpoint: "CHECKPOINT-005",
-      capturedAt: new Date().toISOString(),
-      authority: {} as never,
-      nextWork: [
-        {
-          id: "CHECKPOINT-005:UNKNOWN-ACTION",
-          label: "Unknown action",
-        },
-      ],
-    });
+  .mockResolvedValue(
+    createResponse([
+      {
+        id: "CHECKPOINT-005:UNKNOWN-ACTION",
+        title: "Unknown action",
+        reason: "Test unknown continuation action.",
+        priority: "LOW",
+        evidenceBasis: [],
+        decisionRequired: false,
+      },
+    ]),
+  );
 
   const loop =
     new CouncilWorkLoop(
@@ -594,15 +569,7 @@ it("persists the complete initial request for continuity", async () => {
     } as never;
 
   vi.spyOn(dailyWork, "invoke")
-    .mockResolvedValue({
-      kind: "COUNCIL_DAILY_WORK",
-      workId: "WORK-CONTINUITY-006",
-      objective: "Persist complete request",
-      checkpoint: "CHECKPOINT-006",
-      capturedAt: new Date().toISOString(),
-      authority: {} as never,
-      nextWork: [],
-    });
+    .mockResolvedValue(createResponse([]));
 
   const loop =
     new CouncilWorkLoop(
@@ -666,45 +633,36 @@ it("preserves reality inspection in the continuation continuity record", async (
   let invocationCount = 0;
 
   vi.spyOn(dailyWork, "invoke")
-    .mockImplementation(async (request) => {
+    .mockImplementation(async () => {
       invocationCount += 1;
 
       if (invocationCount === 1) {
-        return {
-          kind: "COUNCIL_DAILY_WORK",
-          workId: request.workId,
-          objective: request.objective,
-          checkpoint: request.checkpoint,
-          capturedAt: new Date().toISOString(),
-          authority: {} as never,
-          nextWork: [
-            {
-              id: "CHECKPOINT-007:INSPECT-REALITY",
-              label: "Inspect Reality",
-            },
-          ],
-        };
-      }
+  return createResponse([
+    {
+      id: "CHECKPOINT-007:INSPECT-REALITY",
+      title: "Inspect Reality",
+      reason: "Reality inspection is required.",
+      priority: "HIGH",
+      evidenceBasis: [],
+      decisionRequired: true,
+    },
+  ]);
+}
 
-      return {
-        kind: "COUNCIL_DAILY_WORK",
-        workId: request.workId,
-        objective: request.objective,
-        checkpoint: request.checkpoint,
-        capturedAt: new Date().toISOString(),
-        authority: {} as never,
-        nextWork: [],
-      };
+      return createResponse([]);
     });
 
   vi.spyOn(
     councilWorkContinuationExecutor,
     "execute",
   ).mockResolvedValue({
-    executed: true,
-    action: "INSPECT-REALITY",
-    realityInspection,
-  });
+  executed: true,
+  action: "INSPECT-REALITY",
+  realityInspection: undefined,
+  realityInspectionReport: null,
+  evidenceWork: null,
+  decisionContext: null,
+});
 
   const loop =
     new CouncilWorkLoop(
@@ -770,6 +728,7 @@ it("preserves reality inspection in the continuation continuity record", async (
               decisionRequired:
                 false,
             },
+            
           ]);
 
 

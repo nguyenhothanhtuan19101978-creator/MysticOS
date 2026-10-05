@@ -1,4 +1,4 @@
-﻿export interface ContextQualityScore {
+export interface ContextQualityScore {
 
     score: number;
 
@@ -11,6 +11,8 @@ export class ContextQualityScorer {
 
 
     score(input: unknown): ContextQualityScore {
+        void input;
+
 
         return {
 

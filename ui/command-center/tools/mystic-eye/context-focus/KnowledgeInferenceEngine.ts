@@ -1,4 +1,4 @@
-﻿export interface InferenceResult {
+export interface InferenceResult {
 
     inference: string;
 
@@ -11,6 +11,8 @@ export class KnowledgeInferenceEngine {
 
 
     infer(data: unknown): InferenceResult {
+        void data;
+
 
         return {
 

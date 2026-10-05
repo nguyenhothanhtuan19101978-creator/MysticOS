@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Mystic Eye Runtime Connector
  *
  * MXA-EYE-001.A.3
@@ -9,91 +9,41 @@
  * No decision authority.
  */
 
-
 import fs from "fs";
 
+interface PackageManifest {
+    scripts?: Record<string, unknown>;
+}
+
+function isPackageManifest(value: unknown): value is PackageManifest {
+    return typeof value === "object" && value !== null;
+}
 
 export class RuntimeEyeConnector {
+    observe() {
+        const packageFile = "package.json";
 
+        let scripts: Record<string, unknown> = {};
 
-
-    observe(){
-
-
-        const packageFile =
-            "package.json";
-
-
-
-        let scripts:any = {};
-
-
-
-        if(
-            fs.existsSync(packageFile)
-        ){
-
-
-            const pkg =
-
-            JSON.parse(
-
-                fs.readFileSync(
-                    packageFile,
-                    "utf8"
-                )
-
+        if (fs.existsSync(packageFile)) {
+            const parsed: unknown = JSON.parse(
+                fs.readFileSync(packageFile, "utf8"),
             );
 
-
-            scripts =
-                pkg.scripts ?? {};
-
+            if (isPackageManifest(parsed)) {
+                scripts = parsed.scripts ?? {};
+            }
         }
 
-
-
         return {
-
-
-            source:
-                "RUNTIME_ENVIRONMENT",
-
-
-            status:
-                "OBSERVED",
-
-
-            signals:{
-
-
-                nodeVersion:
-                    process.version,
-
-
-                platform:
-                    process.platform,
-
-
-                availableCommands:
-                    Object.keys(
-                        scripts
-                    ),
-
-
-                buildCommandAvailable:
-                    Boolean(
-                        scripts.build
-                    )
-
-
-            }
-
-
+            source: "RUNTIME_ENVIRONMENT",
+            status: "OBSERVED",
+            signals: {
+                nodeVersion: process.version,
+                platform: process.platform,
+                availableCommands: Object.keys(scripts),
+                buildCommandAvailable: Boolean(scripts.build),
+            },
         };
-
-
     }
-
-
 }

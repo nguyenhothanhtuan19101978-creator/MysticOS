@@ -20,22 +20,18 @@ export class CouncilChallengeProtocol {
         Promise<CouncilChallengeResponse> {
 
         const consultation =
-    await this.gateway.consult({
-
-        requester:
-            request.memberId,
-
-        question:
-            request.question,
-
-        kind:
-            request.type === "VALIDATION"
-                ? "EVIDENCE"
-                : request.type,
-
-        securityContext:
-            request.securityContext,
-    });
+  await this.gateway.consult({
+    requester: request.memberId,
+    question: request.question,
+    kind:
+      request.type === "VALIDATION"
+        ? "EVIDENCE"
+        : request.type,
+    resource:
+      "evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt",
+    securityContext:
+      request.securityContext,
+  });
 
         return {
 

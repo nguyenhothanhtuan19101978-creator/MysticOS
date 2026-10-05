@@ -1,4 +1,4 @@
-﻿export interface ContextRecommendation {
+export interface ContextRecommendation {
 
     recommendation: string;
 
@@ -11,6 +11,8 @@ export class ContextRecommendationModel {
 
 
     generate(input: unknown): ContextRecommendation {
+        void input;
+
 
         return {
 

@@ -1,4 +1,4 @@
-﻿export interface StrategyOutcome {
+export interface StrategyOutcome {
 
     successProbability: number;
 
@@ -13,6 +13,7 @@ export class StrategyOutcomeEvaluator {
     evaluate(
         scenario: unknown
     ): StrategyOutcome {
+        void scenario;
 
 
         return {

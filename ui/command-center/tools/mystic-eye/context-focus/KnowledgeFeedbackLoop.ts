@@ -1,4 +1,4 @@
-﻿export interface KnowledgeFeedback {
+export interface KnowledgeFeedback {
 
     source: string;
 
@@ -13,6 +13,7 @@ export class KnowledgeFeedbackLoop {
     collect(
         result: unknown
     ): KnowledgeFeedback {
+        void result;
 
 
         return {

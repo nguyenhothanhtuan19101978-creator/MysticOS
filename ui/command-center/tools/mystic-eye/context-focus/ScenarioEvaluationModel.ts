@@ -1,4 +1,4 @@
-﻿export interface ScenarioEvaluation {
+export interface ScenarioEvaluation {
 
     scenario: string;
 
@@ -13,6 +13,7 @@ export class ScenarioEvaluationModel {
     evaluate(
         context: unknown
     ): ScenarioEvaluation {
+        void context;
 
 
         return {

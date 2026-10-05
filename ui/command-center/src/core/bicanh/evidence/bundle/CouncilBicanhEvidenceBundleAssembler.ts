@@ -15,145 +15,74 @@ import type {
   CouncilBicanhEvidenceBundleRequest,
 } from "./CouncilBicanhEvidenceBundleContract";
 
-
 export class CouncilBicanhEvidenceBundleAssembler {
-
-
   assemble(
-    request:
-      CouncilBicanhEvidenceBundleRequest,
-
-    content:
-      CouncilBicanhEvidenceContentResponse | null,
-
-    runtime:
-      CouncilBicanhEvidenceRuntimeResponse | null,
-
-    fileEvidence:
-      CouncilBicanhEvidenceRetrievalResponse,
-
-  ):
-    CouncilBicanhEvidenceBundle {
-
-
+    request: CouncilBicanhEvidenceBundleRequest,
+    content: CouncilBicanhEvidenceContentResponse | null,
+    runtime: CouncilBicanhEvidenceRuntimeResponse | null,
+    fileEvidence: CouncilBicanhEvidenceRetrievalResponse,
+  ): CouncilBicanhEvidenceBundle {
     const capturedAt =
       new Date().toISOString();
 
-
-
-    /*
-     * FILE EVIDENCE IS AUTHORITATIVE
-     *
-     * MCK-015:
-     *
-     * GET_FILE_EVIDENCE
-     *        |
-     *        v
-     * real evidence resource
-     *
-     * Content/runtime are observational.
-     */
+    if (!request.resource) {
+      throw new Error(
+        "Council Evidence Bundle requires an evidence resource",
+      );
+    }
 
     const available =
       fileEvidence.available === true;
 
-
-
     const manifestComplete =
       fileEvidence.available === true;
 
-
-
     return {
-
-
       kind:
         "COUNCIL_BICANH_EVIDENCE_BUNDLE",
-
 
       checkpoint:
         request.checkpoint,
 
-
       resource:
-        request.resource!,
-
+        request.resource,
 
       available,
 
-
       capturedAt,
 
-
       content:
-        content,
-
+        content as CouncilBicanhEvidenceContentResponse,
 
       runtime:
-        runtime,
-
+        runtime as CouncilBicanhEvidenceRuntimeResponse,
 
       fileEvidence,
 
-
-      manifest:
-      {
-
+      manifest: {
         kind:
           "COUNCIL_BICANH_EVIDENCE_MANIFEST",
-
 
         checkpoint:
           request.checkpoint,
 
-
         capturedAt,
 
-
-        sources:
-        [
-          ...(content
-            ? [
-                "BICANH_CONTENT",
-              ]
-            : []),
-
-          ...(runtime
-            ? [
-                "BICANH_RUNTIME",
-              ]
-            : []),
-
+        sources: [
+          "BICANH_CONTENT",
+          "BICANH_RUNTIME",
           "BICANH_FILE_EVIDENCE",
         ],
 
-
-        capabilities:
-        [
-          ...(content
-            ? [
-                "GET_CONTENT",
-              ]
-            : []),
-
-          ...(runtime
-            ? [
-                "GET_RUNTIME",
-              ]
-            : []),
-
+        capabilities: [
+          "GET_CONTENT",
+          "GET_RUNTIME",
           "GET_FILE_EVIDENCE",
         ],
 
-
         complete:
           manifestComplete,
-
       },
-
-
     };
-
   }
-
 }

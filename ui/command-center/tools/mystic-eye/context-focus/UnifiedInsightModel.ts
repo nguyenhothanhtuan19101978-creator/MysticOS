@@ -1,4 +1,4 @@
-﻿export interface UnifiedInsight {
+export interface UnifiedInsight {
 
     insight: string;
 
@@ -13,6 +13,7 @@ export class UnifiedInsightModel {
     create(
         knowledge: unknown
     ): UnifiedInsight {
+        void knowledge;
 
 
         return {

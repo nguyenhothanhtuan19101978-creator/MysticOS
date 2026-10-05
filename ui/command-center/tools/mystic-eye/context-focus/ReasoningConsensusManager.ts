@@ -1,4 +1,4 @@
-﻿export interface ReasoningConsensus {
+export interface ReasoningConsensus {
 
     conclusion: string;
 
@@ -13,6 +13,8 @@ export class ReasoningConsensusManager {
     reach(
         evaluations: unknown[]
     ): ReasoningConsensus {
+        void evaluations;
+
 
 
         return {

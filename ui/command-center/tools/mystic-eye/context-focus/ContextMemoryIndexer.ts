@@ -1,4 +1,4 @@
-﻿export interface MemoryIndex {
+export interface MemoryIndex {
 
     id: string;
 
@@ -13,6 +13,8 @@ export class ContextMemoryIndexer {
 
 
     index(context: unknown): MemoryIndex {
+
+        void context;
 
         return {
 

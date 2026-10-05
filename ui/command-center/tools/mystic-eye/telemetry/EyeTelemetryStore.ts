@@ -4,68 +4,46 @@
  * MXA-EYE-004.A.4
  */
 
-
 import {
- EyeTelemetryRecord
-}
-from "./EyeTelemetryRecord";
-
-
+    EyeTelemetryRecord,
+} from "./EyeTelemetryRecord";
 
 export class EyeTelemetryStore {
 
-
     private history:
-    EyeTelemetryRecord[] = [];
-
-
+        EyeTelemetryRecord[] = [];
 
     save(
-        metric:any
-    ){
-
+        metric: Record<string, unknown>
+    ): EyeTelemetryRecord {
 
         const record:
-        EyeTelemetryRecord = {
-
+            EyeTelemetryRecord = {
 
             source:
                 "MYSTIC_EYE_TELEMETRY",
 
-
             timestamp:
                 new Date().toISOString(),
 
-
             metric,
-
 
             status:
                 "STORED"
 
-
         };
-
-
 
         this.history.push(record);
 
-
         return record;
-
 
     }
 
-
-
-    getHistory(){
-
+    getHistory():
+        EyeTelemetryRecord[] {
 
         return this.history;
 
-
     }
-
-
 
 }

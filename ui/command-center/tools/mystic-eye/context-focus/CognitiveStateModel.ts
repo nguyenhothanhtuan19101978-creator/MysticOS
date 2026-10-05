@@ -1,4 +1,4 @@
-﻿export interface CognitiveState {
+export interface CognitiveState {
 
     focusLevel: number;
 
@@ -13,6 +13,8 @@ export class CognitiveStateModel {
     evaluate(
         input: unknown
     ): CognitiveState {
+        void input;
+
 
 
         return {

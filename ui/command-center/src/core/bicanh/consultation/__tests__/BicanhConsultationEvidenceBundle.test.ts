@@ -4,7 +4,6 @@ import {
   it,
 } from "vitest";
 
-
 import {
   bootCommunication,
 } from "../../../kernel/boot/bootCommunication";
@@ -13,10 +12,10 @@ import type {
   CouncilBicanhEvidenceFileProvider,
 } from "../../evidence/retrieval/CouncilBicanhEvidenceFileProvider";
 
-
 import {
   BicanhConsultationGateway,
 } from "../BicanhConsultationGateway";
+
 import {
   createCouncilConsultationTestSecurityContext,
 } from "../channel/__tests__/CouncilConsultationSecurityTestContext";
@@ -24,11 +23,9 @@ import {
 describe(
   "MCK-BI-CANH-CONSULTATION-013.4 — Council Evidence Bundle Consultation",
   () => {
-
     it(
       "Council receives live Evidence Bundle through Bí Cảnh",
       async () => {
-
         document.body.innerHTML = `
           <main>
             <h1>MysticOS</h1>
@@ -38,44 +35,35 @@ describe(
             </button>
           </main>
         `;
+
         const evidenceFileProvider:
-  CouncilBicanhEvidenceFileProvider = {
+          CouncilBicanhEvidenceFileProvider = {
 
-  async capture(resource: string) {
+          async capture(resource: string) {
+            return {
+              available:
+                true,
 
-    return {
+              resource,
 
-      available:
-        true,
+              content:
+                "COUNCIL_EVIDENCE_SENTINEL_001",
 
-      resource,
+              capturedAt:
+                new Date().toISOString(),
+            };
+          },
+        };
 
-      content:
-        "COUNCIL_EVIDENCE_SENTINEL_001",
-
-      capturedAt:
-        new Date().toISOString(),
-
-    };
-
-  },
-
-};
-
-await bootCommunication(
-  evidenceFileProvider,
-);
-
-
-
+        await bootCommunication(
+          evidenceFileProvider,
+        );
 
         const gateway =
           new BicanhConsultationGateway();
 
-
         const result =
           await gateway.consult({
-
             requester:
               "COUNCIL",
 
@@ -84,15 +72,18 @@ await bootCommunication(
 
             kind:
               "EVIDENCE",
+
+            resource:
+              "COUNCIL_EVIDENCE_RESOURCE_001",
+
             securityContext:
-  createCouncilConsultationTestSecurityContext(),
-
+              createCouncilConsultationTestSecurityContext(),
           });
-          console.log(
-  "\n===== COUNCIL 013.4 ACTUAL ANSWER =====\n",
-  result.answer,
-);
 
+        console.log(
+          "\n===== COUNCIL 013.4 ACTUAL ANSWER =====\n",
+          result.answer,
+        );
 
         expect(
           result.source,
@@ -100,13 +91,11 @@ await bootCommunication(
           "BICANH",
         );
 
-
         expect(
           result.references,
         ).toContain(
           "GET_EVIDENCE_BUNDLE",
         );
-
 
         expect(
           result.references,
@@ -114,13 +103,11 @@ await bootCommunication(
           "GET_CONTENT",
         );
 
-
         expect(
           result.references,
         ).toContain(
           "GET_RUNTIME",
         );
-
 
         expect(
           result.references,
@@ -128,43 +115,35 @@ await bootCommunication(
           "GET_FILE_EVIDENCE",
         );
 
-
         expect(
           result.answer,
         ).toContain(
           "LIVE EVIDENCE BUNDLE",
         );
-                expect(
-          result.answer,
-        )
-          .toContain(
-            "LIVE CONTENT:",
-          );
-
 
         expect(
           result.answer,
-        )
-          .toContain(
-            "Council Evidence Bundle",
-          );
-
+        ).toContain(
+          "LIVE CONTENT:",
+        );
 
         expect(
           result.answer,
-        )
-          .toContain(
-            "FILE EVIDENCE CONTENT:",
-          );
-
+        ).toContain(
+          "Council Evidence Bundle",
+        );
 
         expect(
           result.answer,
-        )
-          .toContain(
-            "COUNCIL_EVIDENCE_SENTINEL_001",
-          );
+        ).toContain(
+          "FILE EVIDENCE CONTENT:",
+        );
 
+        expect(
+          result.answer,
+        ).toContain(
+          "COUNCIL_EVIDENCE_SENTINEL_001",
+        );
 
         expect(
           result.answer,
@@ -172,13 +151,11 @@ await bootCommunication(
           "Available: true",
         );
 
-
         expect(
           result.answer,
         ).toContain(
           "Content: true",
         );
-
 
         expect(
           result.answer,
@@ -186,34 +163,18 @@ await bootCommunication(
           "Runtime: true",
         );
 
-
         expect(
           result.answer,
         ).toContain(
           "File Evidence: true",
         );
-        expect(
-  result.answer,
-).toContain(
-  "FILE EVIDENCE CONTENT:",
-);
-
-expect(
-  result.answer,
-).toContain(
-  "COUNCIL_EVIDENCE_SENTINEL_001",
-);
-
-
 
         expect(
           result.answer,
         ).toContain(
           "Complete: true",
         );
-
       },
     );
-
   },
 );

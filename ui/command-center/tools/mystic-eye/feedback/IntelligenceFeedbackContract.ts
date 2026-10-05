@@ -9,31 +9,21 @@
  * No decision authority.
  */
 
-
 export interface IntelligenceFeedbackSignal {
-
 
     source:
         "MYSTIC_BRAIN";
 
-
     target:
         "MYSTIC_EYE";
-
 
     type:
         "ANALYSIS_FEEDBACK";
 
-
-
     result:
-        any;
-
-
+        Record<string, unknown>;
 
     authority:
         "LEARNING_UPDATE_ONLY";
-
-
 
 }

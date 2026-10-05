@@ -13,27 +13,30 @@
 import { AwarenessPatternEvolution } from "../adaptive/AwarenessPatternEvolution";
 import { AwarenessTimeline } from "./AwarenessTimeline";
 
+interface AwarenessHistoryEntry {
+    readonly timestamp: string;
+    readonly pattern: unknown;
+}
 
 export class AwarenessTemporalMemory {
 
-
-    private history: any[] = [];
-
+    private history:
+        AwarenessHistoryEntry[] = [];
 
     record(
         awareness:
             AwarenessPatternEvolution
     ): AwarenessTimeline {
 
-
         this.history.push({
+
             timestamp:
                 new Date().toISOString(),
 
             pattern:
                 awareness.pattern
-        });
 
+        });
 
         return {
 
@@ -49,13 +52,12 @@ export class AwarenessTemporalMemory {
             authority:
                 "PERCEPTION_ONLY"
         };
-    }
 
+    }
 
     getTimeline():
         AwarenessTimeline {
 
-
         return {
 
             source:
@@ -70,6 +72,7 @@ export class AwarenessTemporalMemory {
             authority:
                 "PERCEPTION_ONLY"
         };
+
     }
 
 }

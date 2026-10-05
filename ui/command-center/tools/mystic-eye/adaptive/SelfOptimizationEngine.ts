@@ -1,63 +1,61 @@
-﻿/**
- * Mystic Eye Self Optimization Engine
- *
- * MXA-EYE-010.A.3
- */
-
-
 import {
- SelfOptimizationLoop
+    SelfOptimizationLoop
 }
 from "./SelfOptimizationLoop";
 
+
+interface OptimizationContext {
+
+    interval?: number;
+
+    attention?: string;
+
+}
 
 
 export class SelfOptimizationEngine {
 
 
-
     optimize(
-        context:any
-    ){
+        context: OptimizationContext
+    ): SelfOptimizationLoop {
 
 
         let newInterval =
-        context.interval
-        ??
-        5000;
-
+            context.interval
+            ??
+            5000;
 
 
         let reason =
-        "No optimization needed";
+            "No optimization needed";
 
 
-
-        if(
+        if (
             context.attention
             &&
             context.attention
             ===
             "HIGH"
-        ){
+        ) {
+
 
             newInterval =
-            Math.max(
-                1000,
-                newInterval - 500
-            );
+                Math.max(
+                    1000,
+                    newInterval - 500
+                );
 
 
             reason =
-            "High attention efficiency improvement";
+                "High attention efficiency improvement";
 
 
         }
 
 
-
         const result:
-        SelfOptimizationLoop = {
+            SelfOptimizationLoop = {
 
 
             source:
@@ -66,7 +64,6 @@ export class SelfOptimizationEngine {
 
             type:
                 "SELF_OPTIMIZATION_LOOP",
-
 
 
             optimization:
@@ -85,25 +82,20 @@ export class SelfOptimizationEngine {
                     reason
 
 
-
                 },
-
 
 
             authority:
                 "PERCEPTION_ONLY"
 
 
-
         };
-
 
 
         return result;
 
 
     }
-
 
 
 }

@@ -1,4 +1,4 @@
-﻿/**
+﻿ /**
  * Mystic Eye Perception Snapshot
  *
  * MXA-EYE-001.A.1
@@ -9,24 +9,14 @@
  * No decision authority.
  */
 
-
 export interface PerceptionSnapshot {
+    id: string;
 
+    source: string;
 
-    id:string;
+    observedAt: string;
 
+    signals: unknown;
 
-    source:string;
-
-
-    observedAt:string;
-
-
-    signals:any;
-
-
-    status:
-        "OBSERVED";
-
-
+    status: "OBSERVED";
 }

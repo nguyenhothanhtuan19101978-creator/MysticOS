@@ -1,4 +1,4 @@
-﻿export interface StrategicGuidance {
+export interface StrategicGuidance {
 
     guidance: string;
 
@@ -13,6 +13,7 @@ export class StrategicGuidanceModel {
     generate(
         wisdom: unknown
     ): StrategicGuidance {
+        void wisdom;
 
 
         return {
