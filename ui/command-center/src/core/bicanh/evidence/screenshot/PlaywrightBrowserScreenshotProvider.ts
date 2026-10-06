@@ -315,7 +315,7 @@ export class PlaywrightBrowserScreenshotProvider {
 
  async waitForRenderableSurface(): Promise<void> {
   const page = this.resolvePage();
-  const timeoutMs = 3000;
+  const timeoutMs = 10000;
   const pollIntervalMs = 50;
   const startedAt = Date.now();
   let pollCount = 0;
