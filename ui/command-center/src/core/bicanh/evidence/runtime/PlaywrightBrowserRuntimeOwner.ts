@@ -1,4 +1,4 @@
-import {
+﻿import {
   chromium,
   type Browser,
   type Page,
@@ -195,19 +195,13 @@ export class PlaywrightBrowserRuntimeOwner {
       },
     );
 
-    try {
-      await page.waitForLoadState(
-        "domcontentloaded",
-        {
-          timeout: 5000,
-        },
-      );
-    } catch (error) {
-      console.warn(
-        "=== PLAYWRIGHT RUNTIME: DOMCONTENTLOADED WAIT TIMEOUT ===",
-        error,
-      );
-    }
+    console.log(
+      "=== PLAYWRIGHT RUNTIME: DOMCONTENTLOADED WAIT SKIPPED ===",
+      {
+        reason:
+          "Navigation already completed at commit; runtime inspection reads document.readyState directly.",
+      },
+    );
 
     console.log(
       "=== PLAYWRIGHT RUNTIME: GOTO COMPLETE ===",

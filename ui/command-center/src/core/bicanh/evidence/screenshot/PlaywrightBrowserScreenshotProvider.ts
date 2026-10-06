@@ -455,16 +455,33 @@ console.log(
   "=== REALITY SCREENSHOT: BEFORE CANVAS HIDE ===",
 );
 
-await page.evaluate(() => {
-  const canvas =
-    document.querySelector(
-      'canvas[data-reality-3d-canvas="true"]',
-    );
+const realityCanvas =
+  page.locator(
+    'canvas[data-reality-3d-canvas="true"]',
+  );
 
-  if (canvas instanceof HTMLElement) {
-    canvas.style.visibility = "hidden";
-  }
-});
+const realityCanvasCount =
+  await realityCanvas.count();
+
+if (realityCanvasCount > 0) {
+  await realityCanvas.first().evaluate((canvas) => {
+    const element = canvas as {
+      style: {
+        visibility: string;
+      };
+    };
+
+    element.style.visibility = "hidden";
+  });
+
+  console.log(
+    "=== REALITY SCREENSHOT: CANVAS HIDDEN ===",
+  );
+} else {
+  console.log(
+    "=== REALITY SCREENSHOT: NO REALITY CANVAS ===",
+  );
+}
 
 console.log(
   "=== REALITY SCREENSHOT: CANVAS HIDDEN ===",

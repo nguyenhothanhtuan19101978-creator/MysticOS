@@ -14,358 +14,271 @@ const E2E_BROWSER_TARGET_URL =
 let server: ViteDevServer | null = null;
 let browserServer: ViteDevServer | null = null;
 
+let runtimeUsers = 0;
+let startPromise: Promise<void> | null = null;
+let stopPromise: Promise<void> | null = null;
+
 export async function startViteE2ERuntime(): Promise<void> {
-  if (server || browserServer) {
-    console.log(
-      "=== E2E RUNTIME: START SKIPPED ===",
-      {
-        serverPresent:
-          Boolean(server),
+  runtimeUsers += 1;
 
-        browserServerPresent:
-          Boolean(browserServer),
-      },
-    );
+  console.log("=== E2E RUNTIME: ACQUIRE ===", {
+    runtimeUsers,
+  });
 
+  if (server && browserServer) {
+    console.log("=== E2E RUNTIME: ALREADY ACTIVE ===", {
+      runtimeUsers,
+    });
     return;
   }
 
-  process.env.MYSTICOS_REALITY_TARGET_URL =
-    E2E_BROWSER_TARGET_URL;
+  if (startPromise) {
+    await startPromise;
+    return;
+  }
 
-  console.log(
-    "=== E2E RUNTIME: BEFORE VITE CONFIG IMPORT ===",
-  );
+  startPromise = (async () => {
+    process.env.MYSTICOS_REALITY_TARGET_URL =
+      E2E_BROWSER_TARGET_URL;
 
-  const { default: viteConfig } =
-    await import("../../../vite.config");
+    console.log(
+      "=== E2E RUNTIME: BEFORE VITE CONFIG IMPORT ===",
+    );
 
-  console.log(
-    "=== E2E RUNTIME: VITE CONFIG IMPORT COMPLETE ===",
-  );
+    const { default: viteConfig } =
+      await import("../../../vite.config");
 
-  server =
-    await createServer({
-      ...viteConfig,
+    console.log(
+      "=== E2E RUNTIME: VITE CONFIG IMPORT COMPLETE ===",
+    );
 
-      cacheDir:
-        "node_modules/.vite-e2e-app",
-
-      server: {
-        ...(viteConfig.server ?? {}),
-        host:
-          E2E_HOST,
-        port:
-          E2E_PORT,
-        strictPort:
-          true,
-        hmr:
-          false,
-      },
-    });
-
-  console.log(
-    "=== E2E SERVER 5173 CREATED ===",
-  );
-
-  browserServer =
-    await createServer({
-      root:
-        viteConfig.root,
-
-      plugins: [
-        react(),
-      ],
-
-      cacheDir:
-        "node_modules/.vite-e2e-browser",
-
-      optimizeDeps: {
-        include: [
-          "react",
-          "react-dom",
-          "react-dom/client",
-        ],
-      },
-
-      server: {
-        host:
-          E2E_HOST,
-
-        port:
-          E2E_BROWSER_PORT,
-
-        strictPort:
-          true,
-
-        hmr:
-          false,
-      },
-
-      appType:
-        "spa",
-    });
-
-  console.log(
-    "=== E2E BROWSER SERVER 5174 CREATED ===",
-  );
-
-  browserServer.middlewares.use(
-    (
-      req,
-      res,
-      next,
-    ) => {
-      console.log(
-        "=== E2E BROWSER SERVER REQUEST ===",
-        {
-          method:
-            req.method,
-
-          url:
-            req.url,
+    server =
+      await createServer({
+        ...viteConfig,
+        cacheDir: "node_modules/.vite-e2e-app",
+        server: {
+          ...(viteConfig.server ?? {}),
+          host: E2E_HOST,
+          port: E2E_PORT,
+          strictPort: true,
+          hmr: false,
         },
-      );
+      });
 
-      res.on(
-        "finish",
-        () => {
+    console.log("=== E2E SERVER 5173 CREATED ===");
+
+    browserServer =
+      await createServer({
+        root: viteConfig.root,
+        plugins: [react()],
+        cacheDir: "node_modules/.vite-e2e-browser",
+        optimizeDeps: {
+          include: [
+            "react",
+            "react-dom",
+            "react-dom/client",
+          ],
+        },
+        server: {
+          host: E2E_HOST,
+          port: E2E_BROWSER_PORT,
+          strictPort: true,
+          hmr: false,
+        },
+        appType: "spa",
+      });
+
+    console.log("=== E2E BROWSER SERVER 5174 CREATED ===");
+
+    browserServer.middlewares.use(
+      (req, res, next) => {
+        console.log(
+          "=== E2E BROWSER SERVER REQUEST ===",
+          {
+            method: req.method,
+            url: req.url,
+          },
+        );
+
+        res.on("finish", () => {
           console.log(
             "=== E2E BROWSER SERVER RESPONSE ===",
             {
-              method:
-                req.method,
-
-              url:
-                req.url,
-
-              statusCode:
-                res.statusCode,
+              method: req.method,
+              url: req.url,
+              statusCode: res.statusCode,
             },
           );
-        },
-      );
+        });
 
-      res.on(
-        "close",
-        () => {
+        res.on("close", () => {
           console.log(
             "=== E2E BROWSER SERVER RESPONSE CLOSE ===",
             {
-              method:
-                req.method,
-
-              url:
-                req.url,
-
-              statusCode:
-                res.statusCode,
+              method: req.method,
+              url: req.url,
+              statusCode: res.statusCode,
             },
           );
-        },
-      );
+        });
 
-      next();
-    },
-  );
-
-  console.log(
-    "=== E2E RUNTIME: BEFORE SERVER 5173 LISTEN ===",
-  );
-
-  await server.listen();
-
-  console.log(
-    "=== E2E SERVER 5173 READY ===",
-    {
-      httpServerPresent:
-        Boolean(server.httpServer),
-
-      listening:
-        server.httpServer?.listening,
-    },
-  );
-
-  if (server.httpServer) {
-    server.httpServer.on(
-      "close",
-      () => {
-        console.log(
-          "=== E2E SERVER 5173 HTTP CLOSE EVENT ===",
-        );
+        next();
       },
     );
 
-    server.httpServer.on(
-      "error",
-      (error) => {
-        console.error(
-          "=== E2E SERVER 5173 HTTP ERROR EVENT ===",
-          error,
-        );
-      },
+    console.log(
+      "=== E2E RUNTIME: BEFORE SERVER 5173 LISTEN ===",
     );
-  }
 
-  console.log(
-    "=== E2E RUNTIME: BEFORE BROWSER SERVER 5174 LISTEN ===",
-  );
+    await server.listen();
 
-  await browserServer.listen();
+    console.log("=== E2E SERVER 5173 READY ===", {
+      httpServerPresent: Boolean(server.httpServer),
+      listening: server.httpServer?.listening,
+    });
 
-  console.log(
-    "=== E2E BROWSER SERVER 5174 READY ===",
-    {
-      httpServerPresent:
-        Boolean(browserServer.httpServer),
+    console.log(
+      "=== E2E RUNTIME: BEFORE BROWSER SERVER 5174 LISTEN ===",
+    );
 
-      listening:
-        browserServer.httpServer?.listening,
-    },
-  );
+    await browserServer.listen();
 
-  if (browserServer.httpServer) {
-    browserServer.httpServer.on(
-      "close",
-      () => {
-        console.log(
-          "=== E2E BROWSER SERVER 5174 HTTP CLOSE EVENT ===",
-        );
+    console.log(
+      "=== E2E BROWSER SERVER 5174 READY ===",
+      {
+        httpServerPresent:
+          Boolean(browserServer.httpServer),
+        listening:
+          browserServer.httpServer?.listening,
       },
     );
 
-    browserServer.httpServer.on(
-      "error",
-      (error) => {
-        console.error(
-          "=== E2E BROWSER SERVER 5174 HTTP ERROR EVENT ===",
-          error,
-        );
-      },
-    );
-  }
-
-  console.log(
-    "=== E2E BROWSER TARGET ===",
-    E2E_BROWSER_TARGET_URL,
-  );
-
-  const response =
-    await fetch(
+    console.log(
+      "=== E2E BROWSER TARGET ===",
       E2E_BROWSER_TARGET_URL,
     );
 
-  console.log(
-    "=== E2E BROWSER DIRECT FETCH ===",
-    {
-      status:
-        response.status,
+    const response =
+      await fetch(E2E_BROWSER_TARGET_URL);
 
-      ok:
-        response.ok,
+    console.log(
+      "=== E2E BROWSER DIRECT FETCH ===",
+      {
+        status: response.status,
+        ok: response.ok,
+        url: response.url,
+      },
+    );
 
-      url:
-        response.url,
-    },
-  );
+    console.log(
+      "=== E2E RUNTIME: START COMPLETE ===",
+      {
+        server5173Listening:
+          server.httpServer?.listening,
+        browserServer5174Listening:
+          browserServer.httpServer?.listening,
+      },
+    );
+  })();
 
-  const body =
-    await response.text();
-
-  console.log(
-    "=== E2E BROWSER DIRECT FETCH BODY ===",
-    {
-      length:
-        body.length,
-
-      preview:
-        body.slice(
-          0,
-          300,
-        ),
-    },
-  );
-
-  console.log(
-    "=== E2E RUNTIME: START COMPLETE ===",
-    {
-      server5173Listening:
-        server.httpServer?.listening,
-
-      browserServer5174Listening:
-        browserServer.httpServer?.listening,
-    },
-  );
+  try {
+    await startPromise;
+  } catch (error) {
+    server = null;
+    browserServer = null;
+    runtimeUsers = Math.max(0, runtimeUsers - 1);
+    throw error;
+  } finally {
+    startPromise = null;
+  }
 }
 
 export async function stopViteE2ERuntime(): Promise<void> {
-  console.log(
-    "=== E2E RUNTIME: STOP CALLED ===",
-    {
-      serverPresent:
-        Boolean(server),
+  runtimeUsers = Math.max(0, runtimeUsers - 1);
 
-      browserServerPresent:
-        Boolean(browserServer),
+  console.log("=== E2E RUNTIME: RELEASE ===", {
+    runtimeUsers,
+    serverPresent: Boolean(server),
+    browserServerPresent: Boolean(browserServer),
+  });
 
-      server5173Listening:
-        server?.httpServer?.listening,
+  if (runtimeUsers > 0) {
+    console.log(
+      "=== E2E RUNTIME: STOP SKIPPED — USERS REMAIN ===",
+      {
+        runtimeUsers,
+      },
+    );
+    return;
+  }
 
-      browserServer5174Listening:
-        browserServer?.httpServer?.listening,
-    },
-  );
+  if (stopPromise) {
+    await stopPromise;
+    return;
+  }
 
-  const currentServer =
-    server;
+  const currentServer = server;
+  const currentBrowserServer = browserServer;
 
-  const currentBrowserServer =
-    browserServer;
+  if (!currentServer && !currentBrowserServer) {
+    console.log(
+      "=== E2E RUNTIME: STOP SKIPPED — NOT RUNNING ===",
+    );
+    return;
+  }
 
   server = null;
   browserServer = null;
 
-  if (currentBrowserServer) {
-    console.log(
-      "=== E2E RUNTIME: BEFORE BROWSER SERVER 5174 CLOSE ===",
-      {
-        listening:
-          currentBrowserServer.httpServer?.listening,
-      },
-    );
+  stopPromise = (async () => {
+    console.log("=== E2E RUNTIME: STOP BEGIN ===");
 
-    await currentBrowserServer.close();
+    if (currentBrowserServer) {
+      console.log(
+        "=== E2E RUNTIME: BEFORE BROWSER SERVER 5174 CLOSE ===",
+        {
+          listening:
+            currentBrowserServer.httpServer?.listening,
+        },
+      );
 
-    console.log(
-      "=== E2E RUNTIME: AFTER BROWSER SERVER 5174 CLOSE ===",
-      {
-        listening:
-          currentBrowserServer.httpServer?.listening,
-      },
-    );
+      await currentBrowserServer.close();
+
+      console.log(
+        "=== E2E RUNTIME: AFTER BROWSER SERVER 5174 CLOSE ===",
+        {
+          listening:
+            currentBrowserServer.httpServer?.listening,
+        },
+      );
+    }
+
+    if (currentServer) {
+      console.log(
+        "=== E2E RUNTIME: BEFORE SERVER 5173 CLOSE ===",
+        {
+          listening:
+            currentServer.httpServer?.listening,
+        },
+      );
+
+      await currentServer.close();
+
+      console.log(
+        "=== E2E RUNTIME: AFTER SERVER 5173 CLOSE ===",
+        {
+          listening:
+            currentServer.httpServer?.listening,
+        },
+      );
+    }
+
+    console.log("=== E2E RUNTIME: STOP COMPLETE ===");
+  })();
+
+  try {
+    await stopPromise;
+  } finally {
+    stopPromise = null;
   }
-
-  if (currentServer) {
-    console.log(
-      "=== E2E RUNTIME: BEFORE SERVER 5173 CLOSE ===",
-      {
-        listening:
-          currentServer.httpServer?.listening,
-      },
-    );
-
-    await currentServer.close();
-
-    console.log(
-      "=== E2E RUNTIME: AFTER SERVER 5173 CLOSE ===",
-      {
-        listening:
-          currentServer.httpServer?.listening,
-      },
-    );
-  }
-
-  console.log(
-    "=== E2E RUNTIME: STOP COMPLETE ===",
-  );
 }

@@ -6,10 +6,6 @@ import {
   it,
 } from "vitest";
 
-import {
-  startViteE2ERuntime,
-  stopViteE2ERuntime,
-} from "../../../../../test/e2e/ViteE2ERuntime";
 
 import {
   chromium,
@@ -21,37 +17,7 @@ describe(
   () => {
 
 
-    beforeAll(
-      async () => {
-
-        console.log(
-          "=== BEFORE E2E RUNTIME START ===",
-        );
-
-        await startViteE2ERuntime();
-
-        console.log(
-          "=== AFTER E2E RUNTIME START ===",
-        );
-
-      },
-    );
-
-
-
-    afterAll(
-      async () => {
-
-        console.log(
-          "=== STOP E2E RUNTIME ===",
-        );
-
-        await stopViteE2ERuntime();
-
-      },
-    );
-
-
+    
 
     it(
       "retrieves real evidence file content through GET_FILE_EVIDENCE",
@@ -152,7 +118,25 @@ describe(
           "=== PAGE LOADED ===",
         );
 
+await page.addScriptTag({
+  url:
+    "/src/test/browser/bootstrapCouncilCommunication.ts",
+  type: "module",
+});
 
+console.log(
+  "=== COUNCIL COMMUNICATION BOOTSTRAPPED ===",
+);
+
+await page.addScriptTag({
+  url:
+    "/src/test/browser/bootstrapFounderSecurityContext.ts",
+  type: "module",
+});
+
+console.log(
+  "=== SECURITY CONTEXT BOOTSTRAPPED ===",
+);
 
         console.log(
           "=== CHECK WINDOW BEFORE WAIT ===",
@@ -202,17 +186,7 @@ describe(
 
 
 
-        await page.addScriptTag({
-
-          url:
-            "/src/test/browser/bootstrapFounderSecurityContext.ts",
-
-          type:
-            "module",
-
-        });
-
-
+        
 
         console.log(
           "=== SECURITY CONTEXT BOOTSTRAPPED ===",
