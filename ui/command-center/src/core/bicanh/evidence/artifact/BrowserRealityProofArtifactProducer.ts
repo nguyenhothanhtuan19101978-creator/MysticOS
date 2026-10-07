@@ -6,6 +6,7 @@ import { PlaywrightBrowserScreenshotProvider } from "../screenshot/PlaywrightBro
 import { PlaywrightBrowserRuntimeOwner } from "../runtime/PlaywrightBrowserRuntimeOwner.js";
 import { DefaultBrowserRealityProofArtifactBuilder } from "./BrowserRealityProofArtifactBuilder.js";
 import type { BrowserRealityProofArtifact } from "./BrowserRealityProofArtifactContract.js";
+import type { ScreenshotEvidence } from "../screenshot/ScreenshotEvidenceContract.js";
 import type { RealityEvidence } from "../RealityEvidenceContract.js";
 export interface BrowserRealityProofArtifactProducer {
   produce(): Promise<BrowserRealityProofArtifact>;
@@ -146,13 +147,48 @@ console.log(
   },
 );
 
+const screenshotEvidence: ScreenshotEvidence = {
+  kind: "screenshot",
+
+  imageData:
+    screenshot.imageData,
+
+  mimeType:
+    screenshot.mimeType,
+
+  capturedAt:
+    screenshot.capturedAt,
+
+  source: {
+    url:
+      screenshot.url,
+
+    route:
+      new URL(screenshot.url).pathname,
+
+    title:
+      screenshot.title,
+  },
+
+  viewport: {
+    width:
+      screenshot.viewport.width,
+
+    height:
+      screenshot.viewport.height,
+
+    devicePixelRatio: 1,
+  },
+};
+
 const realityEvidence: RealityEvidence = {
   kind: "REALITY_EVIDENCE",
 
   capturedAt:
     new Date().toISOString(),
 
-  screenshot,
+  screenshot:
+    screenshotEvidence,
 
   content,
 
@@ -168,9 +204,30 @@ const realityEvidence: RealityEvidence = {
     );
 
     const interpretation =
-  this.interpreter.interpret(
-    realityEvidence.screenshot,
-  );
+  this.interpreter.interpret({
+    imageData:
+      realityEvidence.screenshot.imageData,
+
+    mimeType:
+      "image/png",
+
+    url:
+      realityEvidence.screenshot.source.url,
+
+    title:
+      realityEvidence.screenshot.source.title,
+
+    capturedAt:
+      realityEvidence.screenshot.capturedAt,
+
+    viewport: {
+      width:
+        realityEvidence.screenshot.viewport.width,
+
+      height:
+        realityEvidence.screenshot.viewport.height,
+    },
+  });
     const observation =
       this.observer.observe({
         interpretation,

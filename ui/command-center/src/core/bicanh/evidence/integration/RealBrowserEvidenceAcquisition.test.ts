@@ -9,7 +9,7 @@ import {
 import {
   PlaywrightBrowserScreenshotProvider,
 } from "../screenshot/PlaywrightBrowserScreenshotProvider";
-
+import type { ScreenshotEvidence } from "../screenshot/ScreenshotEvidenceContract.js";
 describe("RealBrowserEvidenceAcquisition", () => {
   it("captures screenshot, content, and runtime from the real browser through owned runtime", async () => {
     const runtime =
@@ -37,16 +37,29 @@ describe("RealBrowserEvidenceAcquisition", () => {
       const runtimeEvidence =
         await provider.captureRuntime();
 
-      const realityEvidence: RealityEvidence = {
-        kind: "REALITY_EVIDENCE",
-
-        capturedAt:
-          new Date().toISOString(),
-
-        screenshot,
-        content,
-        runtime: runtimeEvidence,
-      };
+      const screenshotEvidence: ScreenshotEvidence = {
+  kind: "screenshot",
+  imageData: screenshot.imageData,
+  mimeType: screenshot.mimeType,
+  capturedAt: screenshot.capturedAt,
+  source: {
+    url: screenshot.url,
+    route: new URL(screenshot.url).pathname,
+    title: screenshot.title,
+  },
+  viewport: {
+    width: screenshot.viewport.width,
+    height: screenshot.viewport.height,
+    devicePixelRatio: 1,
+  },
+};
+const realityEvidence: RealityEvidence = {
+  kind: "REALITY_EVIDENCE",
+  capturedAt: new Date().toISOString(),
+  screenshot: screenshotEvidence,
+  content,
+  runtime: runtimeEvidence,
+};
 
       expect(
         realityEvidence.kind,

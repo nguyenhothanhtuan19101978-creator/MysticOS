@@ -392,38 +392,14 @@ console.log(
 );
 
 const pageRenderable =
-  await page.evaluate(
-    ({ timeoutMs }) =>
-      new Promise<boolean>((resolve) => {
-        const isReady = () =>
-          document.readyState !== "loading" &&
-          Boolean(document.body);
-
-        if (isReady()) {
-          resolve(true);
-          return;
-        }
-
-        const observer =
-          new MutationObserver(() => {
-            if (isReady()) {
-              observer.disconnect();
-              resolve(true);
-            }
-          });
-
-        observer.observe(document.documentElement, {
-          childList: true,
-          subtree: true,
-        });
-
-        window.setTimeout(() => {
-          observer.disconnect();
-          resolve(false);
-        }, timeoutMs);
-      }),
-    { timeoutMs },
-  );
+  await page
+    .locator("body")
+    .waitFor({
+      state: "attached",
+      timeout: timeoutMs,
+    })
+    .then(() => true)
+    .catch(() => false);
 
 console.log(
   "=== REALITY SCREENSHOT: RENDERABLE PAGE RESULT ===",
