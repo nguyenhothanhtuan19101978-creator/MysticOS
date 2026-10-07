@@ -11,7 +11,7 @@ import type {
 } from "react";
 
 import {
-        useRef
+    useRef
 } from "react";
 
 import type {
@@ -63,22 +63,85 @@ export function MysticReality3DRenderer({
         >
 
             <Canvas
-            onCreated={({ gl }) => {
 
-    const canvas =
-        gl.domElement;
+                onCreated={({ gl }) => {
 
-    canvas.setAttribute(
-        "data-reality-3d-canvas",
-        "true"
-    );
+                    const canvas =
+                        gl.domElement;
 
-    canvas.setAttribute(
-        "data-reality-3d-ready",
-        "true"
-    );
+                    const context =
+                        gl.getContext();
 
-}}
+                    const debugExtension =
+                        context.getExtension(
+                            "WEBGL_debug_renderer_info"
+                        );
+
+                    const debugInfo = {
+
+                        renderer:
+                            debugExtension
+                                ? context.getParameter(
+                                    debugExtension.UNMASKED_RENDERER_WEBGL
+                                )
+                                : null,
+
+                        vendor:
+                            debugExtension
+                                ? context.getParameter(
+                                    debugExtension.UNMASKED_VENDOR_WEBGL
+                                )
+                                : null,
+
+                        version:
+                            context.getParameter(
+                                context.VERSION
+                            ),
+
+                        shadingLanguageVersion:
+                            context.getParameter(
+                                context.SHADING_LANGUAGE_VERSION
+                            ),
+
+                        maxTextureSize:
+                            context.getParameter(
+                                context.MAX_TEXTURE_SIZE
+                            ),
+
+                        maxViewportDims:
+                            context.getParameter(
+                                context.MAX_VIEWPORT_DIMS
+                            ),
+
+                        antialias:
+                            context.getContextAttributes()
+                                ?.antialias,
+
+                        powerPreference:
+                            context.getContextAttributes()
+                                ?.powerPreference,
+
+                        isContextLost:
+                            context.isContextLost()
+
+                    };
+
+                    console.log(
+                        "=== REALITY WEBGL CONTEXT DIAGNOSTIC ===",
+                        debugInfo
+                    );
+
+                    canvas.setAttribute(
+                        "data-reality-3d-canvas",
+                        "true"
+                    );
+
+                    canvas.setAttribute(
+                        "data-reality-3d-ready",
+                        "true"
+                    );
+
+                }}
 
                 camera={{
 

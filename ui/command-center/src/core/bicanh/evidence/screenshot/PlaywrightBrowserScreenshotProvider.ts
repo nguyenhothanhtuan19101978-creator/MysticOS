@@ -190,6 +190,9 @@ const CAPTURE_RUNTIME_SCRIPT = `
       ].join(","),
     ),
   );
+
+
+
 const realityCanvas =
   body?.querySelector(
     'canvas[data-reality-3d-canvas="true"]',
@@ -313,67 +316,156 @@ export class PlaywrightBrowserScreenshotProvider {
     return page;
   }
 
- async waitForRenderableSurface(): Promise<void> {
-  const page = this.resolvePage();
-  const timeoutMs = 10000;
-  const pollIntervalMs = 50;
-  const startedAt = Date.now();
-  let pollCount = 0;
-
-  while (Date.now() - startedAt < timeoutMs) {
-    pollCount += 1;
-
-    const runtime =
-      await page.evaluate(
-        CAPTURE_RUNTIME_SCRIPT,
-      ) as EvidenceRuntimeSnapshot;
+   async waitForRenderableSurface(): Promise<void> {
+    const page = this.resolvePage();
+    const methodStartedAt = Date.now();
 
     console.log(
-      "=== REALITY SCREENSHOT: RENDERABLE POLL ===",
+      "=== REALITY SCREENSHOT: PAGE IDENTITY BEFORE WAIT ===",
       {
-        pollCount,
-        elapsedMs:
-          Date.now() - startedAt,
-
-        hasRenderableSurface:
-          runtime.rendering.hasRenderableSurface,
-
-        reality3D:
-          runtime.rendering.reality3D,
+        url: page.url(),
       },
     );
 
-    if (
-      runtime.rendering.hasRenderableSurface
-    ) {
-      console.log(
-        "=== REALITY SCREENSHOT: RENDERABLE SURFACE READY ===",
-        {
-          pollCount,
-          elapsedMs:
-            Date.now() - startedAt,
-        },
+    const titleStartedAt = Date.now();
+    const title = await page.title();
+
+    console.log(
+      "=== REALITY SCREENSHOT: PAGE TITLE COMPLETE ===",
+      {
+        title,
+        elapsedMs: Date.now() - titleStartedAt,
+        methodElapsedMs: Date.now() - methodStartedAt,
+      },
+    );
+
+    const diagnosticStartedAt = Date.now();
+
+    const diagnostic =
+      await page.evaluate(`
+        (() => ({
+          href: window.location.href,
+          readyState: document.readyState,
+          bodyChildCount: document.body?.children.length ?? 0,
+          rootChildCount:
+            document.getElementById("root")?.children.length ?? 0,
+          canvasCount:
+            document.querySelectorAll("canvas").length,
+          realityCanvasCount:
+            document.querySelectorAll(
+              'canvas[data-reality-3d-canvas="true"]',
+            ).length,
+          realitySurfaceCount:
+            document.querySelectorAll(
+              "[data-reality-3d-surface]",
+            ).length,
+          realityReady:
+            Boolean(
+              document.querySelector(
+                '[data-reality-3d-ready="true"]',
+              ),
+            ),
+        }))()
+      `);
+
+    console.log(
+      "=== REALITY SCREENSHOT: PAGE IDENTITY DOM ===",
+      diagnostic,
+    );
+
+    console.log(
+      "=== REALITY SCREENSHOT: PAGE DIAGNOSTIC COMPLETE ===",
+      {
+        elapsedMs: Date.now() - diagnosticStartedAt,
+        methodElapsedMs: Date.now() - methodStartedAt,
+      },
+    );
+
+    const timeoutMs = 10000;
+    const startedAt = Date.now();
+
+    console.log(
+      "=== REALITY SCREENSHOT: WAIT FOR REALITY SURFACE ===",
+      {
+        timeoutMs,
+        currentUrl: page.url(),
+      },
+    );
+
+    console.log(
+      "=== REALITY SCREENSHOT: BEFORE SURFACE EVALUATE ===",
+      {
+        elapsedMs: Date.now() - startedAt,
+      },
+    );
+
+    const surfaceObserved =
+      await page.evaluate(
+        ({ timeoutMs }) =>
+          new Promise<boolean>((resolve) => {
+            const selector =
+              '[data-reality-3d-surface="true"]';
+
+            const isReady = () =>
+              Boolean(
+                document.querySelector(selector),
+              );
+
+            if (isReady()) {
+              resolve(true);
+              return;
+            }
+
+            const observer =
+              new MutationObserver(() => {
+                if (isReady()) {
+                  observer.disconnect();
+                  resolve(true);
+                }
+              });
+
+            const root =
+              document.getElementById("root") ??
+              document.body;
+
+            observer.observe(root, {
+              childList: true,
+              subtree: true,
+            });
+
+            window.setTimeout(() => {
+              observer.disconnect();
+              resolve(false);
+            }, timeoutMs);
+          }),
+        { timeoutMs },
       );
 
-      return;
+    console.log(
+      "=== REALITY SCREENSHOT: BROWSER DOM OBSERVER RESULT ===",
+      {
+        surfaceObserved,
+        elapsedMs:
+          Date.now() - startedAt,
+      },
+    );
+
+    if (!surfaceObserved) {
+      throw new Error(
+        "REALITY_SURFACE_NOT_PRESENT_IN_PAGE_DOM",
+      );
     }
 
-    await new Promise<void>(
-      (resolve) => {
-        setTimeout(
-          resolve,
-          pollIntervalMs,
-        );
+    console.log(
+      "=== REALITY SCREENSHOT: REALITY SURFACE OBSERVED ===",
+      {
+        elapsedMs:
+          Date.now() - startedAt,
       },
     );
   }
 
-  throw new Error(
-    "REAL_BROWSER_RENDERABLE_SURFACE_TIMEOUT",
-  );
-}
-
-  async captureContent():
+ async captureContent():
     Promise<EvidenceContentSnapshot> {
     const page =
       this.resolvePage();
@@ -386,7 +478,7 @@ export class PlaywrightBrowserScreenshotProvider {
     return result as EvidenceContentSnapshot;
   }
 
-    async capture():
+  async capture():
     Promise<RealBrowserScreenshot> {
     const page =
       this.resolvePage();
@@ -451,46 +543,45 @@ console.log(
     }))()
   `),
 );
-   console.log(
-  "=== REALITY SCREENSHOT: BEFORE CANVAS HIDE ===",
+
+console.log(
+  "=== REALITY SCREENSHOT: BEFORE ADD STYLE TAG ===",
 );
 
-const realityCanvas =
-  page.locator(
-    'canvas[data-reality-3d-canvas="true"]',
-  );
-
-const realityCanvasCount =
-  await realityCanvas.count();
-
-if (realityCanvasCount > 0) {
-  await realityCanvas.first().evaluate((canvas) => {
-    const element = canvas as {
-      style: {
-        visibility: string;
-      };
-    };
-
-    element.style.visibility = "hidden";
-  });
-
-  console.log(
-    "=== REALITY SCREENSHOT: CANVAS HIDDEN ===",
-  );
-} else {
-  console.log(
-    "=== REALITY SCREENSHOT: NO REALITY CANVAS ===",
-  );
-}
+await page.addStyleTag({
+  content: `
+    canvas[data-reality-3d-canvas="true"] {
+      visibility: hidden !important;
+    }
+  `,
+});
+console.log(
+  "=== REALITY SCREENSHOT: AFTER ADD STYLE TAG ===",
+);
 
 console.log(
   "=== REALITY SCREENSHOT: CANVAS HIDDEN ===",
 );
 
+
+console.log(
+  "=== REALITY SCREENSHOT: BEFORE PAGE SCREENSHOT ===",
+  {
+    startedAt: Date.now(),
+  },
+);
+
+const screenshotStartedAt = Date.now();
+
 const buffer =
   await page.screenshot({
     type: "png",
-    fullPage: false,
+    clip: {
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+    },
     timeout: 5000,
   });
 
@@ -498,11 +589,13 @@ console.log(
   "=== REALITY SCREENSHOT: AFTER PAGE SCREENSHOT ===",
   {
     bytes: buffer.length,
+    elapsedMs:
+      Date.now() - screenshotStartedAt,
   },
 );
 
-    const viewport =
-      page.viewportSize();
+const viewport =
+  page.viewportSize();
 
     console.log(
       "=== REALITY SCREENSHOT: AFTER VIEWPORT ===",

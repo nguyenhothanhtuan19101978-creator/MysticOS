@@ -184,8 +184,22 @@ export async function startViteE2ERuntime(): Promise<void> {
   try {
     await startPromise;
   } catch (error) {
+    const failedServer = server;
+    const failedBrowserServer = browserServer;
+
     server = null;
     browserServer = null;
+
+    try {
+      if (failedBrowserServer) {
+        await failedBrowserServer.close();
+      }
+    } finally {
+      if (failedServer) {
+        await failedServer.close();
+      }
+    }
+
     runtimeUsers = Math.max(0, runtimeUsers - 1);
     throw error;
   } finally {

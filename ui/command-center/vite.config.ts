@@ -30,6 +30,7 @@ export default defineConfig({
       targetUrl:
         process.env.MYSTICOS_REALITY_TARGET_URL ??
         "http://localhost:5173/",
+      headless: true,
     }),
   );
 

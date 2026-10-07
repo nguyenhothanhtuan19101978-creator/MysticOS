@@ -57,22 +57,53 @@ export class LiveBrowserRealityProofArtifactProducer
   }
 
   async produce(): Promise<BrowserRealityProofArtifact> {
+  const startedAt = Date.now();
+
   console.log(
-  "=== REALITY PRODUCER: RUNTIME START ===",
-  {
-    targetUrl:
-      process.env.MYSTICOS_REALITY_TARGET_URL,
-  },
-);
+    "=== REALITY PRODUCER: RUNTIME START ===",
+    {
+      targetUrl:
+        process.env.MYSTICOS_REALITY_TARGET_URL,
+      elapsedMs:
+        Date.now() - startedAt,
+    },
+  );
 
   await this.runtime.start();
 
-try {
-  await this.screenshotProvider.waitForRenderableSurface();
+  console.log(
+    "=== REALITY PRODUCER: RUNTIME START COMPLETE ===",
+    {
+      elapsedMs:
+        Date.now() - startedAt,
+    },
+  );
 
-  console.log("=== REALITY PRODUCER: RUNTIME START COMPLETE ===");
+  try {
+    console.log(
+      "=== REALITY PRODUCER: SURFACE WAIT START ===",
+      {
+        elapsedMs:
+          Date.now() - startedAt,
+      },
+    );
+
+    await this.screenshotProvider.waitForRenderableSurface();
+
+    console.log(
+      "=== REALITY PRODUCER: SURFACE WAIT COMPLETE ===",
+      {
+        elapsedMs:
+          Date.now() - startedAt,
+      },
+    );
+
     console.log(
       "=== REALITY PRODUCER: SCREENSHOT START ===",
+      {
+        elapsedMs:
+          Date.now() - startedAt,
+      },
     );
 
     const screenshot =
@@ -80,10 +111,18 @@ try {
 
     console.log(
       "=== REALITY PRODUCER: SCREENSHOT COMPLETE ===",
+      {
+        elapsedMs:
+          Date.now() - startedAt,
+      },
     );
 
     console.log(
       "=== REALITY PRODUCER: CONTENT START ===",
+      {
+        elapsedMs:
+          Date.now() - startedAt,
+      },
     );
 
     const content =
@@ -91,6 +130,10 @@ try {
 
     console.log(
       "=== REALITY PRODUCER: CONTENT COMPLETE ===",
+      {
+        elapsedMs:
+          Date.now() - startedAt,
+      },
     );
 
     const interpretation =
