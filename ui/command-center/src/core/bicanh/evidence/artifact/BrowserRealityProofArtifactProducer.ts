@@ -6,7 +6,7 @@ import { PlaywrightBrowserScreenshotProvider } from "../screenshot/PlaywrightBro
 import { PlaywrightBrowserRuntimeOwner } from "../runtime/PlaywrightBrowserRuntimeOwner.js";
 import { DefaultBrowserRealityProofArtifactBuilder } from "./BrowserRealityProofArtifactBuilder.js";
 import type { BrowserRealityProofArtifact } from "./BrowserRealityProofArtifactContract.js";
-
+import type { RealityEvidence } from "../RealityEvidenceContract.js";
 export interface BrowserRealityProofArtifactProducer {
   produce(): Promise<BrowserRealityProofArtifact>;
 }
@@ -127,7 +127,38 @@ export class LiveBrowserRealityProofArtifactProducer
 
     const content =
       await this.screenshotProvider.captureContent();
+console.log(
+  "=== REALITY PRODUCER: RUNTIME EVIDENCE START ===",
+  {
+    elapsedMs:
+      Date.now() - startedAt,
+  },
+);
 
+const runtimeEvidence =
+  await this.screenshotProvider.captureRuntime();
+
+console.log(
+  "=== REALITY PRODUCER: RUNTIME EVIDENCE COMPLETE ===",
+  {
+    elapsedMs:
+      Date.now() - startedAt,
+  },
+);
+
+const realityEvidence: RealityEvidence = {
+  kind: "REALITY_EVIDENCE",
+
+  capturedAt:
+    new Date().toISOString(),
+
+  screenshot,
+
+  content,
+
+  runtime:
+    runtimeEvidence,
+};
     console.log(
       "=== REALITY PRODUCER: CONTENT COMPLETE ===",
       {
@@ -137,8 +168,9 @@ export class LiveBrowserRealityProofArtifactProducer
     );
 
     const interpretation =
-      this.interpreter.interpret(screenshot);
-
+  this.interpreter.interpret(
+    realityEvidence.screenshot,
+  );
     const observation =
       this.observer.observe({
         interpretation,

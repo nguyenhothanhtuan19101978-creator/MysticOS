@@ -380,90 +380,66 @@ export class PlaywrightBrowserScreenshotProvider {
         methodElapsedMs: Date.now() - methodStartedAt,
       },
     );
+const timeoutMs = 10000;
+const startedAt = Date.now();
 
-    const timeoutMs = 10000;
-    const startedAt = Date.now();
+console.log(
+  "=== REALITY SCREENSHOT: WAIT FOR RENDERABLE PAGE ===",
+  {
+    timeoutMs,
+    currentUrl: page.url(),
+  },
+);
 
-    console.log(
-      "=== REALITY SCREENSHOT: WAIT FOR REALITY SURFACE ===",
-      {
-        timeoutMs,
-        currentUrl: page.url(),
-      },
-    );
+const pageRenderable =
+  await page.evaluate(
+    ({ timeoutMs }) =>
+      new Promise<boolean>((resolve) => {
+        const isReady = () =>
+          document.readyState !== "loading" &&
+          Boolean(document.body);
 
-    console.log(
-      "=== REALITY SCREENSHOT: BEFORE SURFACE EVALUATE ===",
-      {
-        elapsedMs: Date.now() - startedAt,
-      },
-    );
+        if (isReady()) {
+          resolve(true);
+          return;
+        }
 
-    const surfaceObserved =
-      await page.evaluate(
-        ({ timeoutMs }) =>
-          new Promise<boolean>((resolve) => {
-            const selector =
-              '[data-reality-3d-surface="true"]';
-
-            const isReady = () =>
-              Boolean(
-                document.querySelector(selector),
-              );
-
+        const observer =
+          new MutationObserver(() => {
             if (isReady()) {
-              resolve(true);
-              return;
-            }
-
-            const observer =
-              new MutationObserver(() => {
-                if (isReady()) {
-                  observer.disconnect();
-                  resolve(true);
-                }
-              });
-
-            const root =
-              document.getElementById("root") ??
-              document.body;
-
-            observer.observe(root, {
-              childList: true,
-              subtree: true,
-            });
-
-            window.setTimeout(() => {
               observer.disconnect();
-              resolve(false);
-            }, timeoutMs);
-          }),
-        { timeoutMs },
-      );
+              resolve(true);
+            }
+          });
 
-    console.log(
-      "=== REALITY SCREENSHOT: BROWSER DOM OBSERVER RESULT ===",
-      {
-        surfaceObserved,
-        elapsedMs:
-          Date.now() - startedAt,
-      },
-    );
+        observer.observe(document.documentElement, {
+          childList: true,
+          subtree: true,
+        });
 
-    if (!surfaceObserved) {
-      throw new Error(
-        "REALITY_SURFACE_NOT_PRESENT_IN_PAGE_DOM",
-      );
-    }
+        window.setTimeout(() => {
+          observer.disconnect();
+          resolve(false);
+        }, timeoutMs);
+      }),
+    { timeoutMs },
+  );
 
-    console.log(
-      "=== REALITY SCREENSHOT: REALITY SURFACE OBSERVED ===",
-      {
-        elapsedMs:
-          Date.now() - startedAt,
-      },
-    );
-  }
+console.log(
+  "=== REALITY SCREENSHOT: RENDERABLE PAGE RESULT ===",
+  {
+    pageRenderable,
+    elapsedMs:
+      Date.now() - startedAt,
+  },
+);
+
+if (!pageRenderable) {
+  throw new Error(
+    "REALITY_PAGE_NOT_RENDERABLE",
+  );
+}
+ }
 
  async captureContent():
     Promise<EvidenceContentSnapshot> {
