@@ -263,6 +263,118 @@ describe(
     );
 
     it(
+      "rejects evidence work that is not decision-ready",
+      () => {
+        const notReady = {
+          ...evidenceWork,
+          decisionReady: false,
+        } as CouncilBicanhAutonomousEvidenceWorkResponse;
+
+        expect(() =>
+          councilDecisionDemandRequestFormation.form({
+            demand,
+            evidenceWork: notReady,
+          }),
+        ).toThrow(
+          "Council decision demand request formation requires decision-ready evidence work",
+        );
+      },
+    );
+
+    it(
+      "rejects unavailable evidence",
+      () => {
+        const unavailable = {
+          ...evidenceWork,
+          evidenceAvailable: false,
+        } as CouncilBicanhAutonomousEvidenceWorkResponse;
+
+        expect(() =>
+          councilDecisionDemandRequestFormation.form({
+            demand,
+            evidenceWork: unavailable,
+          }),
+        ).toThrow(
+          "Council decision demand request formation requires available evidence",
+        );
+      },
+    );
+
+    it(
+      "rejects conflicting decision readiness between evidence work and context",
+      () => {
+        const conflicting = {
+          ...evidenceWork,
+          decisionReady: true,
+          decisionContext: {
+            ...evidenceWork.decisionContext,
+            decisionReady: false,
+          },
+        } as CouncilBicanhAutonomousEvidenceWorkResponse;
+
+        expect(() =>
+          councilDecisionDemandRequestFormation.form({
+            demand,
+            evidenceWork: conflicting,
+          }),
+        ).toThrow(
+          "Council decision demand readiness does not match evidence decision context",
+        );
+      },
+    );
+
+    it(
+      "rejects incomplete evidence authority",
+      () => {
+        const incompleteAuthority = {
+          ...evidenceWork,
+          authority: {
+            ...evidenceWork.authority!,
+            state: "INCOMPLETE",
+            authoritative: false,
+            complete: false,
+            available: true,
+          },
+        } as CouncilBicanhAutonomousEvidenceWorkResponse;
+
+        expect(() =>
+          councilDecisionDemandRequestFormation.form({
+            demand,
+            evidenceWork: incompleteAuthority,
+          }),
+        ).toThrow(
+          "Council decision demand request formation requires authoritative evidence: INCOMPLETE",
+        );
+      },
+    );
+
+    it(
+      "rejects authority marked authoritative but unavailable",
+      () => {
+        const unavailableAuthority = {
+          ...evidenceWork,
+          authority: {
+            ...evidenceWork.authority!,
+            state: "AUTHORITATIVE",
+            authoritative: true,
+            complete: true,
+            available: false,
+          },
+        } as CouncilBicanhAutonomousEvidenceWorkResponse;
+
+        expect(() =>
+          councilDecisionDemandRequestFormation.form({
+            demand,
+            evidenceWork: unavailableAuthority,
+          }),
+        ).toThrow(
+          "Council decision demand request formation requires available evidence authority",
+        );
+      },
+    );
+
+
+    it(
       "does not infer authority from decision readiness",
       () => {
         const withoutAuthority = {

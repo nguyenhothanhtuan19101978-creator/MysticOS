@@ -45,7 +45,6 @@ export interface CouncilDecisionDemandRequestFormationResult {
 }
 
 export class CouncilDecisionDemandRequestFormation {
-
   form(
     input:
       CouncilDecisionDemandRequestFormationInput,
@@ -75,6 +74,18 @@ export class CouncilDecisionDemandRequestFormation {
       );
     }
 
+    if (!evidenceWork.workingMemoryEntry) {
+      throw new Error(
+        "Council decision demand request formation requires working memory entry",
+      );
+    }
+
+    if (!evidenceWork.decisionContext) {
+      throw new Error(
+        "Council decision demand request formation requires evidence decision context",
+      );
+    }
+
     if (
       demand.requester.trim() !==
       evidenceWork.workingMemoryEntry.requester.trim()
@@ -93,12 +104,57 @@ export class CouncilDecisionDemandRequestFormation {
       );
     }
 
+    if (evidenceWork.decisionReady !== true) {
+      throw new Error(
+        "Council decision demand request formation requires decision-ready evidence work",
+      );
+    }
+
+    if (evidenceWork.evidenceAvailable !== true) {
+      throw new Error(
+        "Council decision demand request formation requires available evidence",
+      );
+    }
+
+    if (
+      evidenceWork.decisionContext.decisionReady !==
+      evidenceWork.decisionReady
+    ) {
+      throw new Error(
+        "Council decision demand readiness does not match evidence decision context",
+      );
+    }
+
     const authority =
       evidenceWork.authority;
 
     if (!authority) {
       throw new Error(
         "Council decision demand request formation requires evidence authority",
+      );
+    }
+
+    if (authority.state !== "AUTHORITATIVE") {
+      throw new Error(
+        `Council decision demand request formation requires authoritative evidence: ${authority.state}`,
+      );
+    }
+
+    if (authority.authoritative !== true) {
+      throw new Error(
+        "Council decision demand request formation requires authoritative evidence",
+      );
+    }
+
+    if (authority.complete !== true) {
+      throw new Error(
+        "Council decision demand request formation requires complete evidence",
+      );
+    }
+
+    if (authority.available !== true) {
+      throw new Error(
+        "Council decision demand request formation requires available evidence authority",
       );
     }
 
@@ -110,6 +166,12 @@ export class CouncilDecisionDemandRequestFormation {
         realityInspection:
           null,
       });
+
+    if (decisionContext.decisionReady !== true) {
+      throw new Error(
+        "Council decision demand request formation produced a context that is not decision-ready",
+      );
+    }
 
     const formed =
       councilDecisionRequestFormation.form({
