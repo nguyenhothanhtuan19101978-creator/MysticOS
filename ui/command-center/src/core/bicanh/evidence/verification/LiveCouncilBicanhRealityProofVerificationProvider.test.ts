@@ -135,7 +135,7 @@ const verification:
     reasons: [
       "REALITY_PROOF_VERIFIED",
     ],
-  };
+};
 
 
 const produce =
@@ -144,12 +144,14 @@ const produce =
       Promise<BrowserRealityProofArtifact>
   >();
 
+
 const fingerprintArtifact =
   vi.fn<
     (
       artifact: BrowserRealityProofArtifact,
     ) => BrowserRealityProofFingerprint
   >();
+
 
 const verify =
   vi.fn<
@@ -198,58 +200,20 @@ describe(
           new LiveCouncilBicanhRealityProofVerificationProvider({
             expectedFingerprint:
               "expected-fingerprint",
+
+            artifactProducer: {
+              produce,
+            },
+
+            fingerprintAuthority: {
+              fingerprint:
+                fingerprintArtifact,
+            },
+
+            verificationLifecycle: {
+              verify,
+            },
           });
-
-        (
-          provider as unknown as {
-            artifactProducer: {
-              produce: typeof produce;
-            };
-
-            fingerprintAuthority: {
-              fingerprint: typeof fingerprintArtifact;
-            };
-
-            verificationLifecycle: {
-              verify: typeof verify;
-            };
-          }
-        ).artifactProducer.produce =
-          produce;
-
-        (
-          provider as unknown as {
-            artifactProducer: {
-              produce: typeof produce;
-            };
-
-            fingerprintAuthority: {
-              fingerprint: typeof fingerprintArtifact;
-            };
-
-            verificationLifecycle: {
-              verify: typeof verify;
-            };
-          }
-        ).fingerprintAuthority.fingerprint =
-          fingerprintArtifact;
-
-        (
-          provider as unknown as {
-            artifactProducer: {
-              produce: typeof produce;
-            };
-
-            fingerprintAuthority: {
-              fingerprint: typeof fingerprintArtifact;
-            };
-
-            verificationLifecycle: {
-              verify: typeof verify;
-            };
-          }
-        ).verificationLifecycle.verify =
-          verify;
 
         const result =
           await provider.verify(
@@ -284,52 +248,76 @@ describe(
           );
       },
     );
-    it("returns null when no external expected fingerprint is configured", async () => {
-  const original =
-    process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
 
-  delete process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
 
-  try {
-    const provider =
-      new LiveCouncilBicanhRealityProofVerificationProvider({
-        artifactProducer: {
-          produce: async () => {
-            throw new Error(
-              "Artifact production must not start without verification authority",
-            );
-          },
-        },
-        fingerprintAuthority: {
-          fingerprint: () => {
-            throw new Error(
-              "Fingerprint authority must not be invoked without verification authority",
-            );
-          },
-        },
-        verificationLifecycle: {
-          verify: () => {
-            throw new Error(
-              "Verification lifecycle must not start without verification authority",
-            );
-          },
-        },
-      });
+    it(
+      "returns null when no external expected fingerprint is configured",
+      async () => {
 
-    const result = await provider.verify(
-      "http://127.0.0.1:5173/",
+        const original =
+          process.env
+            .MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
+
+        delete
+          process.env
+            .MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
+
+        try {
+
+          const provider =
+            new LiveCouncilBicanhRealityProofVerificationProvider({
+              artifactProducer: {
+                produce: async () => {
+                  throw new Error(
+                    "Artifact production must not start without verification authority",
+                  );
+                },
+              },
+
+              fingerprintAuthority: {
+                fingerprint: () => {
+                  throw new Error(
+                    "Fingerprint authority must not be invoked without verification authority",
+                  );
+                },
+              },
+
+              verificationLifecycle: {
+                verify: () => {
+                  throw new Error(
+                    "Verification lifecycle must not start without verification authority",
+                  );
+                },
+              },
+            });
+
+          const result =
+            await provider.verify(
+              "http://127.0.0.1:5173/",
+            );
+
+          expect(
+            result,
+          )
+            .toBeNull();
+
+        } finally {
+
+          if (
+            original === undefined
+          ) {
+            delete
+              process.env
+                .MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
+          } else {
+            process.env
+              .MYSTICOS_REALITY_EXPECTED_FINGERPRINT =
+              original;
+          }
+        }
+      },
     );
 
-    expect(result).toBeNull();
-  } finally {
-    if (original === undefined) {
-      delete process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
-    } else {
-      process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT =
-        original;
-    }
-  }
-});
 
     it(
       "does not derive the expected fingerprint from the captured artifact",
@@ -339,58 +327,20 @@ describe(
           new LiveCouncilBicanhRealityProofVerificationProvider({
             expectedFingerprint:
               "externally-configured-fingerprint",
+
+            artifactProducer: {
+              produce,
+            },
+
+            fingerprintAuthority: {
+              fingerprint:
+                fingerprintArtifact,
+            },
+
+            verificationLifecycle: {
+              verify,
+            },
           });
-
-        (
-          provider as unknown as {
-            artifactProducer: {
-              produce: typeof produce;
-            };
-
-            fingerprintAuthority: {
-              fingerprint: typeof fingerprintArtifact;
-            };
-
-            verificationLifecycle: {
-              verify: typeof verify;
-            };
-          }
-        ).artifactProducer.produce =
-          produce;
-
-        (
-          provider as unknown as {
-            artifactProducer: {
-              produce: typeof produce;
-            };
-
-            fingerprintAuthority: {
-              fingerprint: typeof fingerprintArtifact;
-            };
-
-            verificationLifecycle: {
-              verify: typeof verify;
-            };
-          }
-        ).fingerprintAuthority.fingerprint =
-          fingerprintArtifact;
-
-        (
-          provider as unknown as {
-            artifactProducer: {
-              produce: typeof produce;
-            };
-
-            fingerprintAuthority: {
-              fingerprint: typeof fingerprintArtifact;
-            };
-
-            verificationLifecycle: {
-              verify: typeof verify;
-            };
-          }
-        ).verificationLifecycle.verify =
-          verify;
 
         await provider.verify(
           "http://127.0.0.1:5173/",

@@ -42,9 +42,9 @@ import type {
 export interface LiveCouncilBicanhRealityProofVerificationProviderOptions {
   readonly targetUrl?: string;
   readonly headless?: boolean;
- readonly expectedFingerprint?: string;
+  readonly expectedFingerprint?: string;
 
-readonly expectedFingerprintResolver?:
+  readonly expectedFingerprintResolver?:
   RealityProofExpectedFingerprintResolver;
 
   readonly artifactProducer?:
@@ -86,8 +86,9 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       });
 
     this.fingerprintAuthority =
-      options.fingerprintAuthority ??
-      new Sha256BrowserRealityProofFingerprint();
+      this.fingerprintAuthority =
+  options.fingerprintAuthority ??
+  new Sha256BrowserRealityProofFingerprint();
 
     this.verificationLifecycle =
       options.verificationLifecycle ??

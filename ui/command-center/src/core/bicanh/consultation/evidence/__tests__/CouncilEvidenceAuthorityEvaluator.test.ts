@@ -224,7 +224,80 @@ describe(
 
       },
     );
+    it(
+  "rejects evidence when Reality Proof verification is rejected",
+  () => {
+    const result =
+      councilEvidenceAuthorityEvaluator.evaluate(
+        createBundle({
+          realityProofVerification: {
+            kind:
+              "DURABLE_REALITY_PROOF_VERIFICATION",
 
+            verified:
+              false,
+
+            integrityValid:
+              false,
+
+            proofValid:
+              false,
+
+            fingerprint:
+              "actual-fingerprint",
+
+            expectedFingerprint:
+              "expected-fingerprint",
+
+            reasons:
+              [
+                "INTEGRITY_INVALID",
+                "PROOF_INVALID",
+                "REALITY_PROOF_REJECTED",
+              ],
+
+            verifiedAt:
+              new Date().toISOString(),
+          } as CouncilBicanhEvidenceBundle["realityProofVerification"],
+        }),
+      );
+
+    expect(
+      result.state,
+    )
+      .toBe(
+        "INCOMPLETE",
+      );
+
+    expect(
+      result.authoritative,
+    )
+      .toBe(
+        false,
+      );
+
+    expect(
+      result.complete,
+    )
+      .toBe(
+        false,
+      );
+
+    expect(
+      result.available,
+    )
+      .toBe(
+        true,
+      );
+
+    expect(
+      result.reasons,
+    )
+      .toContain(
+        "BICANH_REALITY_PROOF_REJECTED",
+      );
+  },
+);
 
     it(
       "accepts complete BÃ­ Cáº£nh evidence as authoritative",

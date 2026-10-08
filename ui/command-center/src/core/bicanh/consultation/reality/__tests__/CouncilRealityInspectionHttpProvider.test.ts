@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type {
   BrowserRealityProofArtifact,
@@ -76,4 +76,15 @@ describe("Council reality inspection HTTP provider", () => {
 
     fetchMock.mockRestore();
   });
+  it("fails closed when Reality Inspection HTTP is unavailable", async () => {
+  vi.spyOn(globalThis, "fetch").mockRejectedValue(
+    new Error("ECONNREFUSED"),
+  );
+
+  const provider = new CouncilRealityInspectionHttpProvider();
+
+  await expect(provider.inspect()).rejects.toThrow(
+    "Council Reality Inspection HTTP provider unavailable and fallback is disabled.",
+  );
+});
 });

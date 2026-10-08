@@ -26,8 +26,7 @@ export class CouncilRealityInspectionHttpProvider
       "http://127.0.0.1:5173";
 
     this.allowFallback =
-      options.allowFallback ?? true;
-
+  options.allowFallback ?? false;
     this.endpoint =
       `${baseUrl.replace(/\/$/, "")}/__mysticos/council/reality-inspection`;
   }
