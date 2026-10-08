@@ -86,8 +86,7 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       });
 
     this.fingerprintAuthority =
-      this.fingerprintAuthority =
-  options.fingerprintAuthority ??
+        options.fingerprintAuthority ??
   new Sha256BrowserRealityProofFingerprint();
 
     this.verificationLifecycle =
