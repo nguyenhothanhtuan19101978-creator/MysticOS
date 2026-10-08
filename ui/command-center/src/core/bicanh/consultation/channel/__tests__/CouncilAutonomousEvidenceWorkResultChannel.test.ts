@@ -1,217 +1,178 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { describe, expect, it } from "vitest";
 
-import {
-  bootCommunication,
-} from "../../../../kernel/boot/bootCommunication";
+import { bootCommunication } from "../../../../kernel/boot/bootCommunication";
 
-import {
-  queryBus,
-} from "../../../../communication";
+import { queryBus } from "../../../../communication";
 
-import {
-  CouncilConsultationChannel,
-} from "../CouncilConsultationChannel";
+import { CouncilConsultationChannel } from "../CouncilConsultationChannel";
 
-import {
-  COUNCIL_AUTONOMOUS_EVIDENCE_WORK_QUERY,
-} from "../CouncilConsultationChannelContract";
+import { COUNCIL_AUTONOMOUS_EVIDENCE_WORK_QUERY } from "../CouncilConsultationChannelContract";
 
-import {
-  createCouncilConsultationTestSecurityContext,
-} from "./CouncilConsultationSecurityTestContext";
+import { createCouncilConsultationTestSecurityContext } from "./CouncilConsultationSecurityTestContext";
 
-import type {
-  CouncilAutonomousEvidenceWorkChannelResponse,
-} from "../CouncilConsultationChannelContract";
+import type { CouncilAutonomousEvidenceWorkChannelResponse } from "../CouncilConsultationChannelContract";
 
-import {
-  NodeCouncilBicanhEvidenceFileProvider,
-} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+import { NodeCouncilBicanhEvidenceFileProvider } from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
-describe(
-  "MCK-BI-CANH-CONSULTATION-015.6 � Council Autonomous Evidence Work Result Channel",
-  () => {
+import type { CouncilBicanhRealityProofVerificationProvider } from "../../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
 
-    it(
-      "routes autonomous evidence work through the live Council ? B� C?nh consultation channel",
-      async () => {
+import type { DurableRealityProofVerification } from "../../../evidence/verification/DurableRealityProofVerificationContract";
 
-        await bootCommunication(
-  new NodeCouncilBicanhEvidenceFileProvider(),
-);
+describe("MCK-BI-CANH-CONSULTATION-015.6 — Council Autonomous Evidence Work Result Channel", () => {
+  it("routes autonomous evidence work through the live Council → Bí Cảnh consultation channel", async () => {
+    await bootCommunication(new NodeCouncilBicanhEvidenceFileProvider());
 
-        const channel =
-          new CouncilConsultationChannel();
+    const channel = new CouncilConsultationChannel();
 
-        channel.register();
+    channel.register();
 
-        const securityContext =
-          createCouncilConsultationTestSecurityContext();
+    const securityContext = createCouncilConsultationTestSecurityContext();
 
-        const result =
-          await queryBus.executeAsync<
-            CouncilAutonomousEvidenceWorkChannelResponse
-          >({
+    const result =
+      await queryBus.executeAsync<CouncilAutonomousEvidenceWorkChannelResponse>(
+        {
+          name: COUNCIL_AUTONOMOUS_EVIDENCE_WORK_QUERY,
 
-            name:
-              COUNCIL_AUTONOMOUS_EVIDENCE_WORK_QUERY,
+          payload: {
+            requester: "COUNCIL",
 
-            payload: {
+            workId: "MCK-015.6-WORK-001",
 
-              requester:
-                "COUNCIL",
+            objective: "Verify autonomous evidence work result",
 
-              workId:
-                "MCK-015.6-WORK-001",
+            checkpoint: "MCK-BI-CANH-CONSULTATION-015.6",
 
-              objective:
-                "Verify autonomous evidence work result",
+            question: "Dashboard hiện tại có trạng thái gì?",
 
-              checkpoint:
-                "MCK-BI-CANH-CONSULTATION-015.6",
+            securityContext,
+          },
+        },
+      );
 
-              question:
-                "Dashboard hi?n t?i c� tr?ng th�i g�?",
+    expect(result).toBeDefined();
 
-              securityContext,
+    expect(result.work).toBeDefined();
 
-            },
+    expect(result.work.kind).toBe("COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK");
 
-          });
+    expect(result.work.workId).toBe("MCK-015.6-WORK-001");
 
-
-        expect(result)
-          .toBeDefined();
-
-        expect(result.work)
-          .toBeDefined();
-
-
-        expect(result.work.kind)
-          .toBe(
-            "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK",
-          );
-
-
-        expect(result.work.workId)
-          .toBe(
-            "MCK-015.6-WORK-001",
-          );
-
-
-        expect(result.work.objective)
-          .toBe(
-            "Verify autonomous evidence work result",
-          );
-
-
-        expect(result.work.checkpoint)
-          .toBe(
-            "MCK-BI-CANH-CONSULTATION-015.6",
-          );
-
-
-        expect(result.work.decisionContext)
-          .toBeDefined();
-
-
-        expect(result.work.workingMemoryEntry)
-          .toBeDefined();
-
-
-        expect(result.work.lifecycle)
-          .toBeDefined();
-
-
-        expect(result.work.lifecycle.status)
-          .toBe(
-            "COMPLETED",
-          );
-
-
-        expect(result.work.createdAt)
-          .toBeDefined();
-
-
-        expect(result.work.summary)
-          .toBeDefined();
-
-
-        expect(result.security)
-          .toBeDefined();
-
-
-        expect(result.security.allowed)
-          .toBe(true);
-
-
-        console.log(
-          "=== COUNCIL AUTONOMOUS EVIDENCE WORK RESULT ===",
-        );
-
-
-        console.log(
-          JSON.stringify(
-            result,
-            null,
-            2,
-          ),
-        );
-
-      },
+    expect(result.work.objective).toBe(
+      "Verify autonomous evidence work result",
     );
 
+    expect(result.work.checkpoint).toBe("MCK-BI-CANH-CONSULTATION-015.6");
 
-    it(
-      "denies autonomous evidence work when the security boundary rejects the request",
-      async () => {
+    expect(result.work.decisionContext).toBeDefined();
 
-        await bootCommunication(
-  new NodeCouncilBicanhEvidenceFileProvider(),
-);
-        const channel =
-          new CouncilConsultationChannel();
+    expect(result.work.workingMemoryEntry).toBeDefined();
 
-        channel.register();
+    expect(result.work.lifecycle).toBeDefined();
 
-        const deniedContext =
-          createCouncilConsultationTestSecurityContext([]);
+    expect(result.work.lifecycle.status).toBe("COMPLETED");
 
+    expect(result.work.createdAt).toBeDefined();
 
-        await expect(
-          channel.requestAutonomousEvidenceWork({
+    expect(result.work.summary).toBeDefined();
 
-            requester:
-              "COUNCIL",
+    expect(result.security).toBeDefined();
 
-            workId:
-              "MCK-015.6-WORK-DENIED",
+    expect(result.security.allowed).toBe(true);
 
-            objective:
-              "Denied autonomous evidence work",
+    console.log("=== COUNCIL AUTONOMOUS EVIDENCE WORK RESULT ===");
 
-            checkpoint:
-              "MCK-BI-CANH-CONSULTATION-015.6-DENIED",
+    console.log(JSON.stringify(result, null, 2));
+  });
 
-            question:
-              "Should this be denied?",
+  it("fails closed when Reality Proof verification is rejected", async () => {
+    const rejectedRealityProof: DurableRealityProofVerification = {
+      kind: "DURABLE_REALITY_PROOF_VERIFICATION",
 
-            securityContext:
-              deniedContext,
+      verified: false,
 
-          }),
-        )
-          .rejects
-          .toThrow(
-            "Council autonomous evidence work denied by security boundary",
-          );
+      integrityValid: false,
 
-      },
+      proofValid: true,
+
+      fingerprint: "actual-reality-proof",
+
+      expectedFingerprint: "expected-reality-proof",
+
+      verifiedAt: "2026-10-08T00:00:00.000Z",
+
+      reasons: ["REALITY_PROOF_REJECTED"],
+    };
+
+    const realityProofVerificationProvider: CouncilBicanhRealityProofVerificationProvider =
+      {
+        verify: async () => rejectedRealityProof,
+      };
+
+    await bootCommunication(
+      new NodeCouncilBicanhEvidenceFileProvider(),
+      undefined,
+      undefined,
+      undefined,
+      realityProofVerificationProvider,
     );
 
-  },
-);
+    const channel = new CouncilConsultationChannel(
+      undefined,
+      realityProofVerificationProvider,
+    );
+
+    channel.register();
+
+    const securityContext = createCouncilConsultationTestSecurityContext();
+
+    await expect(
+      queryBus.executeAsync<CouncilAutonomousEvidenceWorkChannelResponse>({
+        name: COUNCIL_AUTONOMOUS_EVIDENCE_WORK_QUERY,
+
+        payload: {
+          requester: "COUNCIL",
+
+          workId: "MCK-015.6-WORK-REALITY-REJECTED",
+
+          objective: "Reject non-authoritative Reality Proof",
+
+          checkpoint: "MCK-BI-CANH-CONSULTATION-015.6-REALITY",
+
+          question: "Is the current Reality Proof authoritative?",
+
+          securityContext,
+        },
+      }),
+    ).rejects.toThrow(
+      "Council autonomous evidence work requires authoritative evidence bundle",
+    );
+  });
+
+  it("denies autonomous evidence work when the security boundary rejects the request", async () => {
+    await bootCommunication(new NodeCouncilBicanhEvidenceFileProvider());
+
+    const channel = new CouncilConsultationChannel();
+
+    channel.register();
+
+    const deniedContext = createCouncilConsultationTestSecurityContext([]);
+
+    await expect(
+      channel.requestAutonomousEvidenceWork({
+        requester: "COUNCIL",
+
+        workId: "MCK-015.6-WORK-DENIED",
+
+        objective: "Denied autonomous evidence work",
+
+        checkpoint: "MCK-BI-CANH-CONSULTATION-015.6-DENIED",
+
+        question: "Should this be denied?",
+
+        securityContext: deniedContext,
+      }),
+    ).rejects.toThrow(
+      "Council autonomous evidence work denied by security boundary",
+    );
+  });
+});

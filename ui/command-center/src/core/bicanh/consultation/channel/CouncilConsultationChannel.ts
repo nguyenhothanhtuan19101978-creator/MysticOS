@@ -1,13 +1,8 @@
-
 import { queryBus } from "../../../communication";
 
-import {
-  CouncilBicanhConsultationInvocation,
-} from "../invocation/CouncilBicanhConsultationInvocation";
+import { CouncilBicanhConsultationInvocation } from "../invocation/CouncilBicanhConsultationInvocation";
 
-import type {
-  CouncilBicanhConsultationInvocationRequest,
-} from "../invocation/CouncilBicanhConsultationInvocationContract";
+import type { CouncilBicanhConsultationInvocationRequest } from "../invocation/CouncilBicanhConsultationInvocationContract";
 
 import {
   COUNCIL_BICANH_CONSULTATION_QUERY,
@@ -27,69 +22,55 @@ import type {
   CouncilAutonomousEvidenceWorkProvenanceChannelResponse,
 } from "./CouncilConsultationChannelContract";
 
-import {
-  CouncilBicanhEvidenceRetrievalSurface,
-} from "../evidence/CouncilBicanhEvidenceRetrievalSurface";
+import { CouncilBicanhEvidenceRetrievalSurface } from "../evidence/CouncilBicanhEvidenceRetrievalSurface";
 
-import {
-  CouncilEvidenceRequestInvocation,
-} from "../evidence/CouncilEvidenceRequestInvocation";
+import { CouncilEvidenceRequestInvocation } from "../evidence/CouncilEvidenceRequestInvocation";
 
-import {
-  CouncilBicanhAutonomousEvidenceWorkInvocation,
-} from "../evidence/CouncilBicanhAutonomousEvidenceWorkInvocation";
+import { CouncilBicanhAutonomousEvidenceWorkInvocation } from "../evidence/CouncilBicanhAutonomousEvidenceWorkInvocation";
 
-import {
-  CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation,
-} from "../evidence/CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation";
+import { CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation } from "../evidence/CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation";
 
-import {
-  securityEnforcementChain,
-} from "../../../security";
-import type {
-  CouncilBicanhCodeEvidenceProvider,
-} from "../../evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
+import { securityEnforcementChain } from "../../../security";
+import type { CouncilBicanhCodeEvidenceProvider } from "../../evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
 
-import {
-  isCouncilEvidenceRequest,
-} from "../CouncilConsultationSemanticRouting";
+import type { CouncilBicanhRealityProofVerificationProvider } from "../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
+
+import { isCouncilEvidenceRequest } from "../CouncilConsultationSemanticRouting";
 
 export class CouncilConsultationChannel {
-
-  private readonly invocation =
-    new CouncilBicanhConsultationInvocation();
-
+  private readonly invocation = new CouncilBicanhConsultationInvocation();
 
   private readonly evidenceSurface =
     new CouncilBicanhEvidenceRetrievalSurface();
 
+  private readonly evidenceRequestInvocation: CouncilEvidenceRequestInvocation;
 
-  private readonly evidenceRequestInvocation:
-  CouncilEvidenceRequestInvocation;
-
-  private readonly autonomousEvidenceWorkInvocation:
-  CouncilBicanhAutonomousEvidenceWorkInvocation;
+  private readonly autonomousEvidenceWorkInvocation: CouncilBicanhAutonomousEvidenceWorkInvocation;
 
   private readonly autonomousEvidenceWorkProvenanceInvocation =
     new CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation();
-constructor(
-  codeEvidenceProvider?:
-    CouncilBicanhCodeEvidenceProvider,
-) {
-  this.evidenceRequestInvocation =
-    new CouncilEvidenceRequestInvocation(
+  constructor(
+    codeEvidenceProvider?: CouncilBicanhCodeEvidenceProvider,
+
+    realityProofVerificationProvider?: CouncilBicanhRealityProofVerificationProvider,
+  ) {
+    this.evidenceRequestInvocation = new CouncilEvidenceRequestInvocation(
       codeEvidenceProvider,
+      undefined,
+      undefined,
+      realityProofVerificationProvider,
     );
 
-  this.autonomousEvidenceWorkInvocation =
-    new CouncilBicanhAutonomousEvidenceWorkInvocation(
-      undefined,
-      codeEvidenceProvider,
-    );
-}
+    this.autonomousEvidenceWorkInvocation =
+      new CouncilBicanhAutonomousEvidenceWorkInvocation(
+        undefined,
+        codeEvidenceProvider,
+        undefined,
+        realityProofVerificationProvider,
+      );
+  }
 
   register(): void {
-
     /*
      * ============================================================
      * COUNCIL CONSULTATION CHANNEL
@@ -107,15 +88,11 @@ constructor(
     queryBus.registerAsync(
       COUNCIL_BICANH_CONSULTATION_QUERY,
       async (payload) => {
-
-        const request =
-          payload as CouncilConsultationChannelRequest;
+        const request = payload as CouncilConsultationChannelRequest;
 
         return this.handle(request);
-
       },
     );
-
 
     /*
      * ============================================================
@@ -143,18 +120,11 @@ constructor(
      * ============================================================
      */
 
-    queryBus.registerAsync(
-      COUNCIL_EVIDENCE_REQUEST_QUERY,
-      async (payload) => {
+    queryBus.registerAsync(COUNCIL_EVIDENCE_REQUEST_QUERY, async (payload) => {
+      const request = payload as CouncilEvidenceRequestChannelRequest;
 
-        const request =
-          payload as CouncilEvidenceRequestChannelRequest;
-
-        return this.requestEvidence(request);
-
-      },
-    );
-
+      return this.requestEvidence(request);
+    });
 
     /*
      * ============================================================
@@ -181,15 +151,11 @@ constructor(
     queryBus.registerAsync(
       COUNCIL_AUTONOMOUS_EVIDENCE_WORK_QUERY,
       async (payload) => {
-
-        const request =
-          payload as CouncilAutonomousEvidenceWorkChannelRequest;
+        const request = payload as CouncilAutonomousEvidenceWorkChannelRequest;
 
         return this.requestAutonomousEvidenceWork(request);
-
       },
     );
-
 
     /*
      * ============================================================
@@ -208,18 +174,12 @@ constructor(
     queryBus.registerAsync(
       COUNCIL_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE_QUERY,
       async (payload) => {
-
         const request =
-          payload as
-            CouncilAutonomousEvidenceWorkProvenanceChannelRequest;
+          payload as CouncilAutonomousEvidenceWorkProvenanceChannelRequest;
 
-        return this.requestAutonomousEvidenceWorkProvenance(
-          request,
-        );
-
+        return this.requestAutonomousEvidenceWorkProvenance(request);
       },
     );
-
 
     /*
      * ============================================================
@@ -231,34 +191,21 @@ constructor(
      * ============================================================
      */
 
-    queryBus.register(
-      "COUNCIL_EVIDENCE_RETRIEVAL",
-      (payload) => {
+    queryBus.register("COUNCIL_EVIDENCE_RETRIEVAL", (payload) => {
+      const request = payload as {
+        requester: string;
+        query: string;
+      };
 
-        const request =
-          payload as {
-            requester: string;
-            query: string;
-          };
-
-        return this.evidenceSurface.retrieve(
-          request,
-        );
-
-      },
-    );
-
+      return this.evidenceSurface.retrieve(request);
+    });
   }
-
 
   async ask(
     request: CouncilConsultationChannelRequest,
   ): Promise<CouncilConsultationChannelResponse> {
-
     return this.handle(request);
-
   }
-
 
   /*
    * ============================================================
@@ -273,22 +220,13 @@ constructor(
   async requestAutonomousEvidenceWork(
     request: CouncilAutonomousEvidenceWorkChannelRequest,
   ): Promise<CouncilAutonomousEvidenceWorkChannelResponse> {
+    const security = securityEnforcementChain.enforce({
+      context: request.securityContext,
 
+      capability: "EVIDENCE_READ",
 
-    const security =
-      securityEnforcementChain.enforce({
-
-        context:
-          request.securityContext,
-
-        capability:
-          "EVIDENCE_READ",
-
-        resource:
-          "bicanh.consultation",
-
-      });
-
+      resource: "bicanh.consultation",
+    });
 
     /*
      * ------------------------------------------------------------
@@ -297,13 +235,10 @@ constructor(
      */
 
     if (!security.allowed) {
-
       throw new Error(
         "Council autonomous evidence work denied by security boundary",
       );
-
     }
-
 
     /*
      * ------------------------------------------------------------
@@ -317,43 +252,28 @@ constructor(
      * ------------------------------------------------------------
      */
 
-    const work =
-  await this.autonomousEvidenceWorkInvocation.invoke({
+    const work = await this.autonomousEvidenceWorkInvocation.invoke({
+      workId: request.workId,
 
-    workId:
-      request.workId,
+      objective: request.objective,
 
-    objective:
-      request.objective,
+      requester: request.requester,
 
-    requester:
-      request.requester,
+      checkpoint: request.checkpoint,
 
-    checkpoint:
-      request.checkpoint,
+      question: request.question,
 
-    question:
-      request.question,
+      resource: request.resource,
 
-    resource:
-      request.resource,
-
-    securityContext:
-      request.securityContext,
-
-  });
-
+      securityContext: request.securityContext,
+    });
 
     return {
-
       work,
 
       security,
-
     };
-
   }
-
 
   /*
    * ============================================================
@@ -370,24 +290,15 @@ constructor(
    */
 
   async requestAutonomousEvidenceWorkProvenance(
-    request:
-      CouncilAutonomousEvidenceWorkProvenanceChannelRequest,
+    request: CouncilAutonomousEvidenceWorkProvenanceChannelRequest,
   ): Promise<CouncilAutonomousEvidenceWorkProvenanceChannelResponse> {
+    const security = securityEnforcementChain.enforce({
+      context: request.securityContext,
 
-    const security =
-      securityEnforcementChain.enforce({
+      capability: "EVIDENCE_READ",
 
-        context:
-          request.securityContext,
-
-        capability:
-          "EVIDENCE_READ",
-
-        resource:
-          "bicanh.consultation",
-
-      });
-
+      resource: "bicanh.consultation",
+    });
 
     /*
      * ------------------------------------------------------------
@@ -396,13 +307,10 @@ constructor(
      */
 
     if (!security.allowed) {
-
       throw new Error(
         "Council autonomous evidence work provenance denied by security boundary",
       );
-
     }
-
 
     /*
      * ------------------------------------------------------------
@@ -412,41 +320,27 @@ constructor(
 
     const provenance =
       await this.autonomousEvidenceWorkProvenanceInvocation.invoke({
+        workId: request.workId,
 
-        workId:
-          request.workId,
+        objective: request.objective,
 
-        objective:
-          request.objective,
+        requester: request.requester,
 
-        requester:
-          request.requester,
+        checkpoint: request.checkpoint,
 
-        checkpoint:
-          request.checkpoint,
+        question: request.question,
 
-        question:
-          request.question,
+        resource: request.resource,
 
-        resource:
-          request.resource,
-
-        securityContext:
-          request.securityContext,
-
+        securityContext: request.securityContext,
       });
 
-
     return {
-
       provenance,
 
       security,
-
     };
-
   }
-
 
   /*
    * ============================================================
@@ -461,10 +355,7 @@ constructor(
   async requestEvidence(
     request: CouncilEvidenceRequestChannelRequest,
   ): Promise<CouncilEvidenceRequestChannelResponse> {
-
-    const context =
-      request.securityContext;
-
+    const context = request.securityContext;
 
     /*
      * Security belongs to the request boundary.
@@ -472,18 +363,13 @@ constructor(
      * Không l?y security context t? global state.
      */
 
-    const security =
-      securityEnforcementChain.enforce({
+    const security = securityEnforcementChain.enforce({
+      context,
 
-        context,
+      capability: "EVIDENCE_READ",
 
-        capability:
-          "EVIDENCE_READ",
-
-        resource:
-          "bicanh.consultation",
-
-      });
+      resource: "bicanh.consultation",
+    });
 
     /*
      * ------------------------------------------------------------
@@ -495,36 +381,24 @@ constructor(
      */
 
     if (!security.allowed) {
-
-      const now =
-        new Date().toISOString();
-
+      const now = new Date().toISOString();
 
       return {
-
-        kind:
-          "COUNCIL_EVIDENCE_RESPONSE",
+        kind: "COUNCIL_EVIDENCE_RESPONSE",
 
         request,
 
-        accepted:
-          false,
+        accepted: false,
 
-        available:
-          false,
+        available: false,
 
-        bundle:
-          null,
+        bundle: null,
 
-        respondedAt:
-          now,
+        respondedAt: now,
 
         security,
-
       };
-
     }
-
 
     /*
      * ------------------------------------------------------------
@@ -536,35 +410,23 @@ constructor(
      * ------------------------------------------------------------
      */
 
-    const response =
-  await this.evidenceRequestInvocation.invoke({
+    const response = await this.evidenceRequestInvocation.invoke({
+      requester: request.requester,
 
-    requester:
-      request.requester,
+      checkpoint: request.checkpoint,
 
-    checkpoint:
-      request.checkpoint,
+      resource: request.resource,
 
-    resource:
-      request.resource,
+      kind: request.kind,
 
-    kind:
-      request.kind,
+      workId: request.workId,
 
-    workId:
-      request.workId,
+      objective: request.objective,
 
-    objective:
-      request.objective,
+      question: request.question,
 
-    question:
-      request.question,
-
-    securityContext:
-      request.securityContext,
-
-  });
-
+      securityContext: request.securityContext,
+    });
 
     /*
      * ------------------------------------------------------------
@@ -584,15 +446,11 @@ constructor(
      */
 
     return {
-
       ...response,
 
       security,
-
     };
-
   }
-
 
   /*
    * ============================================================
@@ -611,7 +469,6 @@ constructor(
   private async handle(
     request: CouncilConsultationChannelRequest,
   ): Promise<CouncilConsultationChannelResponse> {
-
     /*
      * Security context belongs to the request boundary.
      *
@@ -621,25 +478,15 @@ constructor(
      * arrive from different runtime surfaces.
      */
 
-    const context =
-      request.securityContext;
+    const context = request.securityContext;
 
+    const security = securityEnforcementChain.enforce({
+      context,
 
-    const security =
-      securityEnforcementChain.enforce({
+      capability: "EVIDENCE_READ",
 
-        context,
-
-        capability:
-          "EVIDENCE_READ",
-
-        resource:
-          "bicanh.consultation",
-
-      });
-
-
-
+      resource: "bicanh.consultation",
+    });
 
     /*
      * ------------------------------------------------------------
@@ -648,66 +495,42 @@ constructor(
      */
 
     if (!security.allowed) {
-
-      const now =
-        new Date().toISOString();
-
+      const now = new Date().toISOString();
 
       return {
+        channel: "COUNCIL_BICANH_CONSULTATION",
 
-        channel:
-          "COUNCIL_BICANH_CONSULTATION",
+        accepted: false,
 
-        accepted:
-          false,
+        requester: request.requester,
 
-        requester:
-          request.requester,
-
-        question:
-          request.question,
+        question: request.question,
 
         security,
 
         consultation: {
+          source: "BICANH",
 
-          source:
-            "BICANH",
+          question: request.question,
 
-          question:
-            request.question,
-
-          answer:
-            "",
+          answer: "",
 
           grounding: {
+            grounded: false,
 
-            grounded:
-              false,
+            references: [],
 
-            references:
-              [],
-
-            createdAt:
-              now,
-
+            createdAt: now,
           },
 
-          references:
-            [],
+          references: [],
 
-          createdAt:
-            now,
-
+          createdAt: now,
         },
 
-        respondedAt:
-          now,
-
+        respondedAt: now,
       };
-
     }
-
 
     /*
      * ------------------------------------------------------------
@@ -721,101 +544,82 @@ constructor(
      * ------------------------------------------------------------
      */
 
-    if (
-  isCouncilEvidenceRequest(
-    request.question,
-    request.kind,
-  )
-) {
+    if (isCouncilEvidenceRequest(request.question, request.kind)) {
+      const work = await this.autonomousEvidenceWorkInvocation.invoke({
+        workId: `COUNCIL-CONSULTATION-${Date.now()}`,
 
-      const work =
-        await this.autonomousEvidenceWorkInvocation.invoke({
+        objective:
+          "Acquire current authoritative Bí C?nh evidence for Council consultation",
 
-          workId:
-            `COUNCIL-CONSULTATION-${Date.now()}`,
+        requester: request.requester,
 
-          objective:
-            "Acquire current authoritative Bí C?nh evidence for Council consultation",
+        checkpoint: "LIVE",
 
-          requester:
-            request.requester,
+        question: request.question,
 
-          checkpoint:
-            "LIVE",
+        resource: request.resource,
 
-          question:
-            request.question,
+        securityContext: context!,
+      });
 
-          resource:
-            request.resource,
+      const now = new Date().toISOString();
 
-          securityContext:
-            context!,
+      const references = [
+        "COUNCIL_AUTONOMOUS_EVIDENCE_WORK",
+        "GET_EVIDENCE_BUNDLE",
+        "GET_CONTENT",
+        "GET_RUNTIME",
+        "GET_FILE_EVIDENCE",
+        "COUNCIL_EVIDENCE_AUTHORITY",
+        "COUNCIL_DECISION_CONTEXT",
+      ];
 
-        });
-
-      const now =
-        new Date().toISOString();
-
-     const references = [
-  "COUNCIL_AUTONOMOUS_EVIDENCE_WORK",
-  "GET_EVIDENCE_BUNDLE",
-  "GET_CONTENT",
-  "GET_RUNTIME",
-  "GET_FILE_EVIDENCE",
-  "COUNCIL_EVIDENCE_AUTHORITY",
-  "COUNCIL_DECISION_CONTEXT",
-];
-
-const groundingReferences = [
-  {
-    kind: "CAPABILITY",
-    reference: "COUNCIL_AUTONOMOUS_EVIDENCE_WORK",
-    description:
-      "Autonomous Council evidence acquisition and Decision Context workflow.",
-  },
-  {
-    kind: "CAPABILITY",
-    reference: "GET_EVIDENCE_BUNDLE",
-    description:
-      "Assembled current Bí C?nh evidence bundle.",
-  },
-  {
-    kind: "CAPABILITY",
-    reference: "GET_CONTENT",
-    description:
-      "Current Bí C?nh content evidence.",
-  },
-  {
-    kind: "CAPABILITY",
-    reference: "GET_RUNTIME",
-    description:
-      "Current Bí C?nh runtime evidence.",
-  },
-  {
-    kind: "FILE",
-    reference: "GET_FILE_EVIDENCE",
-    description:
-      "Retrieved file evidence through the authorized evidence boundary.",
-  },
-  {
-    kind: "CAPABILITY",
-    reference: "COUNCIL_EVIDENCE_AUTHORITY",
-    description:
-      "Evidence authority evaluation for Council decision use.",
-  },
-  {
-    kind: "CHECKPOINT",
-    reference: "COUNCIL_DECISION_CONTEXT",
-    description:
-      "Decision Context established from authoritative evidence.",
-  },
-] as const;
+      const groundingReferences = [
+        {
+          kind: "CAPABILITY",
+          reference: "COUNCIL_AUTONOMOUS_EVIDENCE_WORK",
+          description:
+            "Autonomous Council evidence acquisition and Decision Context workflow.",
+        },
+        {
+          kind: "CAPABILITY",
+          reference: "GET_EVIDENCE_BUNDLE",
+          description: "Assembled current Bí C?nh evidence bundle.",
+        },
+        {
+          kind: "CAPABILITY",
+          reference: "GET_CONTENT",
+          description: "Current Bí C?nh content evidence.",
+        },
+        {
+          kind: "CAPABILITY",
+          reference: "GET_RUNTIME",
+          description: "Current Bí C?nh runtime evidence.",
+        },
+        {
+          kind: "FILE",
+          reference: "GET_FILE_EVIDENCE",
+          description:
+            "Retrieved file evidence through the authorized evidence boundary.",
+        },
+        {
+          kind: "CAPABILITY",
+          reference: "COUNCIL_EVIDENCE_AUTHORITY",
+          description:
+            "Evidence authority evaluation for Council decision use.",
+        },
+        {
+          kind: "CHECKPOINT",
+          reference: "COUNCIL_DECISION_CONTEXT",
+          description:
+            "Decision Context established from authoritative evidence.",
+        },
+      ] as const;
 
       const answer = [
-  "AUTONOMOUS LIVE EVIDENCE WORK",
-  `Resource: ${request.resource ?? "default"}`,
-  `Work ID: ${work.workId}`,
+        "AUTONOMOUS LIVE EVIDENCE WORK",
+        `Resource: ${request.resource ?? "default"}`,
+        `Work ID: ${work.workId}`,
         `Checkpoint: ${work.checkpoint}`,
         `Evidence Available: ${work.evidenceAvailable}`,
         `Authority: ${work.authority?.authoritative ?? false}`,
@@ -836,57 +640,41 @@ const groundingReferences = [
       ].join("\\n");
 
       return {
+        channel: "COUNCIL_BICANH_CONSULTATION",
 
-        channel:
-          "COUNCIL_BICANH_CONSULTATION",
+        accepted: true,
 
-        accepted:
-          true,
+        requester: request.requester,
 
-        requester:
-          request.requester,
-
-        question:
-          request.question,
+        question: request.question,
 
         security,
 
         consultation: {
+          source: "BICANH",
 
-          source:
-            "BICANH",
-
-          question:
-            request.question,
+          question: request.question,
 
           answer,
 
           references,
 
           grounding: {
-  grounded:
-    work.evidenceAvailable === true &&
-    work.authority?.authoritative === true,
+            grounded:
+              work.evidenceAvailable === true &&
+              work.authority?.authoritative === true,
 
-  references:
-    groundingReferences,
+            references: groundingReferences,
 
-  createdAt:
-    now,
-},
+            createdAt: now,
+          },
 
-          createdAt:
-            now,
-
+          createdAt: now,
         },
 
-        respondedAt:
-          now,
-
+        respondedAt: now,
       };
-
     }
-
 
     /*
      * ------------------------------------------------------------
@@ -894,58 +682,34 @@ const groundingReferences = [
      * ------------------------------------------------------------
      */
 
-    const invocationRequest:
-      CouncilBicanhConsultationInvocationRequest = {
+    const invocationRequest: CouncilBicanhConsultationInvocationRequest = {
+      requester: request.requester,
 
-      requester:
-        request.requester,
+      question: request.question,
 
-      question:
-        request.question,
+      kind: request.kind,
 
-      kind:
-        request.kind,
+      resource: request.resource,
 
-      resource:
-        request.resource,
-
-      securityContext:
-        context!,
-
+      securityContext: context!,
     };
 
-
-    const result =
-      await this.invocation.invoke(
-        invocationRequest,
-      );
-
-
+    const result = await this.invocation.invoke(invocationRequest);
 
     return {
+      channel: "COUNCIL_BICANH_CONSULTATION",
 
-      channel:
-        "COUNCIL_BICANH_CONSULTATION",
+      accepted: result.invoked,
 
-      accepted:
-        result.invoked,
+      requester: request.requester,
 
-      requester:
-        request.requester,
-
-      question:
-        request.question,
+      question: request.question,
 
       security,
 
-      consultation:
-        result.consultation,
+      consultation: result.consultation,
 
-      respondedAt:
-        new Date().toISOString(),
-
+      respondedAt: new Date().toISOString(),
     };
-
   }
-
 }

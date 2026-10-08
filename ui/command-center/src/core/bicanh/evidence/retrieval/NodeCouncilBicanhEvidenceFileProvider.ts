@@ -1,21 +1,12 @@
-﻿import {
-  readFile,
-} from "node:fs/promises";
+﻿import { readFile } from "node:fs/promises";
 
 import path from "node:path";
 
-import type {
-  CouncilBicanhEvidenceFileProvider,
-} from "./CouncilBicanhEvidenceFileProvider";
+import type { CouncilBicanhEvidenceFileProvider } from "./CouncilBicanhEvidenceFileProvider";
 
-export class NodeCouncilBicanhEvidenceFileProvider
-  implements CouncilBicanhEvidenceFileProvider
-{
-  async capture(
-    resource: string,
-  ) {
-    const capturedAt =
-      new Date().toISOString();
+export class NodeCouncilBicanhEvidenceFileProvider implements CouncilBicanhEvidenceFileProvider {
+  async capture(resource: string) {
+    const capturedAt = new Date().toISOString();
 
     console.log(
       "=== NODE BICANH FILE PROVIDER DIAGNOSTIC ===",
@@ -29,35 +20,19 @@ export class NodeCouncilBicanhEvidenceFileProvider
     );
 
     try {
-      const isHttpResource =
-        resource.startsWith("http");
+      const isHttpResource = resource.startsWith("http");
 
-      const filePath =
-        isHttpResource
-          ? new URL(resource).pathname
-          : resource;
+      const filePath = isHttpResource ? new URL(resource).pathname : resource;
 
-      const relativePath =
-        filePath.replace(
-          /^\/+/,
-          "",
-        );
+      const relativePath = filePath.replace(/^[/\\]+/, "");
 
-      const normalizedPath =
-  path.resolve(
-    process.cwd(),
-    isHttpResource &&
-    relativePath.startsWith("evidence/")
-      ? "public"
-      : "",
-    relativePath,
-  );
+      const normalizedPath = path.resolve(
+        process.cwd(),
+        isHttpResource && relativePath.startsWith("evidence/") ? "public" : "",
+        relativePath,
+      );
 
-      const content =
-        await readFile(
-          normalizedPath,
-          "utf-8",
-        );
+      const content = await readFile(normalizedPath, "utf-8");
 
       console.log(
         "=== NODE BICANH FILE PROVIDER CAPTURED ===",
@@ -65,8 +40,7 @@ export class NodeCouncilBicanhEvidenceFileProvider
           {
             resource,
             normalizedPath,
-            size:
-              content.length,
+            size: content.length,
           },
           null,
           2,
@@ -74,24 +48,18 @@ export class NodeCouncilBicanhEvidenceFileProvider
       );
 
       return {
-        available:
-          true,
+        available: true,
         resource,
         content,
         capturedAt,
       };
-
     } catch (error) {
-
       console.log(
         "=== NODE BICANH FILE PROVIDER ERROR ===",
         JSON.stringify(
           {
             resource,
-            error:
-              error instanceof Error
-                ? error.message
-                : String(error),
+            error: error instanceof Error ? error.message : String(error),
           },
           null,
           2,
@@ -99,11 +67,9 @@ export class NodeCouncilBicanhEvidenceFileProvider
       );
 
       return {
-        available:
-          false,
+        available: false,
         resource,
-        content:
-          null,
+        content: null,
         capturedAt,
       };
     }

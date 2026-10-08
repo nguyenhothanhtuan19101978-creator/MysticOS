@@ -1,447 +1,244 @@
-import {
-  CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation,
-} from "./CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation";
+import { CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation } from "./CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation";
 
+import { CouncilDecisionContextWorkingMemoryRuntime } from "../memory/CouncilDecisionContextWorkingMemoryRuntime";
 
-import {
-  CouncilDecisionContextWorkingMemoryRuntime,
-} from "../memory/CouncilDecisionContextWorkingMemoryRuntime";
+import { CouncilAutonomousEvidenceAcquisition } from "./CouncilAutonomousEvidenceAcquisition";
 
+import type { CouncilBicanhCodeEvidenceProvider } from "../../evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
 
-import {
-  CouncilAutonomousEvidenceAcquisition,
-} from "./CouncilAutonomousEvidenceAcquisition";
-
-
-import type {
-  CouncilBicanhCodeEvidenceProvider,
-} from "../../evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
-
-
-import {
-  councilEvidenceAuthorityEvaluator,
-} from "./CouncilEvidenceAuthorityEvaluator";
-
+import { councilEvidenceAuthorityEvaluator } from "./CouncilEvidenceAuthorityEvaluator";
 
 import type {
   CouncilBicanhAutonomousEvidenceWorkRequest,
   CouncilBicanhAutonomousEvidenceWorkResponse,
 } from "./CouncilBicanhAutonomousEvidenceWorkContract";
 
+import type { CouncilBicanhAutonomousEvidenceWorkLifecycle } from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
 
-import type {
-  CouncilBicanhAutonomousEvidenceWorkLifecycle,
-} from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
+import { CouncilWorkingMemoryRuntime } from "../memory/CouncilWorkingMemoryRuntime";
 
+import { BrowserCouncilBicanhCodeEvidenceProvider } from "../../evidence/retrieval/BrowserCouncilBicanhCodeEvidenceProvider";
 
-import {
-  CouncilWorkingMemoryRuntime,
-} from "../memory/CouncilWorkingMemoryRuntime";
-
-import {
-  BrowserCouncilBicanhCodeEvidenceProvider,
-} from "../../evidence/retrieval/BrowserCouncilBicanhCodeEvidenceProvider";
+import type { CouncilBicanhRealityProofVerificationProvider } from "../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
 
 export class CouncilBicanhAutonomousEvidenceWorkInvocation {
+  private readonly workingMemory: CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation;
 
+  private readonly evidenceMemory: CouncilWorkingMemoryRuntime;
 
-  private readonly workingMemory:
-    CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation;
+  private readonly acquisition: CouncilAutonomousEvidenceAcquisition;
 
+  constructor(
+    workingMemory?: CouncilDecisionContextWorkingMemoryRuntime,
 
-  private readonly evidenceMemory:
-    CouncilWorkingMemoryRuntime;
+    codeEvidenceProvider?: CouncilBicanhCodeEvidenceProvider,
 
+    evidenceMemory?: CouncilWorkingMemoryRuntime,
 
-  private readonly acquisition:
-    CouncilAutonomousEvidenceAcquisition;
+    realityProofVerificationProvider?: CouncilBicanhRealityProofVerificationProvider,
+  ) {
+    const decisionMemory =
+      workingMemory ?? new CouncilDecisionContextWorkingMemoryRuntime();
 
+    const provider =
+      codeEvidenceProvider ?? new BrowserCouncilBicanhCodeEvidenceProvider();
 
+    this.evidenceMemory = evidenceMemory ?? new CouncilWorkingMemoryRuntime();
 
- constructor(
-  workingMemory?:
-    CouncilDecisionContextWorkingMemoryRuntime,
+    this.workingMemory =
+      new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
+        decisionMemory,
+        this.evidenceMemory,
+      );
 
-  codeEvidenceProvider?:
-    CouncilBicanhCodeEvidenceProvider,
-
-  evidenceMemory?:
-    CouncilWorkingMemoryRuntime,
-) {
-
-  const decisionMemory =
-    workingMemory ??
-    new CouncilDecisionContextWorkingMemoryRuntime();
-
-
-  const provider =
-    codeEvidenceProvider ??
-    new BrowserCouncilBicanhCodeEvidenceProvider();
-
-
-  this.evidenceMemory =
-    evidenceMemory ??
-    new CouncilWorkingMemoryRuntime();
-
-
-  this.workingMemory =
-    new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
-      decisionMemory,
-      this.evidenceMemory,
-    );
-
-
-  this.acquisition =
-    new CouncilAutonomousEvidenceAcquisition(
+    this.acquisition = new CouncilAutonomousEvidenceAcquisition(
       provider,
+      undefined,
+      realityProofVerificationProvider,
     );
-
-}
+  }
 
   async invoke(
-    request:
-      CouncilBicanhAutonomousEvidenceWorkRequest,
-  ):
-    Promise<CouncilBicanhAutonomousEvidenceWorkResponse> {
+    request: CouncilBicanhAutonomousEvidenceWorkRequest,
+  ): Promise<CouncilBicanhAutonomousEvidenceWorkResponse> {
+    const createdAt = new Date().toISOString();
 
+    let lifecycle: CouncilBicanhAutonomousEvidenceWorkLifecycle = {
+      workId: request.workId,
 
-    const createdAt =
-      new Date().toISOString();
+      objective: request.objective,
 
-
-
-    let lifecycle:
-      CouncilBicanhAutonomousEvidenceWorkLifecycle = {
-
-      workId:
-        request.workId,
-
-      objective:
-        request.objective,
-
-      status:
-        "CREATED",
+      status: "CREATED",
 
       createdAt,
-
     };
-
-
 
     lifecycle = {
-
       ...lifecycle,
 
-      status:
-        "RUNNING",
+      status: "RUNNING",
 
-      startedAt:
-        new Date().toISOString(),
-
+      startedAt: new Date().toISOString(),
     };
 
-
-
     try {
+      const acquisition = await this.acquisition.acquire({
+        requester: request.requester,
 
+        workId: request.workId,
 
-      const acquisition =
-        await this.acquisition.acquire({
+        objective: request.objective,
 
-          requester:
-            request.requester,
+        question: request.question,
 
-          workId:
-            request.workId,
+        checkpoint: request.checkpoint,
 
-          objective:
-            request.objective,
+        resource: request.resource,
 
-          question:
-            request.question,
+        securityContext: request.securityContext,
+      });
 
-          checkpoint:
-            request.checkpoint,
-
-          resource:
-            request.resource,
-
-          securityContext:
-            request.securityContext,
-
-        });
-
-
-
-      const authority =
-        councilEvidenceAuthorityEvaluator.evaluate(
-          acquisition.bundle,
-        );
-
-
+      const authority = councilEvidenceAuthorityEvaluator.evaluate(
+        acquisition.bundle,
+      );
 
       console.error(
         "=== AUTONOMOUS EVIDENCE AUTHORITY GATE ===",
         JSON.stringify(
           {
+            bundleIsNull: acquisition.bundle === null,
 
-            bundleIsNull:
-              acquisition.bundle === null,
+            acquisitionAvailable: acquisition.available,
 
-
-            acquisitionAvailable:
-              acquisition.available,
-
-
-            authorityAuthoritative:
-              authority.authoritative,
-
+            authorityAuthoritative: authority.authoritative,
 
             authority,
-
           },
           null,
           2,
         ),
       );
 
-console.error(
-  "=== AUTONOMOUS EVIDENCE FAILURE DIAGNOSTIC ===",
-  JSON.stringify(
-    {
-      hasBundle:
-        acquisition.bundle !== null,
+      console.error(
+        "=== AUTONOMOUS EVIDENCE FAILURE DIAGNOSTIC ===",
+        JSON.stringify(
+          {
+            hasBundle: acquisition.bundle !== null,
 
-      acquisitionAvailable:
-        acquisition.available,
+            acquisitionAvailable: acquisition.available,
 
-      responseAccepted:
-        acquisition.response?.accepted,
+            responseAccepted: acquisition.response?.accepted,
 
-      responseAvailable:
-        acquisition.response?.available,
+            responseAvailable: acquisition.response?.available,
 
-      responseBundle:
-        acquisition.response?.bundle !== null,
+            responseBundle: acquisition.response?.bundle !== null,
 
-      authority,
-      
-      manifest:
-        acquisition.bundle?.manifest,
+            authority,
 
-      resource:
-        acquisition.request?.resource,
+            manifest: acquisition.bundle?.manifest,
 
-      checkpoint:
-        request.checkpoint,
+            resource: acquisition.request?.resource,
 
-      workId:
-        request.workId,
+            checkpoint: request.checkpoint,
 
-    },
-    null,
-    2,
-  ),
-);
+            workId: request.workId,
+          },
+          null,
+          2,
+        ),
+      );
 
       if (
-        acquisition.bundle === null
-        ||
-        acquisition.available !== true
-        ||
+        acquisition.bundle === null ||
+        acquisition.available !== true ||
         !authority.authoritative
       ) {
-
         throw new Error(
           "Council autonomous evidence work requires authoritative evidence bundle",
         );
-
       }
 
+      const evidenceContent = acquisition.bundle.content;
 
+      const result = await this.workingMemory.invoke({
+        requester: request.requester,
 
-      const evidenceContent =
-        acquisition.bundle.content;
+        workId: request.workId,
 
+        objective: request.objective,
 
+        checkpoint: request.checkpoint,
 
-      const result =
-        await this.workingMemory.invoke({
+        question: request.question,
 
-          requester:
-            request.requester,
+        evidenceBundle: acquisition.bundle,
 
+        realityInspection: request.realityInspection ?? null,
 
-          workId:
-            request.workId,
+        securityContext: request.securityContext,
+      });
 
-
-          objective:
-            request.objective,
-
-
-          checkpoint:
-            request.checkpoint,
-
-
-          question:
-            request.question,
-
-
-          evidenceBundle:
-            acquisition.bundle,
-
-
-          realityInspection:
-            request.realityInspection ?? null,
-
-
-          securityContext:
-            request.securityContext,
-
-        });
-
-
-
-      const context =
-        result.entry.context;
-
-
+      const context = result.entry.context;
 
       const evidenceAvailable =
-        acquisition.available === true
-        &&
-        authority.authoritative;
-
-
+        acquisition.available === true && authority.authoritative;
 
       lifecycle = {
-
         ...lifecycle,
 
-        status:
-          "COMPLETED",
+        status: "COMPLETED",
 
-
-        completedAt:
-          new Date().toISOString(),
-
+        completedAt: new Date().toISOString(),
       };
 
-
-
       return {
+        kind: "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK",
 
+        workId: request.workId,
 
-        kind:
-          "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK",
+        objective: request.objective,
 
+        checkpoint: context.checkpoint,
 
+        assessment: context.assessment,
 
-        workId:
-          request.workId,
+        severity: context.severity,
 
-
-
-        objective:
-          request.objective,
-
-
-
-        checkpoint:
-          context.checkpoint,
-
-
-
-        assessment:
-          context.assessment,
-
-
-
-        severity:
-          context.severity,
-
-
-
-        decisionReady:
-          context.decisionReady,
-
-
+        decisionReady: context.decisionReady,
 
         evidenceAvailable,
 
-
-
         authority,
-
-
 
         evidenceContent,
 
+        fileEvidenceContent: context.fileEvidenceContent,
 
+        remembered: result.remembered,
 
-        fileEvidenceContent:
-          context.fileEvidenceContent,
+        decisionContext: context,
 
-
-
-        remembered:
-          result.remembered,
-
-
-
-        decisionContext:
-          context,
-
-
-
-        workingMemoryEntry:
-          result.entry,
-
-
+        workingMemoryEntry: result.entry,
 
         summary:
           "Council autonomously acquired authoritative Bí Cảnh evidence, established decision context, and remembered the resulting state.",
 
-
-
         lifecycle,
 
-
-
         createdAt,
-
       };
-
-
     } catch (error) {
-
-
       lifecycle = {
-
         ...lifecycle,
 
+        status: "FAILED",
 
-        status:
-          "FAILED",
+        failureReason: error instanceof Error ? error.message : String(error),
 
-
-        failureReason:
-          error instanceof Error
-            ? error.message
-            : String(error),
-
-
-        completedAt:
-          new Date().toISOString(),
-
+        completedAt: new Date().toISOString(),
       };
 
-
       throw error;
-
     }
-
   }
-
 }

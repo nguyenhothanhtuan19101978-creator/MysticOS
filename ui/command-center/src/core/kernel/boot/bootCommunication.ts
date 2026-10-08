@@ -1,201 +1,93 @@
-import {
-  queryBus,
-} from "../../communication";
+import { queryBus } from "../../communication";
 
+import { captureCurrentEvidenceContent } from "../../bicanh/evidence/EvidenceContentCapture";
 
-import {
-  captureCurrentEvidenceContent,
-} from "../../bicanh/evidence/EvidenceContentCapture";
+import { BrowserEvidenceRuntimeSource } from "../../bicanh/evidence/runtime/BrowserEvidenceRuntimeSource";
 
+import { CouncilBicanhEvidenceBundleInvocation } from "../../bicanh/consultation/evidence/CouncilBicanhEvidenceBundleInvocation";
 
-import {
-  BrowserEvidenceRuntimeSource,
-} from "../../bicanh/evidence/runtime/BrowserEvidenceRuntimeSource";
+import { councilConsultationChannelRuntime } from "../../bicanh/consultation/channel/CouncilConsultationChannelRuntime";
 
+import { CouncilBicanhEvidenceManifestInvocation } from "../../bicanh/consultation/evidence/CouncilBicanhEvidenceManifestInvocation";
 
-import {
-  CouncilBicanhEvidenceBundleInvocation,
-} from "../../bicanh/consultation/evidence/CouncilBicanhEvidenceBundleInvocation";
+import type { CouncilBicanhEvidenceBundleRequest } from "../../bicanh/evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
-import {
-  councilConsultationChannelRuntime,
-} from "../../bicanh/consultation/channel/CouncilConsultationChannelRuntime";
+import { CouncilBicanhRealityAssessmentInvocation } from "../../bicanh/consultation/evidence/CouncilBicanhRealityAssessmentInvocation";
 
-import {
-  CouncilBicanhEvidenceManifestInvocation,
-} from "../../bicanh/consultation/evidence/CouncilBicanhEvidenceManifestInvocation";
+import { CouncilBicanhEvidenceDecisionContextInvocation } from "../../bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextInvocation";
 
+import { CouncilWorkingMemoryRuntime } from "../../bicanh/consultation/memory/CouncilWorkingMemoryRuntime";
 
-import type {
-  CouncilBicanhEvidenceBundleRequest,
-} from "../../bicanh/evidence/bundle/CouncilBicanhEvidenceBundleContract";
+import { CouncilBicanhEvidenceRetrievalService } from "../../bicanh/evidence/retrieval/CouncilBicanhEvidenceRetrievalService";
 
+import type { CouncilBicanhEvidenceFileProvider } from "../../bicanh/evidence/retrieval/CouncilBicanhEvidenceFileProvider";
 
-import {
-  CouncilBicanhRealityAssessmentInvocation,
-} from "../../bicanh/consultation/evidence/CouncilBicanhRealityAssessmentInvocation";
+import type { CouncilRealityInspectionProvider } from "../../bicanh/consultation/reality/CouncilRealityInspectionProvider";
 
+import { BrowserCouncilBicanhEvidenceFileProvider } from "../../bicanh/evidence/retrieval/BrowserCouncilBicanhEvidenceFileProvider";
 
-import {
-  CouncilBicanhEvidenceDecisionContextInvocation,
-} from "../../bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextInvocation";
+import { BrowserCouncilBicanhDashboardSnapshotProvider } from "../../bicanh/evidence/dashboard/BrowserCouncilBicanhDashboardSnapshotProvider";
 
+import { BicanhConsultationGateway } from "../../bicanh/consultation/BicanhConsultationGateway";
 
-import {
-  CouncilWorkingMemoryRuntime,
-} from "../../bicanh/consultation/memory/CouncilWorkingMemoryRuntime";
+import { CouncilBicanhEvidenceDecisionContextProvenanceInvocation } from "../../bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextProvenanceInvocation";
 
+import { CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation } from "../../bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation";
 
-import {
-  CouncilBicanhEvidenceRetrievalService,
-} from "../../bicanh/evidence/retrieval/CouncilBicanhEvidenceRetrievalService";
+import { CouncilDecisionContextWorkingMemoryRuntime } from "../../bicanh/consultation/memory/CouncilDecisionContextWorkingMemoryRuntime";
 
+import { CouncilBicanhAutonomousEvidenceWorkInvocation } from "../../bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkInvocation";
 
-import type {
-  CouncilBicanhEvidenceFileProvider,
-} from "../../bicanh/evidence/retrieval/CouncilBicanhEvidenceFileProvider";
+import { CouncilDailyWorkInvocation } from "../../bicanh/consultation/daily/CouncilDailyWorkInvocation";
 
-import type {
-  CouncilRealityInspectionProvider,
-} from "../../bicanh/consultation/reality/CouncilRealityInspectionProvider";
+import { CouncilWorkLoop } from "../../council/work/CouncilWorkLoop";
 
+import { CouncilDecisionHandoffConsumer } from "../../council/work/CouncilDecisionHandoffConsumer";
 
-import {
-  BrowserCouncilBicanhEvidenceFileProvider,
-} from "../../bicanh/evidence/retrieval/BrowserCouncilBicanhEvidenceFileProvider";
+import type { CouncilAuthorizedDecisionHandoff } from "../../council/work/CouncilAuthorizedDecisionHandoffContract";
 
+import { CouncilDecisionRequestFormation } from "../../council/work/CouncilDecisionRequestFormation";
 
-import {
-  BrowserCouncilBicanhDashboardSnapshotProvider,
-} from "../../bicanh/evidence/dashboard/BrowserCouncilBicanhDashboardSnapshotProvider";
+import { CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation } from "../../bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation";
 
+import { CouncilBicanhRealityInspectionInvocation } from "../../bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation";
 
-import {
-  BicanhConsultationGateway,
-} from "../../bicanh/consultation/BicanhConsultationGateway";
+import { securityEnforcementChain } from "../../security/enforcement/SecurityEnforcementChain";
 
+import type { SecurityContext } from "../../security/context/SecurityContextTypes";
 
-import {
-  CouncilBicanhEvidenceDecisionContextProvenanceInvocation,
-} from "../../bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextProvenanceInvocation";
+import { securityContextManager } from "../../security/context/SecurityContextManager";
 
+import { BrowserCouncilBicanhCodeEvidenceProvider } from "../../bicanh/evidence/retrieval/BrowserCouncilBicanhCodeEvidenceProvider";
 
-import {
-  CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation,
-} from "../../bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation";
+import type { CouncilBicanhCodeEvidenceProvider } from "../../bicanh/evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
 
-import {
-  CouncilDecisionContextWorkingMemoryRuntime,
-} from "../../bicanh/consultation/memory/CouncilDecisionContextWorkingMemoryRuntime";
+import { CouncilRealityInspectionHttpProvider } from "../../bicanh/consultation/reality/CouncilRealityInspectionHttpProvider.js";
+import { CouncilAuthorizedDecisionInvocation } from "../../council/work/CouncilAuthorizedDecisionInvocation";
 
-import {
-  CouncilBicanhAutonomousEvidenceWorkInvocation,
-} from "../../bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkInvocation";
+import { CouncilKnowledgeDecisionContextInvocation } from "../../bicanh/consultation/graph/CouncilKnowledgeDecisionContextInvocation";
 
-import {
-  CouncilDailyWorkInvocation,
-} from "../../bicanh/consultation/daily/CouncilDailyWorkInvocation";
+import { CouncilKnowledgeDecisionContextProvenanceInvocation } from "../../bicanh/consultation/graph/CouncilKnowledgeDecisionContextProvenanceInvocation";
 
-import {
-  CouncilWorkLoop,
-} from "../../council/work/CouncilWorkLoop";
+import { CouncilDecisionMemoryStore } from "../../bicanh/consultation/memory/CouncilDecisionMemoryStore";
 
-import {
-  CouncilDecisionHandoffConsumer,
-} from "../../council/work/CouncilDecisionHandoffConsumer";
+import { CouncilKnowledgeGraphRuntime } from "../../bicanh/consultation/runtime/CouncilKnowledgeGraphRuntime";
 
-import type {
-  CouncilAuthorizedDecisionHandoff,
-} from "../../council/work/CouncilAuthorizedDecisionHandoffContract";
+import { CouncilDecisionExecution } from "../../council/decision/CouncilDecisionExecution";
 
-import {
-  CouncilDecisionRequestFormation,
-} from "../../council/work/CouncilDecisionRequestFormation";
+import { CouncilRealityInspectionMemoryIntegration } from "../../bicanh/consultation/reality/CouncilRealityInspectionMemoryIntegration";
 
+import { CouncilEvidenceWorkingMemoryStore } from "../../bicanh/consultation/memory/CouncilEvidenceWorkingMemoryStore";
 
-import {
-  CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation,
-} from "../../bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation";
+import { FounderCouncilRuntime } from "../../founder/council/FounderCouncilRuntime";
 
-import {
-  CouncilBicanhRealityInspectionInvocation,
-} from "../../bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation";
+import { FounderCouncilContextInvocation } from "../../founder/council/FounderCouncilContextInvocation";
 
-import {
-  securityEnforcementChain,
-} from "../../security/enforcement/SecurityEnforcementChain";
+import { securityContextIntegrityGate } from "../../security/context/integrity/SecurityContextIntegrityGate";
 
-import type {
-    SecurityContext,
-} from "../../security/context/SecurityContextTypes";
+import type { PlaywrightBrowserScreenshotProvider } from "../../bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider";
 
-import {
-  securityContextManager,
-} from "../../security/context/SecurityContextManager";
-
-import {
-  BrowserCouncilBicanhCodeEvidenceProvider,
-} from "../../bicanh/evidence/retrieval/BrowserCouncilBicanhCodeEvidenceProvider";
-
-import type {
-  CouncilBicanhCodeEvidenceProvider,
-} from "../../bicanh/evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
-
-import {
-  CouncilRealityInspectionHttpProvider,
-} from "../../bicanh/consultation/reality/CouncilRealityInspectionHttpProvider.js";
-import {
-  CouncilAuthorizedDecisionInvocation,
-} from "../../council/work/CouncilAuthorizedDecisionInvocation";
-
-import {
-  CouncilKnowledgeDecisionContextInvocation,
-} from "../../bicanh/consultation/graph/CouncilKnowledgeDecisionContextInvocation";
-
-import {
-  CouncilKnowledgeDecisionContextProvenanceInvocation,
-} from "../../bicanh/consultation/graph/CouncilKnowledgeDecisionContextProvenanceInvocation";
-
-import {
-  CouncilDecisionMemoryStore,
-} from "../../bicanh/consultation/memory/CouncilDecisionMemoryStore";
-
-import {
-  CouncilKnowledgeGraphRuntime,
-} from "../../bicanh/consultation/runtime/CouncilKnowledgeGraphRuntime";
-
-import {
-  CouncilDecisionExecution,
-} from "../../council/decision/CouncilDecisionExecution";
-
-
-import {
-  CouncilRealityInspectionMemoryIntegration,
-} from "../../bicanh/consultation/reality/CouncilRealityInspectionMemoryIntegration";
-
-import {
-  CouncilEvidenceWorkingMemoryStore,
-} from "../../bicanh/consultation/memory/CouncilEvidenceWorkingMemoryStore";
-
-import {
-  FounderCouncilRuntime,
-} from "../../founder/council/FounderCouncilRuntime";
-
-import {
-  FounderCouncilContextInvocation,
-} from "../../founder/council/FounderCouncilContextInvocation";
-
-import {
-  securityContextIntegrityGate,
-} from "../../security/context/integrity/SecurityContextIntegrityGate";
-
-import type {
-  PlaywrightBrowserScreenshotProvider,
-} from "../../bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider";
-
-import type {
-  CouncilBicanhRealityProofVerificationProvider,
-} from "../../bicanh/evidence/verification/CouncilBicanhRealityProofVerificationProvider";
+import type { CouncilBicanhRealityProofVerificationProvider } from "../../bicanh/evidence/verification/CouncilBicanhRealityProofVerificationProvider";
 
 /**
  * MysticOS Communication Boot
@@ -219,25 +111,15 @@ import type {
  * observed Reality Evidence and Council decision readiness.
  */
 export async function bootCommunication(
-  evidenceFileProvider:
-    CouncilBicanhEvidenceFileProvider =
-      new BrowserCouncilBicanhEvidenceFileProvider(),
+  evidenceFileProvider: CouncilBicanhEvidenceFileProvider = new BrowserCouncilBicanhEvidenceFileProvider(),
 
-  codeEvidenceProvider:
-    CouncilBicanhCodeEvidenceProvider =
-      new BrowserCouncilBicanhCodeEvidenceProvider(),
+  codeEvidenceProvider: CouncilBicanhCodeEvidenceProvider = new BrowserCouncilBicanhCodeEvidenceProvider(),
 
-  realityInspectionProvider:
-    CouncilRealityInspectionProvider =
-      new CouncilRealityInspectionHttpProvider(),
+  realityInspectionProvider: CouncilRealityInspectionProvider = new CouncilRealityInspectionHttpProvider(),
 
-  browserEvidenceProvider:
-    PlaywrightBrowserScreenshotProvider | null =
-      null,
+  browserEvidenceProvider: PlaywrightBrowserScreenshotProvider | null = null,
 
-  realityProofVerificationProvider:
-    CouncilBicanhRealityProofVerificationProvider | null =
-      null,
+  realityProofVerificationProvider: CouncilBicanhRealityProofVerificationProvider | null = null,
 ): Promise<void> {
   /*
    * ============================================================
@@ -245,112 +127,85 @@ export async function bootCommunication(
    * ============================================================
    */
 
+  const councilEvidenceWorkingMemory = new CouncilEvidenceWorkingMemoryStore();
 
-  const councilEvidenceWorkingMemory =
-  new CouncilEvidenceWorkingMemoryStore();
-
-
-const councilWorkingMemory =
-  new CouncilWorkingMemoryRuntime(
+  const councilWorkingMemory = new CouncilWorkingMemoryRuntime(
     councilEvidenceWorkingMemory,
   );
 
   new CouncilDecisionHandoffConsumer();
 
-  
   const councilDecisionContextWorkingMemory =
     new CouncilDecisionContextWorkingMemoryRuntime();
 
-
-  const evidenceRetrievalService =
-    new CouncilBicanhEvidenceRetrievalService(
-      evidenceFileProvider,
-    );
-
+  const evidenceRetrievalService = new CouncilBicanhEvidenceRetrievalService(
+    evidenceFileProvider,
+  );
 
   const dashboardSnapshotProvider =
     new BrowserCouncilBicanhDashboardSnapshotProvider();
 
-
-  const councilConsultationGateway =
-    new BicanhConsultationGateway();
-
+  const councilConsultationGateway = new BicanhConsultationGateway();
 
   const councilDecisionContextWorkingMemoryInvocation =
-  new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
-    councilDecisionContextWorkingMemory,
-    councilWorkingMemory,
-  );
-
-
-  const councilAutonomousEvidenceWorkInvocation =
-  new CouncilBicanhAutonomousEvidenceWorkInvocation(
-    councilDecisionContextWorkingMemory,
-    codeEvidenceProvider,
-    councilWorkingMemory,
-  );
-
-  const councilBicanhAutonomousEvidenceWorkProvenanceInvocation =
-  new CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation();
-  
-
-  const councilDailyWorkInvocation =
-  new CouncilDailyWorkInvocation();
-
-
-  const councilWorkLoop =
-  new CouncilWorkLoop();
-
-
-  const councilDecisionMemory =
-    new CouncilDecisionMemoryStore();
-
-
-  const councilKnowledgeGraphRuntime =
-    new CouncilKnowledgeGraphRuntime(
-      councilDecisionMemory,
+    new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
+      councilDecisionContextWorkingMemory,
+      councilWorkingMemory,
     );
 
+  const councilAutonomousEvidenceWorkInvocation =
+    new CouncilBicanhAutonomousEvidenceWorkInvocation(
+      councilDecisionContextWorkingMemory,
+      codeEvidenceProvider,
+      councilWorkingMemory,
+    );
+
+  const councilBicanhAutonomousEvidenceWorkProvenanceInvocation =
+    new CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation();
+
+  const councilDailyWorkInvocation = new CouncilDailyWorkInvocation();
+
+  const councilWorkLoop = new CouncilWorkLoop();
+
+  const councilDecisionMemory = new CouncilDecisionMemoryStore();
+
+  const councilKnowledgeGraphRuntime = new CouncilKnowledgeGraphRuntime(
+    councilDecisionMemory,
+  );
 
   councilKnowledgeGraphRuntime.start();
 
-  const founderCouncilRuntime =
-  new FounderCouncilRuntime(
-    councilDecisionMemory
+  const founderCouncilRuntime = new FounderCouncilRuntime(
+    councilDecisionMemory,
   );
 
-founderCouncilRuntime.start();
+  founderCouncilRuntime.start();
 
-  const founderCouncilContextInvocation =
-  new FounderCouncilContextInvocation(
+  const founderCouncilContextInvocation = new FounderCouncilContextInvocation(
     founderCouncilRuntime,
   );
- 
-  const councilDecisionExecution =
-    new CouncilDecisionExecution(
-      councilDecisionMemory,
-      councilKnowledgeGraphRuntime,
-    );
 
+  const councilDecisionExecution = new CouncilDecisionExecution(
+    councilDecisionMemory,
+    councilKnowledgeGraphRuntime,
+  );
 
   const councilKnowledgeDecisionContextInvocation =
-  new CouncilKnowledgeDecisionContextInvocation();
+    new CouncilKnowledgeDecisionContextInvocation();
 
-
-const councilKnowledgeDecisionContextProvenanceInvocation =
-  new CouncilKnowledgeDecisionContextProvenanceInvocation();
-
+  const councilKnowledgeDecisionContextProvenanceInvocation =
+    new CouncilKnowledgeDecisionContextProvenanceInvocation();
 
   const councilRealityInspectionMemoryIntegration =
     new CouncilRealityInspectionMemoryIntegration(
       councilWorkingMemory.getStore(),
     );
 
-const councilBicanhRealityInspectionInvocation =
-  new CouncilBicanhRealityInspectionInvocation(
-    realityInspectionProvider,
-    councilRealityInspectionMemoryIntegration,
-  );
+  const councilBicanhRealityInspectionInvocation =
+    new CouncilBicanhRealityInspectionInvocation(
+      realityInspectionProvider,
+      councilRealityInspectionMemoryIntegration,
+    );
 
   /*
    * ============================================================
@@ -359,40 +214,28 @@ const councilBicanhRealityInspectionInvocation =
    * Council → Bí Cảnh → GET_CONTENT → live DOM
    * ============================================================
    */
-  const councilDecisionRequestFormation =
-    new CouncilDecisionRequestFormation();
-    const councilAuthorizedDecisionInvocation =
-  new CouncilAuthorizedDecisionInvocation();
- queryBus.registerAsync(
-  "GET_CONTENT",
-  async (payload) => {
+  const councilDecisionRequestFormation = new CouncilDecisionRequestFormation();
+  const councilAuthorizedDecisionInvocation =
+    new CouncilAuthorizedDecisionInvocation();
+  queryBus.registerAsync("GET_CONTENT", async (payload) => {
+    const request = payload as {
+      requester: string;
+      resource?: string;
+      securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
+    };
 
-    const request =
-      payload as {
-        requester: string;
-        resource?: string;
-        securityContext:
-          import("../../security/context/SecurityContextTypes")
-            .SecurityContext;
-      };
-
-    const security =
-      securityEnforcementChain.enforce({
-        context: request.securityContext,
-        capability: "EVIDENCE_READ",
-        resource: "GET_CONTENT",
-      });
+    const security = securityEnforcementChain.enforce({
+      context: request.securityContext,
+      capability: "EVIDENCE_READ",
+      resource: "GET_CONTENT",
+    });
 
     if (!security.allowed) {
-      throw new Error(
-        security.reason,
-      );
+      throw new Error(security.reason);
     }
 
     if (browserEvidenceProvider) {
-
-      const snapshot =
-        await browserEvidenceProvider.captureContent();
+      const snapshot = await browserEvidenceProvider.captureContent();
 
       return {
         source: "BICANH" as const,
@@ -404,21 +247,11 @@ const councilBicanhRealityInspectionInvocation =
     }
 
     return captureCurrentEvidenceContent();
+  });
+  queryBus.register("GET_FOUNDER_COUNCIL_DECISION_CONTEXT", (payload) => {
+    return founderCouncilContextInvocation.invoke(payload ?? {});
+  });
 
-  },
-);
-  queryBus.register(
-  "GET_FOUNDER_COUNCIL_DECISION_CONTEXT",
-  (payload) => {
-
-    return founderCouncilContextInvocation.invoke(
-      payload ?? {},
-    );
-
-  },
-);
-
-   
   /*
    * ============================================================
    * DASHBOARD SNAPSHOT
@@ -427,56 +260,33 @@ const councilBicanhRealityInspectionInvocation =
    * ============================================================
    */
 
- queryBus.registerAsync(
-  "GET_DASHBOARD_SNAPSHOT",
-  async (payload) => {
-    const request =
-      payload as {
-        requester:
-          string;
+  queryBus.registerAsync("GET_DASHBOARD_SNAPSHOT", async (payload) => {
+    const request = payload as {
+      requester: string;
 
-        securityContext:
-          import("../../security/context/SecurityContextTypes")
-            .SecurityContext;
-      };
+      securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
+    };
 
+    const security = securityEnforcementChain.enforce({
+      context: request.securityContext,
 
-    const security =
-      securityEnforcementChain.enforce({
+      capability: "EVIDENCE_READ",
 
-        context:
-          request.securityContext,
-
-        capability:
-          "EVIDENCE_READ",
-
-        resource:
-          "GET_DASHBOARD_SNAPSHOT",
-
-      });
-
+      resource: "GET_DASHBOARD_SNAPSHOT",
+    });
 
     if (!security.allowed) {
-
-      throw new Error(
-        security.reason,
-      );
-
+      throw new Error(security.reason);
     }
 
-
     if (browserEvidenceProvider) {
-  const snapshot =
-    await browserEvidenceProvider.captureContent();
+      const snapshot = await browserEvidenceProvider.captureContent();
 
-  return snapshot;
-}
+      return snapshot;
+    }
 
-return dashboardSnapshotProvider.capture();
-
-  },
-);
-
+    return dashboardSnapshotProvider.capture();
+  });
 
   /*
    * ============================================================
@@ -487,61 +297,40 @@ return dashboardSnapshotProvider.capture();
    */
 
   if (typeof window !== "undefined") {
-
-    window.__MYSTICOS_COUNCIL_GET_DASHBOARD_SNAPSHOT__ =
-  () => {
-
-    throw new Error(
-      "GET_DASHBOARD_SNAPSHOT requires request-scoped SecurityContext",
-    );
-
-  };
-
-
-    window.__MYSTICOS_COUNCIL_CONSULT__ =
-  async (
-    question: string,
-  ) => {
-
-    const securityContext =
-      securityContextManager.getContext();
-
-    if (!securityContext) {
-
+    window.__MYSTICOS_COUNCIL_GET_DASHBOARD_SNAPSHOT__ = () => {
       throw new Error(
-        "Council consultation requires request-scoped SecurityContext",
+        "GET_DASHBOARD_SNAPSHOT requires request-scoped SecurityContext",
       );
+    };
 
-    }
+    window.__MYSTICOS_COUNCIL_CONSULT__ = async (question: string) => {
+      const securityContext = securityContextManager.getContext();
 
-    const resourceMatch =
-      question.match(
+      if (!securityContext) {
+        throw new Error(
+          "Council consultation requires request-scoped SecurityContext",
+        );
+      }
+
+      const resourceMatch = question.match(
         /(?:evidence resource|resource)\s*:\s*(\/evidence\/\S+)/i,
       );
 
-    const resource =
-      resourceMatch?.[1];
+      const resource = resourceMatch?.[1];
 
-    return await councilConsultationGateway.consult({
+      return await councilConsultationGateway.consult({
+        requester: "COUNCIL",
 
-      requester:
-        "COUNCIL",
+        kind: "EVIDENCE",
 
-      kind:
-        "EVIDENCE",
+        question,
 
-      question,
+        resource,
 
-      resource,
-
-      securityContext,
-
-    });
-
-  };
-
- }
-
+        securityContext,
+      });
+    };
+  }
 
   /*
    * ============================================================
@@ -551,40 +340,29 @@ return dashboardSnapshotProvider.capture();
    * ============================================================
    */
 
- queryBus.registerAsync(
-  "GET_RUNTIME",
-  async (payload) => {
-
-    const request =
-      payload as {
-        requester: string;
-        resource?: string;
-        securityContext: SecurityContext;
-      };
+  queryBus.registerAsync("GET_RUNTIME", async (payload) => {
+    const request = payload as {
+      requester: string;
+      resource?: string;
+      securityContext: SecurityContext;
+    };
 
     if (!request.securityContext) {
-      throw new Error(
-        "GET_RUNTIME requires request-scoped SecurityContext",
-      );
+      throw new Error("GET_RUNTIME requires request-scoped SecurityContext");
     }
 
-    const security =
-      securityEnforcementChain.enforce({
-        context: request.securityContext,
-        capability: "EVIDENCE_READ",
-        resource: "GET_RUNTIME",
-      });
+    const security = securityEnforcementChain.enforce({
+      context: request.securityContext,
+      capability: "EVIDENCE_READ",
+      resource: "GET_RUNTIME",
+    });
 
     if (!security.allowed) {
-      throw new Error(
-        security.reason,
-      );
+      throw new Error(security.reason);
     }
 
     if (browserEvidenceProvider) {
-
-      const snapshot =
-        await browserEvidenceProvider.captureRuntime();
+      const snapshot = await browserEvidenceProvider.captureRuntime();
 
       return {
         available: true,
@@ -594,17 +372,13 @@ return dashboardSnapshotProvider.capture();
       };
     }
 
-    const snapshot =
-      new BrowserEvidenceRuntimeSource()
-        .capture();
+    const snapshot = new BrowserEvidenceRuntimeSource().capture();
 
     return {
       available: true,
       ...snapshot,
     };
-
-  },
-);
+  });
   /*
    * ============================================================
    * FILE EVIDENCE RETRIEVAL
@@ -617,34 +391,21 @@ return dashboardSnapshotProvider.capture();
    * ============================================================
    */
 
-  queryBus.registerAsync(
-    "GET_FILE_EVIDENCE",
-    async (payload) => {
+  queryBus.registerAsync("GET_FILE_EVIDENCE", async (payload) => {
+    const request = payload as {
+      requester: string;
 
-      const request =
-  payload as {
-    requester:
-      string;
+      resource: string;
 
-    resource:
-      string;
+      securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
+    };
 
-    securityContext:
-      import("../../security/context/SecurityContextTypes")
-        .SecurityContext;
-  };
-
-
-      return await evidenceRetrievalService
-        .retrieve(request);
-
-    },
-  );
+    return await evidenceRetrievalService.retrieve(request);
+  });
 
   //
   // File Evidence Retrieval
   //
-
 
   /*
    * ============================================================
@@ -661,54 +422,28 @@ return dashboardSnapshotProvider.capture();
    * ============================================================
    */
 
-  queryBus.registerAsync(
-  "GET_EVIDENCE_BUNDLE",
-  async (payload) => {
-     console.log(
-      "ENTER GET_EVIDENCE_BUNDLE HANDLER",
-      payload,
-    );
+  queryBus.registerAsync("GET_EVIDENCE_BUNDLE", async (payload) => {
+    console.log("ENTER GET_EVIDENCE_BUNDLE HANDLER", payload);
 
-    if (
-      payload === null ||
-      payload === undefined
-    ) {
-
+    if (payload === null || payload === undefined) {
       throw new Error(
         "GET_EVIDENCE_BUNDLE requires request-scoped SecurityContext",
       );
-
     }
-console.log(
-  "AFTER REGISTER GET_EVIDENCE_BUNDLE",
-  queryBus.listQueries(),
-);
+    console.log("AFTER REGISTER GET_EVIDENCE_BUNDLE", queryBus.listQueries());
 
-    const request =
-      payload as CouncilBicanhEvidenceBundleRequest;
+    const request = payload as CouncilBicanhEvidenceBundleRequest;
 
-
-    if (
-      !request.securityContext
-    ) {
-
+    if (!request.securityContext) {
       throw new Error(
         "GET_EVIDENCE_BUNDLE requires request-scoped SecurityContext",
       );
-
     }
-
 
     return new CouncilBicanhEvidenceBundleInvocation(
       realityProofVerificationProvider ?? undefined,
-    )
-      .invoke(
-        request,
-      );
-
-  },
-);
-
+    ).invoke(request);
+  });
 
   /*
    * ============================================================
@@ -726,85 +461,48 @@ console.log(
    * ============================================================
    */
 
-  queryBus.register(
-  "GET_BICANH_REALITY_ASSESSMENT",
-  (payload) => {
-
-    if (
-      payload === null ||
-      payload === undefined
-    ) {
-
+  queryBus.register("GET_BICANH_REALITY_ASSESSMENT", (payload) => {
+    if (payload === null || payload === undefined) {
       throw new Error(
         "GET_BICANH_REALITY_ASSESSMENT requires request-scoped SecurityContext",
       );
-
     }
 
+    const request = payload as {
+      requester: string;
 
-    const request =
-      payload as {
-        requester:
-          string;
+      checkpoint: string;
 
-        checkpoint:
-          string;
+      resource?: string;
 
-        resource?:
-          string;
+      realityInspection?:
+        | import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport").RealityInspectionReport
+        | null;
 
-        realityInspection?:
-          import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport")
-            .RealityInspectionReport | null;
+      securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
+    };
 
-        securityContext:
-          import("../../security/context/SecurityContextTypes")
-            .SecurityContext;
-      };
+    return new CouncilBicanhRealityAssessmentInvocation().invoke(request);
+  });
+  queryBus.register("INSPECT_REALITY", async (payload) => {
+    const request = payload as {
+      requester: string;
 
+      workId: string;
 
-    return new CouncilBicanhRealityAssessmentInvocation()
-      .invoke(request);
+      question: string;
 
-  },
-);
-  queryBus.register(
-  "INSPECT_REALITY",
-  async (payload) => {
+      securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
+    };
 
-    const request =
-      payload as {
-        requester:
-          string;
-
-        workId:
-          string;
-
-        question:
-          string;
-
-        securityContext:
-          import("../../security/context/SecurityContextTypes")
-            .SecurityContext;
-      };
-
-
-    if (
-      !request.securityContext
-    ) {
-
+    if (!request.securityContext) {
       throw new Error(
         "INSPECT_REALITY requires request-scoped SecurityContext",
       );
-
     }
 
-
-    return await councilBicanhRealityInspectionInvocation
-      .invoke(request);
-
-  },
-);
+    return await councilBicanhRealityInspectionInvocation.invoke(request);
+  });
 
   /*
    * ============================================================
@@ -814,74 +512,43 @@ console.log(
    * ============================================================
    */
 
-  queryBus.registerAsync(
-  "GET_EVIDENCE_MANIFEST",
-  async (payload) => {
-
-    if (
-      payload === null ||
-      payload === undefined
-    ) {
-
+  queryBus.registerAsync("GET_EVIDENCE_MANIFEST", async (payload) => {
+    if (payload === null || payload === undefined) {
       throw new Error(
         "GET_EVIDENCE_MANIFEST requires request-scoped SecurityContext",
       );
-
     }
 
+    const request = payload as {
+      requester: string;
 
-    const request =
-      payload as {
-        requester:
-          string;
+      checkpoint?: string;
 
-        checkpoint?:
-          string;
+      resource?: string;
 
-        resource?:
-          string;
+      realityInspection?:
+        | import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport").RealityInspectionReport
+        | null;
 
-        realityInspection?:
-          import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport")
-            .RealityInspectionReport | null;
+      securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
+    };
 
-        securityContext:
-          import("../../security/context/SecurityContextTypes")
-            .SecurityContext;
-      };
-
-
-    if (
-      !request.securityContext
-    ) {
-
+    if (!request.securityContext) {
       throw new Error(
         "GET_EVIDENCE_MANIFEST requires request-scoped SecurityContext",
       );
-
     }
 
+    return await new CouncilBicanhEvidenceManifestInvocation().invoke({
+      requester: request.requester,
 
-    return await new CouncilBicanhEvidenceManifestInvocation()
-      .invoke({
+      checkpoint: request.checkpoint ?? "LIVE",
 
-        requester:
-          request.requester,
+      resource: request.resource,
 
-        checkpoint:
-          request.checkpoint ??
-          "LIVE",
-
-        resource:
-          request.resource,
-
-        securityContext:
-          request.securityContext,
-
-      });
-
-  },
-);
+      securityContext: request.securityContext,
+    });
+  });
 
   /*
    * ============================================================
@@ -891,68 +558,33 @@ console.log(
    * ============================================================
    */
 
-  queryBus.register(
-  "GET_COUNCIL_WORKING_MEMORY",
-  (payload) => {
+  queryBus.register("GET_COUNCIL_WORKING_MEMORY", (payload) => {
+    const request = (payload ?? {}) as {
+      checkpoint?: string;
 
-    const request =
-  (
-    payload ??
-    {}
-  ) as {
-    checkpoint?:
-      string;
+      securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
+    };
 
-    securityContext:
-      import("../../security/context/SecurityContextTypes")
-        .SecurityContext;
-  };
-
-    if (
-      !request.securityContext
-    ) {
-
+    if (!request.securityContext) {
       throw new Error(
         "GET_COUNCIL_WORKING_MEMORY requires request-scoped SecurityContext",
       );
-
     }
 
+    const security = securityEnforcementChain.enforce({
+      context: request.securityContext,
 
-    const security =
-      securityEnforcementChain.enforce({
+      capability: "MEMORY_READ",
 
-        context:
-          request.securityContext,
+      resource: "council.working-memory",
+    });
 
-        capability:
-          "MEMORY_READ",
-
-        resource:
-          "council.working-memory",
-
-      });
-
-
-    if (
-      !security.allowed
-    ) {
-
-      throw new Error(
-        security.reason,
-      );
-
+    if (!security.allowed) {
+      throw new Error(security.reason);
     }
 
-
-    return councilWorkingMemory
-      .recall(
-        request.checkpoint,
-      );
-
-  },
-);
-
+    return councilWorkingMemory.recall(request.checkpoint);
+  });
 
   /*
    * ============================================================
@@ -973,190 +605,116 @@ console.log(
    * ============================================================
    */
 
-  queryBus.registerAsync(
-  "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
-  (payload) => {
-
-    if (
-      payload === null ||
-      payload === undefined
-    ) {
-
+  queryBus.registerAsync("GET_BICANH_EVIDENCE_DECISION_CONTEXT", (payload) => {
+    if (payload === null || payload === undefined) {
       throw new Error(
         "GET_BICANH_EVIDENCE_DECISION_CONTEXT requires request-scoped SecurityContext",
       );
-
     }
 
+    const request = payload as {
+      requester: string;
 
-    const request =
-      payload as {
+      checkpoint: string;
 
-        requester:
-          string;
+      question: string;
 
-        checkpoint:
-          string;
+      resource?: string;
 
-        question:
-          string;
+      realityInspection?:
+        | import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport").RealityInspectionReport
+        | null;
 
-        resource?:
-          string;
+      securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
+    };
 
-        realityInspection?:
-          import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport")
-            .RealityInspectionReport | null;
+    return new CouncilBicanhEvidenceDecisionContextInvocation().invoke(request);
+  });
 
-        securityContext:
-          import("../../security/context/SecurityContextTypes")
-            .SecurityContext;
+  /*
+   * ============================================================
+   * KNOWLEDGE DECISION CONTEXT
+   *
+   * MCK-BI-CANH-CONSULTATION-016.5
+   *
+   * Council
+   *       ↓
+   * Knowledge Decision Context Invocation
+   *       ↓
+   * governed knowledge query
+   *       ↓
+   * Knowledge Graph
+   *       ↓
+   * Council Knowledge Decision Context
+   *
+   * Projection only.
+   * Does NOT manufacture a Council decision.
+   * decisionReady remains false.
+   * ============================================================
+   */
 
-      };
-
-
-    return new CouncilBicanhEvidenceDecisionContextInvocation()
-      .invoke(request);
-
-  },
-);
-
-/*
- * ============================================================
- * KNOWLEDGE DECISION CONTEXT
- *
- * MCK-BI-CANH-CONSULTATION-016.5
- *
- * Council
- *       ↓
- * Knowledge Decision Context Invocation
- *       ↓
- * governed knowledge query
- *       ↓
- * Knowledge Graph
- *       ↓
- * Council Knowledge Decision Context
- *
- * Projection only.
- * Does NOT manufacture a Council decision.
- * decisionReady remains false.
- * ============================================================
- */
-
-queryBus.register(
-  "GET_BICANH_KNOWLEDGE_DECISION_CONTEXT",
-  (payload) => {
-
-    if (
-      payload === null ||
-      payload === undefined
-    ) {
-
+  queryBus.register("GET_BICANH_KNOWLEDGE_DECISION_CONTEXT", (payload) => {
+    if (payload === null || payload === undefined) {
       throw new Error(
         "GET_BICANH_KNOWLEDGE_DECISION_CONTEXT requires request-scoped SecurityContext",
       );
-
     }
 
-    const request =
-      payload as {
+    const request = payload as {
+      requester: string;
 
-        requester:
-          string;
+      query: string;
 
-        query:
-          string;
+      securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
+    };
 
-        securityContext:
-          import("../../security/context/SecurityContextTypes")
-            .SecurityContext;
-
-      };
-
-    if (
-      !request.securityContext
-    ) {
-
+    if (!request.securityContext) {
       throw new Error(
         "GET_BICANH_KNOWLEDGE_DECISION_CONTEXT requires request-scoped SecurityContext",
       );
-
     }
 
-    return councilKnowledgeDecisionContextInvocation
-      .invoke({
-        requester:
-          request.requester,
+    return councilKnowledgeDecisionContextInvocation.invoke({
+      requester: request.requester,
 
-        query:
-          request.query,
+      query: request.query,
 
-        securityContext:
-          request.securityContext,
-      });
-
-  },
-);  //
+      securityContext: request.securityContext,
+    });
+  }); //
   // Knowledge Decision Context Provenance
   //
 
   queryBus.registerAsync(
     "GET_BICANH_KNOWLEDGE_DECISION_CONTEXT_PROVENANCE",
     async (payload) => {
-
-      if (
-        payload === null ||
-        payload === undefined
-      ) {
-
+      if (payload === null || payload === undefined) {
         throw new Error(
           "GET_BICANH_KNOWLEDGE_DECISION_CONTEXT_PROVENANCE requires request-scoped SecurityContext",
         );
-
       }
 
+      const request = payload as {
+        requester: string;
 
-      const request =
-        payload as {
+        query: string;
 
-          requester:
-            string;
+        securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
+      };
 
-          query:
-            string;
-
-          securityContext:
-            import("../../security/context/SecurityContextTypes")
-              .SecurityContext;
-
-        };
-
-
-      if (
-        !request.securityContext
-      ) {
-
+      if (!request.securityContext) {
         throw new Error(
           "GET_BICANH_KNOWLEDGE_DECISION_CONTEXT_PROVENANCE requires request-scoped SecurityContext",
         );
-
       }
 
+      return await councilKnowledgeDecisionContextProvenanceInvocation.invoke({
+        requester: request.requester,
 
-      return await councilKnowledgeDecisionContextProvenanceInvocation
-        .invoke({
+        query: request.query,
 
-          requester:
-            request.requester,
-
-          query:
-            request.query,
-
-          securityContext:
-            request.securityContext,
-
-        });
-
+        securityContext: request.securityContext,
+      });
     },
   );
   //
@@ -1164,88 +722,51 @@ queryBus.register(
   //
 
   queryBus.registerAsync(
-  "GET_BICANH_EVIDENCE_DECISION_CONTEXT_PROVENANCE",
-  async (payload) => {
+    "GET_BICANH_EVIDENCE_DECISION_CONTEXT_PROVENANCE",
+    async (payload) => {
+      const request = (payload ?? {}) as {
+        requester: string;
 
-    const request =
-  (
-    payload ??
-    {}
-  ) as {
-    requester:
-      string;
+        workId: string;
 
-    workId:
-      string;
+        question: string;
 
-    question:
-      string;
+        checkpoint?: string;
 
-    checkpoint?:
-      string;
+        securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
+      };
 
-    securityContext:
-      import("../../security/context/SecurityContextTypes")
-        .SecurityContext;
-  };
+      if (!request.securityContext) {
+        throw new Error(
+          "GET_BICANH_EVIDENCE_DECISION_CONTEXT_PROVENANCE requires request-scoped SecurityContext",
+        );
+      }
 
+      const security = securityEnforcementChain.enforce({
+        context: request.securityContext,
 
-    if (
-      !request.securityContext
-    ) {
+        capability: "EVIDENCE_READ",
 
-      throw new Error(
-        "GET_BICANH_EVIDENCE_DECISION_CONTEXT_PROVENANCE requires request-scoped SecurityContext",
-      );
-
-    }
-
-
-    const security =
-      securityEnforcementChain.enforce({
-
-        context:
-          request.securityContext,
-
-        capability:
-          "EVIDENCE_READ",
-
-        resource:
-          "bicanh.decision-context.provenance",
-
+        resource: "bicanh.decision-context.provenance",
       });
 
+      if (!security.allowed) {
+        throw new Error(security.reason);
+      }
 
-    if (
-      !security.allowed
-    ) {
+      return await new CouncilBicanhEvidenceDecisionContextProvenanceInvocation().invoke(
+        {
+          requester: request.requester,
 
-      throw new Error(
-        security.reason,
+          checkpoint: request.checkpoint,
+
+          question: request.question,
+
+          securityContext: request.securityContext,
+        },
       );
-
-    }
-
-
-    return await new CouncilBicanhEvidenceDecisionContextProvenanceInvocation()
-      .invoke({
-
-        requester:
-          request.requester,
-
-        checkpoint:
-          request.checkpoint,
-
-        question:
-          request.question,
-
-        securityContext:
-          request.securityContext,
-
-      });
-
-  },
-);
+    },
+  );
   /*
    * ============================================================
    * EXPLICIT COUNCIL DECISION REQUEST
@@ -1263,71 +784,46 @@ queryBus.register(
    * ============================================================
    */
 
-  queryBus.register(
-    "REQUEST_COUNCIL_DECISION",
-    (payload) => {
+  queryBus.register("REQUEST_COUNCIL_DECISION", (payload) => {
+    if (payload === null || payload === undefined) {
+      throw new Error(
+        "REQUEST_COUNCIL_DECISION requires explicit request input",
+      );
+    }
 
-      if (
-        payload === null ||
-        payload === undefined
-      ) {
+    const request = payload as {
+      requester: string;
 
-        throw new Error(
-          "REQUEST_COUNCIL_DECISION requires explicit request input",
-        );
+      question: string;
 
-      }
+      reason: string;
 
-      const request =
-        payload as {
-          requester:
-            string;
+      decisionContext: import("../../council/work/CouncilDecisionContextContract").CouncilDecisionContext;
 
-          question:
-            string;
+      evidenceAuthority: import("../../bicanh/consultation/evidence/CouncilEvidenceAuthorityEvaluatorContract").CouncilEvidenceAuthorityEvaluation;
+    };
 
-          reason:
-            string;
+    return councilDecisionRequestFormation.form({
+      requester: request.requester,
 
-          decisionContext:
-            import("../../council/work/CouncilDecisionContextContract")
-              .CouncilDecisionContext;
+      question: request.question,
 
-          evidenceAuthority:
-            import("../../bicanh/consultation/evidence/CouncilEvidenceAuthorityEvaluatorContract")
-              .CouncilEvidenceAuthorityEvaluation;
-        };
+      reason: request.reason,
 
-      return councilDecisionRequestFormation
-        .form({
-          requester:
-            request.requester,
+      decisionContext: request.decisionContext,
 
-          question:
-            request.question,
-
-          reason:
-            request.reason,
-
-          decisionContext:
-            request.decisionContext,
-
-          evidenceAuthority:
-            request.evidenceAuthority,
-        });
-
-    },
-  );
+      evidenceAuthority: request.evidenceAuthority,
+    });
+  });
 
   //
   // Decision Context Working Memory
   //
 
- queryBus.registerAsync(
-  "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY",
-  async (payload) => {
-    const request =
-      payload as {
+  queryBus.registerAsync(
+    "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY",
+    async (payload) => {
+      const request = payload as {
         requester: string;
         checkpoint: string;
         question: string;
@@ -1335,139 +831,97 @@ queryBus.register(
         securityContext: SecurityContext;
       };
 
-    if (!request.securityContext) {
-      throw new Error(
-        "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY requires request-scoped SecurityContext",
-      );
-    }
+      if (!request.securityContext) {
+        throw new Error(
+          "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY requires request-scoped SecurityContext",
+        );
+      }
 
-    return await councilDecisionContextWorkingMemoryInvocation
-      .invoke({
-        requester:
-          request.requester,
+      return await councilDecisionContextWorkingMemoryInvocation.invoke({
+        requester: request.requester,
 
-        checkpoint:
-          request.checkpoint,
+        checkpoint: request.checkpoint,
 
-        question:
-          request.question,
+        question: request.question,
 
-        resource:
-          request.resource,
+        resource: request.resource,
 
-        securityContext:
-          request.securityContext,
+        securityContext: request.securityContext,
       });
-  },
-);
-/*
- * ============================================================
- * AUTHORIZED COUNCIL DECISION HANDOFF
- *
- * MCK-019
- *
- * Explicit CouncilDecisionRequest
- *       +
- * DecisionContext
- *       +
- * EvidenceAuthority
- *       +
- * SecurityContext
- *       ↓
- * CouncilDecisionAuthorization
- *       ↓
- * CouncilAuthorizedDecisionHandoff
- *
- * Production integration only.
- * No execution / command / status creation.
- * ============================================================
- */
+    },
+  );
+  /*
+   * ============================================================
+   * AUTHORIZED COUNCIL DECISION HANDOFF
+   *
+   * MCK-019
+   *
+   * Explicit CouncilDecisionRequest
+   *       +
+   * DecisionContext
+   *       +
+   * EvidenceAuthority
+   *       +
+   * SecurityContext
+   *       ↓
+   * CouncilDecisionAuthorization
+   *       ↓
+   * CouncilAuthorizedDecisionHandoff
+   *
+   * Production integration only.
+   * No execution / command / status creation.
+   * ============================================================
+   */
 
-queryBus.register(
-  "AUTHORIZE_COUNCIL_DECISION",
-  (payload) => {
-
-    if (
-      payload === null ||
-      payload === undefined
-    ) {
+  queryBus.register("AUTHORIZE_COUNCIL_DECISION", (payload) => {
+    if (payload === null || payload === undefined) {
       throw new Error(
         "AUTHORIZE_COUNCIL_DECISION requires explicit request input",
       );
     }
 
-    const request =
-      payload as {
-        requester: string;
-        question: string;
-        reason: string;
-        decisionContext:
-          import("../../council/work/CouncilDecisionContextContract")
-            .CouncilDecisionContext;
-        evidenceAuthority:
-          import("../../bicanh/consultation/evidence/CouncilEvidenceAuthorityEvaluatorContract")
-            .CouncilEvidenceAuthorityEvaluation;
-        securityContext:
-          import("../../security/context/SecurityContextTypes")
-            .SecurityContext;
-      };
+    const request = payload as {
+      requester: string;
+      question: string;
+      reason: string;
+      decisionContext: import("../../council/work/CouncilDecisionContextContract").CouncilDecisionContext;
+      evidenceAuthority: import("../../bicanh/consultation/evidence/CouncilEvidenceAuthorityEvaluatorContract").CouncilEvidenceAuthorityEvaluation;
+      securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
+    };
 
-    return councilAuthorizedDecisionInvocation
-      .invoke({
-        decisionRequest: {
-          requester:
-            request.requester,
+    return councilAuthorizedDecisionInvocation.invoke({
+      decisionRequest: {
+        requester: request.requester,
 
-          question:
-            request.question,
+        question: request.question,
 
-          reason:
-            request.reason,
-        },
+        reason: request.reason,
+      },
 
-        decisionContext:
-          request.decisionContext,
+      decisionContext: request.decisionContext,
 
-        evidenceAuthority:
-          request.evidenceAuthority,
+      evidenceAuthority: request.evidenceAuthority,
 
-        securityContext:
-          request.securityContext,
-      });
-  },
-);
-queryBus.register(
-  "CONSUME_COUNCIL_DECISION_HANDOFF",
-  (payload) => {
-
-    if (
-      payload === null ||
-      payload === undefined
-    ) {
-      throw new Error(
-        "CONSUME_COUNCIL_DECISION_HANDOFF requires handoff",
-      );
+      securityContext: request.securityContext,
+    });
+  });
+  queryBus.register("CONSUME_COUNCIL_DECISION_HANDOFF", (payload) => {
+    if (payload === null || payload === undefined) {
+      throw new Error("CONSUME_COUNCIL_DECISION_HANDOFF requires handoff");
     }
 
-    const request =
-      payload as {
-        handoff:
-          CouncilAuthorizedDecisionHandoff;
+    const request = payload as {
+      handoff: CouncilAuthorizedDecisionHandoff;
 
-        answer:
-          string;
-      };
+      answer: string;
+    };
 
     return councilDecisionExecution.execute({
-      handoff:
-        request.handoff,
+      handoff: request.handoff,
 
-      answer:
-        request.answer,
+      answer: request.answer,
     });
-
-  },
-);
+  });
   /*
    * ============================================================
    * DECISION CONTEXT WORKING MEMORY RECALL
@@ -1478,226 +932,140 @@ queryBus.register(
    */
 
   queryBus.register(
-  "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL",
-  (payload) => {
+    "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL",
+    (payload) => {
+      const request = (payload ?? {}) as {
+        checkpoint?: string;
 
-    const request =
-      (
-        payload ??
-        {}
-      ) as {
-        checkpoint?:
-          string;
-
-        securityContext:
-          import("../../security/context/SecurityContextTypes")
-            .SecurityContext;
+        securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
       };
 
+      if (!request.securityContext) {
+        throw new Error(
+          "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL requires request-scoped SecurityContext",
+        );
+      }
 
-    if (
-      !request.securityContext
-    ) {
+      const security = securityEnforcementChain.enforce({
+        context: request.securityContext,
 
-      throw new Error(
-        "GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL requires request-scoped SecurityContext",
-      );
+        capability: "MEMORY_READ",
 
-    }
-
-
-    const security =
-      securityEnforcementChain.enforce({
-
-        context:
-          request.securityContext,
-
-        capability:
-          "MEMORY_READ",
-
-        resource:
-          "bicanh.decision-context.working-memory",
-
+        resource: "bicanh.decision-context.working-memory",
       });
 
+      if (!security.allowed) {
+        throw new Error(security.reason);
+      }
 
-    if (
-      !security.allowed
-    ) {
-
-      throw new Error(
-        security.reason,
-      );
-
-    }
-
-
-    return councilDecisionContextWorkingMemoryInvocation
-      .recall(
+      return councilDecisionContextWorkingMemoryInvocation.recall(
         request.checkpoint,
       );
-
-  },
-);
-
+    },
+  );
 
   queryBus.registerAsync(
     "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK",
     async (payload) => {
-
-      const request =
-  payload as {
-    workId:
-      string;
-
-    objective:
-      string;
-
-    requester:
-      string;
-
-    checkpoint:
-      string;
-
-    question:
-      string;
-
-    resource?:
-          string;
-
-        realityInspection?:
-          import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport")
-            .RealityInspectionReport | null;
-
-        securityContext:
-      import("../../security/context/SecurityContextTypes")
-        .SecurityContext;
-  };
-
-
-      return await councilAutonomousEvidenceWorkInvocation
-        .invoke(request);
-
-    },
-  );
-
-
-  queryBus.registerAsync(
-    "GET_BICANH_DAILY_WORK",
-    async (payload) => {
-
-      const request =
-  payload as {
-    requester:
-      string;
-
-    workId:
-      string;
-
-    objective:
-      string;
-
-    question:
-      string;
-
-    checkpoint:
-      string;
-
-    resource?:
-          string;
-
-        realityInspection?:
-          import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport")
-            .RealityInspectionReport | null;
-
-        securityContext:
-      import("../../security/context/SecurityContextTypes")
-        .SecurityContext;
-  };
-
-
-      return await councilDailyWorkInvocation
-        .invoke(request);
-
-    },
-  );
-
-
-queryBus.registerAsync(
-  "GET_BICANH_COUNCIL_WORK",
-  async (payload) => {
-    const request =
-      payload as {
-        requester: string;
+      const request = payload as {
         workId: string;
-        objective: string;
-        question: string;
-        checkpoint: string;
-        resource?: string;
-        maxIterations?: number;
 
-        securityContext:
-          import("../../security/context/SecurityContextTypes")
-            .SecurityContext;
+        objective: string;
+
+        requester: string;
+
+        checkpoint: string;
+
+        question: string;
+
+        resource?: string;
+
+        realityInspection?:
+          | import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport").RealityInspectionReport
+          | null;
+
+        securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
       };
 
+      return await councilAutonomousEvidenceWorkInvocation.invoke(request);
+    },
+  );
+
+  queryBus.registerAsync("GET_BICANH_DAILY_WORK", async (payload) => {
+    const request = payload as {
+      requester: string;
+
+      workId: string;
+
+      objective: string;
+
+      question: string;
+
+      checkpoint: string;
+
+      resource?: string;
+
+      realityInspection?:
+        | import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport").RealityInspectionReport
+        | null;
+
+      securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
+    };
+
+    return await councilDailyWorkInvocation.invoke(request);
+  });
+
+  queryBus.registerAsync("GET_BICANH_COUNCIL_WORK", async (payload) => {
+    const request = payload as {
+      requester: string;
+      workId: string;
+      objective: string;
+      question: string;
+      checkpoint: string;
+      resource?: string;
+      maxIterations?: number;
+
+      securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
+    };
 
     if (!request.securityContext) {
-
       throw new Error(
         "GET_BICANH_COUNCIL_WORK requires request-scoped SecurityContext",
       );
-
     }
 
-
-    const integrity =
-      securityContextIntegrityGate.check(
-        request.securityContext,
-      );
-
+    const integrity = securityContextIntegrityGate.check(
+      request.securityContext,
+    );
 
     if (!integrity.allowed) {
-
-      throw new Error(
-        integrity.reason,
-      );
-
+      throw new Error(integrity.reason);
     }
 
-
     return await councilWorkLoop.invoke(request);
-
-  },
-);
+  });
 
   queryBus.registerAsync(
     "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE",
     async (payload) => {
+      return await councilBicanhAutonomousEvidenceWorkProvenanceInvocation.invoke(
+        payload as {
+          workId: string;
+          objective: string;
+          requester: string;
+          checkpoint: string;
+          question: string;
+          resource?: string;
 
-      return await councilBicanhAutonomousEvidenceWorkProvenanceInvocation
-        .invoke(
-          payload as {
-            workId: string;
-            objective: string;
-            requester: string;
-            checkpoint: string;
-            question: string;
-            resource?:
-          string;
+          realityInspection?:
+            | import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport").RealityInspectionReport
+            | null;
 
-        realityInspection?:
-          import("../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport")
-            .RealityInspectionReport | null;
-
-        securityContext:
-              SecurityContext;
-          },
-        );
-
+          securityContext: SecurityContext;
+        },
+      );
     },
   );
-
 
   /*
    * ============================================================
@@ -1714,9 +1082,9 @@ queryBus.registerAsync(
    */
 
   councilConsultationChannelRuntime.start(
-  new BrowserCouncilBicanhCodeEvidenceProvider(),
-);
-
+    new BrowserCouncilBicanhCodeEvidenceProvider(),
+    realityProofVerificationProvider ?? undefined,
+  );
 
   /*
    * ============================================================
@@ -1724,16 +1092,7 @@ queryBus.registerAsync(
    * ============================================================
    */
 
-  console.log(
-    "Communication ONLINE",
-  );
+  console.log("Communication ONLINE");
 
-
-  console.log(
-    "Council -> Bi Canh Consultation Channel ONLINE",
-  );
-
+  console.log("Council -> Bi Canh Consultation Channel ONLINE");
 }
-
-
-
