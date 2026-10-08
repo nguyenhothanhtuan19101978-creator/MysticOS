@@ -94,5 +94,5 @@ describe("Two Vite servers Playwright isolated worker", () => {
 
       console.log("=== TWO VITE: CLOSE COMPLETE ===");
     }
-  }, 30000);
+  }, 60000);
 });

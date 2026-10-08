@@ -160,7 +160,7 @@ const verify =
       expectedFingerprint: string,
     ) => {
       verification: DurableRealityProofVerification;
-      history: unknown;
+      history: import("./RealityProofVerificationHistoryContract").RealityProofVerificationHistory;
     }
   >();
 

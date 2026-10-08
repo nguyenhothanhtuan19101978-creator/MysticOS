@@ -1,118 +1,65 @@
-import {
-  CouncilBicanhEvidenceBundleInvocation,
-} from "./CouncilBicanhEvidenceBundleInvocation";
+import { CouncilBicanhEvidenceBundleInvocation } from "./CouncilBicanhEvidenceBundleInvocation";
 
+import { CouncilBicanhEvidenceFindingConsumer } from "./CouncilBicanhEvidenceFindingConsumer";
 
-import {
-  CouncilBicanhEvidenceFindingConsumer,
-} from "./CouncilBicanhEvidenceFindingConsumer";
+import type { CouncilBicanhEvidenceBundle } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
+import type { CouncilBicanhRealityDiagnostics } from "./CouncilBicanhRealityAssessmentContract";
 
-import type {
-  CouncilBicanhEvidenceBundle,
-} from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
+import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
 
-
-import type {
-  CouncilBicanhRealityDiagnostics,
-} from "./CouncilBicanhRealityAssessmentContract";
-
-
-import type {
-  SecurityContext,
-} from "../../../security/context/SecurityContextTypes";
-
-import type {
-  RealityInspectionReport,
-} from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
+import type { RealityInspectionReport } from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 export interface CouncilBicanhRealityAssessment {
+  readonly kind: "COUNCIL_BICANH_REALITY_ASSESSMENT";
 
-  readonly kind:
-    "COUNCIL_BICANH_REALITY_ASSESSMENT";
+  readonly checkpoint: string;
 
-  readonly checkpoint:
-    string;
+  readonly assessment: "OBSERVED" | "PARTIAL" | "UNAVAILABLE";
 
-  readonly assessment:
-    "OBSERVED"
-    | "PARTIAL"
-    | "UNAVAILABLE";
-
-  readonly severity:
-    "INFO"
-    | "WARNING"
-    | "CRITICAL";
+  readonly severity: "INFO" | "WARNING" | "CRITICAL";
 
   readonly evidence: {
+    readonly content: boolean;
 
-    readonly content:
-      boolean;
+    readonly runtime: boolean;
 
-    readonly runtime:
-      boolean;
+    readonly manifest: boolean;
 
-    readonly manifest:
-      boolean;
-
-    readonly file:
-      boolean;
-
+    readonly file: boolean;
   };
 
-  readonly diagnostics:
-    CouncilBicanhRealityDiagnostics;
+  readonly diagnostics: CouncilBicanhRealityDiagnostics;
 
-  readonly finding:
-    string;
+  readonly finding: string;
 
-  readonly recommendation:
-    string;
+  readonly recommendation: string;
 
-  readonly fileEvidenceContent:
-    string | null;
+  readonly fileEvidenceContent: string | null;
 
-  readonly capturedAt:
-    string;
-
+  readonly capturedAt: string;
 }
-
 
 export interface CouncilBicanhRealityAssessmentRequest {
+  readonly requester: string;
 
-  readonly requester:
-    string;
+  readonly checkpoint: string;
 
-  readonly checkpoint:
-    string;
+  readonly resource?: string;
 
-  readonly resource?:
-    string;
+  readonly securityContext: SecurityContext;
 
-  readonly securityContext:
-    SecurityContext;
-
-  readonly evidenceBundle?:
-    CouncilBicanhEvidenceBundle;
-  readonly realityInspection?:
-  RealityInspectionReport | null;
+  readonly evidenceBundle?: CouncilBicanhEvidenceBundle;
+  readonly realityInspection?: RealityInspectionReport | null;
 }
 
-
 export class CouncilBicanhRealityAssessmentInvocation {
+  private readonly bundle = new CouncilBicanhEvidenceBundleInvocation();
 
-  private readonly bundle =
-    new CouncilBicanhEvidenceBundleInvocation();
-
-  private readonly findingConsumer =
-    new CouncilBicanhEvidenceFindingConsumer();
-
+  private readonly findingConsumer = new CouncilBicanhEvidenceFindingConsumer();
 
   async invoke(
-    request:
-      CouncilBicanhRealityAssessmentRequest,
-  ):
-    Promise<CouncilBicanhRealityAssessment> {
-
+    request: CouncilBicanhRealityAssessmentRequest,
+  ): Promise<CouncilBicanhRealityAssessment> {
     /*
      * Reuse an evidence bundle already acquired by Council.
      *
@@ -124,204 +71,140 @@ export class CouncilBicanhRealityAssessmentInvocation {
      */
     const bundle =
       request.evidenceBundle ??
-      await this.bundle.invoke({
+      (await this.bundle.invoke({
+        requester: request.requester,
 
-        requester:
-          request.requester,
+        checkpoint: request.checkpoint,
 
-        checkpoint:
-          request.checkpoint,
+        resource: request.resource,
 
-        resource:
-          request.resource,
-
-        securityContext:
-          request.securityContext,
-
-      });
-
+        securityContext: request.securityContext,
+      }));
 
     console.log(
       "=== REALITY ASSESSMENT DEBUG: BUNDLE ===",
       JSON.stringify(
         {
-          available:
-            bundle.available,
+          available: bundle.available,
 
-          checkpoint:
-            bundle.checkpoint,
+          checkpoint: bundle.checkpoint,
 
-          contentAvailable:
-            bundle.content.available,
+          contentAvailable: bundle.content.available,
 
-          runtimeAvailable:
-            bundle.runtime.available,
+          runtimeAvailable: bundle.runtime.available,
 
-          manifestComplete:
-            bundle.manifest.complete,
+          manifestComplete: bundle.manifest.complete,
 
-          fileEvidenceAvailable:
-            bundle.fileEvidence.available,
+          fileEvidenceAvailable: bundle.fileEvidence.available,
 
-          manifest:
-            bundle.manifest,
+          manifest: bundle.manifest,
 
-          runtime:
-            {
-              rendering:
-                bundle.runtime.rendering,
+          runtime: {
+            rendering: bundle.runtime.rendering,
 
-              online:
-                bundle.runtime.runtime.online,
+            online: bundle.runtime.runtime.online,
 
-              health:
-                bundle.runtime.health,
-            },
+            health: bundle.runtime.health,
+          },
         },
         null,
         2,
       ),
     );
 
-
-    const finding =
-      this.findingConsumer.assess(
-        bundle,
-      );
+    const finding = this.findingConsumer.assess(bundle);
     const inspectionPassed =
-  request.realityInspection?.status === "PASS"
-  &&
-  request.realityInspection.observations.length > 0
-  &&
-  request.realityInspection.observations.every(
-    observation =>
-      observation.visible === true
-      &&
-      observation.mounted === true
-      &&
-      observation.responsive === true
-      &&
-      Array.isArray(observation.issues)
-      &&
-      observation.issues.length === 0,
-  );
+      request.realityInspection?.status === "PASS" &&
+      request.realityInspection.observations.length > 0 &&
+      request.realityInspection.observations.every(
+        (observation) =>
+          observation.visible === true &&
+          observation.mounted === true &&
+          observation.responsive === true &&
+          Array.isArray(observation.issues) &&
+          observation.issues.length === 0,
+      );
 
     console.log(
       "=== REALITY ASSESSMENT DEBUG: INSPECTION ===",
       JSON.stringify(
         {
-          findingAssessment:
-            finding.assessment,
+          findingAssessment: finding.assessment,
 
           inspectionPresent:
             request.realityInspection !== null &&
             request.realityInspection !== undefined,
 
-          inspectionStatus:
-            request.realityInspection?.status,
+          inspectionStatus: request.realityInspection?.status,
 
-          observationCount:
-            request.realityInspection?.observations.length,
+          observationCount: request.realityInspection?.observations.length,
 
           inspectionPassed,
 
-          observations:
-            request.realityInspection?.observations,
+          observations: request.realityInspection?.observations,
         },
         null,
         2,
       ),
     );
-const assessment =
-  finding.assessment === "PARTIAL"
-  &&
-  inspectionPassed
-    ? "OBSERVED"
-    : finding.assessment;
+    const realityProofRejected =
+      bundle.realityProofVerification !== null &&
+      bundle.realityProofVerification.verified === false;
 
-const severity =
-  assessment === "OBSERVED"
-    ? "INFO"
-    : finding.severity;
+    const assessment = realityProofRejected
+      ? "PARTIAL"
+      : finding.assessment === "PARTIAL" && inspectionPassed
+        ? "OBSERVED"
+        : finding.assessment;
+    const severity = assessment === "OBSERVED" ? "INFO" : finding.severity;
 
-    const rendering =
-      bundle.runtime.rendering.hasRenderableSurface;
+    const rendering = bundle.runtime.rendering.hasRenderableSurface;
 
-    const online =
-      bundle.runtime.runtime.online;
+    const online = bundle.runtime.runtime.online;
 
-    const errors =
-      bundle.runtime.health.errors;
-
+    const errors = bundle.runtime.health.errors;
 
     console.log(
       "=== REALITY ASSESSMENT DEBUG: FINDING ===",
-      JSON.stringify(
-        finding,
-        null,
-        2,
-      ),
+      JSON.stringify(finding, null, 2),
     );
 
-
     return {
+      kind: "COUNCIL_BICANH_REALITY_ASSESSMENT",
 
-      kind:
-        "COUNCIL_BICANH_REALITY_ASSESSMENT",
+      checkpoint: request.checkpoint,
 
-      checkpoint:
-        request.checkpoint,
-
-     assessment,
+      assessment,
 
       severity,
 
       evidence: {
+        content: bundle.content.available === true,
 
-        content:
-          bundle.content.available === true,
+        runtime: bundle.runtime.available === true,
 
-        runtime:
-          bundle.runtime.available === true,
+        manifest: bundle.manifest.complete === true,
 
-        manifest:
-          bundle.manifest.complete === true,
-
-        file:
-          bundle.fileEvidence.available === true,
-
+        file: bundle.fileEvidence.available === true,
       },
 
       diagnostics: {
+        runtimeRendering: rendering,
 
-        runtimeRendering:
-          rendering,
+        runtimeOnline: online,
 
-        runtimeOnline:
-          online,
+        runtimeHealthErrors: errors,
 
-        runtimeHealthErrors:
-          errors,
-
-        runtimeHealthWarnings:
-          bundle.runtime.health.warnings,
-
+        runtimeHealthWarnings: bundle.runtime.health.warnings,
       },
 
-      finding:
-        finding.finding,
+      finding: finding.finding,
 
-      recommendation:
-        finding.recommendation,
+      recommendation: finding.recommendation,
 
-      fileEvidenceContent:
-        finding.fileEvidenceContent,
+      fileEvidenceContent: finding.fileEvidenceContent,
 
-      capturedAt:
-        finding.capturedAt,
-
+      capturedAt: finding.capturedAt,
     };
-
   }
-
 }

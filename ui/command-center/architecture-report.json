@@ -1,14 +1,14 @@
 {
     "summary": {
-        "files": 13512,
-        "imports": 10721,
+        "files": 13534,
+        "imports": 10767,
         "cycles": 0,
         "violations": 8
     },
     "hotspots": [
         {
             "file": "vitest",
-            "incoming": 499,
+            "incoming": 503,
             "outgoing": 0,
             "risk": "HIGH"
         },
@@ -19,25 +19,25 @@
             "risk": "HIGH"
         },
         {
-            "file": "T:/MysticOS/ui/command-center/src/core/kernel/boot/bootCommunication",
-            "incoming": 72,
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/kernel/boot/bootCommunication",
+            "incoming": 73,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "T:/MysticOS/ui/command-center/src/core/security/context/__tests__/createTestSecurityContext",
-            "incoming": 69,
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/security/context/__tests__/createTestSecurityContext",
+            "incoming": 70,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "T:/MysticOS/ui/command-center/src/core/communication",
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/communication",
             "incoming": 66,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "T:/MysticOS/ui/command-center/src/core/security/context/SecurityContextTypes",
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/security/context/SecurityContextTypes",
             "incoming": 64,
             "outgoing": 0,
             "risk": "HIGH"
@@ -57,23 +57,23 @@
         {
             "file": "src/core/kernel/boot/bootCommunication.ts",
             "incoming": 0,
-            "outgoing": 45,
+            "outgoing": 46,
             "risk": "HIGH"
         },
         {
-            "file": "T:/MysticOS/ui/command-center/src/core/bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider",
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider",
             "incoming": 39,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "T:/MysticOS/ui/command-center/src/core/ai/memory/MemoryRecord",
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/MemoryRecord",
             "incoming": 38,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "T:/MysticOS/ui/command-center/src/core/security/context/SecurityContextManager",
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/security/context/SecurityContextManager",
             "incoming": 32,
             "outgoing": 0,
             "risk": "HIGH"
@@ -97,7 +97,7 @@
             "risk": "HIGH"
         },
         {
-            "file": "T:/MysticOS/ui/command-center/src/core/security/context/SecurityContext",
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/security/context/SecurityContext",
             "incoming": 27,
             "outgoing": 0,
             "risk": "HIGH"
@@ -109,14 +109,14 @@
             "risk": "HIGH"
         },
         {
-            "file": "T:/MysticOS/ui/command-center/src/core/council/work/CouncilWorkContract",
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/bicanh/evidence/artifact/BrowserRealityProofArtifactContract",
             "incoming": 23,
             "outgoing": 0,
             "risk": "HIGH"
         },
         {
-            "file": "T:/MysticOS/ui/command-center/src/core/bicanh/evidence/artifact/BrowserRealityProofArtifactContract",
-            "incoming": 22,
+            "file": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/council/work/CouncilWorkContract",
+            "incoming": 23,
             "outgoing": 0,
             "risk": "HIGH"
         },
@@ -131,49 +131,49 @@
     "layerViolations": [
         {
             "from": "src/core/runtime/adapters/MemoryIntelligenceAdapter.ts",
-            "to": "T:/MysticOS/ui/command-center/src/core/ai/memory/supervisor",
+            "to": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/supervisor",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/adapters/MemoryIntelligenceAdapter.ts",
-            "to": "T:/MysticOS/ui/command-center/src/core/ai/memory/consolidation",
+            "to": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/consolidation",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/RuntimeHealingGovernanceFeedback.ts",
-            "to": "T:/MysticOS/ui/command-center/src/core/ai/memory/governance/MemoryAuditLog",
+            "to": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/governance/MemoryAuditLog",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/RuntimeHealingMemoryGovernanceBridge.ts",
-            "to": "T:/MysticOS/ui/command-center/src/core/ai/memory/governance/MemoryAccessPolicy",
+            "to": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/governance/MemoryAccessPolicy",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/RuntimeHealingMemoryGovernanceBridge.ts",
-            "to": "T:/MysticOS/ui/command-center/src/core/ai/memory/MemoryRecord",
+            "to": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/MemoryRecord",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/RuntimeHealingMemoryGovernanceBridge.ts",
-            "to": "T:/MysticOS/ui/command-center/src/core/ai/memory/governance/MemoryGovernanceService",
+            "to": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/governance/MemoryGovernanceService",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/RuntimeHealingMemoryGovernanceBridge.ts",
-            "to": "T:/MysticOS/ui/command-center/src/core/ai/memory/governance/MemoryAuditLog",
+            "to": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/ai/memory/governance/MemoryAuditLog",
             "fromLayer": "core",
             "toLayer": "intelligence"
         },
         {
             "from": "src/core/runtime/RuntimeHealingMemoryGovernanceBridge.ts",
-            "to": "T:/MysticOS/ui/command-center/src/core/intelligence/memory/MemoryIntelligenceBridge",
+            "to": "D:/tuấn/mystic/mysticos/ui/command-center/src/core/intelligence/memory/MemoryIntelligenceBridge",
             "fromLayer": "core",
             "toLayer": "intelligence"
         }
