@@ -28,6 +28,10 @@ describe(
       async () => {
         await bootCommunication(
           new NodeCouncilBicanhEvidenceFileProvider(),
+          undefined,
+          undefined,
+          undefined,
+          null,
         );
 
         document.body.innerHTML = `
@@ -52,7 +56,7 @@ describe(
               "HOW",
 
             resource:
-              "COUNCIL_GATEWAY_EVIDENCE_RESOURCE_001",
+              "evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt",
 
             securityContext:
               createTestSecurityContext(),

@@ -192,6 +192,11 @@ import {
 import type {
   PlaywrightBrowserScreenshotProvider,
 } from "../../bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider";
+
+import type {
+  CouncilBicanhRealityProofVerificationProvider,
+} from "../../bicanh/evidence/verification/CouncilBicanhRealityProofVerificationProvider";
+
 /**
  * MysticOS Communication Boot
  *
@@ -230,6 +235,9 @@ export async function bootCommunication(
     PlaywrightBrowserScreenshotProvider | null =
       null,
 
+  realityProofVerificationProvider:
+    CouncilBicanhRealityProofVerificationProvider | null =
+      null,
 ): Promise<void> {
   /*
    * ============================================================
@@ -691,7 +699,9 @@ console.log(
     }
 
 
-    return new CouncilBicanhEvidenceBundleInvocation()
+    return new CouncilBicanhEvidenceBundleInvocation(
+      realityProofVerificationProvider ?? undefined,
+    )
       .invoke(
         request,
       );

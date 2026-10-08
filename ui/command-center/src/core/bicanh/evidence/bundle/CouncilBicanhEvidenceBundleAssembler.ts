@@ -11,6 +11,10 @@ import type {
 } from "../retrieval/CouncilBicanhEvidenceRetrievalContract";
 
 import type {
+  DurableRealityProofVerification,
+} from "../verification/DurableRealityProofVerificationContract";
+
+import type {
   CouncilBicanhEvidenceBundle,
   CouncilBicanhEvidenceBundleRequest,
 } from "./CouncilBicanhEvidenceBundleContract";
@@ -21,6 +25,8 @@ export class CouncilBicanhEvidenceBundleAssembler {
     content: CouncilBicanhEvidenceContentResponse | null,
     runtime: CouncilBicanhEvidenceRuntimeResponse | null,
     fileEvidence: CouncilBicanhEvidenceRetrievalResponse,
+    realityProofVerification:
+      DurableRealityProofVerification | null,
   ): CouncilBicanhEvidenceBundle {
     const capturedAt =
       new Date().toISOString();
@@ -58,6 +64,8 @@ export class CouncilBicanhEvidenceBundleAssembler {
         runtime as CouncilBicanhEvidenceRuntimeResponse,
 
       fileEvidence,
+
+      realityProofVerification,
 
       manifest: {
         kind:

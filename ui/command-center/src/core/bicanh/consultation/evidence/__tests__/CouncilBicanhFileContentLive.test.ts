@@ -1,8 +1,15 @@
 import {
+  afterAll,
+  beforeAll,
   describe,
   expect,
   it,
 } from "vitest";
+
+import {
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../../../test/e2e/ViteE2ERuntime";
 
 
 import {
@@ -11,11 +18,15 @@ import {
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-015 — Council live file content retrieval",
+  "MCK-BI-CANH-CONSULTATION-015 â€” Council live file content retrieval",
   () => {
+    beforeAll(async () => {
+      await startViteE2ERuntime();
+    });
 
-
-    
+    afterAll(async () => {
+      await stopViteE2ERuntime();
+    });
 
     it(
       "retrieves real evidence file content through GET_FILE_EVIDENCE",
@@ -222,7 +233,7 @@ console.log(
 
 
               return await consult(
-                `Bí Cảnh, hãy lấy nội dung thật của evidence resource: ${resource}`,
+                `BÃ­ Cáº£nh, hÃ£y láº¥y ná»™i dung tháº­t cá»§a evidence resource: ${resource}`,
               );
 
 

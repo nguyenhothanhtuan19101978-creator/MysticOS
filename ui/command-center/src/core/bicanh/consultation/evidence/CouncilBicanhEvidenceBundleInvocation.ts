@@ -24,12 +24,26 @@ import type {
   CouncilBicanhEvidenceRetrievalResponse,
 } from "../../evidence/retrieval/CouncilBicanhEvidenceRetrievalContract";
 
+import type {
+  CouncilBicanhRealityProofVerificationProvider,
+} from "../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
+
 export class CouncilBicanhEvidenceBundleInvocation
   implements InvocationContract {
 
   private readonly assembler =
     new CouncilBicanhEvidenceBundleAssembler();
 
+  private readonly realityProofVerificationProvider?:
+    CouncilBicanhRealityProofVerificationProvider;
+
+  constructor(
+    realityProofVerificationProvider?:
+      CouncilBicanhRealityProofVerificationProvider,
+  ) {
+    this.realityProofVerificationProvider =
+      realityProofVerificationProvider;
+  }
   async invoke(
     request:
       CouncilBicanhEvidenceBundleRequest,
@@ -267,14 +281,19 @@ export class CouncilBicanhEvidenceBundleInvocation
      * ============================================================
      */
 
+    const realityProofVerification =
+      this.realityProofVerificationProvider
+        ? await this.realityProofVerificationProvider.verify(
+            request.resource,
+          )
+        : null;
+
     return this.assembler.assemble(
       request,
-
       content,
-
       runtime,
-
       fileEvidence,
+      realityProofVerification,
     );
   }
 }

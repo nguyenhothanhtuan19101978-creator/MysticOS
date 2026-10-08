@@ -57,6 +57,9 @@ const createBundle = (
           true,
       } as CouncilBicanhEvidenceBundle["fileEvidence"],
 
+    realityProofVerification:
+      null,
+
     manifest:
       {
         kind:
@@ -95,7 +98,7 @@ const createBundle = (
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-018 — Council Evidence Authority Evaluator",
+  "MCK-BI-CANH-CONSULTATION-018 â€” Council Evidence Authority Evaluator",
   () => {
 
 
@@ -224,7 +227,7 @@ describe(
 
 
     it(
-      "accepts complete Bí Cảnh evidence as authoritative",
+      "accepts complete BÃ­ Cáº£nh evidence as authoritative",
       () => {
 
         const result =
