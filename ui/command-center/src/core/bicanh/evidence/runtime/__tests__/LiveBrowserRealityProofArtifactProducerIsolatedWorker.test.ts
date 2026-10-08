@@ -92,25 +92,171 @@ describe(
             await producer.produce();
 
 
+          /*
+           * Core Reality Proof identity.
+           */
           expect(
             artifact,
           ).toMatchObject({
+            kind:
+              "BROWSER_REALITY_PROOF_ARTIFACT",
+
+            version:
+              "1.0",
+
             valid:
               true,
 
+            source:
+              "REAL_BROWSER_SCREENSHOT",
+
             url:
               targetUrl,
+
+            realityState:
+              "OBSERVED",
+
+            confidence:
+              "HIGH",
           });
 
 
+          /*
+           * Proof flags.
+           *
+           * Every condition required by
+           * DefaultBrowserRealityProofArtifactBuilder
+           * must be satisfied.
+           */
           expect(
-            artifact.content,
-          ).toBeDefined();
+            artifact.proof,
+          ).toMatchObject({
+            screenshotPresent:
+              true,
+
+            pngSignatureValid:
+              true,
+
+            viewportValid:
+              true,
+
+            browserRealityReachable:
+              true,
+
+            evidenceAccepted:
+              true,
+          });
 
 
           expect(
             artifact.proof.screenshotPresent,
           ).toBe(true);
+
+          expect(
+            artifact.proof.pngSignatureValid,
+          ).toBe(true);
+
+          expect(
+            artifact.proof.viewportValid,
+          ).toBe(true);
+
+          expect(
+            artifact.proof.browserRealityReachable,
+          ).toBe(true);
+
+          expect(
+            artifact.proof.evidenceAccepted,
+          ).toBe(true);
+
+
+          /*
+           * Artifact identity and capture metadata.
+           */
+          expect(
+            artifact.proofId,
+          ).toMatch(
+            /^browser-reality-/,
+          );
+
+          expect(
+            artifact.capturedAt,
+          ).toBeTruthy();
+
+          expect(
+            artifact.capturedAt,
+          ).toEqual(
+            expect.any(String),
+          );
+
+          expect(
+            artifact.title,
+          ).toBeTruthy();
+
+
+          /*
+           * Real browser content evidence.
+           */
+          expect(
+            artifact.content,
+          ).toBeDefined();
+
+          expect(
+            artifact.content,
+          ).toMatchObject({
+            visibleText:
+              expect.any(String),
+
+            headings:
+              expect.any(Array),
+
+            counts: {
+              headings:
+                expect.any(Number),
+
+              interactive:
+                expect.any(Number),
+
+              totalElements:
+                expect.any(Number),
+            },
+          });
+
+
+          /*
+           * Browser viewport evidence.
+           */
+          expect(
+            artifact.viewport,
+          ).toMatchObject({
+            width:
+              expect.any(Number),
+
+            height:
+              expect.any(Number),
+          });
+
+
+          expect(
+            artifact.viewport.width,
+          ).toBeGreaterThan(0);
+
+          expect(
+            artifact.viewport.height,
+          ).toBeGreaterThan(0);
+
+
+          /*
+           * Reality observation signals.
+           */
+          expect(
+            artifact.signals,
+          ).toEqual(
+            expect.any(Array),
+          );
+
+          expect(
+            artifact.signals.length,
+          ).toBeGreaterThan(0);
 
         } finally {
 
