@@ -215,6 +215,8 @@ describe(
         const queue =
           new CouncilDecisionDemandQueue();
 
+        const canonicalEvidenceWork = createEvidenceWork();
+
 
 
         const evidenceRequests:
@@ -248,7 +250,7 @@ describe(
                   request,
                 );
 
-                return createEvidenceWork();
+                return canonicalEvidenceWork;
 
               },
 
@@ -396,6 +398,27 @@ describe(
 
 
 
+        const authorizedEvidence = authorizationRequests[0].evidenceWork;
+
+        expect(authorizedEvidence).toMatchObject({
+          decisionContext: {
+            kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
+            workId: demand.demandId,
+            question: demand.question,
+            assessment: "SUFFICIENT",
+            decisionReady: true,
+          },
+          workingMemoryEntry: {
+            kind: "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY",
+            requester: demand.requester,
+            workId: demand.demandId,
+            question: demand.question,
+            assessment: "SUFFICIENT",
+            decisionReady: true,
+          },
+        });
+
+        expect(authorizedEvidence).toBe(canonicalEvidenceWork);
         expect(queue.size())
           .toBe(0);
 

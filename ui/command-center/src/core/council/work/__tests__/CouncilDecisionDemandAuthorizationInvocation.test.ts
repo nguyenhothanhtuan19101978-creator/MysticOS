@@ -251,7 +251,45 @@ describe(
         ).toBeNull();
       },
     );
+      it(
+      "rejects non-decision-ready evidence before authorization",
+      () => {
+        const notReady = {
+          ...evidenceWork,
+          decisionReady: false,
+        } as CouncilBicanhAutonomousEvidenceWorkResponse;
 
+        expect(() =>
+          councilDecisionDemandAuthorizationInvocation.invoke({
+            demand,
+            evidenceWork: notReady,
+            securityContext: validSecurityContext,
+          }),
+        ).toThrow(
+          "Council decision demand request formation requires decision-ready evidence work",
+        );
+      },
+    );
+
+    it(
+      "rejects unavailable evidence before authorization",
+      () => {
+        const unavailable = {
+          ...evidenceWork,
+          evidenceAvailable: false,
+        } as CouncilBicanhAutonomousEvidenceWorkResponse;
+
+        expect(() =>
+          councilDecisionDemandAuthorizationInvocation.invoke({
+            demand,
+            evidenceWork: unavailable,
+            securityContext: validSecurityContext,
+          }),
+        ).toThrow(
+          "Council decision demand request formation requires available evidence",
+        );
+      },
+    );
     it(
       "requires the explicit Council demand reason",
       () => {
