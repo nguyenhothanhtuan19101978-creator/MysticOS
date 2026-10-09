@@ -1,3 +1,4 @@
+
 import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
 import type { BrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationContract";
 import { DefaultBrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationGate";
@@ -73,29 +74,25 @@ export class DefaultRealityProofVerificationLifecycle
   verify(
     artifact: BrowserRealityProofArtifact,
     expectedFingerprint: string,
+    expectedTargetUrl: string,
   ): RealityProofVerificationLifecycleResult {
     const gateResult = this.gate.verify({
       artifact,
       expectedFingerprint,
+      expectedTargetUrl,
     });
 
-    const verification =
-      this.builder.build(gateResult);
+    const verification = this.builder.build(gateResult);
 
     const entry: RealityProofVerificationHistoryEntry = {
       verificationId: this.idGenerator.next(),
       proofFingerprint: verification.fingerprint,
-      state: verification.verified
-        ? "VERIFIED"
-        : "REJECTED",
+      state: verification.verified ? "VERIFIED" : "REJECTED",
       verifiedAt: verification.verifiedAt,
       reasons: [...verification.reasons],
     };
 
-    this.history = this.appender.append(
-      this.history,
-      entry,
-    );
+    this.history = this.appender.append(this.history, entry);
 
     return {
       verification,

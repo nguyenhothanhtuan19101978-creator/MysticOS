@@ -3,6 +3,7 @@ export interface DurableRealityProofVerification {
   readonly verified: boolean;
   readonly integrityValid: boolean;
   readonly proofValid: boolean;
+  readonly targetUrlValid: boolean;
   readonly fingerprint: string;
   readonly expectedFingerprint: string;
   readonly verifiedAt: string;
@@ -15,6 +16,7 @@ export interface DurableRealityProofVerificationBuilder {
       readonly verified: boolean;
       readonly integrityValid: boolean;
       readonly proofValid: boolean;
+      readonly targetUrlValid: boolean;
       readonly fingerprint: string;
       readonly expectedFingerprint: string;
       readonly reasons: readonly string[];

@@ -9,6 +9,11 @@ import type { CouncilBicanhRealityDiagnostics } from "./CouncilBicanhRealityAsse
 import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
 
 import type { RealityInspectionReport } from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
+
+import type {
+  CouncilBicanhRealityProofVerificationProvider,
+} from "../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
+
 export interface CouncilBicanhRealityAssessment {
   readonly kind: "COUNCIL_BICANH_REALITY_ASSESSMENT";
 
@@ -20,11 +25,8 @@ export interface CouncilBicanhRealityAssessment {
 
   readonly evidence: {
     readonly content: boolean;
-
     readonly runtime: boolean;
-
     readonly manifest: boolean;
-
     readonly file: boolean;
   };
 
@@ -49,70 +51,50 @@ export interface CouncilBicanhRealityAssessmentRequest {
   readonly securityContext: SecurityContext;
 
   readonly evidenceBundle?: CouncilBicanhEvidenceBundle;
+
   readonly realityInspection?: RealityInspectionReport | null;
 }
 
 export class CouncilBicanhRealityAssessmentInvocation {
-  private readonly bundle = new CouncilBicanhEvidenceBundleInvocation();
+  private readonly bundle: CouncilBicanhEvidenceBundleInvocation;
 
-  private readonly findingConsumer = new CouncilBicanhEvidenceFindingConsumer();
+  private readonly findingConsumer =
+    new CouncilBicanhEvidenceFindingConsumer();
+
+  constructor(
+    realityProofVerificationProvider?: CouncilBicanhRealityProofVerificationProvider,
+  ) {
+    this.bundle = new CouncilBicanhEvidenceBundleInvocation(
+      realityProofVerificationProvider,
+    );
+  }
 
   async invoke(
     request: CouncilBicanhRealityAssessmentRequest,
   ): Promise<CouncilBicanhRealityAssessment> {
     /*
-     * Reuse an evidence bundle already acquired by Council.
+     * Reuse a previously acquired evidence bundle when supplied.
      *
-     * Only acquire here when this invocation is used
-     * independently of Autonomous Evidence Work.
+     * A supplied bundle is external input at this trust boundary.
+     * Its self-reported Reality Proof flags must not, by themselves,
+     * authorize an OBSERVED assessment.
      *
-     * When acquisition is required, the same request-scoped
-     * SecurityContext MUST cross the evidence boundary.
+     * When acquisition is required, the request-scoped SecurityContext
+     * must cross the evidence boundary unchanged.
      */
+    const bundleWasProvided =
+      request.evidenceBundle !== undefined;
+
     const bundle =
       request.evidenceBundle ??
       (await this.bundle.invoke({
         requester: request.requester,
-
         checkpoint: request.checkpoint,
-
         resource: request.resource,
-
         securityContext: request.securityContext,
       }));
-
-    console.log(
-      "=== REALITY ASSESSMENT DEBUG: BUNDLE ===",
-      JSON.stringify(
-        {
-          available: bundle.available,
-
-          checkpoint: bundle.checkpoint,
-
-          contentAvailable: bundle.content.available,
-
-          runtimeAvailable: bundle.runtime.available,
-
-          manifestComplete: bundle.manifest.complete,
-
-          fileEvidenceAvailable: bundle.fileEvidence.available,
-
-          manifest: bundle.manifest,
-
-          runtime: {
-            rendering: bundle.runtime.rendering,
-
-            online: bundle.runtime.runtime.online,
-
-            health: bundle.runtime.health,
-          },
-        },
-        null,
-        2,
-      ),
-    );
-
-    const finding = this.findingConsumer.assess(bundle);
+       const finding =
+      this.findingConsumer.assess(bundle);
     const inspectionPassed =
       request.realityInspection?.status === "PASS" &&
       request.realityInspection.observations.length > 0 &&
@@ -124,52 +106,57 @@ export class CouncilBicanhRealityAssessmentInvocation {
           Array.isArray(observation.issues) &&
           observation.issues.length === 0,
       );
+     const proof =
+      bundle.realityProofVerification;
 
-    console.log(
-      "=== REALITY ASSESSMENT DEBUG: INSPECTION ===",
-      JSON.stringify(
-        {
-          findingAssessment: finding.assessment,
+    /*
+     * Fail closed:
+     *
+     * 1. A supplied bundle cannot authenticate itself.
+     * 2. Proof must be present and explicitly accepted.
+     * 3. Integrity and proof validation must both pass.
+     * 4. Actual and expected fingerprints must be non-empty and match.
+     *
+     * This prevents a forged, prebuilt bundle from reaching OBSERVED
+     * merely by setting its verification flags to true.
+     */
+    const realityProofVerified =
+      !bundleWasProvided &&
+      proof !== null &&
+      proof !== undefined &&
+      proof.verified === true &&
+      proof.integrityValid === true &&
+      proof.proofValid === true &&
+      typeof proof.fingerprint === "string" &&
+      proof.fingerprint.trim().length > 0 &&
+      typeof proof.expectedFingerprint === "string" &&
+      proof.expectedFingerprint.trim().length > 0 &&
+      proof.fingerprint === proof.expectedFingerprint;
 
-          inspectionPresent:
-            request.realityInspection !== null &&
-            request.realityInspection !== undefined,
-
-          inspectionStatus: request.realityInspection?.status,
-
-          observationCount: request.realityInspection?.observations.length,
-
-          inspectionPassed,
-
-          observations: request.realityInspection?.observations,
-        },
-        null,
-        2,
-      ),
-    );
-    const realityProofRejected =
-      bundle.realityProofVerification !== null &&
-      bundle.realityProofVerification.verified === false;
-
-    const assessment = realityProofRejected
+    const assessment =
+  finding.assessment === "UNAVAILABLE"
+    ? "UNAVAILABLE"
+    : !realityProofVerified || !inspectionPassed
       ? "PARTIAL"
-      : finding.assessment === "PARTIAL" && inspectionPassed
-        ? "OBSERVED"
-        : finding.assessment;
-    const severity = assessment === "OBSERVED" ? "INFO" : finding.severity;
+      : "OBSERVED";
 
-    const rendering = bundle.runtime.rendering.hasRenderableSurface;
+    const severity =
+      assessment === "OBSERVED"
+        ? "INFO"
+        : assessment === "UNAVAILABLE"
+          ? "CRITICAL"
+          : "WARNING";
 
-    const online = bundle.runtime.runtime.online;
+    const rendering =
+      bundle.runtime.rendering.hasRenderableSurface;
 
-    const errors = bundle.runtime.health.errors;
+    const online =
+      bundle.runtime.runtime.online;
 
-    console.log(
-      "=== REALITY ASSESSMENT DEBUG: FINDING ===",
-      JSON.stringify(finding, null, 2),
-    );
+    const errors =
+      bundle.runtime.health.errors;
 
-    return {
+        return {
       kind: "COUNCIL_BICANH_REALITY_ASSESSMENT",
 
       checkpoint: request.checkpoint,

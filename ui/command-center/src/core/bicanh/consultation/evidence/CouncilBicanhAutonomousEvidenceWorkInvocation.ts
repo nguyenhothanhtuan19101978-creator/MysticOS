@@ -46,10 +46,11 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
     this.evidenceMemory = evidenceMemory ?? new CouncilWorkingMemoryRuntime();
 
     this.workingMemory =
-      new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
-        decisionMemory,
-        this.evidenceMemory,
-      );
+  new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
+    decisionMemory,
+    this.evidenceMemory,
+    realityProofVerificationProvider,
+  );
 
     this.acquisition = new CouncilAutonomousEvidenceAcquisition(
       provider,

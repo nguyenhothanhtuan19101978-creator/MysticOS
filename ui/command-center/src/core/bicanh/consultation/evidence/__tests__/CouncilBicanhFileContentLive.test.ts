@@ -14,9 +14,9 @@ import {
 
 import {
   chromium,
+  type Browser,
 } from "playwright";
-
-
+let browser: Browser | null = null;
 describe(
   "MCK-BI-CANH-CONSULTATION-015 â€” Council live file content retrieval",
   () => {
@@ -25,8 +25,15 @@ describe(
     });
 
     afterAll(async () => {
-      await stopViteE2ERuntime();
-    });
+  try {
+    if (browser) {
+      await browser.close();
+      browser = null;
+    }
+  } finally {
+    await stopViteE2ERuntime();
+  }
+});
 
     it(
       "retrieves real evidence file content through GET_FILE_EVIDENCE",
@@ -39,25 +46,21 @@ describe(
 
 
 
-        const browser =
-          await chromium.launch({
-            headless:
-              true,
-          });
+        browser = await chromium.launch({
+  headless: true,
+});
+const activeBrowser = browser;
 
+if (!activeBrowser) {
+  throw new Error("Chromium failed to launch");
+}
 
-
-        const page =
-          await browser.newPage({
-            viewport: {
-              width:
-                1440,
-
-              height:
-                1000,
-            },
-          });
-
+const page = await activeBrowser.newPage({
+  viewport: {
+    width: 1440,
+    height: 1000,
+  },
+});
 
 
         page.on(
@@ -73,8 +76,6 @@ describe(
           },
         );
 
-
-
         page.on(
           "pageerror",
           error => {
@@ -86,8 +87,6 @@ describe(
 
           },
         );
-
-
 
         page.on(
           "requestfailed",
@@ -102,13 +101,9 @@ describe(
           },
         );
 
-
-
         console.log(
           "=== PAGE CREATED ===",
         );
-
-
 
         await page.goto(
           "http://127.0.0.1:5174/e2e-reality.html",
@@ -120,8 +115,6 @@ describe(
               60000,
           },
         );
-
-
 
         console.log(
           "=== PAGE LOADED ===",
@@ -146,9 +139,10 @@ await page.addScriptTag({
 console.log(
   "=== SECURITY CONTEXT BOOTSTRAPPED ===",
 );
-
+console.time("E2E: Council live file consultation");
         console.log(
           "=== CHECK WINDOW BEFORE WAIT ===",
+
           await page.evaluate(
             () => ({
 
@@ -171,7 +165,7 @@ console.log(
           ),
         );
 
-
+console.timeEnd("E2E: Council live file consultation");
 
         await page.waitForFunction(
           () =>
@@ -187,26 +181,17 @@ console.log(
           },
         );
 
-
-
         console.log(
           "=== COUNCIL BRIDGE READY ===",
         );
 
 
-
-        
-
         console.log(
           "=== SECURITY CONTEXT BOOTSTRAPPED ===",
         );
 
-
-
         const resource =
           "/evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt";
-
-
 
         const result =
           await page.evaluate(
@@ -230,8 +215,6 @@ console.log(
 
               }
 
-
-
               return await consult(
                 `BÃ­ Cáº£nh, hÃ£y láº¥y ná»™i dung tháº­t cá»§a evidence resource: ${resource}`,
               );
@@ -243,13 +226,9 @@ console.log(
 
           );
 
-
-
         console.log(
           "=== COUNCIL LIVE FILE CONTENT ===",
         );
-
-
 
         console.log(
           JSON.stringify(
@@ -258,8 +237,6 @@ console.log(
             2,
           ),
         );
-
-
 
         expect(
           result.source,
@@ -312,10 +289,6 @@ console.log(
         ).toContain(
           "COUNCIL_CUSTOM_RESOURCE_SENTINEL_001",
         );
-
-
-
-        void browser.close();
 
 
       },

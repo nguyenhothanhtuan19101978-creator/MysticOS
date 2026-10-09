@@ -47,84 +47,66 @@ export class PlaywrightBrowserRuntimeOwner {
       {
         targetUrl,
         headless,
-        elapsedMs:
-          Date.now() - startedAt,
+        elapsedMs: Date.now() - startedAt,
       },
     );
 
-    this.browser =
-      await chromium.launch({
-        args: [],
-        headless,
-      });
+    this.browser = await chromium.launch({
+      args: [],
+      headless,
+    });
 
     console.log(
       "=== PLAYWRIGHT RUNTIME: LAUNCH COMPLETE ===",
       {
-        elapsedMs:
-          Date.now() - startedAt,
+        elapsedMs: Date.now() - startedAt,
       },
     );
 
     try {
-      const context =
-        await Promise.race([
-          this.browser.newContext(),
+      const context = await Promise.race([
+        this.browser.newContext(),
 
-          new Promise<never>(
-            (_, reject) => {
-              setTimeout(
-                () => {
-                  reject(
-                    new Error(
-                      "PLAYWRIGHT_NEW_CONTEXT_TIMEOUT_AFTER_15000MS",
-                    ),
-                  );
-                },
-                15000,
-              );
-            },
-          ),
-        ]);
+        new Promise<never>((_, reject) => {
+          setTimeout(() => {
+            reject(
+              new Error(
+                "PLAYWRIGHT_NEW_CONTEXT_TIMEOUT_AFTER_15000MS",
+              ),
+            );
+          }, 15000);
+        }),
+      ]);
 
       console.log(
         "=== PLAYWRIGHT RUNTIME: CONTEXT COMPLETE ===",
         {
-          elapsedMs:
-            Date.now() - startedAt,
+          elapsedMs: Date.now() - startedAt,
         },
       );
 
-      this.currentPage =
-        await Promise.race([
-          context.newPage(),
+      this.currentPage = await Promise.race([
+        context.newPage(),
 
-          new Promise<never>(
-            (_, reject) => {
-              setTimeout(
-                () => {
-                  reject(
-                    new Error(
-                      "PLAYWRIGHT_CONTEXT_NEW_PAGE_TIMEOUT_AFTER_15000MS",
-                    ),
-                  );
-                },
-                15000,
-              );
-            },
-          ),
-        ]);
+        new Promise<never>((_, reject) => {
+          setTimeout(() => {
+            reject(
+              new Error(
+                "PLAYWRIGHT_CONTEXT_NEW_PAGE_TIMEOUT_AFTER_15000MS",
+              ),
+            );
+          }, 15000);
+        }),
+      ]);
 
       console.log(
         "=== PLAYWRIGHT RUNTIME: PAGE COMPLETE ===",
         {
-          elapsedMs:
-            Date.now() - startedAt,
+          elapsedMs: Date.now() - startedAt,
         },
       );
 
-      const page =
-        this.currentPage;
+      const page = this.currentPage;
 
       page.on(
         "pageerror",
@@ -172,13 +154,11 @@ export class PlaywrightBrowserRuntimeOwner {
       "=== PLAYWRIGHT RUNTIME: BEFORE GOTO ===",
       {
         targetUrl,
-        elapsedMs:
-          Date.now() - startedAt,
+        elapsedMs: Date.now() - startedAt,
       },
     );
 
-    const page =
-      this.currentPage;
+    const page = this.currentPage;
 
     page.on(
       "request",
@@ -202,70 +182,62 @@ export class PlaywrightBrowserRuntimeOwner {
       },
     );
 
-    await page.goto(
-      targetUrl,
-      {
-        waitUntil: "commit",
-        timeout: 10000,
-      },
-    );
+    await page.goto(targetUrl, {
+      waitUntil: "commit",
+      timeout: 10000,
+    });
 
     console.log(
       "=== PLAYWRIGHT RUNTIME: DOMCONTENTLOADED WAIT SKIPPED ===",
       {
         reason:
           "Navigation already completed at commit; runtime inspection reads document.readyState directly.",
-        elapsedMs:
-          Date.now() - startedAt,
+        elapsedMs: Date.now() - startedAt,
       },
     );
 
     console.log(
       "=== PLAYWRIGHT RUNTIME: GOTO COMPLETE ===",
       {
-        elapsedMs:
-          Date.now() - startedAt,
+        elapsedMs: Date.now() - startedAt,
       },
     );
 
-    const diagnostic =
-      await page.evaluate(`
-        (() => {
-          return {
-            readyState:
-              document.readyState,
+    const diagnostic = await page.evaluate(`
+      (() => {
+        return {
+          readyState:
+            document.readyState,
 
-            url:
-              window.location.href,
+          url:
+            window.location.href,
 
-            body:
-              document.body?.innerHTML ?? null,
+          body:
+            document.body?.innerHTML ?? null,
 
-            root:
-              document.getElementById("root")?.innerHTML ??
-              null,
+          root:
+            document.getElementById("root")?.innerHTML ??
+            null,
 
-            mainCount:
-              document.querySelectorAll("main").length,
+          mainCount:
+            document.querySelectorAll("main").length,
 
-            scriptCount:
-              document.scripts.length,
-          };
-        })()
-      `);
+          scriptCount:
+            document.scripts.length,
+        };
+      })()
+    `);
 
     console.log(
       "=== PLAYWRIGHT RUNTIME: POST GOTO DOM ===",
       {
-        diagnostic:
-          JSON.stringify(
-            diagnostic,
-            null,
-            2,
-          ),
+        diagnostic: JSON.stringify(
+          diagnostic,
+          null,
+          2,
+        ),
 
-        elapsedMs:
-          Date.now() - startedAt,
+        elapsedMs: Date.now() - startedAt,
       },
     );
   }
@@ -284,19 +256,13 @@ export class PlaywrightBrowserRuntimeOwner {
     console.log(
       "=== PLAYWRIGHT RUNTIME: STOP START ===",
       {
-        browserPresent:
-          Boolean(this.browser),
-
-        pagePresent:
-          Boolean(this.currentPage),
+        browserPresent: Boolean(this.browser),
+        pagePresent: Boolean(this.currentPage),
       },
     );
 
-    const browser =
-      this.browser;
-
-    const page =
-      this.currentPage;
+    const browser = this.browser;
+    const page = this.currentPage;
 
     this.currentPage = null;
     this.browser = null;
@@ -312,15 +278,13 @@ export class PlaywrightBrowserRuntimeOwner {
     console.log(
       "=== PLAYWRIGHT RUNTIME: PRE-CLOSE STATE ===",
       {
-        contexts:
-          browser.contexts().length,
+        contexts: browser.contexts().length,
 
-        pages:
-          browser.contexts().reduce(
-            (count, context) =>
-              count + context.pages().length,
-            0,
-          ),
+        pages: browser.contexts().reduce(
+          (count, context) =>
+            count + context.pages().length,
+          0,
+        ),
       },
     );
 
@@ -328,15 +292,13 @@ export class PlaywrightBrowserRuntimeOwner {
       console.log(
         "=== PLAYWRIGHT RUNTIME: PAGE PRESENT BEFORE CLOSE ===",
         {
-          url:
-            page.url(),
+          url: page.url(),
         },
       );
 
       try {
         await page.close({
-          runBeforeUnload:
-            false,
+          runBeforeUnload: false,
         });
 
         console.log(
@@ -358,20 +320,15 @@ export class PlaywrightBrowserRuntimeOwner {
       await Promise.race([
         browser.close(),
 
-        new Promise<never>(
-          (_, reject) => {
-            setTimeout(
-              () => {
-                reject(
-                  new Error(
-                    "PLAYWRIGHT_BROWSER_CLOSE_TIMEOUT_AFTER_5000MS",
-                  ),
-                );
-              },
-              5000,
+        new Promise<never>((_, reject) => {
+          setTimeout(() => {
+            reject(
+              new Error(
+                "PLAYWRIGHT_BROWSER_CLOSE_TIMEOUT_AFTER_5000MS",
+              ),
             );
-          },
-        ),
+          }, 5000);
+        }),
       ]);
 
       console.log(

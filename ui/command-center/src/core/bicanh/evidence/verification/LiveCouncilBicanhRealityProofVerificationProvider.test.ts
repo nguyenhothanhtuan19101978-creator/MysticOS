@@ -1,3 +1,4 @@
+
 import {
   beforeEach,
   describe,
@@ -22,250 +23,159 @@ import {
   LiveCouncilBicanhRealityProofVerificationProvider,
 } from "./LiveCouncilBicanhRealityProofVerificationProvider";
 
+import type {
+  RealityProofVerificationHistory,
+} from "./RealityProofVerificationHistoryContract";
+
+const TARGET_URL = "http://127.0.0.1:5173/";
 
 const artifact: BrowserRealityProofArtifact = {
-  kind:
-    "BROWSER_REALITY_PROOF_ARTIFACT",
-
-  version:
-    "1.0",
-
-  proofId:
-    "browser-reality-test",
-
-  valid:
-    true,
-
-  source:
-    "REAL_BROWSER_SCREENSHOT",
-
-  url:
-    "http://127.0.0.1:5173/",
-
-  title:
-    "MysticOS Browser Reality",
-
-  capturedAt:
-    "2026-10-08T00:00:00.000Z",
-
+  kind: "BROWSER_REALITY_PROOF_ARTIFACT",
+  version: "1.0",
+  proofId: "browser-reality-test",
+  valid: true,
+  source: "REAL_BROWSER_SCREENSHOT",
+  url: TARGET_URL,
+  title: "MysticOS Browser Reality",
+  capturedAt: "2026-10-08T00:00:00.000Z",
   content: {
-    visibleText:
-      "MysticOS Browser Reality",
-
-    headings: [
-      "MysticOS Browser Reality",
-    ],
-
+    visibleText: "MysticOS Browser Reality",
+    headings: ["MysticOS Browser Reality"],
     counts: {
       headings: 1,
       interactive: 0,
       totalElements: 3,
     },
   },
-
   viewport: {
     width: 1280,
     height: 720,
   },
-
-  realityState:
-    "OBSERVED",
-
-  confidence:
-    "HIGH",
-
+  realityState: "OBSERVED",
+  confidence: "HIGH",
   signals: [
     "REAL_SCREENSHOT_PRESENT",
     "PNG_SIGNATURE_VALID",
     "REAL_VIEWPORT_VALID",
     "BROWSER_REALITY_REACHABLE",
   ],
-
   proof: {
-    screenshotPresent:
-      true,
-
-    pngSignatureValid:
-      true,
-
-    viewportValid:
-      true,
-
-    browserRealityReachable:
-      true,
-
-    evidenceAccepted:
-      true,
+    screenshotPresent: true,
+    pngSignatureValid: true,
+    viewportValid: true,
+    browserRealityReachable: true,
+    evidenceAccepted: true,
   },
 };
 
-
 const fingerprint: BrowserRealityProofFingerprint = {
-  algorithm:
-    "SHA-256",
-
-  fingerprint:
-    "actual-fingerprint",
+  algorithm: "SHA-256",
+  fingerprint: "actual-fingerprint",
 };
 
-
-const verification:
-  DurableRealityProofVerification = {
-    kind:
-      "DURABLE_REALITY_PROOF_VERIFICATION",
-
-    verified:
-      true,
-
-    integrityValid:
-      true,
-
-    proofValid:
-      true,
-
-    fingerprint:
-      "actual-fingerprint",
-
-    expectedFingerprint:
-      "expected-fingerprint",
-
-    verifiedAt:
-      "2026-10-08T00:01:00.000Z",
-
-    reasons: [
-      "REALITY_PROOF_VERIFIED",
-    ],
+const verification: DurableRealityProofVerification = {
+  kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+  verified: true,
+  integrityValid: true,
+  proofValid: true,
+  targetUrlValid: true,
+  fingerprint: "actual-fingerprint",
+  expectedFingerprint: "expected-fingerprint",
+  verifiedAt: "2026-10-08T00:01:00.000Z",
+  reasons: [
+    "TARGET_URL_VALID",
+    "REALITY_PROOF_VERIFIED",
+  ],
 };
 
+const produce = vi.fn<
+  () => Promise<BrowserRealityProofArtifact>
+>();
 
-const produce =
-  vi.fn<
-    () =>
-      Promise<BrowserRealityProofArtifact>
-  >();
+const fingerprintArtifact = vi.fn<
+  (
+    artifact: BrowserRealityProofArtifact,
+  ) => BrowserRealityProofFingerprint
+>();
 
-
-const fingerprintArtifact =
-  vi.fn<
-    (
-      artifact: BrowserRealityProofArtifact,
-    ) => BrowserRealityProofFingerprint
-  >();
-
-
-const verify =
-  vi.fn<
-    (
-      artifact: BrowserRealityProofArtifact,
-      expectedFingerprint: string,
-    ) => {
-      verification: DurableRealityProofVerification;
-      history: import("./RealityProofVerificationHistoryContract").RealityProofVerificationHistory;
-    }
-  >();
-
+const verify = vi.fn<
+  (
+    artifact: BrowserRealityProofArtifact,
+    expectedFingerprint: string,
+    expectedTargetUrl: string,
+  ) => {
+    verification: DurableRealityProofVerification;
+    history: RealityProofVerificationHistory;
+  }
+>();
 
 describe(
   "LiveCouncilBicanhRealityProofVerificationProvider",
   () => {
-
     beforeEach(() => {
       vi.clearAllMocks();
 
-      produce.mockResolvedValue(
-        artifact,
-      );
+      produce.mockResolvedValue(artifact);
 
-      fingerprintArtifact.mockReturnValue(
-        fingerprint,
-      );
+      fingerprintArtifact.mockReturnValue(fingerprint);
 
       verify.mockReturnValue({
         verification,
         history: {
-          kind:
-            "REALITY_PROOF_VERIFICATION_HISTORY",
-
+          kind: "REALITY_PROOF_VERIFICATION_HISTORY",
           entries: [],
         },
       });
     });
 
-
     it(
-      "produces and verifies browser Reality Proof with the configured expected fingerprint",
+      "produces and verifies browser Reality Proof with the configured expected fingerprint and target URL",
       async () => {
-
         const provider =
           new LiveCouncilBicanhRealityProofVerificationProvider({
-            expectedFingerprint:
-              "expected-fingerprint",
-
+            targetUrl: TARGET_URL,
+            expectedFingerprint: "expected-fingerprint",
             artifactProducer: {
               produce,
             },
-
             fingerprintAuthority: {
-              fingerprint:
-                fingerprintArtifact,
+              fingerprint: fingerprintArtifact,
             },
-
             verificationLifecycle: {
               verify,
             },
           });
 
-        const result =
-          await provider.verify(
-            "http://127.0.0.1:5173/",
-          );
+        const result = await provider.verify(TARGET_URL);
 
-        expect(
-          produce,
-        )
-          .toHaveBeenCalledTimes(1);
+        expect(produce).toHaveBeenCalledTimes(1);
 
-        expect(
-          fingerprintArtifact,
-        )
-          .toHaveBeenCalledWith(
-            artifact,
-          );
+        expect(fingerprintArtifact).toHaveBeenCalledWith(
+          artifact,
+        );
 
-        expect(
-          verify,
-        )
-          .toHaveBeenCalledWith(
-            artifact,
-            "expected-fingerprint",
-          );
+        expect(verify).toHaveBeenCalledWith(
+          artifact,
+          "expected-fingerprint",
+          TARGET_URL,
+        );
 
-        expect(
-          result,
-        )
-          .toEqual(
-            verification,
-          );
+        expect(result).toEqual(verification);
       },
     );
-
 
     it(
       "returns null when no external expected fingerprint is configured",
       async () => {
-
         const original =
-          process.env
-            .MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
+          process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
 
-        delete
-          process.env
-            .MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
+        delete process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
 
         try {
-
           const provider =
             new LiveCouncilBicanhRealityProofVerificationProvider({
+              targetUrl: TARGET_URL,
               artifactProducer: {
                 produce: async () => {
                   throw new Error(
@@ -273,7 +183,6 @@ describe(
                   );
                 },
               },
-
               fingerprintAuthority: {
                 fingerprint: () => {
                   throw new Error(
@@ -281,7 +190,6 @@ describe(
                   );
                 },
               },
-
               verificationLifecycle: {
                 verify: () => {
                   throw new Error(
@@ -291,79 +199,53 @@ describe(
               },
             });
 
-          const result =
-            await provider.verify(
-              "http://127.0.0.1:5173/",
-            );
+          const result = await provider.verify(TARGET_URL);
 
-          expect(
-            result,
-          )
-            .toBeNull();
-
+          expect(result).toBeNull();
         } finally {
-
-          if (
-            original === undefined
-          ) {
-            delete
-              process.env
-                .MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
+          if (original === undefined) {
+            delete process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
           } else {
-            process.env
-              .MYSTICOS_REALITY_EXPECTED_FINGERPRINT =
+            process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT =
               original;
           }
         }
       },
     );
 
-
     it(
       "does not derive the expected fingerprint from the captured artifact",
       async () => {
-
         const provider =
           new LiveCouncilBicanhRealityProofVerificationProvider({
+            targetUrl: TARGET_URL,
             expectedFingerprint:
               "externally-configured-fingerprint",
-
             artifactProducer: {
               produce,
             },
-
             fingerprintAuthority: {
-              fingerprint:
-                fingerprintArtifact,
+              fingerprint: fingerprintArtifact,
             },
-
             verificationLifecycle: {
               verify,
             },
           });
 
-        await provider.verify(
-          "http://127.0.0.1:5173/",
+        await provider.verify(TARGET_URL);
+
+        expect(verify).toHaveBeenCalledWith(
+          artifact,
+          "externally-configured-fingerprint",
+          TARGET_URL,
         );
 
-        expect(
-          verify,
-        )
-          .toHaveBeenCalledWith(
-            artifact,
-            "externally-configured-fingerprint",
-          );
-
-        expect(
-          verify,
-        )
-          .not
-          .toHaveBeenCalledWith(
-            artifact,
-            fingerprint.fingerprint,
-          );
+        expect(verify).not.toHaveBeenCalledWith(
+          artifact,
+          fingerprint.fingerprint,
+          TARGET_URL,
+        );
       },
     );
-
   },
 );

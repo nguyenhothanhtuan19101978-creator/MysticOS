@@ -1,4 +1,4 @@
-﻿import {
+import {
   NodeCouncilBicanhEvidenceFileProvider,
 } from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
@@ -20,6 +20,14 @@ import {
 import {
   createTestSecurityContext,
 } from "../../../../security/context/__tests__/createTestSecurityContext";
+
+import type {
+  CouncilBicanhRealityProofVerificationProvider,
+} from "../../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
+
+import type {
+  DurableRealityProofVerification,
+} from "../../../evidence/verification/DurableRealityProofVerificationContract";
 
 vi.mock(
   "../../../../../ui/mystic-space/render3d/components/MysticReality3DRenderer",
@@ -111,6 +119,55 @@ import type {
   CouncilBicanhEvidenceDecisionContext,
 } from "../CouncilBicanhEvidenceDecisionContextContract";
 
+const createVerifiedRealityProof =
+  (): DurableRealityProofVerification => ({
+    kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+    verified: true,
+    integrityValid: true,
+    proofValid: true,
+    targetUrlValid: true,
+    fingerprint: "test-reality-proof-fingerprint",
+    expectedFingerprint: "test-reality-proof-fingerprint",
+    verifiedAt: "2026-10-08T00:00:00.000Z",
+    reasons: ["TEST_REALITY_PROOF_VERIFIED"],
+  });
+
+const createRejectedRealityProof =
+  (): DurableRealityProofVerification => ({
+    kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+    verified: false,
+    integrityValid: false,
+    proofValid: true,
+    targetUrlValid: true,
+    fingerprint: "test-actual-reality-proof",
+    expectedFingerprint: "test-expected-reality-proof",
+    verifiedAt: "2026-10-08T00:00:00.000Z",
+    reasons: ["TEST_REALITY_PROOF_REJECTED"],
+  });
+
+let rejectRealityProof = false;
+
+const realityProofVerificationProvider:
+  CouncilBicanhRealityProofVerificationProvider = {
+    verify: async () =>
+      rejectRealityProof
+        ? createRejectedRealityProof()
+        : createVerifiedRealityProof(),
+  };
+
+const createPassingRealityInspection = () => ({
+  screen: "MysticOS Reality Assessment test surface",
+  status: "PASS" as const,
+  observations: [
+    {
+      visible: true,
+      mounted: true,
+      responsive: true,
+      issues: [],
+    },
+  ],
+});
+
 
 describe(
   "MCK-BI-CANH-CONSULTATION-014.3 — Council Evidence Decision Context",
@@ -190,6 +247,10 @@ describe(
 
         await bootCommunication(
   new NodeCouncilBicanhEvidenceFileProvider(),
+  undefined,
+  undefined,
+  undefined,
+  realityProofVerificationProvider,
 );
 
 
@@ -211,7 +272,7 @@ describe(
 
               requester:
                 "COUNCIL",
-
+              realityInspection: createPassingRealityInspection(),
               checkpoint:
                 "MCK-BI-CANH-CONSULTATION-014.3",
 
@@ -367,6 +428,33 @@ expect(context?.realityDiagnostics.runtimeHealthWarnings)
         )
           .toBeTruthy();
 
+        // Switch the provider only between complete query runs.
+        rejectRealityProof = true;
+
+        const rejectedContext =
+          await queryBus.executeAsync<
+            CouncilBicanhEvidenceDecisionContext
+          >({
+            name: "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
+            payload: {
+              requester: "COUNCIL",
+              checkpoint: "MCK-BI-CANH-CONSULTATION-014.3-NEGATIVE",
+              question: "Dashboard hiện tại có trạng thái gì?",
+              resource:
+                "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+              securityContext: {
+                ...createTestSecurityContext(),
+                authorization: {
+                  capabilities: ["EVIDENCE_READ"],
+                },
+              },
+            },
+          });
+
+        expect(rejectedContext).not.toBeNull();
+        expect(rejectedContext?.assessment).toBe("PARTIAL");
+        expect(rejectedContext?.severity).toBe("WARNING");
+        expect(rejectedContext?.decisionReady).toBe(false);
       },
     );
 

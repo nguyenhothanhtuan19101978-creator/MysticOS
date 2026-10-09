@@ -1,11 +1,20 @@
+
 import { describe, expect, it } from "vitest";
 
 import {
   DefaultRealityProofVerificationLifecycle,
   type RealityProofVerificationIdGenerator,
 } from "./RealityProofVerificationLifecycle";
-import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
-import { Sha256BrowserRealityProofFingerprint } from "../fingerprint/Sha256BrowserRealityProofFingerprint";
+
+import type {
+  BrowserRealityProofArtifact,
+} from "../artifact/BrowserRealityProofArtifactContract";
+
+import {
+  Sha256BrowserRealityProofFingerprint,
+} from "../fingerprint/Sha256BrowserRealityProofFingerprint";
+
+const EXPECTED_TARGET_URL = "http://127.0.0.1:5173/";
 
 function createArtifact(
   overrides: Partial<BrowserRealityProofArtifact> = {},
@@ -16,7 +25,7 @@ function createArtifact(
     proofId: "browser-reality-test",
     valid: true,
     source: "REAL_BROWSER_SCREENSHOT",
-    url: "http://127.0.0.1:5173/",
+    url: EXPECTED_TARGET_URL,
     title: "command-center",
     capturedAt: "2026-08-23T19:00:00.000Z",
     content: {
@@ -68,24 +77,28 @@ describe(
   () => {
     it("verifies an artifact and appends verified history", () => {
       const artifact = createArtifact();
+
       const fingerprintAuthority =
         new Sha256BrowserRealityProofFingerprint();
 
       const fingerprint =
-        fingerprintAuthority.fingerprint(artifact)
-          .fingerprint;
+        fingerprintAuthority.fingerprint(artifact).fingerprint;
 
       const lifecycle =
         new DefaultRealityProofVerificationLifecycle({
-          idGenerator: createIdGenerator(
-            "verification-001",
-          ),
+          idGenerator: createIdGenerator("verification-001"),
         });
 
-      const result =
-        lifecycle.verify(artifact, fingerprint);
+      const result = lifecycle.verify(
+        artifact,
+        fingerprint,
+        EXPECTED_TARGET_URL,
+      );
 
       expect(result.verification.verified).toBe(true);
+      expect(result.verification.integrityValid).toBe(true);
+      expect(result.verification.proofValid).toBe(true);
+      expect(result.verification.targetUrlValid).toBe(true);
       expect(result.verification.fingerprint).toBe(
         fingerprint,
       );
@@ -110,11 +123,11 @@ describe(
           ),
         });
 
-      const result =
-        lifecycle.verify(
-          artifact,
-          "tampered-fingerprint",
-        );
+      const result = lifecycle.verify(
+        artifact,
+        "tampered-fingerprint",
+        EXPECTED_TARGET_URL,
+      );
 
       expect(result.verification.verified).toBe(false);
       expect(result.history.entries).toHaveLength(1);
@@ -131,12 +144,12 @@ describe(
 
     it("retains history across consecutive verifications", () => {
       const artifact = createArtifact();
+
       const fingerprintAuthority =
         new Sha256BrowserRealityProofFingerprint();
 
       const fingerprint =
-        fingerprintAuthority.fingerprint(artifact)
-          .fingerprint;
+        fingerprintAuthority.fingerprint(artifact).fingerprint;
 
       const lifecycle =
         new DefaultRealityProofVerificationLifecycle({
@@ -146,17 +159,25 @@ describe(
           ),
         });
 
-      const first =
-        lifecycle.verify(artifact, fingerprint);
+      const first = lifecycle.verify(
+        artifact,
+        fingerprint,
+        EXPECTED_TARGET_URL,
+      );
 
-      const second =
-        lifecycle.verify(artifact, fingerprint);
+      const second = lifecycle.verify(
+        artifact,
+        fingerprint,
+        EXPECTED_TARGET_URL,
+      );
 
       expect(first.history.entries).toHaveLength(1);
       expect(second.history.entries).toHaveLength(2);
+
       expect(second.history.entries[0].verificationId).toBe(
         "verification-001",
       );
+
       expect(second.history.entries[1].verificationId).toBe(
         "verification-002",
       );
@@ -164,18 +185,17 @@ describe(
 
     it("preserves artifact content in the verification fingerprint", () => {
       const artifact = createArtifact();
+
       const fingerprintAuthority =
         new Sha256BrowserRealityProofFingerprint();
 
       const originalFingerprint =
-        fingerprintAuthority.fingerprint(artifact)
-          .fingerprint;
+        fingerprintAuthority.fingerprint(artifact).fingerprint;
 
       const tamperedArtifact = createArtifact({
         content: {
           ...artifact.content,
-          visibleText:
-            "TAMPERED REALITY CONTENT",
+          visibleText: "TAMPERED REALITY CONTENT",
         },
       });
 
@@ -186,18 +206,58 @@ describe(
           ),
         });
 
-      const result =
-        lifecycle.verify(
-          tamperedArtifact,
-          originalFingerprint,
-        );
+      const result = lifecycle.verify(
+        tamperedArtifact,
+        originalFingerprint,
+        EXPECTED_TARGET_URL,
+      );
 
       expect(result.verification.verified).toBe(false);
-      expect(result.verification.integrityValid).toBe(
-        false,
-      );
+      expect(result.verification.integrityValid).toBe(false);
+      expect(result.verification.targetUrlValid).toBe(true);
       expect(result.history.entries[0].state).toBe(
         "REJECTED",
+      );
+    });
+
+    it("rejects a mismatched target URL and preserves rejected history", () => {
+      const artifact = createArtifact({
+        url: "http://127.0.0.1:5174/e2e-reality.html",
+      });
+
+      const fingerprintAuthority =
+        new Sha256BrowserRealityProofFingerprint();
+
+      const fingerprint =
+        fingerprintAuthority.fingerprint(artifact).fingerprint;
+
+      const lifecycle =
+        new DefaultRealityProofVerificationLifecycle({
+          idGenerator: createIdGenerator(
+            "verification-wrong-target",
+          ),
+        });
+
+      const result = lifecycle.verify(
+        artifact,
+        fingerprint,
+        EXPECTED_TARGET_URL,
+      );
+
+      expect(result.verification.integrityValid).toBe(true);
+      expect(result.verification.proofValid).toBe(true);
+      expect(result.verification.targetUrlValid).toBe(false);
+      expect(result.verification.verified).toBe(false);
+      expect(result.verification.reasons).toContain(
+        "TARGET_URL_INVALID",
+      );
+
+      expect(result.history.entries).toHaveLength(1);
+      expect(result.history.entries[0].state).toBe(
+        "REJECTED",
+      );
+      expect(result.history.entries[0].verificationId).toBe(
+        "verification-wrong-target",
       );
     });
   },

@@ -9,7 +9,8 @@ export interface RealityProofVerificationLifecycleResult {
 
 export interface RealityProofVerificationLifecycle {
   verify(
-    artifact: BrowserRealityProofArtifact,
-    expectedFingerprint: string,
-  ): RealityProofVerificationLifecycleResult;
+  artifact: BrowserRealityProofArtifact,
+  expectedFingerprint: string,
+  expectedTargetUrl: string,
+): RealityProofVerificationLifecycleResult;
 }

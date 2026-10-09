@@ -1,53 +1,50 @@
-import { LiveBrowserRealityProofArtifactProducer } from "../artifact/BrowserRealityProofArtifactProducer.js";
 
+import { LiveBrowserRealityProofArtifactProducer } from "../artifact/BrowserRealityProofArtifactProducer.js";
 import type { BrowserRealityProofArtifactProducer } from "../artifact/BrowserRealityProofArtifactProducer.js";
 
 import { Sha256BrowserRealityProofFingerprint } from "../fingerprint/Sha256BrowserRealityProofFingerprint.js";
-
 import type { BrowserRealityProofFingerprintAuthority } from "../fingerprint/BrowserRealityProofFingerprintContract.js";
 
 import type { CouncilBicanhRealityProofVerificationProvider } from "./CouncilBicanhRealityProofVerificationProvider.js";
-
 import type { DurableRealityProofVerification } from "./DurableRealityProofVerificationContract.js";
 
 import { DefaultRealityProofVerificationLifecycle } from "./RealityProofVerificationLifecycle.js";
-
 import type { RealityProofVerificationLifecycle } from "./RealityProofVerificationLifecycleContract.js";
 
 import { EnvironmentRealityProofExpectedFingerprintResolver } from "./RealityProofExpectedFingerprintResolver.js";
-
 import type { RealityProofExpectedFingerprintResolver } from "./RealityProofExpectedFingerprintResolver.js";
 
 export interface LiveCouncilBicanhRealityProofVerificationProviderOptions {
   readonly targetUrl?: string;
   readonly headless?: boolean;
   readonly expectedFingerprint?: string;
-
   readonly expectedFingerprintResolver?: RealityProofExpectedFingerprintResolver;
-
   readonly artifactProducer?: BrowserRealityProofArtifactProducer;
-
   readonly fingerprintAuthority?: BrowserRealityProofFingerprintAuthority;
-
   readonly verificationLifecycle?: RealityProofVerificationLifecycle;
 }
 
-export class LiveCouncilBicanhRealityProofVerificationProvider implements CouncilBicanhRealityProofVerificationProvider {
+export class LiveCouncilBicanhRealityProofVerificationProvider
+  implements CouncilBicanhRealityProofVerificationProvider
+{
   private readonly artifactProducer: BrowserRealityProofArtifactProducer;
-
   private readonly fingerprintAuthority: BrowserRealityProofFingerprintAuthority;
-
   private readonly verificationLifecycle: RealityProofVerificationLifecycle;
-
   private readonly expectedFingerprint: string | null;
+  private readonly targetUrl: string;
 
   constructor(
     options: LiveCouncilBicanhRealityProofVerificationProviderOptions,
   ) {
+    this.targetUrl =
+      options.targetUrl ??
+      process.env.MYSTICOS_REALITY_TARGET_URL ??
+      "http://127.0.0.1:5173/";
+
     this.artifactProducer =
       options.artifactProducer ??
       new LiveBrowserRealityProofArtifactProducer({
-        targetUrl: options.targetUrl,
+        targetUrl: this.targetUrl,
         headless: options.headless ?? true,
       });
 
@@ -64,7 +61,8 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
       new EnvironmentRealityProofExpectedFingerprintResolver();
 
     this.expectedFingerprint =
-      options.expectedFingerprint ?? expectedFingerprintResolver.resolve();
+      options.expectedFingerprint ??
+      expectedFingerprintResolver.resolve();
   }
 
   async verify(
@@ -73,16 +71,22 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
     if (this.expectedFingerprint === null) {
       return null;
     }
+
     const artifact = await this.artifactProducer.produce();
 
-    const fingerprint = this.fingerprintAuthority.fingerprint(artifact);
+    const fingerprint =
+      this.fingerprintAuthority.fingerprint(artifact);
 
     const result = this.verificationLifecycle.verify(
       artifact,
       this.expectedFingerprint,
+      this.targetUrl,
     );
 
-    if (fingerprint.fingerprint !== result.verification.fingerprint) {
+    if (
+      fingerprint.fingerprint !==
+      result.verification.fingerprint
+    ) {
       throw new Error(
         "Reality Proof fingerprint mismatch between authority and verification lifecycle",
       );

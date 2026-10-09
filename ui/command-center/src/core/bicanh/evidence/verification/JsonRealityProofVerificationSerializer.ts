@@ -1,3 +1,4 @@
+
 import type {
   DurableRealityProofVerification,
 } from "./DurableRealityProofVerificationContract";
@@ -67,6 +68,12 @@ export class JsonRealityProofVerificationSerializer
       );
     }
 
+    if (typeof parsed.targetUrlValid !== "boolean") {
+      throw new Error(
+        "INVALID_REALITY_PROOF_TARGET_URL_STATUS",
+      );
+    }
+
     if (typeof parsed.fingerprint !== "string") {
       throw new Error(
         "INVALID_REALITY_PROOF_FINGERPRINT",
@@ -74,8 +81,7 @@ export class JsonRealityProofVerificationSerializer
     }
 
     if (
-      typeof parsed.expectedFingerprint !==
-      "string"
+      typeof parsed.expectedFingerprint !== "string"
     ) {
       throw new Error(
         "INVALID_REALITY_PROOF_EXPECTED_FINGERPRINT",
@@ -104,9 +110,9 @@ export class JsonRealityProofVerificationSerializer
       verified: parsed.verified,
       integrityValid: parsed.integrityValid,
       proofValid: parsed.proofValid,
+      targetUrlValid: parsed.targetUrlValid,
       fingerprint: parsed.fingerprint,
-      expectedFingerprint:
-        parsed.expectedFingerprint,
+      expectedFingerprint: parsed.expectedFingerprint,
       verifiedAt: parsed.verifiedAt,
       reasons: [...parsed.reasons],
     };

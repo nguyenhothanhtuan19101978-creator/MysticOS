@@ -37,7 +37,9 @@ import type {
   RealityInspectionReport,
 } from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 
-
+import type {
+  CouncilBicanhRealityProofVerificationProvider,
+} from "../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
 
 export interface CouncilBicanhEvidenceDecisionContextWorkingMemoryRequest {
 
@@ -121,9 +123,8 @@ export interface CouncilBicanhEvidenceDecisionContextWorkingMemoryResponse {
 export class CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation {
 
 
-  private readonly contextInvocation =
-    new CouncilBicanhEvidenceDecisionContextInvocation();
-
+  private readonly contextInvocation:
+  CouncilBicanhEvidenceDecisionContextInvocation;
 
 
   private readonly workingMemory:
@@ -136,23 +137,19 @@ export class CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation {
 
 
 constructor(
-  workingMemory:
-    CouncilDecisionContextWorkingMemoryRuntime,
-
-  evidenceMemory:
-    CouncilWorkingMemoryRuntime,
+workingMemory: CouncilDecisionContextWorkingMemoryRuntime,
+evidenceMemory: CouncilWorkingMemoryRuntime,
+realityProofVerificationProvider?: CouncilBicanhRealityProofVerificationProvider,
 ) {
+this.workingMemory = workingMemory;
 
-  this.workingMemory =
-    workingMemory;
+this.evidenceMemory = evidenceMemory;
 
-
-  this.evidenceMemory =
-    evidenceMemory;
-
+this.contextInvocation =
+new CouncilBicanhEvidenceDecisionContextInvocation(
+realityProofVerificationProvider,
+);
 }
-
-
 
 
   async invoke(

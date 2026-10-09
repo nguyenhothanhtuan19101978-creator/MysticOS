@@ -2,120 +2,69 @@ import {
   queryBus,
 } from "../../../communication";
 
-
 import {
   CouncilBicanhRealityAssessmentInvocation,
 } from "./CouncilBicanhRealityAssessmentInvocation";
-
 
 import type {
   CouncilBicanhEvidenceDecisionContext,
   CouncilBicanhEvidenceDecisionContextRequest,
 } from "./CouncilBicanhEvidenceDecisionContextContract";
 
-
 import type {
   EvidenceContentSnapshot,
 } from "../../evidence/content/EvidenceContentContract";
 
+import type {
+  CouncilBicanhRealityProofVerificationProvider,
+} from "../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
 
 export class CouncilBicanhEvidenceDecisionContextInvocation {
 
-  private readonly assessment =
-    new CouncilBicanhRealityAssessmentInvocation();
+  private readonly assessment:
+    CouncilBicanhRealityAssessmentInvocation;
 
+  constructor(
+    realityProofVerificationProvider?:
+      CouncilBicanhRealityProofVerificationProvider,
+  ) {
+    this.assessment =
+      new CouncilBicanhRealityAssessmentInvocation(
+        realityProofVerificationProvider,
+      );
+  }
 
   async invoke(
-    request:
-      CouncilBicanhEvidenceDecisionContextRequest,
-  ):
-    Promise<CouncilBicanhEvidenceDecisionContext> {
+    request: CouncilBicanhEvidenceDecisionContextRequest,
+  ): Promise<CouncilBicanhEvidenceDecisionContext> {
 
-
-    console.log(
-      "=== DECISION CONTEXT INVOCATION REQUEST ===",
-      JSON.stringify(
-        {
-          hasRealityInspection:
-            request.realityInspection !== null &&
-            request.realityInspection !== undefined,
-
-          realityInspectionStatus:
-            request.realityInspection?.status,
-
-          observationCount:
-            request.realityInspection?.observations?.length,
-
-          requestKeys:
-            Object.keys(request),
-        },
-        null,
-        2,
-      ),
-    );
     const reality =
       await this.assessment.invoke({
-
-        requester:
-          request.requester,
-
-        checkpoint:
-          request.checkpoint,
-
-        resource:
-          request.resource,
-
-        evidenceBundle:
-          request.evidenceBundle,
-        realityInspection:
-          request.realityInspection ?? null,
-
-        securityContext:
-          request.securityContext,
-
-
+        requester: request.requester,
+        checkpoint: request.checkpoint,
+        resource: request.resource,
+        evidenceBundle: request.evidenceBundle,
+        realityInspection: request.realityInspection ?? null,
+        securityContext: request.securityContext,
       });
 
-
     const dashboardSnapshot =
-  await queryBus.executeAsync<EvidenceContentSnapshot>({
-        name:
-          "GET_DASHBOARD_SNAPSHOT",
+      await queryBus.executeAsync<EvidenceContentSnapshot>({
+        name: "GET_DASHBOARD_SNAPSHOT",
 
         payload: {
-          requester:
-            request.requester,
-
-          securityContext:
-            request.securityContext,
+          requester: request.requester,
+          securityContext: request.securityContext,
         },
       });
 
-
     if (dashboardSnapshot === null) {
-
       throw new Error(
         "Council Decision Context requires GET_DASHBOARD_SNAPSHOT",
       );
-
     }
 
-
-    console.log(
-      "=== DECISION CONTEXT INVOCATION RESULT ===",
-      JSON.stringify(
-        {
-          assessment: reality.assessment,
-          severity: reality.severity,
-          decisionReady: reality.assessment === "OBSERVED",
-          realityInspectionStatus:
-            request.realityInspection?.status,
-        },
-        null,
-        2,
-      ),
-    );
-        const resource =
+    const resource =
       request.resource ??
       request.evidenceBundle?.resource;
 
@@ -124,13 +73,11 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
         "Council Decision Context requires an evidence resource",
       );
     }
+
     return {
+      kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
 
-      kind:
-        "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
-
-      requester:
-        request.requester,
+      requester: request.requester,
 
       workId:
         request.workId ??
@@ -140,19 +87,15 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
         request.objective ??
         request.question,
 
-            checkpoint:
-        request.checkpoint,
+      checkpoint: request.checkpoint,
 
       resource,
 
-      assessment:
-        reality.assessment,
+      assessment: reality.assessment,
 
-      severity:
-        reality.severity,
+      severity: reality.severity,
 
-      question:
-        request.question,
+      question: request.question,
 
       decisionReady:
         reality.assessment === "OBSERVED",
@@ -164,15 +107,12 @@ export class CouncilBicanhEvidenceDecisionContextInvocation {
 
       fileEvidenceContent:
         reality.fileEvidenceContent ?? "",
-      
+
       codeEvidence:
-  request.evidenceBundle?.codeEvidence,
-    
+        request.evidenceBundle?.codeEvidence,
+
       createdAt:
         new Date().toISOString(),
-
     };
-
   }
-
 }

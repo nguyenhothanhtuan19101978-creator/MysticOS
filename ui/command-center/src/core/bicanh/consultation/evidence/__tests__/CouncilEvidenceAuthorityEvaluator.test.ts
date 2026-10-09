@@ -4,345 +4,175 @@ import {
   it,
 } from "vitest";
 
-
 import {
   councilEvidenceAuthorityEvaluator,
 } from "../CouncilEvidenceAuthorityEvaluator";
-
 
 import type {
   CouncilBicanhEvidenceBundle,
 } from "../../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
-
 const createBundle = (
-  overrides:
-    Partial<CouncilBicanhEvidenceBundle> = {},
-):
-  CouncilBicanhEvidenceBundle =>
-{
-
+  overrides: Partial<CouncilBicanhEvidenceBundle> = {},
+): CouncilBicanhEvidenceBundle => {
   return {
+    kind: "COUNCIL_BICANH_EVIDENCE_BUNDLE",
+    checkpoint: "MCK-BI-CANH-CONSULTATION-018",
+    resource: "MCK-BI-CANH-CONSULTATION-018",
+    available: true,
+    capturedAt: new Date().toISOString(),
 
-    kind:
-      "COUNCIL_BICANH_EVIDENCE_BUNDLE",
+    content: {
+      available: true,
+    } as CouncilBicanhEvidenceBundle["content"],
 
-    checkpoint:
-      "MCK-BI-CANH-CONSULTATION-018",
+    runtime: {
+      available: true,
+    } as CouncilBicanhEvidenceBundle["runtime"],
 
-    resource:
-      "MCK-BI-CANH-CONSULTATION-018",
+    fileEvidence: {
+      available: true,
+    } as CouncilBicanhEvidenceBundle["fileEvidence"],
 
-    available:
-      true,
+    realityProofVerification: null,
 
-    capturedAt:
-      new Date().toISOString(),
-
-    content:
-      {
-        available:
-          true,
-      } as CouncilBicanhEvidenceBundle["content"],
-
-    runtime:
-      {
-        available:
-          true,
-      } as CouncilBicanhEvidenceBundle["runtime"],
-
-    fileEvidence:
-      {
-        available:
-          true,
-      } as CouncilBicanhEvidenceBundle["fileEvidence"],
-
-    realityProofVerification:
-      null,
-
-    manifest:
-      {
-        kind:
-          "COUNCIL_BICANH_EVIDENCE_MANIFEST",
-
-        checkpoint:
-          "MCK-BI-CANH-CONSULTATION-018",
-
-        capturedAt:
-          new Date().toISOString(),
-
-        sources:
-          [
-            "BICANH_CONTENT",
-            "BICANH_RUNTIME",
-            "BICANH_FILE_EVIDENCE",
-          ],
-
-        capabilities:
-          [
-            "GET_CONTENT",
-            "GET_RUNTIME",
-            "GET_FILE_EVIDENCE",
-          ],
-
-        complete:
-          true,
-
-      },
+    manifest: {
+      kind: "COUNCIL_BICANH_EVIDENCE_MANIFEST",
+      checkpoint: "MCK-BI-CANH-CONSULTATION-018",
+      capturedAt: new Date().toISOString(),
+      sources: [
+        "BICANH_CONTENT",
+        "BICANH_RUNTIME",
+        "BICANH_FILE_EVIDENCE",
+      ],
+      capabilities: [
+        "GET_CONTENT",
+        "GET_RUNTIME",
+        "GET_FILE_EVIDENCE",
+      ],
+      complete: true,
+    },
 
     ...overrides,
-
   };
-
 };
 
-
 describe(
-  "MCK-BI-CANH-CONSULTATION-018 â€” Council Evidence Authority Evaluator",
+  "MCK-BI-CANH-CONSULTATION-018 — Council Evidence Authority Evaluator",
   () => {
+    it("rejects missing evidence", () => {
+      const result =
+        councilEvidenceAuthorityEvaluator.evaluate(null);
 
+      expect(result.state).toBe("UNAVAILABLE");
+      expect(result.authoritative).toBe(false);
+      expect(result.complete).toBe(false);
+    });
 
-    it(
-      "rejects missing evidence",
-      () => {
-
-        const result =
-          councilEvidenceAuthorityEvaluator.evaluate(
-            null,
-          );
-
-
-        expect(
-          result.state,
-        )
-          .toBe(
-            "UNAVAILABLE",
-          );
-
-
-        expect(
-          result.authoritative,
-        )
-          .toBe(
-            false,
-          );
-
-
-        expect(
-          result.complete,
-        )
-          .toBe(
-            false,
-          );
-
-      },
-    );
-
-
-    it(
-      "rejects incomplete evidence",
-      () => {
-
-        const result =
-          councilEvidenceAuthorityEvaluator.evaluate(
-            createBundle({
-              available:
-                false,
-            }),
-          );
-
-
-        expect(
-          result.authoritative,
-        )
-          .toBe(
-            false,
-          );
-
-
-        expect(
-          result.complete,
-        )
-          .toBe(
-            false,
-          );
-
-      },
-    );
-
-
-    it(
-      "rejects bundle without file evidence",
-      () => {
-
-        const bundle =
+    it("rejects incomplete evidence", () => {
+      const result =
+        councilEvidenceAuthorityEvaluator.evaluate(
           createBundle({
-            fileEvidence:
-              {
-                available:
-                  false,
-              } as CouncilBicanhEvidenceBundle["fileEvidence"],
+            available: false,
+          }),
+        );
 
-            manifest:
-              {
-                ...createBundle().manifest,
+      expect(result.authoritative).toBe(false);
+      expect(result.complete).toBe(false);
+    });
 
-                complete:
-                  false,
-              },
-          });
+    it("rejects bundle without file evidence", () => {
+      const bundle = createBundle({
+        fileEvidence: {
+          available: false,
+        } as CouncilBicanhEvidenceBundle["fileEvidence"],
 
+        manifest: {
+          ...createBundle().manifest,
+          complete: false,
+        },
+      });
 
-        const result =
-          councilEvidenceAuthorityEvaluator.evaluate(
-            bundle,
-          );
+      const result =
+        councilEvidenceAuthorityEvaluator.evaluate(bundle);
 
+      expect(result.state).toBe("INCOMPLETE");
+      expect(result.authoritative).toBe(false);
+      expect(result.reasons).toContain(
+        "BICANH_FILE_EVIDENCE_UNAVAILABLE",
+      );
+    });
 
-        expect(
-          result.state,
-        )
-          .toBe(
-            "INCOMPLETE",
-          );
-
-
-        expect(
-          result.authoritative,
-        )
-          .toBe(
-            false,
-          );
-
-
-        expect(
-          result.reasons,
-        )
-          .toContain(
-            "BICANH_FILE_EVIDENCE_UNAVAILABLE",
-          );
-
-      },
-    );
-    it(
-  "rejects evidence when Reality Proof verification is rejected",
-  () => {
-    const result =
-      councilEvidenceAuthorityEvaluator.evaluate(
-        createBundle({
-          realityProofVerification: {
-            kind:
-              "DURABLE_REALITY_PROOF_VERIFICATION",
-
-            verified:
-              false,
-
-            integrityValid:
-              false,
-
-            proofValid:
-              false,
-
-            fingerprint:
-              "actual-fingerprint",
-
-            expectedFingerprint:
-              "expected-fingerprint",
-
-            reasons:
-              [
+    it("rejects evidence when Reality Proof verification is rejected", () => {
+      const result =
+        councilEvidenceAuthorityEvaluator.evaluate(
+          createBundle({
+            realityProofVerification: {
+              kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+              verified: false,
+              integrityValid: false,
+              proofValid: false,
+              targetUrlValid: true,
+              fingerprint: "actual-fingerprint",
+              expectedFingerprint: "expected-fingerprint",
+              reasons: [
                 "INTEGRITY_INVALID",
                 "PROOF_INVALID",
                 "REALITY_PROOF_REJECTED",
               ],
+              verifiedAt: new Date().toISOString(),
+            } as NonNullable<
+              CouncilBicanhEvidenceBundle["realityProofVerification"]
+            >,
+          }),
+        );
 
-            verifiedAt:
-              new Date().toISOString(),
-          } as CouncilBicanhEvidenceBundle["realityProofVerification"],
-        }),
-      );
-
-    expect(
-      result.state,
-    )
-      .toBe(
-        "INCOMPLETE",
-      );
-
-    expect(
-      result.authoritative,
-    )
-      .toBe(
-        false,
-      );
-
-    expect(
-      result.complete,
-    )
-      .toBe(
-        false,
-      );
-
-    expect(
-      result.available,
-    )
-      .toBe(
-        true,
-      );
-
-    expect(
-      result.reasons,
-    )
-      .toContain(
+      expect(result.state).toBe("INCOMPLETE");
+      expect(result.authoritative).toBe(false);
+      expect(result.complete).toBe(false);
+      expect(result.available).toBe(true);
+      expect(result.reasons).toContain(
         "BICANH_REALITY_PROOF_REJECTED",
       );
-  },
-);
+    });
 
-    it(
-      "accepts complete BÃ­ Cáº£nh evidence as authoritative",
-      () => {
+    it("rejects evidence when Reality Proof target URL is invalid", () => {
+      const result =
+        councilEvidenceAuthorityEvaluator.evaluate(
+          createBundle({
+            realityProofVerification: {
+              kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+              verified: false,
+              integrityValid: true,
+              proofValid: true,
+              targetUrlValid: false,
+              fingerprint: "matching-fingerprint",
+              expectedFingerprint: "matching-fingerprint",
+              reasons: ["TARGET_URL_INVALID"],
+              verifiedAt: new Date().toISOString(),
+            } as NonNullable<
+              CouncilBicanhEvidenceBundle["realityProofVerification"]
+            >,
+          }),
+        );
 
-        const result =
-          councilEvidenceAuthorityEvaluator.evaluate(
-            createBundle(),
-          );
+      expect(result.authoritative).toBe(false);
+      expect(result.complete).toBe(false);
+      expect(result.reasons).toContain(
+        "BICANH_REALITY_PROOF_REJECTED",
+      );
+    });
 
+    it("accepts complete Bi-Cảnh evidence as authoritative when Reality Proof is not required", () => {
+      const result =
+        councilEvidenceAuthorityEvaluator.evaluate(
+          createBundle(),
+        );
 
-        expect(
-          result.state,
-        )
-          .toBe(
-            "AUTHORITATIVE",
-          );
-
-
-        expect(
-          result.authoritative,
-        )
-          .toBe(
-            true,
-          );
-
-
-        expect(
-          result.complete,
-        )
-          .toBe(
-            true,
-          );
-
-
-        expect(
-          result.available,
-        )
-          .toBe(
-            true,
-          );
-
-      },
-    );
-
-
+      expect(result.state).toBe("AUTHORITATIVE");
+      expect(result.authoritative).toBe(true);
+      expect(result.complete).toBe(true);
+      expect(result.available).toBe(true);
+    });
   },
 );

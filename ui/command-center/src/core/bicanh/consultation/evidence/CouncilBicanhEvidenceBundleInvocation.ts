@@ -44,29 +44,10 @@ export class CouncilBicanhEvidenceBundleInvocation
     this.realityProofVerificationProvider =
       realityProofVerificationProvider;
   }
+
   async invoke(
-    request:
-      CouncilBicanhEvidenceBundleRequest,
-  ):
-    Promise<CouncilBicanhEvidenceBundle> {
-
-    console.log(
-      "=== ENTER EVIDENCE BUNDLE INVOCATION ===",
-      JSON.stringify(
-        {
-          requester:
-            request.requester,
-
-          resource:
-            request.resource,
-
-          checkpoint:
-            request.checkpoint,
-        },
-        null,
-        2,
-      ),
-    );
+    request: CouncilBicanhEvidenceBundleRequest,
+  ): Promise<CouncilBicanhEvidenceBundle> {
 
     if (!request.resource) {
       throw new Error(
@@ -80,7 +61,7 @@ export class CouncilBicanhEvidenceBundleInvocation
      *
      * Optional.
      *
-     * Resource scoped content lookup.
+     * Resource-scoped content lookup.
      * ============================================================
      */
 
@@ -92,26 +73,18 @@ export class CouncilBicanhEvidenceBundleInvocation
       content =
         await queryBus.executeAsync<CouncilBicanhEvidenceContentResponse>(
           {
-            name:
-              "GET_CONTENT",
+            name: "GET_CONTENT",
 
             payload: {
-              requester:
-                request.requester,
-
-              resource:
-                request.resource,
-
-              securityContext:
-                request.securityContext,
+              requester: request.requester,
+              resource: request.resource,
+              securityContext: request.securityContext,
             },
           },
         );
-
-    }
-    catch (error) {
+    } catch (error) {
       console.warn(
-        "=== GET_CONTENT unavailable, continuing with file evidence ===",
+        "GET_CONTENT unavailable; continuing with file evidence.",
         error instanceof Error
           ? error.message
           : error,
@@ -134,26 +107,18 @@ export class CouncilBicanhEvidenceBundleInvocation
       runtime =
         await queryBus.executeAsync<CouncilBicanhEvidenceRuntimeResponse>(
           {
-            name:
-              "GET_RUNTIME",
+            name: "GET_RUNTIME",
 
             payload: {
-              requester:
-                request.requester,
-
-              resource:
-                request.resource,
-
-              securityContext:
-                request.securityContext,
+              requester: request.requester,
+              resource: request.resource,
+              securityContext: request.securityContext,
             },
           },
         );
-
-    }
-    catch (error) {
+    } catch (error) {
       console.warn(
-        "=== GET_RUNTIME unavailable ===",
+        "GET_RUNTIME unavailable.",
         error instanceof Error
           ? error.message
           : error,
@@ -170,94 +135,18 @@ export class CouncilBicanhEvidenceBundleInvocation
      * ============================================================
      */
 
-    console.log(
-      "=== BEFORE GET_FILE_EVIDENCE ===",
-      JSON.stringify(
-        {
-          resource:
-            request.resource,
-
-          requester:
-            request.requester,
-
-          hasSecurityContext:
-            !!request.securityContext,
-        },
-        null,
-        2,
-      ),
-    );
-
     const fileEvidence =
       await queryBus.executeAsync<CouncilBicanhEvidenceRetrievalResponse>(
         {
-          name:
-            "GET_FILE_EVIDENCE",
+          name: "GET_FILE_EVIDENCE",
 
           payload: {
-            requester:
-              request.requester,
-
-            resource:
-              request.resource,
-
-            securityContext:
-              request.securityContext,
+            requester: request.requester,
+            resource: request.resource,
+            securityContext: request.securityContext,
           },
         },
       );
-
-    console.error(
-      "=== GET_FILE_EVIDENCE RAW RESULT ===",
-      JSON.stringify(
-        fileEvidence,
-        null,
-        2,
-      ),
-    );
-
-    /*
-     * ============================================================
-     * COMPONENT DIAGNOSTIC
-     *
-     * Resource identity belongs to the bundle request.
-     *
-     * Content/runtime responses expose `source`, not `resource`.
-     * ============================================================
-     */
-
-    console.log(
-      "=== EVIDENCE BUNDLE COMPONENT DIAGNOSTIC ===",
-      JSON.stringify(
-        {
-          requester:
-            request.requester,
-
-          resource:
-            request.resource,
-
-          content: {
-            available:
-              content?.available ?? false,
-          },
-
-          runtime: {
-            available:
-              runtime?.available ?? false,
-          },
-
-          fileEvidence: {
-            available:
-              fileEvidence?.available ?? false,
-
-            resource:
-              fileEvidence?.evidence?.resource,
-          },
-        },
-        null,
-        2,
-      ),
-    );
 
     /*
      * ============================================================
@@ -266,8 +155,7 @@ export class CouncilBicanhEvidenceBundleInvocation
      */
 
     if (
-      !fileEvidence
-      ||
+      !fileEvidence ||
       !fileEvidence.available
     ) {
       throw new Error(
@@ -277,7 +165,7 @@ export class CouncilBicanhEvidenceBundleInvocation
 
     /*
      * ============================================================
-     * ASSEMBLE
+     * REALITY PROOF VERIFICATION
      * ============================================================
      */
 
@@ -287,6 +175,12 @@ export class CouncilBicanhEvidenceBundleInvocation
             request.resource,
           )
         : null;
+
+    /*
+     * ============================================================
+     * ASSEMBLE
+     * ============================================================
+     */
 
     return this.assembler.assemble(
       request,

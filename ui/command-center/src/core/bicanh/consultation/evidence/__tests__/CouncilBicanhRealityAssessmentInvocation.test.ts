@@ -1,4 +1,4 @@
-﻿import {
+import {
   describe,
   expect,
   it,
@@ -21,13 +21,11 @@ import {
 } from "../../../../security/context/__tests__/createTestSecurityContext";
 
 describe(
-  "CouncilBicanhRealityAssessmentInvocation â€” Reality Proof authority",
+  "CouncilBicanhRealityAssessmentInvocation — Reality Proof authority",
   () => {
-
     it(
       "does not promote rejected Reality Proof to OBSERVED",
       async () => {
-
         const invocation =
           new CouncilBicanhRealityAssessmentInvocation();
 
@@ -39,58 +37,71 @@ describe(
 
         const result =
           await invocation.invoke({
-            requester:
-              "COUNCIL",
-
-            checkpoint:
-              "REALITY-PROOF-NEGATIVE",
-
-            resource:
-              bundle.resource,
-
-            evidenceBundle:
-              bundle,
-
+            requester: "COUNCIL",
+            checkpoint: "REALITY-PROOF-NEGATIVE",
+            resource: bundle.resource,
+            evidenceBundle: bundle,
             realityInspection,
-
-            securityContext:
-              createTestSecurityContext(),
+            securityContext: createTestSecurityContext(),
           });
 
-        expect(
-          result.assessment,
-        ).not.toBe(
-          "OBSERVED",
-        );
+        expect(result.assessment).toBe("PARTIAL");
+        expect(result.severity).toBe("WARNING");
       },
     );
 
+    it(
+      "does not trust a prebuilt bundle with forged passing Reality Proof",
+      async () => {
+        const invocation =
+          new CouncilBicanhRealityAssessmentInvocation();
+
+        const originalBundle =
+          createObservableBundleWithRejectedRealityProof();
+
+        const forgedBundle: CouncilBicanhEvidenceBundle = {
+          ...originalBundle,
+          realityProofVerification: {
+            kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+            verified: true,
+            integrityValid: true,
+            proofValid: true,
+            targetUrlValid: false,
+            fingerprint: "forged-matching-fingerprint",
+            expectedFingerprint: "forged-matching-fingerprint",
+            verifiedAt: "2026-10-09T00:00:00.000Z",
+            reasons: ["TARGET_URL_INVALID"],
+          },
+        };
+
+        const result =
+          await invocation.invoke({
+            requester: "COUNCIL",
+            checkpoint: "REALITY-PROOF-FORGED",
+            resource: forgedBundle.resource,
+            evidenceBundle: forgedBundle,
+            realityInspection: createPassingRealityInspection(),
+            securityContext: createTestSecurityContext(),
+          });
+
+        expect(result.assessment).toBe("PARTIAL");
+        expect(result.severity).toBe("WARNING");
+      },
+    );
   },
 );
 
-
 function createObservableBundleWithRejectedRealityProof():
   CouncilBicanhEvidenceBundle {
-
   return {
-    kind:
-      "COUNCIL_BICANH_EVIDENCE_BUNDLE",
-
-    checkpoint:
-      "REALITY-PROOF-NEGATIVE",
-
-    resource:
-      "http://127.0.0.1:5173/e2e-reality.html",
-
-    available:
-      true,
-
-    capturedAt:
-      "2026-10-08T00:00:00.000Z",
+    kind: "COUNCIL_BICANH_EVIDENCE_BUNDLE",
+    checkpoint: "REALITY-PROOF-NEGATIVE",
+    resource: "http://127.0.0.1:5173/e2e-reality.html",
+    available: true,
+    capturedAt: "2026-10-08T00:00:00.000Z",
 
     content: {
-      available:
-        true,
+      available: true,
     } as CouncilBicanhEvidenceBundle["content"],
 
     runtime: {
@@ -127,91 +138,53 @@ function createObservableBundleWithRejectedRealityProof():
     } as CouncilBicanhEvidenceBundle["runtime"],
 
     fileEvidence: {
-      available:
-        true,
-
+      available: true,
       evidence: {
-        content:
-          "observable reality evidence",
+        content: "observable reality evidence",
       },
     } as CouncilBicanhEvidenceBundle["fileEvidence"],
 
     realityProofVerification: {
-      kind:
-        "DURABLE_REALITY_PROOF_VERIFICATION",
-
-      verified:
-        false,
-
-      integrityValid:
-        false,
-
-      proofValid:
-        true,
-
-      fingerprint:
-        "actual-reality-proof",
-
-      expectedFingerprint:
-        "expected-reality-proof",
-
-      verifiedAt:
-        "2026-10-08T00:00:00.000Z",
-
-      reasons: [
-        "REALITY_PROOF_REJECTED",
-      ],
+      kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+      verified: false,
+      integrityValid: false,
+      proofValid: true,
+      targetUrlValid: true,
+      fingerprint: "actual-reality-proof",
+      expectedFingerprint: "expected-reality-proof",
+      verifiedAt: "2026-10-08T00:00:00.000Z",
+      reasons: ["REALITY_PROOF_REJECTED"],
     },
 
     manifest: {
-      kind:
-        "COUNCIL_BICANH_EVIDENCE_MANIFEST",
-
-      checkpoint:
-        "REALITY-PROOF-NEGATIVE",
-
-      capturedAt:
-        "2026-10-08T00:00:00.000Z",
-
+      kind: "COUNCIL_BICANH_EVIDENCE_MANIFEST",
+      checkpoint: "REALITY-PROOF-NEGATIVE",
+      capturedAt: "2026-10-08T00:00:00.000Z",
       sources: [
         "BICANH_CONTENT",
         "BICANH_RUNTIME",
         "BICANH_FILE_EVIDENCE",
       ],
-
       capabilities: [
         "GET_CONTENT",
         "GET_RUNTIME",
         "GET_FILE_EVIDENCE",
       ],
-
-      complete:
-        true,
+      complete: true,
     },
   };
 }
 
-
 function createPassingRealityInspection():
   RealityInspectionReport {
-
   return {
-    status:
-      "PASS",
-
+    status: "PASS",
     observations: [
       {
-        visible:
-          true,
-
-        mounted:
-          true,
-
-        responsive:
-          true,
-
-        issues:
-          [],
+        visible: true,
+        mounted: true,
+        responsive: true,
+        issues: [],
       },
     ],
   } as RealityInspectionReport;

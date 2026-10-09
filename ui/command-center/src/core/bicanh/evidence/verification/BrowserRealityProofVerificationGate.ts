@@ -1,21 +1,142 @@
+
 import type {
   BrowserRealityProofVerificationGate,
   BrowserRealityProofVerificationInput,
   BrowserRealityProofVerificationResult,
 } from "./BrowserRealityProofVerificationContract";
 
-import { Sha256BrowserRealityProofFingerprint } from "../fingerprint/Sha256BrowserRealityProofFingerprint";
+import type {
+  BrowserRealityProofArtifact,
+} from "../artifact/BrowserRealityProofArtifactContract";
 
-function isProofArtifact(value: unknown): boolean {
-  if (!value || typeof value !== "object") {
+import {
+  Sha256BrowserRealityProofFingerprint,
+} from "../fingerprint/Sha256BrowserRealityProofFingerprint";
+
+function isRecord(
+  value: unknown,
+): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value)
+  );
+}
+
+function isNonNegativeInteger(
+  value: unknown,
+): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value >= 0
+  );
+}
+
+function parseHttpUrl(
+  value: unknown,
+): URL | null {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    return null;
+  }
+
+  try {
+    const parsed = new URL(value);
+
+    if (
+      (parsed.protocol !== "http:" &&
+        parsed.protocol !== "https:") ||
+      parsed.hostname.length === 0
+    ) {
+      return null;
+    }
+
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function isExpectedTargetUrl(
+  artifactUrl: unknown,
+  expectedTargetUrl: string,
+): boolean {
+  const actual = parseHttpUrl(artifactUrl);
+  const expected = parseHttpUrl(expectedTargetUrl);
+
+  if (actual === null || expected === null) {
     return false;
   }
 
-  const artifact = value as Record<string, unknown>;
+  return actual.href === expected.href;
+}
+
+function isProofArtifact(
+  value: unknown,
+): value is BrowserRealityProofArtifact {
+  if (
+    !isRecord(value) ||
+    !isRecord(value.content) ||
+    !isRecord(value.content.counts) ||
+    !isRecord(value.viewport) ||
+    !isRecord(value.proof)
+  ) {
+    return false;
+  }
+
+  const content = value.content;
+  const counts = content.counts;
+  const viewport = value.viewport;
+  const proof = value.proof;
+
+  const parsedUrl = parseHttpUrl(value.url);
+
+  const validTimestamp =
+    typeof value.capturedAt === "string" &&
+    Number.isFinite(Date.parse(value.capturedAt));
+
+  const positiveViewport =
+    typeof viewport.width === "number" &&
+    Number.isFinite(viewport.width) &&
+    viewport.width > 0 &&
+    typeof viewport.height === "number" &&
+    Number.isFinite(viewport.height) &&
+    viewport.height > 0;
+
+  const proofFlags = [
+    proof.screenshotPresent,
+    proof.pngSignatureValid,
+    proof.viewportValid,
+    proof.browserRealityReachable,
+    proof.evidenceAccepted,
+  ];
 
   return (
-    artifact.kind === "BROWSER_REALITY_PROOF_ARTIFACT" &&
-    artifact.valid === true
+    value.kind === "BROWSER_REALITY_PROOF_ARTIFACT" &&
+    value.version === "1.0" &&
+    value.valid === true &&
+    value.source === "REAL_BROWSER_SCREENSHOT" &&
+    parsedUrl !== null &&
+    value.realityState === "OBSERVED" &&
+    value.confidence === "HIGH" &&
+    typeof value.proofId === "string" &&
+    value.proofId.trim().length > 0 &&
+    typeof value.title === "string" &&
+    validTimestamp &&
+    typeof content.visibleText === "string" &&
+    Array.isArray(content.headings) &&
+    content.headings.every(
+      (heading) => typeof heading === "string",
+    ) &&
+    isNonNegativeInteger(counts.headings) &&
+    isNonNegativeInteger(counts.interactive) &&
+    isNonNegativeInteger(counts.totalElements) &&
+    positiveViewport &&
+    Array.isArray(value.signals) &&
+    value.signals.every(
+      (signal) => typeof signal === "string",
+    ) &&
+    proofFlags.every((flag) => flag === true)
   );
 }
 
@@ -28,47 +149,68 @@ export class DefaultBrowserRealityProofVerificationGate
   verify(
     input: BrowserRealityProofVerificationInput,
   ): BrowserRealityProofVerificationResult {
-    const actualFingerprint =
-      this.fingerprintAuthority.fingerprint(
-        input.artifact as Parameters<
-          Sha256BrowserRealityProofFingerprint["fingerprint"]
-        >[0],
-      );
-
-    const integrityValid =
-      actualFingerprint.fingerprint ===
-      input.expectedFingerprint;
-
     const proofValid = isProofArtifact(input.artifact);
 
-    const verified = integrityValid && proofValid;
+    const artifactUrl = isRecord(input.artifact)
+      ? input.artifact.url
+      : undefined;
 
-    const reasons: string[] = [];
+    const targetUrlValid = isExpectedTargetUrl(
+      artifactUrl,
+      input.expectedTargetUrl,
+    );
 
-    if (integrityValid) {
-      reasons.push("INTEGRITY_VALID");
-    } else {
-      reasons.push("INTEGRITY_INVALID");
+    let fingerprint = "INVALID_ARTIFACT";
+    let integrityValid = false;
+
+    // Fingerprint integrity and proof validity are independent checks.
+    if (isRecord(input.artifact)) {
+      try {
+        const actualFingerprint =
+          this.fingerprintAuthority.fingerprint(
+            input.artifact as BrowserRealityProofArtifact,
+          );
+
+        fingerprint = actualFingerprint.fingerprint;
+
+        integrityValid =
+          typeof input.expectedFingerprint === "string" &&
+          input.expectedFingerprint.length > 0 &&
+          fingerprint === input.expectedFingerprint;
+      } catch {
+        // Fail closed if fingerprinting fails.
+        fingerprint = "INVALID_ARTIFACT";
+        integrityValid = false;
+      }
     }
 
-    if (proofValid) {
-      reasons.push("PROOF_VALID");
-    } else {
-      reasons.push("PROOF_INVALID");
-    }
+    const verified =
+      integrityValid &&
+      proofValid &&
+      targetUrlValid;
 
-    if (verified) {
-      reasons.push("REALITY_PROOF_VERIFIED");
-    } else {
-      reasons.push("REALITY_PROOF_REJECTED");
-    }
+    const reasons: string[] = [
+      integrityValid
+        ? "INTEGRITY_VALID"
+        : "INTEGRITY_INVALID",
+      proofValid
+        ? "PROOF_VALID"
+        : "PROOF_INVALID",
+      targetUrlValid
+        ? "TARGET_URL_VALID"
+        : "TARGET_URL_INVALID",
+      verified
+        ? "REALITY_PROOF_VERIFIED"
+        : "REALITY_PROOF_REJECTED",
+    ];
 
     return {
       kind: "BROWSER_REALITY_PROOF_VERIFICATION",
       verified,
       integrityValid,
       proofValid,
-      fingerprint: actualFingerprint.fingerprint,
+      targetUrlValid,
+      fingerprint,
       expectedFingerprint: input.expectedFingerprint,
       reasons,
     };

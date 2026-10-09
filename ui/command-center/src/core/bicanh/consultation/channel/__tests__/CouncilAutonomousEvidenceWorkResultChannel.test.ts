@@ -94,6 +94,8 @@ describe("MCK-BI-CANH-CONSULTATION-015.6 — Council Autonomous Evidence Work Re
 
       proofValid: true,
 
+      targetUrlValid: true,
+
       fingerprint: "actual-reality-proof",
 
       expectedFingerprint: "expected-reality-proof",

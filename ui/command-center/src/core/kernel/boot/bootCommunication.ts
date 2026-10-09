@@ -146,20 +146,19 @@ export async function bootCommunication(
     new BrowserCouncilBicanhDashboardSnapshotProvider();
 
   const councilConsultationGateway = new BicanhConsultationGateway();
-
   const councilDecisionContextWorkingMemoryInvocation =
-    new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
-      councilDecisionContextWorkingMemory,
-      councilWorkingMemory,
-    );
-
+  new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
+    councilDecisionContextWorkingMemory,
+    councilWorkingMemory,
+    realityProofVerificationProvider ?? undefined,
+  );
   const councilAutonomousEvidenceWorkInvocation =
-    new CouncilBicanhAutonomousEvidenceWorkInvocation(
-      councilDecisionContextWorkingMemory,
-      codeEvidenceProvider,
-      councilWorkingMemory,
-    );
-
+  new CouncilBicanhAutonomousEvidenceWorkInvocation(
+    councilDecisionContextWorkingMemory,
+    codeEvidenceProvider,
+    councilWorkingMemory,
+    realityProofVerificationProvider ?? undefined,
+  );
   const councilBicanhAutonomousEvidenceWorkProvenanceInvocation =
     new CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation();
 
@@ -482,7 +481,9 @@ export async function bootCommunication(
       securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
     };
 
-    return new CouncilBicanhRealityAssessmentInvocation().invoke(request);
+    return new CouncilBicanhRealityAssessmentInvocation(
+  realityProofVerificationProvider ?? undefined,
+).invoke(request);
   });
   queryBus.register("INSPECT_REALITY", async (payload) => {
     const request = payload as {
@@ -628,8 +629,10 @@ export async function bootCommunication(
       securityContext: import("../../security/context/SecurityContextTypes").SecurityContext;
     };
 
-    return new CouncilBicanhEvidenceDecisionContextInvocation().invoke(request);
-  });
+    return new CouncilBicanhEvidenceDecisionContextInvocation(
+     realityProofVerificationProvider ?? undefined,
+     ).invoke(request);
+ });
 
   /*
    * ============================================================

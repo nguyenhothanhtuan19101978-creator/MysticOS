@@ -40,7 +40,9 @@ const createVerifiedRealityProof =
 
     verified:
       true,
-
+    integrityValid: true,
+    proofValid: true,
+    targetUrlValid: true,
     integrityValid:
       true,
 
@@ -420,7 +422,9 @@ describe(
           .toBe(
             true,
           );
-
+        expect(
+          bundle?.realityProofVerification?.targetUrlValid,
+        ).toBe(true);
         expect(
           bundle?.realityProofVerification?.fingerprint,
         )

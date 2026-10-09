@@ -525,24 +525,18 @@ console.log(
 
 const screenshotStartedAt = Date.now();
 
-const buffer =
-  await page.screenshot({
-    type: "png",
-    clip: {
-      x: 0,
-      y: 0,
-      width: 1,
-      height: 1,
-    },
-    timeout: 5000,
-  });
+const buffer = await page.screenshot({
+  type: "png",
+  fullPage: false,
+  timeout: 5000,
+});
 
 console.log(
-  "=== REALITY SCREENSHOT: AFTER PAGE SCREENSHOT ===",
+  "=== REALITY SCREENSHOT: CAPTURE COMPLETE ===",
   {
     bytes: buffer.length,
-    elapsedMs:
-      Date.now() - screenshotStartedAt,
+    elapsedMs: Date.now() - screenshotStartedAt,
+    url: page.url(),
   },
 );
 
