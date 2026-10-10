@@ -3,4 +3,25 @@ set -eu
 
 REPOSITORY_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPOSITORY_ROOT/ui/command-center"
+
+printf '\n=== Pre-commit: format staged files ===\n'
 npm run format:staged
+
+printf '\n=== Pre-commit: staged whitespace check ===\n'
+git diff --cached --check
+
+printf '\n=== Pre-commit: ESLint staged TypeScript ===\n'
+STAGED_TS_FILES="$(git diff --cached --name-only --diff-filter=ACMR --relative -- '*.ts' '*.tsx')"
+
+if [ -n "$STAGED_TS_FILES" ]; then
+    printf '%s\n' "$STAGED_TS_FILES" |
+    while IFS= read -r file; do
+        [ -n "$file" ] || continue
+        printf '\n--- ESLint: %s ---\n' "$file"
+        npm exec -- eslint -- "$file"
+    done
+else
+    printf 'No staged TypeScript files to lint.\n'
+fi
+
+printf '\nPre-commit checks passed.\n'
