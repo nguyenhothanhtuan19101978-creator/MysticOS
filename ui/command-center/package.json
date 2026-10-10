@@ -30,7 +30,10 @@
     "council:constitution-approval": "tsx tools/council/constitution-approval.ts",
     "council:constitution-version": "tsx tools/council/constitution-version.ts",
     "council:constitution-diff": "tsx tools/council/constitution-diff.ts",
-    "mif:sandbox": "tsx tools/mif/sandbox.ts"
+    "mif:sandbox": "tsx tools/mif/sandbox.ts",
+    "format:staged": "node scripts/format-changed.mjs --write-staged",
+    "format:check": "node scripts/format-changed.mjs --check-changed",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",

@@ -52,3 +52,16 @@ REQUEST
 Continuously reduce unnecessary manual operations performed by the Founder
 without reducing Founder authority over architecture, semantics, governance,
 or final decisions.
+
+
+## Formatter Automation Binding
+
+The repository implements the AUTO formatting class through the command-center workspace:
+
+- `npm run format:staged` formats supported files staged under `ui/command-center` and re-stages those files.
+- `npm run format:check` checks changed, staged, and untracked supported files without modifying them.
+- `npm run verify` runs the changed-file formatting check before lint, build, and tests.
+- The shared `.githooks/pre-commit` hook runs the staged-file formatter before a commit.
+- Each local clone opts in once with `npm run hooks:install` from `ui/command-center`.
+
+The formatter only targets changed files; it does not reformat the repository wholesale. If a file has both staged and unstaged edits, the pre-commit formatter fails safely instead of accidentally staging unstaged work. Formatting never commits or pushes. Architecture, contract semantics, security boundaries, and final decisions remain under Founder control.

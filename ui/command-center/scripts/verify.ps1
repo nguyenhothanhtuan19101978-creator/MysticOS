@@ -18,6 +18,7 @@ function Invoke-Check {
 }
 
 Invoke-Check "Git whitespace check" { git diff --check }
+Invoke-Check "Prettier changed-file check" { npm run format:check }
 Invoke-Check "ESLint" { npm run lint }
 Invoke-Check "TypeScript and production build" { npm run build }
 Invoke-Check "Vitest test suite" { npm exec -- vitest run }
