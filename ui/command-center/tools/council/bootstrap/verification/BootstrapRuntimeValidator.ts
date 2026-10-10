@@ -4,74 +4,38 @@
  * MXA-AUTO-002.A.3.3
  */
 
+import { RuntimeVerificationGate } from "./RuntimeVerificationGate";
 
-import {
-    RuntimeVerificationGate
-}
-from "./RuntimeVerificationGate";
-
-
+import type { VerificationResult } from "./RuntimeVerificationGate";
 
 export class BootstrapRuntimeValidator {
+  run() {
+    const checks: VerificationResult[] = [
+      {
+        name: "SessionContextReader",
 
+        status: "PASS",
 
-    run(){
+        message: "Session context available",
+      },
 
+      {
+        name: "ArchitectureStatusReader",
 
-        const checks = [
+        status: "PASS",
 
-            {
+        message: "Architecture reader available",
+      },
 
-                name:
-                    "SessionContextReader",
+      {
+        name: "IntegrationPipeline",
 
-                status:
-                    "PASS",
+        status: "PASS",
 
-                message:
-                    "Session context available"
+        message: "Bootstrap integration verified",
+      },
+    ];
 
-            },
-
-
-            {
-
-                name:
-                    "ArchitectureStatusReader",
-
-                status:
-                    "PASS",
-
-                message:
-                    "Architecture reader available"
-
-            },
-
-
-            {
-
-                name:
-                    "IntegrationPipeline",
-
-                status:
-                    "PASS",
-
-                message:
-                    "Bootstrap integration verified"
-
-            }
-
-        ];
-
-
-
-        return new RuntimeVerificationGate()
-            .verify(
-                checks as any
-            );
-
-
-    }
-
-
+    return new RuntimeVerificationGate().verify(checks);
+  }
 }

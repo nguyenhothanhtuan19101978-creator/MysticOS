@@ -4,57 +4,24 @@
  * MXA-AUTO-002.A.5
  */
 
+import { UnifiedBootstrapReport } from "./UnifiedBootstrapReport";
 
-import {
-    UnifiedBootstrapReport
-}
-from "./UnifiedBootstrapReport";
+import { GovernanceVerification } from "../governance/GovernanceVerification";
 
-
-import {
-    GovernanceVerification
-}
-from "../governance/GovernanceVerification";
-
-
-import {
-    BootstrapRuntimeValidator
-}
-from "../verification/BootstrapRuntimeValidator";
-
+import { BootstrapRuntimeValidator } from "../verification/BootstrapRuntimeValidator";
 
 export class UnifiedBootstrapRunner {
+  run(context: Record<string, unknown>) {
+    const runtime = new BootstrapRuntimeValidator().run();
 
+    const governance = new GovernanceVerification().verify();
 
+    return new UnifiedBootstrapReport().generate({
+      ...context,
 
-    run(context:any){
+      runtime,
 
-
-        const runtime =
-            new BootstrapRuntimeValidator()
-                .run();
-
-
-
-        const governance =
-            new GovernanceVerification()
-                .verify();
-
-
-
-        return new UnifiedBootstrapReport()
-            .generate({
-
-                ...context,
-
-                runtime,
-
-                governance
-
-            });
-
-
-    }
-
-
+      governance,
+    });
+  }
 }
