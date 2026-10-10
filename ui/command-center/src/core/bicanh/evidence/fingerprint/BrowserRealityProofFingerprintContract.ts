@@ -1,12 +1,14 @@
-import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
+import type {
+BrowserRealityProofArtifact,
+} from "../artifact/BrowserRealityProofArtifactContract";
 
 export interface BrowserRealityProofFingerprint {
-  readonly algorithm: "SHA-256";
-  readonly fingerprint: string;
+readonly algorithm: "SHA-256";
+readonly fingerprint: string;
 }
 
 export interface BrowserRealityProofFingerprintAuthority {
-  fingerprint(
-    artifact: BrowserRealityProofArtifact,
-  ): BrowserRealityProofFingerprint;
+fingerprint(
+artifact: BrowserRealityProofArtifact,
+): BrowserRealityProofFingerprint;
 }

@@ -168,8 +168,8 @@ export class DefaultBrowserRealityProofVerificationGate
     if (isRecord(input.artifact)) {
       try {
         const actualFingerprint =
-          this.fingerprintAuthority.fingerprint(
-            input.artifact as BrowserRealityProofArtifact,
+          this.fingerprintAuthority.fingerprintPayload(
+            input.artifact,
           );
 
         fingerprint = actualFingerprint.fingerprint;

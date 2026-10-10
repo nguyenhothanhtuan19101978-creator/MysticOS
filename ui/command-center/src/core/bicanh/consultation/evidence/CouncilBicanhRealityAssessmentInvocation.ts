@@ -125,6 +125,7 @@ export class CouncilBicanhRealityAssessmentInvocation {
       proof !== null &&
       proof !== undefined &&
       proof.verified === true &&
+      proof.targetUrlValid === true &&
       proof.integrityValid === true &&
       proof.proofValid === true &&
       typeof proof.fingerprint === "string" &&

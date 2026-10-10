@@ -196,5 +196,41 @@ describe(
         ).toBeTruthy();
       },
     );
+    it("does not promote Reality Proof with an invalid target URL to OBSERVED", async () => {
+  await bootCommunication(
+    new NodeCouncilBicanhEvidenceFileProvider(),
+    undefined,
+    undefined,
+    undefined,
+    {
+      verify: async () => ({
+        ...createVerifiedRealityProof(),
+        targetUrlValid: false,
+        reasons: ["TARGET_URL_INVALID"],
+      }),
+    },
+  );
+
+  const assessment =
+    await queryBus.executeAsync<CouncilBicanhRealityAssessmentResponse>({
+      name: "GET_BICANH_REALITY_ASSESSMENT",
+      payload: {
+        requester: "COUNCIL",
+        checkpoint: "REALITY-PROOF-INVALID-TARGET",
+        resource:
+          "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+        realityInspection: createPassingRealityInspection(),
+        securityContext: {
+          ...createTestSecurityContext(),
+          authorization: {
+            capabilities: ["EVIDENCE_READ"],
+          },
+        },
+      },
+    });
+
+  expect(assessment?.assessment).toBe("PARTIAL");
+  expect(assessment?.severity).toBe("WARNING");
+});
   },
 );
