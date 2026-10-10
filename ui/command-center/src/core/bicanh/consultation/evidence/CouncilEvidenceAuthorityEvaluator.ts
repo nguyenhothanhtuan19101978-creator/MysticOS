@@ -1,51 +1,48 @@
-import type {
-  CouncilBicanhEvidenceBundle,
-} from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
+import type { CouncilBicanhEvidenceBundle } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
 import type {
   CouncilEvidenceAuthorityEvaluation,
   CouncilEvidenceAuthorityEvaluatorContract,
 } from "./CouncilEvidenceAuthorityEvaluatorContract";
 
-export class CouncilEvidenceAuthorityEvaluator
-  implements CouncilEvidenceAuthorityEvaluatorContract {
-
+export class CouncilEvidenceAuthorityEvaluator implements CouncilEvidenceAuthorityEvaluatorContract {
   evaluate(
-    bundle:
-      CouncilBicanhEvidenceBundle | null,
-  ):
-    CouncilEvidenceAuthorityEvaluation {
-
+    bundle: CouncilBicanhEvidenceBundle | null,
+  ): CouncilEvidenceAuthorityEvaluation {
     if (bundle === null) {
       return {
         state: "UNAVAILABLE",
         authoritative: false,
         complete: false,
         available: false,
-        reasons: [
-          "BICANH_EVIDENCE_BUNDLE_MISSING",
-        ],
+        reasons: ["BICANH_EVIDENCE_BUNDLE_MISSING"],
       };
     }
 
-    const available =
-      bundle.available === true;
+    const available = bundle.available === true;
 
-    const contentAvailable =
-      bundle.content?.available === true;
+    const contentAvailable = bundle.content?.available === true;
 
-    const runtimeAvailable =
-      bundle.runtime?.available === true;
+    const runtimeAvailable = bundle.runtime?.available === true;
 
-    const fileEvidenceAvailable =
-      bundle.fileEvidence?.available === true;
+    const fileEvidenceAvailable = bundle.fileEvidence?.available === true;
 
-    const manifestComplete =
-      bundle.manifest.complete === true;
+    const manifestComplete = bundle.manifest.complete === true;
+
+    const proof = bundle.realityProofVerification;
 
     const realityProofRejected =
-      bundle.realityProofVerification !== null &&
-      bundle.realityProofVerification.verified === false;
+      proof !== null &&
+      (!proof ||
+        proof.verified !== true ||
+        proof.integrityValid !== true ||
+        proof.proofValid !== true ||
+        proof.targetUrlValid !== true ||
+        typeof proof.fingerprint !== "string" ||
+        proof.fingerprint.trim().length === 0 ||
+        typeof proof.expectedFingerprint !== "string" ||
+        proof.expectedFingerprint.trim().length === 0 ||
+        proof.fingerprint !== proof.expectedFingerprint);
 
     const complete =
       available &&
@@ -61,9 +58,7 @@ export class CouncilEvidenceAuthorityEvaluator
         authoritative: false,
         complete: false,
         available: false,
-        reasons: [
-          "BICANH_EVIDENCE_BUNDLE_UNAVAILABLE",
-        ],
+        reasons: ["BICANH_EVIDENCE_BUNDLE_UNAVAILABLE"],
       };
     }
 
@@ -73,9 +68,7 @@ export class CouncilEvidenceAuthorityEvaluator
         authoritative: false,
         complete: false,
         available: true,
-        reasons: [
-          "BICANH_REALITY_PROOF_REJECTED",
-        ],
+        reasons: ["BICANH_REALITY_PROOF_REJECTED"],
       };
     }
 
@@ -83,27 +76,19 @@ export class CouncilEvidenceAuthorityEvaluator
       const reasons: string[] = [];
 
       if (!contentAvailable) {
-        reasons.push(
-          "BICANH_CONTENT_UNAVAILABLE",
-        );
+        reasons.push("BICANH_CONTENT_UNAVAILABLE");
       }
 
       if (!runtimeAvailable) {
-        reasons.push(
-          "BICANH_RUNTIME_UNAVAILABLE",
-        );
+        reasons.push("BICANH_RUNTIME_UNAVAILABLE");
       }
 
       if (!fileEvidenceAvailable) {
-        reasons.push(
-          "BICANH_FILE_EVIDENCE_UNAVAILABLE",
-        );
+        reasons.push("BICANH_FILE_EVIDENCE_UNAVAILABLE");
       }
 
       if (!manifestComplete) {
-        reasons.push(
-          "BICANH_EVIDENCE_MANIFEST_INCOMPLETE",
-        );
+        reasons.push("BICANH_EVIDENCE_MANIFEST_INCOMPLETE");
       }
 
       return {
@@ -120,9 +105,7 @@ export class CouncilEvidenceAuthorityEvaluator
       authoritative: true,
       complete: true,
       available: true,
-      reasons: [
-        "BICANH_EVIDENCE_AUTHORITATIVE",
-      ],
+      reasons: ["BICANH_EVIDENCE_AUTHORITATIVE"],
     };
   }
 }
