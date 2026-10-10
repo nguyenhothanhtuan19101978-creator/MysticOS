@@ -2,179 +2,110 @@ import { describe, expect, it } from "vitest";
 
 import { RecommendationRunner } from "./RecommendationRunner";
 
-import type {
-  CouncilWorkResult,
-} from "../../../src/core/council/work/CouncilWorkContract";
+import type { CouncilWorkResult } from "../../../src/core/council/work/CouncilWorkContract";
 
-import type {
-  CouncilBicanhEvidenceDecisionContext,
-} from "../../../src/core/bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextContract";
-
-import type {
-  SecurityContext,
-} from "../../../src/core/security/context/SecurityContextTypes";
-
-
-const securityContext: SecurityContext = {
-  contextId: "RECOMMENDATION-RED-CONTEXT",
-
-  identity: null,
-
-  authentication: {
-    status: "AUTHENTICATED",
-    provider: "TEST",
-    authenticatedAt: Date.now(),
-  },
-
-  session: {
-    sessionId: "RECOMMENDATION-RED-SESSION",
-    status: "ACTIVE",
-    createdAt: Date.now(),
-    lastActiveAt: Date.now(),
-  },
-
-  authorization: {
-    capabilities: [
-      "EVIDENCE_READ",
-    ],
-  },
-
-  evidence: {
-    verificationId: "RECOMMENDATION-RED-VERIFICATION",
-    evidenceIds: [
-      "RECOMMENDATION-RED-EVIDENCE",
-    ],
-  },
-
-  status: "VALID",
-
-  createdAt: Date.now(),
-  updatedAt: Date.now(),
-};
-
+import type { CouncilBicanhEvidenceDecisionContext } from "../../../src/core/bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextContract";
 
 function createCouncilWorkResult(
   evidence: Partial<CouncilBicanhEvidenceDecisionContext>,
 ): CouncilWorkResult {
+  const canonicalEvidence: CouncilBicanhEvidenceDecisionContext = {
+    kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
 
-  const canonicalEvidence:
-    CouncilBicanhEvidenceDecisionContext = {
+    requester: "COUNCIL-RECOMMENDATION-TEST",
 
-    kind:
-      "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
+    workId: "RECOMMENDATION-WORK-001",
 
-    requester:
-      "COUNCIL-RECOMMENDATION-TEST",
+    objective: "Assess current Council system health.",
 
-    workId:
-      "RECOMMENDATION-WORK-001",
+    checkpoint: "RECOMMENDATION-TEST-001",
 
-    objective:
-      "Assess current Council system health.",
+    resource: "RECOMMENDATION_TEST_RESOURCE",
 
-    checkpoint:
-      "RECOMMENDATION-TEST-001",
+    assessment: "OBSERVED",
 
-    assessment:
-      "OBSERVED",
+    severity: "INFO",
 
-    severity:
-      "INFO",
+    question: "Assess current Council system health.",
 
-    question:
-      "Assess current Council system health.",
+    decisionReady: true,
 
-    decisionReady:
-      true,
+    realityDiagnostics: {
+      runtimeRendering: false,
+      runtimeOnline: false,
+      runtimeHealthErrors: [],
+      runtimeHealthWarnings: [],
+    },
 
-    realityDiagnostics:
-      {} as any,
+    dashboardSnapshot: null,
 
-    dashboardSnapshot:
-      null,
+    fileEvidenceContent: "CANONICAL_COUNCIL_EVIDENCE_001",
 
-    fileEvidenceContent:
-      "CANONICAL_COUNCIL_EVIDENCE_001",
-
-    createdAt:
-      new Date().toISOString(),
+    createdAt: new Date().toISOString(),
 
     ...evidence,
   };
 
-
   return {
+    kind: "COUNCIL_WORK",
 
-    kind:
-      "COUNCIL_WORK",
+    workId: "RECOMMENDATION-WORK-001",
 
-    workId:
-      "RECOMMENDATION-WORK-001",
-
-    status:
-      "COMPLETED",
+    status: "COMPLETED",
 
     iterations: [],
 
     finalResponse: {
+      kind: "COUNCIL_DAILY_WORK",
 
-      kind:
-        "COUNCIL_DAILY_WORK",
+      workId: "RECOMMENDATION-WORK-001",
 
-      workId:
-        "RECOMMENDATION-WORK-001",
+      objective: "Assess current Council system health.",
 
-      objective:
-        "Assess current Council system health.",
+      checkpoint: "RECOMMENDATION-TEST-001",
 
-      checkpoint:
-        "RECOMMENDATION-TEST-001",
+      capturedAt: new Date().toISOString(),
 
-      capturedAt:
-        new Date().toISOString(),
-
-      authority:
-        {} as any,
+      authority: {
+        state:
+          canonicalEvidence.assessment === "UNAVAILABLE"
+            ? "UNAVAILABLE"
+            : canonicalEvidence.assessment === "OBSERVED"
+              ? "AUTHORITATIVE"
+              : "INCOMPLETE",
+        authoritative: canonicalEvidence.assessment === "OBSERVED",
+        complete: canonicalEvidence.assessment === "OBSERVED",
+        available: canonicalEvidence.assessment !== "UNAVAILABLE",
+        reasons:
+          canonicalEvidence.assessment === "OBSERVED"
+            ? []
+            : ["Canonical evidence is incomplete or unavailable."],
+      },
 
       decisionContext: {
+        kind: "COUNCIL_DECISION_CONTEXT",
 
-        kind:
-          "COUNCIL_DECISION_CONTEXT",
+        evidence: canonicalEvidence,
 
-        evidence:
-          canonicalEvidence,
+        realityInspection: null,
 
-        realityInspection:
-          null,
+        realityInspectionAvailable: false,
 
-        realityInspectionAvailable:
-          false,
+        decisionReady: canonicalEvidence.decisionReady,
 
-        decisionReady:
-          canonicalEvidence.decisionReady,
-
-        createdAt:
-          new Date().toISOString(),
-
+        createdAt: new Date().toISOString(),
       },
 
       reality: {
+        assessment: canonicalEvidence.assessment,
 
-        assessment:
-          canonicalEvidence.assessment,
+        severity: canonicalEvidence.severity,
 
-        severity:
-          canonicalEvidence.severity,
+        decisionReady: canonicalEvidence.decisionReady,
 
-        decisionReady:
-          canonicalEvidence.decisionReady,
+        evidenceAvailable: canonicalEvidence.assessment !== "UNAVAILABLE",
 
-        evidenceAvailable:
-          canonicalEvidence.assessment !== "UNAVAILABLE",
-
-        inspection:
-          null,
-
+        inspection: null,
       },
 
       changes: {
@@ -191,181 +122,105 @@ function createCouncilWorkResult(
 
       nextWork: [],
 
-      evidenceContent:
-        null,
+      evidenceContent: null,
 
-      evidenceSnapshot:
-        null,
+      evidenceSnapshot: null,
 
-      fileEvidenceContent:
-        canonicalEvidence.fileEvidenceContent ?? "",
+      fileEvidenceContent: canonicalEvidence.fileEvidenceContent ?? "",
 
-      evidenceAvailable:
-        canonicalEvidence.assessment !== "UNAVAILABLE",
-
+      evidenceAvailable: canonicalEvidence.assessment !== "UNAVAILABLE",
     },
-
   };
-
 }
 
-
 describe("RecommendationRunner", () => {
+  it("does not recommend intervention when canonical evidence is observed and decision-ready", async () => {
+    const runner = new RecommendationRunner();
 
-  it(
-    "does not recommend intervention when canonical evidence is observed and decision-ready",
-    async () => {
+    const result = await runner.run(
+      createCouncilWorkResult({
+        assessment: "OBSERVED",
 
-      const runner =
-        new RecommendationRunner();
+        severity: "INFO",
 
-      const result =
-        await runner.run(
-          createCouncilWorkResult({
-            assessment:
-              "OBSERVED",
+        decisionReady: true,
+      }),
+    );
 
-            severity:
-              "INFO",
+    expect(result.evidence.source).toBe("COUNCIL_WORK_DECISION_CONTEXT");
 
-            decisionReady:
-              true,
-          }),
-        );
+    expect(result.recommendations).toHaveLength(0);
+  });
 
-      expect(result.evidence.source)
-        .toBe("COUNCIL_WORK_DECISION_CONTEXT");
+  it("recommends additional evidence work when canonical evidence is partial", async () => {
+    const runner = new RecommendationRunner();
 
-      expect(result.recommendations)
-        .toHaveLength(0);
+    const result = await runner.run(
+      createCouncilWorkResult({
+        assessment: "PARTIAL",
 
-    },
-  );
+        severity: "WARNING",
 
+        decisionReady: false,
+      }),
+    );
 
-  it(
-    "recommends additional evidence work when canonical evidence is partial",
-    async () => {
+    expect(result.recommendations).toHaveLength(1);
 
-      const runner =
-        new RecommendationRunner();
+    expect(result.recommendations[0]).toMatchObject({
+      category: "EVIDENCE",
 
-      const result =
-        await runner.run(
-          createCouncilWorkResult({
-            assessment:
-              "PARTIAL",
+      priority: "MEDIUM",
 
-            severity:
-              "WARNING",
+      requiresFounderDecision: false,
+    });
+  });
 
-            decisionReady:
-              false,
-          }),
-        );
+  it("recommends evidence recovery when canonical evidence is unavailable", async () => {
+    const runner = new RecommendationRunner();
 
-      expect(result.recommendations)
-        .toHaveLength(1);
+    const result = await runner.run(
+      createCouncilWorkResult({
+        assessment: "UNAVAILABLE",
 
-      expect(result.recommendations[0])
-        .toMatchObject({
+        severity: "WARNING",
 
-          category:
-            "EVIDENCE",
+        decisionReady: false,
+      }),
+    );
 
-          priority:
-            "MEDIUM",
+    expect(result.recommendations).toHaveLength(1);
 
-          requiresFounderDecision:
-            false,
+    expect(result.recommendations[0]).toMatchObject({
+      category: "EVIDENCE",
 
-        });
+      priority: "HIGH",
 
-    },
-  );
+      requiresFounderDecision: false,
+    });
+  });
 
+  it("requires Founder decision only when canonical evidence is critical", async () => {
+    const runner = new RecommendationRunner();
 
-  it(
-    "recommends evidence recovery when canonical evidence is unavailable",
-    async () => {
+    const result = await runner.run(
+      createCouncilWorkResult({
+        assessment: "OBSERVED",
 
-      const runner =
-        new RecommendationRunner();
+        severity: "CRITICAL",
 
-      const result =
-        await runner.run(
-          createCouncilWorkResult({
-            assessment:
-              "UNAVAILABLE",
+        decisionReady: false,
+      }),
+    );
 
-            severity:
-              "WARNING",
+    expect(result.recommendations).toHaveLength(1);
 
-            decisionReady:
-              false,
-          }),
-        );
+    expect(result.recommendations[0]).toMatchObject({
+      category: "SYSTEM",
 
-      expect(result.recommendations)
-        .toHaveLength(1);
+      priority: "HIGH",
 
-      expect(result.recommendations[0])
-        .toMatchObject({
-
-          category:
-            "EVIDENCE",
-
-          priority:
-            "HIGH",
-
-          requiresFounderDecision:
-            false,
-
-        });
-
-    },
-  );
-
-
-  it(
-    "requires Founder decision only when canonical evidence is critical",
-    async () => {
-
-      const runner =
-        new RecommendationRunner();
-
-      const result =
-        await runner.run(
-          createCouncilWorkResult({
-            assessment:
-              "OBSERVED",
-
-            severity:
-              "CRITICAL",
-
-            decisionReady:
-              false,
-          }),
-        );
-
-      expect(result.recommendations)
-        .toHaveLength(1);
-
-      expect(result.recommendations[0])
-        .toMatchObject({
-
-          category:
-            "SYSTEM",
-
-          priority:
-            "HIGH",
-
-          requiresFounderDecision:
-            true,
-
-        });
-
-    },
-  );
-
+      requiresFounderDecision: true,
+    });
+  });
 });

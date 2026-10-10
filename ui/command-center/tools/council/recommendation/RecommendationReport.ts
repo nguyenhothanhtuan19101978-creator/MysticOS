@@ -1,37 +1,11 @@
-﻿/**
- * MysticOS Recommendation Report
- *
- * MXA-AUTO-002.B.1
- */
-
+﻿import type { Recommendation } from "./RecommendationEngine";
 
 export class RecommendationReport {
-
-
-
-    generate(
-        recommendations:any[]
-    ){
-
-
-        return {
-
-
-            councilMode:
-                "ADVISORY_ONLY",
-
-
-            recommendationCount:
-                recommendations.length,
-
-
-            recommendations
-
-
-        };
-
-
-    }
-
-
+  generate(recommendations: Recommendation[]) {
+    return {
+      councilMode: "ADVISORY_ONLY",
+      recommendationCount: recommendations.length,
+      recommendations,
+    };
+  }
 }
