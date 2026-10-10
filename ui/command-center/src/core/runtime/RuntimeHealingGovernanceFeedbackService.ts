@@ -11,6 +11,32 @@ export interface RuntimeHealingGovernanceInsight {
   successRate: number;
 }
 
+type RuntimeHealingDecision = "ALLOW" | "DENY" | "REVIEW";
+
+function getRecordedDecision(
+  entry: RuntimeHealingAuditEntry
+): RuntimeHealingDecision | undefined {
+  if (
+    entry.detail === null ||
+    typeof entry.detail !== "object" ||
+    !("decision" in entry.detail)
+  ) {
+    return undefined;
+  }
+
+  const decision = entry.detail.decision;
+
+  if (
+    decision === "ALLOW" ||
+    decision === "DENY" ||
+    decision === "REVIEW"
+  ) {
+    return decision;
+  }
+
+  return undefined;
+}
+
 export class RuntimeHealingGovernanceFeedback {
   private readonly auditReader: RuntimeHealingAuditReaderPort;
 
@@ -19,35 +45,45 @@ export class RuntimeHealingGovernanceFeedback {
   }
 
   analyze(): RuntimeHealingGovernanceInsight {
-    const entries: RuntimeHealingAuditEntry[] = this.auditReader.list();
+    const entries: RuntimeHealingAuditEntry[] =
+      this.auditReader.list();
+
     const runtimeEntries = entries.filter(
       (entry) => entry.action === "RUNTIME_HEALING_WRITE"
     );
 
-    const allowed = runtimeEntries.filter(
-      (entry) => entry.allowed
-    ).length;
+    let allowed = 0;
+    let denied = 0;
+    let review = 0;
 
-    const denied = runtimeEntries.filter(
-      (entry) => !entry.allowed
-    ).length;
+    for (const entry of runtimeEntries) {
+      const decision = getRecordedDecision(entry);
 
-    const review = runtimeEntries.filter(
-      (entry) =>
-        entry.detail !== null &&
-        typeof entry.detail === "object" &&
-        "decision" in entry.detail &&
-        entry.detail.decision === "REVIEW"
-    ).length;
+      if (decision === "ALLOW") {
+        allowed += 1;
+      } else if (decision === "DENY") {
+        denied += 1;
+      } else if (decision === "REVIEW") {
+        review += 1;
+      } else if (entry.allowed) {
+        // Backward compatibility for legacy audit entries.
+        allowed += 1;
+      } else {
+        // Legacy entries without a recognized decision are
+        // treated as denied because their exact outcome is unknown.
+        denied += 1;
+      }
+    }
 
     return {
       totalDecisions: runtimeEntries.length,
       allowed,
       denied,
       review,
-      successRate: runtimeEntries.length === 0
-        ? 0
-        : allowed / runtimeEntries.length
+      successRate:
+        runtimeEntries.length === 0
+          ? 0
+          : allowed / runtimeEntries.length
     };
   }
 }
