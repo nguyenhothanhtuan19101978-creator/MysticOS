@@ -4,79 +4,29 @@
  * MXA-AUTO-002.B.8
  */
 
-
+import type { ConstitutionProposal } from "./ConstitutionProposal";
 export class ConstitutionImpactAnalyzer {
+  analyze(proposal: ConstitutionProposal) {
+    const risks = [];
 
-
-
-    analyze(
-        proposal:any
-    ){
-
-
-        const risks = [];
-
-
-
-        if(
-            proposal.title
-            ?.toLowerCase()
-            .includes("authority")
-        ){
-
-            risks.push(
-                "Potential governance boundary change"
-            );
-
-        }
-
-
-
-        if(
-            proposal.improvement
-        ){
-
-            risks.push(
-                "Operational behavior modification"
-            );
-
-        }
-
-
-
-        return {
-
-
-            proposalId:
-                proposal.id,
-
-
-            impactLevel:
-                risks.length > 1
-                ?
-                "HIGH"
-                :
-                "MEDIUM",
-
-
-            affectedAreas:
-            [
-                "Council Operation",
-                "Governance Memory"
-            ],
-
-
-            risks,
-
-
-            requiresFounderReview:
-                true
-
-
-        };
-
-
+    if (proposal.title?.toLowerCase().includes("authority")) {
+      risks.push("Potential governance boundary change");
     }
 
+    if (proposal.improvement) {
+      risks.push("Operational behavior modification");
+    }
 
+    return {
+      proposalId: proposal.id,
+
+      impactLevel: risks.length > 1 ? "HIGH" : "MEDIUM",
+
+      affectedAreas: ["Council Operation", "Governance Memory"],
+
+      risks,
+
+      requiresFounderReview: true,
+    };
+  }
 }
