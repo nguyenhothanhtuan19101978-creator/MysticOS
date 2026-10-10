@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MysticOS Dashboard Report
  *
  * MXA-AUTO-002.B.12
@@ -10,7 +10,7 @@ export class DashboardReport {
 
 
     generate(
-        dashboard:any
+        dashboard: unknown
     ){
 
 

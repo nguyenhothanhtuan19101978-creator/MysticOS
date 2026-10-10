@@ -2746,5 +2746,317 @@
     "requiresFounderDecision": true,
     "decidedAt": "2026-10-06T04:40:23.468Z",
     "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1791585664798",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "C:\\Users\\PC\\AppData\\Local\\Temp\\mysticos-learning-continuity-VDPEOs\\proposal-CONTINUITY-1791585664793.json",
+      "proposal": {
+        "id": "CONTINUITY-1791585664793",
+        "createdAt": "2026-10-09T22:41:04.795Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "CONTINUITY-1791585664793",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-10-09T22:41:04.798Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-10-09T22:41:04.800Z",
+    "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1791586086126",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "T:\\MysticOS\\ui\\command-center\\docs\\constitution\\proposals\\proposal-TEST-LEARNING-FAMILY-A-1791586086124.json",
+      "proposal": {
+        "id": "TEST-LEARNING-FAMILY-A-1791586086124",
+        "createdAt": "2026-10-09T22:48:06.124Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "TEST-LEARNING-FAMILY-A-1791586086124",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-10-09T22:48:06.126Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-10-09T22:48:06.128Z",
+    "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1791607404445",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "C:\\Users\\PC\\AppData\\Local\\Temp\\mysticos-learning-continuity-emc76x\\proposal-CONTINUITY-1791607404441.json",
+      "proposal": {
+        "id": "CONTINUITY-1791607404441",
+        "createdAt": "2026-10-10T04:43:24.443Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "CONTINUITY-1791607404441",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-10-10T04:43:24.445Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-10-10T04:43:24.447Z",
+    "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1791607427286",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "T:\\MysticOS\\ui\\command-center\\docs\\constitution\\proposals\\proposal-TEST-LEARNING-FAMILY-A-1791607427284.json",
+      "proposal": {
+        "id": "TEST-LEARNING-FAMILY-A-1791607427284",
+        "createdAt": "2026-10-10T04:43:47.284Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "TEST-LEARNING-FAMILY-A-1791607427284",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-10-10T04:43:47.286Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-10-10T04:43:47.289Z",
+    "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1791607752002",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "T:\\MysticOS\\ui\\command-center\\docs\\constitution\\proposals\\proposal-TEST-LEARNING-FAMILY-A-1791607752000.json",
+      "proposal": {
+        "id": "TEST-LEARNING-FAMILY-A-1791607752000",
+        "createdAt": "2026-10-10T04:49:12.000Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "TEST-LEARNING-FAMILY-A-1791607752000",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-10-10T04:49:12.002Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-10-10T04:49:12.004Z",
+    "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1791607847581",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "C:\\Users\\PC\\AppData\\Local\\Temp\\mysticos-learning-continuity-u1epDX\\proposal-CONTINUITY-1791607847577.json",
+      "proposal": {
+        "id": "CONTINUITY-1791607847577",
+        "createdAt": "2026-10-10T04:50:47.579Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "CONTINUITY-1791607847577",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-10-10T04:50:47.581Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-10-10T04:50:47.583Z",
+    "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1791607906451",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "C:\\Users\\PC\\AppData\\Local\\Temp\\mysticos-learning-continuity-RlsAQw\\proposal-CONTINUITY-1791607906447.json",
+      "proposal": {
+        "id": "CONTINUITY-1791607906447",
+        "createdAt": "2026-10-10T04:51:46.449Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "CONTINUITY-1791607906447",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-10-10T04:51:46.451Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-10-10T04:51:46.452Z",
+    "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1791607967482",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "C:\\Users\\PC\\AppData\\Local\\Temp\\mysticos-learning-continuity-0iNOU0\\proposal-CONTINUITY-1791607967479.json",
+      "proposal": {
+        "id": "CONTINUITY-1791607967479",
+        "createdAt": "2026-10-10T04:52:47.481Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "CONTINUITY-1791607967479",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-10-10T04:52:47.482Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-10-10T04:52:47.484Z",
+    "decidedBy": "FOUNDER"
   }
 ]

@@ -1,4 +1,6 @@
-﻿/**
+import type { ConstitutionSnapshot } from "./ConstitutionSnapshot";
+
+/**
  * MysticOS Constitution Diff Analyzer
  *
  * MXA-AUTO-002.B.11
@@ -10,8 +12,8 @@ export class ConstitutionDiffAnalyzer {
 
 
     compare(
-        oldVersion:any,
-        newVersion:any
+        oldVersion: Pick<ConstitutionSnapshot, "version">,
+        newVersion: Pick<ConstitutionSnapshot, "version">
     ){
 
 

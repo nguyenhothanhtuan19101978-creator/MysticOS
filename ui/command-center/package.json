@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "verify": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/verify.ps1",
     "checkpoint": "powershell ./scripts/save-checkpoint.ps1",
     "lint": "eslint .",
     "preview": "vite preview",

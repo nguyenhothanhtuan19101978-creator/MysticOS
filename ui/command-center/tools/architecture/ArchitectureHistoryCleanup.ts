@@ -15,8 +15,7 @@ import path from "path";
 
 
 import {
-    ArchitectureSnapshot,
-    ArchitectureHistory
+    ArchitectureSnapshot
 } from "./ArchitectureHistory";
 
 

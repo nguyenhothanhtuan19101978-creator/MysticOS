@@ -214,7 +214,11 @@ const effectiveViolations =
     governanceResolver.resolve(
         violationIdentities
     );
-
+const approvedViolations =
+    violationIdentities.filter(
+        violation =>
+            governanceResolver.isApproved(violation)
+    );
 
 console.log(
     `Effective violations: ${effectiveViolations.length}`
@@ -222,13 +226,13 @@ console.log(
 
 const architectureReport =
     ArchitectureReport.generate(
-
         graph,
-
         circularReport,
-
-        layerReport
-
+        layerReport,
+        {
+            effectiveViolations,
+            approvedViolations
+        }
     );
 
 // =====================================

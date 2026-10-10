@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MysticOS Decision Persistence
  *
  * MXA-AUTO-002.B.4
@@ -17,7 +17,7 @@ export class DecisionPersistence {
 
 
     persist(
-        decision:any
+        decision: unknown
     ){
 
 

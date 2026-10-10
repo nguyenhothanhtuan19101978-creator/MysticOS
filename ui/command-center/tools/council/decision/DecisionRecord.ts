@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MysticOS Founder Decision Record
  *
  * MXA-AUTO-002.B.3
@@ -10,7 +10,7 @@ export class DecisionRecord {
 
 
     create(
-        request:any,
+        request: { id: string },
         decision:
             "APPROVED"
             |

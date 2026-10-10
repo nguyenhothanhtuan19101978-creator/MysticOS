@@ -1,16 +1,18 @@
-﻿/**
+/**
  * MysticOS Constitution Safety Guard
  *
  * MXA-AUTO-002.B.11
  */
 
 
+import type { ConstitutionRollback } from "./ConstitutionRollbackManager";
+
 export class ConstitutionSafetyGuard {
 
 
 
     validate(
-        rollback:any
+        rollback: ConstitutionRollback
     ){
 
 

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MysticOS Decision Store
  *
  * MXA-AUTO-002.B.4
@@ -20,11 +20,11 @@ export class DecisionStore {
 
 
     save(
-        record:any
+        record: unknown
     ){
 
 
-        let history:any[] = [];
+        let history: unknown[] = [];
 
 
 

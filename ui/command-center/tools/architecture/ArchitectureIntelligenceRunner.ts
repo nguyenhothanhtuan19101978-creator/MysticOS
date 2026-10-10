@@ -74,16 +74,16 @@ import {
 export interface ArchitectureIntelligenceResult {
 
 
-    score:any;
+    score: ReturnType<typeof ArchitectureScore.calculate>;
 
 
-    risk:any;
+    risk: ReturnType<typeof RiskAnalyzer.analyze>;
 
 
-    trend:any;
+    trend: ReturnType<typeof TrendAnalyzer.analyze>;
 
 
-    insight:any;
+    insight: ReturnType<typeof ArchitectureInsight.generate>;
 
 
     evolution:EvolutionResult;

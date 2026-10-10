@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MysticOS Founder Decision Queue
  *
  * MXA-AUTO-002.B.3
@@ -12,7 +12,7 @@ import path from "path";
 export interface DecisionRequest {
     id: string;
     source: string;
-    recommendation: any;
+    recommendation: unknown;
     status:
         | "PENDING"
         | "APPROVED"
@@ -73,7 +73,7 @@ export class FounderDecisionQueue {
         );
     }
 
-    add(recommendation: any) {
+    add(recommendation: unknown) {
         const request: DecisionRequest = {
             id:
                 "DECISION-" +

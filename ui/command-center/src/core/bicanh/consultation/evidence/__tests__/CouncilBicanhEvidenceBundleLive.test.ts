@@ -1,4 +1,4 @@
-﻿import {
+import {
   NodeCouncilBicanhEvidenceFileProvider,
 } from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
@@ -38,16 +38,11 @@ const createVerifiedRealityProof =
     kind:
       "DURABLE_REALITY_PROOF_VERIFICATION",
 
-    verified:
-      true,
+
+    verified: true,
     integrityValid: true,
     proofValid: true,
     targetUrlValid: true,
-    integrityValid:
-      true,
-
-    proofValid:
-      true,
 
     fingerprint:
       "test-reality-proof-fingerprint",
@@ -65,11 +60,11 @@ const createVerifiedRealityProof =
 
 
 describe(
-  "MCK-BI-CANH-CONSULTATION-013.3 — Council Live Evidence Bundle",
+  "MCK-BI-CANH-CONSULTATION-013.3 � Council Live Evidence Bundle",
   () => {
 
     it(
-      "Council requests live evidence bundle through Bi-Cảnh communication",
+      "Council requests live evidence bundle through Bi-C?nh communication",
       async () => {
 
         await bootCommunication(

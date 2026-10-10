@@ -13,9 +13,18 @@ import {
     RuntimeHealingIntelligenceService
 } from "./RuntimeHealingIntelligenceService";
 
+import type {
+    RuntimeHealingInsight,
+    RuntimeHealingIntelligenceReport
+} from "./RuntimeHealingIntelligenceService";
+
 
 import {
     RuntimeHealingMemoryAdapter
+} from "./RuntimeHealingMemoryAdapter";
+
+import type {
+    RuntimeHealingMemoryRecord
 } from "./RuntimeHealingMemoryAdapter";
 
 
@@ -23,9 +32,17 @@ import {
     RuntimeHealingPatternAnalyzer
 } from "./RuntimeHealingPatternAnalyzer";
 
+import type {
+    RuntimeHealingPattern
+} from "./RuntimeHealingPatternAnalyzer";
+
 
 import {
     RuntimeHealingDecisionService
+} from "./RuntimeHealingDecisionService";
+
+import type {
+    RuntimeHealingDecisionResult
 } from "./RuntimeHealingDecisionService";
 
 
@@ -48,6 +65,10 @@ import {
     runtimeEventStore
 } from "../events/RuntimeEventStore";
 
+import type {
+    GovernanceDecision
+} from "../governance/GovernanceDecision";
+
 
 
 
@@ -55,22 +76,22 @@ import {
 export interface RuntimeHealingLoopResult {
 
 
-    insight:any;
+    insight: RuntimeHealingInsight;
 
 
-    memories:any[];
+    memories: RuntimeHealingMemoryRecord[];
 
 
-    patterns:any[];
+    patterns: RuntimeHealingPattern[];
 
 
-    decisions:any[];
+    decisions: RuntimeHealingDecisionResult[];
 
 
-    governance:any[];
+    governance: GovernanceDecision[];
 
 
-    healingReport?:any;
+    healingReport?: unknown;
 
 
     executed:boolean;
@@ -190,7 +211,7 @@ export class RuntimeHealingAutonomousLoop {
 
 
     private createGovernanceRequest(
-        decision:any
+        decision: RuntimeHealingDecisionResult
     ): RuntimeHealingGovernanceRequest {
 
 
@@ -243,7 +264,7 @@ export class RuntimeHealingAutonomousLoop {
 
 
     private normalizeSeverity(
-        value:any
+        value: string
     ):
         "LOW" |
         "MEDIUM" |
@@ -298,7 +319,7 @@ export class RuntimeHealingAutonomousLoop {
          * Intelligence observes and reasons only.
          * Healing execution must remain behind the Governance boundary.
          */
-        const healingReport:any = null;
+        const healingReport: RuntimeHealingIntelligenceReport | null = null;
 
 
 

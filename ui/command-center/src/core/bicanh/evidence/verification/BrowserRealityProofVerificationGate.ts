@@ -128,9 +128,10 @@ function isProofArtifact(
     content.headings.every(
       (heading) => typeof heading === "string",
     ) &&
-    isNonNegativeInteger(counts.headings) &&
-    isNonNegativeInteger(counts.interactive) &&
-    isNonNegativeInteger(counts.totalElements) &&
+
+isNonNegativeInteger(counts["headings"]) &&
+isNonNegativeInteger(counts["interactive"]) &&
+isNonNegativeInteger(counts["totalElements"]) &&
     positiveViewport &&
     Array.isArray(value.signals) &&
     value.signals.every(
