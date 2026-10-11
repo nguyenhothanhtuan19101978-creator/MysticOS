@@ -54,3 +54,24 @@ Update the relevant page when a repeatable command, environment fact, architectu
 - IN PROGRESS: the objective is unfinished.
 
 A blocked run is not a pass. A missing verifier is not proof that verification succeeded.
+
+## Cross-machine verification
+
+Machine 1 and machine 2 are separate physical computers and may have different local environments. Never infer that one machine shares the other's files, node_modules, installed tools, or runtime state.
+
+Before comparing test results across machines, record on each machine:
+
+- Computer name, repository root, current branch, and exact Git HEAD.
+- Working-tree status; preserve all local changes.
+- Node.js and npm versions.
+- Actual locally installed Vitest version and the package.json declaration.
+- Lockfile type and state.
+- Exact test command, test counts, failures, duration, and actual process exit code.
+
+Run project tests from the application directory that owns the relevant package.json and local dependencies. Do not accept an unexpected npx package-install prompt as proof that the project dependency is missing. Verify the local executable and declared version first.
+
+Compare source commits before attributing different outcomes to environment differences. If commits differ, establish source parity before comparing behavior. If commits match, compare runtime versions, lockfiles, dependency installations, and exact commands.
+
+Do not synchronize by resetting, cleaning, or overwriting either working tree. Fetch and inspect Git state before integrating changes from the other machine.
+
+Current machine 1 evidence (2026-10-11): Vitest 4.1.10; CouncilEvidenceAuthorityEvaluator.test.ts completed with 12 passed and 2 failed; process exit code 1. The observed failures concern file-evidence reason precedence and the expected success reasons array. These are confirmed on this run only; machine 2 has not yet been compared against the same commit and environment.
