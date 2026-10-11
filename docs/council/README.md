@@ -137,3 +137,41 @@ For each command, record: machine name, repository root, branch, exact HEAD, wor
 
 End the session using the normal council end-of-session procedure and preserve the results in `SESSION-LOG.md`.
 
+## Codex in ChatGPT Apps — authentication verification
+
+Status (2026-10-11): **NOT VERIFIED**. The user reports that Codex was installed or selected under ChatGPT / Apps, but sign-in/authentication could not be verified. The exact app entry and error message are not yet known. Do not record the connection as successful.
+
+### 1. Identify the exact product surface
+
+- In ChatGPT, open the Apps/Plugins area available to this account and inspect the exact displayed name, publisher/description, and connection state.
+- Distinguish an app/plugin listed inside ChatGPT from the Codex coding agent. OpenAI documents Codex clients including Codex web, Codex mode in the ChatGPT desktop app, Codex CLI, and the Codex IDE extension. An installed/listed entry alone does not prove authentication is complete.
+- If the entry is a third-party app or a different Codex-related plugin, follow that exact entry's authorization flow. Do not assume it grants access to the MysticOS repository.
+
+### 2. Non-destructive checks, in order
+
+1. Confirm ChatGPT is signed in and note which account/workspace is selected. Do not sign out yet.
+2. Open the exact app/plugin details. Check whether it says Install, Connect, Sign in, connected, provider error, or restricted by workspace/admin policy.
+3. If a Connect/Sign in action is offered, start the official in-product flow once and use the intended account. Review requested permissions before approving.
+4. If the browser returns an error, record the exact message, approximate time, browser, and whether ChatGPT remains signed in. Redact email addresses and private identifiers.
+5. Test whether the problem is browser-session-specific by opening a private/incognito window or another supported browser and signing in normally. Do not paste credentials into diagnostic pages.
+6. If the failure appears network-related, consider a trusted alternate network only when permitted. VPN, proxy, firewall, cookie restrictions, or WebSocket filtering may affect some flows. Do not bypass workplace security controls; ask the administrator if needed.
+7. Only after recording evidence, consider reconnecting the exact app. Do not uninstall it, clear all browser data, revoke unrelated connections, or change workspace permissions as an initial step.
+
+Never share passwords, one-time codes, API keys, OAuth URLs containing secrets, browser cookies, or credential files.
+
+### 3. Verify repository access separately
+
+Successful sign-in does not prove repository access. After authentication is confirmed, verify the intended account and repository permissions. If the selected Codex client can inspect a local folder or remote repository, begin with a read-only task: identify repository root, branch, and HEAD. Compare those values with local Git commands. Do not authorize writes or ask Codex to edit code until repository identity and read access are confirmed.
+
+### 4. Record evidence
+
+Add to SESSION-LOG.md: date/time, exact ChatGPT surface, displayed app/plugin name, connection state, sanitized error message, browser/client, steps attempted, and observed result. Mark each check PASS, FAIL, BLOCKED, or NOT VERIFIED only according to observed evidence. Never log secrets.
+
+Official references:
+- Codex access and supported clients: https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan
+- Connecting app accounts: https://help.openai.com/en/articles/20001494-connecting-and-managing-app-accounts-in-chatgpt
+- Troubleshooting apps: https://help.openai.com/en/articles/20001497-troubleshooting-plugins-apps-in-chatgpt
+- Plugins in ChatGPT and Codex: https://help.openai.com/en/articles/20001256
+
+The issue remains **NOT VERIFIED** until the exact surface and failure message are observed and successful authentication is demonstrated.
+
