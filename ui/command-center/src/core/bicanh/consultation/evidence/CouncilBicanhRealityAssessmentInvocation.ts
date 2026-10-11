@@ -10,9 +10,7 @@ import type { SecurityContext } from "../../../security/context/SecurityContextT
 
 import type { RealityInspectionReport } from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 
-import type {
-  CouncilBicanhRealityProofVerificationProvider,
-} from "../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
+import type { CouncilBicanhRealityProofVerificationProvider } from "../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
 
 export interface CouncilBicanhRealityAssessment {
   readonly kind: "COUNCIL_BICANH_REALITY_ASSESSMENT";
@@ -58,12 +56,15 @@ export interface CouncilBicanhRealityAssessmentRequest {
 export class CouncilBicanhRealityAssessmentInvocation {
   private readonly bundle: CouncilBicanhEvidenceBundleInvocation;
 
-  private readonly findingConsumer =
-    new CouncilBicanhEvidenceFindingConsumer();
+  private readonly findingConsumer = new CouncilBicanhEvidenceFindingConsumer();
+
+  private readonly realityProofVerificationProvider?: CouncilBicanhRealityProofVerificationProvider;
 
   constructor(
     realityProofVerificationProvider?: CouncilBicanhRealityProofVerificationProvider,
   ) {
+    this.realityProofVerificationProvider = realityProofVerificationProvider;
+
     this.bundle = new CouncilBicanhEvidenceBundleInvocation(
       realityProofVerificationProvider,
     );
@@ -82,8 +83,7 @@ export class CouncilBicanhRealityAssessmentInvocation {
      * When acquisition is required, the request-scoped SecurityContext
      * must cross the evidence boundary unchanged.
      */
-    const bundleWasProvided =
-      request.evidenceBundle !== undefined;
+    const bundleWasProvided = request.evidenceBundle !== undefined;
 
     const bundle =
       request.evidenceBundle ??
@@ -93,12 +93,47 @@ export class CouncilBicanhRealityAssessmentInvocation {
         resource: request.resource,
         securityContext: request.securityContext,
       }));
-       const finding =
-      this.findingConsumer.assess(bundle);
+
+    const finding = this.findingConsumer.assess(bundle);
+
+    /*
+     * The requested resource must match the resource bound to the bundle.
+     *
+     * Otherwise a proof for one resource could accidentally authorize
+     * evidence belonging to another resource.
+     */
+    const verificationResource = request.resource ?? bundle.resource;
+
+    const resourceMatchesBundle = verificationResource === bundle.resource;
+
+    /*
+     * A supplied bundle must be re-verified by the configured provider.
+     *
+     * Never trust the bundle's self-reported verification flags when it
+     * crosses this trust boundary.
+     *
+     * If no provider exists, verification returns null and fails closed.
+     */
+    const proof = bundleWasProvided
+      ? resourceMatchesBundle
+        ? ((await this.realityProofVerificationProvider?.verify(
+            bundle.resource,
+          )) ?? null)
+        : null
+      : bundle.realityProofVerification;
+
+    /*
+     * Reality Inspection is necessary but not sufficient.
+     *
+     * Every observation must be visible, mounted, responsive, and free
+     * of reported issues.
+     */
+    const inspection = request.realityInspection;
+
     const inspectionPassed =
-      request.realityInspection?.status === "PASS" &&
-      request.realityInspection.observations.length > 0 &&
-      request.realityInspection.observations.every(
+      inspection?.status === "PASS" &&
+      inspection.observations.length > 0 &&
+      inspection.observations.every(
         (observation) =>
           observation.visible === true &&
           observation.mounted === true &&
@@ -106,22 +141,20 @@ export class CouncilBicanhRealityAssessmentInvocation {
           Array.isArray(observation.issues) &&
           observation.issues.length === 0,
       );
-     const proof =
-      bundle.realityProofVerification;
 
     /*
      * Fail closed:
      *
-     * 1. A supplied bundle cannot authenticate itself.
-     * 2. Proof must be present and explicitly accepted.
-     * 3. Integrity and proof validation must both pass.
-     * 4. Actual and expected fingerprints must be non-empty and match.
+     * 1. The requested resource must match the bundle resource.
+     * 2. A supplied bundle must be independently re-verified.
+     * 3. Proof must be present and explicitly accepted.
+     * 4. Target URL, integrity, and proof validation must pass.
+     * 5. Actual and expected fingerprints must be non-empty and match.
      *
-     * This prevents a forged, prebuilt bundle from reaching OBSERVED
-     * merely by setting its verification flags to true.
+     * Inspection PASS alone can never authorize OBSERVED.
      */
     const realityProofVerified =
-      !bundleWasProvided &&
+      resourceMatchesBundle &&
       proof !== null &&
       proof !== undefined &&
       proof.verified === true &&
@@ -135,11 +168,11 @@ export class CouncilBicanhRealityAssessmentInvocation {
       proof.fingerprint === proof.expectedFingerprint;
 
     const assessment =
-  finding.assessment === "UNAVAILABLE"
-    ? "UNAVAILABLE"
-    : !realityProofVerified || !inspectionPassed
-      ? "PARTIAL"
-      : "OBSERVED";
+      finding.assessment === "UNAVAILABLE"
+        ? "UNAVAILABLE"
+        : !realityProofVerified || !inspectionPassed
+          ? "PARTIAL"
+          : "OBSERVED";
 
     const severity =
       assessment === "OBSERVED"
@@ -148,16 +181,13 @@ export class CouncilBicanhRealityAssessmentInvocation {
           ? "CRITICAL"
           : "WARNING";
 
-    const rendering =
-      bundle.runtime.rendering.hasRenderableSurface;
+    const rendering = bundle.runtime.rendering.hasRenderableSurface;
 
-    const online =
-      bundle.runtime.runtime.online;
+    const online = bundle.runtime.runtime.online;
 
-    const errors =
-      bundle.runtime.health.errors;
+    const errors = bundle.runtime.health.errors;
 
-        return {
+    return {
       kind: "COUNCIL_BICANH_REALITY_ASSESSMENT",
 
       checkpoint: request.checkpoint,

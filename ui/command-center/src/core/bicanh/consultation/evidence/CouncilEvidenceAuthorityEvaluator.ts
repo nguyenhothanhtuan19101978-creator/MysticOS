@@ -32,17 +32,16 @@ export class CouncilEvidenceAuthorityEvaluator implements CouncilEvidenceAuthori
     const proof = bundle.realityProofVerification;
 
     const realityProofRejected =
-      proof !== null &&
-      (!proof ||
-        proof.verified !== true ||
-        proof.integrityValid !== true ||
-        proof.proofValid !== true ||
-        proof.targetUrlValid !== true ||
-        typeof proof.fingerprint !== "string" ||
-        proof.fingerprint.trim().length === 0 ||
-        typeof proof.expectedFingerprint !== "string" ||
-        proof.expectedFingerprint.trim().length === 0 ||
-        proof.fingerprint !== proof.expectedFingerprint);
+      !proof ||
+      proof.verified !== true ||
+      proof.integrityValid !== true ||
+      proof.proofValid !== true ||
+      proof.targetUrlValid !== true ||
+      typeof proof.fingerprint !== "string" ||
+      proof.fingerprint.trim().length === 0 ||
+      typeof proof.expectedFingerprint !== "string" ||
+      proof.expectedFingerprint.trim().length === 0 ||
+      proof.fingerprint !== proof.expectedFingerprint;
 
     const complete =
       available &&

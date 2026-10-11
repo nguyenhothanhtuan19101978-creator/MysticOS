@@ -1,122 +1,177 @@
-import {
-  afterAll,
-  beforeAll,
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   startViteE2ERuntime,
   stopViteE2ERuntime,
 } from "../../../test/e2e/ViteE2ERuntime";
 
-import {
-  queryBus,
-} from "../../communication";
+import { queryBus } from "../../communication";
 
-import {
-  bootCommunication,
-} from "../../kernel/boot/bootCommunication";
+import { bootCommunication } from "../../kernel/boot/bootCommunication";
 
-import {
-  createTestSecurityContext,
-} from "../../security/context/__tests__/createTestSecurityContext";
+import { createTestSecurityContext } from "../../security/context/__tests__/createTestSecurityContext";
 
-import type {
-  CouncilWorkResult,
-} from "./CouncilWorkContract";
+import type { CouncilBicanhRealityProofVerificationProvider } from "../../bicanh/evidence/verification/CouncilBicanhRealityProofVerificationProvider";
 
-describe(
-  "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 � Council decision context completion",
-  () => {
-      beforeAll(async () => {
-      await startViteE2ERuntime();
-    });
+import type { CouncilWorkResult } from "./CouncilWorkContract";
 
-    afterAll(async () => {
-      await stopViteE2ERuntime();
-    });
-    it(
-      "autonomously completes the canonical decision context after Reality continuation",
-      async () => {
-        await bootCommunication();
+/**
+ * TEST-ONLY verifier.
+ *
+ * This fixture exercises orchestration with an accepted proof.
+ * It is NOT production verification and MUST NOT be used as
+ * evidence that a real Reality Proof is trustworthy.
+ */
+let testOnlyVerifierCallCount = 0;
+const testOnlyVerifierResources: unknown[] = [];
 
-        const securityContext =
-          createTestSecurityContext();
+const testOnlyRealityProofVerificationProvider: CouncilBicanhRealityProofVerificationProvider =
+  {
+    verify: async (resource) => {
+      testOnlyVerifierCallCount += 1;
+      testOnlyVerifierResources.push(resource);
 
-        const result =
-          await queryBus.executeAsync<CouncilWorkResult>({
-            name: "GET_BICANH_COUNCIL_WORK",
-            payload: {
-              requester:
-                "COUNCIL-AUTONOMOUS-EVIDENCE-DECISION-CONTEXT-TEST",
+      return {
+        kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+        verified: true,
+        integrityValid: true,
+        proofValid: true,
+        targetUrlValid: true,
+        fingerprint: "test-reality-proof-fingerprint",
+        expectedFingerprint: "test-reality-proof-fingerprint",
+        verifiedAt: "2026-10-08T00:00:00.000Z",
+        reasons: ["TEST_REALITY_PROOF_VERIFIED"],
+      };
+    },
+  };
 
-              workId:
-                "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3",
-
-              objective:
-                "Acquire authoritative evidence, inspect incomplete Reality, and autonomously complete the canonical decision context.",
-
-              question:
-                "Can Council autonomously complete its decision context after Reality inspection?",
-
-              checkpoint:
-                "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3",
-
-              resource:
-                "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
-
-              securityContext,
-
-              maxIterations: 3,
-            },
-          });
-
-        expect(result).toBeDefined();
-        expect(result).not.toBeNull();
-        expect(result.kind).toBe("COUNCIL_WORK");
-
-        expect(result.iterations.length).toBeGreaterThanOrEqual(2);
-
-        const inspectionIteration =
-          result.iterations.find(
-            (iteration) =>
-              iteration.continuation?.action ===
-              "INSPECT-REALITY",
-          );
-
-        expect(inspectionIteration).toBeDefined();
-
-        const inspectionRequest =
-          inspectionIteration?.continuation?.request;
-
-        expect(inspectionRequest).toBeDefined();
-
-        
-        const finalIteration =
-          result.iterations[result.iterations.length - 1];
-
-        expect(finalIteration).toBeDefined();
-
-        expect(
-          finalIteration?.response.decisionContext?.realityInspection?.status,
-        ).toBe("PASS");
-
-        expect(
-          finalIteration?.response.decisionContext?.realityInspection
-            ?.observations.length,
-        ).toBeGreaterThan(0);
-
-        expect(
-          finalIteration?.response.decisionContext?.decisionReady,
-        ).toBe(true);
-
-        expect(finalIteration?.continuation).toBeNull();
-
-        expect(result.status).toBe("COMPLETED");
-           },
-      30000,
+const runCouncilWork = async (
+  verifier?: CouncilBicanhRealityProofVerificationProvider,
+): Promise<CouncilWorkResult> => {
+  if (verifier) {
+    await bootCommunication(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      verifier,
     );
-  },
-);
+  } else {
+    // Deliberately omit the verifier to exercise fail-closed behavior.
+    await bootCommunication();
+  }
+
+  const securityContext = createTestSecurityContext();
+
+  return queryBus.executeAsync<CouncilWorkResult>({
+    name: "GET_BICANH_COUNCIL_WORK",
+    payload: {
+      requester: "COUNCIL-AUTONOMOUS-EVIDENCE-DECISION-CONTEXT-TEST",
+
+      workId: "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3",
+
+      objective:
+        "Acquire authoritative evidence, inspect incomplete Reality, and autonomously complete the canonical decision context.",
+
+      question:
+        "Can Council autonomously complete its decision context after Reality inspection?",
+
+      checkpoint: "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3",
+
+      resource:
+        "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+
+      securityContext,
+
+      maxIterations: 3,
+    },
+  });
+};
+
+describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision context", () => {
+  beforeAll(async () => {
+    await startViteE2ERuntime();
+  });
+
+  afterAll(async () => {
+    await stopViteE2ERuntime();
+  });
+
+  it("completes autonomous continuation with an explicitly TEST-ONLY verifier", async () => {
+    const result = await runCouncilWork(
+      testOnlyRealityProofVerificationProvider,
+    );
+    console.log("[TEST-ONLY VERIFIER DIAGNOSTICS]", {
+      callCount: testOnlyVerifierCallCount,
+      resources: testOnlyVerifierResources,
+    });
+    expect(result).toBeDefined();
+    expect(result).not.toBeNull();
+    expect(result.kind).toBe("COUNCIL_WORK");
+    expect(result.iterations.length).toBeGreaterThanOrEqual(2);
+
+    const inspectionIteration = result.iterations.find(
+      (iteration) => iteration.continuation?.action === "INSPECT-REALITY",
+    );
+
+    expect(inspectionIteration).toBeDefined();
+    expect(inspectionIteration?.continuation?.request).toBeDefined();
+
+    const finalIteration = result.iterations[result.iterations.length - 1];
+
+    expect(finalIteration).toBeDefined();
+
+    expect(
+      finalIteration?.response.decisionContext?.realityInspection?.status,
+    ).toBe("PASS");
+
+    expect(
+      finalIteration?.response.decisionContext?.realityInspection?.observations
+        .length,
+    ).toBeGreaterThan(0);
+    console.log("[FINAL DECISION CONTEXT DIAGNOSTICS]", {
+      assessment:
+        finalIteration?.response.decisionContext?.evidence?.assessment,
+
+      decisionReady:
+        finalIteration?.response.decisionContext?.evidence?.decisionReady,
+
+      realityDiagnostics:
+        finalIteration?.response.decisionContext?.evidence?.realityDiagnostics,
+
+      evidenceFlags:
+        finalIteration?.response.decisionContext?.evidence?.evidence,
+
+      inspectionStatus:
+        finalIteration?.response.decisionContext?.realityInspection?.status,
+
+      verifierCallCount: testOnlyVerifierCallCount,
+    });
+    expect(finalIteration?.response.decisionContext?.decisionReady).toBe(true);
+
+    expect(finalIteration?.continuation).toBeNull();
+    expect(result.status).toBe("COMPLETED");
+  }, 30000);
+
+  it("fails closed when Reality Inspection passes without a verifier", async () => {
+    const result = await runCouncilWork();
+
+    expect(result.kind).toBe("COUNCIL_WORK");
+
+    const finalIteration = result.iterations[result.iterations.length - 1];
+
+    expect(finalIteration).toBeDefined();
+
+    expect(
+      finalIteration?.response.decisionContext?.realityInspection?.status,
+    ).toBe("PASS");
+
+    expect(
+      finalIteration?.response.decisionContext?.realityInspection?.observations
+        .length,
+    ).toBeGreaterThan(0);
+
+    // Reality Inspection PASS alone is insufficient.
+    expect(finalIteration?.response.decisionContext?.decisionReady).toBe(false);
+  }, 30000);
+});

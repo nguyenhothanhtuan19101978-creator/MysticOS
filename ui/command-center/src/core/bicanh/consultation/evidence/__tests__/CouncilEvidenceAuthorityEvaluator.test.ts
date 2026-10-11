@@ -41,6 +41,23 @@ const createBundle = (
   };
 };
 
+const createValidRealityProof = (
+  overrides: Record<string, unknown> = {},
+): NonNullable<CouncilBicanhEvidenceBundle["realityProofVerification"]> => {
+  return {
+    kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+    verified: true,
+    integrityValid: true,
+    proofValid: true,
+    targetUrlValid: true,
+    fingerprint: "matching-fingerprint",
+    expectedFingerprint: "matching-fingerprint",
+    reasons: [],
+    verifiedAt: new Date().toISOString(),
+    ...overrides,
+  } as NonNullable<CouncilBicanhEvidenceBundle["realityProofVerification"]>;
+};
+
 describe("MCK-BI-CANH-CONSULTATION-018 — Council Evidence Authority Evaluator", () => {
   it("rejects missing evidence", () => {
     const result = councilEvidenceAuthorityEvaluator.evaluate(null);
@@ -77,7 +94,22 @@ describe("MCK-BI-CANH-CONSULTATION-018 — Council Evidence Authority Evaluator"
 
     expect(result.state).toBe("INCOMPLETE");
     expect(result.authoritative).toBe(false);
+    expect(result.complete).toBe(false);
     expect(result.reasons).toContain("BICANH_FILE_EVIDENCE_UNAVAILABLE");
+  });
+
+  it("rejects complete evidence when Reality Proof is missing", () => {
+    const result = councilEvidenceAuthorityEvaluator.evaluate(
+      createBundle({
+        realityProofVerification: null,
+      }),
+    );
+
+    expect(result.state).toBe("INCOMPLETE");
+    expect(result.authoritative).toBe(false);
+    expect(result.complete).toBe(false);
+    expect(result.available).toBe(true);
+    expect(result.reasons).toContain("BICANH_REALITY_PROOF_REJECTED");
   });
 
   it("rejects evidence when Reality Proof verification is rejected", () => {
@@ -113,27 +145,27 @@ describe("MCK-BI-CANH-CONSULTATION-018 — Council Evidence Authority Evaluator"
   it("rejects evidence when Reality Proof target URL is invalid", () => {
     const result = councilEvidenceAuthorityEvaluator.evaluate(
       createBundle({
-        realityProofVerification: {
-          kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+        realityProofVerification: createValidRealityProof({
           verified: false,
-          integrityValid: true,
-          proofValid: true,
           targetUrlValid: false,
-          fingerprint: "matching-fingerprint",
-          expectedFingerprint: "matching-fingerprint",
           reasons: ["TARGET_URL_INVALID"],
-          verifiedAt: new Date().toISOString(),
-        } as NonNullable<
-          CouncilBicanhEvidenceBundle["realityProofVerification"]
-        >,
+        }),
       }),
     );
 
+    expect(result.state).toBe("INCOMPLETE");
     expect(result.authoritative).toBe(false);
     expect(result.complete).toBe(false);
     expect(result.reasons).toContain("BICANH_REALITY_PROOF_REJECTED");
   });
+
   it.each([
+    {
+      name: "verification flag is false",
+      overrides: {
+        verified: false,
+      },
+    },
     {
       name: "target URL is invalid",
       overrides: {
@@ -160,28 +192,21 @@ describe("MCK-BI-CANH-CONSULTATION-018 — Council Evidence Authority Evaluator"
       },
     },
     {
+      name: "actual fingerprint is empty",
+      overrides: {
+        fingerprint: "   ",
+      },
+    },
+    {
       name: "expected fingerprint is empty",
       overrides: {
         expectedFingerprint: "   ",
       },
     },
-  ])("rejects verified Reality Proof when $name", ({ overrides }) => {
+  ])("rejects Reality Proof when $name", ({ overrides }) => {
     const result = councilEvidenceAuthorityEvaluator.evaluate(
       createBundle({
-        realityProofVerification: {
-          kind: "DURABLE_REALITY_PROOF_VERIFICATION",
-          verified: true,
-          integrityValid: true,
-          proofValid: true,
-          targetUrlValid: true,
-          fingerprint: "matching-fingerprint",
-          expectedFingerprint: "matching-fingerprint",
-          reasons: [],
-          verifiedAt: new Date().toISOString(),
-          ...overrides,
-        } as NonNullable<
-          CouncilBicanhEvidenceBundle["realityProofVerification"]
-        >,
+        realityProofVerification: createValidRealityProof(overrides),
       }),
     );
 
@@ -191,12 +216,18 @@ describe("MCK-BI-CANH-CONSULTATION-018 — Council Evidence Authority Evaluator"
     expect(result.available).toBe(true);
     expect(result.reasons).toContain("BICANH_REALITY_PROOF_REJECTED");
   });
-  it("accepts complete Bi-Cảnh evidence as authoritative when Reality Proof is not required", () => {
-    const result = councilEvidenceAuthorityEvaluator.evaluate(createBundle());
+
+  it("accepts complete evidence with valid Reality Proof", () => {
+    const result = councilEvidenceAuthorityEvaluator.evaluate(
+      createBundle({
+        realityProofVerification: createValidRealityProof(),
+      }),
+    );
 
     expect(result.state).toBe("AUTHORITATIVE");
     expect(result.authoritative).toBe(true);
     expect(result.complete).toBe(true);
     expect(result.available).toBe(true);
+    expect(result.reasons).toEqual([]);
   });
 });
