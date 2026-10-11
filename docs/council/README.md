@@ -75,3 +75,65 @@ Compare source commits before attributing different outcomes to environment diff
 Do not synchronize by resetting, cleaning, or overwriting either working tree. Fetch and inspect Git state before integrating changes from the other machine.
 
 Current machine 1 evidence (2026-10-11): Vitest 4.1.10; CouncilEvidenceAuthorityEvaluator.test.ts completed with 12 passed and 2 failed; process exit code 1. The observed failures concern file-evidence reason precedence and the expected success reasons array. These are confirmed on this run only; machine 2 has not yet been compared against the same commit and environment.
+
+### Machine 2 verification runbook — next session
+
+Objective: verify that machine 2 can reproduce the relevant machine 1 tests on the same source revision without losing local work. The expected baseline from machine 1 is commit `bce140af`; the handbook-only follow-up commit may advance the branch head without changing the tested source files. Record the exact HEAD actually used for the run.
+
+#### A. Capture machine 2 before changing anything
+
+Open PowerShell, change directory to the existing MysticOS repository root on machine 2, and run these read-only commands. Do not assume machine 2 uses machine 1's path.
+
+```powershell
+hostname
+git rev-parse --show-toplevel
+git status --short --branch
+git branch --show-current
+git rev-parse HEAD
+node --version
+npm --version
+npm ls vitest --depth=0
+node -p "require('./package.json').devDependencies?.vitest ?? require('./package.json').dependencies?.vitest ?? '(vitest not declared in this package.json)'"
+Get-ChildItem package-lock.json,pnpm-lock.yaml,yarn.lock -ErrorAction SilentlyContinue | Select-Object Name,Length,LastWriteTime
+```
+
+Run the package/dependency commands from `ui/command-center`, the application directory that owns the relevant `package.json`. If the initial repository-root check is performed elsewhere, first record it, then change to the application directory before checking Vitest.
+
+Save the complete output. If `git status` shows any local changes or untracked files, inspect them and preserve them. Do not run `git reset`, `git clean`, destructive checkout commands, or a blind `git pull`.
+
+#### B. Fetch and compare safely
+
+After capturing the initial state, run:
+
+```powershell
+git fetch origin
+git rev-parse origin/docs/council-field-manual
+git log --oneline --decorate -5 --all
+git diff --stat HEAD origin/docs/council-field-manual
+git status --short --branch
+```
+
+Fetching updates remote-tracking references but does not merge them into the working tree. Compare the local HEAD, branch, and diff with `origin/docs/council-field-manual`. If the working tree is dirty, the branch is unexpected, or the local and remote histories diverge, stop and inspect before switching or integrating. Do not discard local work to make the machines look identical. If the working tree is clean and integration is appropriate, use an explicit, reviewed branch-switch/fast-forward plan; verify the resulting HEAD afterward.
+
+#### C. Run the same tests from the application directory
+
+First confirm the source HEAD and local Vitest version. Do not use an `npx` install prompt as evidence that a dependency is missing; do not install or upgrade packages just to force parity. Use the project's local test runner and the same test files/arguments as machine 1:
+
+```powershell
+npx vitest run src/core/bicanh/consultation/evidence/__tests__/CouncilEvidenceAuthorityEvaluator.test.ts
+npx vitest run src/core/council/work/CouncilDecisionAuthorization.test.ts src/core/council/work/CouncilDecisionRequestFormation.test.ts src/core/bicanh/consultation/daily/__tests__/CouncilDailyWorkAuthorityIntegration.test.ts
+```
+
+If `npx` proposes installing a package, decline and investigate the local executable, package declaration, and lockfile first. Do not silently change the command between machines.
+
+#### D. Record evidence and compare
+
+For each command, record: machine name, repository root, branch, exact HEAD, working-tree state, Node/npm/Vitest versions, lockfile, exact command, pass/fail counts, duration, failure names/messages, and process exit code. Machine 1's observed baseline was 14/14 passing in the evaluator test and 18/18 passing across the three related tests, in two separate runs. These are focused tests, not a full project suite.
+
+- If source HEADs differ, do not label the outcome an environment discrepancy; first compare the source revisions.
+- If source HEADs match and outcomes differ, compare runtime versions, dependency/lockfile state, exact commands, and failure output.
+- If both runs pass, record cross-machine reproducibility for these focused tests only. Do not claim the full suite or production system is verified.
+- Do not edit production code merely to make machine 2 match machine 1. Diagnose and capture evidence first.
+
+End the session using the normal council end-of-session procedure and preserve the results in `SESSION-LOG.md`.
+
