@@ -2,6 +2,15 @@
 
 Run commands from the repository root unless stated otherwise. Review any command before use.
 
+## PowerShell command copy/paste convention
+
+When an assistant provides commands intended to run in PowerShell, present them in a clearly labeled PowerShell code block so the interface displays the `</>` code control and the language label `PowerShell`.
+
+- Copy only the commands inside the code block; never copy the Markdown fence or the language label (for example, ```powershell). Those markers are formatting, not executable commands.
+- Do not place explanatory prose, prompt text such as `PS T:\MysticOS>`, or output from a previous run inside the command block.
+- Prefer a complete, ready-to-run command block and state the working directory when it matters.
+- If a command fails, inspect the actual output and exit code before retrying or changing the environment. Do not claim validation passed when the intended tool did not run.
+
 ## Session
 
 ~~~powershell
@@ -37,7 +46,7 @@ git --version
 
 ## Find test files without ripgrep
 
-~~~powershell
+~~~
 Get-ChildItem src -Recurse -File |
   Where-Object { $_.Name -match '\.test\.(ts|tsx|js|jsx)$' } |
   Select-Object -ExpandProperty FullName
@@ -45,7 +54,7 @@ Get-ChildItem src -Recurse -File |
 
 Find current Council tests:
 
-~~~powershell
+~~~
 Get-ChildItem src/core/bicanh/consultation,src/core/council/work -Recurse -File |
   Where-Object {
     $_.Name -match 'CouncilEvidenceAuthorityEvaluator.*test|CouncilBicanhAutonomousEvidenceWork.*test|CouncilWork.*reality'
@@ -55,7 +64,7 @@ Get-ChildItem src/core/bicanh/consultation,src/core/council/work -Recurse -File 
 
 ## Targeted verification
 
-~~~powershell
+~~~
 npx vitest run src/core/council/work/CouncilWork.autonomous-evidence.decision-context.production.test.ts --reporter=verbose
 npx tsc --noEmit
 git diff --check
@@ -67,7 +76,7 @@ For a command that may hang, run it in a separately observable process or termin
 
 ## PowerShell-native search
 
-~~~powershell
+~~~
 Get-ChildItem <path> -Recurse -File | Select-String -Pattern 'literal or regex pattern'
 ~~~
 
