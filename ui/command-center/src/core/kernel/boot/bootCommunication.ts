@@ -147,24 +147,26 @@ export async function bootCommunication(
 
   const councilConsultationGateway = new BicanhConsultationGateway();
   const councilDecisionContextWorkingMemoryInvocation =
-  new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
-    councilDecisionContextWorkingMemory,
-    councilWorkingMemory,
-    realityProofVerificationProvider ?? undefined,
-  );
+    new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
+      councilDecisionContextWorkingMemory,
+      councilWorkingMemory,
+      realityProofVerificationProvider ?? undefined,
+    );
   const councilAutonomousEvidenceWorkInvocation =
-  new CouncilBicanhAutonomousEvidenceWorkInvocation(
-    councilDecisionContextWorkingMemory,
-    codeEvidenceProvider,
-    councilWorkingMemory,
-    realityProofVerificationProvider ?? undefined,
-  );
+    new CouncilBicanhAutonomousEvidenceWorkInvocation(
+      councilDecisionContextWorkingMemory,
+      codeEvidenceProvider,
+      councilWorkingMemory,
+      realityProofVerificationProvider ?? undefined,
+    );
   const councilBicanhAutonomousEvidenceWorkProvenanceInvocation =
     new CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation();
 
-  const councilDailyWorkInvocation = new CouncilDailyWorkInvocation();
+  const councilDailyWorkInvocation = new CouncilDailyWorkInvocation(
+    councilAutonomousEvidenceWorkInvocation,
+  );
 
-  const councilWorkLoop = new CouncilWorkLoop();
+  const councilWorkLoop = new CouncilWorkLoop(councilDailyWorkInvocation);
 
   const councilDecisionMemory = new CouncilDecisionMemoryStore();
 
@@ -482,8 +484,8 @@ export async function bootCommunication(
     };
 
     return new CouncilBicanhRealityAssessmentInvocation(
-  realityProofVerificationProvider ?? undefined,
-).invoke(request);
+      realityProofVerificationProvider ?? undefined,
+    ).invoke(request);
   });
   queryBus.register("INSPECT_REALITY", async (payload) => {
     const request = payload as {
@@ -630,9 +632,9 @@ export async function bootCommunication(
     };
 
     return new CouncilBicanhEvidenceDecisionContextInvocation(
-     realityProofVerificationProvider ?? undefined,
-     ).invoke(request);
- });
+      realityProofVerificationProvider ?? undefined,
+    ).invoke(request);
+  });
 
   /*
    * ============================================================

@@ -129,24 +129,36 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision contex
       finalIteration?.response.decisionContext?.realityInspection?.observations
         .length,
     ).toBeGreaterThan(0);
-    console.log("[FINAL DECISION CONTEXT DIAGNOSTICS]", {
-      assessment:
-        finalIteration?.response.decisionContext?.evidence?.assessment,
 
-      decisionReady:
-        finalIteration?.response.decisionContext?.evidence?.decisionReady,
+    console.log("[FINAL DECISION CONTEXT DIAGNOSTICS]", {
+      assessment: finalIteration?.response.decisionContext?.evidence.assessment,
+
+      evidenceDecisionReady:
+        finalIteration?.response.decisionContext?.evidence.decisionReady,
 
       realityDiagnostics:
-        finalIteration?.response.decisionContext?.evidence?.realityDiagnostics,
+        finalIteration?.response.decisionContext?.evidence.realityDiagnostics,
 
-      evidenceFlags:
-        finalIteration?.response.decisionContext?.evidence?.evidence,
+      dashboardSnapshotAvailable:
+        finalIteration?.response.decisionContext?.evidence.dashboardSnapshot !=
+        null,
+
+      fileEvidenceContentAvailable: Boolean(
+        finalIteration?.response.decisionContext?.evidence.fileEvidenceContent?.trim(),
+      ),
+
+      codeEvidenceAvailable:
+        finalIteration?.response.decisionContext?.evidence.codeEvidence != null,
+
+      councilDecisionReady:
+        finalIteration?.response.decisionContext?.decisionReady,
 
       inspectionStatus:
         finalIteration?.response.decisionContext?.realityInspection?.status,
 
       verifierCallCount: testOnlyVerifierCallCount,
     });
+
     expect(finalIteration?.response.decisionContext?.decisionReady).toBe(true);
 
     expect(finalIteration?.continuation).toBeNull();
@@ -157,21 +169,13 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision contex
     const result = await runCouncilWork();
 
     expect(result.kind).toBe("COUNCIL_WORK");
+    expect(result.status).toBe("BLOCKED");
+    expect(result.failure).toBeDefined();
+    expect(result.failure?.code).toBe("DAILY_WORK_FAILED");
+    expect(result.finalResponse).toBeNull();
+    expect(result.iterations).toHaveLength(0);
 
-    const finalIteration = result.iterations[result.iterations.length - 1];
-
-    expect(finalIteration).toBeDefined();
-
-    expect(
-      finalIteration?.response.decisionContext?.realityInspection?.status,
-    ).toBe("PASS");
-
-    expect(
-      finalIteration?.response.decisionContext?.realityInspection?.observations
-        .length,
-    ).toBeGreaterThan(0);
-
-    // Reality Inspection PASS alone is insufficient.
-    expect(finalIteration?.response.decisionContext?.decisionReady).toBe(false);
+    // No verifier is injected: successful Reality Inspection alone
+    // must never be assumed or treated as authoritative evidence.
   }, 30000);
 });
