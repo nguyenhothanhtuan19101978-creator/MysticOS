@@ -170,6 +170,22 @@ Non-destructive sequence:
 4. If no alternative is offered, record the exact screen text and contact OpenAI Support through the official Help Center rather than changing Windows passkeys, removing security credentials, or repeatedly retrying.
 5. Never record or share the one-time code, password, recovery key, session cookie, or private login URL.
 
+### 2b. Phone verification encountered during Codex sign-in (observed 2026-10-11)
+
+Observed path: user entered a code from Google Authenticator; the next screen displayed `Phone number required`. The user reports that the phone-verification screen does not offer an SMS choice. This is a separate phone-verification gate and does not prove authentication has completed.
+
+OpenAI's current guidance says Codex in the ChatGPT desktop app may request phone verification. The available delivery methods are SMS or WhatsApp where supported; email, a phone call, or an authenticator-app code does not replace this step. OpenAI currently lists Vietnam (`VN`) as supporting WhatsApp phone verification:
+- https://help.openai.com/en/articles/8983040-what-does-phone-verification-look-like
+- https://help.openai.com/en/articles/8983038-how-many-phone-numbers-can-i-use-to-complete-the-phone-verification-associated-with-an-openai-account-s-first-api-key-generation
+
+Non-destructive next steps:
+1. Confirm the country is Vietnam (`+84`) and use the user's own supported mobile number, following the form's formatting instructions.
+2. If the on-screen flow offers or indicates WhatsApp as the delivery method, install the official WhatsApp Messenger app from the phone's official app store, register the user's own number, then return to the Codex flow and follow the delivery prompt. Do not assume a message has been sent until the screen confirms it.
+3. If the user cannot or does not want to use WhatsApp, or the phone-verification flow errors despite a supported number, stop repeated attempts and contact OpenAI Support through https://help.openai.com/ with the exact sanitized screen text. Do not use borrowed, disposable, or public SMS numbers.
+4. Never record or share the phone number, one-time code, password, QR/session secret, or recovery information in this manual.
+
+Observed status: phone-verification step is **BLOCKED** pending the user's choice/ability to complete the delivery method. Overall Codex authentication remains **NOT VERIFIED** until completion is observed.
+
 ### 3. Verify repository access separately
 
 Successful sign-in does not prove repository access. After authentication is confirmed, verify the intended account and repository permissions. If the selected Codex client can inspect a local folder or remote repository, begin with a read-only task: identify repository root, branch, and HEAD. Compare those values with local Git commands. Do not authorize writes or ask Codex to edit code until repository identity and read access are confirmed.
