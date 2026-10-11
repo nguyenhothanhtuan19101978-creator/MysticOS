@@ -159,6 +159,17 @@ Status (2026-10-11): **NOT VERIFIED**. The user reports that Codex was installed
 
 Never share passwords, one-time codes, API keys, OAuth URLs containing secrets, browser cookies, or credential files.
 
+### 2a. OpenAI push-notification fallback (confirmed guidance)
+
+OpenAI's login-verification guidance says push approval may arrive in the ChatGPT mobile app when the user is signed in there. If the push does not arrive or login cannot complete, select **Try with email** on the device being used to sign in, if that option is offered, and use the one-time code sent to the account email. See https://help.openai.com/en/articles/9889414-why-am-i-being-asked-to-verify-my-login.
+
+Non-destructive sequence:
+1. On the phone, open the official ChatGPT app already in use and check whether it is signed in to the intended account.
+2. Check recent phone notifications for a login approval request. Approve only a request the user just initiated; deny unexpected requests.
+3. If no push arrives, return to the computer's verification screen and look for **Try with email**, **Try another method**, or another offered option. Use only options actually shown.
+4. If no alternative is offered, record the exact screen text and contact OpenAI Support through the official Help Center rather than changing Windows passkeys, removing security credentials, or repeatedly retrying.
+5. Never record or share the one-time code, password, recovery key, session cookie, or private login URL.
+
 ### 3. Verify repository access separately
 
 Successful sign-in does not prove repository access. After authentication is confirmed, verify the intended account and repository permissions. If the selected Codex client can inspect a local folder or remote repository, begin with a read-only task: identify repository root, branch, and HEAD. Compare those values with local Git commands. Do not authorize writes or ask Codex to edit code until repository identity and read access are confirmed.
