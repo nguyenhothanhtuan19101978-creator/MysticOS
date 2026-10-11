@@ -69,7 +69,7 @@ $entry = @"
 
 ---
 
-## Session — $timestamp
+## Session - $timestamp
 
 - **Machine:** $MachineLabel
 - **Repository:** $repoRoot
