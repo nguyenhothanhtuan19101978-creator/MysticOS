@@ -48,7 +48,7 @@ if (Get-Command npm -ErrorAction SilentlyContinue) {
     $npmVersion = ((& npm --version 2>&1) -join ' ').Trim()
 }
 
-Write-Host 'MysticOS Council — END OF SESSION' -ForegroundColor Green
+Write-Host 'MysticOS Council - END OF SESSION' -ForegroundColor Green
 Write-Host ('Repository: {0}' -f $repoRoot)
 Write-Host ('Machine   : {0}' -f $MachineLabel)
 Write-Host ('Branch    : {0}' -f $branch)
