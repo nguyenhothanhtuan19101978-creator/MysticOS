@@ -186,6 +186,23 @@ Non-destructive next steps:
 
 Observed status: phone-verification step is **BLOCKED** pending the user's choice/ability to complete the delivery method. Overall Codex authentication remains **NOT VERIFIED** until completion is observed.
 
+### 2c. Phone-verification rate limit encountered (observed 2026-10-11)
+
+User-observed error after repeated phone-verification attempts: `You've made too many phone verification requests. Please try again later.`
+
+Assessment: **BLOCKED by a verification-request limit**. This message does not establish a permanent account lock, nor does it reveal the cooldown duration.
+
+Safe handling:
+1. Stop requesting codes and do not keep retrying in a short interval.
+2. Do not remove/reconfigure Google Authenticator, uninstall WhatsApp, rotate through phone numbers, use disposable/public numbers, or alter Windows passkey/security settings to work around the limit.
+3. Keep the exact error text and note the approximate time it appeared. Never record any one-time code or full phone number in the session log.
+4. Retry only after a reasonable pause; OpenAI's public guidance does not specify a guaranteed cooldown duration for this exact message. If a supported number still cannot be verified or the same error persists, contact https://help.openai.com/ and provide the sanitized error text.
+5. Distinguish the authentication surfaces: `Enter the one-time authentication code shown in your app` refers to a code from the already-enrolled authenticator app; phone verification is a separate gate. WhatsApp being installed does not prove that OpenAI has selected WhatsApp delivery or sent a code.
+
+Official reference: https://help.openai.com/en/articles/8983040-what-does-phone-verification-look-like
+
+Overall Codex authentication remains **NOT VERIFIED** until successful completion is actually observed.
+
 ### 3. Verify repository access separately
 
 Successful sign-in does not prove repository access. After authentication is confirmed, verify the intended account and repository permissions. If the selected Codex client can inspect a local folder or remote repository, begin with a read-only task: identify repository root, branch, and HEAD. Compare those values with local Git commands. Do not authorize writes or ask Codex to edit code until repository identity and read access are confirmed.
