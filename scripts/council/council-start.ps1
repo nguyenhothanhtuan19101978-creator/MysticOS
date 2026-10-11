@@ -17,7 +17,7 @@ function Write-Section {
     Write-Host ('=== {0} ===' -f $Title) -ForegroundColor Cyan
 }
 
-Write-Host 'MysticOS Council — START OF SESSION' -ForegroundColor Green
+Write-Host 'MysticOS Council - START OF SESSION' -ForegroundColor Green
 Write-Host ('Machine label : {0}' -f $MachineLabel)
 Write-Host ('Repository    : {0}' -f $repoRoot)
 Write-Host ('Started       : {0}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz'))
@@ -67,7 +67,7 @@ foreach ($name in @('node', 'npm', 'git')) {
 Write-Section 'Latest handoff'
 $logPath = Join-Path $repoRoot 'docs\council\SESSION-LOG.md'
 if (Test-Path -LiteralPath $logPath) {
-    Get-Content -LiteralPath $logPath -Tail 45
+    Get-Content -LiteralPath $logPath -Encoding UTF8 -Tail 45
 } else {
     Write-Warning 'SESSION-LOG.md was not found. Check out the manual branch or restore the file.'
 }
