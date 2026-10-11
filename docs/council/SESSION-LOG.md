@@ -15,3 +15,24 @@ Append a new entry with .\scripts\council\council-end.ps1 at the end of each wor
 - **Open issue 3:** previous evaluator observations: expected BICANH_FILE_EVIDENCE_UNAVAILABLE but got BICANH_REALITY_PROOF_REJECTED; expected empty reasons for valid authoritative evidence but got BICANH_EVIDENCE_AUTHORITATIVE. Re-run before treating as current.
 - **Next step:** use the PowerShell-native search in COMMAND-REFERENCE.md to find evaluator and autonomous evidence tests; inspect tests and implementation without modifying code.
 - **Constraints:** preserve existing changes; do not weaken tests; do not edit the evaluator before the contract is understood; do not claim full security-contract compliance from narrow test results.
+
+---
+
+## Session - 2026-10-11 18:19:05 +07:00
+
+- **Machine:** ADMIN
+- **Repository:** D:\tuấn\mystic\mysticos
+- **Branch:** docs/council-field-manual
+- **Commit at capture:** 77485e80b67c5c88ea8f84332ed175a934fa499d
+- **Working tree at capture:** Clean at the time of capture
+- **PowerShell:** 5.1.19041.6456
+- **Node.js:** v24.18.0
+- **npm:** 11.16.0
+- **Objective:** Validate Council session scripts on Windows PowerShell 5.1.
+- **Completed:** Startup script executed successfully; both scripts passed PowerShell syntax parsing; end script appended this handoff.
+- **Checks and actual results:** Both PowerShell parser checks passed; git diff --check produced no errors; working tree was clean before the handoff append.
+- **Open issues / blocked / not verified:** End-script behavior beyond successful append is not verified; latest PR CI failed, cause not established.
+- **Next step:** Review this handoff, then locate and inspect evaluator and autonomous-evidence tests without modifying code.
+- **Other notes:** No application code changed; no commit or push performed.
+
+> This entry records the state before this log append. Review the Git diff after the script; this script does not commit, push, or change application code.
