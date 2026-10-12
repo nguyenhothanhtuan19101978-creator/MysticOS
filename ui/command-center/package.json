@@ -36,7 +36,7 @@
     "hooks:install": "git config core.hooksPath .githooks",
     "reality-proof:verifier": "tsx tools/reality-proof-verifier/start.ts",
     "test": "vitest run",
-    "test:reality-proof": "vitest run src/core/bicanh/evidence/verification/RealityProofAttestation.test.ts src/core/bicanh/evidence/verification/RealityProofAttestationService.test.ts src/core/bicanh/evidence/verification/RealityProofAttestationNodeHandler.test.ts src/core/bicanh/evidence/verification/SqliteRealityProofNonceStore.test.ts src/core/bicanh/evidence/runtime/PlaywrightBrowserRuntimeOwner.test.ts"
+    "test:reality-proof": "vitest run src/core/bicanh/evidence/verification/RealityProofAttestation.test.ts src/core/bicanh/evidence/verification/RealityProofAttestationService.test.ts src/core/bicanh/evidence/verification/RealityProofAttestationNodeHandler.test.ts src/core/bicanh/evidence/verification/SqliteRealityProofNonceStore.test.ts src/core/bicanh/evidence/runtime/PlaywrightBrowserRuntimeOwner.test.ts src/core/bicanh/evidence/verification/LiveCouncilBicanhRealityProofVerificationProvider.test.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
