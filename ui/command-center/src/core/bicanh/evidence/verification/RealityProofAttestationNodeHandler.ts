@@ -5,13 +5,19 @@ import type { RealityProofAttestationService } from "./RealityProofAttestationSe
 const MAX_REQUEST_BYTES = 8 * 1024;
 
 export class RealityProofAttestationNodeHandler {
+  private readonly service: RealityProofAttestationService;
+  private readonly accessToken: string;
+
   constructor(
-    private readonly service: RealityProofAttestationService,
-    private readonly accessToken: string,
+    service: RealityProofAttestationService,
+    accessToken: string,
   ) {
     if (accessToken.length < 32) {
       throw new Error("Reality Proof handler access token must be at least 32 characters");
     }
+
+    this.service = service;
+    this.accessToken = accessToken;
   }
 
   async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
