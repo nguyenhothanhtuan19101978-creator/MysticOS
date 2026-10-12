@@ -1,28 +1,14 @@
-import { timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { RealityProofAttestationService } from "./RealityProofAttestationService.js";
 
 const MAX_REQUEST_BYTES = 8 * 1024;
 
 export class RealityProofAttestationNodeHandler {
-  constructor(
-    private readonly service: RealityProofAttestationService,
-    private readonly accessToken: string,
-  ) {
-    if (accessToken.length < 32) {
-      throw new Error("Reality Proof handler access token must be at least 32 characters");
-    }
-  }
+  constructor(private readonly service: RealityProofAttestationService) {}
 
   async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Vary", "Authorization");
-
-    if (!this.isAuthorized(req.headers.authorization)) {
-      this.respond(res, 401, { error: "Unauthorized" });
-      return;
-    }
 
     if (req.method !== "POST") {
       this.respond(res, 405, { error: "Method Not Allowed" });
@@ -69,13 +55,6 @@ export class RealityProofAttestationNodeHandler {
     }
 
     this.respond(res, 404, { error: "Not Found" });
-  }
-
-  private isAuthorized(header: string | undefined): boolean {
-    if (!header?.startsWith("Bearer ")) return false;
-    const supplied = Buffer.from(header.slice(7), "utf8");
-    const expected = Buffer.from(this.accessToken, "utf8");
-    return supplied.length === expected.length && timingSafeEqual(supplied, expected);
   }
 
   private async readJson(req: IncomingMessage): Promise<unknown> {
