@@ -1,0 +1,148 @@
+import { generateKeyPairSync } from "node:crypto";
+import { describe, expect, it, vi } from "vitest";
+import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
+import {
+  RealityProofAttestationService,
+  type RealityProofNonceStore,
+} from "./RealityProofAttestationService.js";
+
+const { privateKey } = generateKeyPairSync("rsa", {
+  modulusLength: 2048,
+  privateKeyEncoding: { type: "pkcs8", format: "pem" },
+  publicKeyEncoding: { type: "spki", format: "pem" },
+});
+
+const artifact: BrowserRealityProofArtifact = {
+  kind: "BROWSER_REALITY_PROOF_ARTIFACT",
+  version: "1.0",
+  proofId: "service-test",
+  valid: true,
+  source: "REAL_BROWSER_SCREENSHOT",
+  url: "https://mysticos.example.test/",
+  title: "test",
+  capturedAt: "2026-10-12T10:00:00.000Z",
+  content: {
+    visibleText: "test",
+    headings: [],
+    counts: { headings: 0, interactive: 0, totalElements: 0 },
+  },
+  viewport: { width: 1280, height: 720 },
+  realityState: "OBSERVED",
+  confidence: "HIGH",
+  signals: ["REAL_SCREENSHOT_PRESENT"],
+  proof: {
+    screenshotPresent: true,
+    pngSignatureValid: true,
+    viewportValid: true,
+    browserRealityReachable: true,
+    evidenceAccepted: true,
+  },
+};
+
+function setup() {
+  let now = Date.parse("2026-10-12T10:00:00.000Z");
+  const challenges = new Map<string, number>();
+  const consumed = new Set<string>();
+  const store: RealityProofNonceStore = {
+    async issue(nonce, expiresAt) {
+      if (challenges.has(nonce)) throw new Error("nonce collision");
+      challenges.set(nonce, expiresAt);
+    },
+    async consume(nonce, nowMs) {
+      const expiresAt = challenges.get(nonce);
+      if (expiresAt === undefined || expiresAt <= nowMs || consumed.has(nonce)) {
+        return false;
+      }
+      consumed.add(nonce);
+      return true;
+    },
+  };
+  const producer = { produce: vi.fn(async () => artifact) };
+  const service = new RealityProofAttestationService({
+    targetUrl: artifact.url,
+    privateKey,
+    verifierVersion: "test/1",
+    nonceStore: store,
+    producer,
+    now: () => now,
+  });
+  return {
+    service,
+    producer,
+    store,
+    setNow(value: number) { now = value; },
+  };
+}
+
+describe("RealityProofAttestationService", () => {
+  it("issues a high-entropy challenge and signs a matching capture", async () => {
+    const { service, producer } = setup();
+    const challenge = await service.issueChallenge();
+    expect(challenge.kind).toBe("MYSTICOS_REALITY_PROOF_CHALLENGE");
+    expect(challenge.nonce.length).toBeGreaterThanOrEqual(40);
+    const result = await service.captureAndAttest(challenge.nonce);
+    expect(result.artifact.url).toBe(challenge.targetUrl);
+    expect(result.attestation.payload.nonce).toBe(challenge.nonce);
+    expect(producer.produce).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects replay of a consumed challenge", async () => {
+    const { service, producer } = setup();
+    const challenge = await service.issueChallenge();
+    await service.captureAndAttest(challenge.nonce);
+    await expect(service.captureAndAttest(challenge.nonce)).rejects.toThrow(
+      "Reality Proof challenge is unknown, expired, or already consumed",
+    );
+    expect(producer.produce).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects an expired challenge", async () => {
+    const { service, setNow } = setup();
+    const challenge = await service.issueChallenge();
+    setNow(Date.parse(challenge.expiresAt) + 1);
+    await expect(service.captureAndAttest(challenge.nonce)).rejects.toThrow(
+      "Reality Proof challenge is unknown, expired, or already consumed",
+    );
+  });
+
+  it("does not sign evidence from a different target", async () => {
+    const { service } = setup();
+    const challenge = await service.issueChallenge();
+    const badService = new RealityProofAttestationService({
+      targetUrl: artifact.url,
+      privateKey,
+      verifierVersion: "test/1",
+      nonceStore: {
+        async issue() {},
+        async consume() { return true; },
+      },
+      producer: {
+        async produce() { return { ...artifact, url: "https://attacker.example.test/" }; },
+      },
+      now: () => Date.parse("2026-10-12T10:00:00.000Z"),
+    });
+    await expect(badService.captureAndAttest(challenge.nonce)).rejects.toThrow(
+      "Reality Proof artifact target does not match configured target",
+    );
+    expect(service).toBeDefined();
+  });
+
+  it("rejects unsafe target URL schemes and credentials", () => {
+    const { service } = setup();
+    expect(service).toBeDefined();
+    expect(() => new RealityProofAttestationService({
+      targetUrl: "file:///etc/passwd",
+      privateKey,
+      verifierVersion: "test/1",
+      nonceStore: { async issue() {}, async consume() { return true; } },
+      producer: { async produce() { return artifact; } },
+    })).toThrow("Reality Proof target URL must be an HTTP(S) URL without credentials");
+    expect(() => new RealityProofAttestationService({
+      targetUrl: "https://user:pass@mysticos.example.test/",
+      privateKey,
+      verifierVersion: "test/1",
+      nonceStore: { async issue() {}, async consume() { return true; } },
+      producer: { async produce() { return artifact; } },
+    })).toThrow("Reality Proof target URL must be an HTTP(S) URL without credentials");
+  });
+});
