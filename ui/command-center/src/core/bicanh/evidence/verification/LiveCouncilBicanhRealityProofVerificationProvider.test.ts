@@ -80,7 +80,7 @@ const verification: DurableRealityProofVerification = {
   proofValid: true,
   targetUrlValid: true,
   fingerprint: "actual-fingerprint",
-  expectedFingerprint: "expected-fingerprint",
+  expectedFingerprint: "actual-fingerprint",
   verifiedAt: "2026-10-08T00:01:00.000Z",
   reasons: [
     "TARGET_URL_VALID",
@@ -156,7 +156,7 @@ describe(
 
         expect(verify).toHaveBeenCalledWith(
           artifact,
-          "expected-fingerprint",
+          "actual-fingerprint",
           TARGET_URL,
         );
 
@@ -231,6 +231,19 @@ describe(
               verify,
             },
           });
+
+        verify.mockReturnValue({
+          verification: {
+            ...verification,
+            verified: false,
+            expectedFingerprint: "externally-configured-fingerprint",
+            reasons: ["INTEGRITY_INVALID", "REALITY_PROOF_REJECTED"],
+          },
+          history: {
+            kind: "REALITY_PROOF_VERIFICATION_HISTORY",
+            entries: [],
+          },
+        });
 
         await provider.verify(TARGET_URL);
 
