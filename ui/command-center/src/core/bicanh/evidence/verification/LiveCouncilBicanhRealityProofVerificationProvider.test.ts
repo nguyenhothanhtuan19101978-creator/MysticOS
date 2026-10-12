@@ -134,7 +134,7 @@ describe(
         const provider =
           new LiveCouncilBicanhRealityProofVerificationProvider({
             targetUrl: TARGET_URL,
-            expectedFingerprint: "expected-fingerprint",
+            expectedFingerprint: "actual-fingerprint",
             artifactProducer: {
               produce,
             },
