@@ -15,6 +15,7 @@ export interface BrowserRealityProofArtifactProducer {
 export interface LiveBrowserRealityProofArtifactProducerOptions {
   readonly targetUrl?: string;
   readonly headless?: boolean;
+  readonly allowedTargetHosts?: readonly string[];
 }
 
 export class LiveBrowserRealityProofArtifactProducer
@@ -49,6 +50,7 @@ export class LiveBrowserRealityProofArtifactProducer
   "http://127.0.0.1:5173/",
         headless:
           options.headless ?? true,
+        allowedTargetHosts: options.allowedTargetHosts,
       });
 
     this.screenshotProvider =
