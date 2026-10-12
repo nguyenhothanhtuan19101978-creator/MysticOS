@@ -113,3 +113,114 @@ describe("PlaywrightBrowserScreenshotProvider", () => {
       await runtime.stop();
     }
   });
+
+
+it("captures visible canvas pixels in the screenshot PNG", async () => {
+  const runtime = new PlaywrightBrowserRuntimeOwner({
+    targetUrl: "data:text/html,<title>Canvas Screenshot Test</title>",
+  });
+
+  await runtime.start();
+
+  try {
+    const page = runtime.page();
+
+    await page.setContent(`
+      <!doctype html>
+      <html>
+        <head>
+          <title>Canvas Screenshot Test</title>
+          <style>
+            html, body {
+              margin: 0;
+              padding: 0;
+            }
+
+            canvas[data-reality-3d-canvas="true"] {
+              position: fixed;
+              left: 0;
+              top: 0;
+              display: block;
+              visibility: visible;
+              width: 160px;
+              height: 120px;
+            }
+          </style>
+        </head>
+        <body>
+          <canvas
+            data-reality-3d-canvas="true"
+            width="160"
+            height="120"
+          ></canvas>
+        </body>
+      </html>
+    `);
+
+    await page.evaluate(() => {
+      const canvas = document.querySelector(
+        'canvas[data-reality-3d-canvas="true"]',
+      );
+
+      if (!(canvas instanceof HTMLCanvasElement)) {
+        throw new Error("REALITY_TEST_CANVAS_MISSING");
+      }
+
+      const context = canvas.getContext("2d");
+
+      if (!context) {
+        throw new Error("REALITY_TEST_CANVAS_CONTEXT_MISSING");
+      }
+
+      context.fillStyle = "rgb(255, 0, 255)";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+    });
+
+    const provider = new PlaywrightBrowserScreenshotProvider({
+      runtime,
+    });
+
+    const evidence = await provider.capture();
+
+    const decoded = await page.evaluate(async (imageData) => {
+      const image = new Image();
+      image.src = imageData;
+
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(
+          new Error("SCREENSHOT_PNG_DECODE_FAILED"),
+        );
+      });
+
+      const decodedCanvas = document.createElement("canvas");
+      decodedCanvas.width = image.naturalWidth;
+      decodedCanvas.height = image.naturalHeight;
+
+      const context = decodedCanvas.getContext("2d");
+
+      if (!context) {
+        throw new Error("SCREENSHOT_DECODE_CONTEXT_MISSING");
+      }
+
+      context.drawImage(image, 0, 0);
+
+      return {
+        width: decodedCanvas.width,
+        height: decodedCanvas.height,
+        pixel: Array.from(
+          context.getImageData(30, 30, 1, 1).data,
+        ),
+      };
+    }, evidence.imageData);
+
+    expect(evidence.imageData).toMatch(
+      /^data:image\/png;base64,/,
+    );
+    expect(decoded.width).toBeGreaterThan(30);
+    expect(decoded.height).toBeGreaterThan(30);
+    expect(decoded.pixel).toEqual([255, 0, 255, 255]);
+  } finally {
+    await runtime.stop();
+  }
+});

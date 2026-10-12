@@ -240,8 +240,10 @@ function Write-TechnicalMap {
         Add-TechnicalMapLine $Lines
 
     Add-TechnicalMapLine $Lines "### Architecture Impact"
+    Add-TechnicalMapLine $Lines
 
     $ArchitectureImpactCount = 0
+    $ArchitectureImpactSeen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 
     foreach ($ArchitectureProperty in $State.Architecture.Keys) {
 
@@ -285,6 +287,14 @@ function Write-TechnicalMap {
     }
 
             if ($null -eq $ArchitectureMatch) {
+                continue
+            }
+
+            $ImpactKey = "{0}|{1}" -f `
+                $NormalizedRegressionFile.ToLowerInvariant(), `
+                ([string]$ArchitectureProperty).ToLowerInvariant()
+
+            if (-not $ArchitectureImpactSeen.Add($ImpactKey)) {
                 continue
             }
 

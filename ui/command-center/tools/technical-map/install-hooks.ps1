@@ -16,9 +16,10 @@ if (-not (Test-Path $HooksPath)) {
 $HookContent = @(
     "#!/bin/sh"
     ""
-    'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "tools/update-technical-map.ps1"'
-    ""
+    'REPO_ROOT="$(git rev-parse --show-toplevel)" || exit 1'
+    'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$REPO_ROOT/ui/command-center/tools/update-technical-map.ps1"'
     "exit `$?"
+    ""
 ) -join "`n"
 $HookNames = @(
     "post-checkout"
@@ -33,7 +34,7 @@ foreach ($HookName in $HookNames) {
     [System.IO.File]::WriteAllText(
         $HookPath,
         ($HookContent.Replace("`r`n", "`n") + "`n"),
-        (New-Object System.Text.UTF8Encoding($true))
+        (New-Object System.Text.UTF8Encoding($false))
     )
 }
 

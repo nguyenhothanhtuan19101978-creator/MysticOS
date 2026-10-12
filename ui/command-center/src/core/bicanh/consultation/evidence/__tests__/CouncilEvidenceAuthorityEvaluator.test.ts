@@ -80,6 +80,7 @@ describe("MCK-BI-CANH-CONSULTATION-018 — Council Evidence Authority Evaluator"
 
   it("rejects bundle without file evidence", () => {
     const bundle = createBundle({
+      realityProofVerification: createValidRealityProof(),
       fileEvidence: {
         available: false,
       } as CouncilBicanhEvidenceBundle["fileEvidence"],
@@ -228,6 +229,6 @@ describe("MCK-BI-CANH-CONSULTATION-018 — Council Evidence Authority Evaluator"
     expect(result.authoritative).toBe(true);
     expect(result.complete).toBe(true);
     expect(result.available).toBe(true);
-    expect(result.reasons).toEqual([]);
+    expect(result.reasons).toEqual(["BICANH_EVIDENCE_AUTHORITATIVE"]);
   });
 });

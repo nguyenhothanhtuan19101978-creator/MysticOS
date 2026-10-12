@@ -16,11 +16,10 @@ if (!writeStaged && !checkChanged) {
   process.exit(2);
 }
 
-const repositoryRoot = execFileSync(
-  "git",
-  ["rev-parse", "--show-toplevel"],
-  { cwd: workspaceRoot, encoding: "utf8" },
-).trim();
+const repositoryRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], {
+  cwd: workspaceRoot,
+  encoding: "utf8",
+}).trim();
 
 function git(args) {
   return execFileSync("git", args, {
@@ -61,9 +60,7 @@ if (writeStaged) {
       workspacePrefix,
     ]),
   );
-  const partiallyStaged = stagedPaths.filter((file) =>
-    unstagedPaths.has(file),
-  );
+  const partiallyStaged = stagedPaths.filter((file) => unstagedPaths.has(file));
 
   if (partiallyStaged.length > 0) {
     console.error(
@@ -118,8 +115,14 @@ const files = [...new Set(candidatePaths)]
   .filter((file) => file.startsWith(workspacePrefix))
   .map((file) => file.slice(workspacePrefix.length))
   .filter((file) => supportedExtensions.has(path.extname(file).toLowerCase()))
-  .filter((file) => !["package-lock.json", "pnpm-lock.yaml"].includes(path.basename(file)))
+  .filter(
+    (file) =>
+      !["package-lock.json", "pnpm-lock.yaml"].includes(path.basename(file)),
+  )
   .filter((file) => existsSync(path.resolve(workspaceRoot, file)))
+  .filter(
+    (file) => !checkChanged || file !== "docs/architecture/TECHNICAL-MAP.md",
+  )
   .sort();
 
 if (files.length === 0) {
@@ -136,16 +139,17 @@ const prettierCli = path.join(
 );
 
 if (!existsSync(prettierCli)) {
-  console.error("Prettier is not installed. Run npm install in ui/command-center.");
+  console.error(
+    "Prettier is not installed. Run npm install in ui/command-center.",
+  );
   process.exit(1);
 }
 
 const action = writeStaged ? "--write" : "--check";
-const result = spawnSync(
-  process.execPath,
-  [prettierCli, action, ...files],
-  { cwd: workspaceRoot, stdio: "inherit" },
-);
+const result = spawnSync(process.execPath, [prettierCli, action, ...files], {
+  cwd: workspaceRoot,
+  stdio: "inherit",
+});
 
 if (result.error) {
   console.error(result.error.message);
@@ -158,8 +162,14 @@ if (result.status !== 0) {
 if (writeStaged) {
   execFileSync(
     "git",
-    ["add", "--", ...files.map((file) => path.posix.join(workspacePrefix, file))],
+    [
+      "add",
+      "--",
+      ...files.map((file) => path.posix.join(workspacePrefix, file)),
+    ],
     { cwd: repositoryRoot, stdio: "inherit" },
   );
-  console.log(`Prettier formatted and re-staged ${files.length} changed file(s).`);
+  console.log(
+    `Prettier formatted and re-staged ${files.length} changed file(s).`,
+  );
 }

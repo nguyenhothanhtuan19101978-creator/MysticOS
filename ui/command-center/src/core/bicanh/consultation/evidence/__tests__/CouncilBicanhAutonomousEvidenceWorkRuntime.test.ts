@@ -22,6 +22,47 @@ import {
   createTestSecurityContext,
 } from "../../../../security/context/__tests__/createTestSecurityContext";
 
+import {
+  CouncilBicanhAutonomousEvidenceWorkInvocation,
+} from "../CouncilBicanhAutonomousEvidenceWorkInvocation";
+
+import type {
+  CouncilBicanhRealityProofVerificationProvider,
+} from "../../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
+
+import type {
+  DurableRealityProofVerification,
+} from "../../../evidence/verification/DurableRealityProofVerificationContract";
+
+const createVerifiedRealityProof =
+  (): DurableRealityProofVerification => ({
+    kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+    verified: true,
+    integrityValid: true,
+    proofValid: true,
+    targetUrlValid: true,
+    fingerprint: "test-reality-proof-fingerprint",
+    expectedFingerprint: "test-reality-proof-fingerprint",
+    verifiedAt: new Date().toISOString(),
+    reasons: ["TEST_REALITY_PROOF_VERIFIED"],
+  });
+
+const createTestRuntime =
+  (): CouncilBicanhAutonomousEvidenceWorkRuntime => {
+    const verifier: CouncilBicanhRealityProofVerificationProvider = {
+      verify: async () => createVerifiedRealityProof(),
+    };
+
+    const work =
+      new CouncilBicanhAutonomousEvidenceWorkInvocation(
+        undefined,
+        undefined,
+        undefined,
+        verifier,
+      );
+
+    return new CouncilBicanhAutonomousEvidenceWorkRuntime(work);
+  };
 describe(
   "MCK-BI-CANH-AUTONOMY-001.3 � Autonomous Work Execution Runtime",
   () => {
@@ -35,9 +76,7 @@ describe(
 );
 
 
-        const runtime =
-          new CouncilBicanhAutonomousEvidenceWorkRuntime();
-
+        const runtime = createTestRuntime();
 
         const workId =
           "MCK-BI-CANH-AUTONOMY-001.3-WORK-001";
@@ -125,8 +164,7 @@ describe(
 );
 
 
-        const runtime =
-          new CouncilBicanhAutonomousEvidenceWorkRuntime();
+        const runtime = createTestRuntime();
 
 
         const workId =
