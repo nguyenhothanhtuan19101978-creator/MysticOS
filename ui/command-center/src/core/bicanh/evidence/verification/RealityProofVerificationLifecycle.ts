@@ -75,12 +75,20 @@ export class DefaultRealityProofVerificationLifecycle
     artifact: BrowserRealityProofArtifact,
     expectedFingerprint: string,
     expectedTargetUrl: string,
+    additionalReasons: readonly string[] = [],
   ): RealityProofVerificationLifecycleResult {
-    const gateResult = this.gate.verify({
+    const rawGateResult = this.gate.verify({
       artifact,
       expectedFingerprint,
       expectedTargetUrl,
     });
+    const gateResult = {
+      ...rawGateResult,
+      reasons: [
+        ...rawGateResult.reasons,
+        ...additionalReasons.filter((reason) => !rawGateResult.reasons.includes(reason)),
+      ],
+    };
 
     const verification = this.builder.build(gateResult);
 
