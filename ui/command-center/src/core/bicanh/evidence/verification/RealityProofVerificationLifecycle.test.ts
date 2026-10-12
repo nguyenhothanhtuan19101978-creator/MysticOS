@@ -11,8 +11,8 @@ import type {
 } from "../artifact/BrowserRealityProofArtifactContract";
 
 import {
-  Sha256BrowserRealityProofFingerprint,
-} from "../fingerprint/Sha256BrowserRealityProofFingerprint";
+  Sha256BrowserRealityProofTargetFingerprint,
+} from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint";
 
 const EXPECTED_TARGET_URL = "http://127.0.0.1:5173/";
 
@@ -79,7 +79,7 @@ describe(
       const artifact = createArtifact();
 
       const fingerprintAuthority =
-        new Sha256BrowserRealityProofFingerprint();
+        new Sha256BrowserRealityProofTargetFingerprint();
 
       const fingerprint =
         fingerprintAuthority.fingerprint(artifact).fingerprint;
@@ -115,7 +115,7 @@ describe(
 
     it("persists additional attestation reasons in durable verification history", () => {
       const artifact = createArtifact();
-      const fingerprintAuthority = new Sha256BrowserRealityProofFingerprint();
+      const fingerprintAuthority = new Sha256BrowserRealityProofTargetFingerprint();
       const fingerprint = fingerprintAuthority.fingerprint(artifact).fingerprint;
       const lifecycle = new DefaultRealityProofVerificationLifecycle({
         idGenerator: createIdGenerator("verification-attested"),
@@ -169,7 +169,7 @@ describe(
       const artifact = createArtifact();
 
       const fingerprintAuthority =
-        new Sha256BrowserRealityProofFingerprint();
+        new Sha256BrowserRealityProofTargetFingerprint();
 
       const fingerprint =
         fingerprintAuthority.fingerprint(artifact).fingerprint;
@@ -210,7 +210,7 @@ describe(
       const artifact = createArtifact();
 
       const fingerprintAuthority =
-        new Sha256BrowserRealityProofFingerprint();
+        new Sha256BrowserRealityProofTargetFingerprint();
 
       const originalFingerprint =
         fingerprintAuthority.fingerprint(artifact).fingerprint;
@@ -249,7 +249,7 @@ describe(
       });
 
       const fingerprintAuthority =
-        new Sha256BrowserRealityProofFingerprint();
+        new Sha256BrowserRealityProofTargetFingerprint();
 
       const fingerprint =
         fingerprintAuthority.fingerprint(artifact).fingerprint;
