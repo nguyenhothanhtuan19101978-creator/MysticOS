@@ -4,6 +4,7 @@ import { LiveBrowserRealityProofArtifactProducer } from "../../src/core/bicanh/e
 import { RealityProofAttestationNodeHandler } from "../../src/core/bicanh/evidence/verification/RealityProofAttestationNodeHandler.js";
 import { RealityProofAttestationService } from "../../src/core/bicanh/evidence/verification/RealityProofAttestationService.js";
 import { SqliteRealityProofNonceStore } from "../../src/core/bicanh/evidence/verification/SqliteRealityProofNonceStore.js";
+import { assertLoopbackVerifierHost } from "./VerifierHostPolicy.js";
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -21,7 +22,9 @@ function loadConfig() {
   const accessToken = required("MYSTICOS_REALITY_ACCESS_TOKEN");
   const databasePath = resolve(required("MYSTICOS_REALITY_NONCE_DB_PATH"));
   const port = Number(process.env.MYSTICOS_REALITY_VERIFIER_PORT ?? "5174");
-  const host = process.env.MYSTICOS_REALITY_VERIFIER_HOST ?? "127.0.0.1";
+  const host = (process.env.MYSTICOS_REALITY_VERIFIER_HOST ?? "127.0.0.1").trim();
+
+  assertLoopbackVerifierHost(host);
 
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error("MYSTICOS_REALITY_VERIFIER_PORT must be a valid TCP port");
