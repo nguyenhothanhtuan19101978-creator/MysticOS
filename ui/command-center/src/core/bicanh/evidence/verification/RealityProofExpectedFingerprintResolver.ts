@@ -10,6 +10,8 @@ export class EnvironmentRealityProofExpectedFingerprintResolver
       process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT
         ?.trim();
 
-    return fingerprint || null;
+    return fingerprint && /^[a-f0-9]{64}$/i.test(fingerprint)
+      ? fingerprint.toLowerCase()
+      : null;
   }
 }
