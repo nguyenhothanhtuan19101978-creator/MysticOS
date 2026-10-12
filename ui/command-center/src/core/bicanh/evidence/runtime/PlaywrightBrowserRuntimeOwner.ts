@@ -174,7 +174,11 @@ export class PlaywrightBrowserRuntimeOwner {
         elapsedMs: Date.now() - startedAt,
       });
 
-      const diagnostic = await page.evaluate(`
+      const diagnostic = await page.evaluate<{
+        readyState: string;
+        mainCount: number;
+        scriptCount: number;
+      }>(`
       (() => {
         return {
           readyState:
