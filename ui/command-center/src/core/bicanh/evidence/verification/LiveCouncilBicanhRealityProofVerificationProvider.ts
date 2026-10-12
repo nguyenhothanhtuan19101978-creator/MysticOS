@@ -214,17 +214,34 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       );
     }
 
-    // The Council assessment gate requires this provider-emitted marker;
-    // raw lifecycle results cannot authorize OBSERVED by themselves.
-    const reasons = result.verification.reasons.includes(
-      ATTESTATION_VERIFIED_REASON,
-    )
-      ? result.verification.reasons
-      : [...result.verification.reasons, ATTESTATION_VERIFIED_REASON];
+    // The lifecycle must persist the attestation marker in both the returned
+    // verification and the corresponding history entry. Never decorate the
+    // result after the audit boundary has returned.
+    const historyEntries = result.history?.entries;
+    const latestHistoryEntry = Array.isArray(historyEntries)
+      ? historyEntries[historyEntries.length - 1]
+      : undefined;
+    const verificationReasons = result.verification?.reasons;
+    const historyReasons = latestHistoryEntry?.reasons;
+    const expectedHistoryState = result.verification?.verified
+      ? "VERIFIED"
+      : "REJECTED";
 
-    return {
-      ...result.verification,
-      reasons,
-    };
+    if (
+      !Array.isArray(verificationReasons) ||
+      !verificationReasons.includes(ATTESTATION_VERIFIED_REASON) ||
+      !latestHistoryEntry ||
+      !Array.isArray(historyReasons) ||
+      !historyReasons.includes(ATTESTATION_VERIFIED_REASON) ||
+      latestHistoryEntry.proofFingerprint !== result.verification.fingerprint ||
+      latestHistoryEntry.state !== expectedHistoryState ||
+      latestHistoryEntry.verifiedAt !== result.verification.verifiedAt
+    ) {
+      throw new Error(
+        "Reality Proof lifecycle failed to persist attestation provenance",
+      );
+    }
+
+    return result.verification;
   }
 }
