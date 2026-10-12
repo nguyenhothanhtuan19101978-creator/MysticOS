@@ -6,6 +6,11 @@ import type { BrowserRealityProofFingerprintAuthority } from "../fingerprint/Bro
 import type { CouncilBicanhRealityProofVerificationProvider } from "./CouncilBicanhRealityProofVerificationProvider.js";
 import type { DurableRealityProofVerification } from "./DurableRealityProofVerificationContract.js";
 import { verifyRealityProofAttestation } from "./RealityProofAttestation.js";
+import { DefaultRealityProofVerificationLifecycle } from "./RealityProofVerificationLifecycle.js";
+import type { RealityProofVerificationLifecycle } from "./RealityProofVerificationLifecycleContract.js";
+
+import { EnvironmentRealityProofExpectedFingerprintResolver } from "./RealityProofExpectedFingerprintResolver.js";
+import type { RealityProofExpectedFingerprintResolver } from "./RealityProofExpectedFingerprintResolver.js";
 import type { RealityProofChallenge, RealityProofAttestedResult } from "./RealityProofAttestationService.js";
 
 /** Trusted server-side exchange; never expose its bearer token or private key to browser code. */
@@ -14,15 +19,8 @@ export interface RealityProofAttestationExchange {
   captureAndAttest(nonce: string): Promise<RealityProofAttestedResult>;
 }
 
-import { DefaultRealityProofVerificationLifecycle } from "./RealityProofVerificationLifecycle.js";
-import type { RealityProofVerificationLifecycle } from "./RealityProofVerificationLifecycleContract.js";
-
-import { EnvironmentRealityProofExpectedFingerprintResolver } from "./RealityProofExpectedFingerprintResolver.js";
-import type { RealityProofExpectedFingerprintResolver } from "./RealityProofExpectedFingerprintResolver.js";
-
 export interface LiveCouncilBicanhRealityProofVerificationProviderOptions {
   readonly targetUrl?: string;
-  readonly headless?: boolean;
   readonly expectedFingerprint?: string;
   readonly expectedFingerprintResolver?: RealityProofExpectedFingerprintResolver;
   readonly attestationExchange?: RealityProofAttestationExchange;
@@ -58,8 +56,8 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
     this.attestationMaxAgeMs = options.attestationMaxAgeMs ?? 60_000;
     this.now = options.now;
 
-    if (!Number.isFinite(this.attestationMaxAgeMs) || this.attestationMaxAgeMs < 0) {
-      throw new Error("Reality Proof attestation maximum age must be a non-negative number");
+    if (!Number.isFinite(this.attestationMaxAgeMs) || this.attestationMaxAgeMs < 0 || this.attestationMaxAgeMs > 300_000) {
+      throw new Error("Reality Proof attestation maximum age must be between 0 and 300000 ms");
     }
 
     this.fingerprintAuthority =
@@ -75,8 +73,7 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       new EnvironmentRealityProofExpectedFingerprintResolver();
 
     this.expectedFingerprint =
-      options.expectedFingerprint ??
-      expectedFingerprintResolver.resolve();
+      (options.expectedFingerprint ?? expectedFingerprintResolver.resolve())?.trim() || null;
   }
 
   async verify(
@@ -106,12 +103,14 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
 
     // A raw browser artifact is not authority. Without a trusted attestation
     // exchange and an independently configured public key, fail closed.
-    if (!this.attestationExchange || !this.attestationPublicKey) {
+    const attestationExchange = this.attestationExchange;
+    const attestationPublicKey = this.attestationPublicKey;
+    if (!attestationExchange || !attestationPublicKey) {
       return null;
     }
 
     const challengeNow = this.now?.() ?? Date.now();
-    const challenge = await this.attestationExchange.issueChallenge();
+    const challenge = await attestationExchange.issueChallenge();
     const challengeExpiry = Date.parse(challenge.expiresAt);
     if (
       challenge.kind !== "MYSTICOS_REALITY_PROOF_CHALLENGE" ||
@@ -127,9 +126,9 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       throw new Error("Reality Proof challenge is malformed, expired, or bound to another target");
     }
 
-    const attested = await this.attestationExchange.captureAndAttest(challenge.nonce);
+    const attested = await attestationExchange.captureAndAttest(challenge.nonce);
     verifyRealityProofAttestation(attested.artifact, attested.attestation, {
-      publicKey: this.attestationPublicKey,
+      publicKey: attestationPublicKey,
       expectedNonce: challenge.nonce,
       expectedTargetUrl: this.targetUrl,
       maxAgeMs: this.attestationMaxAgeMs,
