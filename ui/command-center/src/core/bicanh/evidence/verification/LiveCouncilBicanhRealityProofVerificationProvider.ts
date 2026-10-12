@@ -11,13 +11,19 @@ import type { RealityProofVerificationLifecycle } from "./RealityProofVerificati
 
 import { EnvironmentRealityProofExpectedFingerprintResolver } from "./RealityProofExpectedFingerprintResolver.js";
 import type { RealityProofExpectedFingerprintResolver } from "./RealityProofExpectedFingerprintResolver.js";
-import type { RealityProofChallenge, RealityProofAttestedResult } from "./RealityProofAttestationService.js";
+import type {
+  RealityProofChallenge,
+  RealityProofAttestedResult,
+} from "./RealityProofAttestationService.js";
 
 /** Trusted server-side exchange; never expose its bearer token or private key to browser code. */
 export interface RealityProofAttestationExchange {
   issueChallenge(): Promise<RealityProofChallenge>;
   captureAndAttest(nonce: string): Promise<RealityProofAttestedResult>;
 }
+
+const ATTESTATION_VERIFIED_REASON =
+  "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID";
 
 export interface LiveCouncilBicanhRealityProofVerificationProviderOptions {
   readonly targetUrl?: string;
@@ -62,7 +68,9 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       configuredTarget.username.length > 0 ||
       configuredTarget.password.length > 0
     ) {
-      throw new Error("Reality Proof configured target must be HTTP(S) without credentials");
+      throw new Error(
+        "Reality Proof configured target must be HTTP(S) without credentials",
+      );
     }
 
     this.attestationExchange = options.attestationExchange;
@@ -70,8 +78,14 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
     this.attestationMaxAgeMs = options.attestationMaxAgeMs ?? 60_000;
     this.now = options.now;
 
-    if (!Number.isFinite(this.attestationMaxAgeMs) || this.attestationMaxAgeMs < 0 || this.attestationMaxAgeMs > 300_000) {
-      throw new Error("Reality Proof attestation maximum age must be between 0 and 300000 ms");
+    if (
+      !Number.isFinite(this.attestationMaxAgeMs) ||
+      this.attestationMaxAgeMs < 0 ||
+      this.attestationMaxAgeMs > 300_000
+    ) {
+      throw new Error(
+        "Reality Proof attestation maximum age must be between 0 and 300000 ms",
+      );
     }
 
     this.fingerprintAuthority =
@@ -87,7 +101,10 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       new EnvironmentRealityProofExpectedFingerprintResolver();
 
     this.expectedFingerprint =
-      (options.expectedFingerprint ?? expectedFingerprintResolver.resolve())?.trim() || null;
+      (
+        options.expectedFingerprint ??
+        expectedFingerprintResolver.resolve()
+      )?.trim() || null;
   }
 
   async verify(
@@ -137,10 +154,14 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       challengeExpiry <= challengeNow ||
       challengeExpiry - challengeNow > 300_000
     ) {
-      throw new Error("Reality Proof challenge is malformed, expired, or bound to another target");
+      throw new Error(
+        "Reality Proof challenge is malformed, expired, or bound to another target",
+      );
     }
 
-    const attested = await attestationExchange.captureAndAttest(challenge.nonce);
+    const attested = await attestationExchange.captureAndAttest(
+      challenge.nonce,
+    );
     verifyRealityProofAttestation(attested.artifact, attested.attestation, {
       publicKey: attestationPublicKey,
       expectedNonce: challenge.nonce,
@@ -157,7 +178,7 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       artifact,
       this.expectedFingerprint,
       this.targetUrl,
-      ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
+      [ATTESTATION_VERIFIED_REASON],
     );
 
     if (
@@ -189,11 +210,15 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
 
     // The Council assessment gate requires this provider-emitted marker;
     // raw lifecycle results cannot authorize OBSERVED by themselves.
+    const reasons = result.verification.reasons.includes(
+      ATTESTATION_VERIFIED_REASON,
+    )
+      ? result.verification.reasons
+      : [...result.verification.reasons, ATTESTATION_VERIFIED_REASON];
+
     return {
       ...result.verification,
-      reasons: result.verification.reasons.includes("REALITY_PROOF_ATTESTATION_SIGNATURE_VALID")
-        ? result.verification.reasons
-        : [...result.verification.reasons, "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
+      reasons,
     };
   }
 }
