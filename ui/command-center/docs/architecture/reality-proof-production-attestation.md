@@ -11,6 +11,7 @@ Authority rule: missing, stale, malformed, unsigned, or unverifiable evidence MU
 - `LiveBrowserRealityProofArtifactProducer` uses Playwright to capture screenshot, content, and runtime data, but the returned `BrowserRealityProofArtifact` carries metadata and Boolean proof flags rather than the screenshot bytes or complete runtime snapshot.
 - `CouncilRealityInspectionHttpProvider` can validate payload shape and reject known synthetic markers. These checks are useful input validation, but a remote server can forge ordinary-looking JSON and set every Boolean to true.
 - `Sha256BrowserRealityProofFingerprint` hashes serialized artifact JSON, including per-capture values such as `proofId` and `capturedAt`. It is an artifact digest, not a stable deployment identity or a trust anchor.
+- `Sha256BrowserRealityProofTargetFingerprint` now defines `MYSTICOS_REALITY_TARGET_FINGERPRINT_V1`: canonicalizes the approved target snapshot and omits only the volatile `proofId` and `capturedAt` fields. The signed canonical artifact digest remains per-capture and covers those fields. The expected baseline must still be provisioned from an independently reviewed artifact.
 - `MYSTICOS_REALITY_EXPECTED_FINGERPRINT` is currently resolved from environment configuration. A missing value must remain a fail-closed condition.
 
 ## 2. Trust boundaries
@@ -43,7 +44,7 @@ The signing key and public-key rotation policy must be documented before product
 
 ## 4. Fingerprint semantics
 
-Do not compare a full per-capture artifact hash to a fixed expected fingerprint: dynamic fields make that comparison unsuitable for fresh captures.
+Do not compare a full per-capture artifact hash to a fixed expected fingerprint: dynamic fields make that comparison unsuitable for fresh captures. The implemented versioned target-baseline normalization is `MYSTICOS_REALITY_TARGET_FINGERPRINT_V1`; it includes target URL, title, content, viewport, state, confidence, signals, and proof outcomes while excluding only `proofId` and `capturedAt`.
 
 Use distinct names and contracts for:
 - `artifactDigest`: recomputed digest of the exact captured artifact payload;
@@ -52,7 +53,7 @@ Use distinct names and contracts for:
 - `targetIdentity`: a trusted configuration identity for the target, not a digest invented from the current capture;
 - `attestationSignature`: signature over the canonical, versioned envelope.
 
-No baseline value may be invented to make verification pass. Production configuration is incomplete until the target identity and public signing key are provisioned through a trusted deployment channel.
+No baseline value may be invented to make verification pass. Use `npm run reality-proof:fingerprint-target -- <reviewed-baseline.json> [expected-target-url]` only against an independently reviewed, approved baseline artifact to calculate `MYSTICOS_REALITY_EXPECTED_FINGERPRINT`. Never calculate it from the fresh artifact during the same verification request. Production configuration is incomplete until this baseline and the public signing key are provisioned through a trusted deployment channel.
 
 ## 5. Acceptance tests required before enabling production authority
 
