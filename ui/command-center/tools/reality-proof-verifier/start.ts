@@ -40,6 +40,7 @@ const config = loadConfig();
 const nonceStore = new SqliteRealityProofNonceStore(config.databasePath);
 const producer = new LiveBrowserRealityProofArtifactProducer({
   targetUrl: config.targetUrl,
+  allowedTargetHosts: config.allowedTargetHosts,
   headless: true,
 });
 const service = new RealityProofAttestationService({
