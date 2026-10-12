@@ -8,7 +8,7 @@ Branch: `feat/reality-evidence-contract`
 
 A Council decision may treat browser reality as `OBSERVED` only when a trusted verifier has independently validated the evidence and its provenance. A producer-generated artifact, a screenshot, a self-reported Boolean, or a matching hash alone is not sufficient runtime attestation.
 
-This document establishes the implementation boundary before production code is changed. It does not assert that production attestation is currently available.
+This document defines the trust boundary and records the implemented verifier primitives alongside integration work still outstanding. It does not assert that signed attestation is active in the live application or that production deployment is complete.
 
 ## 2. Current-state findings
 
@@ -19,6 +19,7 @@ The following findings were traced in the current repository source:
 - `LiveCouncilBicanhRealityProofVerificationProvider` returns `null` when `MYSTICOS_REALITY_EXPECTED_FINGERPRINT`, the trusted attestation exchange, or the separately provisioned public key is missing. With all inputs present, it validates a one-time target-bound challenge and verifies the signed full artifact digest, nonce, target, capture timestamp, and freshness before fingerprint/lifecycle evaluation.
 - `DefaultBrowserRealityProofVerificationGate` checks artifact shape, a SHA-256 fingerprint, and exact target URL equality. Its `proofValid` check includes artifact-provided flags such as `screenshotPresent`, `browserRealityReachable`, and `evidenceAccepted`; those flags are not independent attestation by themselves.
 - `Sha256BrowserRealityProofTargetFingerprint` uses a versioned canonical baseline (`MYSTICOS_REALITY_TARGET_FINGERPRINT_V1`) that excludes per-capture `proofId` and `capturedAt` while preserving content, viewport, URL, signals, and proof outcomes. The full signed artifact digest still binds every field for each individual capture. The expected baseline must be independently reviewed and provisioned.
+- `HttpRealityProofAttestationExchange` is a Node/server-side client for the fixed challenge/attest routes; it rejects cleartext remote endpoints, redirects, unexpected response types/statuses, and oversized JSON. The `reality-proof:verify` CLI is an end-to-end verifier smoke-test, not a browser application integration.
 - `LiveBrowserRealityProofArtifactProducer` captures screenshot, page content, and runtime data, but the public artifact builder does not preserve the raw screenshot or a verifiable browser-session attestation.
 - `vite.config.ts` registers `/__mysticos/council/reality-inspection` inside Vite's `configureServer`. That is a development-server integration, not evidence of a deployed production verification service.
 - The HTTP inspection provider has a synthetic fallback that emits `valid: true` and positive proof flags when `allowFallback` is enabled. That fallback must never be accepted as production authority.
