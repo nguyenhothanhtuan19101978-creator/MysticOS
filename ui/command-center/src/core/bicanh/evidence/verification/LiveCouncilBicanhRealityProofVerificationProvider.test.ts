@@ -351,7 +351,8 @@ fingerprintAuthority: {
     it(
       "rejects an attestation with an invalid signature before fingerprint verification",
       async () => {
-        const validExchangeResult = await attestationExchange.captureAndAttest(challenge.nonce);
+        const validExchangeResult =
+          await attestationExchange.captureAndAttest(challenge.nonce);
         attestationExchange.captureAndAttest.mockResolvedValueOnce({
           ...validExchangeResult,
           attestation: {
