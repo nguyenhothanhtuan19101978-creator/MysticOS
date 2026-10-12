@@ -87,6 +87,26 @@ describe("RealityProofAttestationService", () => {
     expect(producer.produce).toHaveBeenCalledTimes(1);
   });
 
+  it("canonicalizes the configured target URL in its challenge", async () => {
+    const configuredService = new RealityProofAttestationService({
+      targetUrl: "https://mysticos.example.test",
+      allowedTargetHosts: ["mysticos.example.test"],
+      privateKey,
+      verifierVersion: "test/1",
+      nonceStore: {
+        async issue() {},
+        async consume() { return true; },
+      },
+      producer: { async produce() { return artifact; } },
+      now: () => Date.parse("2026-10-12T10:00:00.000Z"),
+    });
+
+    const challenge = await configuredService.issueChallenge();
+    expect(challenge.targetUrl).toBe("https://mysticos.example.test/");
+    const result = await configuredService.captureAndAttest(challenge.nonce);
+    expect(result.attestation.payload.targetUrl).toBe(challenge.targetUrl);
+  });
+
   it("rejects replay of a consumed challenge", async () => {
     const { service, producer } = setup();
     const challenge = await service.issueChallenge();
