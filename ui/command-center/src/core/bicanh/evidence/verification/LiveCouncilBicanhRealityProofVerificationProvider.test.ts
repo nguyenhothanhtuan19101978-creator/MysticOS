@@ -199,7 +199,13 @@ describe(
           TARGET_URL,
         );
 
-        expect(result).toEqual(verification);
+        expect(result).toEqual({
+          ...verification,
+          reasons: [
+            ...verification.reasons,
+            "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+          ],
+        });
       },
     );
 
