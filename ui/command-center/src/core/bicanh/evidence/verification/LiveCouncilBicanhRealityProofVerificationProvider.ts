@@ -173,6 +173,14 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       );
     }
 
-    return result.verification;
+    // The Council assessment gate requires this provider-emitted marker;
+    // raw lifecycle results cannot authorize OBSERVED by themselves.
+    return {
+      ...result.verification,
+      reasons: [
+        ...result.verification.reasons,
+        "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+      ],
+    };
   }
 }
