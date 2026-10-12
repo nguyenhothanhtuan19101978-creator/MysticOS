@@ -24,6 +24,18 @@ if (!expectedTargetUrl?.trim()) {
     "Provide the approved target URL as argument 2 or set MYSTICOS_REALITY_TARGET_URL.",
   );
 }
+try {
+  const target = new URL(expectedTargetUrl);
+  if (
+    !["http:", "https:"].includes(target.protocol) ||
+    target.username.length > 0 ||
+    target.password.length > 0
+  ) {
+    fail("Expected target URL must be HTTP(S) and must not contain credentials.");
+  }
+} catch {
+  fail("Expected target URL must be a valid HTTP(S) URL.");
+}
 
 try {
   const parsed: unknown = JSON.parse(
