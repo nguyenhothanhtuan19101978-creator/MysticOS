@@ -33,7 +33,8 @@
     "mif:sandbox": "tsx tools/mif/sandbox.ts",
     "format:staged": "node scripts/format-changed.mjs --write-staged",
     "format:check": "node scripts/format-changed.mjs --check-changed",
-    "hooks:install": "git config core.hooksPath .githooks"
+    "hooks:install": "git config core.hooksPath .githooks",
+    "reality-proof:verifier": "tsx tools/reality-proof-verifier/start.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
