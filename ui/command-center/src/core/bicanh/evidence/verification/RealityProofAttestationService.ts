@@ -23,6 +23,8 @@ export interface RealityProofArtifactProducer {
 
 export interface RealityProofAttestationServiceOptions {
   readonly targetUrl: string;
+  /** Exact lowercase hostnames approved by deployment policy. */
+  readonly allowedTargetHosts: readonly string[];
   readonly privateKey: string;
   readonly verifierVersion: string;
   readonly nonceStore: RealityProofNonceStore;
@@ -51,13 +53,25 @@ export class RealityProofAttestationService {
     if (!options.targetUrl.trim() || !options.verifierVersion.trim()) {
       throw new Error("Reality Proof target URL and verifier version are required");
     }
-    const target = new URL(options.targetUrl);
+    let target: URL;
+    try {
+      target = new URL(options.targetUrl);
+    } catch {
+      throw new Error("Reality Proof target URL must be a valid HTTP(S) URL without credentials");
+    }
     if (
       !["http:", "https:"].includes(target.protocol) ||
       target.username.length > 0 ||
       target.password.length > 0
     ) {
       throw new Error("Reality Proof target URL must be an HTTP(S) URL without credentials");
+    }
+    const allowedHosts = options.allowedTargetHosts.map((host) => host.trim().toLowerCase());
+    if (allowedHosts.length === 0 || allowedHosts.some((host) => !host || host.includes("/") || host.includes(":"))) {
+      throw new Error("Reality Proof target host allowlist is required and must contain hostnames only");
+    }
+    if (!allowedHosts.includes(target.hostname.toLowerCase())) {
+      throw new Error("Reality Proof target host is not allowlisted");
     }
     const challengeTtlMs = options.challengeTtlMs ?? 30_000;
     if (!Number.isSafeInteger(challengeTtlMs) || challengeTtlMs < 1_000 || challengeTtlMs > 300_000) {
