@@ -10,6 +10,8 @@ import {
 export interface PlaywrightBrowserRuntimeOwnerOptions {
   readonly targetUrl?: string;
   readonly headless?: boolean;
+  /** Exact hostnames permitted for all browser network requests. */
+  readonly allowedTargetHosts?: readonly string[];
 }
 
 export class PlaywrightBrowserRuntimeOwner {
@@ -35,10 +37,29 @@ export class PlaywrightBrowserRuntimeOwner {
       throw new Error("PLAYWRIGHT_TARGET_URL_NOT_DEFINED");
     }
 
+    let target: URL;
+    try {
+      target = new URL(targetUrl);
+    } catch {
+      throw new Error("PLAYWRIGHT_TARGET_URL_INVALID");
+    }
+    if (!["http:", "https:"].includes(target.protocol) || target.username || target.password) {
+      throw new Error("PLAYWRIGHT_TARGET_URL_UNSAFE");
+    }
+    const allowedHosts = (this.options.allowedTargetHosts ?? [target.hostname])
+      .map((host) => host.trim().toLowerCase());
+    if (!allowedHosts.length || allowedHosts.some((host) => !host || host.includes("/") || host.includes(":"))) {
+      throw new Error("PLAYWRIGHT_ALLOWED_TARGET_HOSTS_INVALID");
+    }
+    if (!allowedHosts.includes(target.hostname.toLowerCase())) {
+      throw new Error("PLAYWRIGHT_TARGET_HOST_NOT_ALLOWLISTED");
+    }
+
     const headless = this.options.headless ?? true;
 
+    // Do not log the full target URL: it can contain sensitive query parameters.
     console.log("=== PLAYWRIGHT RUNTIME: BEFORE LAUNCH ===", {
-      targetUrl,
+      targetHost: target.hostname,
       headless,
       elapsedMs: Date.now() - startedAt,
     });
@@ -98,29 +119,41 @@ export class PlaywrightBrowserRuntimeOwner {
       page.on("requestfailed", (request: Request) => {
         console.error(
           "=== PLAYWRIGHT RUNTIME: REQUEST FAILED ===",
-          request.url(),
+          (() => { try { return new URL(request.url()).hostname; } catch { return "invalid-url"; } })(),
           request.failure()?.errorText,
         );
       });
       console.log("=== PLAYWRIGHT RUNTIME: BEFORE GOTO ===", {
-        targetUrl,
+        targetHost: target.hostname,
         elapsedMs: Date.now() - startedAt,
       });
 
       page.on("request", (request: Request) => {
-        console.log(
-          "=== PLAYWRIGHT REQUEST ===",
-          request.method(),
-          request.url(),
-        );
+        let host = "invalid-url";
+        try { host = new URL(request.url()).hostname; } catch { /* fail-closed route below */ }
+        console.log("=== PLAYWRIGHT REQUEST ===", request.method(), host);
       });
 
       page.on("response", (response: Response) => {
-        console.log(
-          "=== PLAYWRIGHT RESPONSE ===",
-          response.status(),
-          response.url(),
-        );
+        let host = "invalid-url";
+        try { host = new URL(response.url()).hostname; } catch { /* ignore malformed diagnostic URL */ }
+        console.log("=== PLAYWRIGHT RESPONSE ===", response.status(), host);
+      });
+
+      await page.route("**/*", async (route) => {
+        try {
+          const requestUrl = new URL(route.request().url());
+          if (
+            !["http:", "https:"].includes(requestUrl.protocol) ||
+            !allowedHosts.includes(requestUrl.hostname.toLowerCase())
+          ) {
+            await route.abort("blockedbyclient");
+            return;
+          }
+          await route.continue();
+        } catch {
+          await route.abort("blockedbyclient");
+        }
       });
 
       await page.goto(targetUrl, {
@@ -164,8 +197,9 @@ export class PlaywrightBrowserRuntimeOwner {
     `);
 
       console.log("=== PLAYWRIGHT RUNTIME: POST GOTO DOM ===", {
-        diagnostic: JSON.stringify(diagnostic, null, 2),
-
+        readyState: diagnostic.readyState,
+        mainCount: diagnostic.mainCount,
+        scriptCount: diagnostic.scriptCount,
         elapsedMs: Date.now() - startedAt,
       });
     } catch (error) {
