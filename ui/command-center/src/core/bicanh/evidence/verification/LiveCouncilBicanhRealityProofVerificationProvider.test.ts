@@ -214,6 +214,23 @@ describe(
       },
     );
 
+    it("canonicalizes a configured origin before comparing targets", async () => {
+      const provider =
+        new LiveCouncilBicanhRealityProofVerificationProvider({
+          targetUrl: "http://127.0.0.1:5173",
+          expectedFingerprint: EXPECTED_FINGERPRINT,
+          ...attestationOptions,
+          fingerprintAuthority: { fingerprint: fingerprintArtifact },
+          verificationLifecycle: { verify },
+        });
+
+      await expect(provider.verify(TARGET_URL)).resolves.toMatchObject({
+        verified: true,
+        targetUrlValid: true,
+        fingerprint: EXPECTED_FINGERPRINT,
+      });
+    });
+
     it(
       "rejects a requested resource that differs from the configured target",
       async () => {
