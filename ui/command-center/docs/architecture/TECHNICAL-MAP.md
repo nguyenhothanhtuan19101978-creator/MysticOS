@@ -35,18 +35,25 @@ REGRESSION_REQUIRED: YES
 
 | Commit | Message | File | Classification |
 |---|---|---|---|
-| `afbba056` | build: pin Node.js and npm versions | `.nvmrc` | **RUNTIME_CODE** |
-| `afbba056` | build: pin Node.js and npm versions | `ui/command-center/package.json` | **RUNTIME_CODE** |
+| `c69e547f` | test: inject reality proof verifier in runtime tests | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhAutonomousEvidenceWorkRuntime.test.ts` | **RUNTIME_CODE** |
+| `b1ad711e` | test: verify visible canvas pixels in screenshot | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.test.ts` | **RUNTIME_CODE** |
+| `48fb271e` | fix: preserve reality canvas in browser evidence | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.ts` | **RUNTIME_CODE** |
+| `bdafa9d2` | chore: synchronize MysticOS runtime and tooling updates | `ui/command-center/scripts/format-changed.mjs` | **TOOLING_CODE** |
+| `bdafa9d2` | chore: synchronize MysticOS runtime and tooling updates | `ui/command-center/scripts/verify.ps1` | **TOOLING_CODE** |
+| `bdafa9d2` | chore: synchronize MysticOS runtime and tooling updates | `ui/command-center/src/core/bicanh/evidence/runtime/PlaywrightBrowserRuntimeOwner.test.ts` | **RUNTIME_CODE** |
+| `bdafa9d2` | chore: synchronize MysticOS runtime and tooling updates | `ui/command-center/src/core/bicanh/evidence/runtime/PlaywrightBrowserRuntimeOwner.ts` | **RUNTIME_CODE** |
+| `afbba056` | build: pin Node.js and npm versions | `.nvmrc` | **TOOLING_CODE** |
+| `afbba056` | build: pin Node.js and npm versions | `ui/command-center/package.json` | **TOOLING_CODE** |
 | `bce140af` | test(council): align evidence authority evaluator expectations | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilEvidenceAuthorityEvaluator.test.ts` | **RUNTIME_CODE** |
-| `77485e80` | fix(council): keep handoff heading ASCII on PowerShell 5.1 | `scripts/council/council-end.ps1` | **RUNTIME_CODE** |
-| `4c4cb680` | fix(council): make end script PowerShell 5.1 encoding-safe | `scripts/council/council-end.ps1` | **RUNTIME_CODE** |
-| `3d4c82b3` | fix(council): make start script PowerShell 5.1 encoding-safe | `scripts/council/council-start.ps1` | **RUNTIME_CODE** |
-| `8af53717` | docs(council): add field manual council-end.ps1 | `scripts/council/council-end.ps1` | **RUNTIME_CODE** |
-| `770066d7` | docs(council): add field manual council-start.ps1 | `scripts/council/council-start.ps1` | **RUNTIME_CODE** |
+| `77485e80` | fix(council): keep handoff heading ASCII on PowerShell 5.1 | `scripts/council/council-end.ps1` | **TOOLING_CODE** |
+| `4c4cb680` | fix(council): make end script PowerShell 5.1 encoding-safe | `scripts/council/council-end.ps1` | **TOOLING_CODE** |
+| `3d4c82b3` | fix(council): make start script PowerShell 5.1 encoding-safe | `scripts/council/council-start.ps1` | **TOOLING_CODE** |
+| `8af53717` | docs(council): add field manual council-end.ps1 | `scripts/council/council-end.ps1` | **TOOLING_CODE** |
+| `770066d7` | docs(council): add field manual council-start.ps1 | `scripts/council/council-start.ps1` | **TOOLING_CODE** |
 | `e294df80` | fix(council): inject autonomous evidence work into runtime | `ui/command-center/src/core/council/work/CouncilWork.autonomous-evidence.decision-context.production.test.ts` | **RUNTIME_CODE** |
 | `e294df80` | fix(council): inject autonomous evidence work into runtime | `ui/command-center/src/core/kernel/boot/bootCommunication.ts` | **RUNTIME_CODE** |
-| `da372ed5` | wip: checkpoint Council Reality Proof authority | `.github/workflows/mysticos-ci.yml` | **RUNTIME_CODE** |
-| `da372ed5` | wip: checkpoint Council Reality Proof authority | `.github/workflows/python-app.yml` | **RUNTIME_CODE** |
+| `da372ed5` | wip: checkpoint Council Reality Proof authority | `.github/workflows/mysticos-ci.yml` | **TOOLING_CODE** |
+| `da372ed5` | wip: checkpoint Council Reality Proof authority | `.github/workflows/python-app.yml` | **TOOLING_CODE** |
 | `da372ed5` | wip: checkpoint Council Reality Proof authority | `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextInvocation.ts` | **RUNTIME_CODE** |
 | `da372ed5` | wip: checkpoint Council Reality Proof authority | `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhRealityAssessmentInvocation.ts` | **RUNTIME_CODE** |
 | `da372ed5` | wip: checkpoint Council Reality Proof authority | `ui/command-center/src/core/bicanh/consultation/evidence/CouncilEvidenceAuthorityEvaluator.ts` | **RUNTIME_CODE** |
@@ -99,9 +106,9 @@ REGRESSION_REQUIRED: YES
 | `72e8592c` | chore(mysticos): stabilize council learning loop | `ui/command-center/tools/council/review/learning/SelfReviewEngine.ts` | **RUNTIME_CODE** |
 | `72e8592c` | chore(mysticos): stabilize council learning loop | `ui/command-center/tools/dev/mck-eye-003-6-repair-simulation-test.ts` | **RUNTIME_CODE** |
 | `72e8592c` | chore(mysticos): stabilize council learning loop | `ui/command-center/tools/mystic-brain/council-intelligence-loop-test.ts` | **RUNTIME_CODE** |
-| `cb3aba3f` | feat: bind formatter automation to founder intent | `ui/command-center/package.json` | **RUNTIME_CODE** |
-| `cb3aba3f` | feat: bind formatter automation to founder intent | `ui/command-center/scripts/format-changed.mjs` | **RUNTIME_CODE** |
-| `cb3aba3f` | feat: bind formatter automation to founder intent | `ui/command-center/scripts/verify.ps1` | **RUNTIME_CODE** |
+| `cb3aba3f` | feat: bind formatter automation to founder intent | `ui/command-center/package.json` | **TOOLING_CODE** |
+| `cb3aba3f` | feat: bind formatter automation to founder intent | `ui/command-center/scripts/format-changed.mjs` | **TOOLING_CODE** |
+| `cb3aba3f` | feat: bind formatter automation to founder intent | `ui/command-center/scripts/verify.ps1` | **TOOLING_CODE** |
 | `80443adc` | security: harden Reality Proof authority evaluation | `ui/command-center/src/core/bicanh/consultation/evidence/CouncilEvidenceAuthorityEvaluator.ts` | **RUNTIME_CODE** |
 | `80443adc` | security: harden Reality Proof authority evaluation | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilEvidenceAuthorityEvaluator.test.ts` | **RUNTIME_CODE** |
 | `6269ea4b` | fix: harden reality evidence verification | `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhRealityAssessmentInvocation.ts` | **RUNTIME_CODE** |
@@ -112,8 +119,8 @@ REGRESSION_REQUIRED: YES
 | `6269ea4b` | fix: harden reality evidence verification | `ui/command-center/src/core/bicanh/evidence/fingerprint/Sha256BrowserRealityProofFingerprint.ts` | **RUNTIME_CODE** |
 | `6269ea4b` | fix: harden reality evidence verification | `ui/command-center/src/core/bicanh/evidence/verification/BrowserRealityProofVerificationGate.ts` | **RUNTIME_CODE** |
 | `cf2e907f` | chore: verify council learning approval continuity | `ui/command-center/architecture-report.json` | **RUNTIME_CODE** |
-| `cf2e907f` | chore: verify council learning approval continuity | `ui/command-center/package.json` | **RUNTIME_CODE** |
-| `cf2e907f` | chore: verify council learning approval continuity | `ui/command-center/scripts/verify.ps1` | **RUNTIME_CODE** |
+| `cf2e907f` | chore: verify council learning approval continuity | `ui/command-center/package.json` | **TOOLING_CODE** |
+| `cf2e907f` | chore: verify council learning approval continuity | `ui/command-center/scripts/verify.ps1` | **TOOLING_CODE** |
 | `cf2e907f` | chore: verify council learning approval continuity | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhEvidenceBundleLive.test.ts` | **RUNTIME_CODE** |
 | `cf2e907f` | chore: verify council learning approval continuity | `ui/command-center/src/core/bicanh/evidence/verification/BrowserRealityProofVerificationGate.ts` | **RUNTIME_CODE** |
 | `cf2e907f` | chore: verify council learning approval continuity | `ui/command-center/src/core/runtime/RuntimeHealingAutonomousLoop.ts` | **RUNTIME_CODE** |
@@ -237,7 +244,7 @@ REGRESSION_REQUIRED: YES
 | `99a24cc0` | feat: stabilize real browser evidence runtime | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.ts` | **RUNTIME_CODE** |
 | `99a24cc0` | feat: stabilize real browser evidence runtime | `ui/command-center/src/test/e2e/ViteE2ERuntime.ts` | **RUNTIME_CODE** |
 | `99a24cc0` | feat: stabilize real browser evidence runtime | `ui/command-center/src/ui/mystic-space/render3d/components/MysticReality3DRenderer.tsx` | **RUNTIME_CODE** |
-| `99a24cc0` | feat: stabilize real browser evidence runtime | `ui/command-center/vite.config.ts` | **RUNTIME_CODE** |
+| `99a24cc0` | feat: stabilize real browser evidence runtime | `ui/command-center/vite.config.ts` | **TOOLING_CODE** |
 | `c8d43ae3` | test: make reality inspection e2e strict | `ui/command-center/src/core/bicanh/consultation/reality/CouncilRealityInspectionHttpProvider.e2e.test.ts` | **RUNTIME_CODE** |
 | `c8d43ae3` | test: make reality inspection e2e strict | `ui/command-center/src/core/bicanh/consultation/reality/CouncilRealityInspectionHttpProvider.ts` | **RUNTIME_CODE** |
 | `f00f443f` | fix: allow reality e2e render startup | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.ts` | **RUNTIME_CODE** |
@@ -247,10 +254,10 @@ REGRESSION_REQUIRED: YES
 | `f88f916e` | wip: stabilize e2e runtime lifecycle | `ui/command-center/src/test/browser/bootstrapCouncilCommunication.ts` | **RUNTIME_CODE** |
 | `f88f916e` | wip: stabilize e2e runtime lifecycle | `ui/command-center/src/test/e2e/ViteE2ERuntime.ts` | **RUNTIME_CODE** |
 | `f88f916e` | wip: stabilize e2e runtime lifecycle | `ui/command-center/src/test/e2e/globalSetup.ts` | **RUNTIME_CODE** |
-| `f88f916e` | wip: stabilize e2e runtime lifecycle | `ui/command-center/tsconfig.app.json` | **RUNTIME_CODE** |
-| `f88f916e` | wip: stabilize e2e runtime lifecycle | `ui/command-center/vitest.e2e.config.ts` | **RUNTIME_CODE** |
+| `f88f916e` | wip: stabilize e2e runtime lifecycle | `ui/command-center/tsconfig.app.json` | **TOOLING_CODE** |
+| `f88f916e` | wip: stabilize e2e runtime lifecycle | `ui/command-center/vitest.e2e.config.ts` | **TOOLING_CODE** |
 | `ddcc26d3` | chore: checkpoint reality e2e runtime investigation | `ui/command-center/architecture-report.json` | **RUNTIME_CODE** |
-| `ddcc26d3` | chore: checkpoint reality e2e runtime investigation | `ui/command-center/eslint.config.js` | **RUNTIME_CODE** |
+| `ddcc26d3` | chore: checkpoint reality e2e runtime investigation | `ui/command-center/eslint.config.js` | **TOOLING_CODE** |
 | `ddcc26d3` | chore: checkpoint reality e2e runtime investigation | `ui/command-center/src/core/bicanh/consultation/BicanhConsultationGateway.ts` | **RUNTIME_CODE** |
 | `ddcc26d3` | chore: checkpoint reality e2e runtime investigation | `ui/command-center/src/core/bicanh/consultation/__tests__/BicanhConsultationEvidenceBundle.test.ts` | **RUNTIME_CODE** |
 | `ddcc26d3` | chore: checkpoint reality e2e runtime investigation | `ui/command-center/src/core/bicanh/consultation/__tests__/BicanhConsultationGateway.test.ts` | **RUNTIME_CODE** |
@@ -505,7 +512,7 @@ REGRESSION_REQUIRED: YES
 ## VERIFICATION
 
 - Verified commit: **c33d2a62**
-- Current HEAD: **f845a228**
+- Current HEAD: **c69e547f**
 - Verification state: **HISTORICAL**
 - Scope: **code changes exist after verified checkpoint**
 - Regression required: **YES**
@@ -519,7 +526,7 @@ c33d2a62
         |
         v
 CURRENT HEAD
-f845a228
+c69e547f
 ```
 
 ## ACTIVE WORK
@@ -743,9 +750,9 @@ Evidence / Reality Inspection
 ## REPOSITORY SNAPSHOT
 
 - Branch: **docs/council-field-manual**
-- HEAD: **f845a228**
-- Full HEAD: **f845a22897239e0ea19e1266bcfec039c5d88a1b**
-- Latest commit: **f845a228 Merge remote-tracking branch 'origin/council-daily-work-016' into docs/council-field-manual**
+- HEAD: **c69e547f**
+- Full HEAD: **c69e547fc206206c4c3863f3e42a000ebf863030**
+- Latest commit: **c69e547f test: inject reality proof verifier in runtime tests**
 - Working tree at inspection: **MODIFIED**
 
 > Repository metadata is a generation-time snapshot.
