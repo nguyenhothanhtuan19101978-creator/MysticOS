@@ -111,9 +111,8 @@ export class PlaywrightBrowserRuntimeOwner {
       });
 
       page.on("console", (message: ConsoleMessage) => {
-        process.stderr.write(
-          `=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === ${message.type()} ${message.text()}\n`,
-        );
+        // Console text can contain tokens or target-page secrets; log only type.
+        process.stderr.write(`=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === ${message.type()}\\n`);
       });
 
       page.on("requestfailed", (request: Request) => {
