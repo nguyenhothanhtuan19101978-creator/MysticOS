@@ -15,6 +15,8 @@ export interface RealityProofNonceStore {
    * compare-and-set/transaction, not process-local memory.
    */
   consume(nonce: string, nowMs: number): Promise<boolean>;
+  /** Remove expired challenge records when the backing store supports it. */
+  pruneExpired?(nowMs: number): Promise<number>;
 }
 
 export interface RealityProofArtifactProducer {
@@ -87,6 +89,7 @@ export class RealityProofAttestationService {
 
   async issueChallenge(): Promise<RealityProofChallenge> {
     const now = this.now();
+    await this.options.nonceStore.pruneExpired?.(now);
     const nonce = randomBytes(32).toString("base64url");
     const expiresAt = now + (this.options.challengeTtlMs ?? 30_000);
     await this.options.nonceStore.issue(nonce, expiresAt);
