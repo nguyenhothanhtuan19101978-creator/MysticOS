@@ -497,18 +497,7 @@ console.log(
 );
 
 console.log(
-  "=== REALITY SCREENSHOT: BEFORE ADD STYLE TAG ===",
-);
-
-await page.addStyleTag({
-  content: `
-    canvas[data-reality-3d-canvas="true"] {
-      visibility: hidden !important;
-    }
-  `,
-});
-console.log(
-  "=== REALITY SCREENSHOT: AFTER ADD STYLE TAG ===",
+  "=== REALITY SCREENSHOT: PRESERVE REALITY CANVAS ===",
 );
 
 console.log(
