@@ -69,7 +69,17 @@ function Get-TechnicalMapVerificationState {
         ShortCommit = $ShortCommit
         Message = $CommitMessage
         File = $NormalizedFile
-        Classification = "RUNTIME_CODE"
+        Classification = if (
+            $NormalizedFile -match "(^|/)scripts/(format-changed\.mjs|verify\.ps1)$" -or
+            $NormalizedFile -match "(^|/)scripts/council/.*\.ps1$" -or
+            $NormalizedFile -match "(^|/)\.github/workflows/.*\.yml$" -or
+            $NormalizedFile -match "(^|/)(package\.json|eslint\.config\.js|tsconfig[^/]*\.json|vite\.config\.ts|vitest\.e2e\.config\.ts|\.nvmrc)$"
+        ) {
+            "TOOLING_CODE"
+        }
+        else {
+            "RUNTIME_CODE"
+        }
     }
 }
         }
