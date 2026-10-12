@@ -34,7 +34,9 @@
     "format:staged": "node scripts/format-changed.mjs --write-staged",
     "format:check": "node scripts/format-changed.mjs --check-changed",
     "hooks:install": "git config core.hooksPath .githooks",
-    "reality-proof:verifier": "tsx tools/reality-proof-verifier/start.ts"
+    "reality-proof:verifier": "tsx tools/reality-proof-verifier/start.ts",
+    "test": "vitest run",
+    "test:reality-proof": "vitest run src/core/bicanh/evidence/verification/RealityProofAttestation.test.ts src/core/bicanh/evidence/verification/RealityProofAttestationService.test.ts src/core/bicanh/evidence/verification/RealityProofAttestationNodeHandler.test.ts src/core/bicanh/evidence/verification/SqliteRealityProofNonceStore.test.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
