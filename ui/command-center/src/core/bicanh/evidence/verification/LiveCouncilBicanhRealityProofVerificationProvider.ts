@@ -66,10 +66,28 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
   }
 
   async verify(
-    _resource: string,
+    resource: string,
   ): Promise<DurableRealityProofVerification | null> {
     if (this.expectedFingerprint === null) {
       return null;
+    }
+
+    // The caller's requested resource must be the configured target. Do not
+    // silently attest the configured page while a caller asked about another.
+    let requestedUrl: URL;
+    let configuredUrl: URL;
+    try {
+      requestedUrl = new URL(resource);
+      configuredUrl = new URL(this.targetUrl);
+    } catch {
+      throw new Error("Reality Proof resource or configured target URL is invalid");
+    }
+
+    if (
+      (requestedUrl.protocol !== "http:" && requestedUrl.protocol !== "https:") ||
+      requestedUrl.href !== configuredUrl.href
+    ) {
+      throw new Error("Reality Proof requested resource does not match the configured target URL");
     }
 
     const artifact = await this.artifactProducer.produce();
