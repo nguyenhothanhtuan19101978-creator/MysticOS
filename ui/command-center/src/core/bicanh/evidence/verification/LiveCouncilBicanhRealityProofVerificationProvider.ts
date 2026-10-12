@@ -92,6 +92,24 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       );
     }
 
+    // A lifecycle/provider boundary is not trusted merely because it returns
+    // a typed object. Do not allow an internally inconsistent "verified"
+    // result to cross into Council authority.
+    if (
+      result.verification.verified &&
+      (
+        !result.verification.integrityValid ||
+        !result.verification.proofValid ||
+        !result.verification.targetUrlValid ||
+        result.verification.fingerprint !== this.expectedFingerprint ||
+        result.verification.expectedFingerprint !== this.expectedFingerprint
+      )
+    ) {
+      throw new Error(
+        "Reality Proof lifecycle returned an inconsistent verified result",
+      );
+    }
+
     return result.verification;
   }
 }
