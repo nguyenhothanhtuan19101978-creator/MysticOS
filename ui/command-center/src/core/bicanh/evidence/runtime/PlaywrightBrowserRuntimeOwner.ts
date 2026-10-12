@@ -146,9 +146,21 @@ export class PlaywrightBrowserRuntimeOwner {
       await page.route("**/*", async (route) => {
         try {
           const requestUrl = new URL(route.request().url());
+          const requestHost = requestUrl.hostname.toLowerCase();
+          const isHttpRequest = ["http:", "https:"].includes(requestUrl.protocol);
+          const isApprovedHost = allowedHosts.includes(requestHost);
+          const preservesTargetScheme =
+            target.protocol !== "https:" || requestUrl.protocol === "https:";
+          const isApprovedOrigin =
+            requestHost === target.hostname.toLowerCase()
+              ? requestUrl.origin === target.origin
+              : requestUrl.port === "";
+
           if (
-            !["http:", "https:"].includes(requestUrl.protocol) ||
-            !allowedHosts.includes(requestUrl.hostname.toLowerCase())
+            !isHttpRequest ||
+            !isApprovedHost ||
+            !preservesTargetScheme ||
+            !isApprovedOrigin
           ) {
             await route.abort("blockedbyclient");
             return;
