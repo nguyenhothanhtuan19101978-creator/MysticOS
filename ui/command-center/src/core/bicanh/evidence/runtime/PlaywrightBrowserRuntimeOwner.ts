@@ -116,7 +116,7 @@ export class PlaywrightBrowserRuntimeOwner {
 
       page.on("console", (message: ConsoleMessage) => {
         // Console text can contain tokens or target-page secrets; log only type.
-        process.stderr.write(`=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === ${message.type()}\\n`);
+        process.stderr.write(`=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === ${message.type()}\n`);
       });
 
       page.on("requestfailed", (request: Request) => {
@@ -232,11 +232,8 @@ export class PlaywrightBrowserRuntimeOwner {
         try {
           await browser.close();
         } catch (cleanupError) {
-          console.warn(
-            "=== PLAYWRIGHT RUNTIME: STARTUP CLEANUP FAILED ===",
-
-            cleanupError,
-          );
+          // Cleanup error text may contain browser or target details.
+          console.warn("=== PLAYWRIGHT RUNTIME: STARTUP CLEANUP FAILED ===");
         }
       }
 
@@ -281,8 +278,15 @@ export class PlaywrightBrowserRuntimeOwner {
     });
 
     if (page) {
+      // Never log the full current URL: it may contain credentials or tokens.
       console.log("=== PLAYWRIGHT RUNTIME: PAGE PRESENT BEFORE CLOSE ===", {
-        url: page.url(),
+        targetHost: (() => {
+          try {
+            return new URL(page.url()).hostname;
+          } catch {
+            return "invalid-url";
+          }
+        })(),
       });
 
       try {
@@ -311,7 +315,7 @@ export class PlaywrightBrowserRuntimeOwner {
 
       console.log("=== PLAYWRIGHT RUNTIME: AFTER BROWSER CLOSE ===");
     } catch (error) {
-      console.warn("=== PLAYWRIGHT RUNTIME: BROWSER CLOSE FAILED ===", error);
+      console.warn("=== PLAYWRIGHT RUNTIME: BROWSER CLOSE FAILED ===");
     }
 
     console.log("=== PLAYWRIGHT RUNTIME: STOP COMPLETE ===");
