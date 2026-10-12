@@ -1,0 +1,85 @@
+# MysticOS - Continuity Handoff
+
+## Purpose
+
+Resume work after moving to another machine without repeating completed work,
+losing local changes, or weakening approved architecture and evidence requirements.
+
+## Last confirmed Git checkpoint
+
+- Branch: `docs/council-field-manual`
+- Last confirmed commit: `16eef8be`
+- Commit message: `docs: preserve council learning decision records`
+- At that checkpoint, the working tree was clean and the branch was synchronized
+  with origin. This is historical evidence, not proof of the current machine state.
+
+## Completed work - do not repeat without a reason
+
+1. Removed CSS that hid the Reality canvas from browser screenshots.
+2. Added a Playwright test verifying that a controlled 2D canvas pixel survives
+   PNG capture. This does not prove the real application Reality/WebGL canvas
+   is correctly captured.
+3. Added the T1/T2/T3 tiered verification policy to
+   `docs/MYSTICOS_DEVELOPMENT_PROTOCOL.md`.
+4. Injected a test-only Reality Proof verifier into autonomous evidence runtime
+   tests. This does not establish production verification wiring.
+5. Classified verification/tooling paths and refreshed the technical-map snapshot.
+6. Added `scripts/verify-file.ps1` for targeted ESLint and Vitest verification.
+7. Preserved Council learning decision records in
+   `docs/constitution/decisions/founder-decisions.json`.
+
+## Next actions - in order
+
+### 1. Verify the new machine
+
+- Locate the actual repository root; do not assume the same drive or path.
+- Inspect `git status --short --branch` and `git log -5 --oneline`.
+- Confirm the branch and fetch `origin`; inspect status again.
+- Preserve local changes and untracked files. Never force-reset or clean the tree.
+
+### 2. Update the development protocol
+
+Update `docs/MYSTICOS_DEVELOPMENT_PROTOCOL.md` with an "Evidence-First & Git
+Hygiene" section covering:
+
+- Report PASS only when the corresponding verification actually ran and passed.
+- Distinguish targeted tests from full-system verification.
+- Inspect diffs and stage only intended files.
+- Confirm commit and push from actual Git output and remote tracking state.
+- Interpret PowerShell `NativeCommandError` from Git stderr in context.
+- Never delete or alter Founder decision records without authorization.
+
+Review the diff, commit this documentation change separately, then push it.
+
+### 3. Continue the Reality Evidence Contract investigation
+
+- Trace production construction and injection of the reality-proof verification
+  provider, including the communication bootstrap.
+- Verify runtime attestation uses trustworthy browser/session evidence rather
+  than producer-supplied Boolean flags alone.
+- Keep runtime attestation distinct from artifact integrity.
+- Investigate missing production configuration, including expected fingerprint
+  and target URL, without inventing trusted values.
+- Keep the authority gate fail-closed. Do not weaken conditions or use test
+  stubs as production proof.
+
+### 4. Verification discipline
+
+- T1: affected-file lint, direct tests, and diff inspection.
+- T2: scoped tests and build/type-check when warranted by the change.
+- T3: full verification and architecture scan at handoff/release or for
+  architectural, shared-contract, dependency, or build-pipeline changes.
+- Never claim system-wide PASS based only on narrow tests.
+
+## Git safety rules
+
+- Prefer one focused change per commit and push each part separately.
+- Never use `git reset --hard`, `git clean`, or blanket `git add -A`.
+- Do not overwrite an existing handoff file without inspecting it.
+- Preserve all Founder decision records and pending approval information.
+- Never claim a commit or push succeeded without confirming the result.
+
+## Resume phrase
+
+"Continue MysticOS from MYSTICOS_HANDOFF.md. First verify the current machine,
+repository, branch, remote state, and working tree."
