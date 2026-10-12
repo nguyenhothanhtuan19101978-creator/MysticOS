@@ -244,7 +244,7 @@ describe(
             ...verification,
             verified: true,
             fingerprint: EXPECTED_FINGERPRINT,
-            expectedFingerprint: ALTERNATE_FINGERPRINT",
+            expectedFingerprint: ALTERNATE_FINGERPRINT,
           },
           history: {
             kind: "REALITY_PROOF_VERIFICATION_HISTORY",
@@ -308,6 +308,22 @@ fingerprintAuthority: {
         }
       },
     );
+
+    it("fails closed when the configured expected fingerprint is malformed", async () => {
+      const provider =
+        new LiveCouncilBicanhRealityProofVerificationProvider({
+          targetUrl: TARGET_URL,
+          expectedFingerprint: "not-a-sha256-fingerprint",
+          ...attestationOptions,
+          fingerprintAuthority: { fingerprint: fingerprintArtifact },
+          verificationLifecycle: { verify },
+        });
+
+      expect(await provider.verify(TARGET_URL)).toBeNull();
+      expect(attestationExchange.issueChallenge).not.toHaveBeenCalled();
+      expect(fingerprintArtifact).not.toHaveBeenCalled();
+      expect(verify).not.toHaveBeenCalled();
+    });
 
     it(
       "fails closed when the trusted attestation exchange or public key is missing",
