@@ -77,7 +77,12 @@ export class RealityProofAttestationService {
     if (!Number.isSafeInteger(challengeTtlMs) || challengeTtlMs < 1_000 || challengeTtlMs > 300_000) {
       throw new Error("Reality Proof challenge TTL must be between 1000 and 300000 ms");
     }
-    this.options = { ...options, challengeTtlMs };
+    this.options = {
+      ...options,
+      targetUrl: target.href,
+      allowedTargetHosts: allowedHosts,
+      challengeTtlMs,
+    };
   }
 
   async issueChallenge(): Promise<RealityProofChallenge> {
