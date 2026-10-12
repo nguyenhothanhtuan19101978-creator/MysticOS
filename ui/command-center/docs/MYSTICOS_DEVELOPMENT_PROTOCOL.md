@@ -5,6 +5,7 @@
 Founder là nguồn ý định và quyết định cuối cùng.
 
 Hội Đồng:
+
 - phân tích
 - đánh giá
 - đề xuất
@@ -12,14 +13,12 @@ Hội Đồng:
 
 Không thay thế quyền quyết định của Founder.
 
-
 ---
 
 # Founder Convenience Law
 
 Mục tiêu:
 Giảm tối đa thao tác thủ công cho Founder.
-
 
 ## Development Workflow
 
@@ -32,7 +31,6 @@ Mọi triển khai phải theo chu trình:
 5. Architecture validation
 6. Báo cáo kết quả
 
-
 ---
 
 # Automation First Rule
@@ -40,20 +38,24 @@ Mọi triển khai phải theo chu trình:
 Ưu tiên:
 
 Automation
->
-Script
->
-Command
->
-Manual Editing
 
+>
+
+Script
+
+>
+
+Command
+
+>
+
+Manual Editing
 
 Không yêu cầu Founder:
 
 - tạo file thủ công
 - copy code nhiều bước
 - sửa lặp lại cùng lỗi
-
 
 ---
 
@@ -124,3 +126,51 @@ Hệ thống mặc định:
 - ưu tiên tự động hóa
 - báo cáo trước khi thay đổi lớn
 
+---
+
+## Evidence-First & Git Hygiene
+
+### Verification Evidence
+
+- Report PASS only when the corresponding verification command actually ran and returned success.
+- Record the command, scope, and outcome when reporting verification results.
+- Distinguish targeted checks from scoped verification and full-system verification.
+- Never infer production correctness from a test-only stub, mocked provider,
+  producer-supplied Boolean, or artifact-integrity check alone.
+- A successful narrow test does not establish production runtime attestation
+  or full-system PASS.
+
+### Review and Staging
+
+- Inspect `git status --short` and the complete relevant diff before staging.
+- Stage only files intentionally changed for the current task.
+- Do not use blanket staging such as `git add -A` as a substitute for review.
+- Run `git diff --check` and review the staged diff before committing.
+- Keep unrelated changes, generated artifacts, and unrelated decision records
+  out of a focused commit.
+
+### Commit and Push Evidence
+
+- Do not claim a commit succeeded without checking the actual Git result and
+  confirming the resulting commit with `git log`.
+- Do not claim a push succeeded without checking the push result and comparing
+  the local branch with its upstream tracking branch.
+- If the remote state is uncertain, fetch and inspect it before deciding how
+  to proceed. Preserve local changes; do not force-reset or clean the tree.
+- Prefer one focused change per commit and push each part separately.
+
+### PowerShell and Native Command Errors
+
+- Interpret `NativeCommandError` in context. PowerShell may surface native
+  command stderr as an error record even when the command's exit code is zero.
+- Capture and inspect `$LASTEXITCODE` immediately after the native command.
+- Consider stderr output, the exit code, and the command's actual result
+  together; neither a warning nor an error-shaped record alone proves failure.
+- Report the observed output accurately and investigate non-zero exit codes.
+
+### Founder Decision Records
+
+- Never delete, rewrite, or alter Founder decision records or pending approval
+  information without explicit authorization.
+- Preserve these records during documentation, verification, staging, and
+  repository maintenance.
