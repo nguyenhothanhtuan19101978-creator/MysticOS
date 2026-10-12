@@ -164,12 +164,30 @@ describe(
 
       fingerprintArtifact.mockReturnValue(fingerprint);
 
-      verify.mockReturnValue({
-        verification,
-        history: {
-          kind: "REALITY_PROOF_VERIFICATION_HISTORY",
-          entries: [],
-        },
+      verify.mockImplementation((_artifact, expectedFingerprint, _targetUrl, additionalReasons = []) => {
+        const reasons = [
+          ...verification.reasons,
+          ...additionalReasons.filter((reason) => !verification.reasons.includes(reason)),
+        ];
+        const verifiedResult = {
+          ...verification,
+          fingerprint: fingerprint.fingerprint,
+          expectedFingerprint,
+          reasons,
+        };
+        return {
+          verification: verifiedResult,
+          history: {
+            kind: "REALITY_PROOF_VERIFICATION_HISTORY",
+            entries: [{
+              verificationId: "verification-provider-test",
+              proofFingerprint: verifiedResult.fingerprint,
+              state: verifiedResult.verified ? "VERIFIED" : "REJECTED",
+              verifiedAt: verifiedResult.verifiedAt,
+              reasons: [...verifiedResult.reasons],
+            }],
+          },
+        };
       });
     });
 
@@ -360,6 +378,34 @@ fingerprintAuthority: {
     );
 
     it(
+      "rejects attestation provenance not persisted in the matching history entry",
+      async () => {
+        verify.mockReturnValue({
+          verification: {
+            ...verification,
+            reasons: [...verification.reasons, "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
+          },
+          history: {
+            kind: "REALITY_PROOF_VERIFICATION_HISTORY",
+            entries: [],
+          },
+        });
+
+        const provider =
+          new LiveCouncilBicanhRealityProofVerificationProvider({
+            targetUrl: TARGET_URL,
+            expectedFingerprint: EXPECTED_FINGERPRINT,
+            ...attestationOptions,
+            fingerprintAuthority: { fingerprint: fingerprintArtifact },
+            verificationLifecycle: { verify },
+          });
+
+        await expect(provider.verify(TARGET_URL)).rejects.toThrow(
+          "Reality Proof lifecycle failed to persist attestation provenance",
+        );
+      },
+    );
+    it(
       "rejects a challenge bound to a different target before capture",
       async () => {
         attestationExchange.issueChallenge.mockResolvedValueOnce({
@@ -436,11 +482,25 @@ fingerprintAuthority: {
             ...verification,
             verified: false,
             expectedFingerprint: EXTERNAL_FINGERPRINT,
-            reasons: ["INTEGRITY_INVALID", "REALITY_PROOF_REJECTED"],
+            reasons: [
+              "INTEGRITY_INVALID",
+              "REALITY_PROOF_REJECTED",
+              "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+            ],
           },
           history: {
             kind: "REALITY_PROOF_VERIFICATION_HISTORY",
-            entries: [],
+            entries: [{
+              verificationId: "verification-external-fingerprint",
+              proofFingerprint: fingerprint.fingerprint,
+              state: "REJECTED",
+              verifiedAt: verification.verifiedAt,
+              reasons: [
+                "INTEGRITY_INVALID",
+                "REALITY_PROOF_REJECTED",
+                "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+              ],
+            }],
           },
         });
 
