@@ -113,6 +113,29 @@ describe(
       });
     });
 
+    it("persists additional attestation reasons in durable verification history", () => {
+      const artifact = createArtifact();
+      const fingerprintAuthority = new Sha256BrowserRealityProofFingerprint();
+      const fingerprint = fingerprintAuthority.fingerprint(artifact).fingerprint;
+      const lifecycle = new DefaultRealityProofVerificationLifecycle({
+        idGenerator: createIdGenerator("verification-attested"),
+      });
+
+      const result = lifecycle.verify(
+        artifact,
+        fingerprint,
+        EXPECTED_TARGET_URL,
+        ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
+      );
+
+      expect(result.verification.reasons).toContain(
+        "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+      );
+      expect(result.history.entries[0].reasons).toContain(
+        "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+      );
+    });
+
     it("records rejected verification without discarding it", () => {
       const artifact = createArtifact();
 
