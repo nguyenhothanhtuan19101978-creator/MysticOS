@@ -12,5 +12,6 @@ export interface RealityProofVerificationLifecycle {
   artifact: BrowserRealityProofArtifact,
   expectedFingerprint: string,
   expectedTargetUrl: string,
+  additionalReasons?: readonly string[],
 ): RealityProofVerificationLifecycleResult;
 }
