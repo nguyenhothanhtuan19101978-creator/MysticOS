@@ -6,7 +6,7 @@ import {
   verifyRealityProofAttestation,
 } from "./RealityProofAttestation.js";
 
-const { privateKey, publicKey } = generateKeyPairSync("ed25519", {
+const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048,
   privateKeyEncoding: { type: "pkcs8", format: "pem" },
   publicKeyEncoding: { type: "spki", format: "pem" },
 });
