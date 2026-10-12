@@ -86,7 +86,9 @@ export class DefaultRealityProofVerificationLifecycle
       ...rawGateResult,
       reasons: [
         ...rawGateResult.reasons,
-        ...additionalReasons.filter((reason) => !rawGateResult.reasons.includes(reason)),
+        ...additionalReasons.filter(
+          (reason) => !rawGateResult.reasons.includes(reason),
+        ),
       ],
     };
 
