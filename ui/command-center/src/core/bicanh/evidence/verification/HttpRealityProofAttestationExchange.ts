@@ -161,7 +161,7 @@ export class HttpRealityProofAttestationExchange {
   private async post(path: "/challenge" | "/attest", body?: { readonly nonce: string }): Promise<unknown> {
     let response: Response;
     try {
-      response = await this.fetchImpl(new URL(path, this.baseUrl + "/"), {
+      response = await this.fetchImpl(new URL(path.slice(1), this.baseUrl + "/"), {
         method: "POST",
         headers: {
           Authorization: `Bearer ${this.accessToken}`,
