@@ -73,7 +73,6 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
   it("rejects a missing explicit allowlist before launch", async () => {
     const owner = new PlaywrightBrowserRuntimeOwner({
       targetUrl: "https://mysticos.example.test/",
-      allowedTargetHosts: [],
     });
 
     await expect(owner.start()).rejects.toThrow("PLAYWRIGHT_ALLOWED_TARGET_HOSTS_INVALID");
