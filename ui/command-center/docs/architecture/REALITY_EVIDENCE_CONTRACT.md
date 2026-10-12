@@ -174,3 +174,36 @@ Do not trust a browser client to submit an attestation result to itself. If the 
 - Do not change the authority gate to permissive mode to restore availability.
 - Do not fabricate target URLs, baseline fingerprints, session identifiers, or successful runtime evidence.
 - Do not claim production readiness until the deployment composition root and trusted browser/session mechanism are identified and exercised.
+
+## 11. Implementation checkpoint — 2026-10-12
+
+### Confirmed Git checkpoint
+
+- Branch: `feat/reality-evidence-contract`
+- Commit: `9b050fb4`
+- Commit message: `feat: harden Reality Proof attestation and provider wiring`
+- The implementation commit was pushed to `origin`.
+- This checkpoint records the confirmed implementation work; it does not establish production readiness.
+
+### Verification evidence
+
+- The pre-commit verification hook completed successfully.
+- `CouncilBicanhAutonomousEvidenceWorkLifecycle.test.ts`: 1 targeted test passed.
+- `CouncilAutonomousEvidenceDecisionBridge.test.ts`: 2 targeted tests passed.
+- These results are scoped test evidence only, not a full-system or production-runtime PASS.
+
+### Remaining production verification
+
+1. Trace the real production construction and injection of the Reality Proof verification provider, including the communication bootstrap.
+2. Verify that runtime attestation depends on trustworthy browser/session evidence, not producer-supplied Boolean flags alone.
+3. Verify that runtime attestation and artifact integrity remain separate checks.
+4. Confirm the production target URL, expected fingerprint, and trusted session/capture binding from authoritative configuration. Never invent missing trusted values.
+5. Confirm missing or invalid production configuration and provider/capture failures fail closed, with no silent positive fallback.
+6. Run the appropriate T2/T3 verification before declaring release or production readiness.
+
+### Local diagnostic artifacts
+
+- `reality-proof-search.txt`
+- `reality-provider-wiring.txt`
+
+These are local, untracked diagnostic artifacts. Preserve them and do not stage them unless explicitly reviewed and intentionally selected.
