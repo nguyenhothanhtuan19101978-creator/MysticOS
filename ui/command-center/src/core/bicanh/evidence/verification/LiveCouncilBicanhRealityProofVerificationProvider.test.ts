@@ -176,7 +176,8 @@ describe(
           new LiveCouncilBicanhRealityProofVerificationProvider({
             targetUrl: TARGET_URL,
             expectedFingerprint: "actual-fingerprint",
-fingerprintAuthority: {
+            ...attestationOptions,
+            fingerprintAuthority: {
               fingerprint: fingerprintArtifact,
             },
             verificationLifecycle: {
@@ -349,7 +350,8 @@ fingerprintAuthority: {
             targetUrl: TARGET_URL,
             expectedFingerprint:
               "externally-configured-fingerprint",
-fingerprintAuthority: {
+            ...attestationOptions,
+            fingerprintAuthority: {
               fingerprint: fingerprintArtifact,
             },
             verificationLifecycle: {
