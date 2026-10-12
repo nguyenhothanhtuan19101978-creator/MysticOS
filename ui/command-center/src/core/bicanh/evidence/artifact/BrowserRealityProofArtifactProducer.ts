@@ -65,8 +65,7 @@ export class LiveBrowserRealityProofArtifactProducer
   console.log(
     "=== REALITY PRODUCER: RUNTIME START ===",
     {
-      targetUrl:
-        process.env.MYSTICOS_REALITY_TARGET_URL,
+      targetHost: (() => { try { return new URL(process.env.MYSTICOS_REALITY_TARGET_URL ?? "http://127.0.0.1:5173/").hostname; } catch { return "invalid-url"; } })(),
       elapsedMs:
         Date.now() - startedAt,
     },
