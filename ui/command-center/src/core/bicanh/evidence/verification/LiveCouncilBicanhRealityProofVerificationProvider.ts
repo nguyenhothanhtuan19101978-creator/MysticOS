@@ -100,11 +100,15 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       options.expectedFingerprintResolver ??
       new EnvironmentRealityProofExpectedFingerprintResolver();
 
+    const configuredFingerprint = (
+      options.expectedFingerprint ??
+      expectedFingerprintResolver.resolve()
+    )?.trim();
+
     this.expectedFingerprint =
-      (
-        options.expectedFingerprint ??
-        expectedFingerprintResolver.resolve()
-      )?.trim() || null;
+      configuredFingerprint && /^[a-f0-9]{64}$/i.test(configuredFingerprint)
+        ? configuredFingerprint.toLowerCase()
+        : null;
   }
 
   async verify(
