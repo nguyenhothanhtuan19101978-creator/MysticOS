@@ -20,6 +20,8 @@ Optional:
 
 Start with `npm run reality-proof:verifier`. Focused tests can be invoked with `npm run test:reality-proof`.
 
+To calculate the stable target-baseline fingerprint from an independently reviewed artifact file, run `npm run reality-proof:fingerprint-target -- <reviewed-baseline.json> [expected-target-url]`. The tool rejects artifacts that fail the structural/proof/target gate and prints `MYSTICOS_REALITY_EXPECTED_FINGERPRINT` using normalization `MYSTICOS_REALITY_TARGET_FINGERPRINT_V1`. Review the baseline out-of-band before provisioning it; never derive the expected fingerprint from the fresh artifact during the same verification request.
+
 ## Endpoints
 
 The handler exposes authenticated POST requests at:
