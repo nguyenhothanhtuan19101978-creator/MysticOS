@@ -18,11 +18,16 @@ function loadConfig() {
     .split(",")
     .map((host) => host.trim().toLowerCase())
     .filter(Boolean);
-  const privateKey = required("MYSTICOS_REALITY_PRIVATE_KEY_PEM").replace(/\\n/g, "\n");
+  const privateKey = required("MYSTICOS_REALITY_PRIVATE_KEY_PEM").replace(
+    /\\n/g,
+    "\n",
+  );
   const accessToken = required("MYSTICOS_REALITY_ACCESS_TOKEN");
   const databasePath = resolve(required("MYSTICOS_REALITY_NONCE_DB_PATH"));
   const port = Number(process.env.MYSTICOS_REALITY_VERIFIER_PORT ?? "5174");
-  const host = (process.env.MYSTICOS_REALITY_VERIFIER_HOST ?? "127.0.0.1").trim();
+  const host = (
+    process.env.MYSTICOS_REALITY_VERIFIER_HOST ?? "127.0.0.1"
+  ).trim();
 
   assertLoopbackVerifierHost(host);
 
@@ -30,13 +35,25 @@ function loadConfig() {
     throw new Error("MYSTICOS_REALITY_VERIFIER_PORT must be a valid TCP port");
   }
   if (accessToken.length < 32) {
-    throw new Error("MYSTICOS_REALITY_ACCESS_TOKEN must contain at least 32 characters");
+    throw new Error(
+      "MYSTICOS_REALITY_ACCESS_TOKEN must contain at least 32 characters",
+    );
   }
   if (allowedTargetHosts.length === 0) {
-    throw new Error("MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS must list approved hostnames");
+    throw new Error(
+      "MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS must list approved hostnames",
+    );
   }
 
-  return { targetUrl, allowedTargetHosts, privateKey, accessToken, databasePath, port, host };
+  return {
+    targetUrl,
+    allowedTargetHosts,
+    privateKey,
+    accessToken,
+    databasePath,
+    port,
+    host,
+  };
 }
 
 const config = loadConfig();
@@ -50,11 +67,16 @@ const service = new RealityProofAttestationService({
   targetUrl: config.targetUrl,
   allowedTargetHosts: config.allowedTargetHosts,
   privateKey: config.privateKey,
-  verifierVersion: process.env.MYSTICOS_REALITY_VERIFIER_VERSION?.trim() || "mysticos-reality-verifier/1",
+  verifierVersion:
+    process.env.MYSTICOS_REALITY_VERIFIER_VERSION?.trim() ||
+    "mysticos-reality-verifier/1",
   nonceStore,
   producer,
 });
-const handler = new RealityProofAttestationNodeHandler(service, config.accessToken);
+const handler = new RealityProofAttestationNodeHandler(
+  service,
+  config.accessToken,
+);
 
 const server = createServer(async (req, res) => {
   const path = new URL(req.url ?? "/", "http://localhost").pathname;

@@ -9,11 +9,18 @@ function required(name: string): string {
 
 async function main(): Promise<void> {
   const targetUrl = required("MYSTICOS_REALITY_TARGET_URL");
-  const expectedFingerprint = required("MYSTICOS_REALITY_EXPECTED_FINGERPRINT").toLowerCase();
+  const expectedFingerprint = required(
+    "MYSTICOS_REALITY_EXPECTED_FINGERPRINT",
+  ).toLowerCase();
   if (!/^[a-f0-9]{64}$/.test(expectedFingerprint)) {
-    throw new Error("MYSTICOS_REALITY_EXPECTED_FINGERPRINT must be a 64-character SHA-256 hex digest");
+    throw new Error(
+      "MYSTICOS_REALITY_EXPECTED_FINGERPRINT must be a 64-character SHA-256 hex digest",
+    );
   }
-  const publicKey = required("MYSTICOS_REALITY_PUBLIC_KEY_PEM").replace(/\\n/g, "\n");
+  const publicKey = required("MYSTICOS_REALITY_PUBLIC_KEY_PEM").replace(
+    /\\n/g,
+    "\n",
+  );
   const accessToken = required("MYSTICOS_REALITY_ACCESS_TOKEN");
   const exchange = new HttpRealityProofAttestationExchange({
     baseUrl: process.env.MYSTICOS_REALITY_VERIFIER_URL,

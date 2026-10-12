@@ -22,7 +22,8 @@ describe("bootCommunication Council Work fails closed without signed Reality Pro
       payload: {
         requester: "COUNCIL-INTEGRATION-FAIL-CLOSED",
         workId: "MCK-BI-CANH-CONSULTATION-016.3",
-        objective: "Verify Council Work remains fail-closed without trusted Reality Proof.",
+        objective:
+          "Verify Council Work remains fail-closed without trusted Reality Proof.",
         question:
           "Can Council Work become decision-ready without an injected trusted Reality Proof provider?",
         resource:

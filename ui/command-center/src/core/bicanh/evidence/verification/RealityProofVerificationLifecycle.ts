@@ -1,4 +1,3 @@
-
 import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
 import type { BrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationContract";
 import { DefaultBrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationGate";
@@ -19,9 +18,7 @@ export interface RealityProofVerificationIdGenerator {
   next(): string;
 }
 
-export class DefaultRealityProofVerificationIdGenerator
-  implements RealityProofVerificationIdGenerator
-{
+export class DefaultRealityProofVerificationIdGenerator implements RealityProofVerificationIdGenerator {
   next(): string {
     return `verification-${crypto.randomUUID()}`;
   }
@@ -35,9 +32,7 @@ export interface DefaultRealityProofVerificationLifecycleOptions {
   readonly initialHistory?: RealityProofVerificationHistory;
 }
 
-export class DefaultRealityProofVerificationLifecycle
-  implements RealityProofVerificationLifecycle
-{
+export class DefaultRealityProofVerificationLifecycle implements RealityProofVerificationLifecycle {
   private readonly gate: BrowserRealityProofVerificationGate;
   private readonly builder: DurableRealityProofVerificationBuilder;
   private readonly appender: RealityProofVerificationHistoryAppender;
@@ -45,30 +40,23 @@ export class DefaultRealityProofVerificationLifecycle
 
   private history: RealityProofVerificationHistory;
 
-  constructor(
-    options: DefaultRealityProofVerificationLifecycleOptions = {},
-  ) {
+  constructor(options: DefaultRealityProofVerificationLifecycleOptions = {}) {
     this.gate =
-      options.gate ??
-      new DefaultBrowserRealityProofVerificationGate();
+      options.gate ?? new DefaultBrowserRealityProofVerificationGate();
 
     this.builder =
-      options.builder ??
-      new DefaultDurableRealityProofVerificationBuilder();
+      options.builder ?? new DefaultDurableRealityProofVerificationBuilder();
 
     this.appender =
-      options.appender ??
-      new DefaultRealityProofVerificationHistoryAppender();
+      options.appender ?? new DefaultRealityProofVerificationHistoryAppender();
 
     this.idGenerator =
-      options.idGenerator ??
-      new DefaultRealityProofVerificationIdGenerator();
+      options.idGenerator ?? new DefaultRealityProofVerificationIdGenerator();
 
-    this.history =
-      options.initialHistory ?? {
-        kind: "REALITY_PROOF_VERIFICATION_HISTORY",
-        entries: [],
-      };
+    this.history = options.initialHistory ?? {
+      kind: "REALITY_PROOF_VERIFICATION_HISTORY",
+      entries: [],
+    };
   }
 
   verify(

@@ -2,22 +2,29 @@ import { createServer, type Server } from "node:http";
 import { describe, expect, it } from "vitest";
 import { PlaywrightBrowserRuntimeOwner } from "./PlaywrightBrowserRuntimeOwner";
 
-async function startLocalServer(): Promise<{ url: string; close: () => Promise<void> }> {
+async function startLocalServer(): Promise<{
+  url: string;
+  close: () => Promise<void>;
+}> {
   const server: Server = createServer((_req, res) => {
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    res.end("<!doctype html><html><body><main>MysticOS runtime test</main></body></html>");
+    res.end(
+      "<!doctype html><html><body><main>MysticOS runtime test</main></body></html>",
+    );
   });
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);
   });
   const address = server.address();
-  if (!address || typeof address === "string") throw new Error("Test server did not bind TCP");
+  if (!address || typeof address === "string")
+    throw new Error("Test server did not bind TCP");
   return {
     url: `http://127.0.0.1:${address.port}/`,
-    close: () => new Promise<void>((resolve, reject) => {
-      server.close((error) => error ? reject(error) : resolve());
-    }),
+    close: () =>
+      new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      }),
   };
 }
 
@@ -75,7 +82,9 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
       targetUrl: "https://mysticos.example.test/",
     });
 
-    await expect(owner.start()).rejects.toThrow("PLAYWRIGHT_ALLOWED_TARGET_HOSTS_INVALID");
+    await expect(owner.start()).rejects.toThrow(
+      "PLAYWRIGHT_ALLOWED_TARGET_HOSTS_INVALID",
+    );
   });
 
   it("blocks redirects to hostnames outside the explicit allowlist", async () => {
@@ -147,9 +156,9 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
 
     try {
       await owner.start();
-      await owner.page().evaluate(
-        () => new Promise((resolve) => setTimeout(resolve, 200)),
-      );
+      await owner
+        .page()
+        .evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)));
       expect(sidePortRequests).toBe(0);
     } finally {
       await owner.stop();
@@ -170,6 +179,8 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
       allowedTargetHosts: ["approved.example.test"],
     });
 
-    await expect(owner.start()).rejects.toThrow("PLAYWRIGHT_TARGET_HOST_NOT_ALLOWLISTED");
+    await expect(owner.start()).rejects.toThrow(
+      "PLAYWRIGHT_TARGET_HOST_NOT_ALLOWLISTED",
+    );
   });
 });

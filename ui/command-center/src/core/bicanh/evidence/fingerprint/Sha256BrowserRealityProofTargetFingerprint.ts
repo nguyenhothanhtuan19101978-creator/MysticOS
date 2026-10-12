@@ -32,13 +32,13 @@ function canonicalJson(value: unknown): string {
  * Volatile capture identifiers/timestamps are deliberately omitted. Content,
  * viewport, signals, and proof outcomes remain covered by this baseline.
  */
-export class Sha256BrowserRealityProofTargetFingerprint
-  implements BrowserRealityProofFingerprintAuthority
-{
+export class Sha256BrowserRealityProofTargetFingerprint implements BrowserRealityProofFingerprintAuthority {
   fingerprint(
     artifact: BrowserRealityProofArtifact,
   ): BrowserRealityProofFingerprint {
-    return this.fingerprintPayload(artifact as unknown as Record<string, unknown>);
+    return this.fingerprintPayload(
+      artifact as unknown as Record<string, unknown>,
+    );
   }
 
   fingerprintPayload(

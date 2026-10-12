@@ -74,10 +74,14 @@ export function signRealityProofAttestation(
     throw new Error("Reality Proof attestation nonce is required");
   }
   if (!input.targetUrl.trim() || !input.verifierVersion.trim()) {
-    throw new Error("Reality Proof target URL and verifier version are required");
+    throw new Error(
+      "Reality Proof target URL and verifier version are required",
+    );
   }
   if (artifact.url !== input.targetUrl) {
-    throw new Error("Reality Proof artifact target does not match attestation target");
+    throw new Error(
+      "Reality Proof artifact target does not match attestation target",
+    );
   }
   if (
     !artifact.valid ||
@@ -133,7 +137,10 @@ export function verifyRealityProofAttestation(
   if (payload.nonce !== options.expectedNonce) {
     throw new Error("Reality Proof attestation nonce mismatch");
   }
-  if (payload.targetUrl !== options.expectedTargetUrl || artifact.url !== options.expectedTargetUrl) {
+  if (
+    payload.targetUrl !== options.expectedTargetUrl ||
+    artifact.url !== options.expectedTargetUrl
+  ) {
     throw new Error("Reality Proof attestation target mismatch");
   }
   if (payload.capturedAt !== artifact.capturedAt) {
@@ -164,7 +171,7 @@ export function verifyRealityProofAttestation(
     throw new Error("Reality Proof attestation is stale or from the future");
   }
 
-  let signatureValid = false;
+  let signatureValid: boolean;
   try {
     signatureValid = cryptoVerify(
       "sha256",
@@ -173,7 +180,7 @@ export function verifyRealityProofAttestation(
       Buffer.from(attestation.signature, "base64url"),
     );
   } catch {
-    signatureValid = false;
+    throw new Error("Reality Proof attestation signature is invalid");
   }
 
   if (!signatureValid) {

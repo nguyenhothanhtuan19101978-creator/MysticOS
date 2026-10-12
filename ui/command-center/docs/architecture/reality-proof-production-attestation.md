@@ -47,6 +47,7 @@ The signing key and public-key rotation policy must be documented before product
 Do not compare a full per-capture artifact hash to a fixed expected fingerprint: dynamic fields make that comparison unsuitable for fresh captures. The implemented versioned target-baseline normalization is `MYSTICOS_REALITY_TARGET_FINGERPRINT_V1`; it includes target URL, title, content, viewport, state, confidence, signals, and proof outcomes while excluding only `proofId` and `capturedAt`.
 
 Use distinct names and contracts for:
+
 - `artifactDigest`: recomputed digest of the exact captured artifact payload;
 - `screenshotDigest`: digest of the captured PNG bytes;
 - `runtimeObservationDigest`: digest of the captured runtime observation;

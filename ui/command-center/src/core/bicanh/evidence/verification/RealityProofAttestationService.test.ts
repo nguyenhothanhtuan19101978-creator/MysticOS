@@ -61,7 +61,11 @@ function setup() {
     },
     async consume(nonce, nowMs) {
       const expiresAt = challenges.get(nonce);
-      if (expiresAt === undefined || expiresAt <= nowMs || consumed.has(nonce)) {
+      if (
+        expiresAt === undefined ||
+        expiresAt <= nowMs ||
+        consumed.has(nonce)
+      ) {
         return false;
       }
       consumed.add(nonce);
@@ -84,7 +88,9 @@ function setup() {
     producer,
     store,
     pruneExpired,
-    setNow(value: number) { now = value; },
+    setNow(value: number) {
+      now = value;
+    },
   };
 }
 
@@ -118,9 +124,15 @@ describe("RealityProofAttestationService", () => {
       verifierVersion: "test/1",
       nonceStore: {
         async issue() {},
-        async consume() { return true; },
+        async consume() {
+          return true;
+        },
       },
-      producer: { async produce() { return artifact; } },
+      producer: {
+        async produce() {
+          return artifact;
+        },
+      },
       now: () => Date.parse("2026-10-12T10:00:00.000Z"),
     });
 
@@ -159,10 +171,14 @@ describe("RealityProofAttestationService", () => {
       verifierVersion: "test/1",
       nonceStore: {
         async issue() {},
-        async consume() { return true; },
+        async consume() {
+          return true;
+        },
       },
       producer: {
-        async produce() { return { ...artifact, url: "https://attacker.example.test/" }; },
+        async produce() {
+          return { ...artifact, url: "https://attacker.example.test/" };
+        },
       },
       now: () => Date.parse("2026-10-12T10:00:00.000Z"),
     });
@@ -173,34 +189,74 @@ describe("RealityProofAttestationService", () => {
   });
 
   it("rejects a target host not explicitly allowlisted", () => {
-    expect(() => new RealityProofAttestationService({
-      targetUrl: "https://attacker.example.test/",
-      allowedTargetHosts: ["mysticos.example.test"],
-      privateKey,
-      verifierVersion: "test/1",
-      nonceStore: { async issue() {}, async consume() { return true; } },
-      producer: { async produce() { return artifact; } },
-    })).toThrow("Reality Proof target host is not allowlisted");
+    expect(
+      () =>
+        new RealityProofAttestationService({
+          targetUrl: "https://attacker.example.test/",
+          allowedTargetHosts: ["mysticos.example.test"],
+          privateKey,
+          verifierVersion: "test/1",
+          nonceStore: {
+            async issue() {},
+            async consume() {
+              return true;
+            },
+          },
+          producer: {
+            async produce() {
+              return artifact;
+            },
+          },
+        }),
+    ).toThrow("Reality Proof target host is not allowlisted");
   });
 
   it("rejects unsafe target URL schemes and credentials", () => {
     const { service } = setup();
     expect(service).toBeDefined();
-    expect(() => new RealityProofAttestationService({
-      targetUrl: "file:///etc/passwd",
-      allowedTargetHosts: ["mysticos.example.test"],
-      privateKey,
-      verifierVersion: "test/1",
-      nonceStore: { async issue() {}, async consume() { return true; } },
-      producer: { async produce() { return artifact; } },
-    })).toThrow("Reality Proof target URL must be an HTTP(S) URL without credentials");
-    expect(() => new RealityProofAttestationService({
-      targetUrl: "https://user:pass@mysticos.example.test/",
-      allowedTargetHosts: ["mysticos.example.test"],
-      privateKey,
-      verifierVersion: "test/1",
-      nonceStore: { async issue() {}, async consume() { return true; } },
-      producer: { async produce() { return artifact; } },
-    })).toThrow("Reality Proof target URL must be an HTTP(S) URL without credentials");
+    expect(
+      () =>
+        new RealityProofAttestationService({
+          targetUrl: "file:///etc/passwd",
+          allowedTargetHosts: ["mysticos.example.test"],
+          privateKey,
+          verifierVersion: "test/1",
+          nonceStore: {
+            async issue() {},
+            async consume() {
+              return true;
+            },
+          },
+          producer: {
+            async produce() {
+              return artifact;
+            },
+          },
+        }),
+    ).toThrow(
+      "Reality Proof target URL must be an HTTP(S) URL without credentials",
+    );
+    expect(
+      () =>
+        new RealityProofAttestationService({
+          targetUrl: "https://user:pass@mysticos.example.test/",
+          allowedTargetHosts: ["mysticos.example.test"],
+          privateKey,
+          verifierVersion: "test/1",
+          nonceStore: {
+            async issue() {},
+            async consume() {
+              return true;
+            },
+          },
+          producer: {
+            async produce() {
+              return artifact;
+            },
+          },
+        }),
+    ).toThrow(
+      "Reality Proof target URL must be an HTTP(S) URL without credentials",
+    );
   });
 });

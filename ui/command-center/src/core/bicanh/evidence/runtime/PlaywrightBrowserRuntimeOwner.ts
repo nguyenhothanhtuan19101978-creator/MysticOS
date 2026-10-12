@@ -43,15 +43,26 @@ export class PlaywrightBrowserRuntimeOwner {
     } catch {
       throw new Error("PLAYWRIGHT_TARGET_URL_INVALID");
     }
-    if (!["http:", "https:"].includes(target.protocol) || target.username || target.password) {
+    if (
+      !["http:", "https:"].includes(target.protocol) ||
+      target.username ||
+      target.password
+    ) {
       throw new Error("PLAYWRIGHT_TARGET_URL_UNSAFE");
     }
     const configuredHosts = this.options.allowedTargetHosts;
     if (!configuredHosts || configuredHosts.length === 0) {
       throw new Error("PLAYWRIGHT_ALLOWED_TARGET_HOSTS_INVALID");
     }
-    const allowedHosts = configuredHosts.map((host) => host.trim().toLowerCase());
-    if (!allowedHosts.length || allowedHosts.some((host) => !host || host.includes("/") || host.includes(":"))) {
+    const allowedHosts = configuredHosts.map((host) =>
+      host.trim().toLowerCase(),
+    );
+    if (
+      !allowedHosts.length ||
+      allowedHosts.some(
+        (host) => !host || host.includes("/") || host.includes(":"),
+      )
+    ) {
       throw new Error("PLAYWRIGHT_ALLOWED_TARGET_HOSTS_INVALID");
     }
     if (!allowedHosts.includes(target.hostname.toLowerCase())) {
@@ -109,20 +120,28 @@ export class PlaywrightBrowserRuntimeOwner {
 
       const page = this.currentPage;
 
-      page.on("pageerror", (_error: Error) => {
+      page.on("pageerror", () => {
         // Page error messages can include target URLs or application data.
         console.error("=== PLAYWRIGHT RUNTIME: PAGE ERROR ===");
       });
 
       page.on("console", (message: ConsoleMessage) => {
         // Console text can contain tokens or target-page secrets; log only type.
-        process.stderr.write(`=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === ${message.type()}\n`);
+        process.stderr.write(
+          `=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === ${message.type()}\n`,
+        );
       });
 
       page.on("requestfailed", (request: Request) => {
         console.error(
           "=== PLAYWRIGHT RUNTIME: REQUEST FAILED ===",
-          (() => { try { return new URL(request.url()).hostname; } catch { return "invalid-url"; } })(),
+          (() => {
+            try {
+              return new URL(request.url()).hostname;
+            } catch {
+              return "invalid-url";
+            }
+          })(),
           "request-failed",
         );
       });
@@ -133,13 +152,21 @@ export class PlaywrightBrowserRuntimeOwner {
 
       page.on("request", (request: Request) => {
         let host = "invalid-url";
-        try { host = new URL(request.url()).hostname; } catch { /* fail-closed route below */ }
+        try {
+          host = new URL(request.url()).hostname;
+        } catch {
+          /* fail-closed route below */
+        }
         console.log("=== PLAYWRIGHT REQUEST ===", request.method(), host);
       });
 
       page.on("response", (response: Response) => {
         let host = "invalid-url";
-        try { host = new URL(response.url()).hostname; } catch { /* ignore malformed diagnostic URL */ }
+        try {
+          host = new URL(response.url()).hostname;
+        } catch {
+          /* ignore malformed diagnostic URL */
+        }
         console.log("=== PLAYWRIGHT RESPONSE ===", response.status(), host);
       });
 
@@ -147,7 +174,9 @@ export class PlaywrightBrowserRuntimeOwner {
         try {
           const requestUrl = new URL(route.request().url());
           const requestHost = requestUrl.hostname.toLowerCase();
-          const isHttpRequest = ["http:", "https:"].includes(requestUrl.protocol);
+          const isHttpRequest = ["http:", "https:"].includes(
+            requestUrl.protocol,
+          );
           const isApprovedHost = allowedHosts.includes(requestHost);
           const preservesTargetScheme =
             target.protocol !== "https:" || requestUrl.protocol === "https:";
@@ -231,7 +260,7 @@ export class PlaywrightBrowserRuntimeOwner {
       if (browser) {
         try {
           await browser.close();
-        } catch (cleanupError) {
+        } catch {
           // Cleanup error text may contain browser or target details.
           console.warn("=== PLAYWRIGHT RUNTIME: STARTUP CLEANUP FAILED ===");
         }
@@ -295,7 +324,7 @@ export class PlaywrightBrowserRuntimeOwner {
         });
 
         console.log("=== PLAYWRIGHT RUNTIME: PAGE CLOSE COMPLETE ===");
-      } catch (error) {
+      } catch {
         console.warn("=== PLAYWRIGHT RUNTIME: PAGE CLOSE FAILED ===");
       }
     }
@@ -314,7 +343,7 @@ export class PlaywrightBrowserRuntimeOwner {
       ]);
 
       console.log("=== PLAYWRIGHT RUNTIME: AFTER BROWSER CLOSE ===");
-    } catch (error) {
+    } catch {
       console.warn("=== PLAYWRIGHT RUNTIME: BROWSER CLOSE FAILED ===");
     }
 

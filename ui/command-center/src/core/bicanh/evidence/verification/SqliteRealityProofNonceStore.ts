@@ -13,7 +13,9 @@ export class SqliteRealityProofNonceStore implements RealityProofNonceStore {
 
   constructor(databasePath: string) {
     if (!databasePath.trim() || databasePath === ":memory:") {
-      throw new Error("Reality Proof nonce store requires a persistent database path");
+      throw new Error(
+        "Reality Proof nonce store requires a persistent database path",
+      );
     }
     this.database = new DatabaseSync(databasePath);
     this.database.exec("PRAGMA journal_mode = WAL");
@@ -37,7 +39,9 @@ export class SqliteRealityProofNonceStore implements RealityProofNonceStore {
     }
     try {
       this.database
-        .prepare("INSERT INTO reality_proof_challenges (nonce, expires_at_ms) VALUES (?, ?)")
+        .prepare(
+          "INSERT INTO reality_proof_challenges (nonce, expires_at_ms) VALUES (?, ?)",
+        )
         .run(nonce, expiresAt);
     } catch {
       // A primary-key collision or storage error must fail closed.
@@ -49,13 +53,17 @@ export class SqliteRealityProofNonceStore implements RealityProofNonceStore {
     if (!nonce || !Number.isSafeInteger(nowMs)) return false;
     // A single conditional UPDATE is atomic in SQLite. Exactly one concurrent
     // caller can transition an unexpired, unused challenge to consumed.
-    const result = this.database.prepare(`
+    const result = this.database
+      .prepare(
+        `
       UPDATE reality_proof_challenges
       SET consumed_at_ms = ?
       WHERE nonce = ?
         AND expires_at_ms > ?
         AND consumed_at_ms IS NULL
-    `).run(nowMs, nonce, nowMs);
+    `,
+      )
+      .run(nowMs, nonce, nowMs);
     return Number(result.changes) === 1;
   }
 

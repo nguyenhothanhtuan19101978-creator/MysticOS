@@ -1,12 +1,8 @@
 ﻿import { describe, expect, it, vi } from "vitest";
 
-import type {
-  BrowserRealityProofArtifact,
-} from "../../../evidence/artifact/BrowserRealityProofArtifactContract";
+import type { BrowserRealityProofArtifact } from "../../../evidence/artifact/BrowserRealityProofArtifactContract";
 
-import {
-  CouncilRealityInspectionHttpProvider,
-} from "../CouncilRealityInspectionHttpProvider";
+import { CouncilRealityInspectionHttpProvider } from "../CouncilRealityInspectionHttpProvider";
 
 describe("Council reality inspection HTTP provider", () => {
   it("requests reality inspection from the Node boundary", async () => {
@@ -44,49 +40,39 @@ describe("Council reality inspection HTTP provider", () => {
       },
     };
 
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValue(
-        new Response(
-          JSON.stringify(artifact),
-          {
-            status: 200,
-            headers: {
-              "Content-Type":
-                "application/json",
-            },
-          },
-        ),
-      );
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(artifact), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }),
+    );
 
-    const provider =
-      new CouncilRealityInspectionHttpProvider();
+    const provider = new CouncilRealityInspectionHttpProvider();
 
-    const result =
-      await provider.inspect();
+    const result = await provider.inspect();
 
     expect(result).toEqual(artifact);
 
     expect(fetchMock).toHaveBeenCalledWith(
-  "http://127.0.0.1:5173/__mysticos/council/reality-inspection",
-  expect.objectContaining({
-    method: "POST",
-  }),
-);
+      "http://127.0.0.1:5173/__mysticos/council/reality-inspection",
+      expect.objectContaining({
+        method: "POST",
+      }),
+    );
 
     fetchMock.mockRestore();
   });
   it("fails closed when Reality Inspection HTTP is unavailable", async () => {
-  vi.spyOn(globalThis, "fetch").mockRejectedValue(
-    new Error("ECONNREFUSED"),
-  );
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("ECONNREFUSED"));
 
-  const provider = new CouncilRealityInspectionHttpProvider();
+    const provider = new CouncilRealityInspectionHttpProvider();
 
-  await expect(provider.inspect()).rejects.toThrow(
-    "Council Reality Inspection HTTP provider unavailable and fallback is disabled.",
-  );
-});
+    await expect(provider.inspect()).rejects.toThrow(
+      "Council Reality Inspection HTTP provider unavailable and fallback is disabled.",
+    );
+  });
   it("rejects synthetic evidence returned by an HTTP 200 response", async () => {
     const syntheticArtifact = {
       kind: "BROWSER_REALITY_PROOF_ARTIFACT",
@@ -183,5 +169,4 @@ describe("Council reality inspection HTTP provider", () => {
       vi.unstubAllEnvs();
     }
   });
-
 });

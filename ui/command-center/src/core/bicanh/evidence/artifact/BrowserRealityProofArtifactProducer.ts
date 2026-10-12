@@ -18,288 +18,200 @@ export interface LiveBrowserRealityProofArtifactProducerOptions {
   readonly allowedTargetHosts: readonly string[];
 }
 
-export class LiveBrowserRealityProofArtifactProducer
-  implements BrowserRealityProofArtifactProducer
-{
+export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityProofArtifactProducer {
   private readonly runtime: PlaywrightBrowserRuntimeOwner;
   private readonly screenshotProvider: PlaywrightBrowserScreenshotProvider;
 
-  private readonly interpreter =
-    new BrowserScreenshotRealityInterpreter();
+  private readonly interpreter = new BrowserScreenshotRealityInterpreter();
 
-  private readonly observer =
-    new BrowserScreenshotRealityObserver();
+  private readonly observer = new BrowserScreenshotRealityObserver();
 
-  private readonly assembler =
-    new BrowserRealityEvidenceAssembler();
+  private readonly assembler = new BrowserRealityEvidenceAssembler();
 
-  private readonly consumer =
-    new BrowserRealityEvidenceConsumer();
+  private readonly consumer = new BrowserRealityEvidenceConsumer();
 
   private readonly artifactBuilder =
     new DefaultBrowserRealityProofArtifactBuilder();
 
-  constructor(
-    options: LiveBrowserRealityProofArtifactProducerOptions,
-  ) {
-    this.runtime =
-      new PlaywrightBrowserRuntimeOwner({
-        targetUrl:
-          options.targetUrl ??
-  process.env.MYSTICOS_REALITY_TARGET_URL ??
-  "http://127.0.0.1:5173/",
-        headless:
-          options.headless ?? true,
-        allowedTargetHosts: options.allowedTargetHosts,
-      });
+  constructor(options: LiveBrowserRealityProofArtifactProducerOptions) {
+    this.runtime = new PlaywrightBrowserRuntimeOwner({
+      targetUrl:
+        options.targetUrl ??
+        process.env.MYSTICOS_REALITY_TARGET_URL ??
+        "http://127.0.0.1:5173/",
+      headless: options.headless ?? true,
+      allowedTargetHosts: options.allowedTargetHosts,
+    });
 
-    this.screenshotProvider =
-      new PlaywrightBrowserScreenshotProvider({
-        runtime: this.runtime,
-      });
+    this.screenshotProvider = new PlaywrightBrowserScreenshotProvider({
+      runtime: this.runtime,
+    });
   }
 
   async produce(): Promise<BrowserRealityProofArtifact> {
-  const startedAt = Date.now();
+    const startedAt = Date.now();
 
-  console.log(
-    "=== REALITY PRODUCER: RUNTIME START ===",
-    {
-      targetHost: (() => { try { return new URL(process.env.MYSTICOS_REALITY_TARGET_URL ?? "http://127.0.0.1:5173/").hostname; } catch { return "invalid-url"; } })(),
-      elapsedMs:
-        Date.now() - startedAt,
-    },
-  );
+    console.log("=== REALITY PRODUCER: RUNTIME START ===", {
+      targetHost: (() => {
+        try {
+          return new URL(
+            process.env.MYSTICOS_REALITY_TARGET_URL ?? "http://127.0.0.1:5173/",
+          ).hostname;
+        } catch {
+          return "invalid-url";
+        }
+      })(),
+      elapsedMs: Date.now() - startedAt,
+    });
 
-  await this.runtime.start();
+    await this.runtime.start();
 
-  console.log(
-    "=== REALITY PRODUCER: RUNTIME START COMPLETE ===",
-    {
-      elapsedMs:
-        Date.now() - startedAt,
-    },
-  );
+    console.log("=== REALITY PRODUCER: RUNTIME START COMPLETE ===", {
+      elapsedMs: Date.now() - startedAt,
+    });
 
-  try {
-    console.log(
-      "=== REALITY PRODUCER: SURFACE WAIT START ===",
-      {
-        elapsedMs:
-          Date.now() - startedAt,
-      },
-    );
+    try {
+      console.log("=== REALITY PRODUCER: SURFACE WAIT START ===", {
+        elapsedMs: Date.now() - startedAt,
+      });
 
-    await this.screenshotProvider.waitForRenderableSurface();
+      await this.screenshotProvider.waitForRenderableSurface();
 
-    console.log(
-      "=== REALITY PRODUCER: SURFACE WAIT COMPLETE ===",
-      {
-        elapsedMs:
-          Date.now() - startedAt,
-      },
-    );
+      console.log("=== REALITY PRODUCER: SURFACE WAIT COMPLETE ===", {
+        elapsedMs: Date.now() - startedAt,
+      });
 
-    console.log(
-      "=== REALITY PRODUCER: SCREENSHOT START ===",
-      {
-        elapsedMs:
-          Date.now() - startedAt,
-      },
-    );
+      console.log("=== REALITY PRODUCER: SCREENSHOT START ===", {
+        elapsedMs: Date.now() - startedAt,
+      });
 
-    const screenshot =
-      await this.screenshotProvider.capture();
+      const screenshot = await this.screenshotProvider.capture();
 
-    console.log(
-      "=== REALITY PRODUCER: SCREENSHOT COMPLETE ===",
-      {
-        elapsedMs:
-          Date.now() - startedAt,
-      },
-    );
+      console.log("=== REALITY PRODUCER: SCREENSHOT COMPLETE ===", {
+        elapsedMs: Date.now() - startedAt,
+      });
 
-    console.log(
-      "=== REALITY PRODUCER: CONTENT START ===",
-      {
-        elapsedMs:
-          Date.now() - startedAt,
-      },
-    );
+      console.log("=== REALITY PRODUCER: CONTENT START ===", {
+        elapsedMs: Date.now() - startedAt,
+      });
 
-    const content =
-      await this.screenshotProvider.captureContent();
-console.log(
-  "=== REALITY PRODUCER: RUNTIME EVIDENCE START ===",
-  {
-    elapsedMs:
-      Date.now() - startedAt,
-  },
-);
+      const content = await this.screenshotProvider.captureContent();
+      console.log("=== REALITY PRODUCER: RUNTIME EVIDENCE START ===", {
+        elapsedMs: Date.now() - startedAt,
+      });
 
-const runtimeEvidence =
-  await this.screenshotProvider.captureRuntime();
+      const runtimeEvidence = await this.screenshotProvider.captureRuntime();
 
-console.log(
-  "=== REALITY PRODUCER: RUNTIME EVIDENCE COMPLETE ===",
-  {
-    elapsedMs:
-      Date.now() - startedAt,
-  },
-);
+      console.log("=== REALITY PRODUCER: RUNTIME EVIDENCE COMPLETE ===", {
+        elapsedMs: Date.now() - startedAt,
+      });
 
-const screenshotEvidence: ScreenshotEvidence = {
-  kind: "screenshot",
+      const screenshotEvidence: ScreenshotEvidence = {
+        kind: "screenshot",
 
-  imageData:
-    screenshot.imageData,
+        imageData: screenshot.imageData,
 
-  mimeType:
-    screenshot.mimeType,
+        mimeType: screenshot.mimeType,
 
-  capturedAt:
-    screenshot.capturedAt,
+        capturedAt: screenshot.capturedAt,
 
-  source: {
-    url:
-      screenshot.url,
+        source: {
+          url: screenshot.url,
 
-    route:
-      new URL(screenshot.url).pathname,
+          route: new URL(screenshot.url).pathname,
 
-    title:
-      screenshot.title,
-  },
+          title: screenshot.title,
+        },
 
-  viewport: {
-    width:
-      screenshot.viewport.width,
+        viewport: {
+          width: screenshot.viewport.width,
 
-    height:
-      screenshot.viewport.height,
+          height: screenshot.viewport.height,
 
-    devicePixelRatio: 1,
-  },
-};
+          devicePixelRatio: 1,
+        },
+      };
 
-const realityEvidence: RealityEvidence = {
-  kind: "REALITY_EVIDENCE",
+      const realityEvidence: RealityEvidence = {
+        kind: "REALITY_EVIDENCE",
 
-  capturedAt:
-    new Date().toISOString(),
+        capturedAt: new Date().toISOString(),
 
-  screenshot:
-    screenshotEvidence,
+        screenshot: screenshotEvidence,
 
-  content,
+        content,
 
-  runtime:
-    runtimeEvidence,
-};
-    console.log(
-      "=== REALITY PRODUCER: CONTENT COMPLETE ===",
-      {
-        elapsedMs:
-          Date.now() - startedAt,
-      },
-    );
+        runtime: runtimeEvidence,
+      };
+      console.log("=== REALITY PRODUCER: CONTENT COMPLETE ===", {
+        elapsedMs: Date.now() - startedAt,
+      });
 
-    const interpretation =
-  this.interpreter.interpret({
-    imageData:
-      realityEvidence.screenshot.imageData,
+      const interpretation = this.interpreter.interpret({
+        imageData: realityEvidence.screenshot.imageData,
 
-    mimeType:
-      "image/png",
+        mimeType: "image/png",
 
-    url:
-      realityEvidence.screenshot.source.url,
+        url: realityEvidence.screenshot.source.url,
 
-    title:
-      realityEvidence.screenshot.source.title,
+        title: realityEvidence.screenshot.source.title,
 
-    capturedAt:
-      realityEvidence.screenshot.capturedAt,
+        capturedAt: realityEvidence.screenshot.capturedAt,
 
-    viewport: {
-      width:
-        realityEvidence.screenshot.viewport.width,
+        viewport: {
+          width: realityEvidence.screenshot.viewport.width,
 
-      height:
-        realityEvidence.screenshot.viewport.height,
-    },
-  });
-    const observation =
-      this.observer.observe({
+          height: realityEvidence.screenshot.viewport.height,
+        },
+      });
+      const observation = this.observer.observe({
         interpretation,
       });
 
-    const assembly =
-      this.assembler.assemble({
+      const assembly = this.assembler.assemble({
         interpretation,
         observation,
       });
 
-    const record =
-      this.consumer.consume(assembly);
+      const record = this.consumer.consume(assembly);
 
-    return this.artifactBuilder.build({
-      proofId:
-        `browser-reality-${Date.now()}`,
+      return this.artifactBuilder.build({
+        proofId: `browser-reality-${Date.now()}`,
 
-      url:
-        record.url,
+        url: record.url,
 
-      title:
-        record.title,
+        title: record.title,
 
-      capturedAt:
-        record.capturedAt,
+        capturedAt: record.capturedAt,
 
-      content: {
-        visibleText:
-          content.visibleText,
+        content: {
+          visibleText: content.visibleText,
 
-        headings:
-          content.headings,
+          headings: content.headings,
 
-        counts:
-          content.counts,
-      },
+          counts: content.counts,
+        },
 
-      viewport:
-        record.viewport,
+        viewport: record.viewport,
 
-      signals:
-        observation.signals,
+        signals: observation.signals,
 
-      screenshotPresent:
-        interpretation.imagePresent,
+        screenshotPresent: interpretation.imagePresent,
 
-      pngSignatureValid:
-        interpretation.pngSignatureValid,
+        pngSignatureValid: interpretation.pngSignatureValid,
 
-      viewportValid:
-        interpretation.viewportValid,
+        viewportValid: interpretation.viewportValid,
 
-      browserRealityReachable:
-        interpretation.browserRealityReachable,
+        browserRealityReachable: interpretation.browserRealityReachable,
 
-      evidenceAccepted:
-        record.accepted,
-    });
-  } finally {
-  console.log(
-    "=== REALITY PRODUCER: RUNTIME STOP START ===",
-  );
+        evidenceAccepted: record.accepted,
+      });
+    } finally {
+      console.log("=== REALITY PRODUCER: RUNTIME STOP START ===");
 
-  await this.runtime.stop();
+      await this.runtime.stop();
 
-  console.log(
-    "=== REALITY PRODUCER: RUNTIME STOP COMPLETE ===",
-  );
+      console.log("=== REALITY PRODUCER: RUNTIME STOP COMPLETE ===");
+    }
+  }
 }
-}
-}
-
-

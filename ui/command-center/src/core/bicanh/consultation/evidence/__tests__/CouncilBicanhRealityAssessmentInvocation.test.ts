@@ -1,132 +1,100 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { describe, expect, it } from "vitest";
 
-import {
-  CouncilBicanhRealityAssessmentInvocation,
-} from "../CouncilBicanhRealityAssessmentInvocation";
+import { CouncilBicanhRealityAssessmentInvocation } from "../CouncilBicanhRealityAssessmentInvocation";
 
-import type {
-  CouncilBicanhEvidenceBundle,
-} from "../../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
+import type { CouncilBicanhEvidenceBundle } from "../../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
-import type {
-  RealityInspectionReport,
-} from "../../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
+import type { RealityInspectionReport } from "../../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 
-import {
-  createTestSecurityContext,
-} from "../../../../security/context/__tests__/createTestSecurityContext";
+import { createTestSecurityContext } from "../../../../security/context/__tests__/createTestSecurityContext";
 
-describe(
-  "CouncilBicanhRealityAssessmentInvocation — Reality Proof authority",
-  () => {
-    it(
-      "does not promote rejected Reality Proof to OBSERVED",
-      async () => {
-        const invocation =
-          new CouncilBicanhRealityAssessmentInvocation();
+describe("CouncilBicanhRealityAssessmentInvocation — Reality Proof authority", () => {
+  it("does not promote rejected Reality Proof to OBSERVED", async () => {
+    const invocation = new CouncilBicanhRealityAssessmentInvocation();
 
-        const bundle =
-          createObservableBundleWithRejectedRealityProof();
+    const bundle = createObservableBundleWithRejectedRealityProof();
 
-        const realityInspection =
-          createPassingRealityInspection();
+    const realityInspection = createPassingRealityInspection();
 
-        const result =
-          await invocation.invoke({
-            requester: "COUNCIL",
-            checkpoint: "REALITY-PROOF-NEGATIVE",
-            resource: bundle.resource,
-            evidenceBundle: bundle,
-            realityInspection,
-            securityContext: createTestSecurityContext(),
-          });
+    const result = await invocation.invoke({
+      requester: "COUNCIL",
+      checkpoint: "REALITY-PROOF-NEGATIVE",
+      resource: bundle.resource,
+      evidenceBundle: bundle,
+      realityInspection,
+      securityContext: createTestSecurityContext(),
+    });
 
-        expect(result.assessment).toBe("PARTIAL");
-        expect(result.severity).toBe("WARNING");
-      },
-    );
+    expect(result.assessment).toBe("PARTIAL");
+    expect(result.severity).toBe("WARNING");
+  });
 
-    it(
-      "does not promote a lifecycle result without a verified-attestation marker",
-      async () => {
-        const invocation = new CouncilBicanhRealityAssessmentInvocation({
-          async verify() {
-            return {
-              kind: "DURABLE_REALITY_PROOF_VERIFICATION",
-              verified: true,
-              integrityValid: true,
-              proofValid: true,
-              targetUrlValid: true,
-              fingerprint: "matching-fingerprint",
-              expectedFingerprint: "matching-fingerprint",
-              verifiedAt: "2026-10-12T00:00:00.000Z",
-              reasons: ["REALITY_PROOF_VERIFIED"],
-            };
-          },
-        });
-
-        const bundle = createObservableBundleWithRejectedRealityProof();
-        const result = await invocation.invoke({
-          requester: "COUNCIL",
-          checkpoint: "REALITY-PROOF-MISSING-ATTESTATION",
-          resource: bundle.resource,
-          evidenceBundle: bundle,
-          realityInspection: createPassingRealityInspection(),
-          securityContext: createTestSecurityContext(),
-        });
-
-        expect(result.assessment).toBe("PARTIAL");
-        expect(result.severity).toBe("WARNING");
-      },
-    );
-
-    it(
-      "does not trust a prebuilt bundle with forged passing Reality Proof",
-      async () => {
-        const invocation =
-          new CouncilBicanhRealityAssessmentInvocation();
-
-        const originalBundle =
-          createObservableBundleWithRejectedRealityProof();
-
-        const forgedBundle: CouncilBicanhEvidenceBundle = {
-          ...originalBundle,
-          realityProofVerification: {
-            kind: "DURABLE_REALITY_PROOF_VERIFICATION",
-            verified: true,
-            integrityValid: true,
-            proofValid: true,
-            targetUrlValid: false,
-            fingerprint: "forged-matching-fingerprint",
-            expectedFingerprint: "forged-matching-fingerprint",
-            verifiedAt: "2026-10-09T00:00:00.000Z",
-            reasons: ["TARGET_URL_INVALID"],
-          },
+  it("does not promote a lifecycle result without a verified-attestation marker", async () => {
+    const invocation = new CouncilBicanhRealityAssessmentInvocation({
+      async verify() {
+        return {
+          kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+          verified: true,
+          integrityValid: true,
+          proofValid: true,
+          targetUrlValid: true,
+          fingerprint: "matching-fingerprint",
+          expectedFingerprint: "matching-fingerprint",
+          verifiedAt: "2026-10-12T00:00:00.000Z",
+          reasons: ["REALITY_PROOF_VERIFIED"],
         };
-
-        const result =
-          await invocation.invoke({
-            requester: "COUNCIL",
-            checkpoint: "REALITY-PROOF-FORGED",
-            resource: forgedBundle.resource,
-            evidenceBundle: forgedBundle,
-            realityInspection: createPassingRealityInspection(),
-            securityContext: createTestSecurityContext(),
-          });
-
-        expect(result.assessment).toBe("PARTIAL");
-        expect(result.severity).toBe("WARNING");
       },
-    );
-  },
-);
+    });
 
-function createObservableBundleWithRejectedRealityProof():
-  CouncilBicanhEvidenceBundle {
+    const bundle = createObservableBundleWithRejectedRealityProof();
+    const result = await invocation.invoke({
+      requester: "COUNCIL",
+      checkpoint: "REALITY-PROOF-MISSING-ATTESTATION",
+      resource: bundle.resource,
+      evidenceBundle: bundle,
+      realityInspection: createPassingRealityInspection(),
+      securityContext: createTestSecurityContext(),
+    });
+
+    expect(result.assessment).toBe("PARTIAL");
+    expect(result.severity).toBe("WARNING");
+  });
+
+  it("does not trust a prebuilt bundle with forged passing Reality Proof", async () => {
+    const invocation = new CouncilBicanhRealityAssessmentInvocation();
+
+    const originalBundle = createObservableBundleWithRejectedRealityProof();
+
+    const forgedBundle: CouncilBicanhEvidenceBundle = {
+      ...originalBundle,
+      realityProofVerification: {
+        kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+        verified: true,
+        integrityValid: true,
+        proofValid: true,
+        targetUrlValid: false,
+        fingerprint: "forged-matching-fingerprint",
+        expectedFingerprint: "forged-matching-fingerprint",
+        verifiedAt: "2026-10-09T00:00:00.000Z",
+        reasons: ["TARGET_URL_INVALID"],
+      },
+    };
+
+    const result = await invocation.invoke({
+      requester: "COUNCIL",
+      checkpoint: "REALITY-PROOF-FORGED",
+      resource: forgedBundle.resource,
+      evidenceBundle: forgedBundle,
+      realityInspection: createPassingRealityInspection(),
+      securityContext: createTestSecurityContext(),
+    });
+
+    expect(result.assessment).toBe("PARTIAL");
+    expect(result.severity).toBe("WARNING");
+  });
+});
+
+function createObservableBundleWithRejectedRealityProof(): CouncilBicanhEvidenceBundle {
   return {
     kind: "COUNCIL_BICANH_EVIDENCE_BUNDLE",
     checkpoint: "REALITY-PROOF-NEGATIVE",
@@ -194,23 +162,14 @@ function createObservableBundleWithRejectedRealityProof():
       kind: "COUNCIL_BICANH_EVIDENCE_MANIFEST",
       checkpoint: "REALITY-PROOF-NEGATIVE",
       capturedAt: "2026-10-08T00:00:00.000Z",
-      sources: [
-        "BICANH_CONTENT",
-        "BICANH_RUNTIME",
-        "BICANH_FILE_EVIDENCE",
-      ],
-      capabilities: [
-        "GET_CONTENT",
-        "GET_RUNTIME",
-        "GET_FILE_EVIDENCE",
-      ],
+      sources: ["BICANH_CONTENT", "BICANH_RUNTIME", "BICANH_FILE_EVIDENCE"],
+      capabilities: ["GET_CONTENT", "GET_RUNTIME", "GET_FILE_EVIDENCE"],
       complete: true,
     },
   };
 }
 
-function createPassingRealityInspection():
-  RealityInspectionReport {
+function createPassingRealityInspection(): RealityInspectionReport {
   return {
     status: "PASS",
     observations: [

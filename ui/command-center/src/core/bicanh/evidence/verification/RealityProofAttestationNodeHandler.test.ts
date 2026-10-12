@@ -5,7 +5,12 @@ import { RealityProofAttestationNodeHandler } from "./RealityProofAttestationNod
 
 const ACCESS_TOKEN = "x".repeat(48);
 
-function request(options: { method?: string; url?: string; authorization?: string; body?: string }) {
+function request(options: {
+  method?: string;
+  url?: string;
+  authorization?: string;
+  body?: string;
+}) {
   const req = Readable.from(
     options.body ? [options.body] : [],
   ) as unknown as IncomingMessage;
@@ -18,16 +23,25 @@ function request(options: { method?: string; url?: string; authorization?: strin
 function response() {
   const headers = new Map<string, string>();
   return {
-    statusCode: 200, body: "", headers,
-    setHeader(name: string, value: string) { headers.set(name.toLowerCase(), value); },
-    end(value: string) { this.body = value; },
+    statusCode: 200,
+    body: "",
+    headers,
+    setHeader(name: string, value: string) {
+      headers.set(name.toLowerCase(), value);
+    },
+    end(value: string) {
+      this.body = value;
+    },
   };
 }
 
 describe("RealityProofAttestationNodeHandler", () => {
   it("rejects missing authorization before issuing a challenge", async () => {
     const service = { issueChallenge: vi.fn(), captureAndAttest: vi.fn() };
-    const handler = new RealityProofAttestationNodeHandler(service as never, ACCESS_TOKEN);
+    const handler = new RealityProofAttestationNodeHandler(
+      service as never,
+      ACCESS_TOKEN,
+    );
     const res = response();
     await handler.handle(request({}), res as never);
     expect(res.statusCode).toBe(401);
@@ -37,9 +51,15 @@ describe("RealityProofAttestationNodeHandler", () => {
 
   it("rejects an invalid bearer token", async () => {
     const service = { issueChallenge: vi.fn(), captureAndAttest: vi.fn() };
-    const handler = new RealityProofAttestationNodeHandler(service as never, ACCESS_TOKEN);
+    const handler = new RealityProofAttestationNodeHandler(
+      service as never,
+      ACCESS_TOKEN,
+    );
     const res = response();
-    await handler.handle(request({ authorization: "Bearer wrong" }), res as never);
+    await handler.handle(
+      request({ authorization: "Bearer wrong" }),
+      res as never,
+    );
     expect(res.statusCode).toBe(401);
     expect(service.issueChallenge).not.toHaveBeenCalled();
   });
@@ -47,21 +67,33 @@ describe("RealityProofAttestationNodeHandler", () => {
   it("issues a challenge only for an authenticated POST", async () => {
     const service = {
       issueChallenge: vi.fn(async () => ({
-        kind: "MYSTICOS_REALITY_PROOF_CHALLENGE", version: 1, nonce: "fresh-nonce",
-        targetUrl: "https://mysticos.example.test/", expiresAt: "2026-10-12T10:00:30.000Z",
+        kind: "MYSTICOS_REALITY_PROOF_CHALLENGE",
+        version: 1,
+        nonce: "fresh-nonce",
+        targetUrl: "https://mysticos.example.test/",
+        expiresAt: "2026-10-12T10:00:30.000Z",
       })),
       captureAndAttest: vi.fn(),
     };
-    const handler = new RealityProofAttestationNodeHandler(service as never, ACCESS_TOKEN);
+    const handler = new RealityProofAttestationNodeHandler(
+      service as never,
+      ACCESS_TOKEN,
+    );
     const res = response();
-    await handler.handle(request({ authorization: `Bearer ${ACCESS_TOKEN}` }), res as never);
+    await handler.handle(
+      request({ authorization: `Bearer ${ACCESS_TOKEN}` }),
+      res as never,
+    );
     expect(res.statusCode).toBe(201);
     expect(JSON.parse(res.body).nonce).toBe("fresh-nonce");
     expect(service.issueChallenge).toHaveBeenCalledTimes(1);
   });
 
   it("rejects too-short configured access tokens", () => {
-    expect(() => new RealityProofAttestationNodeHandler({} as never, "short"))
-      .toThrow("Reality Proof handler access token must be at least 32 characters");
+    expect(
+      () => new RealityProofAttestationNodeHandler({} as never, "short"),
+    ).toThrow(
+      "Reality Proof handler access token must be at least 32 characters",
+    );
   });
 });

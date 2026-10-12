@@ -3,8 +3,7 @@ import type {
   RealityProofChallenge,
 } from "./RealityProofAttestationService.js";
 
-const DEFAULT_BASE_URL =
-  "http://127.0.0.1:5174/__mysticos/reality-proof";
+const DEFAULT_BASE_URL = "http://127.0.0.1:5174/__mysticos/reality-proof";
 const MAX_RESPONSE_BYTES = 1024 * 1024;
 
 export interface HttpRealityProofAttestationExchangeOptions {
@@ -44,7 +43,9 @@ function parseAttestedResult(value: unknown): RealityProofAttestedResult {
     !isRecord(value.attestation.payload) ||
     typeof value.attestation.signature !== "string"
   ) {
-    throw new Error("Reality Proof verifier returned an invalid attestation envelope");
+    throw new Error(
+      "Reality Proof verifier returned an invalid attestation envelope",
+    );
   }
 
   return value as unknown as RealityProofAttestedResult;
@@ -67,7 +68,9 @@ async function readBoundedText(response: Response): Promise<string> {
       totalBytes += part.value.byteLength;
       if (totalBytes > MAX_RESPONSE_BYTES) {
         await reader.cancel();
-        throw new Error("Reality Proof verifier response exceeded the size limit");
+        throw new Error(
+          "Reality Proof verifier response exceeded the size limit",
+        );
       }
 
       chunks.push(part.value);
@@ -100,7 +103,9 @@ export class HttpRealityProofAttestationExchange {
   constructor(options: HttpRealityProofAttestationExchangeOptions) {
     const accessToken = options.accessToken.trim();
     if (accessToken.length < 32) {
-      throw new Error("Reality Proof verifier access token must be at least 32 characters");
+      throw new Error(
+        "Reality Proof verifier access token must be at least 32 characters",
+      );
     }
 
     const requestTimeoutMs = options.requestTimeoutMs ?? 45_000;
@@ -109,12 +114,18 @@ export class HttpRealityProofAttestationExchange {
       requestTimeoutMs < 1_000 ||
       requestTimeoutMs > 120_000
     ) {
-      throw new Error("Reality Proof verifier timeout must be between 1000 and 120000 ms");
+      throw new Error(
+        "Reality Proof verifier timeout must be between 1000 and 120000 ms",
+      );
     }
 
     let base: URL;
     try {
-      base = new URL(options.baseUrl ?? process.env.MYSTICOS_REALITY_VERIFIER_URL ?? DEFAULT_BASE_URL);
+      base = new URL(
+        options.baseUrl ??
+          process.env.MYSTICOS_REALITY_VERIFIER_URL ??
+          DEFAULT_BASE_URL,
+      );
     } catch {
       throw new Error("Reality Proof verifier URL is invalid");
     }
@@ -128,7 +139,9 @@ export class HttpRealityProofAttestationExchange {
       base.hash.length > 0 ||
       pathname !== "/__mysticos/reality-proof"
     ) {
-      throw new Error("Reality Proof verifier URL must use the fixed verifier endpoint without credentials, query, or fragment");
+      throw new Error(
+        "Reality Proof verifier URL must use the fixed verifier endpoint without credentials, query, or fragment",
+      );
     }
 
     const host = base.hostname.toLowerCase();
@@ -150,7 +163,11 @@ export class HttpRealityProofAttestationExchange {
   }
 
   async captureAndAttest(nonce: string): Promise<RealityProofAttestedResult> {
-    if (typeof nonce !== "string" || nonce.trim().length === 0 || nonce.length > 256) {
+    if (
+      typeof nonce !== "string" ||
+      nonce.trim().length === 0 ||
+      nonce.length > 256
+    ) {
       throw new Error("Reality Proof challenge nonce is malformed");
     }
 
@@ -158,22 +175,28 @@ export class HttpRealityProofAttestationExchange {
     return parseAttestedResult(response);
   }
 
-  private async post(path: "/challenge" | "/attest", body?: { readonly nonce: string }): Promise<unknown> {
+  private async post(
+    path: "/challenge" | "/attest",
+    body?: { readonly nonce: string },
+  ): Promise<unknown> {
     let response: Response;
     try {
-      response = await this.fetchImpl(new URL(path.slice(1), this.baseUrl + "/"), {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${this.accessToken}`,
-          Accept: "application/json",
-          "Cache-Control": "no-store",
-          ...(body ? { "Content-Type": "application/json" } : {}),
+      response = await this.fetchImpl(
+        new URL(path.slice(1), this.baseUrl + "/"),
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${this.accessToken}`,
+            Accept: "application/json",
+            "Cache-Control": "no-store",
+            ...(body ? { "Content-Type": "application/json" } : {}),
+          },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+          cache: "no-store",
+          redirect: "error",
+          signal: AbortSignal.timeout(this.requestTimeoutMs),
         },
-        ...(body ? { body: JSON.stringify(body) } : {}),
-        cache: "no-store",
-        redirect: "error",
-        signal: AbortSignal.timeout(this.requestTimeoutMs),
-      });
+      );
     } catch {
       throw new Error("Reality Proof verifier request failed");
     }
@@ -185,10 +208,13 @@ export class HttpRealityProofAttestationExchange {
       } catch {
         // Ignore cleanup errors; never surface remote body text.
       }
-      throw new Error(`Reality Proof verifier request returned HTTP ${response.status}`);
+      throw new Error(
+        `Reality Proof verifier request returned HTTP ${response.status}`,
+      );
     }
 
-    const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+    const contentType =
+      response.headers.get("content-type")?.toLowerCase() ?? "";
     if (!contentType.startsWith("application/json")) {
       try {
         await response.body?.cancel();
@@ -203,7 +229,9 @@ export class HttpRealityProofAttestationExchange {
       text = await readBoundedText(response);
       return JSON.parse(text) as unknown;
     } catch {
-      throw new Error("Reality Proof verifier returned malformed or oversized JSON");
+      throw new Error(
+        "Reality Proof verifier returned malformed or oversized JSON",
+      );
     }
   }
 }

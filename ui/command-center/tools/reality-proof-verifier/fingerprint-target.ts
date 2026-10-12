@@ -31,7 +31,9 @@ try {
     target.username.length > 0 ||
     target.password.length > 0
   ) {
-    fail("Expected target URL must be HTTP(S) and must not contain credentials.");
+    fail(
+      "Expected target URL must be HTTP(S) and must not contain credentials.",
+    );
   }
 } catch {
   fail("Expected target URL must be a valid HTTP(S) URL.");

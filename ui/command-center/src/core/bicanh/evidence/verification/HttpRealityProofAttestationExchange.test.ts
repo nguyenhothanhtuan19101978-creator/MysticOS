@@ -41,9 +41,9 @@ const attestedResult = {
 
 describe("HttpRealityProofAttestationExchange", () => {
   it("posts to the fixed challenge route with no-store and server-side bearer auth", async () => {
-    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(
-      jsonResponse(challenge, 201),
-    );
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(challenge, 201));
     const exchange = new HttpRealityProofAttestationExchange({
       baseUrl: BASE_URL,
       accessToken: TOKEN,
@@ -57,15 +57,17 @@ describe("HttpRealityProofAttestationExchange", () => {
     expect(init?.method).toBe("POST");
     expect(init?.redirect).toBe("error");
     expect(init?.cache).toBe("no-store");
-    expect(new Headers(init?.headers).get("authorization")).toBe(`Bearer ${TOKEN}`);
+    expect(new Headers(init?.headers).get("authorization")).toBe(
+      `Bearer ${TOKEN}`,
+    );
     expect(new Headers(init?.headers).get("cache-control")).toBe("no-store");
     expect(init?.body).toBeUndefined();
   });
 
   it("posts only the supplied nonce to the fixed attest route", async () => {
-    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(
-      jsonResponse(attestedResult, 200),
-    );
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(attestedResult, 200));
     const exchange = new HttpRealityProofAttestationExchange({
       baseUrl: BASE_URL,
       accessToken: TOKEN,
@@ -80,7 +82,9 @@ describe("HttpRealityProofAttestationExchange", () => {
     expect(String(requestedUrl)).toBe(`${BASE_URL}/attest`);
     expect(init?.method).toBe("POST");
     expect(JSON.parse(String(init?.body))).toEqual({ nonce: challenge.nonce });
-    expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
+    expect(new Headers(init?.headers).get("content-type")).toBe(
+      "application/json",
+    );
   });
 
   it("rejects non-loopback HTTP endpoints to avoid sending the token in cleartext", () => {
@@ -98,11 +102,14 @@ describe("HttpRealityProofAttestationExchange", () => {
     expect(
       () =>
         new HttpRealityProofAttestationExchange({
-          baseUrl: "https://user:password@verifier.example.test/__mysticos/reality-proof",
+          baseUrl:
+            "https://user:password@verifier.example.test/__mysticos/reality-proof",
           accessToken: TOKEN,
           fetchImpl: fetch,
         }),
-    ).toThrow("Reality Proof verifier URL must use the fixed verifier endpoint");
+    ).toThrow(
+      "Reality Proof verifier URL must use the fixed verifier endpoint",
+    );
 
     expect(
       () =>
@@ -111,7 +118,9 @@ describe("HttpRealityProofAttestationExchange", () => {
           accessToken: TOKEN,
           fetchImpl: fetch,
         }),
-    ).toThrow("Reality Proof verifier URL must use the fixed verifier endpoint");
+    ).toThrow(
+      "Reality Proof verifier URL must use the fixed verifier endpoint",
+    );
 
     expect(
       () =>
@@ -120,13 +129,15 @@ describe("HttpRealityProofAttestationExchange", () => {
           accessToken: "too-short",
           fetchImpl: fetch,
         }),
-    ).toThrow("Reality Proof verifier access token must be at least 32 characters");
+    ).toThrow(
+      "Reality Proof verifier access token must be at least 32 characters",
+    );
   });
 
   it("rejects malformed challenge responses", async () => {
-    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(
-      jsonResponse({ ...challenge, nonce: "" }, 201),
-    );
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse({ ...challenge, nonce: "" }, 201));
     const exchange = new HttpRealityProofAttestationExchange({
       baseUrl: BASE_URL,
       accessToken: TOKEN,

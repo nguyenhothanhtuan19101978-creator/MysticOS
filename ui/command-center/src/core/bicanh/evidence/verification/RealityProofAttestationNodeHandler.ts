@@ -8,12 +8,11 @@ export class RealityProofAttestationNodeHandler {
   private readonly service: RealityProofAttestationService;
   private readonly accessToken: string;
 
-  constructor(
-    service: RealityProofAttestationService,
-    accessToken: string,
-  ) {
+  constructor(service: RealityProofAttestationService, accessToken: string) {
     if (accessToken.length < 32) {
-      throw new Error("Reality Proof handler access token must be at least 32 characters");
+      throw new Error(
+        "Reality Proof handler access token must be at least 32 characters",
+      );
     }
 
     this.service = service;
@@ -39,7 +38,9 @@ export class RealityProofAttestationNodeHandler {
       try {
         this.respond(res, 201, await this.service.issueChallenge());
       } catch {
-        this.respond(res, 503, { error: "Reality Proof challenge issuance failed" });
+        this.respond(res, 503, {
+          error: "Reality Proof challenge issuance failed",
+        });
       }
       return;
     }
@@ -49,7 +50,9 @@ export class RealityProofAttestationNodeHandler {
       try {
         body = await this.readJson(req);
       } catch {
-        this.respond(res, 400, { error: "Malformed or oversized JSON request" });
+        this.respond(res, 400, {
+          error: "Malformed or oversized JSON request",
+        });
         return;
       }
 
@@ -81,7 +84,9 @@ export class RealityProofAttestationNodeHandler {
     if (!header?.startsWith("Bearer ")) return false;
     const supplied = Buffer.from(header.slice(7), "utf8");
     const expected = Buffer.from(this.accessToken, "utf8");
-    return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+    return (
+      supplied.length === expected.length && timingSafeEqual(supplied, expected)
+    );
   }
 
   private async readJson(req: IncomingMessage): Promise<unknown> {

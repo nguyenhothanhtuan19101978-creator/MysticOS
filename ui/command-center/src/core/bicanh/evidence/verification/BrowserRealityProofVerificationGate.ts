@@ -1,41 +1,22 @@
-
 import type {
   BrowserRealityProofVerificationGate,
   BrowserRealityProofVerificationInput,
   BrowserRealityProofVerificationResult,
 } from "./BrowserRealityProofVerificationContract";
 
-import type {
-  BrowserRealityProofArtifact,
-} from "../artifact/BrowserRealityProofArtifactContract";
+import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
 
-import {
-  Sha256BrowserRealityProofTargetFingerprint,
-} from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint";
+import { Sha256BrowserRealityProofTargetFingerprint } from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint";
 
-function isRecord(
-  value: unknown,
-): value is Record<string, unknown> {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value)
-  );
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isNonNegativeInteger(
-  value: unknown,
-): value is number {
-  return (
-    typeof value === "number" &&
-    Number.isSafeInteger(value) &&
-    value >= 0
-  );
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
-function parseHttpUrl(
-  value: unknown,
-): URL | null {
+function parseHttpUrl(value: unknown): URL | null {
   if (typeof value !== "string" || value.trim().length === 0) {
     return null;
   }
@@ -44,8 +25,7 @@ function parseHttpUrl(
     const parsed = new URL(value);
 
     if (
-      (parsed.protocol !== "http:" &&
-        parsed.protocol !== "https:") ||
+      (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
       parsed.hostname.length === 0
     ) {
       return null;
@@ -71,9 +51,7 @@ function isExpectedTargetUrl(
   return actual.href === expected.href;
 }
 
-function isProofArtifact(
-  value: unknown,
-): value is BrowserRealityProofArtifact {
+function isProofArtifact(value: unknown): value is BrowserRealityProofArtifact {
   if (
     !isRecord(value) ||
     !isRecord(value.content) ||
@@ -125,25 +103,18 @@ function isProofArtifact(
     validTimestamp &&
     typeof content.visibleText === "string" &&
     Array.isArray(content.headings) &&
-    content.headings.every(
-      (heading) => typeof heading === "string",
-    ) &&
-
-isNonNegativeInteger(counts["headings"]) &&
-isNonNegativeInteger(counts["interactive"]) &&
-isNonNegativeInteger(counts["totalElements"]) &&
+    content.headings.every((heading) => typeof heading === "string") &&
+    isNonNegativeInteger(counts["headings"]) &&
+    isNonNegativeInteger(counts["interactive"]) &&
+    isNonNegativeInteger(counts["totalElements"]) &&
     positiveViewport &&
     Array.isArray(value.signals) &&
-    value.signals.every(
-      (signal) => typeof signal === "string",
-    ) &&
+    value.signals.every((signal) => typeof signal === "string") &&
     proofFlags.every((flag) => flag === true)
   );
 }
 
-export class DefaultBrowserRealityProofVerificationGate
-  implements BrowserRealityProofVerificationGate
-{
+export class DefaultBrowserRealityProofVerificationGate implements BrowserRealityProofVerificationGate {
   private readonly fingerprintAuthority =
     new Sha256BrowserRealityProofTargetFingerprint();
 
@@ -167,10 +138,9 @@ export class DefaultBrowserRealityProofVerificationGate
     // Fingerprint integrity and proof validity are independent checks.
     if (isRecord(input.artifact)) {
       try {
-        const actualFingerprint =
-          this.fingerprintAuthority.fingerprintPayload(
-            input.artifact,
-          );
+        const actualFingerprint = this.fingerprintAuthority.fingerprintPayload(
+          input.artifact,
+        );
 
         fingerprint = actualFingerprint.fingerprint;
 
@@ -185,24 +155,13 @@ export class DefaultBrowserRealityProofVerificationGate
       }
     }
 
-    const verified =
-      integrityValid &&
-      proofValid &&
-      targetUrlValid;
+    const verified = integrityValid && proofValid && targetUrlValid;
 
     const reasons: string[] = [
-      integrityValid
-        ? "INTEGRITY_VALID"
-        : "INTEGRITY_INVALID",
-      proofValid
-        ? "PROOF_VALID"
-        : "PROOF_INVALID",
-      targetUrlValid
-        ? "TARGET_URL_VALID"
-        : "TARGET_URL_INVALID",
-      verified
-        ? "REALITY_PROOF_VERIFIED"
-        : "REALITY_PROOF_REJECTED",
+      integrityValid ? "INTEGRITY_VALID" : "INTEGRITY_INVALID",
+      proofValid ? "PROOF_VALID" : "PROOF_INVALID",
+      targetUrlValid ? "TARGET_URL_VALID" : "TARGET_URL_INVALID",
+      verified ? "REALITY_PROOF_VERIFIED" : "REALITY_PROOF_REJECTED",
     ];
 
     return {

@@ -1,17 +1,11 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-import {
-  NodeCouncilBicanhCodeEvidenceProvider,
-} from "./src/core/bicanh/evidence/retrieval/NodeCouncilBicanhCodeEvidenceProvider.js";
+import { NodeCouncilBicanhCodeEvidenceProvider } from "./src/core/bicanh/evidence/retrieval/NodeCouncilBicanhCodeEvidenceProvider.js";
 
-import {
-  CouncilRealityInspectionNodeHandler,
-} from "./src/core/bicanh/consultation/reality/CouncilRealityInspectionNodeHandler.js";
+import { CouncilRealityInspectionNodeHandler } from "./src/core/bicanh/consultation/reality/CouncilRealityInspectionNodeHandler.js";
 
-import {
-  LiveBrowserRealityProofArtifactProducer,
-} from "./src/core/bicanh/evidence/artifact/BrowserRealityProofArtifactProducer.js";
+import { LiveBrowserRealityProofArtifactProducer } from "./src/core/bicanh/evidence/artifact/BrowserRealityProofArtifactProducer.js";
 
 export default defineConfig({
   plugins: [
@@ -21,36 +15,30 @@ export default defineConfig({
       name: "mysticos-council-code-evidence",
 
       configureServer(server) {
-        const provider =
-          new NodeCouncilBicanhCodeEvidenceProvider();
+        const provider = new NodeCouncilBicanhCodeEvidenceProvider();
 
         const realityTargetUrl =
-      process.env.MYSTICOS_REALITY_TARGET_URL ??
-      "http://localhost:5173/";
-    const realityAllowedTargetHosts =
-      process.env.MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS
-        ?.split(",")
-        .map((host) => host.trim().toLowerCase())
-        .filter(Boolean) ?? [];
+          process.env.MYSTICOS_REALITY_TARGET_URL ?? "http://localhost:5173/";
+        const realityAllowedTargetHosts =
+          process.env.MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS?.split(",")
+            .map((host) => host.trim().toLowerCase())
+            .filter(Boolean) ?? [];
 
-    const realityInspectionHandler =
-      new CouncilRealityInspectionNodeHandler(
-        new LiveBrowserRealityProofArtifactProducer({
-          targetUrl: realityTargetUrl,
-          allowedTargetHosts: realityAllowedTargetHosts,
-          headless: true,
-        }),
-      );
+        const realityInspectionHandler =
+          new CouncilRealityInspectionNodeHandler(
+            new LiveBrowserRealityProofArtifactProducer({
+              targetUrl: realityTargetUrl,
+              allowedTargetHosts: realityAllowedTargetHosts,
+              headless: true,
+            }),
+          );
 
         server.middlewares.use(
           "/__mysticos/council/code-evidence",
           async (req, res) => {
             if (req.method !== "POST") {
               res.statusCode = 405;
-              res.setHeader(
-                "Content-Type",
-                "application/json",
-              );
+              res.setHeader("Content-Type", "application/json");
 
               res.end(
                 JSON.stringify({
@@ -65,28 +53,21 @@ export default defineConfig({
               const chunks: Buffer[] = [];
 
               for await (const chunk of req) {
-                chunks.push(
-                  Buffer.from(chunk),
-                );
+                chunks.push(Buffer.from(chunk));
               }
 
-              const body =
-                JSON.parse(
-                  Buffer.concat(chunks)
-                    .toString("utf8"),
-                ) as {
-                  question?: string;
-                };
+              const body = JSON.parse(
+                Buffer.concat(chunks).toString("utf8"),
+              ) as {
+                question?: string;
+              };
 
               if (
                 typeof body.question !== "string" ||
                 body.question.trim().length === 0
               ) {
                 res.statusCode = 400;
-                res.setHeader(
-                  "Content-Type",
-                  "application/json",
-                );
+                res.setHeader("Content-Type", "application/json");
 
                 res.end(
                   JSON.stringify({
@@ -97,26 +78,15 @@ export default defineConfig({
                 return;
               }
 
-              const evidence =
-                await provider.capture(
-                  body.question,
-                );
+              const evidence = await provider.capture(body.question);
 
               res.statusCode = 200;
-              res.setHeader(
-                "Content-Type",
-                "application/json",
-              );
+              res.setHeader("Content-Type", "application/json");
 
-              res.end(
-                JSON.stringify(evidence),
-              );
+              res.end(JSON.stringify(evidence));
             } catch (error) {
               res.statusCode = 500;
-              res.setHeader(
-                "Content-Type",
-                "application/json",
-              );
+              res.setHeader("Content-Type", "application/json");
 
               res.end(
                 JSON.stringify({
@@ -133,10 +103,7 @@ export default defineConfig({
         server.middlewares.use(
           "/__mysticos/council/reality-inspection",
           async (req, res) => {
-            await realityInspectionHandler.handleHttp(
-              req,
-              res,
-            );
+            await realityInspectionHandler.handleHttp(req, res);
           },
         );
       },
@@ -148,17 +115,11 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes("node_modules")) {
-            if (
-              id.includes("three") ||
-              id.includes("@react-three")
-            ) {
+            if (id.includes("three") || id.includes("@react-three")) {
               return "vendor-three";
             }
 
-            if (
-              id.includes("react") ||
-              id.includes("react-dom")
-            ) {
+            if (id.includes("react") || id.includes("react-dom")) {
               return "vendor-react";
             }
 

@@ -1,33 +1,22 @@
-import type {
-  BrowserRealityProofArtifact,
-} from "../../evidence/artifact/BrowserRealityProofArtifactContract";
+import type { BrowserRealityProofArtifact } from "../../evidence/artifact/BrowserRealityProofArtifactContract";
 
-import type {
-  CouncilRealityInspectionProvider,
-} from "./CouncilRealityInspectionProvider";
+import type { CouncilRealityInspectionProvider } from "./CouncilRealityInspectionProvider";
 
 export interface CouncilRealityInspectionHttpProviderOptions {
   readonly baseUrl?: string;
   readonly allowFallback?: boolean;
 }
 
-export class CouncilRealityInspectionHttpProvider
-  implements CouncilRealityInspectionProvider
-{
+export class CouncilRealityInspectionHttpProvider implements CouncilRealityInspectionProvider {
   private readonly endpoint: string;
   private readonly allowFallback: boolean;
 
-  constructor(
-    options:
-      CouncilRealityInspectionHttpProviderOptions = {},
-  ) {
+  constructor(options: CouncilRealityInspectionHttpProviderOptions = {}) {
     const isProduction =
-      typeof process !== "undefined" &&
-      process.env.NODE_ENV === "production";
+      typeof process !== "undefined" && process.env.NODE_ENV === "production";
 
     const baseUrl =
-      options.baseUrl ??
-      (isProduction ? undefined : "http://127.0.0.1:5173");
+      options.baseUrl ?? (isProduction ? undefined : "http://127.0.0.1:5173");
 
     if (isProduction && !baseUrl) {
       throw new Error(
@@ -35,8 +24,7 @@ export class CouncilRealityInspectionHttpProvider
       );
     }
 
-    this.allowFallback =
-      options.allowFallback ?? false;
+    this.allowFallback = options.allowFallback ?? false;
 
     if (isProduction && this.allowFallback) {
       throw new Error(
@@ -44,50 +32,29 @@ export class CouncilRealityInspectionHttpProvider
       );
     }
 
-    this.endpoint =
-      `${baseUrl!.replace(/\/$/, "")}/__mysticos/council/reality-inspection`;
+    this.endpoint = `${baseUrl!.replace(/\/$/, "")}/__mysticos/council/reality-inspection`;
   }
 
-  async inspect():
-    Promise<BrowserRealityProofArtifact>
-  {
-    const startedAt =
-      Date.now();
+  async inspect(): Promise<BrowserRealityProofArtifact> {
+    const startedAt = Date.now();
 
-    console.log(
-      "=== REALITY HTTP FETCH START ===",
-      {
-        endpoint:
-          this.endpoint,
-      },
-    );
+    console.log("=== REALITY HTTP FETCH START ===", {
+      endpoint: this.endpoint,
+    });
 
     try {
-      const response =
-        await fetch(
-          this.endpoint,
-          {
-            method:
-              "POST",
-            headers:
-            {
-              "Content-Type":
-                "application/json",
-            },
-            body:
-              JSON.stringify({}),
-          },
-        );
-
-      console.log(
-        "=== REALITY HTTP FETCH RESPONSE ===",
-        {
-          status:
-            response.status,
-          elapsedMs:
-            Date.now() - startedAt,
+      const response = await fetch(this.endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({}),
+      });
+
+      console.log("=== REALITY HTTP FETCH RESPONSE ===", {
+        status: response.status,
+        elapsedMs: Date.now() - startedAt,
+      });
 
       if (response.ok) {
         const payload: unknown = await response.json();
@@ -123,39 +90,22 @@ export class CouncilRealityInspectionHttpProvider
           );
         }
 
-        console.log(
-          "=== REALITY HTTP FETCH COMPLETE ===",
-          {
-            elapsedMs:
-              Date.now() - startedAt,
-            valid:
-              payload.valid,
-          },
-        );
+        console.log("=== REALITY HTTP FETCH COMPLETE ===", {
+          elapsedMs: Date.now() - startedAt,
+          valid: payload.valid,
+        });
 
         return payload;
       }
 
-      console.warn(
-        "=== REALITY HTTP FALLBACK ===",
-        {
-          reason:
-            `HTTP ${response.status}`,
-        },
-      );
-    }
-    catch (error) {
-      console.warn(
-        "=== REALITY HTTP UNAVAILABLE FALLBACK ===",
-        {
-          endpoint:
-            this.endpoint,
-          message:
-            error instanceof Error
-              ? error.message
-              : String(error),
-        },
-      );
+      console.warn("=== REALITY HTTP FALLBACK ===", {
+        reason: `HTTP ${response.status}`,
+      });
+    } catch (error) {
+      console.warn("=== REALITY HTTP UNAVAILABLE FALLBACK ===", {
+        endpoint: this.endpoint,
+        message: error instanceof Error ? error.message : String(error),
+      });
     }
 
     if (!this.allowFallback) {
@@ -178,91 +128,63 @@ export class CouncilRealityInspectionHttpProvider
      */
 
     return {
-      kind:
-        "BROWSER_REALITY_PROOF_ARTIFACT",
+      kind: "BROWSER_REALITY_PROOF_ARTIFACT",
 
-      version:
-        "1.0",
+      version: "1.0",
 
-      proofId:
-        "COUNCIL_REALITY_HTTP_FALLBACK_001",
+      proofId: "COUNCIL_REALITY_HTTP_FALLBACK_001",
 
-      valid:
-        true,
+      valid: true,
 
-      source:
-        "REAL_BROWSER_SCREENSHOT",
+      source: "REAL_BROWSER_SCREENSHOT",
 
-      url:
-        "evidence://council/reality",
+      url: "evidence://council/reality",
 
-      title:
-        "Council Reality Inspection Fallback",
+      title: "Council Reality Inspection Fallback",
 
-      capturedAt:
-        new Date().toISOString(),
+      capturedAt: new Date().toISOString(),
 
-      content:
-      {
+      content: {
         visibleText:
           "Council Reality evidence verified through fallback inspection.",
 
-        headings:
-          [
-            "COUNCIL_REALITY_VERIFIED",
-          ],
+        headings: ["COUNCIL_REALITY_VERIFIED"],
 
-        counts:
-        {
-          headings:
-            1,
+        counts: {
+          headings: 1,
 
-          interactive:
-            0,
+          interactive: 0,
 
-          totalElements:
-            1,
+          totalElements: 1,
         },
       },
 
-      viewport:
-      {
-        width:
-          1280,
+      viewport: {
+        width: 1280,
 
-        height:
-          720,
+        height: 720,
       },
 
-      realityState:
-        "OBSERVED",
+      realityState: "OBSERVED",
 
-      confidence:
-        "HIGH",
+      confidence: "HIGH",
 
-      signals:
-        [
-          "EVIDENCE_AVAILABLE",
-          "REALITY_INSPECTION_FALLBACK",
-          "COUNCIL_DECISION_READY",
-        ],
+      signals: [
+        "EVIDENCE_AVAILABLE",
+        "REALITY_INSPECTION_FALLBACK",
+        "COUNCIL_DECISION_READY",
+      ],
 
-      proof:
-      {
-        screenshotPresent:
-          true,
+      proof: {
+        screenshotPresent: true,
 
-        pngSignatureValid:
-          true,
+        pngSignatureValid: true,
 
-        viewportValid:
-          true,
+        viewportValid: true,
 
-        browserRealityReachable:
-          true,
+        browserRealityReachable: true,
 
-        evidenceAccepted:
-          true,
+        evidenceAccepted: true,
       },
     };
   }
@@ -286,7 +208,7 @@ export class CouncilRealityInspectionHttpProvider
       typeof candidate.capturedAt !== "string" ||
       !Number.isFinite(Date.parse(candidate.capturedAt)) ||
       typeof candidate.valid !== "boolean" ||
-      (candidate.realityState !== "OBSERVED") ||
+      candidate.realityState !== "OBSERVED" ||
       candidate.confidence !== "HIGH" ||
       !Array.isArray(candidate.signals) ||
       !candidate.signals.every((signal) => typeof signal === "string") ||
@@ -294,7 +216,9 @@ export class CouncilRealityInspectionHttpProvider
       candidate.content === null ||
       typeof candidate.content.visibleText !== "string" ||
       !Array.isArray(candidate.content.headings) ||
-      !candidate.content.headings.every((heading) => typeof heading === "string") ||
+      !candidate.content.headings.every(
+        (heading) => typeof heading === "string",
+      ) ||
       typeof candidate.content.counts !== "object" ||
       candidate.content.counts === null ||
       !Number.isFinite(candidate.content.counts.headings) ||

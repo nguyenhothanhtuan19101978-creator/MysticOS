@@ -37,7 +37,9 @@ function runtimeFor(url: string): PlaywrightBrowserRuntimeOwner {
 describe("PlaywrightBrowserScreenshotProvider", () => {
   it("rejects capture before browser connection", async () => {
     const provider = new PlaywrightBrowserScreenshotProvider();
-    await expect(provider.capture()).rejects.toThrow("REAL_BROWSER_NOT_CONNECTED");
+    await expect(provider.capture()).rejects.toThrow(
+      "REAL_BROWSER_NOT_CONNECTED",
+    );
   });
 
   it("preserves explicit CDP configuration", () => {
@@ -163,7 +165,8 @@ describe("PlaywrightBrowserScreenshotProvider", () => {
         image.src = imageData;
         await new Promise<void>((resolve, reject) => {
           image.onload = () => resolve();
-          image.onerror = () => reject(new Error("SCREENSHOT_PNG_DECODE_FAILED"));
+          image.onerror = () =>
+            reject(new Error("SCREENSHOT_PNG_DECODE_FAILED"));
         });
         const decodedCanvas = document.createElement("canvas");
         decodedCanvas.width = image.naturalWidth;

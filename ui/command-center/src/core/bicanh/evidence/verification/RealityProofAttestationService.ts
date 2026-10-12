@@ -53,31 +53,52 @@ export class RealityProofAttestationService {
 
   constructor(options: RealityProofAttestationServiceOptions) {
     if (!options.targetUrl.trim() || !options.verifierVersion.trim()) {
-      throw new Error("Reality Proof target URL and verifier version are required");
+      throw new Error(
+        "Reality Proof target URL and verifier version are required",
+      );
     }
     let target: URL;
     try {
       target = new URL(options.targetUrl);
     } catch {
-      throw new Error("Reality Proof target URL must be a valid HTTP(S) URL without credentials");
+      throw new Error(
+        "Reality Proof target URL must be a valid HTTP(S) URL without credentials",
+      );
     }
     if (
       !["http:", "https:"].includes(target.protocol) ||
       target.username.length > 0 ||
       target.password.length > 0
     ) {
-      throw new Error("Reality Proof target URL must be an HTTP(S) URL without credentials");
+      throw new Error(
+        "Reality Proof target URL must be an HTTP(S) URL without credentials",
+      );
     }
-    const allowedHosts = options.allowedTargetHosts.map((host) => host.trim().toLowerCase());
-    if (allowedHosts.length === 0 || allowedHosts.some((host) => !host || host.includes("/") || host.includes(":"))) {
-      throw new Error("Reality Proof target host allowlist is required and must contain hostnames only");
+    const allowedHosts = options.allowedTargetHosts.map((host) =>
+      host.trim().toLowerCase(),
+    );
+    if (
+      allowedHosts.length === 0 ||
+      allowedHosts.some(
+        (host) => !host || host.includes("/") || host.includes(":"),
+      )
+    ) {
+      throw new Error(
+        "Reality Proof target host allowlist is required and must contain hostnames only",
+      );
     }
     if (!allowedHosts.includes(target.hostname.toLowerCase())) {
       throw new Error("Reality Proof target host is not allowlisted");
     }
     const challengeTtlMs = options.challengeTtlMs ?? 30_000;
-    if (!Number.isSafeInteger(challengeTtlMs) || challengeTtlMs < 1_000 || challengeTtlMs > 300_000) {
-      throw new Error("Reality Proof challenge TTL must be between 1000 and 300000 ms");
+    if (
+      !Number.isSafeInteger(challengeTtlMs) ||
+      challengeTtlMs < 1_000 ||
+      challengeTtlMs > 300_000
+    ) {
+      throw new Error(
+        "Reality Proof challenge TTL must be between 1000 and 300000 ms",
+      );
     }
     this.options = {
       ...options,
@@ -110,12 +131,16 @@ export class RealityProofAttestationService {
     // Consume before capture so a failing/slow capture cannot make the same
     // challenge replayable. A new challenge is required for every retry.
     if (!(await this.options.nonceStore.consume(nonce, this.now()))) {
-      throw new Error("Reality Proof challenge is unknown, expired, or already consumed");
+      throw new Error(
+        "Reality Proof challenge is unknown, expired, or already consumed",
+      );
     }
 
     const artifact = await this.options.producer.produce();
     if (artifact.url !== this.options.targetUrl) {
-      throw new Error("Reality Proof artifact target does not match configured target");
+      throw new Error(
+        "Reality Proof artifact target does not match configured target",
+      );
     }
 
     const attestation = signRealityProofAttestation(artifact, {

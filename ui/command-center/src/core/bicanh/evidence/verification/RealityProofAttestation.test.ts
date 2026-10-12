@@ -6,7 +6,8 @@ import {
   verifyRealityProofAttestation,
 } from "./RealityProofAttestation.js";
 
-const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048,
+const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+  modulusLength: 2048,
   privateKeyEncoding: { type: "pkcs8", format: "pem" },
   publicKeyEncoding: { type: "spki", format: "pem" },
 });
@@ -59,7 +60,9 @@ const options = {
 
 describe("RealityProofAttestation", () => {
   it("signs and verifies a target-bound, fresh artifact", () => {
-    expect(verifyRealityProofAttestation(artifact, signed(), options)).toBe(true);
+    expect(verifyRealityProofAttestation(artifact, signed(), options)).toBe(
+      true,
+    );
   });
 
   it("rejects a nonce mismatch", () => {
@@ -105,7 +108,9 @@ describe("RealityProofAttestation", () => {
         verifierVersion: "test-verifier/1",
         privateKey,
       }),
-    ).toThrow("Reality Proof artifact target does not match attestation target");
+    ).toThrow(
+      "Reality Proof artifact target does not match attestation target",
+    );
   });
 
   it("refuses to sign an artifact with failed proof flags", () => {

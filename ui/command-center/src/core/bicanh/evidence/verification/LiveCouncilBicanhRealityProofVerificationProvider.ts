@@ -1,5 +1,3 @@
-
-
 import { Sha256BrowserRealityProofTargetFingerprint } from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint.js";
 import type { BrowserRealityProofFingerprintAuthority } from "../fingerprint/BrowserRealityProofFingerprintContract.js";
 
@@ -22,8 +20,7 @@ export interface RealityProofAttestationExchange {
   captureAndAttest(nonce: string): Promise<RealityProofAttestedResult>;
 }
 
-const ATTESTATION_VERIFIED_REASON =
-  "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID";
+const ATTESTATION_VERIFIED_REASON = "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID";
 
 export interface LiveCouncilBicanhRealityProofVerificationProviderOptions {
   readonly targetUrl?: string;
@@ -37,9 +34,7 @@ export interface LiveCouncilBicanhRealityProofVerificationProviderOptions {
   readonly verificationLifecycle?: RealityProofVerificationLifecycle;
 }
 
-export class LiveCouncilBicanhRealityProofVerificationProvider
-  implements CouncilBicanhRealityProofVerificationProvider
-{
+export class LiveCouncilBicanhRealityProofVerificationProvider implements CouncilBicanhRealityProofVerificationProvider {
   private readonly attestationExchange?: RealityProofAttestationExchange;
   private readonly attestationPublicKey: string | null;
   private readonly attestationMaxAgeMs: number;
@@ -103,8 +98,7 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       new EnvironmentRealityProofExpectedFingerprintResolver();
 
     const configuredFingerprint = (
-      options.expectedFingerprint ??
-      expectedFingerprintResolver.resolve()
+      options.expectedFingerprint ?? expectedFingerprintResolver.resolve()
     )?.trim();
 
     this.expectedFingerprint =
@@ -128,14 +122,19 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       requestedUrl = new URL(resource);
       configuredUrl = new URL(this.targetUrl);
     } catch {
-      throw new Error("Reality Proof resource or configured target URL is invalid");
+      throw new Error(
+        "Reality Proof resource or configured target URL is invalid",
+      );
     }
 
     if (
-      (requestedUrl.protocol !== "http:" && requestedUrl.protocol !== "https:") ||
+      (requestedUrl.protocol !== "http:" &&
+        requestedUrl.protocol !== "https:") ||
       requestedUrl.href !== configuredUrl.href
     ) {
-      throw new Error("Reality Proof requested resource does not match the configured target URL");
+      throw new Error(
+        "Reality Proof requested resource does not match the configured target URL",
+      );
     }
 
     // A raw browser artifact is not authority. Without a trusted attestation
@@ -177,8 +176,7 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
     });
     const artifact = attested.artifact;
 
-    const fingerprint =
-      this.fingerprintAuthority.fingerprint(artifact);
+    const fingerprint = this.fingerprintAuthority.fingerprint(artifact);
 
     const result = this.verificationLifecycle.verify(
       artifact,
@@ -187,10 +185,7 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       [ATTESTATION_VERIFIED_REASON],
     );
 
-    if (
-      fingerprint.fingerprint !==
-      result.verification.fingerprint
-    ) {
+    if (fingerprint.fingerprint !== result.verification.fingerprint) {
       throw new Error(
         "Reality Proof fingerprint mismatch between authority and verification lifecycle",
       );
@@ -201,13 +196,11 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
     // result to cross into Council authority.
     if (
       result.verification.verified &&
-      (
-        !result.verification.integrityValid ||
+      (!result.verification.integrityValid ||
         !result.verification.proofValid ||
         !result.verification.targetUrlValid ||
         result.verification.fingerprint !== this.expectedFingerprint ||
-        result.verification.expectedFingerprint !== this.expectedFingerprint
-      )
+        result.verification.expectedFingerprint !== this.expectedFingerprint)
     ) {
       throw new Error(
         "Reality Proof lifecycle returned an inconsistent verified result",
