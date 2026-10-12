@@ -57,16 +57,56 @@ Không yêu cầu Founder:
 
 ---
 
+# Tiered Verification Policy
+
+Mục tiêu:
+Giữ chất lượng kiểm chứng trong khi giảm thời gian phản hồi
+sau các chỉnh sửa nhỏ.
+
+## T1 — Quick Check
+
+Áp dụng sau mỗi chỉnh sửa nhỏ:
+
+- Chạy ESLint cho các file nguồn/test bị ảnh hưởng.
+- Chạy test trực tiếp liên quan.
+- Kiểm tra diff và xác nhận không có thay đổi ngoài ý muốn.
+
+## T2 — Scoped Verification
+
+Áp dụng sau một nhóm thay đổi hoặc thay đổi trong module:
+
+- Chạy test thuộc phạm vi bị ảnh hưởng.
+- Chạy build/type-check khi thay đổi TypeScript, API,
+  cấu hình hoặc hợp đồng dùng chung yêu cầu.
+- Kiểm tra định dạng đối với các file liên quan.
+
+## T3 — Full Verification
+
+Áp dụng trước khi bàn giao, phát hành, hợp nhất nhánh lớn,
+hoặc sau thay đổi kiến trúc, hợp đồng dùng chung, dependency,
+cấu hình Vitest hay build pipeline:
+
+- npm run verify
+- npm run architecture:scan
+
+Chỉ báo cáo Full Verification PASS khi các bước kiểm chứng
+đầy đủ đã thực sự chạy và thành công.
+
+T1/T2 PASS không thay thế kết quả T3.
+Nếu phát hiện rủi ro ảnh hưởng rộng, phải nâng cấp phạm vi
+kiểm chứng tương ứng.
+
+Không sửa mã chỉ dựa trên lỗi cũ chưa tái hiện được.
+
+---
+
 # Validation Rule
 
-Mọi thay đổi phải chạy:
+Mọi thay đổi phải được kiểm chứng theo mức độ rủi ro T1/T2/T3.
 
-npm run build
-
-và:
-
-npm run architecture:scan
-
+Full Verification vẫn là cổng nghiệm thu cuối cùng tại các
+cột mốc quan trọng. Không được tuyên bố toàn hệ thống PASS
+chỉ dựa trên kiểm tra có phạm vi hẹp.
 
 ---
 
