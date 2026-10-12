@@ -76,6 +76,19 @@ export function signRealityProofAttestation(
   if (!input.targetUrl.trim() || !input.verifierVersion.trim()) {
     throw new Error("Reality Proof target URL and verifier version are required");
   }
+  if (artifact.url !== input.targetUrl) {
+    throw new Error("Reality Proof artifact target does not match attestation target");
+  }
+  if (
+    !artifact.valid ||
+    !artifact.proof.screenshotPresent ||
+    !artifact.proof.pngSignatureValid ||
+    !artifact.proof.viewportValid ||
+    !artifact.proof.browserRealityReachable ||
+    !artifact.proof.evidenceAccepted
+  ) {
+    throw new Error("Reality Proof artifact has failed proof checks");
+  }
 
   const payload: RealityProofAttestationPayload = {
     kind: "MYSTICOS_REALITY_PROOF_ATTESTATION",
@@ -120,8 +133,21 @@ export function verifyRealityProofAttestation(
   if (payload.nonce !== options.expectedNonce) {
     throw new Error("Reality Proof attestation nonce mismatch");
   }
-  if (payload.targetUrl !== options.expectedTargetUrl) {
+  if (payload.targetUrl !== options.expectedTargetUrl || artifact.url !== options.expectedTargetUrl) {
     throw new Error("Reality Proof attestation target mismatch");
+  }
+  if (payload.capturedAt !== artifact.capturedAt) {
+    throw new Error("Reality Proof attestation capture timestamp mismatch");
+  }
+  if (
+    !artifact.valid ||
+    !artifact.proof.screenshotPresent ||
+    !artifact.proof.pngSignatureValid ||
+    !artifact.proof.viewportValid ||
+    !artifact.proof.browserRealityReachable ||
+    !artifact.proof.evidenceAccepted
+  ) {
+    throw new Error("Reality Proof artifact has failed proof checks");
   }
   if (payload.artifactDigest !== digestRealityProofArtifact(artifact)) {
     throw new Error("Reality Proof artifact digest mismatch");
