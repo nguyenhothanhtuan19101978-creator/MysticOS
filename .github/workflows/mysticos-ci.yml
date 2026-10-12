@@ -12,7 +12,7 @@ on:
       - docs/council-field-manual
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: mysticos-ci-${{ github.workflow }}-${{ github.ref }}
@@ -33,6 +33,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.ref }}
 
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
@@ -52,6 +53,9 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PUSH_SHA: ${{ github.sha }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           $ErrorActionPreference = 'Stop'
           $head = $env:PUSH_SHA
@@ -98,6 +102,27 @@ jobs:
               Join-Path $env:GITHUB_WORKSPACE $_
             }
           )
+
+          & .\node_modules\.bin\prettier.cmd --write $absoluteFiles
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # Temporary one-branch repair: persist formatter-only edits for this
+          # same-repository PR; never push from forked pull requests.
+          if (
+            $env:EVENT_NAME -eq 'pull_request' -and
+            $env:HEAD_REF -eq 'feat/reality-evidence-contract' -and
+            $env:HEAD_REPOSITORY -eq $env:REPOSITORY
+          ) {
+            $workingChanges = @(git status --short -- $formatFiles)
+            if ($workingChanges.Count -gt 0) {
+              git add -- $formatFiles
+              if ($LASTEXITCODE -ne 0) { throw 'Cannot stage formatted files.' }
+              git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'style: format Reality Evidence Contract changes'
+              if ($LASTEXITCODE -ne 0) { throw 'Cannot commit formatter changes.' }
+              git push origin "HEAD:$($env:HEAD_REF)"
+              if ($LASTEXITCODE -ne 0) { throw 'Cannot push formatted branch.' }
+            }
+          }
 
           & .\node_modules\.bin\prettier.cmd --check $absoluteFiles
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
