@@ -7,7 +7,7 @@ This is a local/controlled-environment composition root for the challenge-based 
 Set these variables in the verifier process environment; do not commit real values to the repository:
 
 - `MYSTICOS_REALITY_TARGET_URL`: exact URL to capture.
-- `MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS`: comma-separated exact hostnames approved by deployment policy. Hostnames are compared exactly; wildcards are not supported. The same allowlist is applied to all Playwright HTTP(S) requests, including redirects and subresources; external CDNs must be explicitly approved.
+- `MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS`: comma-separated exact hostnames approved by deployment policy. Hostnames are compared exactly; wildcards are not supported. An absent or empty runtime allowlist causes browser startup to fail closed. The same allowlist is applied to all Playwright HTTP(S) requests, including redirects and subresources; external CDNs must be explicitly approved.
 - `MYSTICOS_REALITY_PRIVATE_KEY_PEM`: PEM private key used only by this trusted Node process. Literal `\\n` sequences are converted to line breaks.
 - `MYSTICOS_REALITY_ACCESS_TOKEN`: high-entropy bearer token with at least 32 characters.
 - `MYSTICOS_REALITY_NONCE_DB_PATH`: persistent filesystem path for the SQLite challenge database.
@@ -37,4 +37,4 @@ Both endpoints require `Authorization: Bearer <configured token>`. The challenge
 - Wire consumer-side signature verification into the authority path with trusted public-key provisioning. The authority gate must remain fail-closed.
 - Run focused tests, the full test suite, build, lint, formatting, and repository verification in the required Node/npm versions.
 
-Never expose the private key or bearer token to browser code, logs, client bundles, or the repository. Do not treat a successful HTTP response as authority approval without independent consumer-side signature verification.
+Never expose the private key or bearer token to browser code, logs, client bundles, or the repository. Verifier logs intentionally omit full target URLs and page console/error details because those values may contain secrets or user data. Do not treat a successful HTTP response as authority approval without independent consumer-side signature verification.
