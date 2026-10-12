@@ -126,6 +126,44 @@ describe("Council reality inspection HTTP provider", () => {
     );
   });
 
+  it("rejects HTTP 200 artifacts with failed proof flags", async () => {
+    const failedArtifact: BrowserRealityProofArtifact = {
+      kind: "BROWSER_REALITY_PROOF_ARTIFACT",
+      version: "1.0",
+      proofId: "HTTP-FAILED-PROOF",
+      valid: true,
+      source: "REAL_BROWSER_SCREENSHOT",
+      url: "http://localhost:5173/",
+      title: "command-center",
+      capturedAt: "2026-09-17T00:00:00.000Z",
+      content: {
+        visibleText: "MysticOS",
+        headings: [],
+        counts: { headings: 0, interactive: 0, totalElements: 0 },
+      },
+      viewport: { width: 1280, height: 720 },
+      realityState: "OBSERVED",
+      confidence: "HIGH",
+      signals: [],
+      proof: {
+        screenshotPresent: true,
+        pngSignatureValid: false,
+        viewportValid: true,
+        browserRealityReachable: true,
+        evidenceAccepted: true,
+      },
+    };
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(failedArtifact), { status: 200 }),
+    );
+
+    const provider = new CouncilRealityInspectionHttpProvider();
+    await expect(provider.inspect()).rejects.toThrow(
+      "Council Reality Inspection HTTP provider unavailable and fallback is disabled.",
+    );
+  });
+
   it("requires an explicit endpoint and forbids fallback in production", () => {
     vi.stubEnv("NODE_ENV", "production");
     try {
