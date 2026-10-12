@@ -80,7 +80,7 @@ describe(
         });
 
         expect(result.assessment).toBe("PARTIAL");
-        expect(result.decisionReady).toBe(false);
+        expect(result.severity).toBe("WARNING");
       },
     );
 
