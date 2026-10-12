@@ -10,8 +10,8 @@ import type {
 } from "../artifact/BrowserRealityProofArtifactContract";
 
 import {
-  Sha256BrowserRealityProofFingerprint,
-} from "../fingerprint/Sha256BrowserRealityProofFingerprint";
+  Sha256BrowserRealityProofTargetFingerprint,
+} from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint";
 
 function isRecord(
   value: unknown,
@@ -145,7 +145,7 @@ export class DefaultBrowserRealityProofVerificationGate
   implements BrowserRealityProofVerificationGate
 {
   private readonly fingerprintAuthority =
-    new Sha256BrowserRealityProofFingerprint();
+    new Sha256BrowserRealityProofTargetFingerprint();
 
   verify(
     input: BrowserRealityProofVerificationInput,
