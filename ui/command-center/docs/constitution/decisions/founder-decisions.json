@@ -3526,5 +3526,239 @@
     "requiresFounderDecision": true,
     "decidedAt": "2026-10-12T01:27:24.473Z",
     "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1791774128492",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "C:\\Users\\PC\\AppData\\Local\\Temp\\mysticos-learning-continuity-EaMuhO\\proposal-CONTINUITY-1791774128481.json",
+      "proposal": {
+        "id": "CONTINUITY-1791774128481",
+        "createdAt": "2026-10-12T03:02:08.484Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "CONTINUITY-1791774128481",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-10-12T03:02:08.492Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-10-12T03:02:08.494Z",
+    "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1791774433439",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "T:\\MysticOS\\ui\\command-center\\docs\\constitution\\proposals\\proposal-TEST-LEARNING-FAMILY-A-1791774433436.json",
+      "proposal": {
+        "id": "TEST-LEARNING-FAMILY-A-1791774433436",
+        "createdAt": "2026-10-12T03:07:13.436Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "TEST-LEARNING-FAMILY-A-1791774433436",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-10-12T03:07:13.439Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-10-12T03:07:13.442Z",
+    "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1791775754724",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "C:\\Users\\PC\\AppData\\Local\\Temp\\mysticos-learning-continuity-JqANi2\\proposal-CONTINUITY-1791775754721.json",
+      "proposal": {
+        "id": "CONTINUITY-1791775754721",
+        "createdAt": "2026-10-12T03:29:14.722Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "CONTINUITY-1791775754721",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-10-12T03:29:14.724Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-10-12T03:29:14.726Z",
+    "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1791776060212",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "T:\\MysticOS\\ui\\command-center\\docs\\constitution\\proposals\\proposal-TEST-LEARNING-FAMILY-A-1791776060210.json",
+      "proposal": {
+        "id": "TEST-LEARNING-FAMILY-A-1791776060210",
+        "createdAt": "2026-10-12T03:34:20.210Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "TEST-LEARNING-FAMILY-A-1791776060210",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-10-12T03:34:20.212Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-10-12T03:34:20.215Z",
+    "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1791776587830",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "C:\\Users\\PC\\AppData\\Local\\Temp\\mysticos-learning-continuity-mWDoAB\\proposal-CONTINUITY-1791776587827.json",
+      "proposal": {
+        "id": "CONTINUITY-1791776587827",
+        "createdAt": "2026-10-12T03:43:07.828Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "CONTINUITY-1791776587827",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-10-12T03:43:07.830Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-10-12T03:43:07.832Z",
+    "decidedBy": "FOUNDER"
+  },
+  {
+    "id": "DECISION-1791776928112",
+    "source": "MYSTICOS_COUNCIL",
+    "recommendation": {
+      "type": "LEARNING_PROPOSAL",
+      "proposalFile": "T:\\MysticOS\\ui\\command-center\\docs\\constitution\\proposals\\proposal-TEST-LEARNING-FAMILY-A-1791776928109.json",
+      "proposal": {
+        "id": "TEST-LEARNING-FAMILY-A-1791776928109",
+        "createdAt": "2026-10-12T03:48:48.109Z",
+        "proposal": {
+          "sourceSession": "MXA-AUTO-001.A.4",
+          "lessons": [
+            "Verify runtime before registration"
+          ],
+          "improvementAreas": [
+            "Need stronger self-learning loop"
+          ],
+          "recommendations": [
+            "Increase automation coverage",
+            "Improve verification pipeline",
+            "Maintain Constitution history"
+          ],
+          "requiresFounderApproval": true
+        },
+        "status": "PENDING_FOUNDER_APPROVAL"
+      },
+      "founderApproval": {
+        "proposalId": "TEST-LEARNING-FAMILY-A-1791776928109",
+        "impactReviewed": true,
+        "decision": "PENDING",
+        "authority": "FOUNDER_ONLY",
+        "timestamp": "2026-10-12T03:48:48.112Z"
+      }
+    },
+    "status": "APPROVED",
+    "requiresFounderDecision": true,
+    "decidedAt": "2026-10-12T03:48:48.115Z",
+    "decidedBy": "FOUNDER"
   }
 ]
