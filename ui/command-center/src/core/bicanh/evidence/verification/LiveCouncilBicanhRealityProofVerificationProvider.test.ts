@@ -251,7 +251,8 @@ describe(
           new LiveCouncilBicanhRealityProofVerificationProvider({
             targetUrl: TARGET_URL,
             expectedFingerprint: "actual-fingerprint",
-fingerprintAuthority: { fingerprint: fingerprintArtifact },
+            ...attestationOptions,
+            fingerprintAuthority: { fingerprint: fingerprintArtifact },
             verificationLifecycle: { verify },
           });
 
