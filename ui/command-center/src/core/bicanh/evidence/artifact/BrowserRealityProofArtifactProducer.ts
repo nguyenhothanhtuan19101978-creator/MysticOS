@@ -15,7 +15,7 @@ export interface BrowserRealityProofArtifactProducer {
 export interface LiveBrowserRealityProofArtifactProducerOptions {
   readonly targetUrl?: string;
   readonly headless?: boolean;
-  readonly allowedTargetHosts?: readonly string[];
+  readonly allowedTargetHosts: readonly string[];
 }
 
 export class LiveBrowserRealityProofArtifactProducer
@@ -40,7 +40,7 @@ export class LiveBrowserRealityProofArtifactProducer
     new DefaultBrowserRealityProofArtifactBuilder();
 
   constructor(
-    options: LiveBrowserRealityProofArtifactProducerOptions = {},
+    options: LiveBrowserRealityProofArtifactProducerOptions,
   ) {
     this.runtime =
       new PlaywrightBrowserRuntimeOwner({
