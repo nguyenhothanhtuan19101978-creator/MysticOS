@@ -32,7 +32,7 @@ export interface VerifyRealityProofAttestationOptions {
 /** Stable JSON encoding used only for digest/signature inputs. */
 function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== "object") {
-    return JSON.stringify(value);
+    return JSON.stringify(value) ?? "null";
   }
 
   if (Array.isArray(value)) {
