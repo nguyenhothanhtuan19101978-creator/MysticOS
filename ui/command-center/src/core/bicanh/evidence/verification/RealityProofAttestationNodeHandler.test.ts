@@ -1,3 +1,4 @@
+import type { IncomingMessage } from "node:http";
 import { Readable } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
 import { RealityProofAttestationNodeHandler } from "./RealityProofAttestationNodeHandler.js";
@@ -5,9 +6,9 @@ import { RealityProofAttestationNodeHandler } from "./RealityProofAttestationNod
 const ACCESS_TOKEN = "x".repeat(48);
 
 function request(options: { method?: string; url?: string; authorization?: string; body?: string }) {
-  const req = Readable.from(options.body ? [options.body] : []) as Readable & {
-    method: string; url: string; headers: { authorization?: string };
-  };
+  const req = Readable.from(
+    options.body ? [options.body] : [],
+  ) as unknown as IncomingMessage;
   req.method = options.method ?? "POST";
   req.url = options.url ?? "/challenge";
   req.headers = { authorization: options.authorization };
