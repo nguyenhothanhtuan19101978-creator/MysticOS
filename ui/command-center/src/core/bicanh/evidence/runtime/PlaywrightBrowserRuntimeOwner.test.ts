@@ -107,6 +107,63 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
     }
   }, 15000);
 
+  it("blocks same-host requests on a non-target port", async () => {
+    let sidePortRequests = 0;
+    const sideServer: Server = createServer((_req, res) => {
+      sidePortRequests += 1;
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.end("should not be reached");
+    });
+    await new Promise<void>((resolve, reject) => {
+      sideServer.once("error", reject);
+      sideServer.listen(0, "127.0.0.1", resolve);
+    });
+    const sideAddress = sideServer.address();
+    if (!sideAddress || typeof sideAddress === "string") {
+      throw new Error("Side-port test server did not bind TCP");
+    }
+
+    const targetServer: Server = createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(
+        `<!doctype html><html><body><main>Origin port test</main><script>
+          fetch("http://127.0.0.1:${sideAddress.port}/side-port").catch(() => {});
+        </script></body></html>`,
+      );
+    });
+    await new Promise<void>((resolve, reject) => {
+      targetServer.once("error", reject);
+      targetServer.listen(0, "127.0.0.1", resolve);
+    });
+    const targetAddress = targetServer.address();
+    if (!targetAddress || typeof targetAddress === "string") {
+      throw new Error("Target test server did not bind TCP");
+    }
+
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: `http://127.0.0.1:${targetAddress.port}/`,
+      allowedTargetHosts: ["127.0.0.1"],
+    });
+
+    try {
+      await owner.start();
+      await owner.page().evaluate(
+        () => new Promise((resolve) => setTimeout(resolve, 200)),
+      );
+      expect(sidePortRequests).toBe(0);
+    } finally {
+      await owner.stop();
+      await Promise.all([
+        new Promise<void>((resolve, reject) => {
+          targetServer.close((error) => (error ? reject(error) : resolve()));
+        }),
+        new Promise<void>((resolve, reject) => {
+          sideServer.close((error) => (error ? reject(error) : resolve()));
+        }),
+      ]);
+    }
+  }, 15000);
+
   it("rejects a target hostname outside the explicit allowlist before launch", async () => {
     const owner = new PlaywrightBrowserRuntimeOwner({
       targetUrl: "https://mysticos.example.test/",
