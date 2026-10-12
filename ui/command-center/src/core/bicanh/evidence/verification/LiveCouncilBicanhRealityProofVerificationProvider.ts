@@ -1,6 +1,6 @@
 
 
-import { Sha256BrowserRealityProofFingerprint } from "../fingerprint/Sha256BrowserRealityProofFingerprint.js";
+import { Sha256BrowserRealityProofTargetFingerprint } from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint.js";
 import type { BrowserRealityProofFingerprintAuthority } from "../fingerprint/BrowserRealityProofFingerprintContract.js";
 
 import type { CouncilBicanhRealityProofVerificationProvider } from "./CouncilBicanhRealityProofVerificationProvider.js";
@@ -90,7 +90,7 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
 
     this.fingerprintAuthority =
       options.fingerprintAuthority ??
-      new Sha256BrowserRealityProofFingerprint();
+      new Sha256BrowserRealityProofTargetFingerprint();
 
     this.verificationLifecycle =
       options.verificationLifecycle ??
