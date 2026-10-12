@@ -165,6 +165,28 @@ describe(
     );
 
     it(
+      "rejects a requested resource that differs from the configured target",
+      async () => {
+        const provider =
+          new LiveCouncilBicanhRealityProofVerificationProvider({
+            targetUrl: TARGET_URL,
+            expectedFingerprint: "actual-fingerprint",
+            artifactProducer: { produce },
+            fingerprintAuthority: { fingerprint: fingerprintArtifact },
+            verificationLifecycle: { verify },
+          });
+
+        await expect(
+          provider.verify("http://127.0.0.1:5173/other-route"),
+        ).rejects.toThrow(
+          "Reality Proof requested resource does not match the configured target URL",
+        );
+
+        expect(produce).not.toHaveBeenCalled();
+      },
+    );
+
+    it(
       "rejects a lifecycle result that claims verified despite a fingerprint mismatch",
       async () => {
         verify.mockReturnValue({
