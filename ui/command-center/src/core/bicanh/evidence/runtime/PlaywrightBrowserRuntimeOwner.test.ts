@@ -1,12 +1,12 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
+
 import { PlaywrightBrowserRuntimeOwner } from "./PlaywrightBrowserRuntimeOwner";
 
 describe("PlaywrightBrowserRuntimeOwner", () => {
   it("owns a real browser lifecycle and exposes a live page", async () => {
-    const owner =
-      new PlaywrightBrowserRuntimeOwner({
-        targetUrl: "about:blank",
-      });
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: "about:blank",
+    });
 
     await owner.start();
 
@@ -20,13 +20,11 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
       await owner.stop();
     }
   }, 15000);
-});
 
   it("releases the owned browser and invalidates the page after stop", async () => {
-    const owner =
-      new PlaywrightBrowserRuntimeOwner({
-        targetUrl: "about:blank",
-      });
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: "about:blank",
+    });
 
     await owner.start();
 
@@ -36,7 +34,16 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
 
     await owner.stop();
 
-    expect(() => owner.page()).toThrow(
-      "REAL_BROWSER_RUNTIME_NOT_STARTED",
-    );
+    expect(() => owner.page()).toThrow("REAL_BROWSER_RUNTIME_NOT_STARTED");
   });
+
+  it("releases the browser when navigation fails", async () => {
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: "http://127.0.0.1:1",
+    });
+
+    await expect(owner.start()).rejects.toThrow();
+
+    expect(() => owner.page()).toThrow("REAL_BROWSER_RUNTIME_NOT_STARTED");
+  }, 15000);
+});
