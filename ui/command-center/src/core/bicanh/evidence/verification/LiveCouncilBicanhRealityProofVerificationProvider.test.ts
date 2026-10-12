@@ -144,6 +144,7 @@ const verify = vi.fn<
     artifact: BrowserRealityProofArtifact,
     expectedFingerprint: string,
     expectedTargetUrl: string,
+    additionalReasons?: readonly string[],
   ) => {
     verification: DurableRealityProofVerification;
     history: RealityProofVerificationHistory;
@@ -197,6 +198,7 @@ describe(
           artifact,
           "actual-fingerprint",
           TARGET_URL,
+          ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
         );
 
         expect(result).toEqual({
@@ -411,12 +413,14 @@ fingerprintAuthority: {
           artifact,
           "externally-configured-fingerprint",
           TARGET_URL,
+          ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
         );
 
         expect(verify).not.toHaveBeenCalledWith(
           artifact,
           fingerprint.fingerprint,
           TARGET_URL,
+          ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
         );
       },
     );
