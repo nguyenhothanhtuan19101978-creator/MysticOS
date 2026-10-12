@@ -78,6 +78,35 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
     await expect(owner.start()).rejects.toThrow("PLAYWRIGHT_ALLOWED_TARGET_HOSTS_INVALID");
   });
 
+  it("blocks redirects to hostnames outside the explicit allowlist", async () => {
+    const server: Server = createServer((_req, res) => {
+      res.writeHead(302, { location: "http://192.0.2.1/redirect-target" });
+      res.end();
+    });
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", resolve);
+    });
+    const address = server.address();
+    if (!address || typeof address === "string") {
+      throw new Error("Redirect test server did not bind TCP");
+    }
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: `http://127.0.0.1:${address.port}/`,
+      allowedTargetHosts: ["127.0.0.1"],
+    });
+
+    try {
+      await expect(owner.start()).rejects.toThrow();
+      expect(() => owner.page()).toThrow("REAL_BROWSER_RUNTIME_NOT_STARTED");
+    } finally {
+      await owner.stop();
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+  }, 15000);
+
   it("rejects a target hostname outside the explicit allowlist before launch", async () => {
     const owner = new PlaywrightBrowserRuntimeOwner({
       targetUrl: "https://mysticos.example.test/",
