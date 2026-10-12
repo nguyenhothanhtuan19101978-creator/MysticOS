@@ -106,8 +106,9 @@ export class PlaywrightBrowserRuntimeOwner {
 
       const page = this.currentPage;
 
-      page.on("pageerror", (error: Error) => {
-        console.error("=== PLAYWRIGHT RUNTIME: PAGE ERROR ===", error);
+      page.on("pageerror", (_error: Error) => {
+        // Page error messages can include target URLs or application data.
+        console.error("=== PLAYWRIGHT RUNTIME: PAGE ERROR ===");
       });
 
       page.on("console", (message: ConsoleMessage) => {
@@ -119,7 +120,7 @@ export class PlaywrightBrowserRuntimeOwner {
         console.error(
           "=== PLAYWRIGHT RUNTIME: REQUEST FAILED ===",
           (() => { try { return new URL(request.url()).hostname; } catch { return "invalid-url"; } })(),
-          request.failure()?.errorText,
+          "request-failed",
         );
       });
       console.log("=== PLAYWRIGHT RUNTIME: BEFORE GOTO ===", {
