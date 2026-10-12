@@ -51,6 +51,40 @@ describe(
     );
 
     it(
+      "does not promote a lifecycle result without a verified-attestation marker",
+      async () => {
+        const invocation = new CouncilBicanhRealityAssessmentInvocation({
+          async verify() {
+            return {
+              kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+              verified: true,
+              integrityValid: true,
+              proofValid: true,
+              targetUrlValid: true,
+              fingerprint: "matching-fingerprint",
+              expectedFingerprint: "matching-fingerprint",
+              verifiedAt: "2026-10-12T00:00:00.000Z",
+              reasons: ["REALITY_PROOF_VERIFIED"],
+            };
+          },
+        });
+
+        const bundle = createObservableBundleWithRejectedRealityProof();
+        const result = await invocation.invoke({
+          requester: "COUNCIL",
+          checkpoint: "REALITY-PROOF-MISSING-ATTESTATION",
+          resource: bundle.resource,
+          evidenceBundle: bundle,
+          realityInspection: createPassingRealityInspection(),
+          securityContext: createTestSecurityContext(),
+        });
+
+        expect(result.assessment).toBe("PARTIAL");
+        expect(result.decisionReady).toBe(false);
+      },
+    );
+
+    it(
       "does not trust a prebuilt bundle with forged passing Reality Proof",
       async () => {
         const invocation =
