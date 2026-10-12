@@ -6,12 +6,8 @@ import type {
 } from "../artifact/BrowserRealityProofArtifactContract";
 
 import {
-  Sha256BrowserRealityProofFingerprint,
-} from "../fingerprint/Sha256BrowserRealityProofFingerprint";
-
-import {
-  Sha256BrowserRealityProofIntegrityVerifier,
-} from "../integrity/Sha256BrowserRealityProofIntegrityVerifier";
+  Sha256BrowserRealityProofTargetFingerprint,
+} from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint";
 
 import {
   DefaultBrowserRealityProofVerificationGate,
@@ -70,7 +66,7 @@ function invalidArtifact(): BrowserRealityProofArtifact {
 function fingerprint(
   artifact: BrowserRealityProofArtifact,
 ): string {
-  return new Sha256BrowserRealityProofFingerprint()
+  return new Sha256BrowserRealityProofTargetFingerprint()
     .fingerprint(artifact)
     .fingerprint;
 }
@@ -148,27 +144,18 @@ describe(
       );
     });
 
-    it("accepts the fingerprint produced by the integrity verifier", () => {
+    it("accepts an explicitly configured stable target fingerprint", () => {
       const artifact = validArtifact();
-
-      const integrityVerifier =
-        new Sha256BrowserRealityProofIntegrityVerifier();
-
-      const integrity =
-        integrityVerifier.fingerprint(artifact);
-
-      const gate =
-        new DefaultBrowserRealityProofVerificationGate();
+      const expectedFingerprint = fingerprint(artifact);
+      const gate = new DefaultBrowserRealityProofVerificationGate();
 
       const result = gate.verify({
         artifact,
-        expectedFingerprint: integrity.fingerprint,
+        expectedFingerprint,
         expectedTargetUrl: EXPECTED_TARGET_URL,
       });
 
-      expect(result.fingerprint).toBe(
-        integrity.fingerprint,
-      );
+      expect(result.fingerprint).toBe(expectedFingerprint);
       expect(result.integrityValid).toBe(true);
       expect(result.proofValid).toBe(true);
       expect(result.targetUrlValid).toBe(true);
