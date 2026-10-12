@@ -52,14 +52,14 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
   constructor(
     options: LiveCouncilBicanhRealityProofVerificationProviderOptions,
   ) {
-    this.targetUrl =
+    const configuredTargetUrl =
       options.targetUrl ??
       process.env.MYSTICOS_REALITY_TARGET_URL ??
       "http://127.0.0.1:5173/";
 
     let configuredTarget: URL;
     try {
-      configuredTarget = new URL(this.targetUrl);
+      configuredTarget = new URL(configuredTargetUrl);
     } catch {
       throw new Error("Reality Proof configured target URL is invalid");
     }
@@ -72,6 +72,8 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
         "Reality Proof configured target must be HTTP(S) without credentials",
       );
     }
+
+    this.targetUrl = configuredTarget.href;
 
     this.attestationExchange = options.attestationExchange;
     this.attestationPublicKey = options.attestationPublicKey?.trim() || null;
