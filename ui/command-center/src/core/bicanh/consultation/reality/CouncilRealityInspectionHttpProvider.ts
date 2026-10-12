@@ -26,7 +26,18 @@ export class CouncilRealityInspectionHttpProvider
       "http://127.0.0.1:5173";
 
     this.allowFallback =
-  options.allowFallback ?? false;
+      options.allowFallback ?? false;
+
+    const isProduction =
+      typeof process !== "undefined" &&
+      process.env.NODE_ENV === "production";
+
+    if (isProduction && this.allowFallback) {
+      throw new Error(
+        "Council Reality Inspection fallback is forbidden in production.",
+      );
+    }
+
     this.endpoint =
       `${baseUrl.replace(/\/$/, "")}/__mysticos/council/reality-inspection`;
   }
