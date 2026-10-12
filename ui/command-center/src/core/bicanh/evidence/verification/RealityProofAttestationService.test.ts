@@ -60,6 +60,7 @@ function setup() {
   const producer = { produce: vi.fn(async () => artifact) };
   const service = new RealityProofAttestationService({
     targetUrl: artifact.url,
+    allowedTargetHosts: ["mysticos.example.test"],
     privateKey,
     verifierVersion: "test/1",
     nonceStore: store,
@@ -110,6 +111,7 @@ describe("RealityProofAttestationService", () => {
     const challenge = await service.issueChallenge();
     const badService = new RealityProofAttestationService({
       targetUrl: artifact.url,
+      allowedTargetHosts: ["mysticos.example.test"],
       privateKey,
       verifierVersion: "test/1",
       nonceStore: {
@@ -127,11 +129,23 @@ describe("RealityProofAttestationService", () => {
     expect(service).toBeDefined();
   });
 
+  it("rejects a target host not explicitly allowlisted", () => {
+    expect(() => new RealityProofAttestationService({
+      targetUrl: "https://attacker.example.test/",
+      allowedTargetHosts: ["mysticos.example.test"],
+      privateKey,
+      verifierVersion: "test/1",
+      nonceStore: { async issue() {}, async consume() { return true; } },
+      producer: { async produce() { return artifact; } },
+    })).toThrow("Reality Proof target host is not allowlisted");
+  });
+
   it("rejects unsafe target URL schemes and credentials", () => {
     const { service } = setup();
     expect(service).toBeDefined();
     expect(() => new RealityProofAttestationService({
       targetUrl: "file:///etc/passwd",
+      allowedTargetHosts: ["mysticos.example.test"],
       privateKey,
       verifierVersion: "test/1",
       nonceStore: { async issue() {}, async consume() { return true; } },
@@ -139,6 +153,7 @@ describe("RealityProofAttestationService", () => {
     })).toThrow("Reality Proof target URL must be an HTTP(S) URL without credentials");
     expect(() => new RealityProofAttestationService({
       targetUrl: "https://user:pass@mysticos.example.test/",
+      allowedTargetHosts: ["mysticos.example.test"],
       privateKey,
       verifierVersion: "test/1",
       nonceStore: { async issue() {}, async consume() { return true; } },
