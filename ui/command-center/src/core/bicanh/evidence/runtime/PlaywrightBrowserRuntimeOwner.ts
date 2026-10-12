@@ -11,7 +11,7 @@ export interface PlaywrightBrowserRuntimeOwnerOptions {
   readonly targetUrl?: string;
   readonly headless?: boolean;
   /** Exact hostnames permitted for all browser network requests. */
-  readonly allowedTargetHosts?: readonly string[];
+  readonly allowedTargetHosts: readonly string[];
 }
 
 export class PlaywrightBrowserRuntimeOwner {
@@ -46,7 +46,7 @@ export class PlaywrightBrowserRuntimeOwner {
     if (!["http:", "https:"].includes(target.protocol) || target.username || target.password) {
       throw new Error("PLAYWRIGHT_TARGET_URL_UNSAFE");
     }
-    const allowedHosts = (this.options.allowedTargetHosts ?? [target.hostname])
+    const allowedHosts = this.options.allowedTargetHosts
       .map((host) => host.trim().toLowerCase());
     if (!allowedHosts.length || allowedHosts.some((host) => !host || host.includes("/") || host.includes(":"))) {
       throw new Error("PLAYWRIGHT_ALLOWED_TARGET_HOSTS_INVALID");
