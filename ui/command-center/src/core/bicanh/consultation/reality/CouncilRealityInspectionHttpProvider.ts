@@ -21,16 +21,22 @@ export class CouncilRealityInspectionHttpProvider
     options:
       CouncilRealityInspectionHttpProviderOptions = {},
   ) {
-    const baseUrl =
-      options.baseUrl ??
-      "http://127.0.0.1:5173";
-
-    this.allowFallback =
-      options.allowFallback ?? false;
-
     const isProduction =
       typeof process !== "undefined" &&
       process.env.NODE_ENV === "production";
+
+    const baseUrl =
+      options.baseUrl ??
+      (isProduction ? undefined : "http://127.0.0.1:5173");
+
+    if (isProduction && !baseUrl) {
+      throw new Error(
+        "Council Reality Inspection base URL must be explicitly configured in production.",
+      );
+    }
+
+    this.allowFallback =
+      options.allowFallback ?? false;
 
     if (isProduction && this.allowFallback) {
       throw new Error(
@@ -39,7 +45,7 @@ export class CouncilRealityInspectionHttpProvider
     }
 
     this.endpoint =
-      `${baseUrl.replace(/\/$/, "")}/__mysticos/council/reality-inspection`;
+      `${baseUrl!.replace(/\/$/, "")}/__mysticos/council/reality-inspection`;
   }
 
   async inspect():
@@ -84,8 +90,25 @@ export class CouncilRealityInspectionHttpProvider
       );
 
       if (response.ok) {
-        const artifact =
-          await response.json() as BrowserRealityProofArtifact;
+        const payload: unknown = await response.json();
+
+        if (!this.isArtifactShape(payload)) {
+          throw new Error(
+            "Council Reality Inspection returned a malformed artifact.",
+          );
+        }
+
+        // Never let a synthetic/offline artifact masquerade as browser reality,
+        // even if an HTTP server returns it with status 200.
+        if (
+          payload.url.startsWith("evidence://") ||
+          payload.signals.includes("REALITY_INSPECTION_FALLBACK") ||
+          payload.proofId === "COUNCIL_REALITY_HTTP_FALLBACK_001"
+        ) {
+          throw new Error(
+            "Synthetic Reality Inspection evidence is not accepted.",
+          );
+        }
 
         console.log(
           "=== REALITY HTTP FETCH COMPLETE ===",
@@ -93,11 +116,11 @@ export class CouncilRealityInspectionHttpProvider
             elapsedMs:
               Date.now() - startedAt,
             valid:
-              artifact.valid,
+              payload.valid,
           },
         );
 
-        return artifact;
+        return payload;
       }
 
       console.warn(
@@ -229,5 +252,28 @@ export class CouncilRealityInspectionHttpProvider
           true,
       },
     };
+  }
+
+  private isArtifactShape(
+    value: unknown,
+  ): value is BrowserRealityProofArtifact {
+    if (typeof value !== "object" || value === null) {
+      return false;
+    }
+
+    const candidate = value as Partial<BrowserRealityProofArtifact>;
+    return (
+      candidate.kind === "BROWSER_REALITY_PROOF_ARTIFACT" &&
+      candidate.version === "1.0" &&
+      typeof candidate.proofId === "string" &&
+      typeof candidate.url === "string" &&
+      typeof candidate.title === "string" &&
+      typeof candidate.capturedAt === "string" &&
+      typeof candidate.valid === "boolean" &&
+      typeof candidate.signals !== "undefined" &&
+      Array.isArray(candidate.signals) &&
+      typeof candidate.proof === "object" &&
+      candidate.proof !== null
+    );
   }
 }
