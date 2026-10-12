@@ -58,6 +58,7 @@ describe("LiveBrowserRealityProofArtifactProducer", () => {
     const producer =
       new LiveBrowserRealityProofArtifactProducer({
         targetUrl,
+        allowedTargetHosts: ["127.0.0.1"],
       });
 
     const artifact =
