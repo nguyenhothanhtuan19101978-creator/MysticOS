@@ -45,6 +45,7 @@ jobs:
         run: npm ci
 
       - name: Check formatting of changed files
+        id: changed_file_format
         shell: pwsh
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -103,4 +104,5 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Run existing verification suite
+        if: success() || steps.changed_file_format.outcome == 'failure'
         run: npm run verify
