@@ -106,6 +106,19 @@ describe(
       ).toBe(false);
     });
 
+    it("treats capture IDs and timestamps as per-capture artifact content", () => {
+      const verifier = new Sha256BrowserRealityProofIntegrityVerifier();
+      const original = createArtifact();
+      const integrity = verifier.fingerprint(original);
+      const nextCapture = {
+        ...original,
+        proofId: "MCK-BI-CANH-EVIDENCE-008",
+        capturedAt: "2026-10-12T11:00:00.000Z",
+      };
+
+      expect(verifier.verify(nextCapture, integrity)).toBe(false);
+    });
+
     it("detects tampered proof content", () => {
       const verifier =
         new Sha256BrowserRealityProofIntegrityVerifier();
