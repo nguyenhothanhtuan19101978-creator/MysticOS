@@ -161,6 +161,7 @@ export class CouncilBicanhRealityAssessmentInvocation {
       proof.targetUrlValid === true &&
       proof.integrityValid === true &&
       proof.proofValid === true &&
+      Array.isArray(proof.reasons) &&
       proof.reasons.includes("REALITY_PROOF_ATTESTATION_SIGNATURE_VALID") &&
       typeof proof.fingerprint === "string" &&
       proof.fingerprint.trim().length > 0 &&
