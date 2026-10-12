@@ -85,6 +85,7 @@ describe(
           const producer =
             new LiveBrowserRealityProofArtifactProducer({
               targetUrl,
+              allowedTargetHosts: [host],
             });
 
 
