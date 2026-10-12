@@ -210,7 +210,8 @@ describe(
           new LiveCouncilBicanhRealityProofVerificationProvider({
             targetUrl: TARGET_URL,
             expectedFingerprint: "actual-fingerprint",
-fingerprintAuthority: { fingerprint: fingerprintArtifact },
+            ...attestationOptions,
+            fingerprintAuthority: { fingerprint: fingerprintArtifact },
             verificationLifecycle: { verify },
           });
 
@@ -310,6 +311,31 @@ fingerprintAuthority: {
         expect(await provider.verify(TARGET_URL)).toBeNull();
         expect(fingerprintArtifact).not.toHaveBeenCalled();
         expect(verify).not.toHaveBeenCalled();
+      },
+    );
+
+    it(
+      "rejects a challenge bound to a different target before capture",
+      async () => {
+        attestationExchange.issueChallenge.mockResolvedValueOnce({
+          ...challenge,
+          targetUrl: "https://other.example.test/",
+        });
+
+        const provider =
+          new LiveCouncilBicanhRealityProofVerificationProvider({
+            targetUrl: TARGET_URL,
+            expectedFingerprint: "actual-fingerprint",
+            ...attestationOptions,
+            fingerprintAuthority: { fingerprint: fingerprintArtifact },
+            verificationLifecycle: { verify },
+          });
+
+        await expect(provider.verify(TARGET_URL)).rejects.toThrow(
+          "Reality Proof challenge is malformed, expired, or bound to another target",
+        );
+        expect(attestationExchange.captureAndAttest).not.toHaveBeenCalled();
+        expect(fingerprintArtifact).not.toHaveBeenCalled();
       },
     );
 
