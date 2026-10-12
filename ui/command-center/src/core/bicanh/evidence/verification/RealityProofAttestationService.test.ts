@@ -43,6 +43,17 @@ function setup() {
   let now = Date.parse("2026-10-12T10:00:00.000Z");
   const challenges = new Map<string, number>();
   const consumed = new Set<string>();
+  const pruneExpired = vi.fn(async (nowMs: number) => {
+    let pruned = 0;
+    for (const [nonce, expiresAt] of challenges) {
+      if (expiresAt <= nowMs) {
+        challenges.delete(nonce);
+        consumed.delete(nonce);
+        pruned += 1;
+      }
+    }
+    return pruned;
+  });
   const store: RealityProofNonceStore = {
     async issue(nonce, expiresAt) {
       if (challenges.has(nonce)) throw new Error("nonce collision");
@@ -56,6 +67,7 @@ function setup() {
       consumed.add(nonce);
       return true;
     },
+    pruneExpired,
   };
   const producer = { produce: vi.fn(async () => artifact) };
   const service = new RealityProofAttestationService({
@@ -71,6 +83,7 @@ function setup() {
     service,
     producer,
     store,
+    pruneExpired,
     setNow(value: number) { now = value; },
   };
 }
@@ -87,6 +100,16 @@ describe("RealityProofAttestationService", () => {
     expect(producer.produce).toHaveBeenCalledTimes(1);
   });
 
+  it("prunes expired challenges before issuing a new one", async () => {
+    const { service, setNow, pruneExpired } = setup();
+    const first = await service.issueChallenge();
+    const nextNow = Date.parse(first.expiresAt) + 1;
+    setNow(nextNow);
+
+    await service.issueChallenge();
+
+    expect(pruneExpired).toHaveBeenCalledWith(nextNow);
+  });
   it("canonicalizes the configured target URL in its challenge", async () => {
     const configuredService = new RealityProofAttestationService({
       targetUrl: "https://mysticos.example.test",
