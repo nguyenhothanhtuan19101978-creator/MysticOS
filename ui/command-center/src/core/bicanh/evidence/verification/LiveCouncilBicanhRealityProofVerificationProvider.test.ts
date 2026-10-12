@@ -165,6 +165,37 @@ describe(
     );
 
     it(
+      "rejects a lifecycle result that claims verified despite a fingerprint mismatch",
+      async () => {
+        verify.mockReturnValue({
+          verification: {
+            ...verification,
+            verified: true,
+            fingerprint: "actual-fingerprint",
+            expectedFingerprint: "different-expected-fingerprint",
+          },
+          history: {
+            kind: "REALITY_PROOF_VERIFICATION_HISTORY",
+            entries: [],
+          },
+        });
+
+        const provider =
+          new LiveCouncilBicanhRealityProofVerificationProvider({
+            targetUrl: TARGET_URL,
+            expectedFingerprint: "actual-fingerprint",
+            artifactProducer: { produce },
+            fingerprintAuthority: { fingerprint: fingerprintArtifact },
+            verificationLifecycle: { verify },
+          });
+
+        await expect(provider.verify(TARGET_URL)).rejects.toThrow(
+          "Reality Proof lifecycle returned an inconsistent verified result",
+        );
+      },
+    );
+
+    it(
       "returns null when no external expected fingerprint is configured",
       async () => {
         const original =
