@@ -1,49 +1,81 @@
-﻿import { describe, expect, it } from "vitest";
-
+import { createServer, type Server } from "node:http";
+import { describe, expect, it } from "vitest";
 import { PlaywrightBrowserRuntimeOwner } from "./PlaywrightBrowserRuntimeOwner";
+
+async function startLocalServer(): Promise<{ url: string; close: () => Promise<void> }> {
+  const server: Server = createServer((_req, res) => {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    res.end("<!doctype html><html><body><main>MysticOS runtime test</main></body></html>");
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Test server did not bind TCP");
+  return {
+    url: `http://127.0.0.1:${address.port}/`,
+    close: () => new Promise<void>((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    }),
+  };
+}
 
 describe("PlaywrightBrowserRuntimeOwner", () => {
   it("owns a real browser lifecycle and exposes a live page", async () => {
+    const target = await startLocalServer();
     const owner = new PlaywrightBrowserRuntimeOwner({
-      targetUrl: "about:blank",
+      targetUrl: target.url,
+      allowedTargetHosts: ["127.0.0.1"],
     });
 
-    await owner.start();
-
     try {
+      await owner.start();
       const page = owner.page();
-
       expect(page).toBeDefined();
       expect(await page.evaluate(() => navigator.userAgent)).toBeTruthy();
       expect(await page.evaluate(() => document.readyState)).toBeTruthy();
     } finally {
       await owner.stop();
+      await target.close();
     }
   }, 15000);
 
   it("releases the owned browser and invalidates the page after stop", async () => {
+    const target = await startLocalServer();
     const owner = new PlaywrightBrowserRuntimeOwner({
-      targetUrl: "about:blank",
+      targetUrl: target.url,
+      allowedTargetHosts: ["127.0.0.1"],
     });
 
-    await owner.start();
-
-    const page = owner.page();
-
-    expect(await page.evaluate(() => document.readyState)).toBeTruthy();
-
-    await owner.stop();
-
-    expect(() => owner.page()).toThrow("REAL_BROWSER_RUNTIME_NOT_STARTED");
-  });
+    try {
+      await owner.start();
+      const page = owner.page();
+      expect(await page.evaluate(() => document.readyState)).toBeTruthy();
+      await owner.stop();
+      expect(() => owner.page()).toThrow("REAL_BROWSER_RUNTIME_NOT_STARTED");
+    } finally {
+      await owner.stop();
+      await target.close();
+    }
+  }, 15000);
 
   it("releases the browser when navigation fails", async () => {
     const owner = new PlaywrightBrowserRuntimeOwner({
       targetUrl: "http://127.0.0.1:1",
+      allowedTargetHosts: ["127.0.0.1"],
     });
 
     await expect(owner.start()).rejects.toThrow();
-
     expect(() => owner.page()).toThrow("REAL_BROWSER_RUNTIME_NOT_STARTED");
   }, 15000);
+
+  it("rejects a target hostname outside the explicit allowlist before launch", async () => {
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: "https://mysticos.example.test/",
+      allowedTargetHosts: ["approved.example.test"],
+    });
+
+    await expect(owner.start()).rejects.toThrow("PLAYWRIGHT_TARGET_HOST_NOT_ALLOWLISTED");
+  });
 });
