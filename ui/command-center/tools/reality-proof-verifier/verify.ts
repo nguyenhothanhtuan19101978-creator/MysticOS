@@ -41,7 +41,6 @@ async function main(): Promise<void> {
   console.info("Reality Proof verifier smoke-test accepted", {
     fingerprint: result.fingerprint,
     verifiedAt: result.verifiedAt,
-    verifierVersion: "provided-by-attestation-envelope",
     reasons: result.reasons,
   });
 }
