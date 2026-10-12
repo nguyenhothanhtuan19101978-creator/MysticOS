@@ -143,6 +143,7 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       artifact,
       this.expectedFingerprint,
       this.targetUrl,
+      ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
     );
 
     if (
@@ -176,10 +177,9 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
     // raw lifecycle results cannot authorize OBSERVED by themselves.
     return {
       ...result.verification,
-      reasons: [
-        ...result.verification.reasons,
-        "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
-      ],
+      reasons: result.verification.reasons.includes("REALITY_PROOF_ATTESTATION_SIGNATURE_VALID")
+        ? result.verification.reasons
+        : [...result.verification.reasons, "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
     };
   }
 }
