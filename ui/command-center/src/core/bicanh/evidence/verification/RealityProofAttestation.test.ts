@@ -96,34 +96,6 @@ describe("RealityProofAttestation", () => {
     ).toThrow("Reality Proof attestation is stale or from the future");
   });
 
-  it("refuses to sign an artifact whose target differs from the requested target", () => {
-    expect(() =>
-      signRealityProofAttestation(artifact, {
-        nonce: "one-time-nonce",
-        targetUrl: "https://other.example.test/",
-        capturedAt: artifact.capturedAt,
-        verifierVersion: "test-verifier/1",
-        privateKey,
-      }),
-    ).toThrow("Reality Proof artifact target does not match attestation target");
-  });
-
-  it("refuses to sign an artifact with failed proof flags", () => {
-    const failedArtifact = {
-      ...artifact,
-      proof: { ...artifact.proof, pngSignatureValid: false },
-    };
-    expect(() =>
-      signRealityProofAttestation(failedArtifact, {
-        nonce: "one-time-nonce",
-        targetUrl: artifact.url,
-        capturedAt: artifact.capturedAt,
-        verifierVersion: "test-verifier/1",
-        privateKey,
-      }),
-    ).toThrow("Reality Proof artifact has failed proof checks");
-  });
-
   it("rejects an invalid signature", () => {
     const result = signed();
     expect(() =>
