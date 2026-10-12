@@ -1,12 +1,18 @@
 
-import { LiveBrowserRealityProofArtifactProducer } from "../artifact/BrowserRealityProofArtifactProducer.js";
-import type { BrowserRealityProofArtifactProducer } from "../artifact/BrowserRealityProofArtifactProducer.js";
 
 import { Sha256BrowserRealityProofFingerprint } from "../fingerprint/Sha256BrowserRealityProofFingerprint.js";
 import type { BrowserRealityProofFingerprintAuthority } from "../fingerprint/BrowserRealityProofFingerprintContract.js";
 
 import type { CouncilBicanhRealityProofVerificationProvider } from "./CouncilBicanhRealityProofVerificationProvider.js";
 import type { DurableRealityProofVerification } from "./DurableRealityProofVerificationContract.js";
+import { verifyRealityProofAttestation } from "./RealityProofAttestation.js";
+import type { RealityProofChallenge, RealityProofAttestedResult } from "./RealityProofAttestationService.js";
+
+/** Trusted server-side exchange; never expose its bearer token or private key to browser code. */
+export interface RealityProofAttestationExchange {
+  issueChallenge(): Promise<RealityProofChallenge>;
+  captureAndAttest(nonce: string): Promise<RealityProofAttestedResult>;
+}
 
 import { DefaultRealityProofVerificationLifecycle } from "./RealityProofVerificationLifecycle.js";
 import type { RealityProofVerificationLifecycle } from "./RealityProofVerificationLifecycleContract.js";
@@ -19,7 +25,10 @@ export interface LiveCouncilBicanhRealityProofVerificationProviderOptions {
   readonly headless?: boolean;
   readonly expectedFingerprint?: string;
   readonly expectedFingerprintResolver?: RealityProofExpectedFingerprintResolver;
-  readonly artifactProducer?: BrowserRealityProofArtifactProducer;
+  readonly attestationExchange?: RealityProofAttestationExchange;
+  readonly attestationPublicKey?: string;
+  readonly attestationMaxAgeMs?: number;
+  readonly now?: () => number;
   readonly fingerprintAuthority?: BrowserRealityProofFingerprintAuthority;
   readonly verificationLifecycle?: RealityProofVerificationLifecycle;
 }
@@ -27,7 +36,10 @@ export interface LiveCouncilBicanhRealityProofVerificationProviderOptions {
 export class LiveCouncilBicanhRealityProofVerificationProvider
   implements CouncilBicanhRealityProofVerificationProvider
 {
-  private readonly artifactProducer: BrowserRealityProofArtifactProducer;
+  private readonly attestationExchange?: RealityProofAttestationExchange;
+  private readonly attestationPublicKey: string | null;
+  private readonly attestationMaxAgeMs: number;
+  private readonly now?: () => number;
   private readonly fingerprintAuthority: BrowserRealityProofFingerprintAuthority;
   private readonly verificationLifecycle: RealityProofVerificationLifecycle;
   private readonly expectedFingerprint: string | null;
@@ -41,12 +53,14 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       process.env.MYSTICOS_REALITY_TARGET_URL ??
       "http://127.0.0.1:5173/";
 
-    this.artifactProducer =
-      options.artifactProducer ??
-      new LiveBrowserRealityProofArtifactProducer({
-        targetUrl: this.targetUrl,
-        headless: options.headless ?? true,
-      });
+    this.attestationExchange = options.attestationExchange;
+    this.attestationPublicKey = options.attestationPublicKey?.trim() || null;
+    this.attestationMaxAgeMs = options.attestationMaxAgeMs ?? 60_000;
+    this.now = options.now;
+
+    if (!Number.isFinite(this.attestationMaxAgeMs) || this.attestationMaxAgeMs < 0) {
+      throw new Error("Reality Proof attestation maximum age must be a non-negative number");
+    }
 
     this.fingerprintAuthority =
       options.fingerprintAuthority ??
@@ -90,7 +104,38 @@ export class LiveCouncilBicanhRealityProofVerificationProvider
       throw new Error("Reality Proof requested resource does not match the configured target URL");
     }
 
-    const artifact = await this.artifactProducer.produce();
+    // A raw browser artifact is not authority. Without a trusted attestation
+    // exchange and an independently configured public key, fail closed.
+    if (!this.attestationExchange || !this.attestationPublicKey) {
+      return null;
+    }
+
+    const challengeNow = this.now?.() ?? Date.now();
+    const challenge = await this.attestationExchange.issueChallenge();
+    const challengeExpiry = Date.parse(challenge.expiresAt);
+    if (
+      challenge.kind !== "MYSTICOS_REALITY_PROOF_CHALLENGE" ||
+      challenge.version !== 1 ||
+      typeof challenge.nonce !== "string" ||
+      challenge.nonce.trim().length === 0 ||
+      challenge.nonce.length > 256 ||
+      challenge.targetUrl !== this.targetUrl ||
+      !Number.isFinite(challengeExpiry) ||
+      challengeExpiry <= challengeNow ||
+      challengeExpiry - challengeNow > 300_000
+    ) {
+      throw new Error("Reality Proof challenge is malformed, expired, or bound to another target");
+    }
+
+    const attested = await this.attestationExchange.captureAndAttest(challenge.nonce);
+    verifyRealityProofAttestation(attested.artifact, attested.attestation, {
+      publicKey: this.attestationPublicKey,
+      expectedNonce: challenge.nonce,
+      expectedTargetUrl: this.targetUrl,
+      maxAgeMs: this.attestationMaxAgeMs,
+      nowMs: this.now?.() ?? Date.now(),
+    });
+    const artifact = attested.artifact;
 
     const fingerprint =
       this.fingerprintAuthority.fingerprint(artifact);
