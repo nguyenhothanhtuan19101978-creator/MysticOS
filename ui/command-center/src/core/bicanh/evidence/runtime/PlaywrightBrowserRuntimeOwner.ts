@@ -296,7 +296,7 @@ export class PlaywrightBrowserRuntimeOwner {
 
         console.log("=== PLAYWRIGHT RUNTIME: PAGE CLOSE COMPLETE ===");
       } catch (error) {
-        console.warn("=== PLAYWRIGHT RUNTIME: PAGE CLOSE FAILED ===", error);
+        console.warn("=== PLAYWRIGHT RUNTIME: PAGE CLOSE FAILED ===");
       }
     }
 
