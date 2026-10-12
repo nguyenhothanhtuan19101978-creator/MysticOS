@@ -98,8 +98,8 @@ export class CouncilRealityInspectionHttpProvider
           );
         }
 
-        // Never let a synthetic/offline artifact masquerade as browser reality,
-        // even if an HTTP server returns it with status 200.
+        // The response is data, not authority: reject malformed, synthetic,
+        // invalid, or internally failed proof before returning it to Council.
         if (
           payload.url.startsWith("evidence://") ||
           payload.signals.includes("REALITY_INSPECTION_FALLBACK") ||
@@ -107,6 +107,19 @@ export class CouncilRealityInspectionHttpProvider
         ) {
           throw new Error(
             "Synthetic Reality Inspection evidence is not accepted.",
+          );
+        }
+
+        if (
+          !payload.valid ||
+          !payload.proof.screenshotPresent ||
+          !payload.proof.pngSignatureValid ||
+          !payload.proof.viewportValid ||
+          !payload.proof.browserRealityReachable ||
+          !payload.proof.evidenceAccepted
+        ) {
+          throw new Error(
+            "Council Reality Inspection returned evidence that did not pass proof checks.",
           );
         }
 
@@ -262,18 +275,50 @@ export class CouncilRealityInspectionHttpProvider
     }
 
     const candidate = value as Partial<BrowserRealityProofArtifact>;
+    if (
+      candidate.kind !== "BROWSER_REALITY_PROOF_ARTIFACT" ||
+      candidate.version !== "1.0" ||
+      typeof candidate.proofId !== "string" ||
+      candidate.proofId.trim().length === 0 ||
+      candidate.source !== "REAL_BROWSER_SCREENSHOT" ||
+      typeof candidate.url !== "string" ||
+      typeof candidate.title !== "string" ||
+      typeof candidate.capturedAt !== "string" ||
+      !Number.isFinite(Date.parse(candidate.capturedAt)) ||
+      typeof candidate.valid !== "boolean" ||
+      (candidate.realityState !== "OBSERVED") ||
+      candidate.confidence !== "HIGH" ||
+      !Array.isArray(candidate.signals) ||
+      !candidate.signals.every((signal) => typeof signal === "string") ||
+      typeof candidate.content !== "object" ||
+      candidate.content === null ||
+      typeof candidate.content.visibleText !== "string" ||
+      !Array.isArray(candidate.content.headings) ||
+      !candidate.content.headings.every((heading) => typeof heading === "string") ||
+      typeof candidate.content.counts !== "object" ||
+      candidate.content.counts === null ||
+      !Number.isFinite(candidate.content.counts.headings) ||
+      !Number.isFinite(candidate.content.counts.interactive) ||
+      !Number.isFinite(candidate.content.counts.totalElements) ||
+      typeof candidate.viewport !== "object" ||
+      candidate.viewport === null ||
+      !Number.isFinite(candidate.viewport.width) ||
+      candidate.viewport.width <= 0 ||
+      !Number.isFinite(candidate.viewport.height) ||
+      candidate.viewport.height <= 0 ||
+      typeof candidate.proof !== "object" ||
+      candidate.proof === null
+    ) {
+      return false;
+    }
+
+    const proof = candidate.proof;
     return (
-      candidate.kind === "BROWSER_REALITY_PROOF_ARTIFACT" &&
-      candidate.version === "1.0" &&
-      typeof candidate.proofId === "string" &&
-      typeof candidate.url === "string" &&
-      typeof candidate.title === "string" &&
-      typeof candidate.capturedAt === "string" &&
-      typeof candidate.valid === "boolean" &&
-      typeof candidate.signals !== "undefined" &&
-      Array.isArray(candidate.signals) &&
-      typeof candidate.proof === "object" &&
-      candidate.proof !== null
+      typeof proof.screenshotPresent === "boolean" &&
+      typeof proof.pngSignatureValid === "boolean" &&
+      typeof proof.viewportValid === "boolean" &&
+      typeof proof.browserRealityReachable === "boolean" &&
+      typeof proof.evidenceAccepted === "boolean"
     );
   }
 }
