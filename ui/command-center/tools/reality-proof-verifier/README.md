@@ -15,16 +15,14 @@ Set these variables in the verifier process environment; do not commit real valu
 Optional:
 
 - `MYSTICOS_REALITY_VERIFIER_PORT`: defaults to `5174`.
-- `MYSTICOS_REALITY_VERIFIER_HOST`: defaults to `127.0.0.1`; keep loopback until an authenticated, TLS-protected deployment is configured.
+- `MYSTICOS_REALITY_VERIFIER_HOST`: defaults to `127.0.0.1`. This server currently speaks plain HTTP and **rejects all non-loopback bind hosts**. For remote access, keep this service on loopback and place an authenticated TLS-terminating reverse proxy in front of it; do not expose the bare listener.
 - `MYSTICOS_REALITY_VERIFIER_VERSION`: defaults to `mysticos-reality-verifier/1`.
 
 Start with `npm run reality-proof:verifier`. Focused tests can be invoked with `npm run test:reality-proof`.
 
 To exercise the verifier from a separate trusted Node shell, configure `MYSTICOS_REALITY_ACCESS_TOKEN`, `MYSTICOS_REALITY_PUBLIC_KEY_PEM`, `MYSTICOS_REALITY_TARGET_URL`, and the reviewed `MYSTICOS_REALITY_EXPECTED_FINGERPRINT`. Optionally set `MYSTICOS_REALITY_VERIFIER_URL`; it defaults to `http://127.0.0.1:5174/__mysticos/reality-proof`. With the verifier running, execute `npm run reality-proof:verify`. The CLI uses the bearer token only in the Node process and validates the challenge/attestation with the separately provisioned public key. Do not run this command in a browser bundle or expose the bearer token to client-side code.
 
-`MYSTICOS_REALITY_EXPECTED_FINGERPRINT` must be a 64-character hexadecimal SHA-256 digest; malformed values fail closed. Provision the stable baseline only from an independently reviewed artifact, using `npm run reality-proof:fingerprint-target -- <reviewed-baseline.json> [expected-target-url]`. Review that artifact and transmit the emitted value through deployment configuration; never calculate the expected value from the current live artifact in the verification request.
-
-To calculate the stable target-baseline fingerprint from an independently reviewed artifact file, run `npm run reality-proof:fingerprint-target -- <reviewed-baseline.json> [expected-target-url]`. The tool rejects artifacts that fail the structural/proof/target gate and prints `MYSTICOS_REALITY_EXPECTED_FINGERPRINT` using normalization `MYSTICOS_REALITY_TARGET_FINGERPRINT_V1`. Review the baseline out-of-band before provisioning it; never derive the expected fingerprint from the fresh artifact during the same verification request.
+`MYSTICOS_REALITY_EXPECTED_FINGERPRINT` must be a 64-character hexadecimal SHA-256 digest; malformed values fail closed. To calculate the stable target-baseline fingerprint, run `npm run reality-proof:fingerprint-target -- <reviewed-baseline.json> [expected-target-url]`. The tool rejects artifacts that fail the structural/proof/target gate and prints the value using normalization `MYSTICOS_REALITY_TARGET_FINGERPRINT_V1`. Review the baseline out-of-band before provisioning it; never derive the expected fingerprint from the fresh artifact during the same verification request.
 
 ## Endpoints
 
