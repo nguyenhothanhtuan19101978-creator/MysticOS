@@ -120,3 +120,47 @@ repository, branch, remote state, and working tree."
 ### Handoff rule
 
 The next session must verify the real repository, branch, remote tracking state, and working tree before acting. Never infer production readiness from the implementation commit or targeted tests alone.
+
+## Continuity Bootstrap - automated session recovery
+
+MysticOS must not rely on a model instance's hidden memory. Project continuity is
+maintained in version-controlled records and reloaded at the start of work.
+
+### Entry point
+
+From ui/command-center, run:
+
+    npm run continuity:bootstrap
+
+The script prints this handoff, the development protocol, the architecture index,
+the Reality Evidence Contract, current Git branch/status, recent commits, and
+configured remotes. It is read-only by default. To refresh remote-tracking data,
+explicitly run:
+
+    npm run continuity:bootstrap -- -Fetch
+
+Fetch contacts the configured origin but does not change the working tree.
+The script must never reset, clean, stage, commit, push, or edit handoff records.
+
+### Session-start requirements
+
+1. Read the existing handoff and development protocol before asking the Founder
+   to repeat known project context.
+2. Verify repository root, branch, HEAD, working-tree status, and remote state;
+   treat recorded commit IDs as historical until checked.
+3. Read architecture and evidence-contract documents relevant to the active task.
+4. Preserve untracked diagnostics, backups, pending changes, and Founder decisions.
+5. Continue from the first unresolved action supported by current evidence.
+
+### Session closeout
+
+Update this handoff with confirmed progress, exact commit/branch information,
+changes to preserve, tests actually run and their results, remaining risks, and
+the next concrete action. Inspect the diff and stage only intended files. Do not
+record unverified claims or report PASS without the corresponding evidence.
+
+### Automation boundary
+
+The PowerShell bootstrap automates repository-side context recovery; it cannot
+force a new ChatGPT conversation to execute itself. Root AGENTS.md supplies
+compatible coding-agent instructions but is not a universal ChatGPT startup hook.
