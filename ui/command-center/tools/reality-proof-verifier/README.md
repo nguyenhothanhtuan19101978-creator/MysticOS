@@ -1,4 +1,4 @@
-# Reality Proof verifier (Node)
+﻿# Reality Proof verifier (Node)
 
 This is a local/controlled-environment composition root for the challenge-based Reality Proof attestation service. It is not production-ready until the deployment security checklist below is satisfied.
 
@@ -39,7 +39,7 @@ Both endpoints require `Authorization: Bearer <configured token>`. The challenge
 - Add rate limiting, TLS, service identity/authorization beyond a shared bearer token, secret rotation, key rotation, and operational monitoring.
 - Ensure the SQLite file is persistent, access-controlled, backed up according to policy, and shared by every worker on the host. Multi-host deployments need a shared store with atomic nonce consumption.
 - The LiveCouncilBicanhRealityProofVerificationProvider now requires a challenge/attestation exchange plus a separately provisioned public key before fingerprint/lifecycle verification. It validates challenge target and expiry, then verifies the artifact digest, signature, nonce, target URL, timestamp, and freshness before any fingerprint result can be accepted. Missing exchange/key returns null, which leaves Council assessment fail-closed. The provider passes the `REALITY_PROOF_ATTESTATION_SIGNATURE_VALID` reason into the verification lifecycle, where it is persisted in both the durable result and history entry. Council assessment separately requires that marker before returning `OBSERVED`.
-- The browser application bootstrap currently calls bootCommunication() without injecting this provider. Do not put the private signing key or verifier bearer token into the browser bundle to wire it. A trusted server-side authority adapter must inject the provider over an authenticated boundary before this protection is considered active in the live application.
+- The browser application bootstrap injects HttpCouncilBicanhRealityProofVerificationProvider only when import.meta.env.DEV is true and VITE_MYSTICOS_REALITY_PROOF_DEV_BRIDGE is set to "true". Otherwise, it preserves the default bootCommunication() path. This development wiring does not by itself establish successful live verification or production readiness. Never place the private signing key or verifier bearer token in browser code or the client bundle. Production activation requires a trusted authority boundary, independently approved target baseline, valid attestation verification, and completion of the deployment security checklist.
 - Run focused tests, the full test suite, build, lint, formatting, and repository verification in the required Node/npm versions.
 
 Never expose the private key or bearer token to browser code, logs, client bundles, or the repository. Verifier logs intentionally omit full target URLs and page console/error details because those values may contain secrets or user data. Do not treat a successful HTTP response as authority approval without independent consumer-side signature verification.
