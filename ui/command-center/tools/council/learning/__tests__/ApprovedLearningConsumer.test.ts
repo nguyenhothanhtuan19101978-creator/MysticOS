@@ -21,7 +21,7 @@ import {
 } from "../../../../src/core/council/work/CouncilWorkIntentSource";
 
 describe(
-    "Family A.1 — Approved Learning Consumer",
+    "Family A.1 â€” Approved Learning Consumer",
     () => {
         beforeEach(async () => {
             while (
@@ -123,6 +123,14 @@ describe(
                     expect(
                         published,
                     ).toBe(1);
+
+                    // Re-publishing while the original intent is still pending
+                    // must not enqueue a duplicate.
+                    const publishedAgain =
+                        consumer.publishApprovedLearning();
+
+                    expect(publishedAgain).toBe(0);
+                    expect(councilWorkIntentQueue.size()).toBe(1);
 
                     const intents = [];
 

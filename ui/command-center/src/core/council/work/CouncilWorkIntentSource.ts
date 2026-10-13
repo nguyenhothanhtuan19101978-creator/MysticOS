@@ -55,11 +55,19 @@ export class CouncilWorkIntentQueue
   implements CouncilWorkIntentSource
 {
   private readonly intents: CouncilWorkIntent[] = [];
+  private readonly pendingIntentIds = new Set<string>();
 
   private readonly listeners =
     new Set<() => void>();
 
-  publish(intent: CouncilWorkIntent): void {
+  publish(intent: CouncilWorkIntent): boolean {
+    if (this.pendingIntentIds.has(intent.intentId)) {
+      console.log(
+        "[TRACE INTENT QUEUE] DUPLICATE PENDING INTENT SKIPPED",
+        { intentId: intent.intentId },
+      );
+      return false;
+    }
     console.log(
       "[TRACE INTENT QUEUE] PUBLISH ENTER",
       {
@@ -70,6 +78,7 @@ export class CouncilWorkIntentQueue
     );
 
     this.intents.push(intent);
+    this.pendingIntentIds.add(intent.intentId);
 
     console.log(
       "[TRACE INTENT QUEUE] SIZE AFTER PUBLISH",
@@ -99,6 +108,7 @@ export class CouncilWorkIntentQueue
         size: this.intents.length,
       },
     );
+    return true;
   }
 
   async getNextIntent(): Promise<CouncilWorkIntent | null> {
@@ -111,6 +121,10 @@ export class CouncilWorkIntentQueue
 
     const intent =
       this.intents.shift() ?? null;
+
+    if (intent) {
+      this.pendingIntentIds.delete(intent.intentId);
+    }
 
     console.log(
       "[TRACE INTENT QUEUE] GET NEXT EXIT",
