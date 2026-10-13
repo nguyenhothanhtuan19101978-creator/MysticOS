@@ -172,7 +172,9 @@ export class CouncilBicanhRealityAssessmentInvocation {
     const assessment =
       finding.assessment === "UNAVAILABLE"
         ? "UNAVAILABLE"
-        : !realityProofVerified || !inspectionPassed
+        : finding.assessment !== "OBSERVED" ||
+            !realityProofVerified ||
+            !inspectionPassed
           ? "PARTIAL"
           : "OBSERVED";
 

@@ -1,9 +1,12 @@
+
 import { Sha256BrowserRealityProofTargetFingerprint } from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint.js";
 import type { BrowserRealityProofFingerprintAuthority } from "../fingerprint/BrowserRealityProofFingerprintContract.js";
 
 import type { CouncilBicanhRealityProofVerificationProvider } from "./CouncilBicanhRealityProofVerificationProvider.js";
 import type { DurableRealityProofVerification } from "./DurableRealityProofVerificationContract.js";
-import { verifyRealityProofAttestation } from "./RealityProofAttestation.js";
+import {
+  verifyRealityProofAttestationCapability,
+} from "./RealityProofAttestation.js";
 import { DefaultRealityProofVerificationLifecycle } from "./RealityProofVerificationLifecycle.js";
 import type { RealityProofVerificationLifecycle } from "./RealityProofVerificationLifecycleContract.js";
 
@@ -20,7 +23,8 @@ export interface RealityProofAttestationExchange {
   captureAndAttest(nonce: string): Promise<RealityProofAttestedResult>;
 }
 
-const ATTESTATION_VERIFIED_REASON = "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID";
+const ATTESTATION_VERIFIED_REASON =
+  "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID";
 
 export interface LiveCouncilBicanhRealityProofVerificationProviderOptions {
   readonly targetUrl?: string;
@@ -34,7 +38,9 @@ export interface LiveCouncilBicanhRealityProofVerificationProviderOptions {
   readonly verificationLifecycle?: RealityProofVerificationLifecycle;
 }
 
-export class LiveCouncilBicanhRealityProofVerificationProvider implements CouncilBicanhRealityProofVerificationProvider {
+export class LiveCouncilBicanhRealityProofVerificationProvider
+  implements CouncilBicanhRealityProofVerificationProvider
+{
   private readonly attestationExchange?: RealityProofAttestationExchange;
   private readonly attestationPublicKey: string | null;
   private readonly attestationMaxAgeMs: number;
@@ -58,6 +64,7 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
     } catch {
       throw new Error("Reality Proof configured target URL is invalid");
     }
+
     if (
       !["http:", "https:"].includes(configuredTarget.protocol) ||
       configuredTarget.username.length > 0 ||
@@ -114,10 +121,10 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
       return null;
     }
 
-    // The caller's requested resource must be the configured target. Do not
-    // silently attest the configured page while a caller asked about another.
+    // The caller's requested resource must be the configured target.
     let requestedUrl: URL;
     let configuredUrl: URL;
+
     try {
       requestedUrl = new URL(resource);
       configuredUrl = new URL(this.targetUrl);
@@ -137,10 +144,10 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
       );
     }
 
-    // A raw browser artifact is not authority. Without a trusted attestation
-    // exchange and an independently configured public key, fail closed.
+    // Fail closed without a trusted attestation exchange and public key.
     const attestationExchange = this.attestationExchange;
     const attestationPublicKey = this.attestationPublicKey;
+
     if (!attestationExchange || !attestationPublicKey) {
       return null;
     }
@@ -148,6 +155,7 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
     const challengeNow = this.now?.() ?? Date.now();
     const challenge = await attestationExchange.issueChallenge();
     const challengeExpiry = Date.parse(challenge.expiresAt);
+
     if (
       challenge.kind !== "MYSTICOS_REALITY_PROOF_CHALLENGE" ||
       challenge.version !== 1 ||
@@ -167,22 +175,30 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
     const attested = await attestationExchange.captureAndAttest(
       challenge.nonce,
     );
-    verifyRealityProofAttestation(attested.artifact, attested.attestation, {
-      publicKey: attestationPublicKey,
-      expectedNonce: challenge.nonce,
-      expectedTargetUrl: this.targetUrl,
-      maxAgeMs: this.attestationMaxAgeMs,
-      nowMs: this.now?.() ?? Date.now(),
-    });
-    const artifact = attested.artifact;
 
+    // This call verifies the cryptographic attestation and issues a runtime
+    // capability bound to the exact artifact object and configured target.
+    const attestationCapability =
+      verifyRealityProofAttestationCapability(
+        attested.artifact,
+        attested.attestation,
+        {
+          publicKey: attestationPublicKey,
+          expectedNonce: challenge.nonce,
+          expectedTargetUrl: this.targetUrl,
+          maxAgeMs: this.attestationMaxAgeMs,
+          nowMs: this.now?.() ?? Date.now(),
+        },
+      );
+
+    const artifact = attested.artifact;
     const fingerprint = this.fingerprintAuthority.fingerprint(artifact);
 
     const result = this.verificationLifecycle.verify(
       artifact,
       this.expectedFingerprint,
       this.targetUrl,
-      [ATTESTATION_VERIFIED_REASON],
+      { attestationCapability },
     );
 
     if (fingerprint.fingerprint !== result.verification.fingerprint) {
@@ -191,9 +207,7 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
       );
     }
 
-    // A lifecycle/provider boundary is not trusted merely because it returns
-    // a typed object. Do not allow an internally inconsistent "verified"
-    // result to cross into Council authority.
+    // Reject internally inconsistent verified results at the authority boundary.
     if (
       result.verification.verified &&
       (!result.verification.integrityValid ||
@@ -207,13 +221,12 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
       );
     }
 
-    // The lifecycle must persist the attestation marker in both the returned
-    // verification and the corresponding history entry. Never decorate the
-    // result after the audit boundary has returned.
+    // The marker must be persisted by the lifecycle, not decorated afterward.
     const historyEntries = result.history?.entries;
     const latestHistoryEntry = Array.isArray(historyEntries)
       ? historyEntries[historyEntries.length - 1]
       : undefined;
+
     const verificationReasons = result.verification?.reasons;
     const historyReasons = latestHistoryEntry?.reasons;
     const expectedHistoryState = result.verification?.verified

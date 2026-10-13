@@ -20,6 +20,31 @@ describe("SqliteRealityProofNonceStore", () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
+ 
+it("allows exactly one winner when two store instances consume the same nonce", async () => {
+  const directory = mkdtempSync(
+    join(tmpdir(), "mysticos-reality-nonce-race-"),
+  );
+  const databasePath = join(directory, "nonces.sqlite");
+  const first = new SqliteRealityProofNonceStore(databasePath);
+  const second = new SqliteRealityProofNonceStore(databasePath);
+
+  try {
+    await first.issue("nonce-concurrent", 10_000);
+
+    const results = await Promise.all([
+      first.consume("nonce-concurrent", 1_000),
+      second.consume("nonce-concurrent", 1_000),
+    ]);
+
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(results.filter((result) => !result)).toHaveLength(1);
+  } finally {
+    first.close();
+    second.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
 
   it("rejects expired challenges and prunes expired rows", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mysticos-reality-nonce-"));

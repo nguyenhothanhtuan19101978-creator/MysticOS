@@ -52,7 +52,7 @@ const createValidRealityProof = (
     targetUrlValid: true,
     fingerprint: "matching-fingerprint",
     expectedFingerprint: "matching-fingerprint",
-    reasons: [],
+    reasons: ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
     verifiedAt: new Date().toISOString(),
     ...overrides,
   } as NonNullable<CouncilBicanhEvidenceBundle["realityProofVerification"]>;
@@ -218,6 +218,20 @@ describe("MCK-BI-CANH-CONSULTATION-018 — Council Evidence Authority Evaluator"
     expect(result.reasons).toContain("BICANH_REALITY_PROOF_REJECTED");
   });
 
+  it("rejects Reality Proof without a valid attestation signature marker", () => {
+    const result = councilEvidenceAuthorityEvaluator.evaluate(
+      createBundle({
+        realityProofVerification: createValidRealityProof({
+          reasons: [],
+        }),
+      }),
+    );
+
+    expect(result.state).toBe("INCOMPLETE");
+    expect(result.authoritative).toBe(false);
+    expect(result.complete).toBe(false);
+    expect(result.reasons).toContain("BICANH_REALITY_PROOF_REJECTED");
+  });
   it("accepts complete evidence with valid Reality Proof", () => {
     const result = councilEvidenceAuthorityEvaluator.evaluate(
       createBundle({

@@ -8,14 +8,23 @@ import type { BrowserRealityProofFingerprint } from "../fingerprint/BrowserReali
 import type { DurableRealityProofVerification } from "./DurableRealityProofVerificationContract.js";
 
 import { LiveCouncilBicanhRealityProofVerificationProvider } from "./LiveCouncilBicanhRealityProofVerificationProvider.js";
-import { signRealityProofAttestation } from "./RealityProofAttestation.js";
+import {
+  isRealityProofAttestationCapabilityFor,
+  signRealityProofAttestation,
+} from "./RealityProofAttestation.js";
 
 import type { RealityProofVerificationHistory } from "./RealityProofVerificationHistoryContract.js";
+import type {
+  RealityProofVerificationLifecycleOptions,
+} from "./RealityProofVerificationLifecycleContract.js";
 
 const TARGET_URL = "http://127.0.0.1:5173/";
 const EXPECTED_FINGERPRINT = "a".repeat(64);
 const ALTERNATE_FINGERPRINT = "b".repeat(64);
 const EXTERNAL_FINGERPRINT = "c".repeat(64);
+
+const ATTESTATION_VERIFIED_REASON =
+  "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID";
 
 const artifact: BrowserRealityProofArtifact = {
   kind: "BROWSER_REALITY_PROOF_ARTIFACT",
@@ -74,6 +83,7 @@ const verification: DurableRealityProofVerification = {
 };
 
 const TEST_NOW = Date.parse("2026-10-08T00:01:00.000Z");
+
 const { privateKey, publicKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,
   privateKeyEncoding: { type: "pkcs8", format: "pem" },
@@ -94,6 +104,7 @@ const attestationExchange = {
   issueChallenge: vi.fn(async () => challenge),
   captureAndAttest: vi.fn(async (nonce: string) => {
     const capturedArtifact = await produce();
+
     return {
       artifact: capturedArtifact,
       attestation: signRealityProofAttestation(capturedArtifact, {
@@ -114,17 +125,18 @@ const attestationOptions = {
   now: () => TEST_NOW,
 };
 
-const fingerprintArtifact =
-  vi.fn<
-    (artifact: BrowserRealityProofArtifact) => BrowserRealityProofFingerprint
-  >();
+const fingerprintArtifact = vi.fn<
+  (artifact: BrowserRealityProofArtifact) => BrowserRealityProofFingerprint
+>();
 
 const verify = vi.fn<
   (
     artifact: BrowserRealityProofArtifact,
     expectedFingerprint: string,
     expectedTargetUrl: string,
-    additionalReasons?: readonly string[],
+    additionalReasonsOrOptions?:
+      | readonly string[]
+      | RealityProofVerificationLifecycleOptions,
   ) => {
     verification: DurableRealityProofVerification;
     history: RealityProofVerificationHistory;
@@ -140,19 +152,51 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
     fingerprintArtifact.mockReturnValue(fingerprint);
 
     verify.mockImplementation(
-      (_artifact, expectedFingerprint, _targetUrl, additionalReasons = []) => {
+      (
+        capturedArtifact,
+        expectedFingerprint,
+        expectedTargetUrl,
+        additionalReasonsOrOptions = [],
+      ) => {
+        const lifecycleOptions: RealityProofVerificationLifecycleOptions =
+          Array.isArray(additionalReasonsOrOptions)
+            ? {
+                additionalReasons: additionalReasonsOrOptions,
+              }
+            : (additionalReasonsOrOptions as RealityProofVerificationLifecycleOptions);
+
+        // A caller-supplied reason must never forge signature provenance.
+        const additionalReasons = (
+          lifecycleOptions.additionalReasons ?? []
+        ).filter((reason) => reason !== ATTESTATION_VERIFIED_REASON);
+
         const reasons = [
           ...verification.reasons,
           ...additionalReasons.filter(
             (reason) => !verification.reasons.includes(reason),
           ),
         ];
-        const verifiedResult = {
+
+        // The marker is added only when the capability was issued by the
+        // real attestation verifier for this exact artifact and target URL.
+        if (
+          isRealityProofAttestationCapabilityFor(
+            lifecycleOptions.attestationCapability,
+            capturedArtifact,
+            expectedTargetUrl,
+          ) &&
+          !reasons.includes(ATTESTATION_VERIFIED_REASON)
+        ) {
+          reasons.push(ATTESTATION_VERIFIED_REASON);
+        }
+
+        const verifiedResult: DurableRealityProofVerification = {
           ...verification,
           fingerprint: fingerprint.fingerprint,
           expectedFingerprint,
           reasons,
         };
+
         return {
           verification: verifiedResult,
           history: {
@@ -188,21 +232,38 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
     const result = await provider.verify(TARGET_URL);
 
     expect(produce).toHaveBeenCalledTimes(1);
-
     expect(fingerprintArtifact).toHaveBeenCalledWith(artifact);
 
-    expect(verify).toHaveBeenCalledWith(
-      artifact,
-      EXPECTED_FINGERPRINT,
-      TARGET_URL,
-      ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
-    );
+    expect(verify).toHaveBeenCalledTimes(1);
+
+    const lifecycleCall = verify.mock.calls[0];
+
+    expect(lifecycleCall).toBeDefined();
+    expect(lifecycleCall?.[0]).toBe(artifact);
+    expect(lifecycleCall?.[1]).toBe(EXPECTED_FINGERPRINT);
+    expect(lifecycleCall?.[2]).toBe(TARGET_URL);
+    expect(lifecycleCall?.[3]).toEqual({
+      attestationCapability: expect.objectContaining({
+        kind: "REALITY_PROOF_ATTESTATION_VERIFICATION_CAPABILITY",
+      }),
+    });
+
+    expect(
+      isRealityProofAttestationCapabilityFor(
+        lifecycleCall?.[3] &&
+        !Array.isArray(lifecycleCall[3])
+          ? lifecycleCall[3].attestationCapability
+          : undefined,
+        artifact,
+        TARGET_URL,
+      ),
+    ).toBe(true);
 
     expect(result).toEqual({
       ...verification,
       reasons: [
         ...verification.reasons,
-        "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+        ATTESTATION_VERIFIED_REASON,
       ],
     });
   });
@@ -212,8 +273,12 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
       targetUrl: "http://127.0.0.1:5173",
       expectedFingerprint: EXPECTED_FINGERPRINT,
       ...attestationOptions,
-      fingerprintAuthority: { fingerprint: fingerprintArtifact },
-      verificationLifecycle: { verify },
+      fingerprintAuthority: {
+        fingerprint: fingerprintArtifact,
+      },
+      verificationLifecycle: {
+        verify,
+      },
     });
 
     await expect(provider.verify(TARGET_URL)).resolves.toMatchObject({
@@ -228,8 +293,12 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
       targetUrl: TARGET_URL,
       expectedFingerprint: EXPECTED_FINGERPRINT,
       ...attestationOptions,
-      fingerprintAuthority: { fingerprint: fingerprintArtifact },
-      verificationLifecycle: { verify },
+      fingerprintAuthority: {
+        fingerprint: fingerprintArtifact,
+      },
+      verificationLifecycle: {
+        verify,
+      },
     });
 
     await expect(
@@ -259,8 +328,12 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
       targetUrl: TARGET_URL,
       expectedFingerprint: EXPECTED_FINGERPRINT,
       ...attestationOptions,
-      fingerprintAuthority: { fingerprint: fingerprintArtifact },
-      verificationLifecycle: { verify },
+      fingerprintAuthority: {
+        fingerprint: fingerprintArtifact,
+      },
+      verificationLifecycle: {
+        verify,
+      },
     });
 
     await expect(provider.verify(TARGET_URL)).rejects.toThrow(
@@ -309,8 +382,12 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
       targetUrl: TARGET_URL,
       expectedFingerprint: "not-a-sha256-fingerprint",
       ...attestationOptions,
-      fingerprintAuthority: { fingerprint: fingerprintArtifact },
-      verificationLifecycle: { verify },
+      fingerprintAuthority: {
+        fingerprint: fingerprintArtifact,
+      },
+      verificationLifecycle: {
+        verify,
+      },
     });
 
     expect(await provider.verify(TARGET_URL)).toBeNull();
@@ -323,8 +400,12 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
     const provider = new LiveCouncilBicanhRealityProofVerificationProvider({
       targetUrl: TARGET_URL,
       expectedFingerprint: EXPECTED_FINGERPRINT,
-      fingerprintAuthority: { fingerprint: fingerprintArtifact },
-      verificationLifecycle: { verify },
+      fingerprintAuthority: {
+        fingerprint: fingerprintArtifact,
+      },
+      verificationLifecycle: {
+        verify,
+      },
     });
 
     expect(await provider.verify(TARGET_URL)).toBeNull();
@@ -338,7 +419,7 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
         ...verification,
         reasons: [
           ...verification.reasons,
-          "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+          ATTESTATION_VERIFIED_REASON,
         ],
       },
       history: {
@@ -351,14 +432,19 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
       targetUrl: TARGET_URL,
       expectedFingerprint: EXPECTED_FINGERPRINT,
       ...attestationOptions,
-      fingerprintAuthority: { fingerprint: fingerprintArtifact },
-      verificationLifecycle: { verify },
+      fingerprintAuthority: {
+        fingerprint: fingerprintArtifact,
+      },
+      verificationLifecycle: {
+        verify,
+      },
     });
 
     await expect(provider.verify(TARGET_URL)).rejects.toThrow(
       "Reality Proof lifecycle failed to persist attestation provenance",
     );
   });
+
   it("rejects a challenge bound to a different target before capture", async () => {
     attestationExchange.issueChallenge.mockResolvedValueOnce({
       ...challenge,
@@ -369,13 +455,18 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
       targetUrl: TARGET_URL,
       expectedFingerprint: EXPECTED_FINGERPRINT,
       ...attestationOptions,
-      fingerprintAuthority: { fingerprint: fingerprintArtifact },
-      verificationLifecycle: { verify },
+      fingerprintAuthority: {
+        fingerprint: fingerprintArtifact,
+      },
+      verificationLifecycle: {
+        verify,
+      },
     });
 
     await expect(provider.verify(TARGET_URL)).rejects.toThrow(
       "Reality Proof challenge is malformed, expired, or bound to another target",
     );
+
     expect(attestationExchange.captureAndAttest).not.toHaveBeenCalled();
     expect(fingerprintArtifact).not.toHaveBeenCalled();
   });
@@ -384,6 +475,7 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
     const validExchangeResult = await attestationExchange.captureAndAttest(
       challenge.nonce,
     );
+
     attestationExchange.captureAndAttest.mockResolvedValueOnce({
       ...validExchangeResult,
       attestation: {
@@ -396,13 +488,18 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
       targetUrl: TARGET_URL,
       expectedFingerprint: EXPECTED_FINGERPRINT,
       ...attestationOptions,
-      fingerprintAuthority: { fingerprint: fingerprintArtifact },
-      verificationLifecycle: { verify },
+      fingerprintAuthority: {
+        fingerprint: fingerprintArtifact,
+      },
+      verificationLifecycle: {
+        verify,
+      },
     });
 
     await expect(provider.verify(TARGET_URL)).rejects.toThrow(
       "Reality Proof attestation signature is invalid",
     );
+
     expect(fingerprintArtifact).not.toHaveBeenCalled();
     expect(verify).not.toHaveBeenCalled();
   });
@@ -428,7 +525,7 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
         reasons: [
           "INTEGRITY_INVALID",
           "REALITY_PROOF_REJECTED",
-          "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+          ATTESTATION_VERIFIED_REASON,
         ],
       },
       history: {
@@ -442,7 +539,7 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
             reasons: [
               "INTEGRITY_INVALID",
               "REALITY_PROOF_REJECTED",
-              "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+              ATTESTATION_VERIFIED_REASON,
             ],
           },
         ],
@@ -451,18 +548,18 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
 
     await provider.verify(TARGET_URL);
 
-    expect(verify).toHaveBeenCalledWith(
-      artifact,
-      EXTERNAL_FINGERPRINT,
-      TARGET_URL,
-      ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
-    );
+    const lifecycleCall = verify.mock.calls[0];
 
-    expect(verify).not.toHaveBeenCalledWith(
-      artifact,
-      fingerprint.fingerprint,
-      TARGET_URL,
-      ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
-    );
+    expect(lifecycleCall).toBeDefined();
+    expect(lifecycleCall?.[0]).toBe(artifact);
+    expect(lifecycleCall?.[1]).toBe(EXTERNAL_FINGERPRINT);
+    expect(lifecycleCall?.[2]).toBe(TARGET_URL);
+    expect(lifecycleCall?.[3]).toEqual({
+      attestationCapability: expect.objectContaining({
+        kind: "REALITY_PROOF_ATTESTATION_VERIFICATION_CAPABILITY",
+      }),
+    });
+
+    expect(lifecycleCall?.[1]).not.toBe(fingerprint.fingerprint);
   });
 });

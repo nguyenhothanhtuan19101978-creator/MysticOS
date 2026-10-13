@@ -28,6 +28,58 @@ export interface VerifyRealityProofAttestationOptions {
   readonly nowMs?: number;
   readonly maxFutureSkewMs?: number;
 }
+/**
+ * Runtime capability issued only after successful attestation verification.
+ * Trust is established by the private WeakMap, not by this public shape.
+ */
+export interface RealityProofAttestationVerificationCapability {
+  readonly kind: "REALITY_PROOF_ATTESTATION_VERIFICATION_CAPABILITY";
+}
+
+const attestationCapabilities = new WeakMap<
+  object,
+  {
+    readonly artifact: BrowserRealityProofArtifact;
+    readonly targetUrl: string;
+  }
+>();
+
+export function verifyRealityProofAttestationCapability(
+  artifact: BrowserRealityProofArtifact,
+  attestation: SignedRealityProofAttestation,
+  options: VerifyRealityProofAttestationOptions,
+): RealityProofAttestationVerificationCapability {
+  verifyRealityProofAttestation(artifact, attestation, options);
+
+  const capability = Object.freeze({
+    kind: "REALITY_PROOF_ATTESTATION_VERIFICATION_CAPABILITY" as const,
+  });
+
+  attestationCapabilities.set(capability, {
+    artifact,
+    targetUrl: options.expectedTargetUrl,
+  });
+
+  return capability;
+}
+
+export function isRealityProofAttestationCapabilityFor(
+  capability: unknown,
+  artifact: BrowserRealityProofArtifact,
+  targetUrl: string,
+): boolean {
+  if (typeof capability !== "object" || capability === null) {
+    return false;
+  }
+
+  const binding = attestationCapabilities.get(capability);
+
+  return (
+    binding !== undefined &&
+    binding.artifact === artifact &&
+    binding.targetUrl === targetUrl
+  );
+}
 
 /** Stable JSON encoding used only for digest/signature inputs. */
 function canonicalJson(value: unknown): string {

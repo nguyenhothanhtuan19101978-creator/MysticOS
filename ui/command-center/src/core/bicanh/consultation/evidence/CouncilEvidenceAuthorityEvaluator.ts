@@ -37,6 +37,11 @@ export class CouncilEvidenceAuthorityEvaluator implements CouncilEvidenceAuthori
       proof.integrityValid !== true ||
       proof.proofValid !== true ||
       proof.targetUrlValid !== true ||
+
+      !Array.isArray(proof.reasons) ||
+      !proof.reasons.includes(
+        "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+      ) ||
       typeof proof.fingerprint !== "string" ||
       proof.fingerprint.trim().length === 0 ||
       typeof proof.expectedFingerprint !== "string" ||

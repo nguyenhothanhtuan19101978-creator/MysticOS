@@ -1,4 +1,4 @@
-import {
+﻿import {
   describe,
   expect,
   it,
@@ -37,8 +37,31 @@ import {
 import {
   NodeCouncilBicanhEvidenceFileProvider,
 } from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+import type {
+  CouncilBicanhRealityProofVerificationProvider,
+} from "../../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
+
+import type {
+  DurableRealityProofVerification,
+} from "../../../evidence/verification/DurableRealityProofVerificationContract";
 
 
+
+const createTestVerifiedRealityProof = (): DurableRealityProofVerification => ({
+  kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+  verified: true,
+  integrityValid: true,
+  proofValid: true,
+  targetUrlValid: true,
+  fingerprint: "a".repeat(64),
+  expectedFingerprint: "a".repeat(64),
+  verifiedAt: "2026-01-01T00:00:00.000Z",
+  reasons: ["TEST_REALITY_PROOF_VERIFIED"],
+});
+
+const testRealityProofVerificationProvider: CouncilBicanhRealityProofVerificationProvider = {
+  verify: async () => createTestVerifiedRealityProof(),
+};
 describe(
   "Council Live Consultation Channel",
   () => {
@@ -62,7 +85,7 @@ describe(
               "council.member.01",
 
             question:
-              "Evidence ở đâu?",
+              "Evidence á»Ÿ Ä‘Ã¢u?",
 
             kind:
               "EVIDENCE",
@@ -104,13 +127,17 @@ describe(
       "answers a council member through the live channel",
       async () => {
 
-        await bootCommunication(
+       await bootCommunication(
   new NodeCouncilBicanhEvidenceFileProvider(),
+  undefined,
+  undefined,
+  undefined,
+  testRealityProofVerificationProvider,
 );
 
 
         const channel =
-          new CouncilConsultationChannel();
+          new CouncilConsultationChannel(undefined, testRealityProofVerificationProvider);
 
 
         channel.register();
@@ -132,7 +159,7 @@ describe(
                 "council.member.01",
 
               question:
-                "Làm thế nào để lấy evidence từ Bí Cảnh?",
+                "LÃ m tháº¿ nÃ o Ä‘á»ƒ láº¥y evidence tá»« BÃ­ Cáº£nh?",
 
               kind:
                 "HOW",
@@ -195,13 +222,17 @@ describe(
       "routes natural-language evidence request through autonomous evidence work",
       async () => {
 
-        await bootCommunication(
+       await bootCommunication(
   new NodeCouncilBicanhEvidenceFileProvider(),
+  undefined,
+  undefined,
+  undefined,
+  testRealityProofVerificationProvider,
 );
 
 
         const channel =
-          new CouncilConsultationChannel();
+          new CouncilConsultationChannel(undefined, testRealityProofVerificationProvider);
 
 
         channel.register();
@@ -223,7 +254,7 @@ describe(
                 "council.member.01",
 
               question:
-                "Hãy cung cấp bằng chứng hiện tại.",
+                "HÃ£y cung cáº¥p báº±ng chá»©ng hiá»‡n táº¡i.",
 
               kind:
                 "HOW",
@@ -289,8 +320,10 @@ describe(
 );
 
 
-        const channel =
-          new CouncilConsultationChannel();
+        const channel = new CouncilConsultationChannel(
+  undefined,
+  testRealityProofVerificationProvider,
+);
 
 
         channel.register();
@@ -316,7 +349,7 @@ describe(
                 "council.member.resource",
 
               question:
-                "Hãy lấy evidence từ resource được chỉ định.",
+                "HÃ£y láº¥y evidence tá»« resource Ä‘Æ°á»£c chá»‰ Ä‘á»‹nh.",
 
               kind:
                 "EVIDENCE",
@@ -384,14 +417,18 @@ describe(
     it(
       "returns grounded consultation",
       async () => {
-
-        await bootCommunication(
+await bootCommunication(
   new NodeCouncilBicanhEvidenceFileProvider(),
+  undefined,
+  undefined,
+  undefined,
+  testRealityProofVerificationProvider,
 );
 
-
-        const channel =
-          new CouncilConsultationChannel();
+        const channel = new CouncilConsultationChannel(
+  undefined,
+  testRealityProofVerificationProvider,
+);
 
 
         const securityContext =
@@ -405,7 +442,7 @@ describe(
               "council.member.02",
 
             question:
-              "Bằng chứng ở đâu?",
+              "Báº±ng chá»©ng á»Ÿ Ä‘Ã¢u?",
 
             kind:
               "EVIDENCE",
@@ -464,7 +501,7 @@ describe(
               "council.member.03",
 
             question:
-              "Evidence ở đâu?",
+              "Evidence á»Ÿ Ä‘Ã¢u?",
 
             kind:
               "EVIDENCE",
@@ -496,3 +533,4 @@ describe(
 
   },
 );
+

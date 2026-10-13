@@ -1,3 +1,4 @@
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -10,6 +11,9 @@ import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProo
 import { Sha256BrowserRealityProofTargetFingerprint } from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint.js";
 
 const EXPECTED_TARGET_URL = "http://127.0.0.1:5173/";
+
+const ATTESTATION_SIGNATURE_MARKER =
+  "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID";
 
 function createArtifact(
   overrides: Partial<BrowserRealityProofArtifact> = {},
@@ -98,27 +102,67 @@ describe("DefaultRealityProofVerificationLifecycle", () => {
     });
   });
 
-  it("persists additional attestation reasons in durable verification history", () => {
+  it("rejects a forged attestation marker in additional reasons", () => {
     const artifact = createArtifact();
+
     const fingerprintAuthority =
       new Sha256BrowserRealityProofTargetFingerprint();
+
     const fingerprint = fingerprintAuthority.fingerprint(artifact).fingerprint;
+
     const lifecycle = new DefaultRealityProofVerificationLifecycle({
-      idGenerator: createIdGenerator("verification-attested"),
+      idGenerator: createIdGenerator("verification-forged-marker"),
     });
 
     const result = lifecycle.verify(
       artifact,
       fingerprint,
       EXPECTED_TARGET_URL,
-      ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
+      [ATTESTATION_SIGNATURE_MARKER],
     );
 
-    expect(result.verification.reasons).toContain(
-      "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+    expect(result.verification.verified).toBe(true);
+
+    expect(result.verification.reasons).not.toContain(
+      ATTESTATION_SIGNATURE_MARKER,
     );
-    expect(result.history.entries[0].reasons).toContain(
-      "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+
+    expect(result.history.entries[0].reasons).not.toContain(
+      ATTESTATION_SIGNATURE_MARKER,
+    );
+  });
+
+  it("rejects a fabricated attestation capability", () => {
+    const artifact = createArtifact();
+
+    const fingerprintAuthority =
+      new Sha256BrowserRealityProofTargetFingerprint();
+
+    const fingerprint = fingerprintAuthority.fingerprint(artifact).fingerprint;
+
+    const lifecycle = new DefaultRealityProofVerificationLifecycle({
+      idGenerator: createIdGenerator("verification-fabricated-capability"),
+    });
+
+    const result = lifecycle.verify(
+      artifact,
+      fingerprint,
+      EXPECTED_TARGET_URL,
+      {
+        attestationCapability: {
+          kind: "REALITY_PROOF_ATTESTATION_VERIFICATION_CAPABILITY",
+        },
+      },
+    );
+
+    expect(result.verification.verified).toBe(true);
+
+    expect(result.verification.reasons).not.toContain(
+      ATTESTATION_SIGNATURE_MARKER,
+    );
+
+    expect(result.history.entries[0].reasons).not.toContain(
+      ATTESTATION_SIGNATURE_MARKER,
     );
   });
 
@@ -166,7 +210,6 @@ describe("DefaultRealityProofVerificationLifecycle", () => {
     expect(second.history.entries).toHaveLength(2);
 
     expect(second.history.entries[0].verificationId).toBe("verification-001");
-
     expect(second.history.entries[1].verificationId).toBe("verification-002");
   });
 
