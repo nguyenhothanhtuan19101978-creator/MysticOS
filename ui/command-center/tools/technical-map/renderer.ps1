@@ -1,4 +1,4 @@
-function Add-TechnicalMapLine {
+﻿function Add-TechnicalMapLine {
     param(
         [System.Collections.Generic.List[string]]$Lines,
         [string]$Value = ""
@@ -339,7 +339,9 @@ function Write-TechnicalMap {
         ("- ID: **{0}**" -f $IntentIdDisplay)
         ("- State: **{0}**" -f $State.Intent.State)
         ("- Priority: **{0}**" -f $IntentPriorityDisplay)
-        ("- Statement: **{0}**" -f $IntentStatementDisplay)
+        "- Statement:"
+        ""
+        $IntentStatementDisplay
         ("- Desired Outcome: **{0}**" -f $IntentOutcomeDisplay)
         ""
         "> Founder Intent is human-owned. The Technical Map may analyze it, but must never autonomously modify it."

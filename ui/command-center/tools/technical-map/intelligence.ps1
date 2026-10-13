@@ -1,13 +1,14 @@
+
 function Get-TechnicalMapWorstState {
     param(
         [string[]]$States
     )
 
     $Rank = @{
-        "VERIFIED" = 4
+        "VERIFIED"  = 4
         "TRACEABLE" = 3
-        "FOUND" = 2
-        "UNKNOWN" = 1
+        "FOUND"     = 2
+        "UNKNOWN"   = 1
     }
 
     $SelectedState = "UNKNOWN"
@@ -104,24 +105,29 @@ function Get-TechnicalMapIntelligence {
 
         $IntentAnalysis += [PSCustomObject]@{
             IntentBoundary = $Boundary
-            SystemState = $SystemState
-            Coverage = $Coverage
+            SystemState    = $SystemState
+            Coverage       = $Coverage
         }
     }
 
     $IntentGaps = @(
         $IntentAnalysis |
-        Where-Object {
-            $_.Coverage -eq "GAP"
-        }
+            Where-Object {
+                $_.Coverage -eq "GAP"
+            }
     )
 
     $IntentReview = @(
         $IntentAnalysis |
-        Where-Object {
-            $_.Coverage -eq "REVIEW_REQUIRED"
-        }
+            Where-Object {
+                $_.Coverage -eq "REVIEW_REQUIRED"
+            }
     )
+
+    # --------------------------------------------------------
+    # INTENT COVERAGE
+    # DEFINED is distinct from ACTIVE.
+    # --------------------------------------------------------
 
     if ($Intent.State -eq "NOT_DEFINED") {
         $IntentCoverage = "NOT_DEFINED"
@@ -142,6 +148,10 @@ function Get-TechnicalMapIntelligence {
         $IntentCoverage = "COVERED"
     }
 
+    # --------------------------------------------------------
+    # INTENT GAP
+    # --------------------------------------------------------
+
     if ($Intent.State -eq "NOT_DEFINED") {
         $IntentGap = (
             "Founder Intent source exists, but no active Intent statement is defined."
@@ -153,33 +163,44 @@ function Get-TechnicalMapIntelligence {
         )
     }
     elseif ($Intent.RequiredBoundaries.Count -eq 0) {
-        $IntentGap = (
-            "Active Intent has no explicit Required Boundaries."
-        )
+        if ($Intent.State -eq "DEFINED") {
+            $IntentGap = (
+                "Defined Founder Intent has no explicit Required Boundaries."
+            )
+        }
+        else {
+            $IntentGap = (
+                "Active Intent has no explicit Required Boundaries."
+            )
+        }
     }
     elseif ($IntentGaps.Count -gt 0) {
         $IntentGap = (
             $IntentGaps |
-            ForEach-Object {
-                "{0} -> {1}" -f `
-                    $_.IntentBoundary, `
-                    $_.SystemState
-            }
+                ForEach-Object {
+                    "{0} -> {1}" -f `
+                        $_.IntentBoundary, `
+                        $_.SystemState
+                }
         ) -join "; "
     }
     elseif ($IntentReview.Count -gt 0) {
         $IntentGap = (
             $IntentReview |
-            ForEach-Object {
-                "{0} -> {1}" -f `
-                    $_.IntentBoundary, `
-                    $_.SystemState
-            }
+                ForEach-Object {
+                    "{0} -> {1}" -f `
+                        $_.IntentBoundary, `
+                        $_.SystemState
+                }
         ) -join "; "
     }
     else {
         $IntentGap = "No structural Intent -> System gap detected."
     }
+
+    # --------------------------------------------------------
+    # MAP INTELLIGENCE STATE
+    # --------------------------------------------------------
 
     switch ($Architecture.State) {
         "VERIFIED" {
@@ -199,6 +220,11 @@ function Get-TechnicalMapIntelligence {
         }
     }
 
+    # --------------------------------------------------------
+    # NEXT ACTION
+    # Preserve Founder authority over Intent activation.
+    # --------------------------------------------------------
+
     if ($Intent.State -eq "NOT_DEFINED") {
         $NextAction = (
             "Define Founder Intent statement before encoding new A.2 assumptions"
@@ -210,9 +236,16 @@ function Get-TechnicalMapIntelligence {
         )
     }
     elseif ($Intent.RequiredBoundaries.Count -eq 0) {
-        $NextAction = (
-            "Declare Required Boundaries for the active Founder Intent"
-        )
+        if ($Intent.State -eq "DEFINED") {
+            $NextAction = (
+                "Founder review: declare Required Boundaries for DEFINED Intent; activation remains a Founder decision"
+            )
+        }
+        else {
+            $NextAction = (
+                "Declare Required Boundaries for the active Founder Intent"
+            )
+        }
     }
     elseif ($IntentGaps.Count -gt 0) {
         $FirstGap = $IntentGaps | Select-Object -First 1
@@ -260,15 +293,15 @@ function Get-TechnicalMapIntelligence {
     }
 
     return [ordered]@{
-        ArchitectureState = $Architecture.State
+        ArchitectureState    = $Architecture.State
         MapIntelligenceState = $MapIntelligenceState
 
-        IntentCoverageState = $IntentCoverage
-        IntentAnalysis = @($IntentAnalysis)
-        IntentGaps = @($IntentGaps)
-        IntentReview = @($IntentReview)
+        IntentCoverageState  = $IntentCoverage
+        IntentAnalysis       = @($IntentAnalysis)
+        IntentGaps           = @($IntentGaps)
+        IntentReview         = @($IntentReview)
 
-        IntentGap = $IntentGap
-        NextAction = $NextAction
+        IntentGap            = $IntentGap
+        NextAction           = $NextAction
     }
 }

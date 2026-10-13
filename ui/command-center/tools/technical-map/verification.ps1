@@ -64,7 +64,7 @@ function Get-TechnicalMapVerificationState {
 
     $PostVerificationCodeChanges += $NormalizedFile
 
-    $PostVerificationCodeChangeEvidence += [ordered]@{
+    $PostVerificationCodeChangeEvidence += [pscustomobject][ordered]@{
         Commit = $CommitHash
         ShortCommit = $ShortCommit
         Message = $CommitMessage

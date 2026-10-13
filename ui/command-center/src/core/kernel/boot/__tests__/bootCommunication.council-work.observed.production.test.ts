@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { queryBus } from "../../../communication";
 import type { CouncilWorkResult } from "../../../council/work/CouncilWorkContract";
 import { NodeCouncilBicanhEvidenceFileProvider } from "../../../bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 import { createTestSecurityContext } from "../../../security/context/__tests__/createTestSecurityContext";
+import { queryBus } from "../../../communication";
 import { bootCommunication } from "../bootCommunication";
 
 describe("bootCommunication Council Work fails closed without signed Reality Proof", () => {
-  it("does not promote an unverified browser result to decision-ready OBSERVED reality", async () => {
+  it("blocks unverified browser evidence instead of promoting it to decision-ready OBSERVED reality", async () => {
     document.body.innerHTML = `
       <main data-mystic-reality="true">
         <div>Reality Surface</div>
@@ -36,16 +36,14 @@ describe("bootCommunication Council Work fails closed without signed Reality Pro
     expect(result).toBeDefined();
     expect(result.kind).toBe("COUNCIL_WORK");
     expect(result.workId).toBe("MCK-BI-CANH-CONSULTATION-016.3");
-    expect(result.iterations.length).toBeGreaterThanOrEqual(1);
 
-    expect(result.finalResponse.reality).toBeDefined();
-    expect(result.finalResponse.reality?.assessment).not.toBe("OBSERVED");
-    expect(result.finalResponse.reality?.decisionReady).toBe(false);
-
-    expect(result.finalResponse.evidenceContent).not.toBeNull();
-    expect(result.finalResponse.evidenceSnapshot).not.toBeNull();
-    expect(result.finalResponse.fileEvidenceContent).toContain(
-      "COUNCIL_CUSTOM_RESOURCE_SENTINEL_001",
+    // The canonical contract terminates before producing a Daily Work response.
+    expect(result.status).toBe("BLOCKED");
+    expect(result.failure?.code).toBe("DAILY_WORK_FAILED");
+    expect(result.failure?.message).toContain(
+      "requires authoritative evidence bundle",
     );
+    expect(result.iterations).toHaveLength(0);
+    expect(result.finalResponse).toBeNull();
   });
 });
