@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BrowserScreenshotEvidenceSource } from "./BrowserScreenshotEvidenceSource";
+import { BrowserScreenshotEvidenceSource } from "./BrowserScreenshotEvidenceSource.js";
 
 describe("BrowserScreenshotEvidenceSource", () => {
   it("captures screenshot data with browser provenance", async () => {

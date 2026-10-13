@@ -1,23 +1,23 @@
 import type {
   CouncilBicanhEvidenceContentResponse,
-} from "../../consultation/evidence/CouncilBicanhEvidenceContentContract";
+} from "../../consultation/evidence/CouncilBicanhEvidenceContentContract.js";
 
 import type {
   CouncilBicanhEvidenceRuntimeResponse,
-} from "../../consultation/evidence/CouncilBicanhEvidenceRuntimeContract";
+} from "../../consultation/evidence/CouncilBicanhEvidenceRuntimeContract.js";
 
 import type {
   CouncilBicanhEvidenceRetrievalResponse,
-} from "../retrieval/CouncilBicanhEvidenceRetrievalContract";
+} from "../retrieval/CouncilBicanhEvidenceRetrievalContract.js";
 
 import type {
   DurableRealityProofVerification,
-} from "../verification/DurableRealityProofVerificationContract";
+} from "../verification/DurableRealityProofVerificationContract.js";
 
 import type {
   CouncilBicanhEvidenceBundle,
   CouncilBicanhEvidenceBundleRequest,
-} from "./CouncilBicanhEvidenceBundleContract";
+} from "./CouncilBicanhEvidenceBundleContract.js";
 
 export class CouncilBicanhEvidenceBundleAssembler {
   assemble(

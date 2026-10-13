@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
-import { Sha256BrowserRealityProofTargetFingerprint } from "./Sha256BrowserRealityProofTargetFingerprint";
+import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
+import { Sha256BrowserRealityProofTargetFingerprint } from "./Sha256BrowserRealityProofTargetFingerprint.js";
 
 function artifact(
   overrides: Partial<BrowserRealityProofArtifact> = {},

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DefaultRealityProofVerificationHistoryIntegrityVerifier,
-} from "./RealityProofVerificationHistoryIntegrityVerifier";
+} from "./RealityProofVerificationHistoryIntegrityVerifier.js";
 
 describe("DefaultRealityProofVerificationHistoryIntegrityVerifier", () => {
   const verifier =

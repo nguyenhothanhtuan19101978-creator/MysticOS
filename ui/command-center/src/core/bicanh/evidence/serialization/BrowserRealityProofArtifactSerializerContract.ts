@@ -1,4 +1,4 @@
-import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
+import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
 
 export interface BrowserRealityProofArtifactSerializer {
   serialize(

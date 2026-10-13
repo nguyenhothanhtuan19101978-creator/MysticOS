@@ -1,12 +1,12 @@
 import {
   CouncilBicanhEvidenceQueryResolver,
-} from "./CouncilBicanhEvidenceQueryResolver";
+} from "./CouncilBicanhEvidenceQueryResolver.js";
 
 
 import type {
   CouncilBicanhEvidenceQueryRequest,
   CouncilBicanhEvidenceQueryResponse,
-} from "./CouncilBicanhEvidenceQueryContract";
+} from "./CouncilBicanhEvidenceQueryContract.js";
 
 
 export class CouncilBicanhEvidenceQueryService {

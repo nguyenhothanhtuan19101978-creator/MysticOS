@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   DefaultRealityProofVerificationLifecycle,
   type RealityProofVerificationIdGenerator,
-} from "./RealityProofVerificationLifecycle";
+} from "./RealityProofVerificationLifecycle.js";
 
-import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
+import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
 
-import { Sha256BrowserRealityProofTargetFingerprint } from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint";
+import { Sha256BrowserRealityProofTargetFingerprint } from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint.js";
 
 const EXPECTED_TARGET_URL = "http://127.0.0.1:5173/";
 

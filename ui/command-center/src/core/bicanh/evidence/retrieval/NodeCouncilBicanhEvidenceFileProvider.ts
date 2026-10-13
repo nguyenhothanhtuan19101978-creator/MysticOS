@@ -1,10 +1,10 @@
-﻿import { readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 
 import path from "node:path";
 
 import type {
   CouncilBicanhEvidenceFileProvider,
-} from "./CouncilBicanhEvidenceFileProvider";
+} from "./CouncilBicanhEvidenceFileProvider.js";
 
 export class NodeCouncilBicanhEvidenceFileProvider
   implements CouncilBicanhEvidenceFileProvider {

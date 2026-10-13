@@ -1,6 +1,6 @@
-﻿import {
+import {
   createTestSecurityContext,
-} from "../../../../security/context/__tests__/createTestSecurityContext";
+} from "../../../../security/context/__tests__/createTestSecurityContext.js";
 import {
   describe,
   expect,
@@ -10,12 +10,12 @@ import {
 
 import {
   CouncilBicanhEvidenceRetrievalService,
-} from "../CouncilBicanhEvidenceRetrievalService";
+} from "../CouncilBicanhEvidenceRetrievalService.js";
 
 
 import {
   NodeCouncilBicanhEvidenceFileProvider,
-} from "../NodeCouncilBicanhEvidenceFileProvider";
+} from "../NodeCouncilBicanhEvidenceFileProvider.js";
 
 
 describe(

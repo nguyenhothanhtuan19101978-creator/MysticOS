@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BrowserRealityEvidenceConsumer } from "./BrowserRealityEvidenceConsumer";
-import type { RealityEvidenceAssembly } from "../assembly/RealityEvidenceAssemblyContract";
+import { BrowserRealityEvidenceConsumer } from "./BrowserRealityEvidenceConsumer.js";
+import type { RealityEvidenceAssembly } from "../assembly/RealityEvidenceAssemblyContract.js";
 
 function createAssembly(): RealityEvidenceAssembly {
 const capturedAt = "2026-10-10T10:00:00.000Z";

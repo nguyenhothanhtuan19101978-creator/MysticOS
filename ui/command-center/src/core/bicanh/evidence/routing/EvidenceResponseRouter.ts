@@ -1,6 +1,6 @@
 import type {
   EvidenceResponseEnvelope,
-} from "./EvidenceResponseContract";
+} from "./EvidenceResponseContract.js";
 
 
 export class EvidenceResponseRouter {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BrowserScreenshotRealityInterpreter } from "./BrowserScreenshotRealityInterpreter";
+import { BrowserScreenshotRealityInterpreter } from "./BrowserScreenshotRealityInterpreter.js";
 
 describe("BrowserScreenshotRealityInterpreter", () => {
   const interpreter = new BrowserScreenshotRealityInterpreter();

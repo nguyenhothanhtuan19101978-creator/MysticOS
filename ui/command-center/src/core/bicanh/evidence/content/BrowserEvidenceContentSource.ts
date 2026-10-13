@@ -1,8 +1,8 @@
-﻿import type {
+import type {
   EvidenceContentElement,
   EvidenceContentSnapshot,
   EvidenceContentSource,
-} from "./EvidenceContentContract";
+} from "./EvidenceContentContract.js";
 
 const TEXT_SELECTOR =
   "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role='button'],[role='status'],[aria-label]";

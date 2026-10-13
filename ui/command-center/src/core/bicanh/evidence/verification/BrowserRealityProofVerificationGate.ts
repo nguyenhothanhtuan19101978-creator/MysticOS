@@ -2,11 +2,11 @@ import type {
   BrowserRealityProofVerificationGate,
   BrowserRealityProofVerificationInput,
   BrowserRealityProofVerificationResult,
-} from "./BrowserRealityProofVerificationContract";
+} from "./BrowserRealityProofVerificationContract.js";
 
-import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
+import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
 
-import { Sha256BrowserRealityProofTargetFingerprint } from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint";
+import { Sha256BrowserRealityProofTargetFingerprint } from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

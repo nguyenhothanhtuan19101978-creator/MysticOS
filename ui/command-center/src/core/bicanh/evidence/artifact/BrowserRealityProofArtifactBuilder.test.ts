@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { DefaultBrowserRealityProofArtifactBuilder } from "./BrowserRealityProofArtifactBuilder";
+import { DefaultBrowserRealityProofArtifactBuilder } from "./BrowserRealityProofArtifactBuilder.js";
 
 import {
   createBrowserRealityProofArtifactFixture,
-} from "./testing/createBrowserRealityProofArtifactFixture";
+} from "./testing/createBrowserRealityProofArtifactFixture.js";
 
 describe("DefaultBrowserRealityProofArtifactBuilder", () => {
   it("builds a valid durable browser reality proof artifact", () => {

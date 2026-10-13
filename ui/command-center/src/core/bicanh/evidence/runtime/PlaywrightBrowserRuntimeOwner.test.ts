@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import { describe, expect, it } from "vitest";
-import { PlaywrightBrowserRuntimeOwner } from "./PlaywrightBrowserRuntimeOwner";
+import { PlaywrightBrowserRuntimeOwner } from "./PlaywrightBrowserRuntimeOwner.js";
 
 async function startLocalServer(): Promise<{
   url: string;

@@ -1,6 +1,6 @@
 import type {
   CouncilBicanhEvidenceQueryMatch,
-} from "./CouncilBicanhEvidenceQueryContract";
+} from "./CouncilBicanhEvidenceQueryContract.js";
 
 
 export class CouncilBicanhEvidenceQueryResolver {

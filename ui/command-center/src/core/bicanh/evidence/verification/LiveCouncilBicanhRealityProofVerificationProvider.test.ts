@@ -1,16 +1,16 @@
 import { generateKeyPairSync } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
+import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
 
-import type { BrowserRealityProofFingerprint } from "../fingerprint/BrowserRealityProofFingerprintContract";
+import type { BrowserRealityProofFingerprint } from "../fingerprint/BrowserRealityProofFingerprintContract.js";
 
-import type { DurableRealityProofVerification } from "./DurableRealityProofVerificationContract";
+import type { DurableRealityProofVerification } from "./DurableRealityProofVerificationContract.js";
 
-import { LiveCouncilBicanhRealityProofVerificationProvider } from "./LiveCouncilBicanhRealityProofVerificationProvider";
-import { signRealityProofAttestation } from "./RealityProofAttestation";
+import { LiveCouncilBicanhRealityProofVerificationProvider } from "./LiveCouncilBicanhRealityProofVerificationProvider.js";
+import { signRealityProofAttestation } from "./RealityProofAttestation.js";
 
-import type { RealityProofVerificationHistory } from "./RealityProofVerificationHistoryContract";
+import type { RealityProofVerificationHistory } from "./RealityProofVerificationHistoryContract.js";
 
 const TARGET_URL = "http://127.0.0.1:5173/";
 const EXPECTED_FINGERPRINT = "a".repeat(64);

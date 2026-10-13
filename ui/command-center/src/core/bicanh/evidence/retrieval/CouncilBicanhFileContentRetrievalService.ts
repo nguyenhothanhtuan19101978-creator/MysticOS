@@ -1,7 +1,7 @@
 import type {
   CouncilBicanhFileContentEvidence,
   CouncilBicanhFileContentRequest,
-} from "./CouncilBicanhFileContentEvidenceContract";
+} from "./CouncilBicanhFileContentEvidenceContract.js";
 
 import {
   readFileSync,

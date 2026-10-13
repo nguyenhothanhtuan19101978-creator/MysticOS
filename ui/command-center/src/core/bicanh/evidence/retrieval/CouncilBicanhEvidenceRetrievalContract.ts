@@ -1,6 +1,6 @@
 import type {
   SecurityContext,
-} from "../../../security/context/SecurityContextTypes";
+} from "../../../security/context/SecurityContextTypes.js";
 
 
 export interface CouncilBicanhEvidenceRetrievalRequest {

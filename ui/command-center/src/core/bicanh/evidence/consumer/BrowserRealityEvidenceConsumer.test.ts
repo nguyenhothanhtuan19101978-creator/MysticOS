@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BrowserRealityEvidenceConsumer } from "./BrowserRealityEvidenceConsumer";
+import { BrowserRealityEvidenceConsumer } from "./BrowserRealityEvidenceConsumer.js";
 
 describe("BrowserRealityEvidenceConsumer", () => {
   const consumer = new BrowserRealityEvidenceConsumer();

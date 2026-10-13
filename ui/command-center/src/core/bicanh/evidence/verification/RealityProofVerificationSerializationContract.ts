@@ -1,6 +1,6 @@
 import type {
   DurableRealityProofVerification,
-} from "./DurableRealityProofVerificationContract";
+} from "./DurableRealityProofVerificationContract.js";
 
 export interface RealityProofVerificationSerializer {
   serialize(

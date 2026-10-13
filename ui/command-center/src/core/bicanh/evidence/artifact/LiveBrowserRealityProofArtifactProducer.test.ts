@@ -2,7 +2,7 @@ import { createServer, type Server } from "node:http";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { LiveBrowserRealityProofArtifactProducer } from "./BrowserRealityProofArtifactProducer";
+import { LiveBrowserRealityProofArtifactProducer } from "./BrowserRealityProofArtifactProducer.js";
 
 let server: Server | undefined;
 

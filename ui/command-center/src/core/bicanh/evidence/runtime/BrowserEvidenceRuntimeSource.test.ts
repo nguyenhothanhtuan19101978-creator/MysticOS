@@ -1,5 +1,5 @@
-﻿import { describe, expect, it } from "vitest";
-import { BrowserEvidenceRuntimeSource } from "./BrowserEvidenceRuntimeSource";
+import { describe, expect, it } from "vitest";
+import { BrowserEvidenceRuntimeSource } from "./BrowserEvidenceRuntimeSource.js";
 
 describe("BrowserEvidenceRuntimeSource", () => {
   it("captures browser runtime identity", () => {

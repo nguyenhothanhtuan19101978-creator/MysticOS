@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DefaultDurableRealityProofVerificationBuilder,
-} from "./DurableRealityProofVerificationBuilder";
+} from "./DurableRealityProofVerificationBuilder.js";
 
 describe(
   "DefaultDurableRealityProofVerificationBuilder",

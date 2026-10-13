@@ -1,11 +1,11 @@
 
 import type {
   DurableRealityProofVerification,
-} from "./DurableRealityProofVerificationContract";
+} from "./DurableRealityProofVerificationContract.js";
 
 import type {
   RealityProofVerificationSerializer,
-} from "./RealityProofVerificationSerializationContract";
+} from "./RealityProofVerificationSerializationContract.js";
 
 function isRecord(
   value: unknown,

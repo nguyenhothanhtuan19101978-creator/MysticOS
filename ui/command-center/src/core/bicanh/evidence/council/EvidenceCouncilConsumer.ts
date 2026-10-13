@@ -1,7 +1,7 @@
 import type {
   EvidenceCouncilConsumer,
   EvidenceCouncilReview,
-} from "./EvidenceCouncilConsumerContract";
+} from "./EvidenceCouncilConsumerContract.js";
 
 
 export class DefaultEvidenceCouncilConsumer<T>

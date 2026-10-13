@@ -7,7 +7,7 @@ import {
 
 import {
   DefaultBicanhHostRuntimeEvidenceBridge,
-} from "../BicanhHostRuntimeEvidenceBridge";
+} from "../BicanhHostRuntimeEvidenceBridge.js";
 
 
 describe(

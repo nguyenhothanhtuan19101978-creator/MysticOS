@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
+import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
 import type {
   BrowserRealityProofFingerprint,
   BrowserRealityProofFingerprintAuthority,
-} from "./BrowserRealityProofFingerprintContract";
+} from "./BrowserRealityProofFingerprintContract.js";
 
 const NORMALIZATION_VERSION = "MYSTICOS_REALITY_TARGET_FINGERPRINT_V1";
 

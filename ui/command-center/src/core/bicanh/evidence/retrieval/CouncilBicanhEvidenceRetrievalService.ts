@@ -1,19 +1,19 @@
-﻿import type {
+import type {
   CouncilBicanhEvidenceRetrievalRequest,
   CouncilBicanhEvidenceRetrievalResponse,
-} from "./CouncilBicanhEvidenceRetrievalContract";
+} from "./CouncilBicanhEvidenceRetrievalContract.js";
 
 import {
   BrowserCouncilBicanhEvidenceFileProvider,
-} from "./BrowserCouncilBicanhEvidenceFileProvider";
+} from "./BrowserCouncilBicanhEvidenceFileProvider.js";
 
 import type {
   CouncilBicanhEvidenceFileProvider,
-} from "./CouncilBicanhEvidenceFileProvider";
+} from "./CouncilBicanhEvidenceFileProvider.js";
 
 import {
   securityEnforcementChain,
-} from "../../../security/enforcement/SecurityEnforcementChain";
+} from "../../../security/enforcement/SecurityEnforcementChain.js";
 
 
 export class CouncilBicanhEvidenceRetrievalService {

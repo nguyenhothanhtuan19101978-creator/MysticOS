@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   JsonRealityProofVerificationHistoryIntegrityPersistence,
-} from "./JsonRealityProofVerificationHistoryIntegrityPersistence";
+} from "./JsonRealityProofVerificationHistoryIntegrityPersistence.js";
 
 describe(
   "JsonRealityProofVerificationHistoryIntegrityPersistence",

@@ -1,6 +1,6 @@
 import type {
   BrowserRealityProofArtifact,
-} from "../artifact/BrowserRealityProofArtifactContract";
+} from "../artifact/BrowserRealityProofArtifactContract.js";
 
 export interface BrowserRealityProofIntegrity {
   readonly algorithm: "SHA-256";

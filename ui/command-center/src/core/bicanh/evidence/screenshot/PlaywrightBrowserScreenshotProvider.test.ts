@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { describe, expect, it } from "vitest";
-import { PlaywrightBrowserScreenshotProvider } from "./PlaywrightBrowserScreenshotProvider";
-import { PlaywrightBrowserRuntimeOwner } from "../runtime/PlaywrightBrowserRuntimeOwner";
+import { PlaywrightBrowserScreenshotProvider } from "./PlaywrightBrowserScreenshotProvider.js";
+import { PlaywrightBrowserRuntimeOwner } from "../runtime/PlaywrightBrowserRuntimeOwner.js";
 
 async function startHtmlServer(
   html: string,

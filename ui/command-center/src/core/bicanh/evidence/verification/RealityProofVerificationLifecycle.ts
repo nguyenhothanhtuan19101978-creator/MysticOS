@@ -1,18 +1,18 @@
-import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
-import type { BrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationContract";
-import { DefaultBrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationGate";
-import type { DurableRealityProofVerificationBuilder } from "./DurableRealityProofVerificationContract";
-import { DefaultDurableRealityProofVerificationBuilder } from "./DurableRealityProofVerificationBuilder";
+import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
+import type { BrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationContract.js";
+import { DefaultBrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationGate.js";
+import type { DurableRealityProofVerificationBuilder } from "./DurableRealityProofVerificationContract.js";
+import { DefaultDurableRealityProofVerificationBuilder } from "./DurableRealityProofVerificationBuilder.js";
 import type {
   RealityProofVerificationHistory,
   RealityProofVerificationHistoryAppender,
   RealityProofVerificationHistoryEntry,
-} from "./RealityProofVerificationHistoryContract";
-import { DefaultRealityProofVerificationHistoryAppender } from "./RealityProofVerificationHistoryAppender";
+} from "./RealityProofVerificationHistoryContract.js";
+import { DefaultRealityProofVerificationHistoryAppender } from "./RealityProofVerificationHistoryAppender.js";
 import type {
   RealityProofVerificationLifecycle,
   RealityProofVerificationLifecycleResult,
-} from "./RealityProofVerificationLifecycleContract";
+} from "./RealityProofVerificationLifecycleContract.js";
 
 export interface RealityProofVerificationIdGenerator {
   next(): string;

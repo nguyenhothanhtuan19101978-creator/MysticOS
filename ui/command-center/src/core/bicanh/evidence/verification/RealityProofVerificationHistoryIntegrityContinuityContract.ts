@@ -1,6 +1,6 @@
 import type {
   RealityProofVerificationHistoryIntegrityPersistenceRecord,
-} from "./RealityProofVerificationHistoryIntegrityPersistenceContract";
+} from "./RealityProofVerificationHistoryIntegrityPersistenceContract.js";
 
 export interface RealityProofVerificationHistoryIntegrityContinuityInput {
   readonly original: RealityProofVerificationHistoryIntegrityPersistenceRecord;

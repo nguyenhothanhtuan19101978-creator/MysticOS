@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   JsonRealityProofVerificationSerializer,
-} from "./JsonRealityProofVerificationSerializer";
+} from "./JsonRealityProofVerificationSerializer.js";
 
 function validRecord() {
   return {

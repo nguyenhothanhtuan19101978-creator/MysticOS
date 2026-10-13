@@ -1,11 +1,11 @@
 import type {
   BicanhRuntimeFileReader,
   BicanhRuntimeFileReaderRequest,
-} from "./BicanhRuntimeFileReaderContract";
+} from "./BicanhRuntimeFileReaderContract.js";
 
 import {
   DefaultBicanhHostRuntimeEvidenceBridge,
-} from "./BicanhHostRuntimeEvidenceBridge";
+} from "./BicanhHostRuntimeEvidenceBridge.js";
 
 
 export class DefaultBicanhRuntimeFileReader

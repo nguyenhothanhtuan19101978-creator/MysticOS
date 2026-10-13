@@ -1,9 +1,9 @@
 import type {
   ScreenshotCaptureProvider,
   ScreenshotEvidence,
-} from "./screenshot/ScreenshotEvidenceContract";
+} from "./screenshot/ScreenshotEvidenceContract.js";
 
-import { BrowserScreenshotEvidenceSource } from "./screenshot/BrowserScreenshotEvidenceSource";
+import { BrowserScreenshotEvidenceSource } from "./screenshot/BrowserScreenshotEvidenceSource.js";
 
 export class ScreenshotEvidenceCapture {
   private readonly source: BrowserScreenshotEvidenceSource;

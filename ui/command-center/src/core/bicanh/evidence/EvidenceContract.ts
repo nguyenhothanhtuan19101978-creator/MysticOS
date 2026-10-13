@@ -1,7 +1,7 @@
 import type {
   EvidenceSourceDescriptor,
   EvidenceSourceKind,
-} from './EvidenceSourceContract';
+} from './EvidenceSourceContract.js';
 
 export const EVIDENCE_CONTRACT_VERSION = '1.0.0' as const;
 

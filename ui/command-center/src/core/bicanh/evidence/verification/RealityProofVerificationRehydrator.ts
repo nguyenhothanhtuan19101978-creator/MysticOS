@@ -2,7 +2,7 @@ import type {
   RealityProofVerificationRehydrationInput,
   RehydratedRealityProofVerification,
   RealityProofVerificationRehydrator,
-} from "./RealityProofVerificationRehydrationContract";
+} from "./RealityProofVerificationRehydrationContract.js";
 
 interface SerializedVerificationRecord {
   readonly kind: string;

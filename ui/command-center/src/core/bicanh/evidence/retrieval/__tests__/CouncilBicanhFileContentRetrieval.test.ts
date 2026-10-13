@@ -10,19 +10,19 @@ import {
 
 import {
   bootCommunication,
-} from "../../../../kernel/boot/bootCommunication";
+} from "../../../../kernel/boot/bootCommunication.js";
 
 import {
   NodeCouncilBicanhEvidenceFileProvider,
-} from "../NodeCouncilBicanhEvidenceFileProvider";
+} from "../NodeCouncilBicanhEvidenceFileProvider.js";
 
 import type {
   CouncilBicanhEvidenceRetrievalResponse,
-} from "../CouncilBicanhEvidenceRetrievalContract";
+} from "../CouncilBicanhEvidenceRetrievalContract.js";
 
 import {
   createTestSecurityContext,
-} from "../../../../security/context/__tests__/createTestSecurityContext";
+} from "../../../../security/context/__tests__/createTestSecurityContext.js";
 
 describe(
   "MCK-BI-CANH-EVIDENCE-RETRIEVAL-008 Council File Content Retrieval",

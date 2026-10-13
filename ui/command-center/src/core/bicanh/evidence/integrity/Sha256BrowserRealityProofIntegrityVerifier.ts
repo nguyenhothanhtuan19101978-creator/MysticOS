@@ -1,13 +1,13 @@
 import type {
   BrowserRealityProofArtifact,
-} from "../artifact/BrowserRealityProofArtifactContract";
+} from "../artifact/BrowserRealityProofArtifactContract.js";
 
 import type {
   BrowserRealityProofIntegrity,
   BrowserRealityProofIntegrityVerifier,
-} from "./BrowserRealityProofIntegrityContract";
+} from "./BrowserRealityProofIntegrityContract.js";
 
-import { Sha256BrowserRealityProofFingerprint } from "../fingerprint/Sha256BrowserRealityProofFingerprint";
+import { Sha256BrowserRealityProofFingerprint } from "../fingerprint/Sha256BrowserRealityProofFingerprint.js";
 
 export class Sha256BrowserRealityProofIntegrityVerifier
   implements BrowserRealityProofIntegrityVerifier

@@ -1,6 +1,6 @@
-import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
-import type { DurableRealityProofVerification } from "./DurableRealityProofVerificationContract";
-import type { RealityProofVerificationHistory } from "./RealityProofVerificationHistoryContract";
+import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
+import type { DurableRealityProofVerification } from "./DurableRealityProofVerificationContract.js";
+import type { RealityProofVerificationHistory } from "./RealityProofVerificationHistoryContract.js";
 
 export interface RealityProofVerificationLifecycleResult {
   readonly verification: DurableRealityProofVerification;

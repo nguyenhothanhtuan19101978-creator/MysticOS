@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import type { RealityEvidence } from "../RealityEvidenceContract";
+import type { RealityEvidence } from "../RealityEvidenceContract.js";
 
 import {
   PlaywrightBrowserRuntimeOwner,
-} from "../runtime/PlaywrightBrowserRuntimeOwner";
+} from "../runtime/PlaywrightBrowserRuntimeOwner.js";
 
 import {
   PlaywrightBrowserScreenshotProvider,
-} from "../screenshot/PlaywrightBrowserScreenshotProvider";
+} from "../screenshot/PlaywrightBrowserScreenshotProvider.js";
 import type { ScreenshotEvidence } from "../screenshot/ScreenshotEvidenceContract.js";
 describe("RealBrowserEvidenceAcquisition", () => {
   it("captures screenshot, content, and runtime from the real browser through owned runtime", async () => {

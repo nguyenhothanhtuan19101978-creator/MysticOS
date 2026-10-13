@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
+import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
 
-import { Sha256BrowserRealityProofTargetFingerprint } from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint";
+import { Sha256BrowserRealityProofTargetFingerprint } from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint.js";
 
-import { DefaultBrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationGate";
+import { DefaultBrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationGate.js";
 
 const EXPECTED_TARGET_URL = "http://127.0.0.1:5173/";
 
