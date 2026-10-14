@@ -120,7 +120,7 @@ export async function bootCommunication(
   browserEvidenceProvider: PlaywrightBrowserScreenshotProvider | null = null,
 
   realityProofVerificationProvider: CouncilBicanhRealityProofVerificationProvider | null = null,
-): Promise<void> {
+): Promise<CouncilWorkLoop> {
   /*
    * ============================================================
    * RUNTIME SERVICES
@@ -1100,4 +1100,6 @@ export async function bootCommunication(
   console.log("Communication ONLINE");
 
   console.log("Council -> Bi Canh Consultation Channel ONLINE");
+
+  return councilWorkLoop;
 }
