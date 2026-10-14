@@ -85,7 +85,7 @@ describe(
         it(
             "executes Founder-approved learning through the canonical Council Work pipeline without Founder evidence",
             async () => {
-                await bootCommunication(
+                const workLoop = await bootCommunication(
                     new NodeCouncilBicanhEvidenceFileProvider(),
                     undefined,
                     undefined,
@@ -189,6 +189,8 @@ describe(
                     const activation =
                         new CouncilAutonomousActivation(
                             queue,
+                            undefined,
+                            workLoop,
                         );
 
                     const activationResult =
