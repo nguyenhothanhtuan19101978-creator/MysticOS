@@ -41,3 +41,6 @@ jobs:
 
       - name: Build command center
         run: npm run build
+
+      - name: Run complete Vitest suite
+        run: npm exec -- vitest run
