@@ -15,6 +15,9 @@ import type { CouncilBicanhRealityProofVerificationProvider } from "../../bicanh
 
 import type { CouncilWorkResult } from "./CouncilWorkContract";
 
+import { PlaywrightBrowserRuntimeOwner } from "../../bicanh/evidence/runtime/PlaywrightBrowserRuntimeOwner";
+import { PlaywrightBrowserScreenshotProvider } from "../../bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider";
+
 /**
  * TEST-ONLY verifier.
  *
@@ -24,6 +27,9 @@ import type { CouncilWorkResult } from "./CouncilWorkContract";
  */
 let testOnlyVerifierCallCount = 0;
 const testOnlyVerifierResources: unknown[] = [];
+let testBrowserRuntime: PlaywrightBrowserRuntimeOwner | null = null;
+let testBrowserEvidenceProvider: PlaywrightBrowserScreenshotProvider | null =
+  null;
 
 const testOnlyRealityProofVerificationProvider: CouncilBicanhRealityProofVerificationProvider =
   {
@@ -40,7 +46,10 @@ const testOnlyRealityProofVerificationProvider: CouncilBicanhRealityProofVerific
         fingerprint: "test-reality-proof-fingerprint",
         expectedFingerprint: "test-reality-proof-fingerprint",
         verifiedAt: "2026-10-08T00:00:00.000Z",
-        reasons: ["TEST_REALITY_PROOF_VERIFIED"],
+        reasons: [
+          "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+          "TEST_REALITY_PROOF_VERIFIED",
+        ],
       };
     },
   };
@@ -48,18 +57,18 @@ const testOnlyRealityProofVerificationProvider: CouncilBicanhRealityProofVerific
 const runCouncilWork = async (
   verifier?: CouncilBicanhRealityProofVerificationProvider,
 ): Promise<CouncilWorkResult> => {
-  if (verifier) {
-    await bootCommunication(
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      verifier,
-    );
-  } else {
-    // Deliberately omit the verifier to exercise fail-closed behavior.
-    await bootCommunication();
+  const browserEvidenceProvider = testBrowserEvidenceProvider;
+  if (!browserEvidenceProvider) {
+    throw new Error("Test browser evidence provider was not initialized.");
   }
+
+  await bootCommunication(
+    undefined,
+    undefined,
+    undefined,
+    browserEvidenceProvider,
+    verifier ?? null,
+  );
 
   const securityContext = createTestSecurityContext();
 
@@ -91,11 +100,49 @@ const runCouncilWork = async (
 describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision context", () => {
   beforeAll(async () => {
     await startViteE2ERuntime();
-  });
+
+    const targetUrl = process.env.MYSTICOS_REALITY_TARGET_URL;
+    const allowedTargetHosts = (
+      process.env.MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS ?? ""
+    )
+      .split(",")
+      .map((host) => host.trim())
+      .filter(Boolean);
+
+    if (!targetUrl || allowedTargetHosts.length === 0) {
+      throw new Error(
+        "E2E Reality target URL and host allowlist must be configured.",
+      );
+    }
+
+    const runtime = new PlaywrightBrowserRuntimeOwner({
+      targetUrl,
+      headless: true,
+      allowedTargetHosts,
+    });
+
+    testBrowserRuntime = runtime;
+    await runtime.start();
+    await runtime.page().waitForSelector("[data-reality-3d-surface]", {
+      state: "visible",
+      timeout: 15000,
+    });
+    testBrowserEvidenceProvider = new PlaywrightBrowserScreenshotProvider({
+      runtime,
+    });
+  }, 30000);
 
   afterAll(async () => {
-    await stopViteE2ERuntime();
-  });
+    const runtime = testBrowserRuntime;
+    testBrowserRuntime = null;
+    testBrowserEvidenceProvider = null;
+
+    try {
+      await runtime?.stop();
+    } finally {
+      await stopViteE2ERuntime();
+    }
+  }, 30000);
 
   it("completes autonomous continuation with an explicitly TEST-ONLY verifier", async () => {
     const result = await runCouncilWork(
