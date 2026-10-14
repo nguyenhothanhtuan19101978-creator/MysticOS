@@ -19,7 +19,7 @@ REGRESSION_REQUIRED: YES
 
 ## MAP INTELLIGENCE
 
-- Repository: **CLEAN**
+- Repository: **MODIFIED**
 - Verification: **HISTORICAL**
 - Verification scope: **code changes exist after verified checkpoint**
 - Founder Intent: **DEFINED**
@@ -35,6 +35,22 @@ REGRESSION_REQUIRED: YES
 
 | Commit | Message | File | Classification |
 |---|---|---|---|
+| `b6c1fb79` | test(learning): isolate reality inspection from local dev server | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.e2e.test.ts` | **RUNTIME_CODE** |
+| `d73d19af` | test(learning): use boot-configured Council work loop | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.e2e.test.ts` | **RUNTIME_CODE** |
+| `f5bce7fa` | fix(boot): expose configured Council work loop | `ui/command-center/src/core/kernel/boot/bootCommunication.ts` | **RUNTIME_CODE** |
+| `78883a72` | fix(council): inject booted work loop into activation | `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` | **RUNTIME_CODE** |
+| `b6caa7fa` | build(types): include DOM types for Playwright page callbacks | `ui/command-center/tsconfig.node.json` | **TOOLING_CODE** |
+| `891ac7be` | test(reality-proof): narrow lifecycle options safely | `ui/command-center/src/core/bicanh/evidence/verification/LiveCouncilBicanhRealityProofVerificationProvider.test.ts` | **RUNTIME_CODE** |
+| `ec008739` | test(council): keep learning E2E proof fixture fresh | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.e2e.test.ts` | **RUNTIME_CODE** |
+| `1806669a` | test(council): assert learning replay stays idempotent | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.e2e.test.ts` | **RUNTIME_CODE** |
+| `94df0e3e` | test(council): cover replay after learning consumption | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.test.ts` | **RUNTIME_CODE** |
+| `f8e794a9` | fix(council): deduplicate consumed learning intents | `ui/command-center/src/core/council/work/CouncilWorkIntentSource.ts` | **RUNTIME_CODE** |
+| `dae437f1` | feat(council): advance learning idempotency | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.e2e.test.ts` | **RUNTIME_CODE** |
+| `6fffe4a9` | fix: preserve council work continuity at iteration limit | `ui/command-center/src/core/council/work/CouncilWorkLoop.ts` | **RUNTIME_CODE** |
+| `6fffe4a9` | fix: preserve council work continuity at iteration limit | `ui/command-center/src/core/council/work/__tests__/CouncilWorkLoop.test.ts` | **RUNTIME_CODE** |
+| `4d470843` | fix: deduplicate pending council learning intents | `ui/command-center/src/core/council/work/CouncilWorkIntentSource.ts` | **RUNTIME_CODE** |
+| `4d470843` | fix: deduplicate pending council learning intents | `ui/command-center/tools/council/learning/ApprovedLearningConsumer.ts` | **RUNTIME_CODE** |
+| `4d470843` | fix: deduplicate pending council learning intents | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.test.ts` | **RUNTIME_CODE** |
 | `cd148f43` | feat: add MysticOS continuity bootstrap | `ui/command-center/package.json` | **TOOLING_CODE** |
 | `cd148f43` | feat: add MysticOS continuity bootstrap | `ui/command-center/scripts/continuity-bootstrap.ps1` | **RUNTIME_CODE** |
 | `bb05f250` | test: stabilize browser reality proof capture | `ui/command-center/src/core/bicanh/evidence/integration/RealBrowserEvidenceAcquisition.test.ts` | **RUNTIME_CODE** |
@@ -758,6 +774,7 @@ REGRESSION_REQUIRED: YES
 ### Architecture Impact
 
 - `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilWorkIntentSource.ts` -> **`WorkIntent`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` -> **`Activation`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhRealityAssessmentInvocation.ts` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhEvidenceDecisionContext.test.tsx` -> **`RealityEvidence`** -> `TRACEABLE`
@@ -826,7 +843,7 @@ The Founder retains final authority over:
 ## VERIFICATION
 
 - Verified commit: **c33d2a62**
-- Current HEAD: **cd148f43**
+- Current HEAD: **b6c1fb79**
 - Verification state: **HISTORICAL**
 - Scope: **code changes exist after verified checkpoint**
 - Regression required: **YES**
@@ -840,7 +857,7 @@ c33d2a62
         |
         v
 CURRENT HEAD
-cd148f43
+b6c1fb79
 ```
 
 ## ACTIVE WORK
@@ -1063,11 +1080,11 @@ Evidence / Reality Inspection
 
 ## REPOSITORY SNAPSHOT
 
-- Branch: **feat/reality-evidence-contract**
-- HEAD: **cd148f43**
-- Full HEAD: **cd148f4396fbba423504dc2a62e078bc61e60ffe**
-- Latest commit: **cd148f43 feat: add MysticOS continuity bootstrap**
-- Working tree at inspection: **CLEAN**
+- Branch: **checkpoint/council-daily-20261014**
+- HEAD: **b6c1fb79**
+- Full HEAD: **b6c1fb79d03ed29777c3cee144c9451b2889a684**
+- Latest commit: **b6c1fb79 test(learning): isolate reality inspection from local dev server**
+- Working tree at inspection: **MODIFIED**
 
 > Repository metadata is a generation-time snapshot.
 

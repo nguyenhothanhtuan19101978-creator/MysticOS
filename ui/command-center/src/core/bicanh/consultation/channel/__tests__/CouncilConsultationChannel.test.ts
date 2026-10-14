@@ -1,4 +1,4 @@
-﻿import {
+import {
   describe,
   expect,
   it,
@@ -56,7 +56,7 @@ const createTestVerifiedRealityProof = (): DurableRealityProofVerification => ({
   fingerprint: "a".repeat(64),
   expectedFingerprint: "a".repeat(64),
   verifiedAt: "2026-01-01T00:00:00.000Z",
-  reasons: ["TEST_REALITY_PROOF_VERIFIED"],
+  reasons: ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID", "TEST_REALITY_PROOF_VERIFIED"],
 });
 
 const testRealityProofVerificationProvider: CouncilBicanhRealityProofVerificationProvider = {

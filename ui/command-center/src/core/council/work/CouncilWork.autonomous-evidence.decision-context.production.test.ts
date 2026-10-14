@@ -40,7 +40,7 @@ const testOnlyRealityProofVerificationProvider: CouncilBicanhRealityProofVerific
         fingerprint: "test-reality-proof-fingerprint",
         expectedFingerprint: "test-reality-proof-fingerprint",
         verifiedAt: "2026-10-08T00:00:00.000Z",
-        reasons: ["TEST_REALITY_PROOF_VERIFIED"],
+        reasons: ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID", "TEST_REALITY_PROOF_VERIFIED"],
       };
     },
   };
