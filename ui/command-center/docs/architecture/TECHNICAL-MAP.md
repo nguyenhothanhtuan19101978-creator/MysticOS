@@ -7,13 +7,13 @@
 ```text
 STATE: A.2_READY
 CHECKPOINT: A.1_CLOSED
-FOUNDER_INTENT: NOT_DEFINED
-INTENT_COVERAGE: NOT_DEFINED
+FOUNDER_INTENT: DEFINED
+INTENT_COVERAGE: NO_BOUNDARIES_DECLARED
 VERIFICATION: HISTORICAL
 ARCHITECTURE: PARTIAL
 INTELLIGENCE: PARTIAL_INVESTIGATION_REQUIRED
 BLOCKED: NONE_RECORDED
-NEXT: Define Founder Intent statement before encoding new A.2 assumptions
+NEXT: Founder review: declare Required Boundaries for DEFINED Intent; activation remains a Founder decision
 REGRESSION_REQUIRED: YES
 ```
 
@@ -22,19 +22,145 @@ REGRESSION_REQUIRED: YES
 - Repository: **CLEAN**
 - Verification: **HISTORICAL**
 - Verification scope: **code changes exist after verified checkpoint**
-- Founder Intent: **NOT_DEFINED**
-- Intent coverage: **NOT_DEFINED**
+- Founder Intent: **DEFINED**
+- Intent coverage: **NO_BOUNDARIES_DECLARED**
 - Active milestone: **Council Daily Work Continuity**
 - Architecture state: **PARTIAL**
 - Intelligence state: **PARTIAL_INVESTIGATION_REQUIRED**
-- Intent -> System gap: **Founder Intent source exists, but no active Intent statement is defined.**
-- Next action: **Define Founder Intent statement before encoding new A.2 assumptions**
+- Intent -> System gap: **Defined Founder Intent has no explicit Required Boundaries.**
+- Next action: **Founder review: declare Required Boundaries for DEFINED Intent; activation remains a Founder decision**
 - Full regression required: **YES**
 
 ## REGRESSION EVIDENCE
 
 | Commit | Message | File | Classification |
 |---|---|---|---|
+| `cd148f43` | feat: add MysticOS continuity bootstrap | `ui/command-center/package.json` | **TOOLING_CODE** |
+| `cd148f43` | feat: add MysticOS continuity bootstrap | `ui/command-center/scripts/continuity-bootstrap.ps1` | **RUNTIME_CODE** |
+| `bb05f250` | test: stabilize browser reality proof capture | `ui/command-center/src/core/bicanh/evidence/integration/RealBrowserEvidenceAcquisition.test.ts` | **RUNTIME_CODE** |
+| `bb05f250` | test: stabilize browser reality proof capture | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.test.ts` | **RUNTIME_CODE** |
+| `bb05f250` | test: stabilize browser reality proof capture | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.ts` | **RUNTIME_CODE** |
+| `bb05f250` | test: stabilize browser reality proof capture | `ui/command-center/src/e2e/RealityTarget.tsx` | **RUNTIME_CODE** |
+| `c612bcd4` | fix: stabilize reality proof evidence authority | `ui/command-center/src/core/bicanh/consultation/channel/__tests__/CouncilConsultationChannel.test.ts` | **RUNTIME_CODE** |
+| `c612bcd4` | fix: stabilize reality proof evidence authority | `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhEvidenceFindingConsumer.ts` | **RUNTIME_CODE** |
+| `c612bcd4` | fix: stabilize reality proof evidence authority | `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhRealityAssessmentInvocation.ts` | **RUNTIME_CODE** |
+| `c612bcd4` | fix: stabilize reality proof evidence authority | `ui/command-center/src/core/bicanh/consultation/evidence/CouncilEvidenceAuthorityEvaluator.ts` | **RUNTIME_CODE** |
+| `c612bcd4` | fix: stabilize reality proof evidence authority | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhAutonomousEvidenceWorkRuntime.test.ts` | **RUNTIME_CODE** |
+| `c612bcd4` | fix: stabilize reality proof evidence authority | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilEvidenceAuthorityEvaluator.test.ts` | **RUNTIME_CODE** |
+| `c612bcd4` | fix: stabilize reality proof evidence authority | `ui/command-center/src/core/bicanh/evidence/verification/LiveCouncilBicanhRealityProofVerificationProvider.test.ts` | **RUNTIME_CODE** |
+| `c612bcd4` | fix: stabilize reality proof evidence authority | `ui/command-center/src/core/bicanh/evidence/verification/LiveCouncilBicanhRealityProofVerificationProvider.ts` | **RUNTIME_CODE** |
+| `c612bcd4` | fix: stabilize reality proof evidence authority | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofAttestation.ts` | **RUNTIME_CODE** |
+| `c612bcd4` | fix: stabilize reality proof evidence authority | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationLifecycle.test.ts` | **RUNTIME_CODE** |
+| `c612bcd4` | fix: stabilize reality proof evidence authority | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationLifecycle.ts` | **RUNTIME_CODE** |
+| `c612bcd4` | fix: stabilize reality proof evidence authority | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationLifecycleContract.ts` | **RUNTIME_CODE** |
+| `c612bcd4` | fix: stabilize reality proof evidence authority | `ui/command-center/src/core/bicanh/evidence/verification/SqliteRealityProofNonceStore.test.ts` | **RUNTIME_CODE** |
+| `38c04d07` | test: integrate HTTP Reality Proof verification coverage | `ui/command-center/package.json` | **TOOLING_CODE** |
+| `38c04d07` | test: integrate HTTP Reality Proof verification coverage | `ui/command-center/src/core/bicanh/evidence/verification/HttpCouncilBicanhRealityProofVerificationProvider.test.ts` | **RUNTIME_CODE** |
+| `e599eb6b` | feat: integrate council Reality Proof verification | `ui/command-center/src/composition/MysticOSApplicationBootstrap.ts` | **RUNTIME_CODE** |
+| `e599eb6b` | feat: integrate council Reality Proof verification | `ui/command-center/src/core/bicanh/evidence/verification/HttpCouncilBicanhRealityProofVerificationProvider.ts` | **RUNTIME_CODE** |
+| `e599eb6b` | feat: integrate council Reality Proof verification | `ui/command-center/src/core/kernel/boot/__tests__/bootCommunication.council-work.observed.production.test.ts` | **RUNTIME_CODE** |
+| `e599eb6b` | feat: integrate council Reality Proof verification | `ui/command-center/vite.config.ts` | **TOOLING_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/EvidenceContentCapture.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/EvidenceContract.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/EvidenceContract.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/EvidenceRuntimeCapture.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/RealityEvidenceContract.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/ScreenshotEvidenceCapture.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/artifact/BrowserRealityProofArtifactBuilder.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/artifact/LiveBrowserRealityProofArtifactProducer.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/artifact/testing/createBrowserRealityProofArtifactFixture.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/artifact/testing/createBrowserRealityProofFixture.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/assembly/BrowserRealityEvidenceAssembler.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/bundle/CouncilBicanhEvidenceBundleAssembler.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/bundle/CouncilBicanhEvidenceBundleContract.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/consumer/BrowserRealityEvidenceConsumer.adversarial.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/consumer/BrowserRealityEvidenceConsumer.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/content/BrowserEvidenceContentSource.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/content/BrowserEvidenceContentSource.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/council/EvidenceCouncilConsumer.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/council/EvidenceCouncilConsumer.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/dashboard/BrowserCouncilBicanhDashboardSnapshotProvider.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/discovery/CouncilBicanhEvidenceResourceDiscovery.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/discovery/NodeCouncilBicanhEvidenceResourceCatalog.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/fingerprint/BrowserRealityProofFingerprintContract.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/fingerprint/Sha256BrowserRealityProofFingerprint.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/fingerprint/Sha256BrowserRealityProofTargetFingerprint.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/fingerprint/Sha256BrowserRealityProofTargetFingerprint.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/index.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/integration/RealBrowserEvidenceAcquisition.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/integration/RealBrowserEvidenceChain.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/integrity/BrowserRealityProofIntegrityContract.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/integrity/Sha256BrowserRealityProofIntegrityVerifier.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/integrity/Sha256BrowserRealityProofIntegrityVerifier.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/interaction/CouncilBicanhInteractionBridge.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/interaction/__tests__/CouncilBicanhInteractionBridge.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/interpretation/BrowserScreenshotRealityInterpreter.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/observation/BrowserScreenshotRealityObserver.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/BicanhFileRetrievalAdapter.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/BicanhHostRuntimeEvidenceBridge.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/BicanhRuntimeFileProvider.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/BicanhRuntimeFileReader.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/BrowserCouncilBicanhCodeEvidenceProvider.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/BrowserCouncilBicanhEvidenceFileProvider.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/CouncilBicanhEvidenceQueryResolver.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/CouncilBicanhEvidenceQueryService.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/CouncilBicanhEvidenceRetrievalContract.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/CouncilBicanhEvidenceRetrievalService.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/CouncilBicanhFileContentRetrievalService.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/NodeCouncilBicanhCodeDiscovery.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/__tests__/BicanhFileRetrieval.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/__tests__/BicanhHostRuntimeEvidenceBridge.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/__tests__/BicanhRuntimeFileProvider.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/__tests__/CouncilBicanhEvidenceRetrieval.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/__tests__/CouncilBicanhFileContentRetrieval.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/retrieval/runCouncilFileRetrieval.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/routing/EvidenceResponseRouter.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/routing/EvidenceResponseRouter.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/runtime/BrowserEvidenceRuntimeSource.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/runtime/PlaywrightBrowserRuntimeOwner.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/runtime/__tests__/BootCommunicationPlaywrightIsolatedWorker.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/screenshot/BrowserScreenshotEvidenceSource.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/screenshot/BrowserScreenshotEvidenceSource.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/screenshot/MysticEyesScreenshotAdapter.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/screenshot/MysticEyesScreenshotAdapter.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/serialization/BrowserRealityProofArtifactSerializerContract.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/serialization/JsonBrowserRealityProofArtifactSerializer.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/serialization/JsonBrowserRealityProofArtifactSerializer.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/BrowserRealityProofVerificationGate.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/BrowserRealityProofVerificationGate.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/CouncilBicanhRealityProofVerificationProvider.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/DurableRealityProofVerificationBuilder.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/DurableRealityProofVerificationBuilder.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/HttpRealityProofAttestationExchange.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/JsonRealityProofVerificationHistoryIntegrityPersistence.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/JsonRealityProofVerificationSerializer.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/JsonRealityProofVerificationSerializer.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/LiveCouncilBicanhRealityProofVerificationProvider.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationContinuityVerifier.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationContinuityVerifier.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationHistoryAppender.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationHistoryAppender.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationHistoryIntegrityContinuityContract.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationHistoryIntegrityContinuityVerifier.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationHistoryIntegrityContinuityVerifier.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationHistoryIntegrityEvidenceRecordBuilder.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationHistoryIntegrityEvidenceRecordBuilder.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationHistoryIntegrityEvidenceRecordContract.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationHistoryIntegrityPersistence.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationHistoryIntegrityRehydrationContract.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationHistoryIntegrityRehydrator.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationHistoryIntegrityRehydrator.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationHistoryIntegrityVerifier.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationHistoryIntegrityVerifier.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationLifecycle.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationLifecycle.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationLifecycleContract.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationRehydrator.test.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationRehydrator.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofVerificationSerializationContract.ts` | **RUNTIME_CODE** |
+| `d05ab9a1` | fix: normalize Reality Proof evidence imports | `ui/command-center/tools/fix-reality-proof-imports.ps1` | **RUNTIME_CODE** |
 | `9b050fb4` | feat: harden Reality Proof attestation and provider wiring | `ui/command-center/src/core/bicanh/consultation/evidence/CouncilAutonomousEvidenceDecisionBridge.ts` | **RUNTIME_CODE** |
 | `9b050fb4` | feat: harden Reality Proof attestation and provider wiring | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilAutonomousEvidenceDecisionBridge.test.ts` | **RUNTIME_CODE** |
 | `9b050fb4` | feat: harden Reality Proof attestation and provider wiring | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhAutonomousEvidenceWork.test.ts` | **RUNTIME_CODE** |
@@ -633,9 +759,9 @@ REGRESSION_REQUIRED: YES
 
 - `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` -> **`WorkIntent`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` -> **`Activation`** -> `TRACEABLE`
+- `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhRealityAssessmentInvocation.ts` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhEvidenceDecisionContext.test.tsx` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhRealityAssessmentInvocation.test.ts` -> **`RealityEvidence`** -> `TRACEABLE`
-- `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhRealityAssessmentInvocation.ts` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextInvocation.ts` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkInvocation.ts` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation.ts` -> **`RealityEvidence`** -> `TRACEABLE`
@@ -646,9 +772,32 @@ REGRESSION_REQUIRED: YES
 
 - Source: `docs/architecture/FOUNDER-INTENT.md`
 - ID: **NOT_DEFINED**
-- State: **NOT_DEFINED**
+- State: **DEFINED**
 - Priority: **NOT_DEFINED**
-- Statement: **Founder Intent source exists, but no active statement is defined.**
+- Statement:
+
+MysticOS SHALL minimize unnecessary manual work performed by the Founder.
+
+When an operation is safe, deterministic, repetitive, low-risk, and objectively
+verifiable, MysticOS SHALL prefer automation over manual execution.
+
+The preferred execution order is:
+
+**Automation > Script > Command > Manual Editing**
+
+Automation SHALL reduce Founder cognitive load and human error without reducing
+Founder authority.
+
+The Founder retains final authority over:
+
+- architecture
+- contract semantics
+- authority boundaries
+- evidence provenance
+- security-sensitive changes
+- irreversible migrations
+- governance
+- final decisions
 - Desired Outcome: **NOT_DEFINED**
 
 > Founder Intent is human-owned. The Technical Map may analyze it, but must never autonomously modify it.
@@ -677,7 +826,7 @@ REGRESSION_REQUIRED: YES
 ## VERIFICATION
 
 - Verified commit: **c33d2a62**
-- Current HEAD: **81448a3d**
+- Current HEAD: **cd148f43**
 - Verification state: **HISTORICAL**
 - Scope: **code changes exist after verified checkpoint**
 - Regression required: **YES**
@@ -691,7 +840,7 @@ c33d2a62
         |
         v
 CURRENT HEAD
-81448a3d
+cd148f43
 ```
 
 ## ACTIVE WORK
@@ -811,13 +960,13 @@ CURRENT HEAD
 
 ## INTENT -> SYSTEM GAP
 
-Founder Intent source exists, but no active Intent statement is defined.
+Defined Founder Intent has no explicit Required Boundaries.
 
 The Map observes the gap and proposes investigation. It does not decide or mutate Founder Intent.
 
 ## NEXT ACTION
 
-1. **Define Founder Intent statement before encoding new A.2 assumptions**
+1. **Founder review: declare Required Boundaries for DEFINED Intent; activation remains a Founder decision**
 2. Preserve existing architecture boundaries.
 3. Implement only the smallest missing A.2 boundary.
 4. Add targeted verification.
@@ -915,9 +1064,9 @@ Evidence / Reality Inspection
 ## REPOSITORY SNAPSHOT
 
 - Branch: **feat/reality-evidence-contract**
-- HEAD: **81448a3d**
-- Full HEAD: **81448a3d3477152a34065356df9f1e519c1040f5**
-- Latest commit: **81448a3d docs: record Reality Evidence Contract handoff**
+- HEAD: **cd148f43**
+- Full HEAD: **cd148f4396fbba423504dc2a62e078bc61e60ffe**
+- Latest commit: **cd148f43 feat: add MysticOS continuity bootstrap**
 - Working tree at inspection: **CLEAN**
 
 > Repository metadata is a generation-time snapshot.

@@ -37,6 +37,10 @@ import {
     NodeCouncilBicanhEvidenceFileProvider,
 } from "../../../../src/core/bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
+import type {
+    CouncilBicanhRealityProofVerificationProvider,
+} from "../../../../src/core/bicanh/evidence/verification/CouncilBicanhRealityProofVerificationProvider";
+
 import {
     createTestSecurityContext,
 } from "../../../../src/core/security/context/__tests__/createTestSecurityContext";
@@ -45,16 +49,50 @@ import type {
     CouncilWorkResult,
 } from "../../../../src/core/council/work/CouncilWorkContract";
 
+/**
+ * TEST-ONLY verifier for the learning orchestration test.
+ * This fixture does NOT establish real browser Reality Proof trust.
+ */
+const testOnlyRealityProofVerificationProvider:
+    CouncilBicanhRealityProofVerificationProvider = {
+      
+verify: async () => {
+    
+    const proof = {
+        kind: "DURABLE_REALITY_PROOF_VERIFICATION" as const,
+        verified: true,
+        integrityValid: true,
+        proofValid: true,
+        targetUrlValid: true,
+        fingerprint: "test-reality-proof-fingerprint",
+        expectedFingerprint: "test-reality-proof-fingerprint",
+        verifiedAt: "2026-10-08T00:00:00.000Z",
+        reasons: [
+            "TEST_REALITY_PROOF_VERIFIED",
+            "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+        ],
+    };
+
+    console.log("TEST_ONLY_PROOF", JSON.stringify(proof));
+    return proof;
+},
+
+    };
+
 describe(
-    "Family A.1 â€” Approved Learning E2E",
+    "Family A.1 Ã¢â‚¬â€ Approved Learning E2E",
     () => {
         it(
             "executes Founder-approved learning through the canonical Council Work pipeline without Founder evidence",
             async () => {
                 await bootCommunication(
                     new NodeCouncilBicanhEvidenceFileProvider(),
+                    undefined,
+                    undefined,
+                    undefined,
+                    testOnlyRealityProofVerificationProvider,
                 );
-
+                
                 const securityContext =
                     createTestSecurityContext();
 
@@ -178,14 +216,7 @@ describe(
                     ).toBe(
                         `LEARNING-${approvedId}`,
                     );
-console.log(
-    "=== FAMILY A.1 RESULT ===",
-    JSON.stringify(
-        result,
-        null,
-        2,
-    ),
-);
+console.log("FAMILY_A1_FAILURE", JSON.stringify({ status: result.status, failure: result.failure, iterations: result.iterations.length, finalResponse: result.finalResponse }, null, 2));
                     expect(
                         result.status,
                     ).toBe(
@@ -214,4 +245,5 @@ console.log(
         );
     },
 );
+
 
