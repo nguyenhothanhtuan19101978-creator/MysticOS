@@ -23,7 +23,10 @@ const testVerifiedRealityProof = (): DurableRealityProofVerification => ({
   fingerprint: "test-reality-proof-fingerprint",
   expectedFingerprint: "test-reality-proof-fingerprint",
   verifiedAt: new Date().toISOString(),
-  reasons: ["TEST_REALITY_PROOF_VERIFIED"],
+  reasons: [
+    "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+    "TEST_REALITY_PROOF_VERIFIED",
+  ],
 });
 
 const testRealityProofVerifier: CouncilBicanhRealityProofVerificationProvider =
