@@ -179,6 +179,12 @@ describe(
                     expect(
                         councilWorkIntentQueue.size(),
                     ).toBe(0);
+
+                    // A consumed approval must not be republished on a later poll.
+                    expect(
+                        consumer.publishApprovedLearning(),
+                    ).toBe(0);
+                    expect(councilWorkIntentQueue.size()).toBe(0);
                 } finally {
                     if (
                         fs.existsSync(
