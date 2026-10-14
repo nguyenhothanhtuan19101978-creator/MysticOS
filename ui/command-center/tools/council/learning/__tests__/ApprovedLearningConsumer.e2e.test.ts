@@ -89,6 +89,15 @@ describe(
         it(
             "executes Founder-approved learning through the canonical Council Work pipeline without Founder evidence",
             async () => {
+                // Supply an observable DOM surface so the test exercises the
+                // evidence pipeline instead of failing on an empty jsdom page.
+                document.body.innerHTML = `
+                    <main data-mystic-reality="true">
+                        <h1>Council Learning E2E</h1>
+                        <p>Evidence runtime fixture</p>
+                    </main>
+                `;
+
                 const workLoop = await bootCommunication(
                     new NodeCouncilBicanhEvidenceFileProvider(),
                     undefined,
