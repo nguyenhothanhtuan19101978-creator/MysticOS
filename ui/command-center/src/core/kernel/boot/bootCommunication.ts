@@ -40,6 +40,7 @@ import { CouncilBicanhAutonomousEvidenceWorkInvocation } from "../../bicanh/cons
 
 import { CouncilDailyWorkInvocation } from "../../bicanh/consultation/daily/CouncilDailyWorkInvocation";
 
+import { CouncilWorkContinuationExecutor } from "../../council/work/CouncilWorkContinuationExecutor";
 import { CouncilWorkLoop } from "../../council/work/CouncilWorkLoop";
 
 import { CouncilDecisionHandoffConsumer } from "../../council/work/CouncilDecisionHandoffConsumer";
@@ -166,8 +167,6 @@ export async function bootCommunication(
     councilAutonomousEvidenceWorkInvocation,
   );
 
-  const councilWorkLoop = new CouncilWorkLoop(councilDailyWorkInvocation);
-
   const councilDecisionMemory = new CouncilDecisionMemoryStore();
 
   const councilKnowledgeGraphRuntime = new CouncilKnowledgeGraphRuntime(
@@ -207,6 +206,14 @@ export async function bootCommunication(
       realityInspectionProvider,
       councilRealityInspectionMemoryIntegration,
     );
+
+  const councilWorkLoop = new CouncilWorkLoop(
+    councilDailyWorkInvocation,
+    undefined,
+    new CouncilWorkContinuationExecutor(
+      councilBicanhRealityInspectionInvocation,
+    ),
+  );
 
   /*
    * ============================================================

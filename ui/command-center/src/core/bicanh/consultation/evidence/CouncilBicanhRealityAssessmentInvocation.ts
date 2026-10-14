@@ -178,6 +178,47 @@ export class CouncilBicanhRealityAssessmentInvocation {
           ? "PARTIAL"
           : "OBSERVED";
 
+    console.log(
+      "=== REALITY ASSESSMENT GATE DIAGNOSTIC ===",
+      JSON.stringify(
+        {
+          bundleWasProvided,
+          resourceMatchesBundle,
+          findingAssessment: finding.assessment,
+          proofPresent: proof !== null && proof !== undefined,
+          proofVerified: proof?.verified === true,
+          proofTargetUrlValid: proof?.targetUrlValid === true,
+          proofIntegrityValid: proof?.integrityValid === true,
+          proofValid: proof?.proofValid === true,
+          signatureMarkerPresent:
+            proof?.reasons?.includes(
+              "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+            ) === true,
+          fingerprintMatches:
+            typeof proof?.fingerprint === "string" &&
+            proof.fingerprint.trim().length > 0 &&
+            typeof proof.expectedFingerprint === "string" &&
+            proof.expectedFingerprint.trim().length > 0 &&
+            proof.fingerprint === proof.expectedFingerprint,
+          inspectionPassed,
+          evidence: {
+            content: bundle.content.available === true,
+            runtime: bundle.runtime.available === true,
+            manifest: bundle.manifest.complete === true,
+            file: bundle.fileEvidence.available === true,
+          },
+          runtimeRendering:
+            bundle.runtime.rendering.hasRenderableSurface,
+          runtimeOnline: bundle.runtime.runtime.online,
+          runtimeHealthErrors: bundle.runtime.health.errors,
+          runtimeHealthWarnings: bundle.runtime.health.warnings,
+          finalAssessment: assessment,
+        },
+        null,
+        2,
+      ),
+    );
+
     const severity =
       assessment === "OBSERVED"
         ? "INFO"

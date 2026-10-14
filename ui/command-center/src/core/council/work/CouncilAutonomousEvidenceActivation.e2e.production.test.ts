@@ -1,220 +1,141 @@
-import {
-  afterAll,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import {
-  CouncilAutonomousActivation,
-} from "./CouncilAutonomousActivation";
+import { CouncilAutonomousActivation } from "./CouncilAutonomousActivation";
 
-import {
-  CouncilWorkIntentQueue,
-} from "./CouncilWorkIntentSource";
+import { CouncilWorkIntentQueue } from "./CouncilWorkIntentSource";
 
-import {
-  securityContextManager,
-} from "../../security/context/SecurityContextManager";
+import { securityContextManager } from "../../security/context/SecurityContextManager";
 
+import { bootCommunication } from "../../kernel/boot/bootCommunication";
 import {
-  bootCommunication,
-} from "../../kernel/boot/bootCommunication";
+  createTestRealityProofVerificationProvider,
+  prepareTestRealitySurface,
+} from "../../bicanh/evidence/verification/__tests__/createTestRealityProofVerificationProvider";
 
-import {
-  createTestSecurityContext,
-} from "../../security/context/__tests__/createTestSecurityContext";
+import { createTestSecurityContext } from "../../security/context/__tests__/createTestSecurityContext";
 
-import type {
-  CouncilWorkResult,
-} from "./CouncilWorkContract";
+import type { CouncilWorkResult } from "./CouncilWorkContract";
 
-import {
-  NodeCouncilBicanhEvidenceFileProvider,
-} from "../../bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+import { NodeCouncilBicanhEvidenceFileProvider } from "../../bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
 import {
   startViteE2ERuntime,
   stopViteE2ERuntime,
 } from "../../../test/e2e/ViteE2ERuntime";
 
-describe(
-  "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-ACTIVATION-E2E",
-  () => {
-    beforeAll(async () => {
-      await startViteE2ERuntime();
+describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-ACTIVATION-E2E", () => {
+  beforeAll(async () => {
+    await startViteE2ERuntime();
+  });
+
+  afterAll(async () => {
+    await stopViteE2ERuntime();
+  });
+
+  it("carries an autonomous Council intent through real evidence acquisition and Decision Context", async () => {
+    prepareTestRealitySurface();
+    const testCouncilWorkLoop = await bootCommunication(
+      new NodeCouncilBicanhEvidenceFileProvider(),
+      undefined,
+      undefined,
+      undefined,
+      createTestRealityProofVerificationProvider(),
+    );
+
+    const securityContext = createTestSecurityContext();
+
+    const queue = new CouncilWorkIntentQueue();
+
+    queue.publish({
+      intentId: "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-ACTIVATION-E2E-001",
+
+      requester: "COUNCIL-AUTONOMOUS-EVIDENCE-E2E",
+
+      objective:
+        "Autonomously acquire authoritative evidence and complete Council decision context.",
+
+      question:
+        "Can Council autonomously acquire authoritative evidence from an intent and continue to a decision-ready context?",
+
+      checkpoint: "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-ACTIVATION-E2E-001",
+
+      resource:
+        "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
     });
 
-    afterAll(async () => {
-      await stopViteE2ERuntime();
-    });
+    const originalContext = securityContextManager.getContext;
 
-    it(
-      "carries an autonomous Council intent through real evidence acquisition and Decision Context",
-      async () => {
-        await bootCommunication(
-          new NodeCouncilBicanhEvidenceFileProvider(),
-        );
+    const contextSpy = vi
+      .spyOn(securityContextManager, "getContext")
+      .mockReturnValue(securityContext);
 
-        const securityContext =
-          createTestSecurityContext();
+    try {
+      const activation = new CouncilAutonomousActivation(
+        queue,
+        undefined,
+        testCouncilWorkLoop,
+      );
 
-        const queue =
-          new CouncilWorkIntentQueue();
+      const activationResult = await activation.activateNext();
 
-        queue.publish({
-          intentId:
-            "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-ACTIVATION-E2E-001",
+      expect(activationResult.activated).toBe(true);
 
-          requester:
-            "COUNCIL-AUTONOMOUS-EVIDENCE-E2E",
+      expect(activationResult.result).not.toBeNull();
 
-          objective:
-            "Autonomously acquire authoritative evidence and complete Council decision context.",
+      const result = activationResult.result as CouncilWorkResult;
 
-          question:
-            "Can Council autonomously acquire authoritative evidence from an intent and continue to a decision-ready context?",
+      console.log(
+        "=== AUTONOMOUS ACTIVATION RESULT ===",
+        JSON.stringify(result, null, 2),
+      );
 
-          checkpoint:
-            "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-ACTIVATION-E2E-001",
+      expect(result.kind).toBe("COUNCIL_WORK");
 
-          resource:
-            "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
-        });
+      expect(result.iterations.length).toBeGreaterThanOrEqual(1);
 
-        const originalContext =
-          securityContextManager.getContext;
+      const firstIteration = result.iterations[0];
 
-        const contextSpy =
-          vi
-            .spyOn(
-              securityContextManager,
-              "getContext",
-            )
-            .mockReturnValue(
-              securityContext,
-            );
+      expect(firstIteration).toBeDefined();
 
-        try {
-          const activation =
-            new CouncilAutonomousActivation(
-              queue,
-            );
+      expect(firstIteration.response.kind).toBe("COUNCIL_DAILY_WORK");
 
-          const activationResult =
-            await activation.activateNext();
+      expect(firstIteration.response.evidenceAvailable).toBe(true);
 
-          expect(
-            activationResult.activated,
-          ).toBe(true);
+      expect(firstIteration.response.authority.authoritative).toBe(true);
 
-          expect(
-            activationResult.result,
-          ).not.toBeNull();
+      expect(firstIteration.response.authority.complete).toBe(true);
 
-          const result =
-            activationResult.result as CouncilWorkResult;
+      expect(firstIteration.response.authority.available).toBe(true);
 
-          console.log(
-            "=== AUTONOMOUS ACTIVATION RESULT ===",
-            JSON.stringify(result, null, 2),
-          );
+      expect(firstIteration.response.authority.state).toBe("AUTHORITATIVE");
 
-          expect(
-            result.kind,
-          ).toBe(
-            "COUNCIL_WORK",
-          );
+      expect(firstIteration.response.fileEvidenceContent).toBeTypeOf("string");
 
-          expect(
-            result.iterations.length,
-          ).toBeGreaterThanOrEqual(1);
+      expect(
+        firstIteration.response.fileEvidenceContent?.length,
+      ).toBeGreaterThan(0);
 
-          const firstIteration =
-            result.iterations[0];
+      expect(firstIteration.response.decisionContext?.evidence).toBeDefined();
 
-          expect(
-            firstIteration,
-          ).toBeDefined();
+      expect(
+        firstIteration.response.decisionContext?.evidence.fileEvidenceContent,
+      ).toBe(firstIteration.response.fileEvidenceContent);
 
-          expect(
-            firstIteration.response.kind,
-          ).toBe(
-            "COUNCIL_DAILY_WORK",
-          );
+      expect(firstIteration.response.decisionContext).toBeDefined();
 
-          expect(
-            firstIteration.response.evidenceAvailable,
-          ).toBe(true);
+      expect(firstIteration.response.decisionContext?.kind).toBe(
+        "COUNCIL_DECISION_CONTEXT",
+      );
 
-          expect(
-            firstIteration.response.authority.authoritative,
-          ).toBe(true);
+      expect(firstIteration.response.decisionContext?.evidence).toBeDefined();
 
-          expect(
-            firstIteration.response.authority.complete,
-          ).toBe(true);
+      expect(result.status).toBe("COMPLETED");
 
-          expect(
-            firstIteration.response.authority.available,
-          ).toBe(true);
+      expect(queue.size()).toBe(0);
+    } finally {
+      contextSpy.mockRestore();
 
-          expect(
-            firstIteration.response.authority.state,
-          ).toBe(
-            "AUTHORITATIVE",
-          );
-
-          expect(
-            firstIteration.response.fileEvidenceContent,
-          ).toBeTypeOf("string");
-
-          expect(
-            firstIteration.response.fileEvidenceContent?.length,
-          ).toBeGreaterThan(0);
-
-          expect(
-            firstIteration.response.decisionContext?.evidence,
-          ).toBeDefined();
-
-          expect(
-            firstIteration.response.decisionContext?.evidence.fileEvidenceContent,
-          ).toBe(
-            firstIteration.response.fileEvidenceContent,
-          );
-
-          expect(
-            firstIteration.response.decisionContext,
-          ).toBeDefined();
-
-          expect(
-            firstIteration.response.decisionContext?.kind,
-          ).toBe(
-            "COUNCIL_DECISION_CONTEXT",
-          );
-
-          expect(
-            firstIteration.response.decisionContext?.evidence,
-          ).toBeDefined();
-
-          expect(
-            result.status,
-          ).toBe(
-            "COMPLETED",
-          );
-
-          expect(
-            queue.size(),
-          ).toBe(0);
-        } finally {
-          contextSpy.mockRestore();
-
-          void originalContext;
-        }
-       },
-  30_000,
-);
-  },
-);
+      void originalContext;
+    }
+  }, 30_000);
+});

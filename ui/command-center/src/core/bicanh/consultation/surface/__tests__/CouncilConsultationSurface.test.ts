@@ -1,124 +1,67 @@
-import {
-  NodeCouncilBicanhEvidenceFileProvider,
-} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
-import {
-  describe,
-  expect,
-  it,
-  beforeEach,
-} from "vitest";
+import { NodeCouncilBicanhEvidenceFileProvider } from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+import { describe, expect, it, beforeEach } from "vitest";
 
+import { CouncilConsultationSurface } from "../CouncilConsultationSurface";
+
+import { createCouncilConsultationTestSecurityContext } from "../../channel/__tests__/CouncilConsultationSecurityTestContext";
+
+import { bootCommunication } from "../../../../kernel/boot/bootCommunication";
 import {
-  CouncilConsultationSurface,
-} from "../CouncilConsultationSurface";
+  createTestRealityProofVerificationProvider,
+  prepareTestRealitySurface,
+} from "../../../evidence/verification/__tests__/createTestRealityProofVerificationProvider";
 
-import {
-  createCouncilConsultationTestSecurityContext,
-} from "../../channel/__tests__/CouncilConsultationSecurityTestContext";
-
-import {
-  bootCommunication,
-} from "../../../../kernel/boot/bootCommunication";
-
-describe(
-  "MCK-BI-CANH-CONSULTATION-011",
-  () => {
-
-        beforeEach(
-      async () => {
-        await bootCommunication(
-  new NodeCouncilBicanhEvidenceFileProvider(),
-);
-      },
+describe("MCK-BI-CANH-CONSULTATION-011", () => {
+  beforeEach(async () => {
+    prepareTestRealitySurface();
+    await bootCommunication(
+      new NodeCouncilBicanhEvidenceFileProvider(),
+      undefined,
+      undefined,
+      undefined,
+      createTestRealityProofVerificationProvider(),
     );
+  });
 
-    it(
-  "provides a grounded council consultation surface",
-  async () => {
+  it("provides a grounded council consultation surface", async () => {
+    const surface = new CouncilConsultationSurface();
 
-        const surface =
-          new CouncilConsultationSurface();
+    const result = await surface.ask({
+      requester: "council.surface",
 
-        const result =
-  await surface.ask({
+      question: "Bằng chứng ở đâu?",
 
-            requester:
-              "council.surface",
+      kind: "EVIDENCE",
 
-            question:
-              "Bằng chứng ở đâu?",
+      securityContext: createCouncilConsultationTestSecurityContext(),
+    });
 
-            kind:
-              "EVIDENCE",
+    expect(result.status).toBe("ANSWERED");
 
-            securityContext:
-              createCouncilConsultationTestSecurityContext(),
+    expect(result.answer).toBeTruthy();
 
-          });
+    expect(result.grounded).toBe(true);
 
-        expect(
-          result.status,
-        ).toBe(
-          "ANSWERED",
-        );
+    expect(result.references.length).toBeGreaterThan(0);
+  });
 
-        expect(
-          result.answer,
-        ).toBeTruthy();
+  it("preserves the current consultation state", async () => {
+    const surface = new CouncilConsultationSurface();
 
-        expect(
-          result.grounded,
-        ).toBe(true);
+    await surface.ask({
+      requester: "council.surface",
 
-        expect(
-          result.references.length,
-        ).toBeGreaterThan(0);
+      question: "Làm thế nào để lấy evidence?",
 
-      },
-    );
+      kind: "HOW",
 
+      securityContext: createCouncilConsultationTestSecurityContext(),
+    });
 
-    it(
-  "preserves the current consultation state",
-  async () => {
+    const current = surface.current();
 
-        const surface =
-          new CouncilConsultationSurface();
+    expect(current.status).toBe("ANSWERED");
 
-        await surface.ask({
-
-          requester:
-            "council.surface",
-
-          question:
-            "Làm thế nào để lấy evidence?",
-
-          kind:
-            "HOW",
-
-          securityContext:
-            createCouncilConsultationTestSecurityContext(),
-
-        });
-
-        const current =
-          surface.current();
-
-        expect(
-          current.status,
-        ).toBe(
-          "ANSWERED",
-        );
-
-        expect(
-          current.request?.requester,
-        ).toBe(
-          "council.surface",
-        );
-
-      },
-    );
-
-  },
-);
-
+    expect(current.request?.requester).toBe("council.surface");
+  });
+});

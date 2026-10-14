@@ -233,6 +233,115 @@ const CAPTURE_RUNTIME_SCRIPT = `
 })()
 `;
 
+
+const WAIT_FOR_RENDERABLE_SURFACE_SCRIPT = `
+(() => {
+  const isVisible = (element) => {
+    const style = window.getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+
+    return (
+      style.display !== "none" &&
+      style.visibility !== "hidden" &&
+      Number(style.opacity) > 0 &&
+      rect.width > 0 &&
+      rect.height > 0
+    );
+  };
+
+  const visibleTextExists = Array.from(
+    document.querySelectorAll(
+      "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role='button'],[role='status'],[aria-label]",
+    ),
+  ).some((element) => {
+    if (!isVisible(element)) {
+      return false;
+    }
+
+    const text =
+      element.textContent?.trim() ??
+      element.getAttribute("aria-label")?.trim() ??
+      "";
+
+    const inputValue =
+      element instanceof HTMLInputElement ? element.value.trim() : "";
+
+    return text.length > 0 || inputValue.length > 0;
+  });
+
+  const visibleCanvasExists = Array.from(
+    document.querySelectorAll("canvas"),
+  ).some(isVisible);
+
+  const visibleRealitySurfaceExists = Array.from(
+    document.querySelectorAll("[data-reality-3d-surface]"),
+  ).some(isVisible);
+
+  return (
+    visibleTextExists ||
+    visibleCanvasExists ||
+    visibleRealitySurfaceExists
+  );
+})()
+`;
+
+const RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT = `
+(() => ({
+  url: window.location.href,
+  readyState: document.readyState,
+  bodyTextLength: document.body?.innerText.trim().length ?? 0,
+  rootChildCount: document.getElementById("root")?.children.length ?? 0,
+  canvasCount: document.querySelectorAll("canvas").length,
+  realitySurfaceCount: document.querySelectorAll(
+    "[data-reality-3d-surface]",
+  ).length,
+}))()
+`;
+
+const WAIT_FOR_VISIBLE_CONTENT_SCRIPT = `
+(() => {
+  const selector =
+    "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role='button'],[role='status'],[aria-label]";
+
+  const isVisible = (element) => {
+    const style = window.getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+
+    return (
+      style.display !== "none" &&
+      style.visibility !== "hidden" &&
+      Number(style.opacity) > 0 &&
+      rect.width > 0 &&
+      rect.height > 0
+    );
+  };
+
+  return Array.from(document.querySelectorAll(selector)).some((element) => {
+    if (!isVisible(element)) {
+      return false;
+    }
+
+    const text = element.textContent?.trim() ?? "";
+    const accessibleName = element.getAttribute("aria-label")?.trim() ?? "";
+
+    const inputValue =
+      element instanceof HTMLInputElement
+        ? element.value.trim()
+        : element instanceof HTMLTextAreaElement
+          ? element.value.trim()
+          : element instanceof HTMLSelectElement
+            ? element.value.trim()
+            : "";
+
+    return (
+      text.length > 0 ||
+      accessibleName.length > 0 ||
+      inputValue.length > 0
+    );
+  });
+})()
+`;
+
 export class PlaywrightBrowserScreenshotProvider {
   private browser: Browser | null = null;
 
@@ -297,68 +406,14 @@ export class PlaywrightBrowserScreenshotProvider {
 
     try {
       await page.waitForFunction(
-        () => {
-          const isVisible = (element: Element): boolean => {
-            const style = window.getComputedStyle(element);
-            const rect = element.getBoundingClientRect();
-
-            return (
-              style.display !== "none" &&
-              style.visibility !== "hidden" &&
-              Number(style.opacity) > 0 &&
-              rect.width > 0 &&
-              rect.height > 0
-            );
-          };
-
-          const visibleTextExists = Array.from(
-            document.querySelectorAll(
-              "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role='button'],[role='status'],[aria-label]",
-            ),
-          ).some((element) => {
-            if (!isVisible(element)) {
-              return false;
-            }
-
-            const text =
-              element.textContent?.trim() ??
-              element.getAttribute("aria-label")?.trim() ??
-              "";
-
-            const inputValue =
-              element instanceof HTMLInputElement ? element.value.trim() : "";
-
-            return text.length > 0 || inputValue.length > 0;
-          });
-
-          const visibleCanvasExists = Array.from(
-            document.querySelectorAll("canvas"),
-          ).some(isVisible);
-
-          const visibleRealitySurfaceExists = Array.from(
-            document.querySelectorAll("[data-reality-3d-surface]"),
-          ).some(isVisible);
-
-          return (
-            visibleTextExists ||
-            visibleCanvasExists ||
-            visibleRealitySurfaceExists
-          );
-        },
+        WAIT_FOR_RENDERABLE_SURFACE_SCRIPT,
         undefined,
         { timeout: timeoutMs },
       );
     } catch {
-      const diagnostic = await page.evaluate(() => ({
-        url: window.location.href,
-        readyState: document.readyState,
-        bodyTextLength: document.body?.innerText.trim().length ?? 0,
-        rootChildCount: document.getElementById("root")?.children.length ?? 0,
-        canvasCount: document.querySelectorAll("canvas").length,
-        realitySurfaceCount: document.querySelectorAll(
-          "[data-reality-3d-surface]",
-        ).length,
-      }));
+      const diagnostic = await page.evaluate(
+        RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT,
+      );
 
       console.error(
         "=== REALITY SCREENSHOT: RENDERABLE PAGE TIMEOUT ===",
@@ -381,50 +436,7 @@ export class PlaywrightBrowserScreenshotProvider {
 
     try {
       await page.waitForFunction(
-        () => {
-          const selector =
-            "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role='button'],[role='status'],[aria-label]";
-
-          const isVisible = (element: Element): boolean => {
-            const style = window.getComputedStyle(element);
-            const rect = element.getBoundingClientRect();
-
-            return (
-              style.display !== "none" &&
-              style.visibility !== "hidden" &&
-              Number(style.opacity) > 0 &&
-              rect.width > 0 &&
-              rect.height > 0
-            );
-          };
-
-          return Array.from(document.querySelectorAll(selector)).some(
-            (element) => {
-              if (!isVisible(element)) {
-                return false;
-              }
-
-              const text = element.textContent?.trim() ?? "";
-              const accessibleName =
-                element.getAttribute("aria-label")?.trim() ?? "";
-
-              const inputValue =
-                element instanceof HTMLInputElement
-                  ? element.value.trim()
-                  : element instanceof HTMLTextAreaElement
-                    ? element.value.trim()
-                    : element instanceof HTMLSelectElement
-                      ? element.value.trim()
-                      : "";
-
-              return (
-                text.length > 0 ||
-                accessibleName.length > 0 ||
-                inputValue.length > 0
-              );
-            },
-          );
-        },
+        WAIT_FOR_VISIBLE_CONTENT_SCRIPT,
         undefined,
         { timeout: 5000 },
       );
