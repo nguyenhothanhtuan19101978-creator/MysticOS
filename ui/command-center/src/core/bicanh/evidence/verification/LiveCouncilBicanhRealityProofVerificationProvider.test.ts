@@ -253,7 +253,8 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
         lifecycleCall?.[3] &&
         typeof lifecycleCall[3] === "object" &&
         "attestationCapability" in lifecycleCall[3]
-          ? lifecycleCall[3].attestationCapability
+          ? (lifecycleCall[3] as RealityProofVerificationLifecycleOptions)
+              .attestationCapability
           : undefined,
         artifact,
         TARGET_URL,
