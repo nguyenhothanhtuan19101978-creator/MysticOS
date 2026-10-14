@@ -441,6 +441,14 @@ it("preserves continuity when max iterations is reached", async () => {
   const continuityStore =
     new RecordingContinuityStore();
 
+  const savedRecords: CouncilWorkContinuityRecord[] = [];
+
+  continuityStore.save = vi.fn(
+    async (record) => {
+      savedRecords.push(record);
+    },
+  );
+
   const dailyWork =
     new CouncilDailyWorkInvocation();
 
@@ -494,6 +502,20 @@ it("preserves continuity when max iterations is reached", async () => {
     continuityStore.events,
   ).not.toContain(
     "clear:WORK-CONTINUITY-004",
+  );
+
+  expect(savedRecords).toHaveLength(2);
+  expect(savedRecords[0].workId).toBe(
+    "WORK-CONTINUITY-004",
+  );
+  expect(savedRecords[0].request.workId).toBe(
+    "WORK-CONTINUITY-004",
+  );
+  expect(savedRecords[1].workId).toBe(
+    "WORK-CONTINUITY-004/inspect-reality",
+  );
+  expect(savedRecords[1].request.workId).toBe(
+    "WORK-CONTINUITY-004/inspect-reality",
   );
 });
 it("preserves continuity when work is blocked", async () => {

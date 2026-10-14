@@ -114,6 +114,7 @@ await this.continuityStore.save({
   updatedAt: new Date().toISOString(),
 });
 
+
     for (
       let index = 0;
       index < maxIterations;
@@ -482,32 +483,6 @@ await this.continuityStore.clear(
       });
 
 
-      if (
-        index + 1 >=
-        maxIterations
-      ) {
-
-        return {
-
-          kind:
-            "COUNCIL_WORK",
-
-          workId:
-            request.workId,
-
-          status:
-            "MAX_ITERATIONS",
-
-          iterations,
-
-          finalResponse:
-            response,
-
-        };
-
-      }
-
-
       let nextRequest:
         CouncilDailyWorkRequest =
           continuation.request;
@@ -534,6 +509,15 @@ await this.continuityStore.save({
   request: nextRequest,
   updatedAt: new Date().toISOString(),
 });
+      if (index + 1 >= maxIterations) {
+        return {
+          kind: "COUNCIL_WORK",
+          workId: request.workId,
+          status: "MAX_ITERATIONS",
+          iterations,
+          finalResponse: response,
+        };
+      }
 
       console.log(
         "=== WORK LOOP NEXT REQUEST ===",
