@@ -251,7 +251,8 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
     expect(
       isRealityProofAttestationCapabilityFor(
         lifecycleCall?.[3] &&
-        !Array.isArray(lifecycleCall[3])
+        typeof lifecycleCall[3] === "object" &&
+        "attestationCapability" in lifecycleCall[3]
           ? lifecycleCall[3].attestationCapability
           : undefined,
         artifact,
