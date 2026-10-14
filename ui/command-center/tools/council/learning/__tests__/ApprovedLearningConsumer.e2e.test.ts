@@ -34,6 +34,10 @@ import {
 } from "../../../../src/core/kernel/boot/bootCommunication";
 
 import {
+    councilBicanhRealityInspectionInvocation,
+} from "../../../../src/core/bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation";
+
+import {
     NodeCouncilBicanhEvidenceFileProvider,
 } from "../../../../src/core/bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
@@ -93,6 +97,37 @@ describe(
                     testOnlyRealityProofVerificationProvider,
                 );
                 
+                const realityInspectionSpy = vi
+                    .spyOn(
+                        councilBicanhRealityInspectionInvocation,
+                        "invoke",
+                    )
+                    .mockResolvedValue({
+                        capability: "INSPECT-REALITY",
+                        available: true,
+                        capturedAt: new Date().toISOString(),
+                        report: {
+                            screen: "test://council-reality",
+                            observations: [
+                                {
+                                    target: "TEST_COUNCIL_REALITY",
+                                    visible: true,
+                                    mounted: true,
+                                    responsive: true,
+                                    issues: [],
+                                    visibleText: "Council reality inspection test fixture",
+                                    headings: ["TEST_COUNCIL_REALITY"],
+                                    counts: {
+                                        headings: 1,
+                                        interactive: 0,
+                                        totalElements: 1,
+                                    },
+                                },
+                            ],
+                            status: "PASS",
+                        },
+                    });
+
                 const securityContext =
                     createTestSecurityContext();
 
@@ -238,6 +273,7 @@ describe(
                     ).toBe(0);
                     expect(queue.size()).toBe(0);
                 } finally {
+                    realityInspectionSpy.mockRestore();
                     contextSpy.mockRestore();
 
                     fs.rmSync(
