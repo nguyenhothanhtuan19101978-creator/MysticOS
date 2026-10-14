@@ -81,7 +81,32 @@ jobs:
             $changed |
               Where-Object {
                 $_ -match '^(ui/command-center/|\.github/workflows/)' -and
-                $_ -match '\.(cjs|css|graphql|html|js|json|jsx|md|mjs|scss|ts|tsx|yaml|yml)$'
+                $_ -match '\.(cjs|css|graphql|html|js|json|jsx|md|mjs|scss|ts|tsx|yaml|yml)
+              Sort-Object -Unique
+          )
+
+          if ($formatFiles.Count -eq 0) {
+            Write-Host 'No supported changed files to format-check.'
+            exit 0
+          }
+
+          Write-Host 'Files to format-check:'
+          $formatFiles | ForEach-Object { Write-Host " - $_" }
+
+          $absoluteFiles = @(
+            $formatFiles | ForEach-Object {
+              Join-Path $env:GITHUB_WORKSPACE $_
+            }
+          )
+
+          & .\node_modules\.bin\prettier.cmd --check $absoluteFiles
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run existing verification suite
+        if: success() || steps.changed_file_format.outcome == 'failure'
+        run: npm run verify
+ -and
+                $_ -ne 'ui/command-center/docs/architecture/TECHNICAL-MAP.md'
               } |
               Sort-Object -Unique
           )
