@@ -1,200 +1,125 @@
-import {
-  afterAll,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import {
-  CouncilAutonomousActivation,
-} from "./CouncilAutonomousActivation";
+import { CouncilAutonomousActivation } from "./CouncilAutonomousActivation";
 
-import {
-  CouncilWorkIntentQueue,
-} from "./CouncilWorkIntentSource";
+import { CouncilWorkIntentQueue } from "./CouncilWorkIntentSource";
 
-import {
-  securityContextManager,
-} from "../../security/context/SecurityContextManager";
+import { securityContextManager } from "../../security/context/SecurityContextManager";
 
+import { bootCommunication } from "../../kernel/boot/bootCommunication";
 import {
-  bootCommunication,
-} from "../../kernel/boot/bootCommunication";
+  createTestRealityProofVerificationProvider,
+  prepareTestRealitySurface,
+} from "../../bicanh/evidence/verification/__tests__/createTestRealityProofVerificationProvider";
 
-import {
-  createTestSecurityContext,
-} from "../../security/context/__tests__/createTestSecurityContext";
+import { createTestSecurityContext } from "../../security/context/__tests__/createTestSecurityContext";
 
-import type {
-  CouncilWorkResult,
-} from "./CouncilWorkContract";
+import type { CouncilWorkResult } from "./CouncilWorkContract";
 import {
   startViteE2ERuntime,
   stopViteE2ERuntime,
 } from "../../../test/e2e/ViteE2ERuntime";
-import {
-  NodeCouncilBicanhEvidenceFileProvider,
-} from "../../bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+import { NodeCouncilBicanhEvidenceFileProvider } from "../../bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
-describe(
-  "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-E2E",
-  () => {
-    beforeAll(async () => {
-      await startViteE2ERuntime();
-    });
+describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-E2E", () => {
+  beforeAll(async () => {
+    await startViteE2ERuntime();
+  });
 
-    afterAll(async () => {
-      await stopViteE2ERuntime();
-    });
+  afterAll(async () => {
+    await stopViteE2ERuntime();
+  });
 
-    it(
-      "autonomously processes two separate Council intents without Founder-provided evidence",
-      async () => {
-
-        await bootCommunication(
+  it("autonomously processes two separate Council intents without Founder-provided evidence", async () => {
+    prepareTestRealitySurface();
+    const testCouncilWorkLoop = await bootCommunication(
       new NodeCouncilBicanhEvidenceFileProvider(),
+      undefined,
+      undefined,
+      undefined,
+      createTestRealityProofVerificationProvider(),
     );
 
-        const securityContext =
-          createTestSecurityContext();
+    const securityContext = createTestSecurityContext();
 
-        const queue =
-          new CouncilWorkIntentQueue();
+    const queue = new CouncilWorkIntentQueue();
 
-        const contextSpy =
-          vi
-            .spyOn(
-              securityContextManager,
-              "getContext",
-            )
-            .mockReturnValue(
-              securityContext,
-            );
+    const contextSpy = vi
+      .spyOn(securityContextManager, "getContext")
+      .mockReturnValue(securityContext);
 
-        try {
+    try {
+      queue.publish({
+        intentId: "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-001",
 
-          queue.publish({
+        requester: "COUNCIL-AUTONOMOUS-CONTINUITY-E2E",
 
-            intentId:
-              "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-001",
+        objective:
+          "Autonomously acquire authoritative evidence and complete Council decision context.",
 
-            requester:
-              "COUNCIL-AUTONOMOUS-CONTINUITY-E2E",
+        question:
+          "Can Council autonomously acquire evidence for the first independent intent?",
 
-            objective:
-              "Autonomously acquire authoritative evidence and complete Council decision context.",
+        checkpoint: "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-001",
 
-            question:
-              "Can Council autonomously acquire evidence for the first independent intent?",
+        resource:
+          "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+      });
 
-            checkpoint:
-              "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-001",
+      const activation = new CouncilAutonomousActivation(
+        queue,
+        undefined,
+        testCouncilWorkLoop,
+      );
 
-            resource:
-              "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
-          });
+      const firstActivation = await activation.activateNext();
 
-          const activation =
-            new CouncilAutonomousActivation(
-              queue,
-            );
+      expect(firstActivation.activated).toBe(true);
 
-          const firstActivation =
-            await activation.activateNext();
+      expect(firstActivation.result).not.toBeNull();
 
-          expect(
-            firstActivation.activated,
-          ).toBe(true);
+      const firstResult = firstActivation.result as CouncilWorkResult;
 
-          expect(
-            firstActivation.result,
-          ).not.toBeNull();
+      expect(firstResult.kind).toBe("COUNCIL_WORK");
 
-          const firstResult =
-            firstActivation.result as CouncilWorkResult;
+      expect(firstResult.status).toBe("COMPLETED");
 
-          expect(
-            firstResult.kind,
-          ).toBe(
-            "COUNCIL_WORK",
-          );
+      expect(firstResult.iterations.length).toBeGreaterThanOrEqual(1);
 
-          expect(
-            firstResult.status,
-          ).toBe(
-            "COMPLETED",
-          );
+      queue.publish({
+        intentId: "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-002",
 
-          expect(
-            firstResult.iterations.length,
-          ).toBeGreaterThanOrEqual(1);
+        requester: "COUNCIL-AUTONOMOUS-CONTINUITY-E2E",
 
-          queue.publish({
+        objective:
+          "Autonomously acquire authoritative evidence and complete Council decision context.",
 
-            intentId:
-              "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-002",
+        question:
+          "Can Council autonomously acquire evidence for the second independent intent?",
 
-            requester:
-              "COUNCIL-AUTONOMOUS-CONTINUITY-E2E",
+        checkpoint: "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-002",
 
-            objective:
-              "Autonomously acquire authoritative evidence and complete Council decision context.",
+        resource:
+          "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+      });
 
-            question:
-              "Can Council autonomously acquire evidence for the second independent intent?",
+      const secondActivation = await activation.activateNext();
 
-            checkpoint:
-              "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-002",
+      expect(secondActivation.activated).toBe(true);
 
-            resource:
-              "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
-          });
+      expect(secondActivation.result).not.toBeNull();
 
-          const secondActivation =
-            await activation.activateNext();
+      const secondResult = secondActivation.result as CouncilWorkResult;
 
-          expect(
-            secondActivation.activated,
-          ).toBe(true);
+      expect(secondResult.kind).toBe("COUNCIL_WORK");
 
-          expect(
-            secondActivation.result,
-          ).not.toBeNull();
+      expect(secondResult.status).toBe("COMPLETED");
 
-          const secondResult =
-            secondActivation.result as CouncilWorkResult;
+      expect(secondResult.iterations.length).toBeGreaterThanOrEqual(1);
 
-          expect(
-            secondResult.kind,
-          ).toBe(
-            "COUNCIL_WORK",
-          );
-
-          expect(
-            secondResult.status,
-          ).toBe(
-            "COMPLETED",
-          );
-
-          expect(
-            secondResult.iterations.length,
-          ).toBeGreaterThanOrEqual(1);
-
-          expect(
-            queue.size(),
-          ).toBe(0);
-
-        } finally {
-
-          contextSpy.mockRestore();
-        }
-      },
-  30_000,
-);
-  },
-);
-
-
-
+      expect(queue.size()).toBe(0);
+    } finally {
+      contextSpy.mockRestore();
+    }
+  }, 30_000);
+});

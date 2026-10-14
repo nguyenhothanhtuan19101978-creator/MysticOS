@@ -1,267 +1,185 @@
-import {
-  queryBus,
-} from "../../communication";
+import { queryBus } from "../../communication";
 
 import {
+  CouncilBicanhRealityInspectionInvocation,
   councilBicanhRealityInspectionInvocation,
 } from "../../bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation";
 
-import type {
-  CouncilBicanhRealityInspectionResponse,
-} from "../../bicanh/consultation/reality/CouncilBicanhRealityInspectionContract";
+import type { CouncilBicanhRealityInspectionResponse } from "../../bicanh/consultation/reality/CouncilBicanhRealityInspectionContract";
 
-import type {
-  CouncilWorkContinuation,
-} from "./CouncilWorkContract";
-
+import type { CouncilWorkContinuation } from "./CouncilWorkContract";
 
 export interface CouncilWorkContinuationExecution {
-
   readonly action:
     | "ACQUIRE-EVIDENCE"
     | "VERIFY-EVIDENCE-AUTHORITY"
     | "INSPECT-REALITY"
     | "COMPLETE-DECISION-CONTEXT";
 
-  readonly executed:
-    boolean;
+  readonly executed: boolean;
 
-  readonly realityInspection:
-    CouncilBicanhRealityInspectionResponse
-    | null;
+  readonly realityInspection: CouncilBicanhRealityInspectionResponse | null;
 
-  readonly realityInspectionReport:
-    unknown
-    | null;
+  readonly realityInspectionReport: unknown | null;
 
-  readonly evidenceWork:
-    unknown
-    | null;
+  readonly evidenceWork: unknown | null;
 
-  readonly decisionContext:
-    unknown
-    | null;
+  readonly decisionContext: unknown | null;
 }
 
-
 export class CouncilWorkContinuationExecutor {
+  private readonly realityInspectionInvocation: CouncilBicanhRealityInspectionInvocation;
+
+  constructor(
+    realityInspectionInvocation: CouncilBicanhRealityInspectionInvocation = councilBicanhRealityInspectionInvocation,
+  ) {
+    this.realityInspectionInvocation = realityInspectionInvocation;
+  }
 
   async execute(
-    continuation:
-      CouncilWorkContinuation,
-  ):
-    Promise<CouncilWorkContinuationExecution> {
-
-    switch (
-      continuation.action
-    ) {
-
+    continuation: CouncilWorkContinuation,
+  ): Promise<CouncilWorkContinuationExecution> {
+    switch (continuation.action) {
       case "ACQUIRE-EVIDENCE":
       case "VERIFY-EVIDENCE-AUTHORITY": {
+        const evidenceWork = await queryBus.executeAsync({
+          name: "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK",
 
-        const evidenceWork =
-          await queryBus.executeAsync({
-            name:
-              "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK",
+          payload: {
+            requester: continuation.request.requester,
 
-            payload: {
-              requester:
-                continuation.request.requester,
+            workId: continuation.request.workId,
 
-              workId:
-                continuation.request.workId,
+            objective: continuation.request.objective,
 
-              objective:
-                continuation.request.objective,
+            checkpoint: continuation.request.checkpoint,
 
-              checkpoint:
-                continuation.request.checkpoint,
+            question: continuation.request.question,
 
-              question:
-                continuation.request.question,
+            resource: continuation.request.resource,
 
-              resource:
-                continuation.request.resource,
-
-              securityContext:
-                continuation.request.securityContext,
-            },
-          });
+            securityContext: continuation.request.securityContext,
+          },
+        });
 
         return {
+          action: continuation.action,
 
-          action:
-            continuation.action,
+          executed: evidenceWork !== null && evidenceWork !== undefined,
 
-          executed:
-            evidenceWork !== null
-            && evidenceWork !== undefined,
+          realityInspection: null,
 
-          realityInspection:
-            null,
-
-          realityInspectionReport:
-            null,
+          realityInspectionReport: null,
 
           evidenceWork,
 
-          decisionContext:
-            null,
+          decisionContext: null,
         };
       }
 
-
       case "INSPECT-REALITY": {
-
         console.log(
           "=== INSPECT REALITY EXECUTOR START ===",
           JSON.stringify(
             {
-              requester:
-                continuation.request.requester,
+              requester: continuation.request.requester,
 
-              workId:
-                continuation.request.workId,
+              workId: continuation.request.workId,
 
-              checkpoint:
-                continuation.request.checkpoint,
+              checkpoint: continuation.request.checkpoint,
 
-              question:
-                continuation.request.question,
+              question: continuation.request.question,
 
-              objective:
-                continuation.request.objective,
+              objective: continuation.request.objective,
             },
             null,
             2,
           ),
         );
 
+        const inspection = await this.realityInspectionInvocation.invoke({
+          requester: continuation.request.requester,
 
-        const inspection =
-          await councilBicanhRealityInspectionInvocation
-            .invoke({
+          workId: continuation.request.workId,
 
-              requester:
-                continuation.request
-                  .requester,
+          question: continuation.request.question,
 
-              workId:
-                continuation.request
-                  .workId,
-
-              question:
-                continuation.request
-                  .question,
-
-              securityContext:
-                continuation.request
-                  .securityContext,
-
-            });
-
+          securityContext: continuation.request.securityContext,
+        });
 
         console.log(
           "=== INSPECT REALITY INVOCATION RESULT ===",
           JSON.stringify(
             {
-              capability:
-                inspection.capability,
+              capability: inspection.capability,
 
-              available:
-                inspection.available,
+              available: inspection.available,
 
-              report:
-                inspection.report,
+              report: inspection.report,
             },
             null,
             2,
           ),
         );
-
 
         console.log(
           "=== INSPECT REALITY EXECUTOR DECISION ===",
           JSON.stringify(
             {
-              available:
-                inspection.available,
+              available: inspection.available,
 
-              executed:
-                inspection.available === true,
+              executed: inspection.available === true,
 
               hasReport:
-                inspection.report !== null
-                && inspection.report !== undefined,
+                inspection.report !== null && inspection.report !== undefined,
             },
             null,
             2,
           ),
         );
 
-
         return {
+          action: continuation.action,
 
-          action:
-            continuation.action,
+          executed: inspection.available === true,
 
-          executed:
-            inspection.available === true,
+          realityInspection: inspection,
 
-          realityInspection:
-            inspection,
+          realityInspectionReport: inspection.report,
 
-          realityInspectionReport:
-            inspection.report,
+          evidenceWork: null,
 
-          evidenceWork:
-            null,
-
-          decisionContext:
-            null,
+          decisionContext: null,
         };
       }
 
-
       case "COMPLETE-DECISION-CONTEXT": {
+        const decisionContext = await queryBus.executeAsync({
+          name: "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
 
-        const decisionContext =
-          await queryBus.executeAsync({
-            name:
-              "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
+          payload: {
+            requester: continuation.request.requester,
 
-            payload: {
-              requester:
-                continuation.request.requester,
+            checkpoint: continuation.request.checkpoint,
 
-              checkpoint:
-                continuation.request.checkpoint,
+            question: continuation.request.question,
 
-              question:
-                continuation.request.question,
+            resource: continuation.request.resource,
 
-              resource:
-                continuation.request.resource,
+            realityInspection: continuation.request.realityInspection ?? null,
 
-              realityInspection:
-                continuation.request.realityInspection
-                ?? null,
+            securityContext: continuation.request.securityContext,
+          },
+        });
 
-              securityContext:
-                continuation.request.securityContext,
-            },
-          });
-
-
-        const diagnosticContext =
-          decisionContext as {
-            kind?: string;
-            decisionReady?: boolean;
-            assessment?: string;
-            severity?: string;
-            resource?: string;
-            realityDiagnostics?: unknown;
-          } | null;
+        const diagnosticContext = decisionContext as {
+          kind?: string;
+          decisionReady?: boolean;
+          assessment?: string;
+          severity?: string;
+          resource?: string;
+          realityDiagnostics?: unknown;
+        } | null;
 
         console.log(
           "=== DECISION CONTEXT EXECUTOR DIAGNOSTIC ===",
@@ -272,11 +190,9 @@ export class CouncilWorkContinuationExecutor {
               assessment: diagnosticContext?.assessment,
               severity: diagnosticContext?.severity,
               resource: diagnosticContext?.resource,
-              realityDiagnostics:
-                diagnosticContext?.realityDiagnostics,
+              realityDiagnostics: diagnosticContext?.realityDiagnostics,
               returnedNull:
-                decisionContext === null
-                || decisionContext === undefined,
+                decisionContext === null || decisionContext === undefined,
             },
             null,
             2,
@@ -284,67 +200,47 @@ export class CouncilWorkContinuationExecutor {
         );
 
         const executed =
-          decisionContext !== null
-          && decisionContext !== undefined
-          && (
+          decisionContext !== null &&
+          decisionContext !== undefined &&
+          (
             decisionContext as {
-              decisionReady?:
-                boolean;
+              decisionReady?: boolean;
             }
           ).decisionReady === true;
 
-
         return {
-
-          action:
-            continuation.action,
+          action: continuation.action,
 
           executed,
 
-          realityInspection:
-            null,
+          realityInspection: null,
 
-          realityInspectionReport:
-            null,
+          realityInspectionReport: null,
 
-          evidenceWork:
-            null,
+          evidenceWork: null,
 
           decisionContext,
         };
       }
 
-
       default: {
-
         return {
+          action: continuation.action,
 
-          action:
-            continuation.action,
+          executed: false,
 
-          executed:
-            false,
+          realityInspection: null,
 
-          realityInspection:
-            null,
+          realityInspectionReport: null,
 
-          realityInspectionReport:
-            null,
+          evidenceWork: null,
 
-          evidenceWork:
-            null,
-
-          decisionContext:
-            null,
+          decisionContext: null,
         };
       }
-
     }
-
   }
-
 }
-
 
 export const councilWorkContinuationExecutor =
   new CouncilWorkContinuationExecutor();

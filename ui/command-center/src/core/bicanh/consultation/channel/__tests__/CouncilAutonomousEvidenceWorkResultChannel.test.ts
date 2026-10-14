@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { bootCommunication } from "../../../../kernel/boot/bootCommunication";
+import {
+  createTestRealityProofVerificationProvider,
+  prepareTestRealitySurface,
+} from "../../../evidence/verification/__tests__/createTestRealityProofVerificationProvider";
 
 import { queryBus } from "../../../../communication";
 
@@ -20,9 +24,19 @@ import type { DurableRealityProofVerification } from "../../../evidence/verifica
 
 describe("MCK-BI-CANH-CONSULTATION-015.6 — Council Autonomous Evidence Work Result Channel", () => {
   it("routes autonomous evidence work through the live Council → Bí Cảnh consultation channel", async () => {
-    await bootCommunication(new NodeCouncilBicanhEvidenceFileProvider());
+    prepareTestRealitySurface();
+    await bootCommunication(
+      new NodeCouncilBicanhEvidenceFileProvider(),
+      undefined,
+      undefined,
+      undefined,
+      createTestRealityProofVerificationProvider(),
+    );
 
-    const channel = new CouncilConsultationChannel();
+    const channel = new CouncilConsultationChannel(
+      undefined,
+      createTestRealityProofVerificationProvider(),
+    );
 
     channel.register();
 
@@ -110,6 +124,7 @@ describe("MCK-BI-CANH-CONSULTATION-015.6 — Council Autonomous Evidence Work Re
         verify: async () => rejectedRealityProof,
       };
 
+    prepareTestRealitySurface();
     await bootCommunication(
       new NodeCouncilBicanhEvidenceFileProvider(),
       undefined,
@@ -151,7 +166,14 @@ describe("MCK-BI-CANH-CONSULTATION-015.6 — Council Autonomous Evidence Work Re
   });
 
   it("denies autonomous evidence work when the security boundary rejects the request", async () => {
-    await bootCommunication(new NodeCouncilBicanhEvidenceFileProvider());
+    prepareTestRealitySurface();
+    await bootCommunication(
+      new NodeCouncilBicanhEvidenceFileProvider(),
+      undefined,
+      undefined,
+      undefined,
+      createTestRealityProofVerificationProvider(),
+    );
 
     const channel = new CouncilConsultationChannel();
 
