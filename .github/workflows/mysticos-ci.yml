@@ -93,14 +93,20 @@ jobs:
           Write-Host 'Files to format-check:'
           $formatFiles | ForEach-Object { Write-Host " - $_" }
 
-          $absoluteFiles = @(
-            $formatFiles | ForEach-Object {
-              Join-Path $env:GITHUB_WORKSPACE $_
-            }
-          )
+          # Keep each Prettier invocation below Windows' command-line limit.
+          $batchSize = 10
+          for ($offset = 0; $offset -lt $formatFiles.Count; $offset += $batchSize) {
+            $batch = @(
+              $formatFiles |
+                Select-Object -Skip $offset -First $batchSize |
+                ForEach-Object {
+                  Join-Path $env:GITHUB_WORKSPACE $_
+                }
+            )
 
-          & .\node_modules\.bin\prettier.cmd --check $absoluteFiles
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & .\node_modules\.bin\prettier.cmd --check $batch
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       - name: Run existing verification suite
         if: success() || steps.changed_file_format.outcome == 'failure'
