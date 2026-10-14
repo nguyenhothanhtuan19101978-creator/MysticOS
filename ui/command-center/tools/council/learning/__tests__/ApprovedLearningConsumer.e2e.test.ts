@@ -216,7 +216,6 @@ describe(
                     ).toBe(
                         `LEARNING-${approvedId}`,
                     );
-console.log("FAMILY_A1_FAILURE", JSON.stringify({ status: result.status, failure: result.failure, iterations: result.iterations.length, finalResponse: result.finalResponse }, null, 2));
                     expect(
                         result.status,
                     ).toBe(
@@ -230,6 +229,12 @@ console.log("FAMILY_A1_FAILURE", JSON.stringify({ status: result.status, failure
                     expect(
                         queue.size(),
                     ).toBe(0);
+
+                    // Polling the same approved proposal after completion must remain idempotent.
+                    expect(
+                        consumer.publishApprovedLearning(),
+                    ).toBe(0);
+                    expect(queue.size()).toBe(0);
                 } finally {
                     contextSpy.mockRestore();
 
