@@ -234,7 +234,7 @@ const CAPTURE_RUNTIME_SCRIPT = `
 `;
 
 
-const WAIT_FOR_RENDERABLE_SURFACE_SCRIPT = \`
+const WAIT_FOR_RENDERABLE_SURFACE_SCRIPT = `
 (() => {
   const isVisible = (element) => {
     const style = window.getComputedStyle(element);
@@ -283,9 +283,9 @@ const WAIT_FOR_RENDERABLE_SURFACE_SCRIPT = \`
     visibleRealitySurfaceExists
   );
 })()
-\`;
+`;
 
-const RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT = \`
+const RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT = `
 (() => ({
   url: window.location.href,
   readyState: document.readyState,
@@ -296,9 +296,9 @@ const RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT = \`
     "[data-reality-3d-surface]",
   ).length,
 }))()
-\`;
+`;
 
-const WAIT_FOR_VISIBLE_CONTENT_SCRIPT = \`
+const WAIT_FOR_VISIBLE_CONTENT_SCRIPT = `
 (() => {
   const selector =
     "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role='button'],[role='status'],[aria-label]";
@@ -340,7 +340,7 @@ const WAIT_FOR_VISIBLE_CONTENT_SCRIPT = \`
     );
   });
 })()
-\`;
+`;
 
 export class PlaywrightBrowserScreenshotProvider {
   private browser: Browser | null = null;
