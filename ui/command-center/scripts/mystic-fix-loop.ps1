@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
     [ValidateNotNullOrEmpty()]
@@ -12,6 +12,23 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# Accept semicolon-separated lists when launched with powershell.exe -File.
+$TestPath = @(
+    foreach ($entry in $TestPath) {
+        foreach ($part in ($entry -split ";")) {
+            $value = $part.Trim()
+            if ($value) { $value }
+        }
+    }
+)
+$CommitFiles = @(
+    foreach ($entry in $CommitFiles) {
+        foreach ($part in ($entry -split ";")) {
+            $value = $part.Trim()
+            if ($value) { $value }
+        }
+    }
+)
 
 function Stop-Workflow {
     param([Parameter(Mandatory = $true)][string]$Message)
