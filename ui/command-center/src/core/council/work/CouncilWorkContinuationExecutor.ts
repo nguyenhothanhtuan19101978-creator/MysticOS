@@ -253,6 +253,36 @@ export class CouncilWorkContinuationExecutor {
           });
 
 
+        const diagnosticContext =
+          decisionContext as {
+            kind?: string;
+            decisionReady?: boolean;
+            assessment?: string;
+            severity?: string;
+            resource?: string;
+            realityDiagnostics?: unknown;
+          } | null;
+
+        console.log(
+          "=== DECISION CONTEXT EXECUTOR DIAGNOSTIC ===",
+          JSON.stringify(
+            {
+              kind: diagnosticContext?.kind,
+              decisionReady: diagnosticContext?.decisionReady,
+              assessment: diagnosticContext?.assessment,
+              severity: diagnosticContext?.severity,
+              resource: diagnosticContext?.resource,
+              realityDiagnostics:
+                diagnosticContext?.realityDiagnostics,
+              returnedNull:
+                decisionContext === null
+                || decisionContext === undefined,
+            },
+            null,
+            2,
+          ),
+        );
+
         const executed =
           decisionContext !== null
           && decisionContext !== undefined
