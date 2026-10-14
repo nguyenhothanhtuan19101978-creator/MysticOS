@@ -16,7 +16,7 @@ jobs:
   verify-learning-e2e:
     name: Verify Approved Learning E2E
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
 
     defaults:
       run:
@@ -35,6 +35,9 @@ jobs:
 
       - name: Install locked dependencies
         run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npm exec -- playwright install chromium
 
       - name: Run Approved Learning E2E
         run: npm exec -- vitest run tools/council/learning/__tests__/ApprovedLearningConsumer.e2e.test.ts
