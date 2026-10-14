@@ -66,7 +66,7 @@ verify: async () => {
         targetUrlValid: true,
         fingerprint: "test-reality-proof-fingerprint",
         expectedFingerprint: "test-reality-proof-fingerprint",
-        verifiedAt: "2026-10-08T00:00:00.000Z",
+        verifiedAt: new Date().toISOString(),
         reasons: [
             "TEST_REALITY_PROOF_VERIFIED",
             "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
