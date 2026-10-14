@@ -24,12 +24,14 @@ export class NodeCouncilBicanhEvidenceFileProvider
       const relativePath =
         filePath.replace(/^[/\\]+/, "");
 
+      // Public evidence resources are stored under public/evidence,
+      // whether callers provide a browser URL or a catalog-relative path.
+      const isPublicEvidenceResource =
+        relativePath.startsWith("evidence/");
+
       const normalizedPath = path.resolve(
         process.cwd(),
-        isHttpResource &&
-        relativePath.startsWith("evidence/")
-          ? "public"
-          : "",
+        isPublicEvidenceResource ? "public" : "",
         relativePath,
       );
 
