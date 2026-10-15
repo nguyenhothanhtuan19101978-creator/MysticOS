@@ -27,7 +27,7 @@ ws.onopen = () => {
       `,
       returnByValue: true
     }
-  });
+  }));
 };
 
 ws.onmessage = e => {
