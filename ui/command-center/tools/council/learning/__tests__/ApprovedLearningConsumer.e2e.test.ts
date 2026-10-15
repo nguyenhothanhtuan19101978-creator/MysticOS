@@ -10,7 +10,7 @@ import { CouncilAutonomousActivation } from "../../../../src/core/council/work/C
 import { CouncilWorkIntentQueue } from "../../../../src/core/council/work/CouncilWorkIntentSource";
 import { securityContextManager } from "../../../../src/core/security/context/SecurityContextManager";
 import { bootCommunication } from "../../../../src/core/kernel/boot/bootCommunication";
-import { councilBicanhRealityInspectionInvocation } from "../../../../src/core/bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation";
+import { CouncilBicanhRealityInspectionInvocation } from "../../../../src/core/bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation";
 import { NodeCouncilBicanhEvidenceFileProvider } from "../../../../src/core/bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 import type { CouncilBicanhRealityProofVerificationProvider } from "../../../../src/core/bicanh/evidence/verification/CouncilBicanhRealityProofVerificationProvider";
 import { createTestSecurityContext } from "../../../../src/core/security/context/__tests__/createTestSecurityContext";
@@ -65,7 +65,7 @@ describe("Family A.1 — Approved Learning E2E", () => {
       );
 
       const realityInspectionSpy = vi
-        .spyOn(councilBicanhRealityInspectionInvocation, "invoke")
+        .spyOn(CouncilBicanhRealityInspectionInvocation.prototype, "invoke")
         .mockResolvedValue({
           capability: "INSPECT-REALITY",
           available: true,

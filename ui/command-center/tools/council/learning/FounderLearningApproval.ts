@@ -1,7 +1,7 @@
 /**
  * MysticOS Founder Learning Approval
  *
- * Family A � Founder-gated Council learning.
+ * Family A - Founder-gated Council learning.
  */
 
 import {
@@ -20,129 +20,158 @@ import type {
     LearningProposalDocument,
 } from "./LearningProposal";
 
+interface LearningDecisionRecommendation {
+    type: "LEARNING_PROPOSAL";
+    proposalFile: string;
+    proposal: LearningProposalDocument;
+    founderApproval: ReturnType<
+        ConstitutionApprovalWorkflow["submit"]
+    >;
+}
+
 export class FounderLearningApproval {
-    private readonly decisions =
-        new FounderDecisionQueue();
+    private readonly decisions: FounderDecisionQueue;
 
-    private readonly workflow =
-        new ConstitutionApprovalWorkflow();
+    private readonly workflow: ConstitutionApprovalWorkflow;
 
-    private readonly storage =
-        new ProposalStorage();
+    private readonly storage: ProposalStorage;
+
+    constructor(
+        decisions: FounderDecisionQueue = new FounderDecisionQueue(),
+        storage: ProposalStorage = new ProposalStorage(),
+    ) {
+        this.decisions = decisions;
+        this.workflow = new ConstitutionApprovalWorkflow();
+        this.storage = storage;
+    }
 
     submit(
         proposalFile: string,
         document: LearningProposalDocument,
     ) {
-        const pending =
-            this.workflow.submit(
-                {
-                    id: document.id,
-                },
-                {
-                    learning:
-                        document.proposal,
-                },
-            );
+        const pending = this.workflow.submit(
+            { id: document.id },
+            { learning: document.proposal },
+        );
 
         return this.decisions.add({
-            type:
-                "LEARNING_PROPOSAL",
-
+            type: "LEARNING_PROPOSAL",
             proposalFile,
-
-            proposal:
-                document,
-
-            founderApproval:
-                pending,
+            proposal: document,
+            founderApproval: pending,
         });
     }
 
-    approve(
-        decisionId: string,
-    ) {
+    approve(decisionId: string) {
         const request =
-            this.decisions.approve(
-                decisionId,
-            );
+            this.decisions.get(decisionId);
 
-        const proposalFile =
-            request.recommendation
-                ?.proposalFile;
-
-        if (
-            typeof proposalFile !==
-            "string"
-        ) {
+        if (request.status !== "PENDING") {
             throw new Error(
-                `Learning decision has no proposal file: ${decisionId}`,
+                `Founder decision already resolved: ${decisionId}`,
             );
         }
 
-        const approval =
-            this.workflow.approve(
-                request.recommendation
-                    .founderApproval,
+        const recommendation =
+            request.recommendation as LearningDecisionRecommendation;
+
+        if (
+            recommendation.type !== "LEARNING_PROPOSAL" ||
+            typeof recommendation.proposalFile !== "string"
+        ) {
+            throw new Error(
+                `Invalid learning decision recommendation: ${decisionId}`,
+            );
+        }
+
+        const approval = this.workflow.approve(
+            recommendation.founderApproval,
+        );
+
+        const decidedAt = new Date().toISOString();
+
+        // Update the proposal first. If this fails, the queue
+        // remains PENDING.
+        const updatedProposal =
+            this.storage.updateDecision(
+                recommendation.proposalFile,
+                "APPROVED",
+                {
+                    decision: "APPROVED",
+                    decidedBy: "FOUNDER",
+                    decidedAt,
+                },
             );
 
-                return this.storage.updateDecision(
-            proposalFile,
+        const updatedRecommendation:
+            LearningDecisionRecommendation = {
+                ...recommendation,
+                proposal: updatedProposal,
+                founderApproval: approval,
+            };
+
+        // Persist the final status and nested approval together.
+        this.decisions.resolveWithRecommendation(
+            decisionId,
             "APPROVED",
-            {
-                decision:
-                    "APPROVED",
-
-                decidedBy:
-                    "FOUNDER",
-
-                decidedAt:
-                    approval.timestamp,
-            },
+            updatedRecommendation,
         );
+
+        return updatedProposal;
     }
 
-    reject(
-        decisionId: string,
-    ) {
+    reject(decisionId: string) {
         const request =
-            this.decisions.reject(
-                decisionId,
-            );
+            this.decisions.get(decisionId);
 
-        const proposalFile =
-            request.recommendation
-                ?.proposalFile;
-
-        if (
-            typeof proposalFile !==
-            "string"
-        ) {
+        if (request.status !== "PENDING") {
             throw new Error(
-                `Learning decision has no proposal file: ${decisionId}`,
+                `Founder decision already resolved: ${decisionId}`,
             );
         }
 
-        const rejection =
-            this.workflow.reject(
-                request.recommendation
-                    .founderApproval,
+        const recommendation =
+            request.recommendation as LearningDecisionRecommendation;
+
+        if (
+            recommendation.type !== "LEARNING_PROPOSAL" ||
+            typeof recommendation.proposalFile !== "string"
+        ) {
+            throw new Error(
+                `Invalid learning decision recommendation: ${decisionId}`,
+            );
+        }
+
+        const rejection = this.workflow.reject(
+            recommendation.founderApproval,
+        );
+
+        const decidedAt = new Date().toISOString();
+
+        const updatedProposal =
+            this.storage.updateDecision(
+                recommendation.proposalFile,
+                "REJECTED",
+                {
+                    decision: "REJECTED",
+                    decidedBy: "FOUNDER",
+                    decidedAt,
+                },
             );
 
-        return this.storage.updateDecision(
-            proposalFile,
+        const updatedRecommendation:
+            LearningDecisionRecommendation = {
+                ...recommendation,
+                proposal: updatedProposal,
+                founderApproval: rejection,
+            };
+
+        this.decisions.resolveWithRecommendation(
+            decisionId,
             "REJECTED",
-            {
-                decision:
-                    "REJECTED",
-
-                decidedBy:
-                    "FOUNDER",
-
-                decidedAt:
-                    rejection.timestamp,
-            },
+            updatedRecommendation,
         );
+
+        return updatedProposal;
     }
 }
-

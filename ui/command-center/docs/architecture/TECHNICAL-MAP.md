@@ -35,6 +35,67 @@ REGRESSION_REQUIRED: YES
 
 | Commit | Message | File | Classification |
 |---|---|---|---|
+| `896343e0` | fix: stabilize verification logging and formatting checks | `ui/command-center/scripts/format-changed.mjs` | **TOOLING_CODE** |
+| `896343e0` | fix: stabilize verification logging and formatting checks | `ui/command-center/scripts/verify.ps1` | **TOOLING_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/bicanh/consultation/channel/__tests__/CouncilAutonomousEvidenceWorkProvenanceChannel.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/bicanh/consultation/channel/__tests__/CouncilAutonomousEvidenceWorkResultChannel.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/bicanh/consultation/channel/__tests__/CouncilConsultationRuntimeActivation.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/bicanh/consultation/daily/__tests__/CouncilDailyWorkInvocation.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/bicanh/consultation/surface/__tests__/CouncilConsultationSurface.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/bicanh/evidence/verification/__tests__/createTestRealityProofVerificationProvider.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/command/__tests__/COUNCIL_WORK.production.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/council/work/CouncilAutonomousEvidenceActivation.e2e.production.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/council/work/CouncilAutonomousEvidenceContinuity.e2e.production.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/council/work/CouncilWork.autonomous-evidence.continuation.production.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/council/work/CouncilWork.autonomous-evidence.iteration2.production.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/council/work/CouncilWork.autonomous-evidence.production.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/council/work/CouncilWorkContinuationExecutor.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/council/work/CouncilWorkLoop.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/council/work/__tests__/CouncilWork.decision-context.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/council/work/__tests__/CouncilWork.intent-burst.drain.e2e.production.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/council/work/__tests__/CouncilWork.long-running.autonomy.e2e.production.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/council/work/__tests__/CouncilWork.production.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/council/work/__tests__/CouncilWork.reality-propagation.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/council/work/__tests__/CouncilWorkContinuationExecutor.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/council/work/__tests__/ProductionRealityDemandActivation.e2e.production.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/kernel/boot/__tests__/bootCommunication.council-work.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/src/core/kernel/boot/bootCommunication.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/tools/council/learning/__tests__/CouncilLearningContinuity.e2e.test.ts` | **RUNTIME_CODE** |
+| `a7edb6b1` | fix: wire autonomous Reality evidence work dependencies | `ui/command-center/tools/council/recommendation/RecommendationAutonomousIntegration.test.ts` | **RUNTIME_CODE** |
+| `c66739df` | test: provide authoritative proof fixtures for autonomous work | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhAutonomousEvidenceWorkIdentity.test.ts` | **RUNTIME_CODE** |
+| `c66739df` | test: provide authoritative proof fixtures for autonomous work | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhAutonomousEvidenceWorkProvenance.test.ts` | **RUNTIME_CODE** |
+| `4f040c39` | test: use real browser runtime for council decision context | `ui/command-center/src/core/bicanh/consultation/channel/__tests__/CouncilConsultationChannel.test.ts` | **RUNTIME_CODE** |
+| `4f040c39` | test: use real browser runtime for council decision context | `ui/command-center/src/core/council/work/CouncilWork.autonomous-evidence.decision-context.production.test.ts` | **RUNTIME_CODE** |
+| `4f040c39` | test: use real browser runtime for council decision context | `ui/command-center/src/test/e2e/ViteE2ERuntime.ts` | **RUNTIME_CODE** |
+| `425b7c27` | chore: support multiple tests in MysticOS fix loop | `ui/command-center/scripts/audit-reality-proof-fixtures.ps1` | **RUNTIME_CODE** |
+| `425b7c27` | chore: support multiple tests in MysticOS fix loop | `ui/command-center/scripts/mystic-fix-loop.ps1` | **RUNTIME_CODE** |
+| `170be077` | test: align autonomous work lifecycle proof fixture with authority contract | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhAutonomousEvidenceWorkLifecycle.test.ts` | **RUNTIME_CODE** |
+| `30d24744` | test: align autonomous evidence work proof fixture with authority contract | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhAutonomousEvidenceWork.test.ts` | **RUNTIME_CODE** |
+| `48e6cd07` | chore: add safe MysticOS test checkpoint automation | `ui/command-center/scripts/mystic-fix-loop.ps1` | **RUNTIME_CODE** |
+| `4eeb1389` | test: align bridge reality proof fixture with authority contract | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilAutonomousEvidenceDecisionBridge.test.ts` | **RUNTIME_CODE** |
+| `db0b72e4` | checkpoint: preserve Council Daily work for machine transfer | `ui/command-center/src/core/bicanh/consultation/channel/__tests__/CouncilConsultationChannel.test.ts` | **RUNTIME_CODE** |
+| `db0b72e4` | checkpoint: preserve Council Daily work for machine transfer | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilAutonomousEvidenceDecisionBridge.test.ts` | **RUNTIME_CODE** |
+| `db0b72e4` | checkpoint: preserve Council Daily work for machine transfer | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhAutonomousEvidenceWork.test.ts` | **RUNTIME_CODE** |
+| `db0b72e4` | checkpoint: preserve Council Daily work for machine transfer | `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhAutonomousEvidenceWorkLifecycle.test.ts` | **RUNTIME_CODE** |
+| `db0b72e4` | checkpoint: preserve Council Daily work for machine transfer | `ui/command-center/src/core/council/work/CouncilWork.autonomous-evidence.decision-context.production.test.ts` | **RUNTIME_CODE** |
+| `81f2b52c` | ci: repair verification workflow and install Playwright | `.github/workflows/mysticos-ci.yml` | **TOOLING_CODE** |
+| `c99f1dde` | ci: install Playwright browser before full verification | `.github/workflows/mysticos-learning-e2e.yml` | **TOOLING_CODE** |
+| `c64e34c9` | ci: run full Vitest suite after focused E2E | `.github/workflows/mysticos-learning-e2e.yml` | **TOOLING_CODE** |
+| `2d3b022e` | fix(test): narrow lifecycle verification options | `ui/command-center/src/core/bicanh/evidence/verification/LiveCouncilBicanhRealityProofVerificationProvider.test.ts` | **RUNTIME_CODE** |
+| `ddad864f` | ci: batch Prettier checks on Windows | `.github/workflows/mysticos-ci.yml` | **TOOLING_CODE** |
+| `c539888d` | fix(evidence): correct browser script template delimiters | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.ts` | **RUNTIME_CODE** |
+| `600263b3` | fix(evidence): keep browser DOM callbacks out of Node type graph | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.ts` | **RUNTIME_CODE** |
+| `a838b99e` | ci: isolate Approved Learning E2E verification | `.github/workflows/mysticos-learning-e2e.yml` | **TOOLING_CODE** |
+| `c9924c50` | ci: preserve branch-scoped run concurrency | `.github/workflows/mysticos-ci.yml` | **TOOLING_CODE** |
+| `9b271c45` | ci: isolate verification runs by commit | `.github/workflows/mysticos-ci.yml` | **TOOLING_CODE** |
+| `de3b8912` | ci: align changed-file formatting exclusions | `.github/workflows/mysticos-ci.yml` | **TOOLING_CODE** |
+| `3141d439` | style(learning): format Approved Learning E2E test | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.e2e.test.ts` | **RUNTIME_CODE** |
+| `27b41aa1` | test(evidence): cover catalog-relative public resource lookup | `ui/command-center/src/core/bicanh/evidence/retrieval/__tests__/NodeCouncilBicanhEvidenceFileProvider.test.ts` | **RUNTIME_CODE** |
+| `ac545409` | test(learning): provide observable reality surface in E2E | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.e2e.test.ts` | **RUNTIME_CODE** |
+| `2335af8a` | fix(evidence): resolve catalog resources from public directory | `ui/command-center/src/core/bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider.ts` | **RUNTIME_CODE** |
+| `bf9bcedb` | test(council): expose reality assessment gate diagnostics | `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhRealityAssessmentInvocation.ts` | **RUNTIME_CODE** |
+| `793a77c2` | test(council): diagnose blocked decision context | `ui/command-center/src/core/council/work/CouncilWorkContinuationExecutor.ts` | **RUNTIME_CODE** |
 | `b6c1fb79` | test(learning): isolate reality inspection from local dev server | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.e2e.test.ts` | **RUNTIME_CODE** |
 | `d73d19af` | test(learning): use boot-configured Council work loop | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.e2e.test.ts` | **RUNTIME_CODE** |
 | `f5bce7fa` | fix(boot): expose configured Council work loop | `ui/command-center/src/core/kernel/boot/bootCommunication.ts` | **RUNTIME_CODE** |
@@ -773,8 +834,22 @@ REGRESSION_REQUIRED: YES
 
 ### Architecture Impact
 
+- `ui/command-center/src/core/bicanh/consultation/daily/__tests__/CouncilDailyWorkInvocation.test.ts` -> **`Contract`** -> `TRACEABLE`
+- `ui/command-center/src/core/bicanh/consultation/daily/__tests__/CouncilDailyWorkInvocation.test.ts` -> **`Checkpoint`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilAutonomousEvidenceActivation.e2e.production.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilAutonomousEvidenceContinuity.e2e.production.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/__tests__/CouncilWork.intent-burst.drain.e2e.production.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/__tests__/CouncilWork.long-running.autonomy.e2e.production.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/__tests__/ProductionRealityDemandActivation.e2e.production.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` -> **`WorkIntent`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/CouncilWorkIntentSource.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilAutonomousEvidenceActivation.e2e.production.test.ts` -> **`Activation`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilAutonomousEvidenceContinuity.e2e.production.test.ts` -> **`Activation`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts` -> **`Activation`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/__tests__/CouncilWork.intent-burst.drain.e2e.production.test.ts` -> **`Activation`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/__tests__/CouncilWork.long-running.autonomy.e2e.production.test.ts` -> **`Activation`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/__tests__/ProductionRealityDemandActivation.e2e.production.test.ts` -> **`Activation`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` -> **`Activation`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhRealityAssessmentInvocation.ts` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhEvidenceDecisionContext.test.tsx` -> **`RealityEvidence`** -> `TRACEABLE`
@@ -843,7 +918,7 @@ The Founder retains final authority over:
 ## VERIFICATION
 
 - Verified commit: **c33d2a62**
-- Current HEAD: **b6c1fb79**
+- Current HEAD: **896343e0**
 - Verification state: **HISTORICAL**
 - Scope: **code changes exist after verified checkpoint**
 - Regression required: **YES**
@@ -857,7 +932,7 @@ c33d2a62
         |
         v
 CURRENT HEAD
-b6c1fb79
+896343e0
 ```
 
 ## ACTIVE WORK
@@ -1081,9 +1156,9 @@ Evidence / Reality Inspection
 ## REPOSITORY SNAPSHOT
 
 - Branch: **checkpoint/council-daily-20261014**
-- HEAD: **b6c1fb79**
-- Full HEAD: **b6c1fb79d03ed29777c3cee144c9451b2889a684**
-- Latest commit: **b6c1fb79 test(learning): isolate reality inspection from local dev server**
+- HEAD: **896343e0**
+- Full HEAD: **896343e034532794a05cb25be7bea2c9e4e498a4**
+- Latest commit: **896343e0 fix: stabilize verification logging and formatting checks**
 - Working tree at inspection: **MODIFIED**
 
 > Repository metadata is a generation-time snapshot.

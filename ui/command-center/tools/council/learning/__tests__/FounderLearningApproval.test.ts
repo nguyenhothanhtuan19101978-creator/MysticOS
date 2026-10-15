@@ -1,5 +1,6 @@
 ﻿import { describe, expect, it } from "vitest";
 import fs from "fs";
+import os from "os";
 import path from "path";
 
 import {
@@ -15,6 +16,10 @@ import {
 } from "../FounderApprovalQueue";
 
 import {
+    FounderDecisionQueue,
+} from "../../decision/FounderDecisionQueue";
+
+import {
     FounderLearningApproval,
 } from "../FounderLearningApproval";
 
@@ -24,57 +29,76 @@ describe(
         it(
             "persists Founder approval and removes the proposal from pending",
             () => {
-                const review = {
-                    session:
-                        "MXA-AUTO-001.A.4",
-
-                    evaluation: {
-                        effectiveness:
-                            "Council automation pipeline executed",
-
-                        strengths: [
-                            "Automation first",
-                        ],
-
-                        weaknesses: [
-                            "Need stronger self-learning loop",
-                        ],
-
-                        lessons: [
-                            "Verify runtime before registration",
-                        ],
-                    },
-                };
-
-                const proposal =
-                    new CouncilLearningExtractor()
-                        .extract(review);
-
-                const document = {
-                    id:
-                        "TEST-LEARNING-FAMILY-A-" +
-                        Date.now(),
-
-                    createdAt:
-                        new Date().toISOString(),
-
-                    proposal,
-
-                    status:
-                        "PENDING_FOUNDER_APPROVAL" as const,
-                };
-
-                const storage =
-                    new ProposalStorage();
-
-                const savedPath =
-                    storage.save(
-                        document,
-                    );
+                const tempDirectory = fs.mkdtempSync(
+                    path.join(
+                        os.tmpdir(),
+                        "mysticos-founder-learning-approval-",
+                    ),
+                );
 
                 try {
+                    const review = {
+                        session: "MXA-AUTO-001.A.4",
+
+                        evaluation: {
+                            effectiveness:
+                                "Council automation pipeline executed",
+
+                            strengths: [
+                                "Automation first",
+                            ],
+
+                            weaknesses: [
+                                "Need stronger self-learning loop",
+                            ],
+
+                            lessons: [
+                                "Verify runtime before registration",
+                            ],
+                        },
+                    };
+
+                    const proposal =
+                        new CouncilLearningExtractor()
+                            .extract(review);
+
+                    const document = {
+                        id:
+                            "TEST-LEARNING-FAMILY-A-" +
+                            Date.now(),
+
+                        createdAt:
+                            new Date().toISOString(),
+
+                        proposal,
+
+                        status:
+                            "PENDING_FOUNDER_APPROVAL" as const,
+                    };
+
+                    // Keep both proposal storage and decision queue
+                    // isolated from real project data.
+                    const storage =
+                        new ProposalStorage(tempDirectory);
+
+                    const decisionFile = path.join(
+                        tempDirectory,
+                        "founder-decisions.json",
+                    );
+
+                    const decisions =
+                        new FounderDecisionQueue(
+                            decisionFile,
+                        );
+
+                    const savedPath =
+                        storage.save(document);
+
                     const approval =
-                        new FounderLearningApproval();
+                        new FounderLearningApproval(
+                            decisions,
+                            storage,
+                        );
 
                     const decision =
                         approval.submit(
@@ -91,16 +115,15 @@ describe(
                     ).toBe(true);
 
                     const pendingBefore =
-                        new FounderApprovalQueue()
-                            .listPending();
+                        new FounderApprovalQueue(
+                            tempDirectory,
+                        ).listPending();
 
                     expect(
                         pendingBefore.some(
                             item =>
                                 item.file ===
-                                path.basename(
-                                    savedPath,
-                                ),
+                                path.basename(savedPath),
                         ),
                     ).toBe(true);
 
@@ -141,29 +164,55 @@ describe(
                         persisted.decision.decidedBy,
                     ).toBe("FOUNDER");
 
+                    // Verify the durable queue has matching status
+                    // and nested approval metadata.
+                    const persistedDecisions =
+                        JSON.parse(
+                            fs.readFileSync(
+                                decisionFile,
+                                "utf8",
+                            ),
+                        );
+
+                    const persistedDecision =
+                        persistedDecisions.find(
+                            (item: {
+                                id: string;
+                            }) => item.id === decision.id,
+                        );
+
+                    expect(
+                        persistedDecision.status,
+                    ).toBe("APPROVED");
+
+                    expect(
+                        persistedDecision.recommendation.proposal.status,
+                    ).toBe("APPROVED");
+
+                    expect(
+                        persistedDecision.recommendation.founderApproval.decision,
+                    ).toBe("APPROVED");
+
                     const pendingAfter =
-                        new FounderApprovalQueue()
-                            .listPending();
+                        new FounderApprovalQueue(
+                            tempDirectory,
+                        ).listPending();
 
                     expect(
                         pendingAfter.some(
                             item =>
                                 item.file ===
-                                path.basename(
-                                    savedPath,
-                                ),
+                                path.basename(savedPath),
                         ),
                     ).toBe(false);
                 } finally {
-                    if (
-                        fs.existsSync(
-                            savedPath,
-                        )
-                    ) {
-                        fs.unlinkSync(
-                            savedPath,
-                        );
-                    }
+                    fs.rmSync(
+                        tempDirectory,
+                        {
+                            recursive: true,
+                            force: true,
+                        },
+                    );
                 }
             },
         );

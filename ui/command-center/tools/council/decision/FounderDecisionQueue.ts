@@ -1,3 +1,4 @@
+
 /**
  * MysticOS Founder Decision Queue
  *
@@ -27,21 +28,17 @@ export class FounderDecisionQueue {
 
     private queue: DecisionRequest[] = [];
 
-    constructor() {
-        const directory =
-            path.resolve(
-                "docs/constitution/decisions",
-            );
+    constructor(
+        filePath = path.resolve(
+            "docs/constitution/decisions/founder-decisions.json",
+        ),
+    ) {
+        this.file = path.resolve(filePath);
 
-        fs.mkdirSync(directory, {
-            recursive: true,
-        });
-
-        this.file =
-            path.join(
-                directory,
-                "founder-decisions.json",
-            );
+        fs.mkdirSync(
+            path.dirname(this.file),
+            { recursive: true },
+        );
 
         this.load();
     }
@@ -52,43 +49,42 @@ export class FounderDecisionQueue {
             return;
         }
 
-        this.queue =
-            JSON.parse(
-                fs.readFileSync(
-                    this.file,
-                    "utf8",
-                ),
-            ) as DecisionRequest[];
+        const content = fs.readFileSync(
+            this.file,
+            "utf8",
+        );
+
+        const parsed: unknown = JSON.parse(content);
+
+        if (!Array.isArray(parsed)) {
+            throw new Error(
+                `Invalid Founder decision history: expected an array in ${this.file}`,
+            );
+        }
+
+        this.queue = parsed as DecisionRequest[];
     }
 
     private persist() {
+        fs.mkdirSync(
+            path.dirname(this.file),
+            { recursive: true },
+        );
+
         fs.writeFileSync(
             this.file,
-            JSON.stringify(
-                this.queue,
-                null,
-                2,
-            ),
+            JSON.stringify(this.queue, null, 2),
             "utf8",
         );
     }
 
-    add(recommendation: unknown) {
+    add(recommendation: unknown): DecisionRequest {
         const request: DecisionRequest = {
-            id:
-                "DECISION-" +
-                Date.now(),
-
-            source:
-                "MYSTICOS_COUNCIL",
-
+            id: `DECISION-${Date.now()}`,
+            source: "MYSTICOS_COUNCIL",
             recommendation,
-
-            status:
-                "PENDING",
-
-            requiresFounderDecision:
-                true,
+            status: "PENDING",
+            requiresFounderDecision: true,
         };
 
         this.queue.push(request);
@@ -97,35 +93,14 @@ export class FounderDecisionQueue {
         return request;
     }
 
-    list() {
+    list(): DecisionRequest[] {
         return this.queue;
     }
 
-    approve(id: string) {
-        return this.resolve(
-            id,
-            "APPROVED",
+    get(id: string): DecisionRequest {
+        const request = this.queue.find(
+            item => item.id === id,
         );
-    }
-
-    reject(id: string) {
-        return this.resolve(
-            id,
-            "REJECTED",
-        );
-    }
-
-    private resolve(
-        id: string,
-        status:
-            | "APPROVED"
-            | "REJECTED",
-    ) {
-        const request =
-            this.queue.find(
-                item =>
-                    item.id === id,
-            );
 
         if (!request) {
             throw new Error(
@@ -133,22 +108,72 @@ export class FounderDecisionQueue {
             );
         }
 
-        if (
-            request.status !==
-            "PENDING"
-        ) {
+        return request;
+    }
+
+    resolveWithRecommendation(
+        id: string,
+        status: "APPROVED" | "REJECTED",
+        recommendation: unknown,
+    ): DecisionRequest {
+        const request = this.get(id);
+
+        if (request.status !== "PENDING") {
             throw new Error(
                 `Founder decision already resolved: ${id}`,
             );
         }
 
-        request.status = status;
-        request.decidedAt =
-            new Date().toISOString();
-        request.decidedBy =
-            "FOUNDER";
+        // Preserve the old state in memory if persistence fails.
+        const previous = { ...request };
 
-        this.persist();
+        request.recommendation = recommendation;
+        request.status = status;
+        request.decidedAt = new Date().toISOString();
+        request.decidedBy = "FOUNDER";
+
+        try {
+            this.persist();
+        } catch (error) {
+            Object.assign(request, previous);
+            throw error;
+        }
+
+        return request;
+    }
+
+    approve(id: string): DecisionRequest {
+        return this.resolve(id, "APPROVED");
+    }
+
+    reject(id: string): DecisionRequest {
+        return this.resolve(id, "REJECTED");
+    }
+
+    private resolve(
+        id: string,
+        status: "APPROVED" | "REJECTED",
+    ): DecisionRequest {
+        const request = this.get(id);
+
+        if (request.status !== "PENDING") {
+            throw new Error(
+                `Founder decision already resolved: ${id}`,
+            );
+        }
+
+        const previous = { ...request };
+
+        request.status = status;
+        request.decidedAt = new Date().toISOString();
+        request.decidedBy = "FOUNDER";
+
+        try {
+            this.persist();
+        } catch (error) {
+            Object.assign(request, previous);
+            throw error;
+        }
 
         return request;
     }
