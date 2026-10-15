@@ -9,6 +9,7 @@ export default defineConfig([
   globalIgnores([
     'dist',
     '.worktrees',
+    'family-a-pass7-7-r3f-backup/**',
   ]),
   {
     files: ['**/*.{ts,tsx}'],

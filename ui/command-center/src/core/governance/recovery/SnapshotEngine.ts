@@ -26,22 +26,22 @@ export type SnapshotType =
 export interface MysticOSState {
 
 
-    kernel:any;
+    kernel:unknown;
 
 
-    runtime:any;
+    runtime:unknown;
 
 
-    agents:any;
+    agents:unknown;
 
 
-    memory:any;
+    memory:unknown;
 
 
-    configuration:any;
+    configuration:unknown;
 
 
-    governance:any;
+    governance:unknown;
 
 
 }
@@ -257,7 +257,7 @@ export class SnapshotEngine {
 
 
     private generateHash(
-        data:any
+        data:unknown
     ){
 
 
@@ -265,6 +265,11 @@ export class SnapshotEngine {
             JSON.stringify(data);
 
 
+
+
+        if (value === undefined) {
+            throw new TypeError("Snapshot data is not JSON-serializable");
+        }
 
         let hash=0;
 
