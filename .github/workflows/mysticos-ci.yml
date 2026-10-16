@@ -8,6 +8,11 @@ on:
       - feat/reality-evidence-contract
       - automation/reality-evidence-ci
   pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
     branches:
       - main
       - council-daily-work-016
