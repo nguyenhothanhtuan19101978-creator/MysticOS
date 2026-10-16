@@ -6,12 +6,14 @@ on:
       - main
       - council-daily-work-016
       - feat/reality-evidence-contract
+      - automation/reality-evidence-ci
   pull_request:
     branches:
       - main
       - council-daily-work-016
       - docs/council-field-manual
       - feat/reality-evidence-contract
+      - automation/reality-evidence-ci
   workflow_dispatch:
 
 permissions:
@@ -112,7 +114,7 @@ jobs:
                 }
             )
 
-            & .\node_modules\.bin\prettier.cmd --write $batch
+            & .\node_modules\.bin\prettier.cmd --check $batch
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
