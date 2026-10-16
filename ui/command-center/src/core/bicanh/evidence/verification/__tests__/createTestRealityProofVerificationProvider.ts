@@ -1,4 +1,4 @@
-import type { CouncilRealityInspectionProvider } from "../../consultation/reality/CouncilRealityInspectionProvider";
+import type { CouncilRealityInspectionProvider } from "../../../consultation/reality/CouncilRealityInspectionProvider";
 import type { BrowserRealityProofArtifact } from "../../artifact/BrowserRealityProofArtifactContract";
 import type { CouncilBicanhRealityProofVerificationProvider } from "../CouncilBicanhRealityProofVerificationProvider";
 import type { DurableRealityProofVerification } from "../DurableRealityProofVerificationContract";
