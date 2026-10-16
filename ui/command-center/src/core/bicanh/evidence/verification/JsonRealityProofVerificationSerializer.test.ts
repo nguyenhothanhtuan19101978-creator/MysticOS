@@ -1,9 +1,6 @@
-
 import { describe, expect, it } from "vitest";
 
-import {
-  JsonRealityProofVerificationSerializer,
-} from "./JsonRealityProofVerificationSerializer.js";
+import { JsonRealityProofVerificationSerializer } from "./JsonRealityProofVerificationSerializer.js";
 
 function validRecord() {
   return {
@@ -26,79 +23,53 @@ function validRecord() {
 
 describe("JsonRealityProofVerificationSerializer", () => {
   it("round-trips a durable verification record", () => {
-    const serializer =
-      new JsonRealityProofVerificationSerializer();
+    const serializer = new JsonRealityProofVerificationSerializer();
 
     const original = validRecord();
 
-    const serialized =
-      serializer.serialize(original);
+    const serialized = serializer.serialize(original);
 
-    const recovered =
-      serializer.recover(serialized);
+    const recovered = serializer.recover(serialized);
 
     expect(recovered).toEqual(original);
   });
 
   it("preserves verification state after recovery", () => {
-    const serializer =
-      new JsonRealityProofVerificationSerializer();
+    const serializer = new JsonRealityProofVerificationSerializer();
 
-    const recovered =
-      serializer.recover(
-        serializer.serialize(validRecord()),
-      );
+    const recovered = serializer.recover(serializer.serialize(validRecord()));
 
     expect(recovered.verified).toBe(true);
     expect(recovered.integrityValid).toBe(true);
     expect(recovered.proofValid).toBe(true);
     expect(recovered.targetUrlValid).toBe(true);
     expect(recovered.fingerprint).toBe("abc123");
-    expect(recovered.expectedFingerprint).toBe(
-      "abc123",
-    );
-    expect(recovered.reasons).toContain(
-      "TARGET_URL_VALID",
-    );
-    expect(recovered.reasons).toContain(
-      "REALITY_PROOF_VERIFIED",
-    );
+    expect(recovered.expectedFingerprint).toBe("abc123");
+    expect(recovered.reasons).toContain("TARGET_URL_VALID");
+    expect(recovered.reasons).toContain("REALITY_PROOF_VERIFIED");
   });
 
   it("preserves a failed target URL verification", () => {
-    const serializer =
-      new JsonRealityProofVerificationSerializer();
+    const serializer = new JsonRealityProofVerificationSerializer();
 
     const original = {
       ...validRecord(),
       verified: false,
       targetUrlValid: false,
-      reasons: [
-        "INTEGRITY_VALID",
-        "PROOF_VALID",
-        "TARGET_URL_INVALID",
-      ],
+      reasons: ["INTEGRITY_VALID", "PROOF_VALID", "TARGET_URL_INVALID"],
     };
 
-    const recovered =
-      serializer.recover(
-        serializer.serialize(original),
-      );
+    const recovered = serializer.recover(serializer.serialize(original));
 
     expect(recovered.verified).toBe(false);
     expect(recovered.targetUrlValid).toBe(false);
-    expect(recovered.reasons).toContain(
-      "TARGET_URL_INVALID",
-    );
+    expect(recovered.reasons).toContain("TARGET_URL_INVALID");
   });
 
   it("rejects malformed or incompatible records", () => {
-    const serializer =
-      new JsonRealityProofVerificationSerializer();
+    const serializer = new JsonRealityProofVerificationSerializer();
 
-    expect(() =>
-      serializer.recover("{invalid"),
-    ).toThrow(
+    expect(() => serializer.recover("{invalid")).toThrow(
       "INVALID_REALITY_PROOF_VERIFICATION_JSON",
     );
 
@@ -108,43 +79,33 @@ describe("JsonRealityProofVerificationSerializer", () => {
           kind: "UNKNOWN",
         }),
       ),
-    ).toThrow(
-      "INCOMPATIBLE_REALITY_PROOF_VERIFICATION_KIND",
-    );
+    ).toThrow("INCOMPATIBLE_REALITY_PROOF_VERIFICATION_KIND");
 
     expect(() =>
       serializer.recover(
         JSON.stringify({
-          kind:
-            "DURABLE_REALITY_PROOF_VERIFICATION",
+          kind: "DURABLE_REALITY_PROOF_VERIFICATION",
           verified: "yes",
         }),
       ),
-    ).toThrow(
-      "INVALID_REALITY_PROOF_VERIFICATION_STATUS",
-    );
+    ).toThrow("INVALID_REALITY_PROOF_VERIFICATION_STATUS");
   });
 
   it("rejects records missing targetUrlValid", () => {
-    const serializer =
-      new JsonRealityProofVerificationSerializer();
+    const serializer = new JsonRealityProofVerificationSerializer();
 
     const record = validRecord();
-    const { targetUrlValid: _removed, ...recordWithoutTargetUrl } =
-      record;
+    const recordWithoutTargetUrl = Object.fromEntries(
+      Object.entries(record).filter(([key]) => key !== "targetUrlValid"),
+    );
 
     expect(() =>
-      serializer.recover(
-        JSON.stringify(recordWithoutTargetUrl),
-      ),
-    ).toThrow(
-      "INVALID_REALITY_PROOF_TARGET_URL_STATUS",
-    );
+      serializer.recover(JSON.stringify(recordWithoutTargetUrl)),
+    ).toThrow("INVALID_REALITY_PROOF_TARGET_URL_STATUS");
   });
 
   it("rejects a non-boolean targetUrlValid", () => {
-    const serializer =
-      new JsonRealityProofVerificationSerializer();
+    const serializer = new JsonRealityProofVerificationSerializer();
 
     expect(() =>
       serializer.recover(
@@ -153,8 +114,6 @@ describe("JsonRealityProofVerificationSerializer", () => {
           targetUrlValid: "yes",
         }),
       ),
-    ).toThrow(
-      "INVALID_REALITY_PROOF_TARGET_URL_STATUS",
-    );
+    ).toThrow("INVALID_REALITY_PROOF_TARGET_URL_STATUS");
   });
 });
