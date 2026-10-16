@@ -185,7 +185,9 @@ describe("Family A â€” Council Learning Continuity E2E", () => {
       // 4. FOUNDER SUBMITS DECISION REQUEST
       // ---------------------------------------------------------
 
-      const founderApproval = new FounderLearningApproval();
+      const founderApproval = new FounderLearningApproval(
+        path.join(tempDirectory, "founder-decisions.json"),
+      );
 
       const submitted = founderApproval.submit(proposalPath, proposalDocument);
 

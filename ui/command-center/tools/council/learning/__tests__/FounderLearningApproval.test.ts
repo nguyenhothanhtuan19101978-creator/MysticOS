@@ -1,171 +1,99 @@
 ﻿import { describe, expect, it } from "vitest";
 import fs from "fs";
 import path from "path";
+import os from "os";
 
-import {
-    CouncilLearningExtractor,
-} from "../CouncilLearningExtractor";
+import { CouncilLearningExtractor } from "../CouncilLearningExtractor";
 
-import {
-    ProposalStorage,
-} from "../ProposalStorage";
+import { ProposalStorage } from "../ProposalStorage";
 
-import {
-    FounderApprovalQueue,
-} from "../FounderApprovalQueue";
+import { FounderApprovalQueue } from "../FounderApprovalQueue";
 
-import {
-    FounderLearningApproval,
-} from "../FounderLearningApproval";
+import { FounderLearningApproval } from "../FounderLearningApproval";
 
-describe(
-    "MXA-AUTO-001.A — Founder-gated Council Learning Approval",
-    () => {
-        it(
-            "persists Founder approval and removes the proposal from pending",
-            () => {
-                const review = {
-                    session:
-                        "MXA-AUTO-001.A.4",
+describe("MXA-AUTO-001.A — Founder-gated Council Learning Approval", () => {
+  it("persists Founder approval and removes the proposal from pending", () => {
+    const review = {
+      session: "MXA-AUTO-001.A.4",
 
-                    evaluation: {
-                        effectiveness:
-                            "Council automation pipeline executed",
+      evaluation: {
+        effectiveness: "Council automation pipeline executed",
 
-                        strengths: [
-                            "Automation first",
-                        ],
+        strengths: ["Automation first"],
 
-                        weaknesses: [
-                            "Need stronger self-learning loop",
-                        ],
+        weaknesses: ["Need stronger self-learning loop"],
 
-                        lessons: [
-                            "Verify runtime before registration",
-                        ],
-                    },
-                };
+        lessons: ["Verify runtime before registration"],
+      },
+    };
 
-                const proposal =
-                    new CouncilLearningExtractor()
-                        .extract(review);
+    const proposal = new CouncilLearningExtractor().extract(review);
 
-                const document = {
-                    id:
-                        "TEST-LEARNING-FAMILY-A-" +
-                        Date.now(),
+    const document = {
+      id: "TEST-LEARNING-FAMILY-A-" + Date.now(),
 
-                    createdAt:
-                        new Date().toISOString(),
+      createdAt: new Date().toISOString(),
 
-                    proposal,
+      proposal,
 
-                    status:
-                        "PENDING_FOUNDER_APPROVAL" as const,
-                };
+      status: "PENDING_FOUNDER_APPROVAL" as const,
+    };
 
-                const storage =
-                    new ProposalStorage();
+    const tempDirectory = fs.mkdtempSync(
+      path.join(os.tmpdir(), "mysticos-founder-learning-"),
+    );
 
-                const savedPath =
-                    storage.save(
-                        document,
-                    );
+    const storage = new ProposalStorage(tempDirectory);
 
-                try {
-                    const approval =
-                        new FounderLearningApproval();
+    const savedPath = storage.save(document);
 
-                    const decision =
-                        approval.submit(
-                            savedPath,
-                            document,
-                        );
+    try {
+      const approval = new FounderLearningApproval(
+        path.join(tempDirectory, "founder-decisions.json"),
+      );
 
-                    expect(
-                        decision.status,
-                    ).toBe("PENDING");
+      const decision = approval.submit(savedPath, document);
 
-                    expect(
-                        decision.requiresFounderDecision,
-                    ).toBe(true);
+      expect(decision.status).toBe("PENDING");
 
-                    const pendingBefore =
-                        new FounderApprovalQueue()
-                            .listPending();
+      expect(decision.requiresFounderDecision).toBe(true);
 
-                    expect(
-                        pendingBefore.some(
-                            item =>
-                                item.file ===
-                                path.basename(
-                                    savedPath,
-                                ),
-                        ),
-                    ).toBe(true);
+      const pendingBefore = new FounderApprovalQueue(
+        tempDirectory,
+      ).listPending();
 
-                    const approved =
-                        approval.approve(
-                            decision.id,
-                        );
+      expect(
+        pendingBefore.some((item) => item.file === path.basename(savedPath)),
+      ).toBe(true);
 
-                    expect(
-                        approved.status,
-                    ).toBe("APPROVED");
+      const approved = approval.approve(decision.id);
 
-                    expect(
-                        approved.decision?.decision,
-                    ).toBe("APPROVED");
+      expect(approved.status).toBe("APPROVED");
 
-                    expect(
-                        approved.decision?.decidedBy,
-                    ).toBe("FOUNDER");
+      expect(approved.decision?.decision).toBe("APPROVED");
 
-                    const persisted =
-                        JSON.parse(
-                            fs.readFileSync(
-                                savedPath,
-                                "utf8",
-                            ),
-                        );
+      expect(approved.decision?.decidedBy).toBe("FOUNDER");
 
-                    expect(
-                        persisted.status,
-                    ).toBe("APPROVED");
+      const persisted = JSON.parse(fs.readFileSync(savedPath, "utf8"));
 
-                    expect(
-                        persisted.decision.decision,
-                    ).toBe("APPROVED");
+      expect(persisted.status).toBe("APPROVED");
 
-                    expect(
-                        persisted.decision.decidedBy,
-                    ).toBe("FOUNDER");
+      expect(persisted.decision.decision).toBe("APPROVED");
 
-                    const pendingAfter =
-                        new FounderApprovalQueue()
-                            .listPending();
+      expect(persisted.decision.decidedBy).toBe("FOUNDER");
 
-                    expect(
-                        pendingAfter.some(
-                            item =>
-                                item.file ===
-                                path.basename(
-                                    savedPath,
-                                ),
-                        ),
-                    ).toBe(false);
-                } finally {
-                    if (
-                        fs.existsSync(
-                            savedPath,
-                        )
-                    ) {
-                        fs.unlinkSync(
-                            savedPath,
-                        );
-                    }
-                }
-            },
-        );
-    },
-);
+      const pendingAfter = new FounderApprovalQueue(
+        tempDirectory,
+      ).listPending();
+
+      expect(
+        pendingAfter.some((item) => item.file === path.basename(savedPath)),
+      ).toBe(false);
+    } finally {
+      fs.rmSync(tempDirectory, {
+        recursive: true,
+        force: true,
+      });
+    }
+  });
+});
