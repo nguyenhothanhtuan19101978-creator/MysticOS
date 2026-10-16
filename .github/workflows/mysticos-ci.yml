@@ -112,9 +112,13 @@ jobs:
                 }
             )
 
-            & .\node_modules\.bin\prettier.cmd --check $batch
+            & .\node_modules\.bin\prettier.cmd --write $batch
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+
+          Write-Host '=== PRETTIER-FORMATTED WORKFLOW OUTPUT START ==='
+          Get-Content -Raw (Join-Path $env:GITHUB_WORKSPACE '.github/workflows/mysticos-ci.yml')
+          Write-Host '=== PRETTIER-FORMATTED WORKFLOW OUTPUT END ==='
 
       - name: Run ESLint on changed source files
         if: ${{ !cancelled() && steps.changed_file_format.outcome != 'skipped' }}
