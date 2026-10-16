@@ -32,6 +32,7 @@ async function main() {
       new PlaywrightBrowserRuntimeOwner({
         targetUrl: TARGET_URL,
         headless: true,
+        // Restrict the CLI browser target to its local E2E server.
         allowedTargetHosts: ["127.0.0.1"],
       });
 
