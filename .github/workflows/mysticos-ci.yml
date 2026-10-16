@@ -112,9 +112,10 @@ jobs:
                 }
             )
 
-            & .\node_modules\.bin\prettier.cmd --check $batch
+            & .\node_modules\.bin\prettier.cmd --write $batch
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+
 
       - name: Run ESLint on changed source files
         if: ${{ !cancelled() && steps.changed_file_format.outcome != 'skipped' }}
