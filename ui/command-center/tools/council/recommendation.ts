@@ -32,6 +32,7 @@ async function main() {
       new PlaywrightBrowserRuntimeOwner({
         targetUrl: TARGET_URL,
         headless: true,
+        allowedTargetHosts: ["127.0.0.1"],
       });
 
     await browserRuntime.start();
