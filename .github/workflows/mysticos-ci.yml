@@ -116,6 +116,10 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
+      - name: Run ESLint
+        if: success() || steps.changed_file_format.outcome == 'failure'
+        run: npm run lint
+
       - name: Run existing verification suite
         if: success() || steps.changed_file_format.outcome == 'failure'
         run: npm run verify
