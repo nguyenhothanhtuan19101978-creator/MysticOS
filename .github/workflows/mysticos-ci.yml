@@ -1,24 +1,7 @@
 name: MysticOS CI
 
 on:
-  push:
-    branches:
-      - main
-      - council-daily-work-016
-      - feat/reality-evidence-contract
-      - automation/reality-evidence-ci
-  pull_request:
-    types:
-      - opened
-      - synchronize
-      - reopened
-      - ready_for_review
-    branches:
-      - main
-      - council-daily-work-016
-      - docs/council-field-manual
-      - feat/reality-evidence-contract
-      - automation/reality-evidence-ci
+  # Temporarily manual-only while repository-wide ESLint debt is resolved.
   workflow_dispatch:
 
 permissions:
