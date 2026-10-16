@@ -110,15 +110,15 @@ jobs:
                 ForEach-Object {
                   Join-Path $env:GITHUB_WORKSPACE $_
                 }
-
-          Write-Host '=== TEMP PRETTIER OUTPUT BEGIN ==='
-          Get-Content (Join-Path $env:GITHUB_WORKSPACE '.github/workflows/mysticos-ci.yml') | ForEach-Object { Write-Host $_ }
-          Write-Host '=== TEMP PRETTIER OUTPUT END ==='
             )
 
             & .\node_modules\.bin\prettier.cmd --write $batch
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+
+          Write-Host '=== TEMP PRETTIER OUTPUT BEGIN ==='
+          Get-Content (Join-Path $env:GITHUB_WORKSPACE '.github/workflows/mysticos-ci.yml') | ForEach-Object { Write-Host $_ }
+          Write-Host '=== TEMP PRETTIER OUTPUT END ==='
 
       - name: Run ESLint
         if: success() || steps.changed_file_format.outcome == 'failure'
