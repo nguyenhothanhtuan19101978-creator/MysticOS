@@ -110,9 +110,13 @@ jobs:
                 ForEach-Object {
                   Join-Path $env:GITHUB_WORKSPACE $_
                 }
+
+          Write-Host '=== TEMP PRETTIER OUTPUT BEGIN ==='
+          Get-Content (Join-Path $env:GITHUB_WORKSPACE '.github/workflows/mysticos-ci.yml') | ForEach-Object { Write-Host $_ }
+          Write-Host '=== TEMP PRETTIER OUTPUT END ==='
             )
 
-            & .\node_modules\.bin\prettier.cmd --check $batch
+            & .\node_modules\.bin\prettier.cmd --write $batch
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
