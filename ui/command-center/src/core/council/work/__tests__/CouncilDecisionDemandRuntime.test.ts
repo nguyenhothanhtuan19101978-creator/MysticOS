@@ -134,7 +134,7 @@ function createEvidenceWork():
       codeEvidence:
         [],
 
-    } as any,
+    } as unknown,
 
 
     workingMemoryEntry:
@@ -167,12 +167,12 @@ function createEvidenceWork():
         true,
 
       context:
-        {} as any,
+        {} as unknown,
 
       rememberedAt:
         new Date().toISOString(),
 
-    } as any,
+    } as unknown,
 
 
     evidenceContent:
@@ -191,7 +191,7 @@ function createEvidenceWork():
       state:
         "COMPLETED",
 
-    } as any,
+    } as unknown,
 
 
     createdAt:
@@ -254,7 +254,7 @@ describe(
 
               },
 
-            } as any,
+            } as unknown,
 
 
             authorization:
@@ -284,13 +284,13 @@ describe(
 
 
                   handoff:
-                    {} as any,
+                    {} as unknown,
 
                 };
 
               },
 
-            } as any,
+            } as unknown,
 
 
             securityContextProvider:
@@ -461,7 +461,7 @@ describe(
 
               },
 
-            } as any,
+            } as unknown,
 
 
             securityContextProvider:
@@ -538,7 +538,7 @@ describe(
 
               },
 
-            } as any,
+            } as unknown,
 
 
             authorization:
@@ -548,11 +548,11 @@ describe(
                 authorizationInvoked =
                   true;
 
-                return {} as any;
+                return {} as unknown;
 
               },
 
-            } as any,
+            } as unknown,
 
 
             securityContextProvider:
@@ -618,7 +618,7 @@ describe(
 
               },
 
-            } as any,
+            } as unknown,
 
 
             authorization:
@@ -639,13 +639,13 @@ describe(
 
 
                   handoff:
-                    {} as any,
+                    {} as unknown,
 
                 };
 
               },
 
-            } as any,
+            } as unknown,
 
 
             securityContextProvider:
