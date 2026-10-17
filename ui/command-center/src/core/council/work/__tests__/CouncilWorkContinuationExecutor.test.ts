@@ -14,12 +14,11 @@ import { CouncilBicanhRealityInspectionInvocation } from "../../../bicanh/consul
 
 import type { CouncilWorkContinuation } from "../CouncilWorkContract";
 
-import { createTestCouncilRealityInspectionProvider } from "../../../bicanh/evidence/verification/__tests__/createTestRealityProofVerificationProvider";
-
 import { createTestSecurityContext } from "../../../security/context/__tests__/createTestSecurityContext";
 
 import { bootCommunication } from "../../../kernel/boot/bootCommunication";
 import {
+  createTestCouncilRealityInspectionProvider,
   createTestRealityProofVerificationProvider,
   prepareTestRealitySurface,
 } from "../../../bicanh/evidence/verification/__tests__/createTestRealityProofVerificationProvider";
