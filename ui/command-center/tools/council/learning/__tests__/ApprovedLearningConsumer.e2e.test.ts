@@ -10,7 +10,8 @@ import { CouncilAutonomousActivation } from "../../../../src/core/council/work/C
 import { CouncilWorkIntentQueue } from "../../../../src/core/council/work/CouncilWorkIntentSource";
 import { securityContextManager } from "../../../../src/core/security/context/SecurityContextManager";
 import { bootCommunication } from "../../../../src/core/kernel/boot/bootCommunication";
-import { councilBicanhRealityInspectionInvocation } from "../../../../src/core/bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation";
+import type { CouncilRealityInspectionProvider } from "../../../../src/core/bicanh/consultation/reality/CouncilRealityInspectionProvider";
+import type { BrowserRealityProofArtifact } from "../../../../src/core/bicanh/evidence/artifact/BrowserRealityProofArtifactContract";
 import { NodeCouncilBicanhEvidenceFileProvider } from "../../../../src/core/bicanh/evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 import type { CouncilBicanhRealityProofVerificationProvider } from "../../../../src/core/bicanh/evidence/verification/CouncilBicanhRealityProofVerificationProvider";
 import { createTestSecurityContext } from "../../../../src/core/security/context/__tests__/createTestSecurityContext";
@@ -56,41 +57,48 @@ describe("Family A.1 — Approved Learning E2E", () => {
         </main>
       `;
 
+      // Inject the provider into the exact invocation instance owned by bootCommunication.
+      // Spying on the exported singleton would not affect the separately constructed instance.
+      const realityInspectionProvider: CouncilRealityInspectionProvider = {
+        inspect: vi.fn(async (): Promise<BrowserRealityProofArtifact> => ({
+          kind: "BROWSER_REALITY_PROOF_ARTIFACT",
+          version: "1.0",
+          proofId: "TEST_COUNCIL_REALITY_PROOF",
+          valid: true,
+          source: "REAL_BROWSER_SCREENSHOT",
+          url: "test://council-reality",
+          title: "Council reality inspection test fixture",
+          capturedAt: new Date().toISOString(),
+          content: {
+            visibleText: "Council reality inspection test fixture",
+            headings: ["TEST_COUNCIL_REALITY"],
+            counts: {
+              headings: 1,
+              interactive: 0,
+              totalElements: 1,
+            },
+          },
+          viewport: { width: 1280, height: 720 },
+          realityState: "OBSERVED",
+          confidence: "HIGH",
+          signals: ["TEST_ONLY_REALITY_INSPECTION"],
+          proof: {
+            screenshotPresent: true,
+            pngSignatureValid: true,
+            viewportValid: true,
+            browserRealityReachable: true,
+            evidenceAccepted: true,
+          },
+        })),
+      };
+
       const workLoop = await bootCommunication(
         new NodeCouncilBicanhEvidenceFileProvider(),
         undefined,
-        undefined,
+        realityInspectionProvider,
         undefined,
         testOnlyRealityProofVerificationProvider,
       );
-
-      const realityInspectionSpy = vi
-        .spyOn(councilBicanhRealityInspectionInvocation, "invoke")
-        .mockResolvedValue({
-          capability: "INSPECT-REALITY",
-          available: true,
-          capturedAt: new Date().toISOString(),
-          report: {
-            screen: "test://council-reality",
-            observations: [
-              {
-                target: "TEST_COUNCIL_REALITY",
-                visible: true,
-                mounted: true,
-                responsive: true,
-                issues: [],
-                visibleText: "Council reality inspection test fixture",
-                headings: ["TEST_COUNCIL_REALITY"],
-                counts: {
-                  headings: 1,
-                  interactive: 0,
-                  totalElements: 1,
-                },
-              },
-            ],
-            status: "PASS",
-          },
-        });
 
       const securityContext = createTestSecurityContext();
       const contextSpy = vi
@@ -172,7 +180,6 @@ describe("Family A.1 — Approved Learning E2E", () => {
         expect(consumer.publishApprovedLearning()).toBe(0);
         expect(queue.size()).toBe(0);
       } finally {
-        realityInspectionSpy.mockRestore();
         contextSpy.mockRestore();
 
         fs.rmSync(tempDirectory, {
