@@ -5,7 +5,12 @@ import {
   stopViteE2ERuntime,
 } from "../../../../test/e2e/ViteE2ERuntime";
 
-import { councilWorkContinuationExecutor } from "../CouncilWorkContinuationExecutor";
+import {
+  CouncilWorkContinuationExecutor,
+  councilWorkContinuationExecutor,
+} from "../CouncilWorkContinuationExecutor";
+
+import { CouncilBicanhRealityInspectionInvocation } from "../../../bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation";
 
 import type { CouncilWorkContinuation } from "../CouncilWorkContract";
 
@@ -13,6 +18,7 @@ import { createTestSecurityContext } from "../../../security/context/__tests__/c
 
 import { bootCommunication } from "../../../kernel/boot/bootCommunication";
 import {
+  createTestCouncilRealityInspectionProvider,
   createTestRealityProofVerificationProvider,
   prepareTestRealitySurface,
 } from "../../../bicanh/evidence/verification/__tests__/createTestRealityProofVerificationProvider";
@@ -64,7 +70,12 @@ describe("CouncilWorkContinuationExecutor", () => {
       },
     };
 
-    const result = await councilWorkContinuationExecutor.execute(continuation);
+    const executor = new CouncilWorkContinuationExecutor(
+      new CouncilBicanhRealityInspectionInvocation(
+        createTestCouncilRealityInspectionProvider(),
+      ),
+    );
+    const result = await executor.execute(continuation);
 
     expect(result.action).toBe("INSPECT-REALITY");
 
