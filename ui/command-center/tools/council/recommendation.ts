@@ -4,6 +4,8 @@ import { securityContextManager } from "../../src/core/security/context/Security
 import { councilAutonomousActivation } from "../../src/core/council/work/CouncilAutonomousActivation";
 import { PlaywrightBrowserRuntimeOwner } from "../../src/core/bicanh/evidence/runtime/PlaywrightBrowserRuntimeOwner";
 import { PlaywrightBrowserScreenshotProvider } from "../../src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider";
+import { HttpRealityProofAttestationExchange } from "../../src/core/bicanh/evidence/verification/HttpRealityProofAttestationExchange";
+import { LiveCouncilBicanhRealityProofVerificationProvider } from "../../src/core/bicanh/evidence/verification/LiveCouncilBicanhRealityProofVerificationProvider";
 import {
   startViteE2ERuntime,
   stopViteE2ERuntime,
@@ -47,11 +49,37 @@ async function main() {
         targetUrl: TARGET_URL,
       });
 
+    const verifierAccessToken = process.env.MYSTICOS_REALITY_VERIFIER_ACCESS_TOKEN;
+    const attestationPublicKey = process.env.MYSTICOS_REALITY_ATTESTATION_PUBLIC_KEY;
+
+    if (!verifierAccessToken || !attestationPublicKey) {
+      throw new Error(
+        "Recommendation requires MYSTICOS_REALITY_VERIFIER_ACCESS_TOKEN and MYSTICOS_REALITY_ATTESTATION_PUBLIC_KEY to verify live Reality Proof",
+      );
+    }
+
+    const realityProofVerifier =
+      new LiveCouncilBicanhRealityProofVerificationProvider({
+        targetUrl: TARGET_URL,
+        attestationPublicKey,
+        attestationExchange: new HttpRealityProofAttestationExchange({
+          accessToken: verifierAccessToken,
+        }),
+      });
+
+    // Evidence-file resource and browser Reality Proof target are different
+    // identities. Verify only the configured browser target; never substitute
+    // the file URL from the evidence acquisition request.
+    const realityProofVerificationProvider = {
+      verify: () => realityProofVerifier.verify(TARGET_URL),
+    };
+
     await bootCommunication(
       undefined,
       undefined,
       undefined,
       browserEvidenceProvider,
+      realityProofVerificationProvider,
     );
 
     const context =
