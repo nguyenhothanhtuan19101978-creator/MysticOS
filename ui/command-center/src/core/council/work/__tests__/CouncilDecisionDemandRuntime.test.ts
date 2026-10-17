@@ -12,6 +12,10 @@ import type {
   CouncilBicanhAutonomousEvidenceWorkResponse,
 } from "../../../bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkContract";
 
+import type {
+  CouncilBicanhAutonomousEvidenceWorkRequest,
+} from "../../../bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkContract";
+
 
 const demand: CouncilDecisionDemand = {
   demandId:
@@ -76,7 +80,6 @@ function createEvidenceWork():
     },
     dashboardSnapshot: null,
     fileEvidenceContent: null,
-    codeEvidence: [],
     createdAt,
   } as const;
 
@@ -147,7 +150,7 @@ describe(
 
 
         const evidenceRequests:
-          Array<Record<string, unknown>> =
+          CouncilBicanhAutonomousEvidenceWorkRequest[] =
           [];
 
 
@@ -338,7 +341,7 @@ describe(
             requester: demand.requester,
             workId: demand.demandId,
             question: demand.question,
-            assessment: "SUFFICIENT",
+            assessment: "OBSERVED",
             decisionReady: true,
           },
         });
@@ -566,6 +569,9 @@ describe(
 
                     authorized:
                       true,
+
+                    reason:
+                      "Test authorization accepted.",
 
                   },
 
