@@ -310,6 +310,21 @@ try {
         throw "Renderer did not create the preview file."
     }
 
+    # Regression guard: the renderer must match the repository's UTF-8
+    # no-BOM convention so every regeneration does not dirty the first line.
+    $PreviewBytes = [System.IO.File]::ReadAllBytes($PreviewPath)
+    $PreviewHasUtf8Bom = (
+        $PreviewBytes.Length -ge 3 -and
+        $PreviewBytes[0] -eq 0xEF -and
+        $PreviewBytes[1] -eq 0xBB -and
+        $PreviewBytes[2] -eq 0xBF
+    )
+
+    Add-AuditCheck `
+        -Name "Technical Map UTF-8 encoding" `
+        -Passed (-not $PreviewHasUtf8Bom) `
+        -Detail "Preview is UTF-8 without BOM: $(-not $PreviewHasUtf8Bom)"
+
     $PreviewLines = @(Get-Content -LiteralPath $PreviewPath)
 
     # ------------------------------------------------------------
