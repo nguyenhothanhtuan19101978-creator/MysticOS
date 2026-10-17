@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
   startViteE2ERuntime,
@@ -26,6 +26,17 @@ describe("CouncilWorkContinuationExecutor", () => {
 
   afterAll(async () => {
     await stopViteE2ERuntime();
+  });
+
+  beforeEach(async () => {
+    prepareTestRealitySurface();
+    await bootCommunication(
+      undefined,
+      new NodeCouncilBicanhCodeEvidenceProvider(),
+      undefined,
+      undefined,
+      createTestRealityProofVerificationProvider(),
+    );
   });
 
   it("executes INSPECT-REALITY through the consultation boundary", async () => {
@@ -83,15 +94,6 @@ describe("CouncilWorkContinuationExecutor", () => {
   }, 30000);
 
   it("executes ACQUIRE-EVIDENCE and carries autonomous code evidence into decision context", async () => {
-    prepareTestRealitySurface();
-    await bootCommunication(
-      undefined,
-      new NodeCouncilBicanhCodeEvidenceProvider(),
-      undefined,
-      undefined,
-      createTestRealityProofVerificationProvider(),
-    );
-
     const continuation: CouncilWorkContinuation = {
       sourceWorkId: "MCK-BI-CANH-COUNCIL-WORK-CODE-DISCOVERY",
 
