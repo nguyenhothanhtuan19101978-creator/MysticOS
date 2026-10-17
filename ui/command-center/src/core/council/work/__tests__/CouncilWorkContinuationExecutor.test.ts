@@ -12,9 +12,9 @@ import {
 
 import { CouncilBicanhRealityInspectionInvocation } from "../../../bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation";
 
-import type { CouncilRealityInspectionProvider } from "../../../bicanh/consultation/reality/CouncilRealityInspectionProvider";
-
 import type { CouncilWorkContinuation } from "../CouncilWorkContract";
+
+import { createTestCouncilRealityInspectionProvider } from "../../../bicanh/evidence/verification/__tests__/createTestRealityProofVerificationProvider";
 
 import { createTestSecurityContext } from "../../../security/context/__tests__/createTestSecurityContext";
 
@@ -71,43 +71,10 @@ describe("CouncilWorkContinuationExecutor", () => {
       },
     };
 
-    const realityInspectionProvider: CouncilRealityInspectionProvider = {
-      inspect: async () => ({
-        kind: "BROWSER_REALITY_PROOF_ARTIFACT",
-        version: "1.0",
-        proofId: "COUNCIL_REALITY_INSPECTION_TEST_FIXTURE_001",
-        valid: true,
-        source: "REAL_BROWSER_SCREENSHOT",
-        url: "http://127.0.0.1:5173/__tests__/council-reality",
-        title: "Council Reality Inspection Test Fixture",
-        capturedAt: new Date().toISOString(),
-        content: {
-          visibleText: "Council Reality Inspection test fixture",
-          headings: ["COUNCIL_REALITY_INSPECTION_TEST"],
-          counts: {
-            headings: 1,
-            interactive: 0,
-            totalElements: 1,
-          },
-        },
-        viewport: {
-          width: 1280,
-          height: 720,
-        },
-        realityState: "OBSERVED",
-        confidence: "HIGH",
-        signals: ["EVIDENCE_AVAILABLE"],
-        proof: {
-          screenshotPresent: true,
-          pngSignatureValid: true,
-          viewportValid: true,
-          browserRealityReachable: true,
-          evidenceAccepted: true,
-        },
-      }),
-    };
     const executor = new CouncilWorkContinuationExecutor(
-      new CouncilBicanhRealityInspectionInvocation(realityInspectionProvider),
+      new CouncilBicanhRealityInspectionInvocation(
+        createTestCouncilRealityInspectionProvider(),
+      ),
     );
     const result = await executor.execute(continuation);
 
