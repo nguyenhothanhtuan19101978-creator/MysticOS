@@ -23,7 +23,8 @@ export type SecurityCapability =
     | "EVIDENCE_READ"
     | "KNOWLEDGE_READ"
     | "COMMAND_EXECUTE"
-    | "MACHINE_INTERVENTION";
+    | "MACHINE_INTERVENTION"
+    | "ADVISORY_INVOKE";
 
 
 export interface SecurityAuthenticationState {

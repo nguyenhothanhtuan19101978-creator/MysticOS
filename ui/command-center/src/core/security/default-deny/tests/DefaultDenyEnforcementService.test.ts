@@ -177,5 +177,136 @@ describe(
         );
 
 
+        it(
+            "denies ADVISORY_INVOKE when the capability is not explicitly granted",
+            () => {
+
+                const context =
+                    createSecurityContext({
+
+                        id:
+                            "founder-test",
+
+                        type:
+                            "FOUNDER",
+
+                        name:
+                            "Founder",
+
+                        source:
+                            "test",
+
+                        verified:
+                            true,
+
+                        createdAt:
+                            Date.now(),
+
+                    });
+
+
+                context.status =
+                    "VALID";
+
+                context.authentication.status =
+                    "AUTHENTICATED";
+
+                context.session.status =
+                    "ACTIVE";
+
+
+                const result =
+                    defaultDenyEnforcementService.evaluate({
+
+                        context,
+
+                        capability:
+                            "ADVISORY_INVOKE",
+
+                        resource:
+                            "jev-advisory",
+
+                    });
+
+
+                expect(
+                    result.allowed
+                ).toBe(false);
+
+
+                expect(
+                    result.reason
+                ).toContain(
+                    "not explicitly granted"
+                );
+
+            }
+        );
+
+
+        it(
+            "allows ADVISORY_INVOKE only when explicitly granted",
+            () => {
+
+                const context =
+                    createSecurityContext({
+
+                        id:
+                            "founder-test",
+
+                        type:
+                            "FOUNDER",
+
+                        name:
+                            "Founder",
+
+                        source:
+                            "test",
+
+                        verified:
+                            true,
+
+                        createdAt:
+                            Date.now(),
+
+                    });
+
+
+                context.status =
+                    "VALID";
+
+                context.authentication.status =
+                    "AUTHENTICATED";
+
+                context.session.status =
+                    "ACTIVE";
+
+                context.authorization.capabilities =
+                    [
+                        "ADVISORY_INVOKE"
+                    ];
+
+
+                const result =
+                    defaultDenyEnforcementService.evaluate({
+
+                        context,
+
+                        capability:
+                            "ADVISORY_INVOKE",
+
+                        resource:
+                            "jev-advisory",
+
+                    });
+
+
+                expect(
+                    result.allowed
+                ).toBe(true);
+
+            }
+        );
+
     }
 );
