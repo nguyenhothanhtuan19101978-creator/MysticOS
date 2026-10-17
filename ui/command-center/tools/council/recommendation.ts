@@ -20,6 +20,31 @@ async function main() {
     PlaywrightBrowserRuntimeOwner | null = null;
 
   try {
+    const verifierAccessToken = process.env.MYSTICOS_REALITY_ACCESS_TOKEN?.trim();
+    const verifierUrl = process.env.MYSTICOS_REALITY_VERIFIER_URL?.trim();
+    const expectedFingerprint =
+      process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT?.trim().toLowerCase();
+    const attestationPublicKey = process.env.MYSTICOS_REALITY_PUBLIC_KEY_PEM
+      ?.trim()
+      .replace(/\\n/g, "\n");
+
+    if (
+      !verifierAccessToken ||
+      !verifierUrl ||
+      !attestationPublicKey ||
+      !expectedFingerprint
+    ) {
+      throw new Error(
+        "Recommendation requires MYSTICOS_REALITY_ACCESS_TOKEN, MYSTICOS_REALITY_VERIFIER_URL, MYSTICOS_REALITY_PUBLIC_KEY_PEM, and MYSTICOS_REALITY_EXPECTED_FINGERPRINT to verify live Reality Proof",
+      );
+    }
+
+    if (!/^[a-f0-9]{64}$/.test(expectedFingerprint)) {
+      throw new Error(
+        "MYSTICOS_REALITY_EXPECTED_FINGERPRINT must be a 64-character SHA-256 hex digest from an independently reviewed baseline",
+      );
+    }
+
     console.log(
       "=== COUNCIL RECOMMENDATION: START VITE E2E RUNTIME ===",
     );
@@ -48,31 +73,6 @@ async function main() {
         runtime: browserRuntime,
         targetUrl: TARGET_URL,
       });
-
-    const verifierAccessToken = process.env.MYSTICOS_REALITY_ACCESS_TOKEN?.trim();
-    const verifierUrl = process.env.MYSTICOS_REALITY_VERIFIER_URL?.trim();
-    const expectedFingerprint =
-      process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT?.trim().toLowerCase();
-    const attestationPublicKey = process.env.MYSTICOS_REALITY_PUBLIC_KEY_PEM
-      ?.trim()
-      .replace(/\\n/g, "\n");
-
-    if (
-      !verifierAccessToken ||
-      !verifierUrl ||
-      !attestationPublicKey ||
-      !expectedFingerprint
-    ) {
-      throw new Error(
-        "Recommendation requires MYSTICOS_REALITY_ACCESS_TOKEN, MYSTICOS_REALITY_VERIFIER_URL, MYSTICOS_REALITY_PUBLIC_KEY_PEM, and MYSTICOS_REALITY_EXPECTED_FINGERPRINT to verify live Reality Proof",
-      );
-    }
-
-    if (!/^[a-f0-9]{64}$/.test(expectedFingerprint)) {
-      throw new Error(
-        "MYSTICOS_REALITY_EXPECTED_FINGERPRINT must be a 64-character SHA-256 hex digest from an independently reviewed baseline",
-      );
-    }
 
     const realityProofVerifier =
       new LiveCouncilBicanhRealityProofVerificationProvider({
