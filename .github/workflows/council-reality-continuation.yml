@@ -1,0 +1,52 @@
+name: Council Reality Continuation
+
+on:
+  push:
+    branches:
+      - fix/council-reality-test-provider-injection
+  pull_request:
+    branches:
+      - fix/council-reality-test-provider-injection
+
+permissions:
+  contents: read
+
+concurrency:
+  group: council-reality-continuation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  continuation-contract:
+    name: Verify Council Reality continuation contract
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: ui/command-center
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/command-center/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npm exec -- playwright install chromium
+
+      - name: Run Council Reality contract tests
+        run: >-
+          npm exec -- vitest run
+          src/core/council/work/__tests__/CouncilWork.reality-propagation.test.ts
+          src/core/council/work/__tests__/CouncilWorkContinuationExecutor.test.ts
+
+      - name: Build command center
+        run: npm run build
