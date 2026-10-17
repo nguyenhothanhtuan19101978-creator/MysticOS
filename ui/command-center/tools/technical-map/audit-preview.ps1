@@ -227,20 +227,47 @@ try {
     $Repository = Get-TechnicalMapRepositoryState `
         -RepoRoot $RepoRootPath
 
-    # Regression guard: the generated map must never classify itself as a
-    # repository change, otherwise every regeneration perpetuates MODIFIED.
-    $MapSelfIncluded = @(
-        $Repository.ChangedFiles |
+    # Regression guard: verify the map's status entry is absent from the
+    # relevant snapshot, even when Git reports paths from the work-tree root.
+    $MapRelativePath = "docs/architecture/TECHNICAL-MAP.md"
+    $GitPrefix = (
+        git -C $RepoRootPath rev-parse --show-prefix
+    ).Trim() -replace "\\", "/"
+    $MapRepositoryPath = if (
+        [string]::IsNullOrWhiteSpace($GitPrefix)
+    ) {
+        $MapRelativePath
+    }
+    else {
+        Normalize-TechnicalMapPath (
+            Join-Path $GitPrefix $MapRelativePath
+        )
+    }
+    $MapStatusPaths = @(
+        $MapRelativePath
+        $MapRepositoryPath
+    ) | Select-Object -Unique
+
+    $MapStatusEntries = @(
+        $Repository.StatusLines |
         Where-Object {
-            ($_ -replace "\\", "/").Trim() -eq
-                "docs/architecture/TECHNICAL-MAP.md"
+            (Get-TechnicalMapStatusPath $_) -in $MapStatusPaths
+        }
+    )
+    $MapSelfIncluded = @(
+        $Repository.RelevantStatusLines |
+        Where-Object {
+            (Get-TechnicalMapStatusPath $_) -in $MapStatusPaths
         }
     ).Count -gt 0
 
     Add-AuditCheck `
         -Name "Technical Map self-reference" `
         -Passed (-not $MapSelfIncluded) `
-        -Detail "Generated map is excluded from its own repository-state calculation."
+        -Detail (
+            "Map status entries detected: $($MapStatusEntries.Count); " +
+            "relevant entries after exclusion: $($Repository.RelevantStatusLines.Count)."
+        )
 
     $Verification = Get-TechnicalMapVerificationState `
         -RepoRoot $RepoRootPath `
