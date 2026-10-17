@@ -1,0 +1,51 @@
+name: Reality Proof CI
+
+on:
+  push:
+    branches:
+      - fix/recommendation-reality-proof-wiring
+  pull_request:
+    branches:
+      - fix/council-reality-propagation-test
+    paths:
+      - ".github/workflows/reality-proof-ci.yml"
+      - "ui/command-center/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reality-proof-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reality-proof-tests:
+    name: Reality Proof and fail-closed CLI tests
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: ui/command-center
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.18.0
+          cache: npm
+          cache-dependency-path: ui/command-center/package-lock.json
+
+      - name: Use repository-pinned npm
+        run: npm install --global npm@11.16.0
+        working-directory: .
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Test recommendation CLI fail-closed behavior
+        run: npx --no-install vitest run tools/council/recommendation/RecommendationCli.test.ts
+
+      - name: Test Reality Proof verification suite
+        run: npm run test:reality-proof
