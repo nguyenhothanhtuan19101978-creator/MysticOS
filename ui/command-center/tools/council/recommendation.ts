@@ -49,12 +49,14 @@ async function main() {
         targetUrl: TARGET_URL,
       });
 
-    const verifierAccessToken = process.env.MYSTICOS_REALITY_VERIFIER_ACCESS_TOKEN;
-    const attestationPublicKey = process.env.MYSTICOS_REALITY_ATTESTATION_PUBLIC_KEY;
+    const verifierAccessToken = process.env.MYSTICOS_REALITY_ACCESS_TOKEN?.trim();
+    const attestationPublicKey = process.env.MYSTICOS_REALITY_PUBLIC_KEY_PEM
+      ?.trim()
+      .replace(/\\n/g, "\n");
 
     if (!verifierAccessToken || !attestationPublicKey) {
       throw new Error(
-        "Recommendation requires MYSTICOS_REALITY_VERIFIER_ACCESS_TOKEN and MYSTICOS_REALITY_ATTESTATION_PUBLIC_KEY to verify live Reality Proof",
+        "Recommendation requires MYSTICOS_REALITY_ACCESS_TOKEN and MYSTICOS_REALITY_PUBLIC_KEY_PEM to verify live Reality Proof",
       );
     }
 
