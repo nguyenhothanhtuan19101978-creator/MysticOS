@@ -227,6 +227,21 @@ try {
     $Repository = Get-TechnicalMapRepositoryState `
         -RepoRoot $RepoRootPath
 
+    # Regression guard: the generated map must never classify itself as a
+    # repository change, otherwise every regeneration perpetuates MODIFIED.
+    $MapSelfIncluded = @(
+        $Repository.ChangedFiles |
+        Where-Object {
+            ($_ -replace "\\", "/").Trim() -eq
+                "docs/architecture/TECHNICAL-MAP.md"
+        }
+    ).Count -gt 0
+
+    Add-AuditCheck `
+        -Name "Technical Map self-reference" `
+        -Passed (-not $MapSelfIncluded) `
+        -Detail "Generated map is excluded from its own repository-state calculation."
+
     $Verification = Get-TechnicalMapVerificationState `
         -RepoRoot $RepoRootPath `
         -Config $Config `
