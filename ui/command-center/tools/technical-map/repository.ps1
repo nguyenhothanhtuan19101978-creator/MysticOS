@@ -50,8 +50,12 @@ function Get-TechnicalMapRepositoryState {
     )
 
     $Branch = (
-        git branch --show-current
+        git branch --show-current | Out-String
     ).Trim()
+
+    if ([string]::IsNullOrWhiteSpace($Branch)) {
+        $Branch = "(detached HEAD)"
+    }
 
     $Head = (
         git rev-parse --short HEAD
