@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - fix/council-reality-test-provider-injection
+      - fix/council-reality-propagation-test
 
 permissions:
   contents: read
