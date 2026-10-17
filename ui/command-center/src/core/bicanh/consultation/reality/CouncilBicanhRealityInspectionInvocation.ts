@@ -225,6 +225,16 @@ export class CouncilBicanhRealityInspectionInvocation {
 
     if (!security.allowed) {
 
+      console.warn(
+        "=== REALITY INSPECTION SECURITY DENIED ===",
+        {
+          reason: security.reason,
+          stage: security.stage,
+          capability: security.capability,
+          resource: security.resource,
+        },
+      );
+
       return {
 
         capability:
@@ -353,8 +363,17 @@ export class CouncilBicanhRealityInspectionInvocation {
       };
 
 
-    } catch {
+    } catch (error) {
 
+      console.error(
+        "=== REALITY INSPECTION PROVIDER FAILED ===",
+        {
+          message:
+            error instanceof Error
+              ? error.message
+              : String(error),
+        },
+      );
 
       return {
 
