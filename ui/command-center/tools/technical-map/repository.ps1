@@ -128,10 +128,17 @@ function Get-TechnicalMapRepositoryState {
             }
             else {
                 $NormalizedStatusPath = Normalize-TechnicalMapPath $StatusPath
-                -not $NormalizedStatusPath.Equals(
+                $IsGeneratedMap = [string]::Equals(
+                    $NormalizedStatusPath,
                     $MapRelativePath,
                     [System.StringComparison]::OrdinalIgnoreCase
                 )
+                if ($IsGeneratedMap) {
+                    $false
+                }
+                else {
+                    $true
+                }
             }
         }
     )
