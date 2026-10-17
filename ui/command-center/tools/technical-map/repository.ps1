@@ -69,8 +69,20 @@ function Get-TechnicalMapRepositoryState {
         git status --short --untracked-files=all
     )
 
+    # The generated map records repository state. Counting the map itself
+    # makes its own write look like a repository change on every subsequent
+    # run, so exclude only that exact tracked artifact from the state snapshot.
+    # Keep all other status entries (including other docs/tooling changes).
+    $MapRelativePath = "docs/architecture/TECHNICAL-MAP.md"
+    $RelevantStatusLines = @(
+        $StatusLines | Where-Object {
+            $StatusPath = Get-TechnicalMapStatusPath $_
+            $StatusPath -ne $MapRelativePath
+        }
+    )
+
     $ChangedFiles = @(
-        $StatusLines |
+        $RelevantStatusLines |
         ForEach-Object {
             Get-TechnicalMapStatusPath $_
         } |
@@ -87,12 +99,12 @@ function Get-TechnicalMapRepositoryState {
     )
 
     $DocumentationOnly = (
-        $StatusLines.Count -gt 0 -and
+        $RelevantStatusLines.Count -gt 0 -and
         $CodeChanges.Count -eq 0
     )
 
     $WorkingTreeState = if (
-        $StatusLines.Count -eq 0
+        $RelevantStatusLines.Count -eq 0
     ) {
         "CLEAN"
     }
@@ -107,6 +119,7 @@ function Get-TechnicalMapRepositoryState {
         LatestCommit = $LatestCommit
 
         StatusLines = $StatusLines
+        RelevantStatusLines = $RelevantStatusLines
         ChangedFiles = $ChangedFiles
         CodeChanges = $CodeChanges
 
