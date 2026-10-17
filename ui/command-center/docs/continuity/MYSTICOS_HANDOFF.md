@@ -164,3 +164,22 @@ record unverified claims or report PASS without the corresponding evidence.
 The PowerShell bootstrap automates repository-side context recovery; it cannot
 force a new ChatGPT conversation to execute itself. Root AGENTS.md supplies
 compatible coding-agent instructions but is not a universal ChatGPT startup hook.
+
+
+## Verification log — 2026-10-17 — Council Work production tests
+
+### Observed results
+
+- Full `npm test` attempt terminated with Node.js heap out-of-memory during Vitest collection/execution. This is a resource-exhaustion interruption, not a test-suite PASS or a confirmed assertion failure.
+- Installed Vitest rejected `--minWorkers=1` with `CACError: Unknown option`. Do not reuse that option with this installed version.
+- `npx vitest run --maxWorkers=1` exposed one intermittent failure in `CouncilWork.production.test.ts`: the production QueryBus evidence path returned `BLOCKED` where the test expected `COMPLETED`.
+- Isolated rerun of `npx vitest run src/core/council/work/__tests__/CouncilWork.production.test.ts -t "executes Council Work through production QueryBus"` passed. Output reported authoritative evidence booleans as true, `finalAssessment: "OBSERVED"`, runtime online, no runtime health errors/warnings, and clean E2E server shutdown.
+- Isolated rerun of `npx vitest run src/core/council/work/__tests__/CouncilWork.production.test.ts -t "executes INSPECT-REALITY"` passed. Output: 1 passed, 1 skipped; both E2E servers shut down cleanly.
+
+### Assessment
+
+Both production-path tests pass when isolated. The earlier `BLOCKED` result remains unexplained and may be intermittent; do not claim the cause is fixed. Full-suite verification remains incomplete because of heap exhaustion. Preserve fail-closed behavior and do not weaken the expected `BLOCKED` semantics for genuine evidence failures.
+
+### Next action
+
+Run the two production-path tests together in the same file (without `-t`) to check whether the earlier intermittent failure reproduces. If they pass, continue with scoped verification rather than immediately rerunning the memory-intensive full suite. Record actual output before changing implementation.
