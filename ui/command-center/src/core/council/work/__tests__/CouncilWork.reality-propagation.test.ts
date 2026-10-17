@@ -1,33 +1,19 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-
-import {
-  startViteE2ERuntime,
-  stopViteE2ERuntime,
-} from "../../../../test/e2e/ViteE2ERuntime";
+import { describe, expect, it } from "vitest";
 
 import { bootCommunication } from "../../../kernel/boot/bootCommunication";
 import {
+  createTestCouncilRealityInspectionProvider,
   createTestRealityProofVerificationProvider,
-  prepareTestRealitySurface,
 } from "../../../bicanh/evidence/verification/__tests__/createTestRealityProofVerificationProvider";
 
 import { createTestSecurityContext } from "../../../security/context/__tests__/createTestSecurityContext";
 
 describe("Council Work Reality propagation", () => {
-  beforeAll(async () => {
-    await startViteE2ERuntime();
-  });
-
-  afterAll(async () => {
-    await stopViteE2ERuntime();
-  });
-
   it("carries INSPECT-REALITY report into the next Council Work iteration", async () => {
-    prepareTestRealitySurface();
     const testCouncilWorkLoop = await bootCommunication(
       undefined,
       undefined,
-      undefined,
+      createTestCouncilRealityInspectionProvider(),
       undefined,
       createTestRealityProofVerificationProvider(),
     );
