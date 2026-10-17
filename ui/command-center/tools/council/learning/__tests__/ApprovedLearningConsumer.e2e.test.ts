@@ -143,7 +143,28 @@ describe("Family A.1 — Approved Learning E2E", () => {
 
         expect(result.kind).toBe("COUNCIL_WORK");
         expect(result.workId).toBe(`LEARNING-${approvedId}`);
-        expect(result.status).toBe("COMPLETED");
+        expect(
+          result.status,
+          JSON.stringify(
+            {
+              status: result.status,
+              failure: result.failure ?? null,
+              finalResponse: result.finalResponse,
+              iterations: result.iterations.map((iteration) => ({
+                index: iteration.index,
+                response: iteration.response,
+                continuation: iteration.continuation
+                  ? {
+                      action: iteration.continuation.action,
+                      sourceNextWorkId: iteration.continuation.sourceNextWorkId,
+                    }
+                  : null,
+              })),
+            },
+            null,
+            2,
+          ),
+        ).toBe("COMPLETED");
         expect(result.iterations.length).toBeGreaterThanOrEqual(1);
         expect(queue.size()).toBe(0);
 
