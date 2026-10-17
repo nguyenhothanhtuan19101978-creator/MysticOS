@@ -83,9 +83,16 @@ function Get-TechnicalMapRepositoryState {
     $GitPrefix = (
         git -C $RepoRoot rev-parse --show-prefix
     ).Trim() -replace "\\", "/"
-    $MapRepositoryPath = Normalize-TechnicalMapPath (
-        Join-Path $GitPrefix $MapRelativePath
-    )
+    $MapRepositoryPath = if (
+        [string]::IsNullOrWhiteSpace($GitPrefix)
+    ) {
+        $MapRelativePath
+    }
+    else {
+        Normalize-TechnicalMapPath (
+            Join-Path $GitPrefix $MapRelativePath
+        )
+    }
     $MapStatusPaths = @(
         $MapRelativePath
         $MapRepositoryPath
