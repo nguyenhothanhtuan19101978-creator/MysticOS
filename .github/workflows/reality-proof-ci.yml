@@ -47,6 +47,9 @@ jobs:
       - name: Install Playwright Chromium
         run: npx --no-install playwright install chromium
 
+      - name: Type-check and build command center
+        run: npm run build
+
       - name: Test recommendation CLI fail-closed behavior
         run: npx --no-install vitest run tools/council/recommendation/RecommendationCli.test.ts
 
