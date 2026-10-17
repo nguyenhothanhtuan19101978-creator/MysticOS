@@ -72,12 +72,25 @@ function Get-TechnicalMapRepositoryState {
     # The generated map records repository state. Counting the map itself
     # makes its own write look like a repository change on every subsequent
     # run, so exclude only that exact tracked artifact from the state snapshot.
-    # Keep all other status entries (including other docs/tooling changes).
+    # Git may report paths relative to either the current directory or the
+    # work-tree root (for example, docs/... or ui/command-center/docs/...).
+    # Recognize both exact forms; do not broadly exclude unrelated files.
     $MapRelativePath = "docs/architecture/TECHNICAL-MAP.md"
+    $GitPrefix = (
+        git -C $RepoRoot rev-parse --show-prefix
+    ).Trim() -replace "\\", "/"
+    $MapRepositoryPath = Normalize-TechnicalMapPath (
+        Join-Path $GitPrefix $MapRelativePath
+    )
+    $MapStatusPaths = @(
+        $MapRelativePath
+        $MapRepositoryPath
+    ) | Select-Object -Unique
+
     $RelevantStatusLines = @(
         $StatusLines | Where-Object {
             $StatusPath = Get-TechnicalMapStatusPath $_
-            $StatusPath -ne $MapRelativePath
+            $StatusPath -notin $MapStatusPaths
         }
     )
 
