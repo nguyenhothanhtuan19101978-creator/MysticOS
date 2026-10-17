@@ -53,153 +53,80 @@ const securityContext =
 function createEvidenceWork():
   CouncilBicanhAutonomousEvidenceWorkResponse {
 
-  return {
+  const createdAt =
+    new Date().toISOString();
 
-    kind:
-      "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK",
-
-    workId:
-      demand.demandId,
-
-    objective:
-      "COUNCIL_DECISION_DEMAND",
-
-    checkpoint:
-      "LIVE",
-
-    assessment:
-      "OBSERVED",
-
-    severity:
-      "INFO",
-
-    decisionReady:
-      true,
-
-    evidenceAvailable:
-      true,
-
-    authority:
-    {
-      state:
-        "AUTHORITATIVE",
-
-      authoritative:
-        true,
-
-      complete:
-        true,
-
-      available:
-        true,
-
-      reasons:
-        [],
+  const decisionContext =
+  {
+    kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
+    requester: demand.requester,
+    workId: demand.demandId,
+    objective: "COUNCIL_DECISION_DEMAND",
+    checkpoint: "LIVE",
+    resource: "council://decision-demand-runtime-001",
+    question: demand.question,
+    assessment: "OBSERVED",
+    severity: "INFO",
+    decisionReady: true,
+    realityDiagnostics: {
+      runtimeRendering: false,
+      runtimeOnline: true,
+      runtimeHealthErrors: [],
+      runtimeHealthWarnings: [],
     },
+    dashboardSnapshot: null,
+    fileEvidenceContent: null,
+    codeEvidence: [],
+    createdAt,
+  } as const;
 
+  const workingMemoryEntry =
+  {
+    kind: "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY",
+    requester: demand.requester,
+    workId: demand.demandId,
+    objective: "COUNCIL_DECISION_DEMAND",
+    checkpoint: "LIVE",
+    question: demand.question,
+    assessment: decisionContext.assessment,
+    severity: decisionContext.severity,
+    decisionReady: true,
+    context: decisionContext,
+    rememberedAt: createdAt,
+  } as const;
 
-    remembered:
-      true,
-
-
-    decisionContext:
-    {
-      kind:
-        "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
-
-      workId:
-        demand.demandId,
-
-      objective:
-        "COUNCIL_DECISION_DEMAND",
-
-      checkpoint:
-        "LIVE",
-
-      question:
-        demand.question,
-
-      assessment:
-        "SUFFICIENT",
-
-      severity:
-        "LOW",
-
-      decisionReady:
-        true,
-
-      dashboardSnapshot:
-        null,
-
-      codeEvidence:
-        [],
-
-    } as unknown,
-
-
-    workingMemoryEntry:
-    {
-      kind:
-        "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY",
-
-      requester:
-        demand.requester,
-
-      workId:
-        demand.demandId,
-
-      objective:
-        "COUNCIL_DECISION_DEMAND",
-
-      checkpoint:
-        "LIVE",
-
-      question:
-        demand.question,
-
-      assessment:
-        "SUFFICIENT",
-
-      severity:
-        "LOW",
-
-      decisionReady:
-        true,
-
-      context:
-        {} as unknown,
-
-      rememberedAt:
-        new Date().toISOString(),
-
-    } as unknown,
-
-
-    evidenceContent:
-      null,
-
-    fileEvidenceContent:
-      null,
-
-
-    summary:
-      "Authoritative evidence prepared.",
-
-
-    lifecycle:
-    {
-      state:
-        "COMPLETED",
-
-    } as unknown,
-
-
-    createdAt:
-      new Date().toISOString(),
-
+  return {
+    kind: "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK",
+    workId: demand.demandId,
+    objective: "COUNCIL_DECISION_DEMAND",
+    checkpoint: "LIVE",
+    assessment: decisionContext.assessment,
+    severity: decisionContext.severity,
+    decisionReady: true,
+    evidenceAvailable: true,
+    authority: {
+      state: "AUTHORITATIVE",
+      authoritative: true,
+      complete: true,
+      available: true,
+      reasons: [],
+    },
+    remembered: true,
+    decisionContext,
+    workingMemoryEntry,
+    evidenceContent: null,
+    fileEvidenceContent: null,
+    summary: "Authoritative evidence prepared.",
+    lifecycle: {
+      workId: demand.demandId,
+      objective: "COUNCIL_DECISION_DEMAND",
+      status: "COMPLETED",
+      createdAt,
+      completedAt: createdAt,
+    },
+    createdAt,
   };
 }
-
 
 
 describe(
@@ -254,7 +181,7 @@ describe(
 
               },
 
-            } as unknown,
+            },
 
 
             authorization:
@@ -263,11 +190,7 @@ describe(
 
 
                 authorizationRequests.push(
-                  request as {
-                    demand: CouncilDecisionDemand;
-                    securityContext: SecurityContext;
-                    evidenceWork: CouncilBicanhAutonomousEvidenceWorkResponse;
-                  },
+                  request,
                 );
 
 
@@ -280,17 +203,19 @@ describe(
 
                     authorized:
                       true,
+
+                    reason:
+                      "Test authorization accepted.",
                   },
 
 
-                  handoff:
-                    {} as unknown,
+                  handoff: null,
 
                 };
 
               },
 
-            } as unknown,
+            },
 
 
             securityContextProvider:
@@ -405,7 +330,7 @@ describe(
             kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
             workId: demand.demandId,
             question: demand.question,
-            assessment: "SUFFICIENT",
+            assessment: "OBSERVED",
             decisionReady: true,
           },
           workingMemoryEntry: {
@@ -461,7 +386,7 @@ describe(
 
               },
 
-            } as unknown,
+            },
 
 
             securityContextProvider:
@@ -538,7 +463,7 @@ describe(
 
               },
 
-            } as unknown,
+            },
 
 
             authorization:
@@ -548,11 +473,18 @@ describe(
                 authorizationInvoked =
                   true;
 
-                return {} as unknown;
+                return {
+                  authorization: {
+                    state: "BLOCKED",
+                    authorized: false,
+                    reason: "Evidence acquisition failed.",
+                  },
+                  handoff: null,
+                };
 
               },
 
-            } as unknown,
+            },
 
 
             securityContextProvider:
@@ -618,7 +550,7 @@ describe(
 
               },
 
-            } as unknown,
+            },
 
 
             authorization:
@@ -638,14 +570,13 @@ describe(
                   },
 
 
-                  handoff:
-                    {} as unknown,
+                  handoff: null,
 
                 };
 
               },
 
-            } as unknown,
+            },
 
 
             securityContextProvider:
