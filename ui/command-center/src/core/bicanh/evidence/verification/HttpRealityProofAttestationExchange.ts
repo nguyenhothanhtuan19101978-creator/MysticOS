@@ -3,7 +3,7 @@ import type {
   RealityProofChallenge,
 } from "./RealityProofAttestationService.js";
 
-const DEFAULT_BASE_URL = "http://127.0.0.1:5174/__mysticos/reality-proof";
+const DEFAULT_BASE_URL = "http://127.0.0.1:5175/__mysticos/reality-proof";
 const MAX_RESPONSE_BYTES = 1024 * 1024;
 
 export interface HttpRealityProofAttestationExchangeOptions {
