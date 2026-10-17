@@ -69,40 +69,57 @@ function Get-TechnicalMapRepositoryState {
        git log -1 --pretty=format:"%h %s"
     ).Trim()
 
+    # Resolve the actual Git work-tree root. The Technical Map project is a
+    # nested directory in some worktrees, so status paths must be collected and
+    # compared using one stable root-relative coordinate system.
+    $GitRoot = (
+        git -C $RepoRoot rev-parse --show-toplevel
+    ).Trim() -replace "\\", "/"
+
+    if ([string]::IsNullOrWhiteSpace($GitRoot)) {
+        throw "Unable to resolve Git work-tree root from: $RepoRoot"
+    }
+
     $StatusLines = @(
-        git status --short --untracked-files=all
+        git -C $GitRoot status --short --untracked-files=all
     )
 
-    # The generated map records repository state. Counting the map itself
-    # makes its own write look like a repository change on every subsequent
-    # run, so exclude only that exact tracked artifact from the state snapshot.
-    # Git may report paths relative to either the current directory or the
-    # work-tree root (for example, docs/... or ui/command-center/docs/...).
-    # Recognize both exact forms; do not broadly exclude unrelated files.
-    $MapRelativePath = "docs/architecture/TECHNICAL-MAP.md"
-    $GitPrefix = (
-        git -C $RepoRoot rev-parse --show-prefix
-    ).Trim() -replace "\\", "/"
-    $MapRepositoryPath = if (
-        [string]::IsNullOrWhiteSpace($GitPrefix)
+    # Convert the generated map path to a Git-root-relative path. RepoRoot is
+    # the command-center project root, which may be nested under GitRoot.
+    $NormalizedGitRoot = $GitRoot.TrimEnd("/")
+    $NormalizedRepoRoot = (
+        (Resolve-Path -LiteralPath $RepoRoot).Path -replace "\\", "/"
+    ).TrimEnd("/")
+
+    if (
+        $NormalizedRepoRoot.Equals(
+            $NormalizedGitRoot,
+            [System.StringComparison]::OrdinalIgnoreCase
+        )
     ) {
-        $MapRelativePath
+        $ProjectPrefix = ""
+    }
+    elseif (
+        $NormalizedRepoRoot.StartsWith(
+            $NormalizedGitRoot + "/",
+            [System.StringComparison]::OrdinalIgnoreCase
+        )
+    ) {
+        $ProjectPrefix = $NormalizedRepoRoot.Substring(
+            $NormalizedGitRoot.Length + 1
+        ) + "/"
     }
     else {
-        Normalize-TechnicalMapPath (
-            Join-Path $GitPrefix $MapRelativePath
-        )
+        throw "Technical Map project root is outside the Git work-tree: $RepoRoot"
     }
-    $MapStatusPaths = @(
-        $MapRelativePath
-        $MapRepositoryPath
-    ) | Select-Object -Unique
 
-    # Git may report status paths relative to the current directory or
-    # the repository root. Exclude only the generated Technical Map artifact,
-    # matching its exact path or exact repository-relative suffix. Do not
-    # suppress other files under docs/architecture.
-    $NormalizedMapStatusPath = Normalize-TechnicalMapPath $MapRelativePath
+    $MapRelativePath = Normalize-TechnicalMapPath (
+        $ProjectPrefix + "docs/architecture/TECHNICAL-MAP.md"
+    )
+
+    # git status was explicitly run at GitRoot, so its paths are relative to
+    # that root. Exclude only the generated map itself; other modified files
+    # remain visible to the repository-state calculation.
     $RelevantStatusLines = @(
         $StatusLines | Where-Object {
             $StatusPath = Get-TechnicalMapStatusPath $_
@@ -111,15 +128,10 @@ function Get-TechnicalMapRepositoryState {
             }
             else {
                 $NormalizedStatusPath = Normalize-TechnicalMapPath $StatusPath
-                $IsGeneratedMap = (
-                    $NormalizedStatusPath -in $MapStatusPaths -or
-                    $NormalizedStatusPath -eq $NormalizedMapStatusPath -or
-                    $NormalizedStatusPath.EndsWith(
-                        "/" + $NormalizedMapStatusPath,
-                        [System.StringComparison]::OrdinalIgnoreCase
-                    )
+                -not $NormalizedStatusPath.Equals(
+                    $MapRelativePath,
+                    [System.StringComparison]::OrdinalIgnoreCase
                 )
-                -not $IsGeneratedMap
             }
         }
     )
