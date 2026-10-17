@@ -183,3 +183,16 @@ Both production-path tests pass when isolated. The earlier `BLOCKED` result rema
 ### Next action
 
 Run the two production-path tests together in the same file (without `-t`) to check whether the earlier intermittent failure reproduces. If they pass, continue with scoped verification rather than immediately rerunning the memory-intensive full suite. Record actual output before changing implementation.
+
+
+### Follow-up verification — 2026-10-17
+
+- Ran `npx vitest run src/core/council/work/__tests__/CouncilWork.production.test.ts --maxWorkers=1` with both tests in the same run.
+- Result: `Test Files 1 passed (1)`; `Tests 2 passed (2)`; duration 28.24s.
+- Both the production QueryBus authoritative-evidence path and the `INSPECT-REALITY` continuation path passed together. E2E server shutdown completed.
+- The prior `BLOCKED` result did not reproduce in this combined run. Its cause remains undetermined; this is not proof that the intermittent behavior is fixed.
+- Full-suite verification is still incomplete because the earlier `npm test` attempt ran out of heap.
+
+### Next action
+
+Proceed with scoped verification of the relevant Council Work tests and inspect the current local Git state before any further changes. Do not immediately rerun the full suite or change fail-closed behavior based on the non-reproduced failure.
