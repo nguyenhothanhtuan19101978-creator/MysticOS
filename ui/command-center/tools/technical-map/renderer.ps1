@@ -766,6 +766,6 @@ function Write-TechnicalMap {
     [System.IO.File]::WriteAllText(
         $MapPath,
         $MapContent + [Environment]::NewLine,
-        (New-Object System.Text.UTF8Encoding($true))
+        (New-Object System.Text.UTF8Encoding($false))
     )
 }
