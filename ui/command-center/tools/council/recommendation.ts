@@ -50,13 +50,14 @@ async function main() {
       });
 
     const verifierAccessToken = process.env.MYSTICOS_REALITY_ACCESS_TOKEN?.trim();
+    const verifierUrl = process.env.MYSTICOS_REALITY_VERIFIER_URL?.trim();
     const attestationPublicKey = process.env.MYSTICOS_REALITY_PUBLIC_KEY_PEM
       ?.trim()
       .replace(/\\n/g, "\n");
 
-    if (!verifierAccessToken || !attestationPublicKey) {
+    if (!verifierAccessToken || !verifierUrl || !attestationPublicKey) {
       throw new Error(
-        "Recommendation requires MYSTICOS_REALITY_ACCESS_TOKEN and MYSTICOS_REALITY_PUBLIC_KEY_PEM to verify live Reality Proof",
+        "Recommendation requires MYSTICOS_REALITY_ACCESS_TOKEN, MYSTICOS_REALITY_VERIFIER_URL, and MYSTICOS_REALITY_PUBLIC_KEY_PEM to verify live Reality Proof",
       );
     }
 
@@ -66,6 +67,7 @@ async function main() {
         attestationPublicKey,
         attestationExchange: new HttpRealityProofAttestationExchange({
           accessToken: verifierAccessToken,
+          baseUrl: verifierUrl,
         }),
       });
 
