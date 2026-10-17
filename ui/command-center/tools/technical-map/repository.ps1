@@ -98,10 +98,29 @@ function Get-TechnicalMapRepositoryState {
         $MapRepositoryPath
     ) | Select-Object -Unique
 
+    # Git may report status paths relative to the current directory or
+    # the repository root. Exclude only the generated Technical Map artifact,
+    # matching its exact path or exact repository-relative suffix. Do not
+    # suppress other files under docs/architecture.
+    $NormalizedMapStatusPath = Normalize-TechnicalMapPath $MapRelativePath
     $RelevantStatusLines = @(
         $StatusLines | Where-Object {
             $StatusPath = Get-TechnicalMapStatusPath $_
-            $StatusPath -notin $MapStatusPaths
+            if ([string]::IsNullOrWhiteSpace($StatusPath)) {
+                $false
+            }
+            else {
+                $NormalizedStatusPath = Normalize-TechnicalMapPath $StatusPath
+                $IsGeneratedMap = (
+                    $NormalizedStatusPath -in $MapStatusPaths -or
+                    $NormalizedStatusPath -eq $NormalizedMapStatusPath -or
+                    $NormalizedStatusPath.EndsWith(
+                        "/" + $NormalizedMapStatusPath,
+                        [System.StringComparison]::OrdinalIgnoreCase
+                    )
+                )
+                -not $IsGeneratedMap
+            }
         }
     )
 
