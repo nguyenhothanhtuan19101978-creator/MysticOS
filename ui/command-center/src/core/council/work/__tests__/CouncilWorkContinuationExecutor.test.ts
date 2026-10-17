@@ -5,7 +5,14 @@ import {
   stopViteE2ERuntime,
 } from "../../../../test/e2e/ViteE2ERuntime";
 
-import { councilWorkContinuationExecutor } from "../CouncilWorkContinuationExecutor";
+import {
+  CouncilWorkContinuationExecutor,
+  councilWorkContinuationExecutor,
+} from "../CouncilWorkContinuationExecutor";
+
+import { CouncilBicanhRealityInspectionInvocation } from "../../../bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation";
+
+import type { CouncilRealityInspectionProvider } from "../../../bicanh/consultation/reality/CouncilRealityInspectionProvider";
 
 import type { CouncilWorkContinuation } from "../CouncilWorkContract";
 
