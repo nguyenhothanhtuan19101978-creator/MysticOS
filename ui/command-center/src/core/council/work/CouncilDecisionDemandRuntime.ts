@@ -34,11 +34,11 @@ export interface CouncilDecisionDemandRuntimeOptions {
 
 
   readonly evidenceWork:
-    CouncilBicanhAutonomousEvidenceWorkInvocation;
+    Pick<CouncilBicanhAutonomousEvidenceWorkInvocation, "invoke">;
 
 
   readonly authorization?:
-    typeof councilDecisionDemandAuthorizationInvocation;
+    Pick<typeof councilDecisionDemandAuthorizationInvocation, "invoke">;
 
 
   readonly securityContextProvider?:
@@ -73,11 +73,11 @@ export class CouncilDecisionDemandRuntime {
 
 
   private readonly evidenceWork:
-    CouncilBicanhAutonomousEvidenceWorkInvocation;
+    Pick<CouncilBicanhAutonomousEvidenceWorkInvocation, "invoke">;
 
 
   private readonly authorization:
-    typeof councilDecisionDemandAuthorizationInvocation;
+    Pick<typeof councilDecisionDemandAuthorizationInvocation, "invoke">;
 
 
   private readonly securityContextProvider:
