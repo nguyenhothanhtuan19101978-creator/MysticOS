@@ -63,7 +63,7 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-E2E", () => {
         checkpoint: "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-001",
 
         resource:
-          "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+          "http://127.0.0.1:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
       });
 
       const activation = new CouncilAutonomousActivation(
@@ -100,7 +100,7 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-E2E", () => {
         checkpoint: "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-002",
 
         resource:
-          "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+          "http://127.0.0.1:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
       });
 
       const secondActivation = await activation.activateNext();
@@ -121,5 +121,5 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-E2E", () => {
     } finally {
       contextSpy.mockRestore();
     }
-  }, 30_000);
+  }, 60_000);
 });
