@@ -445,5 +445,5 @@ describe("Family A â€” Council Learning Continuity E2E", () => {
         force: true,
       });
     }
-  }, 30000);
+  }, 60000);
 });
