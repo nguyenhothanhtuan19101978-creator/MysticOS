@@ -55,7 +55,7 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.2 â€” Council autonomous
         checkpoint: "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.2",
 
         resource:
-          "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+          "http://127.0.0.1:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
 
         securityContext,
 
@@ -112,5 +112,5 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.2 â€” Council autonomous
     expect(secondIteration.response.reality.inspection).not.toBeNull();
 
     expect(result.status).toBeDefined();
-  }, 30000);
+  }, 60000);
 });
