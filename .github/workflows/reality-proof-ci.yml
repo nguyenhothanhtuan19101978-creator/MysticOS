@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/recommendation-reality-proof-wiring
+      - fix/council-reality-propagation-test
   pull_request:
     branches:
       - fix/council-reality-propagation-test
