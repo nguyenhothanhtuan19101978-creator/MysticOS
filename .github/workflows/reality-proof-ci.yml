@@ -51,6 +51,9 @@ jobs:
       - name: Type-check and build command center
         run: npm run build
 
+      - name: Run existing verification suite
+        run: npm run verify
+
       - name: Test recommendation CLI fail-closed behavior
         run: npx --no-install vitest run tools/council/recommendation/RecommendationCli.test.ts
 
