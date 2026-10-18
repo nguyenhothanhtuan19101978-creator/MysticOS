@@ -49,13 +49,19 @@ jobs:
         run: npx --no-install playwright install chromium
 
       - name: Type-check and build command center
+        id: build
         run: npm run build
 
       - name: Run existing verification suite
         run: npm run verify
 
+      # Continue targeted diagnostics after a verification-suite failure, but
+      # never run them if the build itself failed. The job still remains failed
+      # when `npm run verify` fails; these steps only expose independent results.
       - name: Test recommendation CLI fail-closed behavior
+        if: ${{ always() && steps.build.outcome == 'success' }}
         run: npx --no-install vitest run tools/council/recommendation/RecommendationCli.test.ts
 
       - name: Test Reality Proof verification suite
+        if: ${{ always() && steps.build.outcome == 'success' }}
         run: npm run test:reality-proof
