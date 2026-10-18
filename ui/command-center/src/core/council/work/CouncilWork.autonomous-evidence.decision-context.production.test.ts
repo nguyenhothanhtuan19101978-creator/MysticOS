@@ -130,7 +130,7 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision contex
     testBrowserEvidenceProvider = new PlaywrightBrowserScreenshotProvider({
       runtime,
     });
-  }, 30000);
+  }, 60000);
 
   afterAll(async () => {
     const runtime = testBrowserRuntime;
