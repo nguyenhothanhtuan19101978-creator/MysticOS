@@ -19,7 +19,7 @@ REGRESSION_REQUIRED: YES
 
 ## MAP INTELLIGENCE
 
-- Repository: **CLEAN**
+- Repository: **MODIFIED**
 - Verification: **HISTORICAL**
 - Verification scope: **code changes exist after verified checkpoint**
 - Founder Intent: **DEFINED**
@@ -35,6 +35,16 @@ REGRESSION_REQUIRED: YES
 
 | Commit | Message | File | Classification |
 |---|---|---|---|
+| `205a142d` | ci: run Council Reality contract on target branch pushes (#8) | `.github/workflows/council-reality-continuation.yml` | **TOOLING_CODE** |
+| `82a3f53c` | test: inject Reality provider into continuation contract | `.github/workflows/council-reality-continuation.yml` | **TOOLING_CODE** |
+| `82a3f53c` | test: inject Reality provider into continuation contract | `ui/command-center/src/core/council/work/__tests__/CouncilWorkContinuationExecutor.test.ts` | **RUNTIME_CODE** |
+| `2dc79382` | test: inject Reality inspection provider into learning pipeline | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.e2e.test.ts` | **RUNTIME_CODE** |
+| `14422517` | test: expose approved learning block reason on failure | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.e2e.test.ts` | **RUNTIME_CODE** |
+| `40b7806a` | fix: configure explicit Playwright target host for recommendation CLI | `ui/command-center/tools/council/recommendation.ts` | **RUNTIME_CODE** |
+| `bf2053d6` | debug: expose Reality inspection boundary failures | `ui/command-center/src/core/bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation.ts` | **RUNTIME_CODE** |
+| `4a673dcc` | test: initialize Reality runtime for continuation integration tests | `ui/command-center/src/core/council/work/__tests__/CouncilWorkContinuationExecutor.test.ts` | **RUNTIME_CODE** |
+| `bb503be0` | test: isolate Council Reality propagation contract | `ui/command-center/src/core/council/work/__tests__/CouncilWork.reality-propagation.test.ts` | **RUNTIME_CODE** |
+| `42b2e51d` | test: isolate Council Reality propagation from live browser runtime | `ui/command-center/src/core/council/work/__tests__/CouncilWork.reality-propagation.test.ts` | **RUNTIME_CODE** |
 | `4bb5f197` | test: correct evidence types and authorization fixture | `ui/command-center/src/core/council/work/__tests__/CouncilDecisionDemandRuntime.test.ts` | **RUNTIME_CODE** |
 | `437752cf` | test: satisfy council evidence response and authorization contracts | `ui/command-center/src/core/council/work/__tests__/CouncilDecisionDemandRuntime.test.ts` | **RUNTIME_CODE** |
 | `bc02b79d` | refactor: type council runtime dependencies by invocation contract | `ui/command-center/src/core/council/work/CouncilDecisionDemandRuntime.ts` | **RUNTIME_CODE** |
@@ -869,6 +879,7 @@ REGRESSION_REQUIRED: YES
 - `ui/command-center/src/core/council/work/__tests__/CouncilWork.long-running.autonomy.e2e.production.test.ts` -> **`Activation`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/__tests__/ProductionRealityDemandActivation.e2e.production.test.ts` -> **`Activation`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` -> **`Activation`** -> `TRACEABLE`
+- `ui/command-center/src/core/bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation.ts` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhRealityAssessmentInvocation.ts` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhEvidenceDecisionContext.test.tsx` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhRealityAssessmentInvocation.test.ts` -> **`RealityEvidence`** -> `TRACEABLE`
@@ -936,7 +947,7 @@ The Founder retains final authority over:
 ## VERIFICATION
 
 - Verified commit: **c33d2a62**
-- Current HEAD: **c4c66f3a**
+- Current HEAD: **205a142d**
 - Verification state: **HISTORICAL**
 - Scope: **code changes exist after verified checkpoint**
 - Regression required: **YES**
@@ -950,7 +961,7 @@ c33d2a62
         |
         v
 CURRENT HEAD
-c4c66f3a
+205a142d
 ```
 
 ## ACTIVE WORK
@@ -1173,11 +1184,11 @@ Evidence / Reality Inspection
 
 ## REPOSITORY SNAPSHOT
 
-- Branch: **feat/jev-advisory-capability**
-- HEAD: **c4c66f3a**
-- Full HEAD: **c4c66f3ad3443dd3de136145218a8299739a6c5a**
-- Latest commit: **c4c66f3a test: guard Technical Map output against UTF-8 BOM**
-- Working tree at inspection: **CLEAN**
+- Branch: **fix/council-reality-propagation-test**
+- HEAD: **205a142d**
+- Full HEAD: **205a142d4369a599a8b6049eefaf18b9ea6e3545**
+- Latest commit: **205a142d ci: run Council Reality contract on target branch pushes (#8)**
+- Working tree at inspection: **MODIFIED**
 
 > Repository metadata is a generation-time snapshot.
 
