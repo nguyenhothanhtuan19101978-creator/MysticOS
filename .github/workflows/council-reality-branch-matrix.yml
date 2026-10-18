@@ -1,0 +1,103 @@
+name: Council Reality Branch Comparison
+
+on:
+  push:
+    branches:
+      - automation/council-reality-branch-matrix
+
+permissions:
+  contents: read
+
+concurrency:
+  group: council-reality-branch-comparison-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-branch:
+    name: Verify ${{ matrix.label }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: feat/reality-evidence-contract
+            branch: feat/reality-evidence-contract
+          - label: fix/council-reality-propagation-test
+            branch: fix/council-reality-propagation-test
+
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: ui/command-center
+
+    steps:
+      - name: Checkout branch under test
+        id: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branch }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        id: setup
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.18.x'
+          cache: npm
+          cache-dependency-path: ui/command-center/package-lock.json
+
+      - name: Pin npm version
+        id: npm
+        run: npm install --global npm@11.16.0
+
+      - name: Install locked dependencies
+        id: install
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        id: playwright
+        if: steps.install.outcome == 'success'
+        run: npm exec -- playwright install chromium
+
+      - name: Run Council Reality contract tests
+        id: tests
+        if: steps.playwright.outcome == 'success'
+        run: >-
+          npm exec -- vitest run
+          src/core/council/work/__tests__/CouncilWork.reality-propagation.test.ts
+          src/core/council/work/__tests__/CouncilWorkContinuationExecutor.test.ts
+
+      - name: Build command center
+        id: build
+        if: always() && steps.install.outcome == 'success'
+        run: npm run build
+
+      - name: Publish branch result summary
+        if: always()
+        shell: pwsh
+        env:
+          BRANCH_LABEL: ${{ matrix.label }}
+          CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
+          SETUP_OUTCOME: ${{ steps.setup.outcome }}
+          NPM_OUTCOME: ${{ steps.npm.outcome }}
+          INSTALL_OUTCOME: ${{ steps.install.outcome }}
+          PLAYWRIGHT_OUTCOME: ${{ steps.playwright.outcome }}
+          TEST_OUTCOME: ${{ steps.tests.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+        run: |
+          $sha = git rev-parse HEAD
+          $lines = @(
+            "## Branch verification: $env:BRANCH_LABEL",
+            "",
+            "- **Tested commit:** `$sha`",
+            "- Checkout: **$env:CHECKOUT_OUTCOME**",
+            "- Node setup: **$env:SETUP_OUTCOME**",
+            "- npm pin: **$env:NPM_OUTCOME**",
+            "- Dependency install: **$env:INSTALL_OUTCOME**",
+            "- Playwright Chromium: **$env:PLAYWRIGHT_OUTCOME**",
+            "- Council Reality tests: **$env:TEST_OUTCOME**",
+            "- Build: **$env:BUILD_OUTCOME**",
+            ""
+          )
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ($lines -join "`n")
