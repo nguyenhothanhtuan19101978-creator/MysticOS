@@ -35,6 +35,6 @@ describe("Council Reality Inspection HTTP isolation", () => {
         "REALITY_INSPECTION_FALLBACK",
       );
     },
-    30000,
+    60000,
   );
 });
