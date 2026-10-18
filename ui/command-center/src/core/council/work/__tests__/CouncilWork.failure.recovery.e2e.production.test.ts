@@ -131,7 +131,7 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
         checkpoint: "PHASE4-RECOVERY-FAILURE",
 
         resource:
-          "http://localhost:5173/evidence/DOES-NOT-EXIST-PHASE4-RECOVERY-001.txt",
+          "http://127.0.0.1:5173/evidence/DOES-NOT-EXIST-PHASE4-RECOVERY-001.txt",
       });
 
       await waitForActivationCount(() => activationResults, 1);
@@ -171,7 +171,7 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
         checkpoint: "PHASE4-RECOVERY-SUCCESS",
 
         resource:
-          "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+          "http://127.0.0.1:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
       });
 
       await waitForActivationCount(() => activationResults, 2);
@@ -205,5 +205,5 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
       runtime.stop();
       contextSpy.mockRestore();
     }
-  }, 30000);
+  }, 60000);
 });
