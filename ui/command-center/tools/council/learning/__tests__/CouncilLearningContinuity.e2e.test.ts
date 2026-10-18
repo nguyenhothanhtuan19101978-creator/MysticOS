@@ -58,7 +58,7 @@ describe("Family A â€” Council Learning Continuity E2E", () => {
       createTestRealityProofVerificationProvider(),
     );
     const diagnosticResponse = await fetch(
-      "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+      "http://127.0.0.1:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
     );
 
     if (!diagnosticResponse.ok) {
@@ -86,7 +86,7 @@ describe("Family A â€” Council Learning Continuity E2E", () => {
         requester: "COUNCIL-LEARNING",
         checkpoint: "FAMILY-A-DIAGNOSTIC",
         resource:
-          "http://localhost:5173/evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt",
+          "http://127.0.0.1:5173/evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt",
         securityContext,
       },
     });
