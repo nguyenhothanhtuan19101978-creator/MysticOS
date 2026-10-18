@@ -112,10 +112,10 @@ describe("MCK-COUNCIL-PRODUCTION-LONG-RUNNING-AUTONOMY-E2E", () => {
     });
 
     const validResource =
-      "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt";
+      "http://127.0.0.1:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt";
 
     const invalidResource =
-      "http://localhost:5173/evidence/DOES-NOT-EXIST-LONG-RUNNING-001.txt";
+      "http://127.0.0.1:5173/evidence/DOES-NOT-EXIST-LONG-RUNNING-001.txt";
 
     const publishIntent = (
       intentId: string,
