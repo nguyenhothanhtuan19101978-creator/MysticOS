@@ -947,7 +947,7 @@ The Founder retains final authority over:
 ## VERIFICATION
 
 - Verified commit: **c33d2a62**
-- Current HEAD: **205a142d**
+- Current HEAD: **0d7946c4**
 - Verification state: **HISTORICAL**
 - Scope: **code changes exist after verified checkpoint**
 - Regression required: **YES**
@@ -961,7 +961,7 @@ c33d2a62
         |
         v
 CURRENT HEAD
-205a142d
+0d7946c4
 ```
 
 ## ACTIVE WORK
@@ -1185,9 +1185,9 @@ Evidence / Reality Inspection
 ## REPOSITORY SNAPSHOT
 
 - Branch: **fix/council-reality-propagation-test**
-- HEAD: **205a142d**
-- Full HEAD: **205a142d4369a599a8b6049eefaf18b9ea6e3545**
-- Latest commit: **205a142d ci: run Council Reality contract on target branch pushes (#8)**
+- HEAD: **0d7946c4**
+- Full HEAD: **0d7946c4387c3a368c48aea964e3a7726982b180**
+- Latest commit: **0d7946c4 ci: rerun Council Reality continuation workflow**
 - Working tree at inspection: **MODIFIED**
 
 > Repository metadata is a generation-time snapshot.
