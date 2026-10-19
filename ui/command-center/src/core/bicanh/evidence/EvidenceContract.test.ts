@@ -5,7 +5,7 @@ import {
   EVIDENCE_SOURCE_KINDS,
   deriveEvidenceStatus,
   isEvidenceBundleComplete,
-} from './EvidenceContract';
+} from './EvidenceContract.js';
 
 describe('MCK-BI-CANH-EVIDENCE-001 Evidence Contract', () => {
   it('defines the extensible source vocabulary', () => {

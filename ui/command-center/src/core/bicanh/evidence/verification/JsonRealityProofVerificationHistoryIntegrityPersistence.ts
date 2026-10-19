@@ -1,7 +1,7 @@
 import type {
   RealityProofVerificationHistoryIntegrityPersistence,
   RealityProofVerificationHistoryIntegrityPersistenceRecord,
-} from "./RealityProofVerificationHistoryIntegrityPersistenceContract";
+} from "./RealityProofVerificationHistoryIntegrityPersistenceContract.js";
 
 const KIND =
   "REALITY_PROOF_VERIFICATION_HISTORY_INTEGRITY_PERSISTED";

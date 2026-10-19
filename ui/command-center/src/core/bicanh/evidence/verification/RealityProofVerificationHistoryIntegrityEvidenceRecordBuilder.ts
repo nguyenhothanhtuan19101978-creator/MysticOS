@@ -1,11 +1,11 @@
 import type {
   RealityProofVerificationHistoryIntegrityContinuityResult,
-} from "./RealityProofVerificationHistoryIntegrityContinuityContract";
+} from "./RealityProofVerificationHistoryIntegrityContinuityContract.js";
 
 import type {
   RealityProofVerificationHistoryIntegrityEvidenceRecord,
   RealityProofVerificationHistoryIntegrityEvidenceRecordBuilder,
-} from "./RealityProofVerificationHistoryIntegrityEvidenceRecordContract";
+} from "./RealityProofVerificationHistoryIntegrityEvidenceRecordContract.js";
 
 export class DefaultRealityProofVerificationHistoryIntegrityEvidenceRecordBuilder
   implements RealityProofVerificationHistoryIntegrityEvidenceRecordBuilder

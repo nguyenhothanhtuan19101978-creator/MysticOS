@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MysticEyesScreenshotAdapter } from "./MysticEyesScreenshotAdapter";
+import { MysticEyesScreenshotAdapter } from "./MysticEyesScreenshotAdapter.js";
 
 describe("MysticEyesScreenshotAdapter", () => {
   it("delegates screenshot capture to Mystic Eyes", async () => {

@@ -1,242 +1,93 @@
-import {
- memoryStore
-}
-from "../MemoryStore";
+import { memoryStore } from "../MemoryStore";
 
+import type { MemoryRecord } from "../MemoryRecord";
 
-import type {
- MemoryRecord
-}
-from "../MemoryRecord";
+import { MemoryImportanceScorer } from "./MemoryImportanceScorer";
 
+import { ContextAnalyzer } from "../semantic/ContextAnalyzer";
 
-import {
- MemoryImportanceScorer
-}
-from "./MemoryImportanceScorer";
+import { SemanticMatcher } from "../semantic/SemanticMatcher";
 
-
-import {
- ContextAnalyzer
-}
-from "../semantic/ContextAnalyzer";
-
-
-import {
- SemanticMatcher
-}
-from "../semantic/SemanticMatcher";
-
-
-import {
- RecallStrategy
-}
-from "../semantic/RecallStrategy";
-
-
+import { RecallStrategy } from "../semantic/RecallStrategy";
 
 export class MemoryRecallEngine {
+  private importanceScorer = new MemoryImportanceScorer();
 
+  private contextAnalyzer = new ContextAnalyzer();
 
+  private semanticMatcher = new SemanticMatcher();
 
- private importanceScorer =
-  new MemoryImportanceScorer();
+  private recallStrategy = new RecallStrategy();
 
+  recall(
+    agentId: string,
 
+    query?: string,
 
- private contextAnalyzer =
-  new ContextAnalyzer();
+    semantic: boolean = true,
+  ): MemoryRecord[] {
+    const memories = memoryStore.getByAgent(agentId);
 
+    if (memories.length === 0) {
+      return [];
+    }
 
-
- private semanticMatcher =
-  new SemanticMatcher();
-
-
-
- private recallStrategy =
-  new RecallStrategy();
-
-
-
-
- recall(
-
-  agentId:string,
-
-  query?:string,
-
-  semantic:boolean = true
-
- ):MemoryRecord[] {
-
-
-
-  let memories =
-
-   memoryStore
-   .getByAgent(
-    agentId
-   );
-
-
-
-  if(
-   memories.length === 0
-  ){
-
-   return [];
-
-  }
-
-
-
-
-  /*
+    /*
    Legacy keyword mode
 
    giữ tương thích
   */
 
-  if(
-   query &&
-   !semantic
-  ){
+    if (query && !semantic) {
+      return memories
 
-   return memories
+        .filter((memory) =>
+          JSON.stringify(memory.content)
+            .toLowerCase()
+            .includes(query.toLowerCase()),
+        )
 
-    .filter(
+        .map((memory) => ({
+          ...memory,
 
-     memory =>
+          importance: this.importanceScorer.score(memory),
+        }))
 
-      JSON.stringify(
-       memory.content
-      )
-      .toLowerCase()
-      .includes(
-       query.toLowerCase()
-      )
+        .sort((a, b) => b.importance - a.importance);
+    }
 
-    )
-
-    .map(
-
-     memory => ({
-
-      ...memory,
-
-      importance:
-
-       this.importanceScorer
-       .score(
-        memory
-       )
-
-     })
-
-    )
-
-    .sort(
-
-     (a,b)=>
-
-      b.importance -
-      a.importance
-
-    );
-
-  }
-
-
-
-
-  /*
+    /*
     Semantic Recall Mode
   */
 
+    const context = this.contextAnalyzer.analyze(query || "");
 
-  const context =
+    const scores = new Map<string, number>();
 
-   this.contextAnalyzer
-   .analyze(
+    for (const memory of memories) {
+      const score = this.semanticMatcher.match(
+        memory,
 
-    query || ""
+        context.keywords,
+      );
 
-   );
+      scores.set(
+        memory.id,
 
+        score,
+      );
+    }
 
+    const enrichedMemories = memories.map((memory) => ({
+      ...memory,
 
-  const scores =
-   new Map<string,number>();
+      importance: this.importanceScorer.score(memory),
+    }));
 
+    return this.recallStrategy.rank(
+      enrichedMemories,
 
-
-  for(
-   const memory of memories
-  ){
-
-
-   const score =
-
-    this.semanticMatcher
-    .match(
-
-     memory,
-
-     context.keywords
-
+      scores,
     );
-
-
-   scores.set(
-
-    memory.id,
-
-    score
-
-   );
-
-
   }
-
-
-
-
-  const enrichedMemories =
-
-   memories.map(
-
-    memory => ({
-
-     ...memory,
-
-     importance:
-
-      this.importanceScorer
-      .score(
-       memory
-      )
-
-    })
-
-   );
-
-
-
-
-
-  return this.recallStrategy
-   .rank(
-
-    enrichedMemories,
-
-    scores
-
-   );
-
-
- }
-
-
-
 }

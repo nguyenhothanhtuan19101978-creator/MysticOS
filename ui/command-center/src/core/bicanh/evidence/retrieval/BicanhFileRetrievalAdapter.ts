@@ -1,12 +1,12 @@
 import type {
   BicanhFileRetrievalRequest,
   BicanhFileContentEvidence,
-} from "./BicanhFileRetrievalContract";
+} from "./BicanhFileRetrievalContract.js";
 
 
 import {
   DefaultBicanhRuntimeFileReader,
-} from "./BicanhRuntimeFileReader";
+} from "./BicanhRuntimeFileReader.js";
 
 
 export class BicanhFileRetrievalAdapter {

@@ -1,7 +1,7 @@
 import type {
   CouncilBicanhEvidenceResourceCatalog,
   CouncilBicanhEvidenceResourceRecord,
-} from "./CouncilBicanhEvidenceResourceCatalogContract";
+} from "./CouncilBicanhEvidenceResourceCatalogContract.js";
 
 export class NodeCouncilBicanhEvidenceResourceCatalog
   implements CouncilBicanhEvidenceResourceCatalog

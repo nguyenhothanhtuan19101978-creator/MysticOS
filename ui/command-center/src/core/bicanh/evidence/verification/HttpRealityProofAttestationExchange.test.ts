@@ -1,0 +1,169 @@
+import { describe, expect, it, vi } from "vitest";
+import { HttpRealityProofAttestationExchange } from "./HttpRealityProofAttestationExchange.js";
+
+const BASE_URL = "http://127.0.0.1:5174/__mysticos/reality-proof";
+const TOKEN = "server-only-test-token-".repeat(2);
+
+function jsonResponse(value: unknown, status: number): Response {
+  return new Response(JSON.stringify(value), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
+const challenge = {
+  kind: "MYSTICOS_REALITY_PROOF_CHALLENGE",
+  version: 1,
+  nonce: "fresh-single-use-challenge",
+  targetUrl: "https://mysticos.example.test/",
+  expiresAt: "2026-10-12T10:00:30.000Z",
+};
+
+const attestedResult = {
+  artifact: {
+    kind: "BROWSER_REALITY_PROOF_ARTIFACT",
+    version: "1.0",
+    url: challenge.targetUrl,
+  },
+  attestation: {
+    payload: {
+      kind: "MYSTICOS_REALITY_PROOF_ATTESTATION",
+      version: 1,
+      nonce: challenge.nonce,
+      targetUrl: challenge.targetUrl,
+      capturedAt: "2026-10-12T10:00:00.000Z",
+      artifactDigest: "a".repeat(64),
+      verifierVersion: "test-verifier/1",
+    },
+    signature: "test-signature",
+  },
+};
+
+describe("HttpRealityProofAttestationExchange", () => {
+  it("posts to the fixed challenge route with no-store and server-side bearer auth", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(challenge, 201));
+    const exchange = new HttpRealityProofAttestationExchange({
+      baseUrl: BASE_URL,
+      accessToken: TOKEN,
+      fetchImpl,
+    });
+
+    await expect(exchange.issueChallenge()).resolves.toEqual(challenge);
+
+    const [requestedUrl, init] = fetchImpl.mock.calls[0];
+    expect(String(requestedUrl)).toBe(`${BASE_URL}/challenge`);
+    expect(init?.method).toBe("POST");
+    expect(init?.redirect).toBe("error");
+    expect(init?.cache).toBe("no-store");
+    expect(new Headers(init?.headers).get("authorization")).toBe(
+      `Bearer ${TOKEN}`,
+    );
+    expect(new Headers(init?.headers).get("cache-control")).toBe("no-store");
+    expect(init?.body).toBeUndefined();
+  });
+
+  it("posts only the supplied nonce to the fixed attest route", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse(attestedResult, 200));
+    const exchange = new HttpRealityProofAttestationExchange({
+      baseUrl: BASE_URL,
+      accessToken: TOKEN,
+      fetchImpl,
+    });
+
+    await expect(exchange.captureAndAttest(challenge.nonce)).resolves.toEqual(
+      attestedResult,
+    );
+
+    const [requestedUrl, init] = fetchImpl.mock.calls[0];
+    expect(String(requestedUrl)).toBe(`${BASE_URL}/attest`);
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ nonce: challenge.nonce });
+    expect(new Headers(init?.headers).get("content-type")).toBe(
+      "application/json",
+    );
+  });
+
+  it("rejects non-loopback HTTP endpoints to avoid sending the token in cleartext", () => {
+    expect(
+      () =>
+        new HttpRealityProofAttestationExchange({
+          baseUrl: "http://verifier.example.test/__mysticos/reality-proof",
+          accessToken: TOKEN,
+          fetchImpl: fetch,
+        }),
+    ).toThrow("Remote Reality Proof verifier endpoints require HTTPS");
+  });
+
+  it("requires the fixed endpoint path, no URL credentials, and a sufficiently long token", () => {
+    expect(
+      () =>
+        new HttpRealityProofAttestationExchange({
+          baseUrl:
+            "https://user:password@verifier.example.test/__mysticos/reality-proof",
+          accessToken: TOKEN,
+          fetchImpl: fetch,
+        }),
+    ).toThrow(
+      "Reality Proof verifier URL must use the fixed verifier endpoint",
+    );
+
+    expect(
+      () =>
+        new HttpRealityProofAttestationExchange({
+          baseUrl: "https://verifier.example.test/other",
+          accessToken: TOKEN,
+          fetchImpl: fetch,
+        }),
+    ).toThrow(
+      "Reality Proof verifier URL must use the fixed verifier endpoint",
+    );
+
+    expect(
+      () =>
+        new HttpRealityProofAttestationExchange({
+          baseUrl: BASE_URL,
+          accessToken: "too-short",
+          fetchImpl: fetch,
+        }),
+    ).toThrow(
+      "Reality Proof verifier access token must be at least 32 characters",
+    );
+  });
+
+  it("rejects malformed challenge responses", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse({ ...challenge, nonce: "" }, 201));
+    const exchange = new HttpRealityProofAttestationExchange({
+      baseUrl: BASE_URL,
+      accessToken: TOKEN,
+      fetchImpl,
+    });
+
+    await expect(exchange.issueChallenge()).rejects.toThrow(
+      "Reality Proof verifier returned an invalid challenge",
+    );
+  });
+
+  it("rejects unexpected HTTP status without exposing the remote response body", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response("private-server-error-details", {
+        status: 500,
+        headers: { "Content-Type": "text/plain" },
+      }),
+    );
+    const exchange = new HttpRealityProofAttestationExchange({
+      baseUrl: BASE_URL,
+      accessToken: TOKEN,
+      fetchImpl,
+    });
+
+    await expect(exchange.issueChallenge()).rejects.toThrow(
+      "Reality Proof verifier request returned HTTP 500",
+    );
+  });
+});

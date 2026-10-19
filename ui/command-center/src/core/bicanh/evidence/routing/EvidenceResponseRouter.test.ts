@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { EvidenceResponseRouter }
-from "./EvidenceResponseRouter";
+from "./EvidenceResponseRouter.js";
 
 
 describe(

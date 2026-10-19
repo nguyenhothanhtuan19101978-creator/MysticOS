@@ -4,145 +4,87 @@
  * Family A � Founder-gated Council learning.
  */
 
-import {
-    FounderDecisionQueue,
-} from "../decision/FounderDecisionQueue";
+import { FounderDecisionQueue } from "../decision/FounderDecisionQueue";
 
-import {
-    ConstitutionApprovalWorkflow,
-} from "../constitution/ConstitutionApprovalWorkflow";
+import { ConstitutionApprovalWorkflow } from "../constitution/ConstitutionApprovalWorkflow";
 
-import {
-    ProposalStorage,
-} from "./ProposalStorage";
+import { ProposalStorage } from "./ProposalStorage";
 
-import type {
-    LearningProposalDocument,
-} from "./LearningProposal";
+import type { LearningProposalDocument } from "./LearningProposal";
 
 export class FounderLearningApproval {
-    private readonly decisions =
-        new FounderDecisionQueue();
+  private readonly decisions: FounderDecisionQueue;
 
-    private readonly workflow =
-        new ConstitutionApprovalWorkflow();
+  private readonly workflow = new ConstitutionApprovalWorkflow();
 
-    private readonly storage =
-        new ProposalStorage();
+  private readonly storage = new ProposalStorage();
 
-    submit(
-        proposalFile: string,
-        document: LearningProposalDocument,
-    ) {
-        const pending =
-            this.workflow.submit(
-                {
-                    id: document.id,
-                },
-                {
-                    learning:
-                        document.proposal,
-                },
-            );
+  constructor(decisionLedgerPath?: string) {
+    this.decisions = new FounderDecisionQueue(decisionLedgerPath);
+  }
 
-        return this.decisions.add({
-            type:
-                "LEARNING_PROPOSAL",
+  submit(proposalFile: string, document: LearningProposalDocument) {
+    const pending = this.workflow.submit(
+      {
+        id: document.id,
+      },
+      {
+        learning: document.proposal,
+      },
+    );
 
-            proposalFile,
+    return this.decisions.add({
+      type: "LEARNING_PROPOSAL",
 
-            proposal:
-                document,
+      proposalFile,
 
-            founderApproval:
-                pending,
-        });
+      proposal: document,
+
+      founderApproval: pending,
+    });
+  }
+
+  approve(decisionId: string) {
+    const request = this.decisions.approve(decisionId);
+
+    const proposalFile = request.recommendation?.proposalFile;
+
+    if (typeof proposalFile !== "string") {
+      throw new Error(`Learning decision has no proposal file: ${decisionId}`);
     }
 
-    approve(
-        decisionId: string,
-    ) {
-        const request =
-            this.decisions.approve(
-                decisionId,
-            );
+    const approval = this.workflow.approve(
+      request.recommendation.founderApproval,
+    );
 
-        const proposalFile =
-            request.recommendation
-                ?.proposalFile;
+    return this.storage.updateDecision(proposalFile, "APPROVED", {
+      decision: "APPROVED",
 
-        if (
-            typeof proposalFile !==
-            "string"
-        ) {
-            throw new Error(
-                `Learning decision has no proposal file: ${decisionId}`,
-            );
-        }
+      decidedBy: "FOUNDER",
 
-        const approval =
-            this.workflow.approve(
-                request.recommendation
-                    .founderApproval,
-            );
+      decidedAt: approval.timestamp,
+    });
+  }
 
-                return this.storage.updateDecision(
-            proposalFile,
-            "APPROVED",
-            {
-                decision:
-                    "APPROVED",
+  reject(decisionId: string) {
+    const request = this.decisions.reject(decisionId);
 
-                decidedBy:
-                    "FOUNDER",
+    const proposalFile = request.recommendation?.proposalFile;
 
-                decidedAt:
-                    approval.timestamp,
-            },
-        );
+    if (typeof proposalFile !== "string") {
+      throw new Error(`Learning decision has no proposal file: ${decisionId}`);
     }
 
-    reject(
-        decisionId: string,
-    ) {
-        const request =
-            this.decisions.reject(
-                decisionId,
-            );
+    const rejection = this.workflow.reject(
+      request.recommendation.founderApproval,
+    );
 
-        const proposalFile =
-            request.recommendation
-                ?.proposalFile;
+    return this.storage.updateDecision(proposalFile, "REJECTED", {
+      decision: "REJECTED",
 
-        if (
-            typeof proposalFile !==
-            "string"
-        ) {
-            throw new Error(
-                `Learning decision has no proposal file: ${decisionId}`,
-            );
-        }
+      decidedBy: "FOUNDER",
 
-        const rejection =
-            this.workflow.reject(
-                request.recommendation
-                    .founderApproval,
-            );
-
-        return this.storage.updateDecision(
-            proposalFile,
-            "REJECTED",
-            {
-                decision:
-                    "REJECTED",
-
-                decidedBy:
-                    "FOUNDER",
-
-                decidedAt:
-                    rejection.timestamp,
-            },
-        );
-    }
+      decidedAt: rejection.timestamp,
+    });
+  }
 }
-

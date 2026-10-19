@@ -1,18 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { DefaultBrowserRealityProofArtifactBuilder } from "../artifact/BrowserRealityProofArtifactBuilder";
+import { DefaultBrowserRealityProofArtifactBuilder } from "../artifact/BrowserRealityProofArtifactBuilder.js";
 
-import {
-  createBrowserRealityProofArtifactFixture,
-} from "../artifact/testing/createBrowserRealityProofFixture";
+import { createBrowserRealityProofArtifactFixture } from "../artifact/testing/createBrowserRealityProofFixture.js";
 
-import {
-  Sha256BrowserRealityProofIntegrityVerifier,
-} from "./Sha256BrowserRealityProofIntegrityVerifier";
+import { Sha256BrowserRealityProofIntegrityVerifier } from "./Sha256BrowserRealityProofIntegrityVerifier.js";
 
 function createArtifact() {
-  const builder =
-    new DefaultBrowserRealityProofArtifactBuilder();
+  const builder = new DefaultBrowserRealityProofArtifactBuilder();
 
   return builder.build(
     createBrowserRealityProofArtifactFixture({
@@ -39,96 +34,76 @@ function createArtifact() {
   );
 }
 
-describe(
-  "Sha256BrowserRealityProofIntegrityVerifier",
-  () => {
-    it("creates a deterministic SHA-256 fingerprint", () => {
-      const verifier =
-        new Sha256BrowserRealityProofIntegrityVerifier();
+describe("Sha256BrowserRealityProofIntegrityVerifier", () => {
+  it("creates a deterministic SHA-256 fingerprint", () => {
+    const verifier = new Sha256BrowserRealityProofIntegrityVerifier();
 
-      const artifact = createArtifact();
+    const artifact = createArtifact();
 
-      const first =
-        verifier.fingerprint(artifact);
+    const first = verifier.fingerprint(artifact);
 
-      const second =
-        verifier.fingerprint(artifact);
+    const second = verifier.fingerprint(artifact);
 
-      expect(first.algorithm).toBe(
-        "SHA-256",
-      );
+    expect(first.algorithm).toBe("SHA-256");
 
-      expect(first.fingerprint).toBe(
-        second.fingerprint,
-      );
+    expect(first.fingerprint).toBe(second.fingerprint);
 
-      expect(first.fingerprint).toMatch(
-        /^[a-f0-9]{64}$/,
-      );
-    });
+    expect(first.fingerprint).toMatch(/^[a-f0-9]{64}$/);
+  });
 
-    it("accepts an unchanged proof artifact", () => {
-      const verifier =
-        new Sha256BrowserRealityProofIntegrityVerifier();
+  it("accepts an unchanged proof artifact", () => {
+    const verifier = new Sha256BrowserRealityProofIntegrityVerifier();
 
-      const artifact = createArtifact();
+    const artifact = createArtifact();
 
-      const integrity =
-        verifier.fingerprint(artifact);
+    const integrity = verifier.fingerprint(artifact);
 
-      expect(
-        verifier.verify(
-          artifact,
-          integrity,
-        ),
-      ).toBe(true);
-    });
+    expect(verifier.verify(artifact, integrity)).toBe(true);
+  });
 
-    it("detects a tampered proof artifact", () => {
-      const verifier =
-        new Sha256BrowserRealityProofIntegrityVerifier();
+  it("detects a tampered proof artifact", () => {
+    const verifier = new Sha256BrowserRealityProofIntegrityVerifier();
 
-      const artifact = createArtifact();
+    const artifact = createArtifact();
 
-      const integrity =
-        verifier.fingerprint(artifact);
+    const integrity = verifier.fingerprint(artifact);
 
-      const tamperedArtifact = {
-        ...artifact,
-        title: "TAMPERED_REALITY",
-      };
+    const tamperedArtifact = {
+      ...artifact,
+      title: "TAMPERED_REALITY",
+    };
 
-      expect(
-        verifier.verify(
-          tamperedArtifact,
-          integrity,
-        ),
-      ).toBe(false);
-    });
+    expect(verifier.verify(tamperedArtifact, integrity)).toBe(false);
+  });
 
-    it("detects tampered proof content", () => {
-      const verifier =
-        new Sha256BrowserRealityProofIntegrityVerifier();
+  it("treats capture IDs and timestamps as per-capture artifact content", () => {
+    const verifier = new Sha256BrowserRealityProofIntegrityVerifier();
+    const original = createArtifact();
+    const integrity = verifier.fingerprint(original);
+    const nextCapture = {
+      ...original,
+      proofId: "MCK-BI-CANH-EVIDENCE-008",
+      capturedAt: "2026-10-12T11:00:00.000Z",
+    };
 
-      const artifact = createArtifact();
+    expect(verifier.verify(nextCapture, integrity)).toBe(false);
+  });
 
-      const integrity =
-        verifier.fingerprint(artifact);
+  it("detects tampered proof content", () => {
+    const verifier = new Sha256BrowserRealityProofIntegrityVerifier();
 
-      const tamperedArtifact = {
-        ...artifact,
-        content: {
-          ...artifact.content,
-          visibleText: "TAMPERED_REALITY",
-        },
-      };
+    const artifact = createArtifact();
 
-      expect(
-        verifier.verify(
-          tamperedArtifact,
-          integrity,
-        ),
-      ).toBe(false);
-    });
-  },
-);
+    const integrity = verifier.fingerprint(artifact);
+
+    const tamperedArtifact = {
+      ...artifact,
+      content: {
+        ...artifact.content,
+        visibleText: "TAMPERED_REALITY",
+      },
+    };
+
+    expect(verifier.verify(tamperedArtifact, integrity)).toBe(false);
+  });
+});

@@ -1,12 +1,12 @@
-﻿import { createHash } from "node:crypto";
+import { createHash } from "node:crypto";
 
 import type {
 BrowserRealityProofArtifact,
-} from "../artifact/BrowserRealityProofArtifactContract";
+} from "../artifact/BrowserRealityProofArtifactContract.js";
 import type {
 BrowserRealityProofFingerprint,
 BrowserRealityProofFingerprintAuthority,
-} from "./BrowserRealityProofFingerprintContract";
+} from "./BrowserRealityProofFingerprintContract.js";
 
 export class Sha256BrowserRealityProofFingerprint
 implements BrowserRealityProofFingerprintAuthority

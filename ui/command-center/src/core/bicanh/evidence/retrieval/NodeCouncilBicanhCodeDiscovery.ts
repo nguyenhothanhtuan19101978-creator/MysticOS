@@ -12,7 +12,7 @@ import {
 import type {
   CouncilBicanhCodeDiscoveryRequest,
   CouncilBicanhCodeDiscoveryResponse,
-} from "./CouncilBicanhCodeDiscoveryContract";
+} from "./CouncilBicanhCodeDiscoveryContract.js";
 
 
 const SOURCE_EXTENSIONS = new Set([

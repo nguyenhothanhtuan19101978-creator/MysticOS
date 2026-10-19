@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { BrowserScreenshotRealityInterpreter } from "../interpretation/BrowserScreenshotRealityInterpreter";
-import { BrowserScreenshotRealityObserver } from "../observation/BrowserScreenshotRealityObserver";
-import { BrowserRealityEvidenceAssembler } from "../assembly/BrowserRealityEvidenceAssembler";
-import { BrowserRealityEvidenceConsumer } from "../consumer/BrowserRealityEvidenceConsumer";
+import { BrowserScreenshotRealityInterpreter } from "../interpretation/BrowserScreenshotRealityInterpreter.js";
+import { BrowserScreenshotRealityObserver } from "../observation/BrowserScreenshotRealityObserver.js";
+import { BrowserRealityEvidenceAssembler } from "../assembly/BrowserRealityEvidenceAssembler.js";
+import { BrowserRealityEvidenceConsumer } from "../consumer/BrowserRealityEvidenceConsumer.js";
 
 describe("RealBrowserEvidenceChain", () => {
   it("proves the complete real-browser evidence chain", () => {

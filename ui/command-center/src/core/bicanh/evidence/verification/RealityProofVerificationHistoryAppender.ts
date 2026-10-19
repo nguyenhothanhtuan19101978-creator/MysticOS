@@ -2,7 +2,7 @@ import type {
   RealityProofVerificationHistory,
   RealityProofVerificationHistoryAppender,
   RealityProofVerificationHistoryEntry,
-} from "./RealityProofVerificationHistoryContract";
+} from "./RealityProofVerificationHistoryContract.js";
 
 export class DefaultRealityProofVerificationHistoryAppender
   implements RealityProofVerificationHistoryAppender

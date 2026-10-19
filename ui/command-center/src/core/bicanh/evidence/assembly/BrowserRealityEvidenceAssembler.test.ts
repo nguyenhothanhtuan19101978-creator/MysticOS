@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BrowserRealityEvidenceAssembler } from "./BrowserRealityEvidenceAssembler";
+import { BrowserRealityEvidenceAssembler } from "./BrowserRealityEvidenceAssembler.js";
 
 describe("BrowserRealityEvidenceAssembler", () => {
   const assembler = new BrowserRealityEvidenceAssembler();

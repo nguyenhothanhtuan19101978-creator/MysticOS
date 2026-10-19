@@ -1,7 +1,7 @@
 import type {
   ScreenshotCaptureProvider,
   ScreenshotEvidence,
-} from "./ScreenshotEvidenceContract";
+} from "./ScreenshotEvidenceContract.js";
 
 export interface BrowserScreenshotEvidenceSourceOptions {
   readonly capture: ScreenshotCaptureProvider;

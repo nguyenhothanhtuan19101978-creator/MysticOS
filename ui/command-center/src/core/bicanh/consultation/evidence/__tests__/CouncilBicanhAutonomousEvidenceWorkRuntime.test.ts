@@ -34,6 +34,7 @@ import type {
   DurableRealityProofVerification,
 } from "../../../evidence/verification/DurableRealityProofVerificationContract";
 
+
 const createVerifiedRealityProof =
   (): DurableRealityProofVerification => ({
     kind: "DURABLE_REALITY_PROOF_VERIFICATION",
@@ -44,8 +45,13 @@ const createVerifiedRealityProof =
     fingerprint: "test-reality-proof-fingerprint",
     expectedFingerprint: "test-reality-proof-fingerprint",
     verifiedAt: new Date().toISOString(),
-    reasons: ["TEST_REALITY_PROOF_VERIFIED"],
+    reasons: [
+      "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+      "TEST_REALITY_PROOF_VERIFIED",
+    ],
   });
+
+
 
 const createTestRuntime =
   (): CouncilBicanhAutonomousEvidenceWorkRuntime => {

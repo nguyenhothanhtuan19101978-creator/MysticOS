@@ -174,3 +174,20 @@ Hệ thống mặc định:
   information without explicit authorization.
 - Preserve these records during documentation, verification, staging, and
   repository maintenance.
+
+## Continuity Bootstrap
+
+- At the start of MysticOS work, read docs/continuity/MYSTICOS_HANDOFF.md
+  and this protocol before asking the Founder to repeat established context.
+- Run npm run continuity:bootstrap from ui/command-center when a local checkout
+  is available. Use its output to confirm repository, branch, HEAD, working tree,
+  remotes, and canonical project records.
+- Treat the handoff as durable project memory, not as proof that an old branch,
+  commit, or test result is current.
+- The bootstrap is read-only by default. It must not stage, commit, push, reset,
+  clean, or modify project files. Fetch is opt-in.
+- Before ending a work session, update the handoff with evidence-backed state,
+  unresolved risks, preservation warnings, and the next action.
+- A repository script cannot automatically launch from every new ChatGPT chat.
+  Never claim otherwise; use a stable startup instruction or an available
+  repository connector to load the canonical records.

@@ -1,6 +1,6 @@
 import type {
   BrowserRealityProofArtifactInput,
-} from "../BrowserRealityProofArtifactContract";
+} from "../BrowserRealityProofArtifactContract.js";
 
 export function createBrowserRealityProofArtifactFixture(
   overrides: Partial<BrowserRealityProofArtifactInput> = {},

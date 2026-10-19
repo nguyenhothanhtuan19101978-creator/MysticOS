@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DefaultRealityProofVerificationHistoryIntegrityRehydrator,
-} from "./RealityProofVerificationHistoryIntegrityRehydrator";
+} from "./RealityProofVerificationHistoryIntegrityRehydrator.js";
 
 describe(
   "DefaultRealityProofVerificationHistoryIntegrityRehydrator",

@@ -1,10 +1,10 @@
 import type {
   RealityProofVerificationHistoryIntegrityPersistenceRecord,
-} from "./RealityProofVerificationHistoryIntegrityPersistenceContract";
+} from "./RealityProofVerificationHistoryIntegrityPersistenceContract.js";
 
 import type {
   RealityProofVerificationHistoryIntegrityRehydrator,
-} from "./RealityProofVerificationHistoryIntegrityRehydrationContract";
+} from "./RealityProofVerificationHistoryIntegrityRehydrationContract.js";
 
 const KIND =
   "REALITY_PROOF_VERIFICATION_HISTORY_INTEGRITY_PERSISTED";

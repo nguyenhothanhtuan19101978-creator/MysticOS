@@ -1,6 +1,6 @@
 import type {
 BrowserRealityProofArtifact,
-} from "../artifact/BrowserRealityProofArtifactContract";
+} from "../artifact/BrowserRealityProofArtifactContract.js";
 
 export interface BrowserRealityProofFingerprint {
 readonly algorithm: "SHA-256";

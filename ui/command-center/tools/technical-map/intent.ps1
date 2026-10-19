@@ -1,28 +1,63 @@
+
 function Get-TechnicalMapIntentField {
     param(
         [string[]]$Lines,
         [string]$FieldName
     )
 
-    $Line = $Lines |
-        Where-Object {
-            $_ -match "^\s*-\s*$FieldName\s*:"
-        } |
-        Select-Object -First 1
+    $StartIndex = -1
+    $FieldPattern = "^\s*-\s*$([regex]::Escape($FieldName))\s*:\s*"
 
-    if (-not $Line) {
+    for ($Index = 0; $Index -lt $Lines.Count; $Index++) {
+        if ($Lines[$Index] -match $FieldPattern) {
+            $StartIndex = $Index
+            break
+        }
+    }
+
+    if ($StartIndex -lt 0) {
         return ""
     }
 
     $Value = (
-        $Line -replace "^\s*-\s*$FieldName\s*:\s*", ""
+        $Lines[$StartIndex] -replace $FieldPattern, ""
     ).Trim()
 
-    return (
-        $Value `
-            -replace "\*\*", "" `
-            -replace "`"", ""
-    ).Trim()
+    # Preserve the existing single-line field behavior.
+    if ($FieldName -ne "Statement") {
+        return (
+            $Value -replace "\*\*", "" -replace '"', ""
+        ).Trim()
+    }
+
+    # Statement is a Markdown block, not a single-line value.
+    $Parts = @()
+
+    if (-not [string]::IsNullOrWhiteSpace($Value)) {
+        $Parts += $Value
+    }
+
+    for (
+        $Index = $StartIndex + 1;
+        $Index -lt $Lines.Count;
+        $Index++
+    ) {
+        $Line = $Lines[$Index]
+
+        if ($Line -match '^\s*#{1,6}\s+') {
+            break
+        }
+
+        if (
+            $Line -match '^\s*-\s*(Status|ID|Priority|Statement|Desired Outcome)\s*:'
+        ) {
+            break
+        }
+
+        $Parts += $Line.Trim()
+    }
+
+    return ($Parts -join "`n").Trim()
 }
 
 function Get-TechnicalMapIntentState {
@@ -136,6 +171,18 @@ function Get-TechnicalMapIntentState {
 
             "SUPERSEDED" {
                 $State = "SUPERSEDED"
+            }
+
+            "DEFINED" {
+                $State = "DEFINED"
+
+                if (
+                    [string]::IsNullOrWhiteSpace($Statement)
+                ) {
+                    $Statement = (
+                        "Founder Intent is marked DEFINED but has no statement."
+                    )
+                }
             }
 
             default {

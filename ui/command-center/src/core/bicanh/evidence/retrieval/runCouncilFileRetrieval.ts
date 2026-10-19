@@ -4,7 +4,7 @@ import {
 
 import type {
   CouncilBicanhEvidenceRetrievalResponse,
-} from "./CouncilBicanhEvidenceRetrievalContract";
+} from "./CouncilBicanhEvidenceRetrievalContract.js";
 
 
 export async function runCouncilFileRetrieval(

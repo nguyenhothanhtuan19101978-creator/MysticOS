@@ -1,6 +1,6 @@
 import type {
   RealityProofVerificationHistoryIntegrityContinuityResult,
-} from "./RealityProofVerificationHistoryIntegrityContinuityContract";
+} from "./RealityProofVerificationHistoryIntegrityContinuityContract.js";
 
 export interface RealityProofVerificationHistoryIntegrityEvidenceRecord {
   readonly kind:

@@ -1,131 +1,79 @@
-import {
-  CouncilAutonomousEvidenceAcquisition,
-} from "./CouncilAutonomousEvidenceAcquisition";
+import { CouncilAutonomousEvidenceAcquisition } from "./CouncilAutonomousEvidenceAcquisition";
 
-
-import {
-  councilEvidenceAuthorityEvaluator,
-} from "./CouncilEvidenceAuthorityEvaluator";
-
+import { councilEvidenceAuthorityEvaluator } from "./CouncilEvidenceAuthorityEvaluator";
 
 import type {
   CouncilAutonomousEvidenceAcquisitionInput,
   CouncilAutonomousEvidenceAcquisitionResult,
 } from "./CouncilAutonomousEvidenceAcquisitionContract";
 
+import type { CouncilEvidenceAuthorityEvaluation } from "./CouncilEvidenceAuthorityEvaluatorContract";
 
-import type {
-  CouncilEvidenceAuthorityEvaluation,
-} from "./CouncilEvidenceAuthorityEvaluatorContract";
-
-
-import type {
-  SecurityContext,
-} from "../../../security/context/SecurityContextTypes";
-
+import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
 
 export interface CouncilAutonomousEvidenceDecisionBridgeInput {
+  readonly checkpoint: string;
 
-  readonly checkpoint:
-    string;
+  readonly workId: string;
 
-  readonly workId:
-    string;
+  readonly objective: string;
 
-  readonly objective:
-    string;
+  readonly question: string;
 
-  readonly question:
-    string;
+  readonly requester: string;
 
-  readonly requester:
-    string;
+  readonly resource?: string;
 
-  readonly resource?:
-    string;
+  readonly securityContext: SecurityContext;
 
-  readonly securityContext:
-    SecurityContext;
+  readonly evidenceAvailable?: boolean;
 
-  readonly evidenceAvailable?:
-    boolean;
-
-  readonly evidenceComplete?:
-    boolean;
-
+  readonly evidenceComplete?: boolean;
 }
-
 
 export interface CouncilAutonomousEvidenceDecisionBridgeResult {
+  readonly evidenceRequired: boolean;
 
-  readonly evidenceRequired:
-    boolean;
+  readonly acquisition: CouncilAutonomousEvidenceAcquisitionResult;
 
-  readonly acquisition:
-    CouncilAutonomousEvidenceAcquisitionResult;
+  readonly authority: CouncilEvidenceAuthorityEvaluation;
 
-  readonly authority:
-    CouncilEvidenceAuthorityEvaluation;
-
-  readonly decisionReady:
-    boolean;
-
+  readonly decisionReady: boolean;
 }
 
-
 export class CouncilAutonomousEvidenceDecisionBridge {
+  private readonly acquisition: CouncilAutonomousEvidenceAcquisition;
 
-
-  private readonly acquisition =
-    new CouncilAutonomousEvidenceAcquisition();
-
+  constructor(
+    acquisition: CouncilAutonomousEvidenceAcquisition = new CouncilAutonomousEvidenceAcquisition(),
+  ) {
+    this.acquisition = acquisition;
+  }
 
   async evaluate(
-    input:
-      CouncilAutonomousEvidenceDecisionBridgeInput,
-  ):
-    Promise<CouncilAutonomousEvidenceDecisionBridgeResult> {
+    input: CouncilAutonomousEvidenceDecisionBridgeInput,
+  ): Promise<CouncilAutonomousEvidenceDecisionBridgeResult> {
+    const acquisitionInput: CouncilAutonomousEvidenceAcquisitionInput = {
+      requester: input.requester,
 
+      checkpoint: input.checkpoint,
 
-    const acquisitionInput:
-      CouncilAutonomousEvidenceAcquisitionInput =
-    {
+      workId: input.workId,
 
-      requester:
-        input.requester,
+      objective: input.objective,
 
-      checkpoint:
-        input.checkpoint,
+      question: input.question,
 
-      workId:
-        input.workId,
+      resource: input.resource,
 
-      objective:
-        input.objective,
+      securityContext: input.securityContext,
 
-      question:
-        input.question,
+      evidenceAvailable: input.evidenceAvailable,
 
-      resource:
-        input.resource,
-
-      securityContext:
-        input.securityContext,
-
-      evidenceAvailable:
-        input.evidenceAvailable,
-
-      evidenceComplete:
-        input.evidenceComplete,
-
+      evidenceComplete: input.evidenceComplete,
     };
 
-
-    const acquisitionResult =
-      await this.acquisition.acquire(
-        acquisitionInput,
-      );
-
+    const acquisitionResult = await this.acquisition.acquire(acquisitionInput);
 
     /*
      * Authority must be evaluated from the actual
@@ -134,15 +82,11 @@ export class CouncilAutonomousEvidenceDecisionBridge {
      * Council must never infer authority merely
      * from the fact that acquisition completed.
      */
-    const authority =
-      councilEvidenceAuthorityEvaluator.evaluate(
-        acquisitionResult.bundle,
-      );
+    const authority = councilEvidenceAuthorityEvaluator.evaluate(
+      acquisitionResult.bundle,
+    );
 
-
-    const evidenceRequired =
-      acquisitionResult.need.needed;
-
+    const evidenceRequired = acquisitionResult.need.needed;
 
     /*
      * Authority comes exclusively from the evaluated
@@ -155,29 +99,19 @@ export class CouncilAutonomousEvidenceDecisionBridge {
      *
      * They must never self-authorize a Council decision.
      */
-    const decisionReady =
-      authority.authoritative
-      &&
-      authority.complete;
-
+    const decisionReady = authority.authoritative && authority.complete;
 
     return {
-
       evidenceRequired,
 
-      acquisition:
-        acquisitionResult,
+      acquisition: acquisitionResult,
 
       authority,
 
       decisionReady,
-
     };
-
   }
-
 }
-
 
 export const councilAutonomousEvidenceDecisionBridge =
   new CouncilAutonomousEvidenceDecisionBridge();

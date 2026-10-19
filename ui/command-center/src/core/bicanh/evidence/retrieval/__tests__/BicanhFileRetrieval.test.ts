@@ -8,7 +8,7 @@ import {
 
 import {
   BicanhFileRetrievalAdapter,
-} from "../BicanhFileRetrievalAdapter";
+} from "../BicanhFileRetrievalAdapter.js";
 
 
 describe(

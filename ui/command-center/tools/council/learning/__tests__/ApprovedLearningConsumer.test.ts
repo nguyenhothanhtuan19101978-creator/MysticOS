@@ -21,7 +21,7 @@ import {
 } from "../../../../src/core/council/work/CouncilWorkIntentSource";
 
 describe(
-    "Family A.1 — Approved Learning Consumer",
+    "Family A.1 â€” Approved Learning Consumer",
     () => {
         beforeEach(async () => {
             while (
@@ -124,6 +124,14 @@ describe(
                         published,
                     ).toBe(1);
 
+                    // Re-publishing while the original intent is still pending
+                    // must not enqueue a duplicate.
+                    const publishedAgain =
+                        consumer.publishApprovedLearning();
+
+                    expect(publishedAgain).toBe(0);
+                    expect(councilWorkIntentQueue.size()).toBe(1);
+
                     const intents = [];
 
                     while (true) {
@@ -171,6 +179,12 @@ describe(
                     expect(
                         councilWorkIntentQueue.size(),
                     ).toBe(0);
+
+                    // A consumed approval must not be republished on a later poll.
+                    expect(
+                        consumer.publishApprovedLearning(),
+                    ).toBe(0);
+                    expect(councilWorkIntentQueue.size()).toBe(0);
                 } finally {
                     if (
                         fs.existsSync(

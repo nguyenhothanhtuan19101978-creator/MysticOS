@@ -1,26 +1,26 @@
 import type {
   SecurityContext,
-} from "../../../security/context/SecurityContextTypes";
+} from "../../../security/context/SecurityContextTypes.js";
 
 import type {
   CouncilBicanhEvidenceContentResponse,
-} from "../../consultation/evidence/CouncilBicanhEvidenceContentContract";
+} from "../../consultation/evidence/CouncilBicanhEvidenceContentContract.js";
 
 import type {
   CouncilBicanhEvidenceRuntimeResponse,
-} from "../../consultation/evidence/CouncilBicanhEvidenceRuntimeContract";
+} from "../../consultation/evidence/CouncilBicanhEvidenceRuntimeContract.js";
 
 import type {
   CouncilBicanhEvidenceRetrievalResponse,
-} from "../retrieval/CouncilBicanhEvidenceRetrievalContract";
+} from "../retrieval/CouncilBicanhEvidenceRetrievalContract.js";
 
 import type {
   CouncilBicanhCodeEvidence,
-} from "../retrieval/CouncilBicanhCodeEvidenceContract";
+} from "../retrieval/CouncilBicanhCodeEvidenceContract.js";
 
 import type {
   DurableRealityProofVerification,
-} from "../verification/DurableRealityProofVerificationContract";
+} from "../verification/DurableRealityProofVerificationContract.js";
 
 export interface CouncilBicanhEvidenceBundleRequest {
   readonly requester: string;

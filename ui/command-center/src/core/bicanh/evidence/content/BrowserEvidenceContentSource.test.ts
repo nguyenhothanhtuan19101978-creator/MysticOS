@@ -1,5 +1,5 @@
-﻿import { describe, expect, it } from "vitest";
-import { BrowserEvidenceContentSource } from "./BrowserEvidenceContentSource";
+import { describe, expect, it } from "vitest";
+import { BrowserEvidenceContentSource } from "./BrowserEvidenceContentSource.js";
 
 describe("BrowserEvidenceContentSource", () => {
   it("captures visible semantic content", () => {

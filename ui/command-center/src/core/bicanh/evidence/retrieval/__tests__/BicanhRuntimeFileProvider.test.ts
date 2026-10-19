@@ -7,7 +7,7 @@ import {
 
 import {
  DefaultBicanhRuntimeFileProvider,
-} from "../BicanhRuntimeFileProvider";
+} from "../BicanhRuntimeFileProvider.js";
 
 
 describe(

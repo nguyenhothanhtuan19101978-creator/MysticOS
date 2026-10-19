@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import viteConfig from "../../../../../../vite.config";
-import { bootCommunication } from "../../../../../../src/core/kernel/boot/bootCommunication";
+import { bootCommunication } from "../../../../../../src/core/kernel/boot/bootCommunication.js";
 
 describe("BootCommunication + two Vite + Playwright", () => {
   it("creates a Playwright page after bootCommunication", async () => {

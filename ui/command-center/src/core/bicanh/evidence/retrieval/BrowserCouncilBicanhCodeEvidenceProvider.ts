@@ -1,10 +1,10 @@
 import type {
   CouncilBicanhCodeEvidence,
-} from "./CouncilBicanhCodeEvidenceContract";
+} from "./CouncilBicanhCodeEvidenceContract.js";
 
 import type {
   CouncilBicanhCodeEvidenceProvider,
-} from "./CouncilBicanhCodeEvidenceProvider";
+} from "./CouncilBicanhCodeEvidenceProvider.js";
 
 export class BrowserCouncilBicanhCodeEvidenceProvider
   implements CouncilBicanhCodeEvidenceProvider {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DefaultRealityProofVerificationContinuityVerifier,
-} from "./RealityProofVerificationContinuityVerifier";
+} from "./RealityProofVerificationContinuityVerifier.js";
 
 describe(
   "DefaultRealityProofVerificationContinuityVerifier",

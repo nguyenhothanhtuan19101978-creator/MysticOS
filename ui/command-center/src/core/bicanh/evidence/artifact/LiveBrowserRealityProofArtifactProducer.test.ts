@@ -2,9 +2,7 @@ import { createServer, type Server } from "node:http";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import {
-  LiveBrowserRealityProofArtifactProducer,
-} from "./BrowserRealityProofArtifactProducer";
+import { LiveBrowserRealityProofArtifactProducer } from "./BrowserRealityProofArtifactProducer.js";
 
 let server: Server | undefined;
 
@@ -16,7 +14,7 @@ async function startEvidenceServer(): Promise<string> {
 
     response.end(
       "<!doctype html><html><head><title>MysticOS Browser Reality</title></head>" +
-      "<body><main><h1>COUNCIL_REAL_BROWSER_EVIDENCE_001</h1><p>Authoritative browser reality evidence.</p></main></body></html>",
+        "<body><main><h1>COUNCIL_REAL_BROWSER_EVIDENCE_001</h1><p>Authoritative browser reality evidence.</p></main></body></html>",
     );
   });
 
@@ -55,17 +53,14 @@ describe("LiveBrowserRealityProofArtifactProducer", () => {
   it("produces browser reality through an owned runtime without CDP", async () => {
     const targetUrl = await startEvidenceServer();
 
-    const producer =
-      new LiveBrowserRealityProofArtifactProducer({
-        targetUrl,
-      });
+    const producer = new LiveBrowserRealityProofArtifactProducer({
+      targetUrl,
+      allowedTargetHosts: ["127.0.0.1"],
+    });
 
-    const artifact =
-      await producer.produce();
+    const artifact = await producer.produce();
 
-    expect(artifact.kind).toBe(
-      "BROWSER_REALITY_PROOF_ARTIFACT",
-    );
+    expect(artifact.kind).toBe("BROWSER_REALITY_PROOF_ARTIFACT");
 
     expect(artifact.version).toBe("1.0");
     expect(artifact.valid).toBe(true);
@@ -82,10 +77,8 @@ describe("LiveBrowserRealityProofArtifactProducer", () => {
     expect(artifact.proof.browserRealityReachable).toBe(true);
     expect(artifact.proof.evidenceAccepted).toBe(true);
 
-expect(
-  JSON.stringify(artifact),
-).toContain(
-  "COUNCIL_REAL_BROWSER_EVIDENCE_001",
-);
+    expect(JSON.stringify(artifact)).toContain(
+      "COUNCIL_REAL_BROWSER_EVIDENCE_001",
+    );
   }, 15000);
 });

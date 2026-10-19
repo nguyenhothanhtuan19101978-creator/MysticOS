@@ -2,7 +2,7 @@ import type {
   RealityProofVerificationContinuity,
   RealityProofVerificationContinuityInput,
   RealityProofVerificationContinuityVerifier,
-} from "./RealityProofVerificationContinuityContract";
+} from "./RealityProofVerificationContinuityContract.js";
 
 export class DefaultRealityProofVerificationContinuityVerifier
   implements RealityProofVerificationContinuityVerifier

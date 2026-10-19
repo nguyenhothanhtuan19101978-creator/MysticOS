@@ -13,95 +13,61 @@ import {
   stopViteE2ERuntime,
 } from "../../../../test/e2e/ViteE2ERuntime";
 
-import {
-  ProductionStrategicSignalRuntime,
-} from "../ProductionStrategicSignalRuntime";
+import { ProductionStrategicSignalRuntime } from "../ProductionStrategicSignalRuntime";
 
-import {
-  StrategicProductionObjectiveSource,
-} from "../ProductionObjectiveSource";
+import { StrategicProductionObjectiveSource } from "../ProductionObjectiveSource";
 
-import {
-  StrategicAwarenessSurfaceProvider,
-} from "../../../world/constitution/StrategicAwarenessSurfaceProvider";
+import { StrategicAwarenessSurfaceProvider } from "../../../world/constitution/StrategicAwarenessSurfaceProvider";
 
-import {
-  StrategicAwarenessDemandProducer,
-} from "../StrategicAwarenessDemandProducer";
+import { StrategicAwarenessDemandProducer } from "../StrategicAwarenessDemandProducer";
 
-import {
-  ProductionDemandFormationBoundary,
-} from "../ProductionDemandFormationBoundary";
+import { ProductionDemandFormationBoundary } from "../ProductionDemandFormationBoundary";
 
-import {
-  councilWorkIntentQueue,
-} from "../CouncilWorkIntentSource";
+import { councilWorkIntentQueue } from "../CouncilWorkIntentSource";
 
-import {
-  CouncilAutonomousWorkRuntime,
-} from "../CouncilAutonomousWorkRuntime";
+import { CouncilAutonomousWorkRuntime } from "../CouncilAutonomousWorkRuntime";
 
-import {
-  securityContextManager,
-} from "../../../security/context/SecurityContextManager";
+import { securityContextManager } from "../../../security/context/SecurityContextManager";
 
+import { bootCommunication } from "../../../kernel/boot/bootCommunication";
 import {
-  bootCommunication,
-} from "../../../kernel/boot/bootCommunication";
+  createTestRealityProofVerificationProvider,
+  prepareTestRealitySurface,
+} from "../../../bicanh/evidence/verification/__tests__/createTestRealityProofVerificationProvider";
 
-import {
-  createTestSecurityContext,
-} from "../../../security/context/__tests__/createTestSecurityContext";
+import { createTestSecurityContext } from "../../../security/context/__tests__/createTestSecurityContext";
 
 import type {
   StrategicAwarenessSurfaceListener,
   StrategicAwarenessSurfaceSignal,
 } from "../../../world/constitution/StrategicAwarenessSurfaceSignalContract";
 
-import type {
-  StrategicAwarenessSurface,
-} from "../../../world/constitution/StrategicAwarenessSurfaceContract";
+import type { StrategicAwarenessSurface } from "../../../world/constitution/StrategicAwarenessSurfaceContract";
 
-import type {
-  StrategicPlanningWorldStateProjection,
-} from "../../../world/constitution/StrategicPlanningWorldStateProjectionContract";
+import type { StrategicPlanningWorldStateProjection } from "../../../world/constitution/StrategicPlanningWorldStateProjectionContract";
 
 import {
   CouncilAutonomousActivation,
   type CouncilAutonomousActivationResult,
 } from "../CouncilAutonomousActivation";
 
+class ProductionRealityAwarenessSignal implements StrategicAwarenessSurfaceSignal {
+  private readonly provider: StrategicAwarenessSurfaceProvider;
 
-class ProductionRealityAwarenessSignal
-  implements StrategicAwarenessSurfaceSignal
-{
-  private readonly provider:
-    StrategicAwarenessSurfaceProvider;
-
-  constructor(
-    provider:
-      StrategicAwarenessSurfaceProvider,
-  ) {
+  constructor(provider: StrategicAwarenessSurfaceProvider) {
     this.provider = provider;
   }
 
-  subscribe(
-    listener:
-      StrategicAwarenessSurfaceListener,
-  ): () => void {
-    listener(
-      this.provider.getSurface(),
-    );
+  subscribe(listener: StrategicAwarenessSurfaceListener): () => void {
+    listener(this.provider.getSurface());
 
     return () => {};
   }
 
-  getSnapshot():
-    StrategicAwarenessSurface {
+  getSnapshot(): StrategicAwarenessSurface {
     return this.provider.getSurface();
   }
 }
-
 
 async function waitForActivationResult(
   getResult: () => CouncilAutonomousActivationResult | null,
@@ -113,16 +79,11 @@ async function waitForActivationResult(
   while (getResult() === null) {
     const error = getError();
 
-    if (
-      error !== null &&
-      error !== undefined
-    ) {
+    if (error !== null && error !== undefined) {
       throw error;
     }
 
-    if (
-      Date.now() - startedAt >= timeoutMs
-    ) {
+    if (Date.now() - startedAt >= timeoutMs) {
       throw new Error(
         "Timed out waiting for Council autonomous activation result",
       );
@@ -136,215 +97,158 @@ async function waitForActivationResult(
   return getResult() as CouncilAutonomousActivationResult;
 }
 
+describe("MCK-COUNCIL-PRODUCTION-DEMAND-AUTONOMOUS-ACTIVATION-E2E", () => {
+  beforeAll(async () => {
+    await startViteE2ERuntime();
+  });
 
-describe(
-  "MCK-COUNCIL-PRODUCTION-DEMAND-AUTONOMOUS-ACTIVATION-E2E",
-  () => {
+  afterAll(async () => {
+    await stopViteE2ERuntime();
+  });
 
-    beforeAll(async () => {
-      await startViteE2ERuntime();
-    });
+  beforeEach(() => {
+    vi.restoreAllMocks();
 
-    afterAll(async () => {
-      await stopViteE2ERuntime();
-    });
+    while (councilWorkIntentQueue.size() > 0) {
+      void councilWorkIntentQueue.getNextIntent();
+    }
+  });
 
-    beforeEach(() => {
-      vi.restoreAllMocks();
+  it("carries a real production signal through autonomous demand formation, runtime activation, real evidence acquisition, and Decision Context", async () => {
+    prepareTestRealitySurface();
+    const testCouncilWorkLoop = await bootCommunication(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      createTestRealityProofVerificationProvider(),
+    );
 
-      while (
-        councilWorkIntentQueue.size() > 0
-      ) {
-        void councilWorkIntentQueue
-          .getNextIntent();
+    const securityContext = createTestSecurityContext();
+
+    const contextSpy = vi
+      .spyOn(securityContextManager, "getContext")
+      .mockReturnValue(securityContext);
+
+    const signalRuntime = new ProductionStrategicSignalRuntime();
+
+    signalRuntime.publish(
+      "Autonomously inspect current Council runtime",
+      "Production reality requires runtime verification.",
+    );
+
+    const objectiveSource = new StrategicProductionObjectiveSource(
+      signalRuntime,
+    );
+
+    const projectionProvider = {
+      project(): StrategicPlanningWorldStateProjection {
+        return {
+          projectionId: "MCK-PRODUCTION-DEMAND-ACTIVATION-PROJECTION-001",
+
+          timestamp: Date.now(),
+
+          totalPlans: 0,
+
+          activePlans: 0,
+
+          completedPlans: 0,
+
+          plans: [],
+        };
+      },
+    };
+
+    const awarenessProvider = new StrategicAwarenessSurfaceProvider(
+      projectionProvider,
+      objectiveSource,
+    );
+
+    const awarenessSignal = new ProductionRealityAwarenessSignal(
+      awarenessProvider,
+    );
+
+    const producer = new StrategicAwarenessDemandProducer(
+      awarenessSignal,
+      new ProductionDemandFormationBoundary(),
+      councilWorkIntentQueue,
+    );
+
+    let activationResult: CouncilAutonomousActivationResult | null = null;
+
+    let activationError: unknown = null;
+
+    const activation = new CouncilAutonomousActivation(
+      councilWorkIntentQueue,
+      undefined,
+      testCouncilWorkLoop,
+    );
+
+    const originalActivateNext = activation.activateNext.bind(activation);
+
+    vi.spyOn(activation, "activateNext").mockImplementation(async () => {
+      console.log("=== E2E ACTIVATE NEXT ENTER ===");
+
+      try {
+        const result = await originalActivateNext();
+
+        console.log("=== E2E ACTIVATE NEXT RESOLVED ===", result);
+
+        activationResult = result;
+
+        return result;
+      } catch (error) {
+        console.error("=== E2E ACTIVATE NEXT ERROR ===", error);
+
+        activationError = error;
+
+        throw error;
       }
     });
 
-    it(
-  "carries a real production signal through autonomous demand formation, runtime activation, real evidence acquisition, and Decision Context",
-  async () => {
+    const runtime = new CouncilAutonomousWorkRuntime({
+      activation,
+    });
 
-    await bootCommunication();
+    try {
+      producer.start();
 
-        const securityContext =
-          createTestSecurityContext();
+      expect(councilWorkIntentQueue.size()).toBe(1);
 
-        const contextSpy =
-          vi
-            .spyOn(
-              securityContextManager,
-              "getContext",
-            )
-            .mockReturnValue(
-              securityContext,
-            );
+      console.log("=== E2E ACTIVATION INSTANCE READY ===");
 
-        const signalRuntime =
-          new ProductionStrategicSignalRuntime();
+      runtime.start();
 
-        signalRuntime.publish(
-          "Autonomously inspect current Council runtime",
-          "Production reality requires runtime verification.",
-        );
+      console.log("=== E2E RUNTIME START RETURNED ===");
 
-        const objectiveSource =
-          new StrategicProductionObjectiveSource(
-            signalRuntime,
-          );
+      const completedActivation = await waitForActivationResult(
+        () => activationResult,
+        () => activationError,
+      );
 
-        const projectionProvider = {
-          project():
-            StrategicPlanningWorldStateProjection {
-            return {
-              projectionId:
-                "MCK-PRODUCTION-DEMAND-ACTIVATION-PROJECTION-001",
+      expect(completedActivation.activated).toBe(true);
 
-              timestamp: Date.now(),
+      expect(completedActivation.result).not.toBeNull();
 
-              totalPlans: 0,
+      expect(completedActivation.result?.status).toBe("COMPLETED");
 
-              activePlans: 0,
+      expect(completedActivation.result?.finalResponse).not.toBeNull();
 
-              completedPlans: 0,
+      expect(completedActivation.result?.finalResponse?.evidenceAvailable).toBe(
+        true,
+      );
 
-              plans: [],
-            };
-          },
-        };
+      expect(
+        completedActivation.result?.finalResponse?.authority.authoritative,
+      ).toBe(true);
 
-        const awarenessProvider =
-          new StrategicAwarenessSurfaceProvider(
-            projectionProvider,
-            objectiveSource,
-          );
-
-        const awarenessSignal =
-          new ProductionRealityAwarenessSignal(
-            awarenessProvider,
-          );
-
-        const producer =
-          new StrategicAwarenessDemandProducer(
-            awarenessSignal,
-            new ProductionDemandFormationBoundary(),
-            councilWorkIntentQueue,
-          );
-
-        let activationResult:
-          CouncilAutonomousActivationResult | null = null;
-
-        let activationError:
-          unknown = null;
-
-        const activation =
-          new CouncilAutonomousActivation(
-            councilWorkIntentQueue,
-          );
-
-        const originalActivateNext =
-          activation.activateNext.bind(
-            activation,
-          );
-
-        vi.spyOn(
-          activation,
-          "activateNext",
-        ).mockImplementation(
-          async () => {
-            console.log(
-              "=== E2E ACTIVATE NEXT ENTER ===",
-            );
-
-            try {
-              const result =
-                await originalActivateNext();
-
-              console.log(
-                "=== E2E ACTIVATE NEXT RESOLVED ===",
-                result,
-              );
-
-              activationResult = result;
-
-              return result;
-            } catch (error) {
-              console.error(
-                "=== E2E ACTIVATE NEXT ERROR ===",
-                error,
-              );
-
-              activationError = error;
-
-              throw error;
-            }
-          },
-        );
-
-        const runtime =
-          new CouncilAutonomousWorkRuntime({
-            activation,
-          });
-
-        try {
-          producer.start();
-
-          expect(
-            councilWorkIntentQueue.size(),
-          ).toBe(1);
-
-          console.log(
-            "=== E2E ACTIVATION INSTANCE READY ===",
-          );
-
-          runtime.start();
-
-          console.log(
-            "=== E2E RUNTIME START RETURNED ===",
-          );
-
-          const completedActivation =
-            await waitForActivationResult(
-              () => activationResult,
-              () => activationError,
-            );
-
-          expect(
-            completedActivation.activated,
-          ).toBe(true);
-
-          expect(
-            completedActivation.result,
-          ).not.toBeNull();
-
-          expect(
-            completedActivation.result?.status,
-          ).toBe(
-            "COMPLETED",
-          );
-
-          expect(
-            completedActivation.result?.finalResponse,
-          ).not.toBeNull();
-
-          expect(
-            completedActivation.result?.finalResponse?.evidenceAvailable,
-          ).toBe(true);
-
-          expect(
-            completedActivation.result?.finalResponse?.authority.authoritative,
-          ).toBe(true);
-
-          expect(
-            completedActivation.result?.finalResponse?.decisionContext,
-          ).toBeDefined();
-
-        } finally {
-          runtime.stop();
-          producer.stop();
-          contextSpy.mockRestore();
-        }
-      },
-      30000,
-    );
-  },
-);
+      expect(
+        completedActivation.result?.finalResponse?.decisionContext,
+      ).toBeDefined();
+    } finally {
+      runtime.stop();
+      producer.stop();
+      contextSpy.mockRestore();
+    }
+  }, 30000);
+});

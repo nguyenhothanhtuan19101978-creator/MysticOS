@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { RealityEvidence } from "./RealityEvidenceContract";
+import type { RealityEvidence } from "./RealityEvidenceContract.js";
 
 describe("RealityEvidenceContract", () => {
   it("composes screenshot, content, and runtime evidence", () => {

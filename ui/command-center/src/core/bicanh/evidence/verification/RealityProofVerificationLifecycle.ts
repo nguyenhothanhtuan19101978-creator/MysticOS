@@ -1,19 +1,23 @@
 
-import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
-import type { BrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationContract";
-import { DefaultBrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationGate";
-import type { DurableRealityProofVerificationBuilder } from "./DurableRealityProofVerificationContract";
-import { DefaultDurableRealityProofVerificationBuilder } from "./DurableRealityProofVerificationBuilder";
+import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
+import type { BrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationContract.js";
+import { DefaultBrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationGate.js";
+import type { DurableRealityProofVerificationBuilder } from "./DurableRealityProofVerificationContract.js";
+import { DefaultDurableRealityProofVerificationBuilder } from "./DurableRealityProofVerificationBuilder.js";
 import type {
   RealityProofVerificationHistory,
   RealityProofVerificationHistoryAppender,
   RealityProofVerificationHistoryEntry,
-} from "./RealityProofVerificationHistoryContract";
-import { DefaultRealityProofVerificationHistoryAppender } from "./RealityProofVerificationHistoryAppender";
+} from "./RealityProofVerificationHistoryContract.js";
+import { DefaultRealityProofVerificationHistoryAppender } from "./RealityProofVerificationHistoryAppender.js";
 import type {
   RealityProofVerificationLifecycle,
+  RealityProofVerificationLifecycleOptions,
   RealityProofVerificationLifecycleResult,
-} from "./RealityProofVerificationLifecycleContract";
+} from "./RealityProofVerificationLifecycleContract.js";
+import {
+  isRealityProofAttestationCapabilityFor,
+} from "./RealityProofAttestation.js";
 
 export interface RealityProofVerificationIdGenerator {
   next(): string;
@@ -49,38 +53,76 @@ export class DefaultRealityProofVerificationLifecycle
     options: DefaultRealityProofVerificationLifecycleOptions = {},
   ) {
     this.gate =
-      options.gate ??
-      new DefaultBrowserRealityProofVerificationGate();
+      options.gate ?? new DefaultBrowserRealityProofVerificationGate();
 
     this.builder =
-      options.builder ??
-      new DefaultDurableRealityProofVerificationBuilder();
+      options.builder ?? new DefaultDurableRealityProofVerificationBuilder();
 
     this.appender =
-      options.appender ??
-      new DefaultRealityProofVerificationHistoryAppender();
+      options.appender ?? new DefaultRealityProofVerificationHistoryAppender();
 
     this.idGenerator =
-      options.idGenerator ??
-      new DefaultRealityProofVerificationIdGenerator();
+      options.idGenerator ?? new DefaultRealityProofVerificationIdGenerator();
 
-    this.history =
-      options.initialHistory ?? {
-        kind: "REALITY_PROOF_VERIFICATION_HISTORY",
-        entries: [],
-      };
+    this.history = options.initialHistory ?? {
+      kind: "REALITY_PROOF_VERIFICATION_HISTORY",
+      entries: [],
+    };
   }
 
   verify(
     artifact: BrowserRealityProofArtifact,
     expectedFingerprint: string,
     expectedTargetUrl: string,
+    additionalReasonsOrOptions:
+      | readonly string[]
+      | RealityProofVerificationLifecycleOptions = [],
   ): RealityProofVerificationLifecycleResult {
-    const gateResult = this.gate.verify({
+    const rawGateResult = this.gate.verify({
       artifact,
       expectedFingerprint,
       expectedTargetUrl,
     });
+
+    const lifecycleOptions: RealityProofVerificationLifecycleOptions =
+      Array.isArray(additionalReasonsOrOptions)
+        ? { additionalReasons: additionalReasonsOrOptions }
+        : (additionalReasonsOrOptions as RealityProofVerificationLifecycleOptions);
+
+    // A caller-provided reason cannot establish signature authority.
+    const additionalReasons = (
+      lifecycleOptions.additionalReasons ?? []
+    ).filter(
+      (reason) =>
+        reason !== "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+    );
+
+    const reasons = [
+      ...rawGateResult.reasons,
+      ...additionalReasons.filter(
+        (reason) => !rawGateResult.reasons.includes(reason),
+      ),
+    ];
+
+    // The capability is trusted only when issued by the attestation verifier
+    // and bound to this exact artifact object and target URL.
+    const signatureVerified = isRealityProofAttestationCapabilityFor(
+      lifecycleOptions.attestationCapability,
+      artifact,
+      expectedTargetUrl,
+    );
+
+    if (
+      signatureVerified &&
+      !reasons.includes("REALITY_PROOF_ATTESTATION_SIGNATURE_VALID")
+    ) {
+      reasons.push("REALITY_PROOF_ATTESTATION_SIGNATURE_VALID");
+    }
+
+    const gateResult = {
+      ...rawGateResult,
+      reasons,
+    };
 
     const verification = this.builder.build(gateResult);
 

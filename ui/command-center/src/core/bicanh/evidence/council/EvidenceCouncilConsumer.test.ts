@@ -4,7 +4,7 @@ from "vitest";
 import {
  DefaultEvidenceCouncilConsumer
 }
-from "./EvidenceCouncilConsumer";
+from "./EvidenceCouncilConsumer.js";
 
 
 describe(

@@ -1,6 +1,6 @@
 import type {
   ScreenshotCaptureProvider,
-} from "./ScreenshotEvidenceContract";
+} from "./ScreenshotEvidenceContract.js";
 
 export interface MysticEyesBrowserScreenshotTarget {
   screenshot(): Promise<{

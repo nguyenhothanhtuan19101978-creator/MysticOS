@@ -4,56 +4,28 @@
  * MXA-AUTO-002.B.3
  */
 
+import { FounderDecisionQueue } from "./decision/FounderDecisionQueue";
 
-import {
-    FounderDecisionQueue
-}
-from "./decision/FounderDecisionQueue";
+const queue = new FounderDecisionQueue();
 
+queue.add({
+  category: "SYSTEM",
 
-const queue =
-    new FounderDecisionQueue();
+  message: "Continue monitoring architecture health",
+});
 
-
-
-const request =
-    queue.add({
-
-        category:
-            "SYSTEM",
-
-        message:
-            "Continue monitoring architecture health"
-
-    });
-
-
+console.log("👑 Founder Decision Queue");
 
 console.log(
-    "👑 Founder Decision Queue"
-);
+  JSON.stringify(
+    {
+      authority: "FOUNDER_ONLY",
 
+      pending: queue.list(),
+    },
 
+    null,
 
-console.log(
-
-    JSON.stringify(
-
-        {
-
-            authority:
-                "FOUNDER_ONLY",
-
-
-            pending:
-                queue.list()
-
-        },
-
-        null,
-
-        2
-
-    )
-
+    2,
+  ),
 );

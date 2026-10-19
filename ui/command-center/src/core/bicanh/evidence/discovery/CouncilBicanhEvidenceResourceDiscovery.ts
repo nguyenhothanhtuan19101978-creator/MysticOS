@@ -1,13 +1,13 @@
 import type {
   CouncilBicanhEvidenceResourceCatalog,
   CouncilBicanhEvidenceResourceRecord,
-} from "./CouncilBicanhEvidenceResourceCatalogContract";
+} from "./CouncilBicanhEvidenceResourceCatalogContract.js";
 
 import type {
   CouncilBicanhEvidenceResourceDiscovery,
   CouncilBicanhEvidenceResourceDiscoveryRequest,
   CouncilBicanhEvidenceResourceDiscoveryResponse,
-} from "./CouncilBicanhEvidenceResourceDiscoveryContract";
+} from "./CouncilBicanhEvidenceResourceDiscoveryContract.js";
 
 const GENERIC_TERMS = new Set([
   "council",

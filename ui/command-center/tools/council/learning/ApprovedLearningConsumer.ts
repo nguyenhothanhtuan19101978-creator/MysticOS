@@ -18,11 +18,12 @@ export class ApprovedLearningConsumer {
 
     publishApprovedLearning(): number {
         const approved = this.storage.listApproved();
+        let publishedCount = 0;
 
         for (const item of approved) {
             const proposal = item.document;
 
-            this.queue.publish({
+            const published = this.queue.publish({
                 intentId: `LEARNING-${proposal.id}`,
                 requester: "COUNCIL-LEARNING",
                 objective:
@@ -36,8 +37,12 @@ export class ApprovedLearningConsumer {
                 ].join(" "),
                 checkpoint: `LEARNING-${proposal.id}`,
             });
+
+            if (published) {
+                publishedCount += 1;
+            }
         }
 
-        return approved.length;
+        return publishedCount;
     }
 }

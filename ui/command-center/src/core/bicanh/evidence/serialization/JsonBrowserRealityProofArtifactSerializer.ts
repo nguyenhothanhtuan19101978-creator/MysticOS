@@ -1,10 +1,10 @@
 import type {
   BrowserRealityProofArtifact,
-} from "../artifact/BrowserRealityProofArtifactContract";
+} from "../artifact/BrowserRealityProofArtifactContract.js";
 
 import type {
   BrowserRealityProofArtifactSerializer,
-} from "./BrowserRealityProofArtifactSerializerContract";
+} from "./BrowserRealityProofArtifactSerializerContract.js";
 
 export class JsonBrowserRealityProofArtifactSerializer
   implements BrowserRealityProofArtifactSerializer

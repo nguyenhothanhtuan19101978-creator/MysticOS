@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DefaultRealityProofVerificationRehydrator } from "./RealityProofVerificationRehydrator";
+import { DefaultRealityProofVerificationRehydrator } from "./RealityProofVerificationRehydrator.js";
 
 describe("DefaultRealityProofVerificationRehydrator", () => {
   it("rehydrates a serialized verified reality proof record", () => {

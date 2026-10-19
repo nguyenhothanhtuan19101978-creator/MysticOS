@@ -1,13 +1,13 @@
 import {
   captureCurrentEvidenceContent,
-} from "../EvidenceContentCapture";
+} from "../EvidenceContentCapture.js";
 
 
 import type {
   CouncilBicanhInteraction,
   CouncilBicanhRequest,
   CouncilBicanhResponse,
-} from "./CouncilBicanhInteractionContract";
+} from "./CouncilBicanhInteractionContract.js";
 
 
 

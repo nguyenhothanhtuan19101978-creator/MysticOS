@@ -1,3 +1,3 @@
-export * from "./interaction/CouncilBicanhInteractionContract";
+export * from "./interaction/CouncilBicanhInteractionContract.js";
 
-export * from "./interaction/CouncilBicanhInteractionBridge";
+export * from "./interaction/CouncilBicanhInteractionBridge.js";

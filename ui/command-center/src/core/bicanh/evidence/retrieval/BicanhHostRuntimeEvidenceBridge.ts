@@ -1,11 +1,11 @@
 import type {
   BicanhHostRuntimeEvidenceBridge,
   BicanhHostRuntimeFileRequest,
-} from "./BicanhHostRuntimeEvidenceBridgeContract";
+} from "./BicanhHostRuntimeEvidenceBridgeContract.js";
 
 import {
   BrowserCouncilBicanhEvidenceFileProvider,
-} from "./BrowserCouncilBicanhEvidenceFileProvider";
+} from "./BrowserCouncilBicanhEvidenceFileProvider.js";
 
 
 export class DefaultBicanhHostRuntimeEvidenceBridge

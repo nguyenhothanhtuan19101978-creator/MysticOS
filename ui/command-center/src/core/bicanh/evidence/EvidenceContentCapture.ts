@@ -1,4 +1,4 @@
-﻿import { BrowserEvidenceContentSource } from "./content/BrowserEvidenceContentSource";
+import { BrowserEvidenceContentSource } from "./content/BrowserEvidenceContentSource.js";
 
 export function captureCurrentEvidenceContent() {
   const snapshot =

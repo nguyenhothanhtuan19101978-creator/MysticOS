@@ -1,7 +1,7 @@
 import type {
   DurableRealityProofVerification,
   DurableRealityProofVerificationBuilder,
-} from "./DurableRealityProofVerificationContract";
+} from "./DurableRealityProofVerificationContract.js";
 
 export class DefaultDurableRealityProofVerificationBuilder
   implements DurableRealityProofVerificationBuilder

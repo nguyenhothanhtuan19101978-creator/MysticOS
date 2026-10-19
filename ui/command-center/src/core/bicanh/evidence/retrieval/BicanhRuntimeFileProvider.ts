@@ -1,7 +1,7 @@
 import type {
   BicanhRuntimeFileProvider,
   BicanhRuntimeFileProviderRequest,
-} from "./BicanhRuntimeFileProviderContract";
+} from "./BicanhRuntimeFileProviderContract.js";
 
 
 export class DefaultBicanhRuntimeFileProvider

@@ -83,3 +83,84 @@ Review the diff, commit this documentation change separately, then push it.
 
 "Continue MysticOS from MYSTICOS_HANDOFF.md. First verify the current machine,
 repository, branch, remote state, and working tree."
+
+## Latest handoff checkpoint — 2026-10-12
+
+### Confirmed implementation state
+
+- Active branch: `feat/reality-evidence-contract`
+- Implementation commit: `9b050fb4`
+- Commit message: `feat: harden Reality Proof attestation and provider wiring`
+- The implementation commit was pushed to `origin`.
+- The older checkpoint recorded near the beginning of this handoff is historical; use the branch and commit above as the latest implementation checkpoint, then verify the actual machine state before continuing.
+
+### Verification actually observed
+
+- The pre-commit verification hook completed successfully.
+- `CouncilBicanhAutonomousEvidenceWorkLifecycle.test.ts`: 1 targeted test passed.
+- `CouncilAutonomousEvidenceDecisionBridge.test.ts`: 2 targeted tests passed.
+- These targeted results do not establish full-system verification or production runtime readiness.
+
+### Next actions
+
+1. Inspect `git status --short --branch` and `git log -5 --oneline` before further changes.
+2. Review `docs/architecture/REALITY_EVIDENCE_CONTRACT.md`, especially its implementation checkpoint and remaining production verification requirements.
+3. Trace production construction and injection of the Reality Proof verification provider, including the communication bootstrap.
+4. Verify trustworthy browser/session-bound runtime attestation and keep it distinct from artifact integrity.
+5. Confirm authoritative production target URL, expected fingerprint, and session/capture configuration. Do not invent trusted values; fail closed if required configuration or provider evidence is missing or invalid.
+6. Run appropriate T2/T3 verification before making any production-readiness claim.
+7. Inspect both documentation diffs and stage only the two intended Markdown files. Do not stage backup files or diagnostic artifacts.
+
+### Local files to preserve
+
+- `reality-proof-search.txt` — local, untracked diagnostic output.
+- `reality-provider-wiring.txt` — local, untracked diagnostic output.
+- Timestamped `.bak` copies of `REALITY_EVIDENCE_CONTRACT.md` and `MYSTICOS_HANDOFF.md` — safety backups; do not commit them.
+
+### Handoff rule
+
+The next session must verify the real repository, branch, remote tracking state, and working tree before acting. Never infer production readiness from the implementation commit or targeted tests alone.
+
+## Continuity Bootstrap - automated session recovery
+
+MysticOS must not rely on a model instance's hidden memory. Project continuity is
+maintained in version-controlled records and reloaded at the start of work.
+
+### Entry point
+
+From ui/command-center, run:
+
+    npm run continuity:bootstrap
+
+The script prints this handoff, the development protocol, the architecture index,
+the Reality Evidence Contract, current Git branch/status, recent commits, and
+configured remotes. It is read-only by default. To refresh remote-tracking data,
+explicitly run:
+
+    npm run continuity:bootstrap -- -Fetch
+
+Fetch contacts the configured origin but does not change the working tree.
+The script must never reset, clean, stage, commit, push, or edit handoff records.
+
+### Session-start requirements
+
+1. Read the existing handoff and development protocol before asking the Founder
+   to repeat known project context.
+2. Verify repository root, branch, HEAD, working-tree status, and remote state;
+   treat recorded commit IDs as historical until checked.
+3. Read architecture and evidence-contract documents relevant to the active task.
+4. Preserve untracked diagnostics, backups, pending changes, and Founder decisions.
+5. Continue from the first unresolved action supported by current evidence.
+
+### Session closeout
+
+Update this handoff with confirmed progress, exact commit/branch information,
+changes to preserve, tests actually run and their results, remaining risks, and
+the next concrete action. Inspect the diff and stage only intended files. Do not
+record unverified claims or report PASS without the corresponding evidence.
+
+### Automation boundary
+
+The PowerShell bootstrap automates repository-side context recovery; it cannot
+force a new ChatGPT conversation to execute itself. Root AGENTS.md supplies
+compatible coding-agent instructions but is not a universal ChatGPT startup hook.

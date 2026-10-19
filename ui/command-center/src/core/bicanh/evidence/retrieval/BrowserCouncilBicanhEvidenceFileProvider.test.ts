@@ -6,7 +6,7 @@ import {
 
 import {
   BrowserCouncilBicanhEvidenceFileProvider,
-} from "./BrowserCouncilBicanhEvidenceFileProvider";
+} from "./BrowserCouncilBicanhEvidenceFileProvider.js";
 
 describe(
   "MCK-BI-CANH-EVIDENCE-RETRIEVAL-BROWSER",

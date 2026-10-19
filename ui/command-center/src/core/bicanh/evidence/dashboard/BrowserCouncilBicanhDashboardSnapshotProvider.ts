@@ -1,10 +1,10 @@
 import {
   BrowserEvidenceContentSource,
-} from "../content/BrowserEvidenceContentSource";
+} from "../content/BrowserEvidenceContentSource.js";
 
 import type {
   EvidenceContentSnapshot,
-} from "../content/EvidenceContentContract";
+} from "../content/EvidenceContentContract.js";
 
 
 export interface CouncilBicanhDashboardSnapshotProvider {

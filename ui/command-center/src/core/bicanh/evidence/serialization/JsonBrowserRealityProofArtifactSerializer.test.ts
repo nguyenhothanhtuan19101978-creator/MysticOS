@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { DefaultBrowserRealityProofArtifactBuilder } from "../artifact/BrowserRealityProofArtifactBuilder";
+import { DefaultBrowserRealityProofArtifactBuilder } from "../artifact/BrowserRealityProofArtifactBuilder.js";
 
 import {
   JsonBrowserRealityProofArtifactSerializer,
-} from "./JsonBrowserRealityProofArtifactSerializer";
+} from "./JsonBrowserRealityProofArtifactSerializer.js";
 import {
   createBrowserRealityProofArtifactFixture
 }
-from "../artifact/testing/createBrowserRealityProofFixture";
+from "../artifact/testing/createBrowserRealityProofFixture.js";
 describe(
   "JsonBrowserRealityProofArtifactSerializer",
   () => {

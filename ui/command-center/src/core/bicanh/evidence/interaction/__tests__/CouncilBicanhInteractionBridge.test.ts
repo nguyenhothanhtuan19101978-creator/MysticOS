@@ -9,7 +9,7 @@ from "vitest";
 import {
 CouncilBicanhInteractionBridge,
 }
-from "../CouncilBicanhInteractionBridge";
+from "../CouncilBicanhInteractionBridge.js";
 
 
 

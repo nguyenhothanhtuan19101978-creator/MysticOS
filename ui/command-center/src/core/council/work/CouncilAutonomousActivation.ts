@@ -1,6 +1,6 @@
 import { securityContextManager } from "../../security/context/SecurityContextManager";
 
-import { councilWorkLoop } from "./CouncilWorkLoop";
+import { CouncilWorkLoop, councilWorkLoop } from "./CouncilWorkLoop";
 
 import {
   councilWorkIntentQueue,
@@ -26,14 +26,20 @@ export class CouncilAutonomousActivation {
 
   private readonly lifecycle: CouncilWorkLifecycleRuntime;
 
+  private readonly workLoop: CouncilWorkLoop;
+
   constructor(
     intentSource: CouncilWorkIntentSource = councilWorkIntentQueue,
 
     lifecycle: CouncilWorkLifecycleRuntime = new CouncilWorkLifecycleRuntime(),
+
+    workLoop: CouncilWorkLoop = councilWorkLoop,
   ) {
     this.intentSource = intentSource;
 
     this.lifecycle = lifecycle;
+
+    this.workLoop = workLoop;
   }
 
   private getValidatedSecurityContext() {
@@ -168,7 +174,7 @@ export class CouncilAutonomousActivation {
     this.startLifecycle(activatedRequest.workId);
 
     try {
-      const result = await councilWorkLoop.invoke(activatedRequest);
+      const result = await this.workLoop.invoke(activatedRequest);
 
       this.transitionLifecycle(activatedRequest, result);
 
@@ -265,7 +271,7 @@ export class CouncilAutonomousActivation {
         workId: request.workId,
       });
 
-      const result = await councilWorkLoop.invoke(request);
+      const result = await this.workLoop.invoke(request);
 
       console.log("[TRACE ACTIVATION] WORK LOOP RESULT", {
         workId: request.workId,

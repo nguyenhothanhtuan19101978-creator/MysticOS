@@ -1,498 +1,278 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { queryBus } from "../../../../communication";
 
-import {
-  queryBus,
-} from "../../../../communication";
+import { CouncilConsultationChannel } from "../CouncilConsultationChannel";
 
+import type { CouncilConsultationChannelResponse } from "../CouncilConsultationChannelContract";
 
-import {
-  CouncilConsultationChannel,
-} from "../CouncilConsultationChannel";
+import { COUNCIL_BICANH_CONSULTATION_QUERY } from "../CouncilConsultationChannelContract";
 
+import { createCouncilConsultationTestSecurityContext } from "./CouncilConsultationSecurityTestContext";
 
-import type {
-  CouncilConsultationChannelResponse,
-} from "../CouncilConsultationChannelContract";
+import { bootCommunication } from "../../../../kernel/boot/bootCommunication";
 
+import { NodeCouncilBicanhEvidenceFileProvider } from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+import type { CouncilBicanhRealityProofVerificationProvider } from "../../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
 
-import {
-  COUNCIL_BICANH_CONSULTATION_QUERY,
-} from "../CouncilConsultationChannelContract";
+import type { DurableRealityProofVerification } from "../../../evidence/verification/DurableRealityProofVerificationContract";
 
+const createTestVerifiedRealityProof = (): DurableRealityProofVerification => ({
+  kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+  verified: true,
+  integrityValid: true,
+  proofValid: true,
+  targetUrlValid: true,
+  fingerprint: "a".repeat(64),
+  expectedFingerprint: "a".repeat(64),
+  verifiedAt: "2026-01-01T00:00:00.000Z",
+  reasons: [
+    "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+    "TEST_REALITY_PROOF_VERIFIED",
+  ],
+});
 
-import {
-  createCouncilConsultationTestSecurityContext,
-} from "./CouncilConsultationSecurityTestContext";
+const testRealityProofVerificationProvider: CouncilBicanhRealityProofVerificationProvider =
+  {
+    verify: async () => createTestVerifiedRealityProof(),
+  };
+describe("Council Live Consultation Channel", () => {
+  it("denies consultation without a security context", async () => {
+    await bootCommunication();
 
+    const channel = new CouncilConsultationChannel();
 
-import {
-  bootCommunication,
-} from "../../../../kernel/boot/bootCommunication";
+    const result = await channel.ask({
+      requester: "council.member.01",
 
-import {
-  NodeCouncilBicanhEvidenceFileProvider,
-} from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+      question: "Evidence á»Ÿ Ä‘Ã¢u?",
 
+      kind: "EVIDENCE",
 
-describe(
-  "Council Live Consultation Channel",
-  () => {
+      securityContext: null,
+    });
 
+    expect(result.accepted).toBe(false);
 
-    it(
-      "denies consultation without a security context",
-      async () => {
+    expect(result.security.allowed).toBe(false);
 
-        await bootCommunication();
+    expect(result.security.capability).toBe("EVIDENCE_READ");
 
+    expect(result.security.reason).toContain("Security context");
+  });
 
-        const channel =
-          new CouncilConsultationChannel();
-
-
-        const result =
-          await channel.ask({
-
-            requester:
-              "council.member.01",
-
-            question:
-              "Evidence ở đâu?",
-
-            kind:
-              "EVIDENCE",
-
-            securityContext:
-              null,
-
-          });
-
-
-        expect(
-          result.accepted,
-        ).toBe(false);
-
-
-        expect(
-          result.security.allowed,
-        ).toBe(false);
-
-
-        expect(
-          result.security.capability,
-        ).toBe(
-          "EVIDENCE_READ",
-        );
-
-
-        expect(
-          result.security.reason,
-        ).toContain(
-          "Security context",
-        );
-
-      },
+  it("answers a council member through the live channel", async () => {
+    await bootCommunication(
+      new NodeCouncilBicanhEvidenceFileProvider(),
+      undefined,
+      undefined,
+      undefined,
+      testRealityProofVerificationProvider,
     );
 
-
-    it(
-      "answers a council member through the live channel",
-      async () => {
-
-        await bootCommunication(
-  new NodeCouncilBicanhEvidenceFileProvider(),
-);
-
-
-        const channel =
-          new CouncilConsultationChannel();
-
-
-        channel.register();
-
-
-        const securityContext =
-          createCouncilConsultationTestSecurityContext();
-
-
-        const result =
-          await queryBus.executeAsync<CouncilConsultationChannelResponse>({
-
-            name:
-              COUNCIL_BICANH_CONSULTATION_QUERY,
-
-            payload: {
-
-              requester:
-                "council.member.01",
-
-              question:
-                "Làm thế nào để lấy evidence từ Bí Cảnh?",
-
-              kind:
-                "HOW",
-
-              resource:
-                "http://localhost:5173/evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt",
-
-              securityContext,
-
-            },
-
-          });
-
-
-        expect(
-          result,
-        ).toBeDefined();
-
-
-        expect(
-          result.channel,
-        ).toBe(
-          "COUNCIL_BICANH_CONSULTATION",
-        );
-
-
-        expect(
-          result.accepted,
-        ).toBe(true);
-
-
-        expect(
-          result.security.allowed,
-        ).toBe(true);
-
-
-        expect(
-          result.security.capability,
-        ).toBe(
-          "EVIDENCE_READ",
-        );
-
-
-        expect(
-          result.requester,
-        ).toBe(
-          "council.member.01",
-        );
-
-
-        expect(
-          result.consultation.source,
-        ).toBe(
-          "BICANH",
-        );
-
-      },
-    );
-    it(
-      "routes natural-language evidence request through autonomous evidence work",
-      async () => {
-
-        await bootCommunication(
-  new NodeCouncilBicanhEvidenceFileProvider(),
-);
-
-
-        const channel =
-          new CouncilConsultationChannel();
-
-
-        channel.register();
-
-
-        const securityContext =
-          createCouncilConsultationTestSecurityContext();
-
-
-        const result =
-          await queryBus.executeAsync<CouncilConsultationChannelResponse>({
-
-            name:
-              COUNCIL_BICANH_CONSULTATION_QUERY,
-
-            payload: {
-
-              requester:
-                "council.member.01",
-
-              question:
-                "Hãy cung cấp bằng chứng hiện tại.",
-
-              kind:
-                "HOW",
-
-              securityContext,
-
-            },
-
-          });
-
-
-        expect(
-          result.accepted,
-        ).toBe(true);
-
-
-        expect(
-          result.security.allowed,
-        ).toBe(true);
-
-
-        expect(
-          result.consultation.source,
-        ).toBe(
-          "BICANH",
-        );
-
-
-        expect(
-          result.consultation.references,
-        ).toContain(
-          "COUNCIL_AUTONOMOUS_EVIDENCE_WORK",
-        );
-
-
-        expect(
-          result.consultation.references,
-        ).toContain(
-          "COUNCIL_DECISION_CONTEXT",
-        );
-
-
-        expect(
-          result.consultation.grounding.grounded,
-        ).toBe(true);
-
-
-        expect(
-          result.consultation.answer,
-        ).toContain(
-          "AUTONOMOUS LIVE EVIDENCE WORK",
-        );
-
-      },
+    const channel = new CouncilConsultationChannel(
+      undefined,
+      testRealityProofVerificationProvider,
     );
 
-    it(
-      "forwards resource through the live council consultation channel",
-      async () => {
+    channel.register();
 
-        await bootCommunication(
-  new NodeCouncilBicanhEvidenceFileProvider(),
-);
+    const securityContext = createCouncilConsultationTestSecurityContext();
 
+    const result =
+      await queryBus.executeAsync<CouncilConsultationChannelResponse>({
+        name: COUNCIL_BICANH_CONSULTATION_QUERY,
 
-        const channel =
-          new CouncilConsultationChannel();
+        payload: {
+          requester: "council.member.01",
 
+          question: "LÃ m tháº¿ nÃ o Ä‘á»ƒ láº¥y evidence tá»« BÃ­ Cáº£nh?",
 
-        channel.register();
+          kind: "HOW",
 
+          resource:
+            "http://localhost:5173/evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt",
 
-        const securityContext =
-          createCouncilConsultationTestSecurityContext();
+          securityContext,
+        },
+      });
 
+    expect(result).toBeDefined();
 
-        const resource =
-          "http://localhost:5173/evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt";
+    expect(result.channel).toBe("COUNCIL_BICANH_CONSULTATION");
 
+    expect(result.accepted).toBe(true);
 
-        const result =
-          await queryBus.executeAsync<CouncilConsultationChannelResponse>({
+    expect(result.security.allowed).toBe(true);
 
-            name:
-              COUNCIL_BICANH_CONSULTATION_QUERY,
+    expect(result.security.capability).toBe("EVIDENCE_READ");
 
-            payload: {
+    expect(result.requester).toBe("council.member.01");
 
-              requester:
-                "council.member.resource",
+    expect(result.consultation.source).toBe("BICANH");
+  });
+  it("routes natural-language evidence request through autonomous evidence work", async () => {
+    await bootCommunication(
+      new NodeCouncilBicanhEvidenceFileProvider(),
+      undefined,
+      undefined,
+      undefined,
+      testRealityProofVerificationProvider,
+    );
 
-              question:
-                "Hãy lấy evidence từ resource được chỉ định.",
+    const channel = new CouncilConsultationChannel(
+      undefined,
+      testRealityProofVerificationProvider,
+    );
 
-              kind:
-                "EVIDENCE",
+    channel.register();
 
-              resource,
+    const securityContext = createCouncilConsultationTestSecurityContext();
 
-              securityContext,
+    const result =
+      await queryBus.executeAsync<CouncilConsultationChannelResponse>({
+        name: COUNCIL_BICANH_CONSULTATION_QUERY,
 
-            },
+        payload: {
+          requester: "council.member.01",
 
-          });
+          question:
+            "H\u00e3y cung c\u1ea5p b\u1eb1ng ch\u1ee9ng hi\u1ec7n t\u1ea1i.",
 
+          kind: "HOW",
 
-        expect(
-          result,
-        ).toBeDefined();
+          securityContext,
+        },
+      });
 
+    expect(result.accepted).toBe(true);
 
-        expect(
-          result.accepted,
-        ).toBe(true);
+    expect(result.security.allowed).toBe(true);
 
+    expect(result.consultation.source).toBe("BICANH");
 
-        expect(
-          result.security.allowed,
-        ).toBe(true);
+    expect(result.consultation.references).toContain(
+      "COUNCIL_AUTONOMOUS_EVIDENCE_WORK",
+    );
 
+    expect(result.consultation.references).toContain(
+      "COUNCIL_DECISION_CONTEXT",
+    );
 
-        expect(
-          result.security.capability,
-        ).toBe(
-          "EVIDENCE_READ",
-        );
+    expect(result.consultation.grounding.grounded).toBe(true);
 
+    expect(result.consultation.answer).toContain(
+      "AUTONOMOUS LIVE EVIDENCE WORK",
+    );
+  });
 
-        expect(
-          result.consultation.source,
-        ).toBe(
-          "BICANH",
-        );
+  it("forwards resource through the live council consultation channel", async () => {
+    await bootCommunication(new NodeCouncilBicanhEvidenceFileProvider());
 
+    const channel = new CouncilConsultationChannel(
+      undefined,
+      testRealityProofVerificationProvider,
+    );
 
-        expect(
-          result.consultation.answer,
-        ).toContain(
+    channel.register();
+
+    const securityContext = createCouncilConsultationTestSecurityContext();
+
+    const resource =
+      "http://localhost:5173/evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt";
+
+    const result =
+      await queryBus.executeAsync<CouncilConsultationChannelResponse>({
+        name: COUNCIL_BICANH_CONSULTATION_QUERY,
+
+        payload: {
+          requester: "council.member.resource",
+
+          question: "HÃ£y láº¥y evidence tá»« resource Ä‘Æ°á»£c chá»‰ Ä‘á»‹nh.",
+
+          kind: "EVIDENCE",
+
           resource,
-        );
 
+          securityContext,
+        },
+      });
 
-        expect(
-          result.consultation.references,
-        ).toContain(
-          "GET_FILE_EVIDENCE",
-        );
+    expect(result).toBeDefined();
 
+    expect(result.accepted).toBe(true);
 
-        expect(
-          result.consultation.grounding.grounded,
-        ).toBe(true);
+    expect(result.security.allowed).toBe(true);
 
-      },
+    expect(result.security.capability).toBe("EVIDENCE_READ");
+
+    expect(result.consultation.source).toBe("BICANH");
+
+    expect(result.consultation.answer).toContain(resource);
+
+    expect(result.consultation.references).toContain("GET_FILE_EVIDENCE");
+
+    expect(result.consultation.grounding.grounded).toBe(true);
+  });
+
+  it("returns grounded consultation", async () => {
+    await bootCommunication(
+      new NodeCouncilBicanhEvidenceFileProvider(),
+      undefined,
+      undefined,
+      undefined,
+      testRealityProofVerificationProvider,
     );
 
-
-    it(
-      "returns grounded consultation",
-      async () => {
-
-        await bootCommunication(
-  new NodeCouncilBicanhEvidenceFileProvider(),
-);
-
-
-        const channel =
-          new CouncilConsultationChannel();
-
-
-        const securityContext =
-          createCouncilConsultationTestSecurityContext();
-
-
-        const result =
-          await channel.ask({
-
-            requester:
-              "council.member.02",
-
-            question:
-              "Bằng chứng ở đâu?",
-
-            kind:
-              "EVIDENCE",
-
-            securityContext,
-
-          });
-
-
-        expect(
-          result.accepted,
-        ).toBe(true);
-
-
-        expect(
-          result.security.allowed,
-        ).toBe(true);
-
-
-        expect(
-          result.consultation.grounding.grounded,
-        ).toBe(true);
-
-
-        expect(
-          result.consultation.references.length,
-        ).toBeGreaterThan(0);
-
-      },
+    const channel = new CouncilConsultationChannel(
+      undefined,
+      testRealityProofVerificationProvider,
     );
 
+    const securityContext = createCouncilConsultationTestSecurityContext();
 
-    it(
-      "denies a context without EVIDENCE_READ",
-      async () => {
+    const result = await channel.ask({
+      requester: "council.member.02",
 
-        await bootCommunication();
+      question: "Báº±ng chá»©ng á»Ÿ Ä‘Ã¢u?",
 
+      kind: "EVIDENCE",
 
-        const context =
-          createCouncilConsultationTestSecurityContext();
+      securityContext,
+    });
 
+    expect(result.accepted).toBe(true);
 
-        context.authorization.capabilities =
-          [];
+    expect(result.security.allowed).toBe(true);
 
+    expect(result.consultation.grounding.grounded).toBe(true);
 
-        const channel =
-          new CouncilConsultationChannel();
+    expect(result.consultation.references.length).toBeGreaterThan(0);
+  });
 
+  it("denies a context without EVIDENCE_READ", async () => {
+    await bootCommunication();
 
-        const result =
-          await channel.ask({
+    const context = createCouncilConsultationTestSecurityContext();
 
-            requester:
-              "council.member.03",
+    context.authorization.capabilities = [];
 
-            question:
-              "Evidence ở đâu?",
+    const channel = new CouncilConsultationChannel();
 
-            kind:
-              "EVIDENCE",
+    const result = await channel.ask({
+      requester: "council.member.03",
 
-            securityContext:
-              context,
+      question: "Evidence á»Ÿ Ä‘Ã¢u?",
 
-          });
+      kind: "EVIDENCE",
 
+      securityContext: context,
+    });
 
-        expect(
-          result.accepted,
-        ).toBe(false);
+    expect(result.accepted).toBe(false);
 
+    expect(result.security.allowed).toBe(false);
 
-        expect(
-          result.security.allowed,
-        ).toBe(false);
-
-
-        expect(
-          result.security.reason,
-        ).toContain(
-          "capability",
-        );
-
-      },
-    );
-
-  },
-);
+    expect(result.security.reason).toContain("capability");
+  });
+});

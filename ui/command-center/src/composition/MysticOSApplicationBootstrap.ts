@@ -6,6 +6,11 @@ import {
     bootCommunication
 } from "../core/kernel/boot/bootCommunication";
 
+
+import {
+    HttpCouncilBicanhRealityProofVerificationProvider
+} from "../core/bicanh/evidence/verification/HttpCouncilBicanhRealityProofVerificationProvider.js";
+
 import {
     GenesisActivation
 } from "../core/BootSequence";
@@ -390,7 +395,30 @@ export async function MysticOSApplicationBootstrap():
     Date.now(),
 );
 
-await bootCommunication();
+
+const realityProofDevBridgeEnabled =
+    import.meta.env.DEV &&
+    import.meta.env.VITE_MYSTICOS_REALITY_PROOF_DEV_BRIDGE === "true";
+
+if (realityProofDevBridgeEnabled) {
+    console.info(
+        "[MYSTICOS-BOOT] Reality Proof development bridge enabled",
+    );
+
+    const realityProofProvider =
+        new HttpCouncilBicanhRealityProofVerificationProvider();
+
+    await bootCommunication(
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        realityProofProvider,
+    );
+} else {
+    // Preserve the existing default fail-closed behavior.
+    await bootCommunication();
+}
 
 console.log(
     "[MYSTICOS-BOOT] bootCommunication DONE",

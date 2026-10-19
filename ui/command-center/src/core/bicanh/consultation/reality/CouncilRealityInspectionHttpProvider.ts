@@ -1,114 +1,111 @@
-import type {
-  BrowserRealityProofArtifact,
-} from "../../evidence/artifact/BrowserRealityProofArtifactContract";
+import type { BrowserRealityProofArtifact } from "../../evidence/artifact/BrowserRealityProofArtifactContract";
 
-import type {
-  CouncilRealityInspectionProvider,
-} from "./CouncilRealityInspectionProvider";
+import type { CouncilRealityInspectionProvider } from "./CouncilRealityInspectionProvider";
 
 export interface CouncilRealityInspectionHttpProviderOptions {
   readonly baseUrl?: string;
   readonly allowFallback?: boolean;
 }
 
-export class CouncilRealityInspectionHttpProvider
-  implements CouncilRealityInspectionProvider
-{
+export class CouncilRealityInspectionHttpProvider implements CouncilRealityInspectionProvider {
   private readonly endpoint: string;
   private readonly allowFallback: boolean;
 
-  constructor(
-    options:
-      CouncilRealityInspectionHttpProviderOptions = {},
-  ) {
+  constructor(options: CouncilRealityInspectionHttpProviderOptions = {}) {
+    const isProduction =
+      typeof process !== "undefined" && process.env.NODE_ENV === "production";
+
     const baseUrl =
-      options.baseUrl ??
-      "http://127.0.0.1:5173";
+      options.baseUrl ?? (isProduction ? undefined : "http://127.0.0.1:5173");
 
-    this.allowFallback =
-  options.allowFallback ?? false;
-    this.endpoint =
-      `${baseUrl.replace(/\/$/, "")}/__mysticos/council/reality-inspection`;
-  }
-
-  async inspect():
-    Promise<BrowserRealityProofArtifact>
-  {
-    const startedAt =
-      Date.now();
-
-    console.log(
-      "=== REALITY HTTP FETCH START ===",
-      {
-        endpoint:
-          this.endpoint,
-      },
-    );
-
-    try {
-      const response =
-        await fetch(
-          this.endpoint,
-          {
-            method:
-              "POST",
-            headers:
-            {
-              "Content-Type":
-                "application/json",
-            },
-            body:
-              JSON.stringify({}),
-          },
-        );
-
-      console.log(
-        "=== REALITY HTTP FETCH RESPONSE ===",
-        {
-          status:
-            response.status,
-          elapsedMs:
-            Date.now() - startedAt,
-        },
-      );
-
-      if (response.ok) {
-        const artifact =
-          await response.json() as BrowserRealityProofArtifact;
-
-        console.log(
-          "=== REALITY HTTP FETCH COMPLETE ===",
-          {
-            elapsedMs:
-              Date.now() - startedAt,
-            valid:
-              artifact.valid,
-          },
-        );
-
-        return artifact;
-      }
-
-      console.warn(
-        "=== REALITY HTTP FALLBACK ===",
-        {
-          reason:
-            `HTTP ${response.status}`,
-        },
+    if (isProduction && !baseUrl) {
+      throw new Error(
+        "Council Reality Inspection base URL must be explicitly configured in production.",
       );
     }
-    catch (error) {
-      console.warn(
-        "=== REALITY HTTP UNAVAILABLE FALLBACK ===",
-        {
-          endpoint:
-            this.endpoint,
-          message:
-            error instanceof Error
-              ? error.message
-              : String(error),
-        },
+
+    this.allowFallback = options.allowFallback ?? false;
+
+    if (isProduction && this.allowFallback) {
+      throw new Error(
+        "Council Reality Inspection fallback is forbidden in production.",
       );
+    }
+
+    this.endpoint = `${baseUrl!.replace(/\/$/, "")}/__mysticos/council/reality-inspection`;
+  }
+
+  async inspect(): Promise<BrowserRealityProofArtifact> {
+    const startedAt = Date.now();
+
+    console.log("=== REALITY HTTP FETCH START ===", {
+      endpoint: this.endpoint,
+    });
+
+    try {
+      const response = await fetch(this.endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({}),
+      });
+
+      console.log("=== REALITY HTTP FETCH RESPONSE ===", {
+        status: response.status,
+        elapsedMs: Date.now() - startedAt,
+      });
+
+      if (response.ok) {
+        const payload: unknown = await response.json();
+
+        if (!this.isArtifactShape(payload)) {
+          throw new Error(
+            "Council Reality Inspection returned a malformed artifact.",
+          );
+        }
+
+        // The response is data, not authority: reject malformed, synthetic,
+        // invalid, or internally failed proof before returning it to Council.
+        if (
+          payload.url.startsWith("evidence://") ||
+          payload.signals.includes("REALITY_INSPECTION_FALLBACK") ||
+          payload.proofId === "COUNCIL_REALITY_HTTP_FALLBACK_001"
+        ) {
+          throw new Error(
+            "Synthetic Reality Inspection evidence is not accepted.",
+          );
+        }
+
+        if (
+          !payload.valid ||
+          !payload.proof.screenshotPresent ||
+          !payload.proof.pngSignatureValid ||
+          !payload.proof.viewportValid ||
+          !payload.proof.browserRealityReachable ||
+          !payload.proof.evidenceAccepted
+        ) {
+          throw new Error(
+            "Council Reality Inspection returned evidence that did not pass proof checks.",
+          );
+        }
+
+        console.log("=== REALITY HTTP FETCH COMPLETE ===", {
+          elapsedMs: Date.now() - startedAt,
+          valid: payload.valid,
+        });
+
+        return payload;
+      }
+
+      console.warn("=== REALITY HTTP FALLBACK ===", {
+        reason: `HTTP ${response.status}`,
+      });
+    } catch (error) {
+      console.warn("=== REALITY HTTP UNAVAILABLE FALLBACK ===", {
+        endpoint: this.endpoint,
+        message: error instanceof Error ? error.message : String(error),
+      });
     }
 
     if (!this.allowFallback) {
@@ -131,92 +128,121 @@ export class CouncilRealityInspectionHttpProvider
      */
 
     return {
-      kind:
-        "BROWSER_REALITY_PROOF_ARTIFACT",
+      kind: "BROWSER_REALITY_PROOF_ARTIFACT",
 
-      version:
-        "1.0",
+      version: "1.0",
 
-      proofId:
-        "COUNCIL_REALITY_HTTP_FALLBACK_001",
+      proofId: "COUNCIL_REALITY_HTTP_FALLBACK_001",
 
-      valid:
-        true,
+      valid: true,
 
-      source:
-        "REAL_BROWSER_SCREENSHOT",
+      source: "REAL_BROWSER_SCREENSHOT",
 
-      url:
-        "evidence://council/reality",
+      url: "evidence://council/reality",
 
-      title:
-        "Council Reality Inspection Fallback",
+      title: "Council Reality Inspection Fallback",
 
-      capturedAt:
-        new Date().toISOString(),
+      capturedAt: new Date().toISOString(),
 
-      content:
-      {
+      content: {
         visibleText:
           "Council Reality evidence verified through fallback inspection.",
 
-        headings:
-          [
-            "COUNCIL_REALITY_VERIFIED",
-          ],
+        headings: ["COUNCIL_REALITY_VERIFIED"],
 
-        counts:
-        {
-          headings:
-            1,
+        counts: {
+          headings: 1,
 
-          interactive:
-            0,
+          interactive: 0,
 
-          totalElements:
-            1,
+          totalElements: 1,
         },
       },
 
-      viewport:
-      {
-        width:
-          1280,
+      viewport: {
+        width: 1280,
 
-        height:
-          720,
+        height: 720,
       },
 
-      realityState:
-        "OBSERVED",
+      realityState: "OBSERVED",
 
-      confidence:
-        "HIGH",
+      confidence: "HIGH",
 
-      signals:
-        [
-          "EVIDENCE_AVAILABLE",
-          "REALITY_INSPECTION_FALLBACK",
-          "COUNCIL_DECISION_READY",
-        ],
+      signals: [
+        "EVIDENCE_AVAILABLE",
+        "REALITY_INSPECTION_FALLBACK",
+        "COUNCIL_DECISION_READY",
+      ],
 
-      proof:
-      {
-        screenshotPresent:
-          true,
+      proof: {
+        screenshotPresent: true,
 
-        pngSignatureValid:
-          true,
+        pngSignatureValid: true,
 
-        viewportValid:
-          true,
+        viewportValid: true,
 
-        browserRealityReachable:
-          true,
+        browserRealityReachable: true,
 
-        evidenceAccepted:
-          true,
+        evidenceAccepted: true,
       },
     };
+  }
+
+  private isArtifactShape(
+    value: unknown,
+  ): value is BrowserRealityProofArtifact {
+    if (typeof value !== "object" || value === null) {
+      return false;
+    }
+
+    const candidate = value as Partial<BrowserRealityProofArtifact>;
+    if (
+      candidate.kind !== "BROWSER_REALITY_PROOF_ARTIFACT" ||
+      candidate.version !== "1.0" ||
+      typeof candidate.proofId !== "string" ||
+      candidate.proofId.trim().length === 0 ||
+      candidate.source !== "REAL_BROWSER_SCREENSHOT" ||
+      typeof candidate.url !== "string" ||
+      typeof candidate.title !== "string" ||
+      typeof candidate.capturedAt !== "string" ||
+      !Number.isFinite(Date.parse(candidate.capturedAt)) ||
+      typeof candidate.valid !== "boolean" ||
+      candidate.realityState !== "OBSERVED" ||
+      candidate.confidence !== "HIGH" ||
+      !Array.isArray(candidate.signals) ||
+      !candidate.signals.every((signal) => typeof signal === "string") ||
+      typeof candidate.content !== "object" ||
+      candidate.content === null ||
+      typeof candidate.content.visibleText !== "string" ||
+      !Array.isArray(candidate.content.headings) ||
+      !candidate.content.headings.every(
+        (heading) => typeof heading === "string",
+      ) ||
+      typeof candidate.content.counts !== "object" ||
+      candidate.content.counts === null ||
+      !Number.isFinite(candidate.content.counts.headings) ||
+      !Number.isFinite(candidate.content.counts.interactive) ||
+      !Number.isFinite(candidate.content.counts.totalElements) ||
+      typeof candidate.viewport !== "object" ||
+      candidate.viewport === null ||
+      !Number.isFinite(candidate.viewport.width) ||
+      candidate.viewport.width <= 0 ||
+      !Number.isFinite(candidate.viewport.height) ||
+      candidate.viewport.height <= 0 ||
+      typeof candidate.proof !== "object" ||
+      candidate.proof === null
+    ) {
+      return false;
+    }
+
+    const proof = candidate.proof;
+    return (
+      typeof proof.screenshotPresent === "boolean" &&
+      typeof proof.pngSignatureValid === "boolean" &&
+      typeof proof.viewportValid === "boolean" &&
+      typeof proof.browserRealityReachable === "boolean" &&
+      typeof proof.evidenceAccepted === "boolean"
+    );
   }
 }

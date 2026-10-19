@@ -2,7 +2,7 @@ import type {
   RealityProofVerificationHistoryIntegrityInput,
   RealityProofVerificationHistoryIntegrityResult,
   RealityProofVerificationHistoryIntegrityVerifier,
-} from "./RealityProofVerificationHistoryIntegrityContract";
+} from "./RealityProofVerificationHistoryIntegrityContract.js";
 
 export class DefaultRealityProofVerificationHistoryIntegrityVerifier
   implements RealityProofVerificationHistoryIntegrityVerifier
