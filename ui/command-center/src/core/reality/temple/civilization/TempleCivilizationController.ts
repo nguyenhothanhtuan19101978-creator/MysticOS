@@ -10,7 +10,8 @@ TempleCivilizationMemoryEngine
 }
 from "./TempleCivilizationMemoryEngine";
 
-
+import type { TempleEvolutionState } from "./TempleEvolutionState";
+import type { TempleCultureMemory } from "./TempleCultureMemory";
 
 export class TempleCivilizationController {
 
@@ -40,9 +41,9 @@ new TempleCivilizationMemoryEngine();
 
 
 develop(
-state:any,
-culture:any
-){
+  state: TempleEvolutionState,
+  culture: TempleCultureMemory
+) {
 
 
 this.memory.store(

@@ -24,26 +24,12 @@ export type SnapshotType =
 
 
 export interface MysticOSState {
-
-
-    kernel:any;
-
-
-    runtime:any;
-
-
-    agents:any;
-
-
-    memory:any;
-
-
-    configuration:any;
-
-
-    governance:any;
-
-
+  kernel: unknown;
+  runtime: unknown;
+  agents: unknown;
+  memory: unknown;
+  configuration: unknown;
+  governance: unknown;
 }
 
 
@@ -257,8 +243,8 @@ export class SnapshotEngine {
 
 
     private generateHash(
-        data:any
-    ){
+  data: MysticOSState
+) {
 
 
         const value =
