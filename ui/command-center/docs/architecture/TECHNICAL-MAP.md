@@ -19,7 +19,7 @@ REGRESSION_REQUIRED: YES
 
 ## MAP INTELLIGENCE
 
-- Repository: **MODIFIED**
+- Repository: **CLEAN**
 - Verification: **HISTORICAL**
 - Verification scope: **code changes exist after verified checkpoint**
 - Founder Intent: **DEFINED**
@@ -947,7 +947,7 @@ The Founder retains final authority over:
 ## VERIFICATION
 
 - Verified commit: **c33d2a62**
-- Current HEAD: **0d7946c4**
+- Current HEAD: **20768d38**
 - Verification state: **HISTORICAL**
 - Scope: **code changes exist after verified checkpoint**
 - Regression required: **YES**
@@ -961,7 +961,7 @@ c33d2a62
         |
         v
 CURRENT HEAD
-0d7946c4
+20768d38
 ```
 
 ## ACTIVE WORK
@@ -1184,11 +1184,11 @@ Evidence / Reality Inspection
 
 ## REPOSITORY SNAPSHOT
 
-- Branch: **fix/council-reality-propagation-test**
-- HEAD: **0d7946c4**
-- Full HEAD: **0d7946c4387c3a368c48aea964e3a7726982b180**
-- Latest commit: **0d7946c4 ci: rerun Council Reality continuation workflow**
-- Working tree at inspection: **MODIFIED**
+- Branch: **fix/reality-proof-assessment-contract**
+- HEAD: **20768d38**
+- Full HEAD: **20768d380386be498f61777aeaacf8bfa00106d9**
+- Latest commit: **20768d38 docs: refresh Technical Map repository snapshot**
+- Working tree at inspection: **CLEAN**
 
 > Repository metadata is a generation-time snapshot.
 
