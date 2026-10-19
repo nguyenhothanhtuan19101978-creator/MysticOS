@@ -35,9 +35,21 @@ REGRESSION_REQUIRED: YES
 
 | Commit | Message | File | Classification |
 |---|---|---|---|
+
 | `205a142d` | ci: run Council Reality contract on target branch pushes (#8) | `.github/workflows/council-reality-continuation.yml` | **TOOLING_CODE** |
 | `82a3f53c` | test: inject Reality provider into continuation contract | `.github/workflows/council-reality-continuation.yml` | **TOOLING_CODE** |
 | `82a3f53c` | test: inject Reality provider into continuation contract | `ui/command-center/src/core/council/work/__tests__/CouncilWorkContinuationExecutor.test.ts` | **RUNTIME_CODE** |
+| `8a7ca499` | ci: type-check and build before Reality Proof tests | `.github/workflows/reality-proof-ci.yml` | **TOOLING_CODE** |
+| `c6a43cdc` | ci: install Playwright Chromium before Reality Proof tests | `.github/workflows/reality-proof-ci.yml` | **TOOLING_CODE** |
+| `6c8c5738` | ci: automate Reality Proof and fail-closed CLI tests | `.github/workflows/reality-proof-ci.yml` | **TOOLING_CODE** |
+| `5027a4d7` | test(council): cover fail-closed Reality Proof preflight | `ui/command-center/tools/council/recommendation/RecommendationCli.test.ts` | **RUNTIME_CODE** |
+| `99145026` | fix(council): validate Reality Proof configuration before runtime startup | `ui/command-center/tools/council/recommendation.ts` | **RUNTIME_CODE** |
+| `422e2422` | fix(recommendation): require reviewed Reality Proof fingerprint | `ui/command-center/tools/council/recommendation.ts` | **RUNTIME_CODE** |
+| `7de625e4` | fix(reality-proof): default verifier to dedicated port 5175 | `ui/command-center/tools/reality-proof-verifier/start.ts` | **RUNTIME_CODE** |
+| `fe932c85` | fix(reality-proof): avoid collision with browser runtime port | `ui/command-center/src/core/bicanh/evidence/verification/HttpRealityProofAttestationExchange.ts` | **RUNTIME_CODE** |
+| `056baeed` | Require explicit Reality Proof verifier endpoint | `ui/command-center/tools/council/recommendation.ts` | **RUNTIME_CODE** |
+| `36662f7d` | fix: use configured Reality Proof verifier credentials | `ui/command-center/tools/council/recommendation.ts` | **RUNTIME_CODE** |
+| `1d44efcb` | fix: wire authenticated Reality Proof verification into recommendation | `ui/command-center/tools/council/recommendation.ts` | **RUNTIME_CODE** |
 | `2dc79382` | test: inject Reality inspection provider into learning pipeline | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.e2e.test.ts` | **RUNTIME_CODE** |
 | `14422517` | test: expose approved learning block reason on failure | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.e2e.test.ts` | **RUNTIME_CODE** |
 | `40b7806a` | fix: configure explicit Playwright target host for recommendation CLI | `ui/command-center/tools/council/recommendation.ts` | **RUNTIME_CODE** |
