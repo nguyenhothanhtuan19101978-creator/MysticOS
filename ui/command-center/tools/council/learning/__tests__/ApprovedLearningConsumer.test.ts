@@ -104,7 +104,7 @@ describe(
                         createdAt:
                             new Date().toISOString(),
 
-                        proposal: {},
+                        proposal: { sourceSession: "EMPTY-TEST", lessons: [], improvementAreas: [], recommendations: [], requiresFounderApproval: true },
 
                         status:
                             "PENDING_FOUNDER_APPROVAL",

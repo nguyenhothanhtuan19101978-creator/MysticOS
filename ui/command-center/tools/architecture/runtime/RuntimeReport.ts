@@ -1,4 +1,4 @@
-﻿import {
+import {
     RuntimeAnalysisContext
 } from "./RuntimeAnalysisContext";
 
@@ -207,7 +207,7 @@ export class RuntimeReport {
 
     private static analyzeUnknown(
 
-        insights:any[],
+        insights:RuntimeUnknownInsight[],
 
         unresolved:number
 

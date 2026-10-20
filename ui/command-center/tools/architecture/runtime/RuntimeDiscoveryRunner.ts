@@ -38,7 +38,7 @@ export interface RuntimeDiscoveryResult {
     report:RuntimeReportData;
 
 
-    unknownInsights:any[];
+    unknownInsights:RuntimeUnknownInsight[];
 
 
 }

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MysticOS Memory Governance Pipeline
  *
  * MXA-AUTO-002.B.5
@@ -23,7 +23,7 @@ export class MemoryGovernancePipeline {
 
 
     record(
-        decision:any
+        decision:unknown
     ){
 
 

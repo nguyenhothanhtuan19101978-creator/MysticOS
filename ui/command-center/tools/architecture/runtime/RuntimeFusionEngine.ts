@@ -213,7 +213,7 @@ export class RuntimeFusionEngine {
 
                     domain:
 
-                        insight.suggestedDomain as any,
+                        insight.suggestedDomain,
 
 
 

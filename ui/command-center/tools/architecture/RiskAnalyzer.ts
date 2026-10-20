@@ -9,6 +9,8 @@
 
 
 
+import type { LayerViolation } from "./LayerValidator";
+
 export interface RiskInput {
 
 
@@ -21,7 +23,7 @@ export interface RiskInput {
     cycles:string[][];
 
 
-    violations:any[];
+    violations:LayerViolation[];
 
 
     hotspots:{

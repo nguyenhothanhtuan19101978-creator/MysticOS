@@ -1,6 +1,7 @@
-﻿import {
+import {
     RuntimeFileNode
 } from "./RuntimeScanner";
+import type { RuntimeDomain } from "./rules/RuntimeSemanticRules";
 
 
 
@@ -10,7 +11,7 @@ export interface RuntimeUnknownInsight {
     file:string;
 
 
-    suggestedDomain:string;
+    suggestedDomain:RuntimeDomain;
 
 
     confidence:number;

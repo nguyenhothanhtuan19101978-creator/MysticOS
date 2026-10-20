@@ -1,4 +1,5 @@
-﻿/**
+import type { UnifiedBootstrapReport } from "../bootstrap/report/UnifiedBootstrapReport";
+/**
  * MysticOS Bootstrap Evidence Collector
  *
  * MXA-AUTO-002.B.2
@@ -12,7 +13,7 @@ export class BootstrapEvidenceCollector {
 
 
     collect(
-        bootstrapReport:any
+        bootstrapReport:ReturnType<UnifiedBootstrapReport["generate"]>
     ){
 
 

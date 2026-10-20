@@ -1,4 +1,5 @@
-﻿/**
+import type { LearningProposal } from "./CouncilLearningExtractor";
+/**
  * MysticOS Constitution Learning Proposal
  *
  * MXA-AUTO-001.A.5.2
@@ -24,7 +25,7 @@ export interface LearningProposalDecision {
 export interface LearningProposalDocument {
     id: string;
     createdAt: string;
-    proposal: any;
+    proposal: LearningProposal;
     status: LearningProposalStatus;
     decision?: LearningProposalDecision;
 }

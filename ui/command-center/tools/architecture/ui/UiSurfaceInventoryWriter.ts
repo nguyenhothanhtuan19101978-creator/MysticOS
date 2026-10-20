@@ -5,7 +5,7 @@ export class UiSurfaceInventoryWriter {
 
 
     write(
-        artifacts:any[]
+        artifacts:{ file:string; space:string }[]
     ){
 
 

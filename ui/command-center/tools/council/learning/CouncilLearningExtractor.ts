@@ -1,4 +1,5 @@
-﻿/**
+import type { CouncilReviewReport } from "../review/CouncilReviewEngine";
+/**
  * MysticOS Council Learning Extractor
  *
  * MXA-AUTO-001.A.5.2
@@ -33,7 +34,7 @@ export class CouncilLearningExtractor {
 
 
     extract(
-        review:any
+        review:Pick<CouncilReviewReport, "session" | "evaluation">
     ):
     LearningProposal {
 

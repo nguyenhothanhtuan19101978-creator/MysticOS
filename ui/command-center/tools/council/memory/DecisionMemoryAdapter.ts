@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MysticOS Decision Memory Adapter
  *
  * MXA-AUTO-002.B.5
@@ -10,7 +10,7 @@ export class DecisionMemoryAdapter {
 
 
     adapt(
-        decision:any
+        decision:unknown
     ){
 
 

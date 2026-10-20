@@ -1,4 +1,5 @@
-﻿/**
+import type { LearningProposal } from "./CouncilLearningExtractor";
+/**
  * MysticOS Constitution Proposal Writer
  *
  * MXA-AUTO-001.A.5.3.1
@@ -40,7 +41,7 @@ export class ConstitutionProposalWriter {
 
 
     write(
-        learning:any
+        learning:LearningProposal
     ):
     ConstitutionProposal {
 

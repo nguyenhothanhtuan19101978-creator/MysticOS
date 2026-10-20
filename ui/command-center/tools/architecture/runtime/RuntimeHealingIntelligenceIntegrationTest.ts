@@ -31,9 +31,6 @@ console.log(
 
 
 
-runtimeEventStore
-    .list()
-    .length;
 
 
 

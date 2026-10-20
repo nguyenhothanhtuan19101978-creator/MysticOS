@@ -1,6 +1,6 @@
 export class UiSurfaceReport {
 
-    generate(items:any[]) {
+    generate(items:{ file:string; space:string }[]) {
 
         return {
             generatedAt:new Date().toISOString(),
