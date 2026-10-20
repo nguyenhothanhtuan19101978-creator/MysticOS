@@ -46,11 +46,11 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
     this.evidenceMemory = evidenceMemory ?? new CouncilWorkingMemoryRuntime();
 
     this.workingMemory =
-  new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
-    decisionMemory,
-    this.evidenceMemory,
-    realityProofVerificationProvider,
-  );
+      new CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation(
+        decisionMemory,
+        this.evidenceMemory,
+        realityProofVerificationProvider,
+      );
 
     this.acquisition = new CouncilAutonomousEvidenceAcquisition(
       provider,
@@ -98,7 +98,6 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
         securityContext: request.securityContext,
       });
-
       const authority = councilEvidenceAuthorityEvaluator.evaluate(
         acquisition.bundle,
       );
