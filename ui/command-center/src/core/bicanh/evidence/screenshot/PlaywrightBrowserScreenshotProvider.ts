@@ -157,10 +157,9 @@ const CAPTURE_CONTENT_SCRIPT = `
 `;
 
 /**
- * Runtime inspection also executes entirely inside the real browser.
- *
- * Keeping it as a string prevents DOM globals from entering the Node
- * TypeScript compilation graph.
+ * Runtime inspection executes entirely inside the real browser.
+ * Keeping it as a string prevents DOM globals from entering the
+ * Node TypeScript compilation graph.
  */
 const CAPTURE_RUNTIME_SCRIPT = `
 (() => {
@@ -233,7 +232,6 @@ const CAPTURE_RUNTIME_SCRIPT = `
 })()
 `;
 
-
 const WAIT_FOR_RENDERABLE_SURFACE_SCRIPT = `
 (() => {
   const isVisible = (element) => {
@@ -264,7 +262,9 @@ const WAIT_FOR_RENDERABLE_SURFACE_SCRIPT = `
       "";
 
     const inputValue =
-      element instanceof HTMLInputElement ? element.value.trim() : "";
+      element instanceof HTMLInputElement
+        ? element.value.trim()
+        : "";
 
     return text.length > 0 || inputValue.length > 0;
   });
@@ -356,7 +356,8 @@ export class PlaywrightBrowserScreenshotProvider {
       return;
     }
 
-    const endpoint = this.options.cdpEndpoint ?? "http://127.0.0.1:9222";
+    const endpoint =
+      this.options.cdpEndpoint ?? "http://127.0.0.1:9222";
 
     this.browser = await chromium.connectOverCDP(endpoint);
   }
@@ -466,6 +467,13 @@ export class PlaywrightBrowserScreenshotProvider {
     return result;
   }
 
+  /**
+   * Captures the current page.
+   *
+   * The caller must invoke waitForRenderableSurface() before capture().
+   * This avoids repeating the same potentially expensive readiness wait
+   * in the producer and screenshot provider.
+   */
   async capture(): Promise<RealBrowserScreenshot> {
     const page = this.resolvePage();
 
@@ -486,9 +494,10 @@ export class PlaywrightBrowserScreenshotProvider {
       console.log("=== REALITY SCREENSHOT: AFTER GOTO ===", {
         url: page.url(),
       });
-    }
 
-    await this.waitForRenderableSurface();
+      // Navigation invalidates the previous readiness check.
+      await this.waitForRenderableSurface();
+    }
 
     console.log(
       "=== REALITY SCREENSHOT: PRE-SCREENSHOT DOM ===",
@@ -553,15 +562,10 @@ export class PlaywrightBrowserScreenshotProvider {
 
     const result: RealBrowserScreenshot = {
       imageData: `data:image/png;base64,${buffer.toString("base64")}`,
-
       mimeType: "image/png",
-
       url: page.url(),
-
       title: await page.title(),
-
       capturedAt: new Date().toISOString(),
-
       viewport: {
         width: dimensions.width,
         height: dimensions.height,
