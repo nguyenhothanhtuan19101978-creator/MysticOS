@@ -4,11 +4,15 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { LiveBrowserRealityProofArtifactProducer } from "../artifact/BrowserRealityProofArtifactProducer.js";
 import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
 import { Sha256BrowserRealityProofTargetFingerprint } from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint.js";
+import { CouncilBicanhRealityAssessmentInvocation } from "../../consultation/evidence/CouncilBicanhRealityAssessmentInvocation.js";
+import type { CouncilBicanhEvidenceBundle } from "../bundle/CouncilBicanhEvidenceBundleContract.js";
+import { createTestSecurityContext } from "../../../security/context/__tests__/createTestSecurityContext.js";
+import type { RealityInspectionReport } from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport.js";
 import { HttpRealityProofAttestationExchange } from "./HttpRealityProofAttestationExchange.js";
 import { LiveCouncilBicanhRealityProofVerificationProvider } from "./LiveCouncilBicanhRealityProofVerificationProvider.js";
 import { RealityProofAttestationNodeHandler } from "./RealityProofAttestationNodeHandler.js";
@@ -16,17 +20,21 @@ import { RealityProofAttestationService } from "./RealityProofAttestationService
 import { SqliteRealityProofNonceStore } from "./SqliteRealityProofNonceStore.js";
 
 const ACCESS_TOKEN = "reality-proof-integration-test-token-48chars";
+const SIGNATURE_REASON = "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID";
 
 interface Harness {
   readonly targetUrl: string;
   readonly verify: () => Promise<Awaited<ReturnType<LiveCouncilBicanhRealityProofVerificationProvider["verify"]>>>;
+  readonly assessInCouncil: () => Promise<{
+    readonly assessment: string;
+    readonly verification: Awaited<ReturnType<LiveCouncilBicanhRealityProofVerificationProvider["verify"]>> | null;
+  }>;
   readonly close: () => Promise<void>;
 }
 
 function baselineArtifact(targetUrl: string): BrowserRealityProofArtifact {
-  // This is a predeclared test baseline, not a fingerprint calculated from
-  // the artifact returned by the verification request. Capture ID/time are
-  // intentionally volatile and excluded by TARGET_FINGERPRINT_V1.
+  // Static, predeclared test baseline. It is not derived from the capture
+  // being verified. Volatile proofId/capturedAt are excluded by V1 normalization.
   return {
     kind: "BROWSER_REALITY_PROOF_ARTIFACT",
     version: "1.0",
@@ -58,6 +66,76 @@ function baselineArtifact(targetUrl: string): BrowserRealityProofArtifact {
       evidenceAccepted: true,
     },
   };
+}
+
+function observableCouncilBundle(
+  targetUrl: string,
+  fingerprint: string,
+): CouncilBicanhEvidenceBundle {
+  // Downstream evidence is a deterministic fixture. Council must independently
+  // re-verify the supplied resource through the live provider before OBSERVED.
+  return {
+    kind: "COUNCIL_BICANH_EVIDENCE_BUNDLE",
+    checkpoint: "REALITY-PROOF-LIVE-ATTESTATION-INTEGRATION",
+    resource: targetUrl,
+    available: true,
+    capturedAt: new Date().toISOString(),
+    content: { available: true } as CouncilBicanhEvidenceBundle["content"],
+    runtime: {
+      available: true,
+      capability: "browser-runtime",
+      retrievedAt: new Date().toISOString(),
+      capturedAt: new Date().toISOString(),
+      source: {
+        url: targetUrl,
+        route: "/",
+        title: "Reality Proof integration target",
+      },
+      document: { readyState: "complete", hasBody: true, bodyChildCount: 1 },
+      runtime: { userAgent: "integration-test", online: true },
+      rendering: {
+        hasRenderableSurface: true,
+        reality3D: {
+          canvasPresent: false,
+          ready: false,
+          livingScenePresent: false,
+        },
+      },
+      health: { errors: [], warnings: [] },
+    } as CouncilBicanhEvidenceBundle["runtime"],
+    fileEvidence: {
+      available: true,
+      evidence: { content: "integration test evidence" },
+    } as CouncilBicanhEvidenceBundle["fileEvidence"],
+    realityProofVerification: {
+      kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+      verified: true,
+      integrityValid: true,
+      proofValid: true,
+      targetUrlValid: true,
+      fingerprint,
+      expectedFingerprint: fingerprint,
+      verifiedAt: new Date().toISOString(),
+      reasons: [SIGNATURE_REASON],
+    },
+    manifest: {
+      kind: "COUNCIL_BICANH_EVIDENCE_MANIFEST",
+      checkpoint: "REALITY-PROOF-LIVE-ATTESTATION-INTEGRATION",
+      capturedAt: new Date().toISOString(),
+      sources: ["BICANH_CONTENT", "BICANH_RUNTIME", "BICANH_FILE_EVIDENCE"],
+      capabilities: ["GET_CONTENT", "GET_RUNTIME", "GET_FILE_EVIDENCE"],
+      complete: true,
+    },
+  };
+}
+
+function passingRealityInspection(): RealityInspectionReport {
+  return {
+    status: "PASS",
+    observations: [
+      { visible: true, mounted: true, responsive: true, issues: [] },
+    ],
+  } as RealityInspectionReport;
 }
 
 async function createHarness(tamperAttestation = false): Promise<Harness> {
@@ -163,16 +241,40 @@ async function createHarness(tamperAttestation = false): Promise<Harness> {
     accessToken: ACCESS_TOKEN,
     fetchImpl,
   });
-  const provider = new LiveCouncilBicanhRealityProofVerificationProvider({
+  const liveProvider = new LiveCouncilBicanhRealityProofVerificationProvider({
     targetUrl,
     expectedFingerprint,
     attestationExchange: exchange,
     attestationPublicKey: publicKey,
   });
 
+  let latestVerification: Awaited<
+    ReturnType<LiveCouncilBicanhRealityProofVerificationProvider["verify"]>
+  > | null = null;
+  const councilProvider = {
+    async verify(resource: string) {
+      latestVerification = await liveProvider.verify(resource);
+      return latestVerification;
+    },
+  };
+
   return {
     targetUrl,
-    verify: () => provider.verify(targetUrl),
+    verify: () => liveProvider.verify(targetUrl),
+    assessInCouncil: async () => {
+      const assessment = await new CouncilBicanhRealityAssessmentInvocation(
+        councilProvider,
+      ).invoke({
+        requester: "REALITY-PROOF-INTEGRATION-TEST",
+        checkpoint: "REALITY-PROOF-LIVE-ATTESTATION-INTEGRATION",
+        resource: targetUrl,
+        evidenceBundle: observableCouncilBundle(targetUrl, expectedFingerprint),
+        realityInspection: passingRealityInspection(),
+        securityContext: createTestSecurityContext(),
+      });
+
+      return { assessment: assessment.assessment, verification: latestVerification };
+    },
     close: async () => {
       await new Promise<void>((resolve, reject) => {
         server.close((error) => (error ? reject(error) : resolve()));
@@ -184,20 +286,20 @@ async function createHarness(tamperAttestation = false): Promise<Harness> {
 }
 
 describe("Reality Proof HTTP attestation integration", () => {
-  it("captures a live Playwright page and verifies its real HTTP challenge/signature/fingerprint chain", async () => {
+  it("requires a real Playwright capture and cryptographic attestation before Council can assess OBSERVED", async () => {
     const harness = await createHarness();
     try {
-      const result = await harness.verify();
+      const result = await harness.assessInCouncil();
+      const verification = result.verification;
 
-      expect(result?.verified).toBe(true);
-      expect(result?.integrityValid).toBe(true);
-      expect(result?.proofValid).toBe(true);
-      expect(result?.targetUrlValid).toBe(true);
-      expect(result?.fingerprint).toMatch(/^[a-f0-9]{64}$/);
-      expect(result?.expectedFingerprint).toBe(result?.fingerprint);
-      expect(result?.reasons).toContain(
-        "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
-      );
+      expect(result.assessment).toBe("OBSERVED");
+      expect(verification?.verified).toBe(true);
+      expect(verification?.integrityValid).toBe(true);
+      expect(verification?.proofValid).toBe(true);
+      expect(verification?.targetUrlValid).toBe(true);
+      expect(verification?.fingerprint).toMatch(/^[a-f0-9]{64}$/);
+      expect(verification?.expectedFingerprint).toBe(verification?.fingerprint);
+      expect(verification?.reasons).toContain(SIGNATURE_REASON);
     } finally {
       await harness.close();
     }
