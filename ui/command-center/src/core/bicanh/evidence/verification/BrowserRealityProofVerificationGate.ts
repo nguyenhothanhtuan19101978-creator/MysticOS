@@ -62,10 +62,12 @@ function isProofArtifact(value: unknown): value is BrowserRealityProofArtifact {
     return false;
   }
 
-  const content = value.content;
-  const counts = content.counts;
-  const viewport = value.viewport;
-  const proof = value.proof;
+  // The guards above establish these nested object shapes. Keep explicit
+  // record types so strict TypeScript does not widen nested properties to unknown.
+  const content = value.content as Record<string, unknown>;
+  const counts = content.counts as Record<string, unknown>;
+  const viewport = value.viewport as Record<string, unknown>;
+  const proof = value.proof as Record<string, unknown>;
 
   const parsedUrl = parseHttpUrl(value.url);
 
