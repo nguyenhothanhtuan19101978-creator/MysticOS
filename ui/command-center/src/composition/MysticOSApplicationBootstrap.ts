@@ -400,9 +400,17 @@ const realityProofDevBridgeEnabled =
     import.meta.env.DEV &&
     import.meta.env.VITE_MYSTICOS_REALITY_PROOF_DEV_BRIDGE === "true";
 
-if (realityProofDevBridgeEnabled) {
+const realityProofServerBridgeEnabled =
+    import.meta.env.PROD &&
+    import.meta.env.VITE_MYSTICOS_REALITY_PROOF_SERVER_BRIDGE === "true";
+
+if (realityProofDevBridgeEnabled || realityProofServerBridgeEnabled) {
     console.info(
-        "[MYSTICOS-BOOT] Reality Proof development bridge enabled",
+        "[MYSTICOS-BOOT] Reality Proof HTTP bridge enabled",
+        {
+            environment: import.meta.env.MODE,
+            bridge: realityProofDevBridgeEnabled ? "development" : "server",
+        },
     );
 
     const realityProofProvider =
