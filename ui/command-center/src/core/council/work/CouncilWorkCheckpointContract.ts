@@ -8,19 +8,14 @@ import type {
 } from "../../bicanh/consultation/evidence/CouncilEvidenceAuthorityEvaluatorContract";
 
 /**
- * Durable work metadata deliberately excludes request-scoped security state.
- * A checkpoint is evidence of prior progress, never a persisted credential.
+ * Durable work metadata deliberately excludes request-scoped security state
+ * and Reality Inspection payloads, which may contain observed page content.
  */
-import type {
-  RealityInspectionReport,
-} from "../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
-
-/** Durable request fields never include credential or authentication state. */
 export type CouncilWorkCheckpointRequest = Omit<
   CouncilDailyWorkRequest,
   "securityContext" | "realityInspection"
 > & {
-  readonly realityInspection?: RealityInspectionReport | null;
+  readonly realityInspection?: null;
 };
 
 export type CouncilWorkCheckpointPhase =
@@ -47,6 +42,10 @@ export interface CouncilWorkCheckpointResult {
   readonly evidenceAvailable: boolean;
   readonly authority: CouncilEvidenceAuthorityEvaluation;
   readonly evidenceProvenance: CouncilWorkCheckpointEvidenceProvenance;
+  /** Grounded interpretation is persisted; raw evidence and screenshots are not. */
+  readonly changes: readonly string[];
+  readonly decisions: readonly string[];
+  readonly risks: readonly string[];
   readonly nextWork: readonly CouncilDailyWorkNextItem[];
 }
 
