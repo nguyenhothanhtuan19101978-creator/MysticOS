@@ -150,6 +150,8 @@ export class CouncilWorkLoop {
       !["OBSERVED", "PARTIAL", "UNAVAILABLE"].includes(response.reality.assessment) ||
       !["INFO", "WARNING", "CRITICAL"].includes(response.reality.severity) ||
       !evidenceContext ||
+      response.checkpoint !== request.checkpoint ||
+      evidenceContext.checkpoint !== response.checkpoint ||
       typeof evidenceContext.resource !== "string" ||
       evidenceContext.resource.trim().length === 0 ||
       (
