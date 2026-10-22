@@ -28,8 +28,8 @@ export class CouncilAutonomousActivation {
 
   private readonly workLoop: CouncilWorkLoop;
 
-  /** One active checkpoint store is requeued at most once per runtime instance. */
-  private checkpointResumeRootWorkId: string | null = null;
+  /** A specific resumable continuation is queued at most once per runtime instance. */
+  private checkpointResumeKey: string | null = null;
 
   constructor(
     intentSource: CouncilWorkIntentSource = councilWorkIntentQueue,
@@ -235,8 +235,9 @@ export class CouncilAutonomousActivation {
 
     const rootWorkId =
       intent.resumeRootWorkId ?? intent.intentId;
+    const resumeKey = `${rootWorkId}:${intent.intentId}`;
 
-    if (this.checkpointResumeRootWorkId === rootWorkId) {
+    if (this.checkpointResumeKey === resumeKey) {
       return {
         queued: false,
         reason: "Checkpoint already queued or handled during this runtime session",
@@ -258,7 +259,7 @@ export class CouncilAutonomousActivation {
 
     // A rejected duplicate is also considered handled for this runtime session;
     // it must not be republished on every SecurityContext refresh while active.
-    this.checkpointResumeRootWorkId = rootWorkId;
+    this.checkpointResumeKey = resumeKey;
 
     return {
       queued: published !== false,
