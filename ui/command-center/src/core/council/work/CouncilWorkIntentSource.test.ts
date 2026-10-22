@@ -63,6 +63,24 @@ describe("CouncilWorkIntentSource", () => {
     await expect(source.getNextIntent()).resolves.toBeNull();
   });
 });
+it("allows the same work identity to be requeued after it is no longer pending", async () => {
+  const source = new CouncilWorkIntentQueue();
+  const intent: CouncilWorkIntent = {
+    intentId: "checkpoint-resume-001",
+    requester: "COUNCIL-CHECKPOINT-RECOVERY",
+    objective: "Resume an interrupted Council work item",
+    question: "Can the pending checkpoint be retried safely?",
+    checkpoint: "CHECKPOINT-RESUME-001",
+  };
+
+  expect(source.publish(intent)).toBe(true);
+  expect(source.publish(intent)).toBe(false);
+  await expect(source.getNextIntent()).resolves.toEqual(intent);
+
+  expect(source.publish(intent)).toBe(true);
+  expect(source.size()).toBe(1);
+});
+
 it("consumes only intents explicitly published by a producer", async () => {
   const source = new CouncilWorkIntentQueue();
 
