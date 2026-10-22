@@ -31,6 +31,19 @@ In PowerShell Terminal B, also from `ui/command-center`:
 npm run reality-proof:capture-local-baseline -- "http://127.0.0.1:5173/"
 ```
 
+The helper uses headless Chromium by default. If the PNG is black or differs
+from the visible UI, retry once in headed mode from the same PowerShell window:
+
+```powershell
+$env:MYSTICOS_REALITY_PROOF_HEADLESS = "false"
+npm run reality-proof:capture-local-baseline -- "http://127.0.0.1:5173/" "$env:LOCALAPPDATA\\MysticOS\\reality-proof\\local-baseline-headed-20261022.json"
+Remove-Item Env:MYSTICOS_REALITY_PROOF_HEADLESS -ErrorAction SilentlyContinue
+```
+
+This launches a visible Playwright Chromium window for the capture, then closes
+it when the evidence collection ends. Do not approve any candidate unless its
+paired PNG visibly matches the intended UI.
+
 The command accepts only loopback HTTP, refuses to overwrite existing files,
 and saves both the JSON and exact Playwright screenshot outside the Git working
 tree by default:
