@@ -1227,7 +1227,7 @@ it("preserves reality inspection in the continuation continuity record", async (
               decisionRequired:
                 false,
             },
-          ]);
+          ], "integration-test");
 
 
         const invoke =
