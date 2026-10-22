@@ -215,6 +215,17 @@ export class CouncilAutonomousActivation {
 
     const intent = await this.workLoop.getPendingCheckpointIntent();
 
+    // Re-check immediately before publication so a context cleared/revoked
+    // while storage was being read cannot enqueue durable work.
+    const currentSecurity = this.getValidatedSecurityContext();
+
+    if (currentSecurity.context === null) {
+      return {
+        queued: false,
+        reason: currentSecurity.reason,
+      };
+    }
+
     if (intent === null) {
       return {
         queued: false,
