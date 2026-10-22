@@ -292,6 +292,15 @@ describe(
 
         expect(workLoop.getPendingCheckpointIntent).toHaveBeenCalledTimes(1);
         await expect(intentQueue.getNextIntent()).resolves.toEqual(resumeIntent);
+
+        // A security-context refresh cannot requeue the active checkpoint in
+        // the same runtime and duplicate work that is already executing.
+        await expect(activation.enqueuePendingCheckpointIntent()).resolves.toEqual({
+          queued: false,
+          reason: "Checkpoint already queued or handled during this runtime session",
+        });
+        expect(workLoop.getPendingCheckpointIntent).toHaveBeenCalledTimes(1);
+        expect(intentQueue.size()).toBe(0);
       },
     );
 
