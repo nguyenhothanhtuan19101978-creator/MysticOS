@@ -47,12 +47,13 @@ import {
 function createResponse(
   nextWork: CouncilDailyWorkResponse["nextWork"],
   resource = "CHECKPOINT-001",
+  checkpoint = "CHECKPOINT-001",
 ): CouncilDailyWorkResponse {
   return {
     kind: "COUNCIL_DAILY_WORK",
     workId: "WORK-001",
     objective: "Test Council Work",
-    checkpoint: "CHECKPOINT-001",
+    checkpoint,
     capturedAt: new Date().toISOString(),
 
     authority: {
@@ -80,8 +81,7 @@ function createResponse(
         objective:
           "Test Council Work",
 
-        checkpoint:
-          "CHECKPOINT-001",
+        checkpoint,
 
         resource,
 
@@ -593,7 +593,7 @@ it("persists the complete initial request for continuity", async () => {
     } as never;
 
   vi.spyOn(dailyWork, "invoke")
-    .mockResolvedValue(createResponse([], "RESOURCE-006"));
+    .mockResolvedValue(createResponse([], "RESOURCE-006", "CHECKPOINT-006"));
 
   const loop =
     new CouncilWorkLoop(
@@ -712,10 +712,11 @@ it("preserves reality inspection in the continuation continuity record", async (
             },
           ],
           "RESOURCE-007",
+          "CHECKPOINT-007",
         );
       }
 
-      return createResponse([], "RESOURCE-007");
+      return createResponse([], "RESOURCE-007", "CHECKPOINT-007");
     });
 
   vi.spyOn(
