@@ -68,7 +68,8 @@ function toPersistedContinuityRequest(
     question: request.question,
     checkpoint: request.checkpoint,
     resource: request.resource,
-    realityInspection: request.realityInspection ?? null,
+    // Raw Reality Inspection payload may include observed page text. Re-inspect on replay.
+    realityInspection: null,
   };
 }
 
@@ -82,7 +83,8 @@ function toCheckpointRequest(
     question: request.question,
     checkpoint: request.checkpoint,
     resource: request.resource,
-    realityInspection: request.realityInspection ?? null,
+    // Checkpoints store provenance/interpretation, not observed page payload.
+    realityInspection: null,
   };
 }
 
@@ -133,6 +135,7 @@ export class CouncilWorkLoop {
 
   private createVerifiedResultSnapshot(
     response: CouncilDailyWorkResponse,
+    request: CouncilDailyWorkRequest,
   ): CouncilWorkCheckpointResult | null {
     const authority = response.authority;
     const evidenceContext = response.decisionContext?.evidence;
@@ -144,6 +147,10 @@ export class CouncilWorkLoop {
       !evidenceContext ||
       typeof evidenceContext.resource !== "string" ||
       evidenceContext.resource.trim().length === 0 ||
+      (
+        request.resource !== undefined &&
+        request.resource !== evidenceContext.resource
+      ) ||
       !Array.isArray(authority.reasons)
     ) {
       return null;
@@ -173,6 +180,9 @@ export class CouncilWorkLoop {
         capturedAt: response.capturedAt,
         authorityReasons: [...authority.reasons],
       },
+      changes: [...response.changes.items],
+      decisions: [...response.decisions.items],
+      risks: [...response.risks.items],
       nextWork: response.nextWork.map((item) => ({
         id: item.id,
         title: item.title,
@@ -294,7 +304,10 @@ export class CouncilWorkLoop {
         };
       }
 
-      const verifiedSnapshot = this.createVerifiedResultSnapshot(response);
+      const verifiedSnapshot = this.createVerifiedResultSnapshot(
+        response,
+        currentRequest,
+      );
 
       if (verifiedSnapshot === null) {
         await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", null);
