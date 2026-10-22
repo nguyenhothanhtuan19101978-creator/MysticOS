@@ -130,6 +130,22 @@ describe("CouncilWorkCheckpointIntentInterpreter", () => {
     });
   });
 
+  it("fails closed when a checkpoint escapes its root work lineage", () => {
+    const interpreter = new CouncilWorkCheckpointIntentInterpreter();
+    const checkpoint = createCheckpoint();
+    const invalid = {
+      ...checkpoint,
+      rootWorkId: "UNRELATED-ROOT",
+    };
+
+    expect(
+      interpreter.interpret(invalid as CouncilWorkCheckpoint),
+    ).toEqual({
+      status: "WAIT",
+      reason: "CHECKPOINT_SEMANTICS_INCOMPLETE",
+    });
+  });
+
   it("fails closed when persisted request contains credentials or raw inspection", () => {
     const interpreter = new CouncilWorkCheckpointIntentInterpreter();
     const checkpoint = createCheckpoint();
