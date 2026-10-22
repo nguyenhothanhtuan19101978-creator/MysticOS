@@ -47,8 +47,7 @@ function isCheckpointRequest(value: unknown): boolean {
     (value.resource === undefined || typeof value.resource === "string") &&
     (
       value.realityInspection === undefined ||
-      value.realityInspection === null ||
-      isRecord(value.realityInspection)
+      value.realityInspection === null
     )
   );
 }
@@ -65,6 +64,12 @@ function isCheckpointResult(value: unknown): value is CouncilWorkCheckpointResul
     typeof value.evidenceAvailable !== "boolean" ||
     !Array.isArray(value.nextWork) ||
     !value.nextWork.every(isNextWork) ||
+    !Array.isArray(value.changes) ||
+    !value.changes.every((item) => typeof item === "string") ||
+    !Array.isArray(value.decisions) ||
+    !value.decisions.every((item) => typeof item === "string") ||
+    !Array.isArray(value.risks) ||
+    !value.risks.every((item) => typeof item === "string") ||
     !isRecord(value.authority) ||
     typeof value.authority.authoritative !== "boolean" ||
     typeof value.authority.complete !== "boolean" ||
@@ -102,6 +107,19 @@ function isCheckpoint(value: unknown): value is CouncilWorkCheckpoint {
   }
 
   if (
+    value.result !== null &&
+    (
+      value.result.evidenceProvenance.checkpoint !== value.result.checkpoint ||
+      (
+        value.request.resource !== undefined &&
+        value.result.evidenceProvenance.resource !== value.request.resource
+      )
+    )
+  ) {
+    return false;
+  }
+
+  if (
     value.phase === "CONTINUATION_PENDING" &&
     (!value.result ||
       value.result.authority.authoritative !== true ||
@@ -112,7 +130,10 @@ function isCheckpoint(value: unknown): value is CouncilWorkCheckpoint {
     return false;
   }
 
-  if (value.phase === "COMPLETED" && value.result === null) {
+  if (
+    value.phase === "COMPLETED" &&
+    (value.result === null || value.result.nextWork.length !== 0)
+  ) {
     return false;
   }
 
@@ -143,7 +164,26 @@ export class JsonCouncilWorkCheckpointSerializer
           resource: checkpoint.request.resource,
           realityInspection: checkpoint.request.realityInspection ?? null,
         },
-        result: checkpoint.result,
+        result: checkpoint.result === null
+          ? null
+          : {
+              ...checkpoint.result,
+              changes: [...checkpoint.result.changes],
+              decisions: [...checkpoint.result.decisions],
+              risks: [...checkpoint.result.risks],
+              nextWork: checkpoint.result.nextWork.map((item) => ({
+                ...item,
+                evidenceBasis: [...item.evidenceBasis],
+              })),
+              authority: {
+                ...checkpoint.result.authority,
+                reasons: [...checkpoint.result.authority.reasons],
+              },
+              evidenceProvenance: {
+                ...checkpoint.result.evidenceProvenance,
+                authorityReasons: [...checkpoint.result.evidenceProvenance.authorityReasons],
+              },
+            },
         updatedAt: checkpoint.updatedAt,
       },
       null,
