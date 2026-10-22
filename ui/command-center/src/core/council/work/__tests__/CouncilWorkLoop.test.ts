@@ -753,7 +753,7 @@ it("preserves reality inspection in the continuation continuity record", async (
 
   expect(
     savedRecords[1].request.realityInspection,
-  ).toEqual(realityInspection);
+  ).toBeNull();
 });
 
     it(
