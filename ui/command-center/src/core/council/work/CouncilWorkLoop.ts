@@ -221,7 +221,7 @@ export class CouncilWorkLoop {
 
     const iterations: CouncilWorkIteration[] = [];
 
-    const rootWorkId = request.workId;
+    const rootWorkId = request.rootWorkId ?? request.workId;
     const seenContinuations = new Set<string>();
 
     await this.persistCheckpoint(rootWorkId, currentRequest, "RUNNING", null);
