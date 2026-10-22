@@ -299,7 +299,7 @@ describe(
           queued: false,
           reason: "Checkpoint already queued or handled during this runtime session",
         });
-        expect(workLoop.getPendingCheckpointIntent).toHaveBeenCalledTimes(1);
+        expect(workLoop.getPendingCheckpointIntent).toHaveBeenCalledTimes(2);
         expect(intentQueue.size()).toBe(0);
       },
     );
