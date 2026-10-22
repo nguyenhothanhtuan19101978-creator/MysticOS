@@ -91,6 +91,7 @@ describe("PlaywrightBrowserScreenshotProvider", () => {
       <html>
         <head><title>Delayed Command Surface</title></head>
         <body>
+          <div id="root"></div>
           <canvas style="position:fixed;left:0;top:0;width:10px;height:10px"></canvas>
           <script>
             setTimeout(() => {
