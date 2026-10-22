@@ -1,7 +1,6 @@
 import type {
   CouncilWorkCheckpoint,
   CouncilWorkCheckpointResult,
-  CouncilWorkCheckpointStore,
 } from "./CouncilWorkCheckpointContract";
 
 export interface CouncilWorkCheckpointSerializer {
