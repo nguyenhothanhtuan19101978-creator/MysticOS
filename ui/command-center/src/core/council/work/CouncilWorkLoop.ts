@@ -20,7 +20,73 @@ import type {
 
 import { InMemoryCouncilWorkContinuityStore } from "./InMemoryCouncilWorkContinuityStore";
 
-import type { CouncilWorkContinuityStore } from "./CouncilWorkContinuityContract";
+import type {
+  CouncilWorkContinuityRequest,
+  CouncilWorkContinuityStore,
+} from "./CouncilWorkContinuityContract";
+
+import type {
+  CouncilWorkCheckpoint,
+  CouncilWorkCheckpointPhase,
+  CouncilWorkCheckpointRequest,
+  CouncilWorkCheckpointResult,
+  CouncilWorkCheckpointStore,
+} from "./CouncilWorkCheckpointContract";
+
+import { InMemoryCouncilWorkCheckpointStore } from "./InMemoryCouncilWorkCheckpointStore";
+
+import { BrowserLocalStorageCouncilWorkCheckpointStore } from "./BrowserLocalStorageCouncilWorkCheckpointStore";
+
+import { CouncilWorkCheckpointIntentInterpreter } from "./CouncilWorkCheckpointIntentInterpreter";
+
+import type { CouncilWorkIntent } from "./CouncilWorkIntentSource";
+
+function createDefaultCheckpointStore(): CouncilWorkCheckpointStore {
+  const isVitest =
+    typeof process !== "undefined" &&
+    process.env?.VITEST === "true";
+
+  if (typeof window !== "undefined" && !isVitest) {
+    // Resolve localStorage lazily so storage policy errors are surfaced on save/load,
+    // not hidden by falling back to ephemeral in-memory state.
+    return new BrowserLocalStorageCouncilWorkCheckpointStore({
+      getItem: (key) => window.localStorage.getItem(key),
+      setItem: (key, value) => window.localStorage.setItem(key, value),
+    });
+  }
+
+  return new InMemoryCouncilWorkCheckpointStore();
+}
+
+function toPersistedContinuityRequest(
+  request: CouncilDailyWorkRequest,
+): CouncilWorkContinuityRequest {
+  return {
+    requester: request.requester,
+    workId: request.workId,
+    objective: request.objective,
+    question: request.question,
+    checkpoint: request.checkpoint,
+    resource: request.resource,
+    // Raw Reality Inspection payload may include observed page text. Re-inspect on replay.
+    realityInspection: null,
+  };
+}
+
+function toCheckpointRequest(
+  request: CouncilDailyWorkRequest,
+): CouncilWorkCheckpointRequest {
+  return {
+    requester: request.requester,
+    workId: request.workId,
+    objective: request.objective,
+    question: request.question,
+    checkpoint: request.checkpoint,
+    resource: request.resource,
+    // Checkpoints store provenance/interpretation, not observed page payload.
+    realityInspection: null,
+  };
+}
 
 export class CouncilWorkLoop {
   static readonly DEFAULT_MAX_ITERATIONS = 8;
@@ -31,14 +97,117 @@ export class CouncilWorkLoop {
 
   private readonly continuationExecutor: CouncilWorkContinuationExecutor;
 
+  private readonly checkpointStore: CouncilWorkCheckpointStore;
+
+  private readonly checkpointIntentInterpreter =
+    new CouncilWorkCheckpointIntentInterpreter();
+
   constructor(
     dailyWork: CouncilDailyWorkInvocation = new CouncilDailyWorkInvocation(),
     continuityStore: CouncilWorkContinuityStore = new InMemoryCouncilWorkContinuityStore(),
     continuationExecutor: CouncilWorkContinuationExecutor = councilWorkContinuationExecutor,
+    checkpointStore: CouncilWorkCheckpointStore = createDefaultCheckpointStore(),
   ) {
     this.dailyWork = dailyWork;
     this.continuityStore = continuityStore;
     this.continuationExecutor = continuationExecutor;
+    this.checkpointStore = checkpointStore;
+  }
+
+  private async persistCheckpoint(
+    rootWorkId: string,
+    request: CouncilDailyWorkRequest,
+    phase: CouncilWorkCheckpointPhase,
+    result: CouncilWorkCheckpointResult | null,
+  ): Promise<void> {
+    const checkpoint: CouncilWorkCheckpoint = {
+      schemaVersion: 1,
+      rootWorkId,
+      workId: request.workId,
+      phase,
+      request: toCheckpointRequest(request),
+      result,
+      updatedAt: new Date().toISOString(),
+    };
+
+    await this.checkpointStore.save(checkpoint);
+  }
+
+  private createVerifiedResultSnapshot(
+    response: CouncilDailyWorkResponse,
+    request: CouncilDailyWorkRequest,
+  ): CouncilWorkCheckpointResult | null {
+    const authority = response.authority;
+    const evidenceContext = response.decisionContext?.evidence;
+
+    if (
+      authority.authoritative !== true ||
+      authority.complete !== true ||
+      authority.available !== true ||
+      authority.state !== "AUTHORITATIVE" ||
+      !Array.isArray(authority.reasons) ||
+      !authority.reasons.includes("BICANH_EVIDENCE_AUTHORITATIVE") ||
+      response.evidenceAvailable !== true ||
+      !["OBSERVED", "PARTIAL", "UNAVAILABLE"].includes(response.reality.assessment) ||
+      !["INFO", "WARNING", "CRITICAL"].includes(response.reality.severity) ||
+      !evidenceContext ||
+      response.checkpoint !== request.checkpoint ||
+      evidenceContext.checkpoint !== response.checkpoint ||
+      typeof evidenceContext.resource !== "string" ||
+      evidenceContext.resource.trim().length === 0 ||
+      (
+        request.resource !== undefined &&
+        request.resource !== evidenceContext.resource
+      )
+    ) {
+      return null;
+    }
+
+    return {
+      kind: "COUNCIL_DAILY_WORK_CHECKPOINT_RESULT",
+      checkpoint: response.checkpoint,
+      capturedAt: response.capturedAt,
+      assessment: response.reality.assessment as
+        CouncilWorkCheckpointResult["assessment"],
+      severity: response.reality.severity as
+        CouncilWorkCheckpointResult["severity"],
+      decisionReady: response.decisionContext.decisionReady,
+      evidenceAvailable: response.evidenceAvailable,
+      authority: {
+        state: authority.state,
+        authoritative: authority.authoritative,
+        complete: authority.complete,
+        available: authority.available,
+        reasons: [...authority.reasons],
+      },
+      evidenceProvenance: {
+        kind: "COUNCIL_WORK_CHECKPOINT_EVIDENCE_PROVENANCE",
+        resource: evidenceContext.resource,
+        checkpoint: response.checkpoint,
+        capturedAt: response.capturedAt,
+        authorityReasons: [...authority.reasons],
+      },
+      changes: [...response.changes.items],
+      decisions: [...response.decisions.items],
+      risks: [...response.risks.items],
+      nextWork: response.nextWork.map((item) => ({
+        id: item.id,
+        title: item.title,
+        reason: item.reason,
+        priority: item.priority,
+        evidenceBasis: [...item.evidenceBasis],
+        decisionRequired: item.decisionRequired,
+      })),
+    };
+  }
+
+  async getPendingCheckpointIntent(): Promise<CouncilWorkIntent | null> {
+    const checkpoint = await this.checkpointStore.loadActive();
+    const interpretation = this.checkpointIntentInterpreter.interpret(checkpoint);
+
+    return interpretation.status === "RESUME"
+      ? interpretation.intent
+      : null;
   }
 
   async invoke(request: CouncilWorkRequest): Promise<CouncilWorkResult> {
@@ -69,10 +238,14 @@ export class CouncilWorkLoop {
 
     const iterations: CouncilWorkIteration[] = [];
 
+    const rootWorkId = request.rootWorkId ?? request.workId;
     const seenContinuations = new Set<string>();
+
+    await this.persistCheckpoint(rootWorkId, currentRequest, "RUNNING", null);
+
     await this.continuityStore.save({
       workId: currentRequest.workId,
-      request: currentRequest,
+      request: toPersistedContinuityRequest(currentRequest),
       updatedAt: new Date().toISOString(),
     });
 
@@ -94,6 +267,8 @@ export class CouncilWorkLoop {
       try {
         response = await this.dailyWork.invoke(currentRequest);
       } catch (error) {
+        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", null);
+
         console.error(
           "=== COUNCIL WORK DAILY WORK FAILED ===",
           JSON.stringify(
@@ -135,6 +310,35 @@ export class CouncilWorkLoop {
           },
         };
       }
+
+      const verifiedSnapshot = this.createVerifiedResultSnapshot(
+        response,
+        currentRequest,
+      );
+
+      if (verifiedSnapshot === null) {
+        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", null);
+
+        return {
+          kind: "COUNCIL_WORK",
+          workId: request.workId,
+          status: "BLOCKED",
+          iterations,
+          finalResponse: response,
+          failure: {
+            code: "DAILY_WORK_FAILED",
+            message: "Council work checkpoint rejected a result without authoritative evidence provenance",
+            iterationIndex: index,
+          },
+        };
+      }
+
+      await this.persistCheckpoint(
+        rootWorkId,
+        currentRequest,
+        response.nextWork.length === 0 ? "COMPLETED" : "CONTINUATION_PENDING",
+        verifiedSnapshot,
+      );
 
       if (response.nextWork.length === 0) {
         iterations.push({
@@ -191,6 +395,8 @@ export class CouncilWorkLoop {
       );
 
       if (continuation === null) {
+        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", verifiedSnapshot);
+
         iterations.push({
           index,
 
@@ -221,6 +427,8 @@ export class CouncilWorkLoop {
       ].join(":");
 
       if (seenContinuations.has(continuationKey)) {
+        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", verifiedSnapshot);
+
         iterations.push({
           index,
 
@@ -249,6 +457,8 @@ export class CouncilWorkLoop {
       const execution = await this.continuationExecutor.execute(continuation);
 
       if (continuation.action === "INSPECT-REALITY" && !execution.executed) {
+        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", verifiedSnapshot);
+
         iterations.push({
           index,
 
@@ -277,6 +487,8 @@ export class CouncilWorkLoop {
           continuation.action === "COMPLETE-DECISION-CONTEXT") &&
         !execution.executed
       ) {
+        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", verifiedSnapshot);
+
         iterations.push({
           index,
 
@@ -324,9 +536,18 @@ export class CouncilWorkLoop {
       }
       await this.continuityStore.save({
         workId: nextRequest.workId,
-        request: nextRequest,
+        request: toPersistedContinuityRequest(nextRequest),
         updatedAt: new Date().toISOString(),
       });
+
+      // Persist the next exact request before either iterating or returning MAX_ITERATIONS.
+      // Recovery replays it only after a new SecurityContext has passed activation checks.
+      await this.persistCheckpoint(
+        rootWorkId,
+        nextRequest,
+        "RUNNING",
+        verifiedSnapshot,
+      );
       if (index + 1 >= maxIterations) {
         return {
           kind: "COUNCIL_WORK",

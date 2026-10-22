@@ -1,7 +1,7 @@
 import { bootCommunication } from "../../src/core/kernel/boot/bootCommunication";
 import { createCouncilSecurityContext } from "../../src/core/security/context/CouncilSecurityContext";
 import { securityContextManager } from "../../src/core/security/context/SecurityContextManager";
-import { councilAutonomousActivation } from "../../src/core/council/work/CouncilAutonomousActivation";
+import { CouncilAutonomousActivation } from "../../src/core/council/work/CouncilAutonomousActivation";
 import { PlaywrightBrowserRuntimeOwner } from "../../src/core/bicanh/evidence/runtime/PlaywrightBrowserRuntimeOwner";
 import { PlaywrightBrowserScreenshotProvider } from "../../src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider";
 import {
@@ -9,9 +9,39 @@ import {
   stopViteE2ERuntime,
 } from "../../src/test/e2e/ViteE2ERuntime";
 import { RecommendationRunner } from "./recommendation/RecommendationRunner";
+import type { CouncilBicanhRealityProofVerificationProvider } from "../../src/core/bicanh/evidence/verification/CouncilBicanhRealityProofVerificationProvider";
 
 const TARGET_URL =
   "http://127.0.0.1:5174/e2e-reality.html";
+
+/**
+ * The recommendation CLI can be exercised with a test-only Reality Proof
+ * fixture, but only when both NODE_ENV=test and the explicit opt-in flag are
+ * present. Normal CLI execution never synthesizes verification: without a
+ * real verification provider, the existing evidence-authority gate stays
+ * fail-closed.
+ */
+async function resolveRealityProofVerificationProvider():
+  Promise<CouncilBicanhRealityProofVerificationProvider | undefined> {
+  const testFixtureRequested =
+    process.env.MYSTICOS_REALITY_PROOF_CLI_TEST_FIXTURE === "true";
+
+  if (!testFixtureRequested) {
+    return undefined;
+  }
+
+  if (process.env.NODE_ENV !== "test") {
+    throw new Error(
+      "MYSTICOS_REALITY_PROOF_CLI_TEST_FIXTURE is allowed only when NODE_ENV=test",
+    );
+  }
+
+  const { createTestRealityProofVerificationProvider } = await import(
+    "../../src/core/bicanh/evidence/verification/__tests__/createTestRealityProofVerificationProvider"
+  );
+
+  return createTestRealityProofVerificationProvider();
+}
 
 async function main() {
   let browserRuntime:
@@ -47,11 +77,24 @@ async function main() {
         targetUrl: TARGET_URL,
       });
 
-    await bootCommunication(
+    const realityProofVerificationProvider =
+      await resolveRealityProofVerificationProvider();
+
+    const councilWorkLoop = await bootCommunication(
       undefined,
       undefined,
       undefined,
       browserEvidenceProvider,
+      realityProofVerificationProvider ?? null,
+    );
+
+    // Use the work loop configured by this boot, including the verifier
+    // provider passed above. The module-level activation singleton retains
+    // the default work loop created before bootCommunication runs.
+    const activationRuntime = new CouncilAutonomousActivation(
+      undefined,
+      undefined,
+      councilWorkLoop,
     );
 
     const context =
@@ -60,7 +103,7 @@ async function main() {
     securityContextManager.setContext(context);
 
     const activation =
-      await councilAutonomousActivation.activate({
+      await activationRuntime.activate({
         requester:
           "COUNCIL-RECOMMENDATION",
 

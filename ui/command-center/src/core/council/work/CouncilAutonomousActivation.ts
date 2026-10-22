@@ -28,6 +28,9 @@ export class CouncilAutonomousActivation {
 
   private readonly workLoop: CouncilWorkLoop;
 
+  /** A specific resumable continuation is queued at most once per runtime instance. */
+  private checkpointResumeKey: string | null = null;
+
   constructor(
     intentSource: CouncilWorkIntentSource = councilWorkIntentQueue,
 
@@ -190,6 +193,81 @@ export class CouncilAutonomousActivation {
 
       throw error;
     }
+  }
+
+  /**
+   * Resume an interrupted durable checkpoint by publishing a normal Council
+   * intent. This never restores SecurityContext from storage; a fresh context
+   * must be valid before the checkpoint can re-enter the existing queue.
+   */
+  async enqueuePendingCheckpointIntent(): Promise<{
+    queued: boolean;
+    reason: string;
+  }> {
+    const security = this.getValidatedSecurityContext();
+
+    if (security.context === null) {
+      return {
+        queued: false,
+        reason: security.reason,
+      };
+    }
+
+    const intent = await this.workLoop.getPendingCheckpointIntent();
+
+    // Re-check immediately before publication so a context cleared/revoked
+    // while storage was being read cannot enqueue durable work.
+    const currentSecurity = this.getValidatedSecurityContext();
+
+    if (currentSecurity.context === null) {
+      return {
+        queued: false,
+        reason: currentSecurity.reason,
+      };
+    }
+
+    if (intent === null) {
+      return {
+        queued: false,
+        reason: "No eligible pending Council checkpoint",
+      };
+    }
+
+    const rootWorkId =
+      intent.resumeRootWorkId ?? intent.intentId;
+    const resumeKey = `${rootWorkId}:${intent.intentId}`;
+
+    if (this.checkpointResumeKey === resumeKey) {
+      return {
+        queued: false,
+        reason: "Checkpoint already queued or handled during this runtime session",
+      };
+    }
+
+    const publisher = this.intentSource as CouncilWorkIntentSource & {
+      publish?: (value: typeof intent) => boolean | void;
+    };
+
+    if (typeof publisher.publish !== "function") {
+      return {
+        queued: false,
+        reason: "Council intent source does not support publishing",
+      };
+    }
+
+    const published = publisher.publish(intent);
+
+    // A rejected duplicate is also considered handled for this runtime session;
+    // it must not be republished on every SecurityContext refresh while active.
+    this.checkpointResumeKey = resumeKey;
+
+    return {
+      queued: published !== false,
+      reason:
+        published === false
+          ? "Pending checkpoint intent was already queued"
+          : "Pending checkpoint re-entered the Council intent queue",
+    };
   }
 
   /*

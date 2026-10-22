@@ -31,6 +31,28 @@ REGRESSION_REQUIRED: YES
 - Next action: **Founder review: declare Required Boundaries for DEFINED Intent; activation remains a Founder decision**
 - Full regression required: **YES**
 
+## COUNCIL WORK CHECKPOINT / SECURE RESUME
+
+**Implementation status: code committed; validation pending.** The continuation path now defines a versioned CouncilWorkCheckpoint and a browser localStorage store. A checkpoint carries resumable request metadata, phase (RUNNING, CONTINUATION_PENDING, COMPLETED, BLOCKED), an authorized Daily Work interpretation summary, authority reasons, evidence resource/checkpoint provenance, and next-work metadata.
+
+Security properties:
+- SecurityContext is never part of persisted continuity/checkpoint schemas; activation obtains and validates the current in-memory context before reading and publishing a recovery intent, then revalidates immediately before publication.
+- Raw Reality Inspection payloads and undocumented fields are not persisted. Serialization uses an explicit field whitelist and rejects unsafe request payloads.
+- A resumable result must match the request's checkpoint/resource provenance and include the canonical BICANH_EVIDENCE_AUTHORITATIVE reason, complete/available authority, and available evidence. Completed/blocked checkpoints are not re-queued.
+- Runtime subscribes to SecurityContextManager changes so a checkpoint not resumed during Genesis is retried when a valid context arrives. A per-runtime root-work guard prevents duplicate checkpoint publication.
+- Browser localStorage replaces the single checkpoint key atomically; invalid JSON/schema is surfaced fail-closed. This is browser-origin persistence, not a server-side durable database.
+
+Focused regression files added/extended:
+- CouncilWorkLoop.test.ts
+- BrowserLocalStorageCouncilWorkCheckpointStore.test.ts
+- CouncilWorkCheckpointIntentInterpreter.test.ts
+- CouncilAutonomousActivation.test.ts
+- CouncilAutonomousWorkRuntime.test.ts
+- JsonCouncilWorkContinuitySerializer.test.ts
+- FileCouncilWorkContinuityStore.test.ts
+
+Validation gate: run the focused tests plus the command-center build and full regression. The PR stays Draft and production bridge remains disabled until results are reviewed.
+
 ## REGRESSION EVIDENCE
 
 | Commit | Message | File | Classification |

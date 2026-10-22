@@ -32,6 +32,10 @@ export interface CouncilWorkRequest {
 
   readonly resource?:
     string;
+
+  /** Root identity preserved when an interrupted checkpoint is re-queued. */
+  readonly rootWorkId?: string;
+
   readonly realityInspection?:
   RealityInspectionReport;
     

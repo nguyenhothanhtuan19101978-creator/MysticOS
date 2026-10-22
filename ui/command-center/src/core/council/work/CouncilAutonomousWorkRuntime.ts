@@ -8,6 +8,8 @@ import {
   type CouncilWorkIntentSource,
 } from "./CouncilWorkIntentSource";
 
+import { securityContextManager } from "../../security/context/SecurityContextManager";
+
 export interface CouncilAutonomousWorkRuntimeOptions {
   readonly intentSource?: CouncilWorkIntentSource;
   readonly activation?: typeof councilAutonomousActivation;
@@ -20,6 +22,9 @@ export class CouncilAutonomousWorkRuntime {
   private running = false;
   private processing = false;
   private unsubscribe: (() => void) | undefined;
+  private unsubscribeSecurityContext: (() => void) | undefined;
+  private checkpointPreparationInProgress = false;
+  private checkpointPreparationRequested = false;
 
   constructor(options: CouncilAutonomousWorkRuntimeOptions = {}) {
     this.intentSource =
@@ -75,7 +80,16 @@ export class CouncilAutonomousWorkRuntime {
       },
     );
 
-    void this.process();
+    // Authentication can occur after GenesisActivation. Retry pending checkpoint
+    // preparation when the in-memory SecurityContext changes; the activation
+    // boundary validates it before reading or publishing any checkpoint intent.
+    this.unsubscribeSecurityContext = securityContextManager.subscribe((context) => {
+      if (context !== null) {
+        void this.prepareCheckpointResume();
+      }
+    });
+
+    void this.prepareCheckpointResume();
 
     console.log(
       "[TRACE COUNCIL RUNTIME] START EXIT",
@@ -106,6 +120,11 @@ export class CouncilAutonomousWorkRuntime {
       this.unsubscribe = undefined;
     }
 
+    if (this.unsubscribeSecurityContext) {
+      this.unsubscribeSecurityContext();
+      this.unsubscribeSecurityContext = undefined;
+    }
+
     console.log(
       "[TRACE COUNCIL RUNTIME] STOP EXIT",
       {
@@ -118,6 +137,52 @@ export class CouncilAutonomousWorkRuntime {
 
   isRunning(): boolean {
     return this.running;
+  }
+
+  private async prepareCheckpointResume(): Promise<void> {
+    this.checkpointPreparationRequested = true;
+
+    if (this.checkpointPreparationInProgress) {
+      return;
+    }
+
+    this.checkpointPreparationInProgress = true;
+
+    try {
+      while (this.running && this.checkpointPreparationRequested) {
+        this.checkpointPreparationRequested = false;
+
+        const checkpointActivation = this.activation as typeof this.activation & {
+          enqueuePendingCheckpointIntent?: () => Promise<{
+            queued: boolean;
+            reason: string;
+          }>;
+        };
+
+        const prepareCheckpoint =
+          checkpointActivation.enqueuePendingCheckpointIntent;
+
+        if (typeof prepareCheckpoint !== "function") {
+          break;
+        }
+
+        try {
+          const result = await prepareCheckpoint.call(this.activation);
+          console.log(
+            "[CouncilAutonomousWorkRuntime] Checkpoint resume preparation.",
+            result,
+          );
+        } catch (error) {
+          console.error(
+            "[CouncilAutonomousWorkRuntime] Checkpoint resume preparation failed.",
+            error,
+          );
+        }
+      }
+    } finally {
+      this.checkpointPreparationInProgress = false;
+      void this.process();
+    }
   }
 
   private async process(): Promise<void> {

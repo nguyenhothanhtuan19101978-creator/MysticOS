@@ -3,6 +3,7 @@ import { BrowserScreenshotRealityObserver } from "../observation/BrowserScreensh
 import { BrowserRealityEvidenceAssembler } from "../assembly/BrowserRealityEvidenceAssembler.js";
 import { BrowserRealityEvidenceConsumer } from "../consumer/BrowserRealityEvidenceConsumer.js";
 import { PlaywrightBrowserScreenshotProvider } from "../screenshot/PlaywrightBrowserScreenshotProvider.js";
+import type { RealBrowserScreenshot } from "../screenshot/PlaywrightBrowserScreenshotProvider.js";
 import { PlaywrightBrowserRuntimeOwner } from "../runtime/PlaywrightBrowserRuntimeOwner.js";
 import { DefaultBrowserRealityProofArtifactBuilder } from "./BrowserRealityProofArtifactBuilder.js";
 import type { BrowserRealityProofArtifact } from "./BrowserRealityProofArtifactContract.js";
@@ -16,11 +17,16 @@ export interface LiveBrowserRealityProofArtifactProducerOptions {
   readonly targetUrl?: string;
   readonly headless?: boolean;
   readonly allowedTargetHosts: readonly string[];
+  readonly onScreenshotCaptured?: (
+    screenshot: RealBrowserScreenshot,
+  ) => void | Promise<void>;
 }
 
 export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityProofArtifactProducer {
   private readonly runtime: PlaywrightBrowserRuntimeOwner;
   private readonly screenshotProvider: PlaywrightBrowserScreenshotProvider;
+  private readonly onScreenshotCaptured:
+    LiveBrowserRealityProofArtifactProducerOptions["onScreenshotCaptured"];
 
   private readonly interpreter = new BrowserScreenshotRealityInterpreter();
 
@@ -34,6 +40,7 @@ export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityPr
     new DefaultBrowserRealityProofArtifactBuilder();
 
   constructor(options: LiveBrowserRealityProofArtifactProducerOptions) {
+    this.onScreenshotCaptured = options.onScreenshotCaptured;
     this.runtime = new PlaywrightBrowserRuntimeOwner({
       targetUrl:
         options.targetUrl ??
@@ -86,6 +93,7 @@ export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityPr
       });
 
       const screenshot = await this.screenshotProvider.capture();
+      await this.onScreenshotCaptured?.(screenshot);
 
       console.log("=== REALITY PRODUCER: SCREENSHOT COMPLETE ===", {
         elapsedMs: Date.now() - startedAt,

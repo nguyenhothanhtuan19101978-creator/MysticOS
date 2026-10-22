@@ -44,11 +44,18 @@ jobs:
       - name: Install Playwright Chromium
         run: npm exec -- playwright install chromium
 
-      - name: Run Council Reality contract tests
+      - name: Run Council Reality and checkpoint contract tests
         run: >-
           npm exec -- vitest run
           src/core/council/work/__tests__/CouncilWork.reality-propagation.test.ts
           src/core/council/work/__tests__/CouncilWorkContinuationExecutor.test.ts
+          src/core/council/work/__tests__/CouncilWorkLoop.test.ts
+          src/core/council/work/CouncilAutonomousActivation.test.ts
+          src/core/council/work/__tests__/CouncilAutonomousWorkRuntime.test.ts
+          src/core/council/work/__tests__/BrowserLocalStorageCouncilWorkCheckpointStore.test.ts
+          src/core/council/work/__tests__/CouncilWorkCheckpointIntentInterpreter.test.ts
+          src/core/council/work/__tests__/FileCouncilWorkContinuityStore.test.ts
+          src/core/council/work/__tests__/JsonCouncilWorkContinuitySerializer.test.ts
 
       - name: Build command center
         run: npm run build

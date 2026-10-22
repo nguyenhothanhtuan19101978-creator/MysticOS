@@ -38,18 +38,22 @@ import type {
   CouncilWorkContinuityStore,
 } from "../CouncilWorkContinuityContract";
 
+import { InMemoryCouncilWorkCheckpointStore } from "../InMemoryCouncilWorkCheckpointStore";
+
 import {
   CouncilDailyWorkInvocation,
 } from "../../../bicanh/consultation/daily/CouncilDailyWorkInvocation";
 
 function createResponse(
   nextWork: CouncilDailyWorkResponse["nextWork"],
+  resource = "CHECKPOINT-001",
+  checkpoint = "CHECKPOINT-001",
 ): CouncilDailyWorkResponse {
   return {
     kind: "COUNCIL_DAILY_WORK",
     workId: "WORK-001",
     objective: "Test Council Work",
-    checkpoint: "CHECKPOINT-001",
+    checkpoint,
     capturedAt: new Date().toISOString(),
 
     authority: {
@@ -57,7 +61,7 @@ function createResponse(
       state: "AUTHORITATIVE",
       complete: true,
       available: true,
-      reasons: [],
+      reasons: ["BICANH_EVIDENCE_AUTHORITATIVE"],
     },
 
     decisionContext: {
@@ -77,11 +81,9 @@ function createResponse(
         objective:
           "Test Council Work",
 
-        checkpoint:
-          "CHECKPOINT-001",
+        checkpoint,
 
-        resource:
-          "CHECKPOINT-001",
+        resource,
 
         assessment:
           "OBSERVED",
@@ -361,12 +363,12 @@ it("captures the continuation request before the next daily work starts", async 
     evidenceBasis: [],
     decisionRequired: true,
   },
-]);
+], undefined, "CHECKPOINT-002");
     })
     .mockImplementationOnce(async () => {
       events.push("daily-work:1");
 
-      return createResponse([]);
+      return createResponse([], undefined, "CHECKPOINT-002");
     });
 
   vi.spyOn(
@@ -412,7 +414,7 @@ it("captures the continuation request before the next daily work starts", async 
 
   vi.spyOn(dailyWork, "invoke")
   .mockResolvedValueOnce(
-    createResponse([]),
+    createResponse([], undefined, "CHECKPOINT-003"),
   );
 
   const loop =
@@ -456,14 +458,14 @@ it("preserves continuity when max iterations is reached", async () => {
   .mockResolvedValue(
     createResponse([
       {
-        id: "CHECKPOINT-002:INSPECT-REALITY",
+        id: "CHECKPOINT-004:INSPECT-REALITY",
         title: "Inspect Reality",
         reason: "Reality inspection is required.",
         priority: "HIGH",
         evidenceBasis: [],
         decisionRequired: true,
       },
-    ]),
+    ], undefined, "CHECKPOINT-004"),
   );
 
   vi.spyOn(
@@ -536,7 +538,7 @@ it("preserves continuity when work is blocked", async () => {
         evidenceBasis: [],
         decisionRequired: false,
       },
-    ]),
+    ], undefined, "CHECKPOINT-005"),
   );
 
   const loop =
@@ -591,7 +593,7 @@ it("persists the complete initial request for continuity", async () => {
     } as never;
 
   vi.spyOn(dailyWork, "invoke")
-    .mockResolvedValue(createResponse([]));
+    .mockResolvedValue(createResponse([], "RESOURCE-006", "CHECKPOINT-006"));
 
   const loop =
     new CouncilWorkLoop(
@@ -623,16 +625,55 @@ it("persists the complete initial request for continuity", async () => {
     question: "Can the complete request be resumed?",
     checkpoint: "CHECKPOINT-006",
     resource: "RESOURCE-006",
-    realityInspection,
-    securityContext,
+    realityInspection: null,
   });
+  expect(savedRecords[0].request).not.toHaveProperty("securityContext");
 
   expect(savedRecords[0].updatedAt).toEqual(
     expect.any(String),
   );
 });
 
-it("preserves reality inspection in the continuation continuity record", async () => {
+it("captures an authoritative Daily Work result as a security-sanitized checkpoint", async () => {
+  const checkpointStore = new InMemoryCouncilWorkCheckpointStore();
+  const continuityStore = new RecordingContinuityStore();
+  const dailyWork = new CouncilDailyWorkInvocation();
+
+  vi.spyOn(dailyWork, "invoke").mockResolvedValue(createResponse([]));
+
+  const loop = new CouncilWorkLoop(
+    dailyWork,
+    continuityStore,
+    undefined,
+    checkpointStore,
+  );
+
+  const result = await loop.invoke({
+    requester: "COUNCIL",
+    workId: "WORK-001",
+    objective: "Test Council Work",
+    question: "Is the current state understood?",
+    checkpoint: "CHECKPOINT-001",
+    resource: "CHECKPOINT-001",
+    securityContext: createTestSecurityContext(),
+  });
+
+  expect(result.status).toBe("COMPLETED");
+
+  const saved = await checkpointStore.loadActive();
+  expect(saved).not.toBeNull();
+  expect(saved?.schemaVersion).toBe(1);
+  expect(saved?.phase).toBe("COMPLETED");
+  expect(saved?.request.workId).toBe("WORK-001");
+  expect(saved?.request).not.toHaveProperty("securityContext");
+  expect(saved?.result?.authority.authoritative).toBe(true);
+  expect(saved?.result?.authority.complete).toBe(true);
+  expect(saved?.result?.evidenceProvenance.resource).toBe("CHECKPOINT-001");
+  expect(saved?.result?.checkpoint).toBe("CHECKPOINT-001");
+  expect(saved?.result?.nextWork).toEqual([]);
+});
+
+it("does not persist raw Reality inspection in the continuation continuity record", async () => {
   const continuityStore =
     new RecordingContinuityStore();
 
@@ -659,19 +700,23 @@ it("preserves reality inspection in the continuation continuity record", async (
       invocationCount += 1;
 
       if (invocationCount === 1) {
-  return createResponse([
-    {
-      id: "CHECKPOINT-007:INSPECT-REALITY",
-      title: "Inspect Reality",
-      reason: "Reality inspection is required.",
-      priority: "HIGH",
-      evidenceBasis: [],
-      decisionRequired: true,
-    },
-  ]);
-}
+        return createResponse(
+          [
+            {
+              id: "CHECKPOINT-007:INSPECT-REALITY",
+              title: "Inspect Reality",
+              reason: "Reality inspection is required.",
+              priority: "HIGH",
+              evidenceBasis: [],
+              decisionRequired: true,
+            },
+          ],
+          "RESOURCE-007",
+          "CHECKPOINT-007",
+        );
+      }
 
-      return createResponse([]);
+      return createResponse([], "RESOURCE-007", "CHECKPOINT-007");
     });
 
   vi.spyOn(
@@ -712,7 +757,7 @@ it("preserves reality inspection in the continuation continuity record", async (
 
   expect(
     savedRecords[1].request.realityInspection,
-  ).toEqual(realityInspection);
+  ).toBeNull();
 });
 
     it(
@@ -1157,7 +1202,7 @@ it("preserves reality inspection in the continuation continuity record", async (
               decisionRequired:
                 false,
             },
-          ]);
+          ], "integration-test");
 
 
         const secondResponse =
@@ -1182,7 +1227,7 @@ it("preserves reality inspection in the continuation continuity record", async (
               decisionRequired:
                 false,
             },
-          ]);
+          ], "integration-test");
 
 
         const invoke =

@@ -7,6 +7,8 @@ export interface CouncilWorkIntent {
   readonly question: string;
   readonly checkpoint: string;
   readonly resource?: string;
+  /** Set only by the durable-checkpoint interpreter; never carries credentials. */
+  readonly resumeRootWorkId?: string;
 }
 
 export interface CouncilWorkIntentSource {
@@ -38,6 +40,9 @@ export function councilWorkIntentToRequest(
     question: intent.question,
     checkpoint: intent.checkpoint,
     resource: intent.resource,
+    ...(intent.resumeRootWorkId
+      ? { rootWorkId: intent.resumeRootWorkId }
+      : {}),
     securityContext,
   };
 }
@@ -121,6 +126,12 @@ export class CouncilWorkIntentQueue
 
     const intent =
       this.intents.shift() ?? null;
+
+    if (intent !== null) {
+      // The guard is for duplicate *pending* intents, not lifetime deduplication.
+      // A durable checkpoint may legitimately requeue the same work after restart.
+      this.publishedIntentIds.delete(intent.intentId);
+    }
 
     console.log(
       "[TRACE INTENT QUEUE] GET NEXT EXIT",

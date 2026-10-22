@@ -1,101 +1,36 @@
 import {
   existsSync,
   mkdtempSync,
+  readFileSync,
   readdirSync,
   rmSync,
 } from "node:fs";
-import {
-  tmpdir,
-} from "node:os";
-
-import {
-  join,
-} from "node:path";
-
-import {
-  afterEach,
-  describe,
-  expect,
-  it,
-} from "vitest";
-
-import type {
-  CouncilDailyWorkRequest,
-} from "../../../bicanh/consultation/daily/CouncilDailyWorkContract";
-
-import type {
-  SecurityContext,
-} from "../../../security/context/SecurityContextTypes";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
 
 import type {
   CouncilWorkContinuityRecord,
 } from "../CouncilWorkContinuityContract";
-
-import {
-  FileCouncilWorkContinuityStore,
-} from "../FileCouncilWorkContinuityStore";
-
+import { FileCouncilWorkContinuityStore } from "../FileCouncilWorkContinuityStore";
 import type {
   CouncilWorkContinuitySerializer,
 } from "../CouncilWorkContinuitySerializerContract";
 
-function createSecurityContext(): SecurityContext {
-  const now = Date.now();
-
-  return {
-    contextId: "ctx-file-continuity-001",
-    identity: {
-      id: "council.member.file-continuity",
-      type: "COUNCIL",
-      name: "Council File Continuity",
-      source: "TEST",
-      verified: true,
-      createdAt: now,
-    },
-    authentication: {
-      status: "AUTHENTICATED",
-      provider: "TEST",
-      authenticatedAt: now,
-    },
-    session: {
-      sessionId: "session-file-continuity-001",
-      status: "ACTIVE",
-      createdAt: now,
-      lastActiveAt: now,
-    },
-    authorization: {
-      capabilities: [
-        "EVIDENCE_READ",
-        "KNOWLEDGE_READ",
-      ],
-    },
-    evidence: {
-      verificationId: null,
-      evidenceIds: [],
-    },
-    status: "VALID",
-    createdAt: now,
-    updatedAt: now,
-  };
-}
-
 function createRecord(
   workId = "COUNCIL-FILE-CONTINUITY-001",
 ): CouncilWorkContinuityRecord {
-  const request: CouncilDailyWorkRequest = {
-    requester: "council.file.continuity.test",
-    workId,
-    objective: "Verify durable Council work continuity",
-    question: "Can Council work survive process restart?",
-    checkpoint: "A.2-CONTINUITY",
-    resource: "test-resource",
-    realityInspection: null,
-    securityContext: createSecurityContext(),
-  };
-
   return {
     workId,
-    request,
+    request: {
+      requester: "council.file.continuity.test",
+      workId,
+      objective: "Verify durable Council work continuity",
+      question: "Can Council work survive process restart?",
+      checkpoint: "A.2-CONTINUITY",
+      resource: "test-resource",
+      realityInspection: null,
+    },
     updatedAt: new Date().toISOString(),
   };
 }
@@ -106,24 +41,19 @@ function createStore() {
   const directory = mkdtempSync(
     join(tmpdir(), "mysticos-council-continuity-"),
   );
-
   temporaryDirectories.push(directory);
 
+  const filePath = join(directory, "continuity.json");
   return {
     directory,
-    filePath: join(directory, "continuity.json"),
-    store: new FileCouncilWorkContinuityStore(
-      join(directory, "continuity.json"),
-    ),
+    filePath,
+    store: new FileCouncilWorkContinuityStore(filePath),
   };
 }
 
 afterEach(() => {
   for (const directory of temporaryDirectories.splice(0)) {
-    rmSync(directory, {
-      recursive: true,
-      force: true,
-    });
+    rmSync(directory, { recursive: true, force: true });
   }
 });
 
@@ -134,13 +64,8 @@ describe("FileCouncilWorkContinuityStore", () => {
 
     await first.store.save(record);
 
-    const second = new FileCouncilWorkContinuityStore(
-      first.filePath,
-    );
-
-    await expect(
-      second.load(record.workId),
-    ).resolves.toEqual(record);
+    const second = new FileCouncilWorkContinuityStore(first.filePath);
+    await expect(second.load(record.workId)).resolves.toEqual(record);
   });
 
   it("returns the active continuity record", async () => {
@@ -149,21 +74,14 @@ describe("FileCouncilWorkContinuityStore", () => {
 
     await store.save(record);
 
-    await expect(
-      store.loadActive(),
-    ).resolves.toEqual(record);
+    await expect(store.loadActive()).resolves.toEqual(record);
   });
 
   it("returns null when the requested workId is not active", async () => {
     const { store } = createStore();
+    await store.save(createRecord("COUNCIL-FILE-CONTINUITY-002"));
 
-    await store.save(
-      createRecord("COUNCIL-FILE-CONTINUITY-002"),
-    );
-
-    await expect(
-      store.load("COUNCIL-FILE-CONTINUITY-999"),
-    ).resolves.toBeNull();
+    await expect(store.load("COUNCIL-FILE-CONTINUITY-999")).resolves.toBeNull();
   });
 
   it("clears the active record", async () => {
@@ -175,72 +93,71 @@ describe("FileCouncilWorkContinuityStore", () => {
 
     await store.clear(record.workId);
 
-    await expect(
-      store.loadActive(),
-    ).resolves.toBeNull();
+    await expect(store.loadActive()).resolves.toBeNull();
   });
-   it("preserves the existing record when serialization of a replacement fails", async () => {
-  const { store, filePath } = createStore();
 
-  const original = createRecord(
-    "COUNCIL-FILE-CONTINUITY-ORIGINAL",
-  );
+  it("preserves the existing record when serialization of a replacement fails", async () => {
+    const { store, filePath } = createStore();
+    const original = createRecord("COUNCIL-FILE-CONTINUITY-ORIGINAL");
+    await store.save(original);
 
-  await store.save(original);
+    const failingSerializer: CouncilWorkContinuitySerializer = {
+      serialize() {
+        throw new Error("CONTINUITY_SERIALIZATION_FAILED");
+      },
+      deserialize(serialized) {
+        throw new Error(`UNUSED_DESERIALIZE:${serialized}`);
+      },
+    };
 
-  const failingSerializer: CouncilWorkContinuitySerializer = {
-    serialize() {
-      throw new Error(
-        "CONTINUITY_SERIALIZATION_FAILED",
-      );
-    },
-
-    deserialize(serialized) {
-      throw new Error(
-        `UNUSED_DESERIALIZE:${serialized}`,
-      );
-    },
-  };
-
-  const failingStore =
-    new FileCouncilWorkContinuityStore(
+    const failingStore = new FileCouncilWorkContinuityStore(
       filePath,
       failingSerializer,
     );
 
-  await expect(
-    failingStore.save(
-      createRecord(
-        "COUNCIL-FILE-CONTINUITY-REPLACEMENT",
-      ),
-    ),
-  ).rejects.toThrow(
-    "CONTINUITY_SERIALIZATION_FAILED",
-  );
+    await expect(
+      failingStore.save(createRecord("COUNCIL-FILE-CONTINUITY-REPLACEMENT")),
+    ).rejects.toThrow("CONTINUITY_SERIALIZATION_FAILED");
 
-  const recoveredStore =
-    new FileCouncilWorkContinuityStore(
-      filePath,
+    const recoveredStore = new FileCouncilWorkContinuityStore(filePath);
+    await expect(recoveredStore.loadActive()).resolves.toEqual(original);
+  });
+
+  it("does not write request-scoped SecurityContext to disk", async () => {
+    const { store, filePath } = createStore();
+    const record = createRecord();
+
+    const unsafeRecord = {
+      ...record,
+      request: {
+        ...record.request,
+        securityContext: {
+          status: "VALID",
+          authentication: { status: "AUTHENTICATED" },
+          session: { status: "ACTIVE" },
+        },
+      },
+    } as unknown as CouncilWorkContinuityRecord;
+
+    await expect(store.save(unsafeRecord)).rejects.toThrow(
+      "COUNCIL_WORK_CONTINUITY_INVALID_RECORD",
     );
+    expect(existsSync(filePath)).toBe(false);
+  });
 
-  await expect(
-    recoveredStore.loadActive(),
-  ).resolves.toEqual(original);
-});
-it("does not leave a temporary file after a successful save", async () => {
-  const { store, directory } = createStore();
+  it("does not leave a temporary file after a successful save", async () => {
+    const { store, directory } = createStore();
 
-  await store.save(createRecord());
+    await store.save(createRecord());
 
-  expect(
-    readdirSync(directory),
-  ).toEqual(["continuity.json"]);
-});
+    expect(readdirSync(directory)).toEqual(["continuity.json"]);
+    expect(readFileSync(join(directory, "continuity.json"), "utf8"))
+      .not.toContain("securityContext");
+  });
+
   it("returns null when no continuity file exists", async () => {
     const { store } = createStore();
 
-    await expect(
-      store.loadActive(),
-    ).resolves.toBeNull();
+    await expect(store.loadActive()).resolves.toBeNull();
   });
 });

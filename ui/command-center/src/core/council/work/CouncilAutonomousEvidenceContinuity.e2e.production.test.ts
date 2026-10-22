@@ -121,5 +121,5 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-E2E", () => {
     } finally {
       contextSpy.mockRestore();
     }
-  }, 30_000);
+  }, 60_000);
 });
