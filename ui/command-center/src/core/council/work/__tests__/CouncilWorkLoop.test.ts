@@ -60,7 +60,7 @@ function createResponse(
       state: "AUTHORITATIVE",
       complete: true,
       available: true,
-      reasons: [],
+      reasons: ["BICANH_EVIDENCE_AUTHORITATIVE"],
     },
 
     decisionContext: {
