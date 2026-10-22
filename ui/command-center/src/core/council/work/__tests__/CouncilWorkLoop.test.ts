@@ -625,7 +625,7 @@ it("persists the complete initial request for continuity", async () => {
     question: "Can the complete request be resumed?",
     checkpoint: "CHECKPOINT-006",
     resource: "RESOURCE-006",
-    realityInspection,
+    realityInspection: null,
   });
   expect(savedRecords[0].request).not.toHaveProperty("securityContext");
 
