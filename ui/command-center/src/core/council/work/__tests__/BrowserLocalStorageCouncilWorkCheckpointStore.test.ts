@@ -122,6 +122,10 @@ describe("BrowserLocalStorageCouncilWorkCheckpointStore", () => {
           authentication: { status: "AUTHENTICATED" },
           session: { status: "ACTIVE" },
         },
+        realityInspection: {
+          status: "PASS",
+          observations: [{ visibleText: "Do not persist raw UI content" }],
+        },
       },
     };
 
@@ -129,6 +133,56 @@ describe("BrowserLocalStorageCouncilWorkCheckpointStore", () => {
       store.save(unsafe as unknown as CouncilWorkCheckpoint),
     ).rejects.toThrow("COUNCIL_WORK_CHECKPOINT_INVALID_RECORD");
     expect(storage.getItem("test:unsafe-checkpoint")).toBeNull();
+  });
+
+  it("rejects a checkpoint that contains a raw Reality Inspection payload", async () => {
+    const storage = new TestStorage();
+    const store = new BrowserLocalStorageCouncilWorkCheckpointStore(
+      storage,
+      "test:inspection-checkpoint",
+    );
+    const checkpoint = createCheckpoint();
+    const unsafe = {
+      ...checkpoint,
+      request: {
+        ...checkpoint.request,
+        realityInspection: {
+          status: "PASS",
+          observations: [{ visibleText: "Do not persist raw UI content" }],
+        },
+      },
+    };
+
+    await expect(
+      store.save(unsafe as unknown as CouncilWorkCheckpoint),
+    ).rejects.toThrow("COUNCIL_WORK_CHECKPOINT_INVALID_RECORD");
+    expect(storage.getItem("test:inspection-checkpoint")).toBeNull();
+  });
+
+  it("whitelists checkpoint result fields and never serializes unknown evidence payloads", async () => {
+    const storage = new TestStorage();
+    const store = new BrowserLocalStorageCouncilWorkCheckpointStore(
+      storage,
+      "test:whitelist-checkpoint",
+    );
+    const checkpoint = createCheckpoint();
+    const extended = {
+      ...checkpoint,
+      result: {
+        ...checkpoint.result!,
+        fileEvidenceContent: "RAW_EVIDENCE_MUST_NOT_BE_PERSISTED",
+        securityContext: {
+          authentication: { status: "AUTHENTICATED" },
+        },
+      },
+    };
+
+    await store.save(extended as unknown as CouncilWorkCheckpoint);
+
+    const persisted = storage.getItem("test:whitelist-checkpoint") ?? "";
+    expect(persisted).not.toContain("RAW_EVIDENCE_MUST_NOT_BE_PERSISTED");
+    expect(persisted).not.toContain("securityContext");
+    expect(persisted).not.toContain("AUTHENTICATED");
   });
 
   it("rejects a continuation checkpoint without authoritative result provenance", async () => {
