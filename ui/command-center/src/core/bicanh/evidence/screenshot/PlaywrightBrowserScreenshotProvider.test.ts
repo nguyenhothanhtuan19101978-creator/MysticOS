@@ -110,6 +110,57 @@ describe("PlaywrightBrowserScreenshotProvider", () => {
     }
   });
 
+  it("excludes off-viewport elements and text hidden inside visible elements", async () => {
+    const target = await startHtmlServer(`
+      <!doctype html>
+      <html>
+        <head>
+          <title>Visible Reality Content</title>
+          <style>
+            #offscreen-panel {
+              position: fixed;
+              left: -4000px;
+              top: 10px;
+              width: 240px;
+              height: 100px;
+            }
+            .hidden-copy { display: none; }
+          </style>
+        </head>
+        <body>
+          <div id="offscreen-panel" aria-label="System Memory Evidence">
+            <p>System Memory Evidence</p>
+            <button>Old Action</button>
+          </div>
+          <main>
+            <h1>Living Command Surface</h1>
+            <p>Runtime observation <span class="hidden-copy">System Memory Evidence</span> and intelligence insights</p>
+            <button>Activate</button>
+          </main>
+        </body>
+      </html>
+    `);
+
+    const runtime = runtimeFor(target.url);
+
+    try {
+      await runtime.start();
+
+      const provider = new PlaywrightBrowserScreenshotProvider({ runtime });
+      const evidence = await provider.captureContent();
+
+      expect(evidence.visibleText).toContain("Living Command Surface");
+      expect(evidence.visibleText).toContain("Runtime observation");
+      expect(evidence.visibleText).not.toContain("System Memory Evidence");
+      expect(evidence.visibleText).not.toContain("Old Action");
+      expect(evidence.counts.headings).toBe(1);
+      expect(evidence.counts.interactive).toBe(1);
+    } finally {
+      await runtime.stop();
+      await target.close();
+    }
+  });
+
   it("rejects content capture when only an empty reality surface is visible", async () => {
     const target = await startHtmlServer(`
         <!doctype html>

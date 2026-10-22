@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve, join } from "node:path";
 import { LiveBrowserRealityProofArtifactProducer } from "../../src/core/bicanh/evidence/artifact/BrowserRealityProofArtifactProducer.js";
@@ -62,10 +62,31 @@ async function main(): Promise<void> {
       join(localAppData, "MysticOS", "reality-proof", "local-baseline.json"),
   );
 
+  const screenshotPath = resolve(
+    process.argv[4] ??
+      (outputPath.toLowerCase().endsWith(".json")
+        ? outputPath.slice(0, -".json".length)
+        : outputPath) + ".png",
+  );
+
+  if (outputPath === screenshotPath) {
+    throw new Error("Baseline JSON and screenshot output paths must be different.");
+  }
+  if (existsSync(outputPath)) {
+    throw new Error("Refusing to overwrite existing baseline candidate: " + outputPath);
+  }
+  if (existsSync(screenshotPath)) {
+    throw new Error("Refusing to overwrite existing screenshot: " + screenshotPath);
+  }
+
+  let screenshotDataUrl: string | null = null;
   const producer = new LiveBrowserRealityProofArtifactProducer({
     targetUrl: target.href,
     allowedTargetHosts: configuredHosts,
     headless: true,
+    onScreenshotCaptured: (screenshot) => {
+      screenshotDataUrl = screenshot.imageData;
+    },
   });
 
   const artifact = await producer.produce();
@@ -85,17 +106,49 @@ async function main(): Promise<void> {
     );
   }
 
-  mkdirSync(dirname(outputPath), { recursive: true });
+  const pngMatch = /^data:image\\/png;base64,([A-Za-z0-9+/=]+)$/.exec(
+    screenshotDataUrl ?? "",
+  );
+  if (!pngMatch) {
+    throw new Error("The Playwright capture did not provide a valid PNG data URL.");
+  }
+  const screenshotBytes = Buffer.from(pngMatch[1], "base64");
+  if (
+    screenshotBytes.length < 8 ||
+    !screenshotBytes.subarray(0, 8).equals(
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    )
+  ) {
+    throw new Error("The Playwright screenshot did not have a valid PNG signature.");
+  }
 
-  // Refuse to overwrite a previously reviewed baseline accidentally.
-  writeFileSync(outputPath, JSON.stringify(artifact, null, 2) + "\n", {
-    encoding: "utf8",
-    flag: "wx",
-    mode: 0o600,
-  });
+  mkdirSync(dirname(outputPath), { recursive: true });
+  mkdirSync(dirname(screenshotPath), { recursive: true });
+
+  let baselineWritten = false;
+  let screenshotWritten = false;
+  try {
+    writeFileSync(outputPath, JSON.stringify(artifact, null, 2) + "\n", {
+      encoding: "utf8",
+      flag: "wx",
+      mode: 0o600,
+    });
+    baselineWritten = true;
+
+    writeFileSync(screenshotPath, screenshotBytes, {
+      flag: "wx",
+      mode: 0o600,
+    });
+    screenshotWritten = true;
+  } catch (error) {
+    if (baselineWritten) rmSync(outputPath, { force: true });
+    if (screenshotWritten) rmSync(screenshotPath, { force: true });
+    throw error;
+  }
 
   console.info("Local Reality Proof baseline candidate captured.", {
     outputPath,
+    screenshotPath,
     targetUrl: artifact.url,
     title: artifact.title,
     viewport: artifact.viewport,
@@ -104,7 +157,7 @@ async function main(): Promise<void> {
     proof: artifact.proof,
   });
   console.warn(
-    "This is a baseline candidate, not an approved trust anchor. Open the target in your browser and inspect this JSON before calculating or provisioning its fingerprint. The JSON does not contain screenshot bytes.",
+    "This is a baseline candidate, not an approved trust anchor. Inspect the JSON and the paired PNG screenshot before calculating or provisioning its fingerprint.",
   );
 }
 
