@@ -38,8 +38,7 @@ function isCouncilWorkContinuityRequest(
     (value.resource === undefined || typeof value.resource === "string") &&
     (
       value.realityInspection === undefined ||
-      value.realityInspection === null ||
-      isPlainRecord(value.realityInspection)
+      value.realityInspection === null
     )
   );
 }
