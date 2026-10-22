@@ -61,7 +61,7 @@ function isCheckpointResult(value: unknown): value is CouncilWorkCheckpointResul
     !["OBSERVED", "PARTIAL", "UNAVAILABLE"].includes(String(value.assessment)) ||
     !["INFO", "WARNING", "CRITICAL"].includes(String(value.severity)) ||
     typeof value.decisionReady !== "boolean" ||
-    typeof value.evidenceAvailable !== "boolean" ||
+    value.evidenceAvailable !== true ||
     !Array.isArray(value.nextWork) ||
     !value.nextWork.every(isNextWork) ||
     !Array.isArray(value.changes) ||
@@ -71,19 +71,21 @@ function isCheckpointResult(value: unknown): value is CouncilWorkCheckpointResul
     !Array.isArray(value.risks) ||
     !value.risks.every((item) => typeof item === "string") ||
     !isRecord(value.authority) ||
-    typeof value.authority.authoritative !== "boolean" ||
-    typeof value.authority.complete !== "boolean" ||
-    typeof value.authority.available !== "boolean" ||
-    !["AUTHORITATIVE", "INCOMPLETE", "UNAVAILABLE"].includes(String(value.authority.state)) ||
+    value.authority.authoritative !== true ||
+    value.authority.complete !== true ||
+    value.authority.available !== true ||
+    value.authority.state !== "AUTHORITATIVE" ||
     !Array.isArray(value.authority.reasons) ||
     !value.authority.reasons.every((reason) => typeof reason === "string") ||
+    !value.authority.reasons.includes("BICANH_EVIDENCE_AUTHORITATIVE") ||
     !isRecord(value.evidenceProvenance) ||
     value.evidenceProvenance.kind !== "COUNCIL_WORK_CHECKPOINT_EVIDENCE_PROVENANCE" ||
     !isNonEmptyString(value.evidenceProvenance.resource) ||
     !isNonEmptyString(value.evidenceProvenance.checkpoint) ||
     !isTimestamp(value.evidenceProvenance.capturedAt) ||
     !Array.isArray(value.evidenceProvenance.authorityReasons) ||
-    !value.evidenceProvenance.authorityReasons.every((reason) => typeof reason === "string")
+    !value.evidenceProvenance.authorityReasons.every((reason) => typeof reason === "string") ||
+    !value.evidenceProvenance.authorityReasons.includes("BICANH_EVIDENCE_AUTHORITATIVE")
   ) {
     return false;
   }
@@ -109,6 +111,7 @@ function isCheckpoint(value: unknown): value is CouncilWorkCheckpoint {
   if (
     value.result !== null &&
     (
+      value.result.checkpoint !== value.request.checkpoint ||
       value.result.evidenceProvenance.checkpoint !== value.result.checkpoint ||
       (
         value.request.resource !== undefined &&
@@ -125,6 +128,9 @@ function isCheckpoint(value: unknown): value is CouncilWorkCheckpoint {
       value.result.authority.authoritative !== true ||
       value.result.authority.complete !== true ||
       value.result.authority.available !== true ||
+      value.result.authority.state !== "AUTHORITATIVE" ||
+      !value.result.authority.reasons.includes("BICANH_EVIDENCE_AUTHORITATIVE") ||
+      value.result.evidenceAvailable !== true ||
       value.result.nextWork.length === 0)
   ) {
     return false;
