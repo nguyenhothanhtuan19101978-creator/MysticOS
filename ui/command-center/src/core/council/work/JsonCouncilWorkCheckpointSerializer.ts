@@ -109,10 +109,22 @@ function isCheckpoint(value: unknown): value is CouncilWorkCheckpoint {
   }
 
   if (
+    value.workId !== value.rootWorkId &&
+    !value.workId.startsWith(`${value.rootWorkId}/`)
+  ) {
+    return false;
+  }
+
+  if (
     value.result !== null &&
     (
       value.result.checkpoint !== value.request.checkpoint ||
       value.result.evidenceProvenance.checkpoint !== value.result.checkpoint ||
+      value.result.capturedAt !== value.result.evidenceProvenance.capturedAt ||
+      value.result.authority.reasons.length !== value.result.evidenceProvenance.authorityReasons.length ||
+      !value.result.authority.reasons.every(
+        (reason, index) => reason === value.result!.evidenceProvenance.authorityReasons[index],
+      ) ||
       (
         value.request.resource !== undefined &&
         value.result.evidenceProvenance.resource !== value.request.resource
