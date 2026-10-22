@@ -19,6 +19,8 @@ describe("Council recommendation CLI", () => {
         cwd: process.cwd(),
         env: {
           ...process.env,
+          NODE_ENV: "test",
+          MYSTICOS_REALITY_PROOF_CLI_TEST_FIXTURE: "true",
           NODE_OPTIONS: "--max-old-space-size=4096",
         },
         windowsHide: true,
