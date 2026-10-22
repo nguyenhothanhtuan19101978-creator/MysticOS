@@ -85,6 +85,81 @@ describe("PlaywrightBrowserScreenshotProvider", () => {
     }
   });
 
+  it("waits for the visible command surface before taking the screenshot", async () => {
+    const target = await startHtmlServer(`
+      <!doctype html>
+      <html>
+        <head><title>Delayed Command Surface</title></head>
+        <body>
+          <canvas style="position:fixed;left:0;top:0;width:10px;height:10px"></canvas>
+          <script>
+            setTimeout(() => {
+              const marker = document.createElement("div");
+              Object.assign(marker.style, {
+                position: "fixed",
+                left: "10px",
+                top: "10px",
+                width: "100px",
+                height: "100px",
+                backgroundColor: "rgb(255, 0, 255)",
+                zIndex: "9999",
+              });
+              document.body.appendChild(marker);
+
+              const main = document.createElement("main");
+              main.innerHTML = "<h1>Delayed Command Surface Ready</h1>";
+              Object.assign(main.style, {
+                position: "fixed",
+                left: "120px",
+                top: "10px",
+                color: "rgb(0, 0, 0)",
+                backgroundColor: "rgb(255, 255, 255)",
+                zIndex: "10000",
+              });
+              document.body.appendChild(main);
+            }, 800);
+          </script>
+        </body>
+      </html>
+    `);
+
+    const runtime = runtimeFor(target.url);
+
+    try {
+      await runtime.start();
+
+      const page = runtime.page();
+      const provider = new PlaywrightBrowserScreenshotProvider({ runtime });
+      const evidence = await provider.capture();
+
+      expect(evidence.imageData).toMatch(/^data:image\\/png;base64,/);
+
+      const capturedPixel = await page.evaluate(async (imageData) => {
+        const image = new Image();
+        image.src = imageData;
+
+        await new Promise<void>((resolve, reject) => {
+          image.onload = () => resolve();
+          image.onerror = () => reject(new Error("SCREENSHOT_PNG_DECODE_FAILED"));
+        });
+
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("SCREENSHOT_DECODE_CONTEXT_MISSING");
+
+        context.drawImage(image, 0, 0);
+        return Array.from(context.getImageData(30, 30, 1, 1).data);
+      }, evidence.imageData);
+
+      expect(capturedPixel).toEqual([255, 0, 255, 255]);
+    } finally {
+      await runtime.stop();
+      await target.close();
+    }
+  }, 15000);
+
   it("captures content from an owned browser runtime", async () => {
     const target = await startHtmlServer(
       "<!doctype html><html><body><main><h1>MysticOS Browser Reality</h1><p>Autonomous Evidence</p><button>Inspect</button></main></body></html>",
