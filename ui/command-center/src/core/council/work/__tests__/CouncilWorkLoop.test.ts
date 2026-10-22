@@ -46,6 +46,7 @@ import {
 
 function createResponse(
   nextWork: CouncilDailyWorkResponse["nextWork"],
+  resource = "CHECKPOINT-001",
 ): CouncilDailyWorkResponse {
   return {
     kind: "COUNCIL_DAILY_WORK",
@@ -82,8 +83,7 @@ function createResponse(
         checkpoint:
           "CHECKPOINT-001",
 
-        resource:
-          "CHECKPOINT-001",
+        resource,
 
         assessment:
           "OBSERVED",
@@ -593,7 +593,7 @@ it("persists the complete initial request for continuity", async () => {
     } as never;
 
   vi.spyOn(dailyWork, "invoke")
-    .mockResolvedValue(createResponse([]));
+    .mockResolvedValue(createResponse([], "RESOURCE-006"));
 
   const loop =
     new CouncilWorkLoop(
@@ -700,19 +700,22 @@ it("preserves reality inspection in the continuation continuity record", async (
       invocationCount += 1;
 
       if (invocationCount === 1) {
-  return createResponse([
-    {
-      id: "CHECKPOINT-007:INSPECT-REALITY",
-      title: "Inspect Reality",
-      reason: "Reality inspection is required.",
-      priority: "HIGH",
-      evidenceBasis: [],
-      decisionRequired: true,
-    },
-  ]);
-}
+        return createResponse(
+          [
+            {
+              id: "CHECKPOINT-007:INSPECT-REALITY",
+              title: "Inspect Reality",
+              reason: "Reality inspection is required.",
+              priority: "HIGH",
+              evidenceBasis: [],
+              decisionRequired: true,
+            },
+          ],
+          "RESOURCE-007",
+        );
+      }
 
-      return createResponse([]);
+      return createResponse([], "RESOURCE-007");
     });
 
   vi.spyOn(
