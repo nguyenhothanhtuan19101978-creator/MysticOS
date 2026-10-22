@@ -9,9 +9,39 @@ import {
   stopViteE2ERuntime,
 } from "../../src/test/e2e/ViteE2ERuntime";
 import { RecommendationRunner } from "./recommendation/RecommendationRunner";
+import type { CouncilBicanhRealityProofVerificationProvider } from "../../src/core/bicanh/evidence/verification/CouncilBicanhRealityProofVerificationProvider";
 
 const TARGET_URL =
   "http://127.0.0.1:5174/e2e-reality.html";
+
+/**
+ * The recommendation CLI can be exercised with a test-only Reality Proof
+ * fixture, but only when both NODE_ENV=test and the explicit opt-in flag are
+ * present. Normal CLI execution never synthesizes verification: without a
+ * real verification provider, the existing evidence-authority gate stays
+ * fail-closed.
+ */
+async function resolveRealityProofVerificationProvider():
+  Promise<CouncilBicanhRealityProofVerificationProvider | undefined> {
+  const testFixtureRequested =
+    process.env.MYSTICOS_REALITY_PROOF_CLI_TEST_FIXTURE === "true";
+
+  if (!testFixtureRequested) {
+    return undefined;
+  }
+
+  if (process.env.NODE_ENV !== "test") {
+    throw new Error(
+      "MYSTICOS_REALITY_PROOF_CLI_TEST_FIXTURE is allowed only when NODE_ENV=test",
+    );
+  }
+
+  const { createTestRealityProofVerificationProvider } = await import(
+    "../../src/core/bicanh/evidence/verification/__tests__/createTestRealityProofVerificationProvider"
+  );
+
+  return createTestRealityProofVerificationProvider();
+}
 
 async function main() {
   let browserRuntime:
@@ -47,11 +77,15 @@ async function main() {
         targetUrl: TARGET_URL,
       });
 
+    const realityProofVerificationProvider =
+      await resolveRealityProofVerificationProvider();
+
     await bootCommunication(
       undefined,
       undefined,
       undefined,
       browserEvidenceProvider,
+      realityProofVerificationProvider ?? null,
     );
 
     const context =
