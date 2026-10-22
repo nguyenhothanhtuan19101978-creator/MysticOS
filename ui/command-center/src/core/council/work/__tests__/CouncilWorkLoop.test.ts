@@ -363,12 +363,12 @@ it("captures the continuation request before the next daily work starts", async 
     evidenceBasis: [],
     decisionRequired: true,
   },
-]);
+], undefined, "CHECKPOINT-002");
     })
     .mockImplementationOnce(async () => {
       events.push("daily-work:1");
 
-      return createResponse([]);
+      return createResponse([], undefined, "CHECKPOINT-002");
     });
 
   vi.spyOn(
@@ -414,7 +414,7 @@ it("captures the continuation request before the next daily work starts", async 
 
   vi.spyOn(dailyWork, "invoke")
   .mockResolvedValueOnce(
-    createResponse([]),
+    createResponse([], undefined, "CHECKPOINT-003"),
   );
 
   const loop =
@@ -458,14 +458,14 @@ it("preserves continuity when max iterations is reached", async () => {
   .mockResolvedValue(
     createResponse([
       {
-        id: "CHECKPOINT-002:INSPECT-REALITY",
+        id: "CHECKPOINT-004:INSPECT-REALITY",
         title: "Inspect Reality",
         reason: "Reality inspection is required.",
         priority: "HIGH",
         evidenceBasis: [],
         decisionRequired: true,
       },
-    ]),
+    ], undefined, "CHECKPOINT-004"),
   );
 
   vi.spyOn(
@@ -538,7 +538,7 @@ it("preserves continuity when work is blocked", async () => {
         evidenceBasis: [],
         decisionRequired: false,
       },
-    ]),
+    ], undefined, "CHECKPOINT-005"),
   );
 
   const loop =
