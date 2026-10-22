@@ -45,6 +45,10 @@ export class CouncilWorkCheckpointIntentInterpreter {
         request.realityInspection !== null
       ) ||
       request.workId !== checkpoint.workId ||
+      (
+        checkpoint.workId !== checkpoint.rootWorkId &&
+        !checkpoint.workId.startsWith(`${checkpoint.rootWorkId}/`)
+      ) ||
       request.workId.trim().length === 0 ||
       request.requester.trim().length === 0 ||
       request.objective.trim().length === 0 ||
