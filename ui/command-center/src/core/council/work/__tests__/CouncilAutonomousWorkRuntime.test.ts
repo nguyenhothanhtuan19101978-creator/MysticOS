@@ -5,6 +5,22 @@ import {
 } from "../CouncilAutonomousWorkRuntime";
 
 import {
+    CouncilAutonomousActivation,
+} from "../CouncilAutonomousActivation";
+
+import {
+    CouncilWorkLifecycleRuntime,
+} from "../CouncilWorkLifecycleRuntime";
+
+import {
+    securityContextManager,
+} from "../../../security/context/SecurityContextManager";
+
+import {
+    createTestSecurityContext,
+} from "../../../security/context/__tests__/createTestSecurityContext";
+
+import {
     CouncilWorkIntentQueue,
     type CouncilWorkIntent,
 } from "../CouncilWorkIntentSource";
@@ -28,6 +44,7 @@ async function flushRuntime(): Promise<void> {
 describe("CouncilAutonomousWorkRuntime", () => {
     beforeEach(() => {
         vi.restoreAllMocks();
+        securityContextManager.clearContext();
     });
 
     it("automatically consumes an intent already present when runtime starts", async () => {
@@ -106,6 +123,50 @@ describe("CouncilAutonomousWorkRuntime", () => {
         await flushRuntime();
 
         expect(activateNext).toHaveBeenCalledTimes(1);
+        expect(intentSource.size()).toBe(0);
+
+        runtime.stop();
+    });
+
+    it("retries checkpoint recovery when a fresh SecurityContext is installed after runtime start", async () => {
+        const intentSource = new CouncilWorkIntentQueue();
+        const pendingIntent = createIntent("CHECKPOINT-RESUME-RUNTIME-001");
+
+        const workLoop = {
+            getPendingCheckpointIntent: vi.fn(async () => pendingIntent),
+            invoke: vi.fn(async (request: { workId: string }) => ({
+                kind: "COUNCIL_WORK" as const,
+                workId: request.workId,
+                status: "COMPLETED" as const,
+                iterations: [],
+                finalResponse: null,
+            })),
+        };
+
+        const activation = new CouncilAutonomousActivation(
+            intentSource,
+            new CouncilWorkLifecycleRuntime(),
+            workLoop as never,
+        );
+
+        const runtime = new CouncilAutonomousWorkRuntime({
+            intentSource,
+            activation,
+        });
+
+        runtime.start();
+        await flushRuntime();
+
+        // With no current context, recovery must not even read the checkpoint.
+        expect(workLoop.getPendingCheckpointIntent).not.toHaveBeenCalled();
+        expect(intentSource.size()).toBe(0);
+
+        securityContextManager.setContext(createTestSecurityContext());
+        await flushRuntime();
+        await flushRuntime();
+
+        expect(workLoop.getPendingCheckpointIntent).toHaveBeenCalledTimes(1);
+        expect(workLoop.invoke).toHaveBeenCalledTimes(1);
         expect(intentSource.size()).toBe(0);
 
         runtime.stop();
