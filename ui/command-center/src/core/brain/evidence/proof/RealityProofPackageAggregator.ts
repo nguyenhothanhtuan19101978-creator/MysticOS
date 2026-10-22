@@ -4,170 +4,66 @@
  * Reality Proof Package Aggregator
  */
 
-
-import type {
-
- RealityProofPackage,
-
-} from "./RealityProofPackageContract";
-
-
-
+import type { RealityProofPackage } from "./RealityProofPackageContract";
 
 export class RealityProofPackageAggregator {
+  create(
+    id: string,
 
+    commit: string,
+  ): RealityProofPackage {
+    return {
+      id,
 
+      createdAt: new Date().toISOString(),
 
- create(
+      git: {
+        commit,
+      },
 
-  id:
-   string,
+      build: {
+        passed: false,
 
+        command: "",
+      },
 
-  commit:
-   string,
+      tests: {
+        passed: false,
 
- ):
- RealityProofPackage {
+        command: "",
+      },
+    };
+  }
 
+  attachBuild(
+    packageData: RealityProofPackage,
 
-  return {
+    command: string,
+  ): RealityProofPackage {
+    packageData.build = {
+      passed: true,
 
+      command,
+    };
 
-   id,
+    return packageData;
+  }
 
+  attachTests(
+    packageData: RealityProofPackage,
 
-   createdAt:
-    new Date().toISOString(),
+    command: string,
+  ): RealityProofPackage {
+    packageData.tests = {
+      passed: true,
 
+      command,
+    };
 
+    return packageData;
+  }
 
-   git:
-   {
-
-    commit,
-
-   },
-
-
-
-   build:
-   {
-
-    passed:false,
-
-    command:"",
-
-   },
-
-
-
-   tests:
-   {
-
-    passed:false,
-
-    command:"",
-
-   },
-
-
-  };
-
-
- }
-
-
-
- attachBuild(
-
-  packageData:
-   RealityProofPackage,
-
-
-  command:
-   string,
-
- ):
-
-
- RealityProofPackage {
-
-
-  packageData.build = {
-
-
-   passed:true,
-
-   command,
-
-
-  };
-
-
-  return packageData;
-
-
- }
-
-
-
- attachTests(
-
-  packageData:
-   RealityProofPackage,
-
-
-  command:
-   string,
-
- ):
-
-
- RealityProofPackage {
-
-
-  packageData.tests = {
-
-
-   passed:true,
-
-   command,
-
-
-  };
-
-
-  return packageData;
-
-
- }
-
-
-
- complete(
-
-  packageData:
-   RealityProofPackage,
-
- ):
-
-
- boolean {
-
-
-  return (
-
-   packageData.build.passed
-
-   &&
-
-   packageData.tests.passed
-
-  );
-
-
- }
-
-
+  complete(packageData: RealityProofPackage): boolean {
+    return packageData.build.passed && packageData.tests.passed;
+  }
 }

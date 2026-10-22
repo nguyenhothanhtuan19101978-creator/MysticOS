@@ -1,27 +1,17 @@
-export type CouncilDecisionOutcomeStatus =
-  | "DECIDED";
-
+export type CouncilDecisionOutcomeStatus = "DECIDED";
 
 export interface CouncilDecisionOutcome {
+  readonly decisionId: string;
 
-  readonly decisionId:
-    string;
+  readonly requester: string;
 
-  readonly requester:
-    string;
+  readonly question: string;
 
-  readonly question:
-    string;
+  readonly answer: string;
 
-  readonly answer:
-    string;
+  readonly evidence: readonly string[];
 
-  readonly evidence:
-    readonly string[];
+  readonly status: CouncilDecisionOutcomeStatus;
 
-  readonly status:
-    CouncilDecisionOutcomeStatus;
-
-  readonly createdAt:
-    string;
+  readonly createdAt: string;
 }

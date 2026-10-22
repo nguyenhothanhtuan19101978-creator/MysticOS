@@ -1,53 +1,25 @@
 ﻿export interface CouncilCheckpointRecord {
+  id: string;
 
-    id: string;
+  source: string;
 
-    source: string;
+  status: string;
 
-    status: string;
-
-    timestamp: number;
-
+  timestamp: number;
 }
 
-
-
 export class CouncilCheckpointAutomation {
+  private checkpoints: CouncilCheckpointRecord[] = [];
 
+  record(checkpoint: CouncilCheckpointRecord) {
+    this.checkpoints.push(checkpoint);
+  }
 
-    private checkpoints:
-        CouncilCheckpointRecord[] = [];
+  latest() {
+    return this.checkpoints[this.checkpoints.length - 1];
+  }
 
-
-
-    record(
-        checkpoint:
-            CouncilCheckpointRecord
-    ) {
-
-        this.checkpoints.push(
-            checkpoint
-        );
-
-    }
-
-
-
-    latest() {
-
-        return this.checkpoints[
-            this.checkpoints.length - 1
-        ];
-
-    }
-
-
-
-    history() {
-
-        return this.checkpoints;
-
-    }
-
-
+  history() {
+    return this.checkpoints;
+  }
 }

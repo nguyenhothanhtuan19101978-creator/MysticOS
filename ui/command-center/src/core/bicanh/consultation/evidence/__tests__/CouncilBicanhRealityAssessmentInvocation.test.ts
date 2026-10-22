@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from "vitest";
 
 import { CouncilBicanhRealityAssessmentInvocation } from "../CouncilBicanhRealityAssessmentInvocation";
@@ -316,16 +315,8 @@ function createObservableBundleWithRejectedRealityProof(): CouncilBicanhEvidence
       kind: "COUNCIL_BICANH_EVIDENCE_MANIFEST",
       checkpoint: "REALITY-PROOF-NEGATIVE",
       capturedAt: "2026-10-08T00:00:00.000Z",
-      sources: [
-        "BICANH_CONTENT",
-        "BICANH_RUNTIME",
-        "BICANH_FILE_EVIDENCE",
-      ],
-      capabilities: [
-        "GET_CONTENT",
-        "GET_RUNTIME",
-        "GET_FILE_EVIDENCE",
-      ],
+      sources: ["BICANH_CONTENT", "BICANH_RUNTIME", "BICANH_FILE_EVIDENCE"],
+      capabilities: ["GET_CONTENT", "GET_RUNTIME", "GET_FILE_EVIDENCE"],
       complete: true,
     },
   };

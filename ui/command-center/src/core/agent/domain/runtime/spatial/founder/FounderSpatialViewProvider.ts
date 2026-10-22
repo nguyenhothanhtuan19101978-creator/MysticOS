@@ -4,86 +4,36 @@
  * Founder Spatial View Provider
  */
 
-
-import type {
-    FounderSpatialViewContract
-} from "./FounderSpatialViewContract";
-
-
+import type { FounderSpatialViewContract } from "./FounderSpatialViewContract";
 
 export interface FounderSpatialViewRequest {
+  viewId: string;
 
+  workspaceId: string;
 
-    viewId:
-        string;
+  observationScope: string;
 
-
-
-    workspaceId:
-        string;
-
-
-
-    observationScope:
-        string;
-
-
-
-    entityCount:
-        number;
-
+  entityCount: number;
 }
 
-
-
 export class FounderSpatialViewProvider {
+  private readonly request: FounderSpatialViewRequest;
 
+  constructor(request: FounderSpatialViewRequest) {
+    this.request = request;
+  }
 
-    private readonly request:
-        FounderSpatialViewRequest;
+  provide(): FounderSpatialViewContract {
+    return {
+      viewId: this.request.viewId,
 
+      state: "active",
 
+      workspaceId: this.request.workspaceId,
 
-    constructor(
-        request:
-            FounderSpatialViewRequest
-    ) {
+      observationScope: this.request.observationScope,
 
-        this.request =
-            request;
-
-    }
-
-
-
-    provide():
-        FounderSpatialViewContract {
-
-
-        return {
-
-
-            viewId:
-                this.request.viewId,
-
-
-            state:
-                "active",
-
-
-            workspaceId:
-                this.request.workspaceId,
-
-
-            observationScope:
-                this.request.observationScope,
-
-
-            entityCount:
-                this.request.entityCount
-
-        };
-
-    }
-
+      entityCount: this.request.entityCount,
+    };
+  }
 }

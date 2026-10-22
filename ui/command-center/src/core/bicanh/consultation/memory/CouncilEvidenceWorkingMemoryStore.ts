@@ -4,59 +4,32 @@ import type {
   CouncilEvidenceWorkingMemoryQuery,
 } from "./CouncilEvidenceWorkingMemoryContract";
 
+export class CouncilEvidenceWorkingMemoryStore implements CouncilEvidenceWorkingMemory {
+  private readonly entries: CouncilEvidenceWorkingMemoryEntry[] = [];
 
-export class CouncilEvidenceWorkingMemoryStore
-  implements CouncilEvidenceWorkingMemory
-{
-
-  private readonly entries:
-    CouncilEvidenceWorkingMemoryEntry[] = [];
-
-
-  remember(
-    entry:
-      CouncilEvidenceWorkingMemoryEntry,
-  ): void {
-
+  remember(entry: CouncilEvidenceWorkingMemoryEntry): void {
     this.entries.push(entry);
   }
 
-
   recall(
-    query:
-      CouncilEvidenceWorkingMemoryQuery,
-  ):
-    readonly CouncilEvidenceWorkingMemoryEntry[] {
+    query: CouncilEvidenceWorkingMemoryQuery,
+  ): readonly CouncilEvidenceWorkingMemoryEntry[] {
+    return this.entries.filter((entry) => {
+      if (query.checkpoint && entry.checkpoint !== query.checkpoint) {
+        return false;
+      }
 
-    return this.entries.filter(
-      (entry) => {
+      if (query.assessment && entry.assessment !== query.assessment) {
+        return false;
+      }
 
-        if (
-          query.checkpoint &&
-          entry.checkpoint !== query.checkpoint
-        ) {
-          return false;
-        }
-
-
-        if (
-          query.assessment &&
-          entry.assessment !== query.assessment
-        ) {
-          return false;
-        }
-
-
-        return true;
-      },
-    );
+      return true;
+    });
   }
-
 
   size(): number {
     return this.entries.length;
   }
-
 
   clear(): void {
     this.entries.length = 0;

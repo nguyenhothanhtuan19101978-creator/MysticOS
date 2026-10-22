@@ -1,59 +1,23 @@
 export interface ConstitutionSemanticCoordinatorRequest {
+  constitutionId: string;
 
+  entityId: string;
 
-    constitutionId:
+  relationshipType: string;
 
-        string;
-
-
-    entityId:
-
-        string;
-
-
-    relationshipType:
-
-        string;
-
-
-    timestamp:
-
-        number;
-
+  timestamp: number;
 }
 
-
-
 export interface ConstitutionSemanticCoordinatorResult {
+  constitutionId: string;
 
+  entityId: string;
 
-    constitutionId:
+  semanticMeaning: string;
 
-        string;
+  governanceEvidenceCreated: boolean;
 
+  confidence: number;
 
-    entityId:
-
-        string;
-
-
-    semanticMeaning:
-
-        string;
-
-
-    governanceEvidenceCreated:
-
-        boolean;
-
-
-    confidence:
-
-        number;
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

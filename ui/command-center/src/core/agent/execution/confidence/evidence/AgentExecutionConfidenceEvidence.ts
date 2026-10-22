@@ -15,40 +15,26 @@
  * - mutation logic
  */
 
-
-import type {
-    AgentExecutionConfidenceContract
-} from "../AgentExecutionConfidenceContract";
-
-
+import type { AgentExecutionConfidenceContract } from "../AgentExecutionConfidenceContract";
 
 export interface AgentExecutionConfidenceEvidence {
+  /**
+   * Evidence identifier
+   */
+  readonly id: string;
 
+  /**
+   * Confidence contract reference
+   */
+  readonly confidence: AgentExecutionConfidenceContract;
 
-    /**
-     * Evidence identifier
-     */
-    readonly id: string;
+  /**
+   * Evidence observation timestamp
+   */
+  readonly observedAt: string;
 
-
-
-    /**
-     * Confidence contract reference
-     */
-    readonly confidence: AgentExecutionConfidenceContract;
-
-
-
-    /**
-     * Evidence observation timestamp
-     */
-    readonly observedAt: string;
-
-
-
-    /**
-     * Evidence origin source
-     */
-    readonly source: string;
-
+  /**
+   * Evidence origin source
+   */
+  readonly source: string;
 }

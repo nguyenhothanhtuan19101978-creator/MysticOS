@@ -1,85 +1,29 @@
-import {
-    describe,
-    expect,
-    it
-}
-from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { bindThanhDienConsciousnessContinuity } from "../ThanhDienConsciousnessContinuityAdapter";
 
-import {
-    bindThanhDienConsciousnessContinuity
-}
-from "../ThanhDienConsciousnessContinuityAdapter";
+describe("ThanhDien Consciousness Continuity Binding", () => {
+  it("should preserve consciousness continuity state", () => {
+    const result = bindThanhDienConsciousnessContinuity({
+      identityId: "thanh-dien",
 
+      consciousnessCycleId: "cycle-001",
 
-describe(
-"ThanhDien Consciousness Continuity Binding",
-()=>{
+      continuityStatus: "ACTIVE",
 
+      previousStates: ["cycle-000"],
 
-it(
-"should preserve consciousness continuity state",
-()=>{
+      insightReferences: ["insight-001"],
 
+      evidenceReferences: ["evidence-001"],
 
-const result =
-bindThanhDienConsciousnessContinuity({
+      createdAt: new Date().toISOString(),
+    });
 
-identityId:
-"thanh-dien",
+    expect(result.identityId).toBe("thanh-dien");
 
-consciousnessCycleId:
-"cycle-001",
+    expect(result.active).toBe(true);
 
-continuityStatus:
-"ACTIVE",
-
-previousStates:
-[
-"cycle-000"
-],
-
-insightReferences:
-[
-"insight-001"
-],
-
-evidenceReferences:
-[
-"evidence-001"
-],
-
-createdAt:
-new Date().toISOString()
-
-});
-
-
-expect(
-result.identityId
-)
-.toBe(
-"thanh-dien"
-);
-
-
-expect(
-result.active
-)
-.toBe(
-true
-);
-
-
-expect(
-result.evidenceReferences
-)
-.toContain(
-"continuity-binding"
-);
-
-
-});
-
-
+    expect(result.evidenceReferences).toContain("continuity-binding");
+  });
 });

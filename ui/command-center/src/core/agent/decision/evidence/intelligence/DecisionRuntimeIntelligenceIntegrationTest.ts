@@ -1,79 +1,52 @@
-import { DefaultDecisionEvidencePatternAnalyzer }
-from "./DefaultDecisionEvidencePatternAnalyzer";
+import { DefaultDecisionEvidencePatternAnalyzer } from "./DefaultDecisionEvidencePatternAnalyzer";
 
-import { DefaultDecisionEvidenceConfidenceAdapter }
-from "./DefaultDecisionEvidenceConfidenceAdapter";
+import { DefaultDecisionEvidenceConfidenceAdapter } from "./DefaultDecisionEvidenceConfidenceAdapter";
 
-import { DecisionRuntimeIntelligenceService }
-from "./DecisionRuntimeIntelligenceService";
+import { DecisionRuntimeIntelligenceService } from "./DecisionRuntimeIntelligenceService";
 
+const analyzer = new DefaultDecisionEvidencePatternAnalyzer();
 
-const analyzer =
-  new DefaultDecisionEvidencePatternAnalyzer();
+const confidenceAdapter = new DefaultDecisionEvidenceConfidenceAdapter();
 
+const service = new DecisionRuntimeIntelligenceService(
+  analyzer,
+  confidenceAdapter,
+);
 
-const confidenceAdapter =
-  new DefaultDecisionEvidenceConfidenceAdapter();
+const result = service.process({
+  id: "runtime-evidence-001",
 
+  timestamp: Date.now(),
 
-const service =
-  new DecisionRuntimeIntelligenceService(
-    analyzer,
-    confidenceAdapter
-  );
-
-
-const result =
-  service.process({
-
-    id: "runtime-evidence-001",
-
-    timestamp: Date.now(),
-
-    payload: {
-      source: "runtime",
-      event: "decision-observed"
-    }
-
-  });
-
+  payload: {
+    source: "runtime",
+    event: "decision-observed",
+  },
+});
 
 const success =
-  result.evidenceId === "runtime-evidence-001"
-  &&
-  result.confidence >= 0
-  &&
+  result.evidenceId === "runtime-evidence-001" &&
+  result.confidence >= 0 &&
   !!result.level;
-
 
 console.log(
   JSON.stringify(
     {
-      test:
-        "MCK-099.3.4.3 Runtime Intelligence Integration",
+      test: "MCK-099.3.4.3 Runtime Intelligence Integration",
 
       success,
 
-      evidenceId:
-        result.evidenceId,
+      evidenceId: result.evidenceId,
 
-      confidence:
-        result.confidence,
+      confidence: result.confidence,
 
-      level:
-        result.level
-
+      level: result.level,
     },
     null,
-    2
-  )
+    2,
+  ),
 );
 
-
 if (!success) {
-
-  throw new Error(
-    "Runtime intelligence integration failed"
-  );
-
+  throw new Error("Runtime intelligence integration failed");
 }

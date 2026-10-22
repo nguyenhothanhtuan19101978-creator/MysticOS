@@ -1,33 +1,13 @@
 export class UIImpactAnalyzer {
+  analyze(node: string, dependencies: string[]) {
+    return {
+      type: "IMPACT",
 
+      node,
 
-analyze(
- node:string,
- dependencies:string[]
-){
+      affected: dependencies,
 
-
-return {
-
-
-type:
-"IMPACT",
-
-
-node,
-
-affected:
-dependencies,
-
-
-confidence:
-0.8
-
-
-};
-
-
-}
-
-
+      confidence: 0.8,
+    };
+  }
 }

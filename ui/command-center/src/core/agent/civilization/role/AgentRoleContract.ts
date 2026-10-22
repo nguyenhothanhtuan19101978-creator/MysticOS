@@ -1,46 +1,15 @@
-export type AgentRoleLevel =
-
-    "CORE" |
-    "SERVICE" |
-    "ASSISTANT";
-
-
+export type AgentRoleLevel = "CORE" | "SERVICE" | "ASSISTANT";
 
 export interface AgentRoleContract {
+  roleId: string;
 
+  roleName: string;
 
-    roleId:
+  description: string;
 
-        string;
+  level: AgentRoleLevel;
 
+  capabilities: string[];
 
-
-    roleName:
-
-        string;
-
-
-
-    description:
-
-        string;
-
-
-
-    level:
-
-        AgentRoleLevel;
-
-
-
-    capabilities:
-
-        string[];
-
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

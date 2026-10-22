@@ -1,36 +1,20 @@
 export interface AgentRuntimeEvidenceContract {
+  runtimeId: string;
 
+  lifecycleState:
+    | "CREATED"
+    | "PLANNING"
+    | "READY"
+    | "EXECUTING"
+    | "COMPLETED"
+    | "FAILED"
+    | "LEARNED";
 
-    runtimeId: string;
+  event: string;
 
+  confidence: number;
 
-    lifecycleState:
+  trace: string[];
 
-        "CREATED" |
-        "PLANNING" |
-        "READY" |
-        "EXECUTING" |
-        "COMPLETED" |
-        "FAILED" |
-        "LEARNED";
-
-
-
-    event:
-
-        string;
-
-
-
-    confidence: number;
-
-
-
-    trace:
-
-        string[];
-
-
-
-    timestamp: number;
+  timestamp: number;
 }

@@ -1,94 +1,31 @@
-import type {
+import type { ConstitutionDecisionOptionEvaluation } from "../option/ConstitutionDecisionOptionEvaluationContract";
 
-    ConstitutionDecisionOptionEvaluation
-
-} from "../option/ConstitutionDecisionOptionEvaluationContract";
-
-
-
-import type {
-
-    ConstitutionDecisionRecommendation
-
-} from "./ConstitutionDecisionRecommendationContract";
-
-
+import type { ConstitutionDecisionRecommendation } from "./ConstitutionDecisionRecommendationContract";
 
 export class ConstitutionDecisionRecommendationIntelligenceEngine {
+  recommend(
+    evaluations: ConstitutionDecisionOptionEvaluation[],
+  ): ConstitutionDecisionRecommendation {
+    const sorted = [...evaluations].sort(
+      (
+        a,
 
+        b,
+      ) => b.score - a.score,
+    );
 
+    const selected = sorted[0];
 
-    recommend(
+    return {
+      recommendedOptionId: selected.optionId,
 
-        evaluations:
+      reasoning: `Highest evaluated option selected by evidence score ${selected.score}`,
 
-            ConstitutionDecisionOptionEvaluation[]
+      confidence: selected.confidence,
 
-    ):
+      evidenceCount: evaluations.length,
 
-        ConstitutionDecisionRecommendation {
-
-
-
-        const sorted =
-
-            [...evaluations]
-
-            .sort(
-
-                (
-
-                    a,
-
-                    b
-
-                ) =>
-
-                    b.score - a.score
-
-            );
-
-
-
-
-
-        const selected =
-
-            sorted[0];
-
-
-
-
-
-        return {
-
-
-            recommendedOptionId:
-
-                selected.optionId,
-
-
-            reasoning:
-
-                `Highest evaluated option selected by evidence score ${selected.score}`,
-
-
-            confidence:
-
-                selected.confidence,
-
-
-            evidenceCount:
-
-                evaluations.length,
-
-
-            createdAt:
-
-                Date.now()
-
-        };
-
-    }
-
+      createdAt: Date.now(),
+    };
+  }
 }

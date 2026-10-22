@@ -1,15 +1,13 @@
 ﻿export interface BridgeFlowContext {
+  flowId: string;
 
-    flowId:string;
+  intent: unknown;
 
-    intent:unknown;
+  governance: unknown;
 
-    governance:unknown;
+  execution: unknown;
 
-    execution:unknown;
+  evidence: unknown;
 
-    evidence:unknown;
-
-    startedAt:number;
-
+  startedAt: number;
 }

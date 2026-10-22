@@ -1,16 +1,9 @@
 export interface Department {
+  id: string;
 
+  name: string;
 
- id:string;
+  mission: string;
 
-
- name:string;
-
-
- mission:string;
-
-
- agents:string[];
-
-
+  agents: string[];
 }

@@ -1,68 +1,42 @@
-import type {
-  SecurityContext,
-} from "../../../security/context/SecurityContextTypes";
+import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
 
-import type {
-  SecurityEnforcementResult,
-} from "../../../security/enforcement/SecurityEnforcementTypes";
+import type { SecurityEnforcementResult } from "../../../security/enforcement/SecurityEnforcementTypes";
 
 import type {
   CouncilKnowledgeNodeKind,
   CouncilKnowledgeRelationKind,
 } from "../graph/CouncilKnowledgeGraphContract";
 
-
-export const COUNCIL_KNOWLEDGE_QUERY =
-  "bicanh.council.knowledge.query";
-
+export const COUNCIL_KNOWLEDGE_QUERY = "bicanh.council.knowledge.query";
 
 export interface CouncilKnowledgeGraphBridgeRequest {
+  readonly requester: string;
 
-  readonly requester:
-    string;
+  readonly query: string;
 
-  readonly query:
-    string;
-
-  readonly securityContext:
-    SecurityContext | null;
-
+  readonly securityContext: SecurityContext | null;
 }
 
-
 export interface CouncilKnowledgeGraphBridgeResponse {
+  readonly found: boolean;
 
-  readonly found:
-    boolean;
+  readonly nodes: readonly {
+    readonly id: string;
 
-  readonly nodes:
-    readonly {
-      readonly id:
-        string;
+    readonly kind: CouncilKnowledgeNodeKind;
 
-      readonly kind:
-        CouncilKnowledgeNodeKind;
+    readonly label: string;
+  }[];
 
-      readonly label:
-        string;
-    }[];
+  readonly relations: readonly {
+    readonly from: string;
 
-  readonly relations:
-    readonly {
-      readonly from:
-        string;
+    readonly to: string;
 
-      readonly to:
-        string;
+    readonly kind: CouncilKnowledgeRelationKind;
+  }[];
 
-      readonly kind:
-        CouncilKnowledgeRelationKind;
-    }[];
+  readonly queriedAt: string;
 
-  readonly queriedAt:
-    string;
-
-  readonly security:
-    SecurityEnforcementResult;
-
+  readonly security: SecurityEnforcementResult;
 }

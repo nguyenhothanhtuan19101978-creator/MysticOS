@@ -1,7 +1,5 @@
 export interface AgentDomainRuntimeOrchestrationResult {
+  readonly success: boolean;
 
-    readonly success: boolean;
-
-    readonly timestamp: string;
-
+  readonly timestamp: string;
 }

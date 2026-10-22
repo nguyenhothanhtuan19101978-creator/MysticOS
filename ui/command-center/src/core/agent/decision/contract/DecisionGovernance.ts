@@ -1,13 +1,9 @@
 export interface DecisionGovernance {
-    governed: boolean;
+  governed: boolean;
 
-    policyId?: string;
+  policyId?: string;
 
-    requiresApproval: boolean;
+  requiresApproval: boolean;
 
-    riskLevel:
-        | "LOW"
-        | "MEDIUM"
-        | "HIGH"
-        | "CRITICAL";
+  riskLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 }

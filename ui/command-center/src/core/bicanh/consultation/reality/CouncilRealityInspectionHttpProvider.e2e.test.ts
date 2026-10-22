@@ -14,27 +14,17 @@ describe("Council Reality Inspection HTTP isolation", () => {
     await stopViteE2ERuntime();
   });
 
-   it(
-    "fetches Reality Inspection directly from the E2E Vite runtime",
-    async () => {
-      const provider =
-        new CouncilRealityInspectionHttpProvider({
-          allowFallback: false,
-        });
+  it("fetches Reality Inspection directly from the E2E Vite runtime", async () => {
+    const provider = new CouncilRealityInspectionHttpProvider({
+      allowFallback: false,
+    });
 
-      const artifact =
-        await provider.inspect();
+    const artifact = await provider.inspect();
 
-      expect(artifact.valid).toBe(true);
-      expect(artifact.url).toBe(
-        "http://127.0.0.1:5174/e2e-reality.html",
-      );
-      expect(artifact.proof.browserRealityReachable).toBe(true);
-      expect(artifact.proof.evidenceAccepted).toBe(true);
-      expect(artifact.signals).not.toContain(
-        "REALITY_INSPECTION_FALLBACK",
-      );
-    },
-    30000,
-  );
+    expect(artifact.valid).toBe(true);
+    expect(artifact.url).toBe("http://127.0.0.1:5174/e2e-reality.html");
+    expect(artifact.proof.browserRealityReachable).toBe(true);
+    expect(artifact.proof.evidenceAccepted).toBe(true);
+    expect(artifact.signals).not.toContain("REALITY_INSPECTION_FALLBACK");
+  }, 30000);
 });

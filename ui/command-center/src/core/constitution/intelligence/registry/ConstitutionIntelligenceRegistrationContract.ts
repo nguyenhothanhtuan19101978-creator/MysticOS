@@ -1,62 +1,23 @@
-import type {
-
-    ConstitutionIntelligenceRegistryEntry
-
-} from "./ConstitutionIntelligenceRegistryContract";
-
-
+import type { ConstitutionIntelligenceRegistryEntry } from "./ConstitutionIntelligenceRegistryContract";
 
 export interface ConstitutionIntelligenceRegistrationRequest {
+  moduleId: string;
 
+  moduleName: string;
 
-    moduleId:
+  domain: string;
 
-        string;
+  version: string;
 
+  capabilities: string[];
 
-    moduleName:
-
-        string;
-
-
-    domain:
-
-        string;
-
-
-    version:
-
-        string;
-
-
-    capabilities:
-
-        string[];
-
-
-    confidence:
-
-        number;
-
+  confidence: number;
 }
 
-
-
 export interface ConstitutionIntelligenceRegistrationResult {
+  registered: boolean;
 
+  entry: ConstitutionIntelligenceRegistryEntry;
 
-    registered:
-
-        boolean;
-
-
-    entry:
-
-        ConstitutionIntelligenceRegistryEntry;
-
-
-    registrationTimestamp:
-
-        number;
-
+  registrationTimestamp: number;
 }

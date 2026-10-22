@@ -1,104 +1,40 @@
-﻿import type {
-    VerificationPatternResult
-} from "./VerificationPatternAnalyzer";
-
-
+﻿import type { VerificationPatternResult } from "./VerificationPatternAnalyzer";
 
 export interface CouncilIntelligenceReport {
+  title: string;
 
+  summary: string;
 
-    title:
-        string;
+  stability: "STABLE" | "UNSTABLE";
 
+  totalChecks: number;
 
+  successfulChecks: number;
 
-    summary:
-        string;
+  failedChecks: number;
 
-
-
-    stability:
-        "STABLE"
-        |
-        "UNSTABLE";
-
-
-
-    totalChecks:
-        number;
-
-
-
-    successfulChecks:
-        number;
-
-
-
-    failedChecks:
-        number;
-
-
-
-    timestamp:
-        number;
-
+  timestamp: number;
 }
 
-
-
 export class CouncilIntelligenceReportBuilder {
+  build(pattern: VerificationPatternResult): CouncilIntelligenceReport {
+    return {
+      title: "Council Verification Intelligence Report",
 
+      summary:
+        pattern.stability === "STABLE"
+          ? "Verification system operating normally"
+          : "Verification instability detected",
 
+      stability: pattern.stability,
 
-    build(
+      totalChecks: pattern.total,
 
-        pattern:
-            VerificationPatternResult
+      successfulChecks: pattern.passed,
 
-    ):
+      failedChecks: pattern.failed,
 
-        CouncilIntelligenceReport {
-
-
-        return {
-
-
-            title:
-                "Council Verification Intelligence Report",
-
-
-            summary:
-
-                pattern.stability === "STABLE"
-
-                    ? "Verification system operating normally"
-
-                    : "Verification instability detected",
-
-
-            stability:
-                pattern.stability,
-
-
-            totalChecks:
-                pattern.total,
-
-
-            successfulChecks:
-                pattern.passed,
-
-
-            failedChecks:
-                pattern.failed,
-
-
-            timestamp:
-                Date.now()
-
-
-        };
-
-    }
-
-
+      timestamp: Date.now(),
+    };
+  }
 }

@@ -1,13 +1,11 @@
 export interface MachineTransferManifest {
+  readonly packageId: string;
 
-    readonly packageId: string;
+  readonly createdAt: string;
 
-    readonly createdAt: string;
+  readonly sourceMachine: string;
 
-    readonly sourceMachine: string;
+  readonly project: string;
 
-    readonly project: string;
-
-    readonly version: string;
-
+  readonly version: string;
 }

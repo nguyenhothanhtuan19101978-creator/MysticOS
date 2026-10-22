@@ -1,14 +1,13 @@
 export interface WorkspaceCommandExecutionIntelligenceEvidence {
+  commandId: string;
 
-    commandId: string;
+  executionState: string;
 
-    executionState: string;
+  governanceState: string;
 
-    governanceState: string;
+  intelligenceState: string;
 
-    intelligenceState: string;
+  confidence: number;
 
-    confidence: number;
-
-    evidenceCount: number;
+  evidenceCount: number;
 }

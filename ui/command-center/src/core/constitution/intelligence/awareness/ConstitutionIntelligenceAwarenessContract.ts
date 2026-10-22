@@ -1,53 +1,20 @@
 export type ConstitutionIntelligenceAwarenessState =
-
-    | "STABLE"
-
-    | "DEGRADED"
-
-    | "CRITICAL";
-
-
+  "STABLE" | "DEGRADED" | "CRITICAL";
 
 export interface ConstitutionIntelligenceAwarenessRecord {
+  awarenessId: string;
 
+  intelligenceState: ConstitutionIntelligenceAwarenessState;
 
-    awarenessId:
+  moduleCount: number;
 
-        string;
+  healthyModuleCount: number;
 
+  degradedModuleCount: number;
 
-    intelligenceState:
+  criticalModuleCount: number;
 
-        ConstitutionIntelligenceAwarenessState;
+  confidence: number;
 
-
-    moduleCount:
-
-        number;
-
-
-    healthyModuleCount:
-
-        number;
-
-
-    degradedModuleCount:
-
-        number;
-
-
-    criticalModuleCount:
-
-        number;
-
-
-    confidence:
-
-        number;
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

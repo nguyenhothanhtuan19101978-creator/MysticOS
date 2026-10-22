@@ -4,17 +4,14 @@ import type {
   RealityProofVerificationHistoryIntegrityContinuityVerifier,
 } from "./RealityProofVerificationHistoryIntegrityContinuityContract.js";
 
-export class DefaultRealityProofVerificationHistoryIntegrityContinuityVerifier
-  implements RealityProofVerificationHistoryIntegrityContinuityVerifier
-{
+export class DefaultRealityProofVerificationHistoryIntegrityContinuityVerifier implements RealityProofVerificationHistoryIntegrityContinuityVerifier {
   verify(
     input: RealityProofVerificationHistoryIntegrityContinuityInput,
   ): RealityProofVerificationHistoryIntegrityContinuityResult {
     const original = input.original;
     const rehydrated = input.rehydrated;
 
-    const validityPreserved =
-      original.valid === rehydrated.valid;
+    const validityPreserved = original.valid === rehydrated.valid;
 
     const historyLengthPreserved =
       original.historyLength === rehydrated.historyLength;
@@ -72,8 +69,7 @@ export class DefaultRealityProofVerificationHistoryIntegrityContinuityVerifier
     );
 
     return {
-      kind:
-        "REALITY_PROOF_VERIFICATION_HISTORY_INTEGRITY_CONTINUITY",
+      kind: "REALITY_PROOF_VERIFICATION_HISTORY_INTEGRITY_CONTINUITY",
       continuous:
         validityPreserved &&
         historyLengthPreserved &&
@@ -82,8 +78,7 @@ export class DefaultRealityProofVerificationHistoryIntegrityContinuityVerifier
         stateIntegrityPreserved &&
         fingerprintIntegrityPreserved,
       validityPreserved,
-      historyLength:
-  original.historyLength,
+      historyLength: original.historyLength,
       historyLengthPreserved,
       identityIntegrityPreserved,
       orderingIntegrityPreserved,

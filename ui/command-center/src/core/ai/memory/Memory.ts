@@ -1,26 +1,13 @@
-export type MemoryType =
- | "experience"
- | "knowledge"
- | "decision";
-
-
+export type MemoryType = "experience" | "knowledge" | "decision";
 
 export interface Memory {
+  id: string;
 
+  agentId: string;
 
- id:string;
+  type: MemoryType;
 
+  content: string;
 
- agentId:string;
-
-
- type:MemoryType;
-
-
- content:string;
-
-
- timestamp:number;
-
-
+  timestamp: number;
 }

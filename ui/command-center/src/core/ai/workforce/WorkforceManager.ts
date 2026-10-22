@@ -1,72 +1,33 @@
-import {
- departmentRegistry
-}
-from "./DepartmentRegistry";
-
-
+import { departmentRegistry } from "./DepartmentRegistry";
 
 class WorkforceManager {
+  assignAgent(
+    departmentId: string,
 
+    agentId: string,
+  ) {
+    const department = departmentRegistry.get(departmentId);
 
+    if (!department) {
+      console.error("Department not found");
 
- assignAgent(
+      return false;
+    }
 
-  departmentId:string,
+    department.agents.push(agentId);
 
-  agentId:string
+    console.log(
+      "🤖 Agent Assigned:",
 
- ){
+      agentId,
 
+      "→",
 
-  const department =
-   departmentRegistry.get(
-    departmentId
-   );
+      department.name,
+    );
 
-
-
-  if(!department){
-
-   console.error(
-    "Department not found"
-   );
-
-   return false;
-
+    return true;
   }
-
-
-
-  department.agents.push(
-   agentId
-  );
-
-
-
-  console.log(
-
-   "🤖 Agent Assigned:",
-
-   agentId,
-
-   "→",
-
-   department.name
-
-  );
-
-
-
-  return true;
-
-
- }
-
-
-
 }
 
-
-
-export const workforceManager =
- new WorkforceManager();
+export const workforceManager = new WorkforceManager();

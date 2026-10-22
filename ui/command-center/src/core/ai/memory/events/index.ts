@@ -1,7 +1,1 @@
-export {
-
-    memoryEventPublisher
-
-}
-
-from "./MemoryEventPublisher";
+export { memoryEventPublisher } from "./MemoryEventPublisher";

@@ -13,48 +13,34 @@
  * - persistence logic
  */
 
-
 export interface AgentExecutionDecisionIntelligenceAuditSnapshot {
+  /**
+   * Unique audit identifier
+   */
+  readonly id: string;
 
+  /**
+   * Snapshot timestamp
+   */
+  readonly timestamp: string;
 
-    /**
-     * Unique audit identifier
-     */
-    readonly id: string;
+  /**
+   * Intelligence source
+   */
+  readonly source: string;
 
+  /**
+   * Evidence validation state
+   */
+  readonly evidenceValid: boolean;
 
+  /**
+   * Governance adapter version
+   */
+  readonly governanceVersion: string;
 
-    /**
-     * Snapshot timestamp
-     */
-    readonly timestamp: string;
-
-
-
-    /**
-     * Intelligence source
-     */
-    readonly source: string;
-
-
-
-    /**
-     * Evidence validation state
-     */
-    readonly evidenceValid: boolean;
-
-
-
-    /**
-     * Governance adapter version
-     */
-    readonly governanceVersion: string;
-
-
-
-    /**
-     * Observation note
-     */
-    readonly observation: string;
-
+  /**
+   * Observation note
+   */
+  readonly observation: string;
 }

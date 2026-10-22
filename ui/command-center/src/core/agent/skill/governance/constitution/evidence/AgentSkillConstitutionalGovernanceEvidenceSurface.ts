@@ -12,45 +12,34 @@
  * - policy mutation
  */
 
-
 export interface AgentSkillConstitutionalGovernanceEvidenceSurface {
+  /**
+   * Skill identifier
+   */
+  skillId: string;
 
+  /**
+   * Constitutional alignment state
+   */
+  alignment: "ALIGNED" | "WARNING" | "VIOLATION";
 
-    /**
-     * Skill identifier
-     */
-    skillId: string;
+  /**
+   * Validation result
+   */
+  valid: boolean;
 
+  /**
+   * Evidence references
+   */
+  evidenceIds: string[];
 
-    /**
-     * Constitutional alignment state
-     */
-    alignment:
-        | "ALIGNED"
-        | "WARNING"
-        | "VIOLATION";
+  /**
+   * Constitution reference
+   */
+  constitutionReference: string;
 
-
-    /**
-     * Validation result
-     */
-    valid: boolean;
-
-
-    /**
-     * Evidence references
-     */
-    evidenceIds: string[];
-
-
-    /**
-     * Constitution reference
-     */
-    constitutionReference: string;
-
-
-    /**
-     * Creation timestamp
-     */
-    timestamp: number;
+  /**
+   * Creation timestamp
+   */
+  timestamp: number;
 }

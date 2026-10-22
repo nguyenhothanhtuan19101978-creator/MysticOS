@@ -1,70 +1,32 @@
 ﻿import type {
-    SpatialFounderCommandContract,
-    SpatialFounderCommandType
-}
-from "./SpatialFounderCommandContract";
-
+  SpatialFounderCommandContract,
+  SpatialFounderCommandType,
+} from "./SpatialFounderCommandContract";
 
 export interface SpatialFounderCommandRequest {
+  commandType: SpatialFounderCommandType;
 
-    commandType:
-        SpatialFounderCommandType;
-
-
-    target:
-        string;
-
+  target: string;
 }
 
-
-
 export class SpatialFounderCommandGateway {
+  private readonly request: SpatialFounderCommandRequest;
 
+  constructor(request: SpatialFounderCommandRequest) {
+    this.request = request;
+  }
 
-    private readonly request:
-        SpatialFounderCommandRequest;
+  execute(): SpatialFounderCommandContract {
+    return {
+      commandId: "founder-spatial-command",
 
+      commandType: this.request.commandType,
 
+      target: this.request.target,
 
-    constructor(
-        request:
-            SpatialFounderCommandRequest
-    ) {
+      state: "executed",
 
-        this.request =
-            request;
-
-    }
-
-
-
-    execute():
-        SpatialFounderCommandContract {
-
-
-        return {
-
-            commandId:
-                "founder-spatial-command",
-
-
-            commandType:
-                this.request.commandType,
-
-
-            target:
-                this.request.target,
-
-
-            state:
-                "executed",
-
-
-            confidence:
-                0.99
-
-        };
-
-    }
-
+      confidence: 0.99,
+    };
+  }
 }

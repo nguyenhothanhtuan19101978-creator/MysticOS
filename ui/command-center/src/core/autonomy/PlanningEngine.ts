@@ -1,75 +1,30 @@
 // src/core/autonomy/PlanningEngine.ts
 
-
-import type {
-
-    GoalModel
-
-} from "./GoalModel";
-
-
-
-
-
-
+import type { GoalModel } from "./GoalModel";
 
 /**
  * Plan Step
  */
 export interface PlanStep {
+  id: string;
 
+  description: string;
 
-
-    id:string;
-
-
-
-    description:string;
-
-
-
-    completed:boolean;
-
-
-
+  completed: boolean;
 }
-
-
-
-
-
-
 
 /**
  * Autonomous Plan
  */
 export interface PlanModel {
+  id: string;
 
+  goalId: string;
 
+  steps: PlanStep[];
 
-    id:string;
-
-
-
-    goalId:string;
-
-
-
-    steps:PlanStep[];
-
-
-
-    createdAt:number;
-
-
-
+  createdAt: number;
 }
-
-
-
-
-
-
 
 /**
  * MysticOS Planning Engine
@@ -77,152 +32,47 @@ export interface PlanModel {
  * Converts goals into executable plans.
  */
 export class PlanningEngine {
+  id = "planning-engine";
 
+  createPlan(goal: GoalModel): PlanModel {
+    const steps = this.generateSteps(goal);
 
+    return {
+      id: crypto.randomUUID(),
 
-    id =
-        "planning-engine";
+      goalId: goal.id,
 
+      steps,
 
+      createdAt: Date.now(),
+    };
+  }
 
+  private generateSteps(goal: GoalModel): PlanStep[] {
+    return [
+      {
+        id: crypto.randomUUID(),
 
+        description: "Analyze goal: " + goal.description,
 
+        completed: false,
+      },
 
+      {
+        id: crypto.randomUUID(),
 
-    createPlan(
+        description: "Execute required actions",
 
-        goal:GoalModel
+        completed: false,
+      },
 
-    ):
+      {
+        id: crypto.randomUUID(),
 
-    PlanModel {
+        description: "Evaluate result",
 
-
-        const steps =
-
-            this.generateSteps(
-                goal
-            );
-
-
-
-
-
-        return {
-
-
-            id:
-
-                crypto.randomUUID(),
-
-
-
-            goalId:
-
-                goal.id,
-
-
-
-            steps,
-
-
-
-            createdAt:
-
-                Date.now()
-
-
-        };
-
-
-    }
-
-
-
-
-
-
-
-    private generateSteps(
-
-        goal:GoalModel
-
-    ):
-
-    PlanStep[] {
-
-
-
-        return [
-
-
-            {
-
-
-                id:
-
-                    crypto.randomUUID(),
-
-
-                description:
-
-                    "Analyze goal: "
-                    +
-                    goal.description,
-
-
-                completed:false
-
-
-            },
-
-
-
-            {
-
-
-                id:
-
-                    crypto.randomUUID(),
-
-
-                description:
-
-                    "Execute required actions",
-
-
-                completed:false
-
-
-            },
-
-
-
-            {
-
-
-                id:
-
-                    crypto.randomUUID(),
-
-
-                description:
-
-                    "Evaluate result",
-
-
-                completed:false
-
-
-            }
-
-
-        ];
-
-
-    }
-
-
-
-
+        completed: false,
+      },
+    ];
+  }
 }

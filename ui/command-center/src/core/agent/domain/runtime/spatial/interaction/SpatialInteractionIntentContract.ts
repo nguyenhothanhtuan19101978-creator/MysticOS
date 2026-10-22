@@ -4,44 +4,16 @@
  * Spatial Interaction Intent Contract
  */
 
-
-export type SpatialGestureType =
-    | "tap"
-    | "drag"
-    | "pinch"
-    | "rotate"
-    | "swipe";
-
-
+export type SpatialGestureType = "tap" | "drag" | "pinch" | "rotate" | "swipe";
 
 export interface SpatialInteractionIntentContract {
+  intentId: string;
 
+  gesture: SpatialGestureType;
 
-    intentId:
-        string;
+  targetEntityId: string;
 
+  source: "touch" | "gesture";
 
-
-    gesture:
-        SpatialGestureType;
-
-
-
-    targetEntityId:
-        string;
-
-
-
-    source:
-        "touch"
-        |
-        "gesture";
-
-
-
-    state:
-        "received"
-        |
-        "processed";
-
+  state: "received" | "processed";
 }

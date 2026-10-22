@@ -9,101 +9,41 @@
  * - Prepare evidence for memory layer
  */
 
-
-import {
-  createBrainEvidenceRecord,
-} from "./contracts/BrainEvidenceContract";
-
+import { createBrainEvidenceRecord } from "./contracts/BrainEvidenceContract";
 
 import type {
-
- BrainEvidenceRecord,
-
- BrainEvidenceObservation,
-
+  BrainEvidenceRecord,
+  BrainEvidenceObservation,
 } from "./contracts/BrainEvidenceContract";
 
-
-
 export class BrainEvidenceCollector {
+  collect(
+    id: string,
 
+    observation: BrainEvidenceObservation,
+  ): BrainEvidenceRecord {
+    const record = createBrainEvidenceRecord(id);
 
- collect(
+    record.observations.push(observation);
 
-  id:string,
+    return record;
+  }
 
-  observation:
-    BrainEvidenceObservation,
+  collectMany(
+    id: string,
 
- ):
- BrainEvidenceRecord {
+    observations: BrainEvidenceObservation[],
+  ): BrainEvidenceRecord {
+    const record = createBrainEvidenceRecord(id);
 
+    record.observations = [...observations];
 
-  const record =
-    createBrainEvidenceRecord(
-      id,
-    );
+    return record;
+  }
 
+  validate(record: BrainEvidenceRecord): BrainEvidenceRecord {
+    record.status = "VALIDATED";
 
-  record.observations.push(
-    observation,
-  );
-
-
-  return record;
-
-
- }
-
-
-
- collectMany(
-
-  id:string,
-
-  observations:
-    BrainEvidenceObservation[],
-
- ):
- BrainEvidenceRecord {
-
-
-  const record =
-    createBrainEvidenceRecord(
-      id,
-    );
-
-
-  record.observations =
-    [
-      ...observations,
-    ];
-
-
-  return record;
-
-
- }
-
-
-
- validate(
-
-  record:
-    BrainEvidenceRecord,
-
- ):
- BrainEvidenceRecord {
-
-
-  record.status =
-    "VALIDATED";
-
-
-  return record;
-
-
- }
-
-
+    return record;
+  }
 }

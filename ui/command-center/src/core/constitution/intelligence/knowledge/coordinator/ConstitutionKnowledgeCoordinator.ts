@@ -1,199 +1,64 @@
-import {
+import { ConstitutionKnowledgeGraphEngine } from "../graph/ConstitutionKnowledgeGraphEngine";
 
-    ConstitutionKnowledgeGraphEngine
+import { ConstitutionKnowledgeContextQueryEngine } from "../query/ConstitutionKnowledgeContextQueryEngine";
 
-} from "../graph/ConstitutionKnowledgeGraphEngine";
-
-
-
-import {
-
-    ConstitutionKnowledgeContextQueryEngine
-
-} from "../query/ConstitutionKnowledgeContextQueryEngine";
-
-
-
-import {
-
-    ConstitutionKnowledgeGovernanceBridge
-
-} from "../bridge/ConstitutionKnowledgeGovernanceBridge";
-
-
+import { ConstitutionKnowledgeGovernanceBridge } from "../bridge/ConstitutionKnowledgeGovernanceBridge";
 
 import type {
-
-    ConstitutionKnowledgeCoordinatorRequest,
-
-    ConstitutionKnowledgeCoordinatorResult
-
+  ConstitutionKnowledgeCoordinatorRequest,
+  ConstitutionKnowledgeCoordinatorResult,
 } from "./ConstitutionKnowledgeCoordinatorContract";
 
-
-
 export class ConstitutionKnowledgeCoordinator {
+  private readonly graph: ConstitutionKnowledgeGraphEngine;
 
+  private readonly query: ConstitutionKnowledgeContextQueryEngine;
 
+  private readonly bridge: ConstitutionKnowledgeGovernanceBridge;
 
-    private readonly graph:
+  constructor() {
+    this.graph = new ConstitutionKnowledgeGraphEngine();
 
-        ConstitutionKnowledgeGraphEngine;
+    this.query = new ConstitutionKnowledgeContextQueryEngine(this.graph);
 
+    this.bridge = new ConstitutionKnowledgeGovernanceBridge();
+  }
 
+  execute(
+    request: ConstitutionKnowledgeCoordinatorRequest,
+  ): ConstitutionKnowledgeCoordinatorResult {
+    this.graph.connect({
+      relationshipId: `REL-${Date.now()}`,
 
-    private readonly query:
+      sourceEntityId: request.entityId,
 
-        ConstitutionKnowledgeContextQueryEngine;
+      targetEntityId: "CONSTITUTION-RULE-BASE",
 
+      type: "ASSOCIATED_WITH",
 
+      confidence: 0.9,
 
-    private readonly bridge:
+      createdAt: Date.now(),
+    });
 
-        ConstitutionKnowledgeGovernanceBridge;
+    const context = this.query.query({
+      entityId: request.entityId,
 
+      depth: 1,
+    });
 
+    const evidence = this.bridge.adapt(context);
 
+    return {
+      constitutionId: evidence.constitutionId,
 
+      entityId: evidence.entityId,
 
-    constructor(){
+      relationshipCount: evidence.relationshipCount,
 
+      governanceEvidenceCreated: true,
 
-        this.graph =
-
-            new ConstitutionKnowledgeGraphEngine();
-
-
-
-        this.query =
-
-            new ConstitutionKnowledgeContextQueryEngine(
-
-                this.graph
-
-            );
-
-
-
-        this.bridge =
-
-            new ConstitutionKnowledgeGovernanceBridge();
-
-    }
-
-
-
-
-
-    execute(
-
-        request:
-
-            ConstitutionKnowledgeCoordinatorRequest
-
-    ):
-
-        ConstitutionKnowledgeCoordinatorResult {
-
-
-
-        this.graph.connect({
-
-            relationshipId:
-
-                `REL-${Date.now()}`,
-
-
-            sourceEntityId:
-
-                request.entityId,
-
-
-            targetEntityId:
-
-                "CONSTITUTION-RULE-BASE",
-
-
-            type:
-
-                "ASSOCIATED_WITH",
-
-
-            confidence:
-
-                0.9,
-
-
-            createdAt:
-
-                Date.now()
-
-        });
-
-
-
-
-
-        const context =
-
-            this.query.query({
-
-                entityId:
-
-                    request.entityId,
-
-
-                depth:
-
-                    1
-
-            });
-
-
-
-
-
-        const evidence =
-
-            this.bridge.adapt(
-
-                context
-
-            );
-
-
-
-
-
-        return {
-
-
-            constitutionId:
-
-                evidence.constitutionId,
-
-
-            entityId:
-
-                evidence.entityId,
-
-
-            relationshipCount:
-
-                evidence.relationshipCount,
-
-
-            governanceEvidenceCreated:
-
-                true,
-
-
-            generatedAt:
-
-                Date.now()
-
-        };
-
-    }
-
+      generatedAt: Date.now(),
+    };
+  }
 }

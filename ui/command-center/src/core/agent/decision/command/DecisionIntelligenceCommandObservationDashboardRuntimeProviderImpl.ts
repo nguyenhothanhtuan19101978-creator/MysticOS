@@ -1,36 +1,15 @@
-import type {
-    DecisionIntelligenceCommandObservationDashboardRuntime
-} from "./DecisionIntelligenceCommandObservationDashboardRuntime";
+import type { DecisionIntelligenceCommandObservationDashboardRuntime } from "./DecisionIntelligenceCommandObservationDashboardRuntime";
 
-import type {
-    DecisionIntelligenceCommandObservationDashboardRuntimeProvider
-} from "./DecisionIntelligenceCommandObservationDashboardRuntimeProvider";
+import type { DecisionIntelligenceCommandObservationDashboardRuntimeProvider } from "./DecisionIntelligenceCommandObservationDashboardRuntimeProvider";
 
+export class DecisionIntelligenceCommandObservationDashboardRuntimeProviderImpl implements DecisionIntelligenceCommandObservationDashboardRuntimeProvider {
+  private readonly runtime: DecisionIntelligenceCommandObservationDashboardRuntime;
 
-export class DecisionIntelligenceCommandObservationDashboardRuntimeProviderImpl
-    implements DecisionIntelligenceCommandObservationDashboardRuntimeProvider {
+  constructor(runtime: DecisionIntelligenceCommandObservationDashboardRuntime) {
+    this.runtime = runtime;
+  }
 
-
-    private readonly runtime:
-        DecisionIntelligenceCommandObservationDashboardRuntime;
-
-
-    constructor(
-        runtime:
-            DecisionIntelligenceCommandObservationDashboardRuntime
-    ) {
-
-        this.runtime = runtime;
-
-    }
-
-
-    provide():
-        DecisionIntelligenceCommandObservationDashboardRuntime {
-
-        return this.runtime;
-
-    }
-
-
+  provide(): DecisionIntelligenceCommandObservationDashboardRuntime {
+    return this.runtime;
+  }
 }

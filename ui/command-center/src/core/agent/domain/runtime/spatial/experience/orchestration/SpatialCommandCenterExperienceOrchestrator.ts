@@ -4,77 +4,30 @@
  * Spatial Command Center Experience Orchestrator
  */
 
-
-import type {
-SpatialCommandCenterExperienceContract
-}
-from "./SpatialCommandCenterExperienceContract";
-
-
+import type { SpatialCommandCenterExperienceContract } from "./SpatialCommandCenterExperienceContract";
 
 export interface SpatialExperienceOrchestrationRequest {
+  entityId: string;
 
-
-    entityId:
-        string;
-
-
-
-    focusActive:
-        boolean;
-
+  focusActive: boolean;
 }
 
-
-
-
 export class SpatialCommandCenterExperienceOrchestrator {
+  private readonly request: SpatialExperienceOrchestrationRequest;
 
+  constructor(request: SpatialExperienceOrchestrationRequest) {
+    this.request = request;
+  }
 
-    private readonly request:
-        SpatialExperienceOrchestrationRequest;
+  orchestrate(): SpatialCommandCenterExperienceContract {
+    return {
+      experienceId: "spatial-command-center-experience",
 
+      activeEntityId: this.request.entityId,
 
+      status: this.request.focusActive ? "focused" : "active",
 
-    constructor(
-        request:
-            SpatialExperienceOrchestrationRequest
-    ){
-
-        this.request =
-            request;
-
-    }
-
-
-
-
-    orchestrate():
-        SpatialCommandCenterExperienceContract {
-
-
-        return {
-
-
-            experienceId:
-                "spatial-command-center-experience",
-
-
-            activeEntityId:
-                this.request.entityId,
-
-
-            status:
-                this.request.focusActive
-                ? "focused"
-                : "active",
-
-
-            synchronized:
-                true
-
-        };
-
-    }
-
+      synchronized: true,
+    };
+  }
 }

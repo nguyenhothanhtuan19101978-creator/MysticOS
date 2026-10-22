@@ -1,248 +1,92 @@
 import type {
-
-    ConstitutionCommandRequest,
-
-    ConstitutionCommandResponse
-
+  ConstitutionCommandRequest,
+  ConstitutionCommandResponse,
 } from "./ConstitutionCommandContract";
 
+import { ConstitutionStatusIntelligenceService } from "../intelligence/status/ConstitutionStatusIntelligenceService";
 
+import { ConstitutionRuleIntelligenceAnalyzer } from "../intelligence/rules/ConstitutionRuleIntelligenceAnalyzer";
 
-import {
+import { ConstitutionAuditIntelligenceAnalyzer } from "../intelligence/audit/ConstitutionAuditIntelligenceAnalyzer";
 
-    ConstitutionStatusIntelligenceService
-
-} from "../intelligence/status/ConstitutionStatusIntelligenceService";
-
-
-
-import {
-
-    ConstitutionRuleIntelligenceAnalyzer
-
-} from "../intelligence/rules/ConstitutionRuleIntelligenceAnalyzer";
-
-
-
-import {
-
-    ConstitutionAuditIntelligenceAnalyzer
-
-} from "../intelligence/audit/ConstitutionAuditIntelligenceAnalyzer";
-
-
-
-import {
-
-    ConstitutionViolationPredictionEngine
-
-} from "../intelligence/prediction/ConstitutionViolationPredictionEngine";
-
-
+import { ConstitutionViolationPredictionEngine } from "../intelligence/prediction/ConstitutionViolationPredictionEngine";
 
 export class ConstitutionCommandAdapter {
+  execute(request: ConstitutionCommandRequest): ConstitutionCommandResponse {
+    switch (request.command) {
+      case "STATUS": {
+        const service = new ConstitutionStatusIntelligenceService();
 
+        return {
+          command: request.command,
 
+          success: true,
 
-    execute(
+          data: service.inspect(
+            request.constitutionId,
 
-        request:
+            "1.0",
 
-            ConstitutionCommandRequest
+            10,
+          ),
 
-    ):
+          timestamp: Date.now(),
+        };
+      }
 
-        ConstitutionCommandResponse {
+      case "RULES": {
+        const analyzer = new ConstitutionRuleIntelligenceAnalyzer();
 
+        return {
+          command: request.command,
 
+          success: true,
 
-        switch(
+          data: analyzer.analyze(
+            request.constitutionId,
 
-            request.command
+            [],
+          ),
 
-        ){
+          timestamp: Date.now(),
+        };
+      }
 
+      case "AUDIT": {
+        const analyzer = new ConstitutionAuditIntelligenceAnalyzer();
 
-            case "STATUS":{
+        return {
+          command: request.command,
 
+          success: true,
 
-                const service =
+          data: analyzer.analyze(
+            request.constitutionId,
 
-                    new ConstitutionStatusIntelligenceService();
+            [],
+          ),
 
+          timestamp: Date.now(),
+        };
+      }
 
+      case "RISK": {
+        const engine = new ConstitutionViolationPredictionEngine();
 
-                return {
+        return {
+          command: request.command,
 
+          success: true,
 
-                    command:
+          data: engine.predict(
+            request.constitutionId,
 
-                        request.command,
+            [],
+          ),
 
-
-                    success:
-
-                        true,
-
-
-                    data:
-
-                        service.inspect(
-
-                            request.constitutionId,
-
-                            "1.0",
-
-                            10
-
-                        ),
-
-
-                    timestamp:
-
-                        Date.now()
-
-                };
-
-            }
-
-
-
-
-
-            case "RULES":{
-
-
-                const analyzer =
-
-                    new ConstitutionRuleIntelligenceAnalyzer();
-
-
-
-                return {
-
-
-                    command:
-
-                        request.command,
-
-
-                    success:
-
-                        true,
-
-
-                    data:
-
-                        analyzer.analyze(
-
-                            request.constitutionId,
-
-                            []
-
-                        ),
-
-
-                    timestamp:
-
-                        Date.now()
-
-                };
-
-            }
-
-
-
-
-
-            case "AUDIT":{
-
-
-                const analyzer =
-
-                    new ConstitutionAuditIntelligenceAnalyzer();
-
-
-
-                return {
-
-
-                    command:
-
-                        request.command,
-
-
-                    success:
-
-                        true,
-
-
-                    data:
-
-                        analyzer.analyze(
-
-                            request.constitutionId,
-
-                            []
-
-                        ),
-
-
-                    timestamp:
-
-                        Date.now()
-
-                };
-
-            }
-
-
-
-
-
-            case "RISK":{
-
-
-                const engine =
-
-                    new ConstitutionViolationPredictionEngine();
-
-
-
-                return {
-
-
-                    command:
-
-                        request.command,
-
-
-                    success:
-
-                        true,
-
-
-                    data:
-
-                        engine.predict(
-
-                            request.constitutionId,
-
-                            []
-
-                        ),
-
-
-                    timestamp:
-
-                        Date.now()
-
-                };
-
-            }
-
-        }
-
+          timestamp: Date.now(),
+        };
+      }
     }
-
+  }
 }

@@ -1,26 +1,21 @@
 export interface PlanningCommandContract {
+  commandId: string;
 
-    commandId: string;
+  command: "CREATE_PLAN" | "EVALUATE_PLAN";
 
-    command:
-        "CREATE_PLAN" |
-        "EVALUATE_PLAN";
+  payload: unknown;
 
-    payload: unknown;
-
-    timestamp: number;
+  timestamp: number;
 }
 
-
 export interface PlanningCommandResult {
+  success: boolean;
 
-    success: boolean;
+  commandId: string;
 
-    commandId: string;
+  result?: unknown;
 
-    result?: unknown;
+  error?: string;
 
-    error?: string;
-
-    timestamp: number;
+  timestamp: number;
 }

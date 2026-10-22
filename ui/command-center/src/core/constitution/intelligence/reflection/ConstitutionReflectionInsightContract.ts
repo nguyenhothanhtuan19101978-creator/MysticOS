@@ -1,43 +1,15 @@
-export type ReflectionStatus =
-
-    | "SUCCESS"
-
-    | "PARTIAL"
-
-    | "DEVIATION";
-
-
+export type ReflectionStatus = "SUCCESS" | "PARTIAL" | "DEVIATION";
 
 export interface ConstitutionReflectionInsight {
+  entityId: string;
 
+  planId: string;
 
-    entityId:
+  status: ReflectionStatus;
 
-        string;
+  summary: string;
 
+  confidence: number;
 
-    planId:
-
-        string;
-
-
-    status:
-
-        ReflectionStatus;
-
-
-    summary:
-
-        string;
-
-
-    confidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

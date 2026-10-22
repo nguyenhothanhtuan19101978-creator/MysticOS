@@ -1,45 +1,17 @@
-﻿import type {
-    EvidenceFeedbackContract
-}
-from "../contracts/EvidenceFeedbackContract";
-
+﻿import type { EvidenceFeedbackContract } from "../contracts/EvidenceFeedbackContract";
 
 export interface AwarenessFeedback {
+  message: string;
 
-    message:string;
-
-    severity:
-        | "INFO"
-        | "WARNING"
-        | "CRITICAL";
-
+  severity: "INFO" | "WARNING" | "CRITICAL";
 }
 
-
-
 export class AwarenessFeedbackAdapter {
+  adapt(evidence: EvidenceFeedbackContract): AwarenessFeedback {
+    return {
+      message: `Execution ${evidence.executionId}: ${evidence.summary}`,
 
-
-    adapt(
-        evidence:EvidenceFeedbackContract
-    )
-    :
-    AwarenessFeedback
-    {
-
-        return {
-
-            message:
-            `Execution ${evidence.executionId}: ${evidence.summary}`,
-
-            severity:
-            evidence.status==="SUCCESS"
-            ? "INFO"
-            : "WARNING"
-
-        };
-
-    }
-
-
+      severity: evidence.status === "SUCCESS" ? "INFO" : "WARNING",
+    };
+  }
 }

@@ -1,40 +1,23 @@
-import type { DecisionRuntimeIntelligenceSurfaceContract }
-from "./DecisionRuntimeIntelligenceSurfaceContract";
+import type { DecisionRuntimeIntelligenceSurfaceContract } from "./DecisionRuntimeIntelligenceSurfaceContract";
 
-import type { DecisionRuntimeIntelligenceState }
-from "./DecisionRuntimeIntelligenceState";
+import type { DecisionRuntimeIntelligenceState } from "./DecisionRuntimeIntelligenceState";
 
-import type { DecisionRuntimeIntelligenceSurface }
-from "./DecisionRuntimeIntelligenceSurface";
+import type { DecisionRuntimeIntelligenceSurface } from "./DecisionRuntimeIntelligenceSurface";
 
-
-export class DefaultDecisionRuntimeIntelligenceSurfaceAdapter
-  implements DecisionRuntimeIntelligenceSurfaceContract {
-
-
+export class DefaultDecisionRuntimeIntelligenceSurfaceAdapter implements DecisionRuntimeIntelligenceSurfaceContract {
   publish(
-    state: DecisionRuntimeIntelligenceState
+    state: DecisionRuntimeIntelligenceState,
   ): DecisionRuntimeIntelligenceSurface {
-
     return {
+      evidenceId: state.evidenceId,
 
-      evidenceId:
-        state.evidenceId,
+      confidence: state.confidence,
 
-      confidence:
-        state.confidence,
+      level: state.level,
 
-      level:
-        state.level,
+      status: state.status,
 
-      status:
-        state.status,
-
-      visible:
-        true
-
+      visible: true,
     };
-
   }
-
 }

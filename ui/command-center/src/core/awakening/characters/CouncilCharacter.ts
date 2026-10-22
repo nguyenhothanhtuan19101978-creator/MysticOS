@@ -1,75 +1,33 @@
-import type {
-  CharacterIdentity
-} from "../identity/CharacterIdentity";
+import type { CharacterIdentity } from "../identity/CharacterIdentity";
 
+import { IdentityCapability } from "../identity/IdentityCapability";
 
-import {
-  IdentityCapability
-} from "../identity/IdentityCapability";
+import { IdentityStatus } from "../identity/IdentityStatus";
 
+export const CouncilCharacter: CharacterIdentity = {
+  id: "council-core",
 
-import {
-  IdentityStatus
-} from "../identity/IdentityStatus";
+  name: "Hội Đồng",
 
+  symbol: "🏛",
 
-export const CouncilCharacter:
-CharacterIdentity = {
+  description: "Trung tâm phản biện chiến lược của MysticOS.",
 
-  id:
-  "council-core",
+  status: IdentityStatus.ACTIVE,
 
+  role: "Strategic Review Council",
 
-  name:
-  "Hội Đồng",
+  capabilities: [IdentityCapability.ANALYSIS, IdentityCapability.REVIEW],
 
-
-  symbol:
-  "🏛",
-
-
-  description:
-  "Trung tâm phản biện chiến lược của MysticOS.",
-
-
-  status:
-  IdentityStatus.ACTIVE,
-
-
-  role:
-  "Strategic Review Council",
-
-
-  capabilities:[
-
-    IdentityCapability.ANALYSIS,
-
-    IdentityCapability.REVIEW
-
-  ],
-
-
-  limitations:[
-
+  limitations: [
     "Không có quyền quản lý hệ thống.",
 
     "Không có quyền quyết định cuối cùng.",
 
     "Không có quyền thực thi.",
 
-    "Không thay thế ý chí của Thánh Chủ."
-
+    "Không thay thế ý chí của Thánh Chủ.",
   ],
 
-
-  connectedModules:[
-
-    "AnalysisEngine",
-
-    "ReviewSystem",
-
-    "EvaluationService"
-
-  ]
-
+  connectedModules: ["AnalysisEngine", "ReviewSystem", "EvaluationService"],
 };

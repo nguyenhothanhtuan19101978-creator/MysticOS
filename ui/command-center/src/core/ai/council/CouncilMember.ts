@@ -1,16 +1,9 @@
 export interface CouncilMember {
+  id: string;
 
+  name: string;
 
- id:string;
+  role: string;
 
-
- name:string;
-
-
- role:string;
-
-
- weight:number;
-
-
+  weight: number;
 }

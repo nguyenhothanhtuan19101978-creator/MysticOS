@@ -1,56 +1,26 @@
-import type {
-  CharacterIdentity
-} from "../identity/CharacterIdentity";
+import type { CharacterIdentity } from "../identity/CharacterIdentity";
 
+import { IdentityCapability } from "../identity/IdentityCapability";
 
-import {
-  IdentityCapability
-} from "../identity/IdentityCapability";
+import { IdentityStatus } from "../identity/IdentityStatus";
 
+export const ThanhPhungDuongCharacter: CharacterIdentity = {
+  id: "executor-phoenix",
 
-import {
-  IdentityStatus
-} from "../identity/IdentityStatus";
+  name: "Thánh Phụng Đường",
 
-
-export const ThanhPhungDuongCharacter:
-CharacterIdentity = {
-
-  id:
-  "executor-phoenix",
-
-
-  name:
-  "Thánh Phụng Đường",
-
-
-  symbol:
-  "🦚",
-
+  symbol: "🦚",
 
   description:
-  "Cánh tay thực thi thứ hai của Thánh Chủ, chuyên hỗ trợ vận hành và tự động hóa.",
+    "Cánh tay thực thi thứ hai của Thánh Chủ, chuyên hỗ trợ vận hành và tự động hóa.",
 
+  status: IdentityStatus.ACTIVE,
 
-  status:
-  IdentityStatus.ACTIVE,
+  role: "Execution Arm Beta",
 
+  capabilities: [IdentityCapability.EXECUTION, IdentityCapability.MONITORING],
 
-  role:
-  "Execution Arm Beta",
-
-
-  capabilities:[
-
-    IdentityCapability.EXECUTION,
-
-    IdentityCapability.MONITORING
-
-  ],
-
-
-  limitations:[
-
+  limitations: [
     "Chỉ thực thi khi có chỉ lệnh hợp lệ.",
 
     "Không tự tạo mục tiêu.",
@@ -59,21 +29,16 @@ CharacterIdentity = {
 
     "Không quản lý hệ thống.",
 
-    "Không vượt quá giới hạn được cấp."
-
+    "Không vượt quá giới hạn được cấp.",
   ],
 
-
-  connectedModules:[
-
+  connectedModules: [
     "AutomationRuntime",
 
     "TaskRuntime",
 
     "WorkflowEngine",
 
-    "ExecutionServices"
-
-  ]
-
+    "ExecutionServices",
+  ],
 };

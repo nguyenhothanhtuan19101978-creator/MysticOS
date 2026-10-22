@@ -207,8 +207,7 @@ export class CouncilBicanhRealityAssessmentInvocation {
             manifest: bundle.manifest.complete === true,
             file: bundle.fileEvidence.available === true,
           },
-          runtimeRendering:
-            bundle.runtime.rendering.hasRenderableSurface,
+          runtimeRendering: bundle.runtime.rendering.hasRenderableSurface,
           runtimeOnline: bundle.runtime.runtime.online,
           runtimeHealthErrors: bundle.runtime.health.errors,
           runtimeHealthWarnings: bundle.runtime.health.warnings,

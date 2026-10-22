@@ -1,93 +1,27 @@
-import type {
-
-    EvolutionFeedback
-
-}
-
-from "./EvolutionFeedback";
-
-
-
-
+import type { EvolutionFeedback } from "./EvolutionFeedback";
 
 export class EvolutionFeedbackEngine {
+  analyze(
+    evolutionId: string,
 
+    success: boolean,
 
+    qualityScore: number,
+  ): EvolutionFeedback {
+    return {
+      evolutionId,
 
-    analyze(
+      success,
 
+      qualityScore,
 
-        evolutionId:string,
+      lesson: success
+        ? "Evolution strategy should be reinforced"
+        : "Evolution strategy requires improvement",
 
-
-        success:boolean,
-
-
-        qualityScore:number
-
-
-    ):
-
-    EvolutionFeedback {
-
-
-
-        return {
-
-
-
-            evolutionId,
-
-
-
-            success,
-
-
-
-            qualityScore,
-
-
-
-            lesson:
-
-
-                success
-
-
-                ?
-
-
-                "Evolution strategy should be reinforced"
-
-
-                :
-
-
-                "Evolution strategy requires improvement",
-
-
-
-            timestamp:
-
-                Date.now()
-
-
-
-        };
-
-
-
-    }
-
-
-
+      timestamp: Date.now(),
+    };
+  }
 }
 
-
-
-
-
-export const evolutionFeedbackEngine =
-
-    new EvolutionFeedbackEngine();
-
+export const evolutionFeedbackEngine = new EvolutionFeedbackEngine();

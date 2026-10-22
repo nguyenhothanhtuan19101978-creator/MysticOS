@@ -1,9 +1,7 @@
 export interface AgentDomainLifecycle {
+  initialize(): void;
 
-    initialize(): void;
+  start(): void;
 
-    start(): void;
-
-    stop(): void;
-
+  stop(): void;
 }

@@ -13,41 +13,23 @@
  * - governance decisions
  */
 
+import type { AgentPlanningRuntimeContract } from "./AgentPlanningRuntimeContract";
 
-import type {
-    AgentPlanningRuntimeContract
-} from "./AgentPlanningRuntimeContract";
-
-
-import type {
-    AgentPlanningRuntimeState
-} from "./AgentPlanningRuntimeState";
-
+import type { AgentPlanningRuntimeState } from "./AgentPlanningRuntimeState";
 
 export interface AgentPlanningRuntimeCoordinator {
+  /**
+   * Register runtime planning context
+   */
+  register(runtime: AgentPlanningRuntimeContract): AgentPlanningRuntimeState;
 
+  /**
+   * Observe runtime state
+   */
+  observe(runtimeId: string): AgentPlanningRuntimeState | undefined;
 
-    /**
-     * Register runtime planning context
-     */
-    register(
-        runtime: AgentPlanningRuntimeContract
-    ): AgentPlanningRuntimeState;
-
-
-    /**
-     * Observe runtime state
-     */
-    observe(
-        runtimeId: string
-    ): AgentPlanningRuntimeState | undefined;
-
-
-    /**
-     * Produce runtime evidence snapshot
-     */
-    snapshot(
-        runtimeId: string
-    ): AgentPlanningRuntimeState | undefined;
-
+  /**
+   * Produce runtime evidence snapshot
+   */
+  snapshot(runtimeId: string): AgentPlanningRuntimeState | undefined;
 }

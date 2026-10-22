@@ -1,28 +1,13 @@
-import {
-UIMetaLearningEngine
-}
-from "../learning/UIMetaLearningEngine";
+import { UIMetaLearningEngine } from "../learning/UIMetaLearningEngine";
 
-
-const brain =
-new UIMetaLearningEngine();
-
+const brain = new UIMetaLearningEngine();
 
 console.log(
+  "MCK-BRAIN-UI-009 META LEARNING PASS",
 
-"MCK-BRAIN-UI-009 META LEARNING PASS",
+  brain.learn([
+    "Architect approved Reality Layer change",
 
-brain.learn(
-
-[
-
-"Architect approved Reality Layer change",
-
-"Mystic Eyes verified improvement"
-
-]
-
-)
-
+    "Mystic Eyes verified improvement",
+  ]),
 );
-

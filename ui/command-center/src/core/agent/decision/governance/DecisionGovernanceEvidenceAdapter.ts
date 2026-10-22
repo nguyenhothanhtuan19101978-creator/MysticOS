@@ -4,24 +4,13 @@ import type { DecisionGovernanceEvaluationResult } from "./DecisionGovernanceEva
 import type { DecisionGovernanceEvidenceMapper } from "./DecisionGovernanceEvidenceMapper";
 
 export class DecisionGovernanceEvidenceAdapter {
+  private readonly mapper: DecisionGovernanceEvidenceMapper;
 
-    private readonly mapper:
-        DecisionGovernanceEvidenceMapper;
+  constructor(mapper: DecisionGovernanceEvidenceMapper) {
+    this.mapper = mapper;
+  }
 
-    constructor(
-        mapper: DecisionGovernanceEvidenceMapper,
-    ) {
-        this.mapper = mapper;
-    }
-
-    adapt(
-        evaluation: DecisionGovernanceEvaluationResult,
-    ): AgentDecisionEvidence {
-
-        return this.mapper.map(
-            evaluation,
-        );
-
-    }
-
+  adapt(evaluation: DecisionGovernanceEvaluationResult): AgentDecisionEvidence {
+    return this.mapper.map(evaluation);
+  }
 }

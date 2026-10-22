@@ -16,51 +16,24 @@
  * - decision authority
  */
 
+import type { AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter } from "../AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter";
 
-import type {
-    AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter
-} from "../AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter";
-
-
-import type {
-    AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract
-} from "../../binding/AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract";
-
-
+import type { AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract } from "../../binding/AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract";
 
 export class AgentExecutionDecisionIntelligenceRuntimeRegistryAdapterFactory {
+  static create(
+    binding: AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract,
+  ): AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter {
+    return {
+      binding,
 
+      registryReference: "MYSTICOS_RUNTIME_REGISTRY",
 
-    static create(
-        binding:
-            AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract
-    ):
-        AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter {
+      status: "CONNECTED",
 
+      version: "1.0.0",
 
-        return {
-
-
-            binding,
-
-
-            registryReference:
-                "MYSTICOS_RUNTIME_REGISTRY",
-
-
-            status:
-                "CONNECTED",
-
-
-            version:
-                "1.0.0",
-
-
-            createdAt:
-                new Date().toISOString()
-
-        };
-
-    }
-
+      createdAt: new Date().toISOString(),
+    };
+  }
 }

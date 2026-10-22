@@ -1,42 +1,17 @@
-import type {
-    AgentDomainRuntimeBehaviorIntelligenceSurface
-}
-from "../AgentDomainRuntimeBehaviorIntelligenceSurface";
+import type { AgentDomainRuntimeBehaviorIntelligenceSurface } from "../AgentDomainRuntimeBehaviorIntelligenceSurface";
 
-import type {
-    AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot
-}
-from "../AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot";
+import type { AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot } from "../AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot";
 
-import type {
-    AgentDomainRuntimeBehaviorIntelligenceSurfaceIntegration
-}
-from "./AgentDomainRuntimeBehaviorIntelligenceSurfaceIntegration";
+import type { AgentDomainRuntimeBehaviorIntelligenceSurfaceIntegration } from "./AgentDomainRuntimeBehaviorIntelligenceSurfaceIntegration";
 
+export class AgentDomainRuntimeBehaviorIntelligenceSurfaceIntegrationFactory implements AgentDomainRuntimeBehaviorIntelligenceSurfaceIntegration {
+  private readonly surface: AgentDomainRuntimeBehaviorIntelligenceSurface;
 
-export class AgentDomainRuntimeBehaviorIntelligenceSurfaceIntegrationFactory
-    implements AgentDomainRuntimeBehaviorIntelligenceSurfaceIntegration {
+  constructor(surface: AgentDomainRuntimeBehaviorIntelligenceSurface) {
+    this.surface = surface;
+  }
 
-
-    private readonly surface:
-        AgentDomainRuntimeBehaviorIntelligenceSurface;
-
-
-    constructor(
-        surface:
-            AgentDomainRuntimeBehaviorIntelligenceSurface,
-    ) {
-
-        this.surface = surface;
-
-    }
-
-
-    public snapshot():
-        AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot {
-
-        return this.surface.snapshot();
-
-    }
-
+  public snapshot(): AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot {
+    return this.surface.snapshot();
+  }
 }

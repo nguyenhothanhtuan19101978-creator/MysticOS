@@ -4,34 +4,14 @@
  * Spatial Founder Experience Gateway Contract
  */
 
-
-export type FounderExperienceIntent =
-    | "observe"
-    | "focus"
-    | "inspect";
-
-
+export type FounderExperienceIntent = "observe" | "focus" | "inspect";
 
 export interface SpatialFounderExperienceGatewayContract {
+  gatewayId: string;
 
+  founderIntent: FounderExperienceIntent;
 
-    gatewayId:
-        string;
+  entityId: string;
 
-
-
-    founderIntent:
-        FounderExperienceIntent;
-
-
-
-    entityId:
-        string;
-
-
-
-    experienceState:
-        "synchronized"
-        | "pending";
-
+  experienceState: "synchronized" | "pending";
 }

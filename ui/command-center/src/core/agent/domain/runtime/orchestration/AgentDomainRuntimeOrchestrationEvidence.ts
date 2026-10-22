@@ -1,7 +1,5 @@
 export interface AgentDomainRuntimeOrchestrationEvidence {
+  readonly operation: string;
 
-    readonly operation: string;
-
-    readonly success: boolean;
-
+  readonly success: boolean;
 }

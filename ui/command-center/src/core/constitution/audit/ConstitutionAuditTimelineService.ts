@@ -14,112 +14,51 @@
  * - No execution
  */
 
+import type { ConstitutionGovernanceObservation } from "../observation/ConstitutionGovernanceObservation";
 
-import type {
-    ConstitutionGovernanceObservation
-} from "../observation/ConstitutionGovernanceObservation";
-
-
-import type {
-    ConstitutionAuditRecord
-} from "./ConstitutionAuditRecord";
-
-
+import type { ConstitutionAuditRecord } from "./ConstitutionAuditRecord";
 
 export class ConstitutionAuditTimelineService {
+  private readonly records: ConstitutionAuditRecord[] = [];
 
+  public appendObservation(
+    observation: ConstitutionGovernanceObservation,
+  ): ConstitutionAuditRecord {
+    const record: ConstitutionAuditRecord = {
+      auditId: this.createAuditId(),
 
-    private readonly records:
-        ConstitutionAuditRecord[] = [];
+      eventType: "OBSERVATION_CREATED",
 
+      evidenceId: observation.evidenceId,
 
+      observationId: observation.observationId,
 
-    public appendObservation(
-        observation:
-            ConstitutionGovernanceObservation
-    ): ConstitutionAuditRecord {
+      observation,
 
+      timestamp: Date.now(),
 
-        const record:
-            ConstitutionAuditRecord = {
+      readonly: true,
+    };
 
+    this.records.push(record);
 
-                auditId:
-                    this.createAuditId(),
+    return record;
+  }
 
+  public getTimeline(): readonly ConstitutionAuditRecord[] {
+    return [...this.records];
+  }
 
-                eventType:
-                    "OBSERVATION_CREATED",
+  public getLatest(): ConstitutionAuditRecord | undefined {
+    return this.records[this.records.length - 1];
+  }
 
-
-                evidenceId:
-                    observation.evidenceId,
-
-
-                observationId:
-                    observation.observationId,
-
-
-                observation,
-
-
-                timestamp:
-                    Date.now(),
-
-
-                readonly:
-                    true
-            };
-
-
-        this.records.push(
-            record
-        );
-
-
-        return record;
-    }
-
-
-
-
-
-    public getTimeline():
-        readonly ConstitutionAuditRecord[] {
-
-
-        return [
-            ...this.records
-        ];
-    }
-
-
-
-
-
-    public getLatest():
-        ConstitutionAuditRecord | undefined {
-
-
-        return this.records[
-            this.records.length - 1
-        ];
-    }
-
-
-
-
-
-    private createAuditId(): string {
-
-
-        return (
-            "constitution-audit-" +
-            Date.now() +
-            "-" +
-            Math.random()
-                .toString(36)
-                .substring(2, 10)
-        );
-    }
+  private createAuditId(): string {
+    return (
+      "constitution-audit-" +
+      Date.now() +
+      "-" +
+      Math.random().toString(36).substring(2, 10)
+    );
+  }
 }

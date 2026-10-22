@@ -15,53 +15,33 @@
  * - mutation logic
  */
 
+import type { AgentExecutionDecisionIntelligenceCommandCenterConsumerContract } from "../../consumer/AgentExecutionDecisionIntelligenceCommandCenterConsumerContract";
 
-import type {
-    AgentExecutionDecisionIntelligenceCommandCenterConsumerContract
-} from "../../consumer/AgentExecutionDecisionIntelligenceCommandCenterConsumerContract";
-
-import type {
-    AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge
-} from "../bridge/AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge";
-
-
+import type { AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge } from "../bridge/AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge";
 
 export interface AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingContract {
+  /**
+   * Runtime surface bridge source
+   */
+  readonly runtimeSurfaceBridge: AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge;
 
+  /**
+   * Consumer destination
+   */
+  readonly consumer: AgentExecutionDecisionIntelligenceCommandCenterConsumerContract;
 
-    /**
-     * Runtime surface bridge source
-     */
-    readonly runtimeSurfaceBridge:
-        AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge;
+  /**
+   * Binding identifier
+   */
+  readonly id: string;
 
+  /**
+   * Binding version
+   */
+  readonly version: string;
 
-
-    /**
-     * Consumer destination
-     */
-    readonly consumer:
-        AgentExecutionDecisionIntelligenceCommandCenterConsumerContract;
-
-
-
-    /**
-     * Binding identifier
-     */
-    readonly id: string;
-
-
-
-    /**
-     * Binding version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Binding creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Binding creation timestamp
+   */
+  readonly createdAt: string;
 }

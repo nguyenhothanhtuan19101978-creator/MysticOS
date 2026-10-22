@@ -1,58 +1,15 @@
-import type {
-
-    ConstitutionEvidenceContract
-
-}
-from "./ConstitutionEvidenceContract";
-
-
+import type { ConstitutionEvidenceContract } from "./ConstitutionEvidenceContract";
 
 export class ConstitutionEvidenceStore {
+  private readonly evidence: ConstitutionEvidenceContract[] = [];
 
+  record(item: ConstitutionEvidenceContract): ConstitutionEvidenceContract {
+    this.evidence.push(item);
 
+    return item;
+  }
 
-    private readonly evidence:
-
-        ConstitutionEvidenceContract[] = [];
-
-
-
-    record(
-
-        item:
-
-            ConstitutionEvidenceContract
-
-    ):
-
-        ConstitutionEvidenceContract {
-
-
-
-        this.evidence.push(
-
-            item
-
-        );
-
-
-        return item;
-
-    }
-
-
-
-    getAll():
-
-        ConstitutionEvidenceContract[] {
-
-
-        return [
-
-            ...this.evidence
-
-        ];
-
-    }
-
+  getAll(): ConstitutionEvidenceContract[] {
+    return [...this.evidence];
+  }
 }

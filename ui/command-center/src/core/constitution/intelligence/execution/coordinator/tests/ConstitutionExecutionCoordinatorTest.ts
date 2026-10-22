@@ -1,85 +1,27 @@
-import {
-
-    ConstitutionExecutionIntelligenceCoordinator
-
-} from "../ConstitutionExecutionIntelligenceCoordinator";
-
-
+import { ConstitutionExecutionIntelligenceCoordinator } from "../ConstitutionExecutionIntelligenceCoordinator";
 
 export class ConstitutionExecutionCoordinatorTest {
+  run() {
+    const coordinator = new ConstitutionExecutionIntelligenceCoordinator();
 
+    const result = coordinator.execute({
+      entityId: "RUNTIME-001",
 
+      planId: "PLAN-001",
 
-    run(){
+      objective: "Restore runtime health",
 
+      requirements: ["Governance approval", "Safety validation"],
 
-        const coordinator =
+      confidence: 0.85,
 
-            new ConstitutionExecutionIntelligenceCoordinator();
+      createdAt: Date.now(),
+    });
 
+    return {
+      success: result.governanceEvidenceCreated,
 
-
-
-
-        const result =
-
-            coordinator.execute({
-
-                entityId:
-
-                    "RUNTIME-001",
-
-
-                planId:
-
-                    "PLAN-001",
-
-
-                objective:
-
-                    "Restore runtime health",
-
-
-                requirements:
-
-                    [
-
-                        "Governance approval",
-
-                        "Safety validation"
-
-                    ],
-
-
-                confidence:
-
-                    0.85,
-
-
-                createdAt:
-
-                    Date.now()
-
-            });
-
-
-
-
-
-        return {
-
-
-            success:
-
-                result.governanceEvidenceCreated,
-
-
-            boundary:
-
-                result.boundaryState
-
-        };
-
-    }
-
+      boundary: result.boundaryState,
+    };
+  }
 }

@@ -1,74 +1,29 @@
 export interface ConstitutionExecutionCoordinatorRequest {
+  entityId: string;
 
+  planId: string;
 
-    entityId:
+  objective: string;
 
-        string;
+  requirements: string[];
 
+  confidence: number;
 
-    planId:
-
-        string;
-
-
-    objective:
-
-        string;
-
-
-    requirements:
-
-        string[];
-
-
-    confidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }
 
-
-
 export interface ConstitutionExecutionCoordinatorResult {
+  entityId: string;
 
+  planId: string;
 
-    entityId:
+  readinessStatus: string;
 
-        string;
+  boundaryState: string;
 
+  governanceEvidenceCreated: boolean;
 
-    planId:
+  confidence: number;
 
-        string;
-
-
-    readinessStatus:
-
-        string;
-
-
-    boundaryState:
-
-        string;
-
-
-    governanceEvidenceCreated:
-
-        boolean;
-
-
-    confidence:
-
-        number;
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

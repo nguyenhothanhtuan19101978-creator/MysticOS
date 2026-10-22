@@ -1,54 +1,26 @@
-import type {
-  CharacterIdentity
-} from "../identity/CharacterIdentity";
+import type { CharacterIdentity } from "../identity/CharacterIdentity";
 
+import { IdentityCapability } from "../identity/IdentityCapability";
 
-import {
-  IdentityCapability
-} from "../identity/IdentityCapability";
+import { IdentityStatus } from "../identity/IdentityStatus";
 
+export const ThanhLongDuongCharacter: CharacterIdentity = {
+  id: "executor-dragon",
 
-import {
-  IdentityStatus
-} from "../identity/IdentityStatus";
+  name: "Thánh Long Đường",
 
-
-export const ThanhLongDuongCharacter:
-CharacterIdentity = {
-
-  id:
-  "executor-dragon",
-
-
-  name:
-  "Thánh Long Đường",
-
-
-  symbol:
-  "🐉",
-
+  symbol: "🐉",
 
   description:
-  "Cánh tay thực thi thứ nhất của Thánh Chủ, chuyên thực hiện các chỉ lệnh hợp lệ.",
+    "Cánh tay thực thi thứ nhất của Thánh Chủ, chuyên thực hiện các chỉ lệnh hợp lệ.",
 
+  status: IdentityStatus.ACTIVE,
 
-  status:
-  IdentityStatus.ACTIVE,
+  role: "Execution Arm Alpha",
 
+  capabilities: [IdentityCapability.EXECUTION],
 
-  role:
-  "Execution Arm Alpha",
-
-
-  capabilities:[
-
-    IdentityCapability.EXECUTION
-
-  ],
-
-
-  limitations:[
-
+  limitations: [
     "Chỉ thực thi khi có chỉ lệnh hợp lệ.",
 
     "Không tự tạo quyết định.",
@@ -57,21 +29,16 @@ CharacterIdentity = {
 
     "Không thay đổi Hiến pháp.",
 
-    "Không vượt quá quyền được cấp."
-
+    "Không vượt quá quyền được cấp.",
   ],
 
-
-  connectedModules:[
-
+  connectedModules: [
     "Scheduler",
 
     "WorkflowEngine",
 
     "RuntimeCommand",
 
-    "ExecutionService"
-
-  ]
-
+    "ExecutionService",
+  ],
 };

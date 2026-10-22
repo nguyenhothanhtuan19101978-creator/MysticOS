@@ -6,151 +6,35 @@
  * - Read-only observation surface
  */
 
+import { runtimeHealingConstitutionEvidenceSurfaceAdapter } from "../../core/runtime/RuntimeHealingConstitutionEvidenceSurfaceAdapter";
 
-import {
-
-    runtimeHealingConstitutionEvidenceSurfaceAdapter
-
-}
-from "../../core/runtime/RuntimeHealingConstitutionEvidenceSurfaceAdapter";
-
-
-import type {
-
-    ConstitutionGovernanceEvidence
-
-}
-from "../../core/runtime/RuntimeHealingConstitutionGovernanceEvidenceLayer";
-
-
-
+import type { ConstitutionGovernanceEvidence } from "../../core/runtime/RuntimeHealingConstitutionGovernanceEvidenceLayer";
 
 interface ConstitutionEvidencePanelProps {
-
-
-    evidence:
-
-        ConstitutionGovernanceEvidence;
-
-
+  evidence: ConstitutionGovernanceEvidence;
 }
 
+export function ConstitutionEvidencePanel({
+  evidence,
+}: ConstitutionEvidencePanelProps) {
+  const surface =
+    runtimeHealingConstitutionEvidenceSurfaceAdapter.adapt(evidence);
 
+  return (
+    <section>
+      <h2>Constitution Evidence</h2>
 
+      <div>Evidence ID: {surface.evidenceId}</div>
 
+      <div>Source: {surface.source}</div>
 
-export function ConstitutionEvidencePanel(
+      <div>State: {surface.state}</div>
 
-    {
+      <div>Confidence: {surface.confidence}</div>
 
-        evidence
+      <div>Observation: {surface.observation}</div>
 
-    }:
-
-    ConstitutionEvidencePanelProps
-
-){
-
-
-
-    const surface =
-
-        runtimeHealingConstitutionEvidenceSurfaceAdapter
-
-            .adapt(
-
-                evidence
-
-            );
-
-
-
-    return (
-
-        <section>
-
-
-            <h2>
-
-                Constitution Evidence
-
-            </h2>
-
-
-
-            <div>
-
-                Evidence ID:
-
-                {" "}
-
-                {surface.evidenceId}
-
-            </div>
-
-
-
-            <div>
-
-                Source:
-
-                {" "}
-
-                {surface.source}
-
-            </div>
-
-
-
-            <div>
-
-                State:
-
-                {" "}
-
-                {surface.state}
-
-            </div>
-
-
-
-            <div>
-
-                Confidence:
-
-                {" "}
-
-                {surface.confidence}
-
-            </div>
-
-
-
-            <div>
-
-                Observation:
-
-                {" "}
-
-                {surface.observation}
-
-            </div>
-
-
-
-            <div>
-
-                Access:
-
-                {" "}
-
-                READ ONLY
-
-            </div>
-
-
-        </section>
-
-    );
-
+      <div>Access: READ ONLY</div>
+    </section>
+  );
 }

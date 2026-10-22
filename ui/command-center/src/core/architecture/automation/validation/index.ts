@@ -1,21 +1,8 @@
-export {
+export { AutonomousRepairValidationGate } from "./AutonomousRepairValidationGate";
 
- AutonomousRepairValidationGate,
-
-} from "./AutonomousRepairValidationGate";
-
-
-export {
-
- RepairValidationMemory,
-
-} from "./RepairValidationMemory";
-
+export { RepairValidationMemory } from "./RepairValidationMemory";
 
 export type {
-
- RepairValidationResult,
-
- RepairValidationStatus,
-
+  RepairValidationResult,
+  RepairValidationStatus,
 } from "./RepairValidationContract";

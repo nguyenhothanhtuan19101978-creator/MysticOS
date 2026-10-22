@@ -12,68 +12,55 @@
  * - runtime control
  */
 
-
 export interface AgentSkillIntelligenceCivilizationEvidenceSurface {
+  /**
+   * Skill identifier
+   */
+  skillId: string;
 
+  /**
+   * Civilization impact evidence
+   */
+  civilizationImpact: {
+    level: string;
 
-    /**
-     * Skill identifier
-     */
-    skillId: string;
+    description: string;
+  };
 
+  /**
+   * Ecosystem alignment evidence
+   */
+  ecosystemAlignment: {
+    aligned: boolean;
 
-    /**
-     * Civilization impact evidence
-     */
-    civilizationImpact: {
+    reference: string;
+  };
 
-        level: string;
+  /**
+   * Intelligence value evidence
+   */
+  intelligenceValue: {
+    score: number;
 
-        description: string;
-    };
-
-
-    /**
-     * Ecosystem alignment evidence
-     */
-    ecosystemAlignment: {
-
-        aligned: boolean;
-
-        reference: string;
-    };
-
-
-    /**
-     * Intelligence value evidence
-     */
-    intelligenceValue: {
-
-        score: number;
-
-        observation: string;
-    };
-
-
-    /**
-     * Governance continuity evidence
-     */
-    governanceContinuity: {
-
-        maintained: boolean;
-
-        evidenceReference: string;
-    };
-
-
-    /**
-     * Observation
-     */
     observation: string;
+  };
 
+  /**
+   * Governance continuity evidence
+   */
+  governanceContinuity: {
+    maintained: boolean;
 
-    /**
-     * Timestamp
-     */
-    timestamp: number;
+    evidenceReference: string;
+  };
+
+  /**
+   * Observation
+   */
+  observation: string;
+
+  /**
+   * Timestamp
+   */
+  timestamp: number;
 }

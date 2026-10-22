@@ -1,53 +1,23 @@
-import {
- memoryService
-}
-from "./UnifiedMemoryService";
+import { memoryService } from "./UnifiedMemoryService";
 
+export function registerMemory() {
+  memoryService.remember({
+    id: "memory-001",
 
+    agentId: "strategy-agent",
 
-export function registerMemory(){
+    category: "experience",
 
+    source: "system",
 
- memoryService.remember({
+    content: "Completed first strategy analysis task",
 
+    importance: 0.6,
 
-  id:
-  "memory-001",
+    confidence: 0.8,
 
+    createdAt: Date.now(),
 
-  agentId:
-  "strategy-agent",
-
-
-  category:
-  "experience",
-
-
-  source:
-  "system",
-
-
-  content:
-  "Completed first strategy analysis task",
-
-
-  importance:
-  0.6,
-
-
-  confidence:
-  0.8,
-
-
-  createdAt:
-  Date.now(),
-
-
-  updatedAt:
-  Date.now()
-
-
- });
-
-
+    updatedAt: Date.now(),
+  });
 }

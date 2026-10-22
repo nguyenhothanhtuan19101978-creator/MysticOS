@@ -15,84 +15,55 @@
  * - mutation logic
  */
 
-
 export type AgentExecutionAuthorizationIntelligenceState =
-    | "PENDING"
-    | "ANALYZED"
-    | "UNKNOWN";
-
-
+  "PENDING" | "ANALYZED" | "UNKNOWN";
 
 export type AgentExecutionAuthorizationRecommendation =
-    | "ELIGIBLE"
-    | "REVIEW_REQUIRED"
-    | "NOT_ELIGIBLE"
-    | "UNKNOWN";
-
-
+  "ELIGIBLE" | "REVIEW_REQUIRED" | "NOT_ELIGIBLE" | "UNKNOWN";
 
 export interface AgentExecutionAuthorizationIntelligenceContract {
+  /**
+   * Intelligence identifier
+   */
+  readonly id: string;
 
+  /**
+   * Analysis state
+   */
+  readonly state: AgentExecutionAuthorizationIntelligenceState;
 
-    /**
-     * Intelligence identifier
-     */
-    readonly id: string;
+  /**
+   * Authorization recommendation signal
+   */
+  readonly recommendation: AgentExecutionAuthorizationRecommendation;
 
+  /**
+   * Governance decision reference
+   */
+  readonly governanceDecisionReference: string;
 
+  /**
+   * Risk assessment reference
+   */
+  readonly riskReference: string;
 
-    /**
-     * Analysis state
-     */
-    readonly state: AgentExecutionAuthorizationIntelligenceState;
+  /**
+   * Confidence assessment reference
+   */
+  readonly confidenceReference: string;
 
+  /**
+   * Constitution reference
+   */
+  readonly constitutionReference: string;
 
+  /**
+   * Contract creation timestamp
+   */
+  readonly createdAt: string;
 
-    /**
-     * Authorization recommendation signal
-     */
-    readonly recommendation: AgentExecutionAuthorizationRecommendation;
-
-
-
-    /**
-     * Governance decision reference
-     */
-    readonly governanceDecisionReference: string;
-
-
-
-    /**
-     * Risk assessment reference
-     */
-    readonly riskReference: string;
-
-
-
-    /**
-     * Confidence assessment reference
-     */
-    readonly confidenceReference: string;
-
-
-
-    /**
-     * Constitution reference
-     */
-    readonly constitutionReference: string;
-
-
-
-    /**
-     * Contract creation timestamp
-     */
-    readonly createdAt: string;
-
-
-
-    /**
-     * Contract version
-     */
-    readonly version: string;
-
+  /**
+   * Contract version
+   */
+  readonly version: string;
 }

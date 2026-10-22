@@ -13,49 +13,34 @@
  * - mutation logic
  */
 
-import type {
-    AgentExecutionRuntimeCoordinatorIntelligenceContract
-} from "../AgentExecutionRuntimeCoordinatorIntelligenceContract";
-
+import type { AgentExecutionRuntimeCoordinatorIntelligenceContract } from "../AgentExecutionRuntimeCoordinatorIntelligenceContract";
 
 export interface AgentExecutionRuntimeCoordinatorIntelligenceEvidence {
+  /**
+   * Unique evidence identifier
+   */
+  readonly id: string;
 
-    /**
-     * Unique evidence identifier
-     */
-    readonly id: string;
+  /**
+   * Intelligence reference
+   */
+  readonly intelligence: AgentExecutionRuntimeCoordinatorIntelligenceContract;
 
+  /**
+   * Observation evidence state
+   */
+  readonly observation: AgentExecutionRuntimeCoordinatorIntelligenceEvidenceState;
 
-    /**
-     * Intelligence reference
-     */
-    readonly intelligence:
-        AgentExecutionRuntimeCoordinatorIntelligenceContract;
+  /**
+   * Confidence trace
+   */
+  readonly confidence: string;
 
-
-    /**
-     * Observation evidence state
-     */
-    readonly observation:
-        AgentExecutionRuntimeCoordinatorIntelligenceEvidenceState;
-
-
-    /**
-     * Confidence trace
-     */
-    readonly confidence:
-        string;
-
-
-    /**
-     * Evidence timestamp
-     */
-    readonly createdAt: string;
+  /**
+   * Evidence timestamp
+   */
+  readonly createdAt: string;
 }
 
-
 export type AgentExecutionRuntimeCoordinatorIntelligenceEvidenceState =
-    | "CREATED"
-    | "OBSERVED"
-    | "ALIGNED"
-    | "BLOCKED";
+  "CREATED" | "OBSERVED" | "ALIGNED" | "BLOCKED";

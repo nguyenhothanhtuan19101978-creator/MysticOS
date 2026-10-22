@@ -8,30 +8,12 @@
  * MCK-019.C.6.6.8
  */
 
-
-
 export interface SelfEvolutionPolicy {
+  allowEvolution: boolean;
 
+  minimumConfidence: number;
 
-    allowEvolution:boolean;
+  requireApproval: boolean;
 
-
-
-    minimumConfidence:number;
-
-
-
-    requireApproval:boolean;
-
-
-
-    maxRisk:
-        "LOW"
-        |
-        "MEDIUM"
-        |
-        "HIGH";
-
-
-
+  maxRisk: "LOW" | "MEDIUM" | "HIGH";
 }

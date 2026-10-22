@@ -1,94 +1,47 @@
-import type {
-  CouncilEvidenceNeed,
-} from "./CouncilEvidenceNeedContract";
-
+import type { CouncilEvidenceNeed } from "./CouncilEvidenceNeedContract";
 
 export interface CouncilEvidenceNeedDetectorInput {
+  readonly checkpoint: string;
 
-  readonly checkpoint:
-    string;
+  readonly workId: string;
 
-  readonly workId:
-    string;
+  readonly objective: string;
 
-  readonly objective:
-    string;
+  readonly question: string;
 
-  readonly question:
-    string;
+  readonly evidenceAvailable: boolean;
 
-  readonly evidenceAvailable:
-    boolean;
-
-  readonly evidenceComplete:
-    boolean;
-
+  readonly evidenceComplete: boolean;
 }
 
-
 export class CouncilEvidenceNeedDetector {
+  detect(input: CouncilEvidenceNeedDetectorInput): CouncilEvidenceNeed {
+    const needed = !input.evidenceAvailable || !input.evidenceComplete;
 
-  detect(
-    input:
-      CouncilEvidenceNeedDetectorInput,
-  ):
-    CouncilEvidenceNeed {
+    let reason: string;
 
-    const needed =
-      !input.evidenceAvailable ||
-      !input.evidenceComplete;
-
-
-    let reason:
-      string;
-
-    if (
-      input.evidenceAvailable &&
-      input.evidenceComplete
-    ) {
-
-      reason =
-        "Evidence is available and complete.";
-
-    } else if (
-      input.evidenceAvailable
-    ) {
-
-      reason =
-        "Evidence is available but incomplete.";
-
+    if (input.evidenceAvailable && input.evidenceComplete) {
+      reason = "Evidence is available and complete.";
+    } else if (input.evidenceAvailable) {
+      reason = "Evidence is available but incomplete.";
     } else {
-
-      reason =
-        "Evidence is unavailable.";
-
+      reason = "Evidence is unavailable.";
     }
 
-
     return {
-
       needed,
 
       reason,
 
-      checkpoint:
-        input.checkpoint,
+      checkpoint: input.checkpoint,
 
-      workId:
-        input.workId,
+      workId: input.workId,
 
-      objective:
-        input.objective,
+      objective: input.objective,
 
-      question:
-        input.question,
-
+      question: input.question,
     };
-
   }
-
 }
 
-
-export const councilEvidenceNeedDetector =
-  new CouncilEvidenceNeedDetector();
+export const councilEvidenceNeedDetector = new CouncilEvidenceNeedDetector();

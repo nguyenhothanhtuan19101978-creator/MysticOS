@@ -1,36 +1,21 @@
 export interface ExecutionCommandContract {
+  commandId: string;
 
+  command: "EXECUTE_TASK" | "GET_EXECUTION_STATE";
 
-    commandId: string;
+  payload: unknown;
 
-
-    command:
-        "EXECUTE_TASK" |
-        "GET_EXECUTION_STATE";
-
-
-    payload: unknown;
-
-
-    timestamp: number;
+  timestamp: number;
 }
 
-
-
 export interface ExecutionCommandResult {
+  success: boolean;
 
+  commandId: string;
 
-    success: boolean;
+  result?: unknown;
 
+  error?: string;
 
-    commandId: string;
-
-
-    result?: unknown;
-
-
-    error?: string;
-
-
-    timestamp: number;
+  timestamp: number;
 }

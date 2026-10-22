@@ -1,114 +1,51 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { CouncilWorkingMemoryRuntime } from "../CouncilWorkingMemoryRuntime";
 
-import {
-  CouncilWorkingMemoryRuntime,
-} from "../CouncilWorkingMemoryRuntime";
+describe("MCK-BI-CANH-CONSULTATION-015.3 Council Working Memory Runtime", () => {
+  it("stores Council Evidence Finding into working memory", () => {
+    const runtime = new CouncilWorkingMemoryRuntime();
 
+    runtime.recordFinding({
+      kind: "COUNCIL_BICANH_EVIDENCE_FINDING",
 
-describe(
-  "MCK-BI-CANH-CONSULTATION-015.3 Council Working Memory Runtime",
-  () => {
+      checkpoint: "MCK-BI-CANH-CONSULTATION-014",
 
+      assessment: "OBSERVED",
 
-    it(
-      "stores Council Evidence Finding into working memory",
-      () => {
+      severity: "INFO",
 
+      evidenceAvailable: true,
 
-        const runtime =
-          new CouncilWorkingMemoryRuntime();
+      contentAvailable: true,
 
+      runtimeAvailable: true,
 
-        runtime.recordFinding({
+      manifestComplete: true,
 
-          kind:
-            "COUNCIL_BICANH_EVIDENCE_FINDING",
+      fileEvidenceContent: null,
 
+      runtimeSource: "browser",
 
-          checkpoint:
-            "MCK-BI-CANH-CONSULTATION-014",
+      runtimeRendering: true,
 
+      runtimeOnline: true,
 
-          assessment:
-            "OBSERVED",
+      runtimeHealthErrors: [],
 
+      runtimeHealthWarnings: [],
 
-          severity:
-            "INFO",
+      capturedAt: new Date().toISOString(),
 
+      finding: "Evidence Bundle observed successfully",
 
-          evidenceAvailable:
-            true,
+      recommendation: "Continue Council consultation",
+    });
 
+    const memory = runtime.recall();
 
-          contentAvailable:
-            true,
+    expect(memory.length).toBe(1);
 
-
-          runtimeAvailable:
-            true,
-
-
-          manifestComplete:
-            true,
-
-            fileEvidenceContent:
-  null,
-
-
-          runtimeSource:
-            "browser",
-
-
-          runtimeRendering:
-            true,
-
-
-          runtimeOnline:
-            true,
-
-
-          runtimeHealthErrors:
-            [],
-
-
-          runtimeHealthWarnings:
-            [],
-
-
-          capturedAt:
-            new Date().toISOString(),
-
-
-          finding:
-            "Evidence Bundle observed successfully",
-
-
-          recommendation:
-            "Continue Council consultation",
-
-        });
-
-
-
-        const memory =
-          runtime.recall();
-
-
-        expect(memory.length)
-          .toBe(1);
-
-
-        expect(memory[0].assessment)
-          .toBe("OBSERVED");
-
-      },
-    );
-
-  },
-);
+    expect(memory[0].assessment).toBe("OBSERVED");
+  });
+});

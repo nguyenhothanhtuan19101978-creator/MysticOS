@@ -1,10 +1,5 @@
-import type { AgentDomainRuntimeContext }
-    from "./AgentDomainRuntimeContext";
+import type { AgentDomainRuntimeContext } from "./AgentDomainRuntimeContext";
 
 export interface AgentDomainRuntimeContract {
-
-    initialize(
-        context: AgentDomainRuntimeContext,
-    ): void;
-
+  initialize(context: AgentDomainRuntimeContext): void;
 }

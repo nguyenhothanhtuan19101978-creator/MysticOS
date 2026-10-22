@@ -15,41 +15,27 @@
  * - side-effect logic
  */
 
-
-import type {
-    AgentExecutionAuthorizationContract
-} from "../AgentExecutionAuthorizationContract";
-
-
+import type { AgentExecutionAuthorizationContract } from "../AgentExecutionAuthorizationContract";
 
 export interface AgentExecutionAuthorizationConstitutionBoundary {
+  /**
+   * Authorization source observed
+   * by Constitution layer
+   */
+  readonly authorization: AgentExecutionAuthorizationContract;
 
+  /**
+   * Constitution reference identifier
+   */
+  readonly constitutionReference: string;
 
-    /**
-     * Authorization source observed
-     * by Constitution layer
-     */
-    readonly authorization: AgentExecutionAuthorizationContract;
+  /**
+   * Boundary version
+   */
+  readonly version: string;
 
-
-
-    /**
-     * Constitution reference identifier
-     */
-    readonly constitutionReference: string;
-
-
-
-    /**
-     * Boundary version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Boundary creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Boundary creation timestamp
+   */
+  readonly createdAt: string;
 }

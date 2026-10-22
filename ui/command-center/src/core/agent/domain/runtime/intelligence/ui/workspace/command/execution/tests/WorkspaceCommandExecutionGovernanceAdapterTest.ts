@@ -1,22 +1,11 @@
-import { WorkspaceCommandExecutionGovernanceAdapter }
-from "../WorkspaceCommandExecutionGovernanceAdapter";
+import { WorkspaceCommandExecutionGovernanceAdapter } from "../WorkspaceCommandExecutionGovernanceAdapter";
 
-const adapter =
-    new WorkspaceCommandExecutionGovernanceAdapter();
+const adapter = new WorkspaceCommandExecutionGovernanceAdapter();
 
-const decision =
-    adapter.evaluate();
+const decision = adapter.evaluate();
 
-if (
-    decision.state !== "observing" ||
-    decision.confidence !== 0.99
-) {
-    throw new Error(
-        "WorkspaceCommandExecutionGovernanceAdapterTest FAIL"
-    );
+if (decision.state !== "observing" || decision.confidence !== 0.99) {
+  throw new Error("WorkspaceCommandExecutionGovernanceAdapterTest FAIL");
 }
 
-console.log(
-    "WorkspaceCommandExecutionGovernanceAdapterTest PASS",
-    decision
-);
+console.log("WorkspaceCommandExecutionGovernanceAdapterTest PASS", decision);

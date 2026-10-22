@@ -3,6 +3,6 @@ import type { AgentExecutionRuntimeResult } from "./AgentExecutionRuntimeResult"
 
 export interface AgentExecutionRuntimeIntegration {
   execute(
-    request: AgentExecutionRuntimeRequest
+    request: AgentExecutionRuntimeRequest,
   ): Promise<AgentExecutionRuntimeResult>;
 }

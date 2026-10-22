@@ -1,18 +1,11 @@
 export interface DecisionIntelligenceCommandObservationSurface {
+  module: "DECISION_INTELLIGENCE_COMMAND_OBSERVATION_SURFACE";
 
-    module:
-        "DECISION_INTELLIGENCE_COMMAND_OBSERVATION_SURFACE";
+  available: boolean;
 
-    available:
-        boolean;
+  commandReady: boolean;
 
-    commandReady:
-        boolean;
+  evidenceId: string;
 
-    evidenceId:
-        string;
-
-    observedAt:
-        number;
-
+  observedAt: number;
 }

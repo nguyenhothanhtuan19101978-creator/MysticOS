@@ -29,15 +29,11 @@ function isCompatibleRecord(
     (record.state === "VERIFIED" || record.state === "REJECTED") &&
     typeof record.verifiedAt === "string" &&
     Array.isArray(record.reasons) &&
-    record.reasons.every(
-      (reason) => typeof reason === "string",
-    )
+    record.reasons.every((reason) => typeof reason === "string")
   );
 }
 
-export class DefaultRealityProofVerificationRehydrator
-  implements RealityProofVerificationRehydrator
-{
+export class DefaultRealityProofVerificationRehydrator implements RealityProofVerificationRehydrator {
   rehydrate(
     input: RealityProofVerificationRehydrationInput,
   ): RehydratedRealityProofVerification {
@@ -46,9 +42,7 @@ export class DefaultRealityProofVerificationRehydrator
     try {
       parsed = JSON.parse(input.serialized);
     } catch {
-      throw new Error(
-        "REALITY_PROOF_VERIFICATION_REHYDRATION_INVALID_JSON",
-      );
+      throw new Error("REALITY_PROOF_VERIFICATION_REHYDRATION_INVALID_JSON");
     }
 
     if (!isCompatibleRecord(parsed)) {

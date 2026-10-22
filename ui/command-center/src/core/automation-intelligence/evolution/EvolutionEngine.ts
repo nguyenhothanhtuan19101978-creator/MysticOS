@@ -1,76 +1,25 @@
-import type {
-
-    EvolutionProposal
-
-}
-
-from "./EvolutionProposal";
-
-
-
-
+import type { EvolutionProposal } from "./EvolutionProposal";
 
 export class EvolutionEngine {
+  analyze(
+    source: string,
 
+    improvement: string,
 
+    priority: number,
+  ): EvolutionProposal {
+    return {
+      id: crypto.randomUUID(),
 
-    analyze(
+      source,
 
-        source:string,
+      improvement,
 
-        improvement:string,
+      priority,
 
-        priority:number
-
-    ):
-
-    EvolutionProposal {
-
-
-
-        return {
-
-
-
-            id:
-
-                crypto.randomUUID(),
-
-
-
-            source,
-
-
-
-            improvement,
-
-
-
-            priority,
-
-
-
-            timestamp:
-
-                Date.now()
-
-
-
-        };
-
-
-
-    }
-
-
-
+      timestamp: Date.now(),
+    };
+  }
 }
 
-
-
-
-
-export const evolutionEngine =
-
-    new EvolutionEngine();
-
+export const evolutionEngine = new EvolutionEngine();

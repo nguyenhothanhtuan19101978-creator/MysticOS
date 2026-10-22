@@ -1,8 +1,5 @@
 export type WorkspaceCommandExecutionState =
-  | "requested"
-  | "observing"
-  | "approved"
-  | "rejected";
+  "requested" | "observing" | "approved" | "rejected";
 
 export interface WorkspaceCommandExecutionRequest {
   executionId: string;
@@ -26,6 +23,6 @@ export interface WorkspaceCommandExecutionContract {
   createExecutionRequest(
     commandId: string,
     workspaceId: string,
-    target: string
+    target: string,
   ): WorkspaceCommandExecutionRequest;
 }

@@ -4,33 +4,14 @@
  * Spatial Intelligence Layer Contract
  */
 
-
 export interface SpatialIntelligenceLayerContract {
+  layerId: string;
 
+  commandCenterId: string;
 
-    layerId:
-        string;
+  intelligenceNodes: string[];
 
+  activeZone: string;
 
-
-    commandCenterId:
-        string;
-
-
-
-    intelligenceNodes:
-        string[];
-
-
-
-    activeZone:
-        string;
-
-
-
-    state:
-        "ready"
-        |
-        "inactive";
-
+  state: "ready" | "inactive";
 }

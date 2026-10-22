@@ -1,43 +1,25 @@
-import type { AgentDomainRuntimeOrchestrationContract }
-    from "./AgentDomainRuntimeOrchestrationContract";
+import type { AgentDomainRuntimeOrchestrationContract } from "./AgentDomainRuntimeOrchestrationContract";
 
-import type { AgentDomainRuntimeOrchestrationPolicy }
-    from "./AgentDomainRuntimeOrchestrationPolicy";
+import type { AgentDomainRuntimeOrchestrationPolicy } from "./AgentDomainRuntimeOrchestrationPolicy";
 
-import type { AgentDomainRuntimeOrchestrationRequest }
-    from "./AgentDomainRuntimeOrchestrationRequest";
+import type { AgentDomainRuntimeOrchestrationRequest } from "./AgentDomainRuntimeOrchestrationRequest";
 
-import type { AgentDomainRuntimeOrchestrationResult }
-    from "./AgentDomainRuntimeOrchestrationResult";
+import type { AgentDomainRuntimeOrchestrationResult } from "./AgentDomainRuntimeOrchestrationResult";
 
-export class AgentDomainRuntimeOrchestrationEngine
-    implements AgentDomainRuntimeOrchestrationContract {
+export class AgentDomainRuntimeOrchestrationEngine implements AgentDomainRuntimeOrchestrationContract {
+  private readonly policy: AgentDomainRuntimeOrchestrationPolicy;
 
-    private readonly policy:
-        AgentDomainRuntimeOrchestrationPolicy;
+  constructor(policy: AgentDomainRuntimeOrchestrationPolicy) {
+    this.policy = policy;
+  }
 
-    constructor(
-        policy: AgentDomainRuntimeOrchestrationPolicy,
-    ) {
+  public orchestrate(
+    request: AgentDomainRuntimeOrchestrationRequest,
+  ): AgentDomainRuntimeOrchestrationResult {
+    return {
+      success: this.policy.evaluate(request.operation),
 
-        this.policy = policy;
-
-    }
-
-    public orchestrate(
-        request: AgentDomainRuntimeOrchestrationRequest,
-    ): AgentDomainRuntimeOrchestrationResult {
-
-        return {
-
-            success: this.policy.evaluate(
-                request.operation,
-            ),
-
-            timestamp: new Date().toISOString(),
-
-        };
-
-    }
-
+      timestamp: new Date().toISOString(),
+    };
+  }
 }

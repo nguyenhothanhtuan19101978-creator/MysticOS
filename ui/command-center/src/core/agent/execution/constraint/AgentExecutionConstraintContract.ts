@@ -15,70 +15,47 @@
  * - mutation logic
  */
 
-
 export type AgentExecutionConstraintState =
-    | "PENDING"
-    | "SATISFIED"
-    | "VIOLATED"
-    | "UNKNOWN";
-
-
+  "PENDING" | "SATISFIED" | "VIOLATED" | "UNKNOWN";
 
 export interface AgentExecutionConstraintContract {
+  /**
+   * Constraint identifier
+   */
+  readonly id: string;
 
+  /**
+   * Constraint state
+   */
+  readonly state: AgentExecutionConstraintState;
 
-    /**
-     * Constraint identifier
-     */
-    readonly id: string;
+  /**
+   * Constraint description reference
+   */
+  readonly constraintReference: string;
 
+  /**
+   * Intent validation reference
+   */
+  readonly validationReference: string;
 
+  /**
+   * Action reference
+   */
+  readonly actionReference: string;
 
-    /**
-     * Constraint state
-     */
-    readonly state: AgentExecutionConstraintState;
+  /**
+   * Constitution reference
+   */
+  readonly constitutionReference: string;
 
+  /**
+   * Constraint creation timestamp
+   */
+  readonly createdAt: string;
 
-
-    /**
-     * Constraint description reference
-     */
-    readonly constraintReference: string;
-
-
-
-    /**
-     * Intent validation reference
-     */
-    readonly validationReference: string;
-
-
-
-    /**
-     * Action reference
-     */
-    readonly actionReference: string;
-
-
-
-    /**
-     * Constitution reference
-     */
-    readonly constitutionReference: string;
-
-
-
-    /**
-     * Constraint creation timestamp
-     */
-    readonly createdAt: string;
-
-
-
-    /**
-     * Contract version
-     */
-    readonly version: string;
-
+  /**
+   * Contract version
+   */
+  readonly version: string;
 }

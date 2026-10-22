@@ -13,42 +13,29 @@
  * - authorization logic
  */
 
-import type {
-    AgentExecutionGovernanceContract
-} from "../AgentExecutionGovernanceContract";
-
+import type { AgentExecutionGovernanceContract } from "../AgentExecutionGovernanceContract";
 
 export interface AgentExecutionRuntimeCoordinatorContract {
+  /**
+   * Unique coordinator identifier
+   */
+  readonly id: string;
 
-    /**
-     * Unique coordinator identifier
-     */
-    readonly id: string;
+  /**
+   * Runtime coordinator state
+   */
+  readonly state: AgentExecutionRuntimeCoordinatorState;
 
+  /**
+   * Connected execution governance boundary
+   */
+  readonly governance: AgentExecutionGovernanceContract;
 
-    /**
-     * Runtime coordinator state
-     */
-    readonly state:
-        AgentExecutionRuntimeCoordinatorState;
-
-
-    /**
-     * Connected execution governance boundary
-     */
-    readonly governance:
-        AgentExecutionGovernanceContract;
-
-
-    /**
-     * Evidence correlation identifier
-     */
-    readonly evidenceId: string;
+  /**
+   * Evidence correlation identifier
+   */
+  readonly evidenceId: string;
 }
 
-
 export type AgentExecutionRuntimeCoordinatorState =
-    | "INITIALIZED"
-    | "OBSERVING"
-    | "ALIGNED"
-    | "BLOCKED";
+  "INITIALIZED" | "OBSERVING" | "ALIGNED" | "BLOCKED";

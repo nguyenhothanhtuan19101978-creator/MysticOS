@@ -12,66 +12,34 @@
  * - bypass governance
  */
 
-import type {
-    DecisionIntelligenceCommandObservationState
-} from "./DecisionIntelligenceCommandObservationAdapter";
-
+import type { DecisionIntelligenceCommandObservationState } from "./DecisionIntelligenceCommandObservationAdapter";
 
 export interface DecisionIntelligenceCommandObservationDashboardState {
+  module: "DECISION_INTELLIGENCE_COMMAND_DASHBOARD";
 
-    module:
-        "DECISION_INTELLIGENCE_COMMAND_DASHBOARD";
+  health: "HEALTHY" | "DEGRADED";
 
-    health:
-        "HEALTHY"
-        | "DEGRADED";
+  status: "AVAILABLE" | "UNAVAILABLE";
 
-    status:
-        "AVAILABLE"
-        | "UNAVAILABLE";
+  evidenceId: string;
 
-    evidenceId:
-        string;
-
-    lastObserved:
-        number;
-
+  lastObserved: number;
 }
 
-
-
 export class DecisionIntelligenceCommandObservationDashboardAdapter {
+  adapt(
+    state: DecisionIntelligenceCommandObservationState,
+  ): DecisionIntelligenceCommandObservationDashboardState {
+    return {
+      module: "DECISION_INTELLIGENCE_COMMAND_DASHBOARD",
 
+      health: state.status === "AVAILABLE" ? "HEALTHY" : "DEGRADED",
 
-    adapt(
-        state:
-            DecisionIntelligenceCommandObservationState
+      status: state.status,
 
-    ):
-        DecisionIntelligenceCommandObservationDashboardState {
+      evidenceId: state.evidenceId,
 
-
-        return {
-
-            module:
-                "DECISION_INTELLIGENCE_COMMAND_DASHBOARD",
-
-            health:
-                state.status === "AVAILABLE"
-                    ? "HEALTHY"
-                    : "DEGRADED",
-
-            status:
-                state.status,
-
-            evidenceId:
-                state.evidenceId,
-
-            lastObserved:
-                state.observedAt
-
-        };
-
-    }
-
+      lastObserved: state.observedAt,
+    };
+  }
 }

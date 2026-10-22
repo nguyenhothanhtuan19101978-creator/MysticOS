@@ -1,52 +1,17 @@
-export type PatternSeverity =
-
-    "LOW" |
-    "MEDIUM" |
-    "HIGH";
-
-
+export type PatternSeverity = "LOW" | "MEDIUM" | "HIGH";
 
 export interface ExperiencePatternContract {
+  patternId: string;
 
+  sourceAgent: string;
 
-    patternId:
+  signature: string;
 
-        string;
+  occurrences: number;
 
+  severity: PatternSeverity;
 
+  insight: string;
 
-    sourceAgent:
-
-        string;
-
-
-
-    signature:
-
-        string;
-
-
-
-    occurrences:
-
-        number;
-
-
-
-    severity:
-
-        PatternSeverity;
-
-
-
-    insight:
-
-        string;
-
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

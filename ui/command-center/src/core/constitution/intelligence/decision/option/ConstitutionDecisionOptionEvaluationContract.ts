@@ -1,28 +1,11 @@
 export interface ConstitutionDecisionOptionEvaluation {
+  optionId: string;
 
+  score: number;
 
-    optionId:
+  confidence: number;
 
-        string;
+  assessment: string;
 
-
-    score:
-
-        number;
-
-
-    confidence:
-
-        number;
-
-
-    assessment:
-
-        string;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

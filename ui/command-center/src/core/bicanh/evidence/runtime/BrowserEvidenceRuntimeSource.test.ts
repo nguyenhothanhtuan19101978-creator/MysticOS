@@ -14,8 +14,7 @@ describe("BrowserEvidenceRuntimeSource", () => {
   });
 
   it("captures document runtime state", () => {
-    document.body.innerHTML =
-      "<main><section>Founder Reality</section></main>";
+    document.body.innerHTML = "<main><section>Founder Reality</section></main>";
 
     const snapshot = new BrowserEvidenceRuntimeSource().capture();
 
@@ -38,13 +37,9 @@ describe("BrowserEvidenceRuntimeSource", () => {
       warnings: ["Fallback renderer active"],
     }).capture();
 
-    expect(snapshot.health.errors).toEqual([
-      "WebGL initialization failed",
-    ]);
+    expect(snapshot.health.errors).toEqual(["WebGL initialization failed"]);
 
-    expect(snapshot.health.warnings).toEqual([
-      "Fallback renderer active",
-    ]);
+    expect(snapshot.health.warnings).toEqual(["Fallback renderer active"]);
   });
 
   it("reports no health issues when none are supplied", () => {

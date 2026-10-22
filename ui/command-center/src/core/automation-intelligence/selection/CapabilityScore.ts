@@ -1,18 +1,9 @@
 export interface CapabilityScore {
+  capabilityId: string;
 
+  score: number;
 
-    capabilityId:string;
+  reason: string;
 
-
-    score:number;
-
-
-    reason:string;
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

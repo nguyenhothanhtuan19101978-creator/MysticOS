@@ -9,83 +9,34 @@
  *   snapshot into UI view model.
  */
 
-import type {
-    UnifiedIntelligenceSurfaceContract
-}
-from "./UnifiedIntelligenceSurfaceContract";
+import type { UnifiedIntelligenceSurfaceContract } from "./UnifiedIntelligenceSurfaceContract";
 
-import type {
-    UnifiedCommandCenterViewModel
-}
-from "./UnifiedCommandCenterViewModel";
-
-
+import type { UnifiedCommandCenterViewModel } from "./UnifiedCommandCenterViewModel";
 
 export class UnifiedCommandCenterViewAdapter {
+  private readonly surface: UnifiedIntelligenceSurfaceContract;
 
+  constructor(surface: UnifiedIntelligenceSurfaceContract) {
+    this.surface = surface;
+  }
 
-    private readonly surface:
-        UnifiedIntelligenceSurfaceContract;
+  adapt(): UnifiedCommandCenterViewModel {
+    const snapshot = this.surface.getUnifiedIntelligenceSnapshot();
 
+    return {
+      title: "Unified Intelligence",
 
+      health: snapshot.health,
 
-    constructor(
-        surface:
-            UnifiedIntelligenceSurfaceContract
-    ) {
+      confidenceLabel: `${Math.round(snapshot.confidence * 100)}%`,
 
-        this.surface = surface;
+      summary: snapshot.summary,
 
-    }
+      founderObservation: snapshot.founder.observation,
 
+      spatialObservation: snapshot.spatial.observation,
 
-
-    adapt():
-
-        UnifiedCommandCenterViewModel {
-
-
-
-        const snapshot =
-            this.surface.getUnifiedIntelligenceSnapshot();
-
-
-
-        return {
-
-
-            title:
-                "Unified Intelligence",
-
-
-            health:
-                snapshot.health,
-
-
-            confidenceLabel:
-                `${Math.round(
-                    snapshot.confidence * 100
-                )}%`,
-
-
-            summary:
-                snapshot.summary,
-
-
-            founderObservation:
-                snapshot.founder.observation,
-
-
-            spatialObservation:
-                snapshot.spatial.observation,
-
-
-            activeEntities:
-                `${snapshot.spatial.activeEntities} active entities`
-
-        };
-
-    }
-
-
+      activeEntities: `${snapshot.spatial.activeEntities} active entities`,
+    };
+  }
 }

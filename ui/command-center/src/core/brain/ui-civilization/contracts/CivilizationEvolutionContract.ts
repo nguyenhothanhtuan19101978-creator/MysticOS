@@ -1,11 +1,9 @@
 export interface CivilizationEvolutionContract {
+  civilization: string;
 
- civilization:string;
+  version: string;
 
- version:string;
+  intelligenceLevel: number;
 
- intelligenceLevel:number;
-
- capabilities:string[];
-
+  capabilities: string[];
 }

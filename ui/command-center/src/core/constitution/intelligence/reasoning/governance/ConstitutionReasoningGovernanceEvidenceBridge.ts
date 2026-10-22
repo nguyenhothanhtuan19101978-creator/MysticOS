@@ -1,123 +1,42 @@
-import type {
+import type { ConstitutionReasoningBoundaryResult } from "../boundary/ConstitutionReasoningBoundaryContract";
 
-    ConstitutionReasoningBoundaryResult
-
-} from "../boundary/ConstitutionReasoningBoundaryContract";
-
-
-
-import type {
-
-    ConstitutionReasoningGovernanceEvidence
-
-} from "./ConstitutionReasoningGovernanceEvidenceContract";
-
-
+import type { ConstitutionReasoningGovernanceEvidence } from "./ConstitutionReasoningGovernanceEvidenceContract";
 
 export class ConstitutionReasoningGovernanceEvidenceBridge {
+  adapt(
+    boundary: ConstitutionReasoningBoundaryResult,
+  ): ConstitutionReasoningGovernanceEvidence {
+    let level: "INFORMATIONAL" | "REVIEW" | "IMPORTANT";
 
+    switch (boundary.status) {
+      case "ALLOWED":
+        level = "IMPORTANT";
 
+        break;
 
-    adapt(
+      case "REVIEW_REQUIRED":
+        level = "REVIEW";
 
-        boundary:
+        break;
 
-            ConstitutionReasoningBoundaryResult
-
-    ):
-
-        ConstitutionReasoningGovernanceEvidence {
-
-
-
-        let level:
-
-            "INFORMATIONAL"
-
-            | "REVIEW"
-
-            | "IMPORTANT";
-
-
-
-
-
-        switch(
-
-            boundary.status
-
-        ){
-
-
-            case "ALLOWED":
-
-                level =
-
-                    "IMPORTANT";
-
-                break;
-
-
-
-            case "REVIEW_REQUIRED":
-
-                level =
-
-                    "REVIEW";
-
-                break;
-
-
-
-            default:
-
-                level =
-
-                    "INFORMATIONAL";
-
-        }
-
-
-
-
-
-        return {
-
-
-            evidenceId:
-
-                `REASONING-GOV-${Date.now()}`,
-
-
-            entityId:
-
-                boundary.entityId,
-
-
-            level,
-
-
-            boundaryStatus:
-
-                boundary.status,
-
-
-            confidence:
-
-                boundary.confidence,
-
-
-            summary:
-
-                boundary.reason,
-
-
-            createdAt:
-
-                Date.now()
-
-        };
-
+      default:
+        level = "INFORMATIONAL";
     }
 
+    return {
+      evidenceId: `REASONING-GOV-${Date.now()}`,
+
+      entityId: boundary.entityId,
+
+      level,
+
+      boundaryStatus: boundary.status,
+
+      confidence: boundary.confidence,
+
+      summary: boundary.reason,
+
+      createdAt: Date.now(),
+    };
+  }
 }

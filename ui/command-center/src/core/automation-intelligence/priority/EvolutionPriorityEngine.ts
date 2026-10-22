@@ -1,127 +1,36 @@
-import type {
-
-    EvolutionPriority
-
-}
-
-from "./EvolutionPriority";
-
-
-
-
+import type { EvolutionPriority } from "./EvolutionPriority";
 
 export class EvolutionPriorityEngine {
+  prioritize(
+    proposalId: string,
 
+    valueScore: number,
 
+    urgency: number,
 
-    prioritize(
+    strategicAlignment: number,
+  ): EvolutionPriority {
+    const priorityScore = (valueScore + urgency + strategicAlignment) / 3;
 
+    return {
+      proposalId,
 
-        proposalId:string,
+      valueScore,
 
+      urgency,
 
-        valueScore:number,
+      strategicAlignment,
 
+      priorityScore,
 
-        urgency:number,
+      recommendation:
+        priorityScore >= 0.7
+          ? "High priority evolution"
+          : "Evolution can be scheduled later",
 
-
-        strategicAlignment:number
-
-
-    ):
-
-    EvolutionPriority {
-
-
-
-        const priorityScore =
-
-
-            (
-
-                valueScore
-
-                +
-
-                urgency
-
-                +
-
-                strategicAlignment
-
-            )
-
-            /
-
-            3;
-
-
-
-
-        return {
-
-
-
-            proposalId,
-
-
-
-            valueScore,
-
-
-
-            urgency,
-
-
-
-            strategicAlignment,
-
-
-
-            priorityScore,
-
-
-
-            recommendation:
-
-
-                priorityScore >= 0.7
-
-
-                ?
-
-
-                "High priority evolution"
-
-
-                :
-
-
-                "Evolution can be scheduled later",
-
-
-
-            timestamp:
-
-                Date.now()
-
-
-
-        };
-
-
-    }
-
-
-
+      timestamp: Date.now(),
+    };
+  }
 }
 
-
-
-
-
-export const evolutionPriorityEngine =
-
-    new EvolutionPriorityEngine();
-
+export const evolutionPriorityEngine = new EvolutionPriorityEngine();

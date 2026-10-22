@@ -4,105 +4,42 @@
  * Spatial Camera Provider
  */
 
-
-import type {
-    SpatialCameraContract
-}
-from "./SpatialCameraContract";
-
-
+import type { SpatialCameraContract } from "./SpatialCameraContract";
 
 export interface SpatialCameraRequest {
+  mode: "fixed" | "orbit" | "immersive";
 
+  width: number;
 
-    mode:
-        "fixed"
-        | "orbit"
-        | "immersive";
-
-
-
-    width:
-        number;
-
-
-
-    height:
-        number;
-
+  height: number;
 }
 
-
-
 export class SpatialCameraProvider {
+  private readonly request: SpatialCameraRequest;
 
+  constructor(request: SpatialCameraRequest) {
+    this.request = request;
+  }
 
-    private readonly request:
-        SpatialCameraRequest;
+  provide(): SpatialCameraContract {
+    return {
+      cameraId: "founder-spatial-camera",
 
+      mode: this.request.mode,
 
+      viewport: {
+        width: this.request.width,
 
-    constructor(
-        request:
-            SpatialCameraRequest
-    ) {
+        height: this.request.height,
+      },
 
-        this.request =
-            request;
+      position: {
+        x: 0,
 
-    }
+        y: 5,
 
-
-
-    provide():
-        SpatialCameraContract {
-
-
-        return {
-
-
-            cameraId:
-                "founder-spatial-camera",
-
-
-
-            mode:
-                this.request.mode,
-
-
-
-            viewport:
-            {
-
-                width:
-                    this.request.width,
-
-
-                height:
-                    this.request.height
-
-            },
-
-
-
-            position:
-            {
-
-                x:
-                    0,
-
-
-                y:
-                    5,
-
-
-                z:
-                    10
-
-            }
-
-        };
-
-    }
-
+        z: 10,
+      },
+    };
+  }
 }

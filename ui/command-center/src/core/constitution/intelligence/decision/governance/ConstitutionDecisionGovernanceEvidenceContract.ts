@@ -1,43 +1,16 @@
 export type DecisionGovernanceEvidenceLevel =
-
-    | "INFORMATIONAL"
-
-    | "REVIEW"
-
-    | "IMPORTANT";
-
-
+  "INFORMATIONAL" | "REVIEW" | "IMPORTANT";
 
 export interface ConstitutionDecisionGovernanceEvidence {
+  evidenceId: string;
 
+  optionId: string;
 
-    evidenceId:
+  level: DecisionGovernanceEvidenceLevel;
 
-        string;
+  confidence: number;
 
+  summary: string;
 
-    optionId:
-
-        string;
-
-
-    level:
-
-        DecisionGovernanceEvidenceLevel;
-
-
-    confidence:
-
-        number;
-
-
-    summary:
-
-        string;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

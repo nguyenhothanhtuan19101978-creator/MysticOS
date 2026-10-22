@@ -1,62 +1,30 @@
 export default function MysticUniverse() {
+  const universe = {
+    name: "MysticOS Universe",
 
+    status: "ONLINE",
 
-    const universe = {
+    spaces: ["MysticOS Command Center"],
+  };
 
-        name:
-        "MysticOS Universe",
+  return (
+    <div>
+      <h1>🌌 MysticOS Universe</h1>
 
-        status:
-        "ONLINE",
+      <h2>Status: {universe.status}</h2>
 
-        spaces:[
-            "MysticOS Command Center"
-        ]
+      <p>
+        World:
+        {universe.name}
+      </p>
 
-    };
+      <h3>Spaces</h3>
 
-
-    return (
-
-        <div>
-
-            <h1>
-                🌌 MysticOS Universe
-            </h1>
-
-
-            <h2>
-                Status: {universe.status}
-            </h2>
-
-
-            <p>
-                World:
-                {universe.name}
-            </p>
-
-
-            <h3>
-                Spaces
-            </h3>
-
-
-            <ul>
-
-                {
-                    universe.spaces.map(
-                        space =>
-                        <li key={space}>
-                            🏛 {space}
-                        </li>
-                    )
-                }
-
-            </ul>
-
-
-        </div>
-
-    );
-
+      <ul>
+        {universe.spaces.map((space) => (
+          <li key={space}>🏛 {space}</li>
+        ))}
+      </ul>
+    </div>
+  );
 }

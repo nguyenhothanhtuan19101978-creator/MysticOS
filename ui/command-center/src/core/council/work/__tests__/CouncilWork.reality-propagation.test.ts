@@ -4,16 +4,10 @@ import type {
   CouncilDailyWorkRequest,
   CouncilDailyWorkResponse,
 } from "../../../bicanh/consultation/daily/CouncilDailyWorkContract";
-import {
-  CouncilBicanhRealityInspectionInvocation,
-} from "../../../bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation";
-import {
-  CouncilWorkContinuationExecutor,
-} from "../CouncilWorkContinuationExecutor";
+import { CouncilBicanhRealityInspectionInvocation } from "../../../bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation";
+import { CouncilWorkContinuationExecutor } from "../CouncilWorkContinuationExecutor";
 import { CouncilWorkLoop } from "../CouncilWorkLoop";
-import {
-  createTestCouncilRealityInspectionProvider,
-} from "../../../bicanh/evidence/verification/__tests__/createTestRealityProofVerificationProvider";
+import { createTestCouncilRealityInspectionProvider } from "../../../bicanh/evidence/verification/__tests__/createTestRealityProofVerificationProvider";
 import { createTestSecurityContext } from "../../../security/context/__tests__/createTestSecurityContext";
 
 describe("Council Work Reality propagation", () => {
@@ -32,8 +26,21 @@ describe("Council Work Reality propagation", () => {
           objective: request.objective,
           checkpoint: request.checkpoint,
           capturedAt: new Date().toISOString(),
-          authority: {} as CouncilDailyWorkResponse["authority"],
-          decisionContext: {} as CouncilDailyWorkResponse["decisionContext"],
+          authority: {
+            authoritative: true,
+            complete: true,
+            available: true,
+            state: "AUTHORITATIVE",
+            reasons: ["BICANH_EVIDENCE_AUTHORITATIVE"],
+          } as CouncilDailyWorkResponse["authority"],
+
+          decisionContext: {
+            decisionReady: true,
+            evidence: {
+              checkpoint: request.checkpoint,
+              resource: request.resource!,
+            },
+          } as CouncilDailyWorkResponse["decisionContext"],
           reality: {
             assessment: "OBSERVED",
             severity: "INFO",

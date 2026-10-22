@@ -1,14 +1,14 @@
 export interface AgentDecisionProposal {
-    readonly id: string;
-    readonly title: string;
-    readonly summary: string;
+  readonly id: string;
+  readonly title: string;
+  readonly summary: string;
 
-    readonly capabilityId: string;
-    readonly skillId: string;
+  readonly capabilityId: string;
+  readonly skillId: string;
 
-    readonly confidence: number;
+  readonly confidence: number;
 
-    readonly reasoning: readonly string[];
+  readonly reasoning: readonly string[];
 
-    readonly createdAt: string;
+  readonly createdAt: string;
 }

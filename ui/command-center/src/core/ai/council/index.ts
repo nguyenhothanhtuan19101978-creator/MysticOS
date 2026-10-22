@@ -1,4 +1,1 @@
-export {
- votingEngine
-}
-from "./VotingEngine";
+export { votingEngine } from "./VotingEngine";

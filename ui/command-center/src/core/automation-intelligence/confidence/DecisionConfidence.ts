@@ -1,24 +1,13 @@
 export interface DecisionConfidence {
+  decisionId: string;
 
+  confidence: number;
 
-    decisionId:string;
+  risk: number;
 
+  approved: boolean;
 
-    confidence:number;
+  reason: string;
 
-
-    risk:number;
-
-
-    approved:boolean;
-
-
-    reason:string;
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

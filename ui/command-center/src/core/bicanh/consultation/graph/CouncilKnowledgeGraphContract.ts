@@ -1,16 +1,8 @@
 export type CouncilKnowledgeNodeKind =
-  | "member"
-  | "question"
-  | "decision"
-  | "evidence"
-  | "capability";
+  "member" | "question" | "decision" | "evidence" | "capability";
 
 export type CouncilKnowledgeRelationKind =
-  | "ASKED"
-  | "ANSWERED_BY"
-  | "SUPPORTED_BY"
-  | "VERIFIED_BY"
-  | "RELATES_TO";
+  "ASKED" | "ANSWERED_BY" | "SUPPORTED_BY" | "VERIFIED_BY" | "RELATES_TO";
 
 export interface CouncilKnowledgeNode {
   readonly id: string;

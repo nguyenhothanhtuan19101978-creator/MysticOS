@@ -1,21 +1,13 @@
 export interface UIPredictionReport {
+  id: string;
 
- id:string;
+  targetSurface: string;
 
- targetSurface:string;
+  riskLevel: "LOW" | "MEDIUM" | "HIGH";
 
- riskLevel:
-  | "LOW"
-  | "MEDIUM"
-  | "HIGH";
+  probability: number;
 
+  risks: string[];
 
- probability:number;
-
-
- risks:string[];
-
-
- recommendations:string[];
-
+  recommendations: string[];
 }

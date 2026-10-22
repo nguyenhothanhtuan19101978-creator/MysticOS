@@ -1,16 +1,15 @@
 export interface WorkspaceRecommendationEvolutionContract {
+  evolutionId: string;
 
-    evolutionId: string;
+  recommendationId: string;
 
-    recommendationId: string;
+  feedbackId: string;
 
-    feedbackId: string;
+  evolutionState: string;
 
-    evolutionState: string;
+  improvementSignal: string;
 
-    improvementSignal: string;
+  confidence: number;
 
-    confidence: number;
-
-    observation: string;
+  observation: string;
 }

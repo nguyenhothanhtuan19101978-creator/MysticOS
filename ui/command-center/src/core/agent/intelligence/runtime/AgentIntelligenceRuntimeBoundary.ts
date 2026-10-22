@@ -15,34 +15,22 @@
  * - autonomous behavior
  */
 
-
-import type {
-    AgentIntelligenceContract
-} from "../AgentIntelligenceContract";
-
-
+import type { AgentIntelligenceContract } from "../AgentIntelligenceContract";
 
 export interface AgentIntelligenceRuntimeBoundary {
+  /**
+   * Intelligence source observed
+   * by runtime boundary
+   */
+  readonly intelligence: AgentIntelligenceContract;
 
+  /**
+   * Runtime boundary version
+   */
+  readonly version: string;
 
-    /**
-     * Intelligence source observed
-     * by runtime boundary
-     */
-    readonly intelligence: AgentIntelligenceContract;
-
-
-
-    /**
-     * Runtime boundary version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Boundary creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Boundary creation timestamp
+   */
+  readonly createdAt: string;
 }

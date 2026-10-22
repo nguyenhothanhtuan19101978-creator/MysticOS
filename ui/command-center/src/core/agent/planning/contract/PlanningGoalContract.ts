@@ -1,11 +1,11 @@
 export interface PlanningGoalContract {
-    id: string;
+  id: string;
 
-    description: string;
+  description: string;
 
-    sourceIntent: string;
+  sourceIntent: string;
 
-    priority: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  priority: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
-    createdAt: number;
+  createdAt: number;
 }

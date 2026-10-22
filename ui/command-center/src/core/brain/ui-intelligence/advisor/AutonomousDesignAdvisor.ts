@@ -1,76 +1,27 @@
-import {
-DesignRecommendationEngine
-}
-from "./DesignRecommendationEngine";
+import { DesignRecommendationEngine } from "./DesignRecommendationEngine";
 
+import { DesignPriorityAnalyzer } from "./DesignPriorityAnalyzer";
 
-import {
-DesignPriorityAnalyzer
-}
-from "./DesignPriorityAnalyzer";
-
-
-import {
-AdvisorConfidenceEvaluator
-}
-from "./AdvisorConfidenceEvaluator";
-
+import { AdvisorConfidenceEvaluator } from "./AdvisorConfidenceEvaluator";
 
 export class AutonomousDesignAdvisor {
+  recommendation = new DesignRecommendationEngine();
 
+  priority = new DesignPriorityAnalyzer();
 
-recommendation =
-new DesignRecommendationEngine();
+  confidence = new AdvisorConfidenceEvaluator();
 
+  advise(surface: string, problem: string) {
+    const result = this.recommendation.generate(surface, problem);
 
-priority =
-new DesignPriorityAnalyzer();
+    return {
+      ...result,
 
+      priority: this.priority.analyze(result.confidence),
 
-confidence =
-new AdvisorConfidenceEvaluator();
+      evaluation: this.confidence.evaluate(result.confidence),
 
-
-
-advise(
-surface:string,
-problem:string
-){
-
-
-const result =
-this.recommendation.generate(
-surface,
-problem
-);
-
-
-
-return {
-
-...result,
-
-
-priority:
-this.priority.analyze(
-result.confidence
-),
-
-
-evaluation:
-this.confidence.evaluate(
-result.confidence
-),
-
-
-status:
-"REVIEW_REQUIRED"
-
-
-};
-
-
-}
-
-
+      status: "REVIEW_REQUIRED",
+    };
+  }
 }

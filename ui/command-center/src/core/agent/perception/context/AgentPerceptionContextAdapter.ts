@@ -14,45 +14,29 @@
  * - execution logic
  */
 
+import type { AgentPerceptionContract } from "../AgentPerceptionContract";
 
-import type {
-    AgentPerceptionContract
-} from "../AgentPerceptionContract";
-
-import type {
-    AgentPerceptionEvidence
-} from "../evidence/AgentPerceptionEvidence";
-
-
+import type { AgentPerceptionEvidence } from "../evidence/AgentPerceptionEvidence";
 
 export interface AgentPerceptionContextAdapter {
+  /**
+   * Perception source provided
+   * to context layer
+   */
+  readonly perception: AgentPerceptionContract;
 
+  /**
+   * Perception evidence reference
+   */
+  readonly evidence: AgentPerceptionEvidence;
 
-    /**
-     * Perception source provided
-     * to context layer
-     */
-    readonly perception: AgentPerceptionContract;
+  /**
+   * Adapter version
+   */
+  readonly version: string;
 
-
-
-    /**
-     * Perception evidence reference
-     */
-    readonly evidence: AgentPerceptionEvidence;
-
-
-
-    /**
-     * Adapter version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Adapter creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Adapter creation timestamp
+   */
+  readonly createdAt: string;
 }

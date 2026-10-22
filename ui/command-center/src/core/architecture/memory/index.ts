@@ -1,35 +1,14 @@
-export {
-  ArchitectRecommendationMemory,
-} from "./ArchitectRecommendationMemory";
+export { ArchitectRecommendationMemory } from "./ArchitectRecommendationMemory";
 
+export { createArchitectRecommendation } from "./ArchitectRecommendationContract";
 
-export {
-  createArchitectRecommendation,
-} from "./ArchitectRecommendationContract";
+export type { ArchitectRecommendationContract } from "./ArchitectRecommendationContract";
 
+export { ArchitectureDecisionMemoryStore } from "./ArchitectureDecisionMemoryStore";
 
-export type {
-  ArchitectRecommendationContract,
-} from "./ArchitectRecommendationContract";
-
-export {
-
- ArchitectureDecisionMemoryStore,
-
-} from "./ArchitectureDecisionMemoryStore";
-
-
-export {
-
- ArchitectRecommendationEngine,
-
-} from "./ArchitectRecommendationEngine";
-
+export { ArchitectRecommendationEngine } from "./ArchitectRecommendationEngine";
 
 export type {
-
- ArchitectureDecisionRecord,
-
- ArchitectureRole,
-
+  ArchitectureDecisionRecord,
+  ArchitectureRole,
 } from "./ArchitectureDecisionMemoryContract";

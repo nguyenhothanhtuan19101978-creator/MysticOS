@@ -15,40 +15,26 @@
  * - mutation logic
  */
 
-
-import type {
-    AgentExecutionAuditContract
-} from "../AgentExecutionAuditContract";
-
-
+import type { AgentExecutionAuditContract } from "../AgentExecutionAuditContract";
 
 export interface AgentExecutionAuditEvidence {
+  /**
+   * Evidence identifier
+   */
+  readonly id: string;
 
+  /**
+   * Audit contract reference
+   */
+  readonly audit: AgentExecutionAuditContract;
 
-    /**
-     * Evidence identifier
-     */
-    readonly id: string;
+  /**
+   * Evidence observation timestamp
+   */
+  readonly observedAt: string;
 
-
-
-    /**
-     * Audit contract reference
-     */
-    readonly audit: AgentExecutionAuditContract;
-
-
-
-    /**
-     * Evidence observation timestamp
-     */
-    readonly observedAt: string;
-
-
-
-    /**
-     * Evidence origin source
-     */
-    readonly source: string;
-
+  /**
+   * Evidence origin source
+   */
+  readonly source: string;
 }

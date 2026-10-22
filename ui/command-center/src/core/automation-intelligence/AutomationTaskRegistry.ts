@@ -1,88 +1,23 @@
-import type {
-
-    AutomationTask
-
-}
-
-from "./TaskDefinition";
-
-
-
-
+import type { AutomationTask } from "./TaskDefinition";
 
 export class AutomationTaskRegistry {
+  private tasks: AutomationTask[];
 
+  constructor() {
+    this.tasks = [];
+  }
 
-    private tasks:
+  register(task: AutomationTask): void {
+    this.tasks.push(task);
+  }
 
-        AutomationTask[];
+  getAll(): AutomationTask[] {
+    return [...this.tasks];
+  }
 
-
-
-
-
-    constructor(){
-
-
-        this.tasks = [];
-
-    }
-
-
-
-
-
-    register(
-
-        task:AutomationTask
-
-    ):void {
-
-
-        this.tasks.push(
-
-            task
-
-        );
-
-    }
-
-
-
-
-
-    getAll():
-
-        AutomationTask[] {
-
-
-        return [
-
-            ...this.tasks
-
-        ];
-
-    }
-
-
-
-
-
-    clear():void {
-
-
-        this.tasks = [];
-
-    }
-
-
+  clear(): void {
+    this.tasks = [];
+  }
 }
 
-
-
-
-
-export const automationTaskRegistry =
-
-    new AutomationTaskRegistry();
-
+export const automationTaskRegistry = new AutomationTaskRegistry();

@@ -15,63 +15,42 @@
  * - mutation logic
  */
 
-
 export type AgentExecutionAuthorizationBoundaryState =
-    | "PENDING"
-    | "BOUND"
-    | "BLOCKED"
-    | "UNKNOWN";
-
-
+  "PENDING" | "BOUND" | "BLOCKED" | "UNKNOWN";
 
 export interface AgentExecutionAuthorizationBoundaryContract {
+  /**
+   * Boundary identifier
+   */
+  readonly id: string;
 
+  /**
+   * Boundary state
+   */
+  readonly state: AgentExecutionAuthorizationBoundaryState;
 
-    /**
-     * Boundary identifier
-     */
-    readonly id: string;
+  /**
+   * Governance decision reference
+   */
+  readonly governanceDecisionReference: string;
 
+  /**
+   * Authorization intelligence reference
+   */
+  readonly authorizationIntelligenceReference: string;
 
+  /**
+   * Constitution reference
+   */
+  readonly constitutionReference: string;
 
-    /**
-     * Boundary state
-     */
-    readonly state: AgentExecutionAuthorizationBoundaryState;
+  /**
+   * Boundary creation timestamp
+   */
+  readonly createdAt: string;
 
-
-
-    /**
-     * Governance decision reference
-     */
-    readonly governanceDecisionReference: string;
-
-
-
-    /**
-     * Authorization intelligence reference
-     */
-    readonly authorizationIntelligenceReference: string;
-
-
-
-    /**
-     * Constitution reference
-     */
-    readonly constitutionReference: string;
-
-
-
-    /**
-     * Boundary creation timestamp
-     */
-    readonly createdAt: string;
-
-
-
-    /**
-     * Contract version
-     */
-    readonly version: string;
-
+  /**
+   * Contract version
+   */
+  readonly version: string;
 }

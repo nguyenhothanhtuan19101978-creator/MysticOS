@@ -1,93 +1,21 @@
-import type {
+import type { ImprovementSuggestion } from "../evolution/improvement/ImprovementSuggestion";
 
-    ImprovementSuggestion
-
-}
-
-from "../evolution/improvement/ImprovementSuggestion";
-
-
-import type {
-
-    AdaptiveDecision
-
-}
-
-from "./AdaptiveDecision";
-
-
-
-
+import type { AdaptiveDecision } from "./AdaptiveDecision";
 
 export class AdaptiveEngine {
+  decide(suggestion: ImprovementSuggestion): AdaptiveDecision {
+    return {
+      id: crypto.randomUUID(),
 
+      source: suggestion.id,
 
+      action: suggestion.recommendation,
 
-    decide(
+      confidence: suggestion.priority <= 2 ? 0.9 : 0.6,
 
-        suggestion:ImprovementSuggestion
-
-    ):
-
-    AdaptiveDecision {
-
-
-
-        return {
-
-
-            id:
-
-                crypto.randomUUID(),
-
-
-
-            source:
-
-                suggestion.id,
-
-
-
-            action:
-
-                suggestion.recommendation,
-
-
-
-            confidence:
-
-                suggestion.priority <= 2
-
-                ?
-
-                0.9
-
-                :
-
-                0.6,
-
-
-
-            timestamp:
-
-                Date.now()
-
-
-
-        };
-
-
-    }
-
-
-
+      timestamp: Date.now(),
+    };
+  }
 }
 
-
-
-
-
-export const adaptiveEngine =
-
-    new AdaptiveEngine();
-
+export const adaptiveEngine = new AdaptiveEngine();

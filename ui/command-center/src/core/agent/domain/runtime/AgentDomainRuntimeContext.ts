@@ -1,7 +1,5 @@
 export interface AgentDomainRuntimeContext {
+  readonly runtimeId: string;
 
-    readonly runtimeId: string;
-
-    readonly timestamp: string;
-
+  readonly timestamp: string;
 }

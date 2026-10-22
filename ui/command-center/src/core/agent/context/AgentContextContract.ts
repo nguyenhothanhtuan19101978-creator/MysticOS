@@ -13,56 +13,37 @@
  * - mutation logic
  */
 
-
 export type AgentContextState =
-    | "OBSERVED"
-    | "AVAILABLE"
-    | "LIMITED"
-    | "UNKNOWN";
-
-
+  "OBSERVED" | "AVAILABLE" | "LIMITED" | "UNKNOWN";
 
 export interface AgentContextContract {
+  /**
+   * Context identifier
+   */
+  readonly id: string;
 
+  /**
+   * Context observation state
+   */
+  readonly state: AgentContextState;
 
-    /**
-     * Context identifier
-     */
-    readonly id: string;
+  /**
+   * Context source
+   */
+  readonly source: string;
 
+  /**
+   * Context payload reference
+   */
+  readonly reference: string;
 
+  /**
+   * Context creation timestamp
+   */
+  readonly createdAt: string;
 
-    /**
-     * Context observation state
-     */
-    readonly state: AgentContextState;
-
-
-
-    /**
-     * Context source
-     */
-    readonly source: string;
-
-
-
-    /**
-     * Context payload reference
-     */
-    readonly reference: string;
-
-
-
-    /**
-     * Context creation timestamp
-     */
-    readonly createdAt: string;
-
-
-
-    /**
-     * Context contract version
-     */
-    readonly version: string;
-
+  /**
+   * Context contract version
+   */
+  readonly version: string;
 }

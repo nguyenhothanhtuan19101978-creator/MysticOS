@@ -1,47 +1,16 @@
 export type ImprovementLoopStage =
-
-    "OBSERVE" |
-    "ANALYZE" |
-    "PLAN" |
-    "EXECUTE" |
-    "LEARN";
-
-
+  "OBSERVE" | "ANALYZE" | "PLAN" | "EXECUTE" | "LEARN";
 
 export interface ImprovementLoopContract {
+  loopId: string;
 
+  stage: ImprovementLoopStage;
 
-    loopId:
+  objective: string;
 
-        string;
+  source: string;
 
+  startedAt: number;
 
-
-    stage:
-
-        ImprovementLoopStage;
-
-
-
-    objective:
-
-        string;
-
-
-
-    source:
-
-        string;
-
-
-
-    startedAt:
-
-        number;
-
-
-
-    completedAt?:
-
-        number;
+  completedAt?: number;
 }

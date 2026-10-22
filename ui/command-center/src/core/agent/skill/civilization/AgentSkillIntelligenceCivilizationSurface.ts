@@ -12,28 +12,14 @@
  * - runtime control
  */
 
+import type { AgentSkillIntelligenceCivilizationContract } from "./AgentSkillIntelligenceCivilizationContract";
 
-import type {
-    AgentSkillIntelligenceCivilizationContract
-} from "./AgentSkillIntelligenceCivilizationContract";
-
-import type {
-    AgentSkillIntelligenceCivilizationEvidenceSurface
-} from "./evidence/AgentSkillIntelligenceCivilizationEvidenceSurface";
-
-
+import type { AgentSkillIntelligenceCivilizationEvidenceSurface } from "./evidence/AgentSkillIntelligenceCivilizationEvidenceSurface";
 
 export interface AgentSkillIntelligenceCivilizationSurface {
+  civilization: AgentSkillIntelligenceCivilizationContract;
 
+  evidence: AgentSkillIntelligenceCivilizationEvidenceSurface;
 
-    civilization:
-        AgentSkillIntelligenceCivilizationContract;
-
-
-    evidence:
-        AgentSkillIntelligenceCivilizationEvidenceSurface;
-
-
-    observedAt:
-        number;
+  observedAt: number;
 }

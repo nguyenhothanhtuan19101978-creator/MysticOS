@@ -13,35 +13,20 @@
  * - runtime invocation
  */
 
+import type { AgentExecutionDecisionIntelligenceAuditIntegrationContract } from "../../audit/integration/AgentExecutionDecisionIntelligenceAuditIntegrationContract";
 
-import type {
-    AgentExecutionDecisionIntelligenceAuditIntegrationContract
-} from "../../audit/integration/AgentExecutionDecisionIntelligenceAuditIntegrationContract";
-
-
-import type {
-    AgentExecutionDecisionIntelligenceObservationProviderContract
-} from "../AgentExecutionDecisionIntelligenceObservationProviderContract";
-
-
+import type { AgentExecutionDecisionIntelligenceObservationProviderContract } from "../AgentExecutionDecisionIntelligenceObservationProviderContract";
 
 export class AgentExecutionDecisionIntelligenceObservationProviderFactory {
+  static create(
+    audit: AgentExecutionDecisionIntelligenceAuditIntegrationContract,
+  ): AgentExecutionDecisionIntelligenceObservationProviderContract {
+    return {
+      audit,
 
+      version: "1.0",
 
-    static create(
-        audit:
-            AgentExecutionDecisionIntelligenceAuditIntegrationContract
-    ): AgentExecutionDecisionIntelligenceObservationProviderContract {
-
-
-        return {
-
-            audit,
-
-            version: "1.0",
-
-            createdAt: new Date().toISOString()
-
-        };
-    }
+      createdAt: new Date().toISOString(),
+    };
+  }
 }

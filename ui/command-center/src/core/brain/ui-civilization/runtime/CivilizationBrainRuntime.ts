@@ -1,24 +1,9 @@
-import {
-UICivilizationEvolutionCore
-}
-from "../evolution/UICivilizationEvolutionCore";
-
+import { UICivilizationEvolutionCore } from "../evolution/UICivilizationEvolutionCore";
 
 export class CivilizationBrainRuntime {
+  private core = new UICivilizationEvolutionCore();
 
-
-private core =
-new UICivilizationEvolutionCore();
-
-
-
-run(trigger:string){
-
-
-return this.core.evolve(trigger);
-
-
-}
-
-
+  run(trigger: string) {
+    return this.core.evolve(trigger);
+  }
 }

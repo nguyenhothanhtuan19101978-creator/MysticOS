@@ -1,19 +1,11 @@
 export interface Vote {
+  memberId: string;
 
+  decisionId: string;
 
- memberId:string;
+  choice: string;
 
+  confidence: number;
 
- decisionId:string;
-
-
- choice:string;
-
-
- confidence:number;
-
-
- reasoning:string;
-
-
+  reasoning: string;
 }

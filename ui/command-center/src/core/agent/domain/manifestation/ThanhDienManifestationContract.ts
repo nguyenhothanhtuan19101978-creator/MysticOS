@@ -13,50 +13,39 @@
  * - No decision authority
  */
 
-
 export interface ThanhDienManifestationContract {
+  /**
+   * Stable identity reference.
+   */
+  readonly identityId: string;
 
+  /**
+   * Manifestation display name.
+   */
+  readonly manifestationName: string;
 
-    /**
-     * Stable identity reference.
-     */
-    readonly identityId: string;
+  /**
+   * Symbolic form representation.
+   */
+  readonly symbolicForm: string;
 
+  /**
+   * Visual atmosphere / aura state.
+   */
+  readonly auraState: string;
 
-    /**
-     * Manifestation display name.
-     */
-    readonly manifestationName: string;
+  /**
+   * Current expression state.
+   */
+  readonly expressionState: string;
 
+  /**
+   * Visual evidence references.
+   */
+  readonly visualEvidence: readonly string[];
 
-    /**
-     * Symbolic form representation.
-     */
-    readonly symbolicForm: string;
-
-
-    /**
-     * Visual atmosphere / aura state.
-     */
-    readonly auraState: string;
-
-
-    /**
-     * Current expression state.
-     */
-    readonly expressionState: string;
-
-
-    /**
-     * Visual evidence references.
-     */
-    readonly visualEvidence:
-        readonly string[];
-
-
-    /**
-     * Manifestation creation timestamp.
-     */
-    readonly createdAt: string;
-
+  /**
+   * Manifestation creation timestamp.
+   */
+  readonly createdAt: string;
 }

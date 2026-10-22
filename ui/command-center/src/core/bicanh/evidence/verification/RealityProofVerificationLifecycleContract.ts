@@ -1,4 +1,3 @@
-
 import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
 import type { DurableRealityProofVerification } from "./DurableRealityProofVerificationContract.js";
 import type { RealityProofVerificationHistory } from "./RealityProofVerificationHistoryContract.js";
@@ -20,7 +19,6 @@ export interface RealityProofVerificationLifecycle {
     expectedFingerprint: string,
     expectedTargetUrl: string,
     additionalReasonsOrOptions?:
-      | readonly string[]
-      | RealityProofVerificationLifecycleOptions,
+      readonly string[] | RealityProofVerificationLifecycleOptions,
   ): RealityProofVerificationLifecycleResult;
 }

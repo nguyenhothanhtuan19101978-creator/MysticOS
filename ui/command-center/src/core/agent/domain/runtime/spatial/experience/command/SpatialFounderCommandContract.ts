@@ -1,35 +1,15 @@
-﻿export type SpatialFounderCommandType =
-    | "focus"
-    | "inspect"
-    | "navigate";
+﻿export type SpatialFounderCommandType = "focus" | "inspect" | "navigate";
 
-
-export type SpatialFounderCommandState =
-    | "accepted"
-    | "executed"
-    | "rejected";
-
+export type SpatialFounderCommandState = "accepted" | "executed" | "rejected";
 
 export interface SpatialFounderCommandContract {
+  commandId: string;
 
+  commandType: SpatialFounderCommandType;
 
-    commandId:
-        string;
+  target: string;
 
+  state: SpatialFounderCommandState;
 
-    commandType:
-        SpatialFounderCommandType;
-
-
-    target:
-        string;
-
-
-    state:
-        SpatialFounderCommandState;
-
-
-    confidence:
-        number;
-
+  confidence: number;
 }

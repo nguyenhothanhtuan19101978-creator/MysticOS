@@ -1,252 +1,86 @@
 import type {
-
-    AgentCapability,
-    AgentAuthority
-
+  AgentCapability,
+  AgentAuthority,
 } from "./AgentGovernanceContract";
 
-
-
 export interface AgentAuthorityRecord {
+  agentId: string;
 
+  capabilities: AgentCapability[];
 
-    agentId:
+  authorities: AgentAuthority[];
 
-        string;
+  createdAt: number;
 
-
-
-    capabilities:
-
-        AgentCapability[];
-
-
-
-    authorities:
-
-        AgentAuthority[];
-
-
-
-    createdAt:
-
-        number;
-
-
-
-    updatedAt:
-
-        number;
-
+  updatedAt: number;
 }
 
-
-
 export class AutonomousAuthorityRegistry {
+  private readonly registry: Map<string, AgentAuthorityRecord> = new Map();
 
+  register(
+    agentId: string,
 
+    capabilities: AgentCapability[],
 
-    private readonly registry:
+    authorities: AgentAuthority[],
+  ): AgentAuthorityRecord {
+    const now = Date.now();
 
-        Map<string, AgentAuthorityRecord> =
+    const record: AgentAuthorityRecord = {
+      agentId,
 
-            new Map();
+      capabilities,
 
+      authorities,
 
+      createdAt: now,
 
-    register(
+      updatedAt: now,
+    };
 
-        agentId:
+    this.registry.set(
+      agentId,
 
-            string,
+      record,
+    );
 
+    return record;
+  }
 
-        capabilities:
+  get(agentId: string): AgentAuthorityRecord | undefined {
+    return this.registry.get(agentId);
+  }
 
-            AgentCapability[],
+  hasCapability(
+    agentId: string,
 
+    capability: AgentCapability,
+  ): boolean {
+    const record = this.registry.get(agentId);
 
-        authorities:
-
-            AgentAuthority[]
-
-    ): AgentAuthorityRecord {
-
-
-
-        const now =
-
-            Date.now();
-
-
-
-        const record:
-
-            AgentAuthorityRecord = {
-
-
-            agentId,
-
-
-            capabilities,
-
-
-            authorities,
-
-
-            createdAt:
-
-                now,
-
-
-            updatedAt:
-
-                now
-
-        };
-
-
-
-        this.registry.set(
-
-            agentId,
-
-            record
-
-        );
-
-
-
-        return record;
-
+    if (!record) {
+      return false;
     }
 
+    return record.capabilities.includes(capability);
+  }
 
+  hasAuthority(
+    agentId: string,
 
-    get(
+    authority: AgentAuthority,
+  ): boolean {
+    const record = this.registry.get(agentId);
 
-        agentId:
-
-            string
-
-    ):
-
-        AgentAuthorityRecord | undefined {
-
-
-
-        return this.registry.get(
-
-            agentId
-
-        );
-
+    if (!record) {
+      return false;
     }
 
-
-
-    hasCapability(
-
-        agentId:
-
-            string,
-
-
-        capability:
-
-            AgentCapability
-
-    ):
-
-        boolean {
-
-
-
-        const record =
-
-            this.registry.get(
-
-                agentId
-
-            );
-
-
-
-        if (!record) {
-
-            return false;
-
-        }
-
-
-
-        return record.capabilities.includes(
-
-            capability
-
-        );
-
-    }
-
-
-
-    hasAuthority(
-
-        agentId:
-
-            string,
-
-
-        authority:
-
-            AgentAuthority
-
-    ):
-
-        boolean {
-
-
-
-        const record =
-
-            this.registry.get(
-
-                agentId
-
-            );
-
-
-
-        if (!record) {
-
-            return false;
-
-        }
-
-
-
-        return record.authorities.includes(
-
-            authority
-
-        );
-
-    }
-
-
-
-    list():
-
-        AgentAuthorityRecord[] {
-
-
-
-        return Array.from(
-
-            this.registry.values()
-
-        );
-
-    }
-
+    return record.authorities.includes(authority);
+  }
+
+  list(): AgentAuthorityRecord[] {
+    return Array.from(this.registry.values());
+  }
 }

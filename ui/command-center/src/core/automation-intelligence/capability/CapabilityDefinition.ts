@@ -1,24 +1,13 @@
 export interface CapabilityDefinition {
+  id: string;
 
+  name: string;
 
-    id:string;
+  description: string;
 
+  category: string;
 
-    name:string;
+  confidence: number;
 
-
-    description:string;
-
-
-    category:string;
-
-
-    confidence:number;
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

@@ -1,76 +1,29 @@
-import type {
-    AgentDomainRuntimeBehaviorEvidenceContract
-}
-from "../../evidence/AgentDomainRuntimeBehaviorEvidenceContract";
+import type { AgentDomainRuntimeBehaviorEvidenceContract } from "../../evidence/AgentDomainRuntimeBehaviorEvidenceContract";
 
-import type {
-    AgentDomainRuntimeBehaviorContextGateway
-}
-from "../AgentDomainRuntimeBehaviorContextGateway";
+import type { AgentDomainRuntimeBehaviorContextGateway } from "../AgentDomainRuntimeBehaviorContextGateway";
 
-import {
-    AgentDomainRuntimeBehaviorContextFactory
-}
-from "../AgentDomainRuntimeBehaviorContextFactory";
+import { AgentDomainRuntimeBehaviorContextFactory } from "../AgentDomainRuntimeBehaviorContextFactory";
 
-import type {
-    AgentDomainRuntimeBehaviorContextContract
-}
-from "../AgentDomainRuntimeBehaviorContextContract";
-
+import type { AgentDomainRuntimeBehaviorContextContract } from "../AgentDomainRuntimeBehaviorContextContract";
 
 export class AgentDomainRuntimeBehaviorContextMaterializer {
+  private readonly gateway: AgentDomainRuntimeBehaviorContextGateway;
 
+  private readonly factory: AgentDomainRuntimeBehaviorContextFactory;
 
-    private readonly gateway:
-        AgentDomainRuntimeBehaviorContextGateway;
+  constructor(gateway: AgentDomainRuntimeBehaviorContextGateway) {
+    this.gateway = gateway;
 
+    this.factory = new AgentDomainRuntimeBehaviorContextFactory();
+  }
 
-    private readonly factory:
-        AgentDomainRuntimeBehaviorContextFactory;
+  public materialize(
+    evidence: AgentDomainRuntimeBehaviorEvidenceContract,
+  ): AgentDomainRuntimeBehaviorContextContract {
+    const context = this.factory.create(evidence);
 
+    this.gateway.publish(context);
 
-
-    constructor(
-        gateway:
-            AgentDomainRuntimeBehaviorContextGateway,
-    ){
-
-        this.gateway =
-            gateway;
-
-
-        this.factory =
-            new AgentDomainRuntimeBehaviorContextFactory();
-
-    }
-
-
-
-
-
-    public materialize(
-        evidence:
-            AgentDomainRuntimeBehaviorEvidenceContract,
-    ):
-        AgentDomainRuntimeBehaviorContextContract {
-
-
-        const context =
-            this.factory.create(
-                evidence,
-            );
-
-
-
-        this.gateway.publish(
-            context,
-        );
-
-
-
-        return context;
-
-    }
-
+    return context;
+  }
 }

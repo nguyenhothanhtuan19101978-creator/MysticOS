@@ -15,143 +15,75 @@
  * - No execution
  */
 
+import type { ConstitutionInsight } from "../intelligence/ConstitutionInsight";
+
+import type { ConstitutionReasoningInsight } from "../reasoning/ConstitutionReasoningInsight";
 
 import type {
-    ConstitutionInsight
-} from "../intelligence/ConstitutionInsight";
-
-
-import type {
-    ConstitutionReasoningInsight
-} from "../reasoning/ConstitutionReasoningInsight";
-
-
-import type {
-    ConstitutionGovernanceObservation,
-    ConstitutionObservationStatus
+  ConstitutionGovernanceObservation,
+  ConstitutionObservationStatus,
 } from "./ConstitutionGovernanceObservation";
 
-
-
 export class ConstitutionGovernanceObservationService {
+  public createObservation(
+    insight: ConstitutionInsight,
+    reasoning: ConstitutionReasoningInsight,
+  ): ConstitutionGovernanceObservation {
+    return {
+      observationId: this.createObservationId(),
 
+      evidenceId: insight.evidenceId,
 
-    public createObservation(
-        insight: ConstitutionInsight,
-        reasoning: ConstitutionReasoningInsight
-    ): ConstitutionGovernanceObservation {
+      status: this.resolveStatus(reasoning.reasoningLevel),
 
+      insight,
 
-        return {
+      reasoning,
 
-            observationId:
-                this.createObservationId(),
+      summary: this.createSummary(reasoning),
 
+      confidence: Math.min(insight.confidence, reasoning.confidence),
 
-            evidenceId:
-                insight.evidenceId,
+      readonly: true,
 
+      createdAt: Date.now(),
+    };
+  }
 
-            status:
-                this.resolveStatus(
-                    reasoning.reasoningLevel
-                ),
+  private resolveStatus(
+    level: ConstitutionReasoningInsight["reasoningLevel"],
+  ): ConstitutionObservationStatus {
+    switch (level) {
+      case "ESCALATION":
+        return "ESCALATION";
 
+      case "ATTENTION":
+        return "ATTENTION";
 
-            insight,
-
-            reasoning,
-
-
-            summary:
-                this.createSummary(
-                    reasoning
-                ),
-
-
-            confidence:
-                Math.min(
-                    insight.confidence,
-                    reasoning.confidence
-                ),
-
-
-            readonly:
-                true,
-
-
-            createdAt:
-                Date.now()
-        };
+      default:
+        return "NORMAL";
     }
+  }
 
+  private createSummary(reasoning: ConstitutionReasoningInsight): string {
+    switch (reasoning.reasoningLevel) {
+      case "ESCALATION":
+        return "Constitution governance observation requires escalation review.";
 
+      case "ATTENTION":
+        return "Constitution governance observation requires monitoring.";
 
-    private resolveStatus(
-        level:
-            ConstitutionReasoningInsight["reasoningLevel"]
-    ): ConstitutionObservationStatus {
-
-
-        switch (level) {
-
-            case "ESCALATION":
-                return "ESCALATION";
-
-
-            case "ATTENTION":
-                return "ATTENTION";
-
-
-            default:
-                return "NORMAL";
-        }
+      default:
+        return "Constitution governance observation is stable.";
     }
+  }
 
-
-
-    private createSummary(
-        reasoning: ConstitutionReasoningInsight
-    ): string {
-
-
-        switch (
-            reasoning.reasoningLevel
-        ) {
-
-            case "ESCALATION":
-
-                return (
-                    "Constitution governance observation requires escalation review."
-                );
-
-
-            case "ATTENTION":
-
-                return (
-                    "Constitution governance observation requires monitoring."
-                );
-
-
-            default:
-
-                return (
-                    "Constitution governance observation is stable."
-                );
-        }
-    }
-
-
-
-    private createObservationId(): string {
-
-        return (
-            "constitution-observation-" +
-            Date.now() +
-            "-" +
-            Math.random()
-                .toString(36)
-                .substring(2, 10)
-        );
-    }
+  private createObservationId(): string {
+    return (
+      "constitution-observation-" +
+      Date.now() +
+      "-" +
+      Math.random().toString(36).substring(2, 10)
+    );
+  }
 }

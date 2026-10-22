@@ -1,65 +1,25 @@
 export interface ConstitutionDecisionCoordinatorRequest {
+  entityId: string;
 
+  reasoningInsight: string;
 
-    entityId:
+  options: {
+    optionId: string;
 
-        string;
+    confidence: number;
+  }[];
 
-
-    reasoningInsight:
-
-        string;
-
-
-    options:
-
-        {
-
-            optionId:
-
-                string;
-
-
-            confidence:
-
-                number;
-
-        }[];
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }
 
-
-
 export interface ConstitutionDecisionCoordinatorResult {
+  entityId: string;
 
+  recommendedOptionId: string;
 
-    entityId:
+  governanceEvidenceCreated: boolean;
 
-        string;
+  confidence: number;
 
-
-    recommendedOptionId:
-
-        string;
-
-
-    governanceEvidenceCreated:
-
-        boolean;
-
-
-    confidence:
-
-        number;
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

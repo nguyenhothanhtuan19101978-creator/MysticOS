@@ -12,86 +12,36 @@
  * Intelligence remains external.
  */
 
-
-import type {
-    SpatialWorkspaceContract
-} from "./SpatialWorkspaceContract";
-
-
+import type { SpatialWorkspaceContract } from "./SpatialWorkspaceContract";
 
 export interface SpatialWorkspaceRequest {
+  workspaceId: string;
 
+  sceneId: string;
 
-    workspaceId:
-        string;
+  entityCount: number;
 
-
-
-    sceneId:
-        string;
-
-
-
-    entityCount:
-        number;
-
-
-
-    intelligenceBinding:
-        string;
-
+  intelligenceBinding: string;
 }
 
-
-
 export class SpatialWorkspaceProvider {
+  private readonly request: SpatialWorkspaceRequest;
 
+  constructor(request: SpatialWorkspaceRequest) {
+    this.request = request;
+  }
 
-    private readonly request:
-        SpatialWorkspaceRequest;
+  provide(): SpatialWorkspaceContract {
+    return {
+      workspaceId: this.request.workspaceId,
 
+      state: "ready",
 
+      sceneId: this.request.sceneId,
 
-    constructor(
-        request:
-            SpatialWorkspaceRequest
-    ) {
+      entityCount: this.request.entityCount,
 
-        this.request =
-            request;
-
-    }
-
-
-
-    provide():
-        SpatialWorkspaceContract {
-
-
-        return {
-
-
-            workspaceId:
-                this.request.workspaceId,
-
-
-            state:
-                "ready",
-
-
-            sceneId:
-                this.request.sceneId,
-
-
-            entityCount:
-                this.request.entityCount,
-
-
-            intelligenceBinding:
-                this.request.intelligenceBinding
-
-        };
-
-    }
-
+      intelligenceBinding: this.request.intelligenceBinding,
+    };
+  }
 }

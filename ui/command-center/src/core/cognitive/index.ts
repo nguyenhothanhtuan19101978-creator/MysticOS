@@ -1,38 +1,9 @@
 // src/core/cognitive/index.ts
 
+export { cognitiveCycle } from "./CognitiveCycle";
 
-export {
+export { cognitiveCoordinator } from "./CognitiveCoordinator";
 
-    cognitiveCycle
+export type { CognitiveState } from "./CognitiveState";
 
-}
-
-from "./CognitiveCycle";
-
-
-
-export {
-
-    cognitiveCoordinator
-
-}
-
-from "./CognitiveCoordinator";
-
-
-
-export type {
-
-    CognitiveState
-
-}
-
-from "./CognitiveState";
-
-export type {
-
-    CognitiveBootStatus
-
-}
-
-from "./CognitiveBootStatus";
+export type { CognitiveBootStatus } from "./CognitiveBootStatus";

@@ -12,39 +12,16 @@
  * Intelligence remains external.
  */
 
-
-export type SpatialWorkspaceState =
-    | "ready"
-    | "loading"
-    | "inactive";
-
-
+export type SpatialWorkspaceState = "ready" | "loading" | "inactive";
 
 export interface SpatialWorkspaceContract {
+  workspaceId: string;
 
+  state: SpatialWorkspaceState;
 
-    workspaceId:
-        string;
+  sceneId: string;
 
+  entityCount: number;
 
-
-    state:
-        SpatialWorkspaceState;
-
-
-
-    sceneId:
-        string;
-
-
-
-    entityCount:
-        number;
-
-
-
-    intelligenceBinding:
-        string;
-
-
+  intelligenceBinding: string;
 }

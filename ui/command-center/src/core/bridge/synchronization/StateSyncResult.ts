@@ -3,33 +3,16 @@
  * State Synchronization Result
  */
 
-
-export type StateSyncStatus =
-    | "SUCCESS"
-    | "FAILED"
-    | "PARTIAL";
-
+export type StateSyncStatus = "SUCCESS" | "FAILED" | "PARTIAL";
 
 export interface StateSyncResult {
+  syncId: string;
 
+  status: StateSyncStatus;
 
-    syncId:
-        string;
+  synchronizedWorlds: string[];
 
+  message: string;
 
-    status:
-        StateSyncStatus;
-
-
-    synchronizedWorlds:
-        string[];
-
-
-    message:
-        string;
-
-
-    timestamp:
-        string;
-
+  timestamp: string;
 }

@@ -12,42 +12,34 @@
  * - mission control
  */
 
-
 export interface AgentSkillIntelligenceEvidenceSurface {
+  /**
+   * Skill identifier
+   */
+  skillId: string;
 
+  /**
+   * Related evidence identifiers
+   */
+  evidenceIds: string[];
 
-    /**
-     * Skill identifier
-     */
-    skillId: string;
+  /**
+   * Evidence count
+   */
+  evidenceCount: number;
 
+  /**
+   * Latest evidence timestamp
+   */
+  latestTimestamp?: number;
 
-    /**
-     * Related evidence identifiers
-     */
-    evidenceIds: string[];
+  /**
+   * Intelligence confidence summary
+   */
+  confidenceSummary: number;
 
-
-    /**
-     * Evidence count
-     */
-    evidenceCount: number;
-
-
-    /**
-     * Latest evidence timestamp
-     */
-    latestTimestamp?: number;
-
-
-    /**
-     * Intelligence confidence summary
-     */
-    confidenceSummary: number;
-
-
-    /**
-     * Surface creation timestamp
-     */
-    timestamp: number;
+  /**
+   * Surface creation timestamp
+   */
+  timestamp: number;
 }

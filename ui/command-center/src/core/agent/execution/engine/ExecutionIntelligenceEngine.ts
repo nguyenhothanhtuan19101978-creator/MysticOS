@@ -1,156 +1,75 @@
-import type {
-    ExecutionIntelligenceContract
-} from "../contract/ExecutionIntelligenceContract";
+import type { ExecutionIntelligenceContract } from "../contract/ExecutionIntelligenceContract";
 
+import type { ExecutionTaskContract } from "../contract/ExecutionTaskContract";
 
-import type {
-    ExecutionTaskContract
-} from "../contract/ExecutionTaskContract";
+import type { ExecutionEvidenceContract } from "../contract/ExecutionEvidenceContract";
 
+export class ExecutionIntelligenceEngine implements ExecutionIntelligenceContract {
+  private state: "IDLE" | "EXECUTING" | "COMPLETED" | "FAILED" = "IDLE";
 
-import type {
-    ExecutionEvidenceContract
-} from "../contract/ExecutionEvidenceContract";
+  executeTask(task: ExecutionTaskContract): ExecutionEvidenceContract {
+    this.state = "EXECUTING";
 
+    if (!task.objective.trim() || task.steps.length === 0) {
+      this.state = "FAILED";
 
+      return {
+        executionId: `execution-${Date.now()}`,
 
-export class ExecutionIntelligenceEngine
-    implements ExecutionIntelligenceContract {
+        taskId: task.id,
 
+        status: "FAILED",
 
-    private state:
-        "IDLE" |
-        "EXECUTING" |
-        "COMPLETED" |
-        "FAILED" = "IDLE";
+        confidence: 0,
 
+        executionTrace: ["Execution rejected", "Invalid task definition"],
 
-
-    executeTask(
-        task: ExecutionTaskContract
-    ): ExecutionEvidenceContract {
-
-
-        this.state = "EXECUTING";
-
-
-        if (
-            !task.objective.trim() ||
-            task.steps.length === 0
-        ) {
-
-            this.state = "FAILED";
-
-
-            return {
-
-                executionId:
-                    `execution-${Date.now()}`,
-
-                taskId:
-                    task.id,
-
-                status:
-                    "FAILED",
-
-                confidence:
-                    0,
-
-                executionTrace: [
-
-                    "Execution rejected",
-
-                    "Invalid task definition"
-
-                ],
-
-                timestamp:
-                    Date.now()
-            };
-        }
-
-
-
-        const evidence:
-            ExecutionEvidenceContract = {
-
-
-                executionId:
-                    `execution-${Date.now()}`,
-
-
-                taskId:
-                    task.id,
-
-
-                status:
-                    "COMPLETED",
-
-
-                confidence:
-                    this.calculateConfidence(task),
-
-
-                executionTrace: [
-
-                    "Execution task received",
-
-                    "Execution sequence initialized",
-
-                    "Execution completed"
-
-                ],
-
-
-                timestamp:
-                    Date.now()
-            };
-
-
-
-        this.state =
-            "COMPLETED";
-
-
-        return evidence;
+        timestamp: Date.now(),
+      };
     }
 
+    const evidence: ExecutionEvidenceContract = {
+      executionId: `execution-${Date.now()}`,
 
+      taskId: task.id,
 
-    getExecutionState():
+      status: "COMPLETED",
 
-        "IDLE" |
-        "EXECUTING" |
-        "COMPLETED" |
-        "FAILED" {
+      confidence: this.calculateConfidence(task),
 
-        return this.state;
+      executionTrace: [
+        "Execution task received",
+
+        "Execution sequence initialized",
+
+        "Execution completed",
+      ],
+
+      timestamp: Date.now(),
+    };
+
+    this.state = "COMPLETED";
+
+    return evidence;
+  }
+
+  getExecutionState(): "IDLE" | "EXECUTING" | "COMPLETED" | "FAILED" {
+    return this.state;
+  }
+
+  private calculateConfidence(task: ExecutionTaskContract): number {
+    switch (task.priority) {
+      case "CRITICAL":
+        return 0.95;
+
+      case "HIGH":
+        return 0.85;
+
+      case "MEDIUM":
+        return 0.75;
+
+      default:
+        return 0.65;
     }
-
-
-
-    private calculateConfidence(
-        task: ExecutionTaskContract
-    ): number {
-
-
-        switch(task.priority) {
-
-
-            case "CRITICAL":
-                return 0.95;
-
-
-            case "HIGH":
-                return 0.85;
-
-
-            case "MEDIUM":
-                return 0.75;
-
-
-            default:
-                return 0.65;
-        }
-    }
+  }
 }

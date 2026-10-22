@@ -12,375 +12,125 @@
  * - No execution
  */
 
+import { runtimeHealingConstitutionAwarenessLoop } from "./RuntimeHealingConstitutionAwarenessLoop";
 
-import {
+import { runtimeHealingConstitutionAwarenessReportGenerator } from "./RuntimeHealingConstitutionAwarenessReportGenerator";
 
-    runtimeHealingConstitutionAwarenessLoop
+import { runtimeHealingConstitutionGovernanceEvidenceLayer } from "./RuntimeHealingConstitutionGovernanceEvidenceLayer";
 
-}
-from "./RuntimeHealingConstitutionAwarenessLoop";
+import { runtimeHealingConstitutionCouncilReviewVisibilityAdapter } from "./RuntimeHealingConstitutionCouncilReviewVisibilityAdapter";
 
+import { runtimeHealingConstitutionIntelligenceSurfaceAdapter } from "./RuntimeHealingConstitutionIntelligenceSurfaceAdapter";
 
-import {
-
-    runtimeHealingConstitutionAwarenessReportGenerator
-
-}
-from "./RuntimeHealingConstitutionAwarenessReportGenerator";
-
-
-import {
-
-    runtimeHealingConstitutionGovernanceEvidenceLayer
-
-}
-from "./RuntimeHealingConstitutionGovernanceEvidenceLayer";
-
-
-import {
-
-    runtimeHealingConstitutionCouncilReviewVisibilityAdapter
-
-}
-from "./RuntimeHealingConstitutionCouncilReviewVisibilityAdapter";
-
-
-import {
-
-    runtimeHealingConstitutionIntelligenceSurfaceAdapter
-
-}
-from "./RuntimeHealingConstitutionIntelligenceSurfaceAdapter";
-
-
-import {
-
-    runtimeHealingConstitutionCommandCenterProvider
-
-}
-from "./RuntimeHealingConstitutionCommandCenterProvider";
-
-
-
+import { runtimeHealingConstitutionCommandCenterProvider } from "./RuntimeHealingConstitutionCommandCenterProvider";
 
 export interface ConstitutionAwarenessIntegrationResult {
+  success: boolean;
 
-    success:boolean;
+  evidenceId: string;
 
-    evidenceId:string;
+  status: string;
 
-    status:string;
+  confidence: number;
 
-    confidence:number;
-
-    timestamp:number;
-
+  timestamp: number;
 }
-
-
-
-
 
 export class RuntimeHealingConstitutionAwarenessIntegration {
+  run(): ConstitutionAwarenessIntegrationResult {
+    const awareness = runtimeHealingConstitutionAwarenessLoop.observe();
 
+    const forecast = {
+      id: crypto.randomUUID(),
 
+      timestamp: awareness.timestamp,
 
-    run():
+      status: this.mapStatus(awareness.predictiveStatus),
 
-    ConstitutionAwarenessIntegrationResult {
+      message: awareness.predictiveMessage,
 
+      confidence: awareness.predictiveConfidence,
 
+      predictedState: awareness.predictiveStatus,
 
-        const awareness =
+      riskLevel: this.mapRiskLevel(awareness.warningLevel),
 
-            runtimeHealingConstitutionAwarenessLoop
+      signals: [awareness.warningReason],
 
-                .observe();
+      reasoning: [awareness.trend],
+    };
 
+    const report =
+      runtimeHealingConstitutionAwarenessReportGenerator.generate(forecast);
 
+    const evidence =
+      runtimeHealingConstitutionGovernanceEvidenceLayer.createFromAwarenessReport(
+        report,
+      );
 
+    const councilView =
+      runtimeHealingConstitutionCouncilReviewVisibilityAdapter.adapt(evidence);
 
+    const surface = runtimeHealingConstitutionIntelligenceSurfaceAdapter.create(
+      evidence,
 
-        const forecast = {
+      councilView,
+    );
 
+    runtimeHealingConstitutionCommandCenterProvider.update(surface);
 
-            id:
+    return {
+      success: true,
 
-                crypto.randomUUID(),
+      evidenceId: evidence.evidenceId,
 
+      status: evidence.state,
 
+      confidence: evidence.confidence,
 
-            timestamp:
+      timestamp: Date.now(),
+    };
+  }
 
-                awareness.timestamp,
+  private mapRiskLevel(level: string): "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" {
+    switch (level) {
+      case "CRITICAL":
+        return "CRITICAL";
 
+      case "WARNING":
+      // falls through
+      case "HIGH":
+        return "HIGH";
 
+      case "MEDIUM":
+        return "MEDIUM";
 
-            status:
-
-                this.mapStatus(
-
-                    awareness.predictiveStatus
-
-                ),
-
-
-
-            message:
-
-                awareness.predictiveMessage,
-
-
-
-            confidence:
-
-                awareness.predictiveConfidence,
-
-
-
-            predictedState:
-
-                awareness.predictiveStatus,
-
-
-
-            riskLevel:
-
-                this.mapRiskLevel(
-
-                    awareness.warningLevel
-
-                ),
-
-
-
-            signals:[
-
-                awareness.warningReason
-
-            ],
-
-
-
-            reasoning:[
-
-                awareness.trend
-
-            ]
-
-        };
-
-
-
-
-
-        const report =
-
-            runtimeHealingConstitutionAwarenessReportGenerator
-
-                .generate(
-
-                    forecast
-
-                );
-
-
-
-
-
-        const evidence =
-
-            runtimeHealingConstitutionGovernanceEvidenceLayer
-
-                .createFromAwarenessReport(
-
-                    report
-
-                );
-
-
-
-
-
-        const councilView =
-
-            runtimeHealingConstitutionCouncilReviewVisibilityAdapter
-
-                .adapt(
-
-                    evidence
-
-                );
-
-
-
-
-
-        const surface =
-
-            runtimeHealingConstitutionIntelligenceSurfaceAdapter
-
-                .create(
-
-                    evidence,
-
-                    councilView
-
-                );
-
-
-
-
-
-        runtimeHealingConstitutionCommandCenterProvider
-
-            .update(
-
-                surface
-
-            );
-
-
-
-
-
-        return {
-
-
-            success:
-
-                true,
-
-
-
-            evidenceId:
-
-                evidence.evidenceId,
-
-
-
-            status:
-
-                evidence.state,
-
-
-
-            confidence:
-
-                evidence.confidence,
-
-
-
-            timestamp:
-
-                Date.now()
-
-
-        };
-
-
+      default:
+        return "LOW";
     }
+  }
 
+  private mapStatus(
+    status: string,
+  ): "STABLE" | "WATCH" | "WARNING" | "CRITICAL" | "UNKNOWN" {
+    switch (status) {
+      case "STABLE":
+        return "STABLE";
 
+      case "WATCH":
+        return "WATCH";
 
+      case "WARNING":
+        return "WARNING";
 
+      case "CRITICAL":
+        return "CRITICAL";
 
-
-    private mapRiskLevel(
-
-        level:string
-
-    ):
-
-    "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" {
-
-
-        switch(level) {
-
-
-            case "CRITICAL":
-
-                return "CRITICAL";
-
-
-            case "WARNING":
-
-            case "HIGH":
-
-                return "HIGH";
-
-
-            case "MEDIUM":
-
-                return "MEDIUM";
-
-
-            default:
-
-                return "LOW";
-
-
-        }
-
+      default:
+        return "UNKNOWN";
     }
-
-
-
-
-
-
-
-    private mapStatus(
-
-        status:string
-
-    ):
-
-    "STABLE" | "WATCH" | "WARNING" | "CRITICAL" | "UNKNOWN" {
-
-
-        switch(status) {
-
-
-            case "STABLE":
-
-                return "STABLE";
-
-
-            case "WATCH":
-
-                return "WATCH";
-
-
-            case "WARNING":
-
-                return "WARNING";
-
-
-            case "CRITICAL":
-
-                return "CRITICAL";
-
-
-            default:
-
-                return "UNKNOWN";
-
-
-        }
-
-    }
-
-
-
+  }
 }
 
-
-
-
-
-
-
 export const runtimeHealingConstitutionAwarenessIntegration =
-
-    new RuntimeHealingConstitutionAwarenessIntegration();
+  new RuntimeHealingConstitutionAwarenessIntegration();

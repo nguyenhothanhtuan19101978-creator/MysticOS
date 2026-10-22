@@ -6,112 +6,54 @@
  * MCK-019.C.6.6.2.1
  */
 
+import HealthCard from "./HealthCard";
 
-import HealthCard
-from "./HealthCard";
+import RiskCard from "./RiskCard";
 
+import EvolutionCard from "./EvolutionCard";
 
-import RiskCard
-from "./RiskCard";
-
-
-import EvolutionCard
-from "./EvolutionCard";
-
-
-import RecommendationList
-from "./RecommendationList";
-
-
-
-
+import RecommendationList from "./RecommendationList";
 
 interface Props {
+  intelligence: {
+    score: number;
 
+    health: string;
 
-    intelligence:{
+    riskLevel: string;
 
-        score:number;
+    trend: string;
 
-        health:string;
+    evolution: string;
 
-        riskLevel:string;
-
-        trend:string;
-
-        evolution:string;
-
-        recommendations:string[];
-
-    };
-
+    recommendations: string[];
+  };
 }
 
+export default function ArchitectureDashboard({ intelligence }: Props) {
+  return (
+    <div
+      style={{
+        display: "grid",
+        gap: "16px",
+        padding: "20px",
+      }}
+    >
+      <HealthCard
+        score={intelligence.score}
 
+        status={intelligence.health}
+      />
 
+      <RiskCard level={intelligence.riskLevel} />
 
+      <EvolutionCard
+        trend={intelligence.trend}
 
-export default function ArchitectureDashboard(
-    {
-        intelligence
-    }:Props
-){
+        evolution={intelligence.evolution}
+      />
 
-    return (
-
-        <div
-            style={{
-                display:"grid",
-                gap:"16px",
-                padding:"20px"
-            }}
-        >
-
-            <HealthCard
-
-                score={
-                    intelligence.score
-                }
-
-                status={
-                    intelligence.health
-                }
-
-            />
-
-
-            <RiskCard
-
-                level={
-                    intelligence.riskLevel
-                }
-
-            />
-
-
-            <EvolutionCard
-
-                trend={
-                    intelligence.trend
-                }
-
-                evolution={
-                    intelligence.evolution
-                }
-
-            />
-
-
-            <RecommendationList
-
-                items={
-                    intelligence.recommendations
-                }
-
-            />
-
-        </div>
-
-    );
-
+      <RecommendationList items={intelligence.recommendations} />
+    </div>
+  );
 }

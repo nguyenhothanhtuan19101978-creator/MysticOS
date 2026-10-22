@@ -1,84 +1,46 @@
-﻿import {
-  createTestSecurityContext,
-} from "../../../../security/context/__tests__/createTestSecurityContext";
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
+﻿import { createTestSecurityContext } from "../../../../security/context/__tests__/createTestSecurityContext";
+import { describe, expect, it } from "vitest";
 
-import {
-  bootCommunication,
-} from "../../../../kernel/boot/bootCommunication";
+import { bootCommunication } from "../../../../kernel/boot/bootCommunication";
 
-import {
-  CouncilBicanhEvidenceRetrievalInvocation,
-} from "../CouncilBicanhEvidenceRetrievalInvocation";
+import { CouncilBicanhEvidenceRetrievalInvocation } from "../CouncilBicanhEvidenceRetrievalInvocation";
 
 import { NodeCouncilBicanhEvidenceFileProvider } from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
-describe(
-  "MCK-BI-CANH-DASHBOARD-READ-002 Council reads live dashboard reader",
-  () => {
+describe("MCK-BI-CANH-DASHBOARD-READ-002 Council reads live dashboard reader", () => {
+  it("reads read-live-dashboard.mjs through file evidence", async () => {
+    await bootCommunication(new NodeCouncilBicanhEvidenceFileProvider());
 
-    it(
-      "reads read-live-dashboard.mjs through file evidence",
-      async () => {
+    const invocation = new CouncilBicanhEvidenceRetrievalInvocation();
 
-        await bootCommunication(
-  new NodeCouncilBicanhEvidenceFileProvider(),
-);
+    const response = await invocation.invoke({
+      securityContext: createTestSecurityContext(),
+      requester: "COUNCIL",
 
-        const invocation =
-          new CouncilBicanhEvidenceRetrievalInvocation();
+      resource: "http://localhost:5173/evidence/read-live-dashboard.mjs",
+    });
 
-        const response =
-          await invocation.invoke({
-            securityContext: createTestSecurityContext(),            requester: "COUNCIL",
+    expect(response).not.toBeNull();
 
-            resource:
-              "http://localhost:5173/evidence/read-live-dashboard.mjs",
-          });
+    expect(response?.source).toBe("BICANH");
 
-        expect(response)
-          .not
-          .toBeNull();
+    expect(response?.capability).toBe("GET_FILE_EVIDENCE");
 
-        expect(response?.source)
-          .toBe("BICANH");
+    expect(response?.available).toBe(true);
 
-        expect(response?.capability)
-          .toBe("GET_FILE_EVIDENCE");
+    expect(response?.evidence?.kind).toBe("FILE_CONTENT");
 
-        expect(response?.available)
-          .toBe(true);
-
-        expect(response?.evidence?.kind)
-          .toBe("FILE_CONTENT");
-
-        expect(response?.evidence?.content)
-  .toContain('import { chromium } from "playwright"');
-
-expect(response?.evidence?.content)
-  .toContain("page.evaluate");
-
-expect(response?.evidence?.content)
-  .toContain("COUNCIL LIVE DASHBOARD");
-
-        expect(response?.evidence?.content)
-          .toContain("chromium");
-
-        console.log(
-          "=== COUNCIL READ-LIVE-DASHBOARD SOURCE ===",
-        );
-
-        console.log(
-          response?.evidence?.content,
-        );
-
-      },
+    expect(response?.evidence?.content).toContain(
+      'import { chromium } from "playwright"',
     );
 
-  },
-);
+    expect(response?.evidence?.content).toContain("page.evaluate");
 
+    expect(response?.evidence?.content).toContain("COUNCIL LIVE DASHBOARD");
 
+    expect(response?.evidence?.content).toContain("chromium");
+
+    console.log("=== COUNCIL READ-LIVE-DASHBOARD SOURCE ===");
+
+    console.log(response?.evidence?.content);
+  });
+});

@@ -1,16 +1,9 @@
 export interface ConstitutionObservationSnapshot {
+  active: boolean;
 
+  ruleCount: number;
 
-    active:boolean;
+  auditCount: number;
 
-
-    ruleCount:number;
-
-
-    auditCount:number;
-
-
-    capturedAt:number;
-
-
+  capturedAt: number;
 }

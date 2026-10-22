@@ -1,30 +1,11 @@
-﻿import {
-    BridgeOrchestrator
-}
-from "./BridgeOrchestrator";
+﻿import { BridgeOrchestrator } from "./BridgeOrchestrator";
 
-
-import type {
-    BridgeFlowContext
-}
-from "./BridgeFlowContext";
-
+import type { BridgeFlowContext } from "./BridgeFlowContext";
 
 export class BridgeExecutionPipeline {
+  private orchestrator = new BridgeOrchestrator();
 
-
-    private orchestrator =
-    new BridgeOrchestrator();
-
-
-
-    run(
-        context:BridgeFlowContext
-    ){
-
-        return this.orchestrator.execute(context);
-
-    }
-
-
+  run(context: BridgeFlowContext) {
+    return this.orchestrator.execute(context);
+  }
 }

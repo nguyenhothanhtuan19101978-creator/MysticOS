@@ -1,4 +1,3 @@
-
 import { describe, expect, it, vi } from "vitest";
 import { HttpCouncilBicanhRealityProofVerificationProvider } from "./HttpCouncilBicanhRealityProofVerificationProvider.js";
 
@@ -14,15 +13,10 @@ const validVerification = {
   fingerprint: FINGERPRINT,
   expectedFingerprint: FINGERPRINT,
   verifiedAt: "2026-10-13T10:00:00.000Z",
-  reasons: [
-    "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
-  ],
+  reasons: ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
 };
 
-function jsonResponse(
-  body: unknown,
-  status = 200,
-): Response {
+function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -33,26 +27,25 @@ function jsonResponse(
 }
 
 function createProvider(response: Response) {
-  const fetchImpl = vi.fn<typeof fetch>()
-    .mockResolvedValue(response);
+  const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response);
 
   return {
     fetchImpl,
-    provider:
-      new HttpCouncilBicanhRealityProofVerificationProvider({
-        fetchImpl,
-      }),
+    provider: new HttpCouncilBicanhRealityProofVerificationProvider({
+      fetchImpl,
+    }),
   };
 }
 
 describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
   it("sends a same-origin POST without caching or credentials", async () => {
-    const { provider, fetchImpl } =
-      createProvider(jsonResponse(validVerification));
+    const { provider, fetchImpl } = createProvider(
+      jsonResponse(validVerification),
+    );
 
-    await expect(
-      provider.verify("http://localhost:5173/"),
-    ).resolves.toEqual(validVerification);
+    await expect(provider.verify("http://localhost:5173/")).resolves.toEqual(
+      validVerification,
+    );
 
     expect(fetchImpl).toHaveBeenCalledTimes(1);
 
@@ -63,9 +56,9 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
     expect(init?.cache).toBe("no-store");
     expect(init?.credentials).toBe("same-origin");
     expect(init?.redirect).toBe("error");
-    expect(
-      new Headers(init?.headers).get("content-type"),
-    ).toBe("application/json");
+    expect(new Headers(init?.headers).get("content-type")).toBe(
+      "application/json",
+    );
 
     expect(JSON.parse(String(init?.body))).toEqual({
       resource: "http://localhost:5173/",
@@ -75,9 +68,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
   it("returns null when the verifier has no result", async () => {
     const { provider } = createProvider(jsonResponse(null));
 
-    await expect(
-      provider.verify("http://localhost:5173/"),
-    ).resolves.toBeNull();
+    await expect(provider.verify("http://localhost:5173/")).resolves.toBeNull();
   });
 
   it("rejects malformed verification responses", async () => {
@@ -88,9 +79,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
       }),
     );
 
-    await expect(
-      provider.verify("http://localhost:5173/"),
-    ).rejects.toThrow(
+    await expect(provider.verify("http://localhost:5173/")).rejects.toThrow(
       "Reality Proof verification response is malformed.",
     );
   });
@@ -103,9 +92,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
       }),
     );
 
-    await expect(
-      provider.verify("http://localhost:5173/"),
-    ).rejects.toThrow(
+    await expect(provider.verify("http://localhost:5173/")).rejects.toThrow(
       "Reality Proof response contains inconsistent verified state.",
     );
   });
@@ -118,9 +105,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
       }),
     );
 
-    await expect(
-      provider.verify("http://localhost:5173/"),
-    ).rejects.toThrow(
+    await expect(provider.verify("http://localhost:5173/")).rejects.toThrow(
       "Reality Proof response contains inconsistent verified state.",
     );
   });
@@ -132,9 +117,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
 
     await expect(
       httpFailure.provider.verify("http://localhost:5173/"),
-    ).rejects.toThrow(
-      "Reality Proof verification endpoint returned HTTP 503.",
-    );
+    ).rejects.toThrow("Reality Proof verification endpoint returned HTTP 503.");
 
     const htmlFailure = createProvider(
       new Response("<html>error</html>", {
@@ -145,9 +128,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
 
     await expect(
       htmlFailure.provider.verify("http://localhost:5173/"),
-    ).rejects.toThrow(
-      "Reality Proof endpoint did not return JSON.",
-    );
+    ).rejects.toThrow("Reality Proof endpoint did not return JSON.");
   });
 
   it("rejects an empty resource without making a request", async () => {
@@ -168,8 +149,6 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
         new HttpCouncilBicanhRealityProofVerificationProvider({
           endpoint: "https://evil.example/collect",
         }),
-    ).toThrow(
-      "Reality Proof browser endpoint must be a same-origin path.",
-    );
+    ).toThrow("Reality Proof browser endpoint must be a same-origin path.");
   });
 });

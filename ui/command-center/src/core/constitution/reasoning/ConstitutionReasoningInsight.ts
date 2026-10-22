@@ -15,59 +15,28 @@
  * - No execution
  */
 
-
-export type ConstitutionReasoningLevel =
-    | "NORMAL"
-    | "ATTENTION"
-    | "ESCALATION";
-
+export type ConstitutionReasoningLevel = "NORMAL" | "ATTENTION" | "ESCALATION";
 
 export interface ConstitutionRuleImpact {
+  rule: string;
 
+  impact: string;
 
-    rule:
-        string;
-
-
-    impact:
-        string;
-
-
-    severity:
-        "LOW"
-        | "MEDIUM"
-        | "HIGH";
+  severity: "LOW" | "MEDIUM" | "HIGH";
 }
 
-
-
 export interface ConstitutionReasoningInsight {
+  evidenceId: string;
 
+  reasoningLevel: ConstitutionReasoningLevel;
 
-    evidenceId:
-        string;
+  explanation: string;
 
+  ruleImpacts: ConstitutionRuleImpact[];
 
-    reasoningLevel:
-        ConstitutionReasoningLevel;
+  confidence: number;
 
+  readonly: true;
 
-    explanation:
-        string;
-
-
-    ruleImpacts:
-        ConstitutionRuleImpact[];
-
-
-    confidence:
-        number;
-
-
-    readonly:
-        true;
-
-
-    createdAt:
-        number;
+  createdAt: number;
 }

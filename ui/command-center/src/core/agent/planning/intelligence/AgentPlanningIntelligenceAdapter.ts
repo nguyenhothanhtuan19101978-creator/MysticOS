@@ -12,59 +12,41 @@
  * - MUST NOT mutate runtime state
  */
 
+import type { AgentPlanningContract } from "../AgentPlanningContract";
 
-import type {
-    AgentPlanningContract
-} from "../AgentPlanningContract";
-
-
-import type {
-    AgentPlanningEvidence
-} from "../evidence/AgentPlanningEvidence";
-
+import type { AgentPlanningEvidence } from "../evidence/AgentPlanningEvidence";
 
 export interface AgentPlanningIntelligenceSnapshot {
+  planningId: string;
 
-    planningId: string;
+  objective: string;
 
-    objective: string;
+  confidence: number;
 
-    confidence: number;
+  stepCount: number;
 
-    stepCount: number;
+  priority: string;
 
-    priority: string;
-
-    evidenceId: string;
-
+  evidenceId: string;
 }
 
-
 export class AgentPlanningIntelligenceAdapter {
+  createSnapshot(
+    contract: AgentPlanningContract,
+    evidence: AgentPlanningEvidence,
+  ): AgentPlanningIntelligenceSnapshot {
+    return {
+      planningId: contract.id,
 
+      objective: contract.objective,
 
-    createSnapshot(
-        contract: AgentPlanningContract,
-        evidence: AgentPlanningEvidence
-    ): AgentPlanningIntelligenceSnapshot {
+      confidence: evidence.confidence,
 
+      stepCount: evidence.stepCount,
 
-        return {
+      priority: contract.priority,
 
-            planningId: contract.id,
-
-            objective: contract.objective,
-
-            confidence: evidence.confidence,
-
-            stepCount: evidence.stepCount,
-
-            priority: contract.priority,
-
-            evidenceId: evidence.id
-
-        };
-
-    }
-
+      evidenceId: evidence.id,
+    };
+  }
 }

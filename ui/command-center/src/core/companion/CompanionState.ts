@@ -1,5 +1,4 @@
 export const CompanionState = {
-
   OFFLINE: "OFFLINE",
 
   INITIALIZING: "INITIALIZING",
@@ -10,10 +9,8 @@ export const CompanionState = {
 
   RESPONDING: "RESPONDING",
 
-  LEARNING: "LEARNING"
-
+  LEARNING: "LEARNING",
 } as const;
 
-
 export type CompanionState =
-  typeof CompanionState[keyof typeof CompanionState];
+  (typeof CompanionState)[keyof typeof CompanionState];

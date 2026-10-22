@@ -1,33 +1,19 @@
-import type {
-  CouncilBicanhEvidenceBundle,
-} from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
-
+import type { CouncilBicanhEvidenceBundle } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
 export type CouncilEvidenceAuthorityState =
-  | "AUTHORITATIVE"
-  | "INCOMPLETE"
-  | "UNAVAILABLE";
-
+  "AUTHORITATIVE" | "INCOMPLETE" | "UNAVAILABLE";
 
 export interface CouncilEvidenceAuthorityEvaluation {
+  readonly state: CouncilEvidenceAuthorityState;
 
-  readonly state:
-    CouncilEvidenceAuthorityState;
+  readonly authoritative: boolean;
 
-  readonly authoritative:
-    boolean;
+  readonly complete: boolean;
 
-  readonly complete:
-    boolean;
+  readonly available: boolean;
 
-  readonly available:
-    boolean;
-
-  readonly reasons:
-    readonly string[];
-
+  readonly reasons: readonly string[];
 }
-
 
 /**
  * Contract-only name.
@@ -39,11 +25,7 @@ export interface CouncilEvidenceAuthorityEvaluation {
  * barrel-export collisions.
  */
 export interface CouncilEvidenceAuthorityEvaluatorContract {
-
   evaluate(
-    bundle:
-      CouncilBicanhEvidenceBundle | null,
-  ):
-    CouncilEvidenceAuthorityEvaluation;
-
+    bundle: CouncilBicanhEvidenceBundle | null,
+  ): CouncilEvidenceAuthorityEvaluation;
 }

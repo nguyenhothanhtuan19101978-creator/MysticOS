@@ -1,48 +1,17 @@
-export type EvolutionGovernancePriority =
-
-    | "LOW"
-
-    | "MEDIUM"
-
-    | "HIGH";
-
-
+export type EvolutionGovernancePriority = "LOW" | "MEDIUM" | "HIGH";
 
 export interface ConstitutionEvolutionGovernanceEvidence {
+  evidenceId: string;
 
+  constitutionId: string;
 
-    evidenceId:
+  priority: EvolutionGovernancePriority;
 
-        string;
+  maturityStatus: string;
 
+  maturityIndex: number;
 
-    constitutionId:
+  summary: string;
 
-        string;
-
-
-    priority:
-
-        EvolutionGovernancePriority;
-
-
-    maturityStatus:
-
-        string;
-
-
-    maturityIndex:
-
-        number;
-
-
-    summary:
-
-        string;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

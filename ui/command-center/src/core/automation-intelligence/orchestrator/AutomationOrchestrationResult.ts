@@ -1,18 +1,9 @@
 export interface AutomationOrchestrationResult {
+  id: string;
 
+  status: string;
 
-    id:string;
+  stages: string[];
 
-
-    status:string;
-
-
-    stages:string[];
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

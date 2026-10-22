@@ -1,44 +1,21 @@
-import type {
-    DecisionEvidenceIntelligenceContract
-} from "./DecisionEvidenceIntelligenceContract";
+import type { DecisionEvidenceIntelligenceContract } from "./DecisionEvidenceIntelligenceContract";
 
-import type {
-    DecisionEvidenceIntelligenceService
-} from "./DecisionEvidenceIntelligenceService";
+import type { DecisionEvidenceIntelligenceService } from "./DecisionEvidenceIntelligenceService";
 
+export class DecisionEvidenceIntelligenceServiceImpl implements DecisionEvidenceIntelligenceService {
+  observeEvidence(): DecisionEvidenceIntelligenceContract {
+    return {
+      module: "DECISION_EVIDENCE_INTELLIGENCE",
 
-export class DecisionEvidenceIntelligenceServiceImpl
-    implements DecisionEvidenceIntelligenceService {
+      evidenceId: "EVIDENCE_OBSERVATION",
 
+      decisionId: "DECISION_RUNTIME",
 
-    observeEvidence():
-        DecisionEvidenceIntelligenceContract {
+      confidence: 1,
 
+      traceable: true,
 
-        return {
-
-            module:
-                "DECISION_EVIDENCE_INTELLIGENCE",
-
-            evidenceId:
-                "EVIDENCE_OBSERVATION",
-
-            decisionId:
-                "DECISION_RUNTIME",
-
-            confidence:
-                1,
-
-            traceable:
-                true,
-
-            observedAt:
-                Date.now()
-
-        };
-
-
-    }
-
-
+      observedAt: Date.now(),
+    };
+  }
 }

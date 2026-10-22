@@ -4,111 +4,44 @@
  * Intelligence Workspace Provider Test
  */
 
+import type { UnifiedIntelligencePanelContract } from "../../presentation/UnifiedIntelligencePanelContract";
 
-import type {
-    UnifiedIntelligencePanelContract
-} from "../../presentation/UnifiedIntelligencePanelContract";
-
-
-import {
-    IntelligenceWorkspaceProvider
-} from "../IntelligenceWorkspaceProvider";
-
-
+import { IntelligenceWorkspaceProvider } from "../IntelligenceWorkspaceProvider";
 
 const panels: UnifiedIntelligencePanelContract[] = [
+  {
+    panelId: "unified-intelligence-panel",
 
-    {
+    title: "Unified Intelligence",
 
-        panelId:
-            "unified-intelligence-panel",
+    status: "active",
 
+    health: "healthy",
 
-        title:
-            "Unified Intelligence",
+    confidenceLabel: "98%",
 
+    summary: "Unified intelligence available.",
 
-        status:
-            "active",
+    observation: "Intelligence active.",
 
-
-        health:
-            "healthy",
-
-
-        confidenceLabel:
-            "98%",
-
-
-        summary:
-            "Unified intelligence available.",
-
-
-        observation:
-            "Intelligence active.",
-
-
-        evidenceCount:
-            1
-
-    }
-
+    evidenceCount: 1,
+  },
 ];
 
+const provider = new IntelligenceWorkspaceProvider(panels);
 
+const workspace = provider.provide();
 
-const provider =
-    new IntelligenceWorkspaceProvider(
-        panels
-    );
-
-
-
-const workspace =
-    provider.provide();
-
-
-
-if (
-    workspace.state !==
-    "ready"
-) {
-
-    throw new Error(
-        "Workspace state mapping failed"
-    );
-
+if (workspace.state !== "ready") {
+  throw new Error("Workspace state mapping failed");
 }
 
-
-
-if (
-    workspace.observationCount !==
-    1
-) {
-
-    throw new Error(
-        "Observation count failed"
-    );
-
+if (workspace.observationCount !== 1) {
+  throw new Error("Observation count failed");
 }
 
-
-
-if (
-    workspace.panels[0].panelId !==
-    "unified-intelligence-panel"
-) {
-
-    throw new Error(
-        "Panel composition failed"
-    );
-
+if (workspace.panels[0].panelId !== "unified-intelligence-panel") {
+  throw new Error("Panel composition failed");
 }
 
-
-
-console.log(
-    "IntelligenceWorkspaceProviderTest PASS",
-    workspace
-);
+console.log("IntelligenceWorkspaceProviderTest PASS", workspace);

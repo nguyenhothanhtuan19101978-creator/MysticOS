@@ -1,15 +1,11 @@
 import type { AgentDomainMetadata } from "../domain/AgentDomainMetadata";
 
-export const AgentExecutionDomainMetadata:
-    AgentDomainMetadata = {
+export const AgentExecutionDomainMetadata: AgentDomainMetadata = {
+  id: "execution",
 
-    id: "execution",
+  name: "Execution",
 
-    name: "Execution",
+  version: "1.0.0",
 
-    version: "1.0.0",
-
-    description:
-        "Agent execution intelligence domain.",
-
+  description: "Agent execution intelligence domain.",
 };

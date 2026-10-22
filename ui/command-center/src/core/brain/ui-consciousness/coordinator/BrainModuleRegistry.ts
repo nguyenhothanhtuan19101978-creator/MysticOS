@@ -1,33 +1,21 @@
 export class BrainModuleRegistry {
+  private modules: string[] = [
+    "UI Memory",
 
+    "Knowledge Graph",
 
-private modules:string[] = [
+    "Reasoning Engine",
 
+    "Prediction Engine",
 
-"UI Memory",
+    "Simulation Engine",
 
-"Knowledge Graph",
+    "Design Advisor",
 
-"Reasoning Engine",
+    "Evolution Core",
+  ];
 
-"Prediction Engine",
-
-"Simulation Engine",
-
-"Design Advisor",
-
-"Evolution Core"
-
-
-];
-
-
-
-getModules(){
-
-return this.modules;
-
-}
-
-
+  getModules() {
+    return this.modules;
+  }
 }

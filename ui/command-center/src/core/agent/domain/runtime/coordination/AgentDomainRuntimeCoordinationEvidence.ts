@@ -1,9 +1,7 @@
 export interface AgentDomainRuntimeCoordinationEvidence {
+  readonly runtimeId: string;
 
-    readonly runtimeId: string;
+  readonly operation: string;
 
-    readonly operation: string;
-
-    readonly success: boolean;
-
+  readonly success: boolean;
 }

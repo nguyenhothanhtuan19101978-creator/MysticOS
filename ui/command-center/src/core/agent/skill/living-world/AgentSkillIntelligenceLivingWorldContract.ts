@@ -13,89 +13,66 @@
  * - runtime control
  */
 
-
 export type LivingWorldImpactState =
-    | "OBSERVED"
-    | "ALIGNED"
-    | "EVOLVING"
-    | "TRANSFORMATIVE";
-
-
+  "OBSERVED" | "ALIGNED" | "EVOLVING" | "TRANSFORMATIVE";
 
 export interface AgentSkillIntelligenceLivingWorldContract {
+  /**
+   * Skill identifier
+   */
+  skillId: string;
 
+  /**
+   * Living World observation state
+   */
+  observationState: {
+    state: LivingWorldImpactState;
 
-    /**
-     * Skill identifier
-     */
-    skillId: string;
+    summary: string;
+  };
 
+  /**
+   * Ecosystem presence
+   */
+  ecosystemPresence: {
+    detected: boolean;
 
-    /**
-     * Living World observation state
-     */
-    observationState: {
+    reference: string;
+  };
 
-        state:
-            LivingWorldImpactState;
+  /**
+   * Adaptive intelligence signal
+   */
+  adaptiveIntelligence: {
+    score: number;
 
+    signal: string;
+  };
 
-        summary:
-            string;
-    };
+  /**
+   * World impact visibility
+   */
+  worldImpact: {
+    visible: boolean;
 
+    description: string;
+  };
 
-    /**
-     * Ecosystem presence
-     */
-    ecosystemPresence: {
+  /**
+   * Continuity metadata
+   */
+  continuity: {
+    maintained: boolean;
 
-        detected: boolean;
+    evidenceReference: string;
+  };
 
-        reference: string;
-    };
+  /**
+   * Observation metadata
+   */
+  metadata: {
+    source: string;
 
-
-    /**
-     * Adaptive intelligence signal
-     */
-    adaptiveIntelligence: {
-
-        score: number;
-
-        signal: string;
-    };
-
-
-    /**
-     * World impact visibility
-     */
-    worldImpact: {
-
-        visible: boolean;
-
-        description: string;
-    };
-
-
-    /**
-     * Continuity metadata
-     */
-    continuity: {
-
-        maintained: boolean;
-
-        evidenceReference: string;
-    };
-
-
-    /**
-     * Observation metadata
-     */
-    metadata: {
-
-        source: string;
-
-        observedAt: number;
-    };
+    observedAt: number;
+  };
 }

@@ -1,140 +1,82 @@
-import {
-  councilConsultationChannelRuntime,
-} from "../channel/CouncilConsultationChannelRuntime";
-
+import { councilConsultationChannelRuntime } from "../channel/CouncilConsultationChannelRuntime";
 
 import type {
   CouncilConsultationSurfaceRequest,
   CouncilConsultationSurfaceState,
 } from "./CouncilConsultationSurfaceContract";
 
-
 export class CouncilConsultationSurface {
+  private readonly channel = councilConsultationChannelRuntime.current();
 
-  private readonly channel =
-    councilConsultationChannelRuntime.current();
+  private state: CouncilConsultationSurfaceState = {
+    status: "IDLE",
 
+    request: null,
 
-  private state:
-    CouncilConsultationSurfaceState = {
+    answer: null,
 
-    status:
-      "IDLE",
+    references: [],
 
-    request:
-      null,
+    grounded: false,
 
-    answer:
-      null,
-
-    references:
-      [],
-
-    grounded:
-      false,
-
-    createdAt:
-      null,
-
+    createdAt: null,
   };
 
-
   async ask(
-    request:
-      CouncilConsultationSurfaceRequest,
-  ):
-    Promise<CouncilConsultationSurfaceState> {
-
+    request: CouncilConsultationSurfaceRequest,
+  ): Promise<CouncilConsultationSurfaceState> {
     this.state = {
-
-      status:
-        "ASKING",
+      status: "ASKING",
 
       request,
 
-      answer:
-        null,
+      answer: null,
 
-      references:
-        [],
+      references: [],
 
-      grounded:
-        false,
+      grounded: false,
 
-      createdAt:
-        null,
-
+      createdAt: null,
     };
 
-
     try {
-
-      const response =
-        await this.channel.ask(
-          request,
-        );
-
+      const response = await this.channel.ask(request);
 
       this.state = {
-
-        status:
-          "ANSWERED",
+        status: "ANSWERED",
 
         request,
 
-        answer:
-          response.consultation.answer,
+        answer: response.consultation.answer,
 
-        references:
-          response.consultation.references,
+        references: response.consultation.references,
 
-        grounded:
-          response.consultation.grounding.grounded,
+        grounded: response.consultation.grounding.grounded,
 
-        createdAt:
-          response.consultation.createdAt,
-
+        createdAt: response.consultation.createdAt,
       };
 
-
       return this.state;
-
     } catch {
-
       this.state = {
-
-        status:
-          "ERROR",
+        status: "ERROR",
 
         request,
 
-        answer:
-          null,
+        answer: null,
 
-        references:
-          [],
+        references: [],
 
-        grounded:
-          false,
+        grounded: false,
 
-        createdAt:
-          null,
-
+        createdAt: null,
       };
 
-
       return this.state;
-
     }
-
   }
 
-
-  current():
-    CouncilConsultationSurfaceState {
-
+  current(): CouncilConsultationSurfaceState {
     return this.state;
-
   }
-
 }

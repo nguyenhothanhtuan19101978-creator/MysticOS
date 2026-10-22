@@ -15,41 +15,26 @@
  * - runtime invocation
  */
 
-
-import type {
-    AgentExecutionDecisionIntelligenceCommandCenterConsumerContract
-} from "../AgentExecutionDecisionIntelligenceCommandCenterConsumerContract";
-
-
+import type { AgentExecutionDecisionIntelligenceCommandCenterConsumerContract } from "../AgentExecutionDecisionIntelligenceCommandCenterConsumerContract";
 
 export interface AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract {
+  /**
+   * Consumer source
+   */
+  readonly consumer: AgentExecutionDecisionIntelligenceCommandCenterConsumerContract;
 
+  /**
+   * Integration identifier
+   */
+  readonly integrationId: string;
 
-    /**
-     * Consumer source
-     */
-    readonly consumer:
-        AgentExecutionDecisionIntelligenceCommandCenterConsumerContract;
+  /**
+   * Integration version
+   */
+  readonly version: string;
 
-
-
-    /**
-     * Integration identifier
-     */
-    readonly integrationId: string;
-
-
-
-    /**
-     * Integration version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Integration timestamp
-     */
-    readonly integratedAt: string;
-
+  /**
+   * Integration timestamp
+   */
+  readonly integratedAt: string;
 }

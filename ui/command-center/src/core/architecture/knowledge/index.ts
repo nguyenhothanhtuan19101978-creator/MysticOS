@@ -1,25 +1,10 @@
-export {
+export { ArchitectureKnowledgeGraph } from "./ArchitectureKnowledgeGraph";
 
- ArchitectureKnowledgeGraph,
-
-} from "./ArchitectureKnowledgeGraph";
-
-
-export {
-
- findImpactScope,
-
-} from "./ArchitectKnowledgeQuery";
-
+export { findImpactScope } from "./ArchitectKnowledgeQuery";
 
 export type {
-
- ArchitectureKnowledgeNode,
-
- ArchitectureKnowledgeRelation,
-
- ArchitectureNodeType,
-
- ArchitectureRelationType,
-
+  ArchitectureKnowledgeNode,
+  ArchitectureKnowledgeRelation,
+  ArchitectureNodeType,
+  ArchitectureRelationType,
 } from "./ArchitectureKnowledgeGraphContract";

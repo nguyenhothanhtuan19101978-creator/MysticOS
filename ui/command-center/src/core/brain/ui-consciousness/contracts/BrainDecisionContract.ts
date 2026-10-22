@@ -1,19 +1,15 @@
 export interface BrainDecisionContract {
+  id: string;
 
- id:string;
+  source:
+    | "MYSTIC_EYES"
+    | "MEMORY"
+    | "GRAPH"
+    | "REASONING"
+    | "PREDICTION"
+    | "EVOLUTION";
 
- source:
-  | "MYSTIC_EYES"
-  | "MEMORY"
-  | "GRAPH"
-  | "REASONING"
-  | "PREDICTION"
-  | "EVOLUTION";
+  action: string;
 
-
- action:string;
-
-
- confidence:number;
-
+  confidence: number;
 }

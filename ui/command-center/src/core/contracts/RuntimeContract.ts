@@ -1,31 +1,11 @@
 // src/core/contracts/RuntimeContract.ts
 
-
 export interface RuntimeContract {
+  start(): Promise<void>;
 
+  stop(): Promise<void>;
 
-    start():
+  isActive(): boolean;
 
-    Promise<void>;
-
-
-
-    stop():
-
-    Promise<void>;
-
-
-
-    isActive():
-
-    boolean;
-
-
-
-    status():
-
-    unknown;
-
-
-
+  status(): unknown;
 }

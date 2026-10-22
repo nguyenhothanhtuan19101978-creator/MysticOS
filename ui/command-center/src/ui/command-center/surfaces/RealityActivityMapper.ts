@@ -19,160 +19,95 @@
  * - Reality mutation
  */
 
-import type {
-    MysticRealityState,
-} from "../../../core/intelligence/reality-foundation/state/MysticRealityState";
+import type { MysticRealityState } from "../../../core/intelligence/reality-foundation/state/MysticRealityState";
 
-
-export type RealityActivityState =
-    | "QUIET"
-    | "ACTIVE"
-    | "COMPLETED"
-    | "FAILED";
-
+export type RealityActivityState = "QUIET" | "ACTIVE" | "COMPLETED" | "FAILED";
 
 export interface RealityActivityViewModel {
+  state: RealityActivityState;
 
-    state:
-        RealityActivityState;
+  workflow: string;
 
-    workflow:
-        string;
+  active: boolean;
 
-    active:
-        boolean;
-
-    intensity:
-        number;
-
+  intensity: number;
 }
 
-
 export function mapRealityActivity(
+  realityState: MysticRealityState,
+): RealityActivityViewModel {
+  const operation = realityState?.operation;
 
-    realityState:
-        MysticRealityState
+  /*
+   * Visualization boundary safety.
+   *
+   * Reality may be temporarily unavailable,
+   * partially constructed, or supplied by a
+   * legacy runtime adapter.
+   *
+   * The mapper must never crash the UI.
+   *
+   * Missing operation state is represented
+   * as a quiet Reality surface.
+   */
 
-):
-RealityActivityViewModel {
+  if (!operation) {
+    return {
+      state: "QUIET",
 
-    const operation =
-        realityState?.operation;
+      workflow: "none",
 
+      active: false,
 
-    /*
-     * Visualization boundary safety.
-     *
-     * Reality may be temporarily unavailable,
-     * partially constructed, or supplied by a
-     * legacy runtime adapter.
-     *
-     * The mapper must never crash the UI.
-     *
-     * Missing operation state is represented
-     * as a quiet Reality surface.
-     */
+      intensity: 0.15,
+    };
+  }
 
-    if (!operation) {
+  switch (operation.status) {
+    case "RUNNING":
+      return {
+        state: "ACTIVE",
 
-        return {
+        workflow: operation.activeWorkflow,
 
-            state:
-                "QUIET",
+        active: true,
 
-            workflow:
-                "none",
+        intensity: 1,
+      };
 
-            active:
-                false,
+    case "COMPLETED":
+      return {
+        state: "COMPLETED",
 
-            intensity:
-                0.15,
+        workflow: operation.activeWorkflow,
 
-        };
+        active: false,
 
-    }
+        intensity: 0.55,
+      };
 
+    case "FAILED":
+      return {
+        state: "FAILED",
 
-    switch (operation.status) {
+        workflow: operation.activeWorkflow,
 
-        case "RUNNING":
+        active: false,
 
-            return {
+        intensity: 0.75,
+      };
 
-                state:
-                    "ACTIVE",
+    case "IDLE":
+    // falls through
+    default:
+      return {
+        state: "QUIET",
 
-                workflow:
-                    operation.activeWorkflow,
+        workflow: operation.activeWorkflow,
 
-                active:
-                    true,
+        active: false,
 
-                intensity:
-                    1,
-
-            };
-
-
-        case "COMPLETED":
-
-            return {
-
-                state:
-                    "COMPLETED",
-
-                workflow:
-                    operation.activeWorkflow,
-
-                active:
-                    false,
-
-                intensity:
-                    0.55,
-
-            };
-
-
-        case "FAILED":
-
-            return {
-
-                state:
-                    "FAILED",
-
-                workflow:
-                    operation.activeWorkflow,
-
-                active:
-                    false,
-
-                intensity:
-                    0.75,
-
-            };
-
-
-        case "IDLE":
-
-        default:
-
-            return {
-
-                state:
-                    "QUIET",
-
-                workflow:
-                    operation.activeWorkflow,
-
-                active:
-                    false,
-
-                intensity:
-                    0.15,
-
-            };
-
-    }
-
+        intensity: 0.15,
+      };
+  }
 }

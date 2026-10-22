@@ -1,44 +1,15 @@
 ﻿export interface CouncilVerificationSnapshot {
+  id: string;
 
+  buildStatus: "PASS" | "FAIL" | "UNKNOWN";
 
-    id: string;
+  architectureStatus: "PASS" | "FAIL" | "UNKNOWN";
 
+  cycles: number;
 
-    buildStatus:
-        "PASS"
-        |
-        "FAIL"
-        |
-        "UNKNOWN";
+  violations: number;
 
+  source: string;
 
-
-    architectureStatus:
-        "PASS"
-        |
-        "FAIL"
-        |
-        "UNKNOWN";
-
-
-
-    cycles:
-        number;
-
-
-
-    violations:
-        number;
-
-
-
-    source:
-        string;
-
-
-
-    timestamp:
-        number;
-
-
+  timestamp: number;
 }

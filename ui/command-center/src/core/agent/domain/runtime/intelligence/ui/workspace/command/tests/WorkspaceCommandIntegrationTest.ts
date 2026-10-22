@@ -14,132 +14,50 @@
  * Workspace Boundary
  */
 
+import { WorkspaceCommandProvider } from "../WorkspaceCommandProvider";
 
-import {
-    WorkspaceCommandProvider
-}
-from "../WorkspaceCommandProvider";
+const provider = new WorkspaceCommandProvider();
 
+const command = provider.create({
+  commandType: "inspect",
 
+  payload: {
+    target: "unified-intelligence-panel",
 
-const provider =
-    new WorkspaceCommandProvider();
+    scope: "workspace",
+  },
+});
 
-
-
-const command =
-    provider.create({
-
-        commandType:
-            "inspect",
-
-
-        payload:
-            {
-
-                target:
-                    "unified-intelligence-panel",
-
-                scope:
-                    "workspace"
-
-            }
-
-    });
-
-
-
-if (
-    command.commandType !==
-    "inspect"
-) {
-
-    throw new Error(
-        "Command type propagation failed"
-    );
-
+if (command.commandType !== "inspect") {
+  throw new Error("Command type propagation failed");
 }
 
-
-
-if (
-    command.source !==
-    "founder-command-center"
-) {
-
-    throw new Error(
-        "Founder source boundary failed"
-    );
-
+if (command.source !== "founder-command-center") {
+  throw new Error("Founder source boundary failed");
 }
 
-
-
-if (
-    command.target !==
-    "intelligence-workspace"
-) {
-
-    throw new Error(
-        "Workspace target boundary failed"
-    );
-
+if (command.target !== "intelligence-workspace") {
+  throw new Error("Workspace target boundary failed");
 }
 
-
-
-if (
-    command.governanceRequired !==
-    true
-) {
-
-    throw new Error(
-        "Governance preservation failed"
-    );
-
+if (command.governanceRequired !== true) {
+  throw new Error("Governance preservation failed");
 }
 
-
-
-if (
-    command.payload.target !==
-    "unified-intelligence-panel"
-) {
-
-    throw new Error(
-        "Payload integrity failed"
-    );
-
+if (command.payload.target !== "unified-intelligence-panel") {
+  throw new Error("Payload integrity failed");
 }
 
+console.log("WorkspaceCommandIntegrationTest PASS", {
+  commandId: command.commandId,
 
+  commandType: command.commandType,
 
-console.log(
-    "WorkspaceCommandIntegrationTest PASS",
-    {
+  source: command.source,
 
-        commandId:
-            command.commandId,
+  target: command.target,
 
+  governanceRequired: command.governanceRequired,
 
-        commandType:
-            command.commandType,
-
-
-        source:
-            command.source,
-
-
-        target:
-            command.target,
-
-
-        governanceRequired:
-            command.governanceRequired,
-
-
-        payload:
-            command.payload
-
-    }
-);
+  payload: command.payload,
+});

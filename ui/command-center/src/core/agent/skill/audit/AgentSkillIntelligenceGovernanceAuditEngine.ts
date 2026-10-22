@@ -12,60 +12,34 @@
  * - policy mutation
  */
 
-
-import type {
-    AgentSkillIntelligenceGovernanceAuditContract
-} from "./AgentSkillIntelligenceGovernanceAuditContract";
-
-
+import type { AgentSkillIntelligenceGovernanceAuditContract } from "./AgentSkillIntelligenceGovernanceAuditContract";
 
 export class AgentSkillIntelligenceGovernanceAuditEngine {
+  audit(
+    contract: AgentSkillIntelligenceGovernanceAuditContract,
+  ): AgentSkillIntelligenceGovernanceAuditContract {
+    const evidenceComplete =
+      contract.evidenceCoverage.totalEvidence > 0 &&
+      contract.evidenceCoverage.covered ===
+        contract.evidenceCoverage.totalEvidence;
 
+    const governanceComplete = contract.governanceCompleteness >= 0.8;
 
-    audit(
-        contract:
-            AgentSkillIntelligenceGovernanceAuditContract
+    return {
+      ...contract,
 
-    ):
-        AgentSkillIntelligenceGovernanceAuditContract {
+      status:
+        contract.constitutionalCompliance.aligned &&
+        evidenceComplete &&
+        governanceComplete
+          ? "PASSED"
+          : "WARNING",
 
+      observation: {
+        summary: "Agent Skill governance audit completed.",
 
-        const evidenceComplete =
-            contract.evidenceCoverage.totalEvidence > 0
-            &&
-            contract.evidenceCoverage.covered
-                === contract.evidenceCoverage.totalEvidence;
-
-
-        const governanceComplete =
-            contract.governanceCompleteness >= 0.8;
-
-
-        return {
-
-            ...contract,
-
-
-            status:
-                contract.constitutionalCompliance.aligned
-                &&
-                evidenceComplete
-                &&
-                governanceComplete
-
-                    ? "PASSED"
-
-                    : "WARNING",
-
-
-            observation: {
-
-                summary:
-                    "Agent Skill governance audit completed.",
-
-                generatedAt:
-                    Date.now()
-            }
-        };
-    }
+        generatedAt: Date.now(),
+      },
+    };
+  }
 }

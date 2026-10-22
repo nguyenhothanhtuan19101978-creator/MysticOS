@@ -1,37 +1,19 @@
-﻿import type {
-  BicanhConsultationResponse,
-} from "../BicanhConsultationContract";
+﻿import type { BicanhConsultationResponse } from "../BicanhConsultationContract";
 
-import {
-  CouncilConsultationHistoryStore,
-} from "./CouncilConsultationHistoryStore";
+import { CouncilConsultationHistoryStore } from "./CouncilConsultationHistoryStore";
 
 export class CouncilConsultationHistoryRuntime {
-  private readonly store:
-    CouncilConsultationHistoryStore;
+  private readonly store: CouncilConsultationHistoryStore;
 
-  constructor(
-    store?: CouncilConsultationHistoryStore,
-  ) {
-    this.store =
-      store ??
-      new CouncilConsultationHistoryStore();
+  constructor(store?: CouncilConsultationHistoryStore) {
+    this.store = store ?? new CouncilConsultationHistoryStore();
   }
 
-  record(
-    requester: string,
-    consultation: BicanhConsultationResponse,
-  ) {
-    return this.store.record(
-      requester,
-      consultation,
-    );
+  record(requester: string, consultation: BicanhConsultationResponse) {
+    return this.store.record(requester, consultation);
   }
 
-  history(
-    requester?: string,
-    limit?: number,
-  ) {
+  history(requester?: string, limit?: number) {
     return this.store.query({
       requester,
       limit,

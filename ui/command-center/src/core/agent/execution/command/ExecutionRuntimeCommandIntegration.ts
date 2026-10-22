@@ -11,21 +11,15 @@ import type {
   ExecutionRuntimeCommandResult,
 } from "./ExecutionRuntimeCommandContract";
 
-import {
-  ExecutionRuntimeCommandFactory,
-} from "./ExecutionRuntimeCommandFactory";
+import { ExecutionRuntimeCommandFactory } from "./ExecutionRuntimeCommandFactory";
 
-import {
-  ExecutionRuntimeCommandProvider,
-} from "./ExecutionRuntimeCommandProvider";
-
+import { ExecutionRuntimeCommandProvider } from "./ExecutionRuntimeCommandProvider";
 
 export class ExecutionRuntimeCommandIntegration {
   private readonly provider: ExecutionRuntimeCommandProvider;
 
   constructor() {
-    this.provider =
-      ExecutionRuntimeCommandFactory.create();
+    this.provider = ExecutionRuntimeCommandFactory.create();
   }
 
   async execute(

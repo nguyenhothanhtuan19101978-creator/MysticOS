@@ -4,40 +4,16 @@
  * Founder Spatial View Contract
  */
 
-
 export interface FounderSpatialViewContract {
+  viewId: string;
 
+  founderId: string;
 
-    viewId:
-        string;
+  commandCenterId: string;
 
+  cameraId: string;
 
+  focusMode: "overview" | "inspect";
 
-    founderId:
-        string;
-
-
-
-    commandCenterId:
-        string;
-
-
-
-    cameraId:
-        string;
-
-
-
-    focusMode:
-        "overview"
-        |
-        "inspect";
-
-
-
-    state:
-        "active"
-        |
-        "inactive";
-
+  state: "active" | "inactive";
 }

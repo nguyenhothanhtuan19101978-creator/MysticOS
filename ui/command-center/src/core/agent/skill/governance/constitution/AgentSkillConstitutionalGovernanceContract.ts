@@ -13,57 +13,42 @@
  * - runtime control
  */
 
-
-export type ConstitutionalAlignmentState =
-    | "ALIGNED"
-    | "WARNING"
-    | "VIOLATION";
-
-
+export type ConstitutionalAlignmentState = "ALIGNED" | "WARNING" | "VIOLATION";
 
 export interface AgentSkillConstitutionalGovernanceContract {
+  /**
+   * Skill identifier
+   */
+  skillId: string;
 
+  /**
+   * Constitution alignment state
+   */
+  alignment: ConstitutionalAlignmentState;
 
-    /**
-     * Skill identifier
-     */
-    skillId: string;
+  /**
+   * Governance authority boundary
+   */
+  authorityBoundary: {
+    canObserve: boolean;
 
+    canRecommend: boolean;
 
-    /**
-     * Constitution alignment state
-     */
-    alignment:
-        ConstitutionalAlignmentState;
+    canExecute: boolean;
+  };
 
+  /**
+   * Immutable constitution reference
+   */
+  constitutionReference: string;
 
-    /**
-     * Governance authority boundary
-     */
-    authorityBoundary: {
+  /**
+   * Evidence references
+   */
+  evidenceIds: string[];
 
-        canObserve: boolean;
-
-        canRecommend: boolean;
-
-        canExecute: boolean;
-    };
-
-
-    /**
-     * Immutable constitution reference
-     */
-    constitutionReference: string;
-
-
-    /**
-     * Evidence references
-     */
-    evidenceIds: string[];
-
-
-    /**
-     * Creation timestamp
-     */
-    timestamp: number;
+  /**
+   * Creation timestamp
+   */
+  timestamp: number;
 }

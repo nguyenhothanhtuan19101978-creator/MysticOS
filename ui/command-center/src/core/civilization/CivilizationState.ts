@@ -1,28 +1,17 @@
 // src/core/civilization/CivilizationState.ts
 
-
 export interface CivilizationState {
+  id: string;
 
+  name: string;
 
-    id:string;
+  level: number;
 
+  population: number;
 
-    name:string;
+  knowledge: number;
 
+  stability: number;
 
-    level:number;
-
-
-    population:number;
-
-
-    knowledge:number;
-
-
-    stability:number;
-
-
-    timestamp:number;
-
-
+  timestamp: number;
 }

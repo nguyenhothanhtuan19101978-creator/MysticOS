@@ -12,103 +12,56 @@
  * - runtime mutation
  */
 
+import type { AgentSkill } from "../../../AgentSkill";
 
-import type {
-    AgentSkill
-} from "../../../AgentSkill";
+import type { MarketplaceGovernanceRequest } from "../MarketplaceGovernanceGate";
 
-import type {
-    MarketplaceGovernanceRequest
-} from "../MarketplaceGovernanceGate";
+import { MarketplaceGovernanceGateEngine } from "../MarketplaceGovernanceGateEngine";
 
-import {
-    MarketplaceGovernanceGateEngine
-} from "../MarketplaceGovernanceGateEngine";
-
-import type {
-    MarketplaceGovernanceEvidence
-} from "../evidence/MarketplaceGovernanceEvidence";
-
-
+import type { MarketplaceGovernanceEvidence } from "../evidence/MarketplaceGovernanceEvidence";
 
 export class MarketplaceGovernanceAdapter {
+  private readonly engine: MarketplaceGovernanceGateEngine;
 
+  constructor(engine: MarketplaceGovernanceGateEngine) {
+    this.engine = engine;
+  }
 
-    private readonly engine:
-        MarketplaceGovernanceGateEngine;
+  evaluate(
+    request: MarketplaceGovernanceRequest,
 
+    skill: AgentSkill,
+  ): {
+    decision: string;
+    evidence: MarketplaceGovernanceEvidence;
+  } {
+    const gate = this.engine.evaluate(request, skill);
 
+    const evidence: MarketplaceGovernanceEvidence = {
+      evidenceId: crypto.randomUUID(),
 
-    constructor(
-        engine:
-            MarketplaceGovernanceGateEngine
-    ) {
+      type:
+        gate.decision === "ALLOWED"
+          ? "ACCESS_ALLOWED"
+          : gate.decision === "DENIED"
+            ? "ACCESS_DENIED"
+            : "ACCESS_REVIEW_REQUIRED",
 
-        this.engine =
-            engine;
-    }
+      evaluationId: gate.evaluationId,
 
+      skillId: skill.skillId,
 
+      decision: gate.decision,
 
-    evaluate(
-        request:
-            MarketplaceGovernanceRequest,
+      reason: gate.reason,
 
-        skill:
-            AgentSkill
-    ):
-        {
-            decision: string;
-            evidence: MarketplaceGovernanceEvidence;
-        } {
+      timestamp: Date.now(),
+    };
 
+    return {
+      decision: gate.decision,
 
-        const gate =
-            this.engine.evaluate(
-                request,
-                skill
-            );
-
-
-
-        const evidence:
-            MarketplaceGovernanceEvidence =
-        {
-
-            evidenceId:
-                crypto.randomUUID(),
-
-            type:
-                gate.decision === "ALLOWED"
-                    ? "ACCESS_ALLOWED"
-                    : gate.decision === "DENIED"
-                        ? "ACCESS_DENIED"
-                        : "ACCESS_REVIEW_REQUIRED",
-
-            evaluationId:
-                gate.evaluationId,
-
-            skillId:
-                skill.skillId,
-
-            decision:
-                gate.decision,
-
-            reason:
-                gate.reason,
-
-            timestamp:
-                Date.now()
-        };
-
-
-
-        return {
-
-            decision:
-                gate.decision,
-
-            evidence
-        };
-    }
+      evidence,
+    };
+  }
 }

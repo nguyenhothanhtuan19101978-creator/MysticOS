@@ -12,28 +12,14 @@
  * - runtime control
  */
 
+import type { AgentSkillIntelligenceLivingWorldContract } from "./AgentSkillIntelligenceLivingWorldContract";
 
-import type {
-    AgentSkillIntelligenceLivingWorldContract
-} from "./AgentSkillIntelligenceLivingWorldContract";
-
-import type {
-    AgentSkillIntelligenceLivingWorldEvidenceSurface
-} from "./evidence/AgentSkillIntelligenceLivingWorldEvidenceSurface";
-
-
+import type { AgentSkillIntelligenceLivingWorldEvidenceSurface } from "./evidence/AgentSkillIntelligenceLivingWorldEvidenceSurface";
 
 export interface AgentSkillIntelligenceLivingWorldSurface {
+  livingWorld: AgentSkillIntelligenceLivingWorldContract;
 
+  evidence: AgentSkillIntelligenceLivingWorldEvidenceSurface;
 
-    livingWorld:
-        AgentSkillIntelligenceLivingWorldContract;
-
-
-    evidence:
-        AgentSkillIntelligenceLivingWorldEvidenceSurface;
-
-
-    observedAt:
-        number;
+  observedAt: number;
 }

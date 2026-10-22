@@ -1,38 +1,15 @@
 export interface ConstitutionOutcomeObservation {
+  entityId: string;
 
+  planId: string;
 
-    entityId:
+  expectedOutcome: string;
 
-        string;
+  observedOutcome: string;
 
+  evidence: string[];
 
-    planId:
+  confidence: number;
 
-        string;
-
-
-    expectedOutcome:
-
-        string;
-
-
-    observedOutcome:
-
-        string;
-
-
-    evidence:
-
-        string[];
-
-
-    confidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

@@ -1,88 +1,49 @@
-import {
-  queryBus,
-} from "../../../communication";
+import { queryBus } from "../../../communication";
 
+import type { CouncilBicanhEvidenceDecisionContext } from "./CouncilBicanhEvidenceDecisionContextContract";
 
-import type {
-  CouncilBicanhEvidenceDecisionContext,
-} from "./CouncilBicanhEvidenceDecisionContextContract";
-
-
-import type {
-  CouncilBicanhEvidenceDecisionContextProvenance,
-} from "./CouncilBicanhEvidenceDecisionContextProvenanceContract";
-import type {
-  SecurityContext,
-} from "../../../security/context/SecurityContextTypes";
+import type { CouncilBicanhEvidenceDecisionContextProvenance } from "./CouncilBicanhEvidenceDecisionContextProvenanceContract";
+import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
 
 export interface CouncilBicanhEvidenceDecisionContextProvenanceRequest {
+  readonly requester: string;
 
-  readonly requester:
-    string;
+  readonly checkpoint: string;
 
-  readonly checkpoint:
-    string;
-
-  readonly question:
-    string;
-    readonly resource?:
-    string;
-  readonly securityContext:
-    SecurityContext;
-
+  readonly question: string;
+  readonly resource?: string;
+  readonly securityContext: SecurityContext;
 }
 
-
 export class CouncilBicanhEvidenceDecisionContextProvenanceInvocation {
-
-
   async invoke(
-    request:
-      CouncilBicanhEvidenceDecisionContextProvenanceRequest,
-  ):
-    Promise<CouncilBicanhEvidenceDecisionContextProvenance> {
-
-
-        const context =
+    request: CouncilBicanhEvidenceDecisionContextProvenanceRequest,
+  ): Promise<CouncilBicanhEvidenceDecisionContextProvenance> {
+    const context =
       await queryBus.executeAsync<CouncilBicanhEvidenceDecisionContext>({
-        name:
-          "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
+        name: "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
 
         payload: {
+          requester: request.requester,
 
-          requester:
-            request.requester,
+          checkpoint: request.checkpoint,
+          resource: request.resource,
+          question: request.question,
 
-          checkpoint:
-            request.checkpoint,
-                    resource:
-            request.resource,
-          question:
-            request.question,
-
-          securityContext:
-            request.securityContext,
-
+          securityContext: request.securityContext,
         },
-
       });
 
-
     if (context === null) {
-
       throw new Error(
         "Council Evidence Decision Context Provenance requires Decision Context",
       );
-
     }
-
 
     const dashboardAvailable =
       context.dashboardSnapshot !== null &&
       context.dashboardSnapshot !== undefined;
-        const resource =
-      context.resource ??
-      request.resource;
+    const resource = context.resource ?? request.resource;
 
     if (!resource) {
       throw new Error(
@@ -91,7 +52,6 @@ export class CouncilBicanhEvidenceDecisionContextProvenanceInvocation {
     }
 
     const sources = [
-
       "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
 
       "GET_EVIDENCE_BUNDLE",
@@ -107,66 +67,37 @@ export class CouncilBicanhEvidenceDecisionContextProvenanceInvocation {
       "GET_FILE_EVIDENCE",
 
       "GET_DASHBOARD_SNAPSHOT",
-
     ];
 
-
     return {
+      kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT_PROVENANCE",
 
-      kind:
-        "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT_PROVENANCE",
+      checkpoint: context.checkpoint,
+      resource,
 
+      contextKind: context.kind,
 
-      checkpoint:
-        context.checkpoint,
-            resource,
+      assessment: context.assessment,
 
-      contextKind:
-        context.kind,
+      severity: context.severity,
 
-
-      assessment:
-        context.assessment,
-
-
-      severity:
-        context.severity,
-
-
-      decisionReady:
-        context.decisionReady,
-
+      decisionReady: context.decisionReady,
 
       evidence: {
+        content: true,
 
-        content:
-          true,
+        runtime: true,
 
-        runtime:
-          true,
+        manifest: true,
 
-        manifest:
-          true,
+        file: Boolean(context.fileEvidenceContent),
 
-        file:
-          Boolean(
-            context.fileEvidenceContent,
-          ),
-
-        dashboard:
-          dashboardAvailable,
-
+        dashboard: dashboardAvailable,
       },
-
 
       sources,
 
-
-      createdAt:
-        new Date().toISOString(),
-
+      createdAt: new Date().toISOString(),
     };
-
   }
-
 }

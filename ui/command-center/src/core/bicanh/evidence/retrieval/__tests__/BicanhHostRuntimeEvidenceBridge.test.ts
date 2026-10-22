@@ -1,50 +1,21 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { DefaultBicanhHostRuntimeEvidenceBridge } from "../BicanhHostRuntimeEvidenceBridge.js";
 
-import {
-  DefaultBicanhHostRuntimeEvidenceBridge,
-} from "../BicanhHostRuntimeEvidenceBridge.js";
+describe("MCK-BI-CANH-EVIDENCE-RETRIEVAL-006", () => {
+  it("creates host runtime evidence bridge", async () => {
+    const bridge = new DefaultBicanhHostRuntimeEvidenceBridge();
 
+    const result = await bridge.readFile({
+      path: "src/App.tsx",
+    });
 
-describe(
-  "MCK-BI-CANH-EVIDENCE-RETRIEVAL-006",
-  () => {
+    expect(result).toBeTruthy();
 
-    it(
-      "creates host runtime evidence bridge",
-      async () => {
+    expect(result.resource).toBe("src/App.tsx");
 
-        const bridge =
-          new DefaultBicanhHostRuntimeEvidenceBridge();
+    expect(result).toHaveProperty("available");
 
-
-        const result =
-          await bridge.readFile({
-            path:
-              "src/App.tsx",
-          });
-
-
-        expect(result).toBeTruthy();
-
-        expect(result.resource).toBe(
-          "src/App.tsx",
-        );
-
-        expect(result).toHaveProperty(
-          "available",
-        );
-
-        expect(result).toHaveProperty(
-          "capturedAt",
-        );
-
-      },
-    );
-
-  },
-);
+    expect(result).toHaveProperty("capturedAt");
+  });
+});

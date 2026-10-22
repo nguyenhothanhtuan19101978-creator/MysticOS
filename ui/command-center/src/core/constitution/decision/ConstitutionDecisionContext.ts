@@ -1,11 +1,11 @@
 export interface ConstitutionDecisionContext {
-    intent: string;
+  intent: string;
 
-    requester: string;
+  requester: string;
 
-    domain: string;
+  domain: string;
 
-    requestedAction: string;
+  requestedAction: string;
 
-    evidence?: unknown;
+  evidence?: unknown;
 }

@@ -1,61 +1,31 @@
-﻿import {
- sceneComponentRegistry
-} from "../core/runtime/SceneComponentRegistry";
-import KnowledgeGalaxyScene
-from "../scenes/KnowledgeGalaxyScene";
-import LegacyLibraryScene
-from "../scenes/LegacyLibraryScene";
+﻿import { sceneComponentRegistry } from "../core/runtime/SceneComponentRegistry";
+import KnowledgeGalaxyScene from "../scenes/KnowledgeGalaxyScene";
+import LegacyLibraryScene from "../scenes/LegacyLibraryScene";
 
+import SimulationScene from "../scenes/SimulationScene";
 
-import SimulationScene
-from "../scenes/SimulationScene";
+import IntelligenceCenterScene from "../scenes/IntelligenceCenterScene";
 
+import AICouncilScene from "../scenes/AICouncilScene";
 
-import IntelligenceCenterScene
-from "../scenes/IntelligenceCenterScene";
+import CommandCenterScene from "../scenes/CommandCenterScene";
 
-import AICouncilScene
-from "../scenes/AICouncilScene";
+sceneComponentRegistry.register("KnowledgeGalaxyScene", KnowledgeGalaxyScene);
 
-import CommandCenterScene
-from "../scenes/CommandCenterScene";
+sceneComponentRegistry.register("LegacyLibraryScene", LegacyLibraryScene);
+
+sceneComponentRegistry.register("SimulationScene", SimulationScene);
 
 sceneComponentRegistry.register(
- "KnowledgeGalaxyScene",
- KnowledgeGalaxyScene
+  "IntelligenceCenterScene",
+  IntelligenceCenterScene,
 );
+sceneComponentRegistry.register("AICouncilScene", AICouncilScene);
 
-sceneComponentRegistry.register(
- "LegacyLibraryScene",
- LegacyLibraryScene
-);
+export function registerSceneComponents() {
+  sceneComponentRegistry.register(
+    "CommandCenterScene",
 
-
-sceneComponentRegistry.register(
- "SimulationScene",
- SimulationScene
-);
-
-
-sceneComponentRegistry.register(
- "IntelligenceCenterScene",
- IntelligenceCenterScene
-);
-sceneComponentRegistry.register(
- "AICouncilScene",
- AICouncilScene
-);
-
-export function registerSceneComponents(){
-
-
- sceneComponentRegistry.register(
-
-  "CommandCenterScene",
-
-  CommandCenterScene
-
- );
-
-
+    CommandCenterScene,
+  );
 }

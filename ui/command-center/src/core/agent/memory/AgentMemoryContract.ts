@@ -13,48 +13,29 @@
  * - memory governance decisions
  */
 
-
-import type {
-    AgentIdentityContract
-} from "../AgentIdentityContract";
-
-
+import type { AgentIdentityContract } from "../AgentIdentityContract";
 
 export type AgentMemoryScope =
-    | "IDENTITY"
-    | "EXPERIENCE"
-    | "KNOWLEDGE"
-    | "OBSERVATION";
-
-
+  "IDENTITY" | "EXPERIENCE" | "KNOWLEDGE" | "OBSERVATION";
 
 export interface AgentMemoryContract {
+  /**
+   * Owner agent identity
+   */
+  readonly agent: AgentIdentityContract;
 
+  /**
+   * Memory scope classification
+   */
+  readonly scope: AgentMemoryScope;
 
-    /**
-     * Owner agent identity
-     */
-    readonly agent: AgentIdentityContract;
+  /**
+   * Memory contract version
+   */
+  readonly version: string;
 
-
-
-    /**
-     * Memory scope classification
-     */
-    readonly scope: AgentMemoryScope;
-
-
-
-    /**
-     * Memory contract version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Contract creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Contract creation timestamp
+   */
+  readonly createdAt: string;
 }

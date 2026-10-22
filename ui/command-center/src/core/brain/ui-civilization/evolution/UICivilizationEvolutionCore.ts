@@ -1,62 +1,25 @@
-import {
-EvolutionCycleManager
-}
-from "./EvolutionCycleManager";
+import { EvolutionCycleManager } from "./EvolutionCycleManager";
 
+import { CivilizationStateAnalyzer } from "./CivilizationStateAnalyzer";
 
-import {
-CivilizationStateAnalyzer
-}
-from "./CivilizationStateAnalyzer";
-
-
-import {
-EvolutionDecisionEngine
-}
-from "./EvolutionDecisionEngine";
-
+import { EvolutionDecisionEngine } from "./EvolutionDecisionEngine";
 
 export class UICivilizationEvolutionCore {
+  cycle = new EvolutionCycleManager();
 
+  state = new CivilizationStateAnalyzer();
 
-cycle =
-new EvolutionCycleManager();
+  decision = new EvolutionDecisionEngine();
 
+  evolve(trigger: string) {
+    const cycle = this.cycle.createCycle(trigger);
 
-state =
-new CivilizationStateAnalyzer();
+    return {
+      cycle,
 
+      state: this.state.analyze(),
 
-decision =
-new EvolutionDecisionEngine();
-
-
-
-evolve(trigger:string){
-
-
-const cycle =
-this.cycle.createCycle(trigger);
-
-
-return {
-
-
-cycle,
-
-
-state:
-this.state.analyze(),
-
-
-decision:
-this.decision.decide(cycle)
-
-
-};
-
-
-}
-
-
+      decision: this.decision.decide(cycle),
+    };
+  }
 }

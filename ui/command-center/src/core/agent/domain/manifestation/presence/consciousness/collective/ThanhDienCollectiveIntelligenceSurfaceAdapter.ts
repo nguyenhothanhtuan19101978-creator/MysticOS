@@ -8,77 +8,39 @@
  * resonance into surface contract.
  */
 
-
-import type {
-    ThanhDienCollectiveIntelligenceResonanceState
-}
-from "./ThanhDienCollectiveIntelligenceResonanceState";
-
+import type { ThanhDienCollectiveIntelligenceResonanceState } from "./ThanhDienCollectiveIntelligenceResonanceState";
 
 export interface ThanhDienCollectiveIntelligenceSurfaceBinding {
+  readonly identityId: string;
 
+  readonly intelligenceDomain: string;
 
-    readonly identityId:string;
+  readonly resonanceLevel: number;
 
+  readonly active: boolean;
 
-    readonly intelligenceDomain:string;
+  readonly nodeCount: number;
 
-
-    readonly resonanceLevel:number;
-
-
-    readonly active:boolean;
-
-
-    readonly nodeCount:number;
-
-
-    readonly evidenceReferences:
-        readonly string[];
-
+  readonly evidenceReferences: readonly string[];
 }
 
+export function bindThanhDienCollectiveIntelligenceSurface(
+  state: ThanhDienCollectiveIntelligenceResonanceState,
+): ThanhDienCollectiveIntelligenceSurfaceBinding {
+  return {
+    identityId: state.identityId,
 
+    intelligenceDomain: state.intelligenceDomain,
 
-export function
-bindThanhDienCollectiveIntelligenceSurface(
+    resonanceLevel: state.resonanceLevel,
 
-    state:
-    ThanhDienCollectiveIntelligenceResonanceState
+    active: state.intelligenceNodes.length > 0,
 
-):
-ThanhDienCollectiveIntelligenceSurfaceBinding {
+    nodeCount: state.intelligenceNodes.length,
 
-
-    return {
-
-
-        identityId:
-            state.identityId,
-
-
-        intelligenceDomain:
-            state.intelligenceDomain,
-
-
-        resonanceLevel:
-            state.resonanceLevel,
-
-
-        active:
-            state.intelligenceNodes.length > 0,
-
-
-        nodeCount:
-            state.intelligenceNodes.length,
-
-
-        evidenceReferences:
-        [
-            ...state.evidenceReferences,
-            "collective-intelligence-surface-binding"
-        ]
-
-    };
-
+    evidenceReferences: [
+      ...state.evidenceReferences,
+      "collective-intelligence-surface-binding",
+    ],
+  };
 }

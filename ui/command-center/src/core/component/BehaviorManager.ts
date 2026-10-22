@@ -1,82 +1,23 @@
-import type {
-
-    Behavior
-
-}
-
-from "./Behavior";
-
-
-
-
+import type { Behavior } from "./Behavior";
 
 class BehaviorManager {
+  private behaviors: Map<string, Behavior> = new Map();
 
-
-
-private behaviors:
-
-Map<string,Behavior>
-
-=
-new Map();
-
-
-
-
-
-register(
-
-    behavior:Behavior
-
-){
-
-
+  register(behavior: Behavior) {
     this.behaviors.set(
+      behavior.id,
 
-        behavior.id,
-
-        behavior
-
+      behavior,
     );
+  }
 
+  execute(id: string) {
+    const behavior = this.behaviors.get(id);
 
-}
-
-
-
-
-
-execute(
-
-    id:string
-
-){
-
-
-    const behavior =
-
-    this.behaviors.get(
-        id
-    );
-
-
-
-    if(behavior){
-
-        behavior.execute();
-
+    if (behavior) {
+      behavior.execute();
     }
-
-
+  }
 }
 
-
-
-}
-
-
-
-export const behaviorManager =
-
-new BehaviorManager();
+export const behaviorManager = new BehaviorManager();

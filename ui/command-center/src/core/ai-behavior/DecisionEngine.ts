@@ -1,52 +1,13 @@
 // src/core/ai-behavior/DecisionEngine.ts
 
-
-import type {
-
-    BehaviorModel
-
-}
-
-from "./BehaviorModel";
-
-
-
-
+import type { BehaviorModel } from "./BehaviorModel";
 
 export class DecisionEngine {
-
-
-
-select(
-
-    behaviors:BehaviorModel[]
-
-){
-
-
-
+  select(behaviors: BehaviorModel[]) {
     return behaviors
 
-        .filter(
+      .filter((b) => b.enabled)
 
-            b => b.enabled
-
-        )
-
-        .sort(
-
-            (a,b)=>
-
-            b.priority -
-
-            a.priority
-
-        )[0];
-
-
-
-}
-
-
-
+      .sort((a, b) => b.priority - a.priority)[0];
+  }
 }

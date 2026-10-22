@@ -1,24 +1,13 @@
 export interface EvolutionValidation {
+  proposalId: string;
 
+  approved: boolean;
 
-    proposalId:string;
+  risk: number;
 
+  impact: number;
 
-    approved:boolean;
+  reason: string;
 
-
-    risk:number;
-
-
-    impact:number;
-
-
-    reason:string;
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

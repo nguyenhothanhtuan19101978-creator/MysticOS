@@ -13,49 +13,32 @@
  * - mutation logic
  */
 
-import type {
-    AgentExecutionRuntimeCoordinatorContract
-} from "../AgentExecutionRuntimeCoordinatorContract";
-
+import type { AgentExecutionRuntimeCoordinatorContract } from "../AgentExecutionRuntimeCoordinatorContract";
 
 export interface AgentExecutionRuntimeCoordinatorIntelligenceContract {
+  /**
+   * Coordinator reference
+   */
+  readonly coordinator: AgentExecutionRuntimeCoordinatorContract;
 
-    /**
-     * Coordinator reference
-     */
-    readonly coordinator:
-        AgentExecutionRuntimeCoordinatorContract;
+  /**
+   * Intelligence observation identifier
+   */
+  readonly observationId: string;
 
+  /**
+   * Runtime confidence level
+   */
+  readonly confidence: AgentExecutionRuntimeCoordinatorIntelligenceConfidence;
 
-    /**
-     * Intelligence observation identifier
-     */
-    readonly observationId: string;
-
-
-    /**
-     * Runtime confidence level
-     */
-    readonly confidence:
-        AgentExecutionRuntimeCoordinatorIntelligenceConfidence;
-
-
-    /**
-     * Intelligence observation state
-     */
-    readonly state:
-        AgentExecutionRuntimeCoordinatorIntelligenceState;
+  /**
+   * Intelligence observation state
+   */
+  readonly state: AgentExecutionRuntimeCoordinatorIntelligenceState;
 }
 
-
 export type AgentExecutionRuntimeCoordinatorIntelligenceConfidence =
-    | "LOW"
-    | "MEDIUM"
-    | "HIGH";
-
+  "LOW" | "MEDIUM" | "HIGH";
 
 export type AgentExecutionRuntimeCoordinatorIntelligenceState =
-    | "OBSERVING"
-    | "ANALYZED"
-    | "ALIGNED"
-    | "BLOCKED";
+  "OBSERVING" | "ANALYZED" | "ALIGNED" | "BLOCKED";

@@ -1,102 +1,25 @@
-import type {
-
-    AgentEntity
-
-}
-
-from "./AgentEntity";
-
-
-
-
+import type { AgentEntity } from "./AgentEntity";
 
 export class AgentRegistry {
+  private agents: Map<string, AgentEntity> = new Map();
 
-
-
-private agents:
-
-Map<string,AgentEntity>
-
-=
-
-new Map();
-
-
-
-
-
-register(
-
-    entity:AgentEntity
-
-){
-
-
+  register(entity: AgentEntity) {
     this.agents.set(
+      entity.id,
 
-        entity.id,
-
-        entity
-
+      entity,
     );
+  }
 
+  remove(id: string) {
+    this.agents.delete(id);
+  }
 
-}
+  get(id: string) {
+    return this.agents.get(id);
+  }
 
-
-
-
-
-remove(
-
-    id:string
-
-){
-
-
-    this.agents.delete(
-
-        id
-
-    );
-
-
-}
-
-
-
-
-
-get(
-
-    id:string
-
-){
-
-
-    return this.agents.get(
-
-        id
-
-    );
-
-}
-
-
-
-
-
-all(){
-
-    return [
-
-        ...this.agents.values()
-
-    ];
-
-}
-
-
-
+  all() {
+    return [...this.agents.values()];
+  }
 }

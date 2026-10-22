@@ -1,143 +1,59 @@
-import {
- decisionRegistry
-} from "./DecisionRegistry";
+import { decisionRegistry } from "./DecisionRegistry";
 
+import type { Decision } from "./Decision";
 
-import type {
- Decision
-} from "./Decision";
-
-
-import {
- reasoningEngine
-} from "../reasoning/ReasoningEngine";
-
-
+import { reasoningEngine } from "../reasoning/ReasoningEngine";
 
 class DecisionManager {
-
-
-
- create(
-  decision:Decision
- ){
-
-  decisionRegistry.register(
-   decision
-  );
-
- }
-
-
-
- updateResult(
-
-  id:string,
-
-  selected:string,
-
-  confidence:number,
-
-  reasoning:string
-
- ){
-
-
-  const decision =
-   decisionRegistry.get(
-    id
-   );
-
-
-
-  if(!decision){
-
-   return false;
-
+  create(decision: Decision) {
+    decisionRegistry.register(decision);
   }
 
+  updateResult(
+    id: string,
 
+    selected: string,
 
-  decision.selected =
-   selected;
+    confidence: number,
 
+    reasoning: string,
+  ) {
+    const decision = decisionRegistry.get(id);
 
-  decision.confidence =
-   confidence;
+    if (!decision) {
+      return false;
+    }
 
+    decision.selected = selected;
 
-  decision.reasoning =
-   reasoning;
+    decision.confidence = confidence;
 
+    decision.reasoning = reasoning;
 
-  decision.status =
-   "completed";
+    decision.status = "completed";
 
-
-  return true;
-
- }
-
-
-
- analyze(
-  id:string
- ){
-
-
-  const decision =
-   decisionRegistry.get(
-    id
-   );
-
-
-
-  if(!decision){
-
-   return null;
-
+    return true;
   }
 
+  analyze(id: string) {
+    const decision = decisionRegistry.get(id);
 
+    if (!decision) {
+      return null;
+    }
 
-  const scores =
-   reasoningEngine.analyze(
-    decision
-   );
+    const scores = reasoningEngine.analyze(decision);
 
+    const best = reasoningEngine.recommend(scores);
 
+    return {
+      scores,
 
-  const best =
-   reasoningEngine.recommend(
-    scores
-   );
+      recommendation: best.option,
 
-
-
-  return {
-
-
-   scores,
-
-
-   recommendation:
-    best.option,
-
-
-   confidence:
-    best.score
-
-
-  };
-
-
- }
-
-
-
+      confidence: best.score,
+    };
+  }
 }
 
-
-
-export const decisionManager =
- new DecisionManager();
+export const decisionManager = new DecisionManager();

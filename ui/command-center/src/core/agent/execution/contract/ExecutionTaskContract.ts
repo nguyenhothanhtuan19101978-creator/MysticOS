@@ -1,18 +1,13 @@
 export interface ExecutionTaskContract {
+  id: string;
 
-    id: string;
+  planId: string;
 
-    planId: string;
+  objective: string;
 
-    objective: string;
+  steps: string[];
 
-    steps: string[];
+  priority: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
-    priority:
-        "LOW" |
-        "MEDIUM" |
-        "HIGH" |
-        "CRITICAL";
-
-    createdAt: number;
+  createdAt: number;
 }

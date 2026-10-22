@@ -1,26 +1,9 @@
-import {
-UIPredictiveEngine
-}
-from "../prediction/UIPredictiveEngine";
-
+import { UIPredictiveEngine } from "../prediction/UIPredictiveEngine";
 
 export class PredictiveUIRuntime {
+  private engine = new UIPredictiveEngine();
 
-
-private engine =
-new UIPredictiveEngine();
-
-
-
-forecast(surface:string){
-
-
-return this.engine.predict(
-surface
-);
-
-
-}
-
-
+  forecast(surface: string) {
+    return this.engine.predict(surface);
+  }
 }

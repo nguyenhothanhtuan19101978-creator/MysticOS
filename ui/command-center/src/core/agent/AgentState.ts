@@ -1,30 +1,15 @@
 // src/core/agent/AgentState.ts
 
-
 export const AgentState = {
+  IDLE: "idle",
 
+  THINKING: "thinking",
 
-    IDLE: "idle",
+  ACTING: "acting",
 
+  LEARNING: "learning",
 
-    THINKING: "thinking",
-
-
-    ACTING: "acting",
-
-
-    LEARNING: "learning",
-
-
-    ERROR: "error"
-
-
+  ERROR: "error",
 } as const;
 
-
-
-
-
-export type AgentState =
-
-    typeof AgentState[keyof typeof AgentState];
+export type AgentState = (typeof AgentState)[keyof typeof AgentState];

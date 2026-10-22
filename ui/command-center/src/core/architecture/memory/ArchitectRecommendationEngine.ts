@@ -1,54 +1,27 @@
 export interface ArchitectRecommendation {
+  shouldAutomate: boolean;
 
-  shouldAutomate:
-    boolean;
-
-  recommendation:
-    string;
-
+  recommendation: string;
 }
 
-
-
 export class ArchitectRecommendationEngine {
+  analyzePattern(
+    repeatedCount: number,
 
+    process: string,
+  ): ArchitectRecommendation {
+    if (repeatedCount >= 3) {
+      return {
+        shouldAutomate: true,
 
- analyzePattern(
-  repeatedCount:
-   number,
+        recommendation: `Create automation guard for ${process}`,
+      };
+    }
 
-  process:
-   string,
+    return {
+      shouldAutomate: false,
 
- ):
- ArchitectRecommendation {
-
-
-  if(repeatedCount >= 3)
-  {
-
-   return {
-
-    shouldAutomate:true,
-
-    recommendation:
-      `Create automation guard for ${process}`,
-
-   };
-
+      recommendation: "Continue observation",
+    };
   }
-
-
-  return {
-
-   shouldAutomate:false,
-
-   recommendation:
-    "Continue observation",
-
-  };
-
-
- }
-
 }

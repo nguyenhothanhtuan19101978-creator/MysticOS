@@ -1,84 +1,33 @@
 export interface ConstitutionEvolutionCoordinatorRequest {
+  constitutionId: string;
 
+  sourceLearning: string;
 
-    constitutionId:
+  targetArea: string;
 
-        string;
+  confidence: number;
 
-
-    sourceLearning:
-
-        string;
-
-
-    targetArea:
-
-        string;
-
-
-    confidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }
 
-
-
 export interface ConstitutionEvolutionCoordinatorResult {
+  constitutionId: string;
 
+  proposalId: string;
 
-    constitutionId:
+  impactLevel: string;
 
-        string;
+  riskLevel: string;
 
+  evidenceLevel: string;
 
-    proposalId:
+  governanceEvidenceCreated: boolean;
 
-        string;
+  confidence: number;
 
+  maturityIndex: number;
 
-    impactLevel:
+  maturityStatus: string;
 
-        string;
-
-
-    riskLevel:
-
-        string;
-
-
-    evidenceLevel:
-
-        string;
-
-
-    governanceEvidenceCreated:
-
-        boolean;
-
-
-    confidence:
-
-        number;
-
-
-    maturityIndex:
-
-        number;
-
-
-    maturityStatus:
-
-        string;
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

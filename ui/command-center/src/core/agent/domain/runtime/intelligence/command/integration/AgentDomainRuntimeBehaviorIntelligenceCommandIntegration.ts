@@ -1,13 +1,5 @@
-import type {
-    AgentDomainRuntimeBehaviorIntelligenceCommandResult
-}
-from "../AgentDomainRuntimeBehaviorIntelligenceCommandResult";
-
+import type { AgentDomainRuntimeBehaviorIntelligenceCommandResult } from "../AgentDomainRuntimeBehaviorIntelligenceCommandResult";
 
 export interface AgentDomainRuntimeBehaviorIntelligenceCommandIntegration {
-
-
-    query():
-        AgentDomainRuntimeBehaviorIntelligenceCommandResult;
-
+  query(): AgentDomainRuntimeBehaviorIntelligenceCommandResult;
 }

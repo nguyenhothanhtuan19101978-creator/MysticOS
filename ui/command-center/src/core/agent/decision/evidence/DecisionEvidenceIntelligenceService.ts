@@ -1,13 +1,5 @@
-import type {
-    DecisionEvidenceIntelligenceContract
-} from "./DecisionEvidenceIntelligenceContract";
-
+import type { DecisionEvidenceIntelligenceContract } from "./DecisionEvidenceIntelligenceContract";
 
 export interface DecisionEvidenceIntelligenceService {
-
-
-    observeEvidence():
-        DecisionEvidenceIntelligenceContract;
-
-
+  observeEvidence(): DecisionEvidenceIntelligenceContract;
 }

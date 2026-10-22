@@ -1,6 +1,6 @@
 import type { AgentDecisionEvidence } from "../AgentDecisionEvidence";
 
 export interface DecisionGovernanceEvidenceSnapshot {
-    readonly evidence: AgentDecisionEvidence;
-    readonly capturedAt: string;
+  readonly evidence: AgentDecisionEvidence;
+  readonly capturedAt: string;
 }

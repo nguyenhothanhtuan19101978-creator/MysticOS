@@ -1,46 +1,22 @@
-import type {
-    WorkspaceCommandExecutionLearningContract
-}
-from "./WorkspaceCommandExecutionLearningContract";
-
-
+import type { WorkspaceCommandExecutionLearningContract } from "./WorkspaceCommandExecutionLearningContract";
 
 export class WorkspaceCommandExecutionLearningProvider {
+  learn(
+    commandId: string,
+    workspaceId: string,
+  ): WorkspaceCommandExecutionLearningContract {
+    return {
+      learningId: "workspace-learning-" + Date.now(),
 
+      commandId,
 
-    learn(
-        commandId: string,
-        workspaceId: string
-    ):
-        WorkspaceCommandExecutionLearningContract {
+      workspaceId,
 
+      executionPattern: "execution-observation",
 
-        return {
+      confidence: 0.99,
 
-            learningId:
-                "workspace-learning-" + Date.now(),
-
-
-            commandId,
-
-
-            workspaceId,
-
-
-            executionPattern:
-                "execution-observation",
-
-
-            confidence:
-                0.99,
-
-
-            learningState:
-                "learning"
-
-        };
-
-    }
-
-
+      learningState: "learning",
+    };
+  }
 }

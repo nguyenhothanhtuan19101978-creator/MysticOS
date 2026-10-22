@@ -1,74 +1,27 @@
-export type ConstitutionRiskLevel =
-
-    | "LOW"
-
-    | "MEDIUM"
-
-    | "HIGH";
-
-
+export type ConstitutionRiskLevel = "LOW" | "MEDIUM" | "HIGH";
 
 export interface ConstitutionRiskSignal {
+  signalId: string;
 
+  source: string;
 
-    signalId:
+  description: string;
 
-        string;
+  severity: ConstitutionRiskLevel;
 
-
-    source:
-
-        string;
-
-
-    description:
-
-        string;
-
-
-    severity:
-
-        ConstitutionRiskLevel;
-
-
-    timestamp:
-
-        number;
-
+  timestamp: number;
 }
 
-
-
 export interface ConstitutionViolationPrediction {
+  constitutionId: string;
 
+  riskLevel: ConstitutionRiskLevel;
 
-    constitutionId:
+  violationProbability: number;
 
-        string;
+  signals: ConstitutionRiskSignal[];
 
+  recommendation: string;
 
-    riskLevel:
-
-        ConstitutionRiskLevel;
-
-
-    violationProbability:
-
-        number;
-
-
-    signals:
-
-        ConstitutionRiskSignal[];
-
-
-    recommendation:
-
-        string;
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

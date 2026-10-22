@@ -1,10 +1,7 @@
-import type {
-  RealityProofVerificationHistoryIntegrityContinuityResult,
-} from "./RealityProofVerificationHistoryIntegrityContinuityContract.js";
+import type { RealityProofVerificationHistoryIntegrityContinuityResult } from "./RealityProofVerificationHistoryIntegrityContinuityContract.js";
 
 export interface RealityProofVerificationHistoryIntegrityEvidenceRecord {
-  readonly kind:
-    "REALITY_PROOF_VERIFICATION_HISTORY_INTEGRITY_EVIDENCE";
+  readonly kind: "REALITY_PROOF_VERIFICATION_HISTORY_INTEGRITY_EVIDENCE";
   readonly evidenceId: string;
   readonly createdAt: string;
   readonly historyLength: number;

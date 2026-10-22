@@ -1,15 +1,7 @@
 export interface Behavior {
+  id: string;
 
+  name: string;
 
-    id:string;
-
-
-    name:string;
-
-
-    execute():
-
-        void;
-
-
+  execute(): void;
 }

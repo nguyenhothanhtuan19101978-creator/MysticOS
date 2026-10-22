@@ -1,67 +1,42 @@
-import {
-  queryBus,
-} from "../../../communication";
+import { queryBus } from "../../../communication";
 
-import type {
-  EvidenceContentSnapshot,
-} from "../../evidence/content/EvidenceContentContract";
+import type { EvidenceContentSnapshot } from "../../evidence/content/EvidenceContentContract";
 
 import type {
   CouncilBicanhDashboardSnapshotRequest,
   CouncilBicanhDashboardSnapshotResponse,
 } from "./CouncilBicanhDashboardSnapshotContract";
 
-
 export class CouncilBicanhDashboardSnapshotInvocation {
-
   async invoke(
-  request:
-    CouncilBicanhDashboardSnapshotRequest,
-):
-  Promise<CouncilBicanhDashboardSnapshotResponse> {
+    request: CouncilBicanhDashboardSnapshotRequest,
+  ): Promise<CouncilBicanhDashboardSnapshotResponse> {
+    const snapshot = await queryBus.executeAsync<EvidenceContentSnapshot>({
+      name: "GET_DASHBOARD_SNAPSHOT",
 
-    const snapshot =
-  await queryBus.executeAsync<EvidenceContentSnapshot>({
-    name:
-      "GET_DASHBOARD_SNAPSHOT",
+      payload: {
+        requester: request.requester,
 
-    payload: {
-      requester:
-        request.requester,
-
-      securityContext:
-        request.securityContext,
-    },
-  });
-
+        securityContext: request.securityContext,
+      },
+    });
 
     if (snapshot === null) {
-
       throw new Error(
         "Council Dashboard Snapshot requires GET_DASHBOARD_SNAPSHOT",
       );
-
     }
 
-
     return {
+      source: "BICANH",
 
-      source:
-        "BICANH",
+      capability: "GET_DASHBOARD_SNAPSHOT",
 
-      capability:
-        "GET_DASHBOARD_SNAPSHOT",
-
-      available:
-        snapshot.elements.length > 0,
+      available: snapshot.elements.length > 0,
 
       snapshot,
 
-      retrievedAt:
-        new Date().toISOString(),
-
+      retrievedAt: new Date().toISOString(),
     };
-
   }
-
 }

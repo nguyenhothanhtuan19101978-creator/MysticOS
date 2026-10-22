@@ -3,17 +3,11 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import {
-  CouncilBicanhRealityInspectionInvocation,
-} from "../CouncilBicanhRealityInspectionInvocation";
+import { CouncilBicanhRealityInspectionInvocation } from "../CouncilBicanhRealityInspectionInvocation";
 
-import type {
-  CouncilRealityInspectionProvider,
-} from "../CouncilRealityInspectionProvider";
+import type { CouncilRealityInspectionProvider } from "../CouncilRealityInspectionProvider";
 
-import type {
-  BrowserRealityProofArtifact,
-} from "../../../evidence/artifact/BrowserRealityProofArtifactContract";
+import type { BrowserRealityProofArtifact } from "../../../evidence/artifact/BrowserRealityProofArtifactContract";
 
 describe("Council reality inspection browser boundary", () => {
   it("does not statically import the Node-only Playwright producer", () => {
@@ -22,10 +16,7 @@ describe("Council reality inspection browser boundary", () => {
       "src/core/bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation.ts",
     );
 
-    const source = readFileSync(
-      sourcePath,
-      "utf8",
-    );
+    const source = readFileSync(sourcePath, "utf8");
 
     expect(source).not.toContain(
       'from "../../evidence/artifact/BrowserRealityProofArtifactProducer"',
@@ -73,10 +64,7 @@ describe("Council reality inspection browser boundary", () => {
       },
     };
 
-    const invocation =
-      new CouncilBicanhRealityInspectionInvocation(
-        provider,
-      );
+    const invocation = new CouncilBicanhRealityInspectionInvocation(provider);
 
     expect(invocation).toBeDefined();
   });

@@ -1,67 +1,31 @@
-import {
- votingEngine
-}
-from "./VotingEngine";
+import { votingEngine } from "./VotingEngine";
 
+export function registerCouncil() {
+  const result = votingEngine.calculateConsensus([
+    {
+      memberId: "knowledge-agent",
 
+      decisionId: "decision-001",
 
-export function registerCouncil(){
+      choice: "Enterprise AI",
 
+      confidence: 90,
 
+      reasoning: "Market potential",
+    },
 
- const result =
- votingEngine.calculateConsensus([
+    {
+      memberId: "strategy-agent",
 
+      decisionId: "decision-001",
 
-  {
+      choice: "Enterprise AI",
 
-   memberId:
-   "knowledge-agent",
+      confidence: 85,
 
-   decisionId:
-   "decision-001",
+      reasoning: "Long term growth",
+    },
+  ]);
 
-   choice:
-   "Enterprise AI",
-
-   confidence:
-   90,
-
-   reasoning:
-   "Market potential"
-
-  },
-
-
-  {
-
-   memberId:
-   "strategy-agent",
-
-   decisionId:
-   "decision-001",
-
-   choice:
-   "Enterprise AI",
-
-   confidence:
-   85,
-
-   reasoning:
-   "Long term growth"
-
-  }
-
-
-
- ]);
-
-
-
- console.log(
-  "🏛 Council Consensus:",
-  result
- );
-
-
+  console.log("🏛 Council Consensus:", result);
 }

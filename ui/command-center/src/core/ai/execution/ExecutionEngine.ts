@@ -1,88 +1,33 @@
-import {
- taskQueue
-}
-from "../tasks/TaskQueue";
+import { taskQueue } from "../tasks/TaskQueue";
 
+import { agentExecutor } from "./AgentExecutor";
 
-import {
- agentExecutor
-}
-from "./AgentExecutor";
-
-
-import {
- memoryService
-}
-from "../memory";
-
-
+import { memoryService } from "../memory";
 
 class ExecutionEngine {
+  run() {
+    const task = taskQueue.getAll().find((t) => t.status === "assigned");
 
+    if (!task) {
+      console.log("No assigned task");
 
+      return;
+    }
 
- run(){
+    if (!task.assignedAgent) {
+      return;
+    }
 
+    const result = agentExecutor.execute(
+      task,
 
-  const task =
-   taskQueue
-   .getAll()
-   .find(
-    t =>
-    t.status==="assigned"
-   );
+      task.assignedAgent,
+    );
 
+    console.log("✅ Execution Result:", result);
 
-
-  if(!task){
-
-   console.log(
-    "No assigned task"
-   );
-
-   return;
-
+    memoryService.learn(result);
   }
-
-
-
-  if(!task.assignedAgent){
-
-   return;
-
-  }
-
-
-
-  const result =
-   agentExecutor.execute(
-
-    task,
-
-    task.assignedAgent
-
-   );
-
-
-
-  console.log(
-   "✅ Execution Result:",
-   result
-  );
-
-
-  memoryService.learn(
-   result
-  );
-
-
- }
-
-
-
 }
 
-
-
-export const executionEngine =
- new ExecutionEngine();
+export const executionEngine = new ExecutionEngine();

@@ -15,35 +15,19 @@
  * - mutation logic
  */
 
+import type { AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingContract } from "../AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingContract";
 
-import type {
-    AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingContract
-} from "../AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingContract";
+import type { AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge } from "../../bridge/AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge";
 
-import type {
-    AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge
-} from "../../bridge/AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge";
-
-import type {
-    AgentExecutionDecisionIntelligenceCommandCenterConsumerContract
-} from "../../../consumer/AgentExecutionDecisionIntelligenceCommandCenterConsumerContract";
-
-
+import type { AgentExecutionDecisionIntelligenceCommandCenterConsumerContract } from "../../../consumer/AgentExecutionDecisionIntelligenceCommandCenterConsumerContract";
 
 export interface AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingFactory {
+  /**
+   * Creates runtime surface consumer binding
+   */
+  create(
+    runtimeSurfaceBridge: AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge,
 
-
-    /**
-     * Creates runtime surface consumer binding
-     */
-    create(
-        runtimeSurfaceBridge:
-            AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge,
-
-        consumer:
-            AgentExecutionDecisionIntelligenceCommandCenterConsumerContract
-    ):
-        AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingContract;
-
-
+    consumer: AgentExecutionDecisionIntelligenceCommandCenterConsumerContract,
+  ): AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingContract;
 }

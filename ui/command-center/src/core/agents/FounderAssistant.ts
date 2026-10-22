@@ -1,31 +1,19 @@
 import type { MysticAgent } from "./Agent";
 
-export const FounderAssistant:
-MysticAgent = {
+export const FounderAssistant: MysticAgent = {
+  id: "founder",
 
-    id:"founder",
+  name: "Founder Assistant",
 
-    name:"Founder Assistant",
+  description: "Supports Founder",
 
-    description:
-    "Supports Founder",
+  start() {
+    console.log("Founder Assistant READY");
+  },
 
-    start() {
+  think() {
+    console.log("Founder Assistant THINKING...");
+  },
 
-        console.log(
-            "Founder Assistant READY"
-        );
-
-    },
-
-    think() {
-
-        console.log(
-            "Founder Assistant THINKING..."
-        );
-
-    },
-
-    stop(){}
-
+  stop() {},
 };

@@ -1,21 +1,5 @@
-export {
+export { ArchitectBrainDecisionEngine } from "./ArchitectBrainDecisionEngine";
 
-  ArchitectBrainDecisionEngine,
+export { createArchitectBrainDecision } from "./ArchitectBrainDecisionContract";
 
-} from "./ArchitectBrainDecisionEngine";
-
-
-
-export {
-
-  createArchitectBrainDecision,
-
-} from "./ArchitectBrainDecisionContract";
-
-
-
-export type {
-
-  ArchitectBrainDecisionContract,
-
-} from "./ArchitectBrainDecisionContract";
+export type { ArchitectBrainDecisionContract } from "./ArchitectBrainDecisionContract";

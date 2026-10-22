@@ -4,93 +4,37 @@
  * Spatial Command Center Provider
  */
 
-
-import type {
-SpatialCommandCenterContract
-}
-from "./SpatialCommandCenterContract";
-
-
+import type { SpatialCommandCenterContract } from "./SpatialCommandCenterContract";
 
 export interface SpatialCommandCenterRequest {
-
-
-    deviceClass:
-        "desktop"
-        |
-        "mobile"
-        |
-        "tablet"
-        |
-        "xr";
-
+  deviceClass: "desktop" | "mobile" | "tablet" | "xr";
 }
 
-
-
 export class SpatialCommandCenterProvider {
+  private readonly request: SpatialCommandCenterRequest;
 
+  constructor(request: SpatialCommandCenterRequest) {
+    this.request = request;
+  }
 
-    private readonly request:
-        SpatialCommandCenterRequest;
+  provide(): SpatialCommandCenterContract {
+    return {
+      commandCenterId: "founder-spatial-command-center",
 
+      sceneId: "founder-spatial-command-scene",
 
+      cameraId: "founder-spatial-camera",
 
-    constructor(
-        request:
-        SpatialCommandCenterRequest
-    ){
+      deviceClass: this.request.deviceClass,
 
-        this.request =
-            request;
+      activeZones: [
+        "constitution-zone",
+        "intelligence-zone",
+        "memory-zone",
+        "runtime-zone",
+      ],
 
-    }
-
-
-
-    provide():
-        SpatialCommandCenterContract {
-
-
-        return {
-
-
-            commandCenterId:
-                "founder-spatial-command-center",
-
-
-
-            sceneId:
-                "founder-spatial-command-scene",
-
-
-
-            cameraId:
-                "founder-spatial-camera",
-
-
-
-            deviceClass:
-                this.request.deviceClass,
-
-
-
-            activeZones:
-            [
-                "constitution-zone",
-                "intelligence-zone",
-                "memory-zone",
-                "runtime-zone"
-            ],
-
-
-
-            state:
-                "ready"
-
-
-        };
-
-    }
-
+      state: "ready",
+    };
+  }
 }

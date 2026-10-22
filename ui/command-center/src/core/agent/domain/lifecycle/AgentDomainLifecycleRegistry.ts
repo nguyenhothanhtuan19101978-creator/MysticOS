@@ -1,45 +1,17 @@
-import type { AgentDomainLifecycleSnapshot }
-    from "./AgentDomainLifecycleSnapshot";
+import type { AgentDomainLifecycleSnapshot } from "./AgentDomainLifecycleSnapshot";
 
 export class AgentDomainLifecycleRegistry {
+  private readonly snapshots = new Map<string, AgentDomainLifecycleSnapshot>();
 
-    private readonly snapshots =
-        new Map<
-            string,
-            AgentDomainLifecycleSnapshot
-        >();
+  register(snapshot: AgentDomainLifecycleSnapshot): void {
+    this.snapshots.set(snapshot.domainId, snapshot);
+  }
 
-    register(
-        snapshot:
-            AgentDomainLifecycleSnapshot,
-    ): void {
+  get(domainId: string): AgentDomainLifecycleSnapshot | undefined {
+    return this.snapshots.get(domainId);
+  }
 
-        this.snapshots.set(
-            snapshot.domainId,
-            snapshot,
-        );
-
-    }
-
-    get(
-        domainId: string,
-    ):
-        | AgentDomainLifecycleSnapshot
-        | undefined {
-
-        return this.snapshots.get(
-            domainId,
-        );
-
-    }
-
-    list():
-        readonly AgentDomainLifecycleSnapshot[] {
-
-        return Array.from(
-            this.snapshots.values(),
-        );
-
-    }
-
+  list(): readonly AgentDomainLifecycleSnapshot[] {
+    return Array.from(this.snapshots.values());
+  }
 }

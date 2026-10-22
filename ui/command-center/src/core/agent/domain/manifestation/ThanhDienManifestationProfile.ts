@@ -12,36 +12,26 @@
  * - No behavior mutation
  */
 
-import type {
-    ThanhDienManifestationContract
-} from "./ThanhDienManifestationContract";
-
+import type { ThanhDienManifestationContract } from "./ThanhDienManifestationContract";
 
 export interface ThanhDienManifestationProfile {
+  /**
+   * Profile identifier.
+   */
+  readonly profileId: string;
 
-    /**
-     * Profile identifier.
-     */
-    readonly profileId: string;
+  /**
+   * Manifestation contract source.
+   */
+  readonly manifestation: ThanhDienManifestationContract;
 
+  /**
+   * Visual style tags.
+   */
+  readonly styleTags: readonly string[];
 
-    /**
-     * Manifestation contract source.
-     */
-    readonly manifestation:
-        ThanhDienManifestationContract;
-
-
-    /**
-     * Visual style tags.
-     */
-    readonly styleTags:
-        readonly string[];
-
-
-    /**
-     * Preferred display state.
-     */
-    readonly preferredState: string;
-
+  /**
+   * Preferred display state.
+   */
+  readonly preferredState: string;
 }

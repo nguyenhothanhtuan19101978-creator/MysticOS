@@ -1,5 +1,4 @@
 export const IdentityCapability = {
-
   REASONING: "reasoning",
 
   PLANNING: "planning",
@@ -8,23 +7,18 @@ export const IdentityCapability = {
 
   LEARNING: "learning",
 
-
   MONITORING: "monitoring",
 
   RISK_DETECTION: "risk_detection",
 
   SECURITY: "security",
 
-
   ANALYSIS: "analysis",
 
   REVIEW: "review",
 
-
-  EXECUTION: "execution"
-
+  EXECUTION: "execution",
 } as const;
 
-
 export type IdentityCapability =
-typeof IdentityCapability[keyof typeof IdentityCapability];
+  (typeof IdentityCapability)[keyof typeof IdentityCapability];

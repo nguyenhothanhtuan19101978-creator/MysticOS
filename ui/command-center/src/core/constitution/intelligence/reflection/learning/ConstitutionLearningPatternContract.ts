@@ -1,43 +1,15 @@
-export type LearningPatternType =
-
-    | "POSITIVE"
-
-    | "IMPROVEMENT"
-
-    | "RISK";
-
-
+export type LearningPatternType = "POSITIVE" | "IMPROVEMENT" | "RISK";
 
 export interface ConstitutionLearningPattern {
+  entityId: string;
 
+  planId: string;
 
-    entityId:
+  type: LearningPatternType;
 
-        string;
+  pattern: string;
 
+  confidence: number;
 
-    planId:
-
-        string;
-
-
-    type:
-
-        LearningPatternType;
-
-
-    pattern:
-
-        string;
-
-
-    confidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

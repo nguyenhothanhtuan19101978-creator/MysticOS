@@ -4,38 +4,16 @@
  * Spatial Scene Rendering Runtime Contract
  */
 
-
-export type SpatialRenderingRuntimeState =
-    | "ready"
-    | "waiting"
-    | "unavailable";
-
-
+export type SpatialRenderingRuntimeState = "ready" | "waiting" | "unavailable";
 
 export interface SpatialSceneRenderingRuntimeContract {
+  runtimeId: string;
 
+  sceneId: string;
 
-    runtimeId:
-        string;
+  state: SpatialRenderingRuntimeState;
 
+  entityCount: number;
 
-
-    sceneId:
-        string;
-
-
-
-    state:
-        SpatialRenderingRuntimeState;
-
-
-
-    entityCount:
-        number;
-
-
-
-    renderable:
-        boolean;
-
+  renderable: boolean;
 }

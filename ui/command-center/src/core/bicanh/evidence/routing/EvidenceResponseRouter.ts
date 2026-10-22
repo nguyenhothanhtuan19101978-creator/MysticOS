@@ -1,16 +1,11 @@
-import type {
-  EvidenceResponseEnvelope,
-} from "./EvidenceResponseContract.js";
-
+import type { EvidenceResponseEnvelope } from "./EvidenceResponseContract.js";
 
 export class EvidenceResponseRouter {
-
   route<T>(
     requestId: string,
     requester: string,
     payload: T,
   ): EvidenceResponseEnvelope<T> {
-
     return {
       kind: "EVIDENCE_RESPONSE",
 
@@ -18,8 +13,7 @@ export class EvidenceResponseRouter {
 
       requester,
 
-      createdAt:
-        new Date().toISOString(),
+      createdAt: new Date().toISOString(),
 
       payload,
     };

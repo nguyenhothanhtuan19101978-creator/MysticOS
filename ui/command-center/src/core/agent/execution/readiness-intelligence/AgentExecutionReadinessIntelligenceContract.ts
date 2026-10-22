@@ -15,64 +15,42 @@
  * - mutation logic
  */
 
-
 export type AgentExecutionReadinessIntelligenceState =
-    | "PENDING"
-    | "READY"
-    | "NOT_READY"
-    | "REVIEW_REQUIRED"
-    | "UNKNOWN";
-
-
+  "PENDING" | "READY" | "NOT_READY" | "REVIEW_REQUIRED" | "UNKNOWN";
 
 export interface AgentExecutionReadinessIntelligenceContract {
+  /**
+   * Readiness intelligence identifier
+   */
+  readonly id: string;
 
+  /**
+   * Current readiness state
+   */
+  readonly state: AgentExecutionReadinessIntelligenceState;
 
-    /**
-     * Readiness intelligence identifier
-     */
-    readonly id: string;
+  /**
+   * Governance decision reference
+   */
+  readonly governanceDecisionReference: string;
 
+  /**
+   * Authorization boundary reference
+   */
+  readonly authorizationBoundaryReference: string;
 
+  /**
+   * Constitution reference
+   */
+  readonly constitutionReference: string;
 
-    /**
-     * Current readiness state
-     */
-    readonly state: AgentExecutionReadinessIntelligenceState;
+  /**
+   * Readiness analysis timestamp
+   */
+  readonly createdAt: string;
 
-
-
-    /**
-     * Governance decision reference
-     */
-    readonly governanceDecisionReference: string;
-
-
-
-    /**
-     * Authorization boundary reference
-     */
-    readonly authorizationBoundaryReference: string;
-
-
-
-    /**
-     * Constitution reference
-     */
-    readonly constitutionReference: string;
-
-
-
-    /**
-     * Readiness analysis timestamp
-     */
-    readonly createdAt: string;
-
-
-
-    /**
-     * Contract version
-     */
-    readonly version: string;
-
+  /**
+   * Contract version
+   */
+  readonly version: string;
 }

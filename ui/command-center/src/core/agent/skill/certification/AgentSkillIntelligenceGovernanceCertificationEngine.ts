@@ -12,64 +12,34 @@
  * - runtime control
  */
 
-
-import type {
-    AgentSkillIntelligenceGovernanceCertificationContract
-} from "./AgentSkillIntelligenceGovernanceCertificationContract";
-
-
+import type { AgentSkillIntelligenceGovernanceCertificationContract } from "./AgentSkillIntelligenceGovernanceCertificationContract";
 
 export class AgentSkillIntelligenceGovernanceCertificationEngine {
+  certify(
+    contract: AgentSkillIntelligenceGovernanceCertificationContract,
+  ): AgentSkillIntelligenceGovernanceCertificationContract {
+    const readinessValid = contract.governanceReadiness >= 0.8;
 
+    const evidenceValid =
+      contract.evidenceValidation.totalEvidence > 0 &&
+      contract.evidenceValidation.validatedEvidence ===
+        contract.evidenceValidation.totalEvidence;
 
-    certify(
-        contract:
-            AgentSkillIntelligenceGovernanceCertificationContract
+    const constitutionValid = contract.constitutionalAlignment.aligned;
 
-    ):
-        AgentSkillIntelligenceGovernanceCertificationContract {
+    return {
+      ...contract,
 
+      status:
+        readinessValid && evidenceValid && constitutionValid
+          ? "CERTIFIED"
+          : "CONDITIONAL",
 
-        const readinessValid =
-            contract.governanceReadiness >= 0.8;
+      metadata: {
+        ...contract.metadata,
 
-
-        const evidenceValid =
-            contract.evidenceValidation.totalEvidence > 0
-            &&
-            contract.evidenceValidation.validatedEvidence
-                === contract.evidenceValidation.totalEvidence;
-
-
-        const constitutionValid =
-            contract.constitutionalAlignment.aligned;
-
-
-
-        return {
-
-            ...contract,
-
-
-            status:
-                readinessValid
-                &&
-                evidenceValid
-                &&
-                constitutionValid
-
-                    ? "CERTIFIED"
-
-                    : "CONDITIONAL",
-
-
-            metadata: {
-
-                ...contract.metadata,
-
-                issuedAt:
-                    Date.now()
-            }
-        };
-    }
+        issuedAt: Date.now(),
+      },
+    };
+  }
 }

@@ -14,84 +14,54 @@
  * - runtime control
  */
 
+import type { AgentIdentityContract } from "../AgentIdentityContract";
 
-import type {
-    AgentIdentityContract
-} from "../AgentIdentityContract";
+import type { AgentRuntimeContract } from "../runtime/AgentRuntimeContract";
 
-import type {
-    AgentRuntimeContract
-} from "../runtime/AgentRuntimeContract";
+import type { AgentMemoryContract } from "../memory/AgentMemoryContract";
 
-import type {
-    AgentMemoryContract
-} from "../memory/AgentMemoryContract";
+import type { AgentGovernanceContract } from "../governance/AgentGovernanceContract";
 
-import type {
-    AgentGovernanceContract
-} from "../governance/AgentGovernanceContract";
-
-import type {
-    AgentIntelligenceContract
-} from "../intelligence/AgentIntelligenceContract";
-
-
+import type { AgentIntelligenceContract } from "../intelligence/AgentIntelligenceContract";
 
 export interface AgentEvidenceContract {
+  /**
+   * Evidence identifier
+   */
+  readonly id: string;
 
+  /**
+   * Identity observation source
+   */
+  readonly identity: AgentIdentityContract;
 
-    /**
-     * Evidence identifier
-     */
-    readonly id: string;
+  /**
+   * Runtime observation source
+   */
+  readonly runtime: AgentRuntimeContract;
 
+  /**
+   * Memory observation source
+   */
+  readonly memory: AgentMemoryContract;
 
+  /**
+   * Governance observation source
+   */
+  readonly governance: AgentGovernanceContract;
 
-    /**
-     * Identity observation source
-     */
-    readonly identity: AgentIdentityContract;
+  /**
+   * Intelligence observation source
+   */
+  readonly intelligence: AgentIntelligenceContract;
 
+  /**
+   * Evidence creation timestamp
+   */
+  readonly createdAt: string;
 
-
-    /**
-     * Runtime observation source
-     */
-    readonly runtime: AgentRuntimeContract;
-
-
-
-    /**
-     * Memory observation source
-     */
-    readonly memory: AgentMemoryContract;
-
-
-
-    /**
-     * Governance observation source
-     */
-    readonly governance: AgentGovernanceContract;
-
-
-
-    /**
-     * Intelligence observation source
-     */
-    readonly intelligence: AgentIntelligenceContract;
-
-
-
-    /**
-     * Evidence creation timestamp
-     */
-    readonly createdAt: string;
-
-
-
-    /**
-     * Evidence contract version
-     */
-    readonly version: string;
-
+  /**
+   * Evidence contract version
+   */
+  readonly version: string;
 }

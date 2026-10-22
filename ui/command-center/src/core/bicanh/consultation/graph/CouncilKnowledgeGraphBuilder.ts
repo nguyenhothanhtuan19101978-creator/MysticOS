@@ -1,10 +1,6 @@
-import type {
-  CouncilDecisionMemoryRecord,
-} from "../memory/CouncilDecisionMemoryContract";
+import type { CouncilDecisionMemoryRecord } from "../memory/CouncilDecisionMemoryContract";
 
-import {
-  CouncilKnowledgeGraph,
-} from "./CouncilKnowledgeGraph";
+import { CouncilKnowledgeGraph } from "./CouncilKnowledgeGraph";
 
 export class CouncilKnowledgeGraphBuilder {
   build(
@@ -48,8 +44,7 @@ export class CouncilKnowledgeGraphBuilder {
       });
 
       for (const evidence of record.evidence) {
-        const evidenceId =
-          `evidence:${record.id}:${evidence}`;
+        const evidenceId = `evidence:${record.id}:${evidence}`;
 
         graph.addNode({
           id: evidenceId,

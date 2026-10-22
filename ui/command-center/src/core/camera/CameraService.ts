@@ -1,108 +1,45 @@
 // src/core/camera/CameraService.ts
 
+import { cameraManager } from "./CameraManager";
 
-import {
-    cameraManager
-}
-from "./CameraManager";
-
-import {
-    viewService
-}
-from "../view";
-
+import { viewService } from "../view";
 
 export class CameraService {
+  private current: any = null;
 
+  attach(worldId: string) {
+    const anchor = cameraManager.findByWorld(worldId);
 
+    if (!anchor) {
+      console.warn("Camera anchor missing:", worldId);
 
-private current:any = null;
-
-
-
-
-attach(
-    worldId:string
-){
-
-
-    const anchor =
-
-        cameraManager
-        .findByWorld(
-            worldId
-        );
-
-
-
-    if(!anchor){
-
-
-        console.warn(
-            "Camera anchor missing:",
-            worldId
-        );
-
-
-        return null;
-
+      return null;
     }
-
-
 
     this.current = anchor;
 
-viewService.activate();
+    viewService.activate();
 
+    viewService.move(
+      anchor.position.x,
 
-viewService.move(
+      anchor.position.y,
 
-    anchor.position.x,
-
-    anchor.position.y,
-
-    anchor.position.z
-
-);
-
-    console.log(
-        "🎥 Camera Attached:",
-        anchor
+      anchor.position.z,
     );
 
-
+    console.log("🎥 Camera Attached:", anchor);
 
     return anchor;
+  }
 
-
-}
-
-
-
-
-
-getCurrent(){
-
+  getCurrent() {
     return this.current;
+  }
 
-}
-
-
-
-
-
-detach(){
-
+  detach() {
     this.current = null;
-
+  }
 }
 
-
-
-}
-
-
-
-export const cameraService =
-
-new CameraService();
+export const cameraService = new CameraService();

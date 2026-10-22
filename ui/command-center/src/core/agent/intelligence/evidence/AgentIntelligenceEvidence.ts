@@ -15,40 +15,26 @@
  * - mutation logic
  */
 
-
-import type {
-    AgentIntelligenceContract
-} from "../AgentIntelligenceContract";
-
-
+import type { AgentIntelligenceContract } from "../AgentIntelligenceContract";
 
 export interface AgentIntelligenceEvidence {
+  /**
+   * Evidence identifier
+   */
+  readonly id: string;
 
+  /**
+   * Referenced intelligence contract
+   */
+  readonly intelligence: AgentIntelligenceContract;
 
-    /**
-     * Evidence identifier
-     */
-    readonly id: string;
+  /**
+   * Observation timestamp
+   */
+  readonly observedAt: string;
 
-
-
-    /**
-     * Referenced intelligence contract
-     */
-    readonly intelligence: AgentIntelligenceContract;
-
-
-
-    /**
-     * Observation timestamp
-     */
-    readonly observedAt: string;
-
-
-
-    /**
-     * Evidence origin
-     */
-    readonly source: string;
-
+  /**
+   * Evidence origin
+   */
+  readonly source: string;
 }

@@ -1,43 +1,16 @@
 export type ConstitutionIntelligenceHealthStatus =
-
-    | "HEALTHY"
-
-    | "WARNING"
-
-    | "CRITICAL";
-
-
+  "HEALTHY" | "WARNING" | "CRITICAL";
 
 export interface ConstitutionIntelligenceHealthRecord {
+  moduleId: string;
 
+  healthStatus: ConstitutionIntelligenceHealthStatus;
 
-    moduleId:
+  confidence: number;
 
-        string;
+  evidenceCoverage: number;
 
+  maturityIndex: number;
 
-    healthStatus:
-
-        ConstitutionIntelligenceHealthStatus;
-
-
-    confidence:
-
-        number;
-
-
-    evidenceCoverage:
-
-        number;
-
-
-    maturityIndex:
-
-        number;
-
-
-    observedAt:
-
-        number;
-
+  observedAt: number;
 }

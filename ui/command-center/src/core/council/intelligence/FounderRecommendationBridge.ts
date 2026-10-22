@@ -1,82 +1,29 @@
-﻿import type {
-    CouncilIntelligenceReport
-} from "./CouncilIntelligenceReport";
-
-
+﻿import type { CouncilIntelligenceReport } from "./CouncilIntelligenceReport";
 
 export interface FounderRecommendation {
+  source: "COUNCIL_INTELLIGENCE";
 
+  message: string;
 
-    source:
-        "COUNCIL_INTELLIGENCE";
+  stability: "STABLE" | "UNSTABLE";
 
+  requiresFounderDecision: boolean;
 
-
-    message:
-        string;
-
-
-
-    stability:
-        "STABLE"
-        |
-        "UNSTABLE";
-
-
-
-    requiresFounderDecision:
-        boolean;
-
-
-
-    timestamp:
-        number;
-
+  timestamp: number;
 }
 
-
-
 export class FounderRecommendationBridge {
+  create(report: CouncilIntelligenceReport): FounderRecommendation {
+    return {
+      source: "COUNCIL_INTELLIGENCE",
 
+      message: report.summary,
 
+      stability: report.stability,
 
-    create(
+      requiresFounderDecision: true,
 
-        report:
-            CouncilIntelligenceReport
-
-    ):
-
-        FounderRecommendation {
-
-
-        return {
-
-
-            source:
-                "COUNCIL_INTELLIGENCE",
-
-
-            message:
-
-                report.summary,
-
-
-            stability:
-                report.stability,
-
-
-            requiresFounderDecision:
-                true,
-
-
-            timestamp:
-                Date.now()
-
-
-        };
-
-    }
-
-
+      timestamp: Date.now(),
+    };
+  }
 }

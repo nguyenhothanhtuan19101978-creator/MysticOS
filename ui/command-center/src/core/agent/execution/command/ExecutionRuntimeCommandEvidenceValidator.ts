@@ -6,10 +6,7 @@
  * Validates command execution evidence boundary.
  */
 
-import type {
-  ExecutionRuntimeCommandResult,
-} from "./ExecutionRuntimeCommandContract";
-
+import type { ExecutionRuntimeCommandResult } from "./ExecutionRuntimeCommandContract";
 
 export interface ExecutionRuntimeCommandEvidenceValidationResult {
   valid: boolean;
@@ -17,12 +14,10 @@ export interface ExecutionRuntimeCommandEvidenceValidationResult {
   reason?: string;
 }
 
-
 export class ExecutionRuntimeCommandEvidenceValidator {
   validate(
     result: ExecutionRuntimeCommandResult,
   ): ExecutionRuntimeCommandEvidenceValidationResult {
-
     if (!result.accepted) {
       return {
         valid: false,

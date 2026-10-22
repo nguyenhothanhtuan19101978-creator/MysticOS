@@ -15,43 +15,26 @@
  * - UI rendering logic
  */
 
-
-import type {
-    AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract
-} from "../AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract";
-
-
+import type { AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract } from "../AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract";
 
 export interface AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot {
+  /**
+   * Command Center surface source
+   */
+  readonly surface: AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract;
 
+  /**
+   * Observation status
+   */
+  readonly status: "AVAILABLE" | "UNKNOWN";
 
-    /**
-     * Command Center surface source
-     */
-    readonly surface:
-        AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract;
+  /**
+   * Snapshot version
+   */
+  readonly version: string;
 
-
-
-    /**
-     * Observation status
-     */
-    readonly status:
-        | "AVAILABLE"
-        | "UNKNOWN";
-
-
-
-    /**
-     * Snapshot version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Snapshot creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Snapshot creation timestamp
+   */
+  readonly createdAt: string;
 }

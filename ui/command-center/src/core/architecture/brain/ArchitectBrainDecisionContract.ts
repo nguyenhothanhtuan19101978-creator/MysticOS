@@ -9,86 +9,41 @@
  * Mystic Brain Decision
  */
 
-
-export type ArchitectDecisionPriority =
-  | "LOW"
-  | "MEDIUM"
-  | "HIGH"
-  | "CRITICAL";
-
-
+export type ArchitectDecisionPriority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
 export type ArchitectDecisionAction =
-  | "OBSERVE"
-  | "PLAN"
-  | "AUTOMATE"
-  | "REVIEW";
-
-
+  "OBSERVE" | "PLAN" | "AUTOMATE" | "REVIEW";
 
 export interface ArchitectBrainDecisionContract {
+  recommendationId: string;
 
+  priority: ArchitectDecisionPriority;
 
-  recommendationId:
-    string;
+  action: ArchitectDecisionAction;
 
+  reason: string;
 
-  priority:
-    ArchitectDecisionPriority;
-
-
-  action:
-    ArchitectDecisionAction;
-
-
-  reason:
-    string;
-
-
-  createdAt:
-    string;
-
+  createdAt: string;
 }
 
-
-
 export function createArchitectBrainDecision(
+  recommendationId: string,
 
-  recommendationId:
-    string,
+  priority: ArchitectDecisionPriority,
 
-  priority:
-    ArchitectDecisionPriority,
+  action: ArchitectDecisionAction,
 
-  action:
-    ArchitectDecisionAction,
-
-  reason:
-    string,
-
-):
-
-ArchitectBrainDecisionContract {
-
-
+  reason: string,
+): ArchitectBrainDecisionContract {
   return {
-
-
     recommendationId,
-
 
     priority,
 
-
     action,
-
 
     reason,
 
-
-    createdAt:
-      new Date().toISOString(),
-
+    createdAt: new Date().toISOString(),
   };
-
 }

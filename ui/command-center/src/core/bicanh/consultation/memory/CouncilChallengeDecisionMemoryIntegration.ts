@@ -1,18 +1,10 @@
-import type {
-  CouncilChallengeResponse,
-} from "../challenge/CouncilChallengeContract";
+import type { CouncilChallengeResponse } from "../challenge/CouncilChallengeContract";
 
-import {
-  CouncilDecisionMemoryAdapter,
-} from "./CouncilDecisionMemoryAdapter";
+import { CouncilDecisionMemoryAdapter } from "./CouncilDecisionMemoryAdapter";
 
-import {
-  CouncilDecisionMemoryStore,
-} from "./CouncilDecisionMemoryStore";
+import { CouncilDecisionMemoryStore } from "./CouncilDecisionMemoryStore";
 
-import type {
-  CouncilDecisionMemoryRecord,
-} from "./CouncilDecisionMemoryContract";
+import type { CouncilDecisionMemoryRecord } from "./CouncilDecisionMemoryContract";
 
 export interface CouncilChallengeDecisionMemoryIntegrationRequest {
   readonly memberId: string;
@@ -21,32 +13,26 @@ export interface CouncilChallengeDecisionMemoryIntegrationRequest {
 }
 
 export class CouncilChallengeDecisionMemoryIntegration {
-  private readonly adapter:
-    CouncilDecisionMemoryAdapter;
+  private readonly adapter: CouncilDecisionMemoryAdapter;
 
-  private readonly memory:
-    CouncilDecisionMemoryStore;
+  private readonly memory: CouncilDecisionMemoryStore;
 
   constructor(
     memory: CouncilDecisionMemoryStore,
-    adapter:
-      CouncilDecisionMemoryAdapter =
-        new CouncilDecisionMemoryAdapter(),
+    adapter: CouncilDecisionMemoryAdapter = new CouncilDecisionMemoryAdapter(),
   ) {
     this.memory = memory;
     this.adapter = adapter;
   }
 
   record(
-    request:
-      CouncilChallengeDecisionMemoryIntegrationRequest,
+    request: CouncilChallengeDecisionMemoryIntegrationRequest,
   ): CouncilDecisionMemoryRecord | null {
-    const record =
-      this.adapter.adapt(
-        request.memberId,
-        request.question,
-        request.response,
-      );
+    const record = this.adapter.adapt(
+      request.memberId,
+      request.question,
+      request.response,
+    );
 
     if (record === null) {
       return null;

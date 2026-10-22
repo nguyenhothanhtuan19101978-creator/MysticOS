@@ -14,34 +14,22 @@
  * - mutation logic
  */
 
-
-import type {
-    AgentGovernanceContract
-} from "../AgentGovernanceContract";
-
-
+import type { AgentGovernanceContract } from "../AgentGovernanceContract";
 
 export interface AgentGovernanceIntelligenceBoundary {
+  /**
+   * Governance source observed
+   * by intelligence layer
+   */
+  readonly governance: AgentGovernanceContract;
 
+  /**
+   * Intelligence boundary version
+   */
+  readonly version: string;
 
-    /**
-     * Governance source observed
-     * by intelligence layer
-     */
-    readonly governance: AgentGovernanceContract;
-
-
-
-    /**
-     * Intelligence boundary version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Boundary creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Boundary creation timestamp
+   */
+  readonly createdAt: string;
 }

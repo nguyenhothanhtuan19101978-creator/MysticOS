@@ -17,56 +17,43 @@
  */
 
 export interface ThanhDienCivilizationMemoryResonanceState {
+  /**
+   * Stable identity reference.
+   */
+  readonly identityId: string;
 
+  /**
+   * Consciousness cycle reference.
+   */
+  readonly consciousnessCycleId: string;
 
-    /**
-     * Stable identity reference.
-     */
-    readonly identityId:string;
+  /**
+   * Civilization memory domain.
+   */
+  readonly memoryDomain: string;
 
+  /**
+   * Resonance strength.
+   */
+  readonly resonanceLevel: number;
 
-    /**
-     * Consciousness cycle reference.
-     */
-    readonly consciousnessCycleId:string;
+  /**
+   * Memory references.
+   */
+  readonly memoryReferences: readonly string[];
 
+  /**
+   * Insight references.
+   */
+  readonly insightReferences: readonly string[];
 
-    /**
-     * Civilization memory domain.
-     */
-    readonly memoryDomain:string;
+  /**
+   * Evidence chain.
+   */
+  readonly evidenceReferences: readonly string[];
 
-
-    /**
-     * Resonance strength.
-     */
-    readonly resonanceLevel:number;
-
-
-    /**
-     * Memory references.
-     */
-    readonly memoryReferences:
-        readonly string[];
-
-
-    /**
-     * Insight references.
-     */
-    readonly insightReferences:
-        readonly string[];
-
-
-    /**
-     * Evidence chain.
-     */
-    readonly evidenceReferences:
-        readonly string[];
-
-
-    /**
-     * Observation timestamp.
-     */
-    readonly createdAt:string;
-
+  /**
+   * Observation timestamp.
+   */
+  readonly createdAt: string;
 }

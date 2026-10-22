@@ -13,79 +13,42 @@
  * - runtime control
  */
 
+import type { AgentSkillIntelligenceFinalGovernanceSnapshot } from "./AgentSkillIntelligenceFinalGovernanceSnapshot";
 
-import type {
-    AgentSkillIntelligenceFinalGovernanceSnapshot
-} from "./AgentSkillIntelligenceFinalGovernanceSnapshot";
-
-import type {
-    AgentSkillUnifiedGovernanceSurface
-} from "../governance/AgentSkillUnifiedGovernanceSurface";
-
-
+import type { AgentSkillUnifiedGovernanceSurface } from "../governance/AgentSkillUnifiedGovernanceSurface";
 
 export class AgentSkillIntelligenceFinalGovernanceAdapter {
+  createSnapshot(
+    surface: AgentSkillUnifiedGovernanceSurface,
+  ): AgentSkillIntelligenceFinalGovernanceSnapshot {
+    return {
+      skillId: surface.snapshot.skillId,
 
+      health: surface.snapshot.state === "HEALTHY" ? "HEALTHY" : "DEGRADED",
 
-    createSnapshot(
-        surface:
-            AgentSkillUnifiedGovernanceSurface,
+      intelligence: {
+        capabilityType: surface.snapshot.capability.type,
 
-    ):
-        AgentSkillIntelligenceFinalGovernanceSnapshot {
+        confidence: surface.snapshot.capability.confidence,
+      },
 
+      governance: {
+        level: surface.snapshot.governance.level,
 
-        return {
+        status: surface.snapshot.governance.status,
+      },
 
-            skillId:
-                surface.snapshot.skillId,
+      constitution: {
+        alignment: "ALIGNED",
 
+        reference: "MysticOS-Constitution-v1.0",
+      },
 
-            health:
-                surface.snapshot.state === "HEALTHY"
-                    ? "HEALTHY"
-                    : "DEGRADED",
+      evidenceIds: surface.evidence.intelligenceEvidenceIds.concat(
+        surface.evidence.governanceEvidenceIds,
+      ),
 
-
-            intelligence: {
-
-                capabilityType:
-                    surface.snapshot.capability.type,
-
-                confidence:
-                    surface.snapshot.capability.confidence
-            },
-
-
-            governance: {
-
-                level:
-                    surface.snapshot.governance.level,
-
-                status:
-                    surface.snapshot.governance.status
-            },
-
-
-            constitution: {
-
-                alignment:
-                    "ALIGNED",
-
-                reference:
-                    "MysticOS-Constitution-v1.0"
-            },
-
-
-            evidenceIds:
-                surface.evidence.intelligenceEvidenceIds
-                    .concat(
-                        surface.evidence.governanceEvidenceIds
-                    ),
-
-
-            timestamp:
-                Date.now()
-        };
-    }
+      timestamp: Date.now(),
+    };
+  }
 }

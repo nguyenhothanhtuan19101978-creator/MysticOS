@@ -1,34 +1,11 @@
-export type GovernanceCommandType =
-
-    "STATUS" |
-    "PERMISSIONS" |
-    "AUDIT";
-
-
+export type GovernanceCommandType = "STATUS" | "PERMISSIONS" | "AUDIT";
 
 export interface GovernanceCommandContract {
+  commandId: string;
 
+  type: GovernanceCommandType;
 
-    commandId:
+  agentId?: string;
 
-        string;
-
-
-
-    type:
-
-        GovernanceCommandType;
-
-
-
-    agentId?:
-
-        string;
-
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

@@ -1,11 +1,5 @@
-import type {
-    DecisionIntelligenceCommandObservationDashboardRuntime
-} from "./DecisionIntelligenceCommandObservationDashboardRuntime";
-
+import type { DecisionIntelligenceCommandObservationDashboardRuntime } from "./DecisionIntelligenceCommandObservationDashboardRuntime";
 
 export interface DecisionIntelligenceCommandObservationDashboardRuntimeProvider {
-
-    provide():
-        DecisionIntelligenceCommandObservationDashboardRuntime;
-
+  provide(): DecisionIntelligenceCommandObservationDashboardRuntime;
 }

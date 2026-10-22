@@ -15,45 +15,29 @@
  * - mutation logic
  */
 
+import type { AgentPerceptionContract } from "../AgentPerceptionContract";
 
-import type {
-    AgentPerceptionContract
-} from "../AgentPerceptionContract";
-
-import type {
-    AgentPerceptionEvidence
-} from "../evidence/AgentPerceptionEvidence";
-
-
+import type { AgentPerceptionEvidence } from "../evidence/AgentPerceptionEvidence";
 
 export interface AgentPerceptionIntelligenceBoundary {
+  /**
+   * Perception source observed
+   * by intelligence layer
+   */
+  readonly perception: AgentPerceptionContract;
 
+  /**
+   * Evidence reference
+   */
+  readonly evidence: AgentPerceptionEvidence;
 
-    /**
-     * Perception source observed
-     * by intelligence layer
-     */
-    readonly perception: AgentPerceptionContract;
+  /**
+   * Boundary version
+   */
+  readonly version: string;
 
-
-
-    /**
-     * Evidence reference
-     */
-    readonly evidence: AgentPerceptionEvidence;
-
-
-
-    /**
-     * Boundary version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Boundary creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Boundary creation timestamp
+   */
+  readonly createdAt: string;
 }

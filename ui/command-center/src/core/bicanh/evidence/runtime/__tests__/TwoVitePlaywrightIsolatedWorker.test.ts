@@ -54,15 +54,13 @@ describe("Two Vite servers Playwright isolated worker", () => {
 
       console.log("=== TWO VITE: SERVER 5174 LISTEN COMPLETE ===");
 
-      const response5173 = await fetch(
-        "http://127.0.0.1:5181/",
-        { signal: AbortSignal.timeout(5000) },
-      );
+      const response5173 = await fetch("http://127.0.0.1:5181/", {
+        signal: AbortSignal.timeout(5000),
+      });
 
-      const response5174 = await fetch(
-        "http://127.0.0.1:5182/",
-        { signal: AbortSignal.timeout(5000) },
-      );
+      const response5174 = await fetch("http://127.0.0.1:5182/", {
+        signal: AbortSignal.timeout(5000),
+      });
 
       console.log("=== TWO VITE: FETCH COMPLETE ===", {
         status5173: response5173.status,

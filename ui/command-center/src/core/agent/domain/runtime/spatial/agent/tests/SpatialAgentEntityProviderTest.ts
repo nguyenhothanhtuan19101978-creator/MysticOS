@@ -4,64 +4,22 @@
  * Spatial Agent Entity Provider Test
  */
 
+import { SpatialAgentEntityProvider } from "../SpatialAgentEntityProvider";
 
-import {
-SpatialAgentEntityProvider
-}
-from "../SpatialAgentEntityProvider";
+const provider = new SpatialAgentEntityProvider();
 
+const entity = provider.provide();
 
-
-const provider =
-new SpatialAgentEntityProvider();
-
-
-
-const entity =
-provider.provide();
-
-
-
-if(
-entity.entityId !==
-"spatial-agent-entity"
-){
-
-throw new Error(
-"Entity identity failed"
-);
-
+if (entity.entityId !== "spatial-agent-entity") {
+  throw new Error("Entity identity failed");
 }
 
-
-
-if(
-entity.agentId !==
-"mystic-agent"
-){
-
-throw new Error(
-"Agent mapping failed"
-);
-
+if (entity.agentId !== "mystic-agent") {
+  throw new Error("Agent mapping failed");
 }
 
-
-
-if(
-entity.spatialZone !==
-"intelligence-zone"
-){
-
-throw new Error(
-"Spatial zone failed"
-);
-
+if (entity.spatialZone !== "intelligence-zone") {
+  throw new Error("Spatial zone failed");
 }
 
-
-
-console.log(
-"SpatialAgentEntityProviderTest PASS",
-entity
-);
+console.log("SpatialAgentEntityProviderTest PASS", entity);

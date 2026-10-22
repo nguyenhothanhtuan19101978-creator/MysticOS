@@ -1,10 +1,10 @@
 import { DecisionIntelligenceCommandProviderFactory } from "./DecisionIntelligenceCommandProviderFactory";
 
 export class DecisionIntelligenceCommandSurface {
-    private readonly provider =
-        DecisionIntelligenceCommandProviderFactory.create();
+  private readonly provider =
+    DecisionIntelligenceCommandProviderFactory.create();
 
-    execute() {
-        return this.provider.execute();
-    }
+  execute() {
+    return this.provider.execute();
+  }
 }

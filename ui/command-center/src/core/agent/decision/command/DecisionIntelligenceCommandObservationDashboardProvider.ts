@@ -1,13 +1,5 @@
-import type {
-    DecisionIntelligenceCommandObservationDashboard
-} from "./DecisionIntelligenceCommandObservationDashboard";
-
+import type { DecisionIntelligenceCommandObservationDashboard } from "./DecisionIntelligenceCommandObservationDashboard";
 
 export interface DecisionIntelligenceCommandObservationDashboardProvider {
-
-
-    provideDashboard():
-        DecisionIntelligenceCommandObservationDashboard;
-
-
+  provideDashboard(): DecisionIntelligenceCommandObservationDashboard;
 }

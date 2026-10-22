@@ -1,10 +1,6 @@
-import {
-  queryBus,
-} from "../../../communication";
+import { queryBus } from "../../../communication";
 
-import {
-  securityEnforcementChain,
-} from "../../../security";
+import { securityEnforcementChain } from "../../../security";
 
 import {
   COUNCIL_KNOWLEDGE_QUERY,
@@ -12,82 +8,38 @@ import {
   type CouncilKnowledgeGraphBridgeResponse,
 } from "./CouncilKnowledgeGraphBridgeContract";
 
-import {
-  CouncilKnowledgeGraph,
-} from "../graph/CouncilKnowledgeGraph";
+import { CouncilKnowledgeGraph } from "../graph/CouncilKnowledgeGraph";
 
-import {
-  CouncilKnowledgeGraphQueryService,
-} from "../graph/CouncilKnowledgeGraphQueryService";
-
+import { CouncilKnowledgeGraphQueryService } from "../graph/CouncilKnowledgeGraphQueryService";
 
 export class CouncilKnowledgeGraphLiveBridge {
+  private readonly service: CouncilKnowledgeGraphQueryService;
 
-  private readonly service:
-    CouncilKnowledgeGraphQueryService;
-
-
-  constructor(
-    graph:
-      CouncilKnowledgeGraph,
-  ) {
-
-    this.service =
-      new CouncilKnowledgeGraphQueryService(
-        graph,
-      );
-
+  constructor(graph: CouncilKnowledgeGraph) {
+    this.service = new CouncilKnowledgeGraphQueryService(graph);
   }
-  updateGraph(
-    graph:
-      CouncilKnowledgeGraph,
-  ): void {
-
-    this.service.updateGraph(
-      graph,
-    );
-
+  updateGraph(graph: CouncilKnowledgeGraph): void {
+    this.service.updateGraph(graph);
   }
 
   register(): void {
+    queryBus.register(COUNCIL_KNOWLEDGE_QUERY, (payload) => {
+      const request = payload as CouncilKnowledgeGraphBridgeRequest;
 
-    queryBus.register(
-      COUNCIL_KNOWLEDGE_QUERY,
-      (payload) => {
-
-        const request =
-          payload as CouncilKnowledgeGraphBridgeRequest;
-
-        return this.query(
-          request,
-        );
-
-      },
-    );
-
+      return this.query(request);
+    });
   }
 
-
   query(
-    request:
-      CouncilKnowledgeGraphBridgeRequest,
-  ):
-    CouncilKnowledgeGraphBridgeResponse {
+    request: CouncilKnowledgeGraphBridgeRequest,
+  ): CouncilKnowledgeGraphBridgeResponse {
+    const security = securityEnforcementChain.enforce({
+      context: request.securityContext,
 
-    const security =
-      securityEnforcementChain.enforce({
+      capability: "KNOWLEDGE_READ",
 
-        context:
-          request.securityContext,
-
-        capability:
-          "KNOWLEDGE_READ",
-
-        resource:
-          "bicanh.knowledge",
-
-      });
-
+      resource: "bicanh.knowledge",
+    });
 
     /*
      * ============================================================
@@ -99,27 +51,18 @@ export class CouncilKnowledgeGraphLiveBridge {
      */
 
     if (!security.allowed) {
-
       return {
+        found: false,
 
-        found:
-          false,
+        nodes: [],
 
-        nodes:
-          [],
+        relations: [],
 
-        relations:
-          [],
-
-        queriedAt:
-          new Date().toISOString(),
+        queriedAt: new Date().toISOString(),
 
         security,
-
       };
-
     }
-
 
     /*
      * ============================================================
@@ -129,26 +72,16 @@ export class CouncilKnowledgeGraphLiveBridge {
      * ============================================================
      */
 
-    const result =
-      this.service.query({
+    const result = this.service.query({
+      requester: request.requester,
 
-        requester:
-          request.requester,
-
-        query:
-          request.query,
-
-      });
-
+      query: request.query,
+    });
 
     return {
-
       ...result,
 
       security,
-
     };
-
   }
-
 }

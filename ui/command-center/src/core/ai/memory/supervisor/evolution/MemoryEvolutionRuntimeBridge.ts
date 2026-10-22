@@ -1,191 +1,72 @@
-import {
-    memoryEvolutionSupervisor
-} from "./MemoryEvolutionSupervisor";
+import { memoryEvolutionSupervisor } from "./MemoryEvolutionSupervisor";
 
+import { runtimeEvolutionEngine } from "../../../../runtime/RuntimeEvolutionEngine";
 
-import {
-    runtimeEvolutionEngine
-} from "../../../../runtime/RuntimeEvolutionEngine";
-
-
-import {
-    runtimeSelfEvolutionLoop
-} from "../../../../runtime/RuntimeSelfEvolutionLoop";
-
-
-
+import { runtimeSelfEvolutionLoop } from "../../../../runtime/RuntimeSelfEvolutionLoop";
 
 export interface EvolutionBridgeResult {
+  executed: boolean;
 
+  reason: string;
 
-    executed:boolean;
+  improvement: number;
 
-
-    reason:string;
-
-
-    improvement:number;
-
-
-    timestamp:number;
-
-
+  timestamp: number;
 }
-
-
-
 
 export class MemoryEvolutionRuntimeBridge {
+  /**
+   * Execute memory driven evolution
+   */
+  execute(): EvolutionBridgeResult {
+    const report = memoryEvolutionSupervisor.cycle();
 
+    const decision = report.decision;
 
+    if (decision.action !== "EVOLVE") {
+      return {
+        executed: false,
 
-    /**
-     * Execute memory driven evolution
-     */
-    execute():
+        reason: decision.reason,
 
-    EvolutionBridgeResult {
+        improvement: 0,
 
-
-
-        const report =
-            memoryEvolutionSupervisor
-            .cycle();
-
-
-
-        const decision =
-            report.decision;
-
-
-
-        if(
-            decision.action !== "EVOLVE"
-        ){
-
-
-            return {
-
-
-                executed:false,
-
-
-                reason:
-                decision.reason,
-
-
-                improvement:
-                0,
-
-
-                timestamp:
-                Date.now()
-
-
-            };
-
-
-        }
-
-
-
-
-        const proposal =
-            runtimeEvolutionEngine
-            .propose(
-
-
-                "CAPABILITY",
-
-
-                "Memory driven runtime evolution",
-
-
-                "Evolution triggered by memory intelligence supervisor.",
-
-
-                decision.confidence
-
-
-            );
-
-
-
-
-
-        runtimeEvolutionEngine
-            .apply(
-                proposal.id
-            );
-
-
-
-
-        const cycle =
-            runtimeSelfEvolutionLoop
-            .cycle();
-
-
-
-
-
-        return {
-
-
-            executed:true,
-
-
-            reason:
-            "Runtime evolution cycle completed",
-
-
-            improvement:
-            cycle.improvement,
-
-
-            timestamp:
-            Date.now()
-
-
-        };
-
-
-
+        timestamp: Date.now(),
+      };
     }
 
+    const proposal = runtimeEvolutionEngine.propose(
+      "CAPABILITY",
 
+      "Memory driven runtime evolution",
 
+      "Evolution triggered by memory intelligence supervisor.",
 
+      decision.confidence,
+    );
 
+    runtimeEvolutionEngine.apply(proposal.id);
 
-    status(){
+    const cycle = runtimeSelfEvolutionLoop.cycle();
 
+    return {
+      executed: true,
 
-        return {
+      reason: "Runtime evolution cycle completed",
 
+      improvement: cycle.improvement,
 
-            runtime:
+      timestamp: Date.now(),
+    };
+  }
 
-                runtimeSelfEvolutionLoop
-                .status(),
+  status() {
+    return {
+      runtime: runtimeSelfEvolutionLoop.status(),
 
-
-            engine:
-
-                runtimeEvolutionEngine
-                .status()
-
-
-        };
-
-
-    }
-
-
-
+      engine: runtimeEvolutionEngine.status(),
+    };
+  }
 }
 
-
-
-export const memoryEvolutionRuntimeBridge =
-    new MemoryEvolutionRuntimeBridge();
+export const memoryEvolutionRuntimeBridge = new MemoryEvolutionRuntimeBridge();

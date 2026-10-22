@@ -1,24 +1,13 @@
 export interface EvolutionMonitoring {
+  executionId: string;
 
+  progress: number;
 
-    executionId:string;
+  healthScore: number;
 
+  deviation: number;
 
-    progress:number;
+  status: string;
 
-
-    healthScore:number;
-
-
-    deviation:number;
-
-
-    status:string;
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

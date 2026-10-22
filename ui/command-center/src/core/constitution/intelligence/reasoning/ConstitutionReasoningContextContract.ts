@@ -1,28 +1,11 @@
 export interface ConstitutionReasoningContext {
+  entityId: string;
 
+  semanticMeaning: string;
 
-    entityId:
+  evidenceConfidence: number;
 
-        string;
+  observations: string[];
 
-
-    semanticMeaning:
-
-        string;
-
-
-    evidenceConfidence:
-
-        number;
-
-
-    observations:
-
-        string[];
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

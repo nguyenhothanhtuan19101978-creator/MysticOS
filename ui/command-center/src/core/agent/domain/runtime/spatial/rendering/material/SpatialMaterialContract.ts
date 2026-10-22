@@ -11,66 +11,28 @@
  * Renderer materializes surface.
  */
 
-
-export type SpatialMaterialType =
-    | "solid"
-    | "metallic"
-    | "transparent";
-
-
+export type SpatialMaterialType = "solid" | "metallic" | "transparent";
 
 export interface SpatialMaterialColor {
+  r: number;
 
+  g: number;
 
-    r:
-        number;
-
-
-    g:
-        number;
-
-
-    b:
-        number;
-
+  b: number;
 }
 
-
-
 export interface SpatialMaterialContract {
+  materialId: string;
 
+  type: SpatialMaterialType;
 
-    materialId:
-        string;
+  color: SpatialMaterialColor;
 
+  roughness: number;
 
+  metallic: number;
 
-    type:
-        SpatialMaterialType;
+  opacity: number;
 
-
-
-    color:
-        SpatialMaterialColor;
-
-
-
-    roughness:
-        number;
-
-
-
-    metallic:
-        number;
-
-
-
-    opacity:
-        number;
-
-
-
-    transparent:
-        boolean;
-
+  transparent: boolean;
 }

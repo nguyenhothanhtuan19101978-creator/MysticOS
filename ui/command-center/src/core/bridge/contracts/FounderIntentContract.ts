@@ -1,21 +1,14 @@
 ﻿export type FounderIntentAction =
-    | "OBSERVE"
-    | "ANALYZE"
-    | "VERIFY"
-    | "EXECUTE"
-    | "HEAL";
-
+  "OBSERVE" | "ANALYZE" | "VERIFY" | "EXECUTE" | "HEAL";
 
 export interface FounderIntentContract {
+  intentId: string;
 
-    intentId:string;
+  action: FounderIntentAction;
 
-    action:FounderIntentAction;
+  target: string;
 
-    target:string;
+  description: string;
 
-    description:string;
-
-    timestamp:number;
-
+  timestamp: number;
 }

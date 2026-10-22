@@ -1,145 +1,61 @@
-import {
-    ConsolidationEngine
-} from "./ConsolidationEngine";
-
-
+import { ConsolidationEngine } from "./ConsolidationEngine";
 
 export interface ConsolidationRuntimeStatus {
+  running: boolean;
 
-    running:boolean;
+  lastRun: number;
 
-    lastRun:number;
-
-    processedAgents:number;
-
+  processedAgents: number;
 }
-
-
 
 export class ConsolidationRuntime {
+  private engine: ConsolidationEngine;
 
+  private running: boolean = false;
 
+  private lastRun: number = 0;
 
-    private engine:
-        ConsolidationEngine;
+  private processedAgents: number = 0;
 
+  constructor() {
+    this.engine = new ConsolidationEngine();
+  }
 
+  start() {
+    this.running = true;
 
-    private running:boolean = false;
+    console.log("🧠 Consolidation Runtime ONLINE");
+  }
 
+  stop() {
+    this.running = false;
 
-    private lastRun:number = 0;
+    console.log("🧠 Consolidation Runtime STOPPED");
+  }
 
-
-    private processedAgents:number = 0;
-
-
-
-    constructor(){
-
-        this.engine =
-            new ConsolidationEngine();
-
+  consolidate(agentId: string) {
+    if (!this.running) {
+      return [];
     }
 
+    const result = this.engine.consolidate(agentId);
 
+    this.lastRun = Date.now();
 
+    this.processedAgents++;
 
+    return result;
+  }
 
-    start(){
+  status(): ConsolidationRuntimeStatus {
+    return {
+      running: this.running,
 
-        this.running = true;
+      lastRun: this.lastRun,
 
-
-        console.log(
-            "🧠 Consolidation Runtime ONLINE"
-        );
-
-    }
-
-
-
-
-
-    stop(){
-
-        this.running = false;
-
-
-        console.log(
-            "🧠 Consolidation Runtime STOPPED"
-        );
-
-    }
-
-
-
-
-
-    consolidate(
-        agentId:string
-    ){
-
-
-        if(!this.running){
-
-            return [];
-
-        }
-
-
-
-        const result =
-            this.engine.consolidate(
-                agentId
-            );
-
-
-
-        this.lastRun =
-            Date.now();
-
-
-        this.processedAgents++;
-
-
-
-        return result;
-
-
-    }
-
-
-
-
-
-    status()
-    :
-    ConsolidationRuntimeStatus {
-
-
-        return {
-
-            running:
-                this.running,
-
-
-            lastRun:
-                this.lastRun,
-
-
-            processedAgents:
-                this.processedAgents
-
-        };
-
-
-    }
-
-
+      processedAgents: this.processedAgents,
+    };
+  }
 }
 
-
-
-export const consolidationRuntime =
-    new ConsolidationRuntime();
+export const consolidationRuntime = new ConsolidationRuntime();

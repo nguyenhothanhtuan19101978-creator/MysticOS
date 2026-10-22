@@ -15,45 +15,29 @@
  * - mutation logic
  */
 
+import type { AgentAwarenessContract } from "../AgentAwarenessContract";
 
-import type {
-    AgentAwarenessContract
-} from "../AgentAwarenessContract";
-
-import type {
-    AgentAwarenessEvidence
-} from "../evidence/AgentAwarenessEvidence";
-
-
+import type { AgentAwarenessEvidence } from "../evidence/AgentAwarenessEvidence";
 
 export interface AgentAwarenessIntelligenceAdapter {
+  /**
+   * Awareness source provided
+   * to intelligence layer
+   */
+  readonly awareness: AgentAwarenessContract;
 
+  /**
+   * Awareness evidence reference
+   */
+  readonly evidence: AgentAwarenessEvidence;
 
-    /**
-     * Awareness source provided
-     * to intelligence layer
-     */
-    readonly awareness: AgentAwarenessContract;
+  /**
+   * Adapter version
+   */
+  readonly version: string;
 
-
-
-    /**
-     * Awareness evidence reference
-     */
-    readonly evidence: AgentAwarenessEvidence;
-
-
-
-    /**
-     * Adapter version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Adapter creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Adapter creation timestamp
+   */
+  readonly createdAt: string;
 }

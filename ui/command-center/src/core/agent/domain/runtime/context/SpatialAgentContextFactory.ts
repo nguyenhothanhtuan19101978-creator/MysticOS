@@ -4,45 +4,34 @@
  * Spatial Agent Context Factory
  */
 
-import type {
-    SpatialAgentContextContract
-} from "./SpatialAgentContextContract";
-
+import type { SpatialAgentContextContract } from "./SpatialAgentContextContract";
 
 export class SpatialAgentContextFactory {
+  static create(input: {
+    contextId: string;
+    spatialEntityId: string;
+    worldId: string;
 
-    static create(input: {
-        contextId: string;
-        spatialEntityId: string;
-        worldId: string;
+    perceptionState?: {
+      position?: string;
+      environment?: string;
+      conditions?: readonly string[];
+    };
 
-        perceptionState?: {
-            position?: string;
-            environment?: string;
-            conditions?: readonly string[];
-        };
+    evidenceReferences?: readonly string[];
+  }): SpatialAgentContextContract {
+    return {
+      contextId: input.contextId,
 
-        evidenceReferences?: readonly string[];
+      spatialEntityId: input.spatialEntityId,
 
-    }): SpatialAgentContextContract {
+      worldId: input.worldId,
 
-        return {
-            contextId: input.contextId,
+      perceptionState: input.perceptionState ?? {},
 
-            spatialEntityId:
-                input.spatialEntityId,
+      evidenceReferences: input.evidenceReferences ?? [],
 
-            worldId:
-                input.worldId,
-
-            perceptionState:
-                input.perceptionState ?? {},
-
-            evidenceReferences:
-                input.evidenceReferences ?? [],
-
-            createdAt:
-                new Date().toISOString()
-        };
-    }
+      createdAt: new Date().toISOString(),
+    };
+  }
 }

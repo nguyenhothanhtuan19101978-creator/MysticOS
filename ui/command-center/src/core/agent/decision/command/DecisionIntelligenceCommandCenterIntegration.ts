@@ -1,7 +1,7 @@
 import type { DecisionIntelligenceCommandSurface } from "./DecisionIntelligenceCommandSurface";
 
 export interface DecisionIntelligenceCommandCenterIntegration {
-    register(): void;
+  register(): void;
 
-    getSurface(): DecisionIntelligenceCommandSurface;
+  getSurface(): DecisionIntelligenceCommandSurface;
 }

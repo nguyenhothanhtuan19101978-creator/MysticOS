@@ -14,40 +14,22 @@
  * - UI rendering logic
  */
 
+import type { AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot } from "../../snapshot/AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot";
 
-import type {
-    AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot
-} from "../../snapshot/AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot";
-
-
-import type {
-    AgentExecutionDecisionIntelligenceCommandCenterState
-} from "../AgentExecutionDecisionIntelligenceCommandCenterState";
-
-
+import type { AgentExecutionDecisionIntelligenceCommandCenterState } from "../AgentExecutionDecisionIntelligenceCommandCenterState";
 
 export class AgentExecutionDecisionIntelligenceCommandCenterStateFactory {
+  static create(
+    snapshot: AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot,
+  ): AgentExecutionDecisionIntelligenceCommandCenterState {
+    return {
+      snapshot,
 
+      status: snapshot.status === "AVAILABLE" ? "READY" : "UNKNOWN",
 
-    static create(
-        snapshot:
-            AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot
-    ): AgentExecutionDecisionIntelligenceCommandCenterState {
+      version: "1.0",
 
-
-        return {
-
-            snapshot,
-
-            status:
-                snapshot.status === "AVAILABLE"
-                    ? "READY"
-                    : "UNKNOWN",
-
-            version: "1.0",
-
-            createdAt: new Date().toISOString()
-
-        };
-    }
+      createdAt: new Date().toISOString(),
+    };
+  }
 }

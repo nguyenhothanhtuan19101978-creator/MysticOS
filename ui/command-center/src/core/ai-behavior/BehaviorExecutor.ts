@@ -1,54 +1,17 @@
 // src/core/ai-behavior/BehaviorExecutor.ts
 
-
-import type {
-
-    BehaviorModel
-
-}
-
-from "./BehaviorModel";
-
-
-
-
+import type { BehaviorModel } from "./BehaviorModel";
 
 export class BehaviorExecutor {
-
-
-
-run(
-
-    behavior:BehaviorModel
-
-){
-
-
-    if(
-
-        !behavior.enabled
-
-    )
-
-        return;
-
-
+  run(behavior: BehaviorModel) {
+    if (!behavior.enabled) return;
 
     console.log(
+      "🧠 Executing Behavior:",
 
-        "🧠 Executing Behavior:",
-
-        behavior.name
-
+      behavior.name,
     );
 
-
     behavior.execute();
-
-
-
-}
-
-
-
+  }
 }

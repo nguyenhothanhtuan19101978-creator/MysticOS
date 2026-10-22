@@ -5,78 +5,38 @@
  */
 
 import type {
-    SpatialSceneContract,
-    SpatialSceneState
+  SpatialSceneContract,
+  SpatialSceneState,
 } from "./SpatialSceneContract";
 
-
 export interface SpatialSceneRequest {
+  sceneId: string;
 
-    sceneId:
-        string;
+  name: string;
 
-
-    name:
-        string;
-
-
-    intelligenceBinding:
-        string;
-
+  intelligenceBinding: string;
 }
 
-
 export class SpatialSceneProvider {
+  private readonly request: SpatialSceneRequest;
 
+  constructor(request: SpatialSceneRequest) {
+    this.request = request;
+  }
 
-    private readonly request:
-        SpatialSceneRequest;
+  provide(): SpatialSceneContract {
+    const state: SpatialSceneState = "active";
 
+    return {
+      sceneId: this.request.sceneId,
 
+      name: this.request.name,
 
-    constructor(
-        request:
-            SpatialSceneRequest
-    ) {
+      state,
 
-        this.request =
-            request;
+      entitiesCount: 0,
 
-    }
-
-
-
-    provide():
-        SpatialSceneContract {
-
-
-        const state:
-            SpatialSceneState =
-                "active";
-
-
-        return {
-
-            sceneId:
-                this.request.sceneId,
-
-
-            name:
-                this.request.name,
-
-
-            state,
-
-
-            entitiesCount:
-                0,
-
-
-            intelligenceBinding:
-                this.request.intelligenceBinding
-
-        };
-
-    }
-
+      intelligenceBinding: this.request.intelligenceBinding,
+    };
+  }
 }

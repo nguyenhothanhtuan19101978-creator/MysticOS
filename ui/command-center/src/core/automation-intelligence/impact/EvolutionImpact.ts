@@ -1,24 +1,13 @@
 export interface EvolutionImpact {
+  proposalId: string;
 
+  benefit: number;
 
-    proposalId:string;
+  cost: number;
 
+  valueScore: number;
 
-    benefit:number;
+  recommendation: string;
 
-
-    cost:number;
-
-
-    valueScore:number;
-
-
-    recommendation:string;
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

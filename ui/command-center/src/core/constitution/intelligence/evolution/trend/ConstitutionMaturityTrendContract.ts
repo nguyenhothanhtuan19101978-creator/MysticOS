@@ -1,64 +1,23 @@
-export type MaturityTrendStatus =
-
-    | "GROWING"
-
-    | "STABLE"
-
-    | "DECLINING";
-
-
+export type MaturityTrendStatus = "GROWING" | "STABLE" | "DECLINING";
 
 export interface MaturitySnapshot {
+  snapshotId: string;
 
+  maturityIndex: number;
 
-    snapshotId:
-
-        string;
-
-
-    maturityIndex:
-
-        number;
-
-
-    timestamp:
-
-        number;
-
+  timestamp: number;
 }
 
-
-
 export interface ConstitutionMaturityTrendReport {
+  constitutionId: string;
 
+  status: MaturityTrendStatus;
 
-    constitutionId:
+  previousIndex: number;
 
-        string;
+  currentIndex: number;
 
+  delta: number;
 
-    status:
-
-        MaturityTrendStatus;
-
-
-    previousIndex:
-
-        number;
-
-
-    currentIndex:
-
-        number;
-
-
-    delta:
-
-        number;
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

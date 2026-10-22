@@ -1,59 +1,20 @@
 export type DelegationStatus =
-
-    "REQUESTED" |
-    "ACCEPTED" |
-    "REJECTED" |
-    "COMPLETED";
-
-
+  "REQUESTED" | "ACCEPTED" | "REJECTED" | "COMPLETED";
 
 export interface AgentDelegationContract {
+  delegationId: string;
 
+  sourceAgentId: string;
 
-    delegationId:
+  targetAgentId: string;
 
-        string;
+  objective: string;
 
+  requiredCapability: string;
 
+  status: DelegationStatus;
 
-    sourceAgentId:
+  createdAt: number;
 
-        string;
-
-
-
-    targetAgentId:
-
-        string;
-
-
-
-    objective:
-
-        string;
-
-
-
-    requiredCapability:
-
-        string;
-
-
-
-    status:
-
-        DelegationStatus;
-
-
-
-    createdAt:
-
-        number;
-
-
-
-    completedAt?:
-
-        number;
-
+  completedAt?: number;
 }

@@ -1,11 +1,5 @@
 export class AgentDomainRuntimeBehaviorIntelligenceGovernancePolicy {
-
-
-    public authorize():
-        boolean {
-
-        return true;
-
-    }
-
+  public authorize(): boolean {
+    return true;
+  }
 }

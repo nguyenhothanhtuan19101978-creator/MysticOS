@@ -1,47 +1,25 @@
-import type { AgentDomainRuntimeGovernanceContract }
-    from "./AgentDomainRuntimeGovernanceContract";
+import type { AgentDomainRuntimeGovernanceContract } from "./AgentDomainRuntimeGovernanceContract";
 
-import type { AgentDomainRuntimeGovernanceRequest }
-    from "./AgentDomainRuntimeGovernanceRequest";
+import type { AgentDomainRuntimeGovernanceRequest } from "./AgentDomainRuntimeGovernanceRequest";
 
-import type { AgentDomainRuntimeGovernanceResult }
-    from "./AgentDomainRuntimeGovernanceResult";
+import type { AgentDomainRuntimeGovernanceResult } from "./AgentDomainRuntimeGovernanceResult";
 
 export class AgentDomainRuntimeGovernanceEvaluationEngine {
+  private readonly contract: AgentDomainRuntimeGovernanceContract;
 
-    private readonly contract:
-        AgentDomainRuntimeGovernanceContract;
+  constructor(contract: AgentDomainRuntimeGovernanceContract) {
+    this.contract = contract;
+  }
 
-    constructor(
-        contract:
-            AgentDomainRuntimeGovernanceContract,
-    ) {
+  public evaluate(
+    request: AgentDomainRuntimeGovernanceRequest,
+  ): AgentDomainRuntimeGovernanceResult {
+    const approved = this.contract.evaluate(request.context);
 
-        this.contract = contract;
+    return {
+      approved,
 
-    }
-
-    public evaluate(
-        request:
-            AgentDomainRuntimeGovernanceRequest,
-    ): AgentDomainRuntimeGovernanceResult {
-
-        const approved =
-            this.contract.evaluate(
-                request.context,
-            );
-
-        return {
-
-            approved,
-
-            reason:
-                approved
-                    ? "APPROVED"
-                    : "REJECTED",
-
-        };
-
-    }
-
+      reason: approved ? "APPROVED" : "REJECTED",
+    };
+  }
 }

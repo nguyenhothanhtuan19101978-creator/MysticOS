@@ -1,5 +1,4 @@
 export interface DesignInsightReport {
-
   id: string;
 
   targetSurface: string;
@@ -13,5 +12,4 @@ export interface DesignInsightReport {
   risks: string[];
 
   recommendations: string[];
-
 }

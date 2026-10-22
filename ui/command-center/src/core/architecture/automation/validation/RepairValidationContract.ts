@@ -4,43 +4,18 @@
  * Autonomous Repair Validation Contract
  */
 
-
-export type RepairValidationStatus =
-
-  | "APPROVED"
-
-  | "REJECTED"
-
-  | "REVIEW";
-
-
-
+export type RepairValidationStatus = "APPROVED" | "REJECTED" | "REVIEW";
 
 export interface RepairValidationResult {
+  repairId: string;
 
+  status: RepairValidationStatus;
 
-  repairId:
-    string;
+  confidence: number;
 
+  checks: string[];
 
-  status:
-    RepairValidationStatus;
+  reason: string;
 
-
-  confidence:
-    number;
-
-
-  checks:
-    string[];
-
-
-  reason:
-    string;
-
-
-  createdAt:
-    string;
-
-
+  createdAt: string;
 }

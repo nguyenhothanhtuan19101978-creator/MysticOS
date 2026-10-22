@@ -1,113 +1,35 @@
-import {
- describe,
- expect,
- it,
-} from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { BrainEvidenceMemoryStore } from "../../memory/BrainEvidenceMemoryStore";
 
-import {
+import { BrainEvidenceRetrieval } from "../BrainEvidenceRetrieval";
 
- BrainEvidenceMemoryStore,
+import { createBrainEvidenceRecord } from "../../contracts/BrainEvidenceContract";
 
-} from "../../memory/BrainEvidenceMemoryStore";
+describe("BrainEvidenceRetrieval", () => {
+  it("finds evidence by domain", () => {
+    const store = new BrainEvidenceMemoryStore();
 
+    const record = createBrainEvidenceRecord("EYE-001");
 
-import {
+    record.observations.push({
+      source: "MYSTIC_EYE",
 
- BrainEvidenceRetrieval,
+      domain: "CODE",
 
-} from "../BrainEvidenceRetrieval";
+      event: "FILE_CHANGED",
 
+      payload: {},
+    });
 
-import {
+    store.save(record);
 
- createBrainEvidenceRecord,
+    const retrieval = new BrainEvidenceRetrieval(store);
 
-} from "../../contracts/BrainEvidenceContract";
+    const result = retrieval.find({
+      domain: "CODE",
+    });
 
-
-
-describe(
-
- "BrainEvidenceRetrieval",
-
- () => {
-
-
-  it(
-
-   "finds evidence by domain",
-
-   () => {
-
-
-    const store =
-      new BrainEvidenceMemoryStore();
-
-
-
-    const record =
-      createBrainEvidenceRecord(
-        "EYE-001",
-      );
-
-
-    record.observations.push(
-     {
-
-      source:
-        "MYSTIC_EYE",
-
-      domain:
-        "CODE",
-
-      event:
-        "FILE_CHANGED",
-
-      payload:
-        {},
-
-     }
-    );
-
-
-
-    store.save(
-      record,
-    );
-
-
-
-    const retrieval =
-      new BrainEvidenceRetrieval(
-        store,
-      );
-
-
-
-    const result =
-      retrieval.find(
-       {
-        domain:
-          "CODE",
-       },
-      );
-
-
-
-    expect(
-      result.length,
-    )
-    .toBe(
-      1,
-    );
-
-
-   },
-
-  );
-
-
- }
-
-);
+    expect(result.length).toBe(1);
+  });
+});

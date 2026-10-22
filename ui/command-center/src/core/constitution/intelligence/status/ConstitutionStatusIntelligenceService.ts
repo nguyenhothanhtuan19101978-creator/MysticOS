@@ -1,73 +1,27 @@
-import type {
-
-    ConstitutionStatusSnapshot
-
-} from "./ConstitutionStatusContract";
-
-
+import type { ConstitutionStatusSnapshot } from "./ConstitutionStatusContract";
 
 export class ConstitutionStatusIntelligenceService {
+  inspect(
+    constitutionId: string,
 
+    version: string,
 
+    ruleCount: number,
+  ): ConstitutionStatusSnapshot {
+    const health = ruleCount > 0 ? "HEALTHY" : "CRITICAL";
 
-    inspect(
+    return {
+      constitutionId,
 
-        constitutionId:
+      version,
 
-            string,
+      ruleCount,
 
-        version:
+      active: true,
 
-            string,
+      health,
 
-        ruleCount:
-
-            number
-
-    ):
-
-        ConstitutionStatusSnapshot {
-
-
-
-        const health =
-
-            ruleCount > 0
-
-                ? "HEALTHY"
-
-                : "CRITICAL";
-
-
-
-
-
-        return {
-
-
-            constitutionId,
-
-
-            version,
-
-
-            ruleCount,
-
-
-            active:
-
-                true,
-
-
-            health,
-
-
-            timestamp:
-
-                Date.now()
-
-        };
-
-    }
-
+      timestamp: Date.now(),
+    };
+  }
 }

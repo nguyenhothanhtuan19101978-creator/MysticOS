@@ -14,59 +14,26 @@
  * - No execution
  */
 
+import type { ConstitutionQueryResult } from "../query/ConstitutionQueryResult";
 
-import type {
-    ConstitutionQueryResult
-} from "../query/ConstitutionQueryResult";
-
-
-import type {
-    ConstitutionDashboardState
-} from "./ConstitutionDashboardState";
-
-
+import type { ConstitutionDashboardState } from "./ConstitutionDashboardState";
 
 export class ConstitutionDashboardAdapter {
+  public adapt(result: ConstitutionQueryResult): ConstitutionDashboardState {
+    return {
+      module: "CONSTITUTION_DASHBOARD_SURFACE",
 
+      governanceState: result.state.currentObservation?.status ?? "UNKNOWN",
 
+      observation: result.state.currentObservation,
 
-    public adapt(
-        result: ConstitutionQueryResult
-    ): ConstitutionDashboardState {
+      latestAudit: result.state.latestAudit,
 
+      confidence: result.state.confidence,
 
-        return {
+      readonly: true,
 
-
-            module:
-                "CONSTITUTION_DASHBOARD_SURFACE",
-
-
-            governanceState:
-                result.state
-                    .currentObservation
-                    ?.status
-                    ?? "UNKNOWN",
-
-
-            observation:
-                result.state.currentObservation,
-
-
-            latestAudit:
-                result.state.latestAudit,
-
-
-            confidence:
-                result.state.confidence,
-
-
-            readonly:
-                true,
-
-
-            updatedAt:
-                Date.now()
-        };
-    }
+      updatedAt: Date.now(),
+    };
+  }
 }

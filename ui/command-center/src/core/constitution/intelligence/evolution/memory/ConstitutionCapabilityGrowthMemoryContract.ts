@@ -1,59 +1,23 @@
 export interface CapabilityGrowthRecord {
+  recordId: string;
 
+  constitutionId: string;
 
-    recordId:
+  capabilityId: string;
 
-        string;
+  capabilityName: string;
 
+  score: number;
 
-    constitutionId:
-
-        string;
-
-
-    capabilityId:
-
-        string;
-
-
-    capabilityName:
-
-        string;
-
-
-    score:
-
-        number;
-
-
-    timestamp:
-
-        number;
-
+  timestamp: number;
 }
 
-
-
 export interface CapabilityGrowthHistory {
+  constitutionId: string;
 
+  records: CapabilityGrowthRecord[];
 
-    constitutionId:
+  currentScore: number;
 
-        string;
-
-
-    records:
-
-        CapabilityGrowthRecord[];
-
-
-    currentScore:
-
-        number;
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

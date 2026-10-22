@@ -1,21 +1,11 @@
 export interface AdaptiveDecision {
+  id: string;
 
+  source: string;
 
-    id:string;
+  action: string;
 
+  confidence: number;
 
-    source:string;
-
-
-    action:string;
-
-
-    confidence:number;
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

@@ -13,28 +13,14 @@
  * - policy mutation
  */
 
+import type { AgentSkillIntelligenceGovernanceAuditContract } from "./AgentSkillIntelligenceGovernanceAuditContract";
 
-import type {
-    AgentSkillIntelligenceGovernanceAuditContract
-} from "./AgentSkillIntelligenceGovernanceAuditContract";
-
-import type {
-    AgentSkillIntelligenceGovernanceAuditEvidenceSurface
-} from "./evidence/AgentSkillIntelligenceGovernanceAuditEvidenceSurface";
-
-
+import type { AgentSkillIntelligenceGovernanceAuditEvidenceSurface } from "./evidence/AgentSkillIntelligenceGovernanceAuditEvidenceSurface";
 
 export interface AgentSkillIntelligenceGovernanceCompletionSurface {
+  audit: AgentSkillIntelligenceGovernanceAuditContract;
 
+  evidence: AgentSkillIntelligenceGovernanceAuditEvidenceSurface;
 
-    audit:
-        AgentSkillIntelligenceGovernanceAuditContract;
-
-
-    evidence:
-        AgentSkillIntelligenceGovernanceAuditEvidenceSurface;
-
-
-    completedAt:
-        number;
+  completedAt: number;
 }

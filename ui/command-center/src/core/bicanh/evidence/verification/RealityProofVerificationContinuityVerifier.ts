@@ -4,27 +4,20 @@ import type {
   RealityProofVerificationContinuityVerifier,
 } from "./RealityProofVerificationContinuityContract.js";
 
-export class DefaultRealityProofVerificationContinuityVerifier
-  implements RealityProofVerificationContinuityVerifier
-{
+export class DefaultRealityProofVerificationContinuityVerifier implements RealityProofVerificationContinuityVerifier {
   verify(
     input: RealityProofVerificationContinuityInput,
   ): RealityProofVerificationContinuity {
     const identityPreserved =
-      input.original.verificationId ===
-      input.rehydrated.verificationId;
+      input.original.verificationId === input.rehydrated.verificationId;
 
     const fingerprintPreserved =
-      input.original.proofFingerprint ===
-      input.rehydrated.proofFingerprint;
+      input.original.proofFingerprint === input.rehydrated.proofFingerprint;
 
-    const statePreserved =
-      input.original.state ===
-      input.rehydrated.state;
+    const statePreserved = input.original.state === input.rehydrated.state;
 
     const provenancePreserved =
-      input.original.verifiedAt ===
-        input.rehydrated.verifiedAt &&
+      input.original.verifiedAt === input.rehydrated.verifiedAt &&
       JSON.stringify(input.original.reasons) ===
         JSON.stringify(input.rehydrated.reasons);
 

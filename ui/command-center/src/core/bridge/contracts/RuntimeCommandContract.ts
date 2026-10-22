@@ -1,13 +1,11 @@
 ﻿export interface RuntimeCommandContract {
+  commandId: string;
 
-    commandId:string;
+  command: string;
 
-    command:string;
+  authority: string;
 
-    authority:string;
+  evidenceRequired: boolean;
 
-    evidenceRequired:boolean;
-
-    createdAt:number;
-
+  createdAt: number;
 }

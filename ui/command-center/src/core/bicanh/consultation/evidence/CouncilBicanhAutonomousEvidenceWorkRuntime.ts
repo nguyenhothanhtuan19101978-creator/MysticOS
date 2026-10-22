@@ -1,286 +1,154 @@
-﻿import {
-  CouncilBicanhAutonomousEvidenceWorkInvocation,
-} from "./CouncilBicanhAutonomousEvidenceWorkInvocation";
-
+﻿import { CouncilBicanhAutonomousEvidenceWorkInvocation } from "./CouncilBicanhAutonomousEvidenceWorkInvocation";
 
 import type {
   CouncilBicanhAutonomousEvidenceWorkRuntimeRequest,
   CouncilBicanhAutonomousEvidenceWorkRuntimeResponse,
 } from "./CouncilBicanhAutonomousEvidenceWorkRuntimeContract";
 
+import type { CouncilBicanhAutonomousEvidenceWorkLifecycle } from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
 
-import type {
-  CouncilBicanhAutonomousEvidenceWorkLifecycle,
-} from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
-
-
-import type {
-  CouncilBicanhAutonomousEvidenceWorkObservation,
-} from "./CouncilBicanhAutonomousEvidenceWorkObservationContract";
-
+import type { CouncilBicanhAutonomousEvidenceWorkObservation } from "./CouncilBicanhAutonomousEvidenceWorkObservationContract";
 
 export class CouncilBicanhAutonomousEvidenceWorkRuntime {
+  private readonly work: CouncilBicanhAutonomousEvidenceWorkInvocation;
 
-  private readonly work:
-    CouncilBicanhAutonomousEvidenceWorkInvocation;
+  private readonly lifecycle: Map<
+    string,
+    CouncilBicanhAutonomousEvidenceWorkLifecycle
+  >;
 
+  constructor(work?: CouncilBicanhAutonomousEvidenceWorkInvocation) {
+    this.work = work ?? new CouncilBicanhAutonomousEvidenceWorkInvocation();
 
-  private readonly lifecycle:
-    Map<
-      string,
-      CouncilBicanhAutonomousEvidenceWorkLifecycle
-    >;
-
-
-  constructor(
-    work?:
-      CouncilBicanhAutonomousEvidenceWorkInvocation,
-  ) {
-
-    this.work =
-      work
-      ??
-      new CouncilBicanhAutonomousEvidenceWorkInvocation();
-
-
-    this.lifecycle =
-      new Map();
-
+    this.lifecycle = new Map();
   }
 
-
   async execute(
-    request:
-      CouncilBicanhAutonomousEvidenceWorkRuntimeRequest,
-  ):
-    Promise<CouncilBicanhAutonomousEvidenceWorkRuntimeResponse> {
+    request: CouncilBicanhAutonomousEvidenceWorkRuntimeRequest,
+  ): Promise<CouncilBicanhAutonomousEvidenceWorkRuntimeResponse> {
+    const createdAt = new Date().toISOString();
 
-    const createdAt =
-      new Date().toISOString();
+    const created: CouncilBicanhAutonomousEvidenceWorkLifecycle = {
+      workId: request.workId,
 
+      objective: request.objective,
 
-    const created:
-      CouncilBicanhAutonomousEvidenceWorkLifecycle = {
+      status: "CREATED",
 
-        workId:
-          request.workId,
+      createdAt,
+    };
 
-        objective:
-          request.objective,
+    this.lifecycle.set(request.workId, created);
 
-        status:
-          "CREATED",
+    const startedAt = new Date().toISOString();
 
-        createdAt,
+    const running: CouncilBicanhAutonomousEvidenceWorkLifecycle = {
+      workId: request.workId,
 
-      };
+      objective: request.objective,
 
+      status: "RUNNING",
 
-    this.lifecycle.set(
-      request.workId,
-      created,
-    );
+      createdAt,
 
+      startedAt,
+    };
 
-    const startedAt =
-      new Date().toISOString();
+    this.lifecycle.set(request.workId, running);
 
+    try {
+      const result = await this.work.invoke(request);
 
-    const running:
-      CouncilBicanhAutonomousEvidenceWorkLifecycle = {
+      const completedAt = new Date().toISOString();
 
-        workId:
-          request.workId,
+      const completed: CouncilBicanhAutonomousEvidenceWorkLifecycle = {
+        workId: request.workId,
 
-        objective:
-          request.objective,
+        objective: request.objective,
 
-        status:
-          "RUNNING",
+        status: "COMPLETED",
 
         createdAt,
 
         startedAt,
 
+        completedAt,
       };
 
-
-    this.lifecycle.set(
-      request.workId,
-      running,
-    );
-
-
-    try {
-
-      const result =
-        await this.work.invoke(
-          request,
-        );
-
-
-      const completedAt =
-        new Date().toISOString();
-
-
-      const completed:
-        CouncilBicanhAutonomousEvidenceWorkLifecycle = {
-
-          workId:
-            request.workId,
-
-          objective:
-            request.objective,
-
-          status:
-            "COMPLETED",
-
-          createdAt,
-
-          startedAt,
-
-          completedAt,
-
-        };
-
-
-      this.lifecycle.set(
-        request.workId,
-        completed,
-      );
-
+      this.lifecycle.set(request.workId, completed);
 
       return {
+        work: result,
 
-        work:
-          result,
+        lifecycle: completed,
+      };
+    } catch (error) {
+      const failureReason =
+        error instanceof Error ? error.message : String(error);
 
-        lifecycle:
-          completed,
+      const failed: CouncilBicanhAutonomousEvidenceWorkLifecycle = {
+        workId: request.workId,
 
+        objective: request.objective,
+
+        status: "FAILED",
+
+        createdAt,
+
+        startedAt,
+
+        failureReason,
       };
 
-    } catch (error) {
-
-      const failureReason =
-        error instanceof Error
-          ? error.message
-          : String(error);
-
-
-      const failed:
-        CouncilBicanhAutonomousEvidenceWorkLifecycle = {
-
-          workId:
-            request.workId,
-
-          objective:
-            request.objective,
-
-          status:
-            "FAILED",
-
-          createdAt,
-
-          startedAt,
-
-          failureReason,
-
-        };
-
-
-      this.lifecycle.set(
-        request.workId,
-        failed,
-      );
-
+      this.lifecycle.set(request.workId, failed);
 
       throw error;
-
     }
-
   }
-
 
   getLifecycle(
-    workId:
-      string,
-  ):
-    CouncilBicanhAutonomousEvidenceWorkLifecycle
-    | null {
-
-    return (
-      this.lifecycle.get(workId)
-      ??
-      null
-    );
-
+    workId: string,
+  ): CouncilBicanhAutonomousEvidenceWorkLifecycle | null {
+    return this.lifecycle.get(workId) ?? null;
   }
 
-
   getObservation(
-    workId:
-      string,
-  ):
-    CouncilBicanhAutonomousEvidenceWorkObservation
-    | null {
+    workId: string,
+  ): CouncilBicanhAutonomousEvidenceWorkObservation | null {
+    const lifecycle = this.lifecycle.get(workId);
 
-    const lifecycle =
-      this.lifecycle.get(
-        workId,
-      );
-
-
-    if (
-      lifecycle ===
-      undefined
-    ) {
-
+    if (lifecycle === undefined) {
       return null;
-
     }
 
-
     return {
+      workId: lifecycle.workId,
 
-      workId:
-        lifecycle.workId,
+      objective: lifecycle.objective,
 
-      objective:
-        lifecycle.objective,
+      status: lifecycle.status,
 
-      status:
-        lifecycle.status,
-
-      createdAt:
-        lifecycle.createdAt,
+      createdAt: lifecycle.createdAt,
 
       ...(lifecycle.startedAt !== undefined
         ? {
-            startedAt:
-              lifecycle.startedAt,
+            startedAt: lifecycle.startedAt,
           }
         : {}),
 
       ...(lifecycle.completedAt !== undefined
         ? {
-            completedAt:
-              lifecycle.completedAt,
+            completedAt: lifecycle.completedAt,
           }
         : {}),
 
       ...(lifecycle.failureReason !== undefined
         ? {
-            failureReason:
-              lifecycle.failureReason,
+            failureReason: lifecycle.failureReason,
           }
         : {}),
 
-      observedAt:
-        new Date().toISOString(),
-
+      observedAt: new Date().toISOString(),
     };
-
   }
-
 }

@@ -12,78 +12,59 @@
  * - runtime mutation
  */
 
-
 export type MarketplaceGovernanceDecision =
-    | "ALLOWED"
-    | "REVIEW_REQUIRED"
-    | "DENIED";
-
-
+  "ALLOWED" | "REVIEW_REQUIRED" | "DENIED";
 
 export interface MarketplaceGovernanceRequest {
+  /**
+   * Requested skill identifier
+   */
+  skillId: string;
 
+  /**
+   * Requesting agent
+   */
+  requesterAgentId?: string;
 
-    /**
-     * Requested skill identifier
-     */
-    skillId: string;
+  /**
+   * Capability context
+   */
+  capabilityContext?: string;
 
-
-    /**
-     * Requesting agent
-     */
-    requesterAgentId?: string;
-
-
-    /**
-     * Capability context
-     */
-    capabilityContext?: string;
-
-
-    /**
-     * Request metadata
-     */
-    metadata?: Record<string, unknown>;
+  /**
+   * Request metadata
+   */
+  metadata?: Record<string, unknown>;
 }
 
-
-
 export interface MarketplaceGovernanceGate {
+  /**
+   * Unique gate evaluation id
+   */
+  evaluationId: string;
 
+  /**
+   * Governance decision
+   */
+  decision: MarketplaceGovernanceDecision;
 
-    /**
-     * Unique gate evaluation id
-     */
-    evaluationId: string;
+  /**
+   * Related skill
+   */
+  skillId: string;
 
+  /**
+   * Reasoning information
+   */
+  reason: string;
 
-    /**
-     * Governance decision
-     */
-    decision: MarketplaceGovernanceDecision;
+  /**
+   * Evidence reference
+   */
+  evidenceId?: string;
 
-
-    /**
-     * Related skill
-     */
-    skillId: string;
-
-
-    /**
-     * Reasoning information
-     */
-    reason: string;
-
-
-    /**
-     * Evidence reference
-     */
-    evidenceId?: string;
-
-
-    /**
-     * Evaluation timestamp
-     */
-    timestamp: number;
+  /**
+   * Evaluation timestamp
+   */
+  timestamp: number;
 }

@@ -1,74 +1,27 @@
-export type ConstitutionAwarenessRisk =
-
-    | "LOW"
-
-    | "MEDIUM"
-
-    | "HIGH";
-
-
+export type ConstitutionAwarenessRisk = "LOW" | "MEDIUM" | "HIGH";
 
 export interface ConstitutionAwarenessSignal {
+  signalId: string;
 
+  constitutionId: string;
 
-    signalId:
+  risk: ConstitutionAwarenessRisk;
 
-        string;
+  confidence: number;
 
+  reason: string;
 
-    constitutionId:
-
-        string;
-
-
-    risk:
-
-        ConstitutionAwarenessRisk;
-
-
-    confidence:
-
-        number;
-
-
-    reason:
-
-        string;
-
-
-    timestamp:
-
-        number;
-
+  timestamp: number;
 }
 
-
-
 export interface ConstitutionPredictiveAwarenessResult {
+  constitutionId: string;
 
+  risk: ConstitutionAwarenessRisk;
 
-    constitutionId:
+  confidence: number;
 
-        string;
+  signals: ConstitutionAwarenessSignal[];
 
-
-    risk:
-
-        ConstitutionAwarenessRisk;
-
-
-    confidence:
-
-        number;
-
-
-    signals:
-
-        ConstitutionAwarenessSignal[];
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

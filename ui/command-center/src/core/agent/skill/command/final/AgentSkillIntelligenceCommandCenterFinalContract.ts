@@ -13,88 +13,57 @@
  * - runtime control
  */
 
-
-export type CommandCenterObservationState =
-    | "HEALTHY"
-    | "DEGRADED"
-    | "BLOCKED";
-
-
+export type CommandCenterObservationState = "HEALTHY" | "DEGRADED" | "BLOCKED";
 
 export interface AgentSkillIntelligenceCommandCenterFinalContract {
+  /**
+   * Skill identifier
+   */
+  skillId: string;
 
+  /**
+   * Command Center observation state
+   */
+  state: CommandCenterObservationState;
 
-    /**
-     * Skill identifier
-     */
-    skillId: string;
+  /**
+   * Intelligence visibility
+   */
+  intelligence: {
+    capabilityType: string;
 
+    confidence: number;
+  };
 
-    /**
-     * Command Center observation state
-     */
-    state:
-        CommandCenterObservationState;
+  /**
+   * Governance visibility
+   */
+  governance: {
+    level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
+    status: "APPROVED" | "REVIEW_REQUIRED" | "RESTRICTED";
+  };
 
-    /**
-     * Intelligence visibility
-     */
-    intelligence: {
+  /**
+   * Constitutional visibility
+   */
+  constitution: {
+    alignment: "ALIGNED" | "WARNING" | "VIOLATION";
 
-        capabilityType: string;
+    reference: string;
+  };
 
-        confidence: number;
-    };
+  /**
+   * Evidence references
+   */
+  evidenceIds: string[];
 
+  /**
+   * Observation metadata
+   */
+  metadata: {
+    source: string;
 
-    /**
-     * Governance visibility
-     */
-    governance: {
-
-        level:
-            | "LOW"
-            | "MEDIUM"
-            | "HIGH"
-            | "CRITICAL";
-
-
-        status:
-            | "APPROVED"
-            | "REVIEW_REQUIRED"
-            | "RESTRICTED";
-    };
-
-
-    /**
-     * Constitutional visibility
-     */
-    constitution: {
-
-        alignment:
-            | "ALIGNED"
-            | "WARNING"
-            | "VIOLATION";
-
-
-        reference: string;
-    };
-
-
-    /**
-     * Evidence references
-     */
-    evidenceIds: string[];
-
-
-    /**
-     * Observation metadata
-     */
-    metadata: {
-
-        source: string;
-
-        generatedAt: number;
-    };
+    generatedAt: number;
+  };
 }

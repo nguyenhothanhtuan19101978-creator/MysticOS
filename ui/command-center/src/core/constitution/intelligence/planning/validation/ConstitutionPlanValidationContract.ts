@@ -1,38 +1,13 @@
-export type PlanValidationStatus =
-
-    | "VALID"
-
-    | "REVIEW_REQUIRED"
-
-    | "INVALID";
-
-
+export type PlanValidationStatus = "VALID" | "REVIEW_REQUIRED" | "INVALID";
 
 export interface ConstitutionPlanValidation {
+  planId: string;
 
+  status: PlanValidationStatus;
 
-    planId:
+  confidence: number;
 
-        string;
+  reasons: string[];
 
-
-    status:
-
-        PlanValidationStatus;
-
-
-    confidence:
-
-        number;
-
-
-    reasons:
-
-        string[];
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

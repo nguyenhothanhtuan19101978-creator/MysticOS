@@ -1,73 +1,44 @@
-import type {
-  CharacterIdentity
-} from "../identity/CharacterIdentity";
+import type { CharacterIdentity } from "../identity/CharacterIdentity";
 
+import { IdentityCapability } from "../identity/IdentityCapability";
 
-import {
-  IdentityCapability
-} from "../identity/IdentityCapability";
+import { IdentityStatus } from "../identity/IdentityStatus";
 
+export const GuardianCharacter: CharacterIdentity = {
+  id: "guardian-core",
 
-import {
-  IdentityStatus
-} from "../identity/IdentityStatus";
+  name: "Người Bảo Vệ",
 
-
-export const GuardianCharacter:
-CharacterIdentity = {
-
-  id:
-  "guardian-core",
-
-
-  name:
-  "Người Bảo Vệ",
-
-
-  symbol:
-  "👼",
-
+  symbol: "👼",
 
   description:
-  "Thiên thần bảo hộ của MysticOS, giám sát an toàn và cảnh báo sớm cho Thánh Chủ.",
+    "Thiên thần bảo hộ của MysticOS, giám sát an toàn và cảnh báo sớm cho Thánh Chủ.",
 
+  status: IdentityStatus.ACTIVE,
 
-  status:
-  IdentityStatus.ACTIVE,
+  role: "System Guardian",
 
-
-  role:
-  "System Guardian",
-
-
-  capabilities:[
-
+  capabilities: [
     IdentityCapability.MONITORING,
 
     IdentityCapability.RISK_DETECTION,
 
     IdentityCapability.SECURITY,
 
-    IdentityCapability.ANALYSIS
-
+    IdentityCapability.ANALYSIS,
   ],
 
-
-  limitations:[
-
+  limitations: [
     "Không có quyền quản lý hệ thống.",
 
     "Không tự ý thay đổi cấu trúc.",
 
     "Không đưa ra quyết định thay Thánh Chủ.",
 
-    "Chỉ cảnh báo và đề xuất bảo vệ."
-
+    "Chỉ cảnh báo và đề xuất bảo vệ.",
   ],
 
-
-  connectedModules:[
-
+  connectedModules: [
     "HealthMonitor",
 
     "RuntimeHealthMonitor",
@@ -76,8 +47,6 @@ CharacterIdentity = {
 
     "Security",
 
-    "Audit"
-
-  ]
-
+    "Audit",
+  ],
 };

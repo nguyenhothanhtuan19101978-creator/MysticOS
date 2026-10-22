@@ -13,41 +13,34 @@
  * - runtime control flow
  */
 
-
 export interface AgentExecutionDecisionIntelligenceEvidence {
+  /**
+   * Unique evidence identifier
+   */
+  readonly id: string;
 
-    /**
-     * Unique evidence identifier
-     */
-    readonly id: string;
+  /**
+   * Evidence creation timestamp
+   */
+  readonly timestamp: string;
 
+  /**
+   * Decision intelligence source
+   */
+  readonly source: string;
 
-    /**
-     * Evidence creation timestamp
-     */
-    readonly timestamp: string;
+  /**
+   * Decision confidence score
+   */
+  readonly confidence: number;
 
+  /**
+   * Observation payload
+   */
+  readonly observation: string;
 
-    /**
-     * Decision intelligence source
-     */
-    readonly source: string;
-
-
-    /**
-     * Decision confidence score
-     */
-    readonly confidence: number;
-
-
-    /**
-     * Observation payload
-     */
-    readonly observation: string;
-
-
-    /**
-     * Optional metadata
-     */
-    readonly metadata?: Readonly<Record<string, unknown>>;
+  /**
+   * Optional metadata
+   */
+  readonly metadata?: Readonly<Record<string, unknown>>;
 }

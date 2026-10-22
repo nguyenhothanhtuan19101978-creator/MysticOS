@@ -1,97 +1,55 @@
-import {
-    createSecurityContext,
-} from "../../../../security/context/SecurityContext";
+import { createSecurityContext } from "../../../../security/context/SecurityContext";
 
-import type {
-    SecurityContext,
-} from "../../../../security/context/SecurityContextTypes";
+import type { SecurityContext } from "../../../../security/context/SecurityContextTypes";
 
-import type {
-  SecurityCapability,
-
-} from "../../../../security/context/SecurityContextTypes";
-
+import type { SecurityCapability } from "../../../../security/context/SecurityContextTypes";
 
 export function createCouncilConsultationTestSecurityContext(
-  capabilities:
-    SecurityCapability[] = [
-      "EVIDENCE_READ",
-    ],
+  capabilities: SecurityCapability[] = ["EVIDENCE_READ"],
 ): SecurityContext {
+  const context = createSecurityContext({
+    id: "council-test-identity",
 
-  const context =
-    createSecurityContext({
+    type: "COUNCIL",
 
-      id:
-        "council-test-identity",
+    name: "Council Test Member",
 
-      type:
-        "COUNCIL",
+    source: "vitest",
 
-      name:
-        "Council Test Member",
+    verified: true,
 
-      source:
-        "vitest",
+    createdAt: Date.now(),
+  });
 
-      verified:
-        true,
-
-      createdAt:
-        Date.now(),
-
-    });
-
-
-  const now =
-    Date.now();
-
+  const now = Date.now();
 
   return {
-
     ...context,
 
     authentication: {
+      status: "AUTHENTICATED",
 
-      status:
-        "AUTHENTICATED",
+      provider: "test-authentication-provider",
 
-      provider:
-        "test-authentication-provider",
-
-      authenticatedAt:
-        now,
-
+      authenticatedAt: now,
     },
 
     session: {
+      sessionId: "test-session",
 
-      sessionId:
-        "test-session",
+      status: "ACTIVE",
 
-      status:
-        "ACTIVE",
+      createdAt: now,
 
-      createdAt:
-        now,
-
-      lastActiveAt:
-        now,
-
+      lastActiveAt: now,
     },
 
     authorization: {
-
       capabilities,
-
     },
 
-    status:
-      "VALID",
+    status: "VALID",
 
-    updatedAt:
-      now,
-
+    updatedAt: now,
   };
-
 }

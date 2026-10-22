@@ -7,58 +7,25 @@
  * Generates awareness projection observation.
  */
 
-import type {
-    ThanhDienCivilizationAwarenessProjectionState
-}
-from "./ThanhDienCivilizationAwarenessProjectionState";
+import type { ThanhDienCivilizationAwarenessProjectionState } from "./ThanhDienCivilizationAwarenessProjectionState";
 
+export class ThanhDienCivilizationAwarenessProjectionRuntime {
+  project(
+    state: ThanhDienCivilizationAwarenessProjectionState,
+  ): ThanhDienCivilizationAwarenessProjectionState {
+    return {
+      ...state,
 
-export class
-ThanhDienCivilizationAwarenessProjectionRuntime {
+      collectiveIntelligenceLevel: normalize(state.collectiveIntelligenceLevel),
 
-
-    project(
-        state:
-        ThanhDienCivilizationAwarenessProjectionState
-    ):
-    ThanhDienCivilizationAwarenessProjectionState {
-
-
-        return {
-
-            ...state,
-
-
-            collectiveIntelligenceLevel:
-                normalize(
-                    state.collectiveIntelligenceLevel
-                ),
-
-
-            evidenceReferences:
-            [
-                ...state.evidenceReferences,
-                "civilization-awareness-projection-runtime"
-            ]
-
-        };
-
-    }
-
+      evidenceReferences: [
+        ...state.evidenceReferences,
+        "civilization-awareness-projection-runtime",
+      ],
+    };
+  }
 }
 
-
-
-function normalize(
-    value:number
-):number {
-
-    return Math.max(
-        0,
-        Math.min(
-            value,
-            1
-        )
-    );
-
+function normalize(value: number): number {
+  return Math.max(0, Math.min(value, 1));
 }

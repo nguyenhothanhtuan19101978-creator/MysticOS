@@ -1,12 +1,5 @@
-import type {
-    DecisionRequest,
-    DecisionResult
-} from "../contract";
+import type { DecisionRequest, DecisionResult } from "../contract";
 
 export interface DecisionIntelligenceService {
-
-    decide(
-        request: DecisionRequest
-    ): Promise<DecisionResult>;
-
+  decide(request: DecisionRequest): Promise<DecisionResult>;
 }

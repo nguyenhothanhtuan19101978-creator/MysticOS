@@ -3,34 +3,16 @@
  * State Sync Evidence Collector
  */
 
-import type {
-    StateSyncEvidenceContract
-} from "./StateSyncEvidenceContract";
-
+import type { StateSyncEvidenceContract } from "./StateSyncEvidenceContract";
 
 export class StateSyncEvidenceCollector {
+  private records: StateSyncEvidenceContract[] = [];
 
+  collect(evidence: StateSyncEvidenceContract): void {
+    this.records.push(evidence);
+  }
 
-    private records:
-        StateSyncEvidenceContract[] = [];
-
-
-    collect(
-        evidence: StateSyncEvidenceContract
-    ): void {
-
-        this.records.push(evidence);
-
-    }
-
-
-    list():
-        StateSyncEvidenceContract[] {
-
-        return [
-            ...this.records
-        ];
-
-    }
-
+  list(): StateSyncEvidenceContract[] {
+    return [...this.records];
+  }
 }

@@ -1,6 +1,4 @@
-﻿import {
-  CouncilBicanhEvidenceContentInvocation,
-} from "./CouncilBicanhEvidenceContentInvocation";
+﻿import { CouncilBicanhEvidenceContentInvocation } from "./CouncilBicanhEvidenceContentInvocation";
 
 import type {
   CouncilBicanhEvidenceContentRequest,
@@ -8,8 +6,7 @@ import type {
 } from "./CouncilBicanhEvidenceContentContract";
 
 export class CouncilBicanhEvidenceContentSurface {
-  private readonly invocation =
-    new CouncilBicanhEvidenceContentInvocation();
+  private readonly invocation = new CouncilBicanhEvidenceContentInvocation();
 
   async getContent(
     request: CouncilBicanhEvidenceContentRequest,

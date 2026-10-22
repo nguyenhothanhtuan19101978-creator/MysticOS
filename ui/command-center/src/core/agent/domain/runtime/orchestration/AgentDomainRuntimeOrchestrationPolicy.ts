@@ -1,7 +1,3 @@
 export interface AgentDomainRuntimeOrchestrationPolicy {
-
-    evaluate(
-        operation: string,
-    ): boolean;
-
+  evaluate(operation: string): boolean;
 }

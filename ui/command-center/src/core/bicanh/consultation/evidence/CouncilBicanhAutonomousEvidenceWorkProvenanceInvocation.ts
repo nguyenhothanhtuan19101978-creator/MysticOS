@@ -1,74 +1,44 @@
-import {
-  queryBus,
-} from "../../../communication";
+import { queryBus } from "../../../communication";
 
-
-import type {
-  CouncilBicanhAutonomousEvidenceWorkResponse,
-} from "./CouncilBicanhAutonomousEvidenceWorkContract";
-
+import type { CouncilBicanhAutonomousEvidenceWorkResponse } from "./CouncilBicanhAutonomousEvidenceWorkContract";
 
 import type {
   CouncilBicanhAutonomousEvidenceWorkProvenance,
   CouncilBicanhAutonomousEvidenceWorkProvenanceRequest,
 } from "./CouncilBicanhAutonomousEvidenceWorkProvenanceContract";
 
-
 export class CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation {
-
   async invoke(
-    request:
-      CouncilBicanhAutonomousEvidenceWorkProvenanceRequest,
-  ):
-    Promise<CouncilBicanhAutonomousEvidenceWorkProvenance> {
-
+    request: CouncilBicanhAutonomousEvidenceWorkProvenanceRequest,
+  ): Promise<CouncilBicanhAutonomousEvidenceWorkProvenance> {
     const work =
-      await queryBus.executeAsync<
-        CouncilBicanhAutonomousEvidenceWorkResponse
-      >({
-
-        name:
-          "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK",
+      await queryBus.executeAsync<CouncilBicanhAutonomousEvidenceWorkResponse>({
+        name: "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK",
 
         payload: {
+          workId: request.workId,
 
-          workId:
-            request.workId,
+          objective: request.objective,
 
-          objective:
-            request.objective,
+          requester: request.requester,
 
-          requester:
-            request.requester,
+          checkpoint: request.checkpoint,
 
-          checkpoint:
-            request.checkpoint,
+          question: request.question,
 
-          question:
-            request.question,
+          resource: request.resource,
 
-          resource:
-            request.resource,
-
-          securityContext:
-            request.securityContext,
-
+          securityContext: request.securityContext,
         },
-
       });
 
-
     if (work === null) {
-
       throw new Error(
         "Council Autonomous Evidence Work Provenance requires Autonomous Evidence Work",
       );
-
     }
 
-
     const sources = [
-
       "GET_BICANH_AUTONOMOUS_EVIDENCE_WORK",
 
       "GET_BICANH_EVIDENCE_DECISION_CONTEXT",
@@ -86,60 +56,32 @@ export class CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation {
       "GET_FILE_EVIDENCE",
 
       "GET_DASHBOARD_SNAPSHOT",
-
     ];
 
-
     return {
+      kind: "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE",
 
-      kind:
-        "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE",
+      workId: work.workId,
 
+      objective: work.objective,
 
-      workId:
-        work.workId,
+      checkpoint: work.checkpoint,
 
+      requester: request.requester,
 
-      objective:
-        work.objective,
+      question: request.question,
 
+      assessment: work.assessment,
 
-      checkpoint:
-        work.checkpoint,
+      severity: work.severity,
 
+      decisionReady: work.decisionReady,
 
-      requester:
-        request.requester,
-
-
-      question:
-        request.question,
-
-
-      assessment:
-        work.assessment,
-
-
-      severity:
-        work.severity,
-
-
-      decisionReady:
-        work.decisionReady,
-
-
-      evidenceAvailable:
-        work.evidenceAvailable,
-
+      evidenceAvailable: work.evidenceAvailable,
 
       sources,
 
-
-      createdAt:
-        new Date().toISOString(),
-
+      createdAt: new Date().toISOString(),
     };
-
   }
-
 }

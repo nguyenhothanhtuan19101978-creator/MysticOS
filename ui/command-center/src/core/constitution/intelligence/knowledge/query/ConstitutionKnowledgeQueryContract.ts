@@ -1,39 +1,15 @@
 export interface ConstitutionKnowledgeQueryRequest {
+  entityId: string;
 
-
-    entityId:
-
-        string;
-
-
-    depth:
-
-        number;
-
+  depth: number;
 }
 
-
-
 export interface ConstitutionKnowledgeContextResult {
+  entityId: string;
 
+  relatedEntities: string[];
 
-    entityId:
+  relationshipCount: number;
 
-        string;
-
-
-    relatedEntities:
-
-        string[];
-
-
-    relationshipCount:
-
-        number;
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

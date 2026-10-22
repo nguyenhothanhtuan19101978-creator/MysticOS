@@ -1,44 +1,21 @@
-﻿import type {
-    GovernanceDecisionContract
-}
-from "../contracts/GovernanceDecisionContract";
-
+﻿import type { GovernanceDecisionContract } from "../contracts/GovernanceDecisionContract";
 
 export interface GovernanceDecisionView {
+  approved: boolean;
 
-    approved:boolean;
+  explanation: string;
 
-    explanation:string;
-
-    evidenceRequired:boolean;
-
+  evidenceRequired: boolean;
 }
 
-
-
 export class GovernanceDecisionAdapter {
+  adapt(decision: GovernanceDecisionContract): GovernanceDecisionView {
+    return {
+      approved: decision.status === "APPROVED",
 
+      explanation: decision.reason,
 
-    adapt(
-        decision:GovernanceDecisionContract
-    )
-    :
-    GovernanceDecisionView
-    {
-
-        return {
-
-            approved:
-            decision.status === "APPROVED",
-
-            explanation:
-            decision.reason,
-
-            evidenceRequired:
-            decision.evidenceRequired
-
-        };
-
-    }
-
+      evidenceRequired: decision.evidenceRequired,
+    };
+  }
 }

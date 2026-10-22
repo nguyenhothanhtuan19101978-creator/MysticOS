@@ -12,55 +12,30 @@
  * - runtime mutation
  */
 
+import type { AgentSkillUnifiedIntelligenceGovernanceSnapshot } from "./AgentSkillUnifiedIntelligenceGovernanceSnapshot";
 
-import type {
-    AgentSkillUnifiedIntelligenceGovernanceSnapshot
-} from "./AgentSkillUnifiedIntelligenceGovernanceSnapshot";
-
-import type {
-    AgentSkillUnifiedGovernanceEvidenceSurface
-} from "./evidence/AgentSkillUnifiedGovernanceEvidenceSurface";
-
-
+import type { AgentSkillUnifiedGovernanceEvidenceSurface } from "./evidence/AgentSkillUnifiedGovernanceEvidenceSurface";
 
 export interface AgentSkillUnifiedGovernanceSurface {
+  snapshot: AgentSkillUnifiedIntelligenceGovernanceSnapshot;
 
+  evidence: AgentSkillUnifiedGovernanceEvidenceSurface;
 
-    snapshot:
-        AgentSkillUnifiedIntelligenceGovernanceSnapshot;
-
-
-    evidence:
-        AgentSkillUnifiedGovernanceEvidenceSurface;
-
-
-    generatedAt:
-        number;
+  generatedAt: number;
 }
 
-
-
 export class AgentSkillUnifiedGovernanceSurfaceAdapter {
+  createSurface(
+    snapshot: AgentSkillUnifiedIntelligenceGovernanceSnapshot,
 
+    evidence: AgentSkillUnifiedGovernanceEvidenceSurface,
+  ): AgentSkillUnifiedGovernanceSurface {
+    return {
+      snapshot,
 
-    createSurface(
-        snapshot:
-            AgentSkillUnifiedIntelligenceGovernanceSnapshot,
+      evidence,
 
-        evidence:
-            AgentSkillUnifiedGovernanceEvidenceSurface
-    ):
-        AgentSkillUnifiedGovernanceSurface {
-
-
-        return {
-
-            snapshot,
-
-            evidence,
-
-            generatedAt:
-                Date.now()
-        };
-    }
+      generatedAt: Date.now(),
+    };
+  }
 }

@@ -1,12 +1,5 @@
-import {
-    MysticOSSpatialCompositionRoot
-} from "./ui/mystic-space/layout/MysticOSSpatialCompositionRoot";
-
+import { MysticOSSpatialCompositionRoot } from "./ui/mystic-space/layout/MysticOSSpatialCompositionRoot";
 
 export default function App() {
-
-    return (
-        <MysticOSSpatialCompositionRoot />
-    );
-
+  return <MysticOSSpatialCompositionRoot />;
 }

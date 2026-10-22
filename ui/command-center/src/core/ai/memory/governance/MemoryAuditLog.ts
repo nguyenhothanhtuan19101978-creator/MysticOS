@@ -1,48 +1,25 @@
 ﻿export interface MemoryAuditEntry {
+  actor: string;
 
-    actor:string;
+  action: string;
 
-    action:string;
+  allowed: boolean;
 
-    allowed:boolean;
+  timestamp: number;
 
-    timestamp:number;
-
-    detail?:unknown;
-
+  detail?: unknown;
 }
-
-
 
 class MemoryAuditLog {
+  private entries: MemoryAuditEntry[] = [];
 
+  record(entry: MemoryAuditEntry): void {
+    this.entries.push(entry);
+  }
 
-    private entries:
-        MemoryAuditEntry[] = [];
-
-
-
-    record(
-        entry:MemoryAuditEntry
-    ):void {
-
-        this.entries.push(entry);
-
-    }
-
-
-
-    list(){
-
-        return [
-            ...this.entries
-        ];
-
-    }
-
-
+  list() {
+    return [...this.entries];
+  }
 }
 
-
-export const memoryAuditLog =
-    new MemoryAuditLog();
+export const memoryAuditLog = new MemoryAuditLog();

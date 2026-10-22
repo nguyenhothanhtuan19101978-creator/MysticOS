@@ -13,131 +13,44 @@
  * - No runtime ownership
  */
 
+import { describe, expect, it } from "vitest";
 
-import {
-    describe,
-    expect,
-    it
-} from "vitest";
+import { bindThanhDienPresenceVisual } from "../adapters/ThanhDienPresenceVisualAdapter";
 
+import type { ThanhDienPresenceState } from "../ThanhDienPresenceState";
 
-import {
-    bindThanhDienPresenceVisual
-} from "../adapters/ThanhDienPresenceVisualAdapter";
+describe("ThanhDien Presence Surface Binding", () => {
+  it("should bind presence state into visual surface model", () => {
+    const state: ThanhDienPresenceState = {
+      identityId: "thanh-dien",
 
+      presenceMode: "ACTIVE",
 
-import type {
-    ThanhDienPresenceState
-} from "../ThanhDienPresenceState";
+      intensity: 0.85,
 
+      evolutionStage: "ADVANCED",
 
-describe(
-    "ThanhDien Presence Surface Binding",
-    () => {
+      contextSignals: ["civilization-awareness"],
 
+      evidenceReferences: ["presence-evidence-001"],
 
-        it(
-            "should bind presence state into visual surface model",
-            () => {
+      surfaceBindable: true,
 
+      createdAt: new Date().toISOString(),
+    };
 
-                const state:
-                    ThanhDienPresenceState =
-                {
+    const binding = bindThanhDienPresenceVisual(state);
 
-                    identityId:
-                        "thanh-dien",
+    expect(binding.identityId).toBe("thanh-dien");
 
+    expect(binding.presenceMode).toBe("ACTIVE");
 
-                    presenceMode:
-                        "ACTIVE",
+    expect(binding.intensity).toBe(0.85);
 
+    expect(binding.evolutionStage).toBe("ADVANCED");
 
-                    intensity:
-                        0.85,
+    expect(binding.active).toBe(true);
 
-
-                    evolutionStage:
-                        "ADVANCED",
-
-
-                    contextSignals:
-                        [
-                            "civilization-awareness"
-                        ],
-
-
-                    evidenceReferences:
-                        [
-                            "presence-evidence-001"
-                        ],
-
-
-                    surfaceBindable:
-                        true,
-
-
-                    createdAt:
-                        new Date().toISOString()
-
-                };
-
-
-                const binding =
-                    bindThanhDienPresenceVisual(
-                        state
-                    );
-
-
-                expect(
-                    binding.identityId
-                )
-                .toBe(
-                    "thanh-dien"
-                );
-
-
-                expect(
-                    binding.presenceMode
-                )
-                .toBe(
-                    "ACTIVE"
-                );
-
-
-                expect(
-                    binding.intensity
-                )
-                .toBe(
-                    0.85
-                );
-
-
-                expect(
-                    binding.evolutionStage
-                )
-                .toBe(
-                    "ADVANCED"
-                );
-
-
-                expect(
-                    binding.active
-                )
-                .toBe(
-                    true
-                );
-
-
-                expect(
-                    binding.evidenceReferences
-                )
-                .toContain(
-                    "visual-presence-binding"
-                );
-
-            }
-        );
-
-    }
-);
+    expect(binding.evidenceReferences).toContain("visual-presence-binding");
+  });
+});

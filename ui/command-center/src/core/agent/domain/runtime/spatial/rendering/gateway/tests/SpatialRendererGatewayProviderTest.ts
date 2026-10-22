@@ -1,51 +1,23 @@
-import {
-    SpatialRendererGatewayProvider
-}
-from "../SpatialRendererGatewayProvider";
+import { SpatialRendererGatewayProvider } from "../SpatialRendererGatewayProvider";
 
+const provider = new SpatialRendererGatewayProvider({
+  runtimeId: "spatial-rendering-runtime",
 
-const provider =
-new SpatialRendererGatewayProvider({
+  sceneId: "founder-spatial-command-scene",
 
-    runtimeId:
-        "spatial-rendering-runtime",
+  entityCount: 25,
 
-    sceneId:
-        "founder-spatial-command-scene",
-
-    entityCount:
-        25,
-
-    renderable:
-        true
-
+  renderable: true,
 });
 
-
-
-const gateway =
-    provider.provide();
-
-
+const gateway = provider.provide();
 
 if (
-    gateway.state !== "ready"
-    ||
-    gateway.sceneId !==
-        "founder-spatial-command-scene"
-    ||
-    gateway.renderable !== true
+  gateway.state !== "ready" ||
+  gateway.sceneId !== "founder-spatial-command-scene" ||
+  gateway.renderable !== true
 ) {
-
-    throw new Error(
-        "SpatialRendererGatewayProviderTest FAILED"
-    );
-
+  throw new Error("SpatialRendererGatewayProviderTest FAILED");
 }
 
-
-
-console.log(
-    "SpatialRendererGatewayProviderTest PASS",
-    gateway
-);
+console.log("SpatialRendererGatewayProviderTest PASS", gateway);

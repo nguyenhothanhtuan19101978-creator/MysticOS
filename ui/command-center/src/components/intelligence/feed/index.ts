@@ -1,16 +1,5 @@
 // src/components/intelligence/feed/index.ts
 
+export { IntelligenceFeedPanel } from "./IntelligenceFeedPanel";
 
-export {
-
-    IntelligenceFeedPanel
-
-} from "./IntelligenceFeedPanel";
-
-
-
-export {
-
-    IntelligenceEventCard
-
-} from "./IntelligenceEventCard";
+export { IntelligenceEventCard } from "./IntelligenceEventCard";

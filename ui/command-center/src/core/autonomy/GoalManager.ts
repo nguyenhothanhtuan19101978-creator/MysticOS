@@ -1,16 +1,6 @@
 // src/core/autonomy/GoalManager.ts
 
-
-import type {
-
-    GoalModel
-
-} from "./GoalModel";
-
-
-
-
-
+import type { GoalModel } from "./GoalModel";
 
 /**
  * MysticOS Goal Manager
@@ -18,261 +8,92 @@ import type {
  * Controls autonomous objectives.
  */
 export class GoalManager {
+  id = "goal-manager";
 
+  private goals: Map<string, GoalModel>;
 
+  constructor() {
+    this.goals = new Map();
+  }
 
-    id =
-        "goal-manager";
+  /**
+   * Create new goal
+   */
+  create(goal: GoalModel): GoalModel {
+    this.goals.set(
+      goal.id,
 
+      goal,
+    );
 
+    return goal;
+  }
 
-    private goals:
+  /**
+   * Get goal
+   */
+  get(id: string): GoalModel | undefined {
+    return this.goals.get(id);
+  }
 
-        Map<string, GoalModel>;
+  /**
+   * Update goal
+   */
+  update(
+    id: string,
 
+    changes: Partial<GoalModel>,
+  ): GoalModel | undefined {
+    const goal = this.goals.get(id);
 
-
-
-
-
-
-    constructor(){
-
-
-        this.goals =
-
-            new Map();
-
-
+    if (!goal) {
+      return undefined;
     }
 
-
-
-
-
-
-
-    /**
-     * Create new goal
-     */
-    create(
-
-        goal:GoalModel
-
-    ):
-
-    GoalModel {
-
-
-        this.goals.set(
-
-            goal.id,
-
-            goal
-
-        );
-
-
-        return goal;
-
-    }
-
-
-
-
-
-
-
-    /**
-     * Get goal
-     */
-    get(
-
-        id:string
-
-    ):
-
-    GoalModel | undefined {
-
-
-        return this.goals.get(
-            id
-        );
-
-    }
-
-
-
-
-
-
-
-    /**
-     * Update goal
-     */
-    update(
-
-        id:string,
-
-        changes:
-
-        Partial<GoalModel>
-
-    ):
-
-    GoalModel | undefined {
-
-
-
-        const goal =
-
-            this.goals.get(
-                id
-            );
-
-
-
-
-        if(!goal){
-
-            return undefined;
-
-        }
-
-
-
-
-
-        const updated = {
-
-
-            ...goal,
-
-
-            ...changes,
-
-
-            updatedAt:
-
-                Date.now()
-
-
-        };
-
-
-
-
-
-        this.goals.set(
-
-            id,
-
-            updated
-
-        );
-
-
-
-
-
-        return updated;
-
-
-    }
-
-
-
-
-
-
-
-    /**
-     * Complete goal
-     */
-    complete(
-
-        id:string
-
-    ):
-
-    GoalModel | undefined {
-
-
-        return this.update(
-
-            id,
-
-            {
-
-                status:
-
-                    "COMPLETED",
-
-
-                progress:
-
-                    100
-
-
-            }
-
-        );
-
-
-    }
-
-
-
-
-
-
-
-    /**
-     * List goals
-     */
-    all():
-
-    GoalModel[] {
-
-
-        return Array.from(
-
-            this.goals.values()
-
-        );
-
-    }
-
-
-
-
-
-
-
-    count():
-
-    number {
-
-
-        return this.goals.size;
-
-    }
-
-
-
-
-
-
-
-    clear():
-
-    void {
-
-
-        this.goals.clear();
-
-    }
-
-
-
+    const updated = {
+      ...goal,
+
+      ...changes,
+
+      updatedAt: Date.now(),
+    };
+
+    this.goals.set(
+      id,
+
+      updated,
+    );
+
+    return updated;
+  }
+
+  /**
+   * Complete goal
+   */
+  complete(id: string): GoalModel | undefined {
+    return this.update(
+      id,
+
+      {
+        status: "COMPLETED",
+
+        progress: 100,
+      },
+    );
+  }
+
+  /**
+   * List goals
+   */
+  all(): GoalModel[] {
+    return Array.from(this.goals.values());
+  }
+
+  count(): number {
+    return this.goals.size;
+  }
+
+  clear(): void {
+    this.goals.clear();
+  }
 }

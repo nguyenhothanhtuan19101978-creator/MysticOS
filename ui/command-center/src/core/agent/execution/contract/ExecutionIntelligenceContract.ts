@@ -1,27 +1,9 @@
-import type {
-    ExecutionTaskContract
-} from "./ExecutionTaskContract";
+import type { ExecutionTaskContract } from "./ExecutionTaskContract";
 
-
-import type {
-    ExecutionEvidenceContract
-} from "./ExecutionEvidenceContract";
-
-
+import type { ExecutionEvidenceContract } from "./ExecutionEvidenceContract";
 
 export interface ExecutionIntelligenceContract {
+  executeTask(task: ExecutionTaskContract): ExecutionEvidenceContract;
 
-
-    executeTask(
-        task: ExecutionTaskContract
-    ): ExecutionEvidenceContract;
-
-
-
-    getExecutionState():
-
-        "IDLE" |
-        "EXECUTING" |
-        "COMPLETED" |
-        "FAILED";
+  getExecutionState(): "IDLE" | "EXECUTING" | "COMPLETED" | "FAILED";
 }

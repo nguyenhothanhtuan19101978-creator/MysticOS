@@ -1,43 +1,15 @@
-export type ReasoningConfidenceLevel =
-
-    | "LOW"
-
-    | "MEDIUM"
-
-    | "HIGH";
-
-
+export type ReasoningConfidenceLevel = "LOW" | "MEDIUM" | "HIGH";
 
 export interface ConstitutionReasoningEvidence {
+  entityId: string;
 
+  evidenceCount: number;
 
-    entityId:
+  confidence: number;
 
-        string;
+  confidenceLevel: ReasoningConfidenceLevel;
 
+  insight: string;
 
-    evidenceCount:
-
-        number;
-
-
-    confidence:
-
-        number;
-
-
-    confidenceLevel:
-
-        ReasoningConfidenceLevel;
-
-
-    insight:
-
-        string;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

@@ -3,8 +3,7 @@ import type {
   RealityProofVerificationHistoryIntegrityPersistenceRecord,
 } from "./RealityProofVerificationHistoryIntegrityPersistenceContract.js";
 
-const KIND =
-  "REALITY_PROOF_VERIFICATION_HISTORY_INTEGRITY_PERSISTED";
+const KIND = "REALITY_PROOF_VERIFICATION_HISTORY_INTEGRITY_PERSISTED";
 
 function isRecord(
   value: unknown,
@@ -24,22 +23,16 @@ function isRecord(
     typeof record.verificationStatesConsistent === "boolean" &&
     typeof record.proofFingerprintsConsistent === "boolean" &&
     Array.isArray(record.observations) &&
-    record.observations.every(
-      (observation) => typeof observation === "string",
-    )
+    record.observations.every((observation) => typeof observation === "string")
   );
 }
 
-export class JsonRealityProofVerificationHistoryIntegrityPersistence
-  implements RealityProofVerificationHistoryIntegrityPersistence
-{
+export class JsonRealityProofVerificationHistoryIntegrityPersistence implements RealityProofVerificationHistoryIntegrityPersistence {
   serialize(
     result: RealityProofVerificationHistoryIntegrityPersistenceRecord,
   ): string {
     if (!isRecord(result)) {
-      throw new Error(
-        "REALITY_PROOF_HISTORY_INTEGRITY_INVALID_RECORD",
-      );
+      throw new Error("REALITY_PROOF_HISTORY_INTEGRITY_INVALID_RECORD");
     }
 
     return JSON.stringify(result);
@@ -53,15 +46,11 @@ export class JsonRealityProofVerificationHistoryIntegrityPersistence
     try {
       parsed = JSON.parse(serialized);
     } catch {
-      throw new Error(
-        "REALITY_PROOF_HISTORY_INTEGRITY_MALFORMED_JSON",
-      );
+      throw new Error("REALITY_PROOF_HISTORY_INTEGRITY_MALFORMED_JSON");
     }
 
     if (!isRecord(parsed)) {
-      throw new Error(
-        "REALITY_PROOF_HISTORY_INTEGRITY_INCOMPATIBLE_RECORD",
-      );
+      throw new Error("REALITY_PROOF_HISTORY_INTEGRITY_INCOMPATIBLE_RECORD");
     }
 
     return {
@@ -70,10 +59,8 @@ export class JsonRealityProofVerificationHistoryIntegrityPersistence
       historyLength: parsed.historyLength,
       identitiesUnique: parsed.identitiesUnique,
       orderingValid: parsed.orderingValid,
-      verificationStatesConsistent:
-        parsed.verificationStatesConsistent,
-      proofFingerprintsConsistent:
-        parsed.proofFingerprintsConsistent,
+      verificationStatesConsistent: parsed.verificationStatesConsistent,
+      proofFingerprintsConsistent: parsed.proofFingerprintsConsistent,
       observations: [...parsed.observations],
     };
   }

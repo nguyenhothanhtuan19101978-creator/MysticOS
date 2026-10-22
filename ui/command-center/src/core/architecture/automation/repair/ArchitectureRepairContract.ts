@@ -4,51 +4,22 @@
  * Architecture Auto Repair Contract
  */
 
-
-export type RepairPriority =
-
-  | "LOW"
-
-  | "MEDIUM"
-
-  | "HIGH";
-
-
-
+export type RepairPriority = "LOW" | "MEDIUM" | "HIGH";
 
 export interface ArchitectureRepairRecommendation {
+  id: string;
 
+  issue: string;
 
-  id:
-    string;
+  affectedModule: string;
 
+  suggestedAction: string;
 
-  issue:
-    string;
+  priority: RepairPriority;
 
+  confidence: number;
 
-  affectedModule:
-    string;
+  automated: boolean;
 
-
-  suggestedAction:
-    string;
-
-
-  priority:
-    RepairPriority;
-
-
-  confidence:
-    number;
-
-
-  automated:
-    boolean;
-
-
-  createdAt:
-    string;
-
-
+  createdAt: string;
 }

@@ -14,36 +14,24 @@
  * - mutation logic
  */
 
-import type {
-    AgentExecutionRuntimeCoordinatorContract
-} from "../AgentExecutionRuntimeCoordinatorContract";
-
+import type { AgentExecutionRuntimeCoordinatorContract } from "../AgentExecutionRuntimeCoordinatorContract";
 
 export interface AgentExecutionRuntimeCoordinatorAdapterBoundary {
+  /**
+   * Coordinator reference
+   */
+  readonly coordinator: AgentExecutionRuntimeCoordinatorContract;
 
-    /**
-     * Coordinator reference
-     */
-    readonly coordinator:
-        AgentExecutionRuntimeCoordinatorContract;
+  /**
+   * Connected adapter identifier
+   */
+  readonly adapterId: string;
 
-
-    /**
-     * Connected adapter identifier
-     */
-    readonly adapterId: string;
-
-
-    /**
-     * Adapter connection state
-     */
-    readonly state:
-        AgentExecutionRuntimeCoordinatorAdapterState;
+  /**
+   * Adapter connection state
+   */
+  readonly state: AgentExecutionRuntimeCoordinatorAdapterState;
 }
 
-
 export type AgentExecutionRuntimeCoordinatorAdapterState =
-    | "DISCONNECTED"
-    | "CONNECTED"
-    | "ALIGNED"
-    | "BLOCKED";
+  "DISCONNECTED" | "CONNECTED" | "ALIGNED" | "BLOCKED";

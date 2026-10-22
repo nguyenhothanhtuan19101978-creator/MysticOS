@@ -1,13 +1,5 @@
-import type {
-    AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot
-}
-from "../AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot";
-
+import type { AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot } from "../AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot";
 
 export interface AgentDomainRuntimeBehaviorIntelligenceSurfaceIntegration {
-
-
-    snapshot():
-        AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot;
-
+  snapshot(): AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot;
 }

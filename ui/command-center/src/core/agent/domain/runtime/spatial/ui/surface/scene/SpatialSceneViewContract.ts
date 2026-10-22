@@ -7,42 +7,18 @@
  * for spatial scene runtime.
  */
 
-
-export type SpatialSceneViewState =
-    | "ready"
-    | "empty";
-
-
+export type SpatialSceneViewState = "ready" | "empty";
 
 export interface SpatialSceneViewContract {
+  sceneId: string;
 
+  title: string;
 
-    sceneId:
-        string;
+  entityCount: number;
 
+  activeEntityId: string;
 
+  state: SpatialSceneViewState;
 
-    title:
-        string;
-
-
-
-    entityCount:
-        number;
-
-
-
-    activeEntityId:
-        string;
-
-
-
-    state:
-        SpatialSceneViewState;
-
-
-
-    visible:
-        boolean;
-
+  visible: boolean;
 }

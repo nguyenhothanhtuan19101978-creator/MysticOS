@@ -14,49 +14,19 @@
  * Runtime executes later.
  */
 
-
-
 export type WorkspaceCommandGovernanceState =
-
-    | "pending"
-    | "approved"
-    | "rejected"
-    | "observing";
-
-
-
+  "pending" | "approved" | "rejected" | "observing";
 
 export interface WorkspaceCommandGovernanceContract {
+  commandId: string;
 
+  governanceState: WorkspaceCommandGovernanceState;
 
+  reason: string;
 
-    commandId:
-        string;
+  constitutionBoundary: "preserved" | "violated";
 
+  confidence: number;
 
-
-    governanceState:
-        WorkspaceCommandGovernanceState;
-
-
-
-    reason:
-        string;
-
-
-
-    constitutionBoundary:
-        "preserved"
-        | "violated";
-
-
-
-    confidence:
-        number;
-
-
-
-    evaluatedAt:
-        string;
-
+  evaluatedAt: string;
 }

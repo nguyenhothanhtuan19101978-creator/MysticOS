@@ -1,37 +1,21 @@
-import type { DecisionEvidenceConfidenceSignal }
-from "../evidence/intelligence/DecisionEvidenceConfidenceSignal";
+import type { DecisionEvidenceConfidenceSignal } from "../evidence/intelligence/DecisionEvidenceConfidenceSignal";
 
-import type { DecisionRuntimeIntelligenceState }
-from "./DecisionRuntimeIntelligenceState";
+import type { DecisionRuntimeIntelligenceState } from "./DecisionRuntimeIntelligenceState";
 
-import type { DecisionIntelligenceRuntimeAdapter }
-from "./DecisionIntelligenceRuntimeAdapter";
+import type { DecisionIntelligenceRuntimeAdapter } from "./DecisionIntelligenceRuntimeAdapter";
 
-
-export class DefaultDecisionIntelligenceRuntimeAdapter
-  implements DecisionIntelligenceRuntimeAdapter {
-
-
+export class DefaultDecisionIntelligenceRuntimeAdapter implements DecisionIntelligenceRuntimeAdapter {
   adapt(
-    signal: DecisionEvidenceConfidenceSignal
+    signal: DecisionEvidenceConfidenceSignal,
   ): DecisionRuntimeIntelligenceState {
-
     return {
+      evidenceId: signal.evidenceId,
 
-      evidenceId:
-        signal.evidenceId,
+      confidence: signal.confidence,
 
-      confidence:
-        signal.confidence,
+      level: signal.level,
 
-      level:
-        signal.level,
-
-      status:
-        "observed"
-
+      status: "observed",
     };
-
   }
-
 }

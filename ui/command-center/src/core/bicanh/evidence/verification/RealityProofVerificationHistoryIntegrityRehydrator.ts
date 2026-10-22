@@ -1,13 +1,8 @@
-import type {
-  RealityProofVerificationHistoryIntegrityPersistenceRecord,
-} from "./RealityProofVerificationHistoryIntegrityPersistenceContract.js";
+import type { RealityProofVerificationHistoryIntegrityPersistenceRecord } from "./RealityProofVerificationHistoryIntegrityPersistenceContract.js";
 
-import type {
-  RealityProofVerificationHistoryIntegrityRehydrator,
-} from "./RealityProofVerificationHistoryIntegrityRehydrationContract.js";
+import type { RealityProofVerificationHistoryIntegrityRehydrator } from "./RealityProofVerificationHistoryIntegrityRehydrationContract.js";
 
-const KIND =
-  "REALITY_PROOF_VERIFICATION_HISTORY_INTEGRITY_PERSISTED";
+const KIND = "REALITY_PROOF_VERIFICATION_HISTORY_INTEGRITY_PERSISTED";
 
 function isValidRecord(
   value: unknown,
@@ -28,15 +23,11 @@ function isValidRecord(
     typeof record.verificationStatesConsistent === "boolean" &&
     typeof record.proofFingerprintsConsistent === "boolean" &&
     Array.isArray(record.observations) &&
-    record.observations.every(
-      (observation) => typeof observation === "string",
-    )
+    record.observations.every((observation) => typeof observation === "string")
   );
 }
 
-export class DefaultRealityProofVerificationHistoryIntegrityRehydrator
-  implements RealityProofVerificationHistoryIntegrityRehydrator
-{
+export class DefaultRealityProofVerificationHistoryIntegrityRehydrator implements RealityProofVerificationHistoryIntegrityRehydrator {
   rehydrate(
     input: string,
   ): RealityProofVerificationHistoryIntegrityPersistenceRecord {
@@ -45,15 +36,11 @@ export class DefaultRealityProofVerificationHistoryIntegrityRehydrator
     try {
       parsed = JSON.parse(input);
     } catch {
-      throw new Error(
-        "REALITY_PROOF_HISTORY_INTEGRITY_REHYDRATION_MALFORMED",
-      );
+      throw new Error("REALITY_PROOF_HISTORY_INTEGRITY_REHYDRATION_MALFORMED");
     }
 
     if (!isValidRecord(parsed)) {
-      throw new Error(
-        "REALITY_PROOF_HISTORY_INTEGRITY_REHYDRATION_INVALID",
-      );
+      throw new Error("REALITY_PROOF_HISTORY_INTEGRITY_REHYDRATION_INVALID");
     }
 
     return {
@@ -62,10 +49,8 @@ export class DefaultRealityProofVerificationHistoryIntegrityRehydrator
       historyLength: parsed.historyLength,
       identitiesUnique: parsed.identitiesUnique,
       orderingValid: parsed.orderingValid,
-      verificationStatesConsistent:
-        parsed.verificationStatesConsistent,
-      proofFingerprintsConsistent:
-        parsed.proofFingerprintsConsistent,
+      verificationStatesConsistent: parsed.verificationStatesConsistent,
+      proofFingerprintsConsistent: parsed.proofFingerprintsConsistent,
       observations: [...parsed.observations],
     };
   }

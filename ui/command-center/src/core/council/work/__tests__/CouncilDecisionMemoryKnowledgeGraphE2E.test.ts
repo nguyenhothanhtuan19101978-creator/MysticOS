@@ -1,291 +1,149 @@
-import {
-  describe,
-  it,
-  expect,
-  beforeEach,
-} from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 
-import {
-  queryBus,
-} from "../../../communication";
+import { queryBus } from "../../../communication";
 
-import {
-  COUNCIL_KNOWLEDGE_QUERY,
-} from "../../../bicanh/consultation/bridge/CouncilKnowledgeGraphBridgeContract";
+import { COUNCIL_KNOWLEDGE_QUERY } from "../../../bicanh/consultation/bridge/CouncilKnowledgeGraphBridgeContract";
 
-import type {
-  CouncilKnowledgeGraphBridgeResponse,
-} from "../../../bicanh/consultation/bridge/CouncilKnowledgeGraphBridgeContract";
+import type { CouncilKnowledgeGraphBridgeResponse } from "../../../bicanh/consultation/bridge/CouncilKnowledgeGraphBridgeContract";
 
-import {
-  CouncilDecisionMemoryStore,
-} from "../../../bicanh/consultation/memory/CouncilDecisionMemoryStore";
+import { CouncilDecisionMemoryStore } from "../../../bicanh/consultation/memory/CouncilDecisionMemoryStore";
 
-import {
-  CouncilChallengeDecisionMemoryIntegration,
-} from "../../../bicanh/consultation/memory/CouncilChallengeDecisionMemoryIntegration";
+import { CouncilChallengeDecisionMemoryIntegration } from "../../../bicanh/consultation/memory/CouncilChallengeDecisionMemoryIntegration";
 
-import {
-  CouncilKnowledgeGraphRuntime,
-} from "../../../bicanh/consultation/runtime/CouncilKnowledgeGraphRuntime";
+import { CouncilKnowledgeGraphRuntime } from "../../../bicanh/consultation/runtime/CouncilKnowledgeGraphRuntime";
 
-import type {
-  SecurityContext,
-} from "../../../security/context/SecurityContextTypes";
+import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
 
-
-function createKnowledgeReadSecurityContext():
-  SecurityContext {
-
-  const now =
-    Date.now();
+function createKnowledgeReadSecurityContext(): SecurityContext {
+  const now = Date.now();
 
   return {
-
-    contextId:
-      "ctx-0164-allowed",
+    contextId: "ctx-0164-allowed",
 
     identity: {
+      id: "council.member.0164",
 
-      id:
-        "council.member.0164",
+      type: "COUNCIL",
 
-      type:
-        "COUNCIL",
+      name: "Council 016.4",
 
-      name:
-        "Council 016.4",
+      source: "TEST",
 
-      source:
-        "TEST",
+      verified: true,
 
-      verified:
-        true,
-
-      createdAt:
-        now,
-
+      createdAt: now,
     },
 
     authentication: {
+      status: "AUTHENTICATED",
 
-      status:
-        "AUTHENTICATED",
+      provider: "TEST",
 
-      provider:
-        "TEST",
-
-      authenticatedAt:
-        now,
-
+      authenticatedAt: now,
     },
 
     session: {
+      sessionId: "session-0164",
 
-      sessionId:
-        "session-0164",
+      status: "ACTIVE",
 
-      status:
-        "ACTIVE",
+      createdAt: now,
 
-      createdAt:
-        now,
-
-      lastActiveAt:
-        now,
-
+      lastActiveAt: now,
     },
 
     authorization: {
-
-      capabilities:[
-        "KNOWLEDGE_READ",
-      ],
-
+      capabilities: ["KNOWLEDGE_READ"],
     },
 
     evidence: {
+      verificationId: null,
 
-      verificationId:
-        null,
-
-      evidenceIds:
-        [],
-
+      evidenceIds: [],
     },
 
-    status:
-      "VALID",
+    status: "VALID",
 
-    createdAt:
-      now,
+    createdAt: now,
 
-    updatedAt:
-      now,
-
+    updatedAt: now,
   };
-
 }
 
+describe("MCK-COUNCIL-DECISION-MEMORY-GRAPH-016.4", () => {
+  let memory: CouncilDecisionMemoryStore;
 
-describe(
-  "MCK-COUNCIL-DECISION-MEMORY-GRAPH-016.4",
-  () => {
+  beforeEach(() => {
+    memory = new CouncilDecisionMemoryStore();
 
+    /*
+     * STEP 1
+     * create decision memory
+     */
+    const integration = new CouncilChallengeDecisionMemoryIntegration(memory);
 
-    let memory:
-      CouncilDecisionMemoryStore;
+    integration.record({
+      memberId: "member-0164",
 
+      question: "What is the dashboard state?",
 
-    beforeEach(
-      () => {
+      response: {
+        challengeId: "challenge-0164-001",
 
-        memory =
-          new CouncilDecisionMemoryStore();
+        status: "ANSWERED",
 
+        answer: "Dashboard is online.",
 
-        /*
-         * STEP 1
-         * create decision memory
-         */
-        const integration =
-          new CouncilChallengeDecisionMemoryIntegration(
-            memory,
-          );
+        evidence: ["dashboard-evidence-0164"],
 
-
-        integration.record({
-
-          memberId:
-            "member-0164",
-
-
-          question:
-            "What is the dashboard state?",
-
-
-          response: {
-
-            challengeId:
-              "challenge-0164-001",
-
-
-            status:
-              "ANSWERED",
-
-
-            answer:
-              "Dashboard is online.",
-
-
-            evidence:[
-              "dashboard-evidence-0164",
-            ],
-
-
-            createdAt:
-              "2026-09-01T12:30:00.000Z",
-
-          },
-
-        });
-
-
-        /*
-         * STEP 2
-         * activate knowledge graph boundary
-         *
-         * start() registers:
-         * COUNCIL_KNOWLEDGE_QUERY
-         */
-        const runtime =
-          new CouncilKnowledgeGraphRuntime(
-            memory,
-          );
-
-
-        runtime.start();
-
+        createdAt: "2026-09-01T12:30:00.000Z",
       },
-    );
+    });
 
+    /*
+     * STEP 2
+     * activate knowledge graph boundary
+     *
+     * start() registers:
+     * COUNCIL_KNOWLEDGE_QUERY
+     */
+    const runtime = new CouncilKnowledgeGraphRuntime(memory);
 
-    it(
-      "persists council decision and exposes it through governed knowledge query",
-      () => {
+    runtime.start();
+  });
 
+  it("persists council decision and exposes it through governed knowledge query", () => {
+    /*
+     * STEP 3
+     * query governed knowledge graph
+     */
+    const result = queryBus.execute<CouncilKnowledgeGraphBridgeResponse>({
+      name: COUNCIL_KNOWLEDGE_QUERY,
 
-        /*
-         * STEP 3
-         * query governed knowledge graph
-         */
-        const result =
-          queryBus.execute<CouncilKnowledgeGraphBridgeResponse>({
-            
-            name:
-              COUNCIL_KNOWLEDGE_QUERY,
+      payload: {
+        requester: "COUNCIL",
 
+        query: "Dashboard is online.",
 
-            payload: {
-
-              requester:
-                "COUNCIL",
-
-
-              query:
-                "Dashboard is online.",
-
-
-              securityContext:
-                createKnowledgeReadSecurityContext(),
-
-            },
-
-          });
-
-
-        expect(
-          result.security.allowed,
-        )
-        .toBe(true);
-
-
-        expect(
-          result.security.capability,
-        )
-        .toBe(
-          "KNOWLEDGE_READ",
-        );
-
-
-        expect(
-          result.found,
-        )
-        .toBe(true);
-
-
-        expect(
-          result.nodes.some(
-            node =>
-              node.kind === "decision" &&
-              node.label === "Dashboard is online.",
-          ),
-        )
-        .toBe(true);
-
-
-        expect(
-          result.relations.some(
-            relation =>
-              relation.kind === "SUPPORTED_BY",
-          ),
-        )
-        .toBe(true);
-
-
+        securityContext: createKnowledgeReadSecurityContext(),
       },
-    );
+    });
 
+    expect(result.security.allowed).toBe(true);
 
-  },
-);
+    expect(result.security.capability).toBe("KNOWLEDGE_READ");
+
+    expect(result.found).toBe(true);
+
+    expect(
+      result.nodes.some(
+        (node) =>
+          node.kind === "decision" && node.label === "Dashboard is online.",
+      ),
+    ).toBe(true);
+
+    expect(
+      result.relations.some((relation) => relation.kind === "SUPPORTED_BY"),
+    ).toBe(true);
+  });
+});

@@ -1,62 +1,15 @@
-import type {
-
-    AutomationCheckpoint
-
-}
-
-from "./AutomationCheckpoint";
-
-
-
-
+import type { AutomationCheckpoint } from "./AutomationCheckpoint";
 
 export class CheckpointManager {
+  private checkpoints: AutomationCheckpoint[] = [];
 
+  save(checkpoint: AutomationCheckpoint) {
+    this.checkpoints.push(checkpoint);
+  }
 
-
-    private checkpoints:
-
-        AutomationCheckpoint[] = [];
-
-
-
-
-
-    save(
-
-        checkpoint:AutomationCheckpoint
-
-    ){
-
-
-        this.checkpoints.push(
-
-            checkpoint
-
-        );
-
-
-    }
-
-
-
-
-
-    getAll(){
-
-        return this.checkpoints;
-
-    }
-
-
-
+  getAll() {
+    return this.checkpoints;
+  }
 }
 
-
-
-
-
-export const checkpointManager =
-
-    new CheckpointManager();
-
+export const checkpointManager = new CheckpointManager();

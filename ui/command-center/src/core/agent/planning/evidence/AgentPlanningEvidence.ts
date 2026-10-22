@@ -12,49 +12,39 @@
  * - MUST NOT mutate runtime state
  */
 
-
 export interface AgentPlanningEvidence {
+  /**
+   * Unique evidence identifier
+   */
+  id: string;
 
+  /**
+   * Related planning contract
+   */
+  planningContractId: string;
 
-    /**
-     * Unique evidence identifier
-     */
-    id: string;
+  /**
+   * Source reasoning evidence
+   */
+  reasoningEvidenceId: string;
 
+  /**
+   * Planned objective
+   */
+  objective: string;
 
-    /**
-     * Related planning contract
-     */
-    planningContractId: string;
+  /**
+   * Number of generated steps
+   */
+  stepCount: number;
 
+  /**
+   * Planning confidence snapshot
+   */
+  confidence: number;
 
-    /**
-     * Source reasoning evidence
-     */
-    reasoningEvidenceId: string;
-
-
-    /**
-     * Planned objective
-     */
-    objective: string;
-
-
-    /**
-     * Number of generated steps
-     */
-    stepCount: number;
-
-
-    /**
-     * Planning confidence snapshot
-     */
-    confidence: number;
-
-
-    /**
-     * Evidence timestamp
-     */
-    createdAt: number;
-
+  /**
+   * Evidence timestamp
+   */
+  createdAt: number;
 }

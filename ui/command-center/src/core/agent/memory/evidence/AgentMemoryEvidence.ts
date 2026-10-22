@@ -14,40 +14,26 @@
  * - governance decisions
  */
 
-
-import type {
-    AgentMemoryContract
-} from "../AgentMemoryContract";
-
-
+import type { AgentMemoryContract } from "../AgentMemoryContract";
 
 export interface AgentMemoryEvidence {
+  /**
+   * Evidence identifier
+   */
+  readonly id: string;
 
+  /**
+   * Referenced memory contract
+   */
+  readonly memory: AgentMemoryContract;
 
-    /**
-     * Evidence identifier
-     */
-    readonly id: string;
+  /**
+   * Observation timestamp
+   */
+  readonly observedAt: string;
 
-
-
-    /**
-     * Referenced memory contract
-     */
-    readonly memory: AgentMemoryContract;
-
-
-
-    /**
-     * Observation timestamp
-     */
-    readonly observedAt: string;
-
-
-
-    /**
-     * Evidence origin
-     */
-    readonly source: string;
-
+  /**
+   * Evidence origin
+   */
+  readonly source: string;
 }

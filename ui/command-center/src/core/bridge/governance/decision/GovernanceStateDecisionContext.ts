@@ -3,28 +3,14 @@
  * Governance State Decision Context
  */
 
-
-import type {
-    ConstitutionalStateContract
-} from "../state/ConstitutionalStateContract";
-
+import type { ConstitutionalStateContract } from "../state/ConstitutionalStateContract";
 
 export interface GovernanceStateDecisionContext {
+  decisionId: string;
 
+  state: ConstitutionalStateContract;
 
-    decisionId:
-        string;
+  requestedBy: string;
 
-
-    state:
-        ConstitutionalStateContract;
-
-
-    requestedBy:
-        string;
-
-
-    timestamp:
-        string;
-
+  timestamp: string;
 }

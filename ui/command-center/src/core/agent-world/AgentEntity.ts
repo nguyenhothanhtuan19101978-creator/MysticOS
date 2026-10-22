@@ -1,28 +1,11 @@
-import {
-
-    Agent
-
-}
-
-from "../agent";
-
-
-
-
+import { Agent } from "../agent";
 
 export interface AgentEntity {
+  id: string;
 
+  agent: Agent;
 
-    id:string;
+  worldId: string;
 
-
-    agent:Agent;
-
-
-    worldId:string;
-
-
-    active:boolean;
-
-
+  active: boolean;
 }

@@ -11,38 +11,16 @@
  * Renderer creates visual output.
  */
 
-
-export type SpatialRenderInstanceState =
-    | "created"
-    | "ready"
-    | "failed";
-
-
+export type SpatialRenderInstanceState = "created" | "ready" | "failed";
 
 export interface SpatialRenderInstanceContract {
+  instanceId: string;
 
+  compositionId: string;
 
-    instanceId:
-        string;
+  state: SpatialRenderInstanceState;
 
+  entityCount: number;
 
-
-    compositionId:
-        string;
-
-
-
-    state:
-        SpatialRenderInstanceState;
-
-
-
-    entityCount:
-        number;
-
-
-
-    rendererReady:
-        boolean;
-
+  rendererReady: boolean;
 }

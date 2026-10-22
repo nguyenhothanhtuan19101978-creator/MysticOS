@@ -14,19 +14,11 @@
  * - No rendering logic
  */
 
-import type {
-    ThanhDienConsciousnessAvatarSurface
-} from "../ThanhDienConsciousnessAvatarSurface";
-
+import type { ThanhDienConsciousnessAvatarSurface } from "../ThanhDienConsciousnessAvatarSurface";
 
 export interface ThanhDienCivilizationAvatarProvider {
-
-
-    /**
-     * Provides current avatar surface.
-     */
-    provide():
-        ThanhDienConsciousnessAvatarSurface;
-
-
+  /**
+   * Provides current avatar surface.
+   */
+  provide(): ThanhDienConsciousnessAvatarSurface;
 }

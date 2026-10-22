@@ -7,15 +7,9 @@
  * before execution runtime progression.
  */
 
-import type {
-  ExecutionRuntimeCommandResult,
-} from "./ExecutionRuntimeCommandContract";
+import type { ExecutionRuntimeCommandResult } from "./ExecutionRuntimeCommandContract";
 
-
-export type ExecutionRuntimeCommandGovernanceDecision =
-  | "APPROVED"
-  | "BLOCKED";
-
+export type ExecutionRuntimeCommandGovernanceDecision = "APPROVED" | "BLOCKED";
 
 export interface ExecutionRuntimeCommandGovernanceResult {
   decision: ExecutionRuntimeCommandGovernanceDecision;
@@ -23,13 +17,10 @@ export interface ExecutionRuntimeCommandGovernanceResult {
   reason: string;
 }
 
-
 export class ExecutionRuntimeCommandGovernanceGate {
-
   evaluate(
     result: ExecutionRuntimeCommandResult,
   ): ExecutionRuntimeCommandGovernanceResult {
-
     if (!result.accepted) {
       return {
         decision: "BLOCKED",
@@ -46,8 +37,7 @@ export class ExecutionRuntimeCommandGovernanceGate {
 
     return {
       decision: "APPROVED",
-      reason:
-        "Command execution passed governance alignment.",
+      reason: "Command execution passed governance alignment.",
     };
   }
 }

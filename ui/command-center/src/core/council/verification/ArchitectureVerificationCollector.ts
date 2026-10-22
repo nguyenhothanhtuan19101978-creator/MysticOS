@@ -1,47 +1,23 @@
-﻿import type {
-    CouncilVerificationSnapshot
-} from "./CouncilVerificationSnapshot";
-
-
+﻿import type { CouncilVerificationSnapshot } from "./CouncilVerificationSnapshot";
 
 export class ArchitectureVerificationCollector {
+  collect(
+    status: "PASS" | "FAIL",
 
+    cycles: number,
 
-    collect(
-        status:
-            "PASS"
-            |
-            "FAIL",
+    violations: number,
+  ): Partial<CouncilVerificationSnapshot> {
+    return {
+      architectureStatus: status,
 
-        cycles:
-            number,
+      cycles,
 
-        violations:
-            number
+      violations,
 
-    ):
+      source: "ARCHITECTURE_VERIFICATION",
 
-        Partial<CouncilVerificationSnapshot> {
-
-
-        return {
-
-            architectureStatus:
-                status,
-
-            cycles,
-
-            violations,
-
-            source:
-                "ARCHITECTURE_VERIFICATION",
-
-            timestamp:
-                Date.now()
-
-        };
-
-    }
-
-
+      timestamp: Date.now(),
+    };
+  }
 }

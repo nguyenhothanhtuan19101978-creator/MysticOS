@@ -13,41 +13,26 @@
  * - mutation logic
  */
 
-import type {
-    AgentExecutionRuntimeCoordinatorContract
-} from "../AgentExecutionRuntimeCoordinatorContract";
+import type { AgentExecutionRuntimeCoordinatorContract } from "../AgentExecutionRuntimeCoordinatorContract";
 
-import type {
-    AgentExecutionRuntimeCoordinatorEvidence
-} from "../evidence/AgentExecutionRuntimeCoordinatorEvidence";
-
+import type { AgentExecutionRuntimeCoordinatorEvidence } from "../evidence/AgentExecutionRuntimeCoordinatorEvidence";
 
 export interface AgentExecutionRuntimeCoordinatorGovernanceAdapter {
+  /**
+   * Coordinator governance reference
+   */
+  readonly coordinator: AgentExecutionRuntimeCoordinatorContract;
 
-    /**
-     * Coordinator governance reference
-     */
-    readonly coordinator:
-        AgentExecutionRuntimeCoordinatorContract;
+  /**
+   * Governance alignment evidence
+   */
+  readonly evidence: AgentExecutionRuntimeCoordinatorEvidence;
 
-
-    /**
-     * Governance alignment evidence
-     */
-    readonly evidence:
-        AgentExecutionRuntimeCoordinatorEvidence;
-
-
-    /**
-     * Governance alignment state
-     */
-    readonly alignment:
-        AgentExecutionRuntimeCoordinatorGovernanceAlignment;
+  /**
+   * Governance alignment state
+   */
+  readonly alignment: AgentExecutionRuntimeCoordinatorGovernanceAlignment;
 }
 
-
 export type AgentExecutionRuntimeCoordinatorGovernanceAlignment =
-    | "UNALIGNED"
-    | "OBSERVED"
-    | "ALIGNED"
-    | "BLOCKED";
+  "UNALIGNED" | "OBSERVED" | "ALIGNED" | "BLOCKED";

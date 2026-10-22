@@ -1,89 +1,81 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  DefaultRealityProofVerificationContinuityVerifier,
-} from "./RealityProofVerificationContinuityVerifier.js";
+import { DefaultRealityProofVerificationContinuityVerifier } from "./RealityProofVerificationContinuityVerifier.js";
 
-describe(
-  "DefaultRealityProofVerificationContinuityVerifier",
-  () => {
-    it("proves continuity after verification rehydration", () => {
-      const verifier =
-        new DefaultRealityProofVerificationContinuityVerifier();
+describe("DefaultRealityProofVerificationContinuityVerifier", () => {
+  it("proves continuity after verification rehydration", () => {
+    const verifier = new DefaultRealityProofVerificationContinuityVerifier();
 
-      const result = verifier.verify({
-        original: {
-          verificationId: "verification-012",
-          proofFingerprint: "sha256:abc123",
-          state: "VERIFIED",
-          verifiedAt: "2026-08-23T19:18:18.000Z",
-          reasons: ["PROOF_INTEGRITY_VALID"],
-        },
-        rehydrated: {
-          verificationId: "verification-012",
-          proofFingerprint: "sha256:abc123",
-          state: "VERIFIED",
-          verifiedAt: "2026-08-23T19:18:18.000Z",
-          reasons: ["PROOF_INTEGRITY_VALID"],
-        },
-      });
-
-      expect(result.continuous).toBe(true);
-      expect(result.identityPreserved).toBe(true);
-      expect(result.fingerprintPreserved).toBe(true);
-      expect(result.statePreserved).toBe(true);
-      expect(result.provenancePreserved).toBe(true);
+    const result = verifier.verify({
+      original: {
+        verificationId: "verification-012",
+        proofFingerprint: "sha256:abc123",
+        state: "VERIFIED",
+        verifiedAt: "2026-08-23T19:18:18.000Z",
+        reasons: ["PROOF_INTEGRITY_VALID"],
+      },
+      rehydrated: {
+        verificationId: "verification-012",
+        proofFingerprint: "sha256:abc123",
+        state: "VERIFIED",
+        verifiedAt: "2026-08-23T19:18:18.000Z",
+        reasons: ["PROOF_INTEGRITY_VALID"],
+      },
     });
 
-    it("preserves continuity for a rejected verification", () => {
-      const verifier =
-        new DefaultRealityProofVerificationContinuityVerifier();
+    expect(result.continuous).toBe(true);
+    expect(result.identityPreserved).toBe(true);
+    expect(result.fingerprintPreserved).toBe(true);
+    expect(result.statePreserved).toBe(true);
+    expect(result.provenancePreserved).toBe(true);
+  });
 
-      const result = verifier.verify({
-        original: {
-          verificationId: "verification-rejected",
-          proofFingerprint: "sha256:def456",
-          state: "REJECTED",
-          verifiedAt: "2026-08-23T19:18:18.000Z",
-          reasons: ["PROOF_FINGERPRINT_MISMATCH"],
-        },
-        rehydrated: {
-          verificationId: "verification-rejected",
-          proofFingerprint: "sha256:def456",
-          state: "REJECTED",
-          verifiedAt: "2026-08-23T19:18:18.000Z",
-          reasons: ["PROOF_FINGERPRINT_MISMATCH"],
-        },
-      });
+  it("preserves continuity for a rejected verification", () => {
+    const verifier = new DefaultRealityProofVerificationContinuityVerifier();
 
-      expect(result.continuous).toBe(true);
-      expect(result.statePreserved).toBe(true);
+    const result = verifier.verify({
+      original: {
+        verificationId: "verification-rejected",
+        proofFingerprint: "sha256:def456",
+        state: "REJECTED",
+        verifiedAt: "2026-08-23T19:18:18.000Z",
+        reasons: ["PROOF_FINGERPRINT_MISMATCH"],
+      },
+      rehydrated: {
+        verificationId: "verification-rejected",
+        proofFingerprint: "sha256:def456",
+        state: "REJECTED",
+        verifiedAt: "2026-08-23T19:18:18.000Z",
+        reasons: ["PROOF_FINGERPRINT_MISMATCH"],
+      },
     });
 
-    it("rejects broken verification continuity", () => {
-      const verifier =
-        new DefaultRealityProofVerificationContinuityVerifier();
+    expect(result.continuous).toBe(true);
+    expect(result.statePreserved).toBe(true);
+  });
 
-      const result = verifier.verify({
-        original: {
-          verificationId: "verification-012",
-          proofFingerprint: "sha256:abc123",
-          state: "VERIFIED",
-          verifiedAt: "2026-08-23T19:18:18.000Z",
-          reasons: ["PROOF_INTEGRITY_VALID"],
-        },
-        rehydrated: {
-          verificationId: "verification-012",
-          proofFingerprint: "sha256:TAMPERED",
-          state: "VERIFIED",
-          verifiedAt: "2026-08-23T19:18:18.000Z",
-          reasons: ["PROOF_INTEGRITY_VALID"],
-        },
-      });
+  it("rejects broken verification continuity", () => {
+    const verifier = new DefaultRealityProofVerificationContinuityVerifier();
 
-      expect(result.continuous).toBe(false);
-      expect(result.identityPreserved).toBe(true);
-      expect(result.fingerprintPreserved).toBe(false);
+    const result = verifier.verify({
+      original: {
+        verificationId: "verification-012",
+        proofFingerprint: "sha256:abc123",
+        state: "VERIFIED",
+        verifiedAt: "2026-08-23T19:18:18.000Z",
+        reasons: ["PROOF_INTEGRITY_VALID"],
+      },
+      rehydrated: {
+        verificationId: "verification-012",
+        proofFingerprint: "sha256:TAMPERED",
+        state: "VERIFIED",
+        verifiedAt: "2026-08-23T19:18:18.000Z",
+        reasons: ["PROOF_INTEGRITY_VALID"],
+      },
     });
-  },
-);
+
+    expect(result.continuous).toBe(false);
+    expect(result.identityPreserved).toBe(true);
+    expect(result.fingerprintPreserved).toBe(false);
+  });
+});

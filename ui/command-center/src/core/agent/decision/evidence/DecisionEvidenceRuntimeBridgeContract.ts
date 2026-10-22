@@ -1,16 +1,7 @@
-import type {
-    DecisionEvidenceIntelligenceContract
-} from "./DecisionEvidenceIntelligenceContract";
-
+import type { DecisionEvidenceIntelligenceContract } from "./DecisionEvidenceIntelligenceContract";
 
 export interface DecisionEvidenceRuntimeBridgeContract {
-
-
-    bridge(
-        evidence:
-            DecisionEvidenceIntelligenceContract
-    ):
-        DecisionEvidenceIntelligenceContract;
-
-
+  bridge(
+    evidence: DecisionEvidenceIntelligenceContract,
+  ): DecisionEvidenceIntelligenceContract;
 }

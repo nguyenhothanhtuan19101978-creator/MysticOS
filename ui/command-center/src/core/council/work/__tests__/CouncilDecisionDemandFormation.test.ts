@@ -30,9 +30,7 @@ describe("CouncilDecisionDemandFormation", () => {
         question: "Should Council approve the proposed action?",
         reason: "An explicit governance decision is required.",
       }),
-    ).toThrow(
-      "Council decision demand formation requires requester",
-    );
+    ).toThrow("Council decision demand formation requires requester");
   });
 
   it("rejects missing question", () => {
@@ -45,9 +43,7 @@ describe("CouncilDecisionDemandFormation", () => {
         question: "",
         reason: "An explicit governance decision is required.",
       }),
-    ).toThrow(
-      "Council decision demand formation requires question",
-    );
+    ).toThrow("Council decision demand formation requires question");
   });
 
   it("rejects missing reason", () => {
@@ -60,9 +56,7 @@ describe("CouncilDecisionDemandFormation", () => {
         question: "Should Council approve the proposed action?",
         reason: "",
       }),
-    ).toThrow(
-      "Council decision demand formation requires reason",
-    );
+    ).toThrow("Council decision demand formation requires reason");
   });
 
   it("does not infer demand from decision readiness", () => {

@@ -1,40 +1,25 @@
-import {
-  queryBus,
-} from "../../../communication";
+import { queryBus } from "../../../communication";
 
 import type {
   CouncilBicanhEvidenceRuntimeRequest,
   CouncilBicanhEvidenceRuntimeResponse,
 } from "./CouncilBicanhEvidenceRuntimeContract";
 
-
 export class CouncilBicanhEvidenceRuntimeInvocation {
-
   invoke(
-    request:
-      CouncilBicanhEvidenceRuntimeRequest,
-  ):
-    CouncilBicanhEvidenceRuntimeResponse {
+    request: CouncilBicanhEvidenceRuntimeRequest,
+  ): CouncilBicanhEvidenceRuntimeResponse {
+    const runtime = queryBus.execute<CouncilBicanhEvidenceRuntimeResponse>({
+      name: "GET_RUNTIME",
 
-    const runtime =
-      queryBus.execute<
-        CouncilBicanhEvidenceRuntimeResponse
-      >({
-        name:
-          "GET_RUNTIME",
+      payload: {
+        requester: request.requester,
 
-        payload: {
-          requester:
-            request.requester,
+        securityContext: request.securityContext,
+      },
+    });
 
-          securityContext:
-            request.securityContext,
-        },
-      });
-
-    if (
-      runtime === null
-    ) {
+    if (runtime === null) {
       return {
         source: {
           url: "",
@@ -42,60 +27,45 @@ export class CouncilBicanhEvidenceRuntimeInvocation {
           title: "",
         },
 
-        capability:
-          "GET_RUNTIME",
+        capability: "GET_RUNTIME",
 
-        available:
-          false,
+        available: false,
 
-        capturedAt:
-          new Date().toISOString(),
+        capturedAt: new Date().toISOString(),
 
         document: {
-          readyState:
-            "complete",
+          readyState: "complete",
 
-          hasBody:
-            false,
+          hasBody: false,
 
-          bodyChildCount:
-            0,
+          bodyChildCount: 0,
         },
 
         runtime: {
-          userAgent:
-            "",
+          userAgent: "",
 
-          online:
-            false,
+          online: false,
         },
 
         rendering: {
-          hasRenderableSurface:
-            false,
+          hasRenderableSurface: false,
 
           reality3D: {
-            canvasPresent:
-              false,
+            canvasPresent: false,
 
-            ready:
-              false,
+            ready: false,
 
-            livingScenePresent:
-              false,
+            livingScenePresent: false,
           },
         },
 
         health: {
-          errors: [
-            "GET_RUNTIME unavailable",
-          ],
+          errors: ["GET_RUNTIME unavailable"],
 
           warnings: [],
         },
 
-        retrievedAt:
-          new Date().toISOString(),
+        retrievedAt: new Date().toISOString(),
       };
     }
 

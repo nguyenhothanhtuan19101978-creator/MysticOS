@@ -1,55 +1,21 @@
 export interface ConstitutionPlanStep {
+  stepId: string;
 
+  description: string;
 
-    stepId:
-
-        string;
-
-
-    description:
-
-        string;
-
-
-    purpose:
-
-        string;
-
-
+  purpose: string;
 }
 
-
-
 export interface ConstitutionPlan {
+  planId: string;
 
+  entityId: string;
 
-    planId:
+  objective: string;
 
-        string;
+  steps: ConstitutionPlanStep[];
 
+  confidence: number;
 
-    entityId:
-
-        string;
-
-
-    objective:
-
-        string;
-
-
-    steps:
-
-        ConstitutionPlanStep[];
-
-
-    confidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

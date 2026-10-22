@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  DefaultRealityProofVerificationHistoryIntegrityVerifier,
-} from "./RealityProofVerificationHistoryIntegrityVerifier.js";
+import { DefaultRealityProofVerificationHistoryIntegrityVerifier } from "./RealityProofVerificationHistoryIntegrityVerifier.js";
 
 describe("DefaultRealityProofVerificationHistoryIntegrityVerifier", () => {
   const verifier =
@@ -49,23 +47,16 @@ describe("DefaultRealityProofVerificationHistoryIntegrityVerifier", () => {
 
     expect(result.valid).toBe(false);
     expect(result.identitiesUnique).toBe(false);
-    expect(result.observations).toContain(
-      "VERIFICATION_IDENTITIES_DUPLICATED",
-    );
+    expect(result.observations).toContain("VERIFICATION_IDENTITIES_DUPLICATED");
   });
 
   it("rejects a history with broken verification continuity", () => {
     const result = verifier.verify({
-      history: [
-        validHistory[1],
-        validHistory[0],
-      ],
+      history: [validHistory[1], validHistory[0]],
     });
 
     expect(result.valid).toBe(false);
     expect(result.orderingValid).toBe(false);
-    expect(result.observations).toContain(
-      "VERIFICATION_HISTORY_ORDER_INVALID",
-    );
+    expect(result.observations).toContain("VERIFICATION_HISTORY_ORDER_INVALID");
   });
 });

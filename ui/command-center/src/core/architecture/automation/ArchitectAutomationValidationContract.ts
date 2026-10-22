@@ -7,66 +7,30 @@
  * Validate automation before execution.
  */
 
-
-export type AutomationValidationStatus =
-  | "PASS"
-  | "BLOCK"
-  | "WARNING";
-
-
+export type AutomationValidationStatus = "PASS" | "BLOCK" | "WARNING";
 
 export interface AutomationValidationResult {
+  status: AutomationValidationStatus;
 
+  valid: boolean;
 
-  status:
-    AutomationValidationStatus;
+  reasons: string[];
 
-
-  valid:
-    boolean;
-
-
-  reasons:
-    string[];
-
-
-  checkedAt:
-    string;
-
+  checkedAt: string;
 }
 
-
-
-
 export function createValidationResult(
+  status: AutomationValidationStatus,
 
-  status:
-    AutomationValidationStatus,
-
-  reasons:
-    string[],
-
-):
-
-AutomationValidationResult {
-
-
+  reasons: string[],
+): AutomationValidationResult {
   return {
-
-
     status,
 
-
-    valid:
-      status === "PASS",
-
+    valid: status === "PASS",
 
     reasons,
 
-
-    checkedAt:
-      new Date().toISOString(),
-
+    checkedAt: new Date().toISOString(),
   };
-
 }

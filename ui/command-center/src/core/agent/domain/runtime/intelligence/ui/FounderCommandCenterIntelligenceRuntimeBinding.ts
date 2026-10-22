@@ -14,60 +14,26 @@
  * Intelligence decides.
  */
 
+import type { AgentDomainRuntimeIntelligenceUISurfaceContract } from "./AgentDomainRuntimeIntelligenceUISurfaceContract";
 
-import type {
-    AgentDomainRuntimeIntelligenceUISurfaceContract
-}
-from "./AgentDomainRuntimeIntelligenceUISurfaceContract";
+import { FounderCommandCenterIntelligencePanelProvider } from "./FounderCommandCenterIntelligencePanelProvider";
 
-
-import {
-    FounderCommandCenterIntelligencePanelProvider
-}
-from "./FounderCommandCenterIntelligencePanelProvider";
-
-
-import {
-    FounderCommandCenterIntelligenceGateway
-}
-from "./FounderCommandCenterIntelligenceGateway";
-
-
+import { FounderCommandCenterIntelligenceGateway } from "./FounderCommandCenterIntelligenceGateway";
 
 export interface FounderCommandCenterIntelligenceRuntimeBinding {
-
-    gateway:
-        FounderCommandCenterIntelligenceGateway;
-
+  gateway: FounderCommandCenterIntelligenceGateway;
 }
 
-
-
 export function createFounderCommandCenterIntelligenceRuntimeBinding(
+  surface: AgentDomainRuntimeIntelligenceUISurfaceContract,
+): FounderCommandCenterIntelligenceRuntimeBinding {
+  const panelProvider = new FounderCommandCenterIntelligencePanelProvider(
+    surface,
+  );
 
-    surface:
-        AgentDomainRuntimeIntelligenceUISurfaceContract
+  const gateway = new FounderCommandCenterIntelligenceGateway(panelProvider);
 
-):
-    FounderCommandCenterIntelligenceRuntimeBinding {
-
-
-    const panelProvider =
-        new FounderCommandCenterIntelligencePanelProvider(
-            surface
-        );
-
-
-    const gateway =
-        new FounderCommandCenterIntelligenceGateway(
-            panelProvider
-        );
-
-
-    return {
-
-        gateway
-
-    };
-
+  return {
+    gateway,
+  };
 }

@@ -1,42 +1,17 @@
-import type {
-    AgentDomainRuntimeBehaviorIntelligenceCommandAdapter
-}
-from "../AgentDomainRuntimeBehaviorIntelligenceCommandAdapter";
+import type { AgentDomainRuntimeBehaviorIntelligenceCommandAdapter } from "../AgentDomainRuntimeBehaviorIntelligenceCommandAdapter";
 
-import type {
-    AgentDomainRuntimeBehaviorIntelligenceCommandResult
-}
-from "../AgentDomainRuntimeBehaviorIntelligenceCommandResult";
+import type { AgentDomainRuntimeBehaviorIntelligenceCommandResult } from "../AgentDomainRuntimeBehaviorIntelligenceCommandResult";
 
-import type {
-    AgentDomainRuntimeBehaviorIntelligenceCommandIntegration
-}
-from "./AgentDomainRuntimeBehaviorIntelligenceCommandIntegration";
+import type { AgentDomainRuntimeBehaviorIntelligenceCommandIntegration } from "./AgentDomainRuntimeBehaviorIntelligenceCommandIntegration";
 
+export class AgentDomainRuntimeBehaviorIntelligenceCommandIntegrationFactory implements AgentDomainRuntimeBehaviorIntelligenceCommandIntegration {
+  private readonly command: AgentDomainRuntimeBehaviorIntelligenceCommandAdapter;
 
-export class AgentDomainRuntimeBehaviorIntelligenceCommandIntegrationFactory
-    implements AgentDomainRuntimeBehaviorIntelligenceCommandIntegration {
+  constructor(command: AgentDomainRuntimeBehaviorIntelligenceCommandAdapter) {
+    this.command = command;
+  }
 
-
-    private readonly command:
-        AgentDomainRuntimeBehaviorIntelligenceCommandAdapter;
-
-
-    constructor(
-        command:
-            AgentDomainRuntimeBehaviorIntelligenceCommandAdapter,
-    ) {
-
-        this.command = command;
-
-    }
-
-
-    public query():
-        AgentDomainRuntimeBehaviorIntelligenceCommandResult {
-
-        return this.command.execute();
-
-    }
-
+  public query(): AgentDomainRuntimeBehaviorIntelligenceCommandResult {
+    return this.command.execute();
+  }
 }

@@ -1,33 +1,23 @@
-import type {
-    OperationalRealityState,
-} from "../../../operation/reality/contracts/OperationalRealityStateContract";
+import type { OperationalRealityState } from "../../../operation/reality/contracts/OperationalRealityStateContract";
 
-import type {
-    OperationalAnomaly,
-} from "../../../operation/reality/contracts/OperationalAnomalyContract";
+import type { OperationalAnomaly } from "../../../operation/reality/contracts/OperationalAnomalyContract";
 
-import type {
-    TempleRealityEvent,
-} from "../../../reality/temple/TempleRealityEvent";
+import type { TempleRealityEvent } from "../../../reality/temple/TempleRealityEvent";
 
-export type RealityAuthority =
-    | "OPERATIONAL"
-    | "TEMPLE"
-    | "COMBINED";
+export type RealityAuthority = "OPERATIONAL" | "TEMPLE" | "COMBINED";
 
 export interface RealityContext {
+  authority: RealityAuthority;
 
-    authority: RealityAuthority;
+  operationalState?: OperationalRealityState;
 
-    operationalState?: OperationalRealityState;
+  anomalies: OperationalAnomaly[];
 
-    anomalies: OperationalAnomaly[];
+  templeEvents: TempleRealityEvent[];
 
-    templeEvents: TempleRealityEvent[];
+  observedAt: string;
 
-    observedAt: string;
+  continuity: number;
 
-    continuity: number;
-
-    confidence: number;
+  confidence: number;
 }
