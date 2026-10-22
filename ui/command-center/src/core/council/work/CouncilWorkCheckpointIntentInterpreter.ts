@@ -39,6 +39,11 @@ export class CouncilWorkCheckpointIntentInterpreter {
     const request = checkpoint.request;
 
     if (
+      Object.prototype.hasOwnProperty.call(request, "securityContext") ||
+      (
+        request.realityInspection !== undefined &&
+        request.realityInspection !== null
+      ) ||
       request.workId !== checkpoint.workId ||
       request.workId.trim().length === 0 ||
       request.requester.trim().length === 0 ||
