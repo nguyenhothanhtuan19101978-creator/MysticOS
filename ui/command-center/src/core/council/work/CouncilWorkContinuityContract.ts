@@ -2,11 +2,17 @@ import type {
   CouncilDailyWorkRequest,
 } from "../../bicanh/consultation/daily/CouncilDailyWorkContract";
 
+import type {
+  RealityInspectionReport,
+} from "../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
+
 /** Request fields safe for persistence; credentials and security state are excluded. */
 export type CouncilWorkContinuityRequest = Omit<
   CouncilDailyWorkRequest,
-  "securityContext"
->;
+  "securityContext" | "realityInspection"
+> & {
+  readonly realityInspection?: RealityInspectionReport | null;
+};
 
 export interface CouncilWorkContinuityRecord {
   readonly workId: string;
