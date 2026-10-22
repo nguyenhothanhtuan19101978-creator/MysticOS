@@ -3,6 +3,7 @@ import {
   expect,
   it,
   beforeEach,
+  vi,
 } from "vitest";
 
 import {
@@ -256,6 +257,72 @@ describe(
             ? "COMPLETED"
             : "BLOCKED",
         );
+      },
+    );
+    it(
+      "queues a pending checkpoint only after validating current security context",
+      async () => {
+        const context = createTestSecurityContext();
+        securityContextManager.setContext(context);
+
+        const intentQueue = new CouncilWorkIntentQueue();
+        const resumeIntent = {
+          intentId: "CHECKPOINT-RESUME-001",
+          requester: "COUNCIL-CHECKPOINT-RECOVERY",
+          objective: "Resume interrupted Council work",
+          question: "Can the persisted checkpoint be safely replayed?",
+          checkpoint: "CHECKPOINT-RESUME-001",
+          resource: "http://localhost:5173/evidence/checkpoint.txt",
+          resumeRootWorkId: "ROOT-CHECKPOINT-001",
+        };
+        const workLoop = {
+          getPendingCheckpointIntent: vi.fn(async () => resumeIntent),
+        };
+
+        const activation = new CouncilAutonomousActivation(
+          intentQueue,
+          new CouncilWorkLifecycleRuntime(),
+          workLoop as never,
+        );
+
+        await expect(activation.enqueuePendingCheckpointIntent()).resolves.toEqual({
+          queued: true,
+          reason: "Pending checkpoint re-entered the Council intent queue",
+        });
+
+        expect(workLoop.getPendingCheckpointIntent).toHaveBeenCalledTimes(1);
+        await expect(intentQueue.getNextIntent()).resolves.toEqual(resumeIntent);
+      },
+    );
+
+    it(
+      "does not read or publish a checkpoint when current security validation fails",
+      async () => {
+        securityContextManager.clearContext();
+
+        const intentQueue = new CouncilWorkIntentQueue();
+        const workLoop = {
+          getPendingCheckpointIntent: vi.fn(async () => ({
+            intentId: "MUST-NOT-QUEUE",
+            requester: "COUNCIL",
+            objective: "Resume work",
+            question: "Is this safe?",
+            checkpoint: "MUST-NOT-QUEUE",
+          })),
+        };
+
+        const activation = new CouncilAutonomousActivation(
+          intentQueue,
+          new CouncilWorkLifecycleRuntime(),
+          workLoop as never,
+        );
+
+        const result = await activation.enqueuePendingCheckpointIntent();
+
+        expect(result.queued).toBe(false);
+        expect(result.reason).toContain("no security context");
+        expect(workLoop.getPendingCheckpointIntent).not.toHaveBeenCalled();
+        expect(intentQueue.size()).toBe(0);
       },
     );
   },
