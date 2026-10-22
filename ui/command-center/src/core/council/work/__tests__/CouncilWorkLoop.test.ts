@@ -673,7 +673,7 @@ it("captures an authoritative Daily Work result as a security-sanitized checkpoi
   expect(saved?.result?.nextWork).toEqual([]);
 });
 
-it("preserves reality inspection in the continuation continuity record", async () => {
+it("does not persist raw Reality inspection in the continuation continuity record", async () => {
   const continuityStore =
     new RecordingContinuityStore();
 
