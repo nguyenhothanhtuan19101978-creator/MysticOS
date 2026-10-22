@@ -53,6 +53,10 @@ describe("JsonCouncilWorkContinuitySerializer", () => {
           authentication: { status: "AUTHENTICATED" },
           session: { status: "ACTIVE" },
         },
+        realityInspection: {
+          status: "PASS",
+          observations: [{ visibleText: "Private observed page text" }],
+        },
       },
     };
 
