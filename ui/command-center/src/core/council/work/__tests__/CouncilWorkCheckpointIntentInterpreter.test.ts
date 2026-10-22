@@ -79,6 +79,7 @@ describe("CouncilWorkCheckpointIntentInterpreter", () => {
         question: "What evidence is needed to complete this assessment?",
         checkpoint: "MCK-BI-CANH-CONSULTATION-019",
         resource: "http://localhost:5173/evidence/checkpoint.txt",
+        resumeRootWorkId: "ROOT-WORK-019",
       },
     });
   });
