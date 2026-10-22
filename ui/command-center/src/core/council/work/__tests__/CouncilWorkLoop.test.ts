@@ -38,6 +38,8 @@ import type {
   CouncilWorkContinuityStore,
 } from "../CouncilWorkContinuityContract";
 
+import { InMemoryCouncilWorkCheckpointStore } from "../InMemoryCouncilWorkCheckpointStore";
+
 import {
   CouncilDailyWorkInvocation,
 } from "../../../bicanh/consultation/daily/CouncilDailyWorkInvocation";
@@ -624,12 +626,51 @@ it("persists the complete initial request for continuity", async () => {
     checkpoint: "CHECKPOINT-006",
     resource: "RESOURCE-006",
     realityInspection,
-    securityContext,
   });
+  expect(savedRecords[0].request).not.toHaveProperty("securityContext");
 
   expect(savedRecords[0].updatedAt).toEqual(
     expect.any(String),
   );
+});
+
+it("captures an authoritative Daily Work result as a security-sanitized checkpoint", async () => {
+  const checkpointStore = new InMemoryCouncilWorkCheckpointStore();
+  const continuityStore = new RecordingContinuityStore();
+  const dailyWork = new CouncilDailyWorkInvocation();
+
+  vi.spyOn(dailyWork, "invoke").mockResolvedValue(createResponse([]));
+
+  const loop = new CouncilWorkLoop(
+    dailyWork,
+    continuityStore,
+    undefined,
+    checkpointStore,
+  );
+
+  const result = await loop.invoke({
+    requester: "COUNCIL",
+    workId: "WORK-001",
+    objective: "Test Council Work",
+    question: "Is the current state understood?",
+    checkpoint: "CHECKPOINT-001",
+    resource: "CHECKPOINT-001",
+    securityContext: createTestSecurityContext(),
+  });
+
+  expect(result.status).toBe("COMPLETED");
+
+  const saved = await checkpointStore.loadActive();
+  expect(saved).not.toBeNull();
+  expect(saved?.schemaVersion).toBe(1);
+  expect(saved?.phase).toBe("COMPLETED");
+  expect(saved?.request.workId).toBe("WORK-001");
+  expect(saved?.request).not.toHaveProperty("securityContext");
+  expect(saved?.result?.authority.authoritative).toBe(true);
+  expect(saved?.result?.authority.complete).toBe(true);
+  expect(saved?.result?.evidenceProvenance.resource).toBe("CHECKPOINT-001");
+  expect(saved?.result?.checkpoint).toBe("CHECKPOINT-001");
+  expect(saved?.result?.nextWork).toEqual([]);
 });
 
 it("preserves reality inspection in the continuation continuity record", async () => {
