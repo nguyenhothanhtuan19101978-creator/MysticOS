@@ -378,7 +378,9 @@ const WAIT_FOR_VISIBLE_CONTENT_SCRIPT = `
     return true;
   };
 
-  return Array.from(document.querySelectorAll(selector)).some((element) => {
+  const visibleTextExists = Array.from(
+    document.querySelectorAll(selector),
+  ).some((element) => {
     if (!isVisibleInViewport(element)) {
       return false;
     }
@@ -401,6 +403,22 @@ const WAIT_FOR_VISIBLE_CONTENT_SCRIPT = `
       inputValue.length > 0
     );
   });
+
+  if (visibleTextExists) {
+    return true;
+  }
+
+  // The MysticOS SPA has a #root mount point. When it exists, wait for its
+  // actual visible UI before screenshotting instead of accepting the early
+  // WebGL canvas alone. Standalone canvas-only pages without an app root are
+  // still valid screenshot targets.
+  if (document.getElementById("root")) {
+    return false;
+  }
+
+  return Array.from(
+    document.querySelectorAll("canvas,[data-reality-3d-surface]"),
+  ).some(isVisibleInViewport);
 })()
 `;
 
