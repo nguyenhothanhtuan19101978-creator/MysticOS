@@ -7,6 +7,8 @@ export interface CouncilWorkIntent {
   readonly question: string;
   readonly checkpoint: string;
   readonly resource?: string;
+  /** Set only by the durable-checkpoint interpreter; never carries credentials. */
+  readonly resumeRootWorkId?: string;
 }
 
 export interface CouncilWorkIntentSource {
@@ -38,6 +40,9 @@ export function councilWorkIntentToRequest(
     question: intent.question,
     checkpoint: intent.checkpoint,
     resource: intent.resource,
+    ...(intent.resumeRootWorkId
+      ? { rootWorkId: intent.resumeRootWorkId }
+      : {}),
     securityContext,
   };
 }
