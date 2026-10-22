@@ -58,6 +58,9 @@ function createCheckpoint(): CouncilWorkCheckpoint {
         capturedAt,
         authorityReasons: ["BICANH_EVIDENCE_AUTHORITATIVE"],
       },
+      changes: ["Reality surface was observed."],
+      decisions: [],
+      risks: [],
       nextWork: [
         {
           id: "CHECKPOINT-001:INSPECT-REALITY",
