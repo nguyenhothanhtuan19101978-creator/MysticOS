@@ -66,8 +66,13 @@ export class CouncilWorkCheckpointIntentInterpreter {
         result.authority.authoritative !== true ||
         result.authority.complete !== true ||
         result.authority.available !== true ||
+        result.authority.state !== "AUTHORITATIVE" ||
+        !result.authority.reasons.includes("BICANH_EVIDENCE_AUTHORITATIVE") ||
+        result.evidenceAvailable !== true ||
         result.nextWork.length === 0 ||
+        result.checkpoint !== request.checkpoint ||
         result.evidenceProvenance.checkpoint !== request.checkpoint ||
+        !result.evidenceProvenance.authorityReasons.includes("BICANH_EVIDENCE_AUTHORITATIVE") ||
         (
           request.resource !== undefined &&
           result.evidenceProvenance.resource !== request.resource
