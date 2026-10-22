@@ -124,7 +124,7 @@ const CAPTURE_CONTENT_SCRIPT = `
         element.getAttribute("aria-label") ??
         (
           element instanceof HTMLButtonElement
-            ? clean(element.textContent)
+            ? clean(element.innerText)
             : undefined
         );
 
@@ -292,7 +292,7 @@ const WAIT_FOR_RENDERABLE_SURFACE_SCRIPT = `
       "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role='button'],[role='status'],[aria-label]",
     ),
   ).some((element) => {
-    if (!isVisible(element)) {
+    if (!isVisibleInViewport(element)) {
       return false;
     }
 
@@ -379,7 +379,7 @@ const WAIT_FOR_VISIBLE_CONTENT_SCRIPT = `
   };
 
   return Array.from(document.querySelectorAll(selector)).some((element) => {
-    if (!isVisible(element)) {
+    if (!isVisibleInViewport(element)) {
       return false;
     }
 

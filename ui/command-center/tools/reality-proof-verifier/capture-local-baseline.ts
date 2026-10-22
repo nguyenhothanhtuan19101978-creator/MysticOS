@@ -106,7 +106,7 @@ async function main(): Promise<void> {
     );
   }
 
-  const pngMatch = /^data:image\\/png;base64,([A-Za-z0-9+/=]+)$/.exec(
+  const pngMatch = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(
     screenshotDataUrl ?? "",
   );
   if (!pngMatch) {
