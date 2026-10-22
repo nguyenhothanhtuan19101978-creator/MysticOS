@@ -58,18 +58,20 @@ export class CouncilWorkCheckpointIntentInterpreter {
       return { status: "WAIT", reason: "CHECKPOINT_SEMANTICS_INCOMPLETE" };
     }
 
-    if (checkpoint.phase === "CONTINUATION_PENDING") {
-      const result = checkpoint.result;
+    const result = checkpoint.result;
 
-      if (
-        !result ||
+    // If a result snapshot is present, validate its authority and provenance
+    // even for RUNNING checkpoints. This protects in-memory stores and makes
+    // resume eligibility independent of how the checkpoint was loaded.
+    if (
+      result !== null &&
+      (
         result.authority.authoritative !== true ||
         result.authority.complete !== true ||
         result.authority.available !== true ||
         result.authority.state !== "AUTHORITATIVE" ||
         !result.authority.reasons.includes("BICANH_EVIDENCE_AUTHORITATIVE") ||
         result.evidenceAvailable !== true ||
-        result.nextWork.length === 0 ||
         result.checkpoint !== request.checkpoint ||
         result.evidenceProvenance.checkpoint !== request.checkpoint ||
         !result.evidenceProvenance.authorityReasons.includes("BICANH_EVIDENCE_AUTHORITATIVE") ||
@@ -77,12 +79,22 @@ export class CouncilWorkCheckpointIntentInterpreter {
           request.resource !== undefined &&
           result.evidenceProvenance.resource !== request.resource
         )
-      ) {
-        return {
-          status: "WAIT",
-          reason: "CHECKPOINT_RESULT_NOT_AUTHORITATIVE",
-        };
-      }
+      )
+    ) {
+      return {
+        status: "WAIT",
+        reason: "CHECKPOINT_RESULT_NOT_AUTHORITATIVE",
+      };
+    }
+
+    if (checkpoint.phase === "CONTINUATION_PENDING" && (
+      result === null ||
+      result.nextWork.length === 0
+    )) {
+      return {
+        status: "WAIT",
+        reason: "CHECKPOINT_RESULT_NOT_AUTHORITATIVE",
+      };
     }
 
     return {
