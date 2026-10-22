@@ -122,6 +122,12 @@ export class CouncilWorkIntentQueue
     const intent =
       this.intents.shift() ?? null;
 
+    if (intent !== null) {
+      // The guard is for duplicate *pending* intents, not lifetime deduplication.
+      // A durable checkpoint may legitimately requeue the same work after restart.
+      this.publishedIntentIds.delete(intent.intentId);
+    }
+
     console.log(
       "[TRACE INTENT QUEUE] GET NEXT EXIT",
       {
