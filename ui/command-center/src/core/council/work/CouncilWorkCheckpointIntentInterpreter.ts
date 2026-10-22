@@ -86,6 +86,7 @@ export class CouncilWorkCheckpointIntentInterpreter {
         question: request.question,
         checkpoint: request.checkpoint,
         resource: request.resource,
+        resumeRootWorkId: checkpoint.rootWorkId,
       },
     };
   }
