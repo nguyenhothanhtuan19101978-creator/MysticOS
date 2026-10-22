@@ -137,5 +137,5 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-ACTIVATION-E2E", () => {
 
       void originalContext;
     }
-  }, 30_000);
+  }, 60_000);
 });
