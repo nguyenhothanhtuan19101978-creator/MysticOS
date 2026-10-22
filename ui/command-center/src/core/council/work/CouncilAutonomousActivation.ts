@@ -192,6 +192,55 @@ export class CouncilAutonomousActivation {
     }
   }
 
+  /**
+   * Resume an interrupted durable checkpoint by publishing a normal Council
+   * intent. This never restores SecurityContext from storage; a fresh context
+   * must be valid before the checkpoint can re-enter the existing queue.
+   */
+  async enqueuePendingCheckpointIntent(): Promise<{
+    queued: boolean;
+    reason: string;
+  }> {
+    const security = this.getValidatedSecurityContext();
+
+    if (security.context === null) {
+      return {
+        queued: false,
+        reason: security.reason,
+      };
+    }
+
+    const intent = await this.workLoop.getPendingCheckpointIntent();
+
+    if (intent === null) {
+      return {
+        queued: false,
+        reason: "No eligible pending Council checkpoint",
+      };
+    }
+
+    const publisher = this.intentSource as CouncilWorkIntentSource & {
+      publish?: (value: typeof intent) => boolean | void;
+    };
+
+    if (typeof publisher.publish !== "function") {
+      return {
+        queued: false,
+        reason: "Council intent source does not support publishing",
+      };
+    }
+
+    const published = publisher.publish(intent);
+
+    return {
+      queued: published !== false,
+      reason:
+        published === false
+          ? "Pending checkpoint intent was already queued"
+          : "Pending checkpoint re-entered the Council intent queue",
+    };
+  }
+
   /*
    * Security MUST be validated before consuming
    * an autonomous intent from the producer.
