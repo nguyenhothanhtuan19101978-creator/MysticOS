@@ -132,7 +132,7 @@ describe("PlaywrightBrowserScreenshotProvider", () => {
       const provider = new PlaywrightBrowserScreenshotProvider({ runtime });
       const evidence = await provider.capture();
 
-      expect(evidence.imageData).toMatch(/^data:image\\/png;base64,/);
+      expect(evidence.imageData.startsWith("data:image/png;base64,")).toBe(true);
 
       const capturedPixel = await page.evaluate(async (imageData) => {
         const image = new Image();
