@@ -1,0 +1,178 @@
+import type {
+  CouncilWorkCheckpoint,
+  CouncilWorkCheckpointResult,
+  CouncilWorkCheckpointStore,
+} from "./CouncilWorkCheckpointContract";
+
+export interface CouncilWorkCheckpointSerializer {
+  serialize(checkpoint: CouncilWorkCheckpoint): string;
+  deserialize(serialized: string): CouncilWorkCheckpoint;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isTimestamp(value: unknown): value is string {
+  return typeof value === "string" && !Number.isNaN(Date.parse(value));
+}
+
+function isNextWork(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    isNonEmptyString(value.id) &&
+    isNonEmptyString(value.title) &&
+    isNonEmptyString(value.reason) &&
+    ["LOW", "MEDIUM", "HIGH", "CRITICAL"].includes(String(value.priority)) &&
+    Array.isArray(value.evidenceBasis) &&
+    value.evidenceBasis.every((item) => typeof item === "string") &&
+    typeof value.decisionRequired === "boolean"
+  );
+}
+
+function isCheckpointRequest(value: unknown): boolean {
+  if (!isRecord(value) || Object.prototype.hasOwnProperty.call(value, "securityContext")) {
+    return false;
+  }
+
+  return (
+    isNonEmptyString(value.requester) &&
+    isNonEmptyString(value.workId) &&
+    isNonEmptyString(value.objective) &&
+    isNonEmptyString(value.question) &&
+    isNonEmptyString(value.checkpoint) &&
+    (value.resource === undefined || typeof value.resource === "string") &&
+    (
+      value.realityInspection === undefined ||
+      value.realityInspection === null ||
+      isRecord(value.realityInspection)
+    )
+  );
+}
+
+function isCheckpointResult(value: unknown): value is CouncilWorkCheckpointResult {
+  if (
+    !isRecord(value) ||
+    value.kind !== "COUNCIL_DAILY_WORK_CHECKPOINT_RESULT" ||
+    !isNonEmptyString(value.checkpoint) ||
+    !isTimestamp(value.capturedAt) ||
+    !["OBSERVED", "PARTIAL", "UNAVAILABLE"].includes(String(value.assessment)) ||
+    !["INFO", "WARNING", "CRITICAL"].includes(String(value.severity)) ||
+    typeof value.decisionReady !== "boolean" ||
+    typeof value.evidenceAvailable !== "boolean" ||
+    !Array.isArray(value.nextWork) ||
+    !value.nextWork.every(isNextWork) ||
+    !isRecord(value.authority) ||
+    typeof value.authority.authoritative !== "boolean" ||
+    typeof value.authority.complete !== "boolean" ||
+    typeof value.authority.available !== "boolean" ||
+    !["AUTHORITATIVE", "INCOMPLETE", "UNAVAILABLE"].includes(String(value.authority.state)) ||
+    !Array.isArray(value.authority.reasons) ||
+    !value.authority.reasons.every((reason) => typeof reason === "string") ||
+    !isRecord(value.evidenceProvenance) ||
+    value.evidenceProvenance.kind !== "COUNCIL_WORK_CHECKPOINT_EVIDENCE_PROVENANCE" ||
+    !isNonEmptyString(value.evidenceProvenance.resource) ||
+    !isNonEmptyString(value.evidenceProvenance.checkpoint) ||
+    !isTimestamp(value.evidenceProvenance.capturedAt) ||
+    !Array.isArray(value.evidenceProvenance.authorityReasons) ||
+    !value.evidenceProvenance.authorityReasons.every((reason) => typeof reason === "string")
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+function isCheckpoint(value: unknown): value is CouncilWorkCheckpoint {
+  if (
+    !isRecord(value) ||
+    value.schemaVersion !== 1 ||
+    !isNonEmptyString(value.rootWorkId) ||
+    !isNonEmptyString(value.workId) ||
+    !["RUNNING", "CONTINUATION_PENDING", "COMPLETED", "BLOCKED"].includes(String(value.phase)) ||
+    !isCheckpointRequest(value.request) ||
+    value.request.workId !== value.workId ||
+    !isTimestamp(value.updatedAt) ||
+    !(value.result === null || isCheckpointResult(value.result))
+  ) {
+    return false;
+  }
+
+  if (
+    value.phase === "CONTINUATION_PENDING" &&
+    (!value.result ||
+      value.result.authority.authoritative !== true ||
+      value.result.authority.complete !== true ||
+      value.result.authority.available !== true ||
+      value.result.nextWork.length === 0)
+  ) {
+    return false;
+  }
+
+  if (value.phase === "COMPLETED" && value.result === null) {
+    return false;
+  }
+
+  return true;
+}
+
+export class JsonCouncilWorkCheckpointSerializer
+  implements CouncilWorkCheckpointSerializer
+{
+  serialize(checkpoint: CouncilWorkCheckpoint): string {
+    if (!isCheckpoint(checkpoint)) {
+      throw new Error("COUNCIL_WORK_CHECKPOINT_INVALID_RECORD");
+    }
+
+    // Serialize only the documented checkpoint contract, never extra runtime fields.
+    return JSON.stringify(
+      {
+        schemaVersion: checkpoint.schemaVersion,
+        rootWorkId: checkpoint.rootWorkId,
+        workId: checkpoint.workId,
+        phase: checkpoint.phase,
+        request: {
+          requester: checkpoint.request.requester,
+          workId: checkpoint.request.workId,
+          objective: checkpoint.request.objective,
+          question: checkpoint.request.question,
+          checkpoint: checkpoint.request.checkpoint,
+          resource: checkpoint.request.resource,
+          realityInspection: checkpoint.request.realityInspection ?? null,
+        },
+        result: checkpoint.result,
+        updatedAt: checkpoint.updatedAt,
+      },
+      null,
+      2,
+    );
+  }
+
+  deserialize(serialized: string): CouncilWorkCheckpoint {
+    let parsed: unknown;
+
+    try {
+      parsed = JSON.parse(serialized);
+    } catch {
+      throw new Error("COUNCIL_WORK_CHECKPOINT_MALFORMED_JSON");
+    }
+
+    if (!isCheckpoint(parsed)) {
+      throw new Error("COUNCIL_WORK_CHECKPOINT_INCOMPATIBLE_RECORD");
+    }
+
+    return {
+      schemaVersion: 1,
+      rootWorkId: parsed.rootWorkId,
+      workId: parsed.workId,
+      phase: parsed.phase,
+      request: parsed.request,
+      result: parsed.result,
+      updatedAt: parsed.updatedAt,
+    };
+  }
+}
