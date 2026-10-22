@@ -50,6 +50,9 @@ function createCheckpoint(
             capturedAt,
             authorityReasons: ["BICANH_EVIDENCE_AUTHORITATIVE"],
           },
+          changes: [],
+          decisions: [],
+          risks: [],
           nextWork: [
             {
               id: "MCK-BI-CANH-CONSULTATION-019:INSPECT-REALITY",
