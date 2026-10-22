@@ -135,6 +135,24 @@ describe("BrowserLocalStorageCouncilWorkCheckpointStore", () => {
     expect(storage.getItem("test:unsafe-checkpoint")).toBeNull();
   });
 
+  it("rejects a checkpoint whose workId is outside its root work lineage", async () => {
+    const storage = new TestStorage();
+    const store = new BrowserLocalStorageCouncilWorkCheckpointStore(
+      storage,
+      "test:invalid-root-checkpoint",
+    );
+    const checkpoint = createCheckpoint();
+    const invalid = {
+      ...checkpoint,
+      rootWorkId: "UNRELATED-ROOT",
+    };
+
+    await expect(
+      store.save(invalid as CouncilWorkCheckpoint),
+    ).rejects.toThrow("COUNCIL_WORK_CHECKPOINT_INVALID_RECORD");
+    expect(storage.getItem("test:invalid-root-checkpoint")).toBeNull();
+  });
+
   it("rejects a checkpoint that contains a raw Reality Inspection payload", async () => {
     const storage = new TestStorage();
     const store = new BrowserLocalStorageCouncilWorkCheckpointStore(
