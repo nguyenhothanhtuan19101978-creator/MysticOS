@@ -1,7 +1,7 @@
 import { bootCommunication } from "../../src/core/kernel/boot/bootCommunication";
 import { createCouncilSecurityContext } from "../../src/core/security/context/CouncilSecurityContext";
 import { securityContextManager } from "../../src/core/security/context/SecurityContextManager";
-import { councilAutonomousActivation } from "../../src/core/council/work/CouncilAutonomousActivation";
+import { CouncilAutonomousActivation } from "../../src/core/council/work/CouncilAutonomousActivation";
 import { PlaywrightBrowserRuntimeOwner } from "../../src/core/bicanh/evidence/runtime/PlaywrightBrowserRuntimeOwner";
 import { PlaywrightBrowserScreenshotProvider } from "../../src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider";
 import {
@@ -80,12 +80,21 @@ async function main() {
     const realityProofVerificationProvider =
       await resolveRealityProofVerificationProvider();
 
-    await bootCommunication(
+    const councilWorkLoop = await bootCommunication(
       undefined,
       undefined,
       undefined,
       browserEvidenceProvider,
       realityProofVerificationProvider ?? null,
+    );
+
+    // Use the work loop configured by this boot, including the verifier
+    // provider passed above. The module-level activation singleton retains
+    // the default work loop created before bootCommunication runs.
+    const activationRuntime = new CouncilAutonomousActivation(
+      undefined,
+      undefined,
+      councilWorkLoop,
     );
 
     const context =
@@ -94,7 +103,7 @@ async function main() {
     securityContextManager.setContext(context);
 
     const activation =
-      await councilAutonomousActivation.activate({
+      await activationRuntime.activate({
         requester:
           "COUNCIL-RECOMMENDATION",
 
