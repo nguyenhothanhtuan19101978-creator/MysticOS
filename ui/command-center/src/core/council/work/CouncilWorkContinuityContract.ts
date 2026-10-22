@@ -1,8 +1,16 @@
-import type { CouncilDailyWorkRequest } from "../../bicanh/consultation/daily/CouncilDailyWorkContract";
+import type {
+  CouncilDailyWorkRequest,
+} from "../../bicanh/consultation/daily/CouncilDailyWorkContract";
+
+/** Request fields safe for persistence; credentials and security state are excluded. */
+export type CouncilWorkContinuityRequest = Omit<
+  CouncilDailyWorkRequest,
+  "securityContext"
+>;
 
 export interface CouncilWorkContinuityRecord {
   readonly workId: string;
-  readonly request: CouncilDailyWorkRequest;
+  readonly request: CouncilWorkContinuityRequest;
   readonly updatedAt: string;
 }
 
