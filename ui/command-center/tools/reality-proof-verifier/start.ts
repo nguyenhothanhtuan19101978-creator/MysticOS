@@ -24,7 +24,7 @@ function loadConfig() {
   );
   const accessToken = required("MYSTICOS_REALITY_ACCESS_TOKEN");
   const databasePath = resolve(required("MYSTICOS_REALITY_NONCE_DB_PATH"));
-  const port = Number(process.env.MYSTICOS_REALITY_VERIFIER_PORT ?? "5174");
+  const port = Number(process.env.MYSTICOS_REALITY_VERIFIER_PORT ?? "5175");
   const host = (
     process.env.MYSTICOS_REALITY_VERIFIER_HOST ?? "127.0.0.1"
   ).trim();

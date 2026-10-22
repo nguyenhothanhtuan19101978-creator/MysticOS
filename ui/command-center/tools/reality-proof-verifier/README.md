@@ -14,13 +14,13 @@ Set these variables in the verifier process environment; do not commit real valu
 
 Optional:
 
-- `MYSTICOS_REALITY_VERIFIER_PORT`: defaults to `5174`.
+- `MYSTICOS_REALITY_VERIFIER_PORT`: defaults to `5175` so it does not collide with the E2E browser server on port `5174`.
 - `MYSTICOS_REALITY_VERIFIER_HOST`: defaults to `127.0.0.1`. This server currently speaks plain HTTP and **rejects all non-loopback bind hosts**. For remote access, keep this service on loopback and place an authenticated TLS-terminating reverse proxy in front of it; do not expose the bare listener.
 - `MYSTICOS_REALITY_VERIFIER_VERSION`: defaults to `mysticos-reality-verifier/1`.
 
 Start with `npm run reality-proof:verifier`. Focused tests can be invoked with `npm run test:reality-proof`.
 
-To exercise the verifier from a separate trusted Node shell, configure `MYSTICOS_REALITY_ACCESS_TOKEN`, `MYSTICOS_REALITY_PUBLIC_KEY_PEM`, `MYSTICOS_REALITY_TARGET_URL`, and the reviewed `MYSTICOS_REALITY_EXPECTED_FINGERPRINT`. Optionally set `MYSTICOS_REALITY_VERIFIER_URL`; it defaults to `http://127.0.0.1:5174/__mysticos/reality-proof`. With the verifier running, execute `npm run reality-proof:verify`. The CLI uses the bearer token only in the Node process and validates the challenge/attestation with the separately provisioned public key. Do not run this command in a browser bundle or expose the bearer token to client-side code.
+To exercise the verifier from a separate trusted Node shell, configure `MYSTICOS_REALITY_ACCESS_TOKEN`, `MYSTICOS_REALITY_PUBLIC_KEY_PEM`, `MYSTICOS_REALITY_TARGET_URL`, and the reviewed `MYSTICOS_REALITY_EXPECTED_FINGERPRINT`. Optionally set `MYSTICOS_REALITY_VERIFIER_URL`; it defaults to `http://127.0.0.1:5175/__mysticos/reality-proof`. For Council Recommendation, set `MYSTICOS_REALITY_VERIFIER_URL=http://127.0.0.1:5175/__mysticos/reality-proof` in the recommendation process as well; the verifier must be started in a separate trusted Node process with the same target URL, access token, and approved target-host allowlist, plus its private signing key and persistent nonce database path. The recommendation process must separately receive the matching public key and the independently reviewed `MYSTICOS_REALITY_EXPECTED_FINGERPRINT`. With the verifier running, execute `npm run reality-proof:verify`. The CLI uses the bearer token only in the Node process and validates the challenge/attestation with the separately provisioned public key. Do not run this command in a browser bundle or expose the bearer token to client-side code.
 
 `MYSTICOS_REALITY_EXPECTED_FINGERPRINT` must be a 64-character hexadecimal SHA-256 digest; malformed values fail closed. To calculate the stable target-baseline fingerprint, run `npm run reality-proof:fingerprint-target -- <reviewed-baseline.json> [expected-target-url]`. The tool rejects artifacts that fail the structural/proof/target gate and prints the value using normalization `MYSTICOS_REALITY_TARGET_FINGERPRINT_V1`. Review the baseline out-of-band before provisioning it; never derive the expected fingerprint from the fresh artifact during the same verification request.
 

@@ -277,6 +277,16 @@ const WAIT_FOR_RENDERABLE_SURFACE_SCRIPT = `
     document.querySelectorAll("[data-reality-3d-surface]"),
   ).some(isVisible);
 
+  // The E2E Reality target is a real WebGL scene, not merely a page
+  // with text or a mounted canvas. Wait for the renderer's explicit ready
+  // marker so a cold Vite dependency optimization cannot yield a false pass.
+  if (window.location.pathname === "/e2e-reality.html") {
+    const readyCanvas = document.querySelector(
+      'canvas[data-reality-3d-ready="true"]',
+    );
+    return Boolean(readyCanvas && isVisible(readyCanvas));
+  }
+
   return (
     visibleTextExists ||
     visibleCanvasExists ||
@@ -398,7 +408,7 @@ export class PlaywrightBrowserScreenshotProvider {
   async waitForRenderableSurface(): Promise<void> {
     const page = this.resolvePage();
     const startedAt = Date.now();
-    const timeoutMs = 10000;
+    const timeoutMs = 30000;
 
     console.log("=== REALITY SCREENSHOT: WAIT FOR RENDERABLE PAGE ===", {
       timeoutMs,
