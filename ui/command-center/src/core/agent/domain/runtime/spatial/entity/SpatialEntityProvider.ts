@@ -4,100 +4,42 @@
  * Spatial Entity Provider
  */
 
-
-import type {
-    SpatialEntityContract
-} from "./SpatialEntityContract";
-
-
+import type { SpatialEntityContract } from "./SpatialEntityContract";
 
 export interface SpatialEntityRequest {
+  entityId: string;
 
+  name: string;
 
-    entityId:
-        string;
+  intelligenceReference: string;
 
+  position: {
+    x: number;
 
+    y: number;
 
-    name:
-        string;
-
-
-
-    intelligenceReference:
-        string;
-
-
-
-    position:
-    {
-
-        x:
-            number;
-
-
-        y:
-            number;
-
-
-        z:
-            number;
-
-    };
-
+    z: number;
+  };
 }
 
-
-
 export class SpatialEntityProvider {
+  private readonly request: SpatialEntityRequest;
 
+  constructor(request: SpatialEntityRequest) {
+    this.request = request;
+  }
 
-    private readonly request:
-        SpatialEntityRequest;
+  provide(): SpatialEntityContract {
+    return {
+      entityId: this.request.entityId,
 
+      name: this.request.name,
 
+      state: "visible",
 
-    constructor(
-        request:
-            SpatialEntityRequest
-    ) {
+      position: this.request.position,
 
-        this.request =
-            request;
-
-    }
-
-
-
-    provide():
-        SpatialEntityContract {
-
-
-        return {
-
-
-            entityId:
-                this.request.entityId,
-
-
-            name:
-                this.request.name,
-
-
-            state:
-                "visible",
-
-
-            position:
-                this.request.position,
-
-
-            intelligenceReference:
-                this.request.intelligenceReference
-
-
-        };
-
-    }
-
+      intelligenceReference: this.request.intelligenceReference,
+    };
+  }
 }

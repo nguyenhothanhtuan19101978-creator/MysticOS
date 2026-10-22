@@ -1,79 +1,27 @@
-import {
-
-    ConstitutionKnowledgeEntityStore
-
-} from "../ConstitutionKnowledgeEntityStore";
-
-
+import { ConstitutionKnowledgeEntityStore } from "../ConstitutionKnowledgeEntityStore";
 
 export class ConstitutionKnowledgeEntityStoreTest {
+  run() {
+    const store = new ConstitutionKnowledgeEntityStore();
 
+    const result = store.add({
+      entityId: "RULE-001",
 
+      type: "RULE",
 
-    run(){
+      name: "Constitution Rule",
 
+      description: "Core governance rule",
 
-        const store =
+      confidence: 1,
 
-            new ConstitutionKnowledgeEntityStore();
+      createdAt: Date.now(),
+    });
 
+    return {
+      success: result.length === 1,
 
-
-
-
-        const result =
-
-            store.add({
-
-                entityId:
-
-                    "RULE-001",
-
-
-                type:
-
-                    "RULE",
-
-
-                name:
-
-                    "Constitution Rule",
-
-
-                description:
-
-                    "Core governance rule",
-
-
-                confidence:
-
-                    1,
-
-
-                createdAt:
-
-                    Date.now()
-
-            });
-
-
-
-
-
-        return {
-
-
-            success:
-
-                result.length === 1,
-
-
-            count:
-
-                result.length
-
-        };
-
-    }
-
+      count: result.length,
+    };
+  }
 }

@@ -2,11 +2,7 @@ import type { ContinuationPlan } from "../../continuation/ContinuationPlan";
 import type { ExecutionProposal } from "./ExecutionProposal";
 
 export class ExecutionProposalGenerator {
-
-  public generate(
-    plan: ContinuationPlan
-  ): ExecutionProposal {
-
+  public generate(plan: ContinuationPlan): ExecutionProposal {
     const riskLevel =
       plan.priority === "CRITICAL"
         ? "HIGH"
@@ -15,7 +11,6 @@ export class ExecutionProposalGenerator {
           : "LOW";
 
     return {
-
       id: `proposal-${Date.now()}`,
 
       intent: {
@@ -26,17 +21,16 @@ export class ExecutionProposalGenerator {
         reason: plan.rationale,
 
         expectedOutcome:
-          "Advance system capability through governed execution."
+          "Advance system capability through governed execution.",
       },
 
       riskLevel,
 
-      confidence:
-        plan.confidence,
+      confidence: plan.confidence,
 
       requiresFounderApproval: true,
 
-      createdAt: Date.now()
+      createdAt: Date.now(),
     };
   }
 }

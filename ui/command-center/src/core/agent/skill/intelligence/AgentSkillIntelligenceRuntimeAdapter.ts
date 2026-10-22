@@ -12,67 +12,35 @@
  * - mission control
  */
 
+import type { AgentSkill } from "../AgentSkill";
 
-import type {
-    AgentSkill
-} from "../AgentSkill";
-
-import type {
-    AgentSkillIntelligenceSnapshot
-} from "./AgentSkillIntelligenceSnapshot";
-
-
+import type { AgentSkillIntelligenceSnapshot } from "./AgentSkillIntelligenceSnapshot";
 
 export class AgentSkillIntelligenceRuntimeAdapter {
+  createSnapshot(
+    skill: AgentSkill,
+    evidenceIds: string[] = [],
+  ): AgentSkillIntelligenceSnapshot {
+    return {
+      skillId: skill.skillId,
 
+      providerAgentId: skill.providerAgentId,
 
-    createSnapshot(
-        skill: AgentSkill,
-        evidenceIds: string[] = []
-    ):
-        AgentSkillIntelligenceSnapshot {
+      state: skill.status === "ACTIVE" ? "AVAILABLE" : "DEGRADED",
 
+      capabilityType: skill.capabilityType,
 
-        return {
+      confidence: skill.confidence,
 
-            skillId:
-                skill.skillId,
+      governance: {
+        level: skill.governance.governanceLevel,
 
+        requiresApproval: skill.governance.requiresApproval,
+      },
 
-            providerAgentId:
-                skill.providerAgentId,
+      evidenceIds,
 
-
-            state:
-                skill.status === "ACTIVE"
-                    ? "AVAILABLE"
-                    : "DEGRADED",
-
-
-            capabilityType:
-                skill.capabilityType,
-
-
-            confidence:
-                skill.confidence,
-
-
-            governance: {
-
-                level:
-                    skill.governance.governanceLevel,
-
-
-                requiresApproval:
-                    skill.governance.requiresApproval
-            },
-
-
-            evidenceIds,
-
-
-            timestamp:
-                Date.now()
-        };
-    }
+      timestamp: Date.now(),
+    };
+  }
 }

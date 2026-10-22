@@ -1,11 +1,5 @@
-import type {
-    DecisionResult
-} from "../contract";
+import type { DecisionResult } from "../contract";
 
 export interface DecisionProducer {
-
-    produce(
-        decisionId: string
-    ): Promise<DecisionResult>;
-
+  produce(decisionId: string): Promise<DecisionResult>;
 }

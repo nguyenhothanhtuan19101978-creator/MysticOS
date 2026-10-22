@@ -1,26 +1,14 @@
-import type {
-  SecurityContext,
-} from "../../../security/context/SecurityContextTypes.js";
+import type { SecurityContext } from "../../../security/context/SecurityContextTypes.js";
 
-import type {
-  CouncilBicanhEvidenceContentResponse,
-} from "../../consultation/evidence/CouncilBicanhEvidenceContentContract.js";
+import type { CouncilBicanhEvidenceContentResponse } from "../../consultation/evidence/CouncilBicanhEvidenceContentContract.js";
 
-import type {
-  CouncilBicanhEvidenceRuntimeResponse,
-} from "../../consultation/evidence/CouncilBicanhEvidenceRuntimeContract.js";
+import type { CouncilBicanhEvidenceRuntimeResponse } from "../../consultation/evidence/CouncilBicanhEvidenceRuntimeContract.js";
 
-import type {
-  CouncilBicanhEvidenceRetrievalResponse,
-} from "../retrieval/CouncilBicanhEvidenceRetrievalContract.js";
+import type { CouncilBicanhEvidenceRetrievalResponse } from "../retrieval/CouncilBicanhEvidenceRetrievalContract.js";
 
-import type {
-  CouncilBicanhCodeEvidence,
-} from "../retrieval/CouncilBicanhCodeEvidenceContract.js";
+import type { CouncilBicanhCodeEvidence } from "../retrieval/CouncilBicanhCodeEvidenceContract.js";
 
-import type {
-  DurableRealityProofVerification,
-} from "../verification/DurableRealityProofVerificationContract.js";
+import type { DurableRealityProofVerification } from "../verification/DurableRealityProofVerificationContract.js";
 
 export interface CouncilBicanhEvidenceBundleRequest {
   readonly requester: string;
@@ -46,8 +34,7 @@ export interface CouncilBicanhEvidenceBundle {
   readonly runtime: CouncilBicanhEvidenceRuntimeResponse;
   readonly fileEvidence: CouncilBicanhEvidenceRetrievalResponse;
 
-  readonly realityProofVerification:
-    DurableRealityProofVerification | null;
+  readonly realityProofVerification: DurableRealityProofVerification | null;
 
   readonly manifest: CouncilBicanhEvidenceManifest;
 
@@ -62,13 +49,13 @@ export interface CouncilBicanhEvidenceManifest {
   readonly sources: readonly [
     "BICANH_CONTENT",
     "BICANH_RUNTIME",
-    "BICANH_FILE_EVIDENCE"
+    "BICANH_FILE_EVIDENCE",
   ];
 
   readonly capabilities: readonly [
     "GET_CONTENT",
     "GET_RUNTIME",
-    "GET_FILE_EVIDENCE"
+    "GET_FILE_EVIDENCE",
   ];
 
   readonly complete: boolean;

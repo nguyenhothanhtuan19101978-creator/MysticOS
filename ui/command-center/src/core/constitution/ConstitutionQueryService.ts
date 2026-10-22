@@ -6,154 +6,40 @@
  * Read-only governance observation layer.
  */
 
+import type { ConstitutionService } from "./ConstitutionService";
 
-import type {
-
-    ConstitutionService
-
-} from "./ConstitutionService";
-
-
-import type {
-
-    ConstitutionSnapshot
-
-} from "./ConstitutionSnapshot";
-
-
-
-
+import type { ConstitutionSnapshot } from "./ConstitutionSnapshot";
 
 export class ConstitutionQueryService {
+  private readonly constitution: ConstitutionService;
 
+  constructor(constitution: ConstitutionService) {
+    this.constitution = constitution;
+  }
 
+  getStatus() {
+    return {
+      active: this.constitution.isActive(),
 
-    private readonly constitution:
-        ConstitutionService;
+      rules: this.constitution.registry.list(),
 
+      auditCount: this.constitution.audit.history().length,
+    };
+  }
 
+  getAuditHistory() {
+    return this.constitution.audit.history();
+  }
 
+  getSnapshot(): ConstitutionSnapshot {
+    return {
+      active: this.constitution.isActive(),
 
+      ruleCount: this.constitution.registry.list().length,
 
-    constructor(
+      auditCount: this.constitution.audit.history().length,
 
-        constitution:
-            ConstitutionService
-
-    ){
-
-
-        this.constitution =
-            constitution;
-
-
-    }
-
-
-
-
-
-
-
-    getStatus(){
-
-
-        return {
-
-
-            active:
-
-                this.constitution
-                    .isActive(),
-
-
-
-            rules:
-
-                this.constitution
-                    .registry
-                    .list(),
-
-
-
-            auditCount:
-
-                this.constitution
-                    .audit
-                    .history()
-                    .length
-
-
-        };
-
-
-    }
-
-
-
-
-
-
-
-    getAuditHistory(){
-
-
-        return this.constitution
-            .audit
-            .history();
-
-
-    }
-
-
-
-
-
-
-
-    getSnapshot():
-
-    ConstitutionSnapshot {
-
-
-        return {
-
-
-            active:
-
-                this.constitution
-                    .isActive(),
-
-
-
-            ruleCount:
-
-                this.constitution
-                    .registry
-                    .list()
-                    .length,
-
-
-
-            auditCount:
-
-                this.constitution
-                    .audit
-                    .history()
-                    .length,
-
-
-
-            generatedAt:
-
-                Date.now()
-
-
-        };
-
-
-    }
-
-
-
+      generatedAt: Date.now(),
+    };
+  }
 }

@@ -16,34 +16,21 @@
  * - UI rendering logic
  */
 
-
-import type {
-    AgentExecutionDecisionIntelligenceObservationAdapter
-} from "../observation/adapter/AgentExecutionDecisionIntelligenceObservationAdapter";
-
-
+import type { AgentExecutionDecisionIntelligenceObservationAdapter } from "../observation/adapter/AgentExecutionDecisionIntelligenceObservationAdapter";
 
 export interface AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract {
+  /**
+   * Observation adapter source
+   */
+  readonly observation: AgentExecutionDecisionIntelligenceObservationAdapter;
 
+  /**
+   * Surface version
+   */
+  readonly version: string;
 
-    /**
-     * Observation adapter source
-     */
-    readonly observation:
-        AgentExecutionDecisionIntelligenceObservationAdapter;
-
-
-
-    /**
-     * Surface version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Surface creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Surface creation timestamp
+   */
+  readonly createdAt: string;
 }

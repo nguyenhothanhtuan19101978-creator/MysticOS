@@ -14,26 +14,13 @@
  * - mutation logic
  */
 
+import type { AgentRuntimeContract } from "../AgentRuntimeContract";
 
-import type {
-    AgentRuntimeContract
-} from "../AgentRuntimeContract";
-
-import type {
-    AgentRuntimeEvidence
-} from "../evidence/AgentRuntimeEvidence";
-
-
+import type { AgentRuntimeEvidence } from "../evidence/AgentRuntimeEvidence";
 
 export interface AgentRuntimeGovernanceAdapter {
-
-
-    /**
-     * Observe runtime state
-     */
-    observeRuntime(
-        runtime: AgentRuntimeContract
-    ): AgentRuntimeEvidence;
-
-
+  /**
+   * Observe runtime state
+   */
+  observeRuntime(runtime: AgentRuntimeContract): AgentRuntimeEvidence;
 }

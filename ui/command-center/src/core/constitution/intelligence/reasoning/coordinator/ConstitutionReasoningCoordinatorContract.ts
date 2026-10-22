@@ -1,64 +1,25 @@
 export interface ConstitutionReasoningCoordinatorRequest {
+  entityId: string;
 
+  semanticMeaning: string;
 
-    entityId:
+  observations: string[];
 
-        string;
+  evidenceConfidence: number;
 
-
-    semanticMeaning:
-
-        string;
-
-
-    observations:
-
-        string[];
-
-
-    evidenceConfidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }
 
-
-
 export interface ConstitutionReasoningCoordinatorResult {
+  entityId: string;
 
+  insight: string;
 
-    entityId:
+  governanceEvidenceCreated: boolean;
 
-        string;
+  boundaryStatus: string;
 
+  confidence: number;
 
-    insight:
-
-        string;
-
-
-    governanceEvidenceCreated:
-
-        boolean;
-
-
-    boundaryStatus:
-
-        string;
-
-
-    confidence:
-
-        number;
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

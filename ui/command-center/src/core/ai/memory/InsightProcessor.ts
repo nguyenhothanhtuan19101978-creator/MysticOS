@@ -1,63 +1,25 @@
-import type {
- MemoryRecord
-}
-from "./MemoryRecord";
-
-
+import type { MemoryRecord } from "./MemoryRecord";
 
 export class InsightProcessor {
+  create(agentId: string, insight: any): MemoryRecord {
+    return {
+      id: `insight-${Date.now()}`,
 
+      agentId,
 
+      category: "insight",
 
- create(
-  agentId:string,
-  insight:any
- ):MemoryRecord{
+      source: "system",
 
+      content: insight,
 
-  return {
+      importance: 1,
 
+      confidence: 0.9,
 
-   id:
-   `insight-${Date.now()}`,
+      createdAt: Date.now(),
 
-
-   agentId,
-
-
-   category:
-   "insight",
-
-
-   source:
-   "system",
-
-
-   content:
-   insight,
-
-
-   importance:
-   1,
-
-
-   confidence:
-   0.9,
-
-
-   createdAt:
-   Date.now(),
-
-
-   updatedAt:
-   Date.now()
-
-
-  };
-
-
- }
-
-
-
+      updatedAt: Date.now(),
+    };
+  }
 }

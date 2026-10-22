@@ -1,48 +1,17 @@
-export type ConstitutionImpactLevel =
-
-    | "LOW"
-
-    | "MEDIUM"
-
-    | "HIGH";
-
-
+export type ConstitutionImpactLevel = "LOW" | "MEDIUM" | "HIGH";
 
 export interface ConstitutionImpactAnalysis {
+  constitutionId: string;
 
+  proposalId: string;
 
-    constitutionId:
+  affectedArea: string;
 
-        string;
+  impactLevel: ConstitutionImpactLevel;
 
+  affectedComponents: string[];
 
-    proposalId:
+  confidence: number;
 
-        string;
-
-
-    affectedArea:
-
-        string;
-
-
-    impactLevel:
-
-        ConstitutionImpactLevel;
-
-
-    affectedComponents:
-
-        string[];
-
-
-    confidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

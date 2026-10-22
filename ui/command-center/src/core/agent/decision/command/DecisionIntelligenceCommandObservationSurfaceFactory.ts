@@ -1,31 +1,17 @@
-import type {
-    DecisionIntelligenceCommandObservationSurface
-} from "./DecisionIntelligenceCommandObservationSurface";
+import type { DecisionIntelligenceCommandObservationSurface } from "./DecisionIntelligenceCommandObservationSurface";
 
 export class DecisionIntelligenceCommandObservationSurfaceFactory {
+  static create(): DecisionIntelligenceCommandObservationSurface {
+    return {
+      module: "DECISION_INTELLIGENCE_COMMAND_OBSERVATION_SURFACE",
 
-    static create():
-        DecisionIntelligenceCommandObservationSurface {
+      available: true,
 
-        return {
+      commandReady: true,
 
-            module:
-                "DECISION_INTELLIGENCE_COMMAND_OBSERVATION_SURFACE",
+      evidenceId: "decision-command-observation",
 
-            available:
-                true,
-
-            commandReady:
-                true,
-
-            evidenceId:
-                "decision-command-observation",
-
-            observedAt:
-                Date.now()
-
-        };
-
-    }
-
+      observedAt: Date.now(),
+    };
+  }
 }

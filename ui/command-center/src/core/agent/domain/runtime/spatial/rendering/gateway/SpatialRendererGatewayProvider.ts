@@ -1,80 +1,35 @@
-import type {
-    SpatialRendererGatewayContract
-}
-from "./SpatialRendererGatewayContract";
-
+import type { SpatialRendererGatewayContract } from "./SpatialRendererGatewayContract";
 
 export interface SpatialRendererRuntimeSnapshot {
+  runtimeId: string;
 
-    runtimeId:
-        string;
+  sceneId: string;
 
-    sceneId:
-        string;
+  entityCount: number;
 
-    entityCount:
-        number;
-
-    renderable:
-        boolean;
-
+  renderable: boolean;
 }
 
-
-
 export class SpatialRendererGatewayProvider {
+  private readonly snapshot: SpatialRendererRuntimeSnapshot;
 
+  constructor(snapshot: SpatialRendererRuntimeSnapshot) {
+    this.snapshot = snapshot;
+  }
 
-    private readonly snapshot:
-        SpatialRendererRuntimeSnapshot;
+  provide(): SpatialRendererGatewayContract {
+    return {
+      gatewayId: "spatial-renderer-gateway",
 
+      runtimeId: this.snapshot.runtimeId,
 
+      sceneId: this.snapshot.sceneId,
 
-    constructor(
-        snapshot:
-            SpatialRendererRuntimeSnapshot
-    ) {
+      state: this.snapshot.renderable ? "ready" : "unavailable",
 
-        this.snapshot =
-            snapshot;
+      renderable: this.snapshot.renderable,
 
-    }
-
-
-
-    provide():
-        SpatialRendererGatewayContract {
-
-
-        return {
-
-            gatewayId:
-                "spatial-renderer-gateway",
-
-
-            runtimeId:
-                this.snapshot.runtimeId,
-
-
-            sceneId:
-                this.snapshot.sceneId,
-
-
-            state:
-                this.snapshot.renderable
-                    ? "ready"
-                    : "unavailable",
-
-
-            renderable:
-                this.snapshot.renderable,
-
-
-            entityCount:
-                this.snapshot.entityCount
-
-        };
-
-    }
-
+      entityCount: this.snapshot.entityCount,
+    };
+  }
 }

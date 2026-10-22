@@ -1,4 +1,4 @@
- /**
+/**
  * MysticOS Constitution Intelligence Interface
  *
  * ConstitutionIntelligenceFacade
@@ -8,261 +8,58 @@
  * Founder-facing read-only Constitution access.
  */
 
-
-
-import type {
-
-    IntelligenceQueryBridge
-
-} from "../../intelligence/query/IntelligenceQueryBridge";
-
-
+import type { IntelligenceQueryBridge } from "../../intelligence/query/IntelligenceQueryBridge";
 
 import type {
-
-    ConstitutionStatusView,
-    ConstitutionRuleView,
-    ConstitutionAuditView,
-    ConstitutionObservationView,
-    ConstitutionSnapshotView
-
+  ConstitutionStatusView,
+  ConstitutionRuleView,
+  ConstitutionAuditView,
+  ConstitutionObservationView,
+  ConstitutionSnapshotView,
 } from "./ConstitutionIntelligenceTypes";
 
-
-
-
-
-
-
 export class ConstitutionIntelligenceFacade {
+  private readonly queryBridge: IntelligenceQueryBridge;
 
+  constructor(queryBridge: IntelligenceQueryBridge) {
+    this.queryBridge = queryBridge;
+  }
 
+  async getStatus(): Promise<ConstitutionStatusView> {
+    const result = await this.queryBridge.query("get-constitution-status");
 
-    private readonly queryBridge:
+    const data: any = result.data;
 
-        IntelligenceQueryBridge;
+    return {
+      active: data.active,
 
+      rulesCount: data.rules?.length ?? 0,
 
+      auditCount: data.auditCount ?? 0,
+    };
+  }
 
+  async getRules(): Promise<ConstitutionRuleView[]> {
+    const result = await this.queryBridge.query("get-constitution-rules");
 
+    return (result.data ?? []) as ConstitutionRuleView[];
+  }
 
+  async getAudit(): Promise<ConstitutionAuditView[]> {
+    const result = await this.queryBridge.query("get-constitution-audit");
 
+    return (result.data ?? []) as ConstitutionAuditView[];
+  }
 
-    constructor(
+  async getObservation(): Promise<ConstitutionObservationView> {
+    const result = await this.queryBridge.query("get-constitution-observation");
 
-        queryBridge:
+    return result.data as ConstitutionObservationView;
+  }
 
-            IntelligenceQueryBridge
+  async getSnapshot(): Promise<ConstitutionSnapshotView> {
+    const result = await this.queryBridge.query("get-constitution-snapshot");
 
-    ){
-
-
-        this.queryBridge =
-
-            queryBridge;
-
-
-    }
-
-
-
-
-
-
-
-
-
-    async getStatus():
-
-    Promise<ConstitutionStatusView>{
-
-
-
-        const result =
-
-            await this.queryBridge.query(
-
-                "get-constitution-status"
-
-            );
-
-
-
-
-
-        const data:any =
-
-            result.data;
-
-
-
-
-
-        return {
-
-
-            active:
-
-                data.active,
-
-
-
-            rulesCount:
-
-                data.rules?.length ?? 0,
-
-
-
-            auditCount:
-
-                data.auditCount ?? 0
-
-
-        };
-
-
-    }
-
-
-
-
-
-
-
-
-
-    async getRules():
-
-    Promise<ConstitutionRuleView[]>{
-
-
-
-        const result =
-
-            await this.queryBridge.query(
-
-                "get-constitution-rules"
-
-            );
-
-
-
-
-
-        return (
-
-            result.data ?? []
-
-        ) as ConstitutionRuleView[];
-
-
-    }
-
-
-
-
-
-
-
-
-
-    async getAudit():
-
-    Promise<ConstitutionAuditView[]>{
-
-
-
-        const result =
-
-            await this.queryBridge.query(
-
-                "get-constitution-audit"
-
-            );
-
-
-
-
-
-        return (
-
-            result.data ?? []
-
-        ) as ConstitutionAuditView[];
-
-
-    }
-
-
-
-
-
-
-
-
-
-    async getObservation():
-
-    Promise<ConstitutionObservationView>{
-
-
-
-        const result =
-
-            await this.queryBridge.query(
-
-                "get-constitution-observation"
-
-            );
-
-
-
-
-
-        return (
-
-            result.data
-
-        ) as ConstitutionObservationView;
-
-
-    }
-
-
-
-
-
-
-
-
-
-    async getSnapshot():
-
-    Promise<ConstitutionSnapshotView>{
-
-
-
-        const result =
-
-            await this.queryBridge.query(
-
-                "get-constitution-snapshot"
-
-            );
-
-
-
-
-
-        return (
-
-            result.data
-
-        ) as ConstitutionSnapshotView;
-
-
-    }
-
-
-
+    return result.data as ConstitutionSnapshotView;
+  }
 }

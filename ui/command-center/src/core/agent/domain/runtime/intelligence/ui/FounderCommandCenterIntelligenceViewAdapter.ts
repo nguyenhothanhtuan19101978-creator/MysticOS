@@ -11,57 +11,26 @@
  * UI renders.
  */
 
+import type { FounderIntelligenceSurfaceState } from "./FounderIntelligenceSurfaceState";
 
-import type {
-    FounderIntelligenceSurfaceState
-}
-from "./FounderIntelligenceSurfaceState";
-
-
-import type {
-    FounderCommandCenterIntelligenceViewModel
-}
-from "./FounderCommandCenterIntelligenceViewModel";
-
-
+import type { FounderCommandCenterIntelligenceViewModel } from "./FounderCommandCenterIntelligenceViewModel";
 
 export class FounderCommandCenterIntelligenceViewAdapter {
+  adapt(
+    state: FounderIntelligenceSurfaceState,
+  ): FounderCommandCenterIntelligenceViewModel {
+    return {
+      header: "Founder Intelligence",
 
+      health: state.health,
 
-    adapt(
-        state:
-            FounderIntelligenceSurfaceState
-    ):
-        FounderCommandCenterIntelligenceViewModel {
+      confidenceLabel: `${Math.round(state.confidence * 100)}%`,
 
+      observation: state.observation,
 
-        return {
+      evidenceSummary: `${state.evidence.count} evidence records`,
 
-            header:
-                "Founder Intelligence",
-
-
-            health:
-                state.health,
-
-
-            confidenceLabel:
-                `${Math.round(state.confidence * 100)}%`,
-
-
-            observation:
-                state.observation,
-
-
-            evidenceSummary:
-                `${state.evidence.count} evidence records`,
-
-
-            governanceSummary:
-                state.governance.observation
-
-        };
-
-    }
-
+      governanceSummary: state.governance.observation,
+    };
+  }
 }

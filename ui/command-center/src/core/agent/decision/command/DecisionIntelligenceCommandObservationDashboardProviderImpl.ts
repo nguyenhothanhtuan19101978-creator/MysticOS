@@ -1,39 +1,17 @@
-import type {
-    DecisionIntelligenceCommandObservationDashboard
-} from "./DecisionIntelligenceCommandObservationDashboard";
+import type { DecisionIntelligenceCommandObservationDashboard } from "./DecisionIntelligenceCommandObservationDashboard";
 
-import type {
-    DecisionIntelligenceCommandObservationDashboardProvider
-} from "./DecisionIntelligenceCommandObservationDashboardProvider";
+import type { DecisionIntelligenceCommandObservationDashboardProvider } from "./DecisionIntelligenceCommandObservationDashboardProvider";
 
-import type {
-    DecisionIntelligenceCommandObservationDashboardService
-} from "./DecisionIntelligenceCommandObservationDashboardService";
+import type { DecisionIntelligenceCommandObservationDashboardService } from "./DecisionIntelligenceCommandObservationDashboardService";
 
+export class DecisionIntelligenceCommandObservationDashboardProviderImpl implements DecisionIntelligenceCommandObservationDashboardProvider {
+  private readonly service: DecisionIntelligenceCommandObservationDashboardService;
 
-export class DecisionIntelligenceCommandObservationDashboardProviderImpl
-    implements DecisionIntelligenceCommandObservationDashboardProvider {
+  constructor(service: DecisionIntelligenceCommandObservationDashboardService) {
+    this.service = service;
+  }
 
-
-    private readonly service:
-        DecisionIntelligenceCommandObservationDashboardService;
-
-
-    constructor(
-        service: DecisionIntelligenceCommandObservationDashboardService
-    ) {
-
-        this.service = service;
-
-    }
-
-
-    provideDashboard():
-        DecisionIntelligenceCommandObservationDashboard {
-
-        return this.service.observeDashboard();
-
-    }
-
-
+  provideDashboard(): DecisionIntelligenceCommandObservationDashboard {
+    return this.service.observeDashboard();
+  }
 }

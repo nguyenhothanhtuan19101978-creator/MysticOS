@@ -14,70 +14,47 @@
  * - mutation logic
  */
 
-
 export type AgentExecutionDecisionState =
-    | "PENDING"
-    | "ALLOWED"
-    | "BLOCKED"
-    | "UNKNOWN";
-
-
+  "PENDING" | "ALLOWED" | "BLOCKED" | "UNKNOWN";
 
 export interface AgentExecutionDecisionContract {
+  /**
+   * Decision identifier
+   */
+  readonly id: string;
 
+  /**
+   * Decision state
+   */
+  readonly state: AgentExecutionDecisionState;
 
-    /**
-     * Decision identifier
-     */
-    readonly id: string;
+  /**
+   * Action reference
+   */
+  readonly actionReference: string;
 
+  /**
+   * Governance reference
+   */
+  readonly governanceReference: string;
 
+  /**
+   * Audit reference
+   */
+  readonly auditReference: string;
 
-    /**
-     * Decision state
-     */
-    readonly state: AgentExecutionDecisionState;
+  /**
+   * Constitution reference
+   */
+  readonly constitutionReference: string;
 
+  /**
+   * Decision creation timestamp
+   */
+  readonly createdAt: string;
 
-
-    /**
-     * Action reference
-     */
-    readonly actionReference: string;
-
-
-
-    /**
-     * Governance reference
-     */
-    readonly governanceReference: string;
-
-
-
-    /**
-     * Audit reference
-     */
-    readonly auditReference: string;
-
-
-
-    /**
-     * Constitution reference
-     */
-    readonly constitutionReference: string;
-
-
-
-    /**
-     * Decision creation timestamp
-     */
-    readonly createdAt: string;
-
-
-
-    /**
-     * Contract version
-     */
-    readonly version: string;
-
+  /**
+   * Contract version
+   */
+  readonly version: string;
 }

@@ -1,13 +1,7 @@
-import type { AgentDomainRuntimeObservationIntegrationContract }
-    from "./AgentDomainRuntimeObservationIntegrationContract";
+import type { AgentDomainRuntimeObservationIntegrationContract } from "./AgentDomainRuntimeObservationIntegrationContract";
 
-export class AgentDomainRuntimeObservationIntegrationFacade
-    implements AgentDomainRuntimeObservationIntegrationContract {
-
-    public initialize(): void {
-
-        // Runtime Observation bootstrap.
-
-    }
-
+export class AgentDomainRuntimeObservationIntegrationFacade implements AgentDomainRuntimeObservationIntegrationContract {
+  public initialize(): void {
+    // Runtime Observation bootstrap.
+  }
 }

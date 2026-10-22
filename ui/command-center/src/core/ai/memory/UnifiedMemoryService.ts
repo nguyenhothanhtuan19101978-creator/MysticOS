@@ -1,190 +1,67 @@
-﻿import {
-    memoryStore
-} from "./MemoryStore";
+﻿import { memoryStore } from "./MemoryStore";
 
+import { ExperienceProcessor } from "./ExperienceProcessor";
 
-import {
-    ExperienceProcessor
-} from "./ExperienceProcessor";
+import { KnowledgeProcessor } from "./KnowledgeProcessor";
 
+import { InsightProcessor } from "./InsightProcessor";
 
-import {
-    KnowledgeProcessor
-} from "./KnowledgeProcessor";
+import { memoryEventPublisher } from "./events";
 
+import type { ExecutionResult } from "../execution/ExecutionResult";
 
-import {
-    InsightProcessor
-} from "./InsightProcessor";
-
-
-import {
-    memoryEventPublisher
-} from "./events";
-
-
-import type {
-    ExecutionResult
-} from "../execution/ExecutionResult";
-
-
-import type {
-    MemoryRecord
-} from "./MemoryRecord";
-
-
+import type { MemoryRecord } from "./MemoryRecord";
 
 class UnifiedMemoryService {
+  private experience = new ExperienceProcessor();
 
+  private knowledge = new KnowledgeProcessor();
 
-    private experience =
-        new ExperienceProcessor();
+  private insight = new InsightProcessor();
 
+  remember(memory: MemoryRecord) {
+    memoryStore.add(memory);
 
-    private knowledge =
-        new KnowledgeProcessor();
+    memoryEventPublisher.publishCreated(memory);
 
+    return memory;
+  }
 
-    private insight =
-        new InsightProcessor();
+  store(memory: MemoryRecord) {
+    return this.remember(memory);
+  }
 
+  learn(result: ExecutionResult) {
+    const memory = this.experience.process(result);
 
+    return this.remember(memory);
+  }
 
+  addKnowledge(agentId: string, content: any) {
+    const memory = this.knowledge.create(agentId, content);
 
-    remember(
-        memory: MemoryRecord
-    ){
+    return this.remember(memory);
+  }
 
-        memoryStore.add(
-            memory
-        );
+  addInsight(agentId: string, insight: any) {
+    const memory = this.insight.create(agentId, insight);
 
+    return this.remember(memory);
+  }
 
-        memoryEventPublisher.publishCreated(
-            memory
-        );
+  recall(agentId: string) {
+    return memoryStore.getByAgent(agentId);
+  }
 
+  getAll() {
+    return memoryStore.getAll();
+  }
 
-        return memory;
-
-    }
-
-
-
-
-    store(
-        memory: MemoryRecord
-    ){
-
-        return this.remember(
-            memory
-        );
-
-    }
-
-
-
-
-    learn(
-        result: ExecutionResult
-    ){
-
-        const memory =
-            this.experience.process(
-                result
-            );
-
-
-        return this.remember(
-            memory
-        );
-
-    }
-
-
-
-
-    addKnowledge(
-        agentId:string,
-        content:any
-    ){
-
-        const memory =
-            this.knowledge.create(
-                agentId,
-                content
-            );
-
-
-        return this.remember(
-            memory
-        );
-
-    }
-
-
-
-
-    addInsight(
-        agentId:string,
-        insight:any
-    ){
-
-        const memory =
-            this.insight.create(
-                agentId,
-                insight
-            );
-
-
-        return this.remember(
-            memory
-        );
-
-    }
-
-
-
-
-    recall(
-        agentId:string
-    ){
-
-        return memoryStore.getByAgent(
-            agentId
-        );
-
-    }
-
-
-
-
-    getAll(){
-
-        return memoryStore.getAll();
-
-    }
-
-
-
-
-    count(){
-
-        return memoryStore.count();
-
-    }
-
-
+  count() {
+    return memoryStore.count();
+  }
 }
 
+export const memoryService = new UnifiedMemoryService();
 
-
-
-
-export const memoryService =
-    new UnifiedMemoryService();
-
-
-
-export const unifiedMemoryService =
-    memoryService;
+export const unifiedMemoryService = memoryService;

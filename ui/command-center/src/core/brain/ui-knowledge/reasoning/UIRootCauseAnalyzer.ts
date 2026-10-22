@@ -1,34 +1,13 @@
 export class UIRootCauseAnalyzer {
+  analyze(issue: string, history: string[]) {
+    return {
+      type: "ROOT_CAUSE",
 
+      message: `Possible root cause for ${issue}`,
 
-analyze(
- issue:string,
- history:string[]
-){
+      confidence: 0.85,
 
-
-return {
-
-
-type:
-"ROOT_CAUSE",
-
-
-message:
-`Possible root cause for ${issue}`,
-
-
-confidence:
-0.85,
-
-
-history
-
-
-};
-
-
-}
-
-
+      history,
+    };
+  }
 }

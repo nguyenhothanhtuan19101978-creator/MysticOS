@@ -13,26 +13,13 @@
  * - mutation logic
  */
 
+import type { AgentIdentityContract } from "../AgentIdentityContract";
 
-import type {
-    AgentIdentityContract
-} from "../AgentIdentityContract";
-
-import type {
-    AgentIdentityEvidence
-} from "../evidence/AgentIdentityEvidence";
-
-
+import type { AgentIdentityEvidence } from "../evidence/AgentIdentityEvidence";
 
 export interface AgentIdentityGovernanceAdapter {
-
-
-    /**
-     * Observe agent identity
-     */
-    observeIdentity(
-        identity: AgentIdentityContract
-    ): AgentIdentityEvidence;
-
-
+  /**
+   * Observe agent identity
+   */
+  observeIdentity(identity: AgentIdentityContract): AgentIdentityEvidence;
 }

@@ -1,13 +1,9 @@
-import type { AgentDomainRuntimeOrchestrationRequest }
-    from "./AgentDomainRuntimeOrchestrationRequest";
+import type { AgentDomainRuntimeOrchestrationRequest } from "./AgentDomainRuntimeOrchestrationRequest";
 
-import type { AgentDomainRuntimeOrchestrationResult }
-    from "./AgentDomainRuntimeOrchestrationResult";
+import type { AgentDomainRuntimeOrchestrationResult } from "./AgentDomainRuntimeOrchestrationResult";
 
 export interface AgentDomainRuntimeOrchestrationContract {
-
-    orchestrate(
-        request: AgentDomainRuntimeOrchestrationRequest,
-    ): AgentDomainRuntimeOrchestrationResult;
-
+  orchestrate(
+    request: AgentDomainRuntimeOrchestrationRequest,
+  ): AgentDomainRuntimeOrchestrationResult;
 }

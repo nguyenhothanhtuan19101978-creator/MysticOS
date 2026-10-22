@@ -1,23 +1,11 @@
 export interface AgentExecutionResultContract {
+  runtimeId: string;
 
+  status: "CREATED" | "RUNNING" | "COMPLETED" | "FAILED";
 
-    runtimeId: string;
+  confidence: number;
 
+  message: string;
 
-    status:
-
-        "CREATED" |
-        "RUNNING" |
-        "COMPLETED" |
-        "FAILED";
-
-
-
-    confidence: number;
-
-
-    message: string;
-
-
-    completedAt: number;
+  completedAt: number;
 }

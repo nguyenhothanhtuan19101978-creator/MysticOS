@@ -1,83 +1,27 @@
-import {
-
-    ConstitutionPlanGenerationIntelligenceEngine
-
-} from "../ConstitutionPlanGenerationIntelligenceEngine";
-
-
+import { ConstitutionPlanGenerationIntelligenceEngine } from "../ConstitutionPlanGenerationIntelligenceEngine";
 
 export class ConstitutionPlanGenerationTest {
+  run() {
+    const engine = new ConstitutionPlanGenerationIntelligenceEngine();
 
+    const result = engine.generate({
+      entityId: "RUNTIME-001",
 
+      decisionInsight: "Improve runtime stability",
 
-    run(){
+      objective: "Restore healthy state",
 
+      constraints: ["Governance approval required"],
 
-        const engine =
+      confidence: 0.85,
 
-            new ConstitutionPlanGenerationIntelligenceEngine();
+      createdAt: Date.now(),
+    });
 
+    return {
+      success: result.steps.length === 3,
 
-
-
-
-        const result =
-
-            engine.generate({
-
-                entityId:
-
-                    "RUNTIME-001",
-
-
-                decisionInsight:
-
-                    "Improve runtime stability",
-
-
-                objective:
-
-                    "Restore healthy state",
-
-
-                constraints:
-
-                    [
-
-                        "Governance approval required"
-
-                    ],
-
-
-                confidence:
-
-                    0.85,
-
-
-                createdAt:
-
-                    Date.now()
-
-            });
-
-
-
-
-
-        return {
-
-
-            success:
-
-                result.steps.length === 3,
-
-
-            plan:
-
-                result.planId
-
-        };
-
-    }
-
+      plan: result.planId,
+    };
+  }
 }

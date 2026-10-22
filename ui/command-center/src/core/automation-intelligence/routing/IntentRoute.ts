@@ -1,21 +1,11 @@
 export interface IntentRoute {
+  id: string;
 
+  intentId: string;
 
-    id:string;
+  destination: string;
 
+  confidence: number;
 
-    intentId:string;
-
-
-    destination:string;
-
-
-    confidence:number;
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

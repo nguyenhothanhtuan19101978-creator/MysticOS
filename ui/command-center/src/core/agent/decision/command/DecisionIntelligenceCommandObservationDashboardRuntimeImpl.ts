@@ -1,40 +1,19 @@
-import type {
-    DecisionIntelligenceCommandObservationDashboard
-} from "./DecisionIntelligenceCommandObservationDashboard";
+import type { DecisionIntelligenceCommandObservationDashboard } from "./DecisionIntelligenceCommandObservationDashboard";
 
-import type {
-    DecisionIntelligenceCommandObservationDashboardRuntime
-} from "./DecisionIntelligenceCommandObservationDashboardRuntime";
+import type { DecisionIntelligenceCommandObservationDashboardRuntime } from "./DecisionIntelligenceCommandObservationDashboardRuntime";
 
-import type {
-    DecisionIntelligenceCommandObservationDashboardCommandIntegration
-} from "./DecisionIntelligenceCommandObservationDashboardCommandIntegration";
+import type { DecisionIntelligenceCommandObservationDashboardCommandIntegration } from "./DecisionIntelligenceCommandObservationDashboardCommandIntegration";
 
+export class DecisionIntelligenceCommandObservationDashboardRuntimeImpl implements DecisionIntelligenceCommandObservationDashboardRuntime {
+  private readonly integration: DecisionIntelligenceCommandObservationDashboardCommandIntegration;
 
-export class DecisionIntelligenceCommandObservationDashboardRuntimeImpl
-    implements DecisionIntelligenceCommandObservationDashboardRuntime {
+  constructor(
+    integration: DecisionIntelligenceCommandObservationDashboardCommandIntegration,
+  ) {
+    this.integration = integration;
+  }
 
-
-    private readonly integration:
-        DecisionIntelligenceCommandObservationDashboardCommandIntegration;
-
-
-    constructor(
-        integration:
-            DecisionIntelligenceCommandObservationDashboardCommandIntegration
-    ) {
-
-        this.integration = integration;
-
-    }
-
-
-    observeDashboard():
-        DecisionIntelligenceCommandObservationDashboard {
-
-        return this.integration.getDashboard();
-
-    }
-
-
+  observeDashboard(): DecisionIntelligenceCommandObservationDashboard {
+    return this.integration.getDashboard();
+  }
 }

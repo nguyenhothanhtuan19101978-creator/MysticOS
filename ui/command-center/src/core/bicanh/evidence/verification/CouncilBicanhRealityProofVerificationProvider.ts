@@ -1,12 +1,10 @@
-import type {
-  DurableRealityProofVerification,
-} from "./DurableRealityProofVerificationContract.js";
+import type { DurableRealityProofVerification } from "./DurableRealityProofVerificationContract.js";
 
 export interface CouncilBicanhRealityProofVerificationProvider {
   verify(
     resource: string,
   ):
-    Promise<DurableRealityProofVerification | null>
+    | Promise<DurableRealityProofVerification | null>
     | DurableRealityProofVerification
     | null;
 }

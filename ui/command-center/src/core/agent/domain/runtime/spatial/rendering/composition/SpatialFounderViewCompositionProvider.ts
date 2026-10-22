@@ -1,93 +1,39 @@
-﻿import type {
-    SpatialRenderingSurfaceContract
-}
-from "../surface/SpatialRenderingSurfaceContract";
-
+﻿import type { SpatialRenderingSurfaceContract } from "../surface/SpatialRenderingSurfaceContract";
 
 export interface SpatialFounderViewRuntimeInput {
+  sceneId: string;
 
+  cameraId: string;
 
-    sceneId:
-        string;
+  materialProfile: string;
 
-
-    cameraId:
-        string;
-
-
-    materialProfile:
-        string;
-
-
-    surface:
-        SpatialRenderingSurfaceContract;
-
+  surface: SpatialRenderingSurfaceContract;
 }
 
-
-
-import type {
-    SpatialFounderViewCompositionContract
-}
-from "./SpatialFounderViewCompositionContract";
-
-
+import type { SpatialFounderViewCompositionContract } from "./SpatialFounderViewCompositionContract";
 
 export class SpatialFounderViewCompositionProvider {
+  private readonly input: SpatialFounderViewRuntimeInput;
 
+  constructor(input: SpatialFounderViewRuntimeInput) {
+    this.input = input;
+  }
 
-    private readonly input:
-        SpatialFounderViewRuntimeInput;
+  provide(): SpatialFounderViewCompositionContract {
+    return {
+      compositionId: "founder-spatial-view-composition",
 
+      sceneId: this.input.sceneId,
 
+      cameraId: this.input.cameraId,
 
-    constructor(
-        input:
-            SpatialFounderViewRuntimeInput
-    ) {
+      surfaceId: this.input.surface.surfaceId,
 
-        this.input =
-            input;
+      materialProfile: this.input.materialProfile,
 
-    }
+      state: this.input.surface.state,
 
-
-
-    provide():
-        SpatialFounderViewCompositionContract {
-
-
-        return {
-
-            compositionId:
-                "founder-spatial-view-composition",
-
-
-            sceneId:
-                this.input.sceneId,
-
-
-            cameraId:
-                this.input.cameraId,
-
-
-            surfaceId:
-                this.input.surface.surfaceId,
-
-
-            materialProfile:
-                this.input.materialProfile,
-
-
-            state:
-                this.input.surface.state,
-
-
-            entityCount:
-                this.input.surface.entityCount
-
-        };
-
-    }
-
+      entityCount: this.input.surface.entityCount,
+    };
+  }
 }

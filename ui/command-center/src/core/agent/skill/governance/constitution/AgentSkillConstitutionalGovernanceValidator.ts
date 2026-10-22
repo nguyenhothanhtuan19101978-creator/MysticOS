@@ -12,67 +12,38 @@
  * - policy mutation
  */
 
-
-import type {
-    AgentSkillConstitutionalGovernanceContract
-} from "./AgentSkillConstitutionalGovernanceContract";
-
-
+import type { AgentSkillConstitutionalGovernanceContract } from "./AgentSkillConstitutionalGovernanceContract";
 
 export interface ConstitutionalGovernanceValidationResult {
+  skillId: string;
 
+  valid: boolean;
 
-    skillId: string;
+  alignment: "ALIGNED" | "WARNING" | "VIOLATION";
 
+  evidenceIds: string[];
 
-    valid: boolean;
-
-
-    alignment:
-        "ALIGNED"
-        | "WARNING"
-        | "VIOLATION";
-
-
-    evidenceIds: string[];
-
-
-    timestamp: number;
+  timestamp: number;
 }
 
-
-
 export class AgentSkillConstitutionalGovernanceValidator {
+  validate(
+    contract: AgentSkillConstitutionalGovernanceContract,
+  ): ConstitutionalGovernanceValidationResult {
+    const valid =
+      contract.alignment !== "VIOLATION" &&
+      contract.authorityBoundary.canExecute === false;
 
+    return {
+      skillId: contract.skillId,
 
-    validate(
-        contract:
-            AgentSkillConstitutionalGovernanceContract
-    ):
-        ConstitutionalGovernanceValidationResult {
+      valid,
 
+      alignment: contract.alignment,
 
-        const valid =
-            contract.alignment !== "VIOLATION"
-            &&
-            contract.authorityBoundary.canExecute === false;
+      evidenceIds: contract.evidenceIds,
 
-
-        return {
-
-            skillId:
-                contract.skillId,
-
-            valid,
-
-            alignment:
-                contract.alignment,
-
-            evidenceIds:
-                contract.evidenceIds,
-
-            timestamp:
-                Date.now()
-        };
-    }
+      timestamp: Date.now(),
+    };
+  }
 }

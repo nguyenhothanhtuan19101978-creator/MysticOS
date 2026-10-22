@@ -1,4 +1,1 @@
-export {
- reasoningEngine
-}
-from "./ReasoningEngine";
+export { reasoningEngine } from "./ReasoningEngine";

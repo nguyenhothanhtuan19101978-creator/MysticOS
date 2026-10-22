@@ -1,34 +1,19 @@
-import type {
-    DecisionGovernanceEvaluationRequest,
-} from "./DecisionGovernanceEvaluationRequest";
+import type { DecisionGovernanceEvaluationRequest } from "./DecisionGovernanceEvaluationRequest";
 
-import type {
-    DecisionGovernanceEvaluationResult,
-} from "./DecisionGovernanceEvaluationResult";
+import type { DecisionGovernanceEvaluationResult } from "./DecisionGovernanceEvaluationResult";
 
-import type {
-    DecisionGovernancePolicyContract,
-} from "./DecisionGovernancePolicyContract";
+import type { DecisionGovernancePolicyContract } from "./DecisionGovernancePolicyContract";
 
 export class DecisionGovernanceEvaluationEngine {
+  private readonly policy: DecisionGovernancePolicyContract;
 
-    private readonly policy:
-        DecisionGovernancePolicyContract;
+  constructor(policy: DecisionGovernancePolicyContract) {
+    this.policy = policy;
+  }
 
-    constructor(
-        policy: DecisionGovernancePolicyContract,
-    ) {
-        this.policy = policy;
-    }
-
-    evaluate(
-        request: DecisionGovernanceEvaluationRequest,
-    ): DecisionGovernanceEvaluationResult {
-
-        return this.policy.evaluate(
-            request,
-        );
-
-    }
-
+  evaluate(
+    request: DecisionGovernanceEvaluationRequest,
+  ): DecisionGovernanceEvaluationResult {
+    return this.policy.evaluate(request);
+  }
 }

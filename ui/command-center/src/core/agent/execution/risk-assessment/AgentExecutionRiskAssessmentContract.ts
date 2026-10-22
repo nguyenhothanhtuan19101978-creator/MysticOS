@@ -15,78 +15,50 @@
  * - mutation logic
  */
 
-
 export type AgentExecutionRiskLevel =
-    | "LOW"
-    | "MEDIUM"
-    | "HIGH"
-    | "CRITICAL"
-    | "UNKNOWN";
-
-
+  "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | "UNKNOWN";
 
 export type AgentExecutionRiskAssessmentState =
-    | "PENDING"
-    | "ASSESSED"
-    | "UNKNOWN";
-
-
+  "PENDING" | "ASSESSED" | "UNKNOWN";
 
 export interface AgentExecutionRiskAssessmentContract {
+  /**
+   * Risk assessment identifier
+   */
+  readonly id: string;
 
+  /**
+   * Assessment state
+   */
+  readonly state: AgentExecutionRiskAssessmentState;
 
-    /**
-     * Risk assessment identifier
-     */
-    readonly id: string;
+  /**
+   * Risk level
+   */
+  readonly riskLevel: AgentExecutionRiskLevel;
 
+  /**
+   * Intent validation reference
+   */
+  readonly validationReference: string;
 
+  /**
+   * Constraint reference
+   */
+  readonly constraintReference: string;
 
-    /**
-     * Assessment state
-     */
-    readonly state: AgentExecutionRiskAssessmentState;
+  /**
+   * Constitution reference
+   */
+  readonly constitutionReference: string;
 
+  /**
+   * Assessment creation timestamp
+   */
+  readonly createdAt: string;
 
-
-    /**
-     * Risk level
-     */
-    readonly riskLevel: AgentExecutionRiskLevel;
-
-
-
-    /**
-     * Intent validation reference
-     */
-    readonly validationReference: string;
-
-
-
-    /**
-     * Constraint reference
-     */
-    readonly constraintReference: string;
-
-
-
-    /**
-     * Constitution reference
-     */
-    readonly constitutionReference: string;
-
-
-
-    /**
-     * Assessment creation timestamp
-     */
-    readonly createdAt: string;
-
-
-
-    /**
-     * Contract version
-     */
-    readonly version: string;
-
+  /**
+   * Contract version
+   */
+  readonly version: string;
 }

@@ -4,23 +4,17 @@ import type {
   RealityProofVerificationHistoryEntry,
 } from "./RealityProofVerificationHistoryContract.js";
 
-export class DefaultRealityProofVerificationHistoryAppender
-  implements RealityProofVerificationHistoryAppender
-{
+export class DefaultRealityProofVerificationHistoryAppender implements RealityProofVerificationHistoryAppender {
   append(
     history: RealityProofVerificationHistory,
     entry: RealityProofVerificationHistoryEntry,
   ): RealityProofVerificationHistory {
-    const duplicate =
-      history.entries.some(
-        (existing) =>
-          existing.verificationId === entry.verificationId,
-      );
+    const duplicate = history.entries.some(
+      (existing) => existing.verificationId === entry.verificationId,
+    );
 
     if (duplicate) {
-      throw new Error(
-        "REALITY_PROOF_VERIFICATION_HISTORY_DUPLICATE_ID",
-      );
+      throw new Error("REALITY_PROOF_VERIFICATION_HISTORY_DUPLICATE_ID");
     }
 
     return {

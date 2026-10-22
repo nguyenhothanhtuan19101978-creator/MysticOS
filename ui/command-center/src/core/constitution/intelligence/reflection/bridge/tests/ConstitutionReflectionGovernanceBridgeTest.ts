@@ -1,79 +1,27 @@
-import {
-
-    ConstitutionReflectionGovernanceBridge
-
-} from "../ConstitutionReflectionGovernanceBridge";
-
-
+import { ConstitutionReflectionGovernanceBridge } from "../ConstitutionReflectionGovernanceBridge";
 
 export class ConstitutionReflectionGovernanceBridgeTest {
+  run() {
+    const bridge = new ConstitutionReflectionGovernanceBridge();
 
+    const result = bridge.adapt({
+      constitutionId: "CONSTITUTION-V1",
 
+      status: "WARNING",
 
-    run(){
+      intelligenceScore: 0.6,
 
+      metrics: [],
 
-        const bridge =
+      recommendation: "Governance review recommended",
 
-            new ConstitutionReflectionGovernanceBridge();
+      generatedAt: Date.now(),
+    });
 
+    return {
+      success: result.priority === "MEDIUM",
 
-
-
-
-        const result =
-
-            bridge.adapt({
-
-                constitutionId:
-
-                    "CONSTITUTION-V1",
-
-
-                status:
-
-                    "WARNING",
-
-
-                intelligenceScore:
-
-                    0.6,
-
-
-                metrics:
-
-                    [],
-
-
-                recommendation:
-
-                    "Governance review recommended",
-
-
-                generatedAt:
-
-                    Date.now()
-
-            });
-
-
-
-
-
-        return {
-
-
-            success:
-
-                result.priority === "MEDIUM",
-
-
-            priority:
-
-                result.priority
-
-        };
-
-    }
-
+      priority: result.priority,
+    };
+  }
 }

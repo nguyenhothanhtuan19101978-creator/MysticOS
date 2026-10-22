@@ -1,49 +1,19 @@
 export interface ConstitutionKnowledgeCoordinatorRequest {
+  constitutionId: string;
 
+  entityId: string;
 
-    constitutionId:
-
-        string;
-
-
-    entityId:
-
-        string;
-
-
-    timestamp:
-
-        number;
-
+  timestamp: number;
 }
 
-
-
 export interface ConstitutionKnowledgeCoordinatorResult {
+  constitutionId: string;
 
+  entityId: string;
 
-    constitutionId:
+  relationshipCount: number;
 
-        string;
+  governanceEvidenceCreated: boolean;
 
-
-    entityId:
-
-        string;
-
-
-    relationshipCount:
-
-        number;
-
-
-    governanceEvidenceCreated:
-
-        boolean;
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

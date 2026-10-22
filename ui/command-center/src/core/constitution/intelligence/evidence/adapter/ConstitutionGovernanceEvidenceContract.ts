@@ -1,38 +1,15 @@
 export interface GovernanceEvidencePayload {
+  evidenceId: string;
 
+  constitutionId: string;
 
-    evidenceId:
+  source: string;
 
-        string;
+  health: string;
 
+  confidence: number;
 
-    constitutionId:
+  summary: string;
 
-        string;
-
-
-    source:
-
-        string;
-
-
-    health:
-
-        string;
-
-
-    confidence:
-
-        number;
-
-
-    summary:
-
-        string;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

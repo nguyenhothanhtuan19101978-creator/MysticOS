@@ -15,21 +15,10 @@
  * - replace Mystic Brain
  */
 
-
-export const ARCHITECT_CHANGE_PROPOSAL_SCHEMA_VERSION =
-  "1.0" as const;
-
-
+export const ARCHITECT_CHANGE_PROPOSAL_SCHEMA_VERSION = "1.0" as const;
 
 export type ArchitectDomainOwner =
-  | "MYSTIC_EYE"
-  | "MYSTIC_BRAIN"
-  | "REALITY"
-  | "UI"
-  | "ARCHITECTURE"
-  | "SYSTEM";
-
-
+  "MYSTIC_EYE" | "MYSTIC_BRAIN" | "REALITY" | "UI" | "ARCHITECTURE" | "SYSTEM";
 
 export type ArchitectAction =
   | "READ"
@@ -41,135 +30,56 @@ export type ArchitectAction =
   | "EXECUTE"
   | "MODIFY";
 
-
-
 export interface ArchitectChangeProposal {
+  schemaVersion: typeof ARCHITECT_CHANGE_PROPOSAL_SCHEMA_VERSION;
 
+  id: string;
 
-  schemaVersion:
-    typeof ARCHITECT_CHANGE_PROPOSAL_SCHEMA_VERSION;
+  owner: ArchitectDomainOwner;
 
+  title: string;
 
+  purpose: string;
 
-  id:
-    string;
+  allowedActions: ArchitectAction[];
 
+  forbiddenActions: ArchitectAction[];
 
+  affectedAreas: string[];
 
-  owner:
-    ArchitectDomainOwner;
+  requiresHumanApproval: boolean;
 
-
-
-  title:
-    string;
-
-
-
-  purpose:
-    string;
-
-
-
-  allowedActions:
-    ArchitectAction[];
-
-
-
-  forbiddenActions:
-    ArchitectAction[];
-
-
-
-  affectedAreas:
-    string[];
-
-
-
-  requiresHumanApproval:
-    boolean;
-
-
-
-  createdAt:
-    string;
-
+  createdAt: string;
 }
-
-
 
 export function createArchitectChangeProposal(
-
-  proposal:
-    Omit<
-      ArchitectChangeProposal,
-      "schemaVersion"
-    >,
-
-):
-ArchitectChangeProposal {
-
-
+  proposal: Omit<ArchitectChangeProposal, "schemaVersion">,
+): ArchitectChangeProposal {
   return {
-
-    schemaVersion:
-      ARCHITECT_CHANGE_PROPOSAL_SCHEMA_VERSION,
-
+    schemaVersion: ARCHITECT_CHANGE_PROPOSAL_SCHEMA_VERSION,
 
     ...proposal,
-
   };
-
 }
 
-
-
 export function validateArchitectChangeProposal(
-
-  proposal:
-    ArchitectChangeProposal,
-
-):
-boolean {
-
-
-  if(
-    proposal.schemaVersion !==
-    ARCHITECT_CHANGE_PROPOSAL_SCHEMA_VERSION
-  ){
-
+  proposal: ArchitectChangeProposal,
+): boolean {
+  if (proposal.schemaVersion !== ARCHITECT_CHANGE_PROPOSAL_SCHEMA_VERSION) {
     return false;
-
   }
 
-
-  if(
-    proposal.id.trim().length === 0
-  ){
-
+  if (proposal.id.trim().length === 0) {
     return false;
-
   }
 
-
-  if(
-    proposal.owner.trim().length === 0
-  ){
-
+  if (proposal.owner.trim().length === 0) {
     return false;
-
   }
 
-
-  if(
-    proposal.purpose.trim().length === 0
-  ){
-
+  if (proposal.purpose.trim().length === 0) {
     return false;
-
   }
-
 
   return true;
-
 }

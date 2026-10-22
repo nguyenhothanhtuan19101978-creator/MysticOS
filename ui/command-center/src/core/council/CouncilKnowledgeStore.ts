@@ -1,51 +1,25 @@
 ﻿export interface CouncilKnowledgeRecord {
+  key: string;
 
-    key: string;
+  value: unknown;
 
-    value: unknown;
+  category: string;
 
-    category: string;
-
-    timestamp: number;
-
+  timestamp: number;
 }
 
-
 export class CouncilKnowledgeStore {
+  private knowledge = new Map<string, CouncilKnowledgeRecord>();
 
+  store(record: CouncilKnowledgeRecord) {
+    this.knowledge.set(record.key, record);
+  }
 
-    private knowledge =
-        new Map<string, CouncilKnowledgeRecord>();
+  get(key: string) {
+    return this.knowledge.get(key);
+  }
 
-
-    store(
-        record: CouncilKnowledgeRecord
-    ) {
-
-        this.knowledge.set(
-            record.key,
-            record
-        );
-
-    }
-
-
-    get(
-        key: string
-    ) {
-
-        return this.knowledge.get(key);
-
-    }
-
-
-    all() {
-
-        return Array.from(
-            this.knowledge.values()
-        );
-
-    }
-
-
+  all() {
+    return Array.from(this.knowledge.values());
+  }
 }

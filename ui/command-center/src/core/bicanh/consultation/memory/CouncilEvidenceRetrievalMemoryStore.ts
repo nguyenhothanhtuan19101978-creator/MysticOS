@@ -3,35 +3,14 @@ import type {
   CouncilEvidenceRetrievalMemoryStore,
 } from "./CouncilEvidenceRetrievalMemoryContract";
 
+export class DefaultCouncilEvidenceRetrievalMemoryStore implements CouncilEvidenceRetrievalMemoryStore {
+  private entries: CouncilEvidenceRetrievalMemoryEntry[] = [];
 
-export class DefaultCouncilEvidenceRetrievalMemoryStore
-implements CouncilEvidenceRetrievalMemoryStore {
+  remember(entry: CouncilEvidenceRetrievalMemoryEntry): void {
+    this.entries.push(entry);
+  }
 
-
-private entries:
-CouncilEvidenceRetrievalMemoryEntry[] =
-[];
-
-
-
-remember(
- entry:
- CouncilEvidenceRetrievalMemoryEntry,
-):void {
-
- this.entries.push(entry);
-
-}
-
-
-
-list(){
-
- return [
-   ...this.entries,
- ];
-
-}
-
-
+  list() {
+    return [...this.entries];
+  }
 }

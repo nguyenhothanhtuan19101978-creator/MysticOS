@@ -1,48 +1,18 @@
 export type ReasoningGovernanceEvidenceLevel =
-
-    | "INFORMATIONAL"
-
-    | "REVIEW"
-
-    | "IMPORTANT";
-
-
+  "INFORMATIONAL" | "REVIEW" | "IMPORTANT";
 
 export interface ConstitutionReasoningGovernanceEvidence {
+  evidenceId: string;
 
+  entityId: string;
 
-    evidenceId:
+  level: ReasoningGovernanceEvidenceLevel;
 
-        string;
+  boundaryStatus: string;
 
+  confidence: number;
 
-    entityId:
+  summary: string;
 
-        string;
-
-
-    level:
-
-        ReasoningGovernanceEvidenceLevel;
-
-
-    boundaryStatus:
-
-        string;
-
-
-    confidence:
-
-        number;
-
-
-    summary:
-
-        string;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

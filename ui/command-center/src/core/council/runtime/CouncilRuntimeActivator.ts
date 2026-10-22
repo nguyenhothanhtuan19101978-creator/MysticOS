@@ -1,60 +1,29 @@
-﻿import {
-    CouncilRuntimeService
-} from "./CouncilRuntimeService";
-
-
+﻿import { CouncilRuntimeService } from "./CouncilRuntimeService";
 
 export interface CouncilActivationResult {
+  status: string;
 
-    status: string;
-
-    timestamp: number;
-
+  timestamp: number;
 }
 
-
-
 export class CouncilRuntimeActivator {
+  private service: CouncilRuntimeService;
 
+  constructor(service: CouncilRuntimeService) {
+    this.service = service;
+  }
 
-    private service:
-        CouncilRuntimeService;
+  activate(): CouncilActivationResult {
+    this.service.process({
+      type: "COUNCIL_RUNTIME_ACTIVATED",
 
+      timestamp: Date.now(),
+    });
 
+    return {
+      status: "ACTIVE",
 
-    constructor(
-        service: CouncilRuntimeService
-    ) {
-
-        this.service = service;
-
-    }
-
-
-
-    activate():
-
-        CouncilActivationResult {
-
-        this.service.process({
-
-            type: "COUNCIL_RUNTIME_ACTIVATED",
-
-            timestamp: Date.now()
-
-        });
-
-
-
-        return {
-
-            status: "ACTIVE",
-
-            timestamp: Date.now()
-
-        };
-
-    }
-
-
+      timestamp: Date.now(),
+    };
+  }
 }

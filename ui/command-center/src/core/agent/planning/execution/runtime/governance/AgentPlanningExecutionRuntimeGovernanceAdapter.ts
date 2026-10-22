@@ -13,85 +13,50 @@
  * - direct approval authority
  */
 
+import type { AgentPlanningExecutionRuntimeObservation } from "../AgentPlanningExecutionRuntimeAdapter";
 
-import type {
-    AgentPlanningExecutionRuntimeObservation
-} from "../AgentPlanningExecutionRuntimeAdapter";
-
-
-import type {
-    AgentPlanningExecutionGovernanceBoundary
-} from "../../governance/AgentPlanningExecutionGovernanceBoundary";
-
-
+import type { AgentPlanningExecutionGovernanceBoundary } from "../../governance/AgentPlanningExecutionGovernanceBoundary";
 
 /**
  * Governance evaluation result
  */
 export interface AgentPlanningExecutionRuntimeGovernanceResult {
+  /**
+   * Runtime execution identifier
+   */
+  executionId: string;
 
+  /**
+   * Governance decision state
+   */
+  decision: "ALLOWED" | "BLOCKED" | "REQUIRES_REVIEW";
 
-    /**
-     * Runtime execution identifier
-     */
-    executionId: string;
-
-
-
-    /**
-     * Governance decision state
-     */
-    decision:
-        | "ALLOWED"
-        | "BLOCKED"
-        | "REQUIRES_REVIEW";
-
-
-
-    /**
-     * Evaluation timestamp
-     */
-    evaluatedAt: number;
-
+  /**
+   * Evaluation timestamp
+   */
+  evaluatedAt: number;
 }
-
-
 
 /**
  * Agent Planning Execution Runtime Governance Adapter
  */
 export class AgentPlanningExecutionRuntimeGovernanceAdapter {
+  /**
+   * Evaluate runtime observation
+   *
+   * Governance authority remains
+   * inside Governance Boundary.
+   */
+  public evaluate(
+    observation: AgentPlanningExecutionRuntimeObservation,
+    _governanceBoundary: AgentPlanningExecutionGovernanceBoundary,
+  ): AgentPlanningExecutionRuntimeGovernanceResult {
+    return {
+      executionId: observation.executionId,
 
+      decision: "REQUIRES_REVIEW",
 
-
-    /**
-     * Evaluate runtime observation
-     *
-     * Governance authority remains
-     * inside Governance Boundary.
-     */
-    public evaluate(
-        observation: AgentPlanningExecutionRuntimeObservation,
-        _governanceBoundary: AgentPlanningExecutionGovernanceBoundary
-    ): AgentPlanningExecutionRuntimeGovernanceResult {
-
-
-        return {
-
-            executionId:
-                observation.executionId,
-
-
-            decision:
-                "REQUIRES_REVIEW",
-
-
-            evaluatedAt:
-                Date.now()
-
-        };
-
-    }
-
-
+      evaluatedAt: Date.now(),
+    };
+  }
 }

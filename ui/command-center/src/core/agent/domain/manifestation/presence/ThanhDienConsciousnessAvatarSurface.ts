@@ -13,25 +13,16 @@
  * - No identity mutation
  */
 
-
 export interface ThanhDienConsciousnessAvatarSurface {
+  readonly identityId: string;
 
-    readonly identityId:string;
+  readonly presenceMode: string;
 
+  readonly intensity: number;
 
-    readonly presenceMode:string;
+  readonly evolutionStage: string;
 
+  readonly active: boolean;
 
-    readonly intensity:number;
-
-
-    readonly evolutionStage:string;
-
-
-    readonly active:boolean;
-
-
-    readonly evidenceReferences:
-        readonly string[];
-
+  readonly evidenceReferences: readonly string[];
 }

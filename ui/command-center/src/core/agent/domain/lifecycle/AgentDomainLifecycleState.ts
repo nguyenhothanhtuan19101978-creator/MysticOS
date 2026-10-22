@@ -1,5 +1,2 @@
 export type AgentDomainLifecycleState =
-    | "CREATED"
-    | "INITIALIZED"
-    | "STARTED"
-    | "STOPPED";
+  "CREATED" | "INITIALIZED" | "STARTED" | "STOPPED";

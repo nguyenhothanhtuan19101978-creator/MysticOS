@@ -1,39 +1,23 @@
 // src/core/camera/CameraAnchor.ts
 
-
 export interface CameraAnchor {
+  id: string;
 
+  worldId: string;
 
-    id:string;
+  position: {
+    x: number;
 
+    y: number;
 
-    worldId:string;
+    z: number;
+  };
 
+  target: {
+    x: number;
 
-    position:{
+    y: number;
 
-
-        x:number;
-
-        y:number;
-
-        z:number;
-
-
-    };
-
-
-    target:{
-
-
-        x:number;
-
-        y:number;
-
-        z:number;
-
-
-    };
-
-
+    z: number;
+  };
 }

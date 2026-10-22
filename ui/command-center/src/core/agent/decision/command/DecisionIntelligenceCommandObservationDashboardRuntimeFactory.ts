@@ -1,31 +1,15 @@
-import type {
-    DecisionIntelligenceCommandObservationDashboardRuntime
-} from "./DecisionIntelligenceCommandObservationDashboardRuntime";
+import type { DecisionIntelligenceCommandObservationDashboardRuntime } from "./DecisionIntelligenceCommandObservationDashboardRuntime";
 
-import {
-    DecisionIntelligenceCommandObservationDashboardRuntimeImpl
-} from "./DecisionIntelligenceCommandObservationDashboardRuntimeImpl";
+import { DecisionIntelligenceCommandObservationDashboardRuntimeImpl } from "./DecisionIntelligenceCommandObservationDashboardRuntimeImpl";
 
-import type {
-    DecisionIntelligenceCommandObservationDashboardCommandIntegration
-} from "./DecisionIntelligenceCommandObservationDashboardCommandIntegration";
-
+import type { DecisionIntelligenceCommandObservationDashboardCommandIntegration } from "./DecisionIntelligenceCommandObservationDashboardCommandIntegration";
 
 export class DecisionIntelligenceCommandObservationDashboardRuntimeFactory {
-
-
-    static create(
-        integration:
-            DecisionIntelligenceCommandObservationDashboardCommandIntegration
-    ):
-        DecisionIntelligenceCommandObservationDashboardRuntime {
-
-
-        return new DecisionIntelligenceCommandObservationDashboardRuntimeImpl(
-            integration
-        );
-
-
-    }
-
+  static create(
+    integration: DecisionIntelligenceCommandObservationDashboardCommandIntegration,
+  ): DecisionIntelligenceCommandObservationDashboardRuntime {
+    return new DecisionIntelligenceCommandObservationDashboardRuntimeImpl(
+      integration,
+    );
+  }
 }

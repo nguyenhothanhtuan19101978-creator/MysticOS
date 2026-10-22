@@ -15,34 +15,22 @@
  * - execution logic
  */
 
-
-import type {
-    AgentContextContract
-} from "../AgentContextContract";
-
-
+import type { AgentContextContract } from "../AgentContextContract";
 
 export interface AgentContextGovernanceBoundary {
+  /**
+   * Context source observed
+   * by governance layer
+   */
+  readonly context: AgentContextContract;
 
+  /**
+   * Governance boundary version
+   */
+  readonly version: string;
 
-    /**
-     * Context source observed
-     * by governance layer
-     */
-    readonly context: AgentContextContract;
-
-
-
-    /**
-     * Governance boundary version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Boundary creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Boundary creation timestamp
+   */
+  readonly createdAt: string;
 }

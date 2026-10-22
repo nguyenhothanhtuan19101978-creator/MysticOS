@@ -1,13 +1,7 @@
-import type { DecisionEvidenceRecord }
-from "../DecisionEvidenceRecord";
+import type { DecisionEvidenceRecord } from "../DecisionEvidenceRecord";
 
-import type { DecisionEvidenceIntelligence }
-from "./DecisionEvidenceIntelligence";
+import type { DecisionEvidenceIntelligence } from "./DecisionEvidenceIntelligence";
 
 export interface DecisionEvidenceIntelligenceContract {
-
-  analyze(
-    evidence: DecisionEvidenceRecord
-  ): DecisionEvidenceIntelligence;
-
+  analyze(evidence: DecisionEvidenceRecord): DecisionEvidenceIntelligence;
 }

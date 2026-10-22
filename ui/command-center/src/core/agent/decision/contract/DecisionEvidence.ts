@@ -1,9 +1,9 @@
 export interface DecisionEvidence {
-    evidenceId: string;
+  evidenceId: string;
 
-    source: string;
+  source: string;
 
-    reliability: number;
+  reliability: number;
 
-    collectedAt: number;
+  collectedAt: number;
 }

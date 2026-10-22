@@ -13,42 +13,20 @@
  * - No execution
  */
 
-import type {
-    SpatialAgentContextContract
-} from "../SpatialAgentContextContract";
+import type { SpatialAgentContextContract } from "../SpatialAgentContextContract";
 
-import type {
-    SpatialContextInsight
-} from "./SpatialContextInsight";
+import type { SpatialContextInsight } from "./SpatialContextInsight";
 
-import {
-    SpatialContextAnalyzer
-} from "./SpatialContextAnalyzer";
-
+import { SpatialContextAnalyzer } from "./SpatialContextAnalyzer";
 
 export class SpatialContextIntelligence {
+  private readonly analyzer: SpatialContextAnalyzer;
 
+  constructor() {
+    this.analyzer = new SpatialContextAnalyzer();
+  }
 
-    private readonly analyzer:
-        SpatialContextAnalyzer;
-
-
-    constructor() {
-
-        this.analyzer =
-            new SpatialContextAnalyzer();
-    }
-
-
-    analyze(
-        context:
-            SpatialAgentContextContract
-    ):
-    SpatialContextInsight {
-
-        return this.analyzer.analyze(
-            context
-        );
-    }
-
+  analyze(context: SpatialAgentContextContract): SpatialContextInsight {
+    return this.analyzer.analyze(context);
+  }
 }

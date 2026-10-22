@@ -1,14 +1,9 @@
-import type { AgentDomainRuntimeGovernanceEvidence }
-    from "./AgentDomainRuntimeGovernanceEvidence";
+import type { AgentDomainRuntimeGovernanceEvidence } from "./AgentDomainRuntimeGovernanceEvidence";
 
 export class AgentDomainRuntimeGovernanceEvidenceMapper {
-
-    public map(
-        evidence: AgentDomainRuntimeGovernanceEvidence,
-    ): AgentDomainRuntimeGovernanceEvidence {
-
-        return evidence;
-
-    }
-
+  public map(
+    evidence: AgentDomainRuntimeGovernanceEvidence,
+  ): AgentDomainRuntimeGovernanceEvidence {
+    return evidence;
+  }
 }

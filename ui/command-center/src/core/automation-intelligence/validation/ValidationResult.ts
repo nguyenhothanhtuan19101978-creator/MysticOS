@@ -1,25 +1,11 @@
 export interface ValidationResult {
+  executionId: string;
 
+  valid: boolean;
 
-    executionId:string;
+  score: number;
 
+  message: string;
 
-
-    valid:boolean;
-
-
-
-    score:number;
-
-
-
-    message:string;
-
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

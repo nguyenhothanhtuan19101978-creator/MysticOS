@@ -1,11 +1,5 @@
-import type {
-    DecisionGovernance
-} from "../contract";
+import type { DecisionGovernance } from "../contract";
 
 export interface DecisionGovernancePipeline {
-
-    evaluate(
-        decisionId: string
-    ): Promise<DecisionGovernance>;
-
+  evaluate(decisionId: string): Promise<DecisionGovernance>;
 }

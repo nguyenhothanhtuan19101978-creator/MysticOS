@@ -1,53 +1,20 @@
 export type ExecutionGovernanceEvidenceLevel =
-
-    | "INFORMATIONAL"
-
-    | "REVIEW"
-
-    | "IMPORTANT";
-
-
+  "INFORMATIONAL" | "REVIEW" | "IMPORTANT";
 
 export interface ConstitutionExecutionGovernanceEvidence {
+  evidenceId: string;
 
+  entityId: string;
 
-    evidenceId:
+  planId: string;
 
-        string;
+  boundaryState: string;
 
+  level: ExecutionGovernanceEvidenceLevel;
 
-    entityId:
+  confidence: number;
 
-        string;
+  summary: string;
 
-
-    planId:
-
-        string;
-
-
-    boundaryState:
-
-        string;
-
-
-    level:
-
-        ExecutionGovernanceEvidenceLevel;
-
-
-    confidence:
-
-        number;
-
-
-    summary:
-
-        string;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

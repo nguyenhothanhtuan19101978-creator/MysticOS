@@ -1,10 +1,3 @@
-import type {
-    DecisionEvidenceRuntimeBridgeContract
-} from "./DecisionEvidenceRuntimeBridgeContract";
+import type { DecisionEvidenceRuntimeBridgeContract } from "./DecisionEvidenceRuntimeBridgeContract";
 
-
-export interface DecisionEvidenceRuntimeBridgeAdapter
-    extends DecisionEvidenceRuntimeBridgeContract {
-
-
-}
+export interface DecisionEvidenceRuntimeBridgeAdapter extends DecisionEvidenceRuntimeBridgeContract {}

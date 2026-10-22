@@ -13,59 +13,25 @@
  * - No memory editing
  */
 
+import type { ThanhDienCivilizationMemoryResonanceState } from "./ThanhDienCivilizationMemoryResonanceState";
 
-import type {
-    ThanhDienCivilizationMemoryResonanceState
-}
-from "./ThanhDienCivilizationMemoryResonanceState";
+export class ThanhDienCivilizationMemoryResonanceRuntime {
+  observe(
+    state: ThanhDienCivilizationMemoryResonanceState,
+  ): ThanhDienCivilizationMemoryResonanceState {
+    return {
+      ...state,
 
+      resonanceLevel: normalizeResonance(state.resonanceLevel),
 
-export class
-ThanhDienCivilizationMemoryResonanceRuntime {
-
-
-    observe(
-        state:
-        ThanhDienCivilizationMemoryResonanceState
-    ):
-    ThanhDienCivilizationMemoryResonanceState {
-
-
-        return {
-
-            ...state,
-
-
-            resonanceLevel:
-                normalizeResonance(
-                    state.resonanceLevel
-                ),
-
-
-            evidenceReferences:
-            [
-                ...state.evidenceReferences,
-                "civilization-memory-resonance-runtime"
-            ]
-
-        };
-
-    }
-
+      evidenceReferences: [
+        ...state.evidenceReferences,
+        "civilization-memory-resonance-runtime",
+      ],
+    };
+  }
 }
 
-
-
-function normalizeResonance(
-    value:number
-):number {
-
-    return Math.max(
-        0,
-        Math.min(
-            value,
-            1
-        )
-    );
-
+function normalizeResonance(value: number): number {
+  return Math.max(0, Math.min(value, 1));
 }

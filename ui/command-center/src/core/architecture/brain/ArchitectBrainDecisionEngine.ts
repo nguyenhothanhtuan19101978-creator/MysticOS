@@ -4,62 +4,21 @@
  * Architect Brain Decision Engine
  */
 
+import type { ArchitectRecommendationContract } from "../memory/ArchitectRecommendationContract";
 
-import type {
+import { createArchitectBrainDecision } from "./ArchitectBrainDecisionContract";
 
-  ArchitectRecommendationContract,
-
-} from "../memory/ArchitectRecommendationContract";
-
-
-
-import {
-
-  createArchitectBrainDecision,
-
-} from "./ArchitectBrainDecisionContract";
-
-
-
-import type {
-
-  ArchitectBrainDecisionContract,
-
-} from "./ArchitectBrainDecisionContract";
-
-
-
-
+import type { ArchitectBrainDecisionContract } from "./ArchitectBrainDecisionContract";
 
 export class ArchitectBrainDecisionEngine {
-
-
   evaluate(
+    recommendation: ArchitectRecommendationContract,
+  ): ArchitectBrainDecisionContract {
+    const priority = recommendation.automationCandidate ? "HIGH" : "MEDIUM";
 
-    recommendation:
-      ArchitectRecommendationContract,
-
-  ):
-    ArchitectBrainDecisionContract {
-
-
-
-    const priority =
-      recommendation.automationCandidate
-        ? "HIGH"
-        : "MEDIUM";
-
-
-
-    const action =
-      recommendation.automationCandidate
-        ? "AUTOMATE"
-        : "PLAN";
-
-
+    const action = recommendation.automationCandidate ? "AUTOMATE" : "PLAN";
 
     return createArchitectBrainDecision(
-
       recommendation.id,
 
       priority,
@@ -69,11 +28,6 @@ export class ArchitectBrainDecisionEngine {
       recommendation.automationCandidate
         ? "Automation candidate detected"
         : "Architecture improvement requires planning",
-
     );
-
-
   }
-
-
 }

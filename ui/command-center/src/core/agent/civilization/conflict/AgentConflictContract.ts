@@ -1,90 +1,29 @@
-export type ConflictStatus =
+export type ConflictStatus = "DETECTED" | "RESOLVED" | "ESCALATED";
 
-    "DETECTED" |
-    "RESOLVED" |
-    "ESCALATED";
-
-
-
-export type ConflictDecision =
-
-    "FIRST_AGENT" |
-    "SECOND_AGENT" |
-    "REVIEW";
-
-
+export type ConflictDecision = "FIRST_AGENT" | "SECOND_AGENT" | "REVIEW";
 
 export interface AgentConflictContract {
+  conflictId: string;
 
+  firstAgentId: string;
 
-    conflictId:
+  secondAgentId: string;
 
-        string;
+  firstProposal: string;
 
+  secondProposal: string;
 
+  firstConfidence: number;
 
-    firstAgentId:
+  secondConfidence: number;
 
-        string;
+  decision?: ConflictDecision;
 
+  status: ConflictStatus;
 
+  reason?: string;
 
-    secondAgentId:
+  createdAt: number;
 
-        string;
-
-
-
-    firstProposal:
-
-        string;
-
-
-
-    secondProposal:
-
-        string;
-
-
-
-    firstConfidence:
-
-        number;
-
-
-
-    secondConfidence:
-
-        number;
-
-
-
-    decision?:
-
-        ConflictDecision;
-
-
-
-    status:
-
-        ConflictStatus;
-
-
-
-    reason?:
-
-        string;
-
-
-
-    createdAt:
-
-        number;
-
-
-
-    resolvedAt?:
-
-        number;
-
+  resolvedAt?: number;
 }

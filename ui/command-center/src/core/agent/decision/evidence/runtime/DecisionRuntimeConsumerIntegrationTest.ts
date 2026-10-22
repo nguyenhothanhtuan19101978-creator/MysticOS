@@ -1,16 +1,14 @@
-import { DecisionEvidenceRuntimeBridgeAdapterFactory } 
-from "../DecisionEvidenceRuntimeBridgeAdapterFactory";
+import { DecisionEvidenceRuntimeBridgeAdapterFactory } from "../DecisionEvidenceRuntimeBridgeAdapterFactory";
 
-const consumer =
-  DecisionEvidenceRuntimeBridgeAdapterFactory.createConsumer();
+const consumer = DecisionEvidenceRuntimeBridgeAdapterFactory.createConsumer();
 
 const runtimeEvidence = {
   id: "runtime-evidence-001",
   timestamp: Date.now(),
   payload: {
     event: "runtime_test",
-    status: "healthy"
-  }
+    status: "healthy",
+  },
 };
 
 const decisionEvidence = consumer.consume(runtimeEvidence);
@@ -25,15 +23,13 @@ console.log(
       test: "MCK-099.2.4.4 Runtime Consumer Integration",
       success,
       evidenceId: decisionEvidence.id,
-      source: decisionEvidence.source
+      source: decisionEvidence.source,
     },
     null,
-    2
-  )
+    2,
+  ),
 );
 
 if (!success) {
-  throw new Error(
-    "MCK-099.2.4.4 Runtime Consumer Integration Failed"
-  );
+  throw new Error("MCK-099.2.4.4 Runtime Consumer Integration Failed");
 }

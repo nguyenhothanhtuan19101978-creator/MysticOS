@@ -12,76 +12,49 @@
  * - mission control
  */
 
-
-import type {
-    AgentSkillIntelligenceCommandResponse
-} from "../AgentSkillIntelligenceCommand";
-
-
+import type { AgentSkillIntelligenceCommandResponse } from "../AgentSkillIntelligenceCommand";
 
 export interface AgentSkillIntelligenceCommandEvidence {
+  /**
+   * Evidence identifier
+   */
+  evidenceId: string;
 
+  /**
+   * Related command identifier
+   */
+  commandId: string;
 
-    /**
-     * Evidence identifier
-     */
-    evidenceId: string;
+  /**
+   * Command status
+   */
+  status: "SUCCESS" | "NOT_FOUND";
 
+  /**
+   * Referenced evidence ids
+   */
+  referencedEvidenceIds: string[];
 
-    /**
-     * Related command identifier
-     */
-    commandId: string;
-
-
-    /**
-     * Command status
-     */
-    status:
-        | "SUCCESS"
-        | "NOT_FOUND";
-
-
-    /**
-     * Referenced evidence ids
-     */
-    referencedEvidenceIds: string[];
-
-
-    /**
-     * Creation timestamp
-     */
-    timestamp: number;
+  /**
+   * Creation timestamp
+   */
+  timestamp: number;
 }
 
-
-
 export class AgentSkillIntelligenceCommandEvidenceBridge {
+  createEvidence(
+    response: AgentSkillIntelligenceCommandResponse,
+  ): AgentSkillIntelligenceCommandEvidence {
+    return {
+      evidenceId: crypto.randomUUID(),
 
+      commandId: response.commandId,
 
-    createEvidence(
-        response:
-            AgentSkillIntelligenceCommandResponse
-    ):
-        AgentSkillIntelligenceCommandEvidence {
+      status: response.status,
 
+      referencedEvidenceIds: response.evidenceIds ?? [],
 
-        return {
-
-            evidenceId:
-                crypto.randomUUID(),
-
-            commandId:
-                response.commandId,
-
-            status:
-                response.status,
-
-            referencedEvidenceIds:
-                response.evidenceIds ?? [],
-
-            timestamp:
-                Date.now()
-        };
-    }
+      timestamp: Date.now(),
+    };
+  }
 }

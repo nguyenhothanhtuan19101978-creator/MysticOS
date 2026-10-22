@@ -1,11 +1,5 @@
-import type {
-    DecisionEvidence
-} from "../contract";
+import type { DecisionEvidence } from "../contract";
 
 export interface DecisionEvidencePipeline {
-
-    collect(
-        decisionId: string
-    ): Promise<DecisionEvidence[]>;
-
+  collect(decisionId: string): Promise<DecisionEvidence[]>;
 }

@@ -1,36 +1,13 @@
-export type ConstitutionIntelligenceDependencyType =
-
-    | "REQUIRED"
-
-    | "OPTIONAL";
-
-
+export type ConstitutionIntelligenceDependencyType = "REQUIRED" | "OPTIONAL";
 
 export interface ConstitutionIntelligenceDependency {
+  sourceModuleId: string;
 
+  targetModuleId: string;
 
-    sourceModuleId:
+  dependencyType: ConstitutionIntelligenceDependencyType;
 
-        string;
+  confidence: number;
 
-
-    targetModuleId:
-
-        string;
-
-
-    dependencyType:
-
-        ConstitutionIntelligenceDependencyType;
-
-
-    confidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

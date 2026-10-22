@@ -1,11 +1,9 @@
 export interface DecisionEvidenceConfidence {
+  evidenceId: string;
 
-    evidenceId: string;
+  reliability: number;
 
-    reliability: number;
+  confidence: number;
 
-    confidence: number;
-
-    evaluatedAt: number;
-
+  evaluatedAt: number;
 }

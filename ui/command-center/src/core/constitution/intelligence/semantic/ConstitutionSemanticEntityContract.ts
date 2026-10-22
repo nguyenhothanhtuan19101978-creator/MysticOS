@@ -1,47 +1,16 @@
 export type SemanticEntityRole =
-
-    | "FOUNDATION"
-
-    | "GOVERNANCE"
-
-    | "EVIDENCE"
-
-    | "INTELLIGENCE"
-
-    | "CAPABILITY";
-
-
+  "FOUNDATION" | "GOVERNANCE" | "EVIDENCE" | "INTELLIGENCE" | "CAPABILITY";
 
 export interface ConstitutionSemanticEntity {
+  entityId: string;
 
+  meaning: string;
 
-    entityId:
+  purpose: string;
 
-        string;
+  role: SemanticEntityRole;
 
+  confidence: number;
 
-    meaning:
-
-        string;
-
-
-    purpose:
-
-        string;
-
-
-    role:
-
-        SemanticEntityRole;
-
-
-    confidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

@@ -1,29 +1,17 @@
 export class ConstitutionAlignmentAnalyzer {
+  analyze(surface: string) {
+    return {
+      surface,
 
+      constitutionScore: 0.9,
 
- analyze(surface:string) {
+      findings: [
+        "Living World alignment",
 
+        "Constitution World compatibility",
 
- return {
-
-  surface,
-
-  constitutionScore:0.9,
-
-  findings:[
-
-   "Living World alignment",
-
-   "Constitution World compatibility",
-
-   "Machine World integration"
-
-  ]
-
- };
-
-
- }
-
-
+        "Machine World integration",
+      ],
+    };
+  }
 }

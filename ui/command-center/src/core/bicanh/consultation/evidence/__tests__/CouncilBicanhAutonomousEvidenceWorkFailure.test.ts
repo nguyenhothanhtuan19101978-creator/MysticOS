@@ -1,249 +1,121 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { CouncilBicanhAutonomousEvidenceWorkRuntime } from "../CouncilBicanhAutonomousEvidenceWorkRuntime";
 
-import {
-  CouncilBicanhAutonomousEvidenceWorkRuntime,
-} from "../CouncilBicanhAutonomousEvidenceWorkRuntime";
+import { CouncilBicanhAutonomousEvidenceWorkInvocation } from "../CouncilBicanhAutonomousEvidenceWorkInvocation";
+import { createTestSecurityContext } from "../../../../security/context/__tests__/createTestSecurityContext";
 
+class FailingCouncilBicanhAutonomousEvidenceWorkInvocation extends CouncilBicanhAutonomousEvidenceWorkInvocation {
+  private readonly failureReason: string;
 
-import {
-  CouncilBicanhAutonomousEvidenceWorkInvocation,
-} from "../CouncilBicanhAutonomousEvidenceWorkInvocation";
-import {
-  createTestSecurityContext,
-} from "../../../../security/context/__tests__/createTestSecurityContext";
-
-class FailingCouncilBicanhAutonomousEvidenceWorkInvocation
-  extends CouncilBicanhAutonomousEvidenceWorkInvocation {
-
-  private readonly failureReason:
-    string;
-
-
-  constructor(
-    failureReason:
-      string,
-  ) {
-
+  constructor(failureReason: string) {
     super();
 
-    this.failureReason =
-      failureReason;
-
+    this.failureReason = failureReason;
   }
-
 
   override async invoke(
-    _request:
-      Parameters<
-        CouncilBicanhAutonomousEvidenceWorkInvocation["invoke"]
-      >[0],
-  ):
-    Promise<
-      Awaited<
-        ReturnType<
-          CouncilBicanhAutonomousEvidenceWorkInvocation["invoke"]
-        >
-      >
-    > {
-
-    throw new Error(
-      this.failureReason,
-    );
-
+    _request: Parameters<
+      CouncilBicanhAutonomousEvidenceWorkInvocation["invoke"]
+    >[0],
+  ): Promise<
+    Awaited<ReturnType<CouncilBicanhAutonomousEvidenceWorkInvocation["invoke"]>>
+  > {
+    throw new Error(this.failureReason);
   }
-
 }
 
+describe("MCK-BI-CANH-AUTONOMY-001.4 — Autonomous Work Failure", () => {
+  it("preserves work identity when autonomous evidence work fails", async () => {
+    const failureReason =
+      "Injected autonomous evidence failure for lifecycle validation.";
 
-describe(
-  "MCK-BI-CANH-AUTONOMY-001.4 — Autonomous Work Failure",
-  () => {
+    const failingWork =
+      new FailingCouncilBicanhAutonomousEvidenceWorkInvocation(failureReason);
 
-    it(
-      "preserves work identity when autonomous evidence work fails",
-      async () => {
+    const runtime = new CouncilBicanhAutonomousEvidenceWorkRuntime(failingWork);
 
-        const failureReason =
-          "Injected autonomous evidence failure for lifecycle validation.";
+    const workId = "MCK-BI-CANH-AUTONOMY-001.4-WORK-001";
 
+    const objective =
+      "Verify autonomous evidence work preserves identity when execution fails.";
 
-        const failingWork =
-          new FailingCouncilBicanhAutonomousEvidenceWorkInvocation(
-            failureReason,
-          );
+    await expect(
+      runtime.execute({
+        workId,
 
+        objective,
 
-        const runtime =
-          new CouncilBicanhAutonomousEvidenceWorkRuntime(
-            failingWork,
-          );
+        requester: "COUNCIL",
 
+        checkpoint: "MCK-BI-CANH-AUTONOMY-001.4",
 
-        const workId =
-          "MCK-BI-CANH-AUTONOMY-001.4-WORK-001";
+        question: "Does failed autonomous evidence work preserve its identity?",
+        securityContext: createTestSecurityContext(),
+      }),
+    ).rejects.toThrow(failureReason);
 
+    const lifecycle = runtime.getLifecycle(workId);
 
-        const objective =
-          "Verify autonomous evidence work preserves identity when execution fails.";
+    expect(lifecycle).not.toBeNull();
 
+    expect(lifecycle!.workId).toBe(workId);
 
-        await expect(
-          runtime.execute({
+    expect(lifecycle!.objective).toBe(objective);
 
-            workId,
+    expect(lifecycle!.status).toBe("FAILED");
 
-            objective,
+    expect(lifecycle!.createdAt).toBeTruthy();
 
-            requester:
-              "COUNCIL",
+    expect(lifecycle!.startedAt).toBeTruthy();
 
-            checkpoint:
-              "MCK-BI-CANH-AUTONOMY-001.4",
+    expect(lifecycle!.failureReason).toBe(failureReason);
 
-            question:
-              "Does failed autonomous evidence work preserve its identity?",
-            securityContext:
-                createTestSecurityContext(),
-          }),
-        )
-          .rejects
-          .toThrow(
-            failureReason,
-          );
+    expect(lifecycle!.completedAt).toBeUndefined();
+  });
 
+  it("keeps failed lifecycle addressable by workId", async () => {
+    const failingWork =
+      new FailingCouncilBicanhAutonomousEvidenceWorkInvocation(
+        "Autonomous evidence execution unavailable.",
+      );
 
-        const lifecycle =
-          runtime.getLifecycle(
-            workId,
-          );
+    const runtime = new CouncilBicanhAutonomousEvidenceWorkRuntime(failingWork);
 
+    const workId = "MCK-BI-CANH-AUTONOMY-001.4-WORK-002";
 
-        expect(lifecycle)
-          .not
-          .toBeNull();
+    const objective =
+      "Verify failed autonomous work remains addressable after execution failure.";
 
+    await expect(
+      runtime.execute({
+        workId,
 
-        expect(lifecycle!.workId)
-          .toBe(workId);
+        objective,
 
+        requester: "COUNCIL",
 
-        expect(lifecycle!.objective)
-          .toBe(objective);
+        checkpoint: "MCK-BI-CANH-AUTONOMY-001.4",
 
+        question: "Does failed autonomous work remain addressable?",
+        securityContext: createTestSecurityContext(),
+      }),
+    ).rejects.toThrow();
 
-        expect(lifecycle!.status)
-          .toBe("FAILED");
+    const lifecycle = runtime.getLifecycle(workId);
 
+    expect(lifecycle).not.toBeNull();
 
-        expect(lifecycle!.createdAt)
-          .toBeTruthy();
+    expect(lifecycle!.workId).toBe(workId);
 
+    expect(lifecycle!.objective).toBe(objective);
 
-        expect(lifecycle!.startedAt)
-          .toBeTruthy();
+    expect(lifecycle!.status).toBe("FAILED");
 
-
-        expect(lifecycle!.failureReason)
-          .toBe(failureReason);
-
-
-        expect(lifecycle!.completedAt)
-          .toBeUndefined();
-
-      },
-
+    expect(lifecycle!.failureReason).toBe(
+      "Autonomous evidence execution unavailable.",
     );
 
-
-    it(
-      "keeps failed lifecycle addressable by workId",
-      async () => {
-
-        const failingWork =
-          new FailingCouncilBicanhAutonomousEvidenceWorkInvocation(
-            "Autonomous evidence execution unavailable.",
-          );
-
-
-        const runtime =
-          new CouncilBicanhAutonomousEvidenceWorkRuntime(
-            failingWork,
-          );
-
-
-        const workId =
-          "MCK-BI-CANH-AUTONOMY-001.4-WORK-002";
-
-
-        const objective =
-          "Verify failed autonomous work remains addressable after execution failure.";
-
-
-        await expect(
-          runtime.execute({
-
-            workId,
-
-            objective,
-
-            requester:
-              "COUNCIL",
-
-            checkpoint:
-              "MCK-BI-CANH-AUTONOMY-001.4",
-
-            question:
-              "Does failed autonomous work remain addressable?",
-            securityContext:
-               createTestSecurityContext(),
-
-          }),
-        )
-          .rejects
-          .toThrow();
-
-
-        const lifecycle =
-          runtime.getLifecycle(
-            workId,
-          );
-
-
-        expect(lifecycle)
-          .not
-          .toBeNull();
-
-
-        expect(lifecycle!.workId)
-          .toBe(workId);
-
-
-        expect(lifecycle!.objective)
-          .toBe(objective);
-
-
-        expect(lifecycle!.status)
-          .toBe("FAILED");
-
-
-        expect(lifecycle!.failureReason)
-          .toBe(
-            "Autonomous evidence execution unavailable.",
-          );
-
-
-        expect(lifecycle!.completedAt)
-          .toBeUndefined();
-
-      },
-
-    );
-
-  },
-
-);
+    expect(lifecycle!.completedAt).toBeUndefined();
+  });
+});

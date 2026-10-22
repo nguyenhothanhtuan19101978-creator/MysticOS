@@ -1,73 +1,25 @@
-import type {
+import type { ConstitutionLearningGovernanceEvidence } from "../reflection/governance/ConstitutionLearningGovernanceEvidenceContract";
 
-    ConstitutionLearningGovernanceEvidence
-
-} from "../reflection/governance/ConstitutionLearningGovernanceEvidenceContract";
-
-
-import type {
-
-    ConstitutionEvolutionProposal
-
-} from "./ConstitutionEvolutionProposalContract";
-
-
+import type { ConstitutionEvolutionProposal } from "./ConstitutionEvolutionProposalContract";
 
 export class ConstitutionEvolutionProposalContextEngine {
+  create(
+    evidence: ConstitutionLearningGovernanceEvidence,
+  ): ConstitutionEvolutionProposal {
+    return {
+      constitutionId: evidence.entityId,
 
+      proposalId: `EVOLUTION-${Date.now()}`,
 
+      sourceLearning: evidence.summary,
 
-    create(
+      targetArea: evidence.patternType,
 
-        evidence:
+      status: "DRAFT",
 
-            ConstitutionLearningGovernanceEvidence
+      confidence: evidence.confidence,
 
-    ):
-
-        ConstitutionEvolutionProposal {
-
-
-
-        return {
-
-
-            constitutionId:
-
-                evidence.entityId,
-
-
-            proposalId:
-
-                `EVOLUTION-${Date.now()}`,
-
-
-            sourceLearning:
-
-                evidence.summary,
-
-
-            targetArea:
-
-                evidence.patternType,
-
-
-            status:
-
-                "DRAFT",
-
-
-            confidence:
-
-                evidence.confidence,
-
-
-            createdAt:
-
-                Date.now()
-
-        };
-
-    }
-
+      createdAt: Date.now(),
+    };
+  }
 }

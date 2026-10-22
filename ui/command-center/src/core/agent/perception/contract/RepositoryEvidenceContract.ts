@@ -1,57 +1,19 @@
-import type {
-    RepositorySnapshot
-} from "./RepositoryObservationContract";
+import type { RepositorySnapshot } from "./RepositoryObservationContract";
 
-
-
-export type RepositoryEvidenceLevel =
-
-    "INFO" |
-    "WARNING" |
-    "CRITICAL";
-
-
+export type RepositoryEvidenceLevel = "INFO" | "WARNING" | "CRITICAL";
 
 export interface RepositoryEvidenceContract {
+  evidenceId: string;
 
+  observationId: string;
 
-    evidenceId:
+  snapshot: RepositorySnapshot;
 
-        string;
+  level: RepositoryEvidenceLevel;
 
+  findings: string[];
 
+  confidence: number;
 
-    observationId:
-
-        string;
-
-
-
-    snapshot:
-
-        RepositorySnapshot;
-
-
-
-    level:
-
-        RepositoryEvidenceLevel;
-
-
-
-    findings:
-
-        string[];
-
-
-
-    confidence:
-
-        number;
-
-
-
-    createdAt:
-
-        number;
+  createdAt: number;
 }

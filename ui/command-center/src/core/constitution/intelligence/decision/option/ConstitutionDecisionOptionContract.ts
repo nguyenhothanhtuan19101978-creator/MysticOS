@@ -1,28 +1,11 @@
 export interface ConstitutionDecisionOption {
+  optionId: string;
 
+  description: string;
 
-    optionId:
+  expectedImpact: string;
 
-        string;
+  confidence: number;
 
-
-    description:
-
-        string;
-
-
-    expectedImpact:
-
-        string;
-
-
-    confidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

@@ -1,3 +1,3 @@
 export interface DecisionIntelligenceCommandContract {
-    execute(): unknown;
+  execute(): unknown;
 }

@@ -3,66 +3,43 @@ import type { AgentDomainLifecycleRegistry } from "./AgentDomainLifecycleRegistr
 import type { AgentDomainLifecycleSnapshot } from "./AgentDomainLifecycleSnapshot";
 
 export class AgentDomainLifecycleManager {
+  private readonly registry: AgentDomainLifecycleRegistry;
 
-    private readonly registry: AgentDomainLifecycleRegistry;
+  constructor(registry: AgentDomainLifecycleRegistry) {
+    this.registry = registry;
+  }
 
-    constructor(
-        registry: AgentDomainLifecycleRegistry,
-    ) {
-        this.registry = registry;
-    }
+  initialize(domainId: string, lifecycle: AgentDomainLifecycle): void {
+    lifecycle.initialize();
 
-    initialize(
-        domainId: string,
-        lifecycle: AgentDomainLifecycle,
-    ): void {
+    this.registry.register({
+      domainId,
+      state: "INITIALIZED",
+      timestamp: new Date().toISOString(),
+    });
+  }
 
-        lifecycle.initialize();
+  start(domainId: string, lifecycle: AgentDomainLifecycle): void {
+    lifecycle.start();
 
-        this.registry.register({
-            domainId,
-            state: "INITIALIZED",
-            timestamp: new Date().toISOString(),
-        });
+    this.registry.register({
+      domainId,
+      state: "STARTED",
+      timestamp: new Date().toISOString(),
+    });
+  }
 
-    }
+  stop(domainId: string, lifecycle: AgentDomainLifecycle): void {
+    lifecycle.stop();
 
-    start(
-        domainId: string,
-        lifecycle: AgentDomainLifecycle,
-    ): void {
+    this.registry.register({
+      domainId,
+      state: "STOPPED",
+      timestamp: new Date().toISOString(),
+    });
+  }
 
-        lifecycle.start();
-
-        this.registry.register({
-            domainId,
-            state: "STARTED",
-            timestamp: new Date().toISOString(),
-        });
-
-    }
-
-    stop(
-        domainId: string,
-        lifecycle: AgentDomainLifecycle,
-    ): void {
-
-        lifecycle.stop();
-
-        this.registry.register({
-            domainId,
-            state: "STOPPED",
-            timestamp: new Date().toISOString(),
-        });
-
-    }
-
-    latest(
-        domainId: string,
-    ): AgentDomainLifecycleSnapshot | undefined {
-
-        return this.registry.get(domainId);
-
-    }
-
+  latest(domainId: string): AgentDomainLifecycleSnapshot | undefined {
+    return this.registry.get(domainId);
+  }
 }

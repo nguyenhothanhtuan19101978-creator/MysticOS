@@ -1,12 +1,11 @@
 export interface AgentRuntimeBehaviorIntelligenceObservation {
+  readonly agentId: string;
 
-    readonly agentId: string;
+  readonly intelligenceStatus: string;
 
-    readonly intelligenceStatus: string;
+  readonly behaviorPattern: string;
 
-    readonly behaviorPattern: string;
+  readonly confidence: number;
 
-    readonly confidence: number;
-
-    readonly observedAt: string;
+  readonly observedAt: string;
 }

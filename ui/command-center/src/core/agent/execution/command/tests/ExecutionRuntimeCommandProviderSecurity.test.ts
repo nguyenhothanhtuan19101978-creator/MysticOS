@@ -1,671 +1,300 @@
-﻿import {
-    afterEach,
-    describe,
-    expect,
-    it,
-    vi,
-} from "vitest";
+﻿import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createSecurityContext } from "../../../../security/context/SecurityContext";
 
-import {
-    createSecurityContext,
-} from "../../../../security/context/SecurityContext";
+import { securityContextManager } from "../../../../security/context/SecurityContextManager";
 
+import { securityGovernanceDecisionService } from "../../../../security/governance/SecurityGovernanceDecisionService";
 
-import {
-    securityContextManager,
-} from "../../../../security/context/SecurityContextManager";
+import { ExecutionRuntimeCommandHandler } from "../ExecutionRuntimeCommandHandler";
 
+import { ExecutionRuntimeCommandProvider } from "../ExecutionRuntimeCommandProvider";
 
-import {
-    securityGovernanceDecisionService,
-} from "../../../../security/governance/SecurityGovernanceDecisionService";
+describe("MCK-SECURITY-FOUNDATION-001.17 Execution Runtime Command Security Boundary", () => {
+  afterEach(() => {
+    securityContextManager.clearContext();
 
+    vi.restoreAllMocks();
+  });
 
-import {
-    ExecutionRuntimeCommandHandler,
-} from "../ExecutionRuntimeCommandHandler";
+  const createContext = (capabilities: string[]) => {
+    const context = createSecurityContext({
+      id: "founder",
 
+      type: "FOUNDER",
 
-import {
-    ExecutionRuntimeCommandProvider,
-} from "../ExecutionRuntimeCommandProvider";
+      name: "Founder",
 
+      source: "test",
 
-describe(
-    "MCK-SECURITY-FOUNDATION-001.17 Execution Runtime Command Security Boundary",
-    () => {
+      verified: true,
 
-        afterEach(
-            () => {
+      createdAt: Date.now(),
+    });
 
-                securityContextManager.clearContext();
+    context.authentication.status = "AUTHENTICATED";
 
-                vi.restoreAllMocks();
+    context.authentication.provider = "ZALO";
 
-            }
-        );
+    context.authentication.authenticatedAt = Date.now();
 
+    context.session.status = "ACTIVE";
 
-        const createContext = (
-            capabilities:
-                string[]
-        ) => {
+    context.session.sessionId = "execution-test";
 
-            const context =
-                createSecurityContext({
+    context.session.createdAt = Date.now();
 
-                    id:
-                        "founder",
+    context.session.lastActiveAt = Date.now();
 
-                    type:
-                        "FOUNDER",
+    context.status = "VALID";
 
-                    name:
-                        "Founder",
+    context.authorization.capabilities =
+      capabilities as typeof context.authorization.capabilities;
 
-                    source:
-                        "test",
+    securityContextManager.setContext(context);
 
-                    verified:
-                        true,
+    return context;
+  };
 
-                    createdAt:
-                        Date.now(),
+  const createProvider = () => {
+    const handler = new ExecutionRuntimeCommandHandler();
 
-                });
+    return {
+      provider: new ExecutionRuntimeCommandProvider(handler),
 
+      handler,
+    };
+  };
 
-            context.authentication.status =
-                "AUTHENTICATED";
+  it("allows EXECUTE_RUNTIME_ACTION only with MACHINE_INTERVENTION and approved Founder governance", async () => {
+    createContext(["MACHINE_INTERVENTION"]);
 
-            context.authentication.provider =
-                "ZALO";
+    const { provider, handler } = createProvider();
 
-            context.authentication.authenticatedAt =
-                Date.now();
+    const execute = vi.spyOn(handler, "execute");
 
+    /*
+     * First attempt:
+     *
+     * Capability exists, but Founder governance
+     * has not yet approved the intervention.
+     */
+    const pending = await provider.execute({
+      commandId: "command-001",
 
-            context.session.status =
-                "ACTIVE";
+      type: "EXECUTE_RUNTIME_ACTION",
 
-            context.session.sessionId =
-                "execution-test";
+      source: "security-boundary-test",
 
-            context.session.createdAt =
-                Date.now();
+      correlationId: "correlation-001",
+    });
 
-            context.session.lastActiveAt =
-                Date.now();
+    expect(pending.accepted).toBe(false);
 
+    expect(pending.status).toBe("BLOCKED");
 
-            context.status =
-                "VALID";
+    expect(pending.error?.code).toBe("SECURITY_ENFORCEMENT_DENIED");
 
+    expect(pending.error?.governanceDecisionId).toBeDefined();
 
-            context.authorization.capabilities =
-                capabilities as typeof context.authorization.capabilities;
+    expect(execute).not.toHaveBeenCalled();
 
+    /*
+     * Founder governance approval.
+     */
+    const governanceDecisionId = pending.error?.governanceDecisionId;
 
-            securityContextManager.setContext(
-                context
-            );
+    const approved = securityGovernanceDecisionService.approveDecision(
+      governanceDecisionId!,
+    );
 
+    expect(approved).not.toBeNull();
 
-            return context;
+    expect(approved?.status).toBe("APPROVED");
 
-        };
+    /*
+     * Second attempt:
+     *
+     * The caller supplies only the governance
+     * reference. SecurityEnforcementChain verifies
+     * the actual decision.
+     */
+    const result = await provider.execute({
+      commandId: "command-001",
 
+      type: "EXECUTE_RUNTIME_ACTION",
 
-        const createProvider = () => {
+      source: "security-boundary-test",
 
-            const handler =
-                new ExecutionRuntimeCommandHandler();
+      correlationId: "correlation-001",
 
+      governanceDecisionId: governanceDecisionId,
+    });
 
-            return {
+    expect(result.accepted).toBe(true);
 
-                provider:
-                    new ExecutionRuntimeCommandProvider(
-                        handler
-                    ),
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
 
-                handler,
+  it("blocks EXECUTE_RUNTIME_ACTION without MACHINE_INTERVENTION", async () => {
+    createContext(["MEMORY_READ"]);
 
-            };
+    const { provider, handler } = createProvider();
 
-        };
+    const execute = vi.spyOn(handler, "execute");
 
+    const result = await provider.execute({
+      commandId: "command-002",
 
-        it(
-            "allows EXECUTE_RUNTIME_ACTION only with MACHINE_INTERVENTION and approved Founder governance",
-            async () => {
+      type: "EXECUTE_RUNTIME_ACTION",
 
-                createContext([
-                    "MACHINE_INTERVENTION"
-                ]);
+      source: "security-boundary-test",
 
+      correlationId: "correlation-002",
+    });
 
-                const {
-                    provider,
-                    handler
-                } =
-                    createProvider();
+    expect(result.accepted).toBe(false);
 
+    expect(result.status).toBe("BLOCKED");
 
-                const execute =
-                    vi.spyOn(
-                        handler,
-                        "execute"
-                    );
+    expect(result.error?.code).toBe("SECURITY_ENFORCEMENT_DENIED");
 
+    expect(execute).not.toHaveBeenCalled();
+  });
 
-                /*
-                 * First attempt:
-                 *
-                 * Capability exists, but Founder governance
-                 * has not yet approved the intervention.
-                 */
-                const pending =
-                    await provider.execute({
+  it("allows INSPECT_RUNTIME_STATE with MEMORY_READ", async () => {
+    createContext(["MEMORY_READ"]);
 
-                        commandId:
-                            "command-001",
+    const { provider, handler } = createProvider();
 
-                        type:
-                            "EXECUTE_RUNTIME_ACTION",
+    const execute = vi.spyOn(handler, "execute");
 
-                        source:
-                            "security-boundary-test",
+    const result = await provider.execute({
+      commandId: "command-003",
 
-                        correlationId:
-                            "correlation-001",
+      type: "INSPECT_RUNTIME_STATE",
 
-                    });
+      source: "security-boundary-test",
 
+      correlationId: "correlation-003",
+    });
 
-                expect(
-                    pending.accepted
-                ).toBe(false);
+    expect(result.accepted).toBe(true);
 
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
 
-                expect(
-                    pending.status
-                ).toBe("BLOCKED");
+  it("allows QUERY_RUNTIME_EVIDENCE with EVIDENCE_READ", async () => {
+    createContext(["EVIDENCE_READ"]);
 
+    const { provider, handler } = createProvider();
 
-                expect(
-                    pending.error?.code
-                ).toBe(
-                    "SECURITY_ENFORCEMENT_DENIED"
-                );
+    const execute = vi.spyOn(handler, "execute");
 
+    const result = await provider.execute({
+      commandId: "command-004",
 
-                expect(
-                    pending.error?.governanceDecisionId
-                ).toBeDefined();
+      type: "QUERY_RUNTIME_EVIDENCE",
 
+      source: "security-boundary-test",
 
-                expect(
-                    execute
-                ).not.toHaveBeenCalled();
+      correlationId: "correlation-004",
+    });
 
+    expect(result.accepted).toBe(true);
 
-                /*
-                 * Founder governance approval.
-                 */
-                const governanceDecisionId =
-                    pending.error?.governanceDecisionId;
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
 
+  it("blocks an invalid security context before handler acceptance", async () => {
+    const context = createContext(["MACHINE_INTERVENTION"]);
 
-                const approved =
-                    securityGovernanceDecisionService
-                        .approveDecision(
-                            governanceDecisionId!
-                        );
+    context.status = "INVALID";
 
+    const { provider, handler } = createProvider();
 
-                expect(
-                    approved
-                ).not.toBeNull();
+    const execute = vi.spyOn(handler, "execute");
 
+    const result = await provider.execute({
+      commandId: "command-005",
 
-                expect(
-                    approved?.status
-                ).toBe(
-                    "APPROVED"
-                );
+      type: "EXECUTE_RUNTIME_ACTION",
 
+      source: "security-boundary-test",
 
-                /*
-                 * Second attempt:
-                 *
-                 * The caller supplies only the governance
-                 * reference. SecurityEnforcementChain verifies
-                 * the actual decision.
-                 */
-                const result =
-                    await provider.execute({
+      correlationId: "correlation-005",
+    });
 
-                        commandId:
-                            "command-001",
+    expect(result.accepted).toBe(false);
 
-                        type:
-                            "EXECUTE_RUNTIME_ACTION",
+    expect(result.status).toBe("BLOCKED");
 
-                        source:
-                            "security-boundary-test",
+    expect(execute).not.toHaveBeenCalled();
+  });
 
-                        correlationId:
-                            "correlation-001",
+  it("blocks a revoked security context before handler acceptance", async () => {
+    const context = createContext(["MACHINE_INTERVENTION"]);
 
-                        governanceDecisionId:
-                            governanceDecisionId,
+    context.status = "REVOKED";
 
-                    });
+    const { provider, handler } = createProvider();
 
+    const execute = vi.spyOn(handler, "execute");
 
-                expect(
-                    result.accepted
-                ).toBe(true);
+    const result = await provider.execute({
+      commandId: "command-006",
 
+      type: "EXECUTE_RUNTIME_ACTION",
 
-                expect(
-                    execute
-                ).toHaveBeenCalledTimes(1);
+      source: "security-boundary-test",
 
-            }
-        );
+      correlationId: "correlation-006",
+    });
 
+    expect(result.accepted).toBe(false);
 
-        it(
-            "blocks EXECUTE_RUNTIME_ACTION without MACHINE_INTERVENTION",
-            async () => {
+    expect(result.status).toBe("BLOCKED");
 
-                createContext([
-                    "MEMORY_READ"
-                ]);
+    expect(execute).not.toHaveBeenCalled();
+  });
 
+  it("does not authorize from a caller supplied identity", async () => {
+    createContext(["MEMORY_READ"]);
 
-                const {
-                    provider,
-                    handler
-                } =
-                    createProvider();
+    const { provider, handler } = createProvider();
 
+    const execute = vi.spyOn(handler, "execute");
 
-                const execute =
-                    vi.spyOn(
-                        handler,
-                        "execute"
-                    );
+    /*
+     * Deliberately inject identity-looking data into
+     * payload. The Provider MUST NOT use it as identity.
+     */
+    const result = await provider.execute({
+      commandId: "command-007",
 
+      type: "EXECUTE_RUNTIME_ACTION",
 
-                const result =
-                    await provider.execute({
+      source: "security-boundary-test",
 
-                        commandId:
-                            "command-002",
+      correlationId: "correlation-007",
 
-                        type:
-                            "EXECUTE_RUNTIME_ACTION",
+      payload: {
+        identity: {
+          id: "founder",
 
-                        source:
-                            "security-boundary-test",
+          type: "FOUNDER",
+        },
 
-                        correlationId:
-                            "correlation-002",
+        capabilities: ["MACHINE_INTERVENTION"],
+      },
+    });
 
-                    });
+    expect(result.accepted).toBe(false);
 
+    expect(result.status).toBe("BLOCKED");
 
-                expect(
-                    result.accepted
-                ).toBe(false);
+    expect(result.error?.code).toBe("SECURITY_ENFORCEMENT_DENIED");
 
-
-                expect(
-                    result.status
-                ).toBe("BLOCKED");
-
-
-                expect(
-                    result.error?.code
-                ).toBe(
-                    "SECURITY_ENFORCEMENT_DENIED"
-                );
-
-
-                expect(
-                    execute
-                ).not.toHaveBeenCalled();
-
-            }
-        );
-
-
-        it(
-            "allows INSPECT_RUNTIME_STATE with MEMORY_READ",
-            async () => {
-
-                createContext([
-                    "MEMORY_READ"
-                ]);
-
-
-                const {
-                    provider,
-                    handler
-                } =
-                    createProvider();
-
-
-                const execute =
-                    vi.spyOn(
-                        handler,
-                        "execute"
-                    );
-
-
-                const result =
-                    await provider.execute({
-
-                        commandId:
-                            "command-003",
-
-                        type:
-                            "INSPECT_RUNTIME_STATE",
-
-                        source:
-                            "security-boundary-test",
-
-                        correlationId:
-                            "correlation-003",
-
-                    });
-
-
-                expect(
-                    result.accepted
-                ).toBe(true);
-
-
-                expect(
-                    execute
-                ).toHaveBeenCalledTimes(1);
-
-            }
-        );
-
-
-        it(
-            "allows QUERY_RUNTIME_EVIDENCE with EVIDENCE_READ",
-            async () => {
-
-                createContext([
-                    "EVIDENCE_READ"
-                ]);
-
-
-                const {
-                    provider,
-                    handler
-                } =
-                    createProvider();
-
-
-                const execute =
-                    vi.spyOn(
-                        handler,
-                        "execute"
-                    );
-
-
-                const result =
-                    await provider.execute({
-
-                        commandId:
-                            "command-004",
-
-                        type:
-                            "QUERY_RUNTIME_EVIDENCE",
-
-                        source:
-                            "security-boundary-test",
-
-                        correlationId:
-                            "correlation-004",
-
-                    });
-
-
-                expect(
-                    result.accepted
-                ).toBe(true);
-
-
-                expect(
-                    execute
-                ).toHaveBeenCalledTimes(1);
-
-            }
-        );
-
-
-        it(
-            "blocks an invalid security context before handler acceptance",
-            async () => {
-
-                const context =
-                    createContext([
-                        "MACHINE_INTERVENTION"
-                    ]);
-
-
-                context.status =
-                    "INVALID";
-
-
-                const {
-                    provider,
-                    handler
-                } =
-                    createProvider();
-
-
-                const execute =
-                    vi.spyOn(
-                        handler,
-                        "execute"
-                    );
-
-
-                const result =
-                    await provider.execute({
-
-                        commandId:
-                            "command-005",
-
-                        type:
-                            "EXECUTE_RUNTIME_ACTION",
-
-                        source:
-                            "security-boundary-test",
-
-                        correlationId:
-                            "correlation-005",
-
-                    });
-
-
-                expect(
-                    result.accepted
-                ).toBe(false);
-
-
-                expect(
-                    result.status
-                ).toBe("BLOCKED");
-
-
-                expect(
-                    execute
-                ).not.toHaveBeenCalled();
-
-            }
-        );
-
-
-        it(
-            "blocks a revoked security context before handler acceptance",
-            async () => {
-
-                const context =
-                    createContext([
-                        "MACHINE_INTERVENTION"
-                    ]);
-
-
-                context.status =
-                    "REVOKED";
-
-
-                const {
-                    provider,
-                    handler
-                } =
-                    createProvider();
-
-
-                const execute =
-                    vi.spyOn(
-                        handler,
-                        "execute"
-                    );
-
-
-                const result =
-                    await provider.execute({
-
-                        commandId:
-                            "command-006",
-
-                        type:
-                            "EXECUTE_RUNTIME_ACTION",
-
-                        source:
-                            "security-boundary-test",
-
-                        correlationId:
-                            "correlation-006",
-
-                    });
-
-
-                expect(
-                    result.accepted
-                ).toBe(false);
-
-
-                expect(
-                    result.status
-                ).toBe("BLOCKED");
-
-
-                expect(
-                    execute
-                ).not.toHaveBeenCalled();
-
-            }
-        );
-
-
-        it(
-            "does not authorize from a caller supplied identity",
-            async () => {
-
-                createContext([
-                    "MEMORY_READ"
-                ]);
-
-
-                const {
-                    provider,
-                    handler
-                } =
-                    createProvider();
-
-
-                const execute =
-                    vi.spyOn(
-                        handler,
-                        "execute"
-                    );
-
-
-                /*
-                 * Deliberately inject identity-looking data into
-                 * payload. The Provider MUST NOT use it as identity.
-                 */
-                const result =
-                    await provider.execute({
-
-                        commandId:
-                            "command-007",
-
-                        type:
-                            "EXECUTE_RUNTIME_ACTION",
-
-                        source:
-                            "security-boundary-test",
-
-                        correlationId:
-                            "correlation-007",
-
-                        payload: {
-
-                            identity: {
-
-                                id:
-                                    "founder",
-
-                                type:
-                                    "FOUNDER",
-
-                            },
-
-                            capabilities: [
-                                "MACHINE_INTERVENTION"
-                            ],
-
-                        },
-
-                    });
-
-
-                expect(
-                    result.accepted
-                ).toBe(false);
-
-
-                expect(
-                    result.status
-                ).toBe("BLOCKED");
-
-
-                expect(
-                    result.error?.code
-                ).toBe(
-                    "SECURITY_ENFORCEMENT_DENIED"
-                );
-
-
-                expect(
-                    execute
-                ).not.toHaveBeenCalled();
-
-            }
-        );
-
-    }
-);
+    expect(execute).not.toHaveBeenCalled();
+  });
+});

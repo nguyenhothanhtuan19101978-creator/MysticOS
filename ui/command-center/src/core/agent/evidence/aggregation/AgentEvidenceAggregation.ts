@@ -14,40 +14,26 @@
  * - mutation logic
  */
 
-
-import type {
-    AgentEvidenceContract
-} from "../AgentEvidenceContract";
-
-
+import type { AgentEvidenceContract } from "../AgentEvidenceContract";
 
 export interface AgentEvidenceAggregation {
+  /**
+   * Unified evidence source
+   */
+  readonly evidence: AgentEvidenceContract;
 
+  /**
+   * Aggregation identifier
+   */
+  readonly id: string;
 
-    /**
-     * Unified evidence source
-     */
-    readonly evidence: AgentEvidenceContract;
+  /**
+   * Aggregation timestamp
+   */
+  readonly aggregatedAt: string;
 
-
-
-    /**
-     * Aggregation identifier
-     */
-    readonly id: string;
-
-
-
-    /**
-     * Aggregation timestamp
-     */
-    readonly aggregatedAt: string;
-
-
-
-    /**
-     * Aggregation contract version
-     */
-    readonly version: string;
-
+  /**
+   * Aggregation contract version
+   */
+  readonly version: string;
 }

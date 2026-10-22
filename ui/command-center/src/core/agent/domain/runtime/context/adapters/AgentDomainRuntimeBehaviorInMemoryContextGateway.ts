@@ -1,59 +1,24 @@
-import type {
+import type { AgentDomainRuntimeBehaviorContextContract } from "../AgentDomainRuntimeBehaviorContextContract";
+
+import type { AgentDomainRuntimeBehaviorContextGateway } from "../AgentDomainRuntimeBehaviorContextGateway";
+
+export class AgentDomainRuntimeBehaviorInMemoryContextGateway implements AgentDomainRuntimeBehaviorContextGateway {
+  private readonly contexts: Map<
+    string,
     AgentDomainRuntimeBehaviorContextContract
-}
-from "../AgentDomainRuntimeBehaviorContextContract";
+  >;
 
+  constructor() {
+    this.contexts = new Map();
+  }
 
-import type {
-    AgentDomainRuntimeBehaviorContextGateway
-}
-from "../AgentDomainRuntimeBehaviorContextGateway";
+  public publish(context: AgentDomainRuntimeBehaviorContextContract): void {
+    this.contexts.set(context.runtimeId, context);
+  }
 
-
-export class AgentDomainRuntimeBehaviorInMemoryContextGateway
-    implements AgentDomainRuntimeBehaviorContextGateway {
-
-
-    private readonly contexts:
-        Map<string, AgentDomainRuntimeBehaviorContextContract>;
-
-
-    constructor() {
-
-        this.contexts =
-            new Map();
-
-    }
-
-
-    public publish(
-        context:
-            AgentDomainRuntimeBehaviorContextContract,
-    ):
-        void {
-
-        this.contexts.set(
-            context.runtimeId,
-            context,
-        );
-
-    }
-
-
-
-    public latest(
-        runtimeId:
-            string,
-    ):
-        AgentDomainRuntimeBehaviorContextContract
-        | undefined {
-
-
-        return this.contexts.get(
-            runtimeId,
-        );
-
-    }
-
-
+  public latest(
+    runtimeId: string,
+  ): AgentDomainRuntimeBehaviorContextContract | undefined {
+    return this.contexts.get(runtimeId);
+  }
 }

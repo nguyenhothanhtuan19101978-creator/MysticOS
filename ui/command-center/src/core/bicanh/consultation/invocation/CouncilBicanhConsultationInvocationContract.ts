@@ -3,40 +3,24 @@ import type {
   BicanhConsultationResponse,
 } from "../BicanhConsultationContract";
 
-import type {
-  SecurityContext
-} from "../../../security/context/SecurityContextTypes";
-
+import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
 
 export interface CouncilBicanhConsultationInvocationRequest {
+  readonly requester: string;
 
-  readonly requester:
-    string;
+  readonly question: string;
 
-  readonly question:
-    string;
+  readonly kind: BicanhQuestionKind;
 
-  readonly kind:
-    BicanhQuestionKind;
+  readonly resource?: string;
 
-  readonly resource?:
-    string;
-
-  readonly securityContext:
-    SecurityContext;
-
+  readonly securityContext: SecurityContext;
 }
 
-
 export interface CouncilBicanhConsultationInvocationResponse {
+  readonly invoked: boolean;
 
-  readonly invoked:
-    boolean;
+  readonly requester: string;
 
-  readonly requester:
-    string;
-
-  readonly consultation:
-    BicanhConsultationResponse;
-
+  readonly consultation: BicanhConsultationResponse;
 }

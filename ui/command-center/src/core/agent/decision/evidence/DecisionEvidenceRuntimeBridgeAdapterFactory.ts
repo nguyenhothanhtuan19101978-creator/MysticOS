@@ -2,9 +2,7 @@ import { DefaultDecisionRuntimeConsumer } from "./runtime/DefaultDecisionRuntime
 import type { DecisionRuntimeConsumerAdapter } from "./runtime/DecisionRuntimeConsumerAdapter";
 
 export class DecisionEvidenceRuntimeBridgeAdapterFactory {
-
   static createConsumer(): DecisionRuntimeConsumerAdapter {
     return new DefaultDecisionRuntimeConsumer();
   }
-
 }

@@ -1,144 +1,48 @@
-import type {
+import type { MemoryCommandContract } from "./MemoryCommandContract";
 
-    MemoryCommandContract
+import { ExperienceMemoryStore } from "../ExperienceMemoryStore";
 
-} from "./MemoryCommandContract";
-
-
-import {
-
-    ExperienceMemoryStore
-
-} from "../ExperienceMemoryStore";
-
-
-import {
-
-    DecisionMemoryAdapter
-
-} from "../decision/DecisionMemoryAdapter";
-
-
+import { DecisionMemoryAdapter } from "../decision/DecisionMemoryAdapter";
 
 export class MemoryCommandHandler {
+  private readonly store: ExperienceMemoryStore;
 
+  private readonly decisionMemory: DecisionMemoryAdapter;
 
+  constructor(
+    store?: ExperienceMemoryStore,
 
-    private readonly store:
+    decisionMemory?: DecisionMemoryAdapter,
+  ) {
+    this.store = store ?? new ExperienceMemoryStore();
 
-        ExperienceMemoryStore;
+    this.decisionMemory = decisionMemory ?? new DecisionMemoryAdapter();
+  }
 
+  execute(command: MemoryCommandContract): unknown {
+    switch (command.type) {
+      case "STATUS":
+        return {
+          experienceCount: this.store.count(),
 
+          status: "ACTIVE",
+        };
 
-    private readonly decisionMemory:
+      case "HISTORY":
+        return this.store.getLatest(command.limit ?? 10);
 
-        DecisionMemoryAdapter;
+      case "PATTERNS":
+        return {
+          message: "Pattern query ready",
 
+          timestamp: Date.now(),
+        };
 
+      case "INSIGHTS":
+        return this.decisionMemory.getDecisions();
 
-    constructor(
-
-        store?:
-
-            ExperienceMemoryStore,
-
-
-        decisionMemory?:
-
-            DecisionMemoryAdapter
-
-    ) {
-
-
-        this.store =
-
-            store ??
-
-            new ExperienceMemoryStore();
-
-
-
-        this.decisionMemory =
-
-            decisionMemory ??
-
-            new DecisionMemoryAdapter();
-
+      default:
+        return null;
     }
-
-
-
-    execute(
-
-        command:
-
-            MemoryCommandContract
-
-    ): unknown {
-
-
-
-        switch(command.type) {
-
-
-            case "STATUS":
-
-                return {
-
-
-                    experienceCount:
-
-                        this.store.count(),
-
-
-                    status:
-
-                        "ACTIVE"
-
-                };
-
-
-
-            case "HISTORY":
-
-                return this.store.getLatest(
-
-                    command.limit ?? 10
-
-                );
-
-
-
-            case "PATTERNS":
-
-                return {
-
-
-                    message:
-
-                        "Pattern query ready",
-
-
-                    timestamp:
-
-                        Date.now()
-
-                };
-
-
-
-            case "INSIGHTS":
-
-                return this.decisionMemory.getDecisions();
-
-
-
-            default:
-
-                return null;
-
-        }
-
-    }
-
+  }
 }

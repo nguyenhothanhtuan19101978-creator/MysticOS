@@ -1,9 +1,7 @@
 export interface OptionScore {
+  option: string;
 
-  option:string;
+  score: number;
 
-  score:number;
-
-  reason:string;
-
+  reason: string;
 }

@@ -1,119 +1,43 @@
 // src/core/cognitive/CognitiveCoordinator.ts
 
+import { cognitiveCycle } from "./CognitiveCycle";
 
-import {
-
-    cognitiveCycle
-
-}
-
-from "./CognitiveCycle";
-
-
-
-import type {
-
-    CognitiveState
-
-}
-
-from "./CognitiveState";
-
-
-
-
+import type { CognitiveState } from "./CognitiveState";
 
 export class CognitiveCoordinator {
+  private state: CognitiveState = {
+    active: false,
 
+    cycles: 0,
 
+    lastCycle: 0,
 
-    private state:CognitiveState = {
+    status: "INITIALIZED",
+  };
 
+  activate() {
+    cognitiveCycle.start();
 
-        active:false,
+    this.state.active = true;
 
+    this.state.status = "RUNNING";
 
-        cycles:0,
+    this.state.cycles++;
 
+    this.state.lastCycle = Date.now();
+  }
 
-        lastCycle:0,
+  deactivate() {
+    cognitiveCycle.stop();
 
+    this.state.active = false;
 
-        status:"INITIALIZED"
+    this.state.status = "STOPPED";
+  }
 
-
-    };
-
-
-
-
-
-    activate(){
-
-
-        cognitiveCycle.start();
-
-
-
-        this.state.active = true;
-
-
-        this.state.status =
-
-        "RUNNING";
-
-
-        this.state.cycles++;
-
-
-        this.state.lastCycle =
-
-        Date.now();
-
-
-    }
-
-
-
-
-
-    deactivate(){
-
-
-        cognitiveCycle.stop();
-
-
-
-        this.state.active = false;
-
-
-        this.state.status =
-
-        "STOPPED";
-
-
-    }
-
-
-
-
-
-    getState(){
-
-
-        return this.state;
-
-
-    }
-
-
-
+  getState() {
+    return this.state;
+  }
 }
 
-
-
-
-
-export const cognitiveCoordinator =
-
-new CognitiveCoordinator();
+export const cognitiveCoordinator = new CognitiveCoordinator();

@@ -1,20 +1,19 @@
 export interface WorkspaceRecommendationFeedbackContract {
+  feedbackId: string;
 
-    feedbackId: string;
+  recommendationId: string;
 
-    recommendationId: string;
+  surfaceId: string;
 
-    surfaceId: string;
+  feedbackType: string;
 
-    feedbackType: string;
+  observation: string;
 
-    observation: string;
+  confidence: number;
 
-    confidence: number;
+  runtimeState: string;
 
-    runtimeState: string;
+  learningSignal: string;
 
-    learningSignal: string;
-
-    observationRecorded: boolean;
+  observationRecorded: boolean;
 }

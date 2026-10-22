@@ -1,30 +1,15 @@
-import type {
-    DecisionIntelligenceCommandObservationDashboardProvider
-} from "./DecisionIntelligenceCommandObservationDashboardProvider";
+import type { DecisionIntelligenceCommandObservationDashboardProvider } from "./DecisionIntelligenceCommandObservationDashboardProvider";
 
-import {
-    DecisionIntelligenceCommandObservationDashboardProviderImpl
-} from "./DecisionIntelligenceCommandObservationDashboardProviderImpl";
+import { DecisionIntelligenceCommandObservationDashboardProviderImpl } from "./DecisionIntelligenceCommandObservationDashboardProviderImpl";
 
-import type {
-    DecisionIntelligenceCommandObservationDashboardService
-} from "./DecisionIntelligenceCommandObservationDashboardService";
-
+import type { DecisionIntelligenceCommandObservationDashboardService } from "./DecisionIntelligenceCommandObservationDashboardService";
 
 export class DecisionIntelligenceCommandObservationDashboardProviderFactory {
-
-
-    static create(
-        service:
-            DecisionIntelligenceCommandObservationDashboardService
-    ):
-        DecisionIntelligenceCommandObservationDashboardProvider {
-
-        return new DecisionIntelligenceCommandObservationDashboardProviderImpl(
-            service
-        );
-
-    }
-
-
+  static create(
+    service: DecisionIntelligenceCommandObservationDashboardService,
+  ): DecisionIntelligenceCommandObservationDashboardProvider {
+    return new DecisionIntelligenceCommandObservationDashboardProviderImpl(
+      service,
+    );
+  }
 }

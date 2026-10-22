@@ -13,34 +13,20 @@
  * - persistence logic
  */
 
+import type { AgentExecutionDecisionIntelligenceAuditSnapshot } from "../../AgentExecutionDecisionIntelligenceAuditSnapshot";
 
-import type {
-    AgentExecutionDecisionIntelligenceAuditSnapshot
-} from "../../AgentExecutionDecisionIntelligenceAuditSnapshot";
-
-
-import type {
-    AgentExecutionDecisionIntelligenceAuditIntegrationContract
-} from "../AgentExecutionDecisionIntelligenceAuditIntegrationContract";
-
-
+import type { AgentExecutionDecisionIntelligenceAuditIntegrationContract } from "../AgentExecutionDecisionIntelligenceAuditIntegrationContract";
 
 export class AgentExecutionDecisionIntelligenceAuditIntegrationFactory {
+  static create(
+    snapshot: AgentExecutionDecisionIntelligenceAuditSnapshot,
+  ): AgentExecutionDecisionIntelligenceAuditIntegrationContract {
+    return {
+      snapshot,
 
+      version: "1.0",
 
-    static create(
-        snapshot: AgentExecutionDecisionIntelligenceAuditSnapshot
-    ): AgentExecutionDecisionIntelligenceAuditIntegrationContract {
-
-
-        return {
-
-            snapshot,
-
-            version: "1.0",
-
-            createdAt: new Date().toISOString()
-
-        };
-    }
+      createdAt: new Date().toISOString(),
+    };
+  }
 }

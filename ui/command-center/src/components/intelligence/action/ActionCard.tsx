@@ -1,150 +1,47 @@
 // src/components/intelligence/action/ActionCard.tsx
 
-
 export interface AutonomousAction {
+  id: string;
 
+  action: string;
 
-    id:string;
+  target: string;
 
+  result: string;
 
-    action:string;
+  status: "pending" | "running" | "completed" | "failed";
 
-
-    target:string;
-
-
-    result:string;
-
-
-    status:
-        | "pending"
-        | "running"
-        | "completed"
-        | "failed";
-
-
-    timestamp:number;
-
-
+  timestamp: number;
 }
-
-
-
-
-
-
 
 interface Props {
-
-
-    action:AutonomousAction;
-
-
+  action: AutonomousAction;
 }
 
+export function ActionCard({ action }: Props) {
+  return (
+    <article
+      style={{
+        border: "1px solid #555",
 
+        padding: "12px",
 
+        marginBottom: "10px",
 
+        borderRadius: "10px",
 
+        background: "#101010",
 
+        color: "#fff",
+      }}
+    >
+      <h3>⚙️ {action.action}</h3>
 
-export function ActionCard(
+      <p>Target: {action.target}</p>
 
-    {
-        action
-    }:Props
+      <p>Result: {action.result}</p>
 
-){
-
-
-    return (
-
-
-        <article
-
-
-            style={{
-
-
-                border:
-                "1px solid #555",
-
-
-                padding:
-                "12px",
-
-
-                marginBottom:
-                "10px",
-
-
-                borderRadius:
-                "10px",
-
-
-                background:
-                "#101010",
-
-
-                color:
-                "#fff"
-
-
-            }}
-
-
-        >
-
-
-
-            <h3>
-
-                ⚙️ {action.action}
-
-            </h3>
-
-
-
-            <p>
-
-                Target:
-
-                {" "}
-
-                {action.target}
-
-            </p>
-
-
-
-            <p>
-
-                Result:
-
-                {" "}
-
-                {action.result}
-
-            </p>
-
-
-
-            <p>
-
-                Status:
-
-                {" "}
-
-                {action.status}
-
-            </p>
-
-
-
-        </article>
-
-
-    );
-
-
+      <p>Status: {action.status}</p>
+    </article>
+  );
 }

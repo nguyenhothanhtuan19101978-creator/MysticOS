@@ -1,62 +1,15 @@
-import type {
+import type { SelfDevelopmentCommandContract } from "./SelfDevelopmentCommandContract";
 
-    SelfDevelopmentCommandContract
-
-} from "./SelfDevelopmentCommandContract";
-
-
-import {
-
-    SelfDevelopmentCommandHandler
-
-} from "./SelfDevelopmentCommandHandler";
-
-
+import { SelfDevelopmentCommandHandler } from "./SelfDevelopmentCommandHandler";
 
 export class SelfDevelopmentCommandSurfaceAdapter {
+  private readonly handler: SelfDevelopmentCommandHandler;
 
+  constructor(handler?: SelfDevelopmentCommandHandler) {
+    this.handler = handler ?? new SelfDevelopmentCommandHandler();
+  }
 
-
-    private readonly handler:
-
-        SelfDevelopmentCommandHandler;
-
-
-
-    constructor(
-
-        handler?:
-
-            SelfDevelopmentCommandHandler
-
-    ) {
-
-
-        this.handler =
-
-            handler ??
-
-            new SelfDevelopmentCommandHandler();
-
-    }
-
-
-
-    dispatch(
-
-        command:
-
-            SelfDevelopmentCommandContract
-
-    ): unknown {
-
-
-        return this.handler.execute(
-
-            command
-
-        );
-
-    }
-
+  dispatch(command: SelfDevelopmentCommandContract): unknown {
+    return this.handler.execute(command);
+  }
 }

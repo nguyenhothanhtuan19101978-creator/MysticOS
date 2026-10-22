@@ -1,25 +1,11 @@
 export interface AutomationPlan {
+  id: string;
 
+  objective: string;
 
-    id:string;
+  steps: string[];
 
+  priority: number;
 
-
-    objective:string;
-
-
-
-    steps:string[];
-
-
-
-    priority:number;
-
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

@@ -13,148 +13,85 @@
  */
 
 import type {
-    ExecutionRuntimeCommandRequest,
-    ExecutionRuntimeCommandResult,
+  ExecutionRuntimeCommandRequest,
+  ExecutionRuntimeCommandResult,
 } from "./ExecutionRuntimeCommandContract";
 
+import { ExecutionRuntimeCommandHandler } from "./ExecutionRuntimeCommandHandler";
 
-import {
-    ExecutionRuntimeCommandHandler,
-} from "./ExecutionRuntimeCommandHandler";
+import { executionRuntimeCommandSecurityPolicy } from "./ExecutionRuntimeCommandSecurityPolicy";
 
+import { securityContextManager } from "../../../security/context/SecurityContextManager";
 
-import {
-    executionRuntimeCommandSecurityPolicy,
-} from "./ExecutionRuntimeCommandSecurityPolicy";
-
-
-import {
-    securityContextManager,
-} from "../../../security/context/SecurityContextManager";
-
-
-import {
-    securityEnforcementChain,
-} from "../../../security/enforcement/SecurityEnforcementChain";
-
+import { securityEnforcementChain } from "../../../security/enforcement/SecurityEnforcementChain";
 
 export interface ExecutionRuntimeCommandProviderContract {
-
-    execute(
-        request:
-            ExecutionRuntimeCommandRequest,
-    ):
-        Promise<ExecutionRuntimeCommandResult>;
-
+  execute(
+    request: ExecutionRuntimeCommandRequest,
+  ): Promise<ExecutionRuntimeCommandResult>;
 }
 
+export class ExecutionRuntimeCommandProvider implements ExecutionRuntimeCommandProviderContract {
+  private readonly handler: ExecutionRuntimeCommandHandler;
 
-export class ExecutionRuntimeCommandProvider
-    implements ExecutionRuntimeCommandProviderContract
-{
+  constructor(handler: ExecutionRuntimeCommandHandler) {
+    this.handler = handler;
+  }
 
-    private readonly handler:
-        ExecutionRuntimeCommandHandler;
+  async execute(
+    request: ExecutionRuntimeCommandRequest,
+  ): Promise<ExecutionRuntimeCommandResult> {
+    const requirement = executionRuntimeCommandSecurityPolicy.resolve(
+      request.type,
+    );
 
+    /*
+     * SECURITY BOUNDARY
+     *
+     * The caller cannot provide the authoritative identity.
+     *
+     * The only accepted SecurityContext is the active context
+     * held by SecurityContextManager.
+     */
+    const context = securityContextManager.getContext();
 
-    constructor(
-        handler:
-            ExecutionRuntimeCommandHandler,
-    ) {
+    const enforcement = securityEnforcementChain.enforce({
+      context,
 
-        this.handler =
-            handler;
+      capability: requirement.capability,
 
+      resource: requirement.resource,
+
+      /*
+       * This is only a governance reference.
+       *
+       * SecurityEnforcementChain verifies the actual
+       * decision and its APPROVED state.
+       */
+      governanceDecisionId: request.governanceDecisionId,
+    });
+
+    if (!enforcement.allowed) {
+      return {
+        commandId: request.commandId,
+
+        accepted: false,
+
+        status: "BLOCKED",
+
+        error: {
+          code: "SECURITY_ENFORCEMENT_DENIED",
+
+          message: enforcement.reason,
+
+          governanceDecisionId: enforcement.governanceDecisionId,
+        },
+      };
     }
 
-
-    async execute(
-        request:
-            ExecutionRuntimeCommandRequest,
-    ):
-        Promise<ExecutionRuntimeCommandResult> {
-
-        const requirement =
-            executionRuntimeCommandSecurityPolicy.resolve(
-                request.type,
-            );
-
-
-        /*
-         * SECURITY BOUNDARY
-         *
-         * The caller cannot provide the authoritative identity.
-         *
-         * The only accepted SecurityContext is the active context
-         * held by SecurityContextManager.
-         */
-        const context =
-            securityContextManager.getContext();
-
-
-        const enforcement =
-            securityEnforcementChain.enforce({
-
-                context,
-
-                capability:
-                    requirement.capability,
-
-                resource:
-                    requirement.resource,
-
-                /*
-                 * This is only a governance reference.
-                 *
-                 * SecurityEnforcementChain verifies the actual
-                 * decision and its APPROVED state.
-                 */
-                governanceDecisionId:
-                    request.governanceDecisionId,
-
-            });
-
-
-        if (
-            !enforcement.allowed
-        ) {
-
-            return {
-
-                commandId:
-                    request.commandId,
-
-                accepted:
-                    false,
-
-                status:
-                    "BLOCKED",
-
-                error: {
-
-                    code:
-                        "SECURITY_ENFORCEMENT_DENIED",
-
-                    message:
-                        enforcement.reason,
-
-                    governanceDecisionId:
-                        enforcement.governanceDecisionId,
-
-                },
-
-            };
-
-        }
-
-
-        /*
-         * Only an allowed command reaches the execution handler.
-         */
-        return this.handler.execute(
-            request,
-        );
-
-    }
-
+    /*
+     * Only an allowed command reaches the execution handler.
+     */
+    return this.handler.execute(request);
+  }
 }

@@ -13,35 +13,18 @@
  * - No decision making
  */
 
-import type {
-    SpatialAgentContextReasoningContract
-} from "../SpatialAgentContextReasoningContract";
-
+import type { SpatialAgentContextReasoningContract } from "../SpatialAgentContextReasoningContract";
 
 export class SpatialReasoningContextAdapter {
+  private readonly contexts: Map<string, SpatialAgentContextReasoningContract>;
 
+  constructor(contexts: Map<string, SpatialAgentContextReasoningContract>) {
+    this.contexts = contexts;
+  }
 
-    private readonly contexts:
-        Map<string, SpatialAgentContextReasoningContract>;
-
-
-    constructor(
-        contexts:
-            Map<string, SpatialAgentContextReasoningContract>
-    ) {
-
-        this.contexts = contexts;
-    }
-
-
-    resolveReasoningContext(
-        contextId: string
-    ):
-    SpatialAgentContextReasoningContract | undefined {
-
-        return this.contexts.get(
-            contextId
-        );
-    }
-
+  resolveReasoningContext(
+    contextId: string,
+  ): SpatialAgentContextReasoningContract | undefined {
+    return this.contexts.get(contextId);
+  }
 }

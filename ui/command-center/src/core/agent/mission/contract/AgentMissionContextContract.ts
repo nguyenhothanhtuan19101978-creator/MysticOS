@@ -1,31 +1,11 @@
 export interface AgentMissionContextContract {
+  missionId: string;
 
+  agentId: string;
 
-    missionId:
+  repository: string;
 
-        string;
+  target: string;
 
-
-
-    agentId:
-
-        string;
-
-
-
-    repository:
-
-        string;
-
-
-
-    target:
-
-        string;
-
-
-
-    timestamp:
-
-        number;
+  timestamp: number;
 }

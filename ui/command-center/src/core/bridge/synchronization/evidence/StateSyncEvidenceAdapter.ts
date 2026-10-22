@@ -3,55 +3,29 @@
  * State Sync Evidence Adapter
  */
 
-import type {
-    StateSyncResult
-} from "../StateSyncResult";
+import type { StateSyncResult } from "../StateSyncResult";
 
-
-import type {
-    StateSyncEvidenceContract
-} from "./StateSyncEvidenceContract";
-
+import type { StateSyncEvidenceContract } from "./StateSyncEvidenceContract";
 
 export class StateSyncEvidenceAdapter {
+  create(
+    result: StateSyncResult,
+    sourceWorld: string,
+  ): StateSyncEvidenceContract {
+    return {
+      evidenceId: crypto.randomUUID(),
 
+      syncId: result.syncId,
 
-    create(
-        result: StateSyncResult,
-        sourceWorld: string
-    ): StateSyncEvidenceContract {
+      sourceWorld,
 
+      targetWorlds: result.synchronizedWorlds,
 
-        return {
+      status: result.status,
 
-            evidenceId:
-                crypto.randomUUID(),
+      timestamp: result.timestamp,
 
-
-            syncId:
-                result.syncId,
-
-
-            sourceWorld,
-
-
-            targetWorlds:
-                result.synchronizedWorlds,
-
-
-            status:
-                result.status,
-
-
-            timestamp:
-                result.timestamp,
-
-
-            message:
-                result.message
-
-        };
-
-    }
-
+      message: result.message,
+    };
+  }
 }

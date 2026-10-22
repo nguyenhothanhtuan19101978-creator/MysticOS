@@ -15,56 +15,37 @@
  * - mutation logic
  */
 
-
 export type AgentPerceptionState =
-    | "RECEIVED"
-    | "OBSERVED"
-    | "AVAILABLE"
-    | "UNKNOWN";
-
-
+  "RECEIVED" | "OBSERVED" | "AVAILABLE" | "UNKNOWN";
 
 export interface AgentPerceptionContract {
+  /**
+   * Perception identifier
+   */
+  readonly id: string;
 
+  /**
+   * Perception state
+   */
+  readonly state: AgentPerceptionState;
 
-    /**
-     * Perception identifier
-     */
-    readonly id: string;
+  /**
+   * Signal source
+   */
+  readonly source: string;
 
+  /**
+   * Signal reference
+   */
+  readonly reference: string;
 
+  /**
+   * Observation timestamp
+   */
+  readonly observedAt: string;
 
-    /**
-     * Perception state
-     */
-    readonly state: AgentPerceptionState;
-
-
-
-    /**
-     * Signal source
-     */
-    readonly source: string;
-
-
-
-    /**
-     * Signal reference
-     */
-    readonly reference: string;
-
-
-
-    /**
-     * Observation timestamp
-     */
-    readonly observedAt: string;
-
-
-
-    /**
-     * Contract version
-     */
-    readonly version: string;
-
+  /**
+   * Contract version
+   */
+  readonly version: string;
 }

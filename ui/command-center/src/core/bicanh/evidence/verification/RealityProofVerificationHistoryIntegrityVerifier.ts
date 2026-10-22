@@ -4,9 +4,7 @@ import type {
   RealityProofVerificationHistoryIntegrityVerifier,
 } from "./RealityProofVerificationHistoryIntegrityContract.js";
 
-export class DefaultRealityProofVerificationHistoryIntegrityVerifier
-  implements RealityProofVerificationHistoryIntegrityVerifier
-{
+export class DefaultRealityProofVerificationHistoryIntegrityVerifier implements RealityProofVerificationHistoryIntegrityVerifier {
   verify(
     input: RealityProofVerificationHistoryIntegrityInput,
   ): RealityProofVerificationHistoryIntegrityResult {
@@ -14,23 +12,18 @@ export class DefaultRealityProofVerificationHistoryIntegrityVerifier
 
     const identities = history.map((entry) => entry.identity);
 
-    const identitiesUnique =
-      new Set(identities).size === identities.length;
+    const identitiesUnique = new Set(identities).size === identities.length;
 
     const orderingValid = history.every((entry, index) => {
       if (index === 0) {
         return true;
       }
 
-      return (
-        history[index - 1].verifiedAt <= entry.verifiedAt
-      );
+      return history[index - 1].verifiedAt <= entry.verifiedAt;
     });
 
     const verificationStatesConsistent = history.every(
-      (entry) =>
-        entry.state === "VERIFIED" ||
-        entry.state === "REJECTED",
+      (entry) => entry.state === "VERIFIED" || entry.state === "REJECTED",
     );
 
     const proofFingerprintsConsistent = history.every(

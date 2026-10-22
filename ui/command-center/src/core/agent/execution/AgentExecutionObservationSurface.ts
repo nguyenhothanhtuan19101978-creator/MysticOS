@@ -1,9 +1,7 @@
 import type { AgentExecutionObservation } from "./AgentExecutionObservation";
 
 export interface AgentExecutionObservationSurface {
-    latest():
-        AgentExecutionObservation | undefined;
+  latest(): AgentExecutionObservation | undefined;
 
-    history():
-        readonly AgentExecutionObservation[];
+  history(): readonly AgentExecutionObservation[];
 }

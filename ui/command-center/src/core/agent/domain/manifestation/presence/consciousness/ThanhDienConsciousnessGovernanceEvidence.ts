@@ -15,41 +15,33 @@
  */
 
 export interface ThanhDienConsciousnessGovernanceEvidence {
+  /**
+   * Identity reference.
+   */
+  readonly identityId: string;
 
-    /**
-     * Identity reference.
-     */
-    readonly identityId: string;
+  /**
+   * Evidence category.
+   */
+  readonly evidenceType: string;
 
+  /**
+   * Confidence level.
+   */
+  readonly confidence: number;
 
-    /**
-     * Evidence category.
-     */
-    readonly evidenceType: string;
+  /**
+   * Governance observation state.
+   */
+  readonly governanceState: string;
 
+  /**
+   * Evidence trace.
+   */
+  readonly evidenceReferences: readonly string[];
 
-    /**
-     * Confidence level.
-     */
-    readonly confidence: number;
-
-
-    /**
-     * Governance observation state.
-     */
-    readonly governanceState: string;
-
-
-    /**
-     * Evidence trace.
-     */
-    readonly evidenceReferences:
-        readonly string[];
-
-
-    /**
-     * Timestamp.
-     */
-    readonly createdAt: string;
-
+  /**
+   * Timestamp.
+   */
+  readonly createdAt: string;
 }

@@ -1,6 +1,4 @@
-import type {
-  ScreenshotCaptureProvider,
-} from "./ScreenshotEvidenceContract.js";
+import type { ScreenshotCaptureProvider } from "./ScreenshotEvidenceContract.js";
 
 export interface MysticEyesBrowserScreenshotTarget {
   screenshot(): Promise<{
@@ -9,9 +7,7 @@ export interface MysticEyesBrowserScreenshotTarget {
   }>;
 }
 
-export class MysticEyesScreenshotAdapter
-  implements ScreenshotCaptureProvider
-{
+export class MysticEyesScreenshotAdapter implements ScreenshotCaptureProvider {
   private readonly target: MysticEyesBrowserScreenshotTarget;
 
   constructor(target: MysticEyesBrowserScreenshotTarget) {

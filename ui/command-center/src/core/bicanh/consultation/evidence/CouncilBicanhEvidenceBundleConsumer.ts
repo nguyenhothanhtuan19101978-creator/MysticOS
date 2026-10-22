@@ -1,10 +1,7 @@
-import type {
-  CouncilBicanhEvidenceBundle,
-} from "../../../bicanh/evidence/bundle/CouncilBicanhEvidenceBundleContract";
+import type { CouncilBicanhEvidenceBundle } from "../../../bicanh/evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
 export interface CouncilBicanhEvidenceBundleReview {
-  readonly kind:
-    "COUNCIL_BICANH_EVIDENCE_BUNDLE_REVIEW";
+  readonly kind: "COUNCIL_BICANH_EVIDENCE_BUNDLE_REVIEW";
 
   readonly checkpoint: string;
 
@@ -27,33 +24,28 @@ export class CouncilBicanhEvidenceBundleConsumer {
   consume(
     bundle: CouncilBicanhEvidenceBundle,
   ): CouncilBicanhEvidenceBundleReview {
-    const contentAvailable =
-      bundle.content.available === true;
+    const contentAvailable = bundle.content.available === true;
 
     const runtimeAvailable =
-  bundle.runtime.rendering !== undefined &&
-  bundle.runtime.health !== undefined;
+      bundle.runtime.rendering !== undefined &&
+      bundle.runtime.health !== undefined;
 
-    const manifestComplete =
-      bundle.manifest.complete === true;
+    const manifestComplete = bundle.manifest.complete === true;
 
     const accepted =
       bundle.available === true &&
       contentAvailable &&
       runtimeAvailable &&
       manifestComplete;
-     
-    return {
-      kind:
-       "COUNCIL_BICANH_EVIDENCE_BUNDLE_REVIEW",
 
-      checkpoint:
-        bundle.checkpoint,
+    return {
+      kind: "COUNCIL_BICANH_EVIDENCE_BUNDLE_REVIEW",
+
+      checkpoint: bundle.checkpoint,
 
       accepted,
 
-      available:
-        bundle.available,
+      available: bundle.available,
 
       contentAvailable,
 
@@ -61,13 +53,11 @@ export class CouncilBicanhEvidenceBundleConsumer {
 
       manifestComplete,
 
-      reviewedAt:
-        new Date().toISOString(),
+      reviewedAt: new Date().toISOString(),
 
-      summary:
-        accepted
-          ? "Council received a complete evidence bundle from Bí Cảnh"
-          : "Council received an incomplete evidence bundle from Bí Cảnh",
+      summary: accepted
+        ? "Council received a complete evidence bundle from Bí Cảnh"
+        : "Council received an incomplete evidence bundle from Bí Cảnh",
     };
   }
 }

@@ -1,40 +1,15 @@
 export interface ConstitutionSemanticContextRequest {
+  entityId: string;
 
-
-    entityId:
-
-        string;
-
-
-    relatedMeanings:
-
-        string[];
-
-
+  relatedMeanings: string[];
 }
 
-
-
 export interface ConstitutionSemanticContextResult {
+  entityId: string;
 
+  understanding: string;
 
-    entityId:
+  semanticConfidence: number;
 
-        string;
-
-
-    understanding:
-
-        string;
-
-
-    semanticConfidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

@@ -1,19 +1,9 @@
 ﻿export interface BridgeContext {
+  correlationId: string;
 
-    correlationId:string;
+  sourceWorld: "LIVING" | "CONSTITUTION" | "MACHINE";
 
-    sourceWorld:
-        | "LIVING"
-        | "CONSTITUTION"
-        | "MACHINE";
+  targetWorld: "LIVING" | "CONSTITUTION" | "MACHINE";
 
-
-    targetWorld:
-        | "LIVING"
-        | "CONSTITUTION"
-        | "MACHINE";
-
-
-    createdAt:number;
-
+  createdAt: number;
 }

@@ -12,71 +12,38 @@
  * Governance controls.
  */
 
-
 export type FounderIntelligenceSurfaceHealth =
-    | "healthy"
-    | "warning"
-    | "critical";
-
+  "healthy" | "warning" | "critical";
 
 export type FounderIntelligenceSurfaceAvailability =
-    | "available"
-    | "degraded"
-    | "unavailable";
-
-
+  "available" | "degraded" | "unavailable";
 
 export interface FounderIntelligenceSurfaceEvidenceSummary {
+  count: number;
 
-    count: number;
-
-    latestSource: string;
-
+  latestSource: string;
 }
-
-
 
 export interface FounderIntelligenceSurfaceGovernanceObservation {
+  state: string;
 
-    state: string;
+  observation: string;
 
-    observation: string;
-
-    confidence: number;
-
+  confidence: number;
 }
 
-
-
 export interface FounderIntelligenceSurfaceState {
+  surface: "founder-intelligence";
 
+  availability: FounderIntelligenceSurfaceAvailability;
 
-    surface:
+  health: FounderIntelligenceSurfaceHealth;
 
-        "founder-intelligence";
+  confidence: number;
 
+  observation: string;
 
-    availability:
-        FounderIntelligenceSurfaceAvailability;
+  evidence: FounderIntelligenceSurfaceEvidenceSummary;
 
-
-    health:
-        FounderIntelligenceSurfaceHealth;
-
-
-    confidence:
-        number;
-
-
-    observation:
-        string;
-
-
-    evidence:
-        FounderIntelligenceSurfaceEvidenceSummary;
-
-
-    governance:
-        FounderIntelligenceSurfaceGovernanceObservation;
-
+  governance: FounderIntelligenceSurfaceGovernanceObservation;
 }

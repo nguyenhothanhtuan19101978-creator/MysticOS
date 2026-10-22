@@ -2,85 +2,47 @@ import type { PlanningStrategyContract } from "../contract/PlanningStrategyContr
 import type { PlanningEvidenceContract } from "../contract/PlanningEvidenceContract";
 
 import type {
-    PlanningGovernanceContract,
-    PlanningGovernanceResult
-}
-from "./PlanningGovernanceContract";
+  PlanningGovernanceContract,
+  PlanningGovernanceResult,
+} from "./PlanningGovernanceContract";
 
+export class PlanningGovernanceGate implements PlanningGovernanceContract {
+  private state: "READY" | "APPROVED" | "REJECTED" = "READY";
 
-export class PlanningGovernanceGate
-    implements PlanningGovernanceContract {
+  validatePlan(
+    strategy: PlanningStrategyContract,
+    evidence: PlanningEvidenceContract,
+  ): PlanningGovernanceResult {
+    const confidence = Math.min(strategy.confidence, evidence.confidence);
 
+    if (confidence >= 0.7 && strategy.steps.length > 0) {
+      this.state = "APPROVED";
 
-    private state:
-        "READY" |
-        "APPROVED" |
-        "REJECTED" = "READY";
+      return {
+        approved: true,
 
+        confidence,
 
+        reason: "Planning strategy satisfies governance requirements",
 
-    validatePlan(
-        strategy: PlanningStrategyContract,
-        evidence: PlanningEvidenceContract
-    ): PlanningGovernanceResult {
-
-
-        const confidence =
-            Math.min(
-                strategy.confidence,
-                evidence.confidence
-            );
-
-
-        if (
-            confidence >= 0.7 &&
-            strategy.steps.length > 0
-        ) {
-
-            this.state = "APPROVED";
-
-
-            return {
-
-                approved: true,
-
-                confidence,
-
-                reason:
-                    "Planning strategy satisfies governance requirements",
-
-                timestamp:
-                    Date.now()
-            };
-        }
-
-
-
-        this.state = "REJECTED";
-
-
-        return {
-
-            approved: false,
-
-            confidence,
-
-            reason:
-                "Planning confidence below governance threshold",
-
-            timestamp:
-                Date.now()
-        };
+        timestamp: Date.now(),
+      };
     }
 
+    this.state = "REJECTED";
 
+    return {
+      approved: false,
 
-    getGovernanceState():
+      confidence,
 
-        "READY" |
-        "APPROVED" |
-        "REJECTED" {
+      reason: "Planning confidence below governance threshold",
 
-        return this.state;
-    }
+      timestamp: Date.now(),
+    };
+  }
+
+  getGovernanceState(): "READY" | "APPROVED" | "REJECTED" {
+    return this.state;
+  }
 }

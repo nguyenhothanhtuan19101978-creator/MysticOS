@@ -2,7 +2,6 @@ export * from "./ThreeWorldBridge";
 
 export * from "./StatusBridge";
 
-
 // Contracts
 
 export * from "./contracts/BridgeContext";
@@ -27,7 +26,6 @@ export * from "./contracts/EvidenceFeedbackContract";
 
 export * from "./contracts/WorldStateContract";
 
-
 // Governance Bridge
 
 export * from "./governance/GovernanceBridge";
@@ -35,7 +33,6 @@ export * from "./governance/GovernanceBridge";
 export * from "./governance/GovernanceDecisionAdapter";
 
 export * from "./governance/GovernanceRequestAdapter";
-
 
 // Execution Bridge
 
@@ -45,7 +42,6 @@ export * from "./execution/ExecutionRequestAdapter";
 
 export * from "./execution/RuntimeCommandAdapter";
 
-
 // Evidence Bridge
 
 export * from "./evidence/EvidenceBridge";
@@ -53,7 +49,6 @@ export * from "./evidence/EvidenceBridge";
 export * from "./evidence/EvidenceCollector";
 
 export * from "./evidence/AwarenessFeedbackAdapter";
-
 
 // Orchestration Bridge
 

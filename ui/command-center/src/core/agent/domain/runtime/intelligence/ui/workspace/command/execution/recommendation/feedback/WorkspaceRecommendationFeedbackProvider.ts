@@ -1,59 +1,31 @@
-import type {
-    WorkspaceRecommendationFeedbackContract
-}
-from "./WorkspaceRecommendationFeedbackContract";
-
+import type { WorkspaceRecommendationFeedbackContract } from "./WorkspaceRecommendationFeedbackContract";
 
 export class WorkspaceRecommendationFeedbackProvider {
+  capture(
+    recommendationId: string,
+    surfaceId: string,
+    observation: string,
+    confidence: number,
+    feedbackType: string,
+  ): WorkspaceRecommendationFeedbackContract {
+    return {
+      feedbackId: "workspace-feedback-" + Date.now(),
 
+      recommendationId,
 
-    capture(
-        recommendationId: string,
-        surfaceId: string,
-        observation: string,
-        confidence: number,
-        feedbackType: string
-    ):
-        WorkspaceRecommendationFeedbackContract {
+      surfaceId,
 
+      feedbackType,
 
-        return {
+      observation,
 
+      confidence,
 
-            feedbackId:
-                "workspace-feedback-" +
-                Date.now(),
+      runtimeState: "observing",
 
+      learningSignal: "captured",
 
-            recommendationId,
-
-
-            surfaceId,
-
-
-            feedbackType,
-
-
-            observation,
-
-
-            confidence,
-
-
-            runtimeState:
-                "observing",
-
-
-            learningSignal:
-                "captured",
-
-
-            observationRecorded:
-                true
-
-        };
-
-    }
-
-
+      observationRecorded: true,
+    };
+  }
 }

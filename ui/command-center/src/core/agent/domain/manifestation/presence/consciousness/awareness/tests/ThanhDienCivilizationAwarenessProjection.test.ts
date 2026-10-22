@@ -1,106 +1,33 @@
-import {
-    describe,
-    expect,
-    it
-}
-from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { bindThanhDienCivilizationAwarenessSurface } from "../ThanhDienCivilizationAwarenessSurfaceAdapter";
 
-import {
-    bindThanhDienCivilizationAwarenessSurface
-}
-from "../ThanhDienCivilizationAwarenessSurfaceAdapter";
+describe("ThanhDien Civilization Awareness Projection", () => {
+  it("should project civilization awareness surface", () => {
+    const result = bindThanhDienCivilizationAwarenessSurface({
+      identityId: "thanh-dien",
 
+      awarenessDomain: "civilization-awareness",
 
-describe(
-"ThanhDien Civilization Awareness Projection",
-()=>{
+      collectiveIntelligenceLevel: 0.95,
 
+      awarenessSignals: ["collective-memory", "intelligence-resonance"],
 
-it(
-"should project civilization awareness surface",
-()=>{
+      sourceNodes: ["agent-001", "agent-002"],
 
+      evidenceReferences: ["evidence-004"],
 
-const result =
-bindThanhDienCivilizationAwarenessSurface({
+      createdAt: new Date().toISOString(),
+    });
 
-identityId:
-"thanh-dien",
+    expect(result.identityId).toBe("thanh-dien");
 
+    expect(result.active).toBe(true);
 
-awarenessDomain:
-"civilization-awareness",
+    expect(result.signalCount).toBe(2);
 
-
-collectiveIntelligenceLevel:
-0.95,
-
-
-awarenessSignals:
-[
-"collective-memory",
-"intelligence-resonance"
-],
-
-
-sourceNodes:
-[
-"agent-001",
-"agent-002"
-],
-
-
-evidenceReferences:
-[
-"evidence-004"
-],
-
-
-createdAt:
-new Date().toISOString()
-
-});
-
-
-
-expect(
-result.identityId
-)
-.toBe(
-"thanh-dien"
-);
-
-
-
-expect(
-result.active
-)
-.toBe(
-true
-);
-
-
-
-expect(
-result.signalCount
-)
-.toBe(
-2
-);
-
-
-
-expect(
-result.evidenceReferences
-)
-.toContain(
-"civilization-awareness-surface-binding"
-);
-
-
-
-});
-
-
+    expect(result.evidenceReferences).toContain(
+      "civilization-awareness-surface-binding",
+    );
+  });
 });

@@ -1,11 +1,9 @@
-﻿export interface BridgeResult<T>{
+﻿export interface BridgeResult<T> {
+  success: boolean;
 
-    success:boolean;
+  data?: T;
 
-    data?:T;
+  error?: string;
 
-    error?:string;
-
-    timestamp:number;
-
+  timestamp: number;
 }

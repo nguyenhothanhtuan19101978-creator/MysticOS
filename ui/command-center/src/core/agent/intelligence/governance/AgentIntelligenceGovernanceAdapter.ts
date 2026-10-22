@@ -15,26 +15,15 @@
  * - mutation logic
  */
 
+import type { AgentIntelligenceContract } from "../AgentIntelligenceContract";
 
-import type {
-    AgentIntelligenceContract
-} from "../AgentIntelligenceContract";
-
-import type {
-    AgentIntelligenceEvidence
-} from "../evidence/AgentIntelligenceEvidence";
-
-
+import type { AgentIntelligenceEvidence } from "../evidence/AgentIntelligenceEvidence";
 
 export interface AgentIntelligenceGovernanceAdapter {
-
-
-    /**
-     * Observe intelligence boundary
-     */
-    observeIntelligence(
-        intelligence: AgentIntelligenceContract
-    ): AgentIntelligenceEvidence;
-
-
+  /**
+   * Observe intelligence boundary
+   */
+  observeIntelligence(
+    intelligence: AgentIntelligenceContract,
+  ): AgentIntelligenceEvidence;
 }

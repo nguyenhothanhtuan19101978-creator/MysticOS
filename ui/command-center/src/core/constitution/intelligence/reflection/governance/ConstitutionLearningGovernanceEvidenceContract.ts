@@ -1,53 +1,19 @@
-export type LearningEvidenceLevel =
-
-    | "INFORMATIONAL"
-
-    | "REVIEW"
-
-    | "IMPORTANT";
-
-
+export type LearningEvidenceLevel = "INFORMATIONAL" | "REVIEW" | "IMPORTANT";
 
 export interface ConstitutionLearningGovernanceEvidence {
+  evidenceId: string;
 
+  entityId: string;
 
-    evidenceId:
+  planId: string;
 
-        string;
+  patternType: string;
 
+  level: LearningEvidenceLevel;
 
-    entityId:
+  confidence: number;
 
-        string;
+  summary: string;
 
-
-    planId:
-
-        string;
-
-
-    patternType:
-
-        string;
-
-
-    level:
-
-        LearningEvidenceLevel;
-
-
-    confidence:
-
-        number;
-
-
-    summary:
-
-        string;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

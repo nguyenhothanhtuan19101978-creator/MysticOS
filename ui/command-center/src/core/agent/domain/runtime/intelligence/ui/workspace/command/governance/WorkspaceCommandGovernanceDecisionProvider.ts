@@ -1,13 +1,6 @@
-﻿import type {
-    WorkspaceCommandGovernanceContract
-}
-from "./WorkspaceCommandGovernanceContract";
+﻿import type { WorkspaceCommandGovernanceContract } from "./WorkspaceCommandGovernanceContract";
 
-import type {
-    WorkspaceCommandContract
-}
-from "../WorkspaceCommandContract";
-
+import type { WorkspaceCommandContract } from "../WorkspaceCommandContract";
 
 /**
  * MCK-UI-010.2
@@ -29,44 +22,22 @@ from "../WorkspaceCommandContract";
  * No mutation.
  */
 
-
 export class WorkspaceCommandGovernanceDecisionProvider {
+  provide(
+    command: WorkspaceCommandContract,
+  ): WorkspaceCommandGovernanceContract {
+    return {
+      commandId: command.commandId,
 
+      governanceState: "observing",
 
+      reason: "Workspace command requires governance observation.",
 
-    provide(
-        command: WorkspaceCommandContract
-    ): WorkspaceCommandGovernanceContract {
+      constitutionBoundary: "preserved",
 
+      confidence: 0.99,
 
-
-        return {
-
-            commandId:
-                command.commandId,
-
-
-            governanceState:
-                "observing",
-
-
-            reason:
-                "Workspace command requires governance observation.",
-
-
-            constitutionBoundary:
-                "preserved",
-
-
-            confidence:
-                0.99,
-
-
-            evaluatedAt:
-                new Date().toISOString()
-
-        };
-
-    }
-
+      evaluatedAt: new Date().toISOString(),
+    };
+  }
 }

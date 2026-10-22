@@ -2,9 +2,7 @@ import type { AgentExecutionEvidence } from "./AgentExecutionEvidence";
 import type { AgentExecutionPlan } from "./AgentExecutionPlan";
 
 export interface AgentExecutionContract {
-    createPlan(): AgentExecutionPlan;
+  createPlan(): AgentExecutionPlan;
 
-    generateEvidence(
-        plan: AgentExecutionPlan,
-    ): AgentExecutionEvidence;
+  generateEvidence(plan: AgentExecutionPlan): AgentExecutionEvidence;
 }

@@ -1,50 +1,21 @@
 export type SemanticRelationshipMeaning =
-
-    | "FOUNDATION_SUPPORT"
-
-    | "GOVERNANCE_DEPENDENCY"
-
-    | "EVIDENCE_DERIVATION"
-
-    | "CAPABILITY_ASSOCIATION";
-
-
+  | "FOUNDATION_SUPPORT"
+  | "GOVERNANCE_DEPENDENCY"
+  | "EVIDENCE_DERIVATION"
+  | "CAPABILITY_ASSOCIATION";
 
 export interface ConstitutionSemanticRelationship {
+  relationshipId: string;
 
+  sourceEntityId: string;
 
-    relationshipId:
+  targetEntityId: string;
 
-        string;
+  meaning: SemanticRelationshipMeaning;
 
+  explanation: string;
 
-    sourceEntityId:
+  confidence: number;
 
-        string;
-
-
-    targetEntityId:
-
-        string;
-
-
-    meaning:
-
-        SemanticRelationshipMeaning;
-
-
-    explanation:
-
-        string;
-
-
-    confidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

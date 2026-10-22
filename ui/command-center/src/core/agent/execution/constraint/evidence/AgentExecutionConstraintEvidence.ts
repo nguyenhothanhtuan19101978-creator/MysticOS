@@ -15,40 +15,26 @@
  * - mutation logic
  */
 
-
-import type {
-    AgentExecutionConstraintContract
-} from "../AgentExecutionConstraintContract";
-
-
+import type { AgentExecutionConstraintContract } from "../AgentExecutionConstraintContract";
 
 export interface AgentExecutionConstraintEvidence {
+  /**
+   * Evidence identifier
+   */
+  readonly id: string;
 
+  /**
+   * Constraint contract reference
+   */
+  readonly constraint: AgentExecutionConstraintContract;
 
-    /**
-     * Evidence identifier
-     */
-    readonly id: string;
+  /**
+   * Evidence observation timestamp
+   */
+  readonly observedAt: string;
 
-
-
-    /**
-     * Constraint contract reference
-     */
-    readonly constraint: AgentExecutionConstraintContract;
-
-
-
-    /**
-     * Evidence observation timestamp
-     */
-    readonly observedAt: string;
-
-
-
-    /**
-     * Evidence origin source
-     */
-    readonly source: string;
-
+  /**
+   * Evidence origin source
+   */
+  readonly source: string;
 }

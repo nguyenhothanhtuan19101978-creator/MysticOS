@@ -1,22 +1,18 @@
 import type { AgentDecisionEvidence } from "./AgentDecisionEvidence";
 
 export class AgentDecisionEvidenceBuilder {
-    private evidence: AgentDecisionEvidence | undefined;
+  private evidence: AgentDecisionEvidence | undefined;
 
-    withEvidence(
-        evidence: AgentDecisionEvidence,
-    ): AgentDecisionEvidenceBuilder {
-        this.evidence = evidence;
-        return this;
+  withEvidence(evidence: AgentDecisionEvidence): AgentDecisionEvidenceBuilder {
+    this.evidence = evidence;
+    return this;
+  }
+
+  build(): AgentDecisionEvidence {
+    if (!this.evidence) {
+      throw new Error("Decision evidence is required");
     }
 
-    build(): AgentDecisionEvidence {
-        if (!this.evidence) {
-            throw new Error(
-                "Decision evidence is required",
-            );
-        }
-
-        return this.evidence;
-    }
+    return this.evidence;
+  }
 }

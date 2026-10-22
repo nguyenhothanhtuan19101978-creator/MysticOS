@@ -1,66 +1,23 @@
-import {
-describe,
-expect,
-it,
-}
-from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { ConsultationEvidenceGroundingBuilder } from "../ConsultationEvidenceGroundingBuilder";
 
-import {
-ConsultationEvidenceGroundingBuilder,
-}
-from "../ConsultationEvidenceGroundingBuilder";
+describe("Consultation Evidence Grounding", () => {
+  it("grounds consultation answer with references", () => {
+    const builder = new ConsultationEvidenceGroundingBuilder();
 
+    const grounding = builder.build([
+      {
+        kind: "FILE",
 
-describe(
-"Consultation Evidence Grounding",
-()=>{
+        reference: "src/core/bicanh/evidence/",
 
+        description: "Evidence capability",
+      },
+    ]);
 
-it(
-"grounds consultation answer with references",
-()=>{
+    expect(grounding.grounded).toBe(true);
 
-
-const builder =
-new ConsultationEvidenceGroundingBuilder();
-
-
-
-const grounding =
-builder.build([
-
-{
-kind:"FILE",
-
-reference:
-"src/core/bicanh/evidence/",
-
-description:
-"Evidence capability",
-
-}
-
-]);
-
-
-
-expect(
-grounding.grounded
-)
-.toBe(true);
-
-
-
-expect(
-grounding.references.length
-)
-.toBe(1);
-
-
-
-});
-
-
-
+    expect(grounding.references.length).toBe(1);
+  });
 });

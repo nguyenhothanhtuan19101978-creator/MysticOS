@@ -1,9 +1,5 @@
-import type {
-  CouncilAuthorizedDecisionHandoff,
-} from "../work/CouncilAuthorizedDecisionHandoffContract";
+import type { CouncilAuthorizedDecisionHandoff } from "../work/CouncilAuthorizedDecisionHandoffContract";
 
 export interface CouncilDecisionAnswerProvider {
-  answer(
-    handoff: CouncilAuthorizedDecisionHandoff,
-  ): string;
+  answer(handoff: CouncilAuthorizedDecisionHandoff): string;
 }

@@ -1,67 +1,30 @@
-export type ConstitutionAuthoritySource =
+export type ConstitutionAuthoritySource = "FOUNDER";
 
-    "FOUNDER";
-
-
-
-export type ConstitutionDecision =
-
-    "ALLOW" |
-
-    "DENY";
-
-
+export type ConstitutionDecision = "ALLOW" | "DENY";
 
 export interface ConstitutionKernelContract {
+  /**
+   * Constitution identity
+   */
+  id: string;
 
+  /**
+   * Source of constitutional authority
+   */
+  authoritySource: ConstitutionAuthoritySource;
 
-    /**
-     * Constitution identity
-     */
-    id:
+  /**
+   * Constitution version
+   */
+  version: string;
 
-        string;
+  /**
+   * Evaluate a requested action
+   */
+  evaluate(action: string): ConstitutionDecision;
 
-
-
-    /**
-     * Source of constitutional authority
-     */
-    authoritySource:
-
-        ConstitutionAuthoritySource;
-
-
-
-    /**
-     * Constitution version
-     */
-    version:
-
-        string;
-
-
-
-    /**
-     * Evaluate a requested action
-     */
-    evaluate(
-
-        action:
-
-            string
-
-    ):
-
-        ConstitutionDecision;
-
-
-
-    /**
-     * Verify kernel availability
-     */
-    isActive():
-
-        boolean;
-
+  /**
+   * Verify kernel availability
+   */
+  isActive(): boolean;
 }

@@ -1,96 +1,31 @@
 // src/components/intelligence/index.ts
 
+export { IntelligenceDashboardPanel } from "./IntelligenceDashboardPanel";
 
-export {
-
-    IntelligenceDashboardPanel
-
-} from "./IntelligenceDashboardPanel";
-
-export {
-
-    IntelligenceFeedPanel,
-
-    IntelligenceEventCard
-
-} from "./feed";
+export { IntelligenceFeedPanel, IntelligenceEventCard } from "./feed";
 
 // Autonomous Decision Layer
 
-export {
+export { DecisionTimeline, DecisionCard } from "./decision";
 
-    DecisionTimeline,
-
-    DecisionCard
-
-} from "./decision";
-
-
-
-export type {
-
-    Decision
-
-} from "./decision";
+export type { Decision } from "./decision";
 
 // Autonomous Action Layer
 
+export { ActionTimeline, ActionCard } from "./action";
 
-export {
-
-    ActionTimeline,
-
-    ActionCard
-
-} from "./action";
-
-
-
-export type {
-
-    AutonomousAction
-
-} from "./action";
+export type { AutonomousAction } from "./action";
 
 // Self Evolution Layer
 
+export { LearningCyclePanel, CapabilityGrowthCard } from "./evolution";
 
-export {
+export type { CapabilityGrowth } from "./evolution";
 
-    LearningCyclePanel,
+export { CapabilityMapPanel, CapabilityNodeCard } from "./evolution";
 
-    CapabilityGrowthCard
-
-} from "./evolution";
-
-
-
-export type {
-
-    CapabilityGrowth
-
-} from "./evolution";
-
-export {
-
-    CapabilityMapPanel,
-
-    CapabilityNodeCard
-
-} from "./evolution";
-
-
-
-export type {
-
-    CapabilityNode
-
-} from "./evolution";
+export type { CapabilityNode } from "./evolution";
 
 // Memory Intelligence Layer
 
-export {
-
-    MemoryIntelligencePanel
-
-} from "./memory";
+export { MemoryIntelligencePanel } from "./memory";

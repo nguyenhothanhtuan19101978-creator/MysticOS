@@ -1,59 +1,47 @@
- /**
-  * MCK-CONSCIOUSNESS-127.2
-  *
-  * ThanhDien Presence Evolution Binding
-  *
-  * Responsibility:
-  * Observes presence evolution transition.
-  *
-  * Governance:
-  *
-  * - No identity mutation
-  * - No UI control
-  * - Evidence driven evolution
-  * - Immutable transition output
-  */
+/**
+ * MCK-CONSCIOUSNESS-127.2
+ *
+ * ThanhDien Presence Evolution Binding
+ *
+ * Responsibility:
+ * Observes presence evolution transition.
+ *
+ * Governance:
+ *
+ * - No identity mutation
+ * - No UI control
+ * - Evidence driven evolution
+ * - Immutable transition output
+ */
 
-import type {
-    ThanhDienPresenceState
-} from "./ThanhDienPresenceState";
-
+import type { ThanhDienPresenceState } from "./ThanhDienPresenceState";
 
 export interface ThanhDienPresenceEvolutionResult {
+  /**
+   * Previous observed state.
+   */
+  readonly previous: ThanhDienPresenceState;
 
-    /**
-     * Previous observed state.
-     */
-    readonly previous:
-        ThanhDienPresenceState;
+  /**
+   * Current evolved state.
+   */
+  readonly current: ThanhDienPresenceState;
 
+  /**
+   * Evolution evidence.
+   */
+  readonly evidence: readonly string[];
 
-    /**
-     * Current evolved state.
-     */
-    readonly current:
-        ThanhDienPresenceState;
+  /**
+   * Evolution confidence.
+   */
+  readonly confidence: number;
 
-
-    /**
-     * Evolution evidence.
-     */
-    readonly evidence:
-        readonly string[];
-
-
-    /**
-     * Evolution confidence.
-     */
-    readonly confidence: number;
-
-
-    /**
-     * Observation timestamp.
-     */
-    readonly evolvedAt: string;
+  /**
+   * Observation timestamp.
+   */
+  readonly evolvedAt: string;
 }
-
 
 /**
  * Evaluate presence evolution.
@@ -61,152 +49,72 @@ export interface ThanhDienPresenceEvolutionResult {
  * Pure observation function.
  */
 export function evolveThanhDienPresence(
-    current: ThanhDienPresenceState,
-    signals: readonly string[]
+  current: ThanhDienPresenceState,
+  signals: readonly string[],
 ): ThanhDienPresenceEvolutionResult {
+  const nextMode = resolvePresenceMode(current.presenceMode, signals);
 
+  const nextStage = resolveEvolutionStage(current.evolutionStage, signals);
 
-    const nextMode =
-        resolvePresenceMode(
-            current.presenceMode,
-            signals
-        );
+  const evolvedState: ThanhDienPresenceState = {
+    ...current,
 
+    presenceMode: nextMode,
 
-    const nextStage =
-        resolveEvolutionStage(
-            current.evolutionStage,
-            signals
-        );
+    evolutionStage: nextStage,
 
+    contextSignals: [...current.contextSignals, ...signals],
 
-    const evolvedState:
-        ThanhDienPresenceState =
-    {
-        ...current,
+    createdAt: new Date().toISOString(),
+  };
 
-        presenceMode:
-            nextMode,
+  return {
+    previous: current,
 
-        evolutionStage:
-            nextStage,
+    current: evolvedState,
 
-        contextSignals:
-            [
-                ...current.contextSignals,
-                ...signals
-            ],
+    evidence: ["presence-signal-observed", "evolution-transition-evaluated"],
 
-        createdAt:
-            new Date().toISOString()
-    };
+    confidence: calculateConfidence(signals),
 
-
-    return {
-
-        previous:
-            current,
-
-        current:
-            evolvedState,
-
-        evidence:
-            [
-                "presence-signal-observed",
-                "evolution-transition-evaluated"
-            ],
-
-        confidence:
-            calculateConfidence(
-                signals
-            ),
-
-        evolvedAt:
-            new Date().toISOString()
-    };
+    evolvedAt: new Date().toISOString(),
+  };
 }
-
-
 
 function resolvePresenceMode(
-    current:
-        ThanhDienPresenceState["presenceMode"],
-    signals:
-        readonly string[]
-):
-    ThanhDienPresenceState["presenceMode"] {
+  current: ThanhDienPresenceState["presenceMode"],
+  signals: readonly string[],
+): ThanhDienPresenceState["presenceMode"] {
+  if (signals.includes("guidance-required")) {
+    return "GUIDING";
+  }
 
+  if (signals.includes("intelligence-active")) {
+    return "ACTIVE";
+  }
 
-    if (
-        signals.includes(
-            "guidance-required"
-        )
-    ) {
-        return "GUIDING";
-    }
-
-
-    if (
-        signals.includes(
-            "intelligence-active"
-        )
-    ) {
-        return "ACTIVE";
-    }
-
-
-    return current;
+  return current;
 }
-
-
 
 function resolveEvolutionStage(
-    current:
-        ThanhDienPresenceState["evolutionStage"],
-    signals:
-        readonly string[]
-):
-    ThanhDienPresenceState["evolutionStage"] {
+  current: ThanhDienPresenceState["evolutionStage"],
+  signals: readonly string[],
+): ThanhDienPresenceState["evolutionStage"] {
+  if (signals.includes("advanced-awareness")) {
+    return "ADVANCED";
+  }
 
+  if (signals.includes("stable-presence")) {
+    return "STABLE";
+  }
 
-    if (
-        signals.includes(
-            "advanced-awareness"
-        )
-    ) {
-        return "ADVANCED";
-    }
-
-
-    if (
-        signals.includes(
-            "stable-presence"
-        )
-    ) {
-        return "STABLE";
-    }
-
-
-    return current;
+  return current;
 }
 
+function calculateConfidence(signals: readonly string[]): number {
+  if (signals.length === 0) {
+    return 0;
+  }
 
-
-function calculateConfidence(
-    signals:
-        readonly string[]
-): number {
-
-
-    if (
-        signals.length === 0
-    ) {
-        return 0;
-    }
-
-
-    return Math.min(
-        signals.length / 10,
-        1
-    );
+  return Math.min(signals.length / 10, 1);
 }

@@ -1,129 +1,42 @@
-import type {
-    ExecutionEvidenceContract
-} from "../../execution/contract/ExecutionEvidenceContract";
-
-
+import type { ExecutionEvidenceContract } from "../../execution/contract/ExecutionEvidenceContract";
 
 export interface ImprovementFeedbackSignal {
+  sourceExecutionId: string;
 
+  success: boolean;
 
-    sourceExecutionId:
+  confidence: number;
 
-        string;
+  learningMessage: string;
 
-
-
-    success:
-
-        boolean;
-
-
-
-    confidence:
-
-        number;
-
-
-
-    learningMessage:
-
-        string;
-
-
-
-    createdAt:
-
-        number;
+  createdAt: number;
 }
 
-
-
 export class ImprovementFeedbackEvidenceAdapter {
+  private readonly signals: ImprovementFeedbackSignal[] = [];
 
+  adapt(evidence: ExecutionEvidenceContract): ImprovementFeedbackSignal {
+    const signal: ImprovementFeedbackSignal = {
+      sourceExecutionId: evidence.executionId,
 
+      success: evidence.status === "COMPLETED",
 
-    private readonly signals:
+      confidence: evidence.confidence,
 
-        ImprovementFeedbackSignal[] = [];
+      learningMessage:
+        evidence.status === "COMPLETED"
+          ? "Execution pattern can be reused"
+          : "Execution pattern requires improvement",
 
+      createdAt: Date.now(),
+    };
 
+    this.signals.push(signal);
 
-    adapt(
+    return signal;
+  }
 
-        evidence:
-
-            ExecutionEvidenceContract
-
-    ): ImprovementFeedbackSignal {
-
-
-
-        const signal:
-
-            ImprovementFeedbackSignal = {
-
-
-            sourceExecutionId:
-
-                evidence.executionId,
-
-
-            success:
-
-                evidence.status === "COMPLETED",
-
-
-            confidence:
-
-                evidence.confidence,
-
-
-            learningMessage:
-
-                evidence.status === "COMPLETED"
-
-                    ?
-
-                    "Execution pattern can be reused"
-
-                    :
-
-                    "Execution pattern requires improvement",
-
-
-            createdAt:
-
-                Date.now()
-
-        };
-
-
-
-        this.signals.push(
-
-            signal
-
-        );
-
-
-
-        return signal;
-
-    }
-
-
-
-    getSignals():
-
-        ImprovementFeedbackSignal[] {
-
-
-        return [
-
-            ...this.signals
-
-        ];
-
-    }
-
+  getSignals(): ImprovementFeedbackSignal[] {
+    return [...this.signals];
+  }
 }

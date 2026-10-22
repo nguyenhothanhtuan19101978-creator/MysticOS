@@ -7,72 +7,38 @@
  * into intelligence surface model.
  */
 
-import type {
-    ThanhDienConsciousnessGovernanceEvidence
-}
-from "./ThanhDienConsciousnessGovernanceEvidence";
+import type { ThanhDienConsciousnessGovernanceEvidence } from "./ThanhDienConsciousnessGovernanceEvidence";
 
-
-import type {
-    ThanhDienConsciousnessEvidenceSurface
-}
-from "./ThanhDienConsciousnessEvidenceSurface";
-
+import type { ThanhDienConsciousnessEvidenceSurface } from "./ThanhDienConsciousnessEvidenceSurface";
 
 export function bindThanhDienConsciousnessEvidenceSurface(
-    evidence:
-    ThanhDienConsciousnessGovernanceEvidence
-):
-ThanhDienConsciousnessEvidenceSurface {
+  evidence: ThanhDienConsciousnessGovernanceEvidence,
+): ThanhDienConsciousnessEvidenceSurface {
+  return {
+    identityId: evidence.identityId,
 
+    status: evidence.governanceState,
 
-    return {
+    confidence: evidence.confidence,
 
-        identityId:
-            evidence.identityId,
+    observation: createObservation(evidence),
 
+    evidenceReferences: [
+      ...evidence.evidenceReferences,
+      "consciousness-evidence-surface",
+    ],
 
-        status:
-            evidence.governanceState,
-
-
-        confidence:
-            evidence.confidence,
-
-
-        observation:
-            createObservation(
-                evidence
-            ),
-
-
-        evidenceReferences:
-            [
-                ...evidence.evidenceReferences,
-                "consciousness-evidence-surface"
-            ],
-
-
-        createdAt:
-            evidence.createdAt
-
-    };
-
+    createdAt: evidence.createdAt,
+  };
 }
 
-
-
 function createObservation(
-    evidence:
-    ThanhDienConsciousnessGovernanceEvidence
+  evidence: ThanhDienConsciousnessGovernanceEvidence,
 ): string {
-
-
-    return [
-        "Consciousness observation:",
-        evidence.evidenceType,
-        "confidence",
-        evidence.confidence
-    ].join(" ");
-
+  return [
+    "Consciousness observation:",
+    evidence.evidenceType,
+    "confidence",
+    evidence.confidence,
+  ].join(" ");
 }

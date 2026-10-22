@@ -1,65 +1,22 @@
 export type EvolutionProposalStatus =
-
-    "CREATED" |
-    "PENDING_REVIEW" |
-    "APPROVED" |
-    "REJECTED";
-
-
+  "CREATED" | "PENDING_REVIEW" | "APPROVED" | "REJECTED";
 
 export interface EvolutionProposalContract {
+  proposalId: string;
 
+  observationId: string;
 
-    proposalId:
+  sourceAgent: string;
 
-        string;
+  targetArea: string;
 
+  improvement: string;
 
+  expectedBenefit: string;
 
-    observationId:
+  confidence: number;
 
-        string;
+  status: EvolutionProposalStatus;
 
-
-
-    sourceAgent:
-
-        string;
-
-
-
-    targetArea:
-
-        string;
-
-
-
-    improvement:
-
-        string;
-
-
-
-    expectedBenefit:
-
-        string;
-
-
-
-    confidence:
-
-        number;
-
-
-
-    status:
-
-        EvolutionProposalStatus;
-
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

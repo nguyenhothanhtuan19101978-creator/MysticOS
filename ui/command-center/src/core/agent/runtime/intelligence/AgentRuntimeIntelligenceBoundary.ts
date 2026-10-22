@@ -14,33 +14,21 @@
  * - mutation logic
  */
 
-
-import type {
-    AgentRuntimeContract
-} from "../AgentRuntimeContract";
-
-
+import type { AgentRuntimeContract } from "../AgentRuntimeContract";
 
 export interface AgentRuntimeIntelligenceBoundary {
+  /**
+   * Runtime source observed by intelligence layer
+   */
+  readonly runtime: AgentRuntimeContract;
 
+  /**
+   * Intelligence boundary version
+   */
+  readonly version: string;
 
-    /**
-     * Runtime source observed by intelligence layer
-     */
-    readonly runtime: AgentRuntimeContract;
-
-
-
-    /**
-     * Intelligence boundary version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Boundary creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Boundary creation timestamp
+   */
+  readonly createdAt: string;
 }

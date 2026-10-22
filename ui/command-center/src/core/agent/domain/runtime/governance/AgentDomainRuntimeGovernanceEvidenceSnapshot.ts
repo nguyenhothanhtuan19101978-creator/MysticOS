@@ -1,9 +1,5 @@
-import type { AgentDomainRuntimeGovernanceEvidence }
-    from "./AgentDomainRuntimeGovernanceEvidence";
+import type { AgentDomainRuntimeGovernanceEvidence } from "./AgentDomainRuntimeGovernanceEvidence";
 
 export interface AgentDomainRuntimeGovernanceEvidenceSnapshot {
-
-    readonly evidence:
-        AgentDomainRuntimeGovernanceEvidence;
-
+  readonly evidence: AgentDomainRuntimeGovernanceEvidence;
 }

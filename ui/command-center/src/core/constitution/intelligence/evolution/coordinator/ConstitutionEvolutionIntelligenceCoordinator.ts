@@ -1,340 +1,113 @@
-import {
+import { ConstitutionEvolutionProposalContextEngine } from "../ConstitutionEvolutionProposalContextEngine";
 
-    ConstitutionEvolutionProposalContextEngine
+import { ConstitutionImpactAnalysisEngine } from "../ConstitutionImpactAnalysisEngine";
 
-} from "../ConstitutionEvolutionProposalContextEngine";
+import { ConstitutionEvolutionRiskAssessmentEngine } from "../ConstitutionEvolutionRiskAssessmentEngine";
 
+import { ConstitutionEvolutionGovernanceEvidenceBridge } from "../ConstitutionEvolutionGovernanceEvidenceBridge";
 
-import {
-
-    ConstitutionImpactAnalysisEngine
-
-} from "../ConstitutionImpactAnalysisEngine";
-
-
-import {
-
-    ConstitutionEvolutionRiskAssessmentEngine
-
-} from "../ConstitutionEvolutionRiskAssessmentEngine";
-
-
-import {
-
-    ConstitutionEvolutionGovernanceEvidenceBridge
-
-} from "../ConstitutionEvolutionGovernanceEvidenceBridge";
-
+import type { ConstitutionLearningGovernanceEvidence } from "../../reflection/governance/ConstitutionLearningGovernanceEvidenceContract";
 
 import type {
-
-    ConstitutionLearningGovernanceEvidence
-
-} from "../../reflection/governance/ConstitutionLearningGovernanceEvidenceContract";
-
-
-import type {
-
-    ConstitutionEvolutionCoordinatorRequest,
-
-    ConstitutionEvolutionCoordinatorResult
-
+  ConstitutionEvolutionCoordinatorRequest,
+  ConstitutionEvolutionCoordinatorResult,
 } from "./ConstitutionEvolutionCoordinatorContract";
 
-
-
 export class ConstitutionEvolutionIntelligenceCoordinator {
+  private readonly proposalEngine: ConstitutionEvolutionProposalContextEngine;
 
+  private readonly impactEngine: ConstitutionImpactAnalysisEngine;
 
+  private readonly riskEngine: ConstitutionEvolutionRiskAssessmentEngine;
 
-    private readonly proposalEngine:
+  private readonly evidenceBridge: ConstitutionEvolutionGovernanceEvidenceBridge;
 
-        ConstitutionEvolutionProposalContextEngine;
+  constructor() {
+    this.proposalEngine = new ConstitutionEvolutionProposalContextEngine();
 
+    this.impactEngine = new ConstitutionImpactAnalysisEngine();
 
+    this.riskEngine = new ConstitutionEvolutionRiskAssessmentEngine();
 
-    private readonly impactEngine:
+    this.evidenceBridge = new ConstitutionEvolutionGovernanceEvidenceBridge();
+  }
 
-        ConstitutionImpactAnalysisEngine;
+  execute(
+    request: ConstitutionEvolutionCoordinatorRequest,
+  ): ConstitutionEvolutionCoordinatorResult {
+    const learningEvidence: ConstitutionLearningGovernanceEvidence = {
+      evidenceId: `LEARN-${Date.now()}`,
 
+      entityId: request.constitutionId,
 
+      planId: "EVOLUTION-PLAN",
 
-    private readonly riskEngine:
+      patternType: request.targetArea,
 
-        ConstitutionEvolutionRiskAssessmentEngine;
+      level: "IMPORTANT",
 
+      confidence: request.confidence,
 
+      summary: request.sourceLearning,
 
-    private readonly evidenceBridge:
+      createdAt: Date.now(),
+    };
 
-        ConstitutionEvolutionGovernanceEvidenceBridge;
+    const proposal = this.proposalEngine.create(learningEvidence);
 
+    const impact = this.impactEngine.analyze(proposal);
 
+    const risk = this.riskEngine.assess(impact);
 
+    const evidence = this.evidenceBridge.adapt(
+      impact,
 
+      risk,
+    );
 
-    constructor(){
+    return {
+      constitutionId: evidence.constitutionId,
 
+      proposalId: evidence.proposalId,
 
-        this.proposalEngine =
+      impactLevel: evidence.impactLevel,
 
-            new ConstitutionEvolutionProposalContextEngine();
+      riskLevel: evidence.riskLevel,
 
+      evidenceLevel: evidence.evidenceLevel,
 
+      governanceEvidenceCreated: true,
 
-        this.impactEngine =
+      confidence: evidence.confidence,
 
-            new ConstitutionImpactAnalysisEngine();
+      maturityIndex: this.calculateMaturityIndex(
+        evidence.confidence,
 
-
-
-        this.riskEngine =
-
-            new ConstitutionEvolutionRiskAssessmentEngine();
-
-
-
-        this.evidenceBridge =
-
-            new ConstitutionEvolutionGovernanceEvidenceBridge();
-
-    }
-
-
-
-
-
-    execute(
-
-        request:
-
-            ConstitutionEvolutionCoordinatorRequest
-
-    ):
-
-        ConstitutionEvolutionCoordinatorResult {
-
-
-
-        const learningEvidence:
-
-            ConstitutionLearningGovernanceEvidence = {
-
-
-            evidenceId:
-
-                `LEARN-${Date.now()}`,
-
-
-            entityId:
-
-                request.constitutionId,
-
-
-            planId:
-
-                "EVOLUTION-PLAN",
-
-
-            patternType:
-
-                request.targetArea,
-
-
-            level:
-
-                "IMPORTANT",
-
-
-            confidence:
-
-                request.confidence,
-
-
-            summary:
-
-                request.sourceLearning,
-
-
-            createdAt:
-
-                Date.now()
-
-        };
-
-
-
-
-
-        const proposal =
-
-            this.proposalEngine.create(
-
-                learningEvidence
-
-            );
-
-
-
-
-
-        const impact =
-
-            this.impactEngine.analyze(
-
-                proposal
-
-            );
-
-
-
-
-
-        const risk =
-
-            this.riskEngine.assess(
-
-                impact
-
-            );
-
-
-
-
-
-        const evidence =
-
-            this.evidenceBridge.adapt(
-
-                impact,
-
-                risk
-
-            );
-
-
-
-
-
-        return {
-
-
-            constitutionId:
-
-                evidence.constitutionId,
-
-
-            proposalId:
-
-                evidence.proposalId,
-
-
-            impactLevel:
-
-                evidence.impactLevel,
-
-
-            riskLevel:
-
-                evidence.riskLevel,
-
-
-            evidenceLevel:
-
-                evidence.evidenceLevel,
-
-
-            governanceEvidenceCreated:
-
-                true,
-
-
-            confidence:
-
-                evidence.confidence,
-
-
-            maturityIndex:
-
-                this.calculateMaturityIndex(
-
-                    evidence.confidence,
-
-                    evidence.evidenceLevel
-
-                ),
-                maturityStatus:
-
-    evidence.confidence >= 0.8
-
-        ? "MATURE"
-
-        : evidence.confidence >= 0.5
-
+        evidence.evidenceLevel,
+      ),
+      maturityStatus:
+        evidence.confidence >= 0.8
+          ? "MATURE"
+          : evidence.confidence >= 0.5
             ? "DEVELOPING"
-
             : "IMMATURE",
 
+      generatedAt: Date.now(),
+    };
+  }
 
-            generatedAt:
+  private calculateMaturityIndex(
+    confidence: number,
 
-                Date.now()
+    evidenceLevel: string,
+  ): number {
+    const evidenceWeight =
+      evidenceLevel === "CRITICAL"
+        ? 1
+        : evidenceLevel === "REVIEW"
+          ? 0.75
+          : 0.5;
 
-        };
-
-    }
-
-
-
-
-
-    private calculateMaturityIndex(
-
-        confidence:
-
-            number,
-
-
-        evidenceLevel:
-
-            string
-
-    ):
-
-        number {
-
-
-
-        const evidenceWeight =
-
-            evidenceLevel === "CRITICAL"
-
-                ? 1
-
-                : evidenceLevel === "REVIEW"
-
-                    ? 0.75
-
-                    : 0.5;
-
-
-
-
-
-        return Number(
-
-            (
-
-                confidence *
-
-                evidenceWeight
-
-            )
-
-            .toFixed(2)
-
-        );
-
-    }
-
+    return Number((confidence * evidenceWeight).toFixed(2));
+  }
 }

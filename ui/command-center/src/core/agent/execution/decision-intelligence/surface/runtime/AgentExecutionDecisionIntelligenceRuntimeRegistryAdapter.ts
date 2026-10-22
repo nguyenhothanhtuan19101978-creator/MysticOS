@@ -16,52 +16,31 @@
  * - permission logic
  */
 
-
-
-import type {
-    AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract
-} from "../binding/AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract";
-
-
+import type { AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract } from "../binding/AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract";
 
 export interface AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter {
+  /**
+   * Runtime binding source
+   */
+  readonly binding: AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract;
 
+  /**
+   * Runtime registry reference
+   */
+  readonly registryReference: string;
 
-    /**
-     * Runtime binding source
-     */
-    readonly binding:
-        AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract;
+  /**
+   * Adapter status
+   */
+  readonly status: "CONNECTED" | "DISCONNECTED" | "UNKNOWN";
 
+  /**
+   * Adapter version
+   */
+  readonly version: string;
 
-
-    /**
-     * Runtime registry reference
-     */
-    readonly registryReference: string;
-
-
-
-    /**
-     * Adapter status
-     */
-    readonly status:
-        | "CONNECTED"
-        | "DISCONNECTED"
-        | "UNKNOWN";
-
-
-
-    /**
-     * Adapter version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Creation timestamp
+   */
+  readonly createdAt: string;
 }

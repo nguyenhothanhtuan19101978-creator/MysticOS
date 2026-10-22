@@ -1,212 +1,66 @@
-import {
+import { ConstitutionPlanGenerationIntelligenceEngine } from "../plan/ConstitutionPlanGenerationIntelligenceEngine";
 
-    ConstitutionPlanGenerationIntelligenceEngine
+import { ConstitutionPlanValidationIntelligenceEngine } from "../validation/ConstitutionPlanValidationIntelligenceEngine";
 
-} from "../plan/ConstitutionPlanGenerationIntelligenceEngine";
+import { ConstitutionPlanningGovernanceEvidenceBridge } from "../governance/ConstitutionPlanningGovernanceEvidenceBridge";
 
-
-import {
-
-    ConstitutionPlanValidationIntelligenceEngine
-
-} from "../validation/ConstitutionPlanValidationIntelligenceEngine";
-
-
-import {
-
-    ConstitutionPlanningGovernanceEvidenceBridge
-
-} from "../governance/ConstitutionPlanningGovernanceEvidenceBridge";
-
+import type { ConstitutionPlanningContext } from "../ConstitutionPlanningContextContract";
 
 import type {
-
-    ConstitutionPlanningContext
-
-} from "../ConstitutionPlanningContextContract";
-
-
-import type {
-
-    ConstitutionPlanningCoordinatorRequest,
-
-    ConstitutionPlanningCoordinatorResult
-
+  ConstitutionPlanningCoordinatorRequest,
+  ConstitutionPlanningCoordinatorResult,
 } from "./ConstitutionPlanningCoordinatorContract";
 
-
-
 export class ConstitutionPlanningIntelligenceCoordinator {
+  private readonly generationEngine: ConstitutionPlanGenerationIntelligenceEngine;
 
+  private readonly validationEngine: ConstitutionPlanValidationIntelligenceEngine;
 
+  private readonly governanceBridge: ConstitutionPlanningGovernanceEvidenceBridge;
 
-    private readonly generationEngine:
+  constructor() {
+    this.generationEngine = new ConstitutionPlanGenerationIntelligenceEngine();
 
-        ConstitutionPlanGenerationIntelligenceEngine;
+    this.validationEngine = new ConstitutionPlanValidationIntelligenceEngine();
 
+    this.governanceBridge = new ConstitutionPlanningGovernanceEvidenceBridge();
+  }
 
+  execute(
+    request: ConstitutionPlanningCoordinatorRequest,
+  ): ConstitutionPlanningCoordinatorResult {
+    const context: ConstitutionPlanningContext = {
+      entityId: request.entityId,
 
-    private readonly validationEngine:
+      decisionInsight: request.decisionInsight,
 
-        ConstitutionPlanValidationIntelligenceEngine;
+      objective: request.objective,
 
+      constraints: request.constraints,
 
+      confidence: request.confidence,
 
-    private readonly governanceBridge:
+      createdAt: Date.now(),
+    };
 
-        ConstitutionPlanningGovernanceEvidenceBridge;
+    const plan = this.generationEngine.generate(context);
 
+    const validation = this.validationEngine.validate(plan);
 
+    const evidence = this.governanceBridge.adapt(validation);
 
+    return {
+      entityId: plan.entityId,
 
+      planId: plan.planId,
 
-    constructor(){
+      validationStatus: evidence.validationStatus,
 
+      governanceEvidenceCreated: true,
 
-        this.generationEngine =
+      confidence: evidence.confidence,
 
-            new ConstitutionPlanGenerationIntelligenceEngine();
-
-
-
-        this.validationEngine =
-
-            new ConstitutionPlanValidationIntelligenceEngine();
-
-
-
-        this.governanceBridge =
-
-            new ConstitutionPlanningGovernanceEvidenceBridge();
-
-    }
-
-
-
-
-
-    execute(
-
-        request:
-
-            ConstitutionPlanningCoordinatorRequest
-
-    ):
-
-        ConstitutionPlanningCoordinatorResult {
-
-
-
-        const context:
-
-            ConstitutionPlanningContext = {
-
-
-                entityId:
-
-                    request.entityId,
-
-
-                decisionInsight:
-
-                    request.decisionInsight,
-
-
-                objective:
-
-                    request.objective,
-
-
-                constraints:
-
-                    request.constraints,
-
-
-                confidence:
-
-                    request.confidence,
-
-
-                createdAt:
-
-                    Date.now()
-
-            };
-
-
-
-
-
-        const plan =
-
-            this.generationEngine.generate(
-
-                context
-
-            );
-
-
-
-
-
-        const validation =
-
-            this.validationEngine.validate(
-
-                plan
-
-            );
-
-
-
-
-
-        const evidence =
-
-            this.governanceBridge.adapt(
-
-                validation
-
-            );
-
-
-
-
-
-        return {
-
-
-            entityId:
-
-                plan.entityId,
-
-
-            planId:
-
-                plan.planId,
-
-
-            validationStatus:
-
-                evidence.validationStatus,
-
-
-            governanceEvidenceCreated:
-
-                true,
-
-
-            confidence:
-
-                evidence.confidence,
-
-
-            generatedAt:
-
-                Date.now()
-
-        };
-
-    }
-
+      generatedAt: Date.now(),
+    };
+  }
 }

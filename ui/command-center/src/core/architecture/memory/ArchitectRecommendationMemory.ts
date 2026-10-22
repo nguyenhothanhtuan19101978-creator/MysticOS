@@ -4,71 +4,24 @@
  * Architect Recommendation Memory
  */
 
-
-import type {
-  ArchitectRecommendationContract,
-} from "./ArchitectRecommendationContract";
-
-
+import type { ArchitectRecommendationContract } from "./ArchitectRecommendationContract";
 
 export class ArchitectRecommendationMemory {
+  private recommendations: ArchitectRecommendationContract[] = [];
 
-
-  private recommendations:
-    ArchitectRecommendationContract[] = [];
-
-
-
-  add(
-
-    recommendation:
-      ArchitectRecommendationContract,
-
-  ): void {
-
-
-    this.recommendations.push(
-      recommendation,
-    );
-
+  add(recommendation: ArchitectRecommendationContract): void {
+    this.recommendations.push(recommendation);
   }
 
-
-
-  getAll():
-
-  ArchitectRecommendationContract[] {
-
-
-    return [
-      ...this.recommendations,
-    ];
-
+  getAll(): ArchitectRecommendationContract[] {
+    return [...this.recommendations];
   }
 
-
-
-  findOpen():
-
-  ArchitectRecommendationContract[] {
-
-
-    return this.recommendations.filter(
-
-      item =>
-        item.status === "OPEN",
-
-    );
-
+  findOpen(): ArchitectRecommendationContract[] {
+    return this.recommendations.filter((item) => item.status === "OPEN");
   }
-
-
 
   clear(): void {
-
     this.recommendations = [];
-
   }
-
-
 }

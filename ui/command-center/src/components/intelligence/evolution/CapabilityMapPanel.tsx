@@ -1,180 +1,61 @@
 // src/components/intelligence/evolution/CapabilityMapPanel.tsx
 
+import { useState } from "react";
 
-import {
+import { CapabilityNodeCard } from "./CapabilityNodeCard";
 
-    useState
+import type { CapabilityNode } from "./CapabilityNodeCard";
 
-} from "react";
+export function CapabilityMapPanel() {
+  const [capabilities] = useState<CapabilityNode[]>([
+    {
+      id: "cap-001",
 
+      name: "Runtime Intelligence",
 
+      category: "Core System",
 
-import {
+      level: 8,
 
-    CapabilityNodeCard
+      growth: 82,
+    },
 
-} from "./CapabilityNodeCard";
+    {
+      id: "cap-002",
 
+      name: "Memory Prediction",
 
+      category: "Learning",
 
-import type {
+      level: 6,
 
-    CapabilityNode
+      growth: 60,
+    },
 
-} from "./CapabilityNodeCard";
+    {
+      id: "cap-003",
 
+      name: "Decision Accuracy",
 
+      category: "Autonomy",
 
+      level: 9,
 
+      growth: 91,
+    },
+  ]);
 
+  return (
+    <section>
+      <h2>🧬 Capability Evolution Map</h2>
 
+      {capabilities.map((capability) => (
+        <CapabilityNodeCard
+          key={capability.id}
 
-
-export function CapabilityMapPanel(){
-
-
-
-    const [
-
-        capabilities
-
-    ] = useState<CapabilityNode[]>([
-
-
-
-        {
-
-
-            id:
-            "cap-001",
-
-
-            name:
-            "Runtime Intelligence",
-
-
-            category:
-            "Core System",
-
-
-            level:
-            8,
-
-
-            growth:
-            82
-
-
-        },
-
-
-
-        {
-
-
-            id:
-            "cap-002",
-
-
-            name:
-            "Memory Prediction",
-
-
-            category:
-            "Learning",
-
-
-            level:
-            6,
-
-
-            growth:
-            60
-
-
-        },
-
-
-
-        {
-
-
-            id:
-            "cap-003",
-
-
-            name:
-            "Decision Accuracy",
-
-
-            category:
-            "Autonomy",
-
-
-            level:
-            9,
-
-
-            growth:
-            91
-
-
-        }
-
-
-
-    ]);
-
-
-
-
-
-
-
-    return (
-
-
-        <section>
-
-
-            <h2>
-
-                🧬 Capability Evolution Map
-
-            </h2>
-
-
-
-            {
-
-
-                capabilities.map(
-
-                    capability =>
-
-
-                    <CapabilityNodeCard
-
-                        key={
-                            capability.id
-                        }
-
-                        capability={
-                            capability
-                        }
-
-                    />
-
-                )
-
-            }
-
-
-
-        </section>
-
-
-    );
-
-
+          capability={capability}
+        />
+      ))}
+    </section>
+  );
 }

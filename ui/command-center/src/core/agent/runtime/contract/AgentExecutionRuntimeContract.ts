@@ -1,30 +1,11 @@
-import type {
-    AgentExecutionContextContract
-} from "./AgentExecutionContextContract";
+import type { AgentExecutionContextContract } from "./AgentExecutionContextContract";
 
-
-import type {
-    AgentExecutionResultContract
-} from "./AgentExecutionResultContract";
-
-
+import type { AgentExecutionResultContract } from "./AgentExecutionResultContract";
 
 export interface AgentExecutionRuntimeContract {
+  startExecution(
+    context: AgentExecutionContextContract,
+  ): AgentExecutionResultContract;
 
-
-    startExecution(
-
-        context:
-            AgentExecutionContextContract
-
-    ): AgentExecutionResultContract;
-
-
-
-    getRuntimeState():
-
-        "IDLE" |
-        "RUNNING" |
-        "COMPLETED" |
-        "FAILED";
+  getRuntimeState(): "IDLE" | "RUNNING" | "COMPLETED" | "FAILED";
 }

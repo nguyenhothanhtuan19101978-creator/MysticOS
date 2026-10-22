@@ -15,106 +15,68 @@
  * - Adapter only
  */
 
-import type {
-    ThanhDienPresenceState
-} from "../ThanhDienPresenceState";
-
+import type { ThanhDienPresenceState } from "../ThanhDienPresenceState";
 
 export interface ThanhDienPresenceSurfaceBinding {
+  /**
+   * Identity reference.
+   */
+  readonly identityId: string;
 
-    /**
-     * Identity reference.
-     */
-    readonly identityId: string;
+  /**
+   * Current presence mode.
+   */
+  readonly presenceMode: string;
 
+  /**
+   * Presence intensity.
+   */
+  readonly intensity: number;
 
-    /**
-     * Current presence mode.
-     */
-    readonly presenceMode: string;
+  /**
+   * Evolution stage.
+   */
+  readonly evolutionStage: string;
 
+  /**
+   * Surface active state.
+   */
+  readonly active: boolean;
 
-    /**
-     * Presence intensity.
-     */
-    readonly intensity: number;
-
-
-    /**
-     * Evolution stage.
-     */
-    readonly evolutionStage: string;
-
-
-    /**
-     * Surface active state.
-     */
-    readonly active: boolean;
-
-
-    /**
-     * Evidence references.
-     */
-    readonly evidenceReferences:
-        readonly string[];
+  /**
+   * Evidence references.
+   */
+  readonly evidenceReferences: readonly string[];
 }
-
 
 /**
  * Converts presence state
  * into surface binding model.
  */
 export function bindThanhDienPresenceSurface(
-    state: ThanhDienPresenceState
+  state: ThanhDienPresenceState,
 ): ThanhDienPresenceSurfaceBinding {
+  return {
+    identityId: state.identityId,
 
-    return {
+    presenceMode: state.presenceMode,
 
-        identityId:
-            state.identityId,
+    intensity: normalizeIntensity(state.intensity),
 
+    evolutionStage: state.evolutionStage,
 
-        presenceMode:
-            state.presenceMode,
+    active: true,
 
-
-        intensity:
-            normalizeIntensity(
-                state.intensity
-            ),
-
-
-        evolutionStage:
-            state.evolutionStage,
-
-
-        active:
-            true,
-
-
-        evidenceReferences:
-            [
-                ...state.evidenceReferences,
-                "presence-surface-binding"
-            ]
-
-    };
+    evidenceReferences: [
+      ...state.evidenceReferences,
+      "presence-surface-binding",
+    ],
+  };
 }
-
 
 /**
  * Keeps intensity inside valid range.
  */
-function normalizeIntensity(
-    intensity: number
-): number {
-
-    return Math.max(
-        0,
-        Math.min(
-            intensity,
-            1
-        )
-    );
-
+function normalizeIntensity(intensity: number): number {
+  return Math.max(0, Math.min(intensity, 1));
 }

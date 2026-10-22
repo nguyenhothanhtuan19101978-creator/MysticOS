@@ -8,20 +8,13 @@
  */
 
 export interface ThanhDienConsciousnessFeedback {
+  readonly identityId: string;
 
-    readonly identityId: string;
+  readonly awarenessLevel: number;
 
+  readonly resonanceState: string;
 
-    readonly awarenessLevel: number;
+  readonly evidenceReferences: readonly string[];
 
-
-    readonly resonanceState: string;
-
-
-    readonly evidenceReferences:
-        readonly string[];
-
-
-    readonly createdAt: string;
-
+  readonly createdAt: string;
 }

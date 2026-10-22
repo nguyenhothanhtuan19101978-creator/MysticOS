@@ -1,256 +1,114 @@
-﻿import {
-  createTestSecurityContext,
-} from "../../../../security/context/__tests__/createTestSecurityContext";
-import {
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+﻿import { createTestSecurityContext } from "../../../../security/context/__tests__/createTestSecurityContext";
+import { describe, expect, it, vi } from "vitest";
 
+import { queryBus } from "../../../../communication";
 
-import {
-  queryBus,
-} from "../../../../communication";
+import { CouncilBicanhEvidenceRuntimeInvocation } from "../CouncilBicanhEvidenceRuntimeInvocation";
 
+describe("MCK-BI-CANH-CONSULTATION-013.2 â€” Council Live GET_RUNTIME", () => {
+  it("allows Council to request live runtime evidence through BÃ­ Cáº£nh", () => {
+    const executeSpy = vi.spyOn(queryBus, "execute");
 
-import {
-  CouncilBicanhEvidenceRuntimeInvocation,
-} from "../CouncilBicanhEvidenceRuntimeInvocation";
+    executeSpy.mockReturnValue({
+      source: {
+        url: "http://localhost:5173/",
 
+        route: "/",
 
-describe(
-  "MCK-BI-CANH-CONSULTATION-013.2 â€” Council Live GET_RUNTIME",
-  () => {
-
-    it(
-      "allows Council to request live runtime evidence through BÃ­ Cáº£nh",
-      () => {
-
-        const executeSpy =
-          vi.spyOn(
-            queryBus,
-            "execute",
-          );
-
-
-        executeSpy.mockReturnValue({
-
-          source: {
-
-            url:
-              "http://localhost:5173/",
-
-            route:
-              "/",
-
-            title:
-              "command-center",
-
-          },
-
-          capability:
-            "GET_RUNTIME",
-
-          available:
-            true,
-
-          capturedAt:
-            new Date().toISOString(),
-
-          document: {
-
-            readyState:
-              "complete",
-
-            hasBody:
-              true,
-
-            bodyChildCount:
-              1,
-
-          },
-
-          runtime: {
-
-            userAgent:
-              "test",
-
-            online:
-              true,
-
-          },
-
-          rendering: {
-
-            hasRenderableSurface:
-              true,
-
-          },
-
-          health: {
-
-            errors:
-              [],
-
-            warnings:
-              [],
-
-          },
-
-          retrievedAt:
-            new Date().toISOString(),
-
-        });
-
-        const securityContext =
-           createTestSecurityContext();
-        const invocation =
-          new CouncilBicanhEvidenceRuntimeInvocation();
-
-
-        const response =
-          invocation.invoke({
-            securityContext,
-            requester:
-              "council.member.01",
-
-          });
-
-
-        expect(
-          executeSpy,
-        )
-          .toHaveBeenCalledWith({
-
-            name:
-              "GET_RUNTIME",
-
-            payload: {
-
-  requester:
-    "council.member.01",
-
-  securityContext,
-
-},
-
-          });
-
-
-        expect(
-          response,
-        )
-          .toBeDefined();
-
-
-        expect(
-          response.capability,
-        )
-          .toBe(
-            "GET_RUNTIME",
-          );
-
-
-        expect(
-          response.available,
-        )
-          .toBe(
-            true,
-          );
-
-
-        executeSpy.mockRestore();
-
+        title: "command-center",
       },
-    );
 
+      capability: "GET_RUNTIME",
 
-    it(
-      "reports unavailable when GET_RUNTIME returns no runtime",
-      () => {
+      available: true,
 
-        const executeSpy =
-          vi.spyOn(
-            queryBus,
-            "execute",
-          );
+      capturedAt: new Date().toISOString(),
 
+      document: {
+        readyState: "complete",
 
-        executeSpy.mockReturnValue(
-          null,
-        );
+        hasBody: true,
 
-        const securityContext =
-           createTestSecurityContext();
-        const invocation =
-          new CouncilBicanhEvidenceRuntimeInvocation();
+        bodyChildCount: 1,
+      },
 
+      runtime: {
+        userAgent: "test",
 
-        const response =
-          invocation.invoke({
-            securityContext,
-            requester:
-              "council.member.02",
+        online: true,
+      },
 
-          });
+      rendering: {
+        hasRenderableSurface: true,
+      },
 
+      health: {
+        errors: [],
 
-        expect(
-  executeSpy,
-)
-  .toHaveBeenCalledWith({
+        warnings: [],
+      },
 
-    name:
-      "GET_RUNTIME",
+      retrievedAt: new Date().toISOString(),
+    });
 
-    payload: {
+    const securityContext = createTestSecurityContext();
+    const invocation = new CouncilBicanhEvidenceRuntimeInvocation();
 
-      requester:
-        "council.member.02",
-
+    const response = invocation.invoke({
       securityContext,
+      requester: "council.member.01",
+    });
 
-    },
+    expect(executeSpy).toHaveBeenCalledWith({
+      name: "GET_RUNTIME",
 
+      payload: {
+        requester: "council.member.01",
+
+        securityContext,
+      },
+    });
+
+    expect(response).toBeDefined();
+
+    expect(response.capability).toBe("GET_RUNTIME");
+
+    expect(response.available).toBe(true);
+
+    executeSpy.mockRestore();
   });
 
-        expect(
-          response,
-        )
-          .toBeDefined();
+  it("reports unavailable when GET_RUNTIME returns no runtime", () => {
+    const executeSpy = vi.spyOn(queryBus, "execute");
 
+    executeSpy.mockReturnValue(null);
 
-        expect(
-          response.capability,
-        )
-          .toBe(
-            "GET_RUNTIME",
-          );
+    const securityContext = createTestSecurityContext();
+    const invocation = new CouncilBicanhEvidenceRuntimeInvocation();
 
+    const response = invocation.invoke({
+      securityContext,
+      requester: "council.member.02",
+    });
 
-        expect(
-          response.available,
-        )
-          .toBe(
-            false,
-          );
+    expect(executeSpy).toHaveBeenCalledWith({
+      name: "GET_RUNTIME",
 
+      payload: {
+        requester: "council.member.02",
 
-        expect(
-          response.health.errors,
-        )
-          .toContain(
-            "GET_RUNTIME unavailable",
-          );
-
-
-        executeSpy.mockRestore();
-
+        securityContext,
       },
-    );
+    });
 
-  },
-);
+    expect(response).toBeDefined();
 
+    expect(response.capability).toBe("GET_RUNTIME");
 
+    expect(response.available).toBe(false);
+
+    expect(response.health.errors).toContain("GET_RUNTIME unavailable");
+
+    executeSpy.mockRestore();
+  });
+});

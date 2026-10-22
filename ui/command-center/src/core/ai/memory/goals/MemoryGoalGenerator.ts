@@ -1,112 +1,35 @@
-import {
- MemoryGoalPolicy
-}
-from "./MemoryGoalPolicy";
+import { MemoryGoalPolicy } from "./MemoryGoalPolicy";
 
+import type { MemoryGoal } from "./MemoryGoal";
 
-import type {
- MemoryGoal
-}
-from "./MemoryGoal";
-
-
-import type {
- MemoryDecision
-}
-from "../decision/MemoryDecision";
-
-
+import type { MemoryDecision } from "../decision/MemoryDecision";
 
 export class MemoryGoalGenerator {
+  private policy = new MemoryGoalPolicy();
 
+  generate(decisions: Map<string, MemoryDecision>): MemoryGoal[] {
+    const goals: MemoryGoal[] = [];
 
+    decisions.forEach((decision, memoryId) => {
+      if (decision.action === "IGNORE") {
+        return;
+      }
 
- private policy =
-  new MemoryGoalPolicy();
+      goals.push({
+        id: `goal-${Date.now()}-${memoryId}`,
 
+        memoryId,
 
+        action: decision.action,
 
+        description: this.policy.generateDescription(decision),
 
- generate(
+        priority: this.policy.priority(decision),
 
-  decisions:
-  Map<string,MemoryDecision>
-
- ):MemoryGoal[] {
-
-
-
-  const goals:
-   MemoryGoal[] = [];
-
-
-
-
-  decisions.forEach(
-
-   (decision,memoryId)=>{
-
-
-    if(
-     decision.action === "IGNORE"
-    ){
-
-     return;
-
-    }
-
-
-
-    goals.push({
-
-     id:
-      `goal-${Date.now()}-${memoryId}`,
-
-
-
-     memoryId,
-
-
-
-     action:
-      decision.action,
-
-
-
-     description:
-      this.policy
-      .generateDescription(
-       decision
-      ),
-
-
-
-     priority:
-      this.policy
-      .priority(
-       decision
-      ),
-
-
-
-     createdAt:
-      Date.now()
-
-
+        createdAt: Date.now(),
+      });
     });
 
-
-   }
-
-  );
-
-
-
-  return goals;
-
-
- }
-
-
-
+    return goals;
+  }
 }

@@ -1,35 +1,11 @@
-export type MemoryCommandType =
-
-    "STATUS" |
-    "HISTORY" |
-    "PATTERNS" |
-    "INSIGHTS";
-
-
+export type MemoryCommandType = "STATUS" | "HISTORY" | "PATTERNS" | "INSIGHTS";
 
 export interface MemoryCommandContract {
+  commandId: string;
 
+  type: MemoryCommandType;
 
-    commandId:
+  limit?: number;
 
-        string;
-
-
-
-    type:
-
-        MemoryCommandType;
-
-
-
-    limit?:
-
-        number;
-
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

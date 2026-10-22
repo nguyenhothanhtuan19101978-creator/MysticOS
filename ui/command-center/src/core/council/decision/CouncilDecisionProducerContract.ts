@@ -1,16 +1,9 @@
-import type {
-  CouncilAuthorizedDecisionHandoff,
-} from "../work/CouncilAuthorizedDecisionHandoffContract";
+import type { CouncilAuthorizedDecisionHandoff } from "../work/CouncilAuthorizedDecisionHandoffContract";
 
-import type {
-  CouncilDecisionOutcome,
-} from "./CouncilDecisionOutcomeContract";
-
+import type { CouncilDecisionOutcome } from "./CouncilDecisionOutcomeContract";
 
 export interface CouncilDecisionProductionRequest {
-
-  readonly handoff:
-    CouncilAuthorizedDecisionHandoff;
+  readonly handoff: CouncilAuthorizedDecisionHandoff;
 
   /**
    * The explicit decision produced by the Council
@@ -19,18 +12,9 @@ export interface CouncilDecisionProductionRequest {
    * This value must not be inferred from
    * decisionReady, authorization, or evidence state.
    */
-  readonly answer:
-    string;
-
+  readonly answer: string;
 }
 
-
 export interface CouncilDecisionProducer {
-
-  produce(
-    request:
-      CouncilDecisionProductionRequest,
-  ):
-    CouncilDecisionOutcome;
-
+  produce(request: CouncilDecisionProductionRequest): CouncilDecisionOutcome;
 }

@@ -12,113 +12,59 @@
  * - runtime mutation
  */
 
+import type { AgentSkill } from "../../skill/AgentSkill";
+
+import { CapabilityMatchingEngine } from "../CapabilityMatchingEngine";
 
 import type {
-    AgentSkill
-} from "../../skill/AgentSkill";
-
-import {
-    CapabilityMatchingEngine
-} from "../CapabilityMatchingEngine";
-
-import type {
-    CapabilityMatch,
-    CapabilityRequirement
+  CapabilityMatch,
+  CapabilityRequirement,
 } from "../CapabilityMatch";
 
 import type {
-    CapabilityMatchEvidence,
-    CapabilityMatchEvidenceType
+  CapabilityMatchEvidence,
+  CapabilityMatchEvidenceType,
 } from "../evidence/CapabilityMatchEvidence";
 
-
-
 export class CapabilityMatchingAdapter {
+  private readonly engine: CapabilityMatchingEngine;
 
+  constructor(engine: CapabilityMatchingEngine) {
+    this.engine = engine;
+  }
 
-    private readonly engine:
-        CapabilityMatchingEngine;
+  evaluate(
+    requirement: CapabilityRequirement,
 
+    skills: AgentSkill[],
+  ): {
+    matches: CapabilityMatch[];
+    evidence: CapabilityMatchEvidence[];
+  } {
+    const matches = this.engine.match(requirement, skills);
 
-    constructor(
-        engine:
-            CapabilityMatchingEngine
-    ) {
+    const evidence: CapabilityMatchEvidence[] = matches.map((match) => ({
+      evidenceId: crypto.randomUUID(),
 
-        this.engine = engine;
+      type: "MATCH_CREATED" as CapabilityMatchEvidenceType,
 
-    }
+      matchId: match.matchId,
 
+      skillId: match.candidate.skillId,
 
+      providerAgentId: match.candidate.providerAgentId,
 
-    evaluate(
-        requirement:
-            CapabilityRequirement,
+      score: match.candidate.score,
 
-        skills:
-            AgentSkill[]
-    ):
-        {
-            matches: CapabilityMatch[];
-            evidence: CapabilityMatchEvidence[];
-        } {
+      confidence: match.candidate.confidence,
 
+      timestamp: Date.now(),
+    }));
 
-        const matches =
-            this.engine.match(
-                requirement,
-                skills
-            );
+    return {
+      matches,
 
-
-
-        const evidence:
-            CapabilityMatchEvidence[] =
-
-            matches.map(
-                match => ({
-
-                    evidenceId:
-                        crypto.randomUUID(),
-
-                    type:
-    ("MATCH_CREATED" as CapabilityMatchEvidenceType),
-
-
-                    matchId:
-                        match.matchId,
-
-
-                    skillId:
-                        match.candidate.skillId,
-
-
-                    providerAgentId:
-                        match.candidate.providerAgentId,
-
-
-                    score:
-                        match.candidate.score,
-
-
-                    confidence:
-                        match.candidate.confidence,
-
-
-                    timestamp:
-                        Date.now()
-
-                })
-            );
-
-
-
-        return {
-
-            matches,
-
-            evidence
-
-        };
-    }
+      evidence,
+    };
+  }
 }

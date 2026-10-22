@@ -1,14 +1,9 @@
-import type { AgentExecutionGovernanceObservation } 
-from "../governance/AgentExecutionGovernanceObservation";
+import type { AgentExecutionGovernanceObservation } from "../governance/AgentExecutionGovernanceObservation";
 
-import type { AgentExecutionRuntimeIntelligence }
-from "./AgentExecutionRuntimeIntelligence";
-
+import type { AgentExecutionRuntimeIntelligence } from "./AgentExecutionRuntimeIntelligence";
 
 export interface AgentExecutionRuntimeIntelligenceAdapter {
-
   analyze(
-    observation: AgentExecutionGovernanceObservation
+    observation: AgentExecutionGovernanceObservation,
   ): AgentExecutionRuntimeIntelligence;
-
 }

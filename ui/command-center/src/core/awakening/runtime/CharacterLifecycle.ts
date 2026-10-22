@@ -1,116 +1,38 @@
 export type CharacterLifecycleState =
-
-  | "DORMANT"
-
-  | "AWAKENING"
-
-  | "ACTIVE"
-
-  | "SUSPENDED"
-
-  | "ARCHIVED";
-
-
+  "DORMANT" | "AWAKENING" | "ACTIVE" | "SUSPENDED" | "ARCHIVED";
 
 export class CharacterLifecycle {
+  private states: Map<string, CharacterLifecycleState> = new Map();
 
-
-  private states:
-  Map<string, CharacterLifecycleState>
-  =
-  new Map();
-
-
-
-  register(
-    characterId:string
-  ){
-
-    if(
-      this.states.has(characterId)
-    ){
-
+  register(characterId: string) {
+    if (this.states.has(characterId)) {
       return;
-
     }
 
-
-    this.states.set(
-      characterId,
-      "DORMANT"
-    );
-
+    this.states.set(characterId, "DORMANT");
   }
 
+  awaken(characterId: string) {
+    this.states.set(characterId, "AWAKENING");
 
-
-  awaken(
-    characterId:string
-  ){
-
-    this.states.set(
-      characterId,
-      "AWAKENING"
-    );
-
-
-    this.states.set(
-      characterId,
-      "ACTIVE"
-    );
-
+    this.states.set(characterId, "ACTIVE");
   }
 
-
-
-  suspend(
-    characterId:string
-  ){
-
-    this.states.set(
-      characterId,
-      "SUSPENDED"
-    );
-
+  suspend(characterId: string) {
+    this.states.set(characterId, "SUSPENDED");
   }
 
-
-
-  archive(
-    characterId:string
-  ){
-
-    this.states.set(
-      characterId,
-      "ARCHIVED"
-    );
-
+  archive(characterId: string) {
+    this.states.set(characterId, "ARCHIVED");
   }
 
-
-
-  getState(
-    characterId:string
-  ){
-
-    return this.states.get(
-      characterId
-    );
-
+  getState(characterId: string) {
+    return this.states.get(characterId);
   }
 
-
-
-  getAll(){
-
-    return Array.from(
-      this.states.entries()
-    );
-
+  getAll() {
+    return Array.from(this.states.entries());
   }
-
 }
 
-
-export const characterLifecycle =
-new CharacterLifecycle();
+export const characterLifecycle = new CharacterLifecycle();

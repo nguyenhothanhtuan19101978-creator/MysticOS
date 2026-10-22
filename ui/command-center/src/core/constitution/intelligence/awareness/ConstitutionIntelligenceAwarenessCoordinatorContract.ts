@@ -1,33 +1,11 @@
-import type {
+import type { ConstitutionIntelligenceAwarenessRecord } from "./ConstitutionIntelligenceAwarenessContract";
 
-    ConstitutionIntelligenceAwarenessRecord
-
-} from "./ConstitutionIntelligenceAwarenessContract";
-
-
-import type {
-
-    ConstitutionIntelligenceAwarenessEvidence
-
-} from "./ConstitutionIntelligenceAwarenessEvidenceContract";
-
-
+import type { ConstitutionIntelligenceAwarenessEvidence } from "./ConstitutionIntelligenceAwarenessEvidenceContract";
 
 export interface ConstitutionIntelligenceAwarenessCoordinatorResult {
+  awareness: ConstitutionIntelligenceAwarenessRecord;
 
+  evidence: ConstitutionIntelligenceAwarenessEvidence;
 
-    awareness:
-
-        ConstitutionIntelligenceAwarenessRecord;
-
-
-    evidence:
-
-        ConstitutionIntelligenceAwarenessEvidence;
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

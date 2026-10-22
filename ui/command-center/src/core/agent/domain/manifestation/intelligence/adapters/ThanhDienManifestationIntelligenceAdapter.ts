@@ -13,51 +13,26 @@
  * - No identity mutation
  */
 
-
-import type {
-    ThanhDienManifestationInsight
-} from "../ThanhDienManifestationInsight";
-
+import type { ThanhDienManifestationInsight } from "../ThanhDienManifestationInsight";
 
 export interface ThanhDienManifestationVisualInsight {
+  readonly identityId: string;
 
+  readonly visualState: string;
 
-    readonly identityId: string;
-
-
-    readonly visualState: string;
-
-
-    readonly confidence: number;
-
-
+  readonly confidence: number;
 }
 
-
 export class ThanhDienManifestationIntelligenceAdapter {
+  adapt(
+    insight: ThanhDienManifestationInsight,
+  ): ThanhDienManifestationVisualInsight {
+    return {
+      identityId: insight.identityId,
 
+      visualState: insight.currentState,
 
-    adapt(
-        insight:
-            ThanhDienManifestationInsight
-    ):
-    ThanhDienManifestationVisualInsight {
-
-
-        return {
-
-            identityId:
-                insight.identityId,
-
-
-            visualState:
-                insight.currentState,
-
-
-            confidence:
-                insight.confidence
-
-        };
-    }
-
+      confidence: insight.confidence,
+    };
+  }
 }

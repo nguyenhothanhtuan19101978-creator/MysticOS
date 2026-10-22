@@ -1,5 +1,1 @@
-export type ExecutionRiskLevel =
-  | "LOW"
-  | "MEDIUM"
-  | "HIGH"
-  | "CRITICAL";
+export type ExecutionRiskLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";

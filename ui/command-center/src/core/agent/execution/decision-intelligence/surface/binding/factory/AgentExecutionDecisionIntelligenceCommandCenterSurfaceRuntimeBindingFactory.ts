@@ -15,50 +15,24 @@
  * - UI rendering logic
  */
 
+import type { AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract } from "../AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract";
 
-import type {
-    AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract
-} from "../AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract";
-
-import type {
-    AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract
-} from "../../consumer/integration/AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract";
-
-
+import type { AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract } from "../../consumer/integration/AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract";
 
 export class AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingFactory {
+  static create(
+    integration: AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract,
+  ): AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract {
+    return {
+      integration,
 
+      bindingId: `agent-decision-intelligence-surface-binding-${Date.now()}`,
 
-    static create(
-        integration:
-            AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract
-    ):
-        AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract {
+      status: "BOUND",
 
+      version: "1.0.0",
 
-        return {
-
-
-            integration,
-
-
-            bindingId:
-                `agent-decision-intelligence-surface-binding-${Date.now()}`,
-
-
-            status:
-                "BOUND",
-
-
-            version:
-                "1.0.0",
-
-
-            boundAt:
-                new Date().toISOString()
-
-        };
-
-    }
-
+      boundAt: new Date().toISOString(),
+    };
+  }
 }

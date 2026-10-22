@@ -13,111 +13,42 @@
  * Workspace represents.
  */
 
-import type {
-    WorkspaceRuntimeBindingContract
-}
-from "./WorkspaceRuntimeBindingContract";
-
-
+import type { WorkspaceRuntimeBindingContract } from "./WorkspaceRuntimeBindingContract";
 
 export interface WorkspaceRuntimeSnapshot {
+  runtimeId: string;
 
+  health: "healthy" | "degraded" | "critical";
 
-    runtimeId:
-        string;
+  observation: "active" | "observing" | "unavailable";
 
+  confidence: number;
 
+  evidenceCount: number;
 
-    health:
-        "healthy"
-        | "degraded"
-        | "critical";
-
-
-
-    observation:
-        "active"
-        | "observing"
-        | "unavailable";
-
-
-
-    confidence:
-        number;
-
-
-
-    evidenceCount:
-        number;
-
-
-
-    governance:
-        string;
-
+  governance: string;
 }
 
-
-
 export class WorkspaceRuntimeBindingProvider {
+  private readonly snapshot: WorkspaceRuntimeSnapshot;
 
+  constructor(snapshot: WorkspaceRuntimeSnapshot) {
+    this.snapshot = snapshot;
+  }
 
-    private readonly snapshot:
-        WorkspaceRuntimeSnapshot;
+  provide(): WorkspaceRuntimeBindingContract {
+    return {
+      runtimeId: this.snapshot.runtimeId,
 
+      runtimeHealth: this.snapshot.health,
 
+      observationState: this.snapshot.observation,
 
-    constructor(
-        snapshot:
-            WorkspaceRuntimeSnapshot
-    ) {
+      confidence: this.snapshot.confidence,
 
-        this.snapshot = snapshot;
+      evidenceCount: this.snapshot.evidenceCount,
 
-    }
-
-
-
-    provide():
-
-        WorkspaceRuntimeBindingContract {
-
-
-
-        return {
-
-
-            runtimeId:
-                this.snapshot.runtimeId,
-
-
-
-            runtimeHealth:
-                this.snapshot.health,
-
-
-
-            observationState:
-                this.snapshot.observation,
-
-
-
-            confidence:
-                this.snapshot.confidence,
-
-
-
-            evidenceCount:
-                this.snapshot.evidenceCount,
-
-
-
-            governanceState:
-                this.snapshot.governance
-
-        };
-
-    }
-
-
+      governanceState: this.snapshot.governance,
+    };
+  }
 }

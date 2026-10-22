@@ -1,13 +1,9 @@
-import type { AgentDomainLifecycleState }
-    from "./AgentDomainLifecycleState";
+import type { AgentDomainLifecycleState } from "./AgentDomainLifecycleState";
 
 export interface AgentDomainLifecycleSnapshot {
+  readonly domainId: string;
 
-    readonly domainId: string;
+  readonly state: AgentDomainLifecycleState;
 
-    readonly state:
-        AgentDomainLifecycleState;
-
-    readonly timestamp: string;
-
+  readonly timestamp: string;
 }

@@ -1,72 +1,17 @@
-import type {
+import type { AutomationCommand } from "./AutomationCommand";
 
-    AutomationCommand
-
-}
-
-from "./AutomationCommand";
-
-
-import {
-
-    automationIntelligenceOrchestrator
-
-}
-
-from "../orchestrator";
-
-
-
-
+import { automationIntelligenceOrchestrator } from "../orchestrator";
 
 export class AutomationCommandExecutor {
+  execute(command: AutomationCommand) {
+    const result = automationIntelligenceOrchestrator.execute();
 
+    return {
+      commandId: command.id,
 
-
-    execute(
-
-        command:AutomationCommand
-
-    ){
-
-
-
-        const result =
-
-            automationIntelligenceOrchestrator.execute();
-
-
-
-
-
-        return {
-
-
-            commandId:
-
-                command.id,
-
-
-
-            result
-
-
-
-        };
-
-
-
-    }
-
-
-
+      result,
+    };
+  }
 }
 
-
-
-
-
-export const automationCommandExecutor =
-
-    new AutomationCommandExecutor();
-
+export const automationCommandExecutor = new AutomationCommandExecutor();

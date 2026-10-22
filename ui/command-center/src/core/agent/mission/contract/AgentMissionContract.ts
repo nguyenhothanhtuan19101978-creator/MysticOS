@@ -1,36 +1,14 @@
 export type AgentMissionType =
-
-    "SELF_ANALYSIS" |
-    "SELF_IMPROVEMENT" |
-    "AUTONOMOUS_DEVELOPMENT";
-
-
+  "SELF_ANALYSIS" | "SELF_IMPROVEMENT" | "AUTONOMOUS_DEVELOPMENT";
 
 export interface AgentMissionContract {
+  missionId: string;
 
+  type: AgentMissionType;
 
-    missionId: string;
+  objective: string;
 
+  constraints: string[];
 
-    type:
-
-        AgentMissionType;
-
-
-
-    objective:
-
-        string;
-
-
-
-    constraints:
-
-        string[];
-
-
-
-    createdAt:
-
-        number;
+  createdAt: number;
 }

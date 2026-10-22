@@ -1,12 +1,12 @@
 import type {
   EvidenceSourceDescriptor,
   EvidenceSourceKind,
-} from './EvidenceSourceContract.js';
+} from "./EvidenceSourceContract.js";
 
-export const EVIDENCE_CONTRACT_VERSION = '1.0.0' as const;
+export const EVIDENCE_CONTRACT_VERSION = "1.0.0" as const;
 
-export type EvidenceStatus = 'complete' | 'partial' | 'failed';
-export type EvidenceCheckStatus = 'pass' | 'fail' | 'not-run';
+export type EvidenceStatus = "complete" | "partial" | "failed";
+export type EvidenceCheckStatus = "pass" | "fail" | "not-run";
 
 export interface EvidenceCheckpoint {
   readonly id: string;
@@ -34,11 +34,7 @@ export interface EvidenceCaptureRequest {
 }
 
 export type EvidenceArtifactKind =
-  | 'content'
-  | 'runtime-state'
-  | 'screenshot'
-  | 'metadata'
-  | 'manifest';
+  "content" | "runtime-state" | "screenshot" | "metadata" | "manifest";
 
 export interface EvidenceCaptureResult {
   readonly evidenceId: string;
@@ -64,47 +60,47 @@ export interface EvidenceBundleManifest {
 }
 
 export const EVIDENCE_SOURCE_KINDS: readonly EvidenceSourceKind[] = [
-  'mysticos-runtime',
-  'web',
-  'document',
-  'public-platform',
-  'api',
-  'unknown',
+  "mysticos-runtime",
+  "web",
+  "document",
+  "public-platform",
+  "api",
+  "unknown",
 ] as const;
 
 export const EVIDENCE_ARTIFACT_KINDS: readonly EvidenceArtifactKind[] = [
-  'content',
-  'runtime-state',
-  'screenshot',
-  'metadata',
-  'manifest',
+  "content",
+  "runtime-state",
+  "screenshot",
+  "metadata",
+  "manifest",
 ] as const;
 
 export function deriveEvidenceStatus(
   checks: readonly EvidenceCheck[],
   failures: readonly string[],
 ): EvidenceStatus {
-  if (failures.length > 0 || checks.some((check) => check.status === 'fail')) {
-    return 'failed';
+  if (failures.length > 0 || checks.some((check) => check.status === "fail")) {
+    return "failed";
   }
 
-  if (checks.some((check) => check.status === 'not-run')) {
-    return 'partial';
+  if (checks.some((check) => check.status === "not-run")) {
+    return "partial";
   }
 
-  return 'complete';
+  return "complete";
 }
 
 export function isEvidenceBundleComplete(
   result: EvidenceCaptureResult,
 ): boolean {
   return (
-    result.status === 'complete' &&
+    result.status === "complete" &&
     result.failures.length === 0 &&
-    result.artifacts.some((artifact) => artifact.name === 'content.txt') &&
-    result.artifacts.some((artifact) => artifact.name === 'state.json') &&
-    result.artifacts.some((artifact) => artifact.name === 'screenshot.png') &&
-    result.artifacts.some((artifact) => artifact.name === 'metadata.json') &&
-    result.artifacts.some((artifact) => artifact.name === 'manifest.txt')
+    result.artifacts.some((artifact) => artifact.name === "content.txt") &&
+    result.artifacts.some((artifact) => artifact.name === "state.json") &&
+    result.artifacts.some((artifact) => artifact.name === "screenshot.png") &&
+    result.artifacts.some((artifact) => artifact.name === "metadata.json") &&
+    result.artifacts.some((artifact) => artifact.name === "manifest.txt")
   );
 }

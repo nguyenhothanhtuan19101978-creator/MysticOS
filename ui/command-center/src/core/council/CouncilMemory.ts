@@ -1,47 +1,25 @@
 ﻿export interface CouncilMemoryRecord {
+  id: string;
 
-    id: string;
+  category: string;
 
-    category: string;
+  content: unknown;
 
-    content: unknown;
-
-    timestamp: number;
-
+  timestamp: number;
 }
 
-
 export class CouncilMemory {
+  private memories: CouncilMemoryRecord[] = [];
 
+  store(record: CouncilMemoryRecord) {
+    this.memories.push(record);
+  }
 
-    private memories: CouncilMemoryRecord[] = [];
-
-
-    store(
-        record: CouncilMemoryRecord
-    ) {
-
-        this.memories.push(record);
-
+  recall(category?: string) {
+    if (!category) {
+      return this.memories;
     }
 
-
-    recall(
-        category?: string
-    ) {
-
-        if (!category) {
-
-            return this.memories;
-
-        }
-
-
-        return this.memories.filter(
-            item =>
-                item.category === category
-        );
-
-    }
-
+    return this.memories.filter((item) => item.category === category);
+  }
 }

@@ -16,83 +16,53 @@
  * - runtime control
  */
 
-
-export type FinalGovernanceHealthState =
-    | "HEALTHY"
-    | "DEGRADED"
-    | "BLOCKED";
-
-
+export type FinalGovernanceHealthState = "HEALTHY" | "DEGRADED" | "BLOCKED";
 
 export interface AgentSkillIntelligenceFinalGovernanceSnapshot {
+  /**
+   * Skill identifier
+   */
+  skillId: string;
 
+  /**
+   * Overall governance health
+   */
+  health: FinalGovernanceHealthState;
 
-    /**
-     * Skill identifier
-     */
-    skillId: string;
+  /**
+   * Intelligence summary
+   */
+  intelligence: {
+    capabilityType: string;
 
+    confidence: number;
+  };
 
-    /**
-     * Overall governance health
-     */
-    health:
-        FinalGovernanceHealthState;
+  /**
+   * Governance summary
+   */
+  governance: {
+    level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
+    status: "APPROVED" | "REVIEW_REQUIRED" | "RESTRICTED";
+  };
 
-    /**
-     * Intelligence summary
-     */
-    intelligence: {
+  /**
+   * Constitutional alignment
+   */
+  constitution: {
+    alignment: "ALIGNED" | "WARNING" | "VIOLATION";
 
-        capabilityType: string;
+    reference: string;
+  };
 
-        confidence: number;
-    };
+  /**
+   * Complete evidence chain
+   */
+  evidenceIds: string[];
 
-
-    /**
-     * Governance summary
-     */
-    governance: {
-
-        level:
-            | "LOW"
-            | "MEDIUM"
-            | "HIGH"
-            | "CRITICAL";
-
-
-        status:
-            | "APPROVED"
-            | "REVIEW_REQUIRED"
-            | "RESTRICTED";
-    };
-
-
-    /**
-     * Constitutional alignment
-     */
-    constitution: {
-
-        alignment:
-            | "ALIGNED"
-            | "WARNING"
-            | "VIOLATION";
-
-
-        reference: string;
-    };
-
-
-    /**
-     * Complete evidence chain
-     */
-    evidenceIds: string[];
-
-
-    /**
-     * Snapshot timestamp
-     */
-    timestamp: number;
+  /**
+   * Snapshot timestamp
+   */
+  timestamp: number;
 }

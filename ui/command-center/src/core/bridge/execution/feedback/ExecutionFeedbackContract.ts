@@ -3,33 +3,16 @@
  * Machine Execution Feedback Contract
  */
 
-
 export interface ExecutionFeedbackContract {
+  executionId: string;
 
+  commandId: string;
 
-    executionId:
-        string;
+  status: "SUCCESS" | "FAILED" | "PARTIAL";
 
+  output: string;
 
-    commandId:
-        string;
+  executedAt: string;
 
-
-    status:
-        "SUCCESS"
-        | "FAILED"
-        | "PARTIAL";
-
-
-    output:
-        string;
-
-
-    executedAt:
-        string;
-
-
-    evidenceId?:
-        string;
-
+  evidenceId?: string;
 }

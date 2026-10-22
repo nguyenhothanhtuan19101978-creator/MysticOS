@@ -28,14 +28,10 @@ function hasValidPngSignature(bytes: Uint8Array): boolean {
     return false;
   }
 
-  return PNG_SIGNATURE.every(
-    (value, index) => bytes[index] === value,
-  );
+  return PNG_SIGNATURE.every((value, index) => bytes[index] === value);
 }
 
-export class BrowserScreenshotRealityInterpreter
-  implements ScreenshotRealityInterpreter
-{
+export class BrowserScreenshotRealityInterpreter implements ScreenshotRealityInterpreter {
   interpret(
     input: ScreenshotRealityInterpretationInput,
   ): ScreenshotRealityInterpretation {
@@ -43,15 +39,12 @@ export class BrowserScreenshotRealityInterpreter
 
     const pngSignatureValid = hasValidPngSignature(bytes);
 
-    const viewportValid =
-      input.viewport.width > 0 &&
-      input.viewport.height > 0;
+    const viewportValid = input.viewport.width > 0 && input.viewport.height > 0;
 
     const imagePresent = bytes.length > 0;
 
     const browserRealityReachable =
-      input.url.startsWith("http://") ||
-      input.url.startsWith("https://");
+      input.url.startsWith("http://") || input.url.startsWith("https://");
 
     const observations: string[] = [];
 

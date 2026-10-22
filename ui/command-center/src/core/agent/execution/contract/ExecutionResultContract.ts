@@ -1,41 +1,14 @@
 export type ExecutionStatus =
-
-    "PENDING" |
-    "APPROVED" |
-    "RUNNING" |
-    "COMPLETED" |
-    "FAILED";
-
-
+  "PENDING" | "APPROVED" | "RUNNING" | "COMPLETED" | "FAILED";
 
 export interface ExecutionResultContract {
+  executionId: string;
 
+  status: ExecutionStatus;
 
-    executionId:
+  output: string[];
 
-        string;
+  confidence: number;
 
-
-
-    status:
-
-        ExecutionStatus;
-
-
-
-    output:
-
-        string[];
-
-
-
-    confidence:
-
-        number;
-
-
-
-    completedAt:
-
-        number;
+  completedAt: number;
 }

@@ -1,21 +1,11 @@
 export interface EvolutionProposal {
+  id: string;
 
+  source: string;
 
-    id:string;
+  improvement: string;
 
+  priority: number;
 
-    source:string;
-
-
-    improvement:string;
-
-
-    priority:number;
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

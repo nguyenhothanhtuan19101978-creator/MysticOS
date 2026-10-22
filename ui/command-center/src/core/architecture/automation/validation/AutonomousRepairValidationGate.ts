@@ -4,139 +4,54 @@
  * Autonomous Repair Validation Gate
  */
 
-
 import type {
-
- RepairValidationResult,
-
- RepairValidationStatus,
-
+  RepairValidationResult,
+  RepairValidationStatus,
 } from "./RepairValidationContract";
 
-
-
-
 export class AutonomousRepairValidationGate {
+  validate(
+    repairId: string,
 
+    confidence: number,
 
+    checks: string[],
+  ): RepairValidationResult {
+    let status: RepairValidationStatus;
 
- validate(
+    if (confidence >= 0.85 && checks.length > 0) {
+      status = "APPROVED";
+    } else if (confidence >= 0.5) {
+      status = "REVIEW";
+    } else {
+      status = "REJECTED";
+    }
 
-  repairId:
-    string,
+    return {
+      repairId,
 
+      status,
 
-  confidence:
-    number,
+      confidence,
 
+      checks,
 
-  checks:
-    string[],
+      reason: this.reason(status),
 
- ):
- RepairValidationResult {
-
-
-
-  let status:
-    RepairValidationStatus;
-
-
-
-  if(
-    confidence >= 0.85
-    &&
-    checks.length > 0
-  )
-  {
-
-    status =
-      "APPROVED";
-
-  }
-  else if(
-    confidence >= 0.5
-  )
-  {
-
-    status =
-      "REVIEW";
-
-  }
-  else
-  {
-
-    status =
-      "REJECTED";
-
+      createdAt: new Date().toISOString(),
+    };
   }
 
+  private reason(status: RepairValidationStatus) {
+    switch (status) {
+      case "APPROVED":
+        return "Repair satisfies architecture validation rules";
 
+      case "REVIEW":
+        return "Architect review required";
 
-
-  return {
-
-
-    repairId,
-
-
-    status,
-
-
-    confidence,
-
-
-    checks,
-
-
-    reason:
-      this.reason(status),
-
-
-    createdAt:
-      new Date().toISOString(),
-
-
-  };
-
-
- }
-
-
-
-
- private reason(
-
-  status:
-    RepairValidationStatus,
-
- )
- {
-
-
-  switch(status)
-  {
-
-    case "APPROVED":
-
-      return "Repair satisfies architecture validation rules";
-
-
-    case "REVIEW":
-
-      return "Architect review required";
-
-
-    default:
-
-      return "Repair rejected by validation gate";
-
-
+      default:
+        return "Repair rejected by validation gate";
+    }
   }
-
-
- }
-
-
-
 }

@@ -1,24 +1,13 @@
-import {
-AutonomousDesignAdvisor
-}
-from "../advisor/AutonomousDesignAdvisor";
+import { AutonomousDesignAdvisor } from "../advisor/AutonomousDesignAdvisor";
 
-
-const brain =
-new AutonomousDesignAdvisor();
-
+const brain = new AutonomousDesignAdvisor();
 
 console.log(
+  "MCK-BRAIN-UI-006 ADVISOR PASS",
 
-"MCK-BRAIN-UI-006 ADVISOR PASS",
+  brain.advise(
+    "TempleShell",
 
-brain.advise(
-
-"TempleShell",
-
-"Reality layer instability"
-
-)
-
+    "Reality layer instability",
+  ),
 );
-

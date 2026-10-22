@@ -1,56 +1,25 @@
 // src/core/ai-behavior/ActionPlanner.ts
 
-
 export interface Action {
+  id: string;
 
+  type: string;
 
-    id:string;
-
-
-    type:string;
-
-
-    payload?:
-
-        unknown;
-
-
+  payload?: unknown;
 }
-
-
 
 export class ActionPlanner {
+  create(
+    type: string,
 
-
-
-create(
-
-    type:string,
-
-    payload?:unknown
-
-):Action{
-
-
+    payload?: unknown,
+  ): Action {
     return {
+      id: crypto.randomUUID(),
 
+      type,
 
-        id:
-
-        crypto.randomUUID(),
-
-
-        type,
-
-
-        payload
-
-
+      payload,
     };
-
-
-}
-
-
-
+  }
 }

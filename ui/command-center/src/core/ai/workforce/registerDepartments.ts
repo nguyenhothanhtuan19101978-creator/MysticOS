@@ -1,62 +1,33 @@
-import {
- departmentRegistry
-}
-from "./DepartmentRegistry";
+import { departmentRegistry } from "./DepartmentRegistry";
 
+export function registerDepartments() {
+  departmentRegistry.register({
+    id: "knowledge",
 
+    name: "Knowledge Department",
 
-export function registerDepartments(){
+    mission: "Research, learning and memory",
 
+    agents: ["knowledge-agent"],
+  });
 
+  departmentRegistry.register({
+    id: "council",
 
- departmentRegistry.register({
+    name: "AI Council Department",
 
-  id:"knowledge",
+    mission: "Decision support and analysis",
 
-  name:"Knowledge Department",
+    agents: ["council-agent"],
+  });
 
-  mission:
-  "Research, learning and memory",
+  departmentRegistry.register({
+    id: "strategy",
 
-  agents:[
-   "knowledge-agent"
-  ]
+    name: "Strategy Department",
 
- });
+    mission: "Future planning and simulation",
 
-
-
- departmentRegistry.register({
-
-  id:"council",
-
-  name:"AI Council Department",
-
-  mission:
-  "Decision support and analysis",
-
-  agents:[
-   "council-agent"
-  ]
-
- });
-
-
-
- departmentRegistry.register({
-
-  id:"strategy",
-
-  name:"Strategy Department",
-
-  mission:
-  "Future planning and simulation",
-
-  agents:[
-   "strategy-agent"
-  ]
-
- });
-
-
+    agents: ["strategy-agent"],
+  });
 }

@@ -13,79 +13,34 @@
  * Unified surface aggregates.
  */
 
-
-export type UnifiedIntelligenceHealth =
-    | "healthy"
-    | "warning"
-    | "critical";
-
-
+export type UnifiedIntelligenceHealth = "healthy" | "warning" | "critical";
 
 export interface FounderIntelligenceSnapshot {
+  observation: string;
 
-
-    observation:
-        string;
-
-
-    confidence:
-        number;
-
-
+  confidence: number;
 }
-
-
 
 export interface SpatialIntelligenceSnapshot {
+  observation: string;
 
+  activeEntities: number;
 
-    observation:
-        string;
-
-
-    activeEntities:
-        number;
-
-
-    confidence:
-        number;
-
-
+  confidence: number;
 }
-
-
 
 export interface UnifiedIntelligenceSurfaceSnapshot {
+  health: UnifiedIntelligenceHealth;
 
+  confidence: number;
 
-    health:
-        UnifiedIntelligenceHealth;
+  founder: FounderIntelligenceSnapshot;
 
+  spatial: SpatialIntelligenceSnapshot;
 
-    confidence:
-        number;
-
-
-    founder:
-        FounderIntelligenceSnapshot;
-
-
-    spatial:
-        SpatialIntelligenceSnapshot;
-
-
-    summary:
-        string;
-
+  summary: string;
 }
 
-
-
 export interface UnifiedIntelligenceSurfaceContract {
-
-
-    getUnifiedIntelligenceSnapshot():
-        UnifiedIntelligenceSurfaceSnapshot;
-
-
+  getUnifiedIntelligenceSnapshot(): UnifiedIntelligenceSurfaceSnapshot;
 }

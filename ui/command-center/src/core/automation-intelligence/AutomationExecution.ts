@@ -1,41 +1,14 @@
 export type AutomationExecutionStatus =
-
-    | "CREATED"
-
-    | "RUNNING"
-
-    | "COMPLETED"
-
-    | "FAILED";
-
-
-
-
+  "CREATED" | "RUNNING" | "COMPLETED" | "FAILED";
 
 export interface AutomationExecution {
+  id: string;
 
+  planId: string;
 
-    id:string;
+  currentStep: number;
 
+  status: AutomationExecutionStatus;
 
-
-    planId:string;
-
-
-
-    currentStep:number;
-
-
-
-    status:
-
-        AutomationExecutionStatus;
-
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

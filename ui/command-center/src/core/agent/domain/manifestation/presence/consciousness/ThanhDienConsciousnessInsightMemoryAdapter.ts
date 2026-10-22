@@ -7,52 +7,24 @@
  * into memory evidence.
  */
 
-import type {
-    ThanhDienConsciousnessFeedback
-}
-from "./ThanhDienConsciousnessFeedback";
+import type { ThanhDienConsciousnessFeedback } from "./ThanhDienConsciousnessFeedback";
 
-
-import type {
-    ThanhDienConsciousnessInsightMemory
-}
-from "./ThanhDienConsciousnessInsightMemory";
-
+import type { ThanhDienConsciousnessInsightMemory } from "./ThanhDienConsciousnessInsightMemory";
 
 export function bindThanhDienConsciousnessInsightMemory(
-    feedback: ThanhDienConsciousnessFeedback
-):
-ThanhDienConsciousnessInsightMemory {
+  feedback: ThanhDienConsciousnessFeedback,
+): ThanhDienConsciousnessInsightMemory {
+  return {
+    identityId: feedback.identityId,
 
+    awarenessLevel: feedback.awarenessLevel,
 
-    return {
+    resonanceState: feedback.resonanceState,
 
-        identityId:
-            feedback.identityId,
+    memoryType: "consciousness-insight",
 
+    evidenceReferences: [...feedback.evidenceReferences, "memory-binding"],
 
-        awarenessLevel:
-            feedback.awarenessLevel,
-
-
-        resonanceState:
-            feedback.resonanceState,
-
-
-        memoryType:
-            "consciousness-insight",
-
-
-        evidenceReferences:
-            [
-                ...feedback.evidenceReferences,
-                "memory-binding"
-            ],
-
-
-        createdAt:
-            feedback.createdAt
-
-    };
-
+    createdAt: feedback.createdAt,
+  };
 }

@@ -1,10 +1,6 @@
-export type ArchitectureRole =
-  | "SYSTEM_ARCHITECT"
-  | "AUTOMATION_ARCHITECT";
-
+export type ArchitectureRole = "SYSTEM_ARCHITECT" | "AUTOMATION_ARCHITECT";
 
 export interface ArchitectureDecisionRecord {
-
   id: string;
 
   role: ArchitectureRole;
@@ -20,5 +16,4 @@ export interface ArchitectureDecisionRecord {
   automationOpportunity?: string;
 
   createdAt: string;
-
 }

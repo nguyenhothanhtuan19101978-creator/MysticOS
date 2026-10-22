@@ -12,80 +12,38 @@
  */
 
 import type {
-    FounderCommandCenterIntelligencePanelContract,
-    FounderCommandCenterIntelligencePanelState
+  FounderCommandCenterIntelligencePanelContract,
+  FounderCommandCenterIntelligencePanelState,
 } from "./FounderCommandCenterIntelligencePanelContract";
 
-import type {
-    AgentDomainRuntimeIntelligenceUISurfaceContract
-} from "./AgentDomainRuntimeIntelligenceUISurfaceContract";
+import type { AgentDomainRuntimeIntelligenceUISurfaceContract } from "./AgentDomainRuntimeIntelligenceUISurfaceContract";
 
+export class FounderCommandCenterIntelligencePanelProvider implements FounderCommandCenterIntelligencePanelContract {
+  private readonly surface: AgentDomainRuntimeIntelligenceUISurfaceContract;
 
-export class FounderCommandCenterIntelligencePanelProvider
-implements FounderCommandCenterIntelligencePanelContract {
+  constructor(surface: AgentDomainRuntimeIntelligenceUISurfaceContract) {
+    this.surface = surface;
+  }
 
+  getPanelState(): FounderCommandCenterIntelligencePanelState {
+    const status = this.surface.getStatus();
 
-    private readonly surface:
-        AgentDomainRuntimeIntelligenceUISurfaceContract;
+    const evidence = this.surface.getEvidence();
 
+    const governance = this.surface.getGovernanceState();
 
+    return {
+      title: "Founder Intelligence Panel",
 
-    constructor(
-        surface:
-            AgentDomainRuntimeIntelligenceUISurfaceContract
-    ) {
+      health: status.health,
 
-        this.surface = surface;
+      confidence: status.confidence,
 
-    }
+      observation: status.observation,
 
+      evidenceCount: evidence.length,
 
-
-    getPanelState():
-        FounderCommandCenterIntelligencePanelState {
-
-
-        const status =
-            this.surface.getStatus();
-
-
-        const evidence =
-            this.surface.getEvidence();
-
-
-        const governance =
-            this.surface.getGovernanceState();
-
-
-
-        return {
-
-            title:
-                "Founder Intelligence Panel",
-
-
-            health:
-                status.health,
-
-
-            confidence:
-                status.confidence,
-
-
-            observation:
-                status.observation,
-
-
-            evidenceCount:
-                evidence.length,
-
-
-            governanceState:
-                governance.state
-
-        };
-
-    }
-
-
+      governanceState: governance.state,
+    };
+  }
 }

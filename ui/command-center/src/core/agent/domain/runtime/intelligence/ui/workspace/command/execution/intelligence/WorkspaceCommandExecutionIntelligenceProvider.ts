@@ -1,47 +1,19 @@
-import type {
-    WorkspaceCommandExecutionIntelligenceEvidence
-}
-from "./WorkspaceCommandExecutionIntelligenceContract";
-
-
+import type { WorkspaceCommandExecutionIntelligenceEvidence } from "./WorkspaceCommandExecutionIntelligenceContract";
 
 export class WorkspaceCommandExecutionIntelligenceProvider {
+  analyze(commandId: string): WorkspaceCommandExecutionIntelligenceEvidence {
+    return {
+      commandId,
 
+      executionState: "requested",
 
-    analyze(
-        commandId: string
-    ):
-        WorkspaceCommandExecutionIntelligenceEvidence {
+      governanceState: "observing",
 
+      intelligenceState: "active",
 
-        return {
+      confidence: 0.99,
 
-
-            commandId,
-
-
-            executionState:
-                "requested",
-
-
-            governanceState:
-                "observing",
-
-
-            intelligenceState:
-                "active",
-
-
-            confidence:
-                0.99,
-
-
-            evidenceCount:
-                3
-
-        };
-
-    }
-
-
+      evidenceCount: 3,
+    };
+  }
 }

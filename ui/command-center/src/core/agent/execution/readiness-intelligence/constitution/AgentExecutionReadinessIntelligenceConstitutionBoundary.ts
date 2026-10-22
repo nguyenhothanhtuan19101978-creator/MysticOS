@@ -16,41 +16,27 @@
  * - readiness override logic
  */
 
-
-import type {
-    AgentExecutionReadinessIntelligenceContract
-} from "../AgentExecutionReadinessIntelligenceContract";
-
-
+import type { AgentExecutionReadinessIntelligenceContract } from "../AgentExecutionReadinessIntelligenceContract";
 
 export interface AgentExecutionReadinessIntelligenceConstitutionBoundary {
+  /**
+   * Readiness intelligence source
+   * observed by Constitution layer
+   */
+  readonly intelligence: AgentExecutionReadinessIntelligenceContract;
 
+  /**
+   * Constitution reference identifier
+   */
+  readonly constitutionReference: string;
 
-    /**
-     * Readiness intelligence source
-     * observed by Constitution layer
-     */
-    readonly intelligence: AgentExecutionReadinessIntelligenceContract;
+  /**
+   * Boundary version
+   */
+  readonly version: string;
 
-
-
-    /**
-     * Constitution reference identifier
-     */
-    readonly constitutionReference: string;
-
-
-
-    /**
-     * Boundary version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Boundary creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Boundary creation timestamp
+   */
+  readonly createdAt: string;
 }

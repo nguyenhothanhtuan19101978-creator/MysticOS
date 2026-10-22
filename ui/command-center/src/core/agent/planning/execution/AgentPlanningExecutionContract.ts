@@ -14,16 +14,11 @@
  * - governance decisions
  */
 
-
 /**
  * Execution lifecycle intent
  */
 export type AgentPlanningExecutionIntentState =
-    | "REQUESTED"
-    | "AUTHORIZED"
-    | "BLOCKED"
-    | "COMPLETED";
-
+  "REQUESTED" | "AUTHORIZED" | "BLOCKED" | "COMPLETED";
 
 /**
  * Agent Planning Execution Contract
@@ -31,53 +26,43 @@ export type AgentPlanningExecutionIntentState =
  * Immutable execution request boundary.
  */
 export interface AgentPlanningExecutionContract {
+  /**
+   * Unique execution identifier
+   */
+  executionId: string;
 
+  /**
+   * Related runtime planning identifier
+   */
+  runtimeId: string;
 
-    /**
-     * Unique execution identifier
-     */
-    executionId: string;
+  /**
+   * Related planning contract identifier
+   */
+  planningContractId: string;
 
+  /**
+   * Execution intent state
+   */
+  state: AgentPlanningExecutionIntentState;
 
-    /**
-     * Related runtime planning identifier
-     */
-    runtimeId: string;
+  /**
+   * Objective to execute
+   */
+  objective: string;
 
+  /**
+   * Number of planned execution steps
+   */
+  stepCount: number;
 
-    /**
-     * Related planning contract identifier
-     */
-    planningContractId: string;
+  /**
+   * Confidence snapshot
+   */
+  confidence: number;
 
-
-    /**
-     * Execution intent state
-     */
-    state: AgentPlanningExecutionIntentState;
-
-
-    /**
-     * Objective to execute
-     */
-    objective: string;
-
-
-    /**
-     * Number of planned execution steps
-     */
-    stepCount: number;
-
-
-    /**
-     * Confidence snapshot
-     */
-    confidence: number;
-
-
-    /**
-     * Creation timestamp
-     */
-    createdAt: number;
-
+  /**
+   * Creation timestamp
+   */
+  createdAt: number;
 }

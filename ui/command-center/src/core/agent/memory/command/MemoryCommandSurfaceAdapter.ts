@@ -1,63 +1,15 @@
-import type {
+import type { MemoryCommandContract } from "./MemoryCommandContract";
 
-    MemoryCommandContract
-
-} from "./MemoryCommandContract";
-
-
-import {
-
-    MemoryCommandHandler
-
-} from "./MemoryCommandHandler";
-
-
+import { MemoryCommandHandler } from "./MemoryCommandHandler";
 
 export class MemoryCommandSurfaceAdapter {
+  private readonly handler: MemoryCommandHandler;
 
+  constructor(handler?: MemoryCommandHandler) {
+    this.handler = handler ?? new MemoryCommandHandler();
+  }
 
-
-    private readonly handler:
-
-        MemoryCommandHandler;
-
-
-
-    constructor(
-
-        handler?:
-
-            MemoryCommandHandler
-
-    ) {
-
-
-        this.handler =
-
-            handler ??
-
-            new MemoryCommandHandler();
-
-    }
-
-
-
-    dispatch(
-
-        command:
-
-            MemoryCommandContract
-
-    ): unknown {
-
-
-
-        return this.handler.execute(
-
-            command
-
-        );
-
-    }
-
+  dispatch(command: MemoryCommandContract): unknown {
+    return this.handler.execute(command);
+  }
 }

@@ -24,216 +24,61 @@
  * MCK-019.C.6.6.9
  */
 
+import { EvolutionExecutor } from "./EvolutionExecutor";
 
-
-import {
-    EvolutionExecutor
-} from "./EvolutionExecutor";
-
-
-
-import type {
-    EvolutionExecutionPlan
-} from "./EvolutionExecutionPlan";
-
-
-
-
+import type { EvolutionExecutionPlan } from "./EvolutionExecutionPlan";
 
 export interface EvolutionAction {
+  id: string;
 
+  description: string;
 
-    id:string;
-
-
-    description:string;
-
-
-    confidence:number;
-
-
-
+  confidence: number;
 }
-
-
-
-
-
 
 export interface ArchitectureEvolutionResult {
+  status: "EXECUTED" | "BLOCKED";
 
+  action: EvolutionAction;
 
-    status:
-        "EXECUTED"
-        |
-        "BLOCKED";
+  plan: EvolutionExecutionPlan;
 
-
-
-    action:EvolutionAction;
-
-
-
-    plan:EvolutionExecutionPlan;
-
-
-
-    result:any;
-
-
-
+  result: any;
 }
 
-
-
-
-
-
-
 export class ArchitectureEvolutionEngine {
+  private executor: EvolutionExecutor;
 
+  constructor() {
+    this.executor = new EvolutionExecutor();
+  }
 
+  /**
+   * Execute architecture evolution
+   */
+  execute(action: EvolutionAction): ArchitectureEvolutionResult {
+    const plan: EvolutionExecutionPlan = {
+      id: action.id,
 
+      objective: action.description,
 
+      steps: [action.description],
 
-    private executor:
-    EvolutionExecutor;
+      risk: action.confidence >= 90 ? "LOW" : "MEDIUM",
 
+      createdAt: new Date().toISOString(),
+    };
 
+    const result = this.executor.execute(plan);
 
+    return {
+      status: result.status === "EXECUTED" ? "EXECUTED" : "BLOCKED",
 
+      action,
 
+      plan,
 
-    constructor(){
-
-        this.executor =
-            new EvolutionExecutor();
-
-    }
-
-
-
-
-
-
-
-
-
-    /**
-     * Execute architecture evolution
-     */
-    execute(
-
-        action:EvolutionAction
-
-    ):
-    ArchitectureEvolutionResult {
-
-
-
-
-
-        const plan:
-        EvolutionExecutionPlan =
-        {
-
-
-            id:
-                action.id,
-
-
-
-            objective:
-                action.description,
-
-
-
-            steps:
-            [
-                action.description
-            ],
-
-
-
-            risk:
-
-                action.confidence >= 90
-
-                ?
-
-                "LOW"
-
-                :
-
-                "MEDIUM",
-
-
-
-            createdAt:
-
-                new Date()
-                .toISOString()
-
-
-        };
-
-
-
-
-
-
-
-
-        const result =
-            this.executor.execute(
-                plan
-            );
-
-
-
-
-
-
-
-
-
-        return {
-
-
-            status:
-
-                result.status === "EXECUTED"
-
-                ?
-
-                "EXECUTED"
-
-                :
-
-                "BLOCKED",
-
-
-
-            action,
-
-
-
-            plan,
-
-
-
-            result
-
-
-        };
-
-
-
-    }
-
-
-
-
-
-
+      result,
+    };
+  }
 }

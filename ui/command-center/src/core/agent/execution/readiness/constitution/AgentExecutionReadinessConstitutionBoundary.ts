@@ -15,41 +15,27 @@
  * - side-effect logic
  */
 
-
-import type {
-    AgentExecutionReadinessContract
-} from "../AgentExecutionReadinessContract";
-
-
+import type { AgentExecutionReadinessContract } from "../AgentExecutionReadinessContract";
 
 export interface AgentExecutionReadinessConstitutionBoundary {
+  /**
+   * Readiness source observed
+   * by Constitution layer
+   */
+  readonly readiness: AgentExecutionReadinessContract;
 
+  /**
+   * Constitution reference identifier
+   */
+  readonly constitutionReference: string;
 
-    /**
-     * Readiness source observed
-     * by Constitution layer
-     */
-    readonly readiness: AgentExecutionReadinessContract;
+  /**
+   * Boundary version
+   */
+  readonly version: string;
 
-
-
-    /**
-     * Constitution reference identifier
-     */
-    readonly constitutionReference: string;
-
-
-
-    /**
-     * Boundary version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Boundary creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Boundary creation timestamp
+   */
+  readonly createdAt: string;
 }

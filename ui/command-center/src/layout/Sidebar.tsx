@@ -1,162 +1,69 @@
-import {
-  usePortal
-} from "../core/world/usePortal";
-
-
+import { createPortal } from "../core/world/createPortal";
 
 type MenuItem = {
+  id: string;
 
-  id:string;
+  title: string;
 
-  title:string;
-
-  icon:string;
-
+  icon: string;
 };
 
-
-
-const menuItems:MenuItem[] = [
-
-
+const menuItems: MenuItem[] = [
   {
-    id:"command-center",
-    title:"Command Center",
-    icon:"🏛️"
+    id: "command-center",
+    title: "Command Center",
+    icon: "🏛️",
   },
 
-
   {
-    id:"knowledge-galaxy",
-    title:"Knowledge Galaxy",
-    icon:"📚"
+    id: "knowledge-galaxy",
+    title: "Knowledge Galaxy",
+    icon: "📚",
   },
 
-
   {
-    id:"ai-council",
-    title:"AI Council",
-    icon:"🤖"
+    id: "ai-council",
+    title: "AI Council",
+    icon: "🤖",
   },
 
-
   {
-    id:"intelligence-space",
-    title:"Intelligence Space",
-    icon:"🧠"
+    id: "intelligence-space",
+    title: "Intelligence Space",
+    icon: "🧠",
   },
 
-
   {
-    id:"legacy-library",
-    title:"Legacy Library",
-    icon:"📜"
-  }
-
-
+    id: "legacy-library",
+    title: "Legacy Library",
+    icon: "📜",
+  },
 ];
 
+export default function Sidebar() {
+  function enterSpace(id: string) {
+    const portal = createPortal(id);
 
-
-export default function Sidebar(){
-
-
-
-  function enterSpace(
-    id:string
-  ){
-
-
-    const portal =
-      usePortal(id);
-
-
-
-    portal.travel(
-      id
-    );
-
-
+    portal.travel(id);
   }
 
-
-
   return (
-
     <aside>
-
-
-      <h2>
-        MysticOS
-      </h2>
-
-
+      <h2>MysticOS</h2>
 
       <nav>
+        {menuItems.map((item) => (
+          <button
+            key={item.id}
 
-
-        {
-          menuItems.map(
-
-            item => (
-
-
-              <button
-
-                key={
-                  item.id
-                }
-
-
-                onClick={()=>{
-
-                  enterSpace(
-                    item.id
-                  );
-
-                }}
-
-
-              >
-
-
-                <span>
-
-                  {
-                    item.icon
-                  }
-
-                </span>
-
-
-                {" "}
-
-
-                <span>
-
-                  {
-                    item.title
-                  }
-
-                </span>
-
-
-              </button>
-
-
-            )
-
-          )
-
-        }
-
-
+            onClick={() => {
+              enterSpace(item.id);
+            }}
+          >
+            <span>{item.icon}</span> <span>{item.title}</span>
+          </button>
+        ))}
       </nav>
-
-
     </aside>
-
   );
-
-
 }

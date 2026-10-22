@@ -4,48 +4,23 @@
  * MCK-083.6.3
  */
 
-
 import type {
-    AgentSkillIntelligenceCommand,
-    AgentSkillIntelligenceCommandResponse
+  AgentSkillIntelligenceCommand,
+  AgentSkillIntelligenceCommandResponse,
 } from "./AgentSkillIntelligenceCommand";
 
-
-import {
-    AgentSkillIntelligenceCommandHandler
-} from "./AgentSkillIntelligenceCommandHandler";
-
-
+import { AgentSkillIntelligenceCommandHandler } from "./AgentSkillIntelligenceCommandHandler";
 
 export class AgentSkillIntelligenceCommandCenterProvider {
+  private readonly handler: AgentSkillIntelligenceCommandHandler;
 
+  constructor(handler: AgentSkillIntelligenceCommandHandler) {
+    this.handler = handler;
+  }
 
-    private readonly handler:
-        AgentSkillIntelligenceCommandHandler;
-
-
-
-    constructor(
-        handler:
-            AgentSkillIntelligenceCommandHandler
-    ) {
-
-        this.handler = handler;
-
-    }
-
-
-
-    query(
-        command:
-            AgentSkillIntelligenceCommand
-    ):
-        AgentSkillIntelligenceCommandResponse {
-
-
-        return this.handler.handle(
-            command
-        );
-
-    }
+  query(
+    command: AgentSkillIntelligenceCommand,
+  ): AgentSkillIntelligenceCommandResponse {
+    return this.handler.handle(command);
+  }
 }

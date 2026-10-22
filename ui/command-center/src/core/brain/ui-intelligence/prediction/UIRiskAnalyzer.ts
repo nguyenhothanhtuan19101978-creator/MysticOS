@@ -1,36 +1,17 @@
 export class UIRiskAnalyzer {
+  analyze(surface: string) {
+    return {
+      surface,
 
+      riskLevel: "HIGH",
 
-analyze(surface:string){
+      risks: [
+        "Dependency growth detected",
 
+        "Reality layer coupling increasing",
+      ],
 
-return {
-
-
-surface,
-
-
-riskLevel:
-"HIGH",
-
-
-risks:[
-
-"Dependency growth detected",
-
-"Reality layer coupling increasing"
-
-],
-
-
-probability:
-0.72
-
-
-};
-
-
-}
-
-
+      probability: 0.72,
+    };
+  }
 }

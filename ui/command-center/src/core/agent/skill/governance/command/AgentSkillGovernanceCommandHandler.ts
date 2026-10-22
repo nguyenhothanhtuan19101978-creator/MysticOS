@@ -11,90 +11,51 @@
  * - runtime control
  */
 
-
 import type {
-    AgentSkillGovernanceCommand,
-    AgentSkillGovernanceCommandResponse
+  AgentSkillGovernanceCommand,
+  AgentSkillGovernanceCommandResponse,
 } from "./AgentSkillGovernanceCommand";
 
-import type {
-    AgentSkillGovernance
-} from "../AgentSkillGovernance";
-
-
+import type { AgentSkillGovernance } from "../AgentSkillGovernance";
 
 export class AgentSkillGovernanceCommandHandler {
+  private readonly governance: AgentSkillGovernance;
 
+  private readonly evidenceIds: string[];
 
-    private readonly governance:
-        AgentSkillGovernance;
+  constructor(
+    governance: AgentSkillGovernance,
 
+    evidenceIds: string[] = [],
+  ) {
+    this.governance = governance;
 
-    private readonly evidenceIds:
-        string[];
+    this.evidenceIds = evidenceIds;
+  }
 
+  handle(
+    command: AgentSkillGovernanceCommand,
+  ): AgentSkillGovernanceCommandResponse {
+    if (command.skillId !== this.governance.skillId) {
+      return {
+        commandId: command.commandId,
 
+        status: "NOT_FOUND",
 
-    constructor(
-        governance:
-            AgentSkillGovernance,
-
-        evidenceIds:
-            string[] = []
-    ) {
-
-        this.governance =
-            governance;
-
-        this.evidenceIds =
-            evidenceIds;
+        timestamp: Date.now(),
+      };
     }
 
+    return {
+      commandId: command.commandId,
 
+      status: "SUCCESS",
 
-    handle(
-        command:
-            AgentSkillGovernanceCommand
-    ):
-        AgentSkillGovernanceCommandResponse {
+      data: this.governance,
 
+      evidenceIds: this.evidenceIds,
 
-        if (
-            command.skillId !==
-            this.governance.skillId
-        ) {
-
-            return {
-
-                commandId:
-                    command.commandId,
-
-                status:
-                    "NOT_FOUND",
-
-                timestamp:
-                    Date.now()
-            };
-        }
-
-
-
-        return {
-
-            commandId:
-                command.commandId,
-
-            status:
-                "SUCCESS",
-
-            data:
-                this.governance,
-
-            evidenceIds:
-                this.evidenceIds,
-
-            timestamp:
-                Date.now()
-        };
-    }
+      timestamp: Date.now(),
+    };
+  }
 }

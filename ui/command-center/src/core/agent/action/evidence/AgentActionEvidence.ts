@@ -15,40 +15,26 @@
  * - enforcement logic
  */
 
-
-import type {
-    AgentActionContract
-} from "../AgentActionContract";
-
-
+import type { AgentActionContract } from "../AgentActionContract";
 
 export interface AgentActionEvidence {
+  /**
+   * Evidence identifier
+   */
+  readonly id: string;
 
+  /**
+   * Action contract reference
+   */
+  readonly action: AgentActionContract;
 
-    /**
-     * Evidence identifier
-     */
-    readonly id: string;
+  /**
+   * Evidence observation timestamp
+   */
+  readonly observedAt: string;
 
-
-
-    /**
-     * Action contract reference
-     */
-    readonly action: AgentActionContract;
-
-
-
-    /**
-     * Evidence observation timestamp
-     */
-    readonly observedAt: string;
-
-
-
-    /**
-     * Evidence origin source
-     */
-    readonly source: string;
-
+  /**
+   * Evidence origin source
+   */
+  readonly source: string;
 }

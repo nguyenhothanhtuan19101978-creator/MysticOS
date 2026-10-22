@@ -4,88 +4,34 @@
  * Founder Spatial Command Gateway Provider
  */
 
-
-import type {
-FounderSpatialCommandGatewayContract
-}
-from "./FounderSpatialCommandGatewayContract";
-
-
+import type { FounderSpatialCommandGatewayContract } from "./FounderSpatialCommandGatewayContract";
 
 export interface FounderSpatialCommandRequest {
+  command: string;
 
-
-    command:
-        string;
-
-
-
-    targetEntityId:
-        string;
-
+  targetEntityId: string;
 }
 
-
-
-
 export class FounderSpatialCommandGatewayProvider {
+  private readonly request: FounderSpatialCommandRequest;
 
+  constructor(request: FounderSpatialCommandRequest) {
+    this.request = request;
+  }
 
-    private readonly request:
-        FounderSpatialCommandRequest;
+  provide(): FounderSpatialCommandGatewayContract {
+    return {
+      gatewayId: "founder-spatial-command-gateway",
 
+      founderId: "founder",
 
+      command: this.request.command,
 
-    constructor(
-        request:
-        FounderSpatialCommandRequest
-    ){
+      targetEntityId: this.request.targetEntityId,
 
-        this.request =
-            request;
+      executionState: "received",
 
-    }
-
-
-
-    provide():
-        FounderSpatialCommandGatewayContract {
-
-
-        return {
-
-
-            gatewayId:
-                "founder-spatial-command-gateway",
-
-
-
-            founderId:
-                "founder",
-
-
-
-            command:
-                this.request.command,
-
-
-
-            targetEntityId:
-                this.request.targetEntityId,
-
-
-
-            executionState:
-                "received",
-
-
-
-            state:
-                "ready"
-
-
-        };
-
-    }
-
+      state: "ready",
+    };
+  }
 }

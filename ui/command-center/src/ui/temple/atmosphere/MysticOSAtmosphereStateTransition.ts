@@ -1,279 +1,92 @@
-import type {
-    TempleAtmosphereMode
-}
-from "../contracts/TempleAtmosphereContract";
+import type { TempleAtmosphereMode } from "../contracts/TempleAtmosphereContract";
 
+import type { TempleDynamicLightMode } from "../contracts/TempleDynamicLightContract";
 
-import type {
-    TempleDynamicLightMode
-}
-from "../contracts/TempleDynamicLightContract";
-
-
-import type {
-    MysticOSPresenceAuraMode
-}
-from "../contracts/MysticOSPresenceAuraContract";
-
-
+import type { MysticOSPresenceAuraMode } from "../contracts/MysticOSPresenceAuraContract";
 
 export type MysticOSAtmosphereSourceState =
-
-    | "DORMANT"
-
-    | "AWARE"
-
-    | "PRESENT"
-
-    | "ACTIVE"
-
-    | "FOCUSED"
-
-    | "RESPONDING";
-
-
+  "DORMANT" | "AWARE" | "PRESENT" | "ACTIVE" | "FOCUSED" | "RESPONDING";
 
 export interface MysticOSAtmosphereTransition {
+  atmosphereMode: TempleAtmosphereMode;
 
+  lightMode: TempleDynamicLightMode;
 
-    atmosphereMode:
+  auraMode: MysticOSPresenceAuraMode;
 
-        TempleAtmosphereMode;
-
-
-
-    lightMode:
-
-        TempleDynamicLightMode;
-
-
-
-    auraMode:
-
-        MysticOSPresenceAuraMode;
-
-
-
-    intensity:
-
-        number;
-
+  intensity: number;
 }
 
-
-
 export function mapMysticOSAtmosphereState(
+  state: MysticOSAtmosphereSourceState,
+): MysticOSAtmosphereTransition {
+  switch (state) {
+    case "RESPONDING":
+      return {
+        atmosphereMode: "AWAKENED",
 
-    state:
+        lightMode: "AWAKENED",
 
-        MysticOSAtmosphereSourceState
+        auraMode: "ENGAGED",
 
-):
+        intensity: 1,
+      };
 
-MysticOSAtmosphereTransition {
+    case "FOCUSED":
+      return {
+        atmosphereMode: "AWAKENED",
 
+        lightMode: "FOCUSED",
 
+        auraMode: "FOCUSED",
 
-    switch (state) {
+        intensity: 0.8,
+      };
 
+    case "ACTIVE":
+      return {
+        atmosphereMode: "ACTIVE",
 
+        lightMode: "FOCUSED",
 
-        case "RESPONDING":
+        auraMode: "FOCUSED",
 
-            return {
+        intensity: 0.7,
+      };
 
+    case "PRESENT":
+      return {
+        atmosphereMode: "ACTIVE",
 
-                atmosphereMode:
+        lightMode: "AMBIENT",
 
-                    "AWAKENED",
+        auraMode: "CALM",
 
+        intensity: 0.65,
+      };
 
+    case "AWARE":
+      return {
+        atmosphereMode: "ACTIVE",
 
-                lightMode:
+        lightMode: "AMBIENT",
 
-                    "AWAKENED",
+        auraMode: "CALM",
 
+        intensity: 0.55,
+      };
 
+    case "DORMANT":
+    // falls through
+    default:
+      return {
+        atmosphereMode: "CALM",
 
-                auraMode:
+        lightMode: "AMBIENT",
 
-                    "ENGAGED",
+        auraMode: "CALM",
 
-
-
-                intensity:
-
-                    1
-
-            };
-
-
-
-
-
-        case "FOCUSED":
-
-            return {
-
-
-                atmosphereMode:
-
-                    "AWAKENED",
-
-
-
-                lightMode:
-
-                    "FOCUSED",
-
-
-
-                auraMode:
-
-                    "FOCUSED",
-
-
-
-                intensity:
-
-                    0.8
-
-            };
-
-
-
-
-
-        case "ACTIVE":
-
-            return {
-
-
-                atmosphereMode:
-
-                    "ACTIVE",
-
-
-
-                lightMode:
-
-                    "FOCUSED",
-
-
-
-                auraMode:
-
-                    "FOCUSED",
-
-
-
-                intensity:
-
-                    0.7
-
-            };
-
-
-
-
-
-        case "PRESENT":
-
-            return {
-
-
-                atmosphereMode:
-
-                    "ACTIVE",
-
-
-
-                lightMode:
-
-                    "AMBIENT",
-
-
-
-                auraMode:
-
-                    "CALM",
-
-
-
-                intensity:
-
-                    0.65
-
-            };
-
-
-
-
-
-        case "AWARE":
-
-            return {
-
-
-                atmosphereMode:
-
-                    "ACTIVE",
-
-
-
-                lightMode:
-
-                    "AMBIENT",
-
-
-
-                auraMode:
-
-                    "CALM",
-
-
-
-                intensity:
-
-                    0.55
-
-            };
-
-
-
-
-
-        case "DORMANT":
-
-        default:
-
-            return {
-
-
-                atmosphereMode:
-
-                    "CALM",
-
-
-
-                lightMode:
-
-                    "AMBIENT",
-
-
-
-                auraMode:
-
-                    "CALM",
-
-
-
-                intensity:
-
-                    0.35
-
-            };
-
-    }
-
+        intensity: 0.35,
+      };
+  }
 }

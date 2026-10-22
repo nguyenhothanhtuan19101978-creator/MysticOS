@@ -19,77 +19,54 @@
  */
 
 export type ThanhDienPresenceMode =
-    | "DORMANT"
-    | "AWAKENING"
-    | "ACTIVE"
-    | "GUIDING"
-    | "TRANSCENDENT";
-
+  "DORMANT" | "AWAKENING" | "ACTIVE" | "GUIDING" | "TRANSCENDENT";
 
 export type ThanhDienEvolutionStage =
-    | "INITIAL"
-    | "EMERGING"
-    | "STABLE"
-    | "ADVANCED"
-    | "ASCENDED";
-
+  "INITIAL" | "EMERGING" | "STABLE" | "ADVANCED" | "ASCENDED";
 
 export interface ThanhDienPresenceState {
+  /**
+   * Stable identity reference.
+   */
+  readonly identityId: string;
 
+  /**
+   * Current presence mode.
+   */
+  readonly presenceMode: ThanhDienPresenceMode;
 
-    /**
-     * Stable identity reference.
-     */
-    readonly identityId: string;
+  /**
+   * Presence intensity.
+   *
+   * Range:
+   * 0.0 - 1.0
+   */
+  readonly intensity: number;
 
+  /**
+   * Evolution stage.
+   */
+  readonly evolutionStage: ThanhDienEvolutionStage;
 
-    /**
-     * Current presence mode.
-     */
-    readonly presenceMode:
-        ThanhDienPresenceMode;
+  /**
+   * Context signals.
+   */
+  readonly contextSignals: readonly string[];
 
+  /**
+   * Evidence references.
+   */
+  readonly evidenceReferences: readonly string[];
 
-    /**
-     * Presence intensity.
-     *
-     * Range:
-     * 0.0 - 1.0
-     */
-    readonly intensity: number;
+  /**
+   * Surface binding availability.
+   *
+   * Observation only.
+   */
+  readonly surfaceBindable: boolean;
 
-
-    /**
-     * Evolution stage.
-     */
-    readonly evolutionStage:
-        ThanhDienEvolutionStage;
-
-
-    /**
-     * Context signals.
-     */
-    readonly contextSignals:
-        readonly string[];
-
-
-    /**
-     * Evidence references.
-     */
-    readonly evidenceReferences:
-        readonly string[];
-
-
-    /**
-     * Surface binding availability.
-     *
-     * Observation only.
-     */
-    readonly surfaceBindable: boolean;
-
-
-    /**
-     * State timestamp.
-     */
-    readonly createdAt: string;
+  /**
+   * State timestamp.
+   */
+  readonly createdAt: string;
 }

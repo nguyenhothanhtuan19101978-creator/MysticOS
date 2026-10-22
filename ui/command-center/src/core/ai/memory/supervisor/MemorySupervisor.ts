@@ -1,118 +1,61 @@
-import {
- MemoryHealthMonitor
-} from "./MemoryHealthMonitor";
+import { MemoryHealthMonitor } from "./MemoryHealthMonitor";
 
-import {
- LearningCycleManager
-} from "./LearningCycleManager";
-
+import { LearningCycleManager } from "./LearningCycleManager";
 
 export interface MemorySupervisorStatus {
+  active: boolean;
 
- active:boolean;
+  health: string;
 
- health:string;
+  learning: string;
 
- learning:string;
-
- lastCycle:number;
-
+  lastCycle: number;
 }
-
 
 export class MemorySupervisor {
+  private healthMonitor: MemoryHealthMonitor;
 
+  private learningManager: LearningCycleManager;
 
- private healthMonitor:
- MemoryHealthMonitor;
+  private started: boolean = false;
 
+  private lastCycle: number = 0;
 
- private learningManager:
- LearningCycleManager;
+  constructor() {
+    this.healthMonitor = new MemoryHealthMonitor();
 
+    this.learningManager = new LearningCycleManager();
+  }
 
- private started:boolean = false;
+  start() {
+    this.started = true;
 
+    this.lastCycle = Date.now();
+  }
 
- private lastCycle:number = 0;
+  inspect() {
+    return this.healthMonitor.inspect();
+  }
 
+  evolve() {
+    const result = this.learningManager.runCycle();
 
+    this.lastCycle = Date.now();
 
- constructor(){
+    return result;
+  }
 
-  this.healthMonitor =
-   new MemoryHealthMonitor();
+  status(): MemorySupervisorStatus {
+    return {
+      active: this.started,
 
+      health: this.healthMonitor.status(),
 
-  this.learningManager =
-   new LearningCycleManager();
+      learning: this.learningManager.status(),
 
- }
-
-
-
- start(){
-
-  this.started = true;
-
-  this.lastCycle =
-   Date.now();
-
- }
-
-
-
- inspect(){
-
-  return this.healthMonitor.inspect();
-
- }
-
-
-
- evolve(){
-
-  const result =
-   this.learningManager.runCycle();
-
-
-  this.lastCycle =
-   Date.now();
-
-
-  return result;
-
- }
-
-
-
- status()
- :
- MemorySupervisorStatus {
-
-
-  return {
-
-   active:this.started,
-
-   health:
-    this.healthMonitor.status(),
-
-   learning:
-    this.learningManager.status(),
-
-   lastCycle:
-    this.lastCycle
-
-  };
-
-
- }
-
-
-
+      lastCycle: this.lastCycle,
+    };
+  }
 }
 
-
-export const memorySupervisor =
- new MemorySupervisor();
+export const memorySupervisor = new MemorySupervisor();

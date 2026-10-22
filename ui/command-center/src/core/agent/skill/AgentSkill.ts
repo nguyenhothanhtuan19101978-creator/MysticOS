@@ -17,137 +17,106 @@
  * - support governance and evidence layers
  */
 
-
-export type AgentSkillStatus =
-    | "ACTIVE"
-    | "DEPRECATED"
-    | "SUSPENDED";
-
+export type AgentSkillStatus = "ACTIVE" | "DEPRECATED" | "SUSPENDED";
 
 export type AgentSkillCapabilityType =
-    | "REASONING"
-    | "PLANNING"
-    | "OBSERVATION"
-    | "MEMORY"
-    | "ANALYSIS"
-    | "EXECUTION"
-    | "GOVERNANCE"
-    | "COMMUNICATION"
-    | "CUSTOM";
-
+  | "REASONING"
+  | "PLANNING"
+  | "OBSERVATION"
+  | "MEMORY"
+  | "ANALYSIS"
+  | "EXECUTION"
+  | "GOVERNANCE"
+  | "COMMUNICATION"
+  | "CUSTOM";
 
 export interface AgentSkillRequirement {
+  /**
+   * Required capability identifier
+   */
+  capabilityId: string;
 
-    /**
-     * Required capability identifier
-     */
-    capabilityId: string;
+  /**
+   * Minimum acceptable version
+   */
+  minimumVersion?: string;
 
-
-    /**
-     * Minimum acceptable version
-     */
-    minimumVersion?: string;
-
-
-    /**
-     * Optional requirement metadata
-     */
-    metadata?: Record<string, unknown>;
+  /**
+   * Optional requirement metadata
+   */
+  metadata?: Record<string, unknown>;
 }
-
-
 
 export interface AgentSkillGovernanceMetadata {
+  /**
+   * Whether this skill requires governance approval
+   */
+  requiresApproval: boolean;
 
-    /**
-     * Whether this skill requires governance approval
-     */
-    requiresApproval: boolean;
+  /**
+   * Governance classification
+   */
+  governanceLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
-
-    /**
-     * Governance classification
-     */
-    governanceLevel:
-        | "LOW"
-        | "MEDIUM"
-        | "HIGH"
-        | "CRITICAL";
-
-
-    /**
-     * Constitutional alignment reference
-     */
-    constitutionalReference?: string;
+  /**
+   * Constitutional alignment reference
+   */
+  constitutionalReference?: string;
 }
 
-
-
 export interface AgentSkill {
+  /**
+   * Unique skill identifier
+   */
+  skillId: string;
 
-    /**
-     * Unique skill identifier
-     */
-    skillId: string;
+  /**
+   * Human-readable skill name
+   */
+  name: string;
 
+  /**
+   * Skill description
+   */
+  description: string;
 
-    /**
-     * Human-readable skill name
-     */
-    name: string;
+  /**
+   * Capability classification
+   */
+  capabilityType: AgentSkillCapabilityType;
 
+  /**
+   * Skill version
+   */
+  version: string;
 
-    /**
-     * Skill description
-     */
-    description: string;
+  /**
+   * Agent providing this skill
+   */
+  providerAgentId: string;
 
+  /**
+   * Required dependencies
+   */
+  requirements: AgentSkillRequirement[];
 
-    /**
-     * Capability classification
-     */
-    capabilityType: AgentSkillCapabilityType;
+  /**
+   * Confidence score
+   */
+  confidence: number;
 
+  /**
+   * Current lifecycle state
+   */
+  status: AgentSkillStatus;
 
-    /**
-     * Skill version
-     */
-    version: string;
+  /**
+   * Governance metadata
+   */
+  governance: AgentSkillGovernanceMetadata;
 
-
-    /**
-     * Agent providing this skill
-     */
-    providerAgentId: string;
-
-
-    /**
-     * Required dependencies
-     */
-    requirements: AgentSkillRequirement[];
-
-
-    /**
-     * Confidence score
-     */
-    confidence: number;
-
-
-    /**
-     * Current lifecycle state
-     */
-    status: AgentSkillStatus;
-
-
-    /**
-     * Governance metadata
-     */
-    governance: AgentSkillGovernanceMetadata;
-
-
-    /**
-     * Creation timestamp
-     */
-    createdAt: number;
+  /**
+   * Creation timestamp
+   */
+  createdAt: number;
 }

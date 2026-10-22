@@ -13,65 +13,49 @@
  * - runtime control
  */
 
-
 export type GovernanceCertificationStatus =
-    | "CERTIFIED"
-    | "CONDITIONAL"
-    | "REJECTED";
-
-
+  "CERTIFIED" | "CONDITIONAL" | "REJECTED";
 
 export interface AgentSkillIntelligenceGovernanceCertificationContract {
+  /**
+   * Skill identifier
+   */
+  skillId: string;
 
+  /**
+   * Certification status
+   */
+  status: GovernanceCertificationStatus;
 
-    /**
-     * Skill identifier
-     */
-    skillId: string;
+  /**
+   * Governance readiness score
+   */
+  governanceReadiness: number;
 
+  /**
+   * Constitutional alignment
+   */
+  constitutionalAlignment: {
+    aligned: boolean;
 
-    /**
-     * Certification status
-     */
-    status:
-        GovernanceCertificationStatus;
+    reference: string;
+  };
 
+  /**
+   * Evidence validation summary
+   */
+  evidenceValidation: {
+    totalEvidence: number;
 
-    /**
-     * Governance readiness score
-     */
-    governanceReadiness: number;
+    validatedEvidence: number;
+  };
 
+  /**
+   * Certification metadata
+   */
+  metadata: {
+    issuer: string;
 
-    /**
-     * Constitutional alignment
-     */
-    constitutionalAlignment: {
-
-        aligned: boolean;
-
-        reference: string;
-    };
-
-
-    /**
-     * Evidence validation summary
-     */
-    evidenceValidation: {
-
-        totalEvidence: number;
-
-        validatedEvidence: number;
-    };
-
-
-    /**
-     * Certification metadata
-     */
-    metadata: {
-
-        issuer: string;
-
-        issuedAt: number;
-    };
+    issuedAt: number;
+  };
 }

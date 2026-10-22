@@ -1,7 +1,5 @@
 export interface MatchingScore {
+  agentId: string;
 
-  agentId:string;
-
-  score:number;
-
+  score: number;
 }

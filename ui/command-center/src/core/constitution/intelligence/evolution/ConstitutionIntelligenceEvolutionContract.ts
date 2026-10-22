@@ -1,66 +1,24 @@
 export type IntelligenceEvolutionStage =
-
-    | "FOUNDATION"
-
-    | "GROWING"
-
-    | "MATURE"
-
-    | "ADVANCED";
-
-
+  "FOUNDATION" | "GROWING" | "MATURE" | "ADVANCED";
 
 export interface IntelligenceCapabilityMetric {
+  capabilityId: string;
 
+  capabilityName: string;
 
-    capabilityId:
+  score: number;
 
-        string;
-
-
-    capabilityName:
-
-        string;
-
-
-    score:
-
-        number;
-
-
-    timestamp:
-
-        number;
-
+  timestamp: number;
 }
 
-
-
 export interface ConstitutionIntelligenceEvolutionReport {
+  constitutionId: string;
 
+  stage: IntelligenceEvolutionStage;
 
-    constitutionId:
+  maturityIndex: number;
 
-        string;
+  capabilities: IntelligenceCapabilityMetric[];
 
-
-    stage:
-
-        IntelligenceEvolutionStage;
-
-
-    maturityIndex:
-
-        number;
-
-
-    capabilities:
-
-        IntelligenceCapabilityMetric[];
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

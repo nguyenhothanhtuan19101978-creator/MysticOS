@@ -1,21 +1,8 @@
-export {
+export { EvidenceDecisionIntelligence } from "./EvidenceDecisionIntelligence";
 
- EvidenceDecisionIntelligence,
-
-} from "./EvidenceDecisionIntelligence";
-
-
-export {
-
- createAutomationRecommendation,
-
-} from "./AutomationRecommendation";
-
+export { createAutomationRecommendation } from "./AutomationRecommendation";
 
 export type {
-
- EvidenceDecision,
-
- EvidenceDecisionLevel,
-
+  EvidenceDecision,
+  EvidenceDecisionLevel,
 } from "./EvidenceDecisionContract";

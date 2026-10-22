@@ -1,19 +1,11 @@
 // src/core/cognitive/CognitiveState.ts
 
-
 export interface CognitiveState {
+  active: boolean;
 
+  cycles: number;
 
-    active:boolean;
+  lastCycle: number;
 
-
-    cycles:number;
-
-
-    lastCycle:number;
-
-
-    status:string;
-
-
+  status: string;
 }

@@ -15,45 +15,29 @@
  * - mutation logic
  */
 
+import type { AgentExecutionAuthorizationContract } from "../AgentExecutionAuthorizationContract";
 
-import type {
-    AgentExecutionAuthorizationContract
-} from "../AgentExecutionAuthorizationContract";
-
-import type {
-    AgentExecutionAuthorizationEvidence
-} from "../evidence/AgentExecutionAuthorizationEvidence";
-
-
+import type { AgentExecutionAuthorizationEvidence } from "../evidence/AgentExecutionAuthorizationEvidence";
 
 export interface AgentExecutionAuthorizationGovernanceAdapter {
+  /**
+   * Authorization source provided
+   * to governance layer
+   */
+  readonly authorization: AgentExecutionAuthorizationContract;
 
+  /**
+   * Authorization evidence reference
+   */
+  readonly evidence: AgentExecutionAuthorizationEvidence;
 
-    /**
-     * Authorization source provided
-     * to governance layer
-     */
-    readonly authorization: AgentExecutionAuthorizationContract;
+  /**
+   * Adapter version
+   */
+  readonly version: string;
 
-
-
-    /**
-     * Authorization evidence reference
-     */
-    readonly evidence: AgentExecutionAuthorizationEvidence;
-
-
-
-    /**
-     * Adapter version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Adapter creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Adapter creation timestamp
+   */
+  readonly createdAt: string;
 }

@@ -15,41 +15,27 @@
  * - side-effect logic
  */
 
-
-import type {
-    AgentExecutionIntentValidationContract
-} from "../AgentExecutionIntentValidationContract";
-
-
+import type { AgentExecutionIntentValidationContract } from "../AgentExecutionIntentValidationContract";
 
 export interface AgentExecutionIntentValidationConstitutionBoundary {
+  /**
+   * Intent validation source observed
+   * by Constitution layer
+   */
+  readonly validation: AgentExecutionIntentValidationContract;
 
+  /**
+   * Constitution reference identifier
+   */
+  readonly constitutionReference: string;
 
-    /**
-     * Intent validation source observed
-     * by Constitution layer
-     */
-    readonly validation: AgentExecutionIntentValidationContract;
+  /**
+   * Boundary version
+   */
+  readonly version: string;
 
-
-
-    /**
-     * Constitution reference identifier
-     */
-    readonly constitutionReference: string;
-
-
-
-    /**
-     * Boundary version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Boundary creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Boundary creation timestamp
+   */
+  readonly createdAt: string;
 }

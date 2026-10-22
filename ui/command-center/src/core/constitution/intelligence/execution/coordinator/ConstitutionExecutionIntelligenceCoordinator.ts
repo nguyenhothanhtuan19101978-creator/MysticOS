@@ -1,217 +1,69 @@
-import {
+import { ConstitutionExecutionReadinessIntelligenceEngine } from "../readiness/ConstitutionExecutionReadinessIntelligenceEngine";
 
-    ConstitutionExecutionReadinessIntelligenceEngine
+import { ConstitutionExecutionGovernanceBoundaryEngine } from "../boundary/ConstitutionExecutionGovernanceBoundaryEngine";
 
-} from "../readiness/ConstitutionExecutionReadinessIntelligenceEngine";
+import { ConstitutionExecutionGovernanceEvidenceBridge } from "../governance/ConstitutionExecutionGovernanceEvidenceBridge";
 
-
-import {
-
-    ConstitutionExecutionGovernanceBoundaryEngine
-
-} from "../boundary/ConstitutionExecutionGovernanceBoundaryEngine";
-
-
-import {
-
-    ConstitutionExecutionGovernanceEvidenceBridge
-
-} from "../governance/ConstitutionExecutionGovernanceEvidenceBridge";
-
+import type { ConstitutionExecutionContext } from "../ConstitutionExecutionContextContract";
 
 import type {
-
-    ConstitutionExecutionContext
-
-} from "../ConstitutionExecutionContextContract";
-
-
-import type {
-
-    ConstitutionExecutionCoordinatorRequest,
-
-    ConstitutionExecutionCoordinatorResult
-
+  ConstitutionExecutionCoordinatorRequest,
+  ConstitutionExecutionCoordinatorResult,
 } from "./ConstitutionExecutionCoordinatorContract";
 
-
-
 export class ConstitutionExecutionIntelligenceCoordinator {
+  private readonly readinessEngine: ConstitutionExecutionReadinessIntelligenceEngine;
 
+  private readonly boundaryEngine: ConstitutionExecutionGovernanceBoundaryEngine;
 
+  private readonly evidenceBridge: ConstitutionExecutionGovernanceEvidenceBridge;
 
-    private readonly readinessEngine:
+  constructor() {
+    this.readinessEngine =
+      new ConstitutionExecutionReadinessIntelligenceEngine();
 
-        ConstitutionExecutionReadinessIntelligenceEngine;
+    this.boundaryEngine = new ConstitutionExecutionGovernanceBoundaryEngine();
 
+    this.evidenceBridge = new ConstitutionExecutionGovernanceEvidenceBridge();
+  }
 
+  execute(
+    request: ConstitutionExecutionCoordinatorRequest,
+  ): ConstitutionExecutionCoordinatorResult {
+    const context: ConstitutionExecutionContext = {
+      entityId: request.entityId,
 
-    private readonly boundaryEngine:
+      planId: request.planId,
 
-        ConstitutionExecutionGovernanceBoundaryEngine;
+      objective: request.objective,
 
+      requirements: request.requirements,
 
+      confidence: request.confidence,
 
-    private readonly evidenceBridge:
+      createdAt: Date.now(),
+    };
 
-        ConstitutionExecutionGovernanceEvidenceBridge;
+    const readiness = this.readinessEngine.analyze(context);
 
+    const boundary = this.boundaryEngine.evaluate(readiness);
 
+    const evidence = this.evidenceBridge.adapt(boundary);
 
+    return {
+      entityId: evidence.entityId,
 
+      planId: evidence.planId,
 
-    constructor(){
+      readinessStatus: readiness.status,
 
+      boundaryState: evidence.boundaryState,
 
-        this.readinessEngine =
+      governanceEvidenceCreated: true,
 
-            new ConstitutionExecutionReadinessIntelligenceEngine();
+      confidence: evidence.confidence,
 
-
-
-        this.boundaryEngine =
-
-            new ConstitutionExecutionGovernanceBoundaryEngine();
-
-
-
-        this.evidenceBridge =
-
-            new ConstitutionExecutionGovernanceEvidenceBridge();
-
-    }
-
-
-
-
-
-    execute(
-
-        request:
-
-            ConstitutionExecutionCoordinatorRequest
-
-    ):
-
-        ConstitutionExecutionCoordinatorResult {
-
-
-
-        const context:
-
-            ConstitutionExecutionContext = {
-
-
-                entityId:
-
-                    request.entityId,
-
-
-                planId:
-
-                    request.planId,
-
-
-                objective:
-
-                    request.objective,
-
-
-                requirements:
-
-                    request.requirements,
-
-
-                confidence:
-
-                    request.confidence,
-
-
-                createdAt:
-
-                    Date.now()
-
-            };
-
-
-
-
-
-        const readiness =
-
-            this.readinessEngine.analyze(
-
-                context
-
-            );
-
-
-
-
-
-        const boundary =
-
-            this.boundaryEngine.evaluate(
-
-                readiness
-
-            );
-
-
-
-
-
-        const evidence =
-
-            this.evidenceBridge.adapt(
-
-                boundary
-
-            );
-
-
-
-
-
-        return {
-
-
-            entityId:
-
-                evidence.entityId,
-
-
-            planId:
-
-                evidence.planId,
-
-
-            readinessStatus:
-
-                readiness.status,
-
-
-            boundaryState:
-
-                evidence.boundaryState,
-
-
-            governanceEvidenceCreated:
-
-                true,
-
-
-            confidence:
-
-                evidence.confidence,
-
-
-            generatedAt:
-
-                Date.now()
-
-        };
-
-    }
-
+      generatedAt: Date.now(),
+    };
+  }
 }

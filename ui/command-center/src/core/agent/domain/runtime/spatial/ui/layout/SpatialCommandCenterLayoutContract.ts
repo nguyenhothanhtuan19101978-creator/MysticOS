@@ -7,42 +7,18 @@
  * spatial runtime and UI layout.
  */
 
-
-export type SpatialLayoutState =
-    | "ready"
-    | "inactive";
-
-
+export type SpatialLayoutState = "ready" | "inactive";
 
 export interface SpatialCommandCenterLayoutContract {
+  layoutId: string;
 
+  surfaceId: string;
 
-    layoutId:
-        string;
+  sceneId: string;
 
+  cameraId: string;
 
+  state: SpatialLayoutState;
 
-    surfaceId:
-        string;
-
-
-
-    sceneId:
-        string;
-
-
-
-    cameraId:
-        string;
-
-
-
-    state:
-        SpatialLayoutState;
-
-
-
-    immersive:
-        boolean;
-
+  immersive: boolean;
 }

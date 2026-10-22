@@ -9,83 +9,34 @@
  *   into command center view model.
  */
 
-import type {
-    SpatialIntelligenceSurfaceContract
-}
-from "./SpatialIntelligenceSurfaceContract";
+import type { SpatialIntelligenceSurfaceContract } from "./SpatialIntelligenceSurfaceContract";
 
-import type {
-    SpatialCommandCenterViewModel
-}
-from "./SpatialCommandCenterViewModel";
-
-
+import type { SpatialCommandCenterViewModel } from "./SpatialCommandCenterViewModel";
 
 export class SpatialCommandCenterViewAdapter {
+  private readonly surface: SpatialIntelligenceSurfaceContract;
 
+  constructor(surface: SpatialIntelligenceSurfaceContract) {
+    this.surface = surface;
+  }
 
-    private readonly surface:
-        SpatialIntelligenceSurfaceContract;
+  adapt(): SpatialCommandCenterViewModel {
+    const scene = this.surface.getSceneObservation();
 
+    const intelligence = this.surface.getIntelligenceObservation();
 
+    return {
+      title: "Spatial Intelligence",
 
-    constructor(
-        surface:
-            SpatialIntelligenceSurfaceContract
-    ) {
+      sceneSummary: scene.spatialContext,
 
-        this.surface = surface;
+      activeEntitySummary: `${scene.activeEntities} active entities`,
 
-    }
+      health: intelligence.health,
 
+      confidenceLabel: `${Math.round(intelligence.confidence * 100)}%`,
 
-
-    adapt():
-
-        SpatialCommandCenterViewModel {
-
-
-        const scene =
-            this.surface.getSceneObservation();
-
-
-
-        const intelligence =
-            this.surface.getIntelligenceObservation();
-
-
-
-        return {
-
-
-            title:
-                "Spatial Intelligence",
-
-
-            sceneSummary:
-                scene.spatialContext,
-
-
-            activeEntitySummary:
-                `${scene.activeEntities} active entities`,
-
-
-            health:
-                intelligence.health,
-
-
-            confidenceLabel:
-                `${Math.round(
-                    intelligence.confidence * 100
-                )}%`,
-
-
-            observation:
-                intelligence.observation
-
-        };
-
-    }
-
-
+      observation: intelligence.observation,
+    };
+  }
 }

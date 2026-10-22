@@ -1,83 +1,27 @@
 // src/core/civilization/AgentPopulation.ts
 
-
 export interface AgentEntity {
+  id: string;
 
+  role: string;
 
-    id:string;
+  intelligence: number;
 
-
-    role:string;
-
-
-    intelligence:number;
-
-
-    status:string;
-
-
+  status: string;
 }
-
-
-
-
 
 export class AgentPopulation {
+  private agents: AgentEntity[] = [];
 
+  register(agent: AgentEntity) {
+    this.agents.push(agent);
+  }
 
-
-private agents:
-
-AgentEntity[]
-
-=
-
-[];
-
-
-
-
-
-register(
-
-    agent:AgentEntity
-
-){
-
-
-    this.agents.push(
-
-        agent
-
-    );
-
-
-}
-
-
-
-
-
-count(){
-
+  count() {
     return this.agents.length;
+  }
 
-}
-
-
-
-
-
-all(){
-
-    return [
-
-        ...this.agents
-
-    ];
-
-}
-
-
-
+  all() {
+    return [...this.agents];
+  }
 }

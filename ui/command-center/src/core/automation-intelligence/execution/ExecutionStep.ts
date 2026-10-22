@@ -1,17 +1,9 @@
 export interface ExecutionStep {
+  id: string;
 
+  name: string;
 
-    id:string;
+  order: number;
 
-
-    name:string;
-
-
-    order:number;
-
-
-    completed:boolean;
-
-
+  completed: boolean;
 }
-

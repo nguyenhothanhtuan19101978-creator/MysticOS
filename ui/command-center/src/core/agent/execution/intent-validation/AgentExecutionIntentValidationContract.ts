@@ -15,70 +15,47 @@
  * - side-effect logic
  */
 
-
 export type AgentExecutionIntentValidationState =
-    | "PENDING"
-    | "VALID"
-    | "INVALID"
-    | "UNKNOWN";
-
-
+  "PENDING" | "VALID" | "INVALID" | "UNKNOWN";
 
 export interface AgentExecutionIntentValidationContract {
+  /**
+   * Validation identifier
+   */
+  readonly id: string;
 
+  /**
+   * Validation state
+   */
+  readonly state: AgentExecutionIntentValidationState;
 
-    /**
-     * Validation identifier
-     */
-    readonly id: string;
+  /**
+   * Intent reference
+   */
+  readonly intentReference: string;
 
+  /**
+   * Action reference
+   */
+  readonly actionReference: string;
 
+  /**
+   * Governance reference
+   */
+  readonly governanceReference: string;
 
-    /**
-     * Validation state
-     */
-    readonly state: AgentExecutionIntentValidationState;
+  /**
+   * Constitution reference
+   */
+  readonly constitutionReference: string;
 
+  /**
+   * Validation creation timestamp
+   */
+  readonly createdAt: string;
 
-
-    /**
-     * Intent reference
-     */
-    readonly intentReference: string;
-
-
-
-    /**
-     * Action reference
-     */
-    readonly actionReference: string;
-
-
-
-    /**
-     * Governance reference
-     */
-    readonly governanceReference: string;
-
-
-
-    /**
-     * Constitution reference
-     */
-    readonly constitutionReference: string;
-
-
-
-    /**
-     * Validation creation timestamp
-     */
-    readonly createdAt: string;
-
-
-
-    /**
-     * Contract version
-     */
-    readonly version: string;
-
+  /**
+   * Contract version
+   */
+  readonly version: string;
 }

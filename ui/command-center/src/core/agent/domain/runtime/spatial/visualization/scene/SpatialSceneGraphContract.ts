@@ -6,55 +6,22 @@
  * Foundation of 3D spatial hierarchy.
  */
 
-
-export type SpatialSceneGraphNodeType =
-    | "root"
-    | "entity"
-    | "system";
-
-
+export type SpatialSceneGraphNodeType = "root" | "entity" | "system";
 
 export interface SpatialSceneGraphNode {
+  nodeId: string;
 
+  type: SpatialSceneGraphNodeType;
 
-    nodeId:
-        string;
-
-
-
-    type:
-        SpatialSceneGraphNodeType;
-
-
-
-    children:
-        SpatialSceneGraphNode[];
-
+  children: SpatialSceneGraphNode[];
 }
 
-
-
 export interface SpatialSceneGraphContract {
+  sceneId: string;
 
+  root: SpatialSceneGraphNode;
 
-    sceneId:
-        string;
+  nodeCount: number;
 
-
-
-    root:
-        SpatialSceneGraphNode;
-
-
-
-    nodeCount:
-        number;
-
-
-
-    state:
-        "ready"
-        |
-        "empty";
-
+  state: "ready" | "empty";
 }

@@ -16,43 +16,33 @@
  * - mutation logic
  */
 
-import type {
-    AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerIntegrationContract
-} from "../integration/AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerIntegrationContract";
+import type { AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerIntegrationContract } from "../integration/AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerIntegrationContract";
 
-import type {
-    AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot
-} from "../../../snapshot/AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot";
-
-
+import type { AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot } from "../../../snapshot/AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot";
 
 export interface AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerObservationContract {
+  /**
+   * Runtime consumer integration source.
+   */
+  readonly integration: AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerIntegrationContract;
 
-    /**
-     * Runtime consumer integration source.
-     */
-    readonly integration:
-        AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerIntegrationContract;
+  /**
+   * Observation snapshot destination.
+   */
+  readonly observation: AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot;
 
-    /**
-     * Observation snapshot destination.
-     */
-    readonly observation:
-        AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot;
+  /**
+   * Observation identifier.
+   */
+  readonly id: string;
 
-    /**
-     * Observation identifier.
-     */
-    readonly id: string;
+  /**
+   * Contract version.
+   */
+  readonly version: string;
 
-    /**
-     * Contract version.
-     */
-    readonly version: string;
-
-    /**
-     * Creation timestamp.
-     */
-    readonly createdAt: string;
-
+  /**
+   * Creation timestamp.
+   */
+  readonly createdAt: string;
 }

@@ -14,46 +14,23 @@
  * - No execution
  */
 
-
-import type {
-    ConstitutionGovernanceObservation
-} from "../observation/ConstitutionGovernanceObservation";
-
-
+import type { ConstitutionGovernanceObservation } from "../observation/ConstitutionGovernanceObservation";
 
 export type ConstitutionAuditEventType =
-    | "OBSERVATION_CREATED"
-    | "STATE_REVIEWED";
-
-
+  "OBSERVATION_CREATED" | "STATE_REVIEWED";
 
 export interface ConstitutionAuditRecord {
+  auditId: string;
 
+  eventType: ConstitutionAuditEventType;
 
-    auditId:
-        string;
+  evidenceId: string;
 
+  observationId: string;
 
-    eventType:
-        ConstitutionAuditEventType;
+  observation: ConstitutionGovernanceObservation;
 
+  timestamp: number;
 
-    evidenceId:
-        string;
-
-
-    observationId:
-        string;
-
-
-    observation:
-        ConstitutionGovernanceObservation;
-
-
-    timestamp:
-        number;
-
-
-    readonly:
-        true;
+  readonly: true;
 }

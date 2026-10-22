@@ -14,65 +14,48 @@
  * - runtime control
  */
 
-
-export type GovernanceAuditStatus =
-    | "PASSED"
-    | "WARNING"
-    | "FAILED";
-
-
+export type GovernanceAuditStatus = "PASSED" | "WARNING" | "FAILED";
 
 export interface AgentSkillIntelligenceGovernanceAuditContract {
+  /**
+   * Skill identifier
+   */
+  skillId: string;
 
+  /**
+   * Overall audit status
+   */
+  status: GovernanceAuditStatus;
 
-    /**
-     * Skill identifier
-     */
-    skillId: string;
+  /**
+   * Governance completeness score
+   */
+  governanceCompleteness: number;
 
+  /**
+   * Constitutional compliance
+   */
+  constitutionalCompliance: {
+    aligned: boolean;
 
-    /**
-     * Overall audit status
-     */
-    status:
-        GovernanceAuditStatus;
+    reference: string;
+  };
 
+  /**
+   * Evidence coverage
+   */
+  evidenceCoverage: {
+    totalEvidence: number;
 
-    /**
-     * Governance completeness score
-     */
-    governanceCompleteness: number;
+    covered: number;
+  };
 
+  /**
+   * Observation result
+   */
+  observation: {
+    summary: string;
 
-    /**
-     * Constitutional compliance
-     */
-    constitutionalCompliance: {
-
-        aligned: boolean;
-
-        reference: string;
-    };
-
-
-    /**
-     * Evidence coverage
-     */
-    evidenceCoverage: {
-
-        totalEvidence: number;
-
-        covered: number;
-    };
-
-
-    /**
-     * Observation result
-     */
-    observation: {
-
-        summary: string;
-
-        generatedAt: number;
-    };
+    generatedAt: number;
+  };
 }

@@ -1,101 +1,24 @@
-import type {
+import type { EvolutionRecord } from "../EvolutionRecord";
 
-    EvolutionRecord
-
-}
-
-from "../EvolutionRecord";
-
-
-import type {
-
-    ImprovementSuggestion
-
-}
-
-from "./ImprovementSuggestion";
-
-
-
-
+import type { ImprovementSuggestion } from "./ImprovementSuggestion";
 
 export class ImprovementEngine {
+  generate(record: EvolutionRecord): ImprovementSuggestion {
+    return {
+      id: crypto.randomUUID(),
 
+      source: record.id,
 
+      recommendation:
+        record.score === 1
+          ? "Optimize successful automation flow"
+          : "Analyze failed execution path",
 
-    generate(
+      priority: record.score === 1 ? 1 : 5,
 
-        record:EvolutionRecord
-
-    ):
-
-    ImprovementSuggestion {
-
-
-
-        return {
-
-
-            id:
-
-                crypto.randomUUID(),
-
-
-
-            source:
-
-                record.id,
-
-
-
-            recommendation:
-
-                record.score === 1
-
-                ?
-
-                "Optimize successful automation flow"
-
-                :
-
-                "Analyze failed execution path",
-
-
-
-            priority:
-
-                record.score === 1
-
-                ?
-
-                1
-
-                :
-
-                5,
-
-
-
-            timestamp:
-
-                Date.now()
-
-
-
-        };
-
-
-    }
-
-
-
+      timestamp: Date.now(),
+    };
+  }
 }
 
-
-
-
-
-export const improvementEngine =
-
-    new ImprovementEngine();
-
+export const improvementEngine = new ImprovementEngine();

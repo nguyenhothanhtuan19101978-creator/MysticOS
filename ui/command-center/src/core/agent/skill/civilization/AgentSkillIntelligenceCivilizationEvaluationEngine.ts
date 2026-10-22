@@ -12,66 +12,35 @@
  * - runtime control
  */
 
-
-import type {
-    AgentSkillIntelligenceCivilizationContract
-} from "./AgentSkillIntelligenceCivilizationContract";
-
-
+import type { AgentSkillIntelligenceCivilizationContract } from "./AgentSkillIntelligenceCivilizationContract";
 
 export class AgentSkillIntelligenceCivilizationEvaluationEngine {
+  evaluate(
+    contract: AgentSkillIntelligenceCivilizationContract,
+  ): AgentSkillIntelligenceCivilizationContract {
+    const ecosystemValid = contract.ecosystemAlignment.aligned;
 
+    const intelligenceValid = contract.intelligenceValue.score >= 0.8;
 
-    evaluate(
-        contract:
-            AgentSkillIntelligenceCivilizationContract
+    const governanceValid = contract.governanceContinuity.maintained;
 
-    ):
-        AgentSkillIntelligenceCivilizationContract {
+    return {
+      ...contract,
 
+      civilizationImpact: {
+        ...contract.civilizationImpact,
 
-        const ecosystemValid =
-            contract.ecosystemAlignment.aligned;
+        description:
+          ecosystemValid && intelligenceValid && governanceValid
+            ? "Civilization aligned intelligence contribution."
+            : "Civilization observation requires review.",
+      },
 
+      metadata: {
+        ...contract.metadata,
 
-        const intelligenceValid =
-            contract.intelligenceValue.score >= 0.8;
-
-
-        const governanceValid =
-            contract.governanceContinuity.maintained;
-
-
-
-        return {
-
-            ...contract,
-
-
-            civilizationImpact: {
-
-                ...contract.civilizationImpact,
-
-                description:
-                    ecosystemValid
-                    &&
-                    intelligenceValid
-                    &&
-                    governanceValid
-
-                        ? "Civilization aligned intelligence contribution."
-
-                        : "Civilization observation requires review."
-            },
-
-
-            metadata: {
-
-                ...contract.metadata,
-
-                observedAt:
-                    Date.now()
-            }
-        };
-    }
+        observedAt: Date.now(),
+      },
+    };
+  }
 }

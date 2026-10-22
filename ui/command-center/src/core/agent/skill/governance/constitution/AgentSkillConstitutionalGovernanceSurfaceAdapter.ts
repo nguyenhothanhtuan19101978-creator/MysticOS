@@ -12,55 +12,30 @@
  * - policy mutation
  */
 
+import type { AgentSkillConstitutionalGovernanceContract } from "./AgentSkillConstitutionalGovernanceContract";
 
-import type {
-    AgentSkillConstitutionalGovernanceContract
-} from "./AgentSkillConstitutionalGovernanceContract";
-
-import type {
-    AgentSkillConstitutionalGovernanceEvidenceSurface
-} from "./evidence/AgentSkillConstitutionalGovernanceEvidenceSurface";
-
-
+import type { AgentSkillConstitutionalGovernanceEvidenceSurface } from "./evidence/AgentSkillConstitutionalGovernanceEvidenceSurface";
 
 export interface AgentSkillConstitutionalGovernanceSurface {
+  contract: AgentSkillConstitutionalGovernanceContract;
 
+  evidence: AgentSkillConstitutionalGovernanceEvidenceSurface;
 
-    contract:
-        AgentSkillConstitutionalGovernanceContract;
-
-
-    evidence:
-        AgentSkillConstitutionalGovernanceEvidenceSurface;
-
-
-    generatedAt:
-        number;
+  generatedAt: number;
 }
 
-
-
 export class AgentSkillConstitutionalGovernanceSurfaceAdapter {
+  createSurface(
+    contract: AgentSkillConstitutionalGovernanceContract,
 
+    evidence: AgentSkillConstitutionalGovernanceEvidenceSurface,
+  ): AgentSkillConstitutionalGovernanceSurface {
+    return {
+      contract,
 
-    createSurface(
-        contract:
-            AgentSkillConstitutionalGovernanceContract,
+      evidence,
 
-        evidence:
-            AgentSkillConstitutionalGovernanceEvidenceSurface
-    ):
-        AgentSkillConstitutionalGovernanceSurface {
-
-
-        return {
-
-            contract,
-
-            evidence,
-
-            generatedAt:
-                Date.now()
-        };
-    }
+      generatedAt: Date.now(),
+    };
+  }
 }

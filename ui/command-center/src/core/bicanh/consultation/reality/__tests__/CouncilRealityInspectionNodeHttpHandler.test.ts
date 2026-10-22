@@ -1,12 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type {
-  BrowserRealityProofArtifact,
-} from "../../../evidence/artifact/BrowserRealityProofArtifactContract";
+import type { BrowserRealityProofArtifact } from "../../../evidence/artifact/BrowserRealityProofArtifactContract";
 
-import {
-  CouncilRealityInspectionNodeHandler,
-} from "../CouncilRealityInspectionNodeHandler";
+import { CouncilRealityInspectionNodeHandler } from "../CouncilRealityInspectionNodeHandler";
 
 describe("Council reality inspection Node HTTP boundary", () => {
   it("returns the produced reality artifact as JSON", async () => {
@@ -48,10 +44,7 @@ describe("Council reality inspection Node HTTP boundary", () => {
       produce: vi.fn().mockResolvedValue(artifact),
     };
 
-    const handler =
-      new CouncilRealityInspectionNodeHandler(
-        producer,
-      );
+    const handler = new CouncilRealityInspectionNodeHandler(producer);
 
     const req = {
       method: "POST",
@@ -69,23 +62,14 @@ describe("Council reality inspection Node HTTP boundary", () => {
       },
     };
 
-    await handler.handleHttp(
-      req,
-      response,
-    );
+    await handler.handleHttp(req, response);
 
     expect(response.statusCode).toBe(200);
 
-    expect(
-      response.headers.get("Content-Type"),
-    ).toBe("application/json");
+    expect(response.headers.get("Content-Type")).toBe("application/json");
 
-    expect(
-      JSON.parse(response.body),
-    ).toEqual(artifact);
+    expect(JSON.parse(response.body)).toEqual(artifact);
 
-    expect(
-      producer.produce,
-    ).toHaveBeenCalledTimes(1);
+    expect(producer.produce).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,9 +1,5 @@
-import type {
-    DecisionGovernanceAdapter
-} from "./DecisionGovernanceAdapter";
+import type { DecisionGovernanceAdapter } from "./DecisionGovernanceAdapter";
 
 export interface DecisionGovernanceAdapterFactory {
-
-    create(): DecisionGovernanceAdapter;
-
+  create(): DecisionGovernanceAdapter;
 }

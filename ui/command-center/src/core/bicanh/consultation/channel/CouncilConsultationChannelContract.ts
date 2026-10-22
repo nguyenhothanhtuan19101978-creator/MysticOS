@@ -3,21 +3,13 @@
   BicanhConsultationResponse,
 } from "../BicanhConsultationContract";
 
-import type {
-  SecurityContext,
-} from "../../../security/context/SecurityContextTypes";
+import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
 
-import type {
-  SecurityEnforcementResult,
-} from "../../../security/enforcement/SecurityEnforcementTypes";
+import type { SecurityEnforcementResult } from "../../../security/enforcement/SecurityEnforcementTypes";
 
-import type {
-  CouncilEvidenceRequest,
-} from "../evidence/CouncilEvidenceRequestContract";
+import type { CouncilEvidenceRequest } from "../evidence/CouncilEvidenceRequestContract";
 
-import type {
-  CouncilEvidenceResponse,
-} from "../evidence/CouncilEvidenceResponseContract";
+import type { CouncilEvidenceResponse } from "../evidence/CouncilEvidenceResponseContract";
 
 import type {
   CouncilBicanhAutonomousEvidenceWorkRequest,
@@ -28,7 +20,6 @@ import type {
   CouncilBicanhAutonomousEvidenceWorkProvenance,
   CouncilBicanhAutonomousEvidenceWorkProvenanceRequest,
 } from "../evidence/CouncilBicanhAutonomousEvidenceWorkProvenanceContract";
-
 
 /*
  * ============================================================
@@ -44,29 +35,18 @@ import type {
  * ============================================================
  */
 
-export interface CouncilAutonomousEvidenceWorkChannelRequest
-  extends CouncilBicanhAutonomousEvidenceWorkRequest {
-
-  readonly securityContext:
-    SecurityContext | null;
-
+export interface CouncilAutonomousEvidenceWorkChannelRequest extends CouncilBicanhAutonomousEvidenceWorkRequest {
+  readonly securityContext: SecurityContext | null;
 }
-
 
 export interface CouncilAutonomousEvidenceWorkChannelResponse {
+  readonly work: CouncilBicanhAutonomousEvidenceWorkResponse;
 
-  readonly work:
-    CouncilBicanhAutonomousEvidenceWorkResponse;
-
-  readonly security:
-    SecurityEnforcementResult;
-
+  readonly security: SecurityEnforcementResult;
 }
-
 
 export const COUNCIL_AUTONOMOUS_EVIDENCE_WORK_QUERY =
   "bicanh.council.autonomous-evidence-work";
-
 
 /*
  * ============================================================
@@ -82,29 +62,18 @@ export const COUNCIL_AUTONOMOUS_EVIDENCE_WORK_QUERY =
  * ============================================================
  */
 
-export interface CouncilAutonomousEvidenceWorkProvenanceChannelRequest
-  extends CouncilBicanhAutonomousEvidenceWorkProvenanceRequest {
-
-  readonly securityContext:
-    SecurityContext | null;
-
+export interface CouncilAutonomousEvidenceWorkProvenanceChannelRequest extends CouncilBicanhAutonomousEvidenceWorkProvenanceRequest {
+  readonly securityContext: SecurityContext | null;
 }
-
 
 export interface CouncilAutonomousEvidenceWorkProvenanceChannelResponse {
+  readonly provenance: CouncilBicanhAutonomousEvidenceWorkProvenance;
 
-  readonly provenance:
-    CouncilBicanhAutonomousEvidenceWorkProvenance;
-
-  readonly security:
-    SecurityEnforcementResult;
-
+  readonly security: SecurityEnforcementResult;
 }
-
 
 export const COUNCIL_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE_QUERY =
   "bicanh.council.autonomous-evidence-work.provenance";
-
 
 /*
  * ============================================================
@@ -124,27 +93,15 @@ export const COUNCIL_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE_QUERY =
  * ============================================================
  */
 
-export interface CouncilEvidenceRequestChannelRequest
-  extends CouncilEvidenceRequest {
-
-  readonly securityContext:
-    SecurityContext | null;
-
+export interface CouncilEvidenceRequestChannelRequest extends CouncilEvidenceRequest {
+  readonly securityContext: SecurityContext | null;
 }
 
-
-export interface CouncilEvidenceRequestChannelResponse
-  extends CouncilEvidenceResponse {
-
-  readonly security:
-    SecurityEnforcementResult;
-
+export interface CouncilEvidenceRequestChannelResponse extends CouncilEvidenceResponse {
+  readonly security: SecurityEnforcementResult;
 }
 
-
-export const COUNCIL_EVIDENCE_REQUEST_QUERY =
-  "bicanh.council.evidence.request";
-
+export const COUNCIL_EVIDENCE_REQUEST_QUERY = "bicanh.council.evidence.request";
 
 /*
  * ============================================================
@@ -153,50 +110,32 @@ export const COUNCIL_EVIDENCE_REQUEST_QUERY =
  */
 
 export interface CouncilConsultationChannelRequest {
+  readonly requester: string;
 
-  readonly requester:
-    string;
+  readonly question: string;
 
-  readonly question:
-    string;
+  readonly kind: BicanhQuestionKind;
 
-  readonly kind:
-    BicanhQuestionKind;
+  readonly resource?: string;
 
-  readonly resource?:
-    string;
-
-  readonly securityContext:
-    SecurityContext | null;
-
+  readonly securityContext: SecurityContext | null;
 }
-
 
 export interface CouncilConsultationChannelResponse {
+  readonly channel: "COUNCIL_BICANH_CONSULTATION";
 
-  readonly channel:
-    "COUNCIL_BICANH_CONSULTATION";
+  readonly accepted: boolean;
 
-  readonly accepted:
-    boolean;
+  readonly requester: string;
 
-  readonly requester:
-    string;
+  readonly question: string;
 
-  readonly question:
-    string;
+  readonly security: SecurityEnforcementResult;
 
-  readonly security:
-    SecurityEnforcementResult;
+  readonly consultation: BicanhConsultationResponse;
 
-  readonly consultation:
-    BicanhConsultationResponse;
-
-  readonly respondedAt:
-    string;
-
+  readonly respondedAt: string;
 }
-
 
 export const COUNCIL_BICANH_CONSULTATION_QUERY =
   "bicanh.council.consultation.query";

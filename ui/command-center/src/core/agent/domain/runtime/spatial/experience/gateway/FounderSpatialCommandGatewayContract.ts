@@ -4,42 +4,16 @@
  * Founder Spatial Command Gateway Contract
  */
 
-
 export interface FounderSpatialCommandGatewayContract {
+  gatewayId: string;
 
+  founderId: string;
 
-    gatewayId:
-        string;
+  command: string;
 
+  targetEntityId: string;
 
+  executionState: "received" | "executed" | "rejected";
 
-    founderId:
-        string;
-
-
-
-    command:
-        string;
-
-
-
-    targetEntityId:
-        string;
-
-
-
-    executionState:
-        "received"
-        |
-        "executed"
-        |
-        "rejected";
-
-
-
-    state:
-        "ready"
-        |
-        "inactive";
-
+  state: "ready" | "inactive";
 }

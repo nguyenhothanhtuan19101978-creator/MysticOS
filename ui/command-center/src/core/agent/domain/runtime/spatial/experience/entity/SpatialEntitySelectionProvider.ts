@@ -1,69 +1,29 @@
-﻿import type {
-    SpatialEntitySelectionContract
-}
-from "./SpatialEntitySelectionContract";
-
+﻿import type { SpatialEntitySelectionContract } from "./SpatialEntitySelectionContract";
 
 export interface SpatialEntitySelectionRequest {
+  entityId: string;
 
-    entityId:
-        string;
-
-
-    entityType:
-        string;
-
+  entityType: string;
 }
 
-
-
 export class SpatialEntitySelectionProvider {
+  private readonly request: SpatialEntitySelectionRequest;
 
+  constructor(request: SpatialEntitySelectionRequest) {
+    this.request = request;
+  }
 
-    private readonly request:
-        SpatialEntitySelectionRequest;
+  provide(): SpatialEntitySelectionContract {
+    return {
+      selectionId: "founder-spatial-selection",
 
+      entityId: this.request.entityId,
 
+      entityType: this.request.entityType,
 
-    constructor(
-        request:
-            SpatialEntitySelectionRequest
-    ) {
+      state: "focused",
 
-        this.request =
-            request;
-
-    }
-
-
-
-    provide():
-        SpatialEntitySelectionContract {
-
-
-        return {
-
-            selectionId:
-                "founder-spatial-selection",
-
-
-            entityId:
-                this.request.entityId,
-
-
-            entityType:
-                this.request.entityType,
-
-
-            state:
-                "focused",
-
-
-            focusEnabled:
-                true
-
-        };
-
-    }
-
+      focusEnabled: true,
+    };
+  }
 }

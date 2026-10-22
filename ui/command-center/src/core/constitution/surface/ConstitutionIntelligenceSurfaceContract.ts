@@ -1,38 +1,15 @@
 export interface ConstitutionIntelligenceSurfaceState {
+  constitutionId: string;
 
+  status: string;
 
-    constitutionId:
+  health: string;
 
-        string;
+  confidence: number;
 
+  evidenceCount: number;
 
-    status:
+  governanceReady: boolean;
 
-        string;
-
-
-    health:
-
-        string;
-
-
-    confidence:
-
-        number;
-
-
-    evidenceCount:
-
-        number;
-
-
-    governanceReady:
-
-        boolean;
-
-
-    updatedAt:
-
-        number;
-
+  updatedAt: number;
 }

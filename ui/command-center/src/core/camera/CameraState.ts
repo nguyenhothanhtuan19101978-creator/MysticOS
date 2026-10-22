@@ -1,36 +1,21 @@
 // src/core/camera/CameraState.ts
 
-
 export interface CameraState {
+  position: {
+    x: number;
 
+    y: number;
 
-    position:{
+    z: number;
+  };
 
+  target: {
+    x: number;
 
-        x:number;
+    y: number;
 
-        y:number;
+    z: number;
+  };
 
-        z:number;
-
-
-    };
-
-
-    target:{
-
-
-        x:number;
-
-        y:number;
-
-        z:number;
-
-
-    };
-
-
-    active:boolean;
-
-
+  active: boolean;
 }

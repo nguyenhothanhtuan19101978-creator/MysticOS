@@ -3,10 +3,7 @@ import type {
   CouncilDailyWorkInterpretationResponse,
 } from "./CouncilDailyWorkInterpretationContract";
 
-import type {
-  CouncilEvidenceAuthorityEvaluation,
-} from "../evidence/CouncilEvidenceAuthorityEvaluatorContract";
-
+import type { CouncilEvidenceAuthorityEvaluation } from "../evidence/CouncilEvidenceAuthorityEvaluatorContract";
 
 /**
  * MCK-BI-CANH-CONSULTATION-016.2
@@ -41,17 +38,10 @@ import type {
  * compatibility with the original 016.2 callers/tests.
  */
 export class CouncilDailyWorkInterpretation {
-
   interpret(
-    request:
-      CouncilDailyWorkInterpretationRequest,
-  ):
-    CouncilDailyWorkInterpretationResponse {
-
-    const {
-      context,
-      reality,
-    } = request;
+    request: CouncilDailyWorkInterpretationRequest,
+  ): CouncilDailyWorkInterpretationResponse {
+    const { context, reality } = request;
 
     /*
      * Authority is supplied by the newer production pipeline.
@@ -60,22 +50,16 @@ export class CouncilDailyWorkInterpretation {
      *
      * Never dereference request.authority directly.
      */
-    const authority:
-      CouncilEvidenceAuthorityEvaluation | undefined =
-        request.authority;
+    const authority: CouncilEvidenceAuthorityEvaluation | undefined =
+      request.authority;
 
-    const changes:
-      string[] = [];
+    const changes: string[] = [];
 
-    const decisions:
-      string[] = [];
+    const decisions: string[] = [];
 
-    const risks:
-      string[] = [];
+    const risks: string[] = [];
 
-    const nextWork:
-      CouncilDailyWorkInterpretationResponse["nextWork"] = [];
-
+    const nextWork: CouncilDailyWorkInterpretationResponse["nextWork"] = [];
 
     /*
      * =========================================================
@@ -90,32 +74,22 @@ export class CouncilDailyWorkInterpretation {
      * =========================================================
      */
 
-    if (
-      !reality.evidenceAvailable
-      ||
-      reality.assessment === "UNAVAILABLE"
-    ) {
-
+    if (!reality.evidenceAvailable || reality.assessment === "UNAVAILABLE") {
       risks.push(
         "Authoritative Reality evidence is unavailable for Daily Work interpretation.",
       );
 
       nextWork.push({
+        id: `${context.checkpoint}:ACQUIRE-EVIDENCE`,
 
-        id:
-          `${context.checkpoint}:ACQUIRE-EVIDENCE`,
-
-        title:
-          "Acquire authoritative evidence",
+        title: "Acquire authoritative evidence",
 
         reason:
           "Daily Work cannot establish a grounded interpretation without authoritative evidence.",
 
-        priority:
-          "CRITICAL",
+        priority: "CRITICAL",
 
         evidenceBasis: [
-
           `checkpoint:${context.checkpoint}`,
 
           `assessment:${context.assessment}`,
@@ -126,41 +100,28 @@ export class CouncilDailyWorkInterpretation {
 
           `evidenceAvailable:${reality.evidenceAvailable}`,
 
-          ...(authority
-            ? [
-                `authority:${authority.state}`,
-              ]
-            : []),
-
+          ...(authority ? [`authority:${authority.state}`] : []),
         ],
 
-        decisionRequired:
-          false,
-
+        decisionRequired: false,
       });
 
       return {
-
         changes: {
-          items:
-            changes,
+          items: changes,
         },
 
         decisions: {
-          items:
-            decisions,
+          items: decisions,
         },
 
         risks: {
-          items:
-            risks,
+          items: risks,
         },
 
         nextWork,
-
       };
     }
-
 
     /*
      * =========================================================
@@ -177,17 +138,11 @@ export class CouncilDailyWorkInterpretation {
      */
 
     if (
-      authority !== undefined
-      &&
-      (
-        authority.authoritative !== true
-        ||
-        authority.complete !== true
-        ||
-        authority.available !== true
-      )
+      authority !== undefined &&
+      (authority.authoritative !== true ||
+        authority.complete !== true ||
+        authority.available !== true)
     ) {
-
       risks.push(
         "Evidence exists, but the evidence authority evaluation does not establish authoritative evidence.",
       );
@@ -198,28 +153,18 @@ export class CouncilDailyWorkInterpretation {
        *
        * Do not create a duplicate authority item.
        */
-      if (
-        reality.assessment !== "PARTIAL"
-      ) {
-
+      if (reality.assessment !== "PARTIAL") {
         nextWork.push({
+          id: `${context.checkpoint}:VERIFY-EVIDENCE-AUTHORITY`,
 
-          id:
-            `${context.checkpoint}:VERIFY-EVIDENCE-AUTHORITY`,
-
-          title:
-            "Verify evidence authority",
+          title: "Verify evidence authority",
 
           reason:
             "Council cannot promote evidence into authoritative decision substrate while authority remains unresolved.",
 
-          priority:
-            reality.severity === "CRITICAL"
-              ? "CRITICAL"
-              : "HIGH",
+          priority: reality.severity === "CRITICAL" ? "CRITICAL" : "HIGH",
 
           evidenceBasis: [
-
             `checkpoint:${context.checkpoint}`,
 
             `assessment:${context.assessment}`,
@@ -231,18 +176,12 @@ export class CouncilDailyWorkInterpretation {
             `evidenceAvailable:${reality.evidenceAvailable}`,
 
             `authority:${authority.state}`,
-
           ],
 
-          decisionRequired:
-            false,
-
+          decisionRequired: false,
         });
-
       }
-
     }
-
 
     /*
      * =========================================================
@@ -263,13 +202,10 @@ export class CouncilDailyWorkInterpretation {
      */
 
     if (
-      reality.evidenceAvailable
-      &&
-      reality.assessment === "PARTIAL"
-      &&
+      reality.evidenceAvailable &&
+      reality.assessment === "PARTIAL" &&
       reality.inspection?.status !== "PASS"
     ) {
-
       risks.push(
         "Authoritative evidence exists, but Reality state is incomplete.",
       );
@@ -281,12 +217,9 @@ export class CouncilDailyWorkInterpretation {
        * for the legacy 016.2 PARTIAL scenario.
        */
       nextWork.push({
+        id: `${context.checkpoint}:INSPECT-REALITY`,
 
-        id:
-          `${context.checkpoint}:INSPECT-REALITY`,
-
-        title:
-          "Inspect incomplete Reality state",
+        title: "Inspect incomplete Reality state",
 
         reason:
           "Evidence is available, but the canonical Reality assessment is PARTIAL.",
@@ -299,7 +232,6 @@ export class CouncilDailyWorkInterpretation {
               : "MEDIUM",
 
         evidenceBasis: [
-
           `checkpoint:${context.checkpoint}`,
 
           `assessment:${context.assessment}`,
@@ -322,21 +254,12 @@ export class CouncilDailyWorkInterpretation {
             context.realityDiagnostics.runtimeHealthWarnings,
           )}`,
 
-          ...(authority
-            ? [
-                `authority:${authority.state}`,
-              ]
-            : []),
-
+          ...(authority ? [`authority:${authority.state}`] : []),
         ],
 
-        decisionRequired:
-          false,
-
+        decisionRequired: false,
       });
-
     }
-
 
     /*
      * =========================================================
@@ -350,30 +273,18 @@ export class CouncilDailyWorkInterpretation {
      */
 
     if (
-      reality.evidenceAvailable
-      &&
-      !reality.decisionReady
-      &&
-      reality.assessment !== "UNAVAILABLE"
-      &&
-      (
-        reality.assessment !== "PARTIAL"
-        ||
-        reality.inspection?.status === "PASS"
-      )
+      reality.evidenceAvailable &&
+      !reality.decisionReady &&
+      reality.assessment !== "UNAVAILABLE" &&
+      (reality.assessment !== "PARTIAL" ||
+        reality.inspection?.status === "PASS")
     ) {
-
-      risks.push(
-        "Evidence exists but decision context is not ready.",
-      );
+      risks.push("Evidence exists but decision context is not ready.");
 
       nextWork.push({
+        id: `${context.checkpoint}:COMPLETE-DECISION-CONTEXT`,
 
-        id:
-          `${context.checkpoint}:COMPLETE-DECISION-CONTEXT`,
-
-        title:
-          "Complete decision context",
+        title: "Complete decision context",
 
         reason:
           "Authoritative evidence exists, but the canonical decision context is not ready for Council decision.",
@@ -386,7 +297,6 @@ export class CouncilDailyWorkInterpretation {
               : "MEDIUM",
 
         evidenceBasis: [
-
           `checkpoint:${context.checkpoint}`,
 
           `assessment:${context.assessment}`,
@@ -397,21 +307,12 @@ export class CouncilDailyWorkInterpretation {
 
           `evidenceAvailable:${reality.evidenceAvailable}`,
 
-          ...(authority
-            ? [
-                `authority:${authority.state}`,
-              ]
-            : []),
-
+          ...(authority ? [`authority:${authority.state}`] : []),
         ],
 
-        decisionRequired:
-          false,
-
+        decisionRequired: false,
       });
-
     }
-
 
     /*
      * =========================================================
@@ -430,21 +331,14 @@ export class CouncilDailyWorkInterpretation {
      * =========================================================
      */
 
-    if (
-      reality.assessment === "OBSERVED"
-      &&
-      reality.decisionReady
-    ) {
-
+    if (reality.assessment === "OBSERVED" && reality.decisionReady) {
       /*
        * Intentionally empty.
        *
        * An explicit Council Decision layer must receive an
        * explicit decision request before recording a decision.
        */
-
     }
-
 
     /*
      * =========================================================
@@ -453,34 +347,22 @@ export class CouncilDailyWorkInterpretation {
      */
 
     return {
-
       changes: {
-
-        items:
-          changes,
-
+        items: changes,
       },
 
       decisions: {
-
-        items:
-          decisions,
-
+        items: decisions,
       },
 
       risks: {
-
-        items:
-          risks,
-
+        items: risks,
       },
 
       nextWork,
-
     };
   }
 }
-
 
 /**
  * Canonical singleton used by CouncilDailyWorkInvocation.
@@ -490,5 +372,3 @@ export class CouncilDailyWorkInterpretation {
  */
 export const councilDailyWorkInterpretation =
   new CouncilDailyWorkInterpretation();
-
-

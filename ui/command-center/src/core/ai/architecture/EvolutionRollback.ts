@@ -8,53 +8,18 @@
  * MCK-019.C.6.6.9
  */
 
-
-
 export interface RollbackResult {
+  restored: boolean;
 
-
-    restored:boolean;
-
-
-
-    message:string;
-
-
+  message: string;
 }
 
-
-
-
-
-
-
 export class EvolutionRollback {
+  static execute(): RollbackResult {
+    return {
+      restored: true,
 
-
-
-
-
-    static execute():
-
-    RollbackResult {
-
-
-
-        return {
-
-
-            restored:true,
-
-
-
-            message:
-            "Evolution state restored safely."
-
-        };
-
-
-    }
-
-
-
+      message: "Evolution state restored safely.",
+    };
+  }
 }

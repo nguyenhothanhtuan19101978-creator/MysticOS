@@ -14,40 +14,26 @@
  * - mutation logic
  */
 
-
-import type {
-    AgentGovernanceContract
-} from "../AgentGovernanceContract";
-
-
+import type { AgentGovernanceContract } from "../AgentGovernanceContract";
 
 export interface AgentGovernanceEvidence {
+  /**
+   * Evidence identifier
+   */
+  readonly id: string;
 
+  /**
+   * Referenced governance contract
+   */
+  readonly governance: AgentGovernanceContract;
 
-    /**
-     * Evidence identifier
-     */
-    readonly id: string;
+  /**
+   * Observation timestamp
+   */
+  readonly observedAt: string;
 
-
-
-    /**
-     * Referenced governance contract
-     */
-    readonly governance: AgentGovernanceContract;
-
-
-
-    /**
-     * Observation timestamp
-     */
-    readonly observedAt: string;
-
-
-
-    /**
-     * Evidence origin
-     */
-    readonly source: string;
-
+  /**
+   * Evidence origin
+   */
+  readonly source: string;
 }

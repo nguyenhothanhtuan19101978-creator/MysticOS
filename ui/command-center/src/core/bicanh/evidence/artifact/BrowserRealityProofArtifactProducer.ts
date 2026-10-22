@@ -25,8 +25,7 @@ export interface LiveBrowserRealityProofArtifactProducerOptions {
 export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityProofArtifactProducer {
   private readonly runtime: PlaywrightBrowserRuntimeOwner;
   private readonly screenshotProvider: PlaywrightBrowserScreenshotProvider;
-  private readonly onScreenshotCaptured:
-    LiveBrowserRealityProofArtifactProducerOptions["onScreenshotCaptured"];
+  private readonly onScreenshotCaptured: LiveBrowserRealityProofArtifactProducerOptions["onScreenshotCaptured"];
 
   private readonly interpreter = new BrowserScreenshotRealityInterpreter();
 

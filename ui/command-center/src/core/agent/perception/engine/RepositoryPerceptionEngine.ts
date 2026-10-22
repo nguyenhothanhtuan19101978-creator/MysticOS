@@ -1,146 +1,47 @@
 import type {
-
-    RepositoryObservationContract,
-
-    RepositoryObservationRequest,
-
-    RepositorySnapshot
-
+  RepositoryObservationContract,
+  RepositoryObservationRequest,
+  RepositorySnapshot,
 } from "../contract/RepositoryObservationContract";
 
+import type { RepositoryEvidenceContract } from "../contract/RepositoryEvidenceContract";
 
-import type {
+export class RepositoryPerceptionEngine implements RepositoryObservationContract {
+  observe(request: RepositoryObservationRequest): RepositorySnapshot {
+    return {
+      repositoryPath: request.repositoryPath,
 
-    RepositoryEvidenceContract
+      files: 0,
 
-} from "../contract/RepositoryEvidenceContract";
+      modules: 0,
 
+      domains: ["unknown"],
 
+      signals: [`Observation type: ${request.type}`],
 
-export class RepositoryPerceptionEngine
+      timestamp: Date.now(),
+    };
+  }
 
-    implements RepositoryObservationContract {
+  createEvidence(
+    snapshot: RepositorySnapshot,
 
+    observationId: string,
+  ): RepositoryEvidenceContract {
+    return {
+      evidenceId: `evidence-${Date.now()}`,
 
+      observationId,
 
-    observe(
+      snapshot,
 
-        request:
+      level: snapshot.signals.length > 0 ? "INFO" : "WARNING",
 
-            RepositoryObservationRequest
+      findings: snapshot.signals,
 
-    ): RepositorySnapshot {
+      confidence: 0.5,
 
-
-
-        return {
-
-
-            repositoryPath:
-
-                request.repositoryPath,
-
-
-            files:
-
-                0,
-
-
-            modules:
-
-                0,
-
-
-            domains:
-
-                [
-
-
-                    "unknown"
-
-
-                ],
-
-
-
-            signals:
-
-                [
-
-
-                    `Observation type: ${request.type}`
-
-
-                ],
-
-
-
-            timestamp:
-
-                Date.now()
-
-        };
-    }
-
-
-
-
-    createEvidence(
-
-        snapshot:
-
-            RepositorySnapshot,
-
-        observationId:
-
-            string
-
-    ): RepositoryEvidenceContract {
-
-
-
-        return {
-
-
-            evidenceId:
-
-                `evidence-${Date.now()}`,
-
-
-
-            observationId,
-
-
-
-            snapshot,
-
-
-
-            level:
-
-                snapshot.signals.length > 0
-
-                    ? "INFO"
-
-                    : "WARNING",
-
-
-
-            findings:
-
-                snapshot.signals,
-
-
-
-            confidence:
-
-                0.5,
-
-
-
-            createdAt:
-
-                Date.now()
-        };
-    }
+      createdAt: Date.now(),
+    };
+  }
 }

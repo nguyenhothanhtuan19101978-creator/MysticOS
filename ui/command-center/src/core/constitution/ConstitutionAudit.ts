@@ -9,237 +9,69 @@
  * for Constitution Event Bridge.
  */
 
-
 import type {
-
-    ConstitutionDecision,
-
-    ConstitutionRequest
-
+  ConstitutionDecision,
+  ConstitutionRequest,
 } from "./ConstitutionTypes";
 
-
-
-
-
 export interface ConstitutionAuditRecord {
+  id: string;
 
+  timestamp: number;
 
-    id:string;
+  request: ConstitutionRequest;
 
-
-    timestamp:number;
-
-
-    request:
-        ConstitutionRequest;
-
-
-    decision:
-        ConstitutionDecision;
-
-
+  decision: ConstitutionDecision;
 }
 
-
-
-
-
-export type ConstitutionAuditListener =
-
-(
-    record:ConstitutionAuditRecord
-)
-
-=> void;
-
-
-
-
-
-
+export type ConstitutionAuditListener = (
+  record: ConstitutionAuditRecord,
+) => void;
 
 export class ConstitutionAudit {
+  private records: ConstitutionAuditRecord[];
 
+  private listeners: ConstitutionAuditListener[];
 
+  private sequence = 0;
 
-    private records:
-        ConstitutionAuditRecord[];
+  constructor() {
+    this.records = [];
 
+    this.listeners = [];
+  }
 
+  record(
+    request: ConstitutionRequest,
 
-    private listeners:
-        ConstitutionAuditListener[];
+    decision: ConstitutionDecision,
+  ): ConstitutionAuditRecord {
+    const record: ConstitutionAuditRecord = {
+      id: `constitution-audit-${++this.sequence}`,
 
+      timestamp: Date.now(),
 
+      request,
 
+      decision,
+    };
 
+    this.records.push(record);
 
-    private sequence =
-        0;
+    this.listeners.forEach((listener) => listener(record));
 
+    return record;
+  }
 
+  subscribe(listener: ConstitutionAuditListener): () => void {
+    this.listeners.push(listener);
 
+    return () => {
+      this.listeners = this.listeners.filter((item) => item !== listener);
+    };
+  }
 
-
-
-
-    constructor(){
-
-
-        this.records = [];
-
-
-        this.listeners = [];
-
-
-    }
-
-
-
-
-
-
-
-    record(
-
-        request:ConstitutionRequest,
-
-        decision:ConstitutionDecision
-
-    ):
-
-
-    ConstitutionAuditRecord {
-
-
-
-        const record:ConstitutionAuditRecord = {
-
-
-            id:
-
-                `constitution-audit-${
-
-                    ++this.sequence
-
-                }`,
-
-
-
-            timestamp:
-
-                Date.now(),
-
-
-
-            request,
-
-
-
-            decision
-
-
-        };
-
-
-
-
-
-        this.records.push(
-
-            record
-
-        );
-
-
-
-
-
-        this.listeners
-
-            .forEach(
-
-                listener =>
-
-                    listener(record)
-
-            );
-
-
-
-
-
-        return record;
-
-
-    }
-
-
-
-
-
-
-
-
-    subscribe(
-
-        listener:ConstitutionAuditListener
-
-    ):
-
-    () => void {
-
-
-
-        this.listeners.push(
-
-            listener
-
-        );
-
-
-
-
-
-        return () => {
-
-
-            this.listeners =
-
-                this.listeners.filter(
-
-                    item =>
-
-                    item !== listener
-
-                );
-
-
-        };
-
-
-    }
-
-
-
-
-
-
-
-    history():
-
-    ConstitutionAuditRecord[]{
-
-
-        return [
-
-            ...this.records
-
-        ];
-
-    }
-
-
-
+  history(): ConstitutionAuditRecord[] {
+    return [...this.records];
+  }
 }

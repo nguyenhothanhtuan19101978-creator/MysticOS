@@ -1,14 +1,8 @@
-import {
-  queryBus,
-} from "../../../communication";
+import { queryBus } from "../../../communication";
 
-import type {
-  CouncilBicanhEvidenceContentResponse,
-} from "./CouncilBicanhEvidenceContentContract";
+import type { CouncilBicanhEvidenceContentResponse } from "./CouncilBicanhEvidenceContentContract";
 
-import type {
-  CouncilBicanhEvidenceRuntimeResponse,
-} from "./CouncilBicanhEvidenceRuntimeContract";
+import type { CouncilBicanhEvidenceRuntimeResponse } from "./CouncilBicanhEvidenceRuntimeContract";
 
 import type {
   CouncilBicanhEvidenceBundle,
@@ -16,43 +10,28 @@ import type {
   CouncilBicanhEvidenceBundleRequest,
 } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
-import {
-  CouncilBicanhEvidenceBundleAssembler,
-} from "../../evidence/bundle/CouncilBicanhEvidenceBundleAssembler";
+import { CouncilBicanhEvidenceBundleAssembler } from "../../evidence/bundle/CouncilBicanhEvidenceBundleAssembler";
 
-import type {
-  CouncilBicanhEvidenceRetrievalResponse,
-} from "../../evidence/retrieval/CouncilBicanhEvidenceRetrievalContract";
+import type { CouncilBicanhEvidenceRetrievalResponse } from "../../evidence/retrieval/CouncilBicanhEvidenceRetrievalContract";
 
-import type {
-  CouncilBicanhRealityProofVerificationProvider,
-} from "../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
+import type { CouncilBicanhRealityProofVerificationProvider } from "../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
 
-export class CouncilBicanhEvidenceBundleInvocation
-  implements InvocationContract {
+export class CouncilBicanhEvidenceBundleInvocation implements InvocationContract {
+  private readonly assembler = new CouncilBicanhEvidenceBundleAssembler();
 
-  private readonly assembler =
-    new CouncilBicanhEvidenceBundleAssembler();
-
-  private readonly realityProofVerificationProvider?:
-    CouncilBicanhRealityProofVerificationProvider;
+  private readonly realityProofVerificationProvider?: CouncilBicanhRealityProofVerificationProvider;
 
   constructor(
-    realityProofVerificationProvider?:
-      CouncilBicanhRealityProofVerificationProvider,
+    realityProofVerificationProvider?: CouncilBicanhRealityProofVerificationProvider,
   ) {
-    this.realityProofVerificationProvider =
-      realityProofVerificationProvider;
+    this.realityProofVerificationProvider = realityProofVerificationProvider;
   }
 
   async invoke(
     request: CouncilBicanhEvidenceBundleRequest,
   ): Promise<CouncilBicanhEvidenceBundle> {
-
     if (!request.resource) {
-      throw new Error(
-        "Council Evidence Bundle requires an evidence resource",
-      );
+      throw new Error("Council Evidence Bundle requires an evidence resource");
     }
 
     /*
@@ -65,29 +44,23 @@ export class CouncilBicanhEvidenceBundleInvocation
      * ============================================================
      */
 
-    let content:
-      CouncilBicanhEvidenceContentResponse | null =
-        null;
+    let content: CouncilBicanhEvidenceContentResponse | null = null;
 
     try {
       content =
-        await queryBus.executeAsync<CouncilBicanhEvidenceContentResponse>(
-          {
-            name: "GET_CONTENT",
+        await queryBus.executeAsync<CouncilBicanhEvidenceContentResponse>({
+          name: "GET_CONTENT",
 
-            payload: {
-              requester: request.requester,
-              resource: request.resource,
-              securityContext: request.securityContext,
-            },
+          payload: {
+            requester: request.requester,
+            resource: request.resource,
+            securityContext: request.securityContext,
           },
-        );
+        });
     } catch (error) {
       console.warn(
         "GET_CONTENT unavailable; continuing with file evidence.",
-        error instanceof Error
-          ? error.message
-          : error,
+        error instanceof Error ? error.message : error,
       );
     }
 
@@ -99,29 +72,23 @@ export class CouncilBicanhEvidenceBundleInvocation
      * ============================================================
      */
 
-    let runtime:
-      CouncilBicanhEvidenceRuntimeResponse | null =
-        null;
+    let runtime: CouncilBicanhEvidenceRuntimeResponse | null = null;
 
     try {
       runtime =
-        await queryBus.executeAsync<CouncilBicanhEvidenceRuntimeResponse>(
-          {
-            name: "GET_RUNTIME",
+        await queryBus.executeAsync<CouncilBicanhEvidenceRuntimeResponse>({
+          name: "GET_RUNTIME",
 
-            payload: {
-              requester: request.requester,
-              resource: request.resource,
-              securityContext: request.securityContext,
-            },
+          payload: {
+            requester: request.requester,
+            resource: request.resource,
+            securityContext: request.securityContext,
           },
-        );
+        });
     } catch (error) {
       console.warn(
         "GET_RUNTIME unavailable.",
-        error instanceof Error
-          ? error.message
-          : error,
+        error instanceof Error ? error.message : error,
       );
     }
 
@@ -136,17 +103,15 @@ export class CouncilBicanhEvidenceBundleInvocation
      */
 
     const fileEvidence =
-      await queryBus.executeAsync<CouncilBicanhEvidenceRetrievalResponse>(
-        {
-          name: "GET_FILE_EVIDENCE",
+      await queryBus.executeAsync<CouncilBicanhEvidenceRetrievalResponse>({
+        name: "GET_FILE_EVIDENCE",
 
-          payload: {
-            requester: request.requester,
-            resource: request.resource,
-            securityContext: request.securityContext,
-          },
+        payload: {
+          requester: request.requester,
+          resource: request.resource,
+          securityContext: request.securityContext,
         },
-      );
+      });
 
     /*
      * ============================================================
@@ -154,10 +119,7 @@ export class CouncilBicanhEvidenceBundleInvocation
      * ============================================================
      */
 
-    if (
-      !fileEvidence ||
-      !fileEvidence.available
-    ) {
+    if (!fileEvidence || !fileEvidence.available) {
       throw new Error(
         "Council Evidence Bundle requires GET_FILE_EVIDENCE evidence",
       );
@@ -169,12 +131,9 @@ export class CouncilBicanhEvidenceBundleInvocation
      * ============================================================
      */
 
-    const realityProofVerification =
-      this.realityProofVerificationProvider
-        ? await this.realityProofVerificationProvider.verify(
-            request.resource,
-          )
-        : null;
+    const realityProofVerification = this.realityProofVerificationProvider
+      ? await this.realityProofVerificationProvider.verify(request.resource)
+      : null;
 
     /*
      * ============================================================

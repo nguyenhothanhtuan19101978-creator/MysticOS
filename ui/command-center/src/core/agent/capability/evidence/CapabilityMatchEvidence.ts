@@ -12,67 +12,52 @@
  * - runtime mutation
  */
 
-
 export type CapabilityMatchEvidenceType =
-    | "MATCH_CREATED"
-    | "MATCH_ACCEPTED"
-    | "MATCH_REJECTED";
-
-
+  "MATCH_CREATED" | "MATCH_ACCEPTED" | "MATCH_REJECTED";
 
 export interface CapabilityMatchEvidence {
+  /**
+   * Unique evidence identifier
+   */
+  evidenceId: string;
 
+  /**
+   * Evidence type
+   */
+  type: CapabilityMatchEvidenceType;
 
-    /**
-     * Unique evidence identifier
-     */
-    evidenceId: string;
+  /**
+   * Related match identifier
+   */
+  matchId: string;
 
+  /**
+   * Related skill identifier
+   */
+  skillId: string;
 
-    /**
-     * Evidence type
-     */
-    type: CapabilityMatchEvidenceType;
+  /**
+   * Provider agent
+   */
+  providerAgentId: string;
 
+  /**
+   * Matching score
+   */
+  score: number;
 
-    /**
-     * Related match identifier
-     */
-    matchId: string;
+  /**
+   * Confidence level
+   */
+  confidence: number;
 
+  /**
+   * Timestamp
+   */
+  timestamp: number;
 
-    /**
-     * Related skill identifier
-     */
-    skillId: string;
-
-
-    /**
-     * Provider agent
-     */
-    providerAgentId: string;
-
-
-    /**
-     * Matching score
-     */
-    score: number;
-
-
-    /**
-     * Confidence level
-     */
-    confidence: number;
-
-
-    /**
-     * Timestamp
-     */
-    timestamp: number;
-
-
-    /**
-     * Additional metadata
-     */
-    metadata?: Record<string, unknown>;
+  /**
+   * Additional metadata
+   */
+  metadata?: Record<string, unknown>;
 }

@@ -6,20 +6,12 @@
  * Read-only governance state.
  */
 
-
 export interface ConstitutionSnapshot {
+  active: boolean;
 
+  ruleCount: number;
 
-    active:boolean;
+  auditCount: number;
 
-
-    ruleCount:number;
-
-
-    auditCount:number;
-
-
-    generatedAt:number;
-
-
+  generatedAt: number;
 }

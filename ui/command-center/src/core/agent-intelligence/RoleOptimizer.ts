@@ -1,59 +1,27 @@
 // src/core/agent-intelligence/RoleOptimizer.ts
 
-
 export interface RoleAssignment {
+  agentId: string;
 
+  role: string;
 
-    agentId:string;
-
-
-    role:string;
-
-
-    priority:number;
-
-
+  priority: number;
 }
-
-
-
-
 
 export class RoleOptimizer {
+  assign(
+    agentId: string,
 
+    role: string,
 
-
-assign(
-
-    agentId:string,
-
-    role:string,
-
-    priority:number
-
-):RoleAssignment {
-
-
-
+    priority: number,
+  ): RoleAssignment {
     return {
+      agentId,
 
+      role,
 
-        agentId,
-
-
-        role,
-
-
-        priority
-
-
-
+      priority,
     };
-
-
-
-}
-
-
-
+  }
 }

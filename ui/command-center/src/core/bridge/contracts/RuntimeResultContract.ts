@@ -1,13 +1,11 @@
 ﻿export interface RuntimeResultContract {
+  executionId: string;
 
-    executionId:string;
+  success: boolean;
 
-    success:boolean;
+  summary: string;
 
-    summary:string;
+  output?: unknown;
 
-    output?:unknown;
-
-    completedAt:number;
-
+  completedAt: number;
 }

@@ -1,210 +1,81 @@
 import type {
-
-    AgentExecutionLifecycleContract,
-
-    AgentExecutionLifecycleState,
-
-    AgentExecutionLifecycleTransitionRequest,
-
-    AgentExecutionLifecycleTransitionResult
-
+  AgentExecutionLifecycleContract,
+  AgentExecutionLifecycleState,
+  AgentExecutionLifecycleTransitionRequest,
+  AgentExecutionLifecycleTransitionResult,
 } from "./AgentExecutionLifecycleContract";
 
+export class AgentExecutionLifecycleManager implements AgentExecutionLifecycleContract {
+  private state: AgentExecutionLifecycleState = "CREATED";
 
+  transition(
+    request: AgentExecutionLifecycleTransitionRequest,
+  ): AgentExecutionLifecycleTransitionResult {
+    const valid = this.validateTransition(this.state, request.to);
 
-export class AgentExecutionLifecycleManager
+    if (!valid) {
+      return {
+        success: false,
 
-    implements AgentExecutionLifecycleContract {
+        runtimeId: request.runtimeId,
 
+        previousState: this.state,
 
+        currentState: this.state,
 
-    private state:
+        reason: `Invalid transition ${this.state} -> ${request.to}`,
 
-        AgentExecutionLifecycleState = "CREATED";
-
-
-
-    transition(
-
-        request:
-            AgentExecutionLifecycleTransitionRequest
-
-    ): AgentExecutionLifecycleTransitionResult {
-
-
-
-        const valid =
-            this.validateTransition(
-                this.state,
-                request.to
-            );
-
-
-
-        if (!valid) {
-
-
-            return {
-
-
-                success: false,
-
-
-                runtimeId:
-                    request.runtimeId,
-
-
-                previousState:
-                    this.state,
-
-
-                currentState:
-                    this.state,
-
-
-                reason:
-                    `Invalid transition ${this.state} -> ${request.to}`,
-
-
-                timestamp:
-                    Date.now()
-            };
-        }
-
-
-
-        const previousState =
-            this.state;
-
-
-
-        this.state =
-            request.to;
-
-
-
-        return {
-
-
-            success: true,
-
-
-            runtimeId:
-                request.runtimeId,
-
-
-            previousState,
-
-
-            currentState:
-                this.state,
-
-
-            reason:
-                "Lifecycle transition accepted",
-
-
-            timestamp:
-                Date.now()
-        };
+        timestamp: Date.now(),
+      };
     }
 
+    const previousState = this.state;
 
+    this.state = request.to;
 
-    getState():
+    return {
+      success: true,
 
-        AgentExecutionLifecycleState {
+      runtimeId: request.runtimeId,
 
+      previousState,
 
-        return this.state;
-    }
+      currentState: this.state,
 
+      reason: "Lifecycle transition accepted",
 
+      timestamp: Date.now(),
+    };
+  }
 
+  getState(): AgentExecutionLifecycleState {
+    return this.state;
+  }
 
-    private validateTransition(
+  private validateTransition(
+    from: AgentExecutionLifecycleState,
 
-        from:
-            AgentExecutionLifecycleState,
+    to: AgentExecutionLifecycleState,
+  ): boolean {
+    const transitions: Record<
+      AgentExecutionLifecycleState,
+      AgentExecutionLifecycleState[]
+    > = {
+      CREATED: ["PLANNING"],
 
+      PLANNING: ["READY", "FAILED"],
 
-        to:
-            AgentExecutionLifecycleState
+      READY: ["EXECUTING", "FAILED"],
 
-    ): boolean {
+      EXECUTING: ["COMPLETED", "FAILED"],
 
+      COMPLETED: ["LEARNED"],
 
+      FAILED: ["PLANNING"],
 
-        const transitions:
+      LEARNED: [],
+    };
 
-            Record<
-                AgentExecutionLifecycleState,
-                AgentExecutionLifecycleState[]
-            > = {
-
-
-
-                CREATED: [
-
-                    "PLANNING"
-
-                ],
-
-
-
-                PLANNING: [
-
-                    "READY",
-
-                    "FAILED"
-
-                ],
-
-
-
-                READY: [
-
-                    "EXECUTING",
-
-                    "FAILED"
-
-                ],
-
-
-
-                EXECUTING: [
-
-                    "COMPLETED",
-
-                    "FAILED"
-
-                ],
-
-
-
-                COMPLETED: [
-
-                    "LEARNED"
-
-                ],
-
-
-
-                FAILED: [
-
-                    "PLANNING"
-
-                ],
-
-
-
-                LEARNED: []
-
-            };
-
-
-
-        return transitions[from]
-            .includes(to);
-    }
+    return transitions[from].includes(to);
+  }
 }

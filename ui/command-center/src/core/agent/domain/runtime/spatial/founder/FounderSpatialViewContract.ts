@@ -12,37 +12,16 @@
  * View does not decide.
  */
 
-
-export type FounderSpatialViewState =
-    | "active"
-    | "inactive";
-
-
+export type FounderSpatialViewState = "active" | "inactive";
 
 export interface FounderSpatialViewContract {
+  viewId: string;
 
+  state: FounderSpatialViewState;
 
-    viewId:
-        string;
+  workspaceId: string;
 
+  observationScope: string;
 
-
-    state:
-        FounderSpatialViewState;
-
-
-
-    workspaceId:
-        string;
-
-
-
-    observationScope:
-        string;
-
-
-
-    entityCount:
-        number;
-
+  entityCount: number;
 }

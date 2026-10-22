@@ -1,44 +1,17 @@
 export interface ConstitutionAwarenessCoordinatorRequest {
+  constitutionId: string;
 
-
-    constitutionId:
-
-        string;
-
-
-    timestamp:
-
-        number;
-
+  timestamp: number;
 }
 
-
-
 export interface ConstitutionAwarenessCoordinatorResult {
+  constitutionId: string;
 
+  awarenessLevel: string;
 
-    constitutionId:
+  confidence: number;
 
-        string;
+  governanceSignalCreated: boolean;
 
-
-    awarenessLevel:
-
-        string;
-
-
-    confidence:
-
-        number;
-
-
-    governanceSignalCreated:
-
-        boolean;
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

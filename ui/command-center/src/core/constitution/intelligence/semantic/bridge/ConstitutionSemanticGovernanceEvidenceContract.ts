@@ -1,48 +1,17 @@
-export type SemanticGovernancePriority =
-
-    | "LOW"
-
-    | "MEDIUM"
-
-    | "HIGH";
-
-
+export type SemanticGovernancePriority = "LOW" | "MEDIUM" | "HIGH";
 
 export interface ConstitutionSemanticGovernanceEvidence {
+  evidenceId: string;
 
+  constitutionId: string;
 
-    evidenceId:
+  entityId: string;
 
-        string;
+  priority: SemanticGovernancePriority;
 
+  confidence: number;
 
-    constitutionId:
+  summary: string;
 
-        string;
-
-
-    entityId:
-
-        string;
-
-
-    priority:
-
-        SemanticGovernancePriority;
-
-
-    confidence:
-
-        number;
-
-
-    summary:
-
-        string;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

@@ -1,46 +1,28 @@
-import {
-  queryBus,
-} from "../../../communication";
+import { queryBus } from "../../../communication";
 
-import type {
-  CouncilKnowledgeDecisionContextResponse,
-} from "./CouncilKnowledgeDecisionContextContract";
+import type { CouncilKnowledgeDecisionContextResponse } from "./CouncilKnowledgeDecisionContextContract";
 
 import type {
   CouncilKnowledgeDecisionContextProvenance,
   CouncilKnowledgeDecisionContextProvenanceRequest,
 } from "./CouncilKnowledgeDecisionContextProvenanceContract";
 
-
 export class CouncilKnowledgeDecisionContextProvenanceInvocation {
-
   async invoke(
-    request:
-      CouncilKnowledgeDecisionContextProvenanceRequest,
-  ):
-    Promise<CouncilKnowledgeDecisionContextProvenance> {
-
-
+    request: CouncilKnowledgeDecisionContextProvenanceRequest,
+  ): Promise<CouncilKnowledgeDecisionContextProvenance> {
     const context =
       await queryBus.executeAsync<CouncilKnowledgeDecisionContextResponse>({
-        name:
-          "GET_BICANH_KNOWLEDGE_DECISION_CONTEXT",
+        name: "GET_BICANH_KNOWLEDGE_DECISION_CONTEXT",
 
         payload: {
+          requester: request.requester,
 
-          requester:
-            request.requester,
+          query: request.query,
 
-          query:
-            request.query,
-
-          securityContext:
-            request.securityContext,
-
+          securityContext: request.securityContext,
         },
-
       });
-
 
     if (!context) {
       throw new Error(
@@ -48,48 +30,32 @@ export class CouncilKnowledgeDecisionContextProvenanceInvocation {
       );
     }
 
-
     return {
+      kind: "COUNCIL_KNOWLEDGE_DECISION_CONTEXT_PROVENANCE",
 
-      kind:
-        "COUNCIL_KNOWLEDGE_DECISION_CONTEXT_PROVENANCE",
+      requester: request.requester,
 
-      requester:
-        request.requester,
+      query: request.query,
 
-      query:
-        request.query,
+      contextKind: context.context.kind,
 
-      contextKind:
-        context.context.kind,
+      found: context.context.found,
 
-      found:
-        context.context.found,
+      decisionReady: false,
 
-      decisionReady:
-        false,
+      nodesProjected: context.context.nodes.length,
 
-      nodesProjected:
-        context.context.nodes.length,
-
-      relationsProjected:
-        context.context.relations.length,
+      relationsProjected: context.context.relations.length,
 
       sources: [
-
         "GET_BICANH_KNOWLEDGE_DECISION_CONTEXT",
 
         "CouncilKnowledgeGraph",
 
         "CouncilDecisionMemoryStore",
-
       ],
 
-      createdAt:
-        new Date().toISOString(),
-
+      createdAt: new Date().toISOString(),
     };
-
   }
-
 }

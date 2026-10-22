@@ -4,8 +4,7 @@ import { DefaultRealityProofVerificationRehydrator } from "./RealityProofVerific
 
 describe("DefaultRealityProofVerificationRehydrator", () => {
   it("rehydrates a serialized verified reality proof record", () => {
-    const rehydrator =
-      new DefaultRealityProofVerificationRehydrator();
+    const rehydrator = new DefaultRealityProofVerificationRehydrator();
 
     const result = rehydrator.rehydrate({
       serialized: JSON.stringify({
@@ -29,8 +28,7 @@ describe("DefaultRealityProofVerificationRehydrator", () => {
   });
 
   it("preserves a rejected verification state during rehydration", () => {
-    const rehydrator =
-      new DefaultRealityProofVerificationRehydrator();
+    const rehydrator = new DefaultRealityProofVerificationRehydrator();
 
     const result = rehydrator.rehydrate({
       serialized: JSON.stringify({
@@ -44,22 +42,17 @@ describe("DefaultRealityProofVerificationRehydrator", () => {
     });
 
     expect(result.state).toBe("REJECTED");
-    expect(result.reasons).toEqual([
-      "PROOF_FINGERPRINT_MISMATCH",
-    ]);
+    expect(result.reasons).toEqual(["PROOF_FINGERPRINT_MISMATCH"]);
   });
 
   it("rejects malformed or incompatible serialized records", () => {
-    const rehydrator =
-      new DefaultRealityProofVerificationRehydrator();
+    const rehydrator = new DefaultRealityProofVerificationRehydrator();
 
     expect(() =>
       rehydrator.rehydrate({
         serialized: "{invalid-json}",
       }),
-    ).toThrow(
-      "REALITY_PROOF_VERIFICATION_REHYDRATION_INVALID_JSON",
-    );
+    ).toThrow("REALITY_PROOF_VERIFICATION_REHYDRATION_INVALID_JSON");
 
     expect(() =>
       rehydrator.rehydrate({
@@ -68,8 +61,6 @@ describe("DefaultRealityProofVerificationRehydrator", () => {
           verificationId: "invalid",
         }),
       }),
-    ).toThrow(
-      "REALITY_PROOF_VERIFICATION_REHYDRATION_INCOMPATIBLE_RECORD",
-    );
+    ).toThrow("REALITY_PROOF_VERIFICATION_REHYDRATION_INCOMPATIBLE_RECORD");
   });
 });

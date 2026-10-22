@@ -15,45 +15,29 @@
  * - mutation logic
  */
 
+import type { AgentContextContract } from "../AgentContextContract";
 
-import type {
-    AgentContextContract
-} from "../AgentContextContract";
-
-import type {
-    AgentContextEvidence
-} from "../evidence/AgentContextEvidence";
-
-
+import type { AgentContextEvidence } from "../evidence/AgentContextEvidence";
 
 export interface AgentContextIntelligenceAdapter {
+  /**
+   * Context source provided
+   * to intelligence layer
+   */
+  readonly context: AgentContextContract;
 
+  /**
+   * Context evidence reference
+   */
+  readonly evidence: AgentContextEvidence;
 
-    /**
-     * Context source provided
-     * to intelligence layer
-     */
-    readonly context: AgentContextContract;
+  /**
+   * Adapter version
+   */
+  readonly version: string;
 
-
-
-    /**
-     * Context evidence reference
-     */
-    readonly evidence: AgentContextEvidence;
-
-
-
-    /**
-     * Adapter version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Adapter creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Adapter creation timestamp
+   */
+  readonly createdAt: string;
 }

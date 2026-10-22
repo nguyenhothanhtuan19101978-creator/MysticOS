@@ -1,56 +1,19 @@
-export type ConstitutionCommandType =
-
-    | "STATUS"
-
-    | "RULES"
-
-    | "AUDIT"
-
-    | "RISK";
-
-
+export type ConstitutionCommandType = "STATUS" | "RULES" | "AUDIT" | "RISK";
 
 export interface ConstitutionCommandRequest {
+  command: ConstitutionCommandType;
 
+  constitutionId: string;
 
-    command:
-
-        ConstitutionCommandType;
-
-
-    constitutionId:
-
-        string;
-
-
-    timestamp:
-
-        number;
-
+  timestamp: number;
 }
 
-
-
 export interface ConstitutionCommandResponse {
+  command: ConstitutionCommandType;
 
+  success: boolean;
 
-    command:
+  data: unknown;
 
-        ConstitutionCommandType;
-
-
-    success:
-
-        boolean;
-
-
-    data:
-
-        unknown;
-
-
-    timestamp:
-
-        number;
-
+  timestamp: number;
 }

@@ -1,11 +1,6 @@
-import type {
-  CouncilKnowledgeGraphQuery,
-} from "./CouncilKnowledgeGraphContract";
+import type { CouncilKnowledgeGraphQuery } from "./CouncilKnowledgeGraphContract";
 
-import {
-  CouncilKnowledgeGraph,
-} from "./CouncilKnowledgeGraph";
-
+import { CouncilKnowledgeGraph } from "./CouncilKnowledgeGraph";
 
 export interface CouncilKnowledgeGraphQueryResult {
   readonly found: boolean;
@@ -21,98 +16,41 @@ export interface CouncilKnowledgeGraphQueryResult {
   readonly queriedAt: string;
 }
 
-
 export class CouncilKnowledgeGraphQueryService {
+  private graph: CouncilKnowledgeGraph;
 
-  private graph:
-    CouncilKnowledgeGraph;
-
-
-  constructor(
-    graph:
-      CouncilKnowledgeGraph,
-  ) {
-
-    this.graph =
-      graph;
-
+  constructor(graph: CouncilKnowledgeGraph) {
+    this.graph = graph;
   }
 
-
-  updateGraph(
-    graph:
-      CouncilKnowledgeGraph,
-  ): void {
-
-    this.graph =
-      graph;
-
+  updateGraph(graph: CouncilKnowledgeGraph): void {
+    this.graph = graph;
   }
 
+  query(request: CouncilKnowledgeGraphQuery): CouncilKnowledgeGraphQueryResult {
+    const nodes = this.graph.findNodes(request.query);
 
-  query(
-    request:
-      CouncilKnowledgeGraphQuery,
-  ):
-    CouncilKnowledgeGraphQueryResult {
+    const relationMap = new Map<
+      string,
+      ReturnType<CouncilKnowledgeGraph["relationsFor"]>[number]
+    >();
 
-    const nodes =
-      this.graph.findNodes(
-        request.query,
-      );
+    for (const node of nodes) {
+      for (const relation of this.graph.relationsFor(node.id)) {
+        const key = `${relation.from}:${relation.to}:${relation.kind}`;
 
-
-    const relationMap =
-      new Map<
-        string,
-        ReturnType<
-          CouncilKnowledgeGraph["relationsFor"]
-        >[number]
-      >();
-
-
-    for (
-      const node of nodes
-    ) {
-
-      for (
-        const relation of
-        this.graph.relationsFor(
-          node.id,
-        )
-      ) {
-
-        const key =
-          `${relation.from}:${relation.to}:${relation.kind}`;
-
-
-        relationMap.set(
-          key,
-          relation,
-        );
-
+        relationMap.set(key, relation);
       }
-
     }
 
-
     return {
-
-      found:
-        nodes.length > 0,
+      found: nodes.length > 0,
 
       nodes,
 
-      relations:
-        [
-          ...relationMap.values(),
-        ],
+      relations: [...relationMap.values()],
 
-      queriedAt:
-        new Date().toISOString(),
-
+      queriedAt: new Date().toISOString(),
     };
-
   }
-
 }

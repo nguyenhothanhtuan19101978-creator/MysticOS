@@ -14,41 +14,28 @@
  * - No UI rendering
  */
 
-import type {
-    ThanhDienPresenceState
-} from "./ThanhDienPresenceState";
+import type { ThanhDienPresenceState } from "./ThanhDienPresenceState";
 
-
-import type {
-    ThanhDienPresenceVisualAdapter
-} from "./adapters/ThanhDienPresenceVisualAdapter";
-
+import type { ThanhDienPresenceVisualAdapter } from "./adapters/ThanhDienPresenceVisualAdapter";
 
 export interface ThanhDienPresenceSurfaceBinding {
+  /**
+   * Stable identity reference.
+   */
+  readonly identityId: string;
 
-    /**
-     * Stable identity reference.
-     */
-    readonly identityId: string;
+  /**
+   * Source presence state.
+   */
+  readonly presenceState: ThanhDienPresenceState;
 
+  /**
+   * Visual representation adapter.
+   */
+  readonly visualAdapter: ThanhDienPresenceVisualAdapter;
 
-    /**
-     * Source presence state.
-     */
-    readonly presenceState:
-        ThanhDienPresenceState;
-
-
-    /**
-     * Visual representation adapter.
-     */
-    readonly visualAdapter:
-        ThanhDienPresenceVisualAdapter;
-
-
-    /**
-     * Binding timestamp.
-     */
-    readonly createdAt: string;
-
+  /**
+   * Binding timestamp.
+   */
+  readonly createdAt: string;
 }

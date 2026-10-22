@@ -1,43 +1,15 @@
-export type ConstitutionHealthState =
-
-    | "HEALTHY"
-
-    | "WARNING"
-
-    | "CRITICAL";
-
-
+export type ConstitutionHealthState = "HEALTHY" | "WARNING" | "CRITICAL";
 
 export interface ConstitutionStatusSnapshot {
+  constitutionId: string;
 
+  version: string;
 
-    constitutionId:
+  ruleCount: number;
 
-        string;
+  active: boolean;
 
+  health: ConstitutionHealthState;
 
-    version:
-
-        string;
-
-
-    ruleCount:
-
-        number;
-
-
-    active:
-
-        boolean;
-
-
-    health:
-
-        ConstitutionHealthState;
-
-
-    timestamp:
-
-        number;
-
+  timestamp: number;
 }

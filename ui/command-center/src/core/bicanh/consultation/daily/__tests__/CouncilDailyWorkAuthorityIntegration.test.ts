@@ -1,340 +1,177 @@
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { describe, expect, it } from "vitest";
 
-import {
-  CouncilDailyWorkInterpretation,
-} from "../CouncilDailyWorkInterpretation";
+import { CouncilDailyWorkInterpretation } from "../CouncilDailyWorkInterpretation";
 
-import type {
-  CouncilDailyWorkInterpretationRequest,
-} from "../CouncilDailyWorkInterpretationContract";
+import type { CouncilDailyWorkInterpretationRequest } from "../CouncilDailyWorkInterpretationContract";
 
-import type {
-  CouncilBicanhEvidenceDecisionContext,
-} from "../../evidence/CouncilBicanhEvidenceDecisionContextContract";
+import type { CouncilBicanhEvidenceDecisionContext } from "../../evidence/CouncilBicanhEvidenceDecisionContextContract";
 
-import type {
-  CouncilEvidenceAuthorityEvaluation,
-} from "../../evidence/CouncilEvidenceAuthorityEvaluatorContract";
-
+import type { CouncilEvidenceAuthorityEvaluation } from "../../evidence/CouncilEvidenceAuthorityEvaluatorContract";
 
 const createContext = (
-  overrides:
-    Partial<CouncilBicanhEvidenceDecisionContext> = {},
-):
-  CouncilBicanhEvidenceDecisionContext =>
-({
-  kind:
-    "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
+  overrides: Partial<CouncilBicanhEvidenceDecisionContext> = {},
+): CouncilBicanhEvidenceDecisionContext =>
+  ({
+    kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
 
-  checkpoint:
-    "MCK-BI-CANH-CONSULTATION-019",
+    checkpoint: "MCK-BI-CANH-CONSULTATION-019",
 
-  assessment:
-    "OBSERVED",
+    assessment: "OBSERVED",
 
-  severity:
-    "INFO",
+    severity: "INFO",
 
-  decisionReady:
-    true,
+    decisionReady: true,
 
-  evidenceAvailable:
-    true,
+    evidenceAvailable: true,
 
-  fileEvidenceContent:
-    "",
+    fileEvidenceContent: "",
 
-  ...overrides,
-} as CouncilBicanhEvidenceDecisionContext);
+    ...overrides,
+  }) as CouncilBicanhEvidenceDecisionContext;
 
+const authoritative = (): CouncilEvidenceAuthorityEvaluation => ({
+  state: "AUTHORITATIVE",
 
-const authoritative =
-  (): CouncilEvidenceAuthorityEvaluation =>
-({
-  state:
-    "AUTHORITATIVE",
+  authoritative: true,
 
-  authoritative:
-    true,
+  complete: true,
 
-  complete:
-    true,
+  available: true,
 
-  available:
-    true,
-
-  reasons:
-    [
-      "BICANH_EVIDENCE_AUTHORITATIVE",
-    ],
+  reasons: ["BICANH_EVIDENCE_AUTHORITATIVE"],
 });
 
+const unavailable = (): CouncilEvidenceAuthorityEvaluation => ({
+  state: "UNAVAILABLE",
 
-const unavailable =
-  (): CouncilEvidenceAuthorityEvaluation =>
-({
-  state:
-    "UNAVAILABLE",
+  authoritative: false,
 
-  authoritative:
-    false,
+  complete: false,
 
-  complete:
-    false,
+  available: false,
 
-  available:
-    false,
-
-  reasons:
-    [
-      "BICANH_EVIDENCE_BUNDLE_MISSING",
-    ],
+  reasons: ["BICANH_EVIDENCE_BUNDLE_MISSING"],
 });
 
+describe("MCK-BI-CANH-CONSULTATION-019 — Daily Work Authority Integration", () => {
+  it("blocks interpretation when evidence authority is unavailable", () => {
+    const interpretation = new CouncilDailyWorkInterpretation();
 
-describe(
-  "MCK-BI-CANH-CONSULTATION-019 — Daily Work Authority Integration",
-  () => {
+    const request: CouncilDailyWorkInterpretationRequest = {
+      context: createContext(),
 
-    it(
-      "blocks interpretation when evidence authority is unavailable",
-      () => {
+      reality: {
+        assessment: "OBSERVED",
 
-        const interpretation =
-          new CouncilDailyWorkInterpretation();
+        severity: "INFO",
 
-        const request:
-          CouncilDailyWorkInterpretationRequest =
-        {
-          context:
-            createContext(),
+        decisionReady: true,
 
-          reality:
-          {
-            assessment:
-              "OBSERVED",
-
-            severity:
-              "INFO",
-
-            decisionReady:
-              true,
-
-            evidenceAvailable:
-              false,
-          },
-
-          authority:
-            unavailable(),
-        };
-
-        const result =
-          interpretation.interpret(
-            request,
-          );
-
-        expect(
-          result.decisions.items,
-        )
-          .toEqual([]);
-
-        expect(
-          result.nextWork,
-        )
-          .toHaveLength(1);
-
-        expect(
-          result.nextWork[0]?.decisionRequired,
-        )
-          .toBe(false);
-
+        evidenceAvailable: false,
       },
-    );
 
+      authority: unavailable(),
+    };
 
-    it(
-      "allows interpretation gate only when evidence is authoritative",
-      () => {
+    const result = interpretation.interpret(request);
 
-        const interpretation =
-          new CouncilDailyWorkInterpretation();
+    expect(result.decisions.items).toEqual([]);
 
-        const request:
-          CouncilDailyWorkInterpretationRequest =
-        {
-          context:
-            createContext(),
+    expect(result.nextWork).toHaveLength(1);
 
-          reality:
-          {
-            assessment:
-              "OBSERVED",
+    expect(result.nextWork[0]?.decisionRequired).toBe(false);
+  });
 
-            severity:
-              "INFO",
+  it("allows interpretation gate only when evidence is authoritative", () => {
+    const interpretation = new CouncilDailyWorkInterpretation();
 
-            decisionReady:
-              true,
+    const request: CouncilDailyWorkInterpretationRequest = {
+      context: createContext(),
 
-            evidenceAvailable:
-              true,
-          },
+      reality: {
+        assessment: "OBSERVED",
 
-          authority:
-            authoritative(),
-        };
+        severity: "INFO",
 
-        const result =
-          interpretation.interpret(
-            request,
-          );
+        decisionReady: true,
 
-        expect(
-          result.decisions.items,
-        )
-          .toEqual([]);
-
-        expect(
-          result.nextWork,
-        )
-          .toEqual([]);
-
+        evidenceAvailable: true,
       },
-    );
 
+      authority: authoritative(),
+    };
 
-    it(
-      "never converts authoritative evidence directly into a Council decision",
-      () => {
+    const result = interpretation.interpret(request);
 
-        const interpretation =
-          new CouncilDailyWorkInterpretation();
+    expect(result.decisions.items).toEqual([]);
 
-        const request:
-          CouncilDailyWorkInterpretationRequest =
-        {
-          context:
-            createContext({
-              decisionReady:
-                true,
-            }),
+    expect(result.nextWork).toEqual([]);
+  });
 
-          reality:
-          {
-            assessment:
-              "OBSERVED",
+  it("never converts authoritative evidence directly into a Council decision", () => {
+    const interpretation = new CouncilDailyWorkInterpretation();
 
-            severity:
-              "INFO",
+    const request: CouncilDailyWorkInterpretationRequest = {
+      context: createContext({
+        decisionReady: true,
+      }),
 
-            decisionReady:
-              true,
+      reality: {
+        assessment: "OBSERVED",
 
-            evidenceAvailable:
-              true,
-          },
+        severity: "INFO",
 
-          authority:
-            authoritative(),
-        };
+        decisionReady: true,
 
-        const result =
-          interpretation.interpret(
-            request,
-          );
-
-        expect(
-          result.decisions.items,
-        )
-          .toEqual([]);
-
+        evidenceAvailable: true,
       },
-    );
-    it(
-      "blocks interpretation when authority is marked authoritative but incomplete",
-      () => {
 
-        const interpretation =
-          new CouncilDailyWorkInterpretation();
+      authority: authoritative(),
+    };
 
-        const incompleteAuthority:
-          CouncilEvidenceAuthorityEvaluation =
-        {
-          state:
-            "AUTHORITATIVE",
+    const result = interpretation.interpret(request);
 
-          authoritative:
-            true,
+    expect(result.decisions.items).toEqual([]);
+  });
+  it("blocks interpretation when authority is marked authoritative but incomplete", () => {
+    const interpretation = new CouncilDailyWorkInterpretation();
 
-          complete:
-            false,
+    const incompleteAuthority: CouncilEvidenceAuthorityEvaluation = {
+      state: "AUTHORITATIVE",
 
-          available:
-            true,
+      authoritative: true,
 
-          reasons:
-            [
-              "BICANH_EVIDENCE_MANIFEST_INCOMPLETE",
-            ],
-        };
+      complete: false,
 
-        const request:
-          CouncilDailyWorkInterpretationRequest =
-        {
-          context:
-            createContext(),
+      available: true,
 
-          reality:
-          {
-            assessment:
-              "OBSERVED",
+      reasons: ["BICANH_EVIDENCE_MANIFEST_INCOMPLETE"],
+    };
 
-            severity:
-              "INFO",
+    const request: CouncilDailyWorkInterpretationRequest = {
+      context: createContext(),
 
-            decisionReady:
-              true,
+      reality: {
+        assessment: "OBSERVED",
 
-            evidenceAvailable:
-              true,
-          },
+        severity: "INFO",
 
-          authority:
-            incompleteAuthority,
-        };
+        decisionReady: true,
 
-        const result =
-          interpretation.interpret(
-            request,
-          );
-
-        expect(
-          result.decisions.items,
-        )
-          .toEqual([]);
-
-        expect(
-          result.nextWork,
-        )
-          .toHaveLength(1);
-
-        expect(
-          result.nextWork[0]?.decisionRequired,
-        )
-          .toBe(false);
-
-        expect(
-          result.nextWork[0]?.title,
-        )
-          .toBe(
-            "Verify evidence authority",
-          );
-
+        evidenceAvailable: true,
       },
-    );
-  },
-);
+
+      authority: incompleteAuthority,
+    };
+
+    const result = interpretation.interpret(request);
+
+    expect(result.decisions.items).toEqual([]);
+
+    expect(result.nextWork).toHaveLength(1);
+
+    expect(result.nextWork[0]?.decisionRequired).toBe(false);
+
+    expect(result.nextWork[0]?.title).toBe("Verify evidence authority");
+  });
+});

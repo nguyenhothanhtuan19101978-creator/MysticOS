@@ -1,4 +1,3 @@
-
 import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
 import type { BrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationContract.js";
 import { DefaultBrowserRealityProofVerificationGate } from "./BrowserRealityProofVerificationGate.js";
@@ -15,17 +14,13 @@ import type {
   RealityProofVerificationLifecycleOptions,
   RealityProofVerificationLifecycleResult,
 } from "./RealityProofVerificationLifecycleContract.js";
-import {
-  isRealityProofAttestationCapabilityFor,
-} from "./RealityProofAttestation.js";
+import { isRealityProofAttestationCapabilityFor } from "./RealityProofAttestation.js";
 
 export interface RealityProofVerificationIdGenerator {
   next(): string;
 }
 
-export class DefaultRealityProofVerificationIdGenerator
-  implements RealityProofVerificationIdGenerator
-{
+export class DefaultRealityProofVerificationIdGenerator implements RealityProofVerificationIdGenerator {
   next(): string {
     return `verification-${crypto.randomUUID()}`;
   }
@@ -39,9 +34,7 @@ export interface DefaultRealityProofVerificationLifecycleOptions {
   readonly initialHistory?: RealityProofVerificationHistory;
 }
 
-export class DefaultRealityProofVerificationLifecycle
-  implements RealityProofVerificationLifecycle
-{
+export class DefaultRealityProofVerificationLifecycle implements RealityProofVerificationLifecycle {
   private readonly gate: BrowserRealityProofVerificationGate;
   private readonly builder: DurableRealityProofVerificationBuilder;
   private readonly appender: RealityProofVerificationHistoryAppender;
@@ -49,9 +42,7 @@ export class DefaultRealityProofVerificationLifecycle
 
   private history: RealityProofVerificationHistory;
 
-  constructor(
-    options: DefaultRealityProofVerificationLifecycleOptions = {},
-  ) {
+  constructor(options: DefaultRealityProofVerificationLifecycleOptions = {}) {
     this.gate =
       options.gate ?? new DefaultBrowserRealityProofVerificationGate();
 
@@ -75,8 +66,7 @@ export class DefaultRealityProofVerificationLifecycle
     expectedFingerprint: string,
     expectedTargetUrl: string,
     additionalReasonsOrOptions:
-      | readonly string[]
-      | RealityProofVerificationLifecycleOptions = [],
+      readonly string[] | RealityProofVerificationLifecycleOptions = [],
   ): RealityProofVerificationLifecycleResult {
     const rawGateResult = this.gate.verify({
       artifact,
@@ -90,11 +80,8 @@ export class DefaultRealityProofVerificationLifecycle
         : (additionalReasonsOrOptions as RealityProofVerificationLifecycleOptions);
 
     // A caller-provided reason cannot establish signature authority.
-    const additionalReasons = (
-      lifecycleOptions.additionalReasons ?? []
-    ).filter(
-      (reason) =>
-        reason !== "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+    const additionalReasons = (lifecycleOptions.additionalReasons ?? []).filter(
+      (reason) => reason !== "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
     );
 
     const reasons = [

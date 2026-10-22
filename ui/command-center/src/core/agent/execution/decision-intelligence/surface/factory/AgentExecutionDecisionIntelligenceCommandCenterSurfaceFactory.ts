@@ -15,35 +15,20 @@
  * - UI rendering logic
  */
 
+import type { AgentExecutionDecisionIntelligenceObservationAdapter } from "../../observation/adapter/AgentExecutionDecisionIntelligenceObservationAdapter";
 
-import type {
-    AgentExecutionDecisionIntelligenceObservationAdapter
-} from "../../observation/adapter/AgentExecutionDecisionIntelligenceObservationAdapter";
-
-
-import type {
-    AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract
-} from "../AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract";
-
-
+import type { AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract } from "../AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract";
 
 export class AgentExecutionDecisionIntelligenceCommandCenterSurfaceFactory {
+  static create(
+    observation: AgentExecutionDecisionIntelligenceObservationAdapter,
+  ): AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract {
+    return {
+      observation,
 
+      version: "1.0",
 
-    static create(
-        observation:
-            AgentExecutionDecisionIntelligenceObservationAdapter
-    ): AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract {
-
-
-        return {
-
-            observation,
-
-            version: "1.0",
-
-            createdAt: new Date().toISOString()
-
-        };
-    }
+      createdAt: new Date().toISOString(),
+    };
+  }
 }

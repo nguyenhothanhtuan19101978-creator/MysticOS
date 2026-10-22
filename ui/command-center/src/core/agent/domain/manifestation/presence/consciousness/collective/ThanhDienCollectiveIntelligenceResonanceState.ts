@@ -16,50 +16,38 @@
  */
 
 export interface ThanhDienCollectiveIntelligenceResonanceState {
+  /**
+   * Identity reference.
+   */
+  readonly identityId: string;
 
+  /**
+   * Civilization intelligence domain.
+   */
+  readonly intelligenceDomain: string;
 
-    /**
-     * Identity reference.
-     */
-    readonly identityId:string;
+  /**
+   * Collective resonance level.
+   */
+  readonly resonanceLevel: number;
 
+  /**
+   * Connected intelligence nodes.
+   */
+  readonly intelligenceNodes: readonly string[];
 
-    /**
-     * Civilization intelligence domain.
-     */
-    readonly intelligenceDomain:string;
+  /**
+   * Civilization memory references.
+   */
+  readonly memoryReferences: readonly string[];
 
+  /**
+   * Evidence chain.
+   */
+  readonly evidenceReferences: readonly string[];
 
-    /**
-     * Collective resonance level.
-     */
-    readonly resonanceLevel:number;
-
-
-    /**
-     * Connected intelligence nodes.
-     */
-    readonly intelligenceNodes:
-        readonly string[];
-
-
-    /**
-     * Civilization memory references.
-     */
-    readonly memoryReferences:
-        readonly string[];
-
-
-    /**
-     * Evidence chain.
-     */
-    readonly evidenceReferences:
-        readonly string[];
-
-
-    /**
-     * Observation timestamp.
-     */
-    readonly createdAt:string;
-
+  /**
+   * Observation timestamp.
+   */
+  readonly createdAt: string;
 }

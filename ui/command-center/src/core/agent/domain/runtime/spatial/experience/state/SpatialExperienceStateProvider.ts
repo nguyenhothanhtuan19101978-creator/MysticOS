@@ -4,78 +4,30 @@
  * Spatial Experience State Provider
  */
 
-
-import type {
-SpatialExperienceStateContract
-}
-from "./SpatialExperienceStateContract";
-
-
+import type { SpatialExperienceStateContract } from "./SpatialExperienceStateContract";
 
 export interface SpatialExperienceStateRequest {
+  entityId: string;
 
-
-    entityId:
-        string;
-
-
-
-    focused:
-        boolean;
-
+  focused: boolean;
 }
 
-
-
-
 export class SpatialExperienceStateProvider {
+  private readonly request: SpatialExperienceStateRequest;
 
+  constructor(request: SpatialExperienceStateRequest) {
+    this.request = request;
+  }
 
+  provide(): SpatialExperienceStateContract {
+    return {
+      stateId: "spatial-experience-state",
 
-    private readonly request:
-        SpatialExperienceStateRequest;
+      activeEntityId: this.request.entityId,
 
+      status: this.request.focused ? "focused" : "active",
 
-
-    constructor(
-        request:
-            SpatialExperienceStateRequest
-    ){
-
-        this.request =
-            request;
-
-    }
-
-
-
-
-    provide():
-        SpatialExperienceStateContract {
-
-
-        return {
-
-
-            stateId:
-                "spatial-experience-state",
-
-
-            activeEntityId:
-                this.request.entityId,
-
-
-            status:
-                this.request.focused
-                ? "focused"
-                : "active",
-
-
-            synchronized:
-                true
-
-        };
-
-    }
-
+      synchronized: true,
+    };
+  }
 }

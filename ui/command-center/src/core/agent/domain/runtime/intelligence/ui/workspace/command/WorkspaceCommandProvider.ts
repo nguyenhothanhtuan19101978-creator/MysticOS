@@ -9,95 +9,40 @@
  */
 
 import type {
-    WorkspaceCommandContract,
-    WorkspaceCommandType
-}
-from "./WorkspaceCommandContract";
-
-
+  WorkspaceCommandContract,
+  WorkspaceCommandType,
+} from "./WorkspaceCommandContract";
 
 export interface WorkspaceCommandRequest {
+  commandType: WorkspaceCommandType;
 
-
-    commandType:
-        WorkspaceCommandType;
-
-
-
-    payload:
-        Record<string, unknown>;
-
+  payload: Record<string, unknown>;
 }
 
-
-
 export class WorkspaceCommandProvider {
+  private readonly source: WorkspaceCommandContract["source"];
 
+  constructor(
+    source: WorkspaceCommandContract["source"] = "founder-command-center",
+  ) {
+    this.source = source;
+  }
 
-    private readonly source:
-        WorkspaceCommandContract["source"];
+  create(request: WorkspaceCommandRequest): WorkspaceCommandContract {
+    return {
+      commandId: `workspace-command-${Date.now()}`,
 
+      commandType: request.commandType,
 
+      source: this.source,
 
-    constructor(
-        source:
-            WorkspaceCommandContract["source"]
-            = "founder-command-center"
-    ) {
+      target: "intelligence-workspace",
 
-        this.source = source;
+      payload: request.payload,
 
-    }
+      governanceRequired: true,
 
-
-
-    create(
-        request:
-            WorkspaceCommandRequest
-    ):
-        WorkspaceCommandContract {
-
-
-
-        return {
-
-
-            commandId:
-                `workspace-command-${Date.now()}`,
-
-
-
-            commandType:
-                request.commandType,
-
-
-
-            source:
-                this.source,
-
-
-
-            target:
-                "intelligence-workspace",
-
-
-
-            payload:
-                request.payload,
-
-
-
-            governanceRequired:
-                true,
-
-
-
-            createdAt:
-                new Date().toISOString()
-
-        };
-
-    }
-
-
+      createdAt: new Date().toISOString(),
+    };
+  }
 }

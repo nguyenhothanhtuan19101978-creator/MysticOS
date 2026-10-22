@@ -1,21 +1,11 @@
 export interface LearningExperienceContract {
+  id: string;
 
- id:string;
+  source: "ARCHITECT" | "MYSTIC_EYES" | "RUNTIME";
 
- source:
-  | "ARCHITECT"
-  | "MYSTIC_EYES"
-  | "RUNTIME";
+  event: string;
 
+  result: "SUCCESS" | "FAILURE";
 
-event:string;
-
-
-result:
- | "SUCCESS"
- | "FAILURE";
-
-
-lesson:string;
-
+  lesson: string;
 }

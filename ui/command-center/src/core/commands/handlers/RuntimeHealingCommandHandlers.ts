@@ -1,222 +1,84 @@
 // src/core/commands/handlers/RuntimeHealingCommandHandlers.ts
 
+import { runtimeCommandRegistry } from "../RuntimeCommandRegistry";
 
-import {
+import { logRuntimeActivity } from "../../events";
 
-    runtimeCommandRegistry
+import { Kernel } from "../../kernel/Kernel";
 
+import { RuntimeHealingKernelService } from "../../runtime/RuntimeHealingKernelService";
+
+function getHealingService(): RuntimeHealingKernelService {
+  const kernel = Kernel.getInstance();
+
+  return kernel.get<RuntimeHealingKernelService>("runtime-healing");
 }
-
-from "../RuntimeCommandRegistry";
-
-
-
-import {
-
-    logRuntimeActivity
-
-}
-
-from "../../events";
-
-
-
-import {
-
-    Kernel
-
-}
-
-from "../../kernel/Kernel";
-
-
-
-import {
-
-    RuntimeHealingKernelService
-
-}
-
-from "../../runtime/RuntimeHealingKernelService";
-
-
-
-
-
-
-function getHealingService():
-
-RuntimeHealingKernelService {
-
-
-
-    const kernel =
-
-        Kernel.getInstance();
-
-
-
-    return kernel.get<RuntimeHealingKernelService>(
-
-        "runtime-healing"
-
-    );
-
-
-}
-
-
-
-
-
-
-
 
 /**
  * Runtime Healing Status
  */
 runtimeCommandRegistry.register(
+  "RUNTIME_HEALING_STATUS",
 
-    "RUNTIME_HEALING_STATUS",
+  () => {
+    const service = getHealingService();
 
-    ()=>{
+    const status = service.command.status();
 
+    logRuntimeActivity(
+      "RuntimeHealing",
 
-        const service =
+      "Healing status requested",
 
-            getHealingService();
+      "SYSTEM",
+    );
 
-
-
-        const status =
-
-            service.command.status();
-
-
-
-        logRuntimeActivity(
-
-            "RuntimeHealing",
-
-            "Healing status requested",
-
-            "SYSTEM"
-
-        );
-
-
-
-        console.log(
-
-            status
-
-        );
-
-
-    }
-
+    console.log(status);
+  },
 );
-
-
-
-
-
-
-
 
 /**
  * Runtime Healing Analyze
  */
 runtimeCommandRegistry.register(
+  "RUNTIME_HEALING_ANALYZE",
 
-    "RUNTIME_HEALING_ANALYZE",
+  async () => {
+    const service = getHealingService();
 
-    async ()=>{
+    const result = await service.command.analyze();
 
+    logRuntimeActivity(
+      "RuntimeHealing",
 
-        const service =
+      "Healing analysis requested",
 
-            getHealingService();
+      "INTELLIGENCE",
+    );
 
-
-
-        const result =
-
-            await service.command.analyze();
-
-
-
-        logRuntimeActivity(
-
-            "RuntimeHealing",
-
-            "Healing analysis requested",
-
-            "INTELLIGENCE"
-
-        );
-
-
-
-        console.log(
-
-            result
-
-        );
-
-
-    }
-
+    console.log(result);
+  },
 );
-
-
-
-
-
-
-
 
 /**
  * Runtime Healing Execute
  */
 runtimeCommandRegistry.register(
+  "RUNTIME_HEALING_EXECUTE",
 
-    "RUNTIME_HEALING_EXECUTE",
+  async () => {
+    const service = getHealingService();
 
-    async ()=>{
+    const result = await service.command.execute();
 
+    logRuntimeActivity(
+      "RuntimeHealing",
 
-        const service =
+      "Healing execution requested",
 
-            getHealingService();
+      "SYSTEM",
+    );
 
-
-
-        const result =
-
-            await service.command.execute();
-
-
-
-        logRuntimeActivity(
-
-            "RuntimeHealing",
-
-            "Healing execution requested",
-
-            "SYSTEM"
-
-        );
-
-
-
-        console.log(
-
-            result
-
-        );
-
-
-    }
-
+    console.log(result);
+  },
 );

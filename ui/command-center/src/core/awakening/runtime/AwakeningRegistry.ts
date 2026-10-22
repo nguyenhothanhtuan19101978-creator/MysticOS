@@ -1,170 +1,67 @@
-import type {
-  CharacterIdentity
-} from "../identity/CharacterIdentity";
+import type { CharacterIdentity } from "../identity/CharacterIdentity";
 
+import type { CharacterLifecycleState } from "./CharacterLifecycle";
 
-import type {
-  CharacterLifecycleState
-} from "./CharacterLifecycle";
-
-
-import type {
-  AwakeningEvent
-} from "./AwakeningEvent";
-
-
+import type { AwakeningEvent } from "./AwakeningEvent";
 
 export interface AwakenedCharacterRecord {
+  character: CharacterIdentity;
 
+  state: CharacterLifecycleState;
 
-  character:
-  CharacterIdentity;
+  activatedAt: number;
 
-
-
-  state:
-  CharacterLifecycleState;
-
-
-
-  activatedAt:
-  number;
-
-
-
-  events:
-  AwakeningEvent[];
-
+  events: AwakeningEvent[];
 }
-
-
 
 export class AwakeningRegistry {
+  private records: Map<string, AwakenedCharacterRecord> = new Map();
 
-
-  private records:
-  Map<string, AwakenedCharacterRecord>
-  =
-  new Map();
-
-
-
-  register(
-    character: CharacterIdentity
-  ){
-
-    if(
-      this.records.has(character.id)
-    ){
-
+  register(character: CharacterIdentity) {
+    if (this.records.has(character.id)) {
       return;
-
     }
 
+    this.records.set(character.id, {
+      character,
 
+      state: "DORMANT",
 
-    this.records.set(
-      character.id,
-      {
+      activatedAt: 0,
 
-        character,
-
-        state:
-        "DORMANT",
-
-        activatedAt:
-        0,
-
-        events:
-        []
-
-      }
-    );
-
+      events: [],
+    });
   }
 
+  awaken(characterId: string, event: AwakeningEvent) {
+    const record = this.records.get(characterId);
 
-
-  awaken(
-    characterId:string,
-    event:AwakeningEvent
-  ){
-
-    const record =
-    this.records.get(
-      characterId
-    );
-
-
-    if(!record){
-
+    if (!record) {
       return;
-
     }
 
+    record.state = "ACTIVE";
 
+    record.activatedAt = Date.now();
 
-    record.state =
-    "ACTIVE";
-
-
-    record.activatedAt =
-    Date.now();
-
-
-    record.events.push(
-      event
-    );
-
+    record.events.push(event);
   }
 
+  updateState(characterId: string, state: CharacterLifecycleState) {
+    const record = this.records.get(characterId);
 
-
-  updateState(
-    characterId:string,
-    state:CharacterLifecycleState
-  ){
-
-    const record =
-    this.records.get(
-      characterId
-    );
-
-
-    if(record){
-
-      record.state =
-      state;
-
+    if (record) {
+      record.state = state;
     }
-
   }
 
-
-
-  get(
-    characterId:string
-  ){
-
-    return this.records.get(
-      characterId
-    );
-
+  get(characterId: string) {
+    return this.records.get(characterId);
   }
 
-
-
-  getAll(){
-
-    return Array.from(
-      this.records.values()
-    );
-
+  getAll() {
+    return Array.from(this.records.values());
   }
-
 }
 
-
-
-export const awakeningRegistry =
-new AwakeningRegistry();
+export const awakeningRegistry = new AwakeningRegistry();

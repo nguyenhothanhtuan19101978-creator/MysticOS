@@ -1,88 +1,27 @@
-import {
+import { componentRegistry } from "./ComponentRegistry";
 
-    componentRegistry
-
-}
-from "./ComponentRegistry";
-
-
-
-import type {
-
-    Component
-
-}
-
-from "./Component";
-
-
-
-
+import type { Component } from "./Component";
 
 class ComponentManager {
+  attach(component: Component) {
+    componentRegistry.register(component);
 
+    console.log(
+      "🧩 Component Attached:",
 
+      component.id,
+    );
 
-    attach(
+    return component;
+  }
 
-        component:Component
+  get(id: string) {
+    return componentRegistry.get(id);
+  }
 
-    ){
-
-
-        componentRegistry.register(
-
-            component
-
-        );
-
-
-        console.log(
-
-            "🧩 Component Attached:",
-
-            component.id
-
-        );
-
-
-        return component;
-
-
-    }
-
-
-
-
-
-    get(
-        id:string
-    ){
-
-
-        return componentRegistry.get(
-            id
-        );
-
-
-    }
-
-
-
-
-
-    list(){
-
-        return componentRegistry.list();
-
-    }
-
-
-
+  list() {
+    return componentRegistry.list();
+  }
 }
 
-
-
-export const componentManager =
-
-new ComponentManager();
+export const componentManager = new ComponentManager();

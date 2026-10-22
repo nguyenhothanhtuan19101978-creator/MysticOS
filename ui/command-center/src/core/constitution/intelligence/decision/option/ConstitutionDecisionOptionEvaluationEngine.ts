@@ -1,76 +1,27 @@
-import type {
+import type { ConstitutionDecisionOption } from "./ConstitutionDecisionOptionContract";
 
-    ConstitutionDecisionOption
-
-} from "./ConstitutionDecisionOptionContract";
-
-
-
-import type {
-
-    ConstitutionDecisionOptionEvaluation
-
-} from "./ConstitutionDecisionOptionEvaluationContract";
-
-
+import type { ConstitutionDecisionOptionEvaluation } from "./ConstitutionDecisionOptionEvaluationContract";
 
 export class ConstitutionDecisionOptionEvaluationEngine {
+  evaluate(
+    option: ConstitutionDecisionOption,
+  ): ConstitutionDecisionOptionEvaluation {
+    const score = Math.min(
+      1,
 
+      option.confidence,
+    );
 
+    return {
+      optionId: option.optionId,
 
-    evaluate(
+      score,
 
-        option:
+      confidence: option.confidence,
 
-            ConstitutionDecisionOption
+      assessment: `Option evaluated with confidence ${option.confidence}`,
 
-    ):
-
-        ConstitutionDecisionOptionEvaluation {
-
-
-
-        const score =
-
-            Math.min(
-
-                1,
-
-                option.confidence
-
-            );
-
-
-
-
-
-        return {
-
-
-            optionId:
-
-                option.optionId,
-
-
-            score,
-
-
-            confidence:
-
-                option.confidence,
-
-
-            assessment:
-
-                `Option evaluated with confidence ${option.confidence}`,
-
-
-            createdAt:
-
-                Date.now()
-
-        };
-
-    }
-
+      createdAt: Date.now(),
+    };
+  }
 }

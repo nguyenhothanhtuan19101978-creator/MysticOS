@@ -1,14 +1,9 @@
-import type {
-  RealityEvidenceAssembly,
-} from "../assembly/RealityEvidenceAssemblyContract.js";
+import type { RealityEvidenceAssembly } from "../assembly/RealityEvidenceAssemblyContract.js";
 export interface RealityEvidenceRecord {
   readonly kind: "REALITY_EVIDENCE_RECORD";
   readonly accepted: boolean;
   readonly source: "REAL_BROWSER_SCREENSHOT";
-  readonly realityState:
-    | "OBSERVED"
-    | "PARTIAL"
-    | "UNAVAILABLE";
+  readonly realityState: "OBSERVED" | "PARTIAL" | "UNAVAILABLE";
   readonly confidence: "HIGH" | "MEDIUM" | "LOW";
   readonly url: string;
   readonly title: string;
@@ -20,7 +15,5 @@ export interface RealityEvidenceRecord {
 }
 
 export interface RealityEvidenceConsumer {
-  consume(
-    assembly: RealityEvidenceAssembly,
-  ): RealityEvidenceRecord;
+  consume(assembly: RealityEvidenceAssembly): RealityEvidenceRecord;
 }

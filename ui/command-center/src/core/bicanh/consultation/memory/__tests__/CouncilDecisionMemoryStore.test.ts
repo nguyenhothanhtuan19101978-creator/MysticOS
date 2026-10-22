@@ -1,83 +1,29 @@
-import {
-describe,
-expect,
-it,
-}
-from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { CouncilDecisionMemoryStore } from "../CouncilDecisionMemoryStore";
 
-import {
-CouncilDecisionMemoryStore,
-}
-from "../CouncilDecisionMemoryStore";
+describe("Council Decision Memory", () => {
+  it("stores verified council decision", () => {
+    const store = new CouncilDecisionMemoryStore();
 
+    store.save({
+      id: "decision-001",
 
-describe(
-"Council Decision Memory",
-()=>{
+      memberId: "MEMBER-A",
 
+      question: "Evidence nằm ở đâu?",
 
-it(
-"stores verified council decision",
-()=>{
+      answer: "Trong bicanh evidence pipeline",
 
+      evidence: ["src/core/bicanh/evidence/"],
 
-const store =
-new CouncilDecisionMemoryStore();
+      status: "VERIFIED",
 
+      createdAt: new Date().toISOString(),
+    });
 
+    expect(store.all().length).toBe(1);
 
-store.save({
-
-id:
-"decision-001",
-
-
-memberId:
-"MEMBER-A",
-
-
-question:
-"Evidence nằm ở đâu?",
-
-
-answer:
-"Trong bicanh evidence pipeline",
-
-
-evidence:[
-"src/core/bicanh/evidence/"
-],
-
-
-status:
-"VERIFIED",
-
-
-createdAt:
-new Date()
-.toISOString()
-
-});
-
-
-
-expect(
-store.all().length
-)
-.toBe(1);
-
-
-
-expect(
-store.all()[0].status
-)
-.toBe(
-"VERIFIED"
-);
-
-
-
-});
-
+    expect(store.all()[0].status).toBe("VERIFIED");
+  });
 });

@@ -1,77 +1,33 @@
-import {
-DesignQualityAnalyzer
-}
-from "./DesignQualityAnalyzer";
+import { DesignQualityAnalyzer } from "./DesignQualityAnalyzer";
 
+import { UXCoherenceAnalyzer } from "./UXCoherenceAnalyzer";
 
-import {
-UXCoherenceAnalyzer
-}
-from "./UXCoherenceAnalyzer";
-
-
-import {
-ConstitutionAlignmentAnalyzer
-}
-from "./ConstitutionAlignmentAnalyzer";
-
+import { ConstitutionAlignmentAnalyzer } from "./ConstitutionAlignmentAnalyzer";
 
 export class UIDesignReasoningEngine {
+  private quality = new DesignQualityAnalyzer();
 
+  private ux = new UXCoherenceAnalyzer();
 
-private quality =
-new DesignQualityAnalyzer();
+  private constitution = new ConstitutionAlignmentAnalyzer();
 
+  evaluate(surface: string) {
+    const quality = this.quality.analyze(surface);
 
-private ux =
-new UXCoherenceAnalyzer();
+    const ux = this.ux.analyze(surface);
 
+    const constitution = this.constitution.analyze(surface);
 
-private constitution =
-new ConstitutionAlignmentAnalyzer();
+    return {
+      surface,
 
+      quality,
 
+      ux,
 
-evaluate(surface:string){
+      constitution,
 
-
-const quality =
-this.quality.analyze(surface);
-
-
-const ux =
-this.ux.analyze(surface);
-
-
-const constitution =
-this.constitution.analyze(surface);
-
-
-
-return {
-
-surface,
-
-quality,
-
-ux,
-
-constitution,
-
-
-recommendations:[
-
-"Maintain architecture",
-
-"Monitor evolution risk"
-
-]
-
-
-};
-
-
-}
-
-
+      recommendations: ["Maintain architecture", "Monitor evolution risk"],
+    };
+  }
 }

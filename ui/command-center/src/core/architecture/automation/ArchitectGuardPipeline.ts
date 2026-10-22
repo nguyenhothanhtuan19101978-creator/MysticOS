@@ -14,184 +14,83 @@
  * - make decisions
  */
 
-
-export const ARCHITECT_GUARD_PIPELINE_VERSION =
-  "1.0" as const;
-
-
+export const ARCHITECT_GUARD_PIPELINE_VERSION = "1.0" as const;
 
 export type ArchitectGuardStage =
-  | "ARCHITECTURE"
-  | "TYPESCRIPT"
-  | "TEST"
-  | "BUILD"
-  | "EVIDENCE";
+  "ARCHITECTURE" | "TYPESCRIPT" | "TEST" | "BUILD" | "EVIDENCE";
 
-
-
-export type ArchitectGuardStatus =
-  | "PENDING"
-  | "PASS"
-  | "FAILED";
-
-
+export type ArchitectGuardStatus = "PENDING" | "PASS" | "FAILED";
 
 export interface ArchitectGuardStageResult {
+  stage: ArchitectGuardStage;
 
+  status: ArchitectGuardStatus;
 
-  stage:
-    ArchitectGuardStage;
+  message: string;
 
-
-  status:
-    ArchitectGuardStatus;
-
-
-  message:
-    string;
-
-
-  timestamp:
-    string;
-
+  timestamp: string;
 }
-
-
 
 export interface ArchitectGuardPipelineResult {
+  version: typeof ARCHITECT_GUARD_PIPELINE_VERSION;
 
+  proposalId: string;
 
-  version:
-    typeof ARCHITECT_GUARD_PIPELINE_VERSION;
+  stages: ArchitectGuardStageResult[];
 
-
-  proposalId:
-    string;
-
-
-  stages:
-    ArchitectGuardStageResult[];
-
-
-  status:
-    ArchitectGuardStatus;
-
-
+  status: ArchitectGuardStatus;
 }
 
-
-
 export function createArchitectGuardStageResult(
+  stage: ArchitectGuardStage,
 
-  stage:
-    ArchitectGuardStage,
+  status: ArchitectGuardStatus,
 
-  status:
-    ArchitectGuardStatus,
-
-  message:
-    string,
-
-):
-ArchitectGuardStageResult {
-
-
+  message: string,
+): ArchitectGuardStageResult {
   return {
-
     stage,
 
     status,
 
     message,
 
-    timestamp:
-      new Date().toISOString(),
-
+    timestamp: new Date().toISOString(),
   };
-
 }
 
-
-
 export function createArchitectGuardPipelineResult(
+  proposalId: string,
 
-  proposalId:
-    string,
-
-  stages:
-    ArchitectGuardStageResult[],
-
-):
-ArchitectGuardPipelineResult {
-
-
-  const failed =
-    stages.some(
-      stage =>
-        stage.status === "FAILED",
-    );
-
+  stages: ArchitectGuardStageResult[],
+): ArchitectGuardPipelineResult {
+  const failed = stages.some((stage) => stage.status === "FAILED");
 
   return {
-
-    version:
-      ARCHITECT_GUARD_PIPELINE_VERSION,
-
+    version: ARCHITECT_GUARD_PIPELINE_VERSION,
 
     proposalId,
 
-
     stages,
 
-
-    status:
-      failed
-        ? "FAILED"
-        : "PASS",
-
+    status: failed ? "FAILED" : "PASS",
   };
-
 }
 
-
-
 export function validateArchitectGuardPipeline(
-
-  result:
-    ArchitectGuardPipelineResult,
-
-):
-boolean {
-
-
-  if(
-    result.version !==
-    ARCHITECT_GUARD_PIPELINE_VERSION
-  ){
-
+  result: ArchitectGuardPipelineResult,
+): boolean {
+  if (result.version !== ARCHITECT_GUARD_PIPELINE_VERSION) {
     return false;
-
   }
 
-
-  if(
-    result.proposalId.trim().length === 0
-  ){
-
+  if (result.proposalId.trim().length === 0) {
     return false;
-
   }
 
-
-  if(
-    result.stages.length === 0
-  ){
-
+  if (result.stages.length === 0) {
     return false;
-
   }
-
 
   return true;
-
 }

@@ -14,41 +14,33 @@
  */
 
 export interface ThanhDienConsciousnessEvidenceSurface {
+  /**
+   * Identity reference.
+   */
+  readonly identityId: string;
 
-    /**
-     * Identity reference.
-     */
-    readonly identityId: string;
+  /**
+   * Evidence status.
+   */
+  readonly status: string;
 
+  /**
+   * Confidence indicator.
+   */
+  readonly confidence: number;
 
-    /**
-     * Evidence status.
-     */
-    readonly status: string;
+  /**
+   * Human readable observation.
+   */
+  readonly observation: string;
 
+  /**
+   * Evidence trace.
+   */
+  readonly evidenceReferences: readonly string[];
 
-    /**
-     * Confidence indicator.
-     */
-    readonly confidence: number;
-
-
-    /**
-     * Human readable observation.
-     */
-    readonly observation: string;
-
-
-    /**
-     * Evidence trace.
-     */
-    readonly evidenceReferences:
-        readonly string[];
-
-
-    /**
-     * Timestamp.
-     */
-    readonly createdAt: string;
-
+  /**
+   * Timestamp.
+   */
+  readonly createdAt: string;
 }

@@ -1,21 +1,11 @@
-import type {
-    AgentRuntimeBehaviorIntelligenceInsight
-} from "../../insight/AgentRuntimeBehaviorIntelligenceInsight";
+import type { AgentRuntimeBehaviorIntelligenceInsight } from "../../insight/AgentRuntimeBehaviorIntelligenceInsight";
 
-import {
-    AgentRuntimeBehaviorIntelligenceReasoningFactory
-} from "../AgentRuntimeBehaviorIntelligenceReasoningFactory";
-
+import { AgentRuntimeBehaviorIntelligenceReasoningFactory } from "../AgentRuntimeBehaviorIntelligenceReasoningFactory";
 
 export class AgentRuntimeBehaviorIntelligenceReasoningCenterIntegration {
+  static integrate(insight: AgentRuntimeBehaviorIntelligenceInsight) {
+    const adapter = AgentRuntimeBehaviorIntelligenceReasoningFactory.create();
 
-    static integrate(
-        insight: AgentRuntimeBehaviorIntelligenceInsight
-    ) {
-
-        const adapter =
-            AgentRuntimeBehaviorIntelligenceReasoningFactory.create();
-
-        return adapter.adapt(insight);
-    }
+    return adapter.adapt(insight);
+  }
 }

@@ -1,12 +1,11 @@
 export interface AgentRuntimeBehaviorIntelligenceAwareness {
+  readonly agentId: string;
 
-    readonly agentId: string;
+  readonly awarenessLevel: string;
 
-    readonly awarenessLevel: string;
+  readonly insight: string;
 
-    readonly insight: string;
+  readonly confidence: number;
 
-    readonly confidence: number;
-
-    readonly generatedAt: string;
+  readonly generatedAt: string;
 }

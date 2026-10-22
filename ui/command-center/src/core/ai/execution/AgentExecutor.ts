@@ -1,87 +1,41 @@
-import type {
- Task
-} from "../tasks/Task";
+import type { Task } from "../tasks/Task";
 
-
-import type {
- ExecutionResult
-} from "./ExecutionResult";
-
-
+import type { ExecutionResult } from "./ExecutionResult";
 
 class AgentExecutor {
+  execute(
+    task: Task,
 
+    agentId: string,
+  ): ExecutionResult {
+    console.log(
+      "⚡ Agent Executing:",
 
+      agentId,
 
- execute(
+      "Task:",
 
-  task:Task,
+      task.title,
+    );
 
-  agentId:string
+    task.status = "working";
 
- ):ExecutionResult {
+    const result: ExecutionResult = {
+      taskId: task.id,
 
+      agentId,
 
+      success: true,
 
-  console.log(
+      output: `Task ${task.title} completed by ${agentId}`,
 
-   "⚡ Agent Executing:",
+      timestamp: Date.now(),
+    };
 
-   agentId,
+    task.status = "completed";
 
-   "Task:",
-
-   task.title
-
-  );
-
-
-
-  task.status =
-   "working";
-
-
-
-  const result:ExecutionResult = {
-
-
-   taskId:
-    task.id,
-
-
-   agentId,
-
-
-   success:true,
-
-
-   output:
-   `Task ${task.title} completed by ${agentId}`,
-
-
-   timestamp:
-    Date.now()
-
-
-  };
-
-
-
-  task.status =
-   "completed";
-
-
-
-  return result;
-
-
- }
-
-
-
+    return result;
+  }
 }
 
-
-
-export const agentExecutor =
- new AgentExecutor();
+export const agentExecutor = new AgentExecutor();

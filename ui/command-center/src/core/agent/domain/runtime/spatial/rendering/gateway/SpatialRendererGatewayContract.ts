@@ -1,29 +1,15 @@
-export type SpatialRendererGatewayState =
-    | "ready"
-    | "degraded"
-    | "unavailable";
-
+export type SpatialRendererGatewayState = "ready" | "degraded" | "unavailable";
 
 export interface SpatialRendererGatewayContract {
+  gatewayId: string;
 
-    gatewayId:
-        string;
+  runtimeId: string;
 
-    runtimeId:
-        string;
+  sceneId: string;
 
-    sceneId:
-        string;
+  state: SpatialRendererGatewayState;
 
-    state:
-        SpatialRendererGatewayState;
+  renderable: boolean;
 
-
-    renderable:
-        boolean;
-
-
-    entityCount:
-        number;
-
+  entityCount: number;
 }

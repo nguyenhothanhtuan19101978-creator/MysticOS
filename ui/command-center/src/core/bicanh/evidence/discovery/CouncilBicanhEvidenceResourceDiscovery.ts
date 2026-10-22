@@ -21,25 +21,17 @@ const GENERIC_TERMS = new Set([
   "implementation",
 ]);
 
-export class DefaultCouncilBicanhEvidenceResourceDiscovery
-  implements CouncilBicanhEvidenceResourceDiscovery
-{
+export class DefaultCouncilBicanhEvidenceResourceDiscovery implements CouncilBicanhEvidenceResourceDiscovery {
   private readonly catalog: CouncilBicanhEvidenceResourceCatalog;
 
-  constructor(
-    catalog: CouncilBicanhEvidenceResourceCatalog,
-  ) {
+  constructor(catalog: CouncilBicanhEvidenceResourceCatalog) {
     this.catalog = catalog;
   }
 
   async discover(
     request: CouncilBicanhEvidenceResourceDiscoveryRequest,
   ): Promise<CouncilBicanhEvidenceResourceDiscoveryResponse> {
-    const query = [
-      request.objective,
-      request.question,
-      request.checkpoint,
-    ]
+    const query = [request.objective, request.question, request.checkpoint]
       .join(" ")
       .toLowerCase();
 
@@ -67,10 +59,7 @@ export class DefaultCouncilBicanhEvidenceResourceDiscovery
     };
   }
 
-  private score(
-    record: CouncilBicanhEvidenceResourceRecord,
-    query: string,
-  ) {
+  private score(record: CouncilBicanhEvidenceResourceRecord, query: string) {
     const keywordTerms = [
       ...new Set(
         record.keywords
@@ -88,59 +77,38 @@ export class DefaultCouncilBicanhEvidenceResourceDiscovery
       ),
     ];
 
-    const matchedKeywords = keywordTerms.filter((term) =>
+    const matchedKeywords = keywordTerms.filter((term) => query.includes(term));
+
+    const matchedDescriptionTerms = descriptionTerms.filter((term) =>
       query.includes(term),
     );
 
-    const matchedDescriptionTerms =
-      descriptionTerms.filter((term) =>
-        query.includes(term),
-      );
-
-    if (
-      matchedKeywords.length === 0 &&
-      matchedDescriptionTerms.length === 0
-    ) {
+    if (matchedKeywords.length === 0 && matchedDescriptionTerms.length === 0) {
       return null;
     }
 
     const keywordScore = matchedKeywords.reduce(
-      (score, term) =>
-        score +
-        (GENERIC_TERMS.has(term) ? 0.1 : 1),
+      (score, term) => score + (GENERIC_TERMS.has(term) ? 0.1 : 1),
       0,
     );
 
-    const descriptionScore =
-      matchedDescriptionTerms.reduce(
-        (score, term) =>
-          score +
-          (GENERIC_TERMS.has(term) ? 0.05 : 0.2),
-        0,
-      );
+    const descriptionScore = matchedDescriptionTerms.reduce(
+      (score, term) => score + (GENERIC_TERMS.has(term) ? 0.05 : 0.2),
+      0,
+    );
 
-    const rawScore =
-      keywordScore +
-      descriptionScore;
+    const rawScore = keywordScore + descriptionScore;
 
-    
-    const relevance = Math.min(
-  1,
-  rawScore,
-);
+    const relevance = Math.min(1, rawScore);
 
     const matchedTerms = [
-      ...new Set([
-        ...matchedKeywords,
-        ...matchedDescriptionTerms,
-      ]),
+      ...new Set([...matchedKeywords, ...matchedDescriptionTerms]),
     ];
 
     return {
       resource: record.resource,
       relevance,
-      reason:
-        `Matched evidence resource terms: ${matchedTerms.join(", ")}`,
+      reason: `Matched evidence resource terms: ${matchedTerms.join(", ")}`,
     };
   }
 }

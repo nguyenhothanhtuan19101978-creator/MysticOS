@@ -4,89 +4,32 @@
  * Cross Device Spatial Experience Gateway Provider
  */
 
-
-import type {
-CrossDeviceSpatialExperienceGatewayContract
-}
-from "./CrossDeviceSpatialExperienceGatewayContract";
-
-
+import type { CrossDeviceSpatialExperienceGatewayContract } from "./CrossDeviceSpatialExperienceGatewayContract";
 
 export interface CrossDeviceSpatialExperienceRequest {
-
-
-    deviceClass:
-        "desktop"
-        |
-        "mobile"
-        |
-        "tablet"
-        |
-        "xr";
-
+  deviceClass: "desktop" | "mobile" | "tablet" | "xr";
 }
 
-
-
-
 export class CrossDeviceSpatialExperienceGatewayProvider {
+  private readonly request: CrossDeviceSpatialExperienceRequest;
 
+  constructor(request: CrossDeviceSpatialExperienceRequest) {
+    this.request = request;
+  }
 
-    private readonly request:
-        CrossDeviceSpatialExperienceRequest;
+  provide(): CrossDeviceSpatialExperienceGatewayContract {
+    return {
+      gatewayId: "cross-device-spatial-experience-gateway",
 
+      deviceClass: this.request.deviceClass,
 
+      runtimeMode: "adaptive",
 
-    constructor(
-        request:
-        CrossDeviceSpatialExperienceRequest
-    ){
+      inputReady: true,
 
-        this.request =
-            request;
+      renderingReady: true,
 
-    }
-
-
-
-    provide():
-        CrossDeviceSpatialExperienceGatewayContract {
-
-
-        return {
-
-
-            gatewayId:
-                "cross-device-spatial-experience-gateway",
-
-
-
-            deviceClass:
-                this.request.deviceClass,
-
-
-
-            runtimeMode:
-                "adaptive",
-
-
-
-            inputReady:
-                true,
-
-
-
-            renderingReady:
-                true,
-
-
-
-            state:
-                "ready"
-
-
-        };
-
-    }
-
+      state: "ready",
+    };
+  }
 }

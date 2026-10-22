@@ -14,62 +14,28 @@
  * - No execution
  */
 
+import type { ConstitutionQueryResult } from "./ConstitutionQueryResult";
 
-import type {
-    ConstitutionQueryResult
-} from "./ConstitutionQueryResult";
-
-
-import type {
-    ConstitutionCommandService
-} from "../command/ConstitutionCommandService";
-
-
+import type { ConstitutionCommandService } from "../command/ConstitutionCommandService";
 
 export class ConstitutionQueryService {
+  private readonly commandService: ConstitutionCommandService;
 
+  constructor(commandService: ConstitutionCommandService) {
+    this.commandService = commandService;
+  }
 
-    private readonly commandService:
-        ConstitutionCommandService;
+  public queryState(): ConstitutionQueryResult {
+    return {
+      query: "constitution.state",
 
+      state: this.commandService.getState(),
 
+      success: true,
 
-    constructor(
-        commandService:
-            ConstitutionCommandService
-    ) {
+      timestamp: Date.now(),
 
-        this.commandService =
-            commandService;
-    }
-
-
-
-
-    public queryState():
-        ConstitutionQueryResult {
-
-
-        return {
-
-            query:
-                "constitution.state",
-
-
-            state:
-                this.commandService.getState(),
-
-
-            success:
-                true,
-
-
-            timestamp:
-                Date.now(),
-
-
-            readonly:
-                true
-        };
-    }
+      readonly: true,
+    };
+  }
 }

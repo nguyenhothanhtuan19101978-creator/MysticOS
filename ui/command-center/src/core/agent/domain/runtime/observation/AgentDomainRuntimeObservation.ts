@@ -1,11 +1,9 @@
 export interface AgentDomainRuntimeObservation {
+  readonly id: string;
 
-    readonly id: string;
+  readonly source: string;
 
-    readonly source: string;
+  readonly message: string;
 
-    readonly message: string;
-
-    readonly timestamp: string;
-
+  readonly timestamp: string;
 }

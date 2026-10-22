@@ -9,120 +9,36 @@
  * MCK-019.C.6.6.2.5
  */
 
+import { ArchitectureStream } from "./ArchitectureStream";
 
-import {
-    ArchitectureStream
-} from "./ArchitectureStream";
+import { ArchitectureRuntimeListener } from "./ArchitectureRuntimeListener";
 
+import { ArchitectureRuntimeStore } from "./ArchitectureRuntimeStore";
 
-import {
-    ArchitectureRuntimeListener
-} from "./ArchitectureRuntimeListener";
-
-
-
-import {
-    ArchitectureRuntimeStore
-} from "./ArchitectureRuntimeStore";
-
-
-import {
-    ArchitectureService
-} from "./ArchitectureService";
-
-
-
-
-
-
+import { ArchitectureService } from "./ArchitectureService";
 
 export class ArchitectureEventBus {
+  private stream: ArchitectureStream;
 
+  private listener: ArchitectureRuntimeListener;
 
+  constructor() {
+    const store = new ArchitectureRuntimeStore();
 
-    private stream:
-    ArchitectureStream;
+    const service = new ArchitectureService();
 
+    this.stream = new ArchitectureStream();
 
+    this.listener = new ArchitectureRuntimeListener(store, service);
 
-    private listener:
-    ArchitectureRuntimeListener;
+    this.stream.subscribe((event) => this.listener.handle(event));
+  }
 
+  emit(event: any) {
+    this.stream.publish(event);
+  }
 
-
-
-
-
-
-    constructor(){
-
-
-        const store =
-            new ArchitectureRuntimeStore();
-
-
-
-        const service =
-            new ArchitectureService();
-
-
-
-
-        this.stream =
-            new ArchitectureStream();
-
-
-
-
-        this.listener =
-            new ArchitectureRuntimeListener(
-                store,
-                service
-            );
-
-
-
-
-        this.stream.subscribe(
-
-            event =>
-
-                this.listener.handle(
-                    event
-                )
-
-        );
-
-
-    }
-
-
-
-
-
-
-
-    emit(
-        event:any
-    ){
-
-        this.stream.publish(
-            event
-        );
-
-    }
-
-
-
-
-
-
-
-    getStream(){
-
-        return this.stream;
-
-    }
-
-
+  getStream() {
+    return this.stream;
+  }
 }

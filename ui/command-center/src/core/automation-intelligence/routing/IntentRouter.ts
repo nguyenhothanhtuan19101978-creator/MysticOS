@@ -1,94 +1,24 @@
-import type {
+import type { CommandIntent } from "../gateway/CommandIntent";
 
-    CommandIntent
-
-}
-
-from "../gateway/CommandIntent";
-
-
-import type {
-
-    IntentRoute
-
-}
-
-from "./IntentRoute";
-
-
-
-
+import type { IntentRoute } from "./IntentRoute";
 
 export class IntentRouter {
+  route(intent: CommandIntent): IntentRoute {
+    return {
+      id: crypto.randomUUID(),
 
+      intentId: intent.id,
 
+      destination:
+        intent.category === "automation"
+          ? "automation-orchestrator"
+          : "general-intelligence",
 
-    route(
+      confidence: intent.confidence,
 
-        intent:CommandIntent
-
-    ):
-
-    IntentRoute {
-
-
-
-        return {
-
-
-            id:
-
-                crypto.randomUUID(),
-
-
-
-            intentId:
-
-                intent.id,
-
-
-
-            destination:
-
-                intent.category === "automation"
-
-                ?
-
-                "automation-orchestrator"
-
-                :
-
-                "general-intelligence",
-
-
-
-            confidence:
-
-                intent.confidence,
-
-
-
-            timestamp:
-
-                Date.now()
-
-
-
-        };
-
-
-
-    }
-
-
-
+      timestamp: Date.now(),
+    };
+  }
 }
 
-
-
-
-
-export const intentRouter =
-
-    new IntentRouter();
-
+export const intentRouter = new IntentRouter();

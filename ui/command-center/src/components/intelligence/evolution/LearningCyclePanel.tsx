@@ -1,124 +1,37 @@
 // src/components/intelligence/evolution/LearningCyclePanel.tsx
 
+import { useState } from "react";
 
-import {
+import { CapabilityGrowthCard } from "./CapabilityGrowthCard";
 
-    useState
+import type { CapabilityGrowth } from "./CapabilityGrowthCard";
 
-} from "react";
+export function LearningCyclePanel() {
+  const [cycles] = useState<CapabilityGrowth[]>([
+    {
+      id: "cycle-001",
 
+      capability: "Runtime Optimization",
 
+      improvement: 14,
 
-import {
+      learning: "Performance pattern analysis",
 
-    CapabilityGrowthCard
+      cycle: 128,
+    },
+  ]);
 
-} from "./CapabilityGrowthCard";
+  return (
+    <section>
+      <h2>🧬 Self Evolution</h2>
 
+      {cycles.map((cycle) => (
+        <CapabilityGrowthCard
+          key={cycle.id}
 
-
-import type {
-
-    CapabilityGrowth
-
-} from "./CapabilityGrowthCard";
-
-
-
-
-
-
-
-
-export function LearningCyclePanel(){
-
-
-
-    const [
-
-        cycles
-
-    ] = useState<CapabilityGrowth[]>([
-
-
-        {
-
-
-            id:
-            "cycle-001",
-
-
-            capability:
-            "Runtime Optimization",
-
-
-            improvement:
-            14,
-
-
-            learning:
-            "Performance pattern analysis",
-
-
-            cycle:
-            128
-
-
-        }
-
-
-
-    ]);
-
-
-
-
-
-
-
-    return (
-
-
-        <section>
-
-
-            <h2>
-
-                🧬 Self Evolution
-
-            </h2>
-
-
-
-            {
-
-                cycles.map(
-
-                    cycle =>
-
-
-                    <CapabilityGrowthCard
-
-                        key={
-                            cycle.id
-                        }
-
-                        growth={
-                            cycle
-                        }
-
-                    />
-
-                )
-
-            }
-
-
-
-        </section>
-
-
-    );
-
-
+          growth={cycle}
+        />
+      ))}
+    </section>
+  );
 }

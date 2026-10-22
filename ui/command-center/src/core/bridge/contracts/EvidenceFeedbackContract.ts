@@ -1,15 +1,11 @@
 ﻿export interface EvidenceFeedbackContract {
+  evidenceId: string;
 
-    evidenceId:string;
+  executionId: string;
 
-    executionId:string;
+  status: "SUCCESS" | "FAILED";
 
-    status:
-        | "SUCCESS"
-        | "FAILED";
+  summary: string;
 
-    summary:string;
-
-    timestamp:number;
-
+  timestamp: number;
 }

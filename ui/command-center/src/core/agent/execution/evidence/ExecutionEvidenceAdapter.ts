@@ -1,73 +1,33 @@
-import type {
-    ExecutionEvidenceContract
-} from "../contract/ExecutionEvidenceContract";
+import type { ExecutionEvidenceContract } from "../contract/ExecutionEvidenceContract";
 
+import type { ExecutionEvidenceAdapterContract } from "./ExecutionEvidenceAdapterContract";
 
-import type {
-    ExecutionEvidenceAdapterContract
-}
-from "./ExecutionEvidenceAdapterContract";
+export class ExecutionEvidenceAdapter implements ExecutionEvidenceAdapterContract {
+  private readonly history: ExecutionEvidenceContract[] = [];
 
+  captureExecutionEvidence(
+    evidence: ExecutionEvidenceContract,
+  ): ExecutionEvidenceContract {
+    const recordedEvidence: ExecutionEvidenceContract = {
+      ...evidence,
 
+      executionTrace: [
+        ...evidence.executionTrace,
 
-export class ExecutionEvidenceAdapter
+        "Evidence captured",
 
-    implements ExecutionEvidenceAdapterContract {
+        "Execution history updated",
+      ],
 
+      timestamp: Date.now(),
+    };
 
+    this.history.push(recordedEvidence);
 
-    private readonly history:
-        ExecutionEvidenceContract[] = [];
+    return recordedEvidence;
+  }
 
-
-
-    captureExecutionEvidence(
-        evidence: ExecutionEvidenceContract
-    ): ExecutionEvidenceContract {
-
-
-        const recordedEvidence:
-            ExecutionEvidenceContract = {
-
-
-                ...evidence,
-
-
-                executionTrace: [
-
-                    ...evidence.executionTrace,
-
-                    "Evidence captured",
-
-                    "Execution history updated"
-
-                ],
-
-
-                timestamp:
-                    Date.now()
-            };
-
-
-
-        this.history.push(
-            recordedEvidence
-        );
-
-
-
-        return recordedEvidence;
-    }
-
-
-
-    getEvidenceHistory():
-
-        ExecutionEvidenceContract[] {
-
-
-        return [
-            ...this.history
-        ];
-    }
+  getEvidenceHistory(): ExecutionEvidenceContract[] {
+    return [...this.history];
+  }
 }

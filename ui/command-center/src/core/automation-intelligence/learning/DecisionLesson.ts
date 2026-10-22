@@ -1,21 +1,11 @@
 export interface DecisionLesson {
+  id: string;
 
+  sourceDecisionId: string;
 
-    id:string;
+  insight: string;
 
+  improvement: string;
 
-    sourceDecisionId:string;
-
-
-    insight:string;
-
-
-    improvement:string;
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

@@ -1,107 +1,31 @@
 // src/core/civilization/ResourceManager.ts
 
-
 export interface Resource {
+  name: string;
 
-
-    name:string;
-
-
-    amount:number;
-
-
+  amount: number;
 }
-
-
-
-
 
 export class ResourceManager {
+  private resources: Resource[] = [];
 
+  add(resource: Resource) {
+    this.resources.push(resource);
+  }
 
+  consume(
+    name: string,
 
-private resources:
+    amount: number,
+  ) {
+    const resource = this.resources.find((item) => item.name === name);
 
-Resource[]
-
-=
-
-[];
-
-
-
-
-
-add(
-
-    resource:Resource
-
-){
-
-
-    this.resources.push(
-
-        resource
-
-    );
-
-
-}
-
-
-
-
-
-consume(
-
-    name:string,
-
-    amount:number
-
-){
-
-
-
-    const resource =
-
-        this.resources.find(
-
-            item =>
-
-            item.name === name
-
-        );
-
-
-
-
-
-    if(resource){
-
-
-        resource.amount -= amount;
-
-
+    if (resource) {
+      resource.amount -= amount;
     }
+  }
 
-
-
-}
-
-
-
-
-
-all(){
-
-    return [
-
-        ...this.resources
-
-    ];
-
-}
-
-
-
+  all() {
+    return [...this.resources];
+  }
 }

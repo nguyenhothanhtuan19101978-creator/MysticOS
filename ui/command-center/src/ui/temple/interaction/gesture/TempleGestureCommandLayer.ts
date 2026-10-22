@@ -1,107 +1,53 @@
 import type {
-
-TempleGestureEvent,
-
-TempleGestureCommand
-
-}
-
-from "./TempleGestureCommandContract";
-
-
+  TempleGestureEvent,
+  TempleGestureCommand,
+} from "./TempleGestureCommandContract";
 
 class TempleGestureCommandLayer {
+  translate(
+    surfaceId: string,
 
+    event: TempleGestureEvent,
+  ): TempleGestureCommand {
+    switch (event) {
+      case "MOUSE_ENTER":
+        return {
+          surfaceId,
 
+          command: "FOCUS",
+        };
 
-translate(
+      case "CLICK":
+        return {
+          surfaceId,
 
-surfaceId:string,
+          command: "OPEN",
+        };
 
-event:TempleGestureEvent
+      case "KEY_ENTER":
+        return {
+          surfaceId,
 
-):
+          command: "OPEN",
+        };
 
-TempleGestureCommand {
+      case "SPACE":
+        return {
+          surfaceId,
 
+          command: "SELECT",
+        };
 
+      case "MOUSE_LEAVE":
+      // falls through
+      default:
+        return {
+          surfaceId,
 
-switch(event){
-
-
-case "MOUSE_ENTER":
-
-return {
-
-surfaceId,
-
-command:"FOCUS"
-
-};
-
-
-
-case "CLICK":
-
-return {
-
-surfaceId,
-
-command:"OPEN"
-
-};
-
-
-
-case "KEY_ENTER":
-
-return {
-
-surfaceId,
-
-command:"OPEN"
-
-};
-
-
-
-case "SPACE":
-
-return {
-
-surfaceId,
-
-command:"SELECT"
-
-};
-
-
-
-case "MOUSE_LEAVE":
-
-default:
-
-return {
-
-surfaceId,
-
-command:"FOCUS"
-
-};
-
-
+          command: "FOCUS",
+        };
+    }
+  }
 }
 
-
-
-}
-
-
-
-}
-
-
-
-export const templeGestureCommandLayer =
-
-new TempleGestureCommandLayer();
+export const templeGestureCommandLayer = new TempleGestureCommandLayer();

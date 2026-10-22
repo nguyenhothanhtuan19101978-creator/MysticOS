@@ -13,106 +13,38 @@
  * Memory chỉ phát tín hiệu thông qua Publisher.
  */
 
+import { IntelligenceBus, IntelligenceEvents } from "../../../intelligence";
 
-import {
-
-    IntelligenceBus,
-    IntelligenceEvents
-
-}
-
-from "../../../intelligence";
-
-
-
-import type {
-
-    MemoryRecord
-
-}
-
-from "../MemoryRecord";
-
-
-
-
+import type { MemoryRecord } from "../MemoryRecord";
 
 class MemoryEventPublisher {
+  publishCreated(memory: MemoryRecord): void {
+    IntelligenceBus.publish({
+      id: `memory-${Date.now()}`,
 
+      category: "memory",
 
+      action: IntelligenceEvents.MEMORY_CREATED,
 
-    publishCreated(
-        memory: MemoryRecord
-    ): void {
+      data: memory,
 
+      createdAt: Date.now(),
+    });
+  }
 
-        IntelligenceBus.publish({
+  publishUpdated(memory: MemoryRecord): void {
+    IntelligenceBus.publish({
+      id: `memory-update-${Date.now()}`,
 
-            id:
-            `memory-${Date.now()}`,
+      category: "memory",
 
+      action: IntelligenceEvents.MEMORY_UPDATED,
 
-            category:
-            "memory",
+      data: memory,
 
-
-            action:
-            IntelligenceEvents.MEMORY_CREATED,
-
-
-            data:
-            memory,
-
-
-            createdAt:
-            Date.now()
-
-        });
-
-
-    }
-
-
-
-
-
-    publishUpdated(
-        memory: MemoryRecord
-    ): void {
-
-
-        IntelligenceBus.publish({
-
-            id:
-            `memory-update-${Date.now()}`,
-
-
-            category:
-            "memory",
-
-
-            action:
-            IntelligenceEvents.MEMORY_UPDATED,
-
-
-            data:
-            memory,
-
-
-            createdAt:
-            Date.now()
-
-        });
-
-
-    }
-
-
-
+      createdAt: Date.now(),
+    });
+  }
 }
 
-
-
-export const memoryEventPublisher =
-
-    new MemoryEventPublisher();
+export const memoryEventPublisher = new MemoryEventPublisher();

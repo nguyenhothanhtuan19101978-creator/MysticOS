@@ -1,28 +1,11 @@
 export interface ConstitutionDecisionRecommendation {
+  recommendedOptionId: string;
 
+  reasoning: string;
 
-    recommendedOptionId:
+  confidence: number;
 
-        string;
+  evidenceCount: number;
 
-
-    reasoning:
-
-        string;
-
-
-    confidence:
-
-        number;
-
-
-    evidenceCount:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

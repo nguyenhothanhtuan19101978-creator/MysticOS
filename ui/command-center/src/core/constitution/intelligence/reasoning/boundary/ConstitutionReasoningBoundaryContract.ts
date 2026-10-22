@@ -1,38 +1,13 @@
-export type ReasoningBoundaryStatus =
-
-    | "ALLOWED"
-
-    | "REVIEW_REQUIRED"
-
-    | "BLOCKED";
-
-
+export type ReasoningBoundaryStatus = "ALLOWED" | "REVIEW_REQUIRED" | "BLOCKED";
 
 export interface ConstitutionReasoningBoundaryResult {
+  entityId: string;
 
+  status: ReasoningBoundaryStatus;
 
-    entityId:
+  reason: string;
 
-        string;
+  confidence: number;
 
-
-    status:
-
-        ReasoningBoundaryStatus;
-
-
-    reason:
-
-        string;
-
-
-    confidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

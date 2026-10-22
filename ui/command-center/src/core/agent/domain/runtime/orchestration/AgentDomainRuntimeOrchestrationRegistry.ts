@@ -1,24 +1,15 @@
-import type { AgentDomainRuntimeOrchestrationCoordinator }
-    from "./AgentDomainRuntimeOrchestrationCoordinator";
+import type { AgentDomainRuntimeOrchestrationCoordinator } from "./AgentDomainRuntimeOrchestrationCoordinator";
 
 export class AgentDomainRuntimeOrchestrationRegistry {
+  private coordinator?: AgentDomainRuntimeOrchestrationCoordinator;
 
-    private coordinator?:
-        AgentDomainRuntimeOrchestrationCoordinator;
+  public register(
+    coordinator: AgentDomainRuntimeOrchestrationCoordinator,
+  ): void {
+    this.coordinator = coordinator;
+  }
 
-    public register(
-        coordinator: AgentDomainRuntimeOrchestrationCoordinator,
-    ): void {
-
-        this.coordinator = coordinator;
-
-    }
-
-    public resolve():
-        AgentDomainRuntimeOrchestrationCoordinator | undefined {
-
-        return this.coordinator;
-
-    }
-
+  public resolve(): AgentDomainRuntimeOrchestrationCoordinator | undefined {
+    return this.coordinator;
+  }
 }

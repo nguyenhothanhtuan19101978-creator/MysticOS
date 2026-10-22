@@ -1,95 +1,37 @@
-import {
- memoryMigrationAdapter
-}
-from "./MemoryMigrationAdapter";
+import { memoryMigrationAdapter } from "./MemoryMigrationAdapter";
 
+import type { Memory } from "./Memory";
 
-import type {
- Memory
-}
-from "./Memory";
-
-
-import type {
- MemoryRecord
-}
-from "./MemoryRecord";
-
-
+import type { MemoryRecord } from "./MemoryRecord";
 
 class MemoryManager {
+  remember(memory: Memory) {
+    const record: MemoryRecord = {
+      id: memory.id,
 
+      agentId: memory.agentId,
 
- remember(
-  memory:Memory
- ){
+      category: "experience",
 
+      source: "agent",
 
-  const record:MemoryRecord = {
+      content: memory.content,
 
+      importance: 0.5,
 
-   id:
-   memory.id,
+      confidence: 0.7,
 
+      createdAt: Date.now(),
 
-   agentId:
-   memory.agentId,
+      updatedAt: Date.now(),
+    };
 
+    return memoryMigrationAdapter.remember(record);
+  }
 
-   category:
-   "experience",
-
-
-   source:
-   "agent",
-
-
-   content:
-   memory.content,
-
-
-   importance:
-   0.5,
-
-
-   confidence:
-   0.7,
-
-
-   createdAt:
-   Date.now(),
-
-
-   updatedAt:
-   Date.now()
-
-
-  };
-
-
-  return memoryMigrationAdapter.remember(
-   record
-  );
-
-
- }
-
-
-
- recall(
-  agentId:string
- ){
-
-  return memoryMigrationAdapter.recall(
-   agentId
-  );
-
- }
-
-
+  recall(agentId: string) {
+    return memoryMigrationAdapter.recall(agentId);
+  }
 }
 
-
-
-export const memoryManager =
- new MemoryManager();
+export const memoryManager = new MemoryManager();

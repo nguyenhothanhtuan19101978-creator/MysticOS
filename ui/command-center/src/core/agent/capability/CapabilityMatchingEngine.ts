@@ -12,90 +12,52 @@
  * - runtime mutation
  */
 
+import type { AgentSkill } from "../skill/AgentSkill";
 
-import type {
-    AgentSkill
-} from "../skill/AgentSkill";
-
-import type {
-    CapabilityMatch,
-    CapabilityRequirement
-} from "./CapabilityMatch";
-
-
+import type { CapabilityMatch, CapabilityRequirement } from "./CapabilityMatch";
 
 export class CapabilityMatchingEngine {
+  match(
+    requirement: CapabilityRequirement,
+    skills: AgentSkill[],
+  ): CapabilityMatch[] {
+    return skills
+      .filter((skill) => skill.capabilityType === requirement.capabilityType)
+      .map((skill) => {
+        const score = skill.confidence;
 
+        return {
+          matchId: crypto.randomUUID(),
 
-    match(
-        requirement: CapabilityRequirement,
-        skills: AgentSkill[]
-    ): CapabilityMatch[] {
+          requirement,
 
+          candidate: {
+            skillId: skill.skillId,
 
-        return skills
-            .filter(
-                skill =>
-                    skill.capabilityType ===
-                    requirement.capabilityType
-            )
-            .map(
-                skill => {
+            providerAgentId: skill.providerAgentId,
 
-                    const score =
-                        skill.confidence;
+            score,
 
+            confidence: skill.confidence,
+          },
 
-                    return {
+          status:
+            score >= (requirement.minimumConfidence ?? 0)
+              ? "MATCHED"
+              : "PARTIAL",
 
-                        matchId:
-                            crypto.randomUUID(),
+          reasoning: {
+            capabilityMatched: true,
+          },
 
-                        requirement,
+          governance: {
+            requiresApproval: skill.governance.requiresApproval,
 
-                        candidate: {
+            level: skill.governance.governanceLevel,
+          },
 
-                            skillId:
-                                skill.skillId,
-
-                            providerAgentId:
-                                skill.providerAgentId,
-
-                            score,
-
-                            confidence:
-                                skill.confidence
-                        },
-
-
-                        status:
-                            score >=
-                            (requirement.minimumConfidence ?? 0)
-                                ? "MATCHED"
-                                : "PARTIAL",
-
-
-                        reasoning: {
-
-                            capabilityMatched:
-                                true
-                        },
-
-
-                        governance: {
-
-                            requiresApproval:
-                                skill.governance.requiresApproval,
-
-                            level:
-                                skill.governance.governanceLevel
-                        },
-
-
-                        createdAt:
-                            Date.now()
-                    };
-                }
-            );
-    }
+          createdAt: Date.now(),
+        };
+      });
+  }
 }

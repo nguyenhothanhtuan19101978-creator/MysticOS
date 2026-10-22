@@ -1,47 +1,16 @@
 export type KnowledgeEntityType =
-
-    | "RULE"
-
-    | "POLICY"
-
-    | "EVIDENCE"
-
-    | "SIGNAL"
-
-    | "CAPABILITY";
-
-
+  "RULE" | "POLICY" | "EVIDENCE" | "SIGNAL" | "CAPABILITY";
 
 export interface ConstitutionKnowledgeEntity {
+  entityId: string;
 
+  type: KnowledgeEntityType;
 
-    entityId:
+  name: string;
 
-        string;
+  description: string;
 
+  confidence: number;
 
-    type:
-
-        KnowledgeEntityType;
-
-
-    name:
-
-        string;
-
-
-    description:
-
-        string;
-
-
-    confidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

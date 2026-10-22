@@ -1,79 +1,29 @@
-export type ConstitutionAuditStatus =
-
-    | "PASS"
-
-    | "WARNING"
-
-    | "FAIL";
-
-
+export type ConstitutionAuditStatus = "PASS" | "WARNING" | "FAIL";
 
 export interface ConstitutionAuditRecord {
+  auditId: string;
 
+  event: string;
 
-    auditId:
+  source: string;
 
-        string;
+  status: ConstitutionAuditStatus;
 
-
-    event:
-
-        string;
-
-
-    source:
-
-        string;
-
-
-    status:
-
-        ConstitutionAuditStatus;
-
-
-    timestamp:
-
-        number;
-
+  timestamp: number;
 }
 
-
-
 export interface ConstitutionAuditIntelligenceReport {
+  constitutionId: string;
 
+  totalAudits: number;
 
-    constitutionId:
+  passed: number;
 
-        string;
+  warnings: number;
 
+  failures: number;
 
-    totalAudits:
+  health: ConstitutionAuditStatus;
 
-        number;
-
-
-    passed:
-
-        number;
-
-
-    warnings:
-
-        number;
-
-
-    failures:
-
-        number;
-
-
-    health:
-
-        ConstitutionAuditStatus;
-
-
-    generatedAt:
-
-        number;
-
+  generatedAt: number;
 }

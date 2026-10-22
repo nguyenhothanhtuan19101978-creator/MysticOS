@@ -1,11 +1,11 @@
 export interface PlanningStrategyContract {
-    id: string;
+  id: string;
 
-    name: string;
+  name: string;
 
-    objective: string;
+  objective: string;
 
-    steps: string[];
+  steps: string[];
 
-    confidence: number;
+  confidence: number;
 }

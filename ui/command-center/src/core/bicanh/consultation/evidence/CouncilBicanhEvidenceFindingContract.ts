@@ -1,82 +1,40 @@
 export type CouncilBicanhEvidenceAssessment =
-  | "OBSERVED"
-  | "PARTIAL"
-  | "UNAVAILABLE";
+  "OBSERVED" | "PARTIAL" | "UNAVAILABLE";
 
-
-export type CouncilBicanhEvidenceSeverity =
-  | "INFO"
-  | "WARNING"
-  | "CRITICAL";
-
+export type CouncilBicanhEvidenceSeverity = "INFO" | "WARNING" | "CRITICAL";
 
 export interface CouncilBicanhEvidenceFinding {
+  readonly kind: "COUNCIL_BICANH_EVIDENCE_FINDING";
 
-  readonly kind:
-    "COUNCIL_BICANH_EVIDENCE_FINDING";
+  readonly checkpoint: string;
 
+  readonly assessment: CouncilBicanhEvidenceAssessment;
 
-  readonly checkpoint:
-    string;
+  readonly severity: CouncilBicanhEvidenceSeverity;
 
+  readonly evidenceAvailable: boolean;
 
-  readonly assessment:
-    CouncilBicanhEvidenceAssessment;
+  readonly contentAvailable: boolean;
 
+  readonly runtimeAvailable: boolean;
 
-  readonly severity:
-    CouncilBicanhEvidenceSeverity;
+  readonly manifestComplete: boolean;
 
+  readonly runtimeSource: string;
 
-  readonly evidenceAvailable:
-    boolean;
+  readonly runtimeRendering: boolean;
 
+  readonly runtimeOnline: boolean;
 
-  readonly contentAvailable:
-    boolean;
+  readonly runtimeHealthErrors: readonly string[];
 
+  readonly runtimeHealthWarnings: readonly string[];
 
-  readonly runtimeAvailable:
-    boolean;
+  readonly fileEvidenceContent: string | null;
 
+  readonly capturedAt: string;
 
-  readonly manifestComplete:
-    boolean;
+  readonly finding: string;
 
-
-  readonly runtimeSource:
-    string;
-
-
-  readonly runtimeRendering:
-    boolean;
-
-
-  readonly runtimeOnline:
-    boolean;
-
-
-  readonly runtimeHealthErrors:
-    readonly string[];
-
-
-  readonly runtimeHealthWarnings:
-    readonly string[];
-
-
-  readonly fileEvidenceContent:
-    string | null;
-
-
-  readonly capturedAt:
-    string;
-
-
-  readonly finding:
-    string;
-
-
-  readonly recommendation:
-    string;
-
+  readonly recommendation: string;
 }

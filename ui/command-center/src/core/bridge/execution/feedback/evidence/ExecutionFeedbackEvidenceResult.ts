@@ -1,5 +1,5 @@
 export interface ExecutionFeedbackEvidenceResult {
-    evidenceId: string;
-    accepted: boolean;
-    reason: string;
+  evidenceId: string;
+  accepted: boolean;
+  reason: string;
 }

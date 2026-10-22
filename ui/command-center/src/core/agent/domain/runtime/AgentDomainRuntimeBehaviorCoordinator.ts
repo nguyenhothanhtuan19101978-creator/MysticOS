@@ -1,112 +1,69 @@
-import type { AgentDomainRuntimeContext }
-    from "./AgentDomainRuntimeContext";
+import type { AgentDomainRuntimeContext } from "./AgentDomainRuntimeContext";
 
-import type { AgentDomainRuntimeGovernanceRuntimeFacade }
-    from "./governance/AgentDomainRuntimeGovernanceRuntimeFacade";
+import type { AgentDomainRuntimeGovernanceRuntimeFacade } from "./governance/AgentDomainRuntimeGovernanceRuntimeFacade";
 
-import type { AgentDomainRuntimeOrchestrationRuntimeFacade }
-    from "./orchestration/AgentDomainRuntimeOrchestrationRuntimeFacade";
+import type { AgentDomainRuntimeOrchestrationRuntimeFacade } from "./orchestration/AgentDomainRuntimeOrchestrationRuntimeFacade";
 
-import type { AgentDomainLifecycleManager }
-    from "../lifecycle/AgentDomainLifecycleManager";
-
+import type { AgentDomainLifecycleManager } from "../lifecycle/AgentDomainLifecycleManager";
 
 export interface AgentDomainRuntimeBehaviorResult {
+  readonly approved: boolean;
 
-    readonly approved: boolean;
+  readonly orchestrated: boolean;
 
-    readonly orchestrated: boolean;
+  readonly observed: boolean;
 
-    readonly observed: boolean;
-
-    readonly timestamp: string;
-
+  readonly timestamp: string;
 }
 
-
 export class AgentDomainRuntimeBehaviorCoordinator {
+  private readonly governance: AgentDomainRuntimeGovernanceRuntimeFacade;
 
-    private readonly governance:
-        AgentDomainRuntimeGovernanceRuntimeFacade;
+  private readonly orchestration: AgentDomainRuntimeOrchestrationRuntimeFacade;
 
-    private readonly orchestration:
-        AgentDomainRuntimeOrchestrationRuntimeFacade;
+  private readonly lifecycle: AgentDomainLifecycleManager;
 
-    private readonly lifecycle:
-        AgentDomainLifecycleManager;
+  constructor(
+    governance: AgentDomainRuntimeGovernanceRuntimeFacade,
 
+    orchestration: AgentDomainRuntimeOrchestrationRuntimeFacade,
 
-    constructor(
-        governance:
-            AgentDomainRuntimeGovernanceRuntimeFacade,
+    lifecycle: AgentDomainLifecycleManager,
+  ) {
+    this.governance = governance;
 
-        orchestration:
-            AgentDomainRuntimeOrchestrationRuntimeFacade,
+    this.orchestration = orchestration;
 
-        lifecycle:
-            AgentDomainLifecycleManager,
-    ) {
+    this.lifecycle = lifecycle;
+  }
 
-        this.governance = governance;
+  public execute(
+    context: AgentDomainRuntimeContext,
 
-        this.orchestration = orchestration;
+    operation: string,
+  ): AgentDomainRuntimeBehaviorResult {
+    const governanceResult = this.governance.evaluationEngine().evaluate({
+      context,
+    });
 
-        this.lifecycle = lifecycle;
+    const orchestrationResult = this.orchestration
+      .orchestrationEngine()
+      .orchestrate({
+        domainId: context.runtimeId,
 
-    }
+        operation,
+      });
 
+    this.lifecycle.latest(context.runtimeId);
 
-    public execute(
-        context:
-            AgentDomainRuntimeContext,
+    return {
+      approved: governanceResult.approved,
 
-        operation:
-            string,
+      orchestrated: orchestrationResult.success,
 
-    ): AgentDomainRuntimeBehaviorResult {
+      observed: false,
 
-
-        const governanceResult =
-            this.governance
-                .evaluationEngine()
-                .evaluate({
-                    context,
-                });
-
-
-        const orchestrationResult =
-            this.orchestration
-                .orchestrationEngine()
-                .orchestrate({
-                    domainId:
-                        context.runtimeId,
-
-                    operation,
-
-                });
-
-
-        this.lifecycle.latest(
-            context.runtimeId,
-        );
-
-
-        return {
-
-            approved:
-                governanceResult.approved,
-
-            orchestrated:
-                orchestrationResult.success,
-
-            observed:
-                false,
-
-            timestamp:
-                new Date().toISOString(),
-
-        };
-
-    }
-
+      timestamp: new Date().toISOString(),
+    };
+  }
 }

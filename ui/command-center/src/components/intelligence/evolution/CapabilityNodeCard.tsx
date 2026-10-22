@@ -1,143 +1,49 @@
 // src/components/intelligence/evolution/CapabilityNodeCard.tsx
 
-
 export interface CapabilityNode {
+  id: string;
 
+  name: string;
 
-    id:string;
+  level: number;
 
+  growth: number;
 
-    name:string;
-
-
-    level:number;
-
-
-    growth:number;
-
-
-    category:string;
-
-
+  category: string;
 }
-
-
-
-
-
-
 
 interface Props {
-
-
-    capability:CapabilityNode;
-
-
+  capability: CapabilityNode;
 }
 
+export function CapabilityNodeCard({ capability }: Props) {
+  return (
+    <article
+      style={{
+        border: "1px solid #555",
 
+        padding: "12px",
 
+        marginBottom: "10px",
 
+        borderRadius: "10px",
 
+        background: "#111",
 
+        color: "#fff",
+      }}
+    >
+      <h3>🧬 {capability.name}</h3>
 
-export function CapabilityNodeCard(
+      <p>Category: {capability.category}</p>
 
-    {
-        capability
-    }:Props
+      <p>Level: {capability.level}</p>
 
-){
-
-
-    return (
-
-
-        <article
-
-
-            style={{
-
-
-                border:
-                "1px solid #555",
-
-
-                padding:
-                "12px",
-
-
-                marginBottom:
-                "10px",
-
-
-                borderRadius:
-                "10px",
-
-
-                background:
-                "#111",
-
-
-                color:
-                "#fff"
-
-
-            }}
-
-
-        >
-
-
-
-            <h3>
-
-                🧬 {capability.name}
-
-            </h3>
-
-
-
-            <p>
-
-                Category:
-
-                {" "}
-
-                {capability.category}
-
-            </p>
-
-
-
-            <p>
-
-                Level:
-
-                {" "}
-
-                {capability.level}
-
-            </p>
-
-
-
-            <p>
-
-                Growth:
-
-                {" +"}
-
-                {capability.growth}%
-
-            </p>
-
-
-
-        </article>
-
-
-    );
-
-
+      <p>
+        Growth:
+        {" +"}
+        {capability.growth}%
+      </p>
+    </article>
+  );
 }

@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type {
-  BrowserRealityProofArtifact,
-} from "../../../evidence/artifact/BrowserRealityProofArtifactContract";
+import type { BrowserRealityProofArtifact } from "../../../evidence/artifact/BrowserRealityProofArtifactContract";
 
-import type {
-  CouncilRealityInspectionProvider,
-} from "../CouncilRealityInspectionProvider";
+import type { CouncilRealityInspectionProvider } from "../CouncilRealityInspectionProvider";
 
 describe("Council reality inspection provider boundary", () => {
   it("accepts a browser-safe reality inspection provider", async () => {
@@ -52,9 +48,7 @@ describe("Council reality inspection provider boundary", () => {
 
     const result = await provider.inspect();
 
-    expect(result.kind).toBe(
-      "BROWSER_REALITY_PROOF_ARTIFACT",
-    );
+    expect(result.kind).toBe("BROWSER_REALITY_PROOF_ARTIFACT");
 
     expect(result.valid).toBe(true);
   });

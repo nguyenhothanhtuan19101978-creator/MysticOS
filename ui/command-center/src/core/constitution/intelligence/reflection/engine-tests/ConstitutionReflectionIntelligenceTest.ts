@@ -1,88 +1,29 @@
-import {
-
-    ConstitutionReflectionIntelligenceEngine
-
-} from "../ConstitutionReflectionIntelligenceEngine";
-
-
+import { ConstitutionReflectionIntelligenceEngine } from "../ConstitutionReflectionIntelligenceEngine";
 
 export class ConstitutionReflectionIntelligenceTest {
+  run() {
+    const engine = new ConstitutionReflectionIntelligenceEngine();
 
+    const result = engine.analyze({
+      entityId: "RUNTIME-001",
 
+      planId: "PLAN-001",
 
-    run(){
+      expectedOutcome: "Runtime stability improved",
 
+      observedOutcome: "Runtime stability improved",
 
-        const engine =
+      evidence: ["Build PASS"],
 
-            new ConstitutionReflectionIntelligenceEngine();
+      confidence: 0.9,
 
+      createdAt: Date.now(),
+    });
 
+    return {
+      success: result.status === "SUCCESS",
 
-
-
-        const result =
-
-            engine.analyze({
-
-                entityId:
-
-                    "RUNTIME-001",
-
-
-                planId:
-
-                    "PLAN-001",
-
-
-                expectedOutcome:
-
-                    "Runtime stability improved",
-
-
-                observedOutcome:
-
-                    "Runtime stability improved",
-
-
-                evidence:
-
-                    [
-
-                        "Build PASS"
-
-                    ],
-
-
-                confidence:
-
-                    0.9,
-
-
-                createdAt:
-
-                    Date.now()
-
-            });
-
-
-
-
-
-        return {
-
-
-            success:
-
-                result.status === "SUCCESS",
-
-
-            status:
-
-                result.status
-
-        };
-
-    }
-
+      status: result.status,
+    };
+  }
 }

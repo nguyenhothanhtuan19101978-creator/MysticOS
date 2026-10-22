@@ -15,35 +15,22 @@
  * - runtime invocation
  */
 
-
-import type {
-    AgentExecutionDecisionIntelligenceAuditSnapshot
-} from "../AgentExecutionDecisionIntelligenceAuditSnapshot";
-
-
+import type { AgentExecutionDecisionIntelligenceAuditSnapshot } from "../AgentExecutionDecisionIntelligenceAuditSnapshot";
 
 export interface AgentExecutionDecisionIntelligenceAuditIntegrationContract {
+  /**
+   * Audit snapshot exposed
+   * for observation
+   */
+  readonly snapshot: AgentExecutionDecisionIntelligenceAuditSnapshot;
 
+  /**
+   * Integration version
+   */
+  readonly version: string;
 
-    /**
-     * Audit snapshot exposed
-     * for observation
-     */
-    readonly snapshot:
-        AgentExecutionDecisionIntelligenceAuditSnapshot;
-
-
-
-    /**
-     * Integration version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Integration creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Integration creation timestamp
+   */
+  readonly createdAt: string;
 }

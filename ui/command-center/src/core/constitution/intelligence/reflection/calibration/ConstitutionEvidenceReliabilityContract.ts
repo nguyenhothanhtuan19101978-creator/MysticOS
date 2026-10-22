@@ -1,43 +1,15 @@
-export type EvidenceReliabilityLevel =
-
-    | "HIGH"
-
-    | "MEDIUM"
-
-    | "LOW";
-
-
+export type EvidenceReliabilityLevel = "HIGH" | "MEDIUM" | "LOW";
 
 export interface EvidenceReliabilityAssessment {
+  evidenceId: string;
 
+  originalConfidence: number;
 
-    evidenceId:
+  calibratedConfidence: number;
 
-        string;
+  reliability: EvidenceReliabilityLevel;
 
+  reason: string;
 
-    originalConfidence:
-
-        number;
-
-
-    calibratedConfidence:
-
-        number;
-
-
-    reliability:
-
-        EvidenceReliabilityLevel;
-
-
-    reason:
-
-        string;
-
-
-    assessedAt:
-
-        number;
-
+  assessedAt: number;
 }

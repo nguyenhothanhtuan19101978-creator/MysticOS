@@ -1,64 +1,31 @@
 export interface MemoryHealthStatus {
+  healthy: boolean;
 
- healthy:boolean;
+  score: number;
 
- score:number;
-
- checkedAt:number;
-
+  checkedAt: number;
 }
-
 
 export class MemoryHealthMonitor {
+  private lastCheck: number = 0;
 
+  private score: number = 100;
 
- private lastCheck:number = 0;
+  inspect(): MemoryHealthStatus {
+    this.lastCheck = Date.now();
 
+    return {
+      healthy: this.score >= 70,
 
- private score:number = 100;
+      score: this.score,
 
+      checkedAt: this.lastCheck,
+    };
+  }
 
-
- inspect()
- :
- MemoryHealthStatus {
-
-
-  this.lastCheck =
-   Date.now();
-
-
-  return {
-
-   healthy:
-    this.score >= 70,
-
-   score:
-    this.score,
-
-   checkedAt:
-    this.lastCheck
-
-  };
-
- }
-
-
-
- status()
- :
- string {
-
-  return this.score >= 70
-   ? "healthy"
-   : "degraded";
-
- }
-
-
-
+  status(): string {
+    return this.score >= 70 ? "healthy" : "degraded";
+  }
 }
 
-
-export const memoryHealthMonitor =
- new MemoryHealthMonitor();
+export const memoryHealthMonitor = new MemoryHealthMonitor();

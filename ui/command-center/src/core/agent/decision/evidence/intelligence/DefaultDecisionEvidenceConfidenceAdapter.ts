@@ -1,48 +1,29 @@
-import type { DecisionEvidenceIntelligence }
-from "./DecisionEvidenceIntelligence";
+import type { DecisionEvidenceIntelligence } from "./DecisionEvidenceIntelligence";
 
-import type { DecisionEvidenceConfidenceAdapter }
-from "./DecisionEvidenceConfidenceAdapter";
+import type { DecisionEvidenceConfidenceAdapter } from "./DecisionEvidenceConfidenceAdapter";
 
-import type { DecisionEvidenceConfidenceSignal }
-from "./DecisionEvidenceConfidenceSignal";
+import type { DecisionEvidenceConfidenceSignal } from "./DecisionEvidenceConfidenceSignal";
 
-
-export class DefaultDecisionEvidenceConfidenceAdapter
-  implements DecisionEvidenceConfidenceAdapter {
-
-
+export class DefaultDecisionEvidenceConfidenceAdapter implements DecisionEvidenceConfidenceAdapter {
   adapt(
-    intelligence: DecisionEvidenceIntelligence
+    intelligence: DecisionEvidenceIntelligence,
   ): DecisionEvidenceConfidenceSignal {
+    const confidence = intelligence.confidence;
 
-    const confidence =
-      intelligence.confidence;
-
-
-    let level:
-      | "low"
-      | "medium"
-      | "high";
-
+    let level: "low" | "medium" | "high";
 
     if (confidence >= 0.8) {
       level = "high";
-    }
-    else if (confidence >= 0.5) {
+    } else if (confidence >= 0.5) {
       level = "medium";
-    }
-    else {
+    } else {
       level = "low";
     }
-
 
     return {
       evidenceId: intelligence.evidenceId,
       confidence,
-      level
+      level,
     };
-
   }
-
 }

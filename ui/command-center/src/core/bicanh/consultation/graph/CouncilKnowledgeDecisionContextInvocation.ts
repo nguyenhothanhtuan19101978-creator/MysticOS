@@ -1,60 +1,33 @@
-﻿import {
-  queryBus,
-} from "../../../communication";
+﻿import { queryBus } from "../../../communication";
 
-import type {
-  CouncilKnowledgeGraphBridgeResponse,
-} from "../bridge/CouncilKnowledgeGraphBridgeContract";
+import type { CouncilKnowledgeGraphBridgeResponse } from "../bridge/CouncilKnowledgeGraphBridgeContract";
 
-import {
-  COUNCIL_KNOWLEDGE_QUERY,
-} from "../bridge/CouncilKnowledgeGraphBridgeContract";
+import { COUNCIL_KNOWLEDGE_QUERY } from "../bridge/CouncilKnowledgeGraphBridgeContract";
 
 import type {
   CouncilKnowledgeDecisionContextRequest,
   CouncilKnowledgeDecisionContextResponse,
 } from "./CouncilKnowledgeDecisionContextContract";
 
-import {
-  CouncilKnowledgeDecisionContextProjector,
-} from "./CouncilKnowledgeDecisionContextProjector";
-
+import { CouncilKnowledgeDecisionContextProjector } from "./CouncilKnowledgeDecisionContextProjector";
 
 export class CouncilKnowledgeDecisionContextInvocation {
-
-  private readonly projector =
-    new CouncilKnowledgeDecisionContextProjector();
-
+  private readonly projector = new CouncilKnowledgeDecisionContextProjector();
 
   invoke(
-    request:
-      CouncilKnowledgeDecisionContextRequest,
-  ):
-    CouncilKnowledgeDecisionContextResponse {
+    request: CouncilKnowledgeDecisionContextRequest,
+  ): CouncilKnowledgeDecisionContextResponse {
+    const result = queryBus.execute<CouncilKnowledgeGraphBridgeResponse>({
+      name: COUNCIL_KNOWLEDGE_QUERY,
 
-    const result =
-      queryBus.execute<
-        CouncilKnowledgeGraphBridgeResponse
-      >({
+      payload: {
+        requester: request.requester,
 
-        name:
-          COUNCIL_KNOWLEDGE_QUERY,
+        query: request.query,
 
-        payload: {
-
-          requester:
-            request.requester,
-
-          query:
-            request.query,
-
-          securityContext:
-            request.securityContext,
-
-        },
-
-      });
-
+        securityContext: request.securityContext,
+      },
+    });
 
     /*
      * ============================================================
@@ -66,20 +39,13 @@ export class CouncilKnowledgeDecisionContextInvocation {
      */
 
     return {
+      context: this.projector.project(
+        request.requester,
 
-      context:
-        this.projector.project(
+        request.query,
 
-          request.requester,
-
-          request.query,
-
-          result,
-
-        ),
-
+        result,
+      ),
     };
-
   }
-
 }

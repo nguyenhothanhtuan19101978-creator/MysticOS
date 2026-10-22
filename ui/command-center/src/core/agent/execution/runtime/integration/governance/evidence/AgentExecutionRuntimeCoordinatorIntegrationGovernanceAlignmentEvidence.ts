@@ -14,42 +14,29 @@
  * - execution logic
  */
 
-import type {
-    AgentExecutionRuntimeCoordinatorIntegrationGovernanceAlignmentContract
-} from "../AgentExecutionRuntimeCoordinatorIntegrationGovernanceAlignmentContract";
-
+import type { AgentExecutionRuntimeCoordinatorIntegrationGovernanceAlignmentContract } from "../AgentExecutionRuntimeCoordinatorIntegrationGovernanceAlignmentContract";
 
 export interface AgentExecutionRuntimeCoordinatorIntegrationGovernanceAlignmentEvidence {
+  /**
+   * Unique evidence identifier
+   */
+  readonly id: string;
 
-    /**
-     * Unique evidence identifier
-     */
-    readonly id: string;
+  /**
+   * Governance alignment reference
+   */
+  readonly alignment: AgentExecutionRuntimeCoordinatorIntegrationGovernanceAlignmentContract;
 
+  /**
+   * Governance observation state
+   */
+  readonly observation: AgentExecutionRuntimeCoordinatorIntegrationGovernanceAlignmentEvidenceState;
 
-    /**
-     * Governance alignment reference
-     */
-    readonly alignment:
-        AgentExecutionRuntimeCoordinatorIntegrationGovernanceAlignmentContract;
-
-
-    /**
-     * Governance observation state
-     */
-    readonly observation:
-        AgentExecutionRuntimeCoordinatorIntegrationGovernanceAlignmentEvidenceState;
-
-
-    /**
-     * Evidence metadata timestamp
-     */
-    readonly createdAt: string;
+  /**
+   * Evidence metadata timestamp
+   */
+  readonly createdAt: string;
 }
 
-
 export type AgentExecutionRuntimeCoordinatorIntegrationGovernanceAlignmentEvidenceState =
-    | "CREATED"
-    | "OBSERVED"
-    | "ALIGNED"
-    | "BLOCKED";
+  "CREATED" | "OBSERVED" | "ALIGNED" | "BLOCKED";

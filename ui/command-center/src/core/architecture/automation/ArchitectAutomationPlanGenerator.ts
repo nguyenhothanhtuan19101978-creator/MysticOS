@@ -4,97 +4,48 @@
  * Automation Plan Generator
  */
 
+import type { ArchitectBrainDecisionContract } from "../brain/ArchitectBrainDecisionContract";
 
-import type {
+import { createAutomationPlan } from "./ArchitectAutomationPlanContract";
 
-  ArchitectBrainDecisionContract,
-
-} from "../brain/ArchitectBrainDecisionContract";
-
-
-import {
-
-  createAutomationPlan,
-
-} from "./ArchitectAutomationPlanContract";
-
-
-import type {
-
-  ArchitectAutomationPlanContract,
-
-} from "./ArchitectAutomationPlanContract";
-
-
-
+import type { ArchitectAutomationPlanContract } from "./ArchitectAutomationPlanContract";
 
 export class ArchitectAutomationPlanGenerator {
-
-
-
   generate(
-
-    decision:
-      ArchitectBrainDecisionContract,
-
-  ):
-    ArchitectAutomationPlanContract {
-
-
-
+    decision: ArchitectBrainDecisionContract,
+  ): ArchitectAutomationPlanContract {
     const steps = [
-
       {
-
         order: 1,
 
-        description:
-          "Analyze architecture target",
-
+        description: "Analyze architecture target",
       },
 
       {
-
         order: 2,
 
-        description:
-          "Create automation boundary",
-
+        description: "Create automation boundary",
       },
 
       {
-
         order: 3,
 
-        description:
-          "Generate validation guard",
-
+        description: "Generate validation guard",
       },
 
       {
-
         order: 4,
 
-        description:
-          "Require verification before execution",
-
+        description: "Require verification before execution",
       },
-
     ];
 
-
-
     return createAutomationPlan(
-
       decision.recommendationId,
 
       decision.reason,
 
       steps,
-
     );
-
   }
-
-
 }

@@ -1,5 +1,4 @@
 export interface BrainHealth {
-
   vision: number;
 
   semantic: number;
@@ -13,5 +12,4 @@ export interface BrainHealth {
   planning: number;
 
   learning: number;
-
 }

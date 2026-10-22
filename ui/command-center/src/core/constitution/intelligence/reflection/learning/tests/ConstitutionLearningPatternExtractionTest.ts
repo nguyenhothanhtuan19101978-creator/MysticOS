@@ -1,79 +1,27 @@
-import {
-
-    ConstitutionLearningPatternExtractionEngine
-
-} from "../ConstitutionLearningPatternExtractionEngine";
-
-
+import { ConstitutionLearningPatternExtractionEngine } from "../ConstitutionLearningPatternExtractionEngine";
 
 export class ConstitutionLearningPatternExtractionTest {
+  run() {
+    const engine = new ConstitutionLearningPatternExtractionEngine();
 
+    const result = engine.extract({
+      entityId: "RUNTIME-001",
 
+      planId: "PLAN-001",
 
-    run(){
+      status: "SUCCESS",
 
+      summary: "Outcome matched expected result",
 
-        const engine =
+      confidence: 0.9,
 
-            new ConstitutionLearningPatternExtractionEngine();
+      createdAt: Date.now(),
+    });
 
+    return {
+      success: result.type === "POSITIVE",
 
-
-
-
-        const result =
-
-            engine.extract({
-
-                entityId:
-
-                    "RUNTIME-001",
-
-
-                planId:
-
-                    "PLAN-001",
-
-
-                status:
-
-                    "SUCCESS",
-
-
-                summary:
-
-                    "Outcome matched expected result",
-
-
-                confidence:
-
-                    0.9,
-
-
-                createdAt:
-
-                    Date.now()
-
-            });
-
-
-
-
-
-        return {
-
-
-            success:
-
-                result.type === "POSITIVE",
-
-
-            type:
-
-                result.type
-
-        };
-
-    }
-
+      type: result.type,
+    };
+  }
 }

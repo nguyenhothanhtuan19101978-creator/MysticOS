@@ -1,29 +1,21 @@
 import type { PlanningStrategyContract } from "../contract/PlanningStrategyContract";
 import type { PlanningEvidenceContract } from "../contract/PlanningEvidenceContract";
 
-
 export interface PlanningGovernanceContract {
+  validatePlan(
+    strategy: PlanningStrategyContract,
+    evidence: PlanningEvidenceContract,
+  ): PlanningGovernanceResult;
 
-    validatePlan(
-        strategy: PlanningStrategyContract,
-        evidence: PlanningEvidenceContract
-    ): PlanningGovernanceResult;
-
-
-    getGovernanceState():
-        "READY" |
-        "APPROVED" |
-        "REJECTED";
+  getGovernanceState(): "READY" | "APPROVED" | "REJECTED";
 }
 
-
 export interface PlanningGovernanceResult {
+  approved: boolean;
 
-    approved: boolean;
+  confidence: number;
 
-    confidence: number;
+  reason: string;
 
-    reason: string;
-
-    timestamp: number;
+  timestamp: number;
 }

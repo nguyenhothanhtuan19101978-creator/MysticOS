@@ -4,77 +4,30 @@
  * Spatial Founder Experience Gateway Provider
  */
 
-
-import type {
-SpatialFounderExperienceGatewayContract
-}
-from "./SpatialFounderExperienceGatewayContract";
-
-
+import type { SpatialFounderExperienceGatewayContract } from "./SpatialFounderExperienceGatewayContract";
 
 export interface FounderExperienceGatewayRequest {
+  intent: "observe" | "focus" | "inspect";
 
-
-    intent:
-        "observe"
-        | "focus"
-        | "inspect";
-
-
-
-    entityId:
-        string;
-
+  entityId: string;
 }
 
-
-
-
 export class SpatialFounderExperienceGatewayProvider {
+  private readonly request: FounderExperienceGatewayRequest;
 
+  constructor(request: FounderExperienceGatewayRequest) {
+    this.request = request;
+  }
 
-    private readonly request:
-        FounderExperienceGatewayRequest;
+  provide(): SpatialFounderExperienceGatewayContract {
+    return {
+      gatewayId: "founder-spatial-experience-gateway",
 
+      founderIntent: this.request.intent,
 
+      entityId: this.request.entityId,
 
-    constructor(
-        request:
-            FounderExperienceGatewayRequest
-    ){
-
-        this.request =
-            request;
-
-    }
-
-
-
-
-    provide():
-        SpatialFounderExperienceGatewayContract {
-
-
-        return {
-
-
-            gatewayId:
-                "founder-spatial-experience-gateway",
-
-
-            founderIntent:
-                this.request.intent,
-
-
-            entityId:
-                this.request.entityId,
-
-
-            experienceState:
-                "synchronized"
-
-        };
-
-    }
-
+      experienceState: "synchronized",
+    };
+  }
 }

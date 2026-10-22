@@ -1,153 +1,74 @@
-import {
-    runtimeLearningMemory
-} from "../../../../runtime/RuntimeLearningMemory";
+import { runtimeLearningMemory } from "../../../../runtime/RuntimeLearningMemory";
 
 export type EvolutionSignalType =
-    | "IMPROVEMENT"
-    | "FAILURE"
-    | "ADAPTATION"
-    | "DISCOVERY"
-    | "OPTIMIZATION";
-
-
+  "IMPROVEMENT" | "FAILURE" | "ADAPTATION" | "DISCOVERY" | "OPTIMIZATION";
 
 export interface EvolutionSignal {
+  type: EvolutionSignalType;
 
-    type: EvolutionSignalType;
+  source: string;
 
-    source:string;
+  message: string;
 
-    message:string;
+  impact: number;
 
-    impact:number;
-
-    timestamp:number;
-
+  timestamp: number;
 }
-
-
 
 export class EvolutionSignalCollector {
+  collect(): EvolutionSignal[] {
+    const memories = runtimeLearningMemory.all();
 
+    return memories.map((memory) => ({
+      type: this.mapType(memory.type),
 
-    collect():EvolutionSignal[] {
+      source: "RuntimeLearningMemory",
 
+      message: memory.message,
 
-        const memories =
-            runtimeLearningMemory.all();
+      impact: this.calculateImpact(memory.type),
 
+      timestamp: memory.timestamp,
+    }));
+  }
 
+  private mapType(type: string): EvolutionSignalType {
+    switch (type) {
+      case "FAILURE":
+        return "FAILURE";
 
-        return memories.map(
-            memory => ({
+      case "RECOVERY":
+        return "ADAPTATION";
 
-                type:
-                    this.mapType(
-                        memory.type
-                    ),
+      case "PERFORMANCE":
+        return "OPTIMIZATION";
 
-                source:
-                    "RuntimeLearningMemory",
+      case "BEHAVIOR":
+        return "DISCOVERY";
 
-
-                message:
-                    memory.message,
-
-
-                impact:
-                    this.calculateImpact(
-                        memory.type
-                    ),
-
-
-                timestamp:
-                    memory.timestamp
-
-            })
-        );
-
-
+      default:
+        return "IMPROVEMENT";
     }
+  }
 
+  private calculateImpact(type: string): number {
+    switch (type) {
+      case "FAILURE":
+        return 40;
 
+      case "RECOVERY":
+        return 70;
 
-    private mapType(
-        type:string
-    ):EvolutionSignalType {
+      case "PERFORMANCE":
+        return 80;
 
+      case "BEHAVIOR":
+        return 60;
 
-        switch(type){
-
-
-            case "FAILURE":
-
-                return "FAILURE";
-
-
-            case "RECOVERY":
-
-                return "ADAPTATION";
-
-
-            case "PERFORMANCE":
-
-                return "OPTIMIZATION";
-
-
-            case "BEHAVIOR":
-
-                return "DISCOVERY";
-
-
-            default:
-
-                return "IMPROVEMENT";
-
-        }
-
+      default:
+        return 50;
     }
-
-
-
-
-    private calculateImpact(
-        type:string
-    ):number {
-
-
-        switch(type){
-
-            case "FAILURE":
-
-                return 40;
-
-
-            case "RECOVERY":
-
-                return 70;
-
-
-            case "PERFORMANCE":
-
-                return 80;
-
-
-            case "BEHAVIOR":
-
-                return 60;
-
-
-            default:
-
-                return 50;
-
-        }
-
-    }
-
-
+  }
 }
 
-
-export const evolutionSignalCollector =
-    new EvolutionSignalCollector();
+export const evolutionSignalCollector = new EvolutionSignalCollector();

@@ -1,21 +1,6 @@
-import type {
+import type { ConstitutionQueryService } from "./ConstitutionQueryService";
 
-    ConstitutionQueryService
-
-} from "./ConstitutionQueryService";
-
-
-import type {
-
-    ConstitutionObservationSnapshot
-
-} from "./ConstitutionObservationSnapshot";
-
-
-
-
-
-
+import type { ConstitutionObservationSnapshot } from "./ConstitutionObservationSnapshot";
 
 /**
  * MysticOS Constitution Observation Bridge
@@ -25,79 +10,23 @@ import type {
  * No mutation authority.
  */
 export class ConstitutionObservationBridge {
+  private readonly query: ConstitutionQueryService;
 
+  constructor(query: ConstitutionQueryService) {
+    this.query = query;
+  }
 
+  observe(): ConstitutionObservationSnapshot {
+    const snapshot = this.query.getSnapshot();
 
-    private readonly query:
-        ConstitutionQueryService;
+    return {
+      active: snapshot.active,
 
+      ruleCount: snapshot.ruleCount,
 
+      auditCount: snapshot.auditCount,
 
-    constructor(
-
-        query:
-            ConstitutionQueryService
-
-    ){
-
-
-        this.query =
-            query;
-
-
-    }
-
-
-
-
-
-
-
-    observe():
-
-    ConstitutionObservationSnapshot {
-
-
-
-        const snapshot =
-
-            this.query
-                .getSnapshot();
-
-
-
-
-        return {
-
-
-            active:
-
-                snapshot.active,
-
-
-
-            ruleCount:
-
-                snapshot.ruleCount,
-
-
-
-            auditCount:
-
-                snapshot.auditCount,
-
-
-
-            capturedAt:
-
-                Date.now()
-
-
-        };
-
-
-    }
-
-
-
+      capturedAt: Date.now(),
+    };
+  }
 }

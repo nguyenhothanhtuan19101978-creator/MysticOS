@@ -15,71 +15,47 @@
  * - mutation logic
  */
 
-
 export type AgentExecutionAuthorityReviewState =
-    | "PENDING"
-    | "REVIEWED"
-    | "REQUIRES_HUMAN_REVIEW"
-    | "BLOCKED"
-    | "UNKNOWN";
-
-
+  "PENDING" | "REVIEWED" | "REQUIRES_HUMAN_REVIEW" | "BLOCKED" | "UNKNOWN";
 
 export interface AgentExecutionAuthorityReviewContract {
+  /**
+   * Authority review identifier
+   */
+  readonly id: string;
 
+  /**
+   * Review state
+   */
+  readonly state: AgentExecutionAuthorityReviewState;
 
-    /**
-     * Authority review identifier
-     */
-    readonly id: string;
+  /**
+   * Governance decision reference
+   */
+  readonly governanceDecisionReference: string;
 
+  /**
+   * Authorization boundary reference
+   */
+  readonly authorizationBoundaryReference: string;
 
+  /**
+   * Readiness intelligence reference
+   */
+  readonly readinessIntelligenceReference: string;
 
-    /**
-     * Review state
-     */
-    readonly state: AgentExecutionAuthorityReviewState;
+  /**
+   * Constitution reference
+   */
+  readonly constitutionReference: string;
 
+  /**
+   * Review creation timestamp
+   */
+  readonly createdAt: string;
 
-
-    /**
-     * Governance decision reference
-     */
-    readonly governanceDecisionReference: string;
-
-
-
-    /**
-     * Authorization boundary reference
-     */
-    readonly authorizationBoundaryReference: string;
-
-
-
-    /**
-     * Readiness intelligence reference
-     */
-    readonly readinessIntelligenceReference: string;
-
-
-
-    /**
-     * Constitution reference
-     */
-    readonly constitutionReference: string;
-
-
-
-    /**
-     * Review creation timestamp
-     */
-    readonly createdAt: string;
-
-
-
-    /**
-     * Contract version
-     */
-    readonly version: string;
-
+  /**
+   * Contract version
+   */
+  readonly version: string;
 }

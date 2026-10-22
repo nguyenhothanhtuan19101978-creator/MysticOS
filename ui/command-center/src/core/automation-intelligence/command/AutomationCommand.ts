@@ -1,18 +1,9 @@
 export interface AutomationCommand {
+  id: string;
 
+  name: string;
 
-    id:string;
+  intent: string;
 
-
-    name:string;
-
-
-    intent:string;
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

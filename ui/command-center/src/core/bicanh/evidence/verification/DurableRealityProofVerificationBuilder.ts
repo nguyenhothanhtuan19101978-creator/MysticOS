@@ -3,9 +3,7 @@ import type {
   DurableRealityProofVerificationBuilder,
 } from "./DurableRealityProofVerificationContract.js";
 
-export class DefaultDurableRealityProofVerificationBuilder
-  implements DurableRealityProofVerificationBuilder
-{
+export class DefaultDurableRealityProofVerificationBuilder implements DurableRealityProofVerificationBuilder {
   build(
     result: {
       readonly verified: boolean;

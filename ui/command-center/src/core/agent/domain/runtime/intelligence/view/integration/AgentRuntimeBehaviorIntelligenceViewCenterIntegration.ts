@@ -1,14 +1,9 @@
-import type {
-    AgentRuntimeBehaviorIntelligenceViewModel
-} from "../AgentRuntimeBehaviorIntelligenceViewModel";
-
+import type { AgentRuntimeBehaviorIntelligenceViewModel } from "../AgentRuntimeBehaviorIntelligenceViewModel";
 
 export class AgentRuntimeBehaviorIntelligenceViewCenterIntegration {
-
-    render(
-        viewModel: AgentRuntimeBehaviorIntelligenceViewModel
-    ): AgentRuntimeBehaviorIntelligenceViewModel {
-
-        return viewModel;
-    }
+  render(
+    viewModel: AgentRuntimeBehaviorIntelligenceViewModel,
+  ): AgentRuntimeBehaviorIntelligenceViewModel {
+    return viewModel;
+  }
 }

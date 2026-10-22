@@ -3,22 +3,12 @@ import type {
   CouncilBicanhAutonomousEvidenceWorkResponse,
 } from "./CouncilBicanhAutonomousEvidenceWorkContract";
 
-import type {
-  CouncilBicanhAutonomousEvidenceWorkLifecycle,
-} from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
+import type { CouncilBicanhAutonomousEvidenceWorkLifecycle } from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
 
-
-export interface CouncilBicanhAutonomousEvidenceWorkRuntimeRequest
-  extends CouncilBicanhAutonomousEvidenceWorkRequest {
-}
-
+export interface CouncilBicanhAutonomousEvidenceWorkRuntimeRequest extends CouncilBicanhAutonomousEvidenceWorkRequest {}
 
 export interface CouncilBicanhAutonomousEvidenceWorkRuntimeResponse {
+  readonly work: CouncilBicanhAutonomousEvidenceWorkResponse;
 
-  readonly work:
-    CouncilBicanhAutonomousEvidenceWorkResponse;
-
-  readonly lifecycle:
-    CouncilBicanhAutonomousEvidenceWorkLifecycle;
-
+  readonly lifecycle: CouncilBicanhAutonomousEvidenceWorkLifecycle;
 }

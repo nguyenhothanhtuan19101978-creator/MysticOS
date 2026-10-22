@@ -1,33 +1,19 @@
-import type { AgentDomainRuntimeCoordinationEngine }
-    from "./AgentDomainRuntimeCoordinationEngine";
+import type { AgentDomainRuntimeCoordinationEngine } from "./AgentDomainRuntimeCoordinationEngine";
 
-import type { AgentDomainRuntimeCoordinationRequest }
-    from "./AgentDomainRuntimeCoordinationRequest";
+import type { AgentDomainRuntimeCoordinationRequest } from "./AgentDomainRuntimeCoordinationRequest";
 
-import type { AgentDomainRuntimeCoordinationResult }
-    from "./AgentDomainRuntimeCoordinationResult";
+import type { AgentDomainRuntimeCoordinationResult } from "./AgentDomainRuntimeCoordinationResult";
 
 export class AgentDomainRuntimeCoordinationRuntimeFacade {
+  private readonly engine: AgentDomainRuntimeCoordinationEngine;
 
-    private readonly engine:
-        AgentDomainRuntimeCoordinationEngine;
+  constructor(engine: AgentDomainRuntimeCoordinationEngine) {
+    this.engine = engine;
+  }
 
-    constructor(
-        engine: AgentDomainRuntimeCoordinationEngine,
-    ) {
-
-        this.engine = engine;
-
-    }
-
-    public coordinate(
-        request: AgentDomainRuntimeCoordinationRequest,
-    ): AgentDomainRuntimeCoordinationResult {
-
-        return this.engine.coordinate(
-            request,
-        );
-
-    }
-
+  public coordinate(
+    request: AgentDomainRuntimeCoordinationRequest,
+  ): AgentDomainRuntimeCoordinationResult {
+    return this.engine.coordinate(request);
+  }
 }

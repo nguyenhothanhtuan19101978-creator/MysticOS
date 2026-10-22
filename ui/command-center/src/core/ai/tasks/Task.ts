@@ -1,31 +1,17 @@
-import type {
- TaskStatus
-} from "./TaskStatus";
-
-
+import type { TaskStatus } from "./TaskStatus";
 
 export interface Task {
+  id: string;
 
+  title: string;
 
- id:string;
+  description: string;
 
+  assignedAgent?: string;
 
- title:string;
+  priority: number;
 
+  status: TaskStatus;
 
- description:string;
-
-
- assignedAgent?:string;
-
-
- priority:number;
-
-
- status:TaskStatus;
-
-
- createdAt:number;
-
-
+  createdAt: number;
 }

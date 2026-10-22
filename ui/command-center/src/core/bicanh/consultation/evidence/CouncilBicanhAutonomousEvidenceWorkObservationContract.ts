@@ -1,32 +1,19 @@
-﻿import type {
-  CouncilBicanhAutonomousEvidenceWorkLifecycle,
-} from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
-
+﻿import type { CouncilBicanhAutonomousEvidenceWorkLifecycle } from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
 
 export interface CouncilBicanhAutonomousEvidenceWorkObservation {
+  readonly workId: string;
 
-  readonly workId:
-    string;
+  readonly objective: string;
 
-  readonly objective:
-    string;
+  readonly status: CouncilBicanhAutonomousEvidenceWorkLifecycle["status"];
 
-  readonly status:
-    CouncilBicanhAutonomousEvidenceWorkLifecycle["status"];
+  readonly createdAt: string;
 
-  readonly createdAt:
-    string;
+  readonly startedAt?: string;
 
-  readonly startedAt?:
-    string;
+  readonly completedAt?: string;
 
-  readonly completedAt?:
-    string;
+  readonly failureReason?: string;
 
-  readonly failureReason?:
-    string;
-
-  readonly observedAt:
-    string;
-
+  readonly observedAt: string;
 }

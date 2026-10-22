@@ -1,125 +1,71 @@
+import { describe, expect, it } from "vitest";
 
-import {
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { queryBus } from "../../../../communication";
 
-import {
-  queryBus,
-} from "../../../../communication";
+import { bootCommunication } from "../../../../kernel/boot/bootCommunication";
 
-import {
-  bootCommunication,
-} from "../../../../kernel/boot/bootCommunication";
+import { createSecurityContext } from "../../../../security/context/SecurityContext";
 
-import {
-  createSecurityContext,
-} from "../../../../security/context/SecurityContext";
+import { COUNCIL_EVIDENCE_REQUEST_QUERY } from "../../channel/CouncilConsultationChannelContract";
 
-import {
-  COUNCIL_EVIDENCE_REQUEST_QUERY,
-} from "../../channel/CouncilConsultationChannelContract";
-
-import type {
-  CouncilEvidenceRequestChannelResponse,
-} from "../../channel/CouncilConsultationChannelContract";
+import type { CouncilEvidenceRequestChannelResponse } from "../../channel/CouncilConsultationChannelContract";
 
 import { NodeCouncilBicanhEvidenceFileProvider } from "../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
-describe(
-  "MCK-BI-CANH-CONSULTATION-015 � Council Evidence Request / Response Channel",
-  () => {
+describe("MCK-BI-CANH-CONSULTATION-015 � Council Evidence Request / Response Channel", () => {
+  it("Council requests evidence from B� C?nh and receives an Evidence Response", async () => {
+    await bootCommunication(new NodeCouncilBicanhEvidenceFileProvider());
 
-    it(
-      "Council requests evidence from B� C?nh and receives an Evidence Response",
-      async () => {
+    /*
+     * --------------------------------------------------------
+     * TEST SECURITY CONTEXT
+     *
+     * Council must cross the real Security Enforcement
+     * boundary before requesting evidence from B� C?nh.
+     *
+     * The production security chain must NOT be bypassed.
+     * --------------------------------------------------------
+     */
 
-        await bootCommunication(
-  new NodeCouncilBicanhEvidenceFileProvider(),
-);
+    const securityContext = createSecurityContext({
+      id: "council",
 
+      type: "COUNCIL",
 
-        /*
-         * --------------------------------------------------------
-         * TEST SECURITY CONTEXT
-         *
-         * Council must cross the real Security Enforcement
-         * boundary before requesting evidence from B� C?nh.
-         *
-         * The production security chain must NOT be bypassed.
-         * --------------------------------------------------------
-         */
+      name: "Council",
 
-        const securityContext =
-          createSecurityContext({
+      source: "test",
 
-            id:
-              "council",
+      verified: true,
 
-            type:
-              "COUNCIL",
+      createdAt: Date.now(),
+    });
 
-            name:
-              "Council",
+    securityContext.authentication.status = "AUTHENTICATED";
 
-            source:
-              "test",
+    securityContext.authentication.provider = "TEST";
 
-            verified:
-              true,
+    securityContext.authentication.authenticatedAt = Date.now();
 
-            createdAt:
-              Date.now(),
+    securityContext.session.status = "ACTIVE";
 
-          });
+    securityContext.session.sessionId = "council-session-test";
 
+    securityContext.session.createdAt = Date.now();
 
-        securityContext.authentication.status =
-          "AUTHENTICATED";
+    securityContext.session.lastActiveAt = Date.now();
 
+    securityContext.authorization.capabilities = ["EVIDENCE_READ"];
 
-        securityContext.authentication.provider =
-          "TEST";
+    securityContext.status = "VALID";
 
+    /*
+     * --------------------------------------------------------
+     * TEST UI SURFACE
+     * --------------------------------------------------------
+     */
 
-        securityContext.authentication.authenticatedAt =
-          Date.now();
-
-
-        securityContext.session.status =
-          "ACTIVE";
-
-
-        securityContext.session.sessionId =
-          "council-session-test";
-
-
-        securityContext.session.createdAt =
-          Date.now();
-
-
-        securityContext.session.lastActiveAt =
-          Date.now();
-
-
-        securityContext.authorization.capabilities =
-          [
-            "EVIDENCE_READ",
-          ];
-
-
-        securityContext.status =
-          "VALID";
-
-
-        /*
-         * --------------------------------------------------------
-         * TEST UI SURFACE
-         * --------------------------------------------------------
-         */
-
-        document.body.innerHTML = `
+    document.body.innerHTML = `
           <main>
             <h1>MysticOS</h1>
             <p>Council Evidence Request / Response</p>
@@ -127,274 +73,152 @@ describe(
           </main>
         `;
 
+    /*
+     * --------------------------------------------------------
+     * COUNCIL ? B� C?NH
+     *
+     * Council requests evidence through the official
+     * Council ? B� C?nh Consultation Channel.
+     *
+     * Council does NOT directly retrieve:
+     *
+     *   GET_CONTENT
+     *   GET_RUNTIME
+     *   GET_FILE_EVIDENCE
+     *
+     * B� C?nh remains the evidence substrate.
+     * --------------------------------------------------------
+     */
 
-        /*
-         * --------------------------------------------------------
-         * COUNCIL ? B� C?NH
-         *
-         * Council requests evidence through the official
-         * Council ? B� C?nh Consultation Channel.
-         *
-         * Council does NOT directly retrieve:
-         *
-         *   GET_CONTENT
-         *   GET_RUNTIME
-         *   GET_FILE_EVIDENCE
-         *
-         * B� C?nh remains the evidence substrate.
-         * --------------------------------------------------------
-         */
+    const response =
+      await queryBus.executeAsync<CouncilEvidenceRequestChannelResponse>({
+        name: COUNCIL_EVIDENCE_REQUEST_QUERY,
 
-        const response =
-          await queryBus.executeAsync<CouncilEvidenceRequestChannelResponse>({
-            name:
-              COUNCIL_EVIDENCE_REQUEST_QUERY,
+        payload: {
+          requester: "COUNCIL",
 
-           payload: {
-  requester:
-    "COUNCIL",
+          workId: "COUNCIL-EVIDENCE-REQUEST-015",
 
-  workId:
-    "COUNCIL-EVIDENCE-REQUEST-015",
+          objective: "Verify the current production reality evidence.",
 
-  objective:
-    "Verify the current production reality evidence.",
+          question:
+            "What evidence is currently available from the production reality source?",
 
-  question:
-    "What evidence is currently available from the production reality source?",
+          checkpoint: "MCK-BI-CANH-CONSULTATION-015",
 
-  checkpoint:
-    "MCK-BI-CANH-CONSULTATION-015",
-
-  resource:
-    "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+          resource:
+            "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
 
           securityContext: securityContext,
-          },
-        });
+        },
+      });
 
-        /*
-         * --------------------------------------------------------
-         * RESPONSE EXISTS
-         * --------------------------------------------------------
-         */
+    /*
+     * --------------------------------------------------------
+     * RESPONSE EXISTS
+     * --------------------------------------------------------
+     */
 
-        expect(
-          response,
-        )
-          .toBeDefined();
+    expect(response).toBeDefined();
 
+    expect(response).not.toBeNull();
 
-        expect(
-          response,
-        )
-          .not
-          .toBeNull();
+    /*
+     * --------------------------------------------------------
+     * RESPONSE CONTRACT
+     * --------------------------------------------------------
+     */
 
+    expect(response?.kind).toBe("COUNCIL_EVIDENCE_RESPONSE");
 
-        /*
-         * --------------------------------------------------------
-         * RESPONSE CONTRACT
-         * --------------------------------------------------------
-         */
+    expect(response?.request.requester).toBe("COUNCIL");
 
-        expect(
-          response?.kind,
-        )
-          .toBe(
-            "COUNCIL_EVIDENCE_RESPONSE",
-          );
+    expect(response?.request.checkpoint).toBe("MCK-BI-CANH-CONSULTATION-015");
 
+    /*
+     * --------------------------------------------------------
+     * SECURITY
+     * --------------------------------------------------------
+     *
+     * The request must pass the real security boundary.
+     * --------------------------------------------------------
+     */
 
-        expect(
-          response?.request.requester,
-        )
-          .toBe(
-            "COUNCIL",
-          );
+    expect(response?.security).toBeDefined();
 
+    expect(response?.security.allowed).toBe(true);
 
-        expect(
-          response?.request.checkpoint,
-        )
-          .toBe(
-            "MCK-BI-CANH-CONSULTATION-015",
-          );
+    /*
+     * --------------------------------------------------------
+     * EVIDENCE RESPONSE
+     * --------------------------------------------------------
+     */
 
+    expect(response?.accepted).toBe(true);
 
-        /*
-         * --------------------------------------------------------
-         * SECURITY
-         * --------------------------------------------------------
-         *
-         * The request must pass the real security boundary.
-         * --------------------------------------------------------
-         */
+    expect(response?.available).toBe(true);
 
-        expect(
-          response?.security,
-        )
-          .toBeDefined();
+    /*
+     * --------------------------------------------------------
+     * B� C?NH ? COUNCIL
+     *
+     * The evidence bundle must actually cross the
+     * Request / Response boundary.
+     * --------------------------------------------------------
+     */
 
+    expect(response?.bundle).not.toBeNull();
 
-        expect(
-          response?.security.allowed,
-        )
-          .toBe(
-            true,
-          );
+    expect(response?.bundle?.kind).toBe("COUNCIL_BICANH_EVIDENCE_BUNDLE");
 
+    /*
+     * --------------------------------------------------------
+     * EVIDENCE SOURCES
+     * --------------------------------------------------------
+     */
 
-        /*
-         * --------------------------------------------------------
-         * EVIDENCE RESPONSE
-         * --------------------------------------------------------
-         */
+    expect(response?.bundle?.content).toBeDefined();
 
-        expect(
-          response?.accepted,
-        )
-          .toBe(
-            true,
-          );
+    expect(response?.bundle?.runtime).toBeDefined();
 
+    expect(response?.bundle?.fileEvidence).toBeDefined();
 
-        expect(
-          response?.available,
-        )
-          .toBe(
-            true,
-          );
+    /*
+     * --------------------------------------------------------
+     * MANIFEST
+     * --------------------------------------------------------
+     */
 
+    expect(response?.bundle?.manifest).toBeDefined();
 
-        /*
-         * --------------------------------------------------------
-         * B� C?NH ? COUNCIL
-         *
-         * The evidence bundle must actually cross the
-         * Request / Response boundary.
-         * --------------------------------------------------------
-         */
+    expect(response?.bundle?.manifest.complete).toBe(true);
 
-        expect(
-          response?.bundle,
-        )
-          .not
-          .toBeNull();
+    expect(response?.bundle?.manifest.sources).toEqual([
+      "BICANH_CONTENT",
+      "BICANH_RUNTIME",
+      "BICANH_FILE_EVIDENCE",
+    ]);
 
+    expect(response?.bundle?.manifest.capabilities).toEqual([
+      "GET_CONTENT",
+      "GET_RUNTIME",
+      "GET_FILE_EVIDENCE",
+    ]);
 
-        expect(
-          response?.bundle?.kind,
-        )
-          .toBe(
-            "COUNCIL_BICANH_EVIDENCE_BUNDLE",
-          );
+    /*
+     * --------------------------------------------------------
+     * FILE EVIDENCE MUST BE REAL
+     * --------------------------------------------------------
+     */
 
+    expect(response?.bundle?.fileEvidence.available).toBe(true);
 
-        /*
-         * --------------------------------------------------------
-         * EVIDENCE SOURCES
-         * --------------------------------------------------------
-         */
+    expect(response?.bundle?.fileEvidence.evidence).not.toBeNull();
 
-        expect(
-          response?.bundle?.content,
-        )
-          .toBeDefined();
+    expect(response?.bundle?.fileEvidence.evidence?.kind).toBe("FILE_CONTENT");
 
-
-        expect(
-          response?.bundle?.runtime,
-        )
-          .toBeDefined();
-
-
-        expect(
-          response?.bundle?.fileEvidence,
-        )
-          .toBeDefined();
-
-
-        /*
-         * --------------------------------------------------------
-         * MANIFEST
-         * --------------------------------------------------------
-         */
-
-        expect(
-          response?.bundle?.manifest,
-        )
-          .toBeDefined();
-
-
-        expect(
-          response?.bundle?.manifest.complete,
-        )
-          .toBe(
-            true,
-          );
-
-
-        expect(
-          response?.bundle?.manifest.sources,
-        )
-          .toEqual([
-            "BICANH_CONTENT",
-            "BICANH_RUNTIME",
-            "BICANH_FILE_EVIDENCE",
-          ]);
-
-
-        expect(
-          response?.bundle?.manifest.capabilities,
-        )
-          .toEqual([
-            "GET_CONTENT",
-            "GET_RUNTIME",
-            "GET_FILE_EVIDENCE",
-          ]);
-
-
-        /*
-         * --------------------------------------------------------
-         * FILE EVIDENCE MUST BE REAL
-         * --------------------------------------------------------
-         */
-
-        expect(
-          response?.bundle?.fileEvidence.available,
-        )
-          .toBe(
-            true,
-          );
-
-
-        expect(
-          response?.bundle?.fileEvidence.evidence,
-        )
-          .not
-          .toBeNull();
-
-
-        expect(
-          response?.bundle?.fileEvidence.evidence?.kind,
-        )
-          .toBe(
-            "FILE_CONTENT",
-          );
-
-
-        expect(
-          response?.bundle?.fileEvidence.evidence?.content,
-        )
-          .toContain(
-            "COUNCIL_EVIDENCE_SENTINEL_001",
-          );
-
-      },
+    expect(response?.bundle?.fileEvidence.evidence?.content).toContain(
+      "COUNCIL_EVIDENCE_SENTINEL_001",
     );
-
-  },
-);
-
-
+  });
+});

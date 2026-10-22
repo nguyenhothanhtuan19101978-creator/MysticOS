@@ -1,7 +1,5 @@
 export interface AgentDomainRuntimeObservationResult {
+  readonly accepted: boolean;
 
-    readonly accepted: boolean;
-
-    readonly timestamp: string;
-
+  readonly timestamp: string;
 }

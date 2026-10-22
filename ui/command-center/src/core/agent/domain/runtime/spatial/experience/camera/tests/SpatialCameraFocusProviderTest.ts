@@ -4,89 +4,32 @@
  * Spatial Camera Focus Provider Test
  */
 
+import { SpatialCameraFocusProvider } from "../SpatialCameraFocusProvider";
 
-import {
-    SpatialCameraFocusProvider
-}
-from "../SpatialCameraFocusProvider";
+const provider = new SpatialCameraFocusProvider({
+  cameraId: "founder-spatial-camera",
 
+  entityId: "constitution-core-node",
 
-
-const provider =
-new SpatialCameraFocusProvider({
-
-    cameraId:
-        "founder-spatial-camera",
-
-
-    entityId:
-        "constitution-core-node",
-
-
-    mode:
-        "inspect"
-
+  mode: "inspect",
 });
 
+const focus = provider.provide();
 
-
-const focus =
-provider.provide();
-
-
-
-if(
-focus.cameraId !==
-"founder-spatial-camera"
-){
-
-throw new Error(
-"Camera identity failed"
-);
-
+if (focus.cameraId !== "founder-spatial-camera") {
+  throw new Error("Camera identity failed");
 }
 
-
-
-if(
-focus.targetEntityId !==
-"constitution-core-node"
-){
-
-throw new Error(
-"Camera target failed"
-);
-
+if (focus.targetEntityId !== "constitution-core-node") {
+  throw new Error("Camera target failed");
 }
 
-
-
-if(
-focus.focusMode !==
-"inspect"
-){
-
-throw new Error(
-"Camera mode failed"
-);
-
+if (focus.focusMode !== "inspect") {
+  throw new Error("Camera mode failed");
 }
 
-
-
-if(
-focus.active !== true
-){
-
-throw new Error(
-"Camera activation failed"
-);
-
+if (focus.active !== true) {
+  throw new Error("Camera activation failed");
 }
 
-
-
-console.log(
-"SpatialCameraFocusProviderTest PASS",
-focus
-);
+console.log("SpatialCameraFocusProviderTest PASS", focus);

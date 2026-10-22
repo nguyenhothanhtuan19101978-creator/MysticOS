@@ -4,70 +4,35 @@
  * Founder Command Center Intelligence Gateway Integration Test
  */
 
-
-import {
-    FounderCommandCenterIntelligenceGateway
-}
-from "../FounderCommandCenterIntelligenceGateway";
-
+import { FounderCommandCenterIntelligenceGateway } from "../FounderCommandCenterIntelligenceGateway";
 
 const panel = {
+  getPanelState() {
+    return {
+      title: "Founder Intelligence Panel",
 
-    getPanelState() {
+      health: "healthy",
 
-        return {
+      confidence: 0.95,
 
-            title:
-                "Founder Intelligence Panel",
+      observation: "Runtime intelligence available.",
 
-            health:
-                "healthy",
+      evidenceCount: 1,
 
-            confidence:
-                0.95,
-
-            observation:
-                "Runtime intelligence available.",
-
-            evidenceCount:
-                1,
-
-            governanceState:
-                "observing"
-
-        };
-
-    }
-
+      governanceState: "observing",
+    };
+  },
 };
 
+const gateway = new FounderCommandCenterIntelligenceGateway(panel);
 
+const state = gateway.getIntelligencePanelState();
 
-const gateway =
-    new FounderCommandCenterIntelligenceGateway(
-        panel
-    );
-
-
-
-const state =
-    gateway.getIntelligencePanelState();
-
-
-
-if (
-    state.title !==
-    "Founder Intelligence Panel"
-) {
-
-    throw new Error(
-        "Founder intelligence panel integration failed"
-    );
-
+if (state.title !== "Founder Intelligence Panel") {
+  throw new Error("Founder intelligence panel integration failed");
 }
 
-
 console.log(
-    "FounderCommandCenterIntelligenceGatewayIntegrationTest PASS",
-    state
+  "FounderCommandCenterIntelligenceGatewayIntegrationTest PASS",
+  state,
 );

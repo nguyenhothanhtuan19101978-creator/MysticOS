@@ -1,24 +1,11 @@
-﻿import {
-  describe,
-  expect,
-  it,
-} from "vitest";
+﻿import { describe, expect, it } from "vitest";
 
-import {
-  CouncilKnowledgeDecisionContextProjector,
-} from "../CouncilKnowledgeDecisionContextProjector";
+import { CouncilKnowledgeDecisionContextProjector } from "../CouncilKnowledgeDecisionContextProjector";
 
-import type {
-  CouncilKnowledgeGraphBridgeResponse,
-} from "../../bridge/CouncilKnowledgeGraphBridgeContract";
-import type {
-  SecurityEnforcementResult,
-} from "../../../../security/enforcement/SecurityEnforcementTypes";
+import type { CouncilKnowledgeGraphBridgeResponse } from "../../bridge/CouncilKnowledgeGraphBridgeContract";
+import type { SecurityEnforcementResult } from "../../../../security/enforcement/SecurityEnforcementTypes";
 
-
-function createAllowedKnowledgeSecurity():
-  SecurityEnforcementResult {
-
+function createAllowedKnowledgeSecurity(): SecurityEnforcementResult {
   return {
     allowed: true,
     reason: "Knowledge read permitted",
@@ -31,10 +18,7 @@ function createAllowedKnowledgeSecurity():
   };
 }
 
-
-function createDeniedKnowledgeSecurity():
-  SecurityEnforcementResult {
-
+function createDeniedKnowledgeSecurity(): SecurityEnforcementResult {
   return {
     allowed: false,
     reason: "KNOWLEDGE_READ capability denied",
@@ -47,285 +31,147 @@ function createDeniedKnowledgeSecurity():
   };
 }
 
+describe("MCK-BI-CANH-CONSULTATION-016.4 — Knowledge Graph → Decision Context", () => {
+  it("projects governed graph data into Council decision context", () => {
+    const projector = new CouncilKnowledgeDecisionContextProjector();
 
-describe(
-  "MCK-BI-CANH-CONSULTATION-016.4 — Knowledge Graph → Decision Context",
-  () => {
+    const queriedAt = "2026-09-01T13:00:00.000Z";
 
-    it(
-      "projects governed graph data into Council decision context",
-      () => {
+    const result: CouncilKnowledgeGraphBridgeResponse = {
+      found: true,
 
-        const projector =
-          new CouncilKnowledgeDecisionContextProjector();
+      nodes: [
+        {
+          id: "member:member-0164",
 
-        const queriedAt =
-          "2026-09-01T13:00:00.000Z";
+          kind: "member",
 
-        const result:
-          CouncilKnowledgeGraphBridgeResponse = {
+          label: "member-0164",
+        },
 
-          found:
-            true,
+        {
+          id: "question:decision-0164",
 
-          nodes: [
+          kind: "question",
 
-            {
-              id:
-                "member:member-0164",
+          label: "What is the dashboard state?",
+        },
 
-              kind:
-                "member",
+        {
+          id: "decision:decision-0164",
 
-              label:
-                "member-0164",
-            },
+          kind: "decision",
 
-            {
-              id:
-                "question:decision-0164",
+          label: "Dashboard is online.",
+        },
 
-              kind:
-                "question",
+        {
+          id: "evidence:decision-0164:dashboard",
 
-              label:
-                "What is the dashboard state?",
-            },
+          kind: "evidence",
 
-            {
-              id:
-                "decision:decision-0164",
+          label: "dashboard-evidence",
+        },
+      ],
 
-              kind:
-                "decision",
+      relations: [
+        {
+          from: "member:member-0164",
 
-              label:
-                "Dashboard is online.",
-            },
+          to: "question:decision-0164",
 
-            {
-              id:
-                "evidence:decision-0164:dashboard",
+          kind: "ASKED",
+        },
 
-              kind:
-                "evidence",
+        {
+          from: "question:decision-0164",
 
-              label:
-                "dashboard-evidence",
-            },
+          to: "decision:decision-0164",
 
-          ],
+          kind: "ANSWERED_BY",
+        },
 
-          relations: [
+        {
+          from: "decision:decision-0164",
 
-            {
-              from:
-                "member:member-0164",
+          to: "evidence:decision-0164:dashboard",
 
-              to:
-                "question:decision-0164",
+          kind: "SUPPORTED_BY",
+        },
+      ],
 
-              kind:
-                "ASKED",
-            },
+      queriedAt,
 
-            {
-              from:
-                "question:decision-0164",
+      security: createAllowedKnowledgeSecurity(),
+    };
 
-              to:
-                "decision:decision-0164",
+    const context = projector.project("COUNCIL", "dashboard", result);
 
-              kind:
-                "ANSWERED_BY",
-            },
+    expect(context.kind).toBe("COUNCIL_KNOWLEDGE_GRAPH_DECISION_CONTEXT");
 
-            {
-              from:
-                "decision:decision-0164",
+    expect(context.requester).toBe("COUNCIL");
 
-              to:
-                "evidence:decision-0164:dashboard",
+    expect(context.query).toBe("dashboard");
 
-              kind:
-                "SUPPORTED_BY",
-            },
+    expect(context.found).toBe(true);
 
-          ],
-
-          queriedAt,
-
-          security:
-  createAllowedKnowledgeSecurity(),
-
-        };
-
-        const context =
-          projector.project(
-            "COUNCIL",
-            "dashboard",
-            result,
-          );
-
-
-        expect(
-          context.kind,
-        ).toBe(
-          "COUNCIL_KNOWLEDGE_GRAPH_DECISION_CONTEXT",
-        );
-
-
-        expect(
-          context.requester,
-        ).toBe(
-          "COUNCIL",
-        );
-
-
-        expect(
-          context.query,
-        ).toBe(
-          "dashboard",
-        );
-
-
-        expect(
-          context.found,
-        ).toBe(
-          true,
-        );
-
-
-        expect(
-          context.nodes.some(
-            node =>
-              node.id ===
-              "member:member-0164",
-          ),
-        ).toBe(true);
-
-
-        expect(
-          context.nodes.some(
-            node =>
-              node.id ===
-              "decision:decision-0164",
-          ),
-        ).toBe(true);
-
-
-        expect(
-          context.nodes.some(
-            node =>
-              node.id ===
-              "evidence:decision-0164:dashboard",
-          ),
-        ).toBe(true);
-
-
-        expect(
-          context.relations.some(
-            relation =>
-              relation.kind ===
-              "SUPPORTED_BY",
-          ),
-        ).toBe(true);
-
-
-        expect(
-          context.queriedAt,
-        ).toBe(
-          queriedAt,
-        );
-
-
-        expect(
-          context.security.allowed,
-        ).toBe(true);
-
-
-        expect(
-          context.security.capability,
-        ).toBe(
-          "KNOWLEDGE_READ",
-        );
-
-
-        /*
-         * Graph projection must never manufacture
-         * a Council decision.
-         */
-
-        expect(
-          context.decisionReady,
-        ).toBe(false);
-
-      },
+    expect(context.nodes.some((node) => node.id === "member:member-0164")).toBe(
+      true,
     );
 
+    expect(
+      context.nodes.some((node) => node.id === "decision:decision-0164"),
+    ).toBe(true);
 
-    it(
-      "preserves a governed denial without exposing graph data",
-      () => {
+    expect(
+      context.nodes.some(
+        (node) => node.id === "evidence:decision-0164:dashboard",
+      ),
+    ).toBe(true);
 
-        const projector =
-          new CouncilKnowledgeDecisionContextProjector();
+    expect(
+      context.relations.some((relation) => relation.kind === "SUPPORTED_BY"),
+    ).toBe(true);
 
-        const result:
-          CouncilKnowledgeGraphBridgeResponse = {
+    expect(context.queriedAt).toBe(queriedAt);
 
-          found:
-            false,
+    expect(context.security.allowed).toBe(true);
 
-          nodes:
-            [],
+    expect(context.security.capability).toBe("KNOWLEDGE_READ");
 
-          relations:
-            [],
+    /*
+     * Graph projection must never manufacture
+     * a Council decision.
+     */
 
-          queriedAt:
-            "2026-09-01T13:01:00.000Z",
+    expect(context.decisionReady).toBe(false);
+  });
 
-          security:
-  createDeniedKnowledgeSecurity(),
+  it("preserves a governed denial without exposing graph data", () => {
+    const projector = new CouncilKnowledgeDecisionContextProjector();
 
-        };
+    const result: CouncilKnowledgeGraphBridgeResponse = {
+      found: false,
 
+      nodes: [],
 
-        const context =
-          projector.project(
-            "UNAUTHORIZED",
-            "dashboard",
-            result,
-          );
+      relations: [],
 
+      queriedAt: "2026-09-01T13:01:00.000Z",
 
-        expect(
-          context.found,
-        ).toBe(false);
+      security: createDeniedKnowledgeSecurity(),
+    };
 
+    const context = projector.project("UNAUTHORIZED", "dashboard", result);
 
-        expect(
-          context.nodes,
-        ).toEqual([]);
+    expect(context.found).toBe(false);
 
+    expect(context.nodes).toEqual([]);
 
-        expect(
-          context.relations,
-        ).toEqual([]);
+    expect(context.relations).toEqual([]);
 
+    expect(context.security.allowed).toBe(false);
 
-        expect(
-          context.security.allowed,
-        ).toBe(false);
-
-
-        expect(
-          context.decisionReady,
-        ).toBe(false);
-
-      },
-    );
-
-  },
-);
+    expect(context.decisionReady).toBe(false);
+  });
+});

@@ -1,17 +1,13 @@
 export interface DecisionRequest {
-    decisionId: string;
+  decisionId: string;
 
-    intent: string;
+  intent: string;
 
-    requester: string;
+  requester: string;
 
-    contextId?: string;
+  contextId?: string;
 
-    priority:
-        | "LOW"
-        | "NORMAL"
-        | "HIGH"
-        | "CRITICAL";
+  priority: "LOW" | "NORMAL" | "HIGH" | "CRITICAL";
 
-    timestamp: number;
+  timestamp: number;
 }

@@ -12,81 +12,59 @@
  * - runtime control
  */
 
-
 export type AgentSkillGovernanceCommandType =
-    | "GET_GOVERNANCE_STATUS"
-    | "GET_GOVERNANCE_RISK"
-    | "GET_GOVERNANCE_EVIDENCE";
-
-
+  "GET_GOVERNANCE_STATUS" | "GET_GOVERNANCE_RISK" | "GET_GOVERNANCE_EVIDENCE";
 
 export interface AgentSkillGovernanceCommand {
+  /**
+   * Command identifier
+   */
+  commandId: string;
 
+  /**
+   * Command type
+   */
+  type: AgentSkillGovernanceCommandType;
 
-    /**
-     * Command identifier
-     */
-    commandId: string;
+  /**
+   * Target skill identifier
+   */
+  skillId: string;
 
+  /**
+   * Request timestamp
+   */
+  timestamp: number;
 
-    /**
-     * Command type
-     */
-    type:
-        AgentSkillGovernanceCommandType;
-
-
-    /**
-     * Target skill identifier
-     */
-    skillId: string;
-
-
-    /**
-     * Request timestamp
-     */
-    timestamp: number;
-
-
-    /**
-     * Optional metadata
-     */
-    metadata?: Record<string, unknown>;
+  /**
+   * Optional metadata
+   */
+  metadata?: Record<string, unknown>;
 }
 
-
-
 export interface AgentSkillGovernanceCommandResponse {
+  /**
+   * Command reference
+   */
+  commandId: string;
 
+  /**
+   * Query result state
+   */
+  status: "SUCCESS" | "NOT_FOUND";
 
-    /**
-     * Command reference
-     */
-    commandId: string;
+  /**
+   * Governance payload
+   */
+  data?: unknown;
 
+  /**
+   * Evidence references
+   */
+  evidenceIds?: string[];
 
-    /**
-     * Query result state
-     */
-    status:
-        | "SUCCESS"
-        | "NOT_FOUND";
-
-
-    /**
-     * Governance payload
-     */
-    data?: unknown;
-
-
-    /**
-     * Evidence references
-     */
-    evidenceIds?: string[];
-
-
-    /**
-     * Response timestamp
-     */
-    timestamp: number;
+  /**
+   * Response timestamp
+   */
+  timestamp: number;
 }

@@ -1,62 +1,20 @@
-export type AgentStatus =
-
-    "ACTIVE" |
-    "INACTIVE" |
-    "SUSPENDED";
-
-
+export type AgentStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED";
 
 export type AgentRole =
-
-    "PLANNER" |
-    "EXECUTOR" |
-    "MEMORY" |
-    "GOVERNANCE" |
-    "OBSERVER";
-
-
+  "PLANNER" | "EXECUTOR" | "MEMORY" | "GOVERNANCE" | "OBSERVER";
 
 export interface AgentIdentityContract {
+  agentId: string;
 
+  name: string;
 
-    agentId:
+  role: AgentRole;
 
-        string;
+  capabilities: string[];
 
+  authority: string[];
 
+  status: AgentStatus;
 
-    name:
-
-        string;
-
-
-
-    role:
-
-        AgentRole;
-
-
-
-    capabilities:
-
-        string[];
-
-
-
-    authority:
-
-        string[];
-
-
-
-    status:
-
-        AgentStatus;
-
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

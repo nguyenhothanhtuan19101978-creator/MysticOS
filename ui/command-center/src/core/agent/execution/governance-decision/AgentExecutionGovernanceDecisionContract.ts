@@ -15,78 +15,52 @@
  * - side-effect logic
  */
 
-
 export type AgentExecutionGovernanceDecisionState =
-    | "PENDING"
-    | "APPROVED"
-    | "REVIEW_REQUIRED"
-    | "REJECTED"
-    | "UNKNOWN";
-
-
+  "PENDING" | "APPROVED" | "REVIEW_REQUIRED" | "REJECTED" | "UNKNOWN";
 
 export interface AgentExecutionGovernanceDecisionContract {
+  /**
+   * Governance decision identifier
+   */
+  readonly id: string;
 
+  /**
+   * Decision state
+   */
+  readonly state: AgentExecutionGovernanceDecisionState;
 
-    /**
-     * Governance decision identifier
-     */
-    readonly id: string;
+  /**
+   * Constraint reference
+   */
+  readonly constraintReference: string;
 
+  /**
+   * Risk assessment reference
+   */
+  readonly riskReference: string;
 
+  /**
+   * Confidence assessment reference
+   */
+  readonly confidenceReference: string;
 
-    /**
-     * Decision state
-     */
-    readonly state: AgentExecutionGovernanceDecisionState;
+  /**
+   * Decision intelligence reference
+   */
+  readonly intelligenceReference: string;
 
+  /**
+   * Constitution reference
+   */
+  readonly constitutionReference: string;
 
+  /**
+   * Decision timestamp
+   */
+  readonly createdAt: string;
 
-    /**
-     * Constraint reference
-     */
-    readonly constraintReference: string;
-
-
-
-    /**
-     * Risk assessment reference
-     */
-    readonly riskReference: string;
-
-
-
-    /**
-     * Confidence assessment reference
-     */
-    readonly confidenceReference: string;
-
-
-
-    /**
-     * Decision intelligence reference
-     */
-    readonly intelligenceReference: string;
-
-
-
-    /**
-     * Constitution reference
-     */
-    readonly constitutionReference: string;
-
-
-
-    /**
-     * Decision timestamp
-     */
-    readonly createdAt: string;
-
-
-
-    /**
-     * Contract version
-     */
-    readonly version: string;
-
+  /**
+   * Contract version
+   */
+  readonly version: string;
 }

@@ -15,66 +15,42 @@
  * - No decision making
  */
 
-
 export type ThanhDienInteractionMode =
-    | "IDLE"
-    | "OBSERVING"
-    | "RESPONDING"
-    | "RESONATING";
-
+  "IDLE" | "OBSERVING" | "RESPONDING" | "RESONATING";
 
 export interface ThanhDienLivingPresenceInteractionState {
+  /**
+   * Stable identity reference.
+   */
+  readonly identityId: string;
 
+  /**
+   * Interaction mode.
+   */
+  readonly interactionMode: ThanhDienInteractionMode;
 
-    /**
-     * Stable identity reference.
-     */
-    readonly identityId:string;
+  /**
+   * Interaction intensity.
+   */
+  readonly intensity: number;
 
+  /**
+   * User signal references.
+   */
+  readonly userSignals: readonly string[];
 
+  /**
+   * Presence feedback signals.
+   */
+  readonly feedbackSignals: readonly string[];
 
-    /**
-     * Interaction mode.
-     */
-    readonly interactionMode:
-        ThanhDienInteractionMode;
+  /**
+   * Evidence references.
+   */
+  readonly evidenceReferences: readonly string[];
 
-
-
-    /**
-     * Interaction intensity.
-     */
-    readonly intensity:number;
-
-
-
-    /**
-     * User signal references.
-     */
-    readonly userSignals:
-        readonly string[];
-
-
-
-    /**
-     * Presence feedback signals.
-     */
-    readonly feedbackSignals:
-        readonly string[];
-
-
-
-    /**
-     * Evidence references.
-     */
-    readonly evidenceReferences:
-        readonly string[];
-
-
-
-    /**
-     * Timestamp.
-     */
-    readonly createdAt:string;
-
+  /**
+   * Timestamp.
+   */
+  readonly createdAt: string;
 }

@@ -1,14 +1,13 @@
 export interface PlanningEvidenceContract {
+  planningId: string;
 
-    planningId: string;
+  goalId: string;
 
-    goalId: string;
+  strategyId: string;
 
-    strategyId: string;
+  confidence: number;
 
-    confidence: number;
+  reasoningTrace: string[];
 
-    reasoningTrace: string[];
-
-    timestamp: number;
+  timestamp: number;
 }

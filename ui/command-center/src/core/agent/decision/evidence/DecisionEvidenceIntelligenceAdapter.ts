@@ -1,13 +1,5 @@
-import type {
-    DecisionEvidenceIntelligenceContract
-} from "./DecisionEvidenceIntelligenceContract";
-
+import type { DecisionEvidenceIntelligenceContract } from "./DecisionEvidenceIntelligenceContract";
 
 export interface DecisionEvidenceIntelligenceAdapter {
-
-
-    adapt():
-        DecisionEvidenceIntelligenceContract;
-
-
+  adapt(): DecisionEvidenceIntelligenceContract;
 }

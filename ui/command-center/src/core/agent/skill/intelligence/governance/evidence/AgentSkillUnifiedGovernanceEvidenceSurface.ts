@@ -12,42 +12,34 @@
  * - runtime mutation
  */
 
-
 export interface AgentSkillUnifiedGovernanceEvidenceSurface {
+  /**
+   * Skill identifier
+   */
+  skillId: string;
 
+  /**
+   * Intelligence evidence references
+   */
+  intelligenceEvidenceIds: string[];
 
-    /**
-     * Skill identifier
-     */
-    skillId: string;
+  /**
+   * Governance evidence references
+   */
+  governanceEvidenceIds: string[];
 
+  /**
+   * Total evidence count
+   */
+  totalEvidenceCount: number;
 
-    /**
-     * Intelligence evidence references
-     */
-    intelligenceEvidenceIds: string[];
+  /**
+   * Evidence confidence summary
+   */
+  confidence: number;
 
-
-    /**
-     * Governance evidence references
-     */
-    governanceEvidenceIds: string[];
-
-
-    /**
-     * Total evidence count
-     */
-    totalEvidenceCount: number;
-
-
-    /**
-     * Evidence confidence summary
-     */
-    confidence: number;
-
-
-    /**
-     * Creation timestamp
-     */
-    timestamp: number;
+  /**
+   * Creation timestamp
+   */
+  timestamp: number;
 }

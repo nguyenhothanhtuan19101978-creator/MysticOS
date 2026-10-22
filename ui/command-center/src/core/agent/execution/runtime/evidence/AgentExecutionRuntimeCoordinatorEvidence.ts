@@ -13,42 +13,29 @@
  * - authorization logic
  */
 
-import type {
-    AgentExecutionRuntimeCoordinatorContract
-} from "../AgentExecutionRuntimeCoordinatorContract";
-
+import type { AgentExecutionRuntimeCoordinatorContract } from "../AgentExecutionRuntimeCoordinatorContract";
 
 export interface AgentExecutionRuntimeCoordinatorEvidence {
+  /**
+   * Unique evidence identifier
+   */
+  readonly id: string;
 
-    /**
-     * Unique evidence identifier
-     */
-    readonly id: string;
+  /**
+   * Coordinator reference
+   */
+  readonly coordinator: AgentExecutionRuntimeCoordinatorContract;
 
+  /**
+   * Evidence observation state
+   */
+  readonly observation: AgentExecutionRuntimeCoordinatorEvidenceObservation;
 
-    /**
-     * Coordinator reference
-     */
-    readonly coordinator:
-        AgentExecutionRuntimeCoordinatorContract;
-
-
-    /**
-     * Evidence observation state
-     */
-    readonly observation:
-        AgentExecutionRuntimeCoordinatorEvidenceObservation;
-
-
-    /**
-     * Evidence creation timestamp
-     */
-    readonly createdAt: string;
+  /**
+   * Evidence creation timestamp
+   */
+  readonly createdAt: string;
 }
 
-
 export type AgentExecutionRuntimeCoordinatorEvidenceObservation =
-    | "CREATED"
-    | "OBSERVED"
-    | "ALIGNED"
-    | "BLOCKED";
+  "CREATED" | "OBSERVED" | "ALIGNED" | "BLOCKED";

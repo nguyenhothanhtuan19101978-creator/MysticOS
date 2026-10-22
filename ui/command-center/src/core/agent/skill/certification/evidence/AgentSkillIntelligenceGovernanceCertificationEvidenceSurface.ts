@@ -12,56 +12,43 @@
  * - runtime control
  */
 
-
 export interface AgentSkillIntelligenceGovernanceCertificationEvidenceSurface {
+  /**
+   * Skill identifier
+   */
+  skillId: string;
 
+  /**
+   * Certification status evidence
+   */
+  status: "CERTIFIED" | "CONDITIONAL" | "REJECTED";
 
-    /**
-     * Skill identifier
-     */
-    skillId: string;
+  /**
+   * Governance readiness evidence
+   */
+  governanceReadiness: number;
 
+  /**
+   * Constitutional reference
+   */
+  constitutionalReference: string;
 
-    /**
-     * Certification status evidence
-     */
-    status:
-        | "CERTIFIED"
-        | "CONDITIONAL"
-        | "REJECTED";
+  /**
+   * Evidence validation summary
+   */
+  evidenceValidation: {
+    total: number;
 
+    validated: number;
+  };
 
-    /**
-     * Governance readiness evidence
-     */
-    governanceReadiness: number;
+  /**
+   * Certification observation
+   */
+  observation: string;
 
-
-    /**
-     * Constitutional reference
-     */
-    constitutionalReference: string;
-
-
-    /**
-     * Evidence validation summary
-     */
-    evidenceValidation: {
-
-        total: number;
-
-        validated: number;
-    };
-
-
-    /**
-     * Certification observation
-     */
-    observation: string;
-
-
-    /**
-     * Timestamp
-     */
-    timestamp: number;
+  /**
+   * Timestamp
+   */
+  timestamp: number;
 }

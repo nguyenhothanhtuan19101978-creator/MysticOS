@@ -8,41 +8,18 @@
  * MCK-019.C.6.6.6
  */
 
-
-
-import type {
-    EvolutionActionType
-} from "./EvolutionAction";
-
-
-
-
+import type { EvolutionActionType } from "./EvolutionAction";
 
 export interface EvolutionRecord {
+  id: string;
 
+  action: EvolutionActionType;
 
-    id:string;
+  description: string;
 
+  success: boolean;
 
-    action:
-        EvolutionActionType;
+  result: string;
 
-
-
-    description:string;
-
-
-
-    success:boolean;
-
-
-
-    result:string;
-
-
-
-    timestamp:string;
-
-
-
+  timestamp: string;
 }

@@ -9,205 +9,94 @@
  * - Provides memory boundary
  */
 
+export const BRAIN_EVIDENCE_SCHEMA_VERSION = "1.0" as const;
 
-export const BRAIN_EVIDENCE_SCHEMA_VERSION =
-  "1.0" as const;
+export type BrainEvidenceStatus = "COLLECTED" | "VALIDATED" | "REJECTED";
 
-
-
-export type BrainEvidenceStatus =
-  | "COLLECTED"
-  | "VALIDATED"
-  | "REJECTED";
-
-
-
-export type EvidenceOrigin =
-  | "MYSTIC_EYE"
-  | "ARCHITECT"
-  | "SYSTEM";
-
-
+export type EvidenceOrigin = "MYSTIC_EYE" | "ARCHITECT" | "SYSTEM";
 
 export interface BrainEvidenceObservation {
+  source: EvidenceOrigin;
 
+  domain: string;
 
-  source:
-    EvidenceOrigin;
+  event: string;
 
-
-  domain:
-    string;
-
-
-  event:
-    string;
-
-
-  payload:
-    unknown;
-
-
+  payload: unknown;
 }
-
-
 
 export interface BrainEvidenceValidation {
+  typescript: boolean;
 
+  tests: boolean;
 
-  typescript:
-    boolean;
-
-
-  tests:
-    boolean;
-
-
-  build:
-    boolean;
-
-
+  build: boolean;
 }
-
-
 
 export interface BrainEvidenceChange {
+  file: string | null;
 
+  before: string | null;
 
-  file:
-    string | null;
-
-
-  before:
-    string | null;
-
-
-  after:
-    string | null;
-
-
+  after: string | null;
 }
-
-
 
 export interface BrainEvidenceGit {
+  commit: string | null;
 
-
-  commit:
-    string | null;
-
-
-  tag:
-    string | null;
-
-
+  tag: string | null;
 }
-
-
 
 export interface BrainEvidenceRecord {
+  id: string;
 
+  schemaVersion: string;
 
-  id:
-    string;
+  createdAt: string;
 
+  status: BrainEvidenceStatus;
 
-  schemaVersion:
-    string;
+  observations: BrainEvidenceObservation[];
 
+  change: BrainEvidenceChange;
 
-  createdAt:
-    string;
+  validation: BrainEvidenceValidation;
 
-
-  status:
-    BrainEvidenceStatus;
-
-
-  observations:
-    BrainEvidenceObservation[];
-
-
-  change:
-    BrainEvidenceChange;
-
-
-  validation:
-    BrainEvidenceValidation;
-
-
-  git:
-    BrainEvidenceGit;
-
+  git: BrainEvidenceGit;
 }
 
+export function createBrainEvidenceRecord(id: string): BrainEvidenceRecord {
+  return {
+    id,
 
+    schemaVersion: BRAIN_EVIDENCE_SCHEMA_VERSION,
 
-export function createBrainEvidenceRecord(
+    createdAt: new Date().toISOString(),
 
- id:
-  string,
+    status: "COLLECTED",
 
-):
-BrainEvidenceRecord {
+    observations: [],
 
+    change: {
+      file: null,
 
- return {
+      before: null,
 
+      after: null,
+    },
 
-  id,
+    validation: {
+      typescript: false,
 
+      tests: false,
 
-  schemaVersion:
-    BRAIN_EVIDENCE_SCHEMA_VERSION,
+      build: false,
+    },
 
+    git: {
+      commit: null,
 
-  createdAt:
-    new Date().toISOString(),
-
-
-  status:
-    "COLLECTED",
-
-
-  observations:
-    [],
-
-
-  change:
-  {
-
-    file:null,
-
-    before:null,
-
-    after:null,
-
-  },
-
-
-  validation:
-  {
-
-    typescript:false,
-
-    tests:false,
-
-    build:false,
-
-  },
-
-
-  git:
-  {
-
-    commit:null,
-
-    tag:null,
-
-  },
-
-
- };
-
+      tag: null,
+    },
+  };
 }

@@ -16,51 +16,31 @@
  * - decision authority
  */
 
-
-import type {
-    AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract
-} from "../integration/AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract";
-
-
+import type { AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract } from "../integration/AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract";
 
 export interface AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge {
+  /**
+   * Runtime registry integration source
+   */
+  readonly integration: AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract;
 
+  /**
+   * Surface bridge identity
+   */
+  readonly bridgeId: string;
 
-    /**
-     * Runtime registry integration source
-     */
-    readonly integration:
-        AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract;
+  /**
+   * Bridge state
+   */
+  readonly state: "READY" | "WAITING" | "UNKNOWN";
 
+  /**
+   * Bridge version
+   */
+  readonly version: string;
 
-
-    /**
-     * Surface bridge identity
-     */
-    readonly bridgeId: string;
-
-
-
-    /**
-     * Bridge state
-     */
-    readonly state:
-        | "READY"
-        | "WAITING"
-        | "UNKNOWN";
-
-
-
-    /**
-     * Bridge version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Creation timestamp
+   */
+  readonly createdAt: string;
 }

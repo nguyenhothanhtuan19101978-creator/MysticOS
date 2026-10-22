@@ -1,128 +1,39 @@
 // src/components/intelligence/decision/DecisionTimeline.tsx
 
+import { useState } from "react";
 
-import {
+import { DecisionCard } from "./DecisionCard";
 
-    useState
+import type { Decision } from "./DecisionCard";
 
-} from "react";
+export function DecisionTimeline() {
+  const [decisions] = useState<Decision[]>([
+    {
+      id: "decision-001",
 
+      action: "Optimize Runtime",
 
+      reason: "Runtime performance detected",
 
-import {
+      confidence: 92,
 
-    DecisionCard
+      status: "completed",
 
-} from "./DecisionCard";
+      timestamp: Date.now(),
+    },
+  ]);
 
+  return (
+    <section>
+      <h2>🧠 Autonomous Decisions</h2>
 
+      {decisions.map((decision) => (
+        <DecisionCard
+          key={decision.id}
 
-import type {
-
-    Decision
-
-} from "./DecisionCard";
-
-
-
-
-
-
-
-
-export function DecisionTimeline(){
-
-
-
-    const [
-
-        decisions
-
-    ] = useState<Decision[]>([
-
-
-        {
-
-
-            id:
-            "decision-001",
-
-
-            action:
-            "Optimize Runtime",
-
-
-            reason:
-            "Runtime performance detected",
-
-
-            confidence:
-            92,
-
-
-            status:
-            "completed",
-
-
-            timestamp:
-            Date.now()
-
-
-        }
-
-
-    ]);
-
-
-
-
-
-
-
-    return (
-
-
-        <section>
-
-
-            <h2>
-
-                🧠 Autonomous Decisions
-
-            </h2>
-
-
-
-            {
-
-                decisions.map(
-
-                    decision =>
-
-
-                    <DecisionCard
-
-                        key={
-                            decision.id
-                        }
-
-                        decision={
-                            decision
-                        }
-
-
-                    />
-
-
-                )
-
-            }
-
-
-        </section>
-
-
-    );
-
-
+          decision={decision}
+        />
+      ))}
+    </section>
+  );
 }

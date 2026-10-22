@@ -11,28 +11,20 @@
  * Founder UI does not control intelligence.
  */
 
-
 export interface FounderCommandCenterIntelligencePanelState {
+  title: string;
 
-    title: string;
+  health: string;
 
-    health: string;
+  confidence: number;
 
-    confidence: number;
+  observation: string;
 
-    observation: string;
+  evidenceCount: number;
 
-    evidenceCount: number;
-
-    governanceState: string;
-
+  governanceState: string;
 }
 
-
 export interface FounderCommandCenterIntelligencePanelContract {
-
-
-    getPanelState():
-        FounderCommandCenterIntelligencePanelState;
-
+  getPanelState(): FounderCommandCenterIntelligencePanelState;
 }

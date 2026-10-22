@@ -14,50 +14,20 @@
  * Runtime executes.
  */
 
-
-export type WorkspaceCommandType =
-
-    | "observe"
-    | "inspect"
-    | "refresh"
-    | "audit";
-
-
+export type WorkspaceCommandType = "observe" | "inspect" | "refresh" | "audit";
 
 export interface WorkspaceCommandContract {
+  commandId: string;
 
+  commandType: WorkspaceCommandType;
 
-    commandId:
-        string;
+  source: "founder-command-center";
 
+  target: "intelligence-workspace";
 
+  payload: Record<string, unknown>;
 
-    commandType:
-        WorkspaceCommandType;
+  governanceRequired: boolean;
 
-
-
-    source:
-        "founder-command-center";
-
-
-
-    target:
-        "intelligence-workspace";
-
-
-
-    payload:
-        Record<string, unknown>;
-
-
-
-    governanceRequired:
-        boolean;
-
-
-
-    createdAt:
-        string;
-
+  createdAt: string;
 }

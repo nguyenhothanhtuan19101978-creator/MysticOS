@@ -1,46 +1,15 @@
-export type ConstitutionEvidenceDecision =
-
-    "ALLOW" |
-
-    "DENY";
-
-
+export type ConstitutionEvidenceDecision = "ALLOW" | "DENY";
 
 export interface ConstitutionEvidenceContract {
+  evidenceId: string;
 
+  action: string;
 
-    evidenceId:
+  decision: ConstitutionEvidenceDecision;
 
-        string;
+  reason: string;
 
+  timestamp: number;
 
-
-    action:
-
-        string;
-
-
-
-    decision:
-
-        ConstitutionEvidenceDecision;
-
-
-
-    reason:
-
-        string;
-
-
-
-    timestamp:
-
-        number;
-
-
-
-    source:
-
-        "CONSTITUTION_KERNEL";
-
+  source: "CONSTITUTION_KERNEL";
 }

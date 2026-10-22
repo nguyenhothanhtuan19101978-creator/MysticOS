@@ -12,68 +12,36 @@
  * - runtime mutation
  */
 
+import type { AgentSkillIntelligenceSnapshot } from "../AgentSkillIntelligenceSnapshot";
 
-import type {
-    AgentSkillIntelligenceSnapshot
-} from "../AgentSkillIntelligenceSnapshot";
-
-import type {
-    AgentSkillUnifiedIntelligenceGovernanceSnapshot
-} from "./AgentSkillUnifiedIntelligenceGovernanceSnapshot";
-
-
+import type { AgentSkillUnifiedIntelligenceGovernanceSnapshot } from "./AgentSkillUnifiedIntelligenceGovernanceSnapshot";
 
 export class AgentSkillUnifiedIntelligenceGovernanceAdapter {
+  createSnapshot(
+    intelligence: AgentSkillIntelligenceSnapshot,
+  ): AgentSkillUnifiedIntelligenceGovernanceSnapshot {
+    return {
+      skillId: intelligence.skillId,
 
+      state: intelligence.state === "AVAILABLE" ? "HEALTHY" : "DEGRADED",
 
-    createSnapshot(
-        intelligence:
-            AgentSkillIntelligenceSnapshot
-    ):
-        AgentSkillUnifiedIntelligenceGovernanceSnapshot {
+      capability: {
+        type: intelligence.capabilityType,
 
+        confidence: intelligence.confidence,
+      },
 
-        return {
+      governance: {
+        level: intelligence.governance.level,
 
-            skillId:
-                intelligence.skillId,
+        status: intelligence.governance.requiresApproval
+          ? "REVIEW_REQUIRED"
+          : "APPROVED",
+      },
 
+      evidenceIds: intelligence.evidenceIds,
 
-            state:
-                intelligence.state === "AVAILABLE"
-                    ? "HEALTHY"
-                    : "DEGRADED",
-
-
-            capability: {
-
-                type:
-                    intelligence.capabilityType,
-
-                confidence:
-                    intelligence.confidence
-            },
-
-
-            governance: {
-
-                level:
-                    intelligence.governance.level,
-
-
-                status:
-                    intelligence.governance.requiresApproval
-                        ? "REVIEW_REQUIRED"
-                        : "APPROVED"
-            },
-
-
-            evidenceIds:
-                intelligence.evidenceIds,
-
-
-            timestamp:
-                Date.now()
-        };
-    }
+      timestamp: Date.now(),
+    };
+  }
 }

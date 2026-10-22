@@ -8,54 +8,22 @@
  * MCK-019.C.6.6.3
  */
 
-
-
 export interface ArchitecturePolicy {
+  maxCycles: number;
 
+  maxViolations: number;
 
+  minimumScore: number;
 
-    maxCycles:number;
-
-
-
-    maxViolations:number;
-
-
-
-    minimumScore:number;
-
-
-
-    allowMediumRisk:boolean;
-
-
-
+  allowMediumRisk: boolean;
 }
 
+export const DefaultArchitecturePolicy: ArchitecturePolicy = {
+  maxCycles: 0,
 
+  maxViolations: 0,
 
+  minimumScore: 80,
 
-
-
-
-export const DefaultArchitecturePolicy:
-ArchitecturePolicy =
-{
-
-    maxCycles:
-        0,
-
-
-    maxViolations:
-        0,
-
-
-    minimumScore:
-        80,
-
-
-    allowMediumRisk:
-        true
-
-
+  allowMediumRisk: true,
 };

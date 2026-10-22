@@ -14,19 +14,14 @@
  * - No execution control
  */
 
-import type {
-    SpatialAgentContextContract
-} from "./SpatialAgentContextContract";
-
+import type { SpatialAgentContextContract } from "./SpatialAgentContextContract";
 
 export interface SpatialAgentContextGateway {
-
-    /**
-     * Resolve spatial context
-     * for an agent runtime request.
-     */
-    resolveContext(
-        spatialEntityId: string
-    ): SpatialAgentContextContract | undefined;
-
+  /**
+   * Resolve spatial context
+   * for an agent runtime request.
+   */
+  resolveContext(
+    spatialEntityId: string,
+  ): SpatialAgentContextContract | undefined;
 }

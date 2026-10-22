@@ -1,21 +1,11 @@
 export interface EvolutionRecord {
+  id: string;
 
+  sourceCheckpoint: string;
 
-    id:string;
+  improvement: string;
 
+  score: number;
 
-    sourceCheckpoint:string;
-
-
-    improvement:string;
-
-
-    score:number;
-
-
-    timestamp:number;
-
-
-
+  timestamp: number;
 }
-

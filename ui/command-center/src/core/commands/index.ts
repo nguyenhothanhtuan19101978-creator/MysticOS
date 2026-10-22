@@ -1,84 +1,35 @@
 // src/core/commands/index.ts
 
-
 // Founder Command Intelligence Layer
 
-export {
+export { commandRegistry } from "./CommandRegistry";
 
-  commandRegistry,
-
-} from "./CommandRegistry";
-
-
-export type {
-
-  MysticCommand,
-
-} from "./CommandRegistry";
-
-
+export type { MysticCommand } from "./CommandRegistry";
 
 // Command Execution
 
-export {
-
-  commandExecutor,
-
-} from "./CommandExecutor";
-
+export { commandExecutor } from "./CommandExecutor";
 
 export type {
-
   CommandExecutionRequest,
-
   CommandExecutionResult,
-
 } from "./CommandExecutor";
-
-
 
 // Command History
 
-export {
+export { commandHistory } from "./CommandHistory";
 
-  commandHistory,
-
-} from "./CommandHistory";
-
-
-export type {
-
-  CommandRecord,
-
-} from "./CommandHistory";
-
-
+export type { CommandRecord } from "./CommandHistory";
 
 // Runtime Command Layer
 
-export {
+export { runtimeCommandBus } from "./RuntimeCommandBus";
 
-  runtimeCommandBus,
-
-} from "./RuntimeCommandBus";
-
-
-
-export type {
-
-  RuntimeCommand,
-
-} from "./RuntimeCommand";
-
-
+export type { RuntimeCommand } from "./RuntimeCommand";
 
 // Runtime Command Registry
 
-export {
-
-  runtimeCommandRegistry,
-
-} from "./RuntimeCommandRegistry";
+export { runtimeCommandRegistry } from "./RuntimeCommandRegistry";
 
 // Runtime Command Handlers
 
@@ -86,9 +37,4 @@ import "./handlers/RuntimeCommandHandlers";
 
 import "./handlers/RuntimeHealingCommandHandlers";
 
-
-export type {
-
-  RuntimeHandler,
-
-} from "./RuntimeCommandRegistry";
+export type { RuntimeHandler } from "./RuntimeCommandRegistry";

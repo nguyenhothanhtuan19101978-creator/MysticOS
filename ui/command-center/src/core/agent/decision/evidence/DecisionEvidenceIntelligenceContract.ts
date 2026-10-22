@@ -12,32 +12,16 @@
  * - override governance outcome
  */
 
-
 export interface DecisionEvidenceIntelligenceContract {
+  readonly module: "DECISION_EVIDENCE_INTELLIGENCE";
 
+  readonly evidenceId: string;
 
-    readonly module:
-        "DECISION_EVIDENCE_INTELLIGENCE";
+  readonly decisionId: string;
 
+  readonly confidence: number;
 
-    readonly evidenceId:
-        string;
+  readonly traceable: boolean;
 
-
-    readonly decisionId:
-        string;
-
-
-    readonly confidence:
-        number;
-
-
-    readonly traceable:
-        boolean;
-
-
-    readonly observedAt:
-        number;
-
-
+  readonly observedAt: number;
 }

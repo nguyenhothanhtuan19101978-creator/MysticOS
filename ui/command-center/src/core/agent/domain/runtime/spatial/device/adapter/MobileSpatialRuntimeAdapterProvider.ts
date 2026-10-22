@@ -4,56 +4,22 @@
  * Mobile Spatial Runtime Adapter Provider
  */
 
-
-import type {
-MobileSpatialRuntimeAdapterContract
-}
-from "./MobileSpatialRuntimeAdapterContract";
-
-
+import type { MobileSpatialRuntimeAdapterContract } from "./MobileSpatialRuntimeAdapterContract";
 
 export class MobileSpatialRuntimeAdapterProvider {
+  provide(): MobileSpatialRuntimeAdapterContract {
+    return {
+      adapterId: "mobile-spatial-runtime-adapter",
 
+      deviceClass: "mobile",
 
+      interactionMode: "gesture",
 
-    provide():
-        MobileSpatialRuntimeAdapterContract {
+      orientationSupport: "portrait-landscape",
 
+      renderingMode: "adaptive",
 
-        return {
-
-
-            adapterId:
-                "mobile-spatial-runtime-adapter",
-
-
-
-            deviceClass:
-                "mobile",
-
-
-
-            interactionMode:
-                "gesture",
-
-
-
-            orientationSupport:
-                "portrait-landscape",
-
-
-
-            renderingMode:
-                "adaptive",
-
-
-
-            state:
-                "ready"
-
-
-        };
-
-    }
-
+      state: "ready",
+    };
+  }
 }

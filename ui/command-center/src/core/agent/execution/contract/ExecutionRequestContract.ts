@@ -1,46 +1,15 @@
-export type ExecutionActionType =
-
-    "ANALYZE" |
-    "REFACTOR" |
-    "FIX" |
-    "OPTIMIZE";
-
-
+export type ExecutionActionType = "ANALYZE" | "REFACTOR" | "FIX" | "OPTIMIZE";
 
 export interface ExecutionRequestContract {
+  executionId: string;
 
+  taskId: string;
 
-    executionId:
+  action: ExecutionActionType;
 
-        string;
+  target: string;
 
+  constraints: string[];
 
-
-    taskId:
-
-        string;
-
-
-
-    action:
-
-        ExecutionActionType;
-
-
-
-    target:
-
-        string;
-
-
-
-    constraints:
-
-        string[];
-
-
-
-    requestedAt:
-
-        number;
+  requestedAt: number;
 }

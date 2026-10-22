@@ -1,75 +1,19 @@
-import type {
-
-    CommandIntent
-
-}
-
-from "./CommandIntent";
-
-
-
-
+import type { CommandIntent } from "./CommandIntent";
 
 export class CommandIntentAnalyzer {
+  analyze(input: string): CommandIntent {
+    return {
+      id: crypto.randomUUID(),
 
+      input,
 
+      category: "automation",
 
-    analyze(
+      confidence: 0.8,
 
-        input:string
-
-    ):
-
-    CommandIntent {
-
-
-
-        return {
-
-
-            id:
-
-                crypto.randomUUID(),
-
-
-
-            input,
-
-
-
-            category:
-
-                "automation",
-
-
-
-            confidence:
-
-                0.8,
-
-
-
-            timestamp:
-
-                Date.now()
-
-
-
-        };
-
-
-
-    }
-
-
-
+      timestamp: Date.now(),
+    };
+  }
 }
 
-
-
-
-
-export const commandIntentAnalyzer =
-
-    new CommandIntentAnalyzer();
-
+export const commandIntentAnalyzer = new CommandIntentAnalyzer();

@@ -1,62 +1,21 @@
-import {
-
-    ConstitutionCommandAdapter
-
-} from "../ConstitutionCommandAdapter";
-
-
+import { ConstitutionCommandAdapter } from "../ConstitutionCommandAdapter";
 
 export class ConstitutionCommandIntegrationTest {
+  run() {
+    const adapter = new ConstitutionCommandAdapter();
 
+    const result = adapter.execute({
+      command: "STATUS",
 
+      constitutionId: "CONSTITUTION-V1",
 
-    run(){
+      timestamp: Date.now(),
+    });
 
+    return {
+      success: result.success,
 
-        const adapter =
-
-            new ConstitutionCommandAdapter();
-
-
-
-        const result =
-
-            adapter.execute({
-
-                command:
-
-                    "STATUS",
-
-
-                constitutionId:
-
-                    "CONSTITUTION-V1",
-
-
-                timestamp:
-
-                    Date.now()
-
-            });
-
-
-
-
-
-        return {
-
-
-            success:
-
-                result.success,
-
-
-            command:
-
-                result.command
-
-        };
-
-    }
-
+      command: result.command,
+    };
+  }
 }

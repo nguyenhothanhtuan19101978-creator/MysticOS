@@ -1,43 +1,15 @@
-export type GovernanceAwarenessLevel =
-
-    | "INFO"
-
-    | "WARNING"
-
-    | "CRITICAL";
-
-
+export type GovernanceAwarenessLevel = "INFO" | "WARNING" | "CRITICAL";
 
 export interface GovernanceAwarenessSignal {
+  signalId: string;
 
+  constitutionId: string;
 
-    signalId:
+  level: GovernanceAwarenessLevel;
 
-        string;
+  message: string;
 
+  confidence: number;
 
-    constitutionId:
-
-        string;
-
-
-    level:
-
-        GovernanceAwarenessLevel;
-
-
-    message:
-
-        string;
-
-
-    confidence:
-
-        number;
-
-
-    createdAt:
-
-        number;
-
+  createdAt: number;
 }

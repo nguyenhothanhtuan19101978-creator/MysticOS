@@ -1,41 +1,25 @@
-import type { AgentDomainRuntimeObservationRequest }
-    from "./AgentDomainRuntimeObservationRequest";
+import type { AgentDomainRuntimeObservationRequest } from "./AgentDomainRuntimeObservationRequest";
 
-import type { AgentDomainRuntimeObservationResult }
-    from "./AgentDomainRuntimeObservationResult";
+import type { AgentDomainRuntimeObservationResult } from "./AgentDomainRuntimeObservationResult";
 
-import type { AgentDomainRuntimeObservationContract }
-    from "./AgentDomainRuntimeObservationContract";
+import type { AgentDomainRuntimeObservationContract } from "./AgentDomainRuntimeObservationContract";
 
 export class AgentDomainRuntimeObservationEngine {
+  private readonly publisher: AgentDomainRuntimeObservationContract;
 
-    private readonly publisher:
-        AgentDomainRuntimeObservationContract;
+  constructor(publisher: AgentDomainRuntimeObservationContract) {
+    this.publisher = publisher;
+  }
 
-    constructor(
-        publisher: AgentDomainRuntimeObservationContract,
-    ) {
+  public publish(
+    request: AgentDomainRuntimeObservationRequest,
+  ): AgentDomainRuntimeObservationResult {
+    this.publisher.publish(request.observation);
 
-        this.publisher = publisher;
+    return {
+      accepted: true,
 
-    }
-
-    public publish(
-        request: AgentDomainRuntimeObservationRequest,
-    ): AgentDomainRuntimeObservationResult {
-
-        this.publisher.publish(
-            request.observation,
-        );
-
-        return {
-
-            accepted: true,
-
-            timestamp: new Date().toISOString(),
-
-        };
-
-    }
-
+      timestamp: new Date().toISOString(),
+    };
+  }
 }

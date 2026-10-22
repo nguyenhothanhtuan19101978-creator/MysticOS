@@ -13,66 +13,30 @@
  * - No execution
  */
 
-import type {
-    SpatialAgentContextContract
-} from "../SpatialAgentContextContract";
+import type { SpatialAgentContextContract } from "../SpatialAgentContextContract";
 
-import type {
-    SpatialContextInsight
-} from "./SpatialContextInsight";
-
+import type { SpatialContextInsight } from "./SpatialContextInsight";
 
 export class SpatialContextAnalyzer {
+  analyze(context: SpatialAgentContextContract): SpatialContextInsight {
+    return {
+      contextId: context.contextId,
 
+      spatialEntityId: context.spatialEntityId,
 
-    analyze(
-        context:
-            SpatialAgentContextContract
-    ):
-    SpatialContextInsight {
+      observation: this.createObservation(context),
 
-        return {
+      confidence: 0.5,
 
-            contextId:
-                context.contextId,
+      evidenceReferences: context.evidenceReferences,
 
-            spatialEntityId:
-                context.spatialEntityId,
+      createdAt: new Date().toISOString(),
+    };
+  }
 
-            observation:
-                this.createObservation(
-                    context
-                ),
+  private createObservation(context: SpatialAgentContextContract): string {
+    const environment = context.perceptionState.environment ?? "unknown";
 
-            confidence:
-                0.5,
-
-            evidenceReferences:
-                context.evidenceReferences,
-
-            createdAt:
-                new Date().toISOString()
-        };
-    }
-
-
-    private createObservation(
-        context:
-            SpatialAgentContextContract
-    ):
-    string {
-
-        const environment =
-            context.perceptionState.environment
-            ??
-            "unknown";
-
-
-        return (
-            "Spatial context observed in "
-            +
-            environment
-        );
-    }
-
+    return "Spatial context observed in " + environment;
+  }
 }

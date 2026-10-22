@@ -1,15 +1,6 @@
-﻿import type {
-    WorkspaceCommandContract
-}
-from "../WorkspaceCommandContract";
+﻿import type { WorkspaceCommandContract } from "../WorkspaceCommandContract";
 
-
-import type {
-    WorkspaceIntelligenceCommandGatewayContract
-}
-from "./WorkspaceIntelligenceCommandGatewayContract";
-
-
+import type { WorkspaceIntelligenceCommandGatewayContract } from "./WorkspaceIntelligenceCommandGatewayContract";
 
 /**
  * MCK-UI-011.2
@@ -31,59 +22,26 @@ from "./WorkspaceIntelligenceCommandGatewayContract";
  * No mutation.
  */
 
-
 export class WorkspaceIntelligenceCommandGatewayProvider {
+  provide(
+    command: WorkspaceCommandContract,
+  ): WorkspaceIntelligenceCommandGatewayContract {
+    return {
+      gatewayId: `workspace-gateway-${Date.now()}`,
 
+      commandId: command.commandId,
 
+      workspaceId: "intelligence-command-center-workspace",
 
-    provide(
-        command: WorkspaceCommandContract
-    ): WorkspaceIntelligenceCommandGatewayContract {
+      source: "founder-command-center",
 
+      state: "received",
 
+      governanceRequired: command.governanceRequired,
 
-        return {
+      constitutionBoundary: "preserved",
 
-            gatewayId:
-                `workspace-gateway-${Date.now()}`,
-
-
-
-            commandId:
-                command.commandId,
-
-
-
-            workspaceId:
-                "intelligence-command-center-workspace",
-
-
-
-            source:
-                "founder-command-center",
-
-
-
-            state:
-                "received",
-
-
-
-            governanceRequired:
-                command.governanceRequired,
-
-
-
-            constitutionBoundary:
-                "preserved",
-
-
-
-            receivedAt:
-                new Date().toISOString()
-
-        };
-
-    }
-
+      receivedAt: new Date().toISOString(),
+    };
+  }
 }

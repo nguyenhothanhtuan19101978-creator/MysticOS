@@ -1,32 +1,13 @@
 export class DesignRecommendationEngine {
+  generate(surface: string, problem: string) {
+    return {
+      surface,
 
+      problem,
 
-generate(
-surface:string,
-problem:string
-){
+      recommendation: "Optimize reality continuity and interaction flow",
 
-
-return {
-
-
-surface,
-
-problem,
-
-
-recommendation:
-"Optimize reality continuity and interaction flow",
-
-
-confidence:
-0.9
-
-
-};
-
-
-}
-
-
+      confidence: 0.9,
+    };
+  }
 }

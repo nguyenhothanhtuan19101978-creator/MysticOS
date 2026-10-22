@@ -1,43 +1,24 @@
-import {
-  taskManager
-} from "./TaskManager";
+import { taskManager } from "./TaskManager";
 
+import { taskDispatcher } from "./TaskDispatcher";
 
-import {
-  taskDispatcher
-} from "./TaskDispatcher";
+import { executionEngine } from "../execution/ExecutionEngine";
 
-import {
- executionEngine
-}
-from "../execution/ExecutionEngine";
-
-export function registerTasks(){
-
-
+export function registerTasks() {
   taskManager.create({
+    id: "task-001",
 
-    id:"task-001",
+    title: "Analyze MysticOS Growth",
 
-    title:
-    "Analyze MysticOS Growth",
+    description: "Analyze future development strategy",
 
-    description:
-    "Analyze future development strategy",
+    priority: 1,
 
-    priority:1,
+    status: "pending",
 
-    status:"pending",
-
-    createdAt:
-    Date.now()
-
+    createdAt: Date.now(),
   });
-
-
 
   taskDispatcher.dispatch();
   executionEngine.run();
-
-
 }

@@ -1,79 +1,39 @@
-import {
-  CouncilBicanhEvidenceBundleInvocation,
-} from "./CouncilBicanhEvidenceBundleInvocation";
+import { CouncilBicanhEvidenceBundleInvocation } from "./CouncilBicanhEvidenceBundleInvocation";
 
+import { CouncilBicanhEvidenceFindingConsumer } from "./CouncilBicanhEvidenceFindingConsumer";
 
-import {
-  CouncilBicanhEvidenceFindingConsumer,
-} from "./CouncilBicanhEvidenceFindingConsumer";
+import type { CouncilBicanhEvidenceFinding } from "./CouncilBicanhEvidenceFindingContract";
 
-
-import type {
-  CouncilBicanhEvidenceFinding,
-} from "./CouncilBicanhEvidenceFindingContract";
-
-
-import type {
-  SecurityContext,
-} from "../../../security/context/SecurityContextTypes";
-
+import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
 
 export interface CouncilBicanhEvidenceFindingRequest {
+  readonly requester: string;
 
-  readonly requester:
-    string;
+  readonly checkpoint: string;
 
-  readonly checkpoint:
-    string;
+  readonly resource?: string;
 
-  readonly resource?:
-    string;
-
-  readonly securityContext:
-    SecurityContext;
-
+  readonly securityContext: SecurityContext;
 }
 
-
 export class CouncilBicanhEvidenceFindingInvocation {
+  private readonly bundle = new CouncilBicanhEvidenceBundleInvocation();
 
-  private readonly bundle =
-    new CouncilBicanhEvidenceBundleInvocation();
-
-
-  private readonly consumer =
-    new CouncilBicanhEvidenceFindingConsumer();
-
+  private readonly consumer = new CouncilBicanhEvidenceFindingConsumer();
 
   async invoke(
-    request:
-      CouncilBicanhEvidenceFindingRequest,
-  ):
-    Promise<CouncilBicanhEvidenceFinding> {
+    request: CouncilBicanhEvidenceFindingRequest,
+  ): Promise<CouncilBicanhEvidenceFinding> {
+    const bundle = await this.bundle.invoke({
+      requester: request.requester,
 
+      checkpoint: request.checkpoint,
 
-    const bundle =
-      await this.bundle.invoke({
+      resource: request.resource,
 
-        requester:
-          request.requester,
+      securityContext: request.securityContext,
+    });
 
-        checkpoint:
-          request.checkpoint,
-
-        resource:
-          request.resource,
-
-        securityContext:
-          request.securityContext,
-
-      });
-
-
-    return this.consumer.assess(
-      bundle,
-    );
-
+    return this.consumer.assess(bundle);
   }
-
 }

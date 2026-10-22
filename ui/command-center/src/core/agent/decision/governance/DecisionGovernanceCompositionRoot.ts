@@ -2,20 +2,13 @@ import type { DecisionGovernanceIntelligence } from "./DecisionGovernanceIntelli
 import type { DecisionGovernanceIntelligenceFactory } from "./DecisionGovernanceIntelligenceFactory";
 
 export class DecisionGovernanceCompositionRoot {
+  private readonly factory: DecisionGovernanceIntelligenceFactory;
 
-    private readonly factory:
-        DecisionGovernanceIntelligenceFactory;
+  constructor(factory: DecisionGovernanceIntelligenceFactory) {
+    this.factory = factory;
+  }
 
-    constructor(
-        factory: DecisionGovernanceIntelligenceFactory,
-    ) {
-        this.factory = factory;
-    }
-
-    build(): DecisionGovernanceIntelligence {
-
-        return this.factory.create();
-
-    }
-
+  build(): DecisionGovernanceIntelligence {
+    return this.factory.create();
+  }
 }

@@ -1,116 +1,35 @@
 // src/core/civilization/CivilizationEngine.ts
 
+import { ResourceManager } from "./ResourceManager";
 
-import {
-
-    ResourceManager
-
-}
-
-from "./ResourceManager";
-
-
-import {
-
-    AgentPopulation
-
-}
-
-from "./AgentPopulation";
-
-
-
-
+import { AgentPopulation } from "./AgentPopulation";
 
 export class CivilizationEngine {
+  private resources: ResourceManager;
 
+  private population: AgentPopulation;
 
+  constructor() {
+    this.resources = new ResourceManager();
 
-private resources:
+    this.population = new AgentPopulation();
+  }
 
-ResourceManager;
-
-
-
-private population:
-
-AgentPopulation;
-
-
-
-
-
-constructor(){
-
-
-    this.resources =
-
-        new ResourceManager();
-
-
-
-    this.population =
-
-        new AgentPopulation();
-
-
-
-}
-
-
-
-
-
-status(){
-
-
+  status() {
     return {
+      resources: this.resources.all(),
 
+      population: this.population.count(),
 
-        resources:
-
-        this.resources.all(),
-
-
-
-        population:
-
-        this.population.count(),
-
-
-
-        timestamp:
-
-        Date.now()
-
-
-
+      timestamp: Date.now(),
     };
+  }
 
-
-
-}
-
-
-
-
-
-resourceManager(){
-
+  resourceManager() {
     return this.resources;
+  }
 
-}
-
-
-
-
-
-agentPopulation(){
-
+  agentPopulation() {
     return this.population;
-
-}
-
-
-
+  }
 }

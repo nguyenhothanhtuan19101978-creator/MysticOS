@@ -1,20 +1,11 @@
 export interface ExecutionResult {
+  executionId: string;
 
+  success: boolean;
 
-    executionId:string;
+  completedSteps: number;
 
+  totalSteps: number;
 
-    success:boolean;
-
-
-    completedSteps:number;
-
-
-    totalSteps:number;
-
-
-    timestamp:number;
-
-
+  timestamp: number;
 }
-

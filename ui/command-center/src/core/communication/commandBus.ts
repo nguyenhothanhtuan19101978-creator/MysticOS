@@ -13,9 +13,7 @@ class CommandBus {
     const handler = this.handlers.get(command.name);
 
     if (!handler) {
-      console.warn(
-        `Unknown command: ${command.name}`
-      );
+      console.warn(`Unknown command: ${command.name}`);
       return;
     }
 

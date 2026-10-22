@@ -4,75 +4,38 @@
  * Founder Command Center Intelligence View Adapter Test
  */
 
+import { FounderCommandCenterIntelligenceViewAdapter } from "../FounderCommandCenterIntelligenceViewAdapter";
 
-import {
-    FounderCommandCenterIntelligenceViewAdapter
-}
-from "../FounderCommandCenterIntelligenceViewAdapter";
+const adapter = new FounderCommandCenterIntelligenceViewAdapter();
 
+const view = adapter.adapt({
+  surface: "founder-intelligence",
 
-const adapter =
-    new FounderCommandCenterIntelligenceViewAdapter();
+  availability: "available",
 
+  health: "healthy",
 
+  confidence: 0.95,
 
-const view =
-    adapter.adapt({
+  observation: "Intelligence surface active.",
 
-        surface:
-            "founder-intelligence",
+  evidence: {
+    count: 3,
 
-        availability:
-            "available",
+    latestSource: "runtime",
+  },
 
-        health:
-            "healthy",
+  governance: {
+    state: "observing",
 
-        confidence:
-            0.95,
+    observation: "Governance monitoring active.",
 
-        observation:
-            "Intelligence surface active.",
+    confidence: 1,
+  },
+});
 
-        evidence: {
-
-            count:
-                3,
-
-            latestSource:
-                "runtime"
-
-        },
-
-        governance: {
-
-            state:
-                "observing",
-
-            observation:
-                "Governance monitoring active.",
-
-            confidence:
-                1
-
-        }
-
-    });
-
-
-
-if (
-    view.confidenceLabel !== "95%"
-) {
-
-    throw new Error(
-        "View adapter confidence mapping failed"
-    );
-
+if (view.confidenceLabel !== "95%") {
+  throw new Error("View adapter confidence mapping failed");
 }
 
-
-console.log(
-    "FounderCommandCenterIntelligenceViewAdapterTest PASS",
-    view
-);
+console.log("FounderCommandCenterIntelligenceViewAdapterTest PASS", view);

@@ -4,76 +4,32 @@
  * Spatial Scene Rendering Runtime Adapter
  */
 
-
-import type {
-    SpatialSceneRenderingRuntimeContract
-}
-from "./SpatialSceneRenderingRuntimeContract";
-
-
+import type { SpatialSceneRenderingRuntimeContract } from "./SpatialSceneRenderingRuntimeContract";
 
 export interface SpatialSceneInput {
+  sceneId: string;
 
-
-    sceneId:
-        string;
-
-
-
-    entities:
-        number;
-
+  entities: number;
 }
 
-
-
 export class SpatialSceneRenderingRuntimeAdapter {
+  private readonly scene: SpatialSceneInput;
 
+  constructor(scene: SpatialSceneInput) {
+    this.scene = scene;
+  }
 
-    private readonly scene:
-        SpatialSceneInput;
+  materialize(): SpatialSceneRenderingRuntimeContract {
+    return {
+      runtimeId: "spatial-rendering-runtime",
 
+      sceneId: this.scene.sceneId,
 
+      state: "ready",
 
-    constructor(
-        scene:
-            SpatialSceneInput
-    ) {
+      entityCount: this.scene.entities,
 
-        this.scene =
-            scene;
-
-    }
-
-
-
-    materialize():
-        SpatialSceneRenderingRuntimeContract {
-
-
-        return {
-
-            runtimeId:
-                "spatial-rendering-runtime",
-
-
-            sceneId:
-                this.scene.sceneId,
-
-
-            state:
-                "ready",
-
-
-            entityCount:
-                this.scene.entities,
-
-
-            renderable:
-                true
-
-        };
-
-    }
-
+      renderable: true,
+    };
+  }
 }

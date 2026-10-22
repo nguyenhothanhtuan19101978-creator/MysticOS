@@ -1,79 +1,27 @@
-import {
- taskQueue
-} from "./TaskQueue";
+import { taskQueue } from "./TaskQueue";
 
-
-import type {
- Task
-} from "./Task";
-
-
+import type { Task } from "./Task";
 
 class TaskManager {
-
-
-
- create(
-  task:Task
- ){
-
-  taskQueue.add(
-   task
-  );
-
-
- }
-
-
-
- assign(
-  taskId:string,
-  agentId:string
- ){
-
-  const task =
-   taskQueue
-   .getAll()
-   .find(
-    t=>t.id===taskId
-   );
-
-
-
-  if(!task){
-
-   return false;
-
+  create(task: Task) {
+    taskQueue.add(task);
   }
 
+  assign(taskId: string, agentId: string) {
+    const task = taskQueue.getAll().find((t) => t.id === taskId);
 
+    if (!task) {
+      return false;
+    }
 
-  task.assignedAgent =
-   agentId;
+    task.assignedAgent = agentId;
 
+    task.status = "assigned";
 
+    console.log("🤖 Task Assigned:", agentId);
 
-  task.status =
-   "assigned";
-
-
-
-  console.log(
-   "🤖 Task Assigned:",
-   agentId
-  );
-
-
-
-  return true;
-
- }
-
-
-
+    return true;
+  }
 }
 
-
-
-export const taskManager =
- new TaskManager();
+export const taskManager = new TaskManager();

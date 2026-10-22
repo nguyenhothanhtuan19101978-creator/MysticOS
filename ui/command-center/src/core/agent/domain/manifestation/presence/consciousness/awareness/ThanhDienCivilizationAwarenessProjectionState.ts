@@ -15,50 +15,38 @@
  */
 
 export interface ThanhDienCivilizationAwarenessProjectionState {
+  /**
+   * Stable identity reference.
+   */
+  readonly identityId: string;
 
+  /**
+   * Awareness domain.
+   */
+  readonly awarenessDomain: string;
 
-    /**
-     * Stable identity reference.
-     */
-    readonly identityId:string;
+  /**
+   * Collective intelligence level.
+   */
+  readonly collectiveIntelligenceLevel: number;
 
+  /**
+   * Awareness signals.
+   */
+  readonly awarenessSignals: readonly string[];
 
-    /**
-     * Awareness domain.
-     */
-    readonly awarenessDomain:string;
+  /**
+   * Source intelligence nodes.
+   */
+  readonly sourceNodes: readonly string[];
 
+  /**
+   * Evidence references.
+   */
+  readonly evidenceReferences: readonly string[];
 
-    /**
-     * Collective intelligence level.
-     */
-    readonly collectiveIntelligenceLevel:number;
-
-
-    /**
-     * Awareness signals.
-     */
-    readonly awarenessSignals:
-        readonly string[];
-
-
-    /**
-     * Source intelligence nodes.
-     */
-    readonly sourceNodes:
-        readonly string[];
-
-
-    /**
-     * Evidence references.
-     */
-    readonly evidenceReferences:
-        readonly string[];
-
-
-    /**
-     * Projection timestamp.
-     */
-    readonly createdAt:string;
-
+  /**
+   * Projection timestamp.
+   */
+  readonly createdAt: string;
 }

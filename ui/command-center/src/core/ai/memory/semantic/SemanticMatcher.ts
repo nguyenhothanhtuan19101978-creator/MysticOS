@@ -1,79 +1,27 @@
-import type {
- MemoryRecord
-}
-from "../MemoryRecord";
-
-
+import type { MemoryRecord } from "../MemoryRecord";
 
 export class SemanticMatcher {
+  match(
+    memory: MemoryRecord,
 
+    keywords: string[],
+  ): number {
+    const text = JSON.stringify(memory.content)
 
+      .toLowerCase();
 
- match(
+    let matches = 0;
 
-  memory:MemoryRecord,
+    for (const keyword of keywords) {
+      if (text.includes(keyword)) {
+        matches++;
+      }
+    }
 
-  keywords:string[]
+    if (keywords.length === 0) {
+      return 0;
+    }
 
- ):number {
-
-
-
-  const text =
-
-   JSON.stringify(
-    memory.content
-   )
-
-   .toLowerCase();
-
-
-
-  let matches = 0;
-
-
-
-  for(
-   const keyword of keywords
-  ){
-
-   if(
-    text.includes(
-     keyword
-    )
-   ){
-
-    matches++;
-
-   }
-
+    return Number((matches / keywords.length).toFixed(3));
   }
-
-
-
-  if(
-   keywords.length === 0
-  ){
-
-   return 0;
-
-  }
-
-
-
-  return Number(
-
-   (
-    matches /
-    keywords.length
-
-   )
-   .toFixed(3)
-
-  );
-
-
- }
-
-
 }

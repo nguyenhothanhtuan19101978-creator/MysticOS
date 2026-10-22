@@ -6,103 +6,42 @@
  * Aggregates all MysticOS evolution evidence.
  */
 
+import type { MysticEyeScreenshotEvidence } from "../../../intelligence/eye/evidence/screenshot";
 
-import type {
-  MysticEyeScreenshotEvidence,
-} from "../../../intelligence/eye/evidence/screenshot";
+import type { MysticEyeRuntimeTraceEvidence } from "../../../intelligence/eye/evidence/runtime";
 
-import type {
-  MysticEyeRuntimeTraceEvidence,
-} from "../../../intelligence/eye/evidence/runtime";
-
-
-
-export const
-REALITY_PROOF_PACKAGE_VERSION =
-"1.0" as const;
-
-
-
+export const REALITY_PROOF_PACKAGE_VERSION = "1.0" as const;
 
 export interface GitEvidence {
+  commit: string;
 
-
- commit:
-   string;
-
-
- tag?:
-   string;
-
-
+  tag?: string;
 }
-
-
 
 export interface BuildEvidence {
+  passed: boolean;
 
-
- passed:
-   boolean;
-
-
- command:
-   string;
-
-
+  command: string;
 }
-
-
 
 export interface TestEvidence {
+  passed: boolean;
 
-
- passed:
-   boolean;
-
-
- command:
-   string;
-
-
+  command: string;
 }
 
-
-
 export interface RealityProofPackage {
+  id: string;
 
+  createdAt: string;
 
- id:
-   string;
+  git: GitEvidence;
 
+  build: BuildEvidence;
 
- createdAt:
-   string;
+  tests: TestEvidence;
 
+  screenshot?: MysticEyeScreenshotEvidence;
 
-
- git:
-   GitEvidence;
-
-
-
- build:
-   BuildEvidence;
-
-
-
- tests:
-   TestEvidence;
-
-
-
- screenshot?:
-   MysticEyeScreenshotEvidence;
-
-
-
- runtimeTrace?:
-   MysticEyeRuntimeTraceEvidence;
-
-
+  runtimeTrace?: MysticEyeRuntimeTraceEvidence;
 }

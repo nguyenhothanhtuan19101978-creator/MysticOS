@@ -3,47 +3,22 @@
  * World State Synchronizer
  */
 
-import type {
-    StateSyncContext
-} from "./StateSyncContext";
+import type { StateSyncContext } from "./StateSyncContext";
 
-
-import type {
-    StateSyncResult
-} from "./StateSyncResult";
-
+import type { StateSyncResult } from "./StateSyncResult";
 
 export class WorldStateSynchronizer {
+  synchronize(context: StateSyncContext): StateSyncResult {
+    return {
+      syncId: context.syncId,
 
+      status: "SUCCESS",
 
-    synchronize(
-        context: StateSyncContext
-    ): StateSyncResult {
+      synchronizedWorlds: context.targets,
 
+      message: "World state synchronized",
 
-        return {
-
-            syncId:
-                context.syncId,
-
-
-            status:
-                "SUCCESS",
-
-
-            synchronizedWorlds:
-                context.targets,
-
-
-            message:
-                "World state synchronized",
-
-
-            timestamp:
-                new Date().toISOString()
-
-        };
-
-    }
-
+      timestamp: new Date().toISOString(),
+    };
+  }
 }

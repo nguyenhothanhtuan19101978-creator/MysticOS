@@ -1,20 +1,11 @@
-import { AgentDomainRuntimeGovernancePolicy }
-    from "./AgentDomainRuntimeGovernancePolicy";
+import { AgentDomainRuntimeGovernancePolicy } from "./AgentDomainRuntimeGovernancePolicy";
 
-import { AgentDomainRuntimeGovernanceEvaluationEngine }
-    from "./AgentDomainRuntimeGovernanceEvaluationEngine";
+import { AgentDomainRuntimeGovernanceEvaluationEngine } from "./AgentDomainRuntimeGovernanceEvaluationEngine";
 
 export class AgentDomainRuntimeGovernanceCompositionRoot {
+  public create(): AgentDomainRuntimeGovernanceEvaluationEngine {
+    const policy = new AgentDomainRuntimeGovernancePolicy();
 
-    public create(): AgentDomainRuntimeGovernanceEvaluationEngine {
-
-        const policy =
-            new AgentDomainRuntimeGovernancePolicy();
-
-        return new AgentDomainRuntimeGovernanceEvaluationEngine(
-            policy,
-        );
-
-    }
-
+    return new AgentDomainRuntimeGovernanceEvaluationEngine(policy);
+  }
 }

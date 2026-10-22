@@ -15,41 +15,27 @@
  * - runtime invocation logic
  */
 
-
-import type {
-    AgentExecutionDecisionIntelligenceContract
-} from "../AgentExecutionDecisionIntelligenceContract";
-
-
+import type { AgentExecutionDecisionIntelligenceContract } from "../AgentExecutionDecisionIntelligenceContract";
 
 export interface AgentExecutionDecisionIntelligenceConstitutionBoundary {
+  /**
+   * Intelligence source observed
+   * by Constitution layer
+   */
+  readonly intelligence: AgentExecutionDecisionIntelligenceContract;
 
+  /**
+   * Constitution reference identifier
+   */
+  readonly constitutionReference: string;
 
-    /**
-     * Intelligence source observed
-     * by Constitution layer
-     */
-    readonly intelligence: AgentExecutionDecisionIntelligenceContract;
+  /**
+   * Boundary version
+   */
+  readonly version: string;
 
-
-
-    /**
-     * Constitution reference identifier
-     */
-    readonly constitutionReference: string;
-
-
-
-    /**
-     * Boundary version
-     */
-    readonly version: string;
-
-
-
-    /**
-     * Boundary creation timestamp
-     */
-    readonly createdAt: string;
-
+  /**
+   * Boundary creation timestamp
+   */
+  readonly createdAt: string;
 }
