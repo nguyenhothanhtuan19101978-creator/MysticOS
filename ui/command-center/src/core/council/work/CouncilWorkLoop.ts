@@ -144,6 +144,11 @@ export class CouncilWorkLoop {
       authority.authoritative !== true ||
       authority.complete !== true ||
       authority.available !== true ||
+      authority.state !== "AUTHORITATIVE" ||
+      !authority.reasons.includes("BICANH_EVIDENCE_AUTHORITATIVE") ||
+      response.evidenceAvailable !== true ||
+      !["OBSERVED", "PARTIAL", "UNAVAILABLE"].includes(response.reality.assessment) ||
+      !["INFO", "WARNING", "CRITICAL"].includes(response.reality.severity) ||
       !evidenceContext ||
       typeof evidenceContext.resource !== "string" ||
       evidenceContext.resource.trim().length === 0 ||
