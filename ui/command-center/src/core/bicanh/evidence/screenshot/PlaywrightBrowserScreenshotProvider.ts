@@ -561,6 +561,32 @@ export class PlaywrightBrowserScreenshotProvider {
       await this.waitForRenderableSurface();
     }
 
+    // Do not take the screenshot merely because a WebGL canvas exists.
+    // The app may mount its actual command surface asynchronously after the
+    // reality canvas, which otherwise produces a blank PNG paired with a
+    // later, populated DOM snapshot.
+    try {
+      await page.waitForFunction(
+        WAIT_FOR_VISIBLE_CONTENT_SCRIPT,
+        undefined,
+        { timeout: 10000 },
+      );
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => resolve());
+            });
+          }),
+      );
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    } catch {
+      console.error("=== REALITY SCREENSHOT: VISIBLE CONTENT NOT READY ===", {
+        url: page.url(),
+      });
+      throw new Error("REALITY_SCREENSHOT_CONTENT_NOT_READY");
+    }
+
     console.log(
       "=== REALITY SCREENSHOT: PRE-SCREENSHOT DOM ===",
       await page.evaluate(`
