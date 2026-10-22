@@ -11,10 +11,17 @@ import type {
  * Durable work metadata deliberately excludes request-scoped security state.
  * A checkpoint is evidence of prior progress, never a persisted credential.
  */
+import type {
+  RealityInspectionReport,
+} from "../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
+
+/** Durable request fields never include credential or authentication state. */
 export type CouncilWorkCheckpointRequest = Omit<
   CouncilDailyWorkRequest,
-  "securityContext"
->;
+  "securityContext" | "realityInspection"
+> & {
+  readonly realityInspection?: RealityInspectionReport | null;
+};
 
 export type CouncilWorkCheckpointPhase =
   | "RUNNING"
