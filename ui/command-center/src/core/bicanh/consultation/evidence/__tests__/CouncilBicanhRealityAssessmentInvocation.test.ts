@@ -1,3 +1,4 @@
+
 import { describe, expect, it } from "vitest";
 
 import { CouncilBicanhRealityAssessmentInvocation } from "../CouncilBicanhRealityAssessmentInvocation";
@@ -8,7 +9,159 @@ import type { RealityInspectionReport } from "../../../../ui/mystic-eyes/reality
 
 import { createTestSecurityContext } from "../../../../security/context/__tests__/createTestSecurityContext";
 
+import { createTestRealityProofVerificationProvider } from "../../../evidence/verification/__tests__/createTestRealityProofVerificationProvider";
+
+/**
+ * Regression contract:
+ * - PARTIAL is expected when Reality Proof is rejected, lacks the verified
+ *   attestation marker, or contains forged/inconsistent verification data.
+ * - Do not weaken these assertions to make negative cases return OBSERVED.
+ * - The positive case uses a test-only verification fixture. It does not
+ *   prove that a live cryptographic attestation flow reaches OBSERVED.
+ */
 describe("CouncilBicanhRealityAssessmentInvocation — Reality Proof authority", () => {
+  it("promotes fully verified Reality Proof and passing inspection to OBSERVED", async () => {
+    const invocation = new CouncilBicanhRealityAssessmentInvocation(
+      createTestRealityProofVerificationProvider(),
+    );
+
+    const rejectedBundle = createObservableBundleWithRejectedRealityProof();
+
+    const bundle: CouncilBicanhEvidenceBundle = {
+      ...rejectedBundle,
+      checkpoint: "REALITY-PROOF-POSITIVE",
+      realityProofVerification: {
+        kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+        verified: true,
+        integrityValid: true,
+        proofValid: true,
+        targetUrlValid: true,
+        fingerprint: "a".repeat(64),
+        expectedFingerprint: "a".repeat(64),
+        verifiedAt: "2026-10-12T00:00:00.000Z",
+        reasons: [
+          "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+          "TEST_ONLY_REALITY_PROOF_FIXTURE",
+        ],
+      },
+    };
+
+    const result = await invocation.invoke({
+      requester: "COUNCIL",
+      checkpoint: "REALITY-PROOF-POSITIVE",
+      resource: bundle.resource,
+      evidenceBundle: bundle,
+      realityInspection: createPassingRealityInspection(),
+      securityContext: createTestSecurityContext(),
+    });
+
+    expect(result.assessment).toBe("OBSERVED");
+    expect(result.severity).toBe("INFO");
+  });
+
+  it("fails closed when the requested resource differs from the bundle resource", async () => {
+    const rejectedBundle = createObservableBundleWithRejectedRealityProof();
+
+    const bundle: CouncilBicanhEvidenceBundle = {
+      ...rejectedBundle,
+      realityProofVerification: {
+        kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+        verified: true,
+        integrityValid: true,
+        proofValid: true,
+        targetUrlValid: true,
+        fingerprint: "a".repeat(64),
+        expectedFingerprint: "a".repeat(64),
+        verifiedAt: "2026-10-12T00:00:00.000Z",
+        reasons: ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
+      },
+    };
+
+    let verifyCalled = false;
+
+    const verify = async () => {
+      verifyCalled = true;
+
+      return {
+        kind: "DURABLE_REALITY_PROOF_VERIFICATION" as const,
+        verified: true,
+        integrityValid: true,
+        proofValid: true,
+        targetUrlValid: true,
+        fingerprint: "a".repeat(64),
+        expectedFingerprint: "a".repeat(64),
+        verifiedAt: "2026-10-12T00:00:00.000Z",
+        reasons: ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
+      };
+    };
+
+    const invocation = new CouncilBicanhRealityAssessmentInvocation({
+      verify,
+    });
+
+    const result = await invocation.invoke({
+      requester: "COUNCIL",
+      checkpoint: "REALITY-PROOF-RESOURCE-MISMATCH",
+      resource: "http://127.0.0.1:5173/different-resource.html",
+      evidenceBundle: bundle,
+      realityInspection: createPassingRealityInspection(),
+      securityContext: createTestSecurityContext(),
+    });
+
+    expect(result.assessment).toBe("PARTIAL");
+    expect(result.severity).toBe("WARNING");
+    expect(verifyCalled).toBe(false);
+  });
+
+  it("does not trust self-reported passing flags when the provider rejects Reality Proof", async () => {
+    const rejectedBundle = createObservableBundleWithRejectedRealityProof();
+
+    // Bundle claims success, but this claim is not authoritative.
+    const bundle: CouncilBicanhEvidenceBundle = {
+      ...rejectedBundle,
+      realityProofVerification: {
+        kind: "DURABLE_REALITY_PROOF_VERIFICATION",
+        verified: true,
+        integrityValid: true,
+        proofValid: true,
+        targetUrlValid: true,
+        fingerprint: "a".repeat(64),
+        expectedFingerprint: "a".repeat(64),
+        verifiedAt: "2026-10-12T00:00:00.000Z",
+        reasons: ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
+      },
+    };
+
+    // The independent provider rejects the proof.
+    const verify = async () => ({
+      kind: "DURABLE_REALITY_PROOF_VERIFICATION" as const,
+      verified: false,
+      integrityValid: false,
+      proofValid: false,
+      targetUrlValid: false,
+      fingerprint: "a".repeat(64),
+      expectedFingerprint: "a".repeat(64),
+      verifiedAt: "2026-10-12T00:00:00.000Z",
+      reasons: ["REALITY_PROOF_REJECTED"],
+    });
+
+    const invocation = new CouncilBicanhRealityAssessmentInvocation({
+      verify,
+    });
+
+    const result = await invocation.invoke({
+      requester: "COUNCIL",
+      checkpoint: "REALITY-PROOF-PROVIDER-AUTHORITY",
+      resource: bundle.resource,
+      evidenceBundle: bundle,
+      realityInspection: createPassingRealityInspection(),
+      securityContext: createTestSecurityContext(),
+    });
+
+    expect(result.assessment).toBe("PARTIAL");
+    expect(result.severity).toBe("WARNING");
+  });
+
   it("does not promote rejected Reality Proof to OBSERVED", async () => {
     const invocation = new CouncilBicanhRealityAssessmentInvocation();
 
@@ -47,6 +200,7 @@ describe("CouncilBicanhRealityAssessmentInvocation — Reality Proof authority",
     });
 
     const bundle = createObservableBundleWithRejectedRealityProof();
+
     const result = await invocation.invoke({
       requester: "COUNCIL",
       checkpoint: "REALITY-PROOF-MISSING-ATTESTATION",
@@ -162,8 +316,16 @@ function createObservableBundleWithRejectedRealityProof(): CouncilBicanhEvidence
       kind: "COUNCIL_BICANH_EVIDENCE_MANIFEST",
       checkpoint: "REALITY-PROOF-NEGATIVE",
       capturedAt: "2026-10-08T00:00:00.000Z",
-      sources: ["BICANH_CONTENT", "BICANH_RUNTIME", "BICANH_FILE_EVIDENCE"],
-      capabilities: ["GET_CONTENT", "GET_RUNTIME", "GET_FILE_EVIDENCE"],
+      sources: [
+        "BICANH_CONTENT",
+        "BICANH_RUNTIME",
+        "BICANH_FILE_EVIDENCE",
+      ],
+      capabilities: [
+        "GET_CONTENT",
+        "GET_RUNTIME",
+        "GET_FILE_EVIDENCE",
+      ],
       complete: true,
     },
   };
