@@ -305,6 +305,41 @@ describe(
     );
 
     it(
+      "revalidates security context immediately before publishing a loaded checkpoint",
+      async () => {
+        securityContextManager.setContext(createTestSecurityContext());
+
+        const intentQueue = new CouncilWorkIntentQueue();
+        const workLoop = {
+          getPendingCheckpointIntent: vi.fn(async () => {
+            // Simulate a revoke/clear while checkpoint storage is being read.
+            securityContextManager.clearContext();
+            return {
+              intentId: "CHECKPOINT-REVOKED-DURING-READ",
+              requester: "COUNCIL",
+              objective: "Resume valid work",
+              question: "Is the current context still valid?",
+              checkpoint: "CHECKPOINT-REVOKED-DURING-READ",
+            };
+          }),
+        };
+
+        const activation = new CouncilAutonomousActivation(
+          intentQueue,
+          new CouncilWorkLifecycleRuntime(),
+          workLoop as never,
+        );
+
+        const result = await activation.enqueuePendingCheckpointIntent();
+
+        expect(result.queued).toBe(false);
+        expect(result.reason).toContain("no security context");
+        expect(workLoop.getPendingCheckpointIntent).toHaveBeenCalledTimes(1);
+        expect(intentQueue.size()).toBe(0);
+      },
+    );
+
+    it(
       "does not read or publish a checkpoint when current security validation fails",
       async () => {
         securityContextManager.clearContext();
