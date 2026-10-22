@@ -77,8 +77,21 @@ export class CouncilAutonomousWorkRuntime {
 
     // Restore only an eligible checkpoint, after the activation boundary
     // validates current security state. The intent is then consumed normally.
-    void this.activation
-      .enqueuePendingCheckpointIntent()
+    const checkpointActivation = this.activation as typeof this.activation & {
+      enqueuePendingCheckpointIntent?: () => Promise<{
+        queued: boolean;
+        reason: string;
+      }>;
+    };
+
+    const prepareCheckpoint =
+      checkpointActivation.enqueuePendingCheckpointIntent;
+
+    void (
+      typeof prepareCheckpoint === "function"
+        ? prepareCheckpoint.call(this.activation)
+        : Promise.resolve({ queued: false, reason: "Checkpoint resume is not configured" })
+    )
       .catch((error) => {
         console.error(
           "[CouncilAutonomousWorkRuntime] Checkpoint resume preparation failed.",
