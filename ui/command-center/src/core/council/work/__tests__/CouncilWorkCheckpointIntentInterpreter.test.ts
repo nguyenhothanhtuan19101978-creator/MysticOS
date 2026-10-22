@@ -130,6 +130,32 @@ describe("CouncilWorkCheckpointIntentInterpreter", () => {
     });
   });
 
+  it("fails closed when persisted request contains credentials or raw inspection", () => {
+    const interpreter = new CouncilWorkCheckpointIntentInterpreter();
+    const checkpoint = createCheckpoint();
+    const unsafe = {
+      ...checkpoint,
+      request: {
+        ...checkpoint.request,
+        securityContext: {
+          status: "VALID",
+          authentication: { status: "AUTHENTICATED" },
+        },
+        realityInspection: {
+          status: "PASS",
+          observations: [{ visibleText: "Do not replay persisted observation" }],
+        },
+      },
+    };
+
+    expect(
+      interpreter.interpret(unsafe as unknown as CouncilWorkCheckpoint),
+    ).toEqual({
+      status: "WAIT",
+      reason: "CHECKPOINT_SEMANTICS_INCOMPLETE",
+    });
+  });
+
   it("does not form continuation intent without authoritative evidence metadata", () => {
     const interpreter = new CouncilWorkCheckpointIntentInterpreter();
     const checkpoint = createCheckpoint();
