@@ -79,11 +79,17 @@ async function main(): Promise<void> {
     throw new Error("Refusing to overwrite existing screenshot: " + screenshotPath);
   }
 
+  const headlessSetting = (
+    process.env.MYSTICOS_REALITY_PROOF_HEADLESS ?? "true"
+  ).trim().toLowerCase();
+  const headless = headlessSetting !== "false";
+  console.info("Local baseline browser mode.", { headless });
+
   let screenshotDataUrl: string | null = null;
   const producer = new LiveBrowserRealityProofArtifactProducer({
     targetUrl: target.href,
     allowedTargetHosts: configuredHosts,
-    headless: true,
+    headless,
     onScreenshotCaptured: (screenshot) => {
       screenshotDataUrl = screenshot.imageData;
     },
