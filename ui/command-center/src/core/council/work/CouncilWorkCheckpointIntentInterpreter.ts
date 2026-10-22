@@ -74,10 +74,12 @@ export class CouncilWorkCheckpointIntentInterpreter {
         result.authority.complete !== true ||
         result.authority.available !== true ||
         result.authority.state !== "AUTHORITATIVE" ||
+        !Array.isArray(result.authority.reasons) ||
         !result.authority.reasons.includes("BICANH_EVIDENCE_AUTHORITATIVE") ||
         result.evidenceAvailable !== true ||
         result.checkpoint !== request.checkpoint ||
         result.evidenceProvenance.checkpoint !== request.checkpoint ||
+        !Array.isArray(result.evidenceProvenance.authorityReasons) ||
         !result.evidenceProvenance.authorityReasons.includes("BICANH_EVIDENCE_AUTHORITATIVE") ||
         (
           request.resource !== undefined &&
