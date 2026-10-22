@@ -8,8 +8,9 @@ import type {
 } from "../../bicanh/consultation/evidence/CouncilEvidenceAuthorityEvaluatorContract";
 
 /**
- * Durable work metadata deliberately excludes request-scoped security state
- * and Reality Inspection payloads, which may contain observed page content.
+ * Durable work metadata excludes request-scoped security state and raw Reality
+ * Inspection payloads. A checkpoint is replay guidance and audit metadata, not
+ * a credential or a reusable authorization grant.
  */
 export type CouncilWorkCheckpointRequest = Omit<
   CouncilDailyWorkRequest,
