@@ -145,6 +145,7 @@ export class CouncilWorkLoop {
       authority.complete !== true ||
       authority.available !== true ||
       authority.state !== "AUTHORITATIVE" ||
+      !Array.isArray(authority.reasons) ||
       !authority.reasons.includes("BICANH_EVIDENCE_AUTHORITATIVE") ||
       response.evidenceAvailable !== true ||
       !["OBSERVED", "PARTIAL", "UNAVAILABLE"].includes(response.reality.assessment) ||
@@ -157,8 +158,7 @@ export class CouncilWorkLoop {
       (
         request.resource !== undefined &&
         request.resource !== evidenceContext.resource
-      ) ||
-      !Array.isArray(authority.reasons)
+      )
     ) {
       return null;
     }
