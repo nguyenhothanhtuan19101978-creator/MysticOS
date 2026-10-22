@@ -75,7 +75,19 @@ export class CouncilAutonomousWorkRuntime {
       },
     );
 
-    void this.process();
+    // Restore only an eligible checkpoint, after the activation boundary
+    // validates current security state. The intent is then consumed normally.
+    void this.activation
+      .enqueuePendingCheckpointIntent()
+      .catch((error) => {
+        console.error(
+          "[CouncilAutonomousWorkRuntime] Checkpoint resume preparation failed.",
+          error,
+        );
+      })
+      .finally(() => {
+        void this.process();
+      });
 
     console.log(
       "[TRACE COUNCIL RUNTIME] START EXIT",
