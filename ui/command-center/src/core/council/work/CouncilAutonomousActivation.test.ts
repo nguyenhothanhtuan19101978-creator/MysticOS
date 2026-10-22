@@ -305,6 +305,51 @@ describe(
     );
 
     it(
+      "allows a subsequent continuation from the same root work",
+      async () => {
+        securityContextManager.setContext(createTestSecurityContext());
+
+        const intentQueue = new CouncilWorkIntentQueue();
+        const firstIntent = {
+          intentId: "ROOT-CHECKPOINT-001/inspect-reality",
+          requester: "COUNCIL-CHECKPOINT-RECOVERY",
+          objective: "Inspect Reality",
+          question: "What changed?",
+          checkpoint: "CHECKPOINT-001",
+          resumeRootWorkId: "ROOT-CHECKPOINT-001",
+        };
+        const secondIntent = {
+          ...firstIntent,
+          intentId: "ROOT-CHECKPOINT-001/acquire-evidence",
+          objective: "Acquire authoritative evidence",
+          question: "What evidence is missing?",
+        };
+        const workLoop = {
+          getPendingCheckpointIntent: vi.fn()
+            .mockResolvedValueOnce(firstIntent)
+            .mockResolvedValueOnce(secondIntent),
+        };
+
+        const activation = new CouncilAutonomousActivation(
+          intentQueue,
+          new CouncilWorkLifecycleRuntime(),
+          workLoop as never,
+        );
+
+        await expect(activation.enqueuePendingCheckpointIntent()).resolves.toMatchObject({
+          queued: true,
+        });
+        await expect(intentQueue.getNextIntent()).resolves.toEqual(firstIntent);
+
+        await expect(activation.enqueuePendingCheckpointIntent()).resolves.toMatchObject({
+          queued: true,
+        });
+        await expect(intentQueue.getNextIntent()).resolves.toEqual(secondIntent);
+        expect(workLoop.getPendingCheckpointIntent).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it(
       "revalidates security context immediately before publishing a loaded checkpoint",
       async () => {
         securityContextManager.setContext(createTestSecurityContext());
