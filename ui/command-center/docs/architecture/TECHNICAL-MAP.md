@@ -19,7 +19,7 @@ REGRESSION_REQUIRED: YES
 
 ## MAP INTELLIGENCE
 
-- Repository: **MODIFIED**
+- Repository: **CLEAN**
 - Verification: **HISTORICAL**
 - Verification scope: **code changes exist after verified checkpoint**
 - Founder Intent: **DEFINED**
@@ -31,32 +31,143 @@ REGRESSION_REQUIRED: YES
 - Next action: **Founder review: declare Required Boundaries for DEFINED Intent; activation remains a Founder decision**
 - Full regression required: **YES**
 
-## COUNCIL WORK CHECKPOINT / SECURE RESUME
-
-**Implementation status: code committed; validation pending.** The continuation path now defines a versioned CouncilWorkCheckpoint and a browser localStorage store. A checkpoint carries resumable request metadata, phase (RUNNING, CONTINUATION_PENDING, COMPLETED, BLOCKED), an authorized Daily Work interpretation summary, authority reasons, evidence resource/checkpoint provenance, and next-work metadata.
-
-Security properties:
-- SecurityContext is never part of persisted continuity/checkpoint schemas; activation obtains and validates the current in-memory context before reading and publishing a recovery intent, then revalidates immediately before publication.
-- Raw Reality Inspection payloads and undocumented fields are not persisted. Serialization uses an explicit field whitelist and rejects unsafe request payloads.
-- A resumable result must match the request's checkpoint/resource provenance and include the canonical BICANH_EVIDENCE_AUTHORITATIVE reason, complete/available authority, and available evidence. Completed/blocked checkpoints are not re-queued.
-- Runtime subscribes to SecurityContextManager changes so a checkpoint not resumed during Genesis is retried when a valid context arrives. A per-runtime root-work guard prevents duplicate checkpoint publication.
-- Browser localStorage replaces the single checkpoint key atomically; invalid JSON/schema is surfaced fail-closed. This is browser-origin persistence, not a server-side durable database.
-
-Focused regression files added/extended:
-- CouncilWorkLoop.test.ts
-- BrowserLocalStorageCouncilWorkCheckpointStore.test.ts
-- CouncilWorkCheckpointIntentInterpreter.test.ts
-- CouncilAutonomousActivation.test.ts
-- CouncilAutonomousWorkRuntime.test.ts
-- JsonCouncilWorkContinuitySerializer.test.ts
-- FileCouncilWorkContinuityStore.test.ts
-
-Validation gate: run the focused tests plus the command-center build and full regression. The PR stays Draft and production bridge remains disabled until results are reviewed.
-
 ## REGRESSION EVIDENCE
 
 | Commit | Message | File | Classification |
 |---|---|---|---|
+| `d09149d4` | fix(council): repair checkpoint serializer typing | `ui/command-center/src/core/council/work/JsonCouncilWorkCheckpointSerializer.ts` | **RUNTIME_CODE** |
+| `d09149d4` | fix(council): repair checkpoint serializer typing | `ui/command-center/src/core/council/work/__tests__/InMemoryCouncilWorkContinuityStore.test.ts` | **RUNTIME_CODE** |
+| `581a3dda` | security(council): guard checkpoint authority metadata types | `ui/command-center/src/core/council/work/CouncilWorkCheckpointIntentInterpreter.ts` | **RUNTIME_CODE** |
+| `77afb4cd` | fix(council): fail closed on malformed authority reasons | `ui/command-center/src/core/council/work/CouncilWorkLoop.ts` | **RUNTIME_CODE** |
+| `b3d0bccd` | test(security): reject unrelated checkpoint root identity | `ui/command-center/src/core/council/work/__tests__/CouncilWorkCheckpointIntentInterpreter.test.ts` | **RUNTIME_CODE** |
+| `f0c38617` | test(security): reject checkpoints with mismatched root lineage | `ui/command-center/src/core/council/work/__tests__/BrowserLocalStorageCouncilWorkCheckpointStore.test.ts` | **RUNTIME_CODE** |
+| `ef9bd3c9` | security(council): validate checkpoint root lineage before replay | `ui/command-center/src/core/council/work/CouncilWorkCheckpointIntentInterpreter.ts` | **RUNTIME_CODE** |
+| `6930474d` | security(council): bind root identity and snapshot provenance | `ui/command-center/src/core/council/work/JsonCouncilWorkCheckpointSerializer.ts` | **RUNTIME_CODE** |
+| `7eb6fc01` | test(council): allow later continuation from same checkpoint root | `ui/command-center/src/core/council/work/CouncilAutonomousActivation.test.ts` | **RUNTIME_CODE** |
+| `d650570a` | fix(council): dedupe checkpoint replay per continuation identity | `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` | **RUNTIME_CODE** |
+| `8bf9a23b` | ci(council): run secure checkpoint recovery regressions | `.github/workflows/council-reality-continuation.yml` | **TOOLING_CODE** |
+| `f5b76cf9` | docs(council): clarify secure checkpoint semantics | `ui/command-center/src/core/council/work/CouncilWorkCheckpointContract.ts` | **RUNTIME_CODE** |
+| `650f8dd6` | test(security): name continuity payload sanitization accurately | `ui/command-center/src/core/council/work/__tests__/CouncilWorkLoop.test.ts` | **RUNTIME_CODE** |
+| `acd2a1bc` | security(council): validate provenance for every resumable checkpoint | `ui/command-center/src/core/council/work/CouncilWorkCheckpointIntentInterpreter.ts` | **RUNTIME_CODE** |
+| `8c3638ad` | test(council): align second max-iteration evidence resource | `ui/command-center/src/core/council/work/__tests__/CouncilWorkLoop.test.ts` | **RUNTIME_CODE** |
+| `0c88f4df` | test(security): prevent checkpoint publication after context revocation | `ui/command-center/src/core/council/work/CouncilAutonomousActivation.test.ts` | **RUNTIME_CODE** |
+| `d2892e2f` | security(council): revalidate context before checkpoint publish | `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` | **RUNTIME_CODE** |
+| `dcfee9b7` | test(council): align continuation response checkpoint provenance | `ui/command-center/src/core/council/work/__tests__/CouncilWorkLoop.test.ts` | **RUNTIME_CODE** |
+| `50248ff9` | security(council): bind checkpoint provenance to request identity | `ui/command-center/src/core/council/work/CouncilWorkLoop.ts` | **RUNTIME_CODE** |
+| `5db458c5` | test(council): keep checkpoint and evidence provenance aligned | `ui/command-center/src/core/council/work/__tests__/CouncilWorkLoop.test.ts` | **RUNTIME_CODE** |
+| `adafb1fd` | test(security): expect continuity records to omit observed UI payloads | `ui/command-center/src/core/council/work/__tests__/CouncilWorkLoop.test.ts` | **RUNTIME_CODE** |
+| `2dc37873` | test(council): account for checkpoint lookup before resume dedupe | `ui/command-center/src/core/council/work/CouncilAutonomousActivation.test.ts` | **RUNTIME_CODE** |
+| `9f266ace` | security(council): require canonical evidence marker before resume | `ui/command-center/src/core/council/work/CouncilWorkCheckpointIntentInterpreter.ts` | **RUNTIME_CODE** |
+| `2821b6df` | test(council): model canonical authority evaluator reasons | `ui/command-center/src/core/council/work/__tests__/CouncilWorkLoop.test.ts` | **RUNTIME_CODE** |
+| `018718f8` | security(council): require canonical authority marker in result snapshots | `ui/command-center/src/core/council/work/CouncilWorkLoop.ts` | **RUNTIME_CODE** |
+| `3ad42291` | security(council): require canonical evidence authority in checkpoints | `ui/command-center/src/core/council/work/JsonCouncilWorkCheckpointSerializer.ts` | **RUNTIME_CODE** |
+| `ab93e0ee` | test(security): refuse unsafe checkpoint request fields | `ui/command-center/src/core/council/work/__tests__/CouncilWorkCheckpointIntentInterpreter.test.ts` | **RUNTIME_CODE** |
+| `0ef7580f` | test(security): reject inspection payload and strip unknown checkpoint data | `ui/command-center/src/core/council/work/__tests__/BrowserLocalStorageCouncilWorkCheckpointStore.test.ts` | **RUNTIME_CODE** |
+| `471666a0` | security(council): reject unsafe fields before checkpoint replay | `ui/command-center/src/core/council/work/CouncilWorkCheckpointIntentInterpreter.ts` | **RUNTIME_CODE** |
+| `4ed54009` | security(council): whitelist every persisted checkpoint field | `ui/command-center/src/core/council/work/JsonCouncilWorkCheckpointSerializer.ts` | **RUNTIME_CODE** |
+| `98b94cde` | test(council): align max-iteration evidence resource provenance | `ui/command-center/src/core/council/work/__tests__/CouncilWorkLoop.test.ts` | **RUNTIME_CODE** |
+| `7e8d75b9` | test(council): guard against duplicate checkpoint replay | `ui/command-center/src/core/council/work/CouncilAutonomousActivation.test.ts` | **RUNTIME_CODE** |
+| `26f2aa97` | fix(council): prevent checkpoint replay duplicates within a runtime | `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` | **RUNTIME_CODE** |
+| `05e05b90` | test(council): keep mocked evidence targets aligned with requests | `ui/command-center/src/core/council/work/__tests__/CouncilWorkLoop.test.ts` | **RUNTIME_CODE** |
+| `260488cc` | test(security): reject persisted inspection payloads in continuity records | `ui/command-center/src/core/council/work/__tests__/JsonCouncilWorkContinuitySerializer.test.ts` | **RUNTIME_CODE** |
+| `af58af25` | security(council): reject persisted Reality Inspection payloads | `ui/command-center/src/core/council/work/JsonCouncilWorkContinuitySerializer.ts` | **RUNTIME_CODE** |
+| `6c3b8bcd` | test(council): resume checkpoints after fresh context arrives | `ui/command-center/src/core/council/work/__tests__/CouncilAutonomousWorkRuntime.test.ts` | **RUNTIME_CODE** |
+| `ba82ea0b` | test(security): avoid persisting Reality Inspection payload | `ui/command-center/src/core/council/work/__tests__/CouncilWorkLoop.test.ts` | **RUNTIME_CODE** |
+| `a00885a2` | test(council): cover sanitized checkpoint result interpretation | `ui/command-center/src/core/council/work/__tests__/CouncilWorkCheckpointIntentInterpreter.test.ts` | **RUNTIME_CODE** |
+| `ff57b040` | test(council): persist grounded Daily Work interpretation summary | `ui/command-center/src/core/council/work/__tests__/BrowserLocalStorageCouncilWorkCheckpointStore.test.ts` | **RUNTIME_CODE** |
+| `fb6dfed2` | security(council): persist sanitized result summary and provenance | `ui/command-center/src/core/council/work/CouncilWorkLoop.ts` | **RUNTIME_CODE** |
+| `a2e9e7b9` | security(council): validate checkpoint outcome and provenance | `ui/command-center/src/core/council/work/JsonCouncilWorkCheckpointSerializer.ts` | **RUNTIME_CODE** |
+| `bd23e6cd` | security(council): exclude inspection payload from persisted continuation requests | `ui/command-center/src/core/council/work/CouncilWorkContinuityContract.ts` | **RUNTIME_CODE** |
+| `fb187444` | security(council): persist Daily Work outcome without raw inspection payload | `ui/command-center/src/core/council/work/CouncilWorkCheckpointContract.ts` | **RUNTIME_CODE** |
+| `21dbed98` | fix(council): retry checkpoint recovery after fresh authentication | `ui/command-center/src/core/council/work/CouncilAutonomousWorkRuntime.ts` | **RUNTIME_CODE** |
+| `fdb773b8` | feat(security): expose in-memory context lifecycle notifications | `ui/command-center/src/core/security/context/SecurityContextManager.ts` | **RUNTIME_CODE** |
+| `e1d22c99` | test(security): require fresh context before checkpoint activation | `ui/command-center/src/core/council/work/CouncilAutonomousActivation.test.ts` | **RUNTIME_CODE** |
+| `58b91a51` | test(council): assert root identity on checkpoint resume | `ui/command-center/src/core/council/work/__tests__/CouncilWorkCheckpointIntentInterpreter.test.ts` | **RUNTIME_CODE** |
+| `611bb4df` | fix(council): allow nullable inspection in sanitized checkpoints | `ui/command-center/src/core/council/work/CouncilWorkCheckpointContract.ts` | **RUNTIME_CODE** |
+| `57ab5d7c` | fix(council): allow nullable inspection in continuity records | `ui/command-center/src/core/council/work/CouncilWorkContinuityContract.ts` | **RUNTIME_CODE** |
+| `317b50f5` | fix(council): carry root identity from checkpoint into intent | `ui/command-center/src/core/council/work/CouncilWorkCheckpointIntentInterpreter.ts` | **RUNTIME_CODE** |
+| `9724f057` | fix(council): preserve checkpoint lineage on replay | `ui/command-center/src/core/council/work/CouncilWorkLoop.ts` | **RUNTIME_CODE** |
+| `c624f002` | feat(council): preserve checkpoint root identity in resume intents | `ui/command-center/src/core/council/work/CouncilWorkIntentSource.ts` | **RUNTIME_CODE** |
+| `f5916452` | feat(council): retain root identity for resumed work | `ui/command-center/src/core/council/work/CouncilWorkContract.ts` | **RUNTIME_CODE** |
+| `6b9d9e0b` | test(council): allow resumed work after intent dequeue | `ui/command-center/src/core/council/work/CouncilWorkIntentSource.test.ts` | **RUNTIME_CODE** |
+| `4718b562` | test(council): qualify resumable checkpoint intents | `ui/command-center/src/core/council/work/__tests__/CouncilWorkCheckpointIntentInterpreter.test.ts` | **RUNTIME_CODE** |
+| `61344446` | test(council): verify browser checkpoint persistence and safety | `ui/command-center/src/core/council/work/__tests__/BrowserLocalStorageCouncilWorkCheckpointStore.test.ts` | **RUNTIME_CODE** |
+| `976235f4` | chore(council): remove unused checkpoint serializer import | `ui/command-center/src/core/council/work/JsonCouncilWorkCheckpointSerializer.ts` | **RUNTIME_CODE** |
+| `c4cde8cd` | test(council): verify persisted Daily Work checkpoint result | `ui/command-center/src/core/council/work/__tests__/CouncilWorkLoop.test.ts` | **RUNTIME_CODE** |
+| `9c5a4fc7` | test(security): reject persisted continuity credentials | `ui/command-center/src/core/council/work/__tests__/JsonCouncilWorkContinuitySerializer.test.ts` | **RUNTIME_CODE** |
+| `0d5edc06` | test(security): ensure file continuity excludes SecurityContext | `ui/command-center/src/core/council/work/__tests__/FileCouncilWorkContinuityStore.test.ts` | **RUNTIME_CODE** |
+| `55d913fe` | fix(council): preserve runtime tests without checkpoint activation | `ui/command-center/src/core/council/work/CouncilAutonomousWorkRuntime.ts` | **RUNTIME_CODE** |
+| `4cb79921` | fix(council): allow dequeued intents to resume after restart | `ui/command-center/src/core/council/work/CouncilWorkIntentSource.ts` | **RUNTIME_CODE** |
+| `dd079dab` | feat(council): resume durable checkpoints at runtime start | `ui/command-center/src/core/council/work/CouncilAutonomousWorkRuntime.ts` | **RUNTIME_CODE** |
+| `73e66c0c` | feat(council): route pending checkpoints through validated activation | `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` | **RUNTIME_CODE** |
+| `74a59d27` | feat(council): checkpoint verified daily results and resumable requests | `ui/command-center/src/core/council/work/CouncilWorkLoop.ts` | **RUNTIME_CODE** |
+| `59bebfac` | security(council): validate sanitized continuity records | `ui/command-center/src/core/council/work/JsonCouncilWorkContinuitySerializer.ts` | **RUNTIME_CODE** |
+| `1ee0289e` | security(council): exclude SecurityContext from persisted continuity | `ui/command-center/src/core/council/work/CouncilWorkContinuityContract.ts` | **RUNTIME_CODE** |
+| `0dc759e0` | feat(council): interpret pending checkpoints into resumable intent | `ui/command-center/src/core/council/work/CouncilWorkCheckpointIntentInterpreter.ts` | **RUNTIME_CODE** |
+| `3887491b` | feat(council): persist checkpoints in browser storage | `ui/command-center/src/core/council/work/BrowserLocalStorageCouncilWorkCheckpointStore.ts` | **RUNTIME_CODE** |
+| `69a47b46` | feat(council): add in-memory checkpoint store | `ui/command-center/src/core/council/work/InMemoryCouncilWorkCheckpointStore.ts` | **RUNTIME_CODE** |
+| `863f0fad` | feat(council): validate durable checkpoint schema | `ui/command-center/src/core/council/work/JsonCouncilWorkCheckpointSerializer.ts` | **RUNTIME_CODE** |
+| `5320c0c7` | feat(council): define security-sanitized durable work checkpoints | `ui/command-center/src/core/council/work/CouncilWorkCheckpointContract.ts` | **RUNTIME_CODE** |
+| `a6c7a5ed` | test(council): allow two-intent continuity E2E to complete | `ui/command-center/src/core/council/work/CouncilAutonomousEvidenceContinuity.e2e.production.test.ts` | **RUNTIME_CODE** |
+| `a4c0b44c` | fix(council): activate recommendation with configured work loop | `ui/command-center/tools/council/recommendation.ts` | **RUNTIME_CODE** |
+| `d12ab57e` | test(council): allow realistic time for evidence activation E2E | `ui/command-center/src/core/council/work/CouncilAutonomousEvidenceActivation.e2e.production.test.ts` | **RUNTIME_CODE** |
+| `6376f7ea` | test(council): explicitly enable test-only proof fixture | `ui/command-center/tools/council/recommendation/RecommendationCli.test.ts` | **RUNTIME_CODE** |
+| `ae61ac2a` | test(council): gate recommendation proof fixture behind test mode | `ui/command-center/tools/council/recommendation.ts` | **RUNTIME_CODE** |
+| `51829169` | test(reality-proof): model delayed SPA mount in screenshot test | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.test.ts` | **RUNTIME_CODE** |
+| `ac6c73de` | fix(reality-proof): allow canvas-only screenshots without app root | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.ts` | **RUNTIME_CODE** |
+| `198d3eab` | test(reality-proof): correct delayed screenshot assertion | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.test.ts` | **RUNTIME_CODE** |
+| `fa2d3225` | test(reality-proof): cover delayed visible surface screenshot | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.test.ts` | **RUNTIME_CODE** |
+| `de53efc6` | fix(reality-proof): wait for visible content before screenshot | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.ts` | **RUNTIME_CODE** |
+| `dbd7aeaa` | fix(reality-proof): allow headed local baseline capture | `ui/command-center/tools/reality-proof-verifier/capture-local-baseline.ts` | **RUNTIME_CODE** |
+| `2e76c099` | fix: align visible-content filters and PNG sidecar validation | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.ts` | **RUNTIME_CODE** |
+| `2e76c099` | fix: align visible-content filters and PNG sidecar validation | `ui/command-center/tools/reality-proof-verifier/capture-local-baseline.ts` | **RUNTIME_CODE** |
+| `d806605d` | fix: capture only viewport-visible text and save paired screenshot | `ui/command-center/src/core/bicanh/evidence/artifact/BrowserRealityProofArtifactProducer.ts` | **RUNTIME_CODE** |
+| `d806605d` | fix: capture only viewport-visible text and save paired screenshot | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.test.ts` | **RUNTIME_CODE** |
+| `d806605d` | fix: capture only viewport-visible text and save paired screenshot | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.ts` | **RUNTIME_CODE** |
+| `d806605d` | fix: capture only viewport-visible text and save paired screenshot | `ui/command-center/tools/reality-proof-verifier/capture-local-baseline.ts` | **RUNTIME_CODE** |
+| `29ed97f1` | feat: add safe Windows local Reality Proof baseline capture | `ui/command-center/package.json` | **TOOLING_CODE** |
+| `29ed97f1` | feat: add safe Windows local Reality Proof baseline capture | `ui/command-center/tools/reality-proof-verifier/capture-local-baseline.ts` | **RUNTIME_CODE** |
+| `297dbb12` | fix: preserve strict types for nested reality proof counts | `ui/command-center/src/core/bicanh/evidence/verification/BrowserRealityProofVerificationGate.ts` | **RUNTIME_CODE** |
+| `87ef2d2c` | feat: add production-capable Reality Proof council bridge | `ui/command-center/package.json` | **TOOLING_CODE** |
+| `87ef2d2c` | feat: add production-capable Reality Proof council bridge | `ui/command-center/src/composition/MysticOSApplicationBootstrap.ts` | **RUNTIME_CODE** |
+| `87ef2d2c` | feat: add production-capable Reality Proof council bridge | `ui/command-center/tools/reality-proof-council-bridge/handler.test.ts` | **RUNTIME_CODE** |
+| `87ef2d2c` | feat: add production-capable Reality Proof council bridge | `ui/command-center/tools/reality-proof-council-bridge/handler.ts` | **RUNTIME_CODE** |
+| `87ef2d2c` | feat: add production-capable Reality Proof council bridge | `ui/command-center/tools/reality-proof-council-bridge/start.ts` | **RUNTIME_CODE** |
+| `f542c66f` | test: verify live attestation before Council OBSERVED | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofAttestation.integration.test.ts` | **RUNTIME_CODE** |
+| `be04dd27` | test: add live Reality Proof attestation integration | `ui/command-center/package.json` | **TOOLING_CODE** |
+| `be04dd27` | test: add live Reality Proof attestation integration | `ui/command-center/src/core/bicanh/evidence/verification/RealityProofAttestation.integration.test.ts` | **RUNTIME_CODE** |
+| `90096231` | fix: avoid duplicate reality screenshot readiness wait | `ui/command-center/src/core/bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/architecture/RiskAnalyzer.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/architecture/runtime/RuntimeDiscoveryRunner.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/architecture/runtime/RuntimeFusionEngine.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/architecture/runtime/RuntimeHealingIntelligenceIntegrationTest.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/architecture/runtime/RuntimeReport.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/architecture/runtime/RuntimeUnknownAnalyzer.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/architecture/ui/UiSurfaceInventoryWriter.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/architecture/ui/UiSurfaceReport.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/council/evidence/BootstrapEvidenceCollector.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/council/learning/ConstitutionProposalWriter.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/council/learning/CouncilLearningExtractor.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/council/learning/LearningProposal.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/council/learning/__tests__/ApprovedLearningConsumer.test.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/council/memory/DecisionMemoryAdapter.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/council/memory/GovernanceMemoryConnector.ts` | **RUNTIME_CODE** |
+| `69393910` | fix: replace explicit any with typed contracts | `ui/command-center/tools/council/memory/MemoryGovernancePipeline.ts` | **RUNTIME_CODE** |
+| `accd0401` | chore: remove temporary reality proof diagnostic | `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkInvocation.ts` | **RUNTIME_CODE** |
+| `a6ea470a` | fix(reality-repair): replace any with explicit contracts | `ui/command-center/src/core/reality/repair/automation/RealityAutomationAdapter.ts` | **RUNTIME_CODE** |
+| `a6ea470a` | fix(reality-repair): replace any with explicit contracts | `ui/command-center/src/core/reality/repair/contracts/RealityRepairResult.ts` | **RUNTIME_CODE** |
+| `a6ea470a` | fix(reality-repair): replace any with explicit contracts | `ui/command-center/src/core/reality/repair/diagnosis/RealityDiagnosisEngine.ts` | **RUNTIME_CODE** |
+| `a6ea470a` | fix(reality-repair): replace any with explicit contracts | `ui/command-center/src/core/reality/repair/runtime/MysticRealityRepairRuntime.ts` | **RUNTIME_CODE** |
+| `a6ea470a` | fix(reality-repair): replace any with explicit contracts | `ui/command-center/src/core/reality/repair/runtime/RealityRepairRuntimeTest.ts` | **RUNTIME_CODE** |
+| `a6ea470a` | fix(reality-repair): replace any with explicit contracts | `ui/command-center/src/core/reality/repair/verification/RealityRepairVerification.ts` | **RUNTIME_CODE** |
+| `813fa5d3` | fix: reduce explicit any in core modules | `ui/command-center/src/agents/AgentRegistry.ts` | **RUNTIME_CODE** |
+| `813fa5d3` | fix: reduce explicit any in core modules | `ui/command-center/src/core/agent/improvement/engine/AutonomousImprovementPlanner.ts` | **RUNTIME_CODE** |
+| `813fa5d3` | fix: reduce explicit any in core modules | `ui/command-center/src/core/governance/recovery/SnapshotEngine.ts` | **RUNTIME_CODE** |
+| `813fa5d3` | fix: reduce explicit any in core modules | `ui/command-center/src/core/reality/restore/state/RealityStateMemory.ts` | **RUNTIME_CODE** |
+| `813fa5d3` | fix: reduce explicit any in core modules | `ui/command-center/src/core/reality/temple/civilization/TempleCivilizationController.ts` | **RUNTIME_CODE** |
+| `813fa5d3` | fix: reduce explicit any in core modules | `ui/command-center/src/core/spatial/reality/engine/pipeline/MysticOSRenderPipelineContextBuilder.ts` | **RUNTIME_CODE** |
+| `813fa5d3` | fix: reduce explicit any in core modules | `ui/command-center/src/core/spatial/reality/renderer/runtime/MysticOSRenderFrameCompositionAdapter.ts` | **RUNTIME_CODE** |
+| `813fa5d3` | fix: reduce explicit any in core modules | `ui/command-center/src/core/ui/mystic-eyes/browser-console/capture/BrowserConsoleObserver.ts` | **RUNTIME_CODE** |
 | `205a142d` | ci: run Council Reality contract on target branch pushes (#8) | `.github/workflows/council-reality-continuation.yml` | **TOOLING_CODE** |
 | `82a3f53c` | test: inject Reality provider into continuation contract | `.github/workflows/council-reality-continuation.yml` | **TOOLING_CODE** |
 | `82a3f53c` | test: inject Reality provider into continuation contract | `ui/command-center/src/core/council/work/__tests__/CouncilWorkContinuationExecutor.test.ts` | **RUNTIME_CODE** |
@@ -886,27 +997,37 @@ Validation gate: run the focused tests plus the command-center build and full re
 
 - `ui/command-center/src/core/bicanh/consultation/daily/__tests__/CouncilDailyWorkInvocation.test.ts` -> **`Contract`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/daily/__tests__/CouncilDailyWorkInvocation.test.ts` -> **`Checkpoint`** -> `TRACEABLE`
-- `ui/command-center/src/core/council/work/CouncilAutonomousEvidenceActivation.e2e.production.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilWorkCheckpointIntentInterpreter.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilWorkLoop.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilAutonomousActivation.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/__tests__/CouncilAutonomousWorkRuntime.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilAutonomousWorkRuntime.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilWorkIntentSource.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilWorkIntentSource.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/CouncilAutonomousEvidenceContinuity.e2e.production.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilAutonomousEvidenceActivation.e2e.production.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/__tests__/CouncilWork.intent-burst.drain.e2e.production.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/__tests__/CouncilWork.long-running.autonomy.e2e.production.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/__tests__/ProductionRealityDemandActivation.e2e.production.test.ts` -> **`WorkIntent`** -> `TRACEABLE`
-- `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` -> **`WorkIntent`** -> `TRACEABLE`
-- `ui/command-center/src/core/council/work/CouncilWorkIntentSource.ts` -> **`WorkIntent`** -> `TRACEABLE`
-- `ui/command-center/src/core/council/work/CouncilAutonomousEvidenceActivation.e2e.production.test.ts` -> **`Activation`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilAutonomousActivation.test.ts` -> **`Activation`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` -> **`Activation`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/__tests__/CouncilAutonomousWorkRuntime.test.ts` -> **`Activation`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilAutonomousWorkRuntime.ts` -> **`Activation`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/CouncilAutonomousEvidenceContinuity.e2e.production.test.ts` -> **`Activation`** -> `TRACEABLE`
+- `ui/command-center/src/core/council/work/CouncilAutonomousEvidenceActivation.e2e.production.test.ts` -> **`Activation`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts` -> **`Activation`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/__tests__/CouncilWork.intent-burst.drain.e2e.production.test.ts` -> **`Activation`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/__tests__/CouncilWork.long-running.autonomy.e2e.production.test.ts` -> **`Activation`** -> `TRACEABLE`
 - `ui/command-center/src/core/council/work/__tests__/ProductionRealityDemandActivation.e2e.production.test.ts` -> **`Activation`** -> `TRACEABLE`
-- `ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts` -> **`Activation`** -> `TRACEABLE`
+- `ui/command-center/src/core/bicanh/evidence/verification/RealityProofAttestation.integration.test.ts` -> **`RealityEvidence`** -> `TRACEABLE`
+- `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkInvocation.ts` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation.ts` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhRealityAssessmentInvocation.ts` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhEvidenceDecisionContext.test.tsx` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/__tests__/CouncilBicanhRealityAssessmentInvocation.test.ts` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextInvocation.ts` -> **`RealityEvidence`** -> `TRACEABLE`
-- `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkInvocation.ts` -> **`RealityEvidence`** -> `TRACEABLE`
 - `ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation.ts` -> **`RealityEvidence`** -> `TRACEABLE`
 
 > Regression evidence explains the verification decision; architecture impact is derived from existing boundary evidence.
@@ -969,7 +1090,7 @@ The Founder retains final authority over:
 ## VERIFICATION
 
 - Verified commit: **c33d2a62**
-- Current HEAD: **0d7946c4**
+- Current HEAD: **d09149d4**
 - Verification state: **HISTORICAL**
 - Scope: **code changes exist after verified checkpoint**
 - Regression required: **YES**
@@ -983,7 +1104,7 @@ c33d2a62
         |
         v
 CURRENT HEAD
-0d7946c4
+d09149d4
 ```
 
 ## ACTIVE WORK
@@ -992,6 +1113,31 @@ CURRENT HEAD
 
 - State: **READY**
 - Objective: turn a completed Daily Work result into a durable checkpoint that can drive the next work intent.
+
+
+## COUNCIL WORK CHECKPOINT / SECURE RESUME
+
+**Implementation status: code committed; focused tests and build passed; full regression review pending.**
+
+The continuation path defines a versioned CouncilWorkCheckpoint and browser localStorage persistence. Checkpoints carry resumable request metadata, phase (RUNNING, CONTINUATION_PENDING, COMPLETED, BLOCKED), an authorized Daily Work interpretation summary, authority reasons, evidence provenance, and next-work metadata.
+
+Security properties:
+- SecurityContext is not persisted in checkpoint schemas. Activation validates the current in-memory context before reading and publishing a recovery intent, then revalidates immediately before publication.
+- Raw Reality Inspection payloads and undocumented fields are not persisted. Serialization uses an explicit field whitelist and rejects unsafe request payloads.
+- Resumable results must match checkpoint/resource provenance and include the canonical BICANH_EVIDENCE_AUTHORITATIVE reason, complete/available authority, and available evidence. Completed and blocked checkpoints are not re-queued.
+- Runtime listens for SecurityContextManager changes so a checkpoint not resumed during Genesis can be retried when a valid context arrives. A per-runtime root-work guard prevents duplicate publication.
+- Browser localStorage replaces the single checkpoint key atomically; invalid JSON/schema fails closed. This is browser-origin persistence, not a server-side durable database.
+
+Focused regression files:
+- CouncilWorkLoop.test.ts
+- BrowserLocalStorageCouncilWorkCheckpointStore.test.ts
+- CouncilWorkCheckpointIntentInterpreter.test.ts
+- CouncilAutonomousActivation.test.ts
+- CouncilAutonomousWorkRuntime.test.ts
+- JsonCouncilWorkContinuitySerializer.test.ts
+- FileCouncilWorkContinuityStore.test.ts
+
+Validation gate: focused tests and command-center build passed in the integrated worktree. Full regression and security review remain required before the PR leaves Draft or the production bridge is enabled.
 
 ## ARCHITECTURE TRACE
 
@@ -1056,8 +1202,10 @@ CURRENT HEAD
 - `src/core/council/work/CouncilAutonomousEvidenceActivation.e2e.production.test.ts`
 - `src/core/council/work/CouncilAutonomousEvidenceContinuity.e2e.production.test.ts`
 - `src/core/council/work/CouncilAutonomousWorkRuntime.ts`
+- `src/core/council/work/CouncilWorkCheckpointIntentInterpreter.ts`
 - `src/core/council/work/CouncilWorkIntentSource.test.ts`
 - `src/core/council/work/CouncilWorkIntentSource.ts`
+- `src/core/council/work/CouncilWorkLoop.ts`
 - `src/core/council/work/DemandCandidateQualification.ts`
 - `src/core/council/work/ProductionDemandFormationBoundary.test.ts`
 - `src/core/council/work/ProductionDemandFormationBoundary.ts`
@@ -1065,6 +1213,7 @@ CURRENT HEAD
 - `src/core/council/work/StrategicAwarenessDemandProducer.ts`
 
 ### Autonomous Activation
+- `src/core/council/work/__tests__/CouncilAutonomousWorkRuntime.test.ts`
 - `src/core/council/work/__tests__/CouncilGenesisActivation.test.ts`
 - `src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts`
 - `src/core/council/work/__tests__/CouncilWork.intent-burst.drain.e2e.production.test.ts`
@@ -1100,6 +1249,7 @@ CURRENT HEAD
 - `src/core/bicanh/consultation/reality/CouncilBicanhRealityInspectionContract.ts`
 - `src/core/bicanh/consultation/reality/CouncilBicanhRealityInspectionInvocation.ts`
 - `src/core/bicanh/consultation/reality/CouncilRealityInspectionInvocation.ts`
+- `src/core/bicanh/evidence/verification/RealityProofAttestation.integration.test.ts`
 
 ## INTENT -> SYSTEM GAP
 
@@ -1206,11 +1356,11 @@ Evidence / Reality Inspection
 
 ## REPOSITORY SNAPSHOT
 
-- Branch: **fix/council-reality-propagation-test**
-- HEAD: **0d7946c4**
-- Full HEAD: **0d7946c4387c3a368c48aea964e3a7726982b180**
-- Latest commit: **0d7946c4 ci: rerun Council Reality continuation workflow**
-- Working tree at inspection: **MODIFIED**
+- Branch: **integration/reality-proof-checkpoint-integrated**
+- HEAD: **d09149d4**
+- Full HEAD: **d09149d47d8e283ae5114615604e5df7083f557f**
+- Latest commit: **d09149d4 fix(council): repair checkpoint serializer typing**
+- Working tree at inspection: **CLEAN**
 
 > Repository metadata is a generation-time snapshot.
 

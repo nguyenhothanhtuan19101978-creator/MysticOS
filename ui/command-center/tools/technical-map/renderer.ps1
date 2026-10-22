@@ -445,6 +445,36 @@ function Write-TechnicalMap {
     )
 
     # ========================================================
+    # COUNCIL WORK CHECKPOINT / SECURE RESUME
+    # ========================================================
+
+    Add-TechnicalMapLines $Lines @(
+        ""
+        "## COUNCIL WORK CHECKPOINT / SECURE RESUME"
+        ""
+        "**Implementation status: code committed; focused tests and build passed; full regression review pending.**"
+        ""
+        "The continuation path defines a versioned CouncilWorkCheckpoint and browser localStorage persistence. Checkpoints carry resumable request metadata, phase (RUNNING, CONTINUATION_PENDING, COMPLETED, BLOCKED), an authorized Daily Work interpretation summary, authority reasons, evidence provenance, and next-work metadata."
+        ""
+        "Security properties:"
+        "- SecurityContext is not persisted in checkpoint schemas. Activation validates the current in-memory context before reading and publishing a recovery intent, then revalidates immediately before publication."
+        "- Raw Reality Inspection payloads and undocumented fields are not persisted. Serialization uses an explicit field whitelist and rejects unsafe request payloads."
+        "- Resumable results must match checkpoint/resource provenance and include the canonical BICANH_EVIDENCE_AUTHORITATIVE reason, complete/available authority, and available evidence. Completed and blocked checkpoints are not re-queued."
+        "- Runtime listens for SecurityContextManager changes so a checkpoint not resumed during Genesis can be retried when a valid context arrives. A per-runtime root-work guard prevents duplicate publication."
+        "- Browser localStorage replaces the single checkpoint key atomically; invalid JSON/schema fails closed. This is browser-origin persistence, not a server-side durable database."
+        ""
+        "Focused regression files:"
+        "- CouncilWorkLoop.test.ts"
+        "- BrowserLocalStorageCouncilWorkCheckpointStore.test.ts"
+        "- CouncilWorkCheckpointIntentInterpreter.test.ts"
+        "- CouncilAutonomousActivation.test.ts"
+        "- CouncilAutonomousWorkRuntime.test.ts"
+        "- JsonCouncilWorkContinuitySerializer.test.ts"
+        "- FileCouncilWorkContinuityStore.test.ts"
+        ""
+        "Validation gate: focused tests and command-center build passed in the integrated worktree. Full regression and security review remain required before the PR leaves Draft or the production bridge is enabled."
+    )
+    # ========================================================
     # ARCHITECTURE TRACE
     # ========================================================
 
