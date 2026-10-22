@@ -167,22 +167,40 @@ export class JsonCouncilWorkCheckpointSerializer
         result: checkpoint.result === null
           ? null
           : {
-              ...checkpoint.result,
+              kind: checkpoint.result.kind,
+              checkpoint: checkpoint.result.checkpoint,
+              capturedAt: checkpoint.result.capturedAt,
+              assessment: checkpoint.result.assessment,
+              severity: checkpoint.result.severity,
+              decisionReady: checkpoint.result.decisionReady,
+              evidenceAvailable: checkpoint.result.evidenceAvailable,
+              authority: {
+                state: checkpoint.result.authority.state,
+                authoritative: checkpoint.result.authority.authoritative,
+                complete: checkpoint.result.authority.complete,
+                available: checkpoint.result.authority.available,
+                reasons: [...checkpoint.result.authority.reasons],
+              },
+              evidenceProvenance: {
+                kind: checkpoint.result.evidenceProvenance.kind,
+                resource: checkpoint.result.evidenceProvenance.resource,
+                checkpoint: checkpoint.result.evidenceProvenance.checkpoint,
+                capturedAt: checkpoint.result.evidenceProvenance.capturedAt,
+                authorityReasons: [
+                  ...checkpoint.result.evidenceProvenance.authorityReasons,
+                ],
+              },
               changes: [...checkpoint.result.changes],
               decisions: [...checkpoint.result.decisions],
               risks: [...checkpoint.result.risks],
               nextWork: checkpoint.result.nextWork.map((item) => ({
-                ...item,
+                id: item.id,
+                title: item.title,
+                reason: item.reason,
+                priority: item.priority,
                 evidenceBasis: [...item.evidenceBasis],
+                decisionRequired: item.decisionRequired,
               })),
-              authority: {
-                ...checkpoint.result.authority,
-                reasons: [...checkpoint.result.authority.reasons],
-              },
-              evidenceProvenance: {
-                ...checkpoint.result.evidenceProvenance,
-                authorityReasons: [...checkpoint.result.evidenceProvenance.authorityReasons],
-              },
             },
         updatedAt: checkpoint.updatedAt,
       },
