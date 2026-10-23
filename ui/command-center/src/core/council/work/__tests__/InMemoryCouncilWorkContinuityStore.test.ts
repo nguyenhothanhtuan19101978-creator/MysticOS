@@ -22,44 +22,39 @@ describe(
         const store =
           new InMemoryCouncilWorkContinuityStore();
 
-        const record:
-          CouncilWorkContinuityRecord = {
+        const record: CouncilWorkContinuityRecord = {
+          workId:
+            "WORK-CONTINUITY-001",
+
+          request: {
+            requester:
+              "COUNCIL",
+
             workId:
               "WORK-CONTINUITY-001",
 
-            request: {
-              requester:
-                "COUNCIL",
+            objective:
+              "Resume Council work.",
 
-              workId:
-                "WORK-CONTINUITY-001",
+            question:
+              "Can Council work resume?",
 
-              objective:
-                "Resume Council work.",
+            checkpoint:
+              "CHECKPOINT-001",
 
-              question:
-                "Can Council work resume?",
+            resource:
+              "test-resource",
+          },
 
-              checkpoint:
-                "CHECKPOINT-001",
-
-              resource:
-                "test-resource",
-            },
-
-            updatedAt:
-              "2026-10-04T00:00:00.000Z",
-          };
+          updatedAt:
+            "2026-10-04T00:00:00.000Z",
+        };
 
         await store.save(record);
 
         await expect(
-          store.load(
-            record.workId,
-          ),
-        ).resolves.toEqual(
-          record,
-        );
+          store.load(record.workId),
+        ).resolves.toEqual(record);
       },
     );
 
@@ -70,9 +65,7 @@ describe(
           new InMemoryCouncilWorkContinuityStore();
 
         await expect(
-          store.load(
-            "MISSING-WORK",
-          ),
+          store.load("MISSING-WORK"),
         ).resolves.toBeNull();
       },
     );
@@ -83,66 +76,62 @@ describe(
         const store =
           new InMemoryCouncilWorkContinuityStore();
 
-        const first:
-          CouncilWorkContinuityRecord = {
+        const first: CouncilWorkContinuityRecord = {
+          workId:
+            "WORK-CONTINUITY-003",
+
+          request: {
+            requester:
+              "COUNCIL",
+
             workId:
               "WORK-CONTINUITY-003",
 
-            request: {
-              requester:
-                "COUNCIL",
+            objective:
+              "Resume first work.",
 
-              workId:
-                "WORK-CONTINUITY-003",
+            question:
+              "Can first work resume?",
 
-              objective:
-                "Resume first work.",
+            checkpoint:
+              "CHECKPOINT-003",
+          },
 
-              question:
-                "Can first work resume?",
+          updatedAt:
+            "2026-10-04T00:00:00.000Z",
+        };
 
-              checkpoint:
-                "CHECKPOINT-003",
-            },
+        const second: CouncilWorkContinuityRecord = {
+          workId:
+            "WORK-CONTINUITY-004",
 
-            updatedAt:
-              "2026-10-04T00:00:00.000Z",
-          };
+          request: {
+            requester:
+              "COUNCIL",
 
-        const second:
-          CouncilWorkContinuityRecord = {
             workId:
               "WORK-CONTINUITY-004",
 
-            request: {
-              requester:
-                "COUNCIL",
+            objective:
+              "Resume second work.",
 
-              workId:
-                "WORK-CONTINUITY-004",
+            question:
+              "Can second work resume?",
 
-              objective:
-                "Resume second work.",
+            checkpoint:
+              "CHECKPOINT-004",
+          },
 
-              question:
-                "Can second work resume?",
-
-              checkpoint:
-                "CHECKPOINT-004",
-            },
-
-            updatedAt:
-              "2026-10-04T00:01:00.000Z",
-          };
+          updatedAt:
+            "2026-10-04T00:01:00.000Z",
+        };
 
         await store.save(first);
         await store.save(second);
 
         await expect(
           store.loadActive(),
-        ).resolves.toEqual(
-          second,
-        );
+        ).resolves.toEqual(second);
       },
     );
 
@@ -164,42 +153,37 @@ describe(
         const store =
           new InMemoryCouncilWorkContinuityStore();
 
-        const record:
-          CouncilWorkContinuityRecord = {
+        const record: CouncilWorkContinuityRecord = {
+          workId:
+            "WORK-CONTINUITY-002",
+
+          request: {
+            requester:
+              "COUNCIL",
+
             workId:
               "WORK-CONTINUITY-002",
 
-            request: {
-              requester:
-                "COUNCIL",
+            objective:
+              "Resume Council work.",
 
-              workId:
-                "WORK-CONTINUITY-002",
+            question:
+              "Can Council work resume?",
 
-              objective:
-                "Resume Council work.",
+            checkpoint:
+              "CHECKPOINT-002",
+          },
 
-              question:
-                "Can Council work resume?",
-
-              checkpoint:
-                "CHECKPOINT-002",
-            },
-
-            updatedAt:
-              "2026-10-04T00:00:00.000Z",
-          };
+          updatedAt:
+            "2026-10-04T00:00:00.000Z",
+        };
 
         await store.save(record);
 
-        await store.clear(
-          record.workId,
-        );
+        await store.clear(record.workId);
 
         await expect(
-          store.load(
-            record.workId,
-          ),
+          store.load(record.workId),
         ).resolves.toBeNull();
       },
     );
