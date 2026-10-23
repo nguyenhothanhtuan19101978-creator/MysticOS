@@ -1,4 +1,4 @@
-export interface MysticCommandSpaceContext {
+﻿export interface MysticCommandSpaceContext {
 
 
     runtime:
@@ -29,7 +29,7 @@ export interface MysticCommandSpaceContext {
 
 export function createMysticCommandSpaceContext(
 
-    source:any
+    source: Record<string, unknown>
 
 ):MysticCommandSpaceContext {
 

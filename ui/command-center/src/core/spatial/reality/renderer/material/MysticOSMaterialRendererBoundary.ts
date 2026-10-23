@@ -1,14 +1,6 @@
+﻿import type { MysticOSMaterialSurfaceContract } from "./MysticOSMaterialSurfaceContract";
+
 export interface MysticOSMaterialRendererBoundary {
-
-
-apply(
-material:any
-):
-unknown;
-
-
-release():
-void;
-
-
+  apply(material: MysticOSMaterialSurfaceContract): unknown;
+  release(): void;
 }

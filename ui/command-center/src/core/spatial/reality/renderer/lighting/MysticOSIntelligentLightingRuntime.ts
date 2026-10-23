@@ -1,4 +1,4 @@
-import type {
+﻿import type {
 MysticOSLightingStateContract
 }
 from "./MysticOSLightingStateContract";
@@ -31,7 +31,7 @@ light
 
 update(
 lightId:string,
-state:any
+state: Partial<MysticOSLightingStateContract>
 ){
 
 const light =

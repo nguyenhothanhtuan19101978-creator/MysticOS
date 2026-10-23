@@ -1,47 +1,16 @@
-﻿import type {
-CivilizationObservation
-} from "./CivilizationObservation";
+﻿import type { CivilizationObservation } from "./CivilizationObservation";
 
+interface CivilizationAnalysis {
+    analysis: string;
+    next: string;
+}
 
 export class AutonomousLoopController {
+    observe(observation: CivilizationObservation) {
+        return { analysis: `Observed ${observation.event}`, next: "evaluate" };
+    }
 
-
-observe(
-observation:CivilizationObservation
-){
-
-
-return {
-
-analysis:
-`Observed ${observation.event}`,
-
-next:
-"evaluate"
-
-};
-
-
-}
-
-
-
-decide(
-analysis:any
-){
-
-return {
-
-decision:
-"apply improvement",
-
-source:
-analysis.analysis
-
-};
-
-
-}
-
-
+    decide(analysis: CivilizationAnalysis) {
+        return { decision: "apply improvement", source: analysis.analysis };
+    }
 }

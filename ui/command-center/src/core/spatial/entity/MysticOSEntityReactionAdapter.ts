@@ -1,4 +1,4 @@
-import type {
+﻿import type {
 MysticOSEntitySpatialReactionContract
 }
 from "./MysticOSEntitySpatialReactionContract";
@@ -9,7 +9,7 @@ export class MysticOSEntityReactionAdapter {
 
 
 react(
-behavior:any
+behavior: { entityId: string; state: string; intensity: number }
 )
 :MysticOSEntitySpatialReactionContract {
 

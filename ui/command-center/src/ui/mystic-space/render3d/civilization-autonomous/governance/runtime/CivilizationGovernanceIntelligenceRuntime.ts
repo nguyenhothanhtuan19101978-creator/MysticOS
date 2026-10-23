@@ -13,7 +13,7 @@ export class CivilizationGovernanceIntelligenceRuntime {
 
 evaluate(
 
-state:any
+state: { stability?: number; intelligence?: number } | null | undefined
 
 ):CivilizationGovernanceIntelligenceContract {
 

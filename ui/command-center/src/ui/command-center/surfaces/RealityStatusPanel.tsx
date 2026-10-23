@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MysticOS Reality Status Panel
  *
  * MCK-UI-REALITY-010
@@ -278,7 +278,7 @@ export function RealityStatusPanel({
                     label="State"
 
                     value={
-                        (realityState as any)?.status
+                        (realityState as { status?: string } | null | undefined)?.status
                         ??
                         "UNKNOWN"
                     }
@@ -291,7 +291,7 @@ export function RealityStatusPanel({
                     label="Constitution"
 
                     value={
-                        (constitutionState as any)?.status
+                        (constitutionState as { status?: string } | null | undefined)?.status
                         ??
                         "UNKNOWN"
                     }
@@ -304,7 +304,7 @@ export function RealityStatusPanel({
                     label="Runtime"
 
                     value={
-                        (runtimeState as any)?.status
+                        (runtimeState as { status?: string } | null | undefined)?.status
                         ??
                         "UNKNOWN"
                     }

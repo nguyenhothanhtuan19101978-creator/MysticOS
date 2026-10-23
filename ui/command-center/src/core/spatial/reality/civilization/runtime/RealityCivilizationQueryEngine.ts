@@ -1,15 +1,12 @@
-export class RealityCivilizationQueryEngine {
-
-
-static byCivilization(
-members:any[],
-civilizationId:string
-){
-
-return members.filter(
-m=>m.civilizationId===civilizationId
-);
-
+﻿interface CivilizationQueryMember {
+  civilizationId: string;
 }
 
+export class RealityCivilizationQueryEngine {
+  static byCivilization<T extends CivilizationQueryMember>(
+    members: T[],
+    civilizationId: string,
+  ): T[] {
+    return members.filter((member) => member.civilizationId === civilizationId);
+  }
 }

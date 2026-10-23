@@ -1,8 +1,8 @@
-export class MysticOSEntityVisualAdaptationProjection {
+﻿export class MysticOSEntityVisualAdaptationProjection {
 
 
 project(
-rule:any
+rule: { entityId: string; geometryScale: number; auraMultiplier: number; lightResponse: number }
 ){
 
 return {

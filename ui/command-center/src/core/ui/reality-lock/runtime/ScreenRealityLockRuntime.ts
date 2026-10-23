@@ -1,4 +1,4 @@
-import {
+﻿import {
 
 getScreenBaseline
 
@@ -46,7 +46,7 @@ locked:true
 
 
 
-verify(current:any){
+verify(current: { layers: unknown }){
 
 
 return this.guard.compare(

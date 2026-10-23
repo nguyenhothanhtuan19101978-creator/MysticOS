@@ -1,28 +1,15 @@
+﻿export interface RealityArbitrationDecision {
+  [key: string]: unknown;
+}
+
 export class MysticOSRealityArbitrationRuntime {
+  private history: RealityArbitrationDecision[] = [];
 
+  record(decision: RealityArbitrationDecision): void {
+    this.history.push(decision);
+  }
 
-
-private history:any[] = [];
-
-
-
-record(
-decision:any
-){
-
-this.history.push(
-decision
-);
-
-}
-
-
-
-getHistory(){
-
-return this.history;
-
-}
-
-
+  getHistory(): RealityArbitrationDecision[] {
+    return this.history;
+  }
 }

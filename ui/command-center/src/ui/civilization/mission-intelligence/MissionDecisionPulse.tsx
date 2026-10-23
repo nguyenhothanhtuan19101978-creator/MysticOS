@@ -21,7 +21,7 @@ className="mission-decision-pulse"
 >
 
 
-ðŸ§  Mission Intelligence
+ðŸ§&nbsp; Mission Intelligence
 
 
 <div>

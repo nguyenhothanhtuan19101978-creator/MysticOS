@@ -13,7 +13,7 @@ export class CivilizationDecisionEvolutionRuntime {
 
 evaluate(
 
-state:any
+state: { intelligence?: number; memory?: number } | null | undefined
 
 ):CivilizationDecisionEvolutionContract {
 

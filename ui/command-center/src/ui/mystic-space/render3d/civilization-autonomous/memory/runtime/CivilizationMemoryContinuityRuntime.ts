@@ -13,7 +13,7 @@ export class CivilizationMemoryContinuityRuntime {
 
 project(
 
-memory:any
+memory: { historicalMemory?: number; experienceMemory?: number; knowledgeContinuity?: number } | null | undefined
 
 ):AutonomousCivilizationMemoryContract {
 

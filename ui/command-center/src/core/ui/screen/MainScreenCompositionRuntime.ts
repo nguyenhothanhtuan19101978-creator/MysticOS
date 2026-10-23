@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MysticOS — Main Screen Composition Runtime
  *
  * MCK-UI-SCREEN-002
@@ -71,8 +71,7 @@ readonly MainScreenLayer[] =
 /* -------------------------------------------------------------------------- */
 
 
-export interface MainScreenCompositionRuntimeState
-extends MainScreenStateContract {}
+export type MainScreenCompositionRuntimeState = MainScreenStateContract;
 
 
 

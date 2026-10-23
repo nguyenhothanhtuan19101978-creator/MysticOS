@@ -1,12 +1,13 @@
-﻿
+﻿import type { RealityMemoryWorldState } from "../contracts/RealityMemoryWorldState";
+
 export class RealityMemoryWorldStateAdapter {
 
 
 apply(
 
-state:any,
+state: RealityMemoryWorldState,
 
-world:any
+world: Record<string, unknown>
 
 ){
 

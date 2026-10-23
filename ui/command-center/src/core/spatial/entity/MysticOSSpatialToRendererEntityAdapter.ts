@@ -1,8 +1,8 @@
-export class MysticOSSpatialToRendererEntityAdapter {
+﻿export class MysticOSSpatialToRendererEntityAdapter {
 
 
 project(
-spatial:any
+spatial: { entityId: string }
 ){
 
 return {

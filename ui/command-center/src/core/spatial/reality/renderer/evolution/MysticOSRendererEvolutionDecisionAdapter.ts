@@ -1,9 +1,9 @@
-export class MysticOSRendererEvolutionDecisionAdapter {
+﻿export class MysticOSRendererEvolutionDecisionAdapter {
 
 
 
 decide(
-learning:any
+learning: { patterns: number }
 ){
 
 return {

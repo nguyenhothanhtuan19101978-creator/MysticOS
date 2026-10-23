@@ -1,10 +1,11 @@
-﻿
+﻿import type { RealityMemoryEvolutionFeedbackState } from "../contracts/RealityMemoryEvolutionFeedbackState";
+
 export class RealityMemoryEvolutionAdapter {
 
 
 adapt(
 
-feedback:any
+feedback: RealityMemoryEvolutionFeedbackState
 
 ){
 

@@ -1,64 +1,20 @@
-import {
+﻿import { RealityEvolutionProposalEngine } from "./proposal/RealityEvolutionProposalEngine";
+import { RealityEvolutionExecutor } from "./executor/RealityEvolutionExecutor";
+import { RealityEvolutionValidator } from "./validator/RealityEvolutionValidator";
 
-RealityEvolutionProposalEngine
-
+interface MysticOSRealityEvolutionSignal {
+  confidence: number;
 }
-from "./proposal/RealityEvolutionProposalEngine";
-
-
-import {
-
-RealityEvolutionExecutor
-
-}
-from "./executor/RealityEvolutionExecutor";
-
-
-import {
-
-RealityEvolutionValidator
-
-}
-from "./validator/RealityEvolutionValidator";
-
-
 
 export class MysticOSRealityEvolutionRuntime {
+  proposal = new RealityEvolutionProposalEngine();
+  executor = new RealityEvolutionExecutor();
+  validator = new RealityEvolutionValidator();
 
+  run(signal: MysticOSRealityEvolutionSignal) {
+    const request = this.proposal.generate(signal);
+    const evolution = this.executor.execute(request);
 
-proposal =
-new RealityEvolutionProposalEngine();
-
-
-executor =
-new RealityEvolutionExecutor();
-
-
-validator =
-new RealityEvolutionValidator();
-
-
-
-run(signal:any){
-
-
-const request =
-this.proposal.generate(signal);
-
-
-
-const evolution =
-this.executor.execute(request);
-
-
-
-return this.validator.validate(
-evolution
-);
-
-
+    return this.validator.validate(evolution);
+  }
 }
-
-
-}
-

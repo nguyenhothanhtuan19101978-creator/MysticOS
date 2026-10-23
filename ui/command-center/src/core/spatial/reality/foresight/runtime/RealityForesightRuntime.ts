@@ -1,26 +1,9 @@
-import {
-RealityPatternForecastEngine
-}
-from "../forecasting/RealityPatternForecastEngine";
-
+﻿import { RealityPatternForecastEngine } from "../forecasting/RealityPatternForecastEngine";
 
 export class RealityForesightRuntime {
+  private engine = new RealityPatternForecastEngine();
 
-
-private engine =
-new RealityPatternForecastEngine();
-
-
-analyze(
-signals:any[]
-){
-
-
-return this.engine.forecast(
-signals
-);
-
-
-}
-
+  analyze(signals: unknown[]) {
+    return this.engine.forecast(signals);
+  }
 }

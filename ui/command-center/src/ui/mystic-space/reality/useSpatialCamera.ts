@@ -4,7 +4,7 @@ useCameraRuntime
 
 }
 
-from "./SpatialCameraProvider";
+from "./useCameraRuntime";
 
 
 

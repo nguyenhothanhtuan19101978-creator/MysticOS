@@ -1,8 +1,8 @@
-export class MysticOSEntitySyncValidator {
+﻿export class MysticOSEntitySyncValidator {
 
 
 validate(
-sync:any
+sync: { realityState: unknown; spatialState: unknown; rendererState: unknown }
 ){
 
 return (

@@ -21,7 +21,7 @@ className="neural-recall-pulse"
 >
 
 
-ðŸ§  Neural Memory Recall
+ðŸ§&nbsp; Neural Memory Recall
 
 
 <div>

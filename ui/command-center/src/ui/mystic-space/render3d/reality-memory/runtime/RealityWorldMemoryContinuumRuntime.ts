@@ -1,9 +1,6 @@
 ﻿
-import type {
-
-RealityWorldMemoryContinuumContract
-
-} from "../contracts/RealityWorldMemoryContinuumContract";
+import type { RealityWorldMemoryContinuumContract } from "../contracts/RealityWorldMemoryContinuumContract";
+import type { RealityMemoryPersistenceState } from "../contracts/RealityMemoryPersistenceState";
 
 
 
@@ -13,7 +10,7 @@ export class RealityWorldMemoryContinuumRuntime {
 
 project(
 
-state:any
+state: Partial<RealityMemoryPersistenceState>
 
 ):RealityWorldMemoryContinuumContract {
 
@@ -21,25 +18,25 @@ state:any
 
 const historical =
 
-state?.historical ?? 0;
+state.historicalMemory ?? 0;
 
 
 
 const experience =
 
-state?.experience ?? 0;
+state.experienceMemory ?? 0;
 
 
 
 const spatial =
 
-state?.spatial ?? 0;
+state.spatialMemory ?? 0;
 
 
 
 const knowledge =
 
-state?.knowledge ?? 0;
+state.continuityScore ?? 0;
 
 
 
@@ -48,7 +45,7 @@ return {
 
 worldId:
 
-"mystic-reality-world",
+state.worldId ?? "mystic-reality-world",
 
 
 

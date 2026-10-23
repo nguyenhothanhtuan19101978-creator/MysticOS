@@ -1,8 +1,10 @@
+﻿import type { ReactNode } from "react";
+
 interface Props {
 
 id:string;
 
-children:any;
+children: ReactNode;
 
 onSelect?:()=>void;
 

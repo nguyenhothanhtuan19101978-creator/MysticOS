@@ -1,4 +1,4 @@
-import {
+﻿import {
     Points,
     PointMaterial,
     Point
@@ -11,6 +11,7 @@ import {
 
 
 import {
+    useMemo,
     useRef
 } from "react";
 
@@ -28,11 +29,21 @@ export function MysticRealityEnergyField(){
 
 
 
-    const particles = Array.from({
+    const particles = useMemo(
+        () =>
+            Array.from({ length: 120 }, (_, index) => {
+                const x = Math.sin((index + 1) * 12.9898) * 43758.5453;
+                const y = Math.sin((index + 1) * 78.233) * 12345.6789;
+                const z = Math.sin((index + 1) * 39.3467) * 24634.6345;
 
-        length:120
-
-    });
+                return [
+                    (x - Math.floor(x)) * 10 - 5,
+                    (y - Math.floor(y)) * 5,
+                    (z - Math.floor(z)) * 10 - 5,
+                ] as [number, number, number];
+            }),
+        []
+    );
 
 
 
@@ -92,28 +103,11 @@ export function MysticRealityEnergyField(){
 
 
                 {
-                    particles.map((_,index)=>(
-
-
+                    particles.map((position, index) => (
                         <Point
-
                             key={index}
-
-
-                            position={[
-
-                                Math.random()*10-5,
-
-                                Math.random()*5,
-
-                                Math.random()*10-5
-
-                            ]}
-
-
+                            position={position}
                         />
-
-
                     ))
 
                 }

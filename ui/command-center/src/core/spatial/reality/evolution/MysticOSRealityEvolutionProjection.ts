@@ -1,28 +1,12 @@
-export class MysticOSRealityEvolutionProjection {
-
-
-project(
-result:any
-){
-
-return {
-
-
-state:
-result.approved
-?
-"evolved"
-:
-"stable",
-
-
-ready:true
-
-
-};
-
-
+﻿interface RealityEvolutionResult {
+  approved: boolean;
 }
 
-
+export class MysticOSRealityEvolutionProjection {
+  project(result: RealityEvolutionResult) {
+    return {
+      state: result.approved ? "evolved" : "stable",
+      ready: true,
+    };
+  }
 }

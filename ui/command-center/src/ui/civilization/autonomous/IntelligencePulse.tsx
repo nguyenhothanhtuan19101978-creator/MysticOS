@@ -20,7 +20,7 @@ className="intelligence-pulse"
 
 >
 
-ðŸ§  Autonomous Intelligence
+ðŸ§&nbsp; Autonomous Intelligence
 
 
 <div>

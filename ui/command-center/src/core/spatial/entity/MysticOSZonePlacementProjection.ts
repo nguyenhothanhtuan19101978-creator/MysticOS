@@ -1,8 +1,8 @@
-export class MysticOSZonePlacementProjection {
+﻿export class MysticOSZonePlacementProjection {
 
 
 project(
-zone:any
+zone: { anchor: { x: number; y: number; z: number } }
 ){
 
 return {

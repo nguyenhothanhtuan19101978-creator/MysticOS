@@ -1,8 +1,8 @@
-export class MysticOSWorldRealityPresenceProjection {
+﻿export class MysticOSWorldRealityPresenceProjection {
 
 
 project(
-world:any
+world: { worldId: string; presenceState: string; intensity: number; visible: boolean }
 ){
 
 return {

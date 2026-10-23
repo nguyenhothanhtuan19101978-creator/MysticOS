@@ -1,15 +1,9 @@
+﻿export interface MysticOSExecutionFrame {
+  frameId: string;
+  [key: string]: unknown;
+}
+
 export interface MysticOSFrameExecutionBoundary {
-
-
-execute(
-frame:any
-):
-unknown;
-
-
-
-reset():
-void;
-
-
+  execute(frame: MysticOSExecutionFrame): unknown;
+  reset(): void;
 }

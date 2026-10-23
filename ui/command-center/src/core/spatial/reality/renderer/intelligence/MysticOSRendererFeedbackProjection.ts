@@ -1,10 +1,10 @@
-export class MysticOSRendererFeedbackProjection {
+﻿export class MysticOSRendererFeedbackProjection {
 
 
 
 project(
-observation:any,
-decision:any
+observation: unknown,
+decision: unknown
 ){
 
 return {

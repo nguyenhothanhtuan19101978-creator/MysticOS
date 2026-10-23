@@ -4,7 +4,7 @@ export class RealityMemoryWorldStateSync {
 
 connect(
 
-memoryRuntime:any
+memoryRuntime: unknown
 
 ){
 

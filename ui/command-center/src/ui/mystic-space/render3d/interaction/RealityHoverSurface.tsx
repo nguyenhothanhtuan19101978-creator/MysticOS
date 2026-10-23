@@ -1,6 +1,7 @@
+﻿import type { ReactNode } from "react";
 interface Props {
 
-children:any;
+children: ReactNode;
 
 }
 

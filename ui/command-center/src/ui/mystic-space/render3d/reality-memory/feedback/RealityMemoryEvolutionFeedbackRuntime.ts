@@ -1,4 +1,5 @@
-﻿
+﻿import type { RealityMemoryWorldState } from "../contracts/RealityMemoryWorldState";
+
 import type {
 
 RealityMemoryEvolutionFeedbackState
@@ -13,7 +14,7 @@ export class RealityMemoryEvolutionFeedbackRuntime {
 
 evaluate(
 
-signal:any
+signal: Partial<RealityMemoryWorldState>
 
 ):RealityMemoryEvolutionFeedbackState {
 

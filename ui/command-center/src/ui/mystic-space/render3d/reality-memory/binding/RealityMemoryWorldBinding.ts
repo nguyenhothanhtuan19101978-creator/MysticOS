@@ -1,8 +1,9 @@
-﻿
+﻿import type { RealityMemoryPersistenceState } from "../contracts/RealityMemoryPersistenceState";
+
 export class RealityMemoryWorldBinding {
 
 
-bind(memory:any){
+bind(memory: RealityMemoryPersistenceState){
 
 return {
 

@@ -1,4 +1,4 @@
-import {
+﻿import {
 
 Html
 
@@ -6,9 +6,11 @@ Html
 
 
 
+import type { ReactNode } from "react";
+
 interface Props {
 
-children:any;
+children: ReactNode;
 
 }
 

@@ -1,56 +1,19 @@
-import {
+﻿import { MysticEyesRealityDiagnosisEngine } from "../engine/MysticEyesRealityDiagnosisEngine";
+import { MysticRealityReportGenerator } from "../report/MysticRealityReportGenerator";
 
-MysticEyesRealityDiagnosisEngine
-
+interface MysticEyesRealityEvidence {
+  visual: boolean;
+  spatial: boolean;
+  consoleErrors: number;
+  interaction: boolean;
 }
-from "../engine/MysticEyesRealityDiagnosisEngine";
-
-
-import {
-
-MysticRealityReportGenerator
-
-}
-from "../report/MysticRealityReportGenerator";
-
-
 
 export class MysticEyesRealityDiagnosisRuntime {
+  engine = new MysticEyesRealityDiagnosisEngine();
+  report = new MysticRealityReportGenerator();
 
-
-engine =
-new MysticEyesRealityDiagnosisEngine();
-
-
-
-report =
-new MysticRealityReportGenerator();
-
-
-
-execute(evidence:any){
-
-
-const result =
-
-this.engine.diagnose(
-
-evidence
-
-);
-
-
-
-return this.report.generate(
-
-result
-
-);
-
-
-
+  execute(evidence: MysticEyesRealityEvidence) {
+    const result = this.engine.diagnose(evidence);
+    return this.report.generate(result);
+  }
 }
-
-
-}
-
