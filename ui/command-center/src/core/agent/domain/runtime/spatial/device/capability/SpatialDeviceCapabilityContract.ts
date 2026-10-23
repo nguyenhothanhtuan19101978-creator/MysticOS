@@ -4,19 +4,54 @@
  * Spatial Device Capability Contract
  */
 
-export type SpatialDeviceClass = "desktop" | "mobile" | "tablet" | "xr";
+
+export type SpatialDeviceClass =
+    | "desktop"
+    | "mobile"
+    | "tablet"
+    | "xr";
+
+
 
 export type SpatialInputCapability =
-  "mouse" | "keyboard" | "touch" | "gesture" | "sensor";
+    | "mouse"
+    | "keyboard"
+    | "touch"
+    | "gesture"
+    | "sensor";
+
+
 
 export interface SpatialDeviceCapabilityContract {
-  deviceId: string;
 
-  deviceClass: SpatialDeviceClass;
 
-  inputCapabilities: SpatialInputCapability[];
+    deviceId:
+        string;
 
-  maxRenderQuality: "high" | "medium" | "adaptive";
 
-  state: "ready" | "unknown";
+
+    deviceClass:
+        SpatialDeviceClass;
+
+
+
+    inputCapabilities:
+        SpatialInputCapability[];
+
+
+
+    maxRenderQuality:
+        "high"
+        |
+        "medium"
+        |
+        "adaptive";
+
+
+
+    state:
+        "ready"
+        |
+        "unknown";
+
 }

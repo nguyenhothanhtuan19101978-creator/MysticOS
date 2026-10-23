@@ -12,40 +12,72 @@
  * - runtime control
  */
 
-import type { AgentSkillIntelligenceUnifiedConsciousnessContract } from "./AgentSkillIntelligenceUnifiedConsciousnessContract";
+
+import type {
+    AgentSkillIntelligenceUnifiedConsciousnessContract
+} from "./AgentSkillIntelligenceUnifiedConsciousnessContract";
+
+
 
 export class AgentSkillIntelligenceUnifiedConsciousnessEvaluationEngine {
-  evaluate(
-    contract: AgentSkillIntelligenceUnifiedConsciousnessContract,
-  ): AgentSkillIntelligenceUnifiedConsciousnessContract {
-    const governanceAligned = contract.governanceContinuity.maintained;
 
-    const civilizationActive = contract.civilizationAwareness.active;
 
-    const livingWorldActive = contract.livingWorldAwareness.active;
+    evaluate(
+        contract:
+            AgentSkillIntelligenceUnifiedConsciousnessContract
 
-    const coherenceValid = contract.intelligenceCoherence.score >= 0.8;
+    ):
+        AgentSkillIntelligenceUnifiedConsciousnessContract {
 
-    return {
-      ...contract,
 
-      consciousnessState: {
-        ...contract.consciousnessState,
+        const governanceAligned =
+            contract.governanceContinuity.maintained;
 
-        observation:
-          governanceAligned &&
-          civilizationActive &&
-          livingWorldActive &&
-          coherenceValid
-            ? "Unified intelligence layers aligned."
-            : "Unified intelligence requires continued observation.",
-      },
 
-      metadata: {
-        ...contract.metadata,
+        const civilizationActive =
+            contract.civilizationAwareness.active;
 
-        observedAt: Date.now(),
-      },
-    };
-  }
+
+        const livingWorldActive =
+            contract.livingWorldAwareness.active;
+
+
+        const coherenceValid =
+            contract.intelligenceCoherence.score >= 0.8;
+
+
+
+        return {
+
+            ...contract,
+
+
+            consciousnessState: {
+
+                ...contract.consciousnessState,
+
+                observation:
+                    governanceAligned
+                    &&
+                    civilizationActive
+                    &&
+                    livingWorldActive
+                    &&
+                    coherenceValid
+
+                        ? "Unified intelligence layers aligned."
+
+                        : "Unified intelligence requires continued observation."
+            },
+
+
+            metadata: {
+
+                ...contract.metadata,
+
+                observedAt:
+                    Date.now()
+            }
+        };
+    }
 }

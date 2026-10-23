@@ -2,10 +2,13 @@ import type { AgentExecutionEvidence } from "../evidence/AgentExecutionEvidence"
 import type { AgentExecutionGovernanceObservation } from "./AgentExecutionGovernanceObservation";
 import type { AgentExecutionGovernanceObserver } from "./AgentExecutionGovernanceObserver";
 
-export class DefaultAgentExecutionGovernanceObserver implements AgentExecutionGovernanceObserver {
+export class DefaultAgentExecutionGovernanceObserver
+  implements AgentExecutionGovernanceObserver {
+
   observe(
-    evidence: AgentExecutionEvidence,
+    evidence: AgentExecutionEvidence
   ): AgentExecutionGovernanceObservation {
+
     return {
       executionId: evidence.executionId,
       agentId: evidence.agentId,
@@ -13,7 +16,7 @@ export class DefaultAgentExecutionGovernanceObserver implements AgentExecutionGo
       reason: evidence.success
         ? "Execution evidence accepted"
         : "Execution evidence rejected",
-      timestamp: Date.now(),
+      timestamp: Date.now()
     };
   }
 }

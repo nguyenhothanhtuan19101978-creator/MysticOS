@@ -14,37 +14,56 @@
  * - mutation logic
  */
 
+
 export type AgentIdentityKind =
-  "SYSTEM" | "INTELLIGENCE" | "RUNTIME" | "GOVERNANCE" | "OBSERVER";
+    | "SYSTEM"
+    | "INTELLIGENCE"
+    | "RUNTIME"
+    | "GOVERNANCE"
+    | "OBSERVER";
+
 
 export interface AgentIdentityContract {
-  /**
-   * Unique immutable agent identifier
-   */
-  readonly id: string;
 
-  /**
-   * Human-readable agent name
-   */
-  readonly name: string;
 
-  /**
-   * Identity classification
-   */
-  readonly kind: AgentIdentityKind;
+    /**
+     * Unique immutable agent identifier
+     */
+    readonly id: string;
 
-  /**
-   * Contract version
-   */
-  readonly version: string;
 
-  /**
-   * Creation timestamp
-   */
-  readonly createdAt: string;
 
-  /**
-   * Optional constitutional reference
-   */
-  readonly constitutionRef?: string;
+    /**
+     * Human-readable agent name
+     */
+    readonly name: string;
+
+
+
+    /**
+     * Identity classification
+     */
+    readonly kind: AgentIdentityKind;
+
+
+
+    /**
+     * Contract version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Creation timestamp
+     */
+    readonly createdAt: string;
+
+
+
+    /**
+     * Optional constitutional reference
+     */
+    readonly constitutionRef?: string;
+
 }

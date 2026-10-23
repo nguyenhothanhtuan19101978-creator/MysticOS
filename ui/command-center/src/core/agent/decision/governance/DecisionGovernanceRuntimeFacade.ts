@@ -3,15 +3,24 @@ import type { DecisionGovernanceEvaluationResult } from "./DecisionGovernanceEva
 import type { DecisionGovernanceIntelligence } from "./DecisionGovernanceIntelligence";
 
 export class DecisionGovernanceRuntimeFacade {
-  private readonly intelligence: DecisionGovernanceIntelligence;
 
-  constructor(intelligence: DecisionGovernanceIntelligence) {
-    this.intelligence = intelligence;
-  }
+    private readonly intelligence:
+        DecisionGovernanceIntelligence;
 
-  evaluate(
-    request: DecisionGovernanceEvaluationRequest,
-  ): DecisionGovernanceEvaluationResult {
-    return this.intelligence.evaluate(request);
-  }
+    constructor(
+        intelligence: DecisionGovernanceIntelligence,
+    ) {
+        this.intelligence = intelligence;
+    }
+
+    evaluate(
+        request: DecisionGovernanceEvaluationRequest,
+    ): DecisionGovernanceEvaluationResult {
+
+        return this.intelligence.evaluate(
+            request,
+        );
+
+    }
+
 }

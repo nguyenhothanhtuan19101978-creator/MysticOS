@@ -1,4 +1,4 @@
-﻿// src/core/spatial/SpatialContext.tsx
+// src/core/spatial/SpatialContext.tsx
 
 
 import {
@@ -115,7 +115,7 @@ export function SpatialProvider(
         );
 
 
-    }, [currentSpace]);
+    }, []);
 
 
 
@@ -198,7 +198,6 @@ export function SpatialProvider(
 
 
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function useSpatial(){
 
 

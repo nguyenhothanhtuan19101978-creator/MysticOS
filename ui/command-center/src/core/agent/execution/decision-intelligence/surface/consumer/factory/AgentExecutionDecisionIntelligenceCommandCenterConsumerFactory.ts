@@ -15,22 +15,40 @@
  * - runtime invocation
  */
 
-import type { AgentExecutionDecisionIntelligenceCommandCenterState } from "../../state/AgentExecutionDecisionIntelligenceCommandCenterState";
 
-import type { AgentExecutionDecisionIntelligenceCommandCenterConsumerContract } from "../AgentExecutionDecisionIntelligenceCommandCenterConsumerContract";
+import type {
+    AgentExecutionDecisionIntelligenceCommandCenterState
+} from "../../state/AgentExecutionDecisionIntelligenceCommandCenterState";
+
+
+import type {
+    AgentExecutionDecisionIntelligenceCommandCenterConsumerContract
+} from "../AgentExecutionDecisionIntelligenceCommandCenterConsumerContract";
+
+
 
 export class AgentExecutionDecisionIntelligenceCommandCenterConsumerFactory {
-  static create(
-    state: AgentExecutionDecisionIntelligenceCommandCenterState,
-  ): AgentExecutionDecisionIntelligenceCommandCenterConsumerContract {
-    return {
-      state,
 
-      consumerId: "COMMAND_CENTER_DECISION_INTELLIGENCE",
 
-      version: "1.0",
+    static create(
+        state:
+            AgentExecutionDecisionIntelligenceCommandCenterState
+    ): AgentExecutionDecisionIntelligenceCommandCenterConsumerContract {
 
-      consumedAt: new Date().toISOString(),
-    };
-  }
+
+        return {
+
+            state,
+
+            consumerId:
+                "COMMAND_CENTER_DECISION_INTELLIGENCE",
+
+            version:
+                "1.0",
+
+            consumedAt:
+                new Date().toISOString()
+
+        };
+    }
 }

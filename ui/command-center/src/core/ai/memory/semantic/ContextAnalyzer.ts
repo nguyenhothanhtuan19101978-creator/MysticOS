@@ -1,43 +1,98 @@
 export interface MemoryContext {
-  keywords: string[];
 
-  intent: string;
+
+ keywords:string[];
+
+ intent:string;
+
+
 }
 
+
+
 export class ContextAnalyzer {
-  analyze(query: string): MemoryContext {
-    const words = query
 
-      .toLowerCase()
 
-      .replace(/[^\w\s]/g, "")
 
-      .split(/\s+/)
+ analyze(
+  query:string
+ ):MemoryContext {
 
-      .filter((word) => word.length > 2);
 
-    let intent = "general_recall";
 
-    if (
-      words.includes("learn") ||
-      words.includes("học") ||
-      words.includes("experience")
-    ) {
-      intent = "retrieve_experience";
-    }
+  const words =
 
-    if (
-      words.includes("knowledge") ||
-      words.includes("kiến") ||
-      words.includes("thức")
-    ) {
-      intent = "retrieve_knowledge";
-    }
+   query
 
-    return {
-      keywords: words,
+   .toLowerCase()
 
-      intent,
-    };
+   .replace(
+    /[^\w\s]/g,
+    ""
+   )
+
+   .split(
+    /\s+/
+   )
+
+   .filter(
+    word =>
+     word.length > 2
+   );
+
+
+
+  let intent =
+   "general_recall";
+
+
+
+  if(
+
+   words.includes("learn")
+   ||
+   words.includes("học")
+   ||
+   words.includes("experience")
+
+  ){
+
+   intent =
+    "retrieve_experience";
+
   }
+
+
+
+  if(
+
+   words.includes("knowledge")
+   ||
+   words.includes("kiến")
+   ||
+   words.includes("thức")
+
+  ){
+
+   intent =
+    "retrieve_knowledge";
+
+  }
+
+
+
+  return {
+
+   keywords:
+    words,
+
+
+   intent
+
+  };
+
+
+ }
+
+
 }

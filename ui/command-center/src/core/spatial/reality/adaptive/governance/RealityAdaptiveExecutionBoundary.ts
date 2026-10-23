@@ -1,14 +1,31 @@
-﻿interface AdaptiveExecutionProposal {
-  requiresGovernance: boolean;
-  [key: string]: unknown;
+export class RealityAdaptiveExecutionBoundary {
+
+
+static validate(
+proposal:any
+){
+
+
+return {
+
+
+allowed:
+proposal.requiresGovernance
+?
+false
+:
+true,
+
+
+requiresReview:
+proposal.requiresGovernance,
+
+
+proposal
+
+};
+
+
 }
 
-export class RealityAdaptiveExecutionBoundary {
-  static validate(proposal: AdaptiveExecutionProposal) {
-    return {
-      allowed: !proposal.requiresGovernance,
-      requiresReview: proposal.requiresGovernance,
-      proposal,
-    };
-  }
 }

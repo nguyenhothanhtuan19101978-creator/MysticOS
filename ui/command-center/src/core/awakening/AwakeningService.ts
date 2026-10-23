@@ -1,17 +1,36 @@
-import { awakeningRuntime } from "./runtime/AwakeningRuntime";
+import {
+  awakeningRuntime
+} from "./runtime/AwakeningRuntime";
+
 
 export class AwakeningService {
-  start() {
+
+
+  start(){
+
     awakeningRuntime.start();
+
   }
 
-  getStatus() {
+
+
+  getStatus(){
+
     return {
-      awakened: awakeningRuntime.isAwakened(),
 
-      characters: awakeningRuntime.getCharacters(),
+      awakened:
+      awakeningRuntime.isAwakened(),
+
+
+      characters:
+      awakeningRuntime.getCharacters()
+
     };
+
   }
+
 }
 
-export const awakeningService = new AwakeningService();
+
+export const awakeningService =
+new AwakeningService();

@@ -1,25 +1,47 @@
 ﻿export interface CouncilDecision {
-  id: string;
 
-  decision: string;
+    id: string;
 
-  reason: string;
+    decision: string;
 
-  timestamp: number;
+    reason: string;
+
+    timestamp: number;
+
 }
 
+
 export class CouncilDecisionHistory {
-  private decisions: CouncilDecision[] = [];
 
-  record(decision: CouncilDecision) {
-    this.decisions.push(decision);
-  }
 
-  history() {
-    return this.decisions;
-  }
+    private decisions: CouncilDecision[] = [];
 
-  latest() {
-    return this.decisions[this.decisions.length - 1];
-  }
+
+    record(
+        decision: CouncilDecision
+    ) {
+
+        this.decisions.push(
+            decision
+        );
+
+    }
+
+
+    history() {
+
+        return this.decisions;
+
+    }
+
+
+    latest() {
+
+        return this.decisions[
+            this.decisions.length - 1
+        ];
+
+    }
+
+
 }

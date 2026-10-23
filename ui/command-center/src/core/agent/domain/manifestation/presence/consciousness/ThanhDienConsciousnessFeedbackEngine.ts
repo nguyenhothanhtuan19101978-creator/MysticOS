@@ -10,29 +10,63 @@
  * - No identity mutation
  */
 
-import type { ThanhDienConsciousnessSignal } from "./ThanhDienConsciousnessSignal";
+import type {
+    ThanhDienConsciousnessSignal
+} from "./ThanhDienConsciousnessSignal";
 
-import type { ThanhDienConsciousnessFeedback } from "./ThanhDienConsciousnessFeedback";
+
+import type {
+    ThanhDienConsciousnessFeedback
+} from "./ThanhDienConsciousnessFeedback";
+
 
 export function evolveThanhDienConsciousnessFeedback(
-  signal: ThanhDienConsciousnessSignal,
+    signal: ThanhDienConsciousnessSignal
 ): ThanhDienConsciousnessFeedback {
-  return {
-    identityId: signal.identityId,
 
-    awarenessLevel: normalizeAwareness(signal.activityLevel),
 
-    resonanceState: signal.presenceMode,
+    return {
 
-    evidenceReferences: [
-      ...signal.evidenceReferences,
-      "consciousness-feedback-loop",
-    ],
+        identityId:
+            signal.identityId,
 
-    createdAt: new Date().toISOString(),
-  };
+
+        awarenessLevel:
+            normalizeAwareness(
+                signal.activityLevel
+            ),
+
+
+        resonanceState:
+            signal.presenceMode,
+
+
+        evidenceReferences:
+            [
+                ...signal.evidenceReferences,
+                "consciousness-feedback-loop"
+            ],
+
+
+        createdAt:
+            new Date().toISOString()
+
+    };
+
 }
 
-function normalizeAwareness(value: number): number {
-  return Math.max(0, Math.min(value, 1));
+
+
+function normalizeAwareness(
+    value:number
+):number {
+
+    return Math.max(
+        0,
+        Math.min(
+            value,
+            1
+        )
+    );
+
 }

@@ -9,27 +9,36 @@ export interface ExecutionGovernanceEvidence {
 
   approvedRequired: boolean;
 
-  status: "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+  status:
+    | "PENDING_REVIEW"
+    | "APPROVED"
+    | "REJECTED";
 
   createdAt: number;
 }
 
 export class ExecutionProposalGovernanceAdapter {
+
   public createEvidence(
-    proposal: ExecutionProposal,
+    proposal: ExecutionProposal
   ): ExecutionGovernanceEvidence {
+
     return {
+
       id: `governance-${Date.now()}`,
 
       proposalId: proposal.id,
 
-      riskLevel: proposal.riskLevel,
+      riskLevel:
+        proposal.riskLevel,
 
-      approvedRequired: proposal.requiresFounderApproval,
+      approvedRequired:
+        proposal.requiresFounderApproval,
 
-      status: "PENDING_REVIEW",
+      status:
+        "PENDING_REVIEW",
 
-      createdAt: Date.now(),
+      createdAt: Date.now()
     };
   }
 }

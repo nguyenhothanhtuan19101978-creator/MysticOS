@@ -12,31 +12,60 @@
  * - governance implementation
  */
 
-export type ConstitutionDecisionStatus = "ALLOWED" | "DENIED";
+
+
+export type ConstitutionDecisionStatus =
+
+    | "ALLOWED"
+
+    | "DENIED";
+
+
+
+
+
+
+
 
 export interface ConstitutionDecision {
-  /**
-   * Constitutional evaluation status
-   */
-  status: ConstitutionDecisionStatus;
 
-  /**
-   * Explanation for decision
-   */
-  reason: string;
 
-  /**
-   * Decision creation timestamp
-   */
-  timestamp: number;
+    /**
+     * Constitutional evaluation status
+     */
+    status:
+        ConstitutionDecisionStatus;
 
-  /**
-   * Whether evidence must be generated
-   */
-  evidenceRequired: boolean;
 
-  /**
-   * Optional constitutional metadata
-   */
-  metadata?: Record<string, unknown>;
+
+    /**
+     * Explanation for decision
+     */
+    reason:
+        string;
+
+
+
+    /**
+     * Decision creation timestamp
+     */
+    timestamp:
+        number;
+
+
+
+    /**
+     * Whether evidence must be generated
+     */
+    evidenceRequired:
+        boolean;
+
+
+
+    /**
+     * Optional constitutional metadata
+     */
+    metadata?:
+        Record<string, unknown>;
+
 }

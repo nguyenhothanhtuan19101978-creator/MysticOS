@@ -15,26 +15,40 @@
  * - mutation logic
  */
 
-import type { AgentExecutionAuthorizationBoundaryContract } from "../AgentExecutionAuthorizationBoundaryContract";
+
+import type {
+    AgentExecutionAuthorizationBoundaryContract
+} from "../AgentExecutionAuthorizationBoundaryContract";
+
+
 
 export interface AgentExecutionAuthorizationBoundaryEvidence {
-  /**
-   * Evidence identifier
-   */
-  readonly id: string;
 
-  /**
-   * Authorization boundary reference
-   */
-  readonly boundary: AgentExecutionAuthorizationBoundaryContract;
 
-  /**
-   * Evidence observation timestamp
-   */
-  readonly observedAt: string;
+    /**
+     * Evidence identifier
+     */
+    readonly id: string;
 
-  /**
-   * Evidence origin source
-   */
-  readonly source: string;
+
+
+    /**
+     * Authorization boundary reference
+     */
+    readonly boundary: AgentExecutionAuthorizationBoundaryContract;
+
+
+
+    /**
+     * Evidence observation timestamp
+     */
+    readonly observedAt: string;
+
+
+
+    /**
+     * Evidence origin source
+     */
+    readonly source: string;
+
 }

@@ -15,29 +15,45 @@
  * - mutation logic
  */
 
-import type { AgentExecutionDecisionIntelligenceContract } from "../AgentExecutionDecisionIntelligenceContract";
 
-import type { AgentExecutionDecisionIntelligenceEvidence } from "../evidence/AgentExecutionDecisionIntelligenceEvidence";
+import type {
+    AgentExecutionDecisionIntelligenceContract
+} from "../AgentExecutionDecisionIntelligenceContract";
+
+import type {
+    AgentExecutionDecisionIntelligenceEvidence
+} from "../evidence/AgentExecutionDecisionIntelligenceEvidence";
+
+
 
 export interface AgentExecutionDecisionIntelligenceGovernanceAdapter {
-  /**
-   * Intelligence source provided
-   * to governance layer
-   */
-  readonly intelligence: AgentExecutionDecisionIntelligenceContract;
 
-  /**
-   * Intelligence evidence reference
-   */
-  readonly evidence: AgentExecutionDecisionIntelligenceEvidence;
 
-  /**
-   * Adapter version
-   */
-  readonly version: string;
+    /**
+     * Intelligence source provided
+     * to governance layer
+     */
+    readonly intelligence: AgentExecutionDecisionIntelligenceContract;
 
-  /**
-   * Adapter creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * Intelligence evidence reference
+     */
+    readonly evidence: AgentExecutionDecisionIntelligenceEvidence;
+
+
+
+    /**
+     * Adapter version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Adapter creation timestamp
+     */
+    readonly createdAt: string;
+
 }

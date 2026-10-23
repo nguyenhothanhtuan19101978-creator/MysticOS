@@ -4,66 +4,170 @@
  * Spatial Render Instance Provider Test
  */
 
-import { SpatialRenderInstanceProvider } from "../SpatialRenderInstanceProvider";
 
-import { SpatialRenderingCompositionProvider } from "../../composition/SpatialRenderingCompositionProvider";
+import {
+    SpatialRenderInstanceProvider
+}
+from "../SpatialRenderInstanceProvider";
 
-import { SpatialCameraProvider } from "../../camera/SpatialCameraProvider";
 
-import { SpatialLightingProvider } from "../../lighting/SpatialLightingProvider";
+import {
+    SpatialRenderingCompositionProvider
+}
+from "../../composition/SpatialRenderingCompositionProvider";
 
-import { SpatialMaterialProvider } from "../../material/SpatialMaterialProvider";
 
-const composition = new SpatialRenderingCompositionProvider({
-  scene: {
-    sceneId: "founder-spatial-command-scene",
+import {
+    SpatialCameraProvider
+}
+from "../../camera/SpatialCameraProvider";
 
-    entityCount: 25,
-  },
 
-  camera: new SpatialCameraProvider({
-    mode: "orbit",
+import {
+    SpatialLightingProvider
+}
+from "../../lighting/SpatialLightingProvider";
 
-    width: 1920,
 
-    height: 1080,
-  }).provide(),
+import {
+    SpatialMaterialProvider
+}
+from "../../material/SpatialMaterialProvider";
 
-  lighting: new SpatialLightingProvider({
-    type: "directional",
 
-    intensity: 0.8,
-  }).provide(),
 
-  material: new SpatialMaterialProvider({
-    type: "metallic",
+const composition =
+    new SpatialRenderingCompositionProvider({
 
-    color: {
-      r: 0.8,
+        scene:
+        {
 
-      g: 0.8,
+            sceneId:
+                "founder-spatial-command-scene",
 
-      b: 0.85,
-    },
 
-    roughness: 0.2,
+            entityCount:
+                25
 
-    metallic: 0.95,
-  }).provide(),
-}).provide();
+        },
 
-const instance = new SpatialRenderInstanceProvider(composition).provide();
 
-if (instance.state !== "ready") {
-  throw new Error("Render instance state failed");
+        camera:
+            new SpatialCameraProvider({
+
+                mode:
+                    "orbit",
+
+                width:
+                    1920,
+
+                height:
+                    1080
+
+            })
+            .provide(),
+
+
+
+        lighting:
+            new SpatialLightingProvider({
+
+                type:
+                    "directional",
+
+                intensity:
+                    0.8
+
+            })
+            .provide(),
+
+
+
+        material:
+            new SpatialMaterialProvider({
+
+                type:
+                    "metallic",
+
+                color:
+                {
+
+                    r:
+                        0.8,
+
+                    g:
+                        0.8,
+
+                    b:
+                        0.85
+
+                },
+
+
+                roughness:
+                    0.2,
+
+
+                metallic:
+                    0.95
+
+            })
+            .provide()
+
+
+    })
+    .provide();
+
+
+
+const instance =
+    new SpatialRenderInstanceProvider(
+        composition
+    )
+    .provide();
+
+
+
+if (
+    instance.state !==
+    "ready"
+) {
+
+    throw new Error(
+        "Render instance state failed"
+    );
+
 }
 
-if (instance.entityCount !== 25) {
-  throw new Error("Entity propagation failed");
+
+
+if (
+    instance.entityCount !==
+    25
+) {
+
+    throw new Error(
+        "Entity propagation failed"
+    );
+
 }
 
-if (instance.rendererReady !== true) {
-  throw new Error("Renderer readiness failed");
+
+
+if (
+    instance.rendererReady !==
+    true
+) {
+
+    throw new Error(
+        "Renderer readiness failed"
+    );
+
 }
 
-console.log("SpatialRenderInstanceProviderTest PASS", instance);
+
+
+console.log(
+    "SpatialRenderInstanceProviderTest PASS",
+    instance
+);

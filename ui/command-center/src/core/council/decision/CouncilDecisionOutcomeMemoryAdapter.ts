@@ -1,30 +1,57 @@
-import type { CouncilDecisionMemoryRecord } from "../../bicanh/consultation/memory/CouncilDecisionMemoryContract";
+import type {
+  CouncilDecisionMemoryRecord,
+} from "../../bicanh/consultation/memory/CouncilDecisionMemoryContract";
 
-import type { CouncilDecisionOutcome } from "./CouncilDecisionOutcomeContract";
+import type {
+  CouncilDecisionOutcome,
+} from "./CouncilDecisionOutcomeContract";
+
 
 export class CouncilDecisionOutcomeMemoryAdapter {
-  adapt(outcome: CouncilDecisionOutcome): CouncilDecisionMemoryRecord {
+
+
+  adapt(
+    outcome:
+      CouncilDecisionOutcome,
+  ):
+    CouncilDecisionMemoryRecord {
+
     if (!outcome) {
-      throw new Error("CouncilDecisionOutcomeMemoryAdapter requires outcome");
+      throw new Error(
+        "CouncilDecisionOutcomeMemoryAdapter requires outcome",
+      );
     }
 
-    if (outcome.status !== "DECIDED") {
+
+    if (
+      outcome.status !== "DECIDED"
+    ) {
       throw new Error(
         "CouncilDecisionOutcomeMemoryAdapter requires DECIDED outcome",
       );
     }
 
+
     if (!outcome.requester?.trim()) {
-      throw new Error("CouncilDecisionOutcomeMemoryAdapter requires requester");
+      throw new Error(
+        "CouncilDecisionOutcomeMemoryAdapter requires requester",
+      );
     }
+
 
     if (!outcome.question?.trim()) {
-      throw new Error("CouncilDecisionOutcomeMemoryAdapter requires question");
+      throw new Error(
+        "CouncilDecisionOutcomeMemoryAdapter requires question",
+      );
     }
 
+
     if (!outcome.answer?.trim()) {
-      throw new Error("CouncilDecisionOutcomeMemoryAdapter requires answer");
+      throw new Error(
+        "CouncilDecisionOutcomeMemoryAdapter requires answer",
+      );
     }
+
 
     /*
      * The explicit Council decision path currently has
@@ -34,25 +61,38 @@ export class CouncilDecisionOutcomeMemoryAdapter {
      *
      * Keep this mapping explicit at the adapter boundary.
      */
-    const memberId = outcome.requester.trim();
+    const memberId =
+      outcome.requester.trim();
+
 
     return {
-      id: outcome.decisionId,
+
+      id:
+        outcome.decisionId,
 
       memberId,
 
-      question: outcome.question.trim(),
+      question:
+        outcome.question.trim(),
 
-      answer: outcome.answer.trim(),
+      answer:
+        outcome.answer.trim(),
 
-      evidence: [...outcome.evidence],
+      evidence:
+        [...outcome.evidence],
 
-      status: "ACCEPTED",
+      status:
+        "ACCEPTED",
 
-      createdAt: outcome.createdAt,
+      createdAt:
+        outcome.createdAt,
+
     };
+
   }
+
 }
+
 
 export const councilDecisionOutcomeMemoryAdapter =
   new CouncilDecisionOutcomeMemoryAdapter();

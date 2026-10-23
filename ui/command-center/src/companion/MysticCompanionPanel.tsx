@@ -1,50 +1,108 @@
-import { useState } from "react";
+import {
+useState
+}
+from "react";
 
-import { CompanionStatus } from "./CompanionState";
 
-import { processCommand } from "./CompanionCommand";
+import {
+CompanionStatus
+}
+from "./CompanionState";
 
-export default function MysticCompanionPanel() {
-  const [command, setCommand] = useState("");
 
-  const [response, setResponse] = useState("");
+import {
+processCommand
+}
+from "./CompanionCommand";
 
-  function execute() {
-    const result = processCommand(command);
 
-    setResponse(result);
-  }
+export default function MysticCompanionPanel(){
 
-  return (
-    <div>
-      <h2>🧠 {CompanionStatus.name}</h2>
 
-      <p>
-        Status:
-        {CompanionStatus.status}
-      </p>
+const [command,setCommand]
+=
+useState("");
 
-      <p>
-        Memory:
-        {CompanionStatus.memory}
-      </p>
 
-      <p>
-        Mode:
-        {CompanionStatus.mode}
-      </p>
+const [response,setResponse]
+=
+useState("");
 
-      <input
-        value={command}
 
-        onChange={(e) => setCommand(e.target.value)}
 
-        placeholder="Ra lệnh cho Người Thần Bí"
-      />
+function execute(){
 
-      <button onClick={execute}>Execute</button>
 
-      <h3>{response}</h3>
-    </div>
-  );
+const result =
+processCommand(command);
+
+
+setResponse(result);
+
+
+}
+
+
+
+return (
+
+<div>
+
+
+<h2>
+🧠 {CompanionStatus.name}
+</h2>
+
+
+<p>
+Status:
+{CompanionStatus.status}
+</p>
+
+
+<p>
+Memory:
+{CompanionStatus.memory}
+</p>
+
+
+<p>
+Mode:
+{CompanionStatus.mode}
+</p>
+
+
+<input
+
+value={command}
+
+onChange={
+e=>setCommand(e.target.value)
+}
+
+placeholder="Ra lệnh cho Người Thần Bí"
+
+/>
+
+
+<button
+onClick={execute}
+>
+
+Execute
+
+</button>
+
+
+
+<h3>
+{response}
+</h3>
+
+
+</div>
+
+);
+
+
 }

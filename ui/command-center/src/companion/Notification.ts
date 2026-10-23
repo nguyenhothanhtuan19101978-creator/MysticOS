@@ -1,7 +1,18 @@
-export function NotifyFounder(message: string) {
-  return {
-    sender: "Người Thần Bí",
+export function NotifyFounder(
+message:string
+){
 
-    message,
-  };
+
+return {
+
+sender:
+"Người Thần Bí",
+
+
+message
+
+
+};
+
+
 }

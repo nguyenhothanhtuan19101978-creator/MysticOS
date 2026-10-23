@@ -16,36 +16,74 @@
  */
 
 import type {
-  AgentDomainRuntimeIntelligenceUISurfaceContract,
-  AgentDomainRuntimeIntelligenceUIStatus,
-  AgentDomainRuntimeIntelligenceUIEvidence,
-  AgentDomainRuntimeIntelligenceUIGovernanceState,
+    AgentDomainRuntimeIntelligenceUISurfaceContract,
+    AgentDomainRuntimeIntelligenceUIStatus,
+    AgentDomainRuntimeIntelligenceUIEvidence,
+    AgentDomainRuntimeIntelligenceUIGovernanceState
 } from "./AgentDomainRuntimeIntelligenceUISurfaceContract";
 
+
 export interface AgentDomainRuntimeIntelligenceObservationSource {
-  getRuntimeStatus(): AgentDomainRuntimeIntelligenceUIStatus;
 
-  getRuntimeEvidence(): AgentDomainRuntimeIntelligenceUIEvidence[];
+    getRuntimeStatus():
+        AgentDomainRuntimeIntelligenceUIStatus;
 
-  getGovernanceObservation(): AgentDomainRuntimeIntelligenceUIGovernanceState;
+
+    getRuntimeEvidence():
+        AgentDomainRuntimeIntelligenceUIEvidence[];
+
+
+    getGovernanceObservation():
+        AgentDomainRuntimeIntelligenceUIGovernanceState;
+
 }
 
-export class AgentDomainRuntimeIntelligenceUISurfaceAdapter implements AgentDomainRuntimeIntelligenceUISurfaceContract {
-  private readonly source: AgentDomainRuntimeIntelligenceObservationSource;
 
-  constructor(source: AgentDomainRuntimeIntelligenceObservationSource) {
-    this.source = source;
-  }
 
-  getStatus(): AgentDomainRuntimeIntelligenceUIStatus {
-    return this.source.getRuntimeStatus();
-  }
+export class AgentDomainRuntimeIntelligenceUISurfaceAdapter
+implements AgentDomainRuntimeIntelligenceUISurfaceContract {
 
-  getEvidence(): AgentDomainRuntimeIntelligenceUIEvidence[] {
-    return this.source.getRuntimeEvidence();
-  }
 
-  getGovernanceState(): AgentDomainRuntimeIntelligenceUIGovernanceState {
-    return this.source.getGovernanceObservation();
-  }
+    private readonly source:
+        AgentDomainRuntimeIntelligenceObservationSource;
+
+
+
+    constructor(
+        source:
+            AgentDomainRuntimeIntelligenceObservationSource
+    ) {
+
+        this.source = source;
+
+    }
+
+
+
+    getStatus():
+        AgentDomainRuntimeIntelligenceUIStatus {
+
+        return this.source.getRuntimeStatus();
+
+    }
+
+
+
+    getEvidence():
+        AgentDomainRuntimeIntelligenceUIEvidence[] {
+
+        return this.source.getRuntimeEvidence();
+
+    }
+
+
+
+    getGovernanceState():
+        AgentDomainRuntimeIntelligenceUIGovernanceState {
+
+        return this.source.getGovernanceObservation();
+
+    }
+
+
 }

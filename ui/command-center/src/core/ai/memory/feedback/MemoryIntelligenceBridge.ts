@@ -1,58 +1,120 @@
-import { LearningCycleManager } from "../supervisor/LearningCycleManager";
+import {
+    LearningCycleManager
+} from "../supervisor/LearningCycleManager";
 
-import { ConsolidationEngine } from "../consolidation/ConsolidationEngine";
+import {
+    ConsolidationEngine
+} from "../consolidation/ConsolidationEngine";
 
-import { InsightEngine } from "../insight/InsightEngine";
+import {
+    InsightEngine
+} from "../insight/InsightEngine";
 
-import { MemoryEvolutionEngine } from "../evolution/MemoryEvolutionEngine";
+import {
+    MemoryEvolutionEngine
+} from "../evolution/MemoryEvolutionEngine";
 
-import type { MemoryRecord } from "../MemoryRecord";
+import type {
+    MemoryRecord
+} from "../MemoryRecord";
+
+
 
 export interface MemoryIntelligenceResult {
-  learningCompleted: boolean;
 
-  consolidated: MemoryRecord[];
+    learningCompleted:boolean;
 
-  insights: MemoryRecord[];
+    consolidated:MemoryRecord[];
 
-  evolved: MemoryRecord[];
+    insights:MemoryRecord[];
 
-  timestamp: number;
+    evolved:MemoryRecord[];
+
+    timestamp:number;
+
 }
+
+
 
 export class MemoryIntelligenceBridge {
-  private learning = new LearningCycleManager();
 
-  private consolidation = new ConsolidationEngine();
 
-  private insight = new InsightEngine();
+    private learning =
+        new LearningCycleManager();
 
-  private evolution = new MemoryEvolutionEngine();
 
-  /**
-   * Execute the complete Memory Intelligence pipeline.
-   */
-  process(agentId: string): MemoryIntelligenceResult {
-    this.learning.runCycle(agentId);
+    private consolidation =
+        new ConsolidationEngine();
 
-    const consolidated = this.consolidation.consolidate(agentId);
 
-    const insights = this.insight.generate(agentId);
+    private insight =
+        new InsightEngine();
 
-    const evolved = this.evolution.evolve(agentId);
 
-    return {
-      learningCompleted: true,
+    private evolution =
+        new MemoryEvolutionEngine();
 
-      consolidated,
 
-      insights,
 
-      evolved,
+    /**
+     * Execute the complete Memory Intelligence pipeline.
+     */
+    process(
+        agentId:string
+    ):MemoryIntelligenceResult{
 
-      timestamp: Date.now(),
-    };
-  }
+
+        this.learning.runCycle(
+            agentId
+        );
+
+
+        const consolidated =
+
+            this.consolidation
+                .consolidate(
+                    agentId
+                );
+
+
+        const insights =
+
+            this.insight
+                .generate(
+                    agentId
+                );
+
+
+        const evolved =
+
+            this.evolution
+                .evolve(
+                    agentId
+                );
+
+
+        return {
+
+            learningCompleted:true,
+
+            consolidated,
+
+            insights,
+
+            evolved,
+
+            timestamp:
+                Date.now()
+
+        };
+
+    }
+
+
+
 }
 
-export const memoryIntelligenceBridge = new MemoryIntelligenceBridge();
+
+
+export const memoryIntelligenceBridge =
+    new MemoryIntelligenceBridge();

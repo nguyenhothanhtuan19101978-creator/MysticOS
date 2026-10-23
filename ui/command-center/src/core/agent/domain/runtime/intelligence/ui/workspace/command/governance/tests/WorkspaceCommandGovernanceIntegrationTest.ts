@@ -1,47 +1,110 @@
-﻿import type { WorkspaceCommandContract } from "../../WorkspaceCommandContract";
+﻿import type {
+    WorkspaceCommandContract
+} from "../../WorkspaceCommandContract";
 
-import { WorkspaceCommandGovernanceDecisionProvider } from "../WorkspaceCommandGovernanceDecisionProvider";
+
+import {
+    WorkspaceCommandGovernanceDecisionProvider
+} from "../WorkspaceCommandGovernanceDecisionProvider";
+
+
 
 const command: WorkspaceCommandContract = {
-  commandId: "workspace-command-governance-test",
 
-  commandType: "inspect",
+    commandId:
+        "workspace-command-governance-test",
 
-  source: "founder-command-center",
 
-  target: "intelligence-workspace",
+    commandType:
+        "inspect",
 
-  payload: {
-    scope: "workspace",
-  },
 
-  governanceRequired: true,
+    source:
+        "founder-command-center",
 
-  createdAt: new Date().toISOString(),
+
+    target:
+        "intelligence-workspace",
+
+
+    payload:
+    {
+        scope:
+            "workspace"
+    },
+
+
+    governanceRequired:
+        true,
+
+
+    createdAt:
+        new Date().toISOString()
+
 };
 
-const provider = new WorkspaceCommandGovernanceDecisionProvider();
 
-const decision = provider.provide(command);
+
+const provider =
+    new WorkspaceCommandGovernanceDecisionProvider();
+
+
+
+const decision =
+    provider.provide(command);
+
+
 
 const result = {
-  commandId: decision.commandId,
 
-  governanceState: decision.governanceState,
+    commandId:
+        decision.commandId,
 
-  reason: decision.reason,
 
-  constitutionBoundary: decision.constitutionBoundary,
+    governanceState:
+        decision.governanceState,
 
-  confidence: decision.confidence,
+
+    reason:
+        decision.reason,
+
+
+    constitutionBoundary:
+        decision.constitutionBoundary,
+
+
+    confidence:
+        decision.confidence
+
 };
 
+
+
 if (
-  result.governanceState !== "observing" ||
-  result.constitutionBoundary !== "preserved" ||
-  result.confidence <= 0
+
+    result.governanceState !==
+        "observing"
+
+    ||
+
+    result.constitutionBoundary !==
+        "preserved"
+
+    ||
+
+    result.confidence <= 0
+
 ) {
-  throw new Error("WorkspaceCommandGovernanceIntegrationTest FAILED");
+
+    throw new Error(
+        "WorkspaceCommandGovernanceIntegrationTest FAILED"
+    );
+
 }
 
-console.log("WorkspaceCommandGovernanceIntegrationTest PASS", result);
+
+
+console.log(
+    "WorkspaceCommandGovernanceIntegrationTest PASS",
+    result
+);

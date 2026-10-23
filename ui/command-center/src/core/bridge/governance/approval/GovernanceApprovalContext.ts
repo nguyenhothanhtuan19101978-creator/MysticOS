@@ -3,16 +3,32 @@
  * Governance Approval Context
  */
 
-import type { GovernanceStateDecisionResult } from "../decision/GovernanceStateDecisionResult";
+
+import type {
+    GovernanceStateDecisionResult
+} from "../decision/GovernanceStateDecisionResult";
+
 
 export interface GovernanceApprovalContext {
-  approvalId: string;
 
-  decision: GovernanceStateDecisionResult;
 
-  requestedExecution: string;
+    approvalId:
+        string;
 
-  requestedBy: string;
 
-  timestamp: string;
+    decision:
+        GovernanceStateDecisionResult;
+
+
+    requestedExecution:
+        string;
+
+
+    requestedBy:
+        string;
+
+
+    timestamp:
+        string;
+
 }

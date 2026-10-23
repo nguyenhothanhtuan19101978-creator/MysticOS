@@ -1,42 +1,129 @@
-import type { ExecutionEvidenceContract } from "../../execution/contract/ExecutionEvidenceContract";
+import type {
+    ExecutionEvidenceContract
+} from "../../execution/contract/ExecutionEvidenceContract";
+
+
 
 export interface ImprovementFeedbackSignal {
-  sourceExecutionId: string;
 
-  success: boolean;
 
-  confidence: number;
+    sourceExecutionId:
 
-  learningMessage: string;
+        string;
 
-  createdAt: number;
+
+
+    success:
+
+        boolean;
+
+
+
+    confidence:
+
+        number;
+
+
+
+    learningMessage:
+
+        string;
+
+
+
+    createdAt:
+
+        number;
 }
 
+
+
 export class ImprovementFeedbackEvidenceAdapter {
-  private readonly signals: ImprovementFeedbackSignal[] = [];
 
-  adapt(evidence: ExecutionEvidenceContract): ImprovementFeedbackSignal {
-    const signal: ImprovementFeedbackSignal = {
-      sourceExecutionId: evidence.executionId,
 
-      success: evidence.status === "COMPLETED",
 
-      confidence: evidence.confidence,
+    private readonly signals:
 
-      learningMessage:
-        evidence.status === "COMPLETED"
-          ? "Execution pattern can be reused"
-          : "Execution pattern requires improvement",
+        ImprovementFeedbackSignal[] = [];
 
-      createdAt: Date.now(),
-    };
 
-    this.signals.push(signal);
 
-    return signal;
-  }
+    adapt(
 
-  getSignals(): ImprovementFeedbackSignal[] {
-    return [...this.signals];
-  }
+        evidence:
+
+            ExecutionEvidenceContract
+
+    ): ImprovementFeedbackSignal {
+
+
+
+        const signal:
+
+            ImprovementFeedbackSignal = {
+
+
+            sourceExecutionId:
+
+                evidence.executionId,
+
+
+            success:
+
+                evidence.status === "COMPLETED",
+
+
+            confidence:
+
+                evidence.confidence,
+
+
+            learningMessage:
+
+                evidence.status === "COMPLETED"
+
+                    ?
+
+                    "Execution pattern can be reused"
+
+                    :
+
+                    "Execution pattern requires improvement",
+
+
+            createdAt:
+
+                Date.now()
+
+        };
+
+
+
+        this.signals.push(
+
+            signal
+
+        );
+
+
+
+        return signal;
+
+    }
+
+
+
+    getSignals():
+
+        ImprovementFeedbackSignal[] {
+
+
+        return [
+
+            ...this.signals
+
+        ];
+
+    }
+
 }

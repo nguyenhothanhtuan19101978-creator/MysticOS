@@ -1,15 +1,27 @@
 export interface EvolutionPriority {
-  proposalId: string;
 
-  valueScore: number;
 
-  urgency: number;
+    proposalId:string;
 
-  strategicAlignment: number;
 
-  priorityScore: number;
+    valueScore:number;
 
-  recommendation: string;
 
-  timestamp: number;
+    urgency:number;
+
+
+    strategicAlignment:number;
+
+
+    priorityScore:number;
+
+
+    recommendation:string;
+
+
+    timestamp:number;
+
+
+
 }
+

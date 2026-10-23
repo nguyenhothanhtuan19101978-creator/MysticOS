@@ -1,62 +1,139 @@
-import { AgentDomainRuntimeBehaviorEvidenceRegistry } from "../../evidence/AgentDomainRuntimeBehaviorEvidenceRegistry";
+import {
+    AgentDomainRuntimeBehaviorEvidenceRegistry
+}
+from "../../evidence/AgentDomainRuntimeBehaviorEvidenceRegistry";
 
-import { AgentDomainRuntimeBehaviorEvidenceRuntimeFacade } from "../../evidence/AgentDomainRuntimeBehaviorEvidenceRuntimeFacade";
+import {
+    AgentDomainRuntimeBehaviorEvidenceRuntimeFacade
+}
+from "../../evidence/AgentDomainRuntimeBehaviorEvidenceRuntimeFacade";
 
-import { AgentDomainRuntimeBehaviorEvidenceIntegrationFactory } from "../../evidence/AgentDomainRuntimeBehaviorEvidenceIntegrationFactory";
+import {
+    AgentDomainRuntimeBehaviorEvidenceIntegrationFactory
+}
+from "../../evidence/AgentDomainRuntimeBehaviorEvidenceIntegrationFactory";
 
-import { AgentDomainRuntimeBehaviorContextMaterializer } from "../materialization/AgentDomainRuntimeBehaviorContextMaterializer";
+import {
+    AgentDomainRuntimeBehaviorContextMaterializer
+}
+from "../materialization/AgentDomainRuntimeBehaviorContextMaterializer";
 
-import { AgentDomainRuntimeBehaviorInMemoryContextGateway } from "../adapters/AgentDomainRuntimeBehaviorInMemoryContextGateway";
 
-export function runAgentDomainRuntimeBehaviorContextIntegrationTest() {
-  const evidenceRegistry = new AgentDomainRuntimeBehaviorEvidenceRegistry();
 
-  const evidenceRuntimeFacade =
-    new AgentDomainRuntimeBehaviorEvidenceRuntimeFacade(evidenceRegistry);
+import {
+    AgentDomainRuntimeBehaviorInMemoryContextGateway
+}
+from "../adapters/AgentDomainRuntimeBehaviorInMemoryContextGateway";
 
-  const evidenceIntegration =
-    new AgentDomainRuntimeBehaviorEvidenceIntegrationFactory(
-      evidenceRuntimeFacade,
+
+export function runAgentDomainRuntimeBehaviorContextIntegrationTest(){
+
+
+    const evidenceRegistry =
+        new AgentDomainRuntimeBehaviorEvidenceRegistry();
+
+
+
+    const evidenceRuntimeFacade =
+        new AgentDomainRuntimeBehaviorEvidenceRuntimeFacade(
+            evidenceRegistry,
+        );
+
+
+
+    const evidenceIntegration =
+        new AgentDomainRuntimeBehaviorEvidenceIntegrationFactory(
+            evidenceRuntimeFacade,
+        );
+
+
+
+    const behaviorResult = {
+
+        approved:
+            true,
+
+        orchestrated:
+            true,
+
+        observed:
+            true,
+
+        timestamp:
+            new Date().toISOString(),
+
+    };
+
+
+
+    const evidence =
+        evidenceIntegration.capture(
+            "runtime-context-test",
+            behaviorResult,
+        );
+
+
+
+    const contextGateway =
+        new AgentDomainRuntimeBehaviorInMemoryContextGateway();
+
+
+
+    const contextMaterializer =
+        new AgentDomainRuntimeBehaviorContextMaterializer(
+            contextGateway,
+        );
+
+
+
+    const context =
+        contextMaterializer.materialize(
+            evidence,
+        );
+
+
+
+    contextGateway.publish(
+        context,
     );
 
-  const behaviorResult = {
-    approved: true,
 
-    orchestrated: true,
 
-    observed: true,
+    const latest =
+        contextGateway.latest(
+            "runtime-context-test",
+        );
 
-    timestamp: new Date().toISOString(),
-  };
 
-  const evidence = evidenceIntegration.capture(
-    "runtime-context-test",
-    behaviorResult,
-  );
 
-  const contextGateway = new AgentDomainRuntimeBehaviorInMemoryContextGateway();
+    return {
 
-  const contextMaterializer = new AgentDomainRuntimeBehaviorContextMaterializer(
-    contextGateway,
-  );
+        success:
+            latest !== undefined,
 
-  const context = contextMaterializer.materialize(evidence);
+        evidenceId:
+            evidence.evidenceId,
 
-  contextGateway.publish(context);
+        contextId:
+            latest?.contextId
+            ??
+            null,
 
-  const latest = contextGateway.latest("runtime-context-test");
+        approved:
+            latest?.approved
+            ??
+            false,
 
-  return {
-    success: latest !== undefined,
+        orchestrated:
+            latest?.orchestrated
+            ??
+            false,
 
-    evidenceId: evidence.evidenceId,
+        observed:
+            latest?.observed
+            ??
+            false,
 
-    contextId: latest?.contextId ?? null,
+    };
 
-    approved: latest?.approved ?? false,
-
-    orchestrated: latest?.orchestrated ?? false,
-
-    observed: latest?.observed ?? false,
-  };
 }

@@ -1,7 +1,13 @@
-import { AgentRuntimeBehaviorIntelligenceAwarenessAdapter } from "./AgentRuntimeBehaviorIntelligenceAwarenessAdapter";
+import {
+    AgentRuntimeBehaviorIntelligenceAwarenessAdapter
+} from "./AgentRuntimeBehaviorIntelligenceAwarenessAdapter";
+
 
 export class AgentRuntimeBehaviorIntelligenceAwarenessFactory {
-  static create(): typeof AgentRuntimeBehaviorIntelligenceAwarenessAdapter {
-    return AgentRuntimeBehaviorIntelligenceAwarenessAdapter;
-  }
+
+    static create():
+        typeof AgentRuntimeBehaviorIntelligenceAwarenessAdapter {
+
+        return AgentRuntimeBehaviorIntelligenceAwarenessAdapter;
+    }
 }

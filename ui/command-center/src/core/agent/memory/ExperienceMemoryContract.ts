@@ -1,17 +1,52 @@
-export type ExperienceOutcome = "SUCCESS" | "FAILURE" | "PARTIAL";
+export type ExperienceOutcome =
+
+    "SUCCESS" |
+    "FAILURE" |
+    "PARTIAL";
+
+
 
 export interface ExperienceMemoryContract {
-  experienceId: string;
 
-  sourceAgent: string;
 
-  action: string;
+    experienceId:
 
-  outcome: ExperienceOutcome;
+        string;
 
-  confidence: number;
 
-  lesson: string;
 
-  createdAt: number;
+    sourceAgent:
+
+        string;
+
+
+
+    action:
+
+        string;
+
+
+
+    outcome:
+
+        ExperienceOutcome;
+
+
+
+    confidence:
+
+        number;
+
+
+
+    lesson:
+
+        string;
+
+
+
+    createdAt:
+
+        number;
+
 }

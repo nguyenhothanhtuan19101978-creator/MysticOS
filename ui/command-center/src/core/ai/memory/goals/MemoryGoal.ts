@@ -1,15 +1,30 @@
-import type { MemoryDecisionAction } from "../decision/MemoryDecision";
+import type {
+ MemoryDecisionAction
+}
+from "../decision/MemoryDecision";
+
+
 
 export interface MemoryGoal {
-  id: string;
 
-  memoryId: string;
 
-  action: MemoryDecisionAction;
+ id:string;
 
-  description: string;
 
-  priority: number;
+ memoryId:string;
 
-  createdAt: number;
+
+ action:
+  MemoryDecisionAction;
+
+
+ description:string;
+
+
+ priority:number;
+
+
+ createdAt:number;
+
+
 }

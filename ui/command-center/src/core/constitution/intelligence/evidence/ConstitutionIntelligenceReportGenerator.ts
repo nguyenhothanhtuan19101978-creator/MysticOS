@@ -1,48 +1,151 @@
-import type { ConstitutionEvidenceRecord } from "./ConstitutionEvidenceFederationContract";
+import type {
 
-import type { ConstitutionIntelligenceReport } from "./ConstitutionEvidenceFederationContract";
+    ConstitutionEvidenceRecord
+
+} from "./ConstitutionEvidenceFederationContract";
+
+
+
+import type {
+
+    ConstitutionIntelligenceReport
+
+} from "./ConstitutionEvidenceFederationContract";
+
+
 
 export class ConstitutionIntelligenceReportGenerator {
-  generate(
-    constitutionId: string,
 
-    evidence: ConstitutionEvidenceRecord[],
-  ): ConstitutionIntelligenceReport {
-    const totalConfidence = evidence.reduce(
-      (
-        total,
 
-        item,
-      ) => total + item.confidence,
 
-      0,
-    );
+    generate(
 
-    const averageConfidence =
-      evidence.length === 0 ? 0 : totalConfidence / evidence.length;
+        constitutionId:
 
-    let health = "UNKNOWN";
+            string,
 
-    if (averageConfidence >= 0.8) {
-      health = "HEALTHY";
-    } else if (averageConfidence >= 0.5) {
-      health = "WARNING";
-    } else if (averageConfidence > 0) {
-      health = "CRITICAL";
+        evidence:
+
+            ConstitutionEvidenceRecord[]
+
+    ):
+
+        ConstitutionIntelligenceReport {
+
+
+
+        const totalConfidence =
+
+            evidence.reduce(
+
+                (
+
+                    total,
+
+                    item
+
+                ) =>
+
+                    total + item.confidence,
+
+                0
+
+            );
+
+
+
+
+
+        const averageConfidence =
+
+            evidence.length === 0
+
+                ? 0
+
+                :
+
+                totalConfidence /
+
+                evidence.length;
+
+
+
+
+
+        let health =
+
+            "UNKNOWN";
+
+
+
+
+
+        if(
+
+            averageConfidence >= 0.8
+
+        ){
+
+            health =
+
+                "HEALTHY";
+
+        }
+
+        else if(
+
+            averageConfidence >= 0.5
+
+        ){
+
+            health =
+
+                "WARNING";
+
+        }
+
+        else if(
+
+            averageConfidence > 0
+
+        ){
+
+            health =
+
+                "CRITICAL";
+
+        }
+
+
+
+
+
+        return {
+
+
+            constitutionId,
+
+
+            totalEvidence:
+
+                evidence.length,
+
+
+            averageConfidence,
+
+
+            health,
+
+
+            evidence,
+
+
+            generatedAt:
+
+                Date.now()
+
+        };
+
     }
 
-    return {
-      constitutionId,
-
-      totalEvidence: evidence.length,
-
-      averageConfidence,
-
-      health,
-
-      evidence,
-
-      generatedAt: Date.now(),
-    };
-  }
 }

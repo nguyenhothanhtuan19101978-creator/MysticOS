@@ -15,26 +15,41 @@
  * - runtime invocation
  */
 
-import type { AgentExecutionDecisionIntelligenceCommandCenterState } from "../state/AgentExecutionDecisionIntelligenceCommandCenterState";
+
+import type {
+    AgentExecutionDecisionIntelligenceCommandCenterState
+} from "../state/AgentExecutionDecisionIntelligenceCommandCenterState";
+
+
 
 export interface AgentExecutionDecisionIntelligenceCommandCenterConsumerContract {
-  /**
-   * Consumed command center state
-   */
-  readonly state: AgentExecutionDecisionIntelligenceCommandCenterState;
 
-  /**
-   * Consumer identifier
-   */
-  readonly consumerId: string;
 
-  /**
-   * Consumer version
-   */
-  readonly version: string;
+    /**
+     * Consumed command center state
+     */
+    readonly state:
+        AgentExecutionDecisionIntelligenceCommandCenterState;
 
-  /**
-   * Consumption timestamp
-   */
-  readonly consumedAt: string;
+
+
+    /**
+     * Consumer identifier
+     */
+    readonly consumerId: string;
+
+
+
+    /**
+     * Consumer version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Consumption timestamp
+     */
+    readonly consumedAt: string;
+
 }

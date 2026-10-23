@@ -8,25 +8,58 @@
  * resonance observation.
  */
 
-import type { ThanhDienCollectiveIntelligenceResonanceState } from "./ThanhDienCollectiveIntelligenceResonanceState";
+import type {
+    ThanhDienCollectiveIntelligenceResonanceState
+}
+from "./ThanhDienCollectiveIntelligenceResonanceState";
 
-export class ThanhDienCollectiveIntelligenceResonanceRuntime {
-  observe(
-    state: ThanhDienCollectiveIntelligenceResonanceState,
-  ): ThanhDienCollectiveIntelligenceResonanceState {
-    return {
-      ...state,
 
-      resonanceLevel: normalize(state.resonanceLevel),
+export class
+ThanhDienCollectiveIntelligenceResonanceRuntime {
 
-      evidenceReferences: [
-        ...state.evidenceReferences,
-        "collective-intelligence-resonance-runtime",
-      ],
-    };
-  }
+
+    observe(
+        state:
+        ThanhDienCollectiveIntelligenceResonanceState
+    ):
+    ThanhDienCollectiveIntelligenceResonanceState {
+
+
+        return {
+
+            ...state,
+
+
+            resonanceLevel:
+                normalize(
+                    state.resonanceLevel
+                ),
+
+
+            evidenceReferences:
+            [
+                ...state.evidenceReferences,
+                "collective-intelligence-resonance-runtime"
+            ]
+
+        };
+
+    }
+
 }
 
-function normalize(value: number): number {
-  return Math.max(0, Math.min(value, 1));
+
+
+function normalize(
+    value:number
+):number {
+
+    return Math.max(
+        0,
+        Math.min(
+            value,
+            1
+        )
+    );
+
 }

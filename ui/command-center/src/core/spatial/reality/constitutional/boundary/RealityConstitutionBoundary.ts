@@ -1,10 +1,23 @@
-﻿export class RealityConstitutionBoundary {
-  static validate(insight: unknown) {
-    return {
-      approved: false as const,
-      requiresConstitutionAuthority: true as const,
-      reason: "constitutional intelligence cannot modify constitution",
-      insight,
-    };
-  }
+export class RealityConstitutionBoundary {
+
+
+static validate(
+insight:any
+){
+
+return {
+
+approved:false,
+
+requiresConstitutionAuthority:true,
+
+reason:
+"constitutional intelligence cannot modify constitution",
+
+insight
+
+};
+
+}
+
 }

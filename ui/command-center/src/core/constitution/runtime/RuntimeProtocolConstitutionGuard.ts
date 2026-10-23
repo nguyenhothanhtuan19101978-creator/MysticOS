@@ -29,45 +29,146 @@
  * - governance authorization
  */
 
-import type { RuntimeProtocolRequest } from "../../runtime/protocol/RuntimeProtocolRequest";
 
-import type { ConstitutionDecision } from "./ConstitutionDecision";
 
-import { ConstitutionEvidenceEmitter } from "./ConstitutionEvidenceEmitter";
+import type {
+    RuntimeProtocolRequest
+} from "../../runtime/protocol/RuntimeProtocolRequest";
+
+
+
+import type {
+    ConstitutionDecision
+} from "./ConstitutionDecision";
+
+
+
+import {
+    ConstitutionEvidenceEmitter
+} from "./ConstitutionEvidenceEmitter";
+
+
+
+
+
+
+
+
 
 export class RuntimeProtocolConstitutionGuard {
-  private readonly evidenceEmitter: ConstitutionEvidenceEmitter;
 
-  constructor() {
-    this.evidenceEmitter = new ConstitutionEvidenceEmitter();
-  }
 
-  evaluate(request: RuntimeProtocolRequest): ConstitutionDecision {
-    /**
-     * MCK-030.1
-     *
-     * Transitional Constitution Evaluation.
-     *
-     * Future:
-     * replace with Constitution Kernel Interpreter.
-     */
 
-    const decision: ConstitutionDecision = {
-      status: "ALLOWED",
 
-      reason: `Operation ${request.operation} accepted by constitution guard.`,
 
-      timestamp: Date.now(),
 
-      evidenceRequired: true,
-    };
 
-    this.evidenceEmitter.emit(
-      decision,
+    private readonly evidenceEmitter:
+        ConstitutionEvidenceEmitter;
 
-      "RuntimeProtocolConstitutionGuard",
-    );
 
-    return decision;
-  }
+
+
+
+
+
+    constructor(){
+
+
+        this.evidenceEmitter =
+            new ConstitutionEvidenceEmitter();
+
+
+    }
+
+
+
+
+
+
+
+
+
+    evaluate(
+
+        request:
+            RuntimeProtocolRequest
+
+    ):
+    ConstitutionDecision {
+
+
+
+
+        /**
+ * MCK-030.1
+ *
+ * Transitional Constitution Evaluation.
+ *
+ * Future:
+ * replace with Constitution Kernel Interpreter.
+ */
+
+
+
+        const decision:
+            ConstitutionDecision =
+
+        {
+
+
+            status:
+                "ALLOWED",
+
+
+
+            reason:
+                `Operation ${request.operation} accepted by constitution guard.`,
+
+
+
+            timestamp:
+                Date.now(),
+
+
+
+            evidenceRequired:
+                true
+
+
+        };
+
+
+
+
+
+
+
+
+
+        this.evidenceEmitter.emit(
+
+            decision,
+
+            "RuntimeProtocolConstitutionGuard"
+
+        );
+
+
+
+
+
+
+
+
+
+        return decision;
+
+
+    }
+
+
+
+
+
 }

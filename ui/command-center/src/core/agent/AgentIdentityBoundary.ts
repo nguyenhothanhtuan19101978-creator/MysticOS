@@ -14,23 +14,37 @@
  * - mutation logic
  */
 
-import type { AgentIdentityContract } from "./AgentIdentityContract";
 
-import type { AgentIdentityEvidence } from "./evidence/AgentIdentityEvidence";
+import type {
+    AgentIdentityContract
+} from "./AgentIdentityContract";
+
+import type {
+    AgentIdentityEvidence
+} from "./evidence/AgentIdentityEvidence";
+
+
 
 export interface AgentIdentityBoundary {
-  /**
-   * Provides agent identity observation
-   */
-  readonly identity: AgentIdentityContract;
 
-  /**
-   * Provides identity evidence
-   */
-  readonly evidence: AgentIdentityEvidence;
 
-  /**
-   * Boundary contract version
-   */
-  readonly version: string;
+    /**
+     * Provides agent identity observation
+     */
+    readonly identity: AgentIdentityContract;
+
+
+
+    /**
+     * Provides identity evidence
+     */
+    readonly evidence: AgentIdentityEvidence;
+
+
+
+    /**
+     * Boundary contract version
+     */
+    readonly version: string;
+
 }

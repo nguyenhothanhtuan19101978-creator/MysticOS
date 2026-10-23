@@ -9,44 +9,95 @@
  * - Runtime adapter resolution
  */
 
-import { SpatialAgentContextReasoningBridge } from "../SpatialAgentContextReasoningBridge";
+import {
+    SpatialAgentContextReasoningBridge
+} from "../SpatialAgentContextReasoningBridge";
 
-import { SpatialReasoningContextAdapter } from "../adapters/SpatialReasoningContextAdapter";
+import {
+    SpatialReasoningContextAdapter
+} from "../adapters/SpatialReasoningContextAdapter";
 
-import type { SpatialContextInsight } from "../../intelligence/SpatialContextInsight";
 
-const insight: SpatialContextInsight = {
-  contextId: "reasoning-context-001",
+import type {
+    SpatialContextInsight
+} from "../../intelligence/SpatialContextInsight";
 
-  spatialEntityId: "spatial-agent-001",
 
-  observation: "Agent context available",
+const insight:
+    SpatialContextInsight = {
 
-  confidence: 0.8,
+    contextId:
+        "reasoning-context-001",
 
-  evidenceReferences: ["evidence-reasoning-001"],
+    spatialEntityId:
+        "spatial-agent-001",
 
-  createdAt: new Date().toISOString(),
+    observation:
+        "Agent context available",
+
+    confidence:
+        0.8,
+
+    evidenceReferences: [
+        "evidence-reasoning-001"
+    ],
+
+    createdAt:
+        new Date().toISOString()
 };
 
-const bridge = new SpatialAgentContextReasoningBridge();
 
-const reasoningContext = bridge.transform(insight);
+const bridge =
+    new SpatialAgentContextReasoningBridge();
 
-const store = new Map();
 
-store.set(reasoningContext.contextId, reasoningContext);
+const reasoningContext =
+    bridge.transform(
+        insight
+    );
 
-const adapter = new SpatialReasoningContextAdapter(store);
 
-const resolved = adapter.resolveReasoningContext("reasoning-context-001");
+const store =
+    new Map();
+
+store.set(
+    reasoningContext.contextId,
+    reasoningContext
+);
+
+
+const adapter =
+    new SpatialReasoningContextAdapter(
+        store
+    );
+
+
+const resolved =
+    adapter.resolveReasoningContext(
+        "reasoning-context-001"
+    );
+
 
 if (!resolved) {
-  throw new Error("Reasoning context resolution failed");
+
+    throw new Error(
+        "Reasoning context resolution failed"
+    );
 }
 
-if (resolved.evidenceReferences[0] !== "evidence-reasoning-001") {
-  throw new Error("Evidence chain lost");
+
+if (
+    resolved.evidenceReferences[0]
+    !==
+    "evidence-reasoning-001"
+) {
+
+    throw new Error(
+        "Evidence chain lost"
+    );
 }
 
-console.log("SpatialAgentContextReasoningBridgeTest PASS");
+
+console.log(
+    "SpatialAgentContextReasoningBridgeTest PASS"
+);

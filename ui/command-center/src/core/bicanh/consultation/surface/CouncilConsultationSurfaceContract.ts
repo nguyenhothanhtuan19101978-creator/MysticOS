@@ -1,27 +1,49 @@
-import type { BicanhQuestionKind } from "../BicanhConsultationContract";
+import type {
+  BicanhQuestionKind,
+} from "../BicanhConsultationContract";
 
-import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
 
 export interface CouncilConsultationSurfaceRequest {
-  readonly requester: string;
 
-  readonly question: string;
+  readonly requester:
+    string;
 
-  readonly kind: BicanhQuestionKind;
+  readonly question:
+    string;
 
-  readonly securityContext: SecurityContext | null;
+  readonly kind:
+    BicanhQuestionKind;
+
+  readonly securityContext:
+    SecurityContext | null;
+
 }
 
 export interface CouncilConsultationSurfaceState {
-  readonly status: "IDLE" | "ASKING" | "ANSWERED" | "ERROR";
 
-  readonly request: CouncilConsultationSurfaceRequest | null;
+  readonly status:
+    | "IDLE"
+    | "ASKING"
+    | "ANSWERED"
+    | "ERROR";
 
-  readonly answer: string | null;
+  readonly request:
+    | CouncilConsultationSurfaceRequest
+    | null;
 
-  readonly references: readonly string[];
+  readonly answer:
+    string | null;
 
-  readonly grounded: boolean;
+  readonly references:
+    readonly string[];
 
-  readonly createdAt: string | null;
+  readonly grounded:
+    boolean;
+
+  readonly createdAt:
+    string | null;
+
 }

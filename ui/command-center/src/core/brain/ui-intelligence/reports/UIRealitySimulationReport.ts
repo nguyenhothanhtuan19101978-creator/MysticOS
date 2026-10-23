@@ -1,13 +1,19 @@
 export interface UIRealitySimulationReport {
-  id: string;
 
-  targetSurface: string;
+ id:string;
 
-  scenario: string;
+ targetSurface:string;
 
-  impact: "POSITIVE" | "NEUTRAL" | "NEGATIVE";
+ scenario:string;
 
-  confidence: number;
+ impact:
+  | "POSITIVE"
+  | "NEUTRAL"
+  | "NEGATIVE";
 
-  findings: string[];
+
+ confidence:number;
+
+ findings:string[];
+
 }

@@ -4,39 +4,97 @@
  * Spatial Rendering Context Provider
  */
 
-import type { SpatialRenderingContextContract } from "./SpatialRenderingContextContract";
+
+import type {
+SpatialRenderingContextContract
+}
+from "./SpatialRenderingContextContract";
+
+
 
 export interface SpatialRenderingContextRequest {
-  sceneId: string;
 
-  cameraId: string;
 
-  viewport: {
-    width: number;
-    height: number;
-  };
+    sceneId:
+        string;
+
+
+
+    cameraId:
+        string;
+
+
+
+    viewport:
+    {
+        width:number;
+        height:number;
+    };
+
 }
 
+
+
+
 export class SpatialRenderingContextProvider {
-  private readonly request: SpatialRenderingContextRequest;
 
-  constructor(request: SpatialRenderingContextRequest) {
-    this.request = request;
-  }
 
-  provide(): SpatialRenderingContextContract {
-    return {
-      contextId: "spatial-rendering-context",
 
-      sceneId: this.request.sceneId,
+    private readonly request:
+        SpatialRenderingContextRequest;
 
-      cameraId: this.request.cameraId,
 
-      viewport: this.request.viewport,
 
-      state: "ready",
+    constructor(
+        request:
+            SpatialRenderingContextRequest
+    ){
 
-      renderEnabled: true,
-    };
-  }
+        this.request =
+            request;
+
+    }
+
+
+
+    provide():
+        SpatialRenderingContextContract {
+
+
+        return {
+
+
+            contextId:
+                "spatial-rendering-context",
+
+
+
+            sceneId:
+                this.request.sceneId,
+
+
+
+            cameraId:
+                this.request.cameraId,
+
+
+
+            viewport:
+                this.request.viewport,
+
+
+
+            state:
+                "ready",
+
+
+
+            renderEnabled:
+                true
+
+
+        };
+
+    }
+
 }

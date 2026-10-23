@@ -1,25 +1,74 @@
-import { ConstitutionDecisionGovernanceEvidenceBridge } from "../ConstitutionDecisionGovernanceEvidenceBridge";
+import {
+
+    ConstitutionDecisionGovernanceEvidenceBridge
+
+} from "../ConstitutionDecisionGovernanceEvidenceBridge";
+
+
 
 export class ConstitutionDecisionGovernanceEvidenceBridgeTest {
-  run() {
-    const bridge = new ConstitutionDecisionGovernanceEvidenceBridge();
 
-    const result = bridge.adapt({
-      recommendedOptionId: "OPTION-A",
 
-      reasoning: "Best evidence score",
 
-      confidence: 0.9,
+    run(){
 
-      evidenceCount: 2,
 
-      createdAt: Date.now(),
-    });
+        const bridge =
 
-    return {
-      success: result.level === "IMPORTANT",
+            new ConstitutionDecisionGovernanceEvidenceBridge();
 
-      level: result.level,
-    };
-  }
+
+
+
+
+        const result =
+
+            bridge.adapt({
+
+                recommendedOptionId:
+
+                    "OPTION-A",
+
+
+                reasoning:
+
+                    "Best evidence score",
+
+
+                confidence:
+
+                    0.9,
+
+
+                evidenceCount:
+
+                    2,
+
+
+                createdAt:
+
+                    Date.now()
+
+            });
+
+
+
+
+
+        return {
+
+
+            success:
+
+                result.level === "IMPORTANT",
+
+
+            level:
+
+                result.level
+
+        };
+
+    }
+
 }

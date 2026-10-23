@@ -12,36 +12,49 @@
  * - governance decision logic
  */
 
-import type { AgentExecutionDecisionIntelligenceEvidence } from "./AgentExecutionDecisionIntelligenceEvidence";
+
+import type {
+    AgentExecutionDecisionIntelligenceEvidence
+} from "./AgentExecutionDecisionIntelligenceEvidence";
+
 
 export class AgentExecutionDecisionIntelligenceEvidenceValidator {
-  static validate(
-    evidence: AgentExecutionDecisionIntelligenceEvidence,
-  ): boolean {
-    if (!evidence.id) {
-      return false;
-    }
 
-    if (!evidence.timestamp) {
-      return false;
-    }
 
-    if (!evidence.source) {
-      return false;
-    }
+    static validate(
+        evidence: AgentExecutionDecisionIntelligenceEvidence
+    ): boolean {
 
-    if (
-      typeof evidence.confidence !== "number" ||
-      evidence.confidence < 0 ||
-      evidence.confidence > 1
-    ) {
-      return false;
-    }
 
-    if (!evidence.observation) {
-      return false;
-    }
+        if (!evidence.id) {
+            return false;
+        }
 
-    return true;
-  }
+
+        if (!evidence.timestamp) {
+            return false;
+        }
+
+
+        if (!evidence.source) {
+            return false;
+        }
+
+
+        if (
+            typeof evidence.confidence !== "number" ||
+            evidence.confidence < 0 ||
+            evidence.confidence > 1
+        ) {
+            return false;
+        }
+
+
+        if (!evidence.observation) {
+            return false;
+        }
+
+
+        return true;
+    }
 }

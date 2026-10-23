@@ -1,13 +1,28 @@
-﻿export type SpatialEntitySelectionState = "selected" | "focused" | "released";
+﻿export type SpatialEntitySelectionState =
+    | "selected"
+    | "focused"
+    | "released";
+
 
 export interface SpatialEntitySelectionContract {
-  selectionId: string;
 
-  entityId: string;
+    selectionId:
+        string;
 
-  entityType: string;
 
-  state: SpatialEntitySelectionState;
+    entityId:
+        string;
 
-  focusEnabled: boolean;
+
+    entityType:
+        string;
+
+
+    state:
+        SpatialEntitySelectionState;
+
+
+    focusEnabled:
+        boolean;
+
 }

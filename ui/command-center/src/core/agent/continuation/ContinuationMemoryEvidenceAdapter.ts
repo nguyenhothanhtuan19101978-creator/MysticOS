@@ -19,7 +19,11 @@ export interface ContinuationEvidence {
 }
 
 export class ContinuationMemoryEvidenceAdapter {
-  public createEvidence(plan: ContinuationPlan): ContinuationEvidence {
+
+  public createEvidence(
+    plan: ContinuationPlan
+  ): ContinuationEvidence {
+
     return {
       id: `evidence-${Date.now()}`,
 
@@ -33,9 +37,10 @@ export class ContinuationMemoryEvidenceAdapter {
 
       confidence: plan.confidence,
 
-      requiresFounderApproval: plan.requiresFounderApproval,
+      requiresFounderApproval:
+        plan.requiresFounderApproval,
 
-      createdAt: Date.now(),
+      createdAt: Date.now()
     };
   }
 }

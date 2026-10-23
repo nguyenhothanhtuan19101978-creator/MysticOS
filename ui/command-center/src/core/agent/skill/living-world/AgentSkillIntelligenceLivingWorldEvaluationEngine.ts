@@ -12,35 +12,66 @@
  * - runtime control
  */
 
-import type { AgentSkillIntelligenceLivingWorldContract } from "./AgentSkillIntelligenceLivingWorldContract";
+
+import type {
+    AgentSkillIntelligenceLivingWorldContract
+} from "./AgentSkillIntelligenceLivingWorldContract";
+
+
 
 export class AgentSkillIntelligenceLivingWorldEvaluationEngine {
-  evaluate(
-    contract: AgentSkillIntelligenceLivingWorldContract,
-  ): AgentSkillIntelligenceLivingWorldContract {
-    const ecosystemActive = contract.ecosystemPresence.detected;
 
-    const adaptiveValid = contract.adaptiveIntelligence.score >= 0.8;
 
-    const worldVisible = contract.worldImpact.visible;
+    evaluate(
+        contract:
+            AgentSkillIntelligenceLivingWorldContract
 
-    return {
-      ...contract,
+    ):
+        AgentSkillIntelligenceLivingWorldContract {
 
-      observationState: {
-        ...contract.observationState,
 
-        summary:
-          ecosystemActive && adaptiveValid && worldVisible
-            ? "Living World intelligence signal aligned."
-            : "Living World observation requires continued monitoring.",
-      },
+        const ecosystemActive =
+            contract.ecosystemPresence.detected;
 
-      metadata: {
-        ...contract.metadata,
 
-        observedAt: Date.now(),
-      },
-    };
-  }
+        const adaptiveValid =
+            contract.adaptiveIntelligence.score >= 0.8;
+
+
+        const worldVisible =
+            contract.worldImpact.visible;
+
+
+
+        return {
+
+            ...contract,
+
+
+            observationState: {
+
+                ...contract.observationState,
+
+                summary:
+                    ecosystemActive
+                    &&
+                    adaptiveValid
+                    &&
+                    worldVisible
+
+                        ? "Living World intelligence signal aligned."
+
+                        : "Living World observation requires continued monitoring."
+            },
+
+
+            metadata: {
+
+                ...contract.metadata,
+
+                observedAt:
+                    Date.now()
+            }
+        };
+    }
 }

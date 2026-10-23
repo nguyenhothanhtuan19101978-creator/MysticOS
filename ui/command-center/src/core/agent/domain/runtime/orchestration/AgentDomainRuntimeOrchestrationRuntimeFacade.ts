@@ -1,19 +1,32 @@
-import { AgentDomainRuntimeOrchestrationCompositionRoot } from "./AgentDomainRuntimeOrchestrationCompositionRoot";
+import { AgentDomainRuntimeOrchestrationCompositionRoot }
+    from "./AgentDomainRuntimeOrchestrationCompositionRoot";
 
-import type { AgentDomainRuntimeOrchestrationEngine } from "./AgentDomainRuntimeOrchestrationEngine";
+import type { AgentDomainRuntimeOrchestrationEngine }
+    from "./AgentDomainRuntimeOrchestrationEngine";
 
-import type { AgentDomainRuntimeOrchestrationPolicy } from "./AgentDomainRuntimeOrchestrationPolicy";
+import type { AgentDomainRuntimeOrchestrationPolicy }
+    from "./AgentDomainRuntimeOrchestrationPolicy";
 
 export class AgentDomainRuntimeOrchestrationRuntimeFacade {
-  private readonly engine: AgentDomainRuntimeOrchestrationEngine;
 
-  constructor(policy: AgentDomainRuntimeOrchestrationPolicy) {
-    this.engine = new AgentDomainRuntimeOrchestrationCompositionRoot().create(
-      policy,
-    );
-  }
+    private readonly engine:
+        AgentDomainRuntimeOrchestrationEngine;
 
-  public orchestrationEngine(): AgentDomainRuntimeOrchestrationEngine {
-    return this.engine;
-  }
+    constructor(
+        policy: AgentDomainRuntimeOrchestrationPolicy,
+    ) {
+
+        this.engine =
+            new AgentDomainRuntimeOrchestrationCompositionRoot()
+                .create(policy);
+
+    }
+
+    public orchestrationEngine():
+        AgentDomainRuntimeOrchestrationEngine {
+
+        return this.engine;
+
+    }
+
 }

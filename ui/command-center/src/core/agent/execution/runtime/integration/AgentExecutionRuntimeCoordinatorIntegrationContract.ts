@@ -13,40 +13,63 @@
  * - governance decision logic
  */
 
-import type { AgentExecutionRuntimeCoordinatorContract } from "../AgentExecutionRuntimeCoordinatorContract";
+import type {
+    AgentExecutionRuntimeCoordinatorContract
+} from "../AgentExecutionRuntimeCoordinatorContract";
 
-import type { AgentExecutionRuntimeCoordinatorGovernanceAdapter } from "../governance/AgentExecutionRuntimeCoordinatorGovernanceAdapter";
+import type {
+    AgentExecutionRuntimeCoordinatorGovernanceAdapter
+} from "../governance/AgentExecutionRuntimeCoordinatorGovernanceAdapter";
 
-import type { AgentExecutionRuntimeCoordinatorAdapterBoundary } from "../adapter/AgentExecutionRuntimeCoordinatorAdapterBoundary";
+import type {
+    AgentExecutionRuntimeCoordinatorAdapterBoundary
+} from "../adapter/AgentExecutionRuntimeCoordinatorAdapterBoundary";
 
-import type { AgentExecutionRuntimeCoordinatorIntelligenceContract } from "../intelligence/AgentExecutionRuntimeCoordinatorIntelligenceContract";
+import type {
+    AgentExecutionRuntimeCoordinatorIntelligenceContract
+} from "../intelligence/AgentExecutionRuntimeCoordinatorIntelligenceContract";
+
 
 export interface AgentExecutionRuntimeCoordinatorIntegrationContract {
-  /**
-   * Coordinator reference
-   */
-  readonly coordinator: AgentExecutionRuntimeCoordinatorContract;
 
-  /**
-   * Governance integration boundary
-   */
-  readonly governance: AgentExecutionRuntimeCoordinatorGovernanceAdapter;
+    /**
+     * Coordinator reference
+     */
+    readonly coordinator:
+        AgentExecutionRuntimeCoordinatorContract;
 
-  /**
-   * Runtime adapter integration boundary
-   */
-  readonly adapter: AgentExecutionRuntimeCoordinatorAdapterBoundary;
 
-  /**
-   * Intelligence integration boundary
-   */
-  readonly intelligence: AgentExecutionRuntimeCoordinatorIntelligenceContract;
+    /**
+     * Governance integration boundary
+     */
+    readonly governance:
+        AgentExecutionRuntimeCoordinatorGovernanceAdapter;
 
-  /**
-   * Integration state
-   */
-  readonly state: AgentExecutionRuntimeCoordinatorIntegrationState;
+
+    /**
+     * Runtime adapter integration boundary
+     */
+    readonly adapter:
+        AgentExecutionRuntimeCoordinatorAdapterBoundary;
+
+
+    /**
+     * Intelligence integration boundary
+     */
+    readonly intelligence:
+        AgentExecutionRuntimeCoordinatorIntelligenceContract;
+
+
+    /**
+     * Integration state
+     */
+    readonly state:
+        AgentExecutionRuntimeCoordinatorIntegrationState;
 }
 
+
 export type AgentExecutionRuntimeCoordinatorIntegrationState =
-  "INITIALIZED" | "CONNECTED" | "ALIGNED" | "BLOCKED";
+    | "INITIALIZED"
+    | "CONNECTED"
+    | "ALIGNED"
+    | "BLOCKED"

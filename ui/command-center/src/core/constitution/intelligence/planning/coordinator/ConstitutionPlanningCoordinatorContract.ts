@@ -1,27 +1,69 @@
 export interface ConstitutionPlanningCoordinatorRequest {
-  entityId: string;
 
-  decisionInsight: string;
 
-  objective: string;
+    entityId:
 
-  constraints: string[];
+        string;
 
-  confidence: number;
 
-  createdAt: number;
+    decisionInsight:
+
+        string;
+
+
+    objective:
+
+        string;
+
+
+    constraints:
+
+        string[];
+
+
+    confidence:
+
+        number;
+
+
+    createdAt:
+
+        number;
+
 }
 
+
+
 export interface ConstitutionPlanningCoordinatorResult {
-  entityId: string;
 
-  planId: string;
 
-  validationStatus: string;
+    entityId:
 
-  governanceEvidenceCreated: boolean;
+        string;
 
-  confidence: number;
 
-  generatedAt: number;
+    planId:
+
+        string;
+
+
+    validationStatus:
+
+        string;
+
+
+    governanceEvidenceCreated:
+
+        boolean;
+
+
+    confidence:
+
+        number;
+
+
+    generatedAt:
+
+        number;
+
 }

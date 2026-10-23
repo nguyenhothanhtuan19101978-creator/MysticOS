@@ -15,60 +15,91 @@
  * - mutation logic
  */
 
+
 export type AgentExecutionDecisionIntelligenceState =
-  "PENDING" | "ANALYZED" | "UNKNOWN";
+    | "PENDING"
+    | "ANALYZED"
+    | "UNKNOWN";
+
+
 
 export type AgentExecutionDecisionRecommendation =
-  "PROCEED" | "REVIEW" | "STOP" | "UNKNOWN";
+    | "PROCEED"
+    | "REVIEW"
+    | "STOP"
+    | "UNKNOWN";
+
+
 
 export interface AgentExecutionDecisionIntelligenceContract {
-  /**
-   * Intelligence identifier
-   */
-  readonly id: string;
 
-  /**
-   * Analysis state
-   */
-  readonly state: AgentExecutionDecisionIntelligenceState;
 
-  /**
-   * Recommendation signal
-   */
-  readonly recommendation: AgentExecutionDecisionRecommendation;
+    /**
+     * Intelligence identifier
+     */
+    readonly id: string;
 
-  /**
-   * Intent validation reference
-   */
-  readonly validationReference: string;
 
-  /**
-   * Constraint reference
-   */
-  readonly constraintReference: string;
 
-  /**
-   * Risk assessment reference
-   */
-  readonly riskReference: string;
+    /**
+     * Analysis state
+     */
+    readonly state: AgentExecutionDecisionIntelligenceState;
 
-  /**
-   * Confidence reference
-   */
-  readonly confidenceReference: string;
 
-  /**
-   * Constitution reference
-   */
-  readonly constitutionReference: string;
 
-  /**
-   * Contract creation timestamp
-   */
-  readonly createdAt: string;
+    /**
+     * Recommendation signal
+     */
+    readonly recommendation: AgentExecutionDecisionRecommendation;
 
-  /**
-   * Contract version
-   */
-  readonly version: string;
+
+
+    /**
+     * Intent validation reference
+     */
+    readonly validationReference: string;
+
+
+
+    /**
+     * Constraint reference
+     */
+    readonly constraintReference: string;
+
+
+
+    /**
+     * Risk assessment reference
+     */
+    readonly riskReference: string;
+
+
+
+    /**
+     * Confidence reference
+     */
+    readonly confidenceReference: string;
+
+
+
+    /**
+     * Constitution reference
+     */
+    readonly constitutionReference: string;
+
+
+
+    /**
+     * Contract creation timestamp
+     */
+    readonly createdAt: string;
+
+
+
+    /**
+     * Contract version
+     */
+    readonly version: string;
+
 }

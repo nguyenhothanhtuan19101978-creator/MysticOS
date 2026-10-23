@@ -12,28 +12,55 @@
  * - No identity mutation
  */
 
-import type { ThanhDienManifestationProfile } from "./ThanhDienManifestationProfile";
+
+import type {
+    ThanhDienManifestationProfile
+} from "./ThanhDienManifestationProfile";
+
 
 export class ThanhDienManifestationRuntime {
-  private readonly profile: ThanhDienManifestationProfile;
 
-  private currentState: string;
 
-  constructor(profile: ThanhDienManifestationProfile) {
-    this.profile = profile;
+    private readonly profile:
+        ThanhDienManifestationProfile;
 
-    this.currentState = profile.preferredState;
-  }
 
-  getCurrentState(): string {
-    return this.currentState;
-  }
+    private currentState:
+        string;
 
-  updateState(state: string): void {
-    this.currentState = state;
-  }
 
-  getProfile(): ThanhDienManifestationProfile {
-    return this.profile;
-  }
+    constructor(
+        profile:
+            ThanhDienManifestationProfile
+    ) {
+
+        this.profile = profile;
+
+        this.currentState =
+            profile.preferredState;
+    }
+
+
+    getCurrentState():
+        string {
+
+        return this.currentState;
+    }
+
+
+    updateState(
+        state: string
+    ):
+        void {
+
+        this.currentState = state;
+    }
+
+
+    getProfile():
+        ThanhDienManifestationProfile {
+
+        return this.profile;
+    }
+
 }

@@ -1,19 +1,44 @@
-﻿import type { FounderIntentContract } from "../contracts/FounderIntentContract";
+﻿import type {
+    FounderIntentContract
+}
+from "../contracts/FounderIntentContract";
 
-import type { GovernanceRequestContract } from "../contracts/GovernanceRequestContract";
+
+import type {
+    GovernanceRequestContract
+}
+from "../contracts/GovernanceRequestContract";
+
 
 export class GovernanceRequestAdapter {
-  adapt(intent: FounderIntentContract): GovernanceRequestContract {
-    return {
-      requestId: `GOV-${Date.now()}`,
 
-      intentId: intent.intentId,
 
-      action: intent.action,
+    adapt(
+        intent:FounderIntentContract
+    )
+    :
+    GovernanceRequestContract
+    {
 
-      target: intent.target,
+        return {
 
-      requestedAt: Date.now(),
-    };
-  }
+            requestId:
+            `GOV-${Date.now()}`,
+
+            intentId:
+            intent.intentId,
+
+            action:
+            intent.action,
+
+            target:
+            intent.target,
+
+            requestedAt:
+            Date.now()
+
+        };
+
+    }
+
 }

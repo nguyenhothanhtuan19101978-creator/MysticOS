@@ -1,7 +1,9 @@
 export interface AgentDomainRuntimeCoordinationContext {
-  readonly runtimeId: string;
 
-  readonly domainId: string;
+    readonly runtimeId: string;
 
-  readonly coordinatorId: string;
+    readonly domainId: string;
+
+    readonly coordinatorId: string;
+
 }

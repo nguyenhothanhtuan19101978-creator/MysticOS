@@ -1,13 +1,24 @@
 export interface DecisionMemory {
-  id: string;
 
-  decisionId: string;
 
-  explanation: string;
+    id:string;
 
-  confidence: number;
 
-  outcome: string;
+    decisionId:string;
 
-  timestamp: number;
+
+    explanation:string;
+
+
+    confidence:number;
+
+
+    outcome:string;
+
+
+    timestamp:number;
+
+
+
 }
+

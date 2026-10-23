@@ -12,7 +12,7 @@ export class AutonomousCivilizationWorldRuntime {
 
     evaluate(
 
-        civilization: { intelligence?: number } | null | undefined
+        civilization:any
 
     ):AutonomousCivilizationWorldContract {
 

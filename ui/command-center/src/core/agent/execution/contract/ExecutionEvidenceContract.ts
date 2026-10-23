@@ -1,13 +1,18 @@
 export interface ExecutionEvidenceContract {
-  executionId: string;
 
-  taskId: string;
+    executionId: string;
 
-  status: "STARTED" | "RUNNING" | "COMPLETED" | "FAILED";
+    taskId: string;
 
-  confidence: number;
+    status:
+        "STARTED" |
+        "RUNNING" |
+        "COMPLETED" |
+        "FAILED";
 
-  executionTrace: string[];
+    confidence: number;
 
-  timestamp: number;
+    executionTrace: string[];
+
+    timestamp: number;
 }

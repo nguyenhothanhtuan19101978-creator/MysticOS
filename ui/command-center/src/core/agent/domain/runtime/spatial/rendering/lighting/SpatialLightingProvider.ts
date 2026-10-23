@@ -4,38 +4,96 @@
  * Spatial Lighting Provider
  */
 
-import type { SpatialLightingContract } from "./SpatialLightingContract";
+
+import type {
+    SpatialLightingContract
+}
+from "./SpatialLightingContract";
+
+
 
 export interface SpatialLightingRequest {
-  type: "ambient" | "directional" | "point";
 
-  intensity: number;
+
+    type:
+        "ambient"
+        | "directional"
+        | "point";
+
+
+
+    intensity:
+        number;
+
 }
 
+
+
 export class SpatialLightingProvider {
-  private readonly request: SpatialLightingRequest;
 
-  constructor(request: SpatialLightingRequest) {
-    this.request = request;
-  }
 
-  provide(): SpatialLightingContract {
-    return {
-      lightingId: "founder-spatial-lighting",
+    private readonly request:
+        SpatialLightingRequest;
 
-      type: this.request.type,
 
-      intensity: this.request.intensity,
 
-      color: {
-        r: 1,
+    constructor(
+        request:
+            SpatialLightingRequest
+    ) {
 
-        g: 1,
+        this.request =
+            request;
 
-        b: 1,
-      },
+    }
 
-      enabled: true,
-    };
-  }
+
+
+    provide():
+        SpatialLightingContract {
+
+
+        return {
+
+
+            lightingId:
+                "founder-spatial-lighting",
+
+
+
+            type:
+                this.request.type,
+
+
+
+            intensity:
+                this.request.intensity,
+
+
+
+            color:
+            {
+
+                r:
+                    1,
+
+
+                g:
+                    1,
+
+
+                b:
+                    1
+
+            },
+
+
+
+            enabled:
+                true
+
+        };
+
+    }
+
 }

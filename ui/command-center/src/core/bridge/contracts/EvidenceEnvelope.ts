@@ -1,11 +1,13 @@
 ﻿export interface EvidenceEnvelope {
-  evidenceId: string;
 
-  source: string;
+    evidenceId:string;
 
-  action: string;
+    source:string;
 
-  summary: string;
+    action:string;
 
-  timestamp: number;
+    summary:string;
+
+    timestamp:number;
+
 }

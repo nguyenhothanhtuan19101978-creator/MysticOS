@@ -1,123 +1,269 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
-import { councilEvidenceRequestPlanner } from "../CouncilEvidenceRequestPlanner";
+import {
+  councilEvidenceRequestPlanner,
+} from "../CouncilEvidenceRequestPlanner";
 
-import { createTestSecurityContext } from "../../../../security/context/__tests__/createTestSecurityContext";
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
 
-describe("MCK-BI-CANH-CONSULTATION-017 — Council Evidence Request Planning", () => {
-  it("creates a Council evidence request from an evidence need", () => {
-    const request = councilEvidenceRequestPlanner.plan({
-      requester: "COUNCIL",
+describe(
+  "MCK-BI-CANH-CONSULTATION-017 — Council Evidence Request Planning",
+  () => {
 
-      workId: "WORK-017",
+    it(
+      "creates a Council evidence request from an evidence need",
+      () => {
 
-      objective: "Validate autonomous evidence acquisition.",
+        const request =
+          councilEvidenceRequestPlanner.plan({
 
-      question: "Does Council have sufficient evidence?",
+            requester:
+              "COUNCIL",
 
-      checkpoint: "MCK-BI-CANH-CONSULTATION-017",
+            workId:
+              "WORK-017",
 
-      securityContext: createTestSecurityContext(),
+            objective:
+              "Validate autonomous evidence acquisition.",
 
-      need: {
-        needed: true,
+            question:
+              "Does Council have sufficient evidence?",
 
-        reason: "Evidence is unavailable.",
+            checkpoint:
+              "MCK-BI-CANH-CONSULTATION-017",
 
-        checkpoint: "MCK-BI-CANH-CONSULTATION-017",
+            securityContext:
+              createTestSecurityContext(),
 
-        workId: "WORK-017",
+            need: {
+              needed:
+                true,
 
-        objective: "Validate autonomous evidence acquisition.",
+              reason:
+                "Evidence is unavailable.",
 
-        question: "Does Council have sufficient evidence?",
+              checkpoint:
+                "MCK-BI-CANH-CONSULTATION-017",
+
+              workId:
+                "WORK-017",
+
+              objective:
+                "Validate autonomous evidence acquisition.",
+
+              question:
+                "Does Council have sufficient evidence?",
+            },
+
+          });
+
+
+        expect(
+          request.kind,
+        )
+          .toBe(
+            "COUNCIL_EVIDENCE_REQUEST",
+          );
+
+
+        expect(
+          request.requester,
+        )
+          .toBe(
+            "COUNCIL",
+          );
+
+
+        expect(
+          request.workId,
+        )
+          .toBe(
+            "WORK-017",
+          );
+
+
+        expect(
+          request.objective,
+        )
+          .toBe(
+            "Validate autonomous evidence acquisition.",
+          );
+
+
+        expect(
+          request.question,
+        )
+          .toBe(
+            "Does Council have sufficient evidence?",
+          );
+
+
+        expect(
+          request.checkpoint,
+        )
+          .toBe(
+            "MCK-BI-CANH-CONSULTATION-017",
+          );
+
+
+        expect(
+          request.securityContext,
+        )
+          .toBeDefined();
+
       },
-    });
+    );
 
-    expect(request.kind).toBe("COUNCIL_EVIDENCE_REQUEST");
 
-    expect(request.requester).toBe("COUNCIL");
+    it(
+      "does not create a request when evidence is not needed",
+      () => {
 
-    expect(request.workId).toBe("WORK-017");
+        expect(
+          () =>
+            councilEvidenceRequestPlanner.plan({
 
-    expect(request.objective).toBe("Validate autonomous evidence acquisition.");
+              requester:
+                "COUNCIL",
 
-    expect(request.question).toBe("Does Council have sufficient evidence?");
+              workId:
+                "WORK-017",
 
-    expect(request.checkpoint).toBe("MCK-BI-CANH-CONSULTATION-017");
+              objective:
+                "No evidence request required.",
 
-    expect(request.securityContext).toBeDefined();
-  });
+              question:
+                "Is evidence sufficient?",
 
-  it("does not create a request when evidence is not needed", () => {
-    expect(() =>
-      councilEvidenceRequestPlanner.plan({
-        requester: "COUNCIL",
+              checkpoint:
+                "MCK-BI-CANH-CONSULTATION-017",
 
-        workId: "WORK-017",
+              securityContext:
+                createTestSecurityContext(),
 
-        objective: "No evidence request required.",
+              need: {
+                needed:
+                  false,
 
-        question: "Is evidence sufficient?",
+                reason:
+                  "Evidence is available and complete.",
 
-        checkpoint: "MCK-BI-CANH-CONSULTATION-017",
+                checkpoint:
+                  "MCK-BI-CANH-CONSULTATION-017",
 
-        securityContext: createTestSecurityContext(),
+                workId:
+                  "WORK-017",
 
-        need: {
-          needed: false,
+                objective:
+                  "No evidence request required.",
 
-          reason: "Evidence is available and complete.",
+                question:
+                  "Is evidence sufficient?",
+              },
 
-          checkpoint: "MCK-BI-CANH-CONSULTATION-017",
+            }),
+        )
+          .toThrow(
+            "Cannot create an evidence request when evidence is not needed.",
+          );
 
-          workId: "WORK-017",
-
-          objective: "No evidence request required.",
-
-          question: "Is evidence sufficient?",
-        },
-      }),
-    ).toThrow("Cannot create an evidence request when evidence is not needed.");
-  });
-
-  it("preserves the evidence need decision context", () => {
-    const request = councilEvidenceRequestPlanner.plan({
-      requester: "COUNCIL",
-
-      workId: "WORK-017",
-
-      objective: "Validate autonomous evidence acquisition.",
-
-      question: "Does Council have sufficient evidence?",
-
-      checkpoint: "MCK-BI-CANH-CONSULTATION-017",
-
-      securityContext: createTestSecurityContext(),
-
-      need: {
-        needed: true,
-
-        reason: "Evidence is unavailable.",
-
-        checkpoint: "MCK-BI-CANH-CONSULTATION-017",
-
-        workId: "WORK-017",
-
-        objective: "Validate autonomous evidence acquisition.",
-
-        question: "Does Council have sufficient evidence?",
       },
-    });
+    );
 
-    expect(request.checkpoint).toBe("MCK-BI-CANH-CONSULTATION-017");
 
-    expect(request.workId).toBe("WORK-017");
+    it(
+      "preserves the evidence need decision context",
+      () => {
 
-    expect(request.objective).toBe("Validate autonomous evidence acquisition.");
+        const request =
+          councilEvidenceRequestPlanner.plan({
 
-    expect(request.question).toBe("Does Council have sufficient evidence?");
+            requester:
+              "COUNCIL",
 
-    expect(request.securityContext).toBeDefined();
-  });
-});
+            workId:
+              "WORK-017",
+
+            objective:
+              "Validate autonomous evidence acquisition.",
+
+            question:
+              "Does Council have sufficient evidence?",
+
+            checkpoint:
+              "MCK-BI-CANH-CONSULTATION-017",
+
+            securityContext:
+              createTestSecurityContext(),
+
+            need: {
+              needed:
+                true,
+
+              reason:
+                "Evidence is unavailable.",
+
+              checkpoint:
+                "MCK-BI-CANH-CONSULTATION-017",
+
+              workId:
+                "WORK-017",
+
+              objective:
+                "Validate autonomous evidence acquisition.",
+
+              question:
+                "Does Council have sufficient evidence?",
+            },
+
+          });
+
+
+        expect(
+          request.checkpoint,
+        )
+          .toBe(
+            "MCK-BI-CANH-CONSULTATION-017",
+          );
+
+
+        expect(
+          request.workId,
+        )
+          .toBe(
+            "WORK-017",
+          );
+
+
+        expect(
+          request.objective,
+        )
+          .toBe(
+            "Validate autonomous evidence acquisition.",
+          );
+
+
+        expect(
+          request.question,
+        )
+          .toBe(
+            "Does Council have sufficient evidence?",
+          );
+
+
+        expect(
+          request.securityContext,
+        )
+          .toBeDefined();
+
+      },
+    );
+
+  },
+);

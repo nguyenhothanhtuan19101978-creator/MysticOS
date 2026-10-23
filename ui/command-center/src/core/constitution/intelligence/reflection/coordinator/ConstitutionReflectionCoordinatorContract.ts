@@ -1,35 +1,89 @@
 export interface ConstitutionReflectionCoordinatorRequest {
-  constitutionId: string;
 
-  entityId: string;
 
-  planId: string;
+    constitutionId:
 
-  expectedOutcome: string;
+        string;
 
-  observedOutcome: string;
 
-  evidence: string[];
+    entityId:
 
-  confidence: number;
+        string;
 
-  createdAt: number;
+
+    planId:
+
+        string;
+
+
+    expectedOutcome:
+
+        string;
+
+
+    observedOutcome:
+
+        string;
+
+
+    evidence:
+
+        string[];
+
+
+    confidence:
+
+        number;
+
+
+    createdAt:
+
+        number;
+
 }
 
+
+
 export interface ConstitutionReflectionCoordinatorResult {
-  constitutionId: string;
 
-  entityId: string;
 
-  planId: string;
+    constitutionId:
 
-  reflectionStatus: string;
+        string;
 
-  learningPatternType: string;
 
-  governanceEvidenceCreated: boolean;
+    entityId:
 
-  confidence: number;
+        string;
 
-  generatedAt: number;
+
+    planId:
+
+        string;
+
+
+    reflectionStatus:
+
+        string;
+
+
+    learningPatternType:
+
+        string;
+
+
+    governanceEvidenceCreated:
+
+        boolean;
+
+
+    confidence:
+
+        number;
+
+
+    generatedAt:
+
+        number;
+
 }

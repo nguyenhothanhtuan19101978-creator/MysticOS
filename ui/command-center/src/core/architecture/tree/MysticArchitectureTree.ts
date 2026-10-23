@@ -1,66 +1,120 @@
-import type { MysticArchitectureNode } from "../registry/MysticArchitectureNodeContract";
+import type {
+  MysticArchitectureNode
+} from "../registry/MysticArchitectureNodeContract";
 
-export const MysticArchitectureTree: readonly MysticArchitectureNode[] = [
+
+export const MysticArchitectureTree:
+  readonly MysticArchitectureNode[] =
+[
   {
-    id: "COUNCIL.DEMAND_FORMATION",
+    id:
+      "COUNCIL.DEMAND_FORMATION",
 
-    name: "Autonomous Demand Formation",
+    name:
+      "Autonomous Demand Formation",
 
-    domain: "COUNCIL",
+    domain:
+      "COUNCIL",
 
     purpose:
       "Transform real production signals into qualified Council work demand.",
 
-    state: "STABLE",
 
-    contracts: ["DemandCandidate.ts", "DemandCandidateQualification.ts"],
+    state:
+      "STABLE",
 
-    implementations: ["ProductionDemandFormationBoundary.ts"],
 
-    tests: [
+    contracts:
+    [
+      "DemandCandidate.ts",
+      "DemandCandidateQualification.ts",
+    ],
+
+
+    implementations:
+    [
+      "ProductionDemandFormationBoundary.ts",
+    ],
+
+
+    tests:
+    [
       "DemandCandidate.test.ts",
       "DemandCandidateQualification.test.ts",
       "ProductionDemandFormationBoundary.test.ts",
     ],
 
-    evidence: ["MCK-COUNCIL-AUTONOMOUS-EVIDENCE-ARCHITECTURE-001.md"],
 
-    dependencies: ["CouncilWorkIntent", "CouncilWorkIntentQueue"],
+    evidence:
+    [
+      "MCK-COUNCIL-AUTONOMOUS-EVIDENCE-ARCHITECTURE-001.md",
+    ],
 
-    nextAction: "Maintain production-to-Council autonomous activation proof.",
+
+    dependencies:
+    [
+      "CouncilWorkIntent",
+      "CouncilWorkIntentQueue",
+    ],
+
+
+    nextAction:
+      "Maintain production-to-Council autonomous activation proof.",
   },
 
+
   {
-    id: "BICANH.EVIDENCE_ACQUISITION",
+    id:
+      "BICANH.EVIDENCE_ACQUISITION",
 
-    name: "Autonomous Evidence Acquisition",
+    name:
+      "Autonomous Evidence Acquisition",
 
-    domain: "BICANH",
+    domain:
+      "BICANH",
 
-    purpose: "Acquire verified evidence from reality sources.",
+    purpose:
+      "Acquire verified evidence from reality sources.",
 
-    state: "STABLE",
 
-    contracts: [
+    state:
+      "STABLE",
+
+
+    contracts:
+    [
       "EvidenceSourceContract.ts",
       "CouncilBicanhEvidenceBundleContract.ts",
     ],
 
-    implementations: [
+
+    implementations:
+    [
       "CouncilBicanhEvidenceBundleInvocation.ts",
       "CouncilConsultationChannel.ts",
     ],
 
-    tests: [
+
+    tests:
+    [
       "BicanhConsultationEvidenceBundle.test.ts",
       "BicanhConsultationEvidenceBundleLive.test.ts",
     ],
 
-    evidence: ["MCK-COUNCIL-AUTONOMOUS-EVIDENCE-ARCHITECTURE-001.md"],
 
-    dependencies: ["REALITY", "SECURITY"],
+    evidence:
+    [
+      "MCK-COUNCIL-AUTONOMOUS-EVIDENCE-ARCHITECTURE-001.md",
+    ],
 
-    nextAction:
-      "Maintain registered evidence providers and live acquisition proof.",
+
+    dependencies:
+    [
+      "REALITY",
+      "SECURITY",
+    ],
+
+
+    nextAction: "Maintain registered evidence providers and live acquisition proof.",
   },
 ];

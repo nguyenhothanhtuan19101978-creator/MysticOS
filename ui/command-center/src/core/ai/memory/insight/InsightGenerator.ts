@@ -1,35 +1,97 @@
-import type { MemoryRecord } from "../MemoryRecord";
+import type {
+ MemoryRecord
+}
+from "../MemoryRecord";
 
-import type { InsightPattern } from "./InsightPattern";
+
+import type {
+ InsightPattern
+}
+from "./InsightPattern";
+
+
 
 export class InsightGenerator {
-  generate(
-    agentId: string,
 
-    pattern: InsightPattern,
-  ): MemoryRecord {
-    return {
-      id: `insight-${Date.now()}`,
 
-      agentId,
 
-      category: "insight",
+ generate(
 
-      source: "system",
+  agentId:string,
 
-      content: {
-        pattern,
+  pattern:InsightPattern
 
-        generatedBy: "InsightGenerationLayer",
-      },
+ ):MemoryRecord {
 
-      importance: 1,
 
-      confidence: pattern.confidence,
 
-      createdAt: Date.now(),
+  return {
 
-      updatedAt: Date.now(),
-    };
-  }
+
+   id:
+
+    `insight-${Date.now()}`,
+
+
+
+   agentId,
+
+
+
+   category:
+
+    "insight",
+
+
+
+   source:
+
+    "system",
+
+
+
+   content:
+
+    {
+
+     pattern,
+
+     generatedBy:
+
+      "InsightGenerationLayer"
+
+    },
+
+
+
+   importance:
+
+    1,
+
+
+
+   confidence:
+
+    pattern.confidence,
+
+
+
+   createdAt:
+
+    Date.now(),
+
+
+
+   updatedAt:
+
+    Date.now()
+
+
+  };
+
+
+
+ }
+
+
 }

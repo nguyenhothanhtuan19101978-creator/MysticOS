@@ -1,11 +1,10 @@
-﻿import type { ReactNode } from "react";
 interface Props {
 
 
 phase:string;
 
 
-children: ReactNode;
+children:any;
 
 
 }

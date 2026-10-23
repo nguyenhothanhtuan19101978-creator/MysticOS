@@ -15,13 +15,26 @@
  * - governance decisions
  */
 
-import type { AgentMemoryContract } from "../AgentMemoryContract";
 
-import type { AgentMemoryEvidence } from "../evidence/AgentMemoryEvidence";
+import type {
+    AgentMemoryContract
+} from "../AgentMemoryContract";
+
+import type {
+    AgentMemoryEvidence
+} from "../evidence/AgentMemoryEvidence";
+
+
 
 export interface AgentMemoryGovernanceAdapter {
-  /**
-   * Observe memory boundary
-   */
-  observeMemory(memory: AgentMemoryContract): AgentMemoryEvidence;
+
+
+    /**
+     * Observe memory boundary
+     */
+    observeMemory(
+        memory: AgentMemoryContract
+    ): AgentMemoryEvidence;
+
+
 }

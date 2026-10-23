@@ -1,5 +1,7 @@
 export interface AgentDomainRuntimeCoordinationRequest {
-  readonly runtimeId: string;
 
-  readonly operation: string;
+    readonly runtimeId: string;
+
+    readonly operation: string;
+
 }

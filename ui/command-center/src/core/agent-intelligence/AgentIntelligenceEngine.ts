@@ -1,39 +1,119 @@
 // src/core/agent-intelligence/AgentIntelligenceEngine.ts
 
-import { AgentAnalyzer } from "./AgentAnalyzer";
 
-import { RoleOptimizer } from "./RoleOptimizer";
+import {
 
-import type { AgentMetric } from "./AgentMetric";
+    AgentAnalyzer
+
+}
+
+from "./AgentAnalyzer";
+
+
+import {
+
+    RoleOptimizer
+
+}
+
+from "./RoleOptimizer";
+
+
+import type {
+
+    AgentMetric
+
+}
+
+from "./AgentMetric";
+
+
+
+
 
 export class AgentIntelligenceEngine {
-  private analyzer: AgentAnalyzer;
 
-  private optimizer: RoleOptimizer;
 
-  constructor() {
-    this.analyzer = new AgentAnalyzer();
 
-    this.optimizer = new RoleOptimizer();
-  }
+private analyzer:
 
-  evaluate(metric: AgentMetric) {
-    return this.analyzer.analyze(metric);
-  }
+AgentAnalyzer;
 
-  optimizeRole(
-    agentId: string,
 
-    role: string,
 
-    priority: number,
-  ) {
-    return this.optimizer.assign(
-      agentId,
+private optimizer:
 
-      role,
+RoleOptimizer;
 
-      priority,
+
+
+
+
+constructor(){
+
+
+    this.analyzer =
+
+        new AgentAnalyzer();
+
+
+
+    this.optimizer =
+
+        new RoleOptimizer();
+
+
+
+}
+
+
+
+
+
+evaluate(
+
+    metric:AgentMetric
+
+){
+
+
+    return this.analyzer.analyze(
+
+        metric
+
     );
-  }
+
+
+}
+
+
+
+
+
+optimizeRole(
+
+    agentId:string,
+
+    role:string,
+
+    priority:number
+
+){
+
+
+    return this.optimizer.assign(
+
+        agentId,
+
+        role,
+
+        priority
+
+    );
+
+
+}
+
+
+
 }

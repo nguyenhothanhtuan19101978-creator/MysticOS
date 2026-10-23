@@ -13,30 +13,61 @@
  * - No identity mutation
  */
 
-import type { ThanhDienManifestationRuntime } from "../ThanhDienManifestationRuntime";
 
-import type { ThanhDienManifestationInsight } from "./ThanhDienManifestationInsight";
+import type {
+    ThanhDienManifestationRuntime
+} from "../ThanhDienManifestationRuntime";
+
+
+import type {
+    ThanhDienManifestationInsight
+} from "./ThanhDienManifestationInsight";
+
 
 export class ThanhDienManifestationAnalyzer {
-  analyze(
-    runtime: ThanhDienManifestationRuntime,
-  ): ThanhDienManifestationInsight {
-    const profile = runtime.getProfile();
 
-    return {
-      identityId: profile.manifestation.identityId,
 
-      currentState: runtime.getCurrentState(),
+    analyze(
+        runtime:
+            ThanhDienManifestationRuntime
+    ):
+    ThanhDienManifestationInsight {
 
-      presenceLevel: 1,
 
-      symbolicSignal: profile.manifestation.symbolicForm,
+        const profile =
+            runtime.getProfile();
 
-      confidence: 0.8,
 
-      evidenceReferences: ["manifestation-runtime-state"],
+        return {
 
-      createdAt: new Date().toISOString(),
-    };
-  }
+            identityId:
+                profile.manifestation.identityId,
+
+
+            currentState:
+                runtime.getCurrentState(),
+
+
+            presenceLevel:
+                1,
+
+
+            symbolicSignal:
+                profile.manifestation.symbolicForm,
+
+
+            confidence:
+                0.8,
+
+
+            evidenceReferences: [
+                "manifestation-runtime-state"
+            ],
+
+
+            createdAt:
+                new Date().toISOString()
+        };
+    }
+
 }

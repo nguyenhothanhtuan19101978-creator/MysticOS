@@ -1,15 +1,43 @@
-﻿export class MysticOSCanvasSurfaceAdapter {
-  attach(element: HTMLCanvasElement) {
-    return {
-      element,
-      type: "canvas-surface",
-      attached: true
-    };
-  }
+export class MysticOSCanvasSurfaceAdapter {
 
-  detach() {
-    return {
-      attached: false
-    };
-  }
+
+
+attach(
+element:any
+){
+
+return {
+
+
+element,
+
+
+type:
+"canvas-surface",
+
+
+attached:true
+
+
+};
+
+
+}
+
+
+
+detach(){
+
+return {
+
+
+attached:false
+
+
+};
+
+
+}
+
+
 }

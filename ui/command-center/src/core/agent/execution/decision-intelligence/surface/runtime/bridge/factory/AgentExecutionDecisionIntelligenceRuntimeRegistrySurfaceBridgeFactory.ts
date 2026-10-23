@@ -16,24 +16,51 @@
  * - decision authority
  */
 
-import type { AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge } from "../AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge";
 
-import type { AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract } from "../../integration/AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract";
+import type {
+    AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge
+} from "../AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge";
+
+
+import type {
+    AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract
+} from "../../integration/AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract";
+
+
 
 export class AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridgeFactory {
-  static create(
-    integration: AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract,
-  ): AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge {
-    return {
-      integration,
 
-      bridgeId: `agent-decision-runtime-surface-bridge-${Date.now()}`,
 
-      state: "READY",
+    static create(
+        integration:
+            AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract
+    ):
+        AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge {
 
-      version: "1.0.0",
 
-      createdAt: new Date().toISOString(),
-    };
-  }
+        return {
+
+
+            integration,
+
+
+            bridgeId:
+                `agent-decision-runtime-surface-bridge-${Date.now()}`,
+
+
+            state:
+                "READY",
+
+
+            version:
+                "1.0.0",
+
+
+            createdAt:
+                new Date().toISOString()
+
+        };
+
+    }
+
 }

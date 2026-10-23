@@ -1,5 +1,10 @@
 export interface RegressionResult {
-  status: "PASS" | "BLOCK";
 
-  reasons: string[];
+    status:
+        | "PASS"
+        | "BLOCK";
+
+
+    reasons:string[];
+
 }

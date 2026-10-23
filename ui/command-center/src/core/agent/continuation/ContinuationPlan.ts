@@ -1,4 +1,8 @@
-export type ContinuationPriority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+export type ContinuationPriority =
+  | "LOW"
+  | "MEDIUM"
+  | "HIGH"
+  | "CRITICAL";
 
 export interface ContinuationPlan {
   id: string;

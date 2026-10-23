@@ -13,7 +13,7 @@ export class AutonomousCivilizationCommandRuntime {
 
 bind(
 
-state: { directive?: string } | null | undefined
+state:any
 
 ):AutonomousCivilizationCommandContract {
 

@@ -4,43 +4,86 @@
  * MCK-083.6.2
  */
 
+
 import type {
-  AgentSkillIntelligenceCommand,
-  AgentSkillIntelligenceCommandResponse,
+    AgentSkillIntelligenceCommand,
+    AgentSkillIntelligenceCommandResponse
 } from "./AgentSkillIntelligenceCommand";
 
-import type { AgentSkillIntelligenceSurface } from "../intelligence/AgentSkillIntelligenceSurfaceAdapter";
+
+import type {
+    AgentSkillIntelligenceSurface
+} from "../intelligence/AgentSkillIntelligenceSurfaceAdapter";
+
+
 
 export class AgentSkillIntelligenceCommandHandler {
-  private readonly surface: AgentSkillIntelligenceSurface;
 
-  constructor(surface: AgentSkillIntelligenceSurface) {
-    this.surface = surface;
-  }
 
-  handle(
-    command: AgentSkillIntelligenceCommand,
-  ): AgentSkillIntelligenceCommandResponse {
-    if (command.skillId !== this.surface.snapshot.skillId) {
-      return {
-        commandId: command.commandId,
+    private readonly surface:
+        AgentSkillIntelligenceSurface;
 
-        status: "NOT_FOUND",
 
-        timestamp: Date.now(),
-      };
+
+    constructor(
+        surface:
+            AgentSkillIntelligenceSurface
+    ) {
+
+        this.surface = surface;
+
     }
 
-    return {
-      commandId: command.commandId,
 
-      status: "SUCCESS",
 
-      data: this.surface,
+    handle(
+        command:
+            AgentSkillIntelligenceCommand
+    ):
+        AgentSkillIntelligenceCommandResponse {
 
-      evidenceIds: this.surface.evidence.evidenceIds,
 
-      timestamp: Date.now(),
-    };
-  }
+
+        if (
+            command.skillId !==
+            this.surface.snapshot.skillId
+        ) {
+
+            return {
+
+                commandId:
+                    command.commandId,
+
+                status:
+                    "NOT_FOUND",
+
+                timestamp:
+                    Date.now()
+
+            };
+
+        }
+
+
+
+        return {
+
+            commandId:
+                command.commandId,
+
+            status:
+                "SUCCESS",
+
+            data:
+                this.surface,
+
+            evidenceIds:
+                this.surface.evidence.evidenceIds,
+
+            timestamp:
+                Date.now()
+
+        };
+
+    }
 }

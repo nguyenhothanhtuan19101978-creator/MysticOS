@@ -1,4 +1,6 @@
-﻿import type { BicanhConsultationResponse } from "../BicanhConsultationContract";
+﻿import type {
+  BicanhConsultationResponse,
+} from "../BicanhConsultationContract";
 
 import type {
   CouncilConsultationHistoryEntry,
@@ -7,7 +9,8 @@ import type {
 } from "./CouncilConsultationHistoryContract";
 
 export class CouncilConsultationHistoryStore {
-  private readonly entries: CouncilConsultationHistoryEntry[] = [];
+  private readonly entries:
+    CouncilConsultationHistoryEntry[] = [];
 
   record(
     requester: string,
@@ -36,11 +39,15 @@ export class CouncilConsultationHistoryStore {
 
     if (request.requester) {
       entries = entries.filter(
-        (entry) => entry.requester === request.requester,
+        entry =>
+          entry.requester === request.requester,
       );
     }
 
-    if (request.limit !== undefined && request.limit >= 0) {
+    if (
+      request.limit !== undefined &&
+      request.limit >= 0
+    ) {
       entries = entries.slice(-request.limit);
     }
 

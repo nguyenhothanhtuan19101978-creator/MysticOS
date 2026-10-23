@@ -6,44 +6,185 @@
  * - Read-only observation surface
  */
 
+
 export interface ConstitutionTimelineItem {
-  id: string;
 
-  state: string;
 
-  confidence: number;
+    id:string;
 
-  observation: string;
 
-  timestamp: number;
+    state:string;
+
+
+    confidence:number;
+
+
+    observation:string;
+
+
+    timestamp:number;
+
+
 }
+
+
+
 
 interface ConstitutionGovernanceTimelinePanelProps {
-  timeline: ConstitutionTimelineItem[];
+
+
+    timeline:
+
+        ConstitutionTimelineItem[];
+
+
 }
 
-export function ConstitutionGovernanceTimelinePanel({
-  timeline,
-}: ConstitutionGovernanceTimelinePanelProps) {
-  return (
-    <section>
-      <h2>Constitution Governance Timeline</h2>
 
-      {timeline.length === 0 && <div>No governance history available.</div>}
 
-      {timeline.map((item) => (
-        <article key={item.id}>
-          <div>State: {item.state}</div>
 
-          <div>Confidence: {item.confidence}</div>
 
-          <div>Observation: {item.observation}</div>
+export function ConstitutionGovernanceTimelinePanel(
 
-          <div>Time: {new Date(item.timestamp).toISOString()}</div>
-        </article>
-      ))}
+    {
 
-      <div>Mode: READ ONLY</div>
-    </section>
-  );
+        timeline
+
+    }:
+
+    ConstitutionGovernanceTimelinePanelProps
+
+){
+
+
+
+    return (
+
+        <section>
+
+
+            <h2>
+
+                Constitution Governance Timeline
+
+            </h2>
+
+
+
+            {
+
+                timeline.length === 0
+
+                &&
+
+                (
+
+                    <div>
+
+                        No governance history available.
+
+                    </div>
+
+                )
+
+            }
+
+
+
+
+            {
+
+                timeline.map(
+
+                    item => (
+
+
+
+                        <article
+
+                            key={item.id}
+
+                        >
+
+
+                            <div>
+
+                                State:
+
+                                {" "}
+
+                                {item.state}
+
+                            </div>
+
+
+
+                            <div>
+
+                                Confidence:
+
+                                {" "}
+
+                                {item.confidence}
+
+                            </div>
+
+
+
+                            <div>
+
+                                Observation:
+
+                                {" "}
+
+                                {item.observation}
+
+                            </div>
+
+
+
+                            <div>
+
+                                Time:
+
+                                {" "}
+
+                                {new Date(
+
+                                    item.timestamp
+
+                                ).toISOString()}
+
+                            </div>
+
+
+
+                        </article>
+
+
+                    )
+
+                )
+
+            }
+
+
+
+
+            <div>
+
+                Mode:
+
+                {" "}
+
+                READ ONLY
+
+            </div>
+
+
+
+        </section>
+
+    );
+
 }

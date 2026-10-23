@@ -7,16 +7,38 @@
  * inside spatial experience layer.
  */
 
-export type SpatialInteractionType = "select" | "focus" | "inspect";
+
+export type SpatialInteractionType =
+    | "select"
+    | "focus"
+    | "inspect";
+
+
 
 export interface SpatialInteractionContract {
-  interactionId: string;
 
-  entityId: string;
 
-  interactionType: SpatialInteractionType;
+    interactionId:
+        string;
 
-  source: "founder-command-center";
 
-  processed: boolean;
+
+    entityId:
+        string;
+
+
+
+    interactionType:
+        SpatialInteractionType;
+
+
+
+    source:
+        "founder-command-center";
+
+
+
+    processed:
+        boolean;
+
 }

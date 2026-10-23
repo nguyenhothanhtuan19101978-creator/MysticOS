@@ -15,19 +15,29 @@
  * - Runtime observation bridge
  */
 
-import type { ThanhDienPresenceState } from "./ThanhDienPresenceState";
+import type {
+    ThanhDienPresenceState
+} from "./ThanhDienPresenceState";
+
 
 export interface ThanhDienLivingAvatarRuntimeState {
-  readonly identityId: string;
 
-  readonly presenceMode: string;
+    readonly identityId: string;
 
-  readonly intensity: number;
 
-  readonly evolutionStage: string;
+    readonly presenceMode: string;
 
-  readonly active: boolean;
+
+    readonly intensity: number;
+
+
+    readonly evolutionStage: string;
+
+
+    readonly active: boolean;
+
 }
+
 
 /**
  * Runtime bridge.
@@ -35,28 +45,55 @@ export interface ThanhDienLivingAvatarRuntimeState {
  * Pure projection service.
  */
 export class ThanhDienLivingAvatarRuntimeBridge {
-  project(state: ThanhDienPresenceState): ThanhDienLivingAvatarRuntimeState {
-    return {
-      identityId: state.identityId,
 
-      presenceMode: state.presenceMode,
 
-      intensity: state.intensity,
+    project(
+        state: ThanhDienPresenceState
+    ): ThanhDienLivingAvatarRuntimeState {
 
-      evolutionStage: state.evolutionStage,
 
-      active: state.intensity > 0,
-    };
-  }
+        return {
+
+            identityId:
+                state.identityId,
+
+
+            presenceMode:
+                state.presenceMode,
+
+
+            intensity:
+                state.intensity,
+
+
+            evolutionStage:
+                state.evolutionStage,
+
+
+            active:
+                state.intensity > 0
+
+        };
+
+    }
+
 }
+
 
 /**
  * Factory.
  */
 export function createThanhDienLivingAvatarRuntimeBridge(
-  state: ThanhDienPresenceState,
+    state: ThanhDienPresenceState
 ): ThanhDienLivingAvatarRuntimeState {
-  const bridge = new ThanhDienLivingAvatarRuntimeBridge();
 
-  return bridge.project(state);
+
+    const bridge =
+        new ThanhDienLivingAvatarRuntimeBridge();
+
+
+    return bridge.project(
+        state
+    );
+
 }

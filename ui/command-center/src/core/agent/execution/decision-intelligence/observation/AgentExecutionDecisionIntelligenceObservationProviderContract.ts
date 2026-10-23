@@ -15,22 +15,35 @@
  * - runtime invocation
  */
 
-import type { AgentExecutionDecisionIntelligenceAuditIntegrationContract } from "../audit/integration/AgentExecutionDecisionIntelligenceAuditIntegrationContract";
+
+import type {
+    AgentExecutionDecisionIntelligenceAuditIntegrationContract
+} from "../audit/integration/AgentExecutionDecisionIntelligenceAuditIntegrationContract";
+
+
 
 export interface AgentExecutionDecisionIntelligenceObservationProviderContract {
-  /**
-   * Audit integration exposed
-   * for observation
-   */
-  readonly audit: AgentExecutionDecisionIntelligenceAuditIntegrationContract;
 
-  /**
-   * Provider version
-   */
-  readonly version: string;
 
-  /**
-   * Provider creation timestamp
-   */
-  readonly createdAt: string;
+    /**
+     * Audit integration exposed
+     * for observation
+     */
+    readonly audit:
+        AgentExecutionDecisionIntelligenceAuditIntegrationContract;
+
+
+
+    /**
+     * Provider version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Provider creation timestamp
+     */
+    readonly createdAt: string;
+
 }

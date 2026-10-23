@@ -16,18 +16,37 @@
  */
 
 import type {
-  FounderCommandCenterIntelligencePanelContract,
-  FounderCommandCenterIntelligencePanelState,
+    FounderCommandCenterIntelligencePanelContract,
+    FounderCommandCenterIntelligencePanelState
 } from "./FounderCommandCenterIntelligencePanelContract";
 
+
+
 export class FounderCommandCenterIntelligenceGateway {
-  private readonly panel: FounderCommandCenterIntelligencePanelContract;
 
-  constructor(panel: FounderCommandCenterIntelligencePanelContract) {
-    this.panel = panel;
-  }
 
-  getIntelligencePanelState(): FounderCommandCenterIntelligencePanelState {
-    return this.panel.getPanelState();
-  }
+    private readonly panel:
+        FounderCommandCenterIntelligencePanelContract;
+
+
+
+    constructor(
+        panel:
+            FounderCommandCenterIntelligencePanelContract
+    ) {
+
+        this.panel = panel;
+
+    }
+
+
+
+    getIntelligencePanelState():
+        FounderCommandCenterIntelligencePanelState {
+
+        return this.panel.getPanelState();
+
+    }
+
+
 }

@@ -1,241 +1,424 @@
-import { describe, expect, it, vi } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
-import { CouncilBicanhAutonomousEvidenceWorkRuntime } from "../CouncilBicanhAutonomousEvidenceWorkRuntime";
 
-import { CouncilBicanhAutonomousEvidenceWorkInvocation } from "../CouncilBicanhAutonomousEvidenceWorkInvocation";
-import { createTestSecurityContext } from "../../../../security/context/__tests__/createTestSecurityContext";
+import {
+  CouncilBicanhAutonomousEvidenceWorkRuntime,
+} from "../CouncilBicanhAutonomousEvidenceWorkRuntime";
 
-describe("MCK-BI-CANH-AUTONOMY-001.5 — Autonomous Work Observation", () => {
-  it("returns null for an unknown workId", () => {
-    const runtime = new CouncilBicanhAutonomousEvidenceWorkRuntime();
 
-    const lifecycle = runtime.getLifecycle(
-      "MCK-BI-CANH-AUTONOMY-001.5-UNKNOWN",
+import {
+  CouncilBicanhAutonomousEvidenceWorkInvocation,
+} from "../CouncilBicanhAutonomousEvidenceWorkInvocation";
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
+
+describe(
+  "MCK-BI-CANH-AUTONOMY-001.5 — Autonomous Work Observation",
+  () => {
+
+    it(
+      "returns null for an unknown workId",
+      () => {
+
+        const runtime =
+          new CouncilBicanhAutonomousEvidenceWorkRuntime();
+
+
+        const lifecycle =
+          runtime.getLifecycle(
+            "MCK-BI-CANH-AUTONOMY-001.5-UNKNOWN",
+          );
+
+
+        expect(lifecycle)
+          .toBeNull();
+
+      },
     );
 
-    expect(lifecycle).toBeNull();
-  });
 
-  it("observes completed lifecycle without executing the work again", async () => {
-    const workId = "MCK-BI-CANH-AUTONOMY-001.5-WORK-001";
+    it(
+      "observes completed lifecycle without executing the work again",
+      async () => {
 
-    const objective =
-      "Verify completed autonomous evidence work remains observable by workId.";
+        const workId =
+          "MCK-BI-CANH-AUTONOMY-001.5-WORK-001";
 
-    const checkpoint = "MCK-BI-CANH-AUTONOMY-001.5";
 
-    const createdAt = new Date().toISOString();
+        const objective =
+          "Verify completed autonomous evidence work remains observable by workId.";
 
-    const context = {
-      kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT" as const,
 
-      requester: "COUNCIL",
+        const checkpoint =
+          "MCK-BI-CANH-AUTONOMY-001.5";
 
-      workId,
 
-      objective,
+        const createdAt =
+          new Date().toISOString();
 
-      checkpoint,
 
-      resource: checkpoint,
+        const context = {
 
-      assessment: "OBSERVED" as const,
+          kind:
+            "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT" as const,
 
-      severity: "INFO" as const,
+          requester:
+            "COUNCIL",
 
-      question:
-        "Can completed autonomous evidence work be observed without re-execution?",
+          workId,
 
-      decisionReady: true,
+          objective,
 
-      dashboardSnapshot: null,
+          checkpoint,
 
-      fileEvidenceContent: "COUNCIL_EVIDENCE_SENTINEL_001",
+          resource:
+            checkpoint,
 
-      realityDiagnostics: {
-        runtimeRendering: true,
+          assessment:
+            "OBSERVED" as const,
 
-        runtimeOnline: true,
+          severity:
+            "INFO" as const,
 
-        runtimeHealthErrors: [],
+          question:
+            "Can completed autonomous evidence work be observed without re-execution?",
 
-        runtimeHealthWarnings: [],
+          decisionReady:
+            true,
+
+          dashboardSnapshot:
+            null,
+
+          fileEvidenceContent:
+            "COUNCIL_EVIDENCE_SENTINEL_001",
+
+          realityDiagnostics: {
+
+            runtimeRendering:
+              true,
+
+            runtimeOnline:
+              true,
+
+            runtimeHealthErrors:
+              [],
+
+            runtimeHealthWarnings:
+              [],
+
+          },
+
+          createdAt,
+
+        };
+
+
+        const workingMemoryEntry = {
+
+          kind:
+            "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY" as const,
+
+          requester:
+            "COUNCIL",
+
+          workId,
+
+          objective,
+
+          checkpoint,
+
+          question:
+            context.question,
+
+          assessment:
+            context.assessment,
+
+          severity:
+            context.severity,
+
+          decisionReady:
+            context.decisionReady,
+
+          context,
+
+          rememberedAt:
+            createdAt,
+
+        };
+
+
+        const completedResponse = {
+
+          kind:
+            "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK" as const,
+
+          workId,
+
+          objective,
+
+          checkpoint,
+
+          resource:
+            checkpoint,
+
+          assessment:
+            context.assessment,
+
+          severity:
+            context.severity,
+
+          decisionReady:
+            true,
+
+          evidenceAvailable:
+            true,
+
+          evidenceContent:
+            null,
+
+          fileEvidenceContent:
+            null,
+
+          remembered:
+            true,
+
+          decisionContext:
+            context,
+
+          workingMemoryEntry,
+
+          summary:
+            "Test fixture completed autonomous evidence work.",
+
+          lifecycle: {
+
+            workId,
+
+            objective,
+
+            status:
+              "COMPLETED" as const,
+
+            createdAt,
+
+            startedAt:
+              createdAt,
+
+            completedAt:
+              createdAt,
+
+          },
+
+          createdAt,
+
+        };
+
+
+        const work =
+          new CouncilBicanhAutonomousEvidenceWorkInvocation();
+
+
+        const invokeSpy =
+          vi.spyOn(
+            work,
+            "invoke",
+          )
+            .mockResolvedValue(
+              completedResponse,
+            );
+
+
+        const runtime =
+          new CouncilBicanhAutonomousEvidenceWorkRuntime(
+            work,
+          );
+
+
+        await runtime.execute({
+
+          workId,
+
+          objective,
+
+          requester:
+            "COUNCIL",
+
+          checkpoint,
+
+          question:
+            context.question,
+          securityContext:
+            createTestSecurityContext(),
+
+        });
+
+
+        expect(invokeSpy)
+          .toHaveBeenCalledTimes(1);
+
+
+        const observed =
+          runtime.getLifecycle(
+            workId,
+          );
+
+
+        expect(observed)
+          .not
+          .toBeNull();
+
+
+        expect(observed!.workId)
+          .toBe(workId);
+
+
+        expect(observed!.objective)
+          .toBe(objective);
+
+
+        expect(observed!.status)
+          .toBe("COMPLETED");
+
+
+        expect(observed!.createdAt)
+          .toBeTruthy();
+
+
+        expect(observed!.startedAt)
+          .toBeTruthy();
+
+
+        expect(observed!.completedAt)
+          .toBeTruthy();
+
+
+        expect(invokeSpy)
+          .toHaveBeenCalledTimes(1);
+
       },
-
-      createdAt,
-    };
-
-    const workingMemoryEntry = {
-      kind: "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY" as const,
-
-      requester: "COUNCIL",
-
-      workId,
-
-      objective,
-
-      checkpoint,
-
-      question: context.question,
-
-      assessment: context.assessment,
-
-      severity: context.severity,
-
-      decisionReady: context.decisionReady,
-
-      context,
-
-      rememberedAt: createdAt,
-    };
-
-    const completedResponse = {
-      kind: "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK" as const,
-
-      workId,
-
-      objective,
-
-      checkpoint,
-
-      resource: checkpoint,
-
-      assessment: context.assessment,
-
-      severity: context.severity,
-
-      decisionReady: true,
-
-      evidenceAvailable: true,
-
-      evidenceContent: null,
-
-      fileEvidenceContent: null,
-
-      remembered: true,
-
-      decisionContext: context,
-
-      workingMemoryEntry,
-
-      summary: "Test fixture completed autonomous evidence work.",
-
-      lifecycle: {
-        workId,
-
-        objective,
-
-        status: "COMPLETED" as const,
-
-        createdAt,
-
-        startedAt: createdAt,
-
-        completedAt: createdAt,
-      },
-
-      createdAt,
-    };
-
-    const work = new CouncilBicanhAutonomousEvidenceWorkInvocation();
-
-    const invokeSpy = vi
-      .spyOn(work, "invoke")
-      .mockResolvedValue(completedResponse);
-
-    const runtime = new CouncilBicanhAutonomousEvidenceWorkRuntime(work);
-
-    await runtime.execute({
-      workId,
-
-      objective,
-
-      requester: "COUNCIL",
-
-      checkpoint,
-
-      question: context.question,
-      securityContext: createTestSecurityContext(),
-    });
-
-    expect(invokeSpy).toHaveBeenCalledTimes(1);
-
-    const observed = runtime.getLifecycle(workId);
-
-    expect(observed).not.toBeNull();
-
-    expect(observed!.workId).toBe(workId);
-
-    expect(observed!.objective).toBe(objective);
-
-    expect(observed!.status).toBe("COMPLETED");
-
-    expect(observed!.createdAt).toBeTruthy();
-
-    expect(observed!.startedAt).toBeTruthy();
-
-    expect(observed!.completedAt).toBeTruthy();
-
-    expect(invokeSpy).toHaveBeenCalledTimes(1);
-  });
-
-  it("preserves failed lifecycle observation", async () => {
-    const failureReason = "Autonomous evidence execution unavailable.";
-
-    class FailingWork extends CouncilBicanhAutonomousEvidenceWorkInvocation {
-      override async invoke(
-        _request: Parameters<
-          CouncilBicanhAutonomousEvidenceWorkInvocation["invoke"]
-        >[0],
-      ): Promise<
-        Awaited<
-          ReturnType<CouncilBicanhAutonomousEvidenceWorkInvocation["invoke"]>
-        >
-      > {
-        throw new Error(failureReason);
-      }
-    }
-
-    const runtime = new CouncilBicanhAutonomousEvidenceWorkRuntime(
-      new FailingWork(),
     );
 
-    const workId = "MCK-BI-CANH-AUTONOMY-001.5-WORK-002";
 
-    const objective =
-      "Verify failed autonomous evidence work remains observable by workId.";
+    it(
+      "preserves failed lifecycle observation",
+      async () => {
 
-    await expect(
-      runtime.execute({
-        workId,
+        const failureReason =
+          "Autonomous evidence execution unavailable.";
 
-        objective,
 
-        requester: "COUNCIL",
+        class FailingWork
+          extends CouncilBicanhAutonomousEvidenceWorkInvocation {
 
-        checkpoint: "MCK-BI-CANH-AUTONOMY-001.5",
+          override async invoke(
+            _request:
+              Parameters<
+                CouncilBicanhAutonomousEvidenceWorkInvocation["invoke"]
+              >[0],
+          ):
+            Promise<
+              Awaited<
+                ReturnType<
+                  CouncilBicanhAutonomousEvidenceWorkInvocation["invoke"]
+                >
+              >
+            > {
 
-        question: "Can failed autonomous evidence work still be observed?",
-        securityContext: createTestSecurityContext(),
-      }),
-    ).rejects.toThrow(failureReason);
+            throw new Error(
+              failureReason,
+            );
 
-    const observed = runtime.getLifecycle(workId);
+          }
 
-    expect(observed).not.toBeNull();
+        }
 
-    expect(observed!.workId).toBe(workId);
 
-    expect(observed!.objective).toBe(objective);
+        const runtime =
+          new CouncilBicanhAutonomousEvidenceWorkRuntime(
+            new FailingWork(),
+          );
 
-    expect(observed!.status).toBe("FAILED");
 
-    expect(observed!.failureReason).toBe(failureReason);
+        const workId =
+          "MCK-BI-CANH-AUTONOMY-001.5-WORK-002";
 
-    expect(observed!.createdAt).toBeTruthy();
 
-    expect(observed!.startedAt).toBeTruthy();
+        const objective =
+          "Verify failed autonomous evidence work remains observable by workId.";
 
-    expect(observed!.completedAt).toBeUndefined();
-  });
-});
+
+        await expect(
+          runtime.execute({
+
+            workId,
+
+            objective,
+
+            requester:
+              "COUNCIL",
+
+            checkpoint:
+              "MCK-BI-CANH-AUTONOMY-001.5",
+
+            question:
+              "Can failed autonomous evidence work still be observed?",
+            securityContext:
+  createTestSecurityContext(),
+
+          }),
+        )
+          .rejects
+          .toThrow(
+            failureReason,
+          );
+
+
+        const observed =
+          runtime.getLifecycle(
+            workId,
+          );
+
+
+        expect(observed)
+          .not
+          .toBeNull();
+
+
+        expect(observed!.workId)
+          .toBe(workId);
+
+
+        expect(observed!.objective)
+          .toBe(objective);
+
+
+        expect(observed!.status)
+          .toBe("FAILED");
+
+
+        expect(observed!.failureReason)
+          .toBe(failureReason);
+
+
+        expect(observed!.createdAt)
+          .toBeTruthy();
+
+
+        expect(observed!.startedAt)
+          .toBeTruthy();
+
+
+        expect(observed!.completedAt)
+          .toBeUndefined();
+
+      },
+    );
+
+  },
+);

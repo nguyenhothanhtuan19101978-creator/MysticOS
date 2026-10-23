@@ -3,24 +3,43 @@ import type {
   CouncilBicanhEvidenceRetrievalResponse,
 } from "./CouncilBicanhEvidenceRetrievalContract.js";
 
-import { BrowserCouncilBicanhEvidenceFileProvider } from "./BrowserCouncilBicanhEvidenceFileProvider.js";
+import {
+  BrowserCouncilBicanhEvidenceFileProvider,
+} from "./BrowserCouncilBicanhEvidenceFileProvider.js";
 
-import type { CouncilBicanhEvidenceFileProvider } from "./CouncilBicanhEvidenceFileProvider.js";
+import type {
+  CouncilBicanhEvidenceFileProvider,
+} from "./CouncilBicanhEvidenceFileProvider.js";
 
-import { securityEnforcementChain } from "../../../security/enforcement/SecurityEnforcementChain.js";
+import {
+  securityEnforcementChain,
+} from "../../../security/enforcement/SecurityEnforcementChain.js";
+
 
 export class CouncilBicanhEvidenceRetrievalService {
-  private readonly provider: CouncilBicanhEvidenceFileProvider;
+
+  private readonly provider:
+    CouncilBicanhEvidenceFileProvider;
+
 
   constructor(
-    provider: CouncilBicanhEvidenceFileProvider = new BrowserCouncilBicanhEvidenceFileProvider(),
+    provider:
+      CouncilBicanhEvidenceFileProvider =
+        new BrowserCouncilBicanhEvidenceFileProvider(),
   ) {
-    this.provider = provider;
+
+    this.provider =
+      provider;
+
   }
 
+
   async retrieve(
-    request: CouncilBicanhEvidenceRetrievalRequest,
-  ): Promise<CouncilBicanhEvidenceRetrievalResponse> {
+    request:
+      CouncilBicanhEvidenceRetrievalRequest,
+  ):
+    Promise<CouncilBicanhEvidenceRetrievalResponse> {
+
     /*
      * ============================================================
      * SECURITY ENFORCEMENT BOUNDARY
@@ -37,13 +56,20 @@ export class CouncilBicanhEvidenceRetrievalService {
      * ============================================================
      */
 
-    const security = securityEnforcementChain.enforce({
-      context: request.securityContext,
+    const security =
+      securityEnforcementChain.enforce({
 
-      capability: "EVIDENCE_READ",
+        context:
+          request.securityContext,
 
-      resource: request.resource,
-    });
+        capability:
+          "EVIDENCE_READ",
+
+        resource:
+          request.resource,
+
+      });
+
 
     /*
      * ------------------------------------------------------------
@@ -52,18 +78,28 @@ export class CouncilBicanhEvidenceRetrievalService {
      */
 
     if (!security.allowed) {
+
       return {
-        source: "BICANH",
 
-        capability: "GET_FILE_EVIDENCE",
+        source:
+          "BICANH",
 
-        available: false,
+        capability:
+          "GET_FILE_EVIDENCE",
 
-        evidence: null,
+        available:
+          false,
 
-        retrievedAt: new Date().toISOString(),
+        evidence:
+          null,
+
+        retrievedAt:
+          new Date().toISOString(),
+
       };
+
     }
+
 
     /*
      * ------------------------------------------------------------
@@ -71,28 +107,47 @@ export class CouncilBicanhEvidenceRetrievalService {
      * ------------------------------------------------------------
      */
 
-    const file = await this.provider.capture(request.resource);
+    const file =
+      await this.provider.capture(
+        request.resource,
+      );
+
 
     return {
-      source: "BICANH",
 
-      capability: "GET_FILE_EVIDENCE",
+      source:
+        "BICANH",
 
-      available: file.available,
+      capability:
+        "GET_FILE_EVIDENCE",
 
-      evidence: file.available
-        ? {
-            kind: "FILE_CONTENT",
+      available:
+        file.available,
 
-            resource: request.resource,
+      evidence:
+        file.available
+          ? {
 
-            content: file.content ?? "",
+              kind:
+                "FILE_CONTENT",
 
-            capturedAt: file.capturedAt,
-          }
-        : null,
+              resource:
+                request.resource,
 
-      retrievedAt: new Date().toISOString(),
+              content:
+                file.content ?? "",
+
+              capturedAt:
+                file.capturedAt,
+
+            }
+          : null,
+
+      retrievedAt:
+        new Date().toISOString(),
+
     };
+
   }
+
 }

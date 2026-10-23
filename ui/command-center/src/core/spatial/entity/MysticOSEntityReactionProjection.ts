@@ -1,8 +1,8 @@
-﻿export class MysticOSEntityReactionProjection {
+export class MysticOSEntityReactionProjection {
 
 
 project(
-reaction: { entityId: string; visualEffect: string; auraIntensity: number; movementModifier: number }
+reaction:any
 ){
 
 return {

@@ -1,47 +1,122 @@
-import type { ConstitutionPlanningContext } from "../ConstitutionPlanningContextContract";
+import type {
 
-import type { ConstitutionPlan } from "./ConstitutionPlanContract";
+    ConstitutionPlanningContext
+
+} from "../ConstitutionPlanningContextContract";
+
+
+import type {
+
+    ConstitutionPlan
+
+} from "./ConstitutionPlanContract";
+
+
 
 export class ConstitutionPlanGenerationIntelligenceEngine {
-  generate(context: ConstitutionPlanningContext): ConstitutionPlan {
-    const steps = [
-      {
-        stepId: "STEP-001",
 
-        description: "Analyze current condition",
 
-        purpose: context.decisionInsight,
-      },
 
-      {
-        stepId: "STEP-002",
+    generate(
 
-        description: "Prepare controlled improvement plan",
+        context:
 
-        purpose: context.objective,
-      },
+            ConstitutionPlanningContext
 
-      {
-        stepId: "STEP-003",
+    ):
 
-        description: "Validate expected outcome",
+        ConstitutionPlan {
 
-        purpose: "Governance verification",
-      },
-    ];
 
-    return {
-      planId: `PLAN-${Date.now()}`,
 
-      entityId: context.entityId,
+        const steps = [
 
-      objective: context.objective,
+            {
 
-      steps,
+                stepId:
 
-      confidence: context.confidence,
+                    "STEP-001",
 
-      createdAt: Date.now(),
-    };
-  }
+                description:
+
+                    "Analyze current condition",
+
+                purpose:
+
+                    context.decisionInsight
+
+            },
+
+            {
+
+                stepId:
+
+                    "STEP-002",
+
+                description:
+
+                    "Prepare controlled improvement plan",
+
+                purpose:
+
+                    context.objective
+
+            },
+
+            {
+
+                stepId:
+
+                    "STEP-003",
+
+                description:
+
+                    "Validate expected outcome",
+
+                purpose:
+
+                    "Governance verification"
+
+            }
+
+        ];
+
+
+
+
+
+        return {
+
+
+            planId:
+
+                `PLAN-${Date.now()}`,
+
+
+            entityId:
+
+                context.entityId,
+
+
+            objective:
+
+                context.objective,
+
+
+            steps,
+
+
+            confidence:
+
+                context.confidence,
+
+
+            createdAt:
+
+                Date.now()
+
+        };
+
+    }
+
 }

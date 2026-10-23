@@ -1,9 +1,12 @@
+
 import { Sha256BrowserRealityProofTargetFingerprint } from "../fingerprint/Sha256BrowserRealityProofTargetFingerprint.js";
 import type { BrowserRealityProofFingerprintAuthority } from "../fingerprint/BrowserRealityProofFingerprintContract.js";
 
 import type { CouncilBicanhRealityProofVerificationProvider } from "./CouncilBicanhRealityProofVerificationProvider.js";
 import type { DurableRealityProofVerification } from "./DurableRealityProofVerificationContract.js";
-import { verifyRealityProofAttestationCapability } from "./RealityProofAttestation.js";
+import {
+  verifyRealityProofAttestationCapability,
+} from "./RealityProofAttestation.js";
 import { DefaultRealityProofVerificationLifecycle } from "./RealityProofVerificationLifecycle.js";
 import type { RealityProofVerificationLifecycle } from "./RealityProofVerificationLifecycleContract.js";
 
@@ -20,7 +23,8 @@ export interface RealityProofAttestationExchange {
   captureAndAttest(nonce: string): Promise<RealityProofAttestedResult>;
 }
 
-const ATTESTATION_VERIFIED_REASON = "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID";
+const ATTESTATION_VERIFIED_REASON =
+  "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID";
 
 export interface LiveCouncilBicanhRealityProofVerificationProviderOptions {
   readonly targetUrl?: string;
@@ -34,7 +38,9 @@ export interface LiveCouncilBicanhRealityProofVerificationProviderOptions {
   readonly verificationLifecycle?: RealityProofVerificationLifecycle;
 }
 
-export class LiveCouncilBicanhRealityProofVerificationProvider implements CouncilBicanhRealityProofVerificationProvider {
+export class LiveCouncilBicanhRealityProofVerificationProvider
+  implements CouncilBicanhRealityProofVerificationProvider
+{
   private readonly attestationExchange?: RealityProofAttestationExchange;
   private readonly attestationPublicKey: string | null;
   private readonly attestationMaxAgeMs: number;
@@ -172,17 +178,18 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
 
     // This call verifies the cryptographic attestation and issues a runtime
     // capability bound to the exact artifact object and configured target.
-    const attestationCapability = verifyRealityProofAttestationCapability(
-      attested.artifact,
-      attested.attestation,
-      {
-        publicKey: attestationPublicKey,
-        expectedNonce: challenge.nonce,
-        expectedTargetUrl: this.targetUrl,
-        maxAgeMs: this.attestationMaxAgeMs,
-        nowMs: this.now?.() ?? Date.now(),
-      },
-    );
+    const attestationCapability =
+      verifyRealityProofAttestationCapability(
+        attested.artifact,
+        attested.attestation,
+        {
+          publicKey: attestationPublicKey,
+          expectedNonce: challenge.nonce,
+          expectedTargetUrl: this.targetUrl,
+          maxAgeMs: this.attestationMaxAgeMs,
+          nowMs: this.now?.() ?? Date.now(),
+        },
+      );
 
     const artifact = attested.artifact;
     const fingerprint = this.fingerprintAuthority.fingerprint(artifact);

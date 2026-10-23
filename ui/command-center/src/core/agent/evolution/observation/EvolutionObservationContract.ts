@@ -1,17 +1,53 @@
-export type EvolutionImpact = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+export type EvolutionImpact =
+
+    "LOW" |
+    "MEDIUM" |
+    "HIGH" |
+    "CRITICAL";
+
+
 
 export interface EvolutionObservationContract {
-  observationId: string;
 
-  sourceAgent: string;
 
-  targetArea: string;
+    observationId:
 
-  issue: string;
+        string;
 
-  impact: EvolutionImpact;
 
-  confidence: number;
 
-  timestamp: number;
+    sourceAgent:
+
+        string;
+
+
+
+    targetArea:
+
+        string;
+
+
+
+    issue:
+
+        string;
+
+
+
+    impact:
+
+        EvolutionImpact;
+
+
+
+    confidence:
+
+        number;
+
+
+
+    timestamp:
+
+        number;
+
 }

@@ -1,17 +1,39 @@
-import { memorySearch } from "./search/MemorySearch";
+import {
+ memorySearch
+}
+from "./search/MemorySearch";
+
+
 
 class MemoryRecall {
-  recall(
-    agentId: string,
 
-    context: string,
-  ) {
-    return memorySearch.search(
-      agentId,
 
-      context,
-    );
-  }
+
+ recall(
+
+  agentId:string,
+
+  context:string
+
+ ){
+
+
+  return memorySearch.search(
+
+   agentId,
+
+   context
+
+  );
+
+
+ }
+
+
+
 }
 
-export const memoryRecall = new MemoryRecall();
+
+
+export const memoryRecall =
+ new MemoryRecall();

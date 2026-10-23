@@ -12,14 +12,28 @@
  * - runtime control
  */
 
-import type { AgentSkillIntelligenceGovernanceCertificationContract } from "./AgentSkillIntelligenceGovernanceCertificationContract";
 
-import type { AgentSkillIntelligenceGovernanceCertificationEvidenceSurface } from "./evidence/AgentSkillIntelligenceGovernanceCertificationEvidenceSurface";
+import type {
+    AgentSkillIntelligenceGovernanceCertificationContract
+} from "./AgentSkillIntelligenceGovernanceCertificationContract";
+
+import type {
+    AgentSkillIntelligenceGovernanceCertificationEvidenceSurface
+} from "./evidence/AgentSkillIntelligenceGovernanceCertificationEvidenceSurface";
+
+
 
 export interface AgentSkillIntelligenceGovernanceCertifiedSurface {
-  certification: AgentSkillIntelligenceGovernanceCertificationContract;
 
-  evidence: AgentSkillIntelligenceGovernanceCertificationEvidenceSurface;
 
-  certifiedAt: number;
+    certification:
+        AgentSkillIntelligenceGovernanceCertificationContract;
+
+
+    evidence:
+        AgentSkillIntelligenceGovernanceCertificationEvidenceSurface;
+
+
+    certifiedAt:
+        number;
 }

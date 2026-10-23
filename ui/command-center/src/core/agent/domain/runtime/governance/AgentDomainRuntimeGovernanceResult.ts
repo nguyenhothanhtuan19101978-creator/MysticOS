@@ -1,5 +1,7 @@
 export interface AgentDomainRuntimeGovernanceResult {
-  readonly approved: boolean;
 
-  readonly reason: string;
+    readonly approved: boolean;
+
+    readonly reason: string;
+
 }

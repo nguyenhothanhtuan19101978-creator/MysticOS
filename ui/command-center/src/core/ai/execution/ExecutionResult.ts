@@ -1,11 +1,19 @@
 export interface ExecutionResult {
-  taskId: string;
 
-  agentId: string;
 
-  success: boolean;
+ taskId:string;
 
-  output: string;
 
-  timestamp: number;
+ agentId:string;
+
+
+ success:boolean;
+
+
+ output:string;
+
+
+ timestamp:number;
+
+
 }

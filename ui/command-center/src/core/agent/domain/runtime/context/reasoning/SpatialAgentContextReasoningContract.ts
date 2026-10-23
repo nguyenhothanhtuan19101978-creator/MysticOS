@@ -14,34 +14,44 @@
  * - Evidence preserved
  */
 
+
 export interface SpatialAgentContextReasoningContract {
-  /**
-   * Original spatial context identity.
-   */
-  readonly contextId: string;
 
-  /**
-   * Spatial entity reference.
-   */
-  readonly spatialEntityId: string;
 
-  /**
-   * Reasoning observation.
-   */
-  readonly observation: string;
+    /**
+     * Original spatial context identity.
+     */
+    readonly contextId: string;
 
-  /**
-   * Intelligence confidence.
-   */
-  readonly confidence: number;
 
-  /**
-   * Evidence chain references.
-   */
-  readonly evidenceReferences: readonly string[];
+    /**
+     * Spatial entity reference.
+     */
+    readonly spatialEntityId: string;
 
-  /**
-   * Reasoning preparation timestamp.
-   */
-  readonly createdAt: string;
+
+    /**
+     * Reasoning observation.
+     */
+    readonly observation: string;
+
+
+    /**
+     * Intelligence confidence.
+     */
+    readonly confidence: number;
+
+
+    /**
+     * Evidence chain references.
+     */
+    readonly evidenceReferences:
+        readonly string[];
+
+
+    /**
+     * Reasoning preparation timestamp.
+     */
+    readonly createdAt: string;
+
 }

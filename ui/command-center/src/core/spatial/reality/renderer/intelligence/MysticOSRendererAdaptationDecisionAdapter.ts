@@ -1,9 +1,9 @@
-﻿export class MysticOSRendererAdaptationDecisionAdapter {
+export class MysticOSRendererAdaptationDecisionAdapter {
 
 
 
 decide(
-analysis: { state: string }
+analysis:any
 ){
 
 return {

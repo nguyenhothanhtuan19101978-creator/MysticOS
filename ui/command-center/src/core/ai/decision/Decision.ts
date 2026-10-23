@@ -1,19 +1,35 @@
-export type DecisionStatus = "pending" | "analyzing" | "completed";
+export type DecisionStatus =
+ | "pending"
+ | "analyzing"
+ | "completed";
+
+
 
 export interface Decision {
-  id: string;
 
-  question: string;
 
-  options: string[];
+ id:string;
 
-  selected?: string;
 
-  confidence: number;
+ question:string;
 
-  reasoning: string;
 
-  status: DecisionStatus;
+ options:string[];
 
-  createdAt: number;
+
+ selected?:string;
+
+
+ confidence:number;
+
+
+ reasoning:string;
+
+
+ status:DecisionStatus;
+
+
+ createdAt:number;
+
+
 }

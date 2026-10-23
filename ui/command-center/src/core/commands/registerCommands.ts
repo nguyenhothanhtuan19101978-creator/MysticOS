@@ -2,16 +2,23 @@
 
 import "./handlers/RuntimeHealingCommandHandlers";
 import "./handlers/RuntimeCommandHandlers";
-import { registerRuntimeCommandService } from "./RuntimeCommandService";
+import {
+    registerRuntimeCommandService
+} from "./RuntimeCommandService";
 
 let initialized = false;
 
 export function registerCommands(): void {
-  if (initialized) {
-    return;
-  }
 
-  initialized = true;
+    if(initialized){
 
-  registerRuntimeCommandService();
+        return;
+
+    }
+
+    initialized = true;
+
+
+    registerRuntimeCommandService();
+
 }

@@ -1,4 +1,5 @@
 export const IdentityStatus = {
+
   DORMANT: "dormant",
 
   AWAKENING: "awakening",
@@ -7,8 +8,10 @@ export const IdentityStatus = {
 
   SUSPENDED: "suspended",
 
-  ARCHIVED: "archived",
+  ARCHIVED: "archived"
+
 } as const;
 
+
 export type IdentityStatus =
-  (typeof IdentityStatus)[keyof typeof IdentityStatus];
+typeof IdentityStatus[keyof typeof IdentityStatus];

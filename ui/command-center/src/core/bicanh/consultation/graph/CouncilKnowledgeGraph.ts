@@ -1,3 +1,4 @@
+
 import type {
   CouncilKnowledgeNode,
   CouncilKnowledgeRelation,
@@ -5,45 +6,73 @@ import type {
 } from "./CouncilKnowledgeGraphContract";
 
 export class CouncilKnowledgeGraph {
-  private readonly nodeStore = new Map<string, CouncilKnowledgeNode>();
+  private readonly nodeStore =
+    new Map<string, CouncilKnowledgeNode>();
 
-  private readonly relationStore: CouncilKnowledgeRelation[] = [];
+  private readonly relationStore:
+    CouncilKnowledgeRelation[] = [];
 
-  addNode(node: CouncilKnowledgeNode): void {
-    this.nodeStore.set(node.id, node);
+  addNode(
+    node: CouncilKnowledgeNode,
+  ): void {
+    this.nodeStore.set(
+      node.id,
+      node,
+    );
   }
 
-  addRelation(relation: CouncilKnowledgeRelation): void {
-    this.relationStore.push(relation);
+  addRelation(
+    relation: CouncilKnowledgeRelation,
+  ): void {
+    this.relationStore.push(
+      relation,
+    );
   }
 
   nodes(): CouncilKnowledgeNode[] {
-    return [...this.nodeStore.values()];
+    return [
+      ...this.nodeStore.values(),
+    ];
   }
 
   relations(): CouncilKnowledgeRelation[] {
-    return [...this.relationStore];
+    return [
+      ...this.relationStore,
+    ];
   }
 
-  findNodes(query: string): CouncilKnowledgeNode[] {
-    const normalized = query.toLowerCase();
+  findNodes(
+    query: string,
+  ): CouncilKnowledgeNode[] {
+    const normalized =
+      query.toLowerCase();
 
-    return this.nodes().filter((node) =>
-      `${node.id} ${node.label}`.toLowerCase().includes(normalized),
+    return this.nodes().filter(
+      (node) =>
+        `${node.id} ${node.label}`
+          .toLowerCase()
+          .includes(normalized),
     );
   }
 
-  relationsFor(nodeId: string): CouncilKnowledgeRelation[] {
+  relationsFor(
+    nodeId: string,
+  ): CouncilKnowledgeRelation[] {
     return this.relationStore.filter(
-      (relation) => relation.from === nodeId || relation.to === nodeId,
+      (relation) =>
+        relation.from === nodeId ||
+        relation.to === nodeId,
     );
   }
 
-  snapshot(): CouncilKnowledgeGraphSnapshot {
+  snapshot():
+    CouncilKnowledgeGraphSnapshot {
     return {
       nodes: this.nodes(),
       relations: this.relations(),
-      generatedAt: new Date().toISOString(),
+      generatedAt:
+        new Date().toISOString(),
     };
   }
 }
+

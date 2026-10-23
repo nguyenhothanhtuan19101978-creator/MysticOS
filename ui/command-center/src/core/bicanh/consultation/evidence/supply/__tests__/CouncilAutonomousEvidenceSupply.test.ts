@@ -1,75 +1,178 @@
-import { describe, expect, it } from "vitest";
-import { createTestSecurityContext } from "../../../../../security/context/__tests__/createTestSecurityContext";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
+import {
+  createTestSecurityContext,
+} from "../../../../../security/context/__tests__/createTestSecurityContext";
 
-import { bootCommunication } from "../../../../../kernel/boot/bootCommunication";
+import {
+  bootCommunication,
+} from "../../../../../kernel/boot/bootCommunication";
 
-import { CouncilAutonomousEvidenceSupply } from "../CouncilAutonomousEvidenceSupply";
 
-import type { CouncilBicanhEvidenceBundle } from "../../../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
+import {
+  CouncilAutonomousEvidenceSupply,
+} from "../CouncilAutonomousEvidenceSupply";
 
-import { NodeCouncilBicanhEvidenceFileProvider } from "../../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
+import type {
+  CouncilBicanhEvidenceBundle,
+} from "../../../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
-describe("Council Autonomous Evidence Supply", () => {
-  it("supplies live evidence through the existing bundle pipeline", async () => {
-    await bootCommunication(new NodeCouncilBicanhEvidenceFileProvider());
+import { 
+  NodeCouncilBicanhEvidenceFileProvider 
 
-    const supply = new CouncilAutonomousEvidenceSupply();
+} from "../../../../evidence/retrieval/NodeCouncilBicanhEvidenceFileProvider";
 
-    const result = await supply.supply({
-      requester: "COUNCIL",
+describe(
+  "Council Autonomous Evidence Supply",
+  () => {
 
-      checkpoint: "MCK-BI-CANH-CONSULTATION-015",
+    it(
+      "supplies live evidence through the existing bundle pipeline",
+      async () => {
 
-      workId: "MCK-BI-CANH-CONSULTATION-SUPPLY-WORK",
+        await bootCommunication(
+  new NodeCouncilBicanhEvidenceFileProvider(),
+);
 
-      question: "What evidence is currently available?",
 
-      resource:
-        "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
-      securityContext: createTestSecurityContext(),
-    });
+        const supply =
+          new CouncilAutonomousEvidenceSupply();
 
-    expect(result.accepted).toBe(true);
 
-    expect(result.availability).toBe("AVAILABLE");
+        const result =
+          await supply.supply({
 
-    expect(result.grounding).toBe("GROUNDED");
+            requester:
+              "COUNCIL",
 
-    expect(result.evidence).not.toBeNull();
+            checkpoint:
+              "MCK-BI-CANH-CONSULTATION-015",
 
-    const evidence = result.evidence as CouncilBicanhEvidenceBundle;
+            
+              workId: "MCK-BI-CANH-CONSULTATION-SUPPLY-WORK",
 
-    expect(evidence.manifest.complete).toBe(true);
+            question:
+              "What evidence is currently available?",
 
-    expect(result.references.map((reference) => reference.reference)).toEqual([
-      "GET_EVIDENCE_BUNDLE",
-      "GET_CONTENT",
-      "GET_RUNTIME",
-      "GET_FILE_EVIDENCE",
-    ]);
-  });
+            resource:
+              "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+            securityContext:
+  createTestSecurityContext(),
+          });
 
-  it("rejects an invalid request", async () => {
-    const supply = new CouncilAutonomousEvidenceSupply();
 
-    const result = await supply.supply({
-      requester: "",
+        expect(
+          result.accepted,
+        ).toBe(
+          true,
+        );
 
-      checkpoint: "MCK-BI-CANH-CONSULTATION-015",
 
-      workId: "INVALID-WORK-001",
+        expect(
+          result.availability,
+        ).toBe(
+          "AVAILABLE",
+        );
 
-      question: "What evidence is currently available?",
 
-      securityContext: createTestSecurityContext(),
-    });
+        expect(
+          result.grounding,
+        ).toBe(
+          "GROUNDED",
+        );
 
-    expect(result.accepted).toBe(false);
 
-    expect(result.availability).toBe("UNAVAILABLE");
+        expect(
+          result.evidence,
+        ).not.toBeNull();
 
-    expect(result.grounding).toBe("UNGROUNDED");
 
-    expect(result.evidence).toBeNull();
-  });
-});
+        const evidence =
+  result.evidence as CouncilBicanhEvidenceBundle;
+
+
+expect(
+  evidence.manifest.complete,
+).toBe(
+  true,
+);
+
+
+        expect(
+          result.references.map(
+            (reference) =>
+              reference.reference,
+          ),
+        ).toEqual([
+          "GET_EVIDENCE_BUNDLE",
+          "GET_CONTENT",
+          "GET_RUNTIME",
+          "GET_FILE_EVIDENCE",
+        ]);
+
+      },
+    );
+
+
+    it(
+      "rejects an invalid request",
+      async () => {
+
+        const supply =
+          new CouncilAutonomousEvidenceSupply();
+
+
+        const result =
+          await supply.supply({
+
+            requester:
+              "",
+
+            checkpoint:
+              "MCK-BI-CANH-CONSULTATION-015",
+
+            workId:
+              "INVALID-WORK-001",
+
+
+            question:
+              "What evidence is currently available?",
+
+            securityContext:
+  createTestSecurityContext(),
+          });
+
+
+        expect(
+          result.accepted,
+        ).toBe(
+          false,
+        );
+
+
+        expect(
+          result.availability,
+        ).toBe(
+          "UNAVAILABLE",
+        );
+
+
+        expect(
+          result.grounding,
+        ).toBe(
+          "UNGROUNDED",
+        );
+
+
+        expect(
+          result.evidence,
+        ).toBeNull();
+
+      },
+    );
+
+  },
+);

@@ -1,25 +1,52 @@
-import type { DecisionIntelligenceCommandObservationDashboard } from "./DecisionIntelligenceCommandObservationDashboard";
+import type {
+    DecisionIntelligenceCommandObservationDashboard
+} from "./DecisionIntelligenceCommandObservationDashboard";
 
-import type { DecisionIntelligenceCommandObservationDashboardIntegration } from "./DecisionIntelligenceCommandObservationDashboardIntegration";
+import type {
+    DecisionIntelligenceCommandObservationDashboardIntegration
+} from "./DecisionIntelligenceCommandObservationDashboardIntegration";
 
-import type { DecisionIntelligenceCommandObservationSurface } from "./DecisionIntelligenceCommandObservationSurface";
+import type {
+    DecisionIntelligenceCommandObservationSurface
+} from "./DecisionIntelligenceCommandObservationSurface";
 
-export class DecisionIntelligenceCommandObservationDashboardService implements DecisionIntelligenceCommandObservationDashboardIntegration {
-  private readonly surface: DecisionIntelligenceCommandObservationSurface;
+export class DecisionIntelligenceCommandObservationDashboardService
+    implements DecisionIntelligenceCommandObservationDashboardIntegration {
 
-  constructor(surface: DecisionIntelligenceCommandObservationSurface) {
-    this.surface = surface;
-  }
+    private readonly surface:
+        DecisionIntelligenceCommandObservationSurface;
 
-  observeDashboard(): DecisionIntelligenceCommandObservationDashboard {
-    return {
-      module: "DECISION_INTELLIGENCE_COMMAND_OBSERVATION_DASHBOARD",
+    constructor(
+        surface:
+            DecisionIntelligenceCommandObservationSurface
+    ) {
 
-      evidenceId: this.surface.evidenceId,
+        this.surface =
+            surface;
 
-      observedAt: this.surface.observedAt,
+    }
 
-      status: this.surface.available ? "AVAILABLE" : "UNAVAILABLE",
-    };
-  }
+    observeDashboard():
+        DecisionIntelligenceCommandObservationDashboard {
+
+        return {
+
+            module:
+                "DECISION_INTELLIGENCE_COMMAND_OBSERVATION_DASHBOARD",
+
+            evidenceId:
+                this.surface.evidenceId,
+
+            observedAt:
+                this.surface.observedAt,
+
+            status:
+                this.surface.available
+                    ? "AVAILABLE"
+                    : "UNAVAILABLE"
+
+        };
+
+    }
+
 }

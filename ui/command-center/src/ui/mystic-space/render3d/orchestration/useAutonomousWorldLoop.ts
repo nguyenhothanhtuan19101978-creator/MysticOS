@@ -1,17 +1,39 @@
-﻿import { useEffect, useRef } from "react";
+import {
 
-export function useAutonomousWorldLoop(tick: () => void) {
-  const tickRef = useRef(tick);
+useEffect
 
-  useEffect(() => {
-    tickRef.current = tick;
-  }, [tick]);
+} from "react";
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      tickRef.current();
-    }, 1000);
 
-    return () => clearInterval(timer);
-  }, []);
+
+export function useAutonomousWorldLoop(
+
+tick:()=>void
+
+){
+
+
+
+useEffect(()=>{
+
+
+const timer=setInterval(()=>{
+
+
+tick();
+
+
+},1000);
+
+
+
+return ()=>clearInterval(timer);
+
+
+
+},[]);
+
+
+
 }
+

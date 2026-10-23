@@ -1,5 +1,5 @@
 export interface AgentDomainContract {
-  readonly domainId: string;
-  readonly name: string;
-  readonly version: string;
+    readonly domainId: string;
+    readonly name: string;
+    readonly version: string;
 }

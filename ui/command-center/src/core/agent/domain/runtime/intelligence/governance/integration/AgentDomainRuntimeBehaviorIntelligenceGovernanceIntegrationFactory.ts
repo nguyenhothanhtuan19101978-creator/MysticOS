@@ -1,21 +1,47 @@
-import type { AgentDomainRuntimeBehaviorIntelligenceCommandResult } from "../../command/AgentDomainRuntimeBehaviorIntelligenceCommandResult";
+import type {
+    AgentDomainRuntimeBehaviorIntelligenceCommandResult
+}
+from "../../command/AgentDomainRuntimeBehaviorIntelligenceCommandResult";
 
-import type { AgentDomainRuntimeBehaviorIntelligenceGovernanceAdapter } from "../AgentDomainRuntimeBehaviorIntelligenceGovernanceAdapter";
+import type {
+    AgentDomainRuntimeBehaviorIntelligenceGovernanceAdapter
+}
+from "../AgentDomainRuntimeBehaviorIntelligenceGovernanceAdapter";
 
-import type { AgentDomainRuntimeBehaviorIntelligenceGovernanceIntegration } from "./AgentDomainRuntimeBehaviorIntelligenceGovernanceIntegration";
+import type {
+    AgentDomainRuntimeBehaviorIntelligenceGovernanceIntegration
+}
+from "./AgentDomainRuntimeBehaviorIntelligenceGovernanceIntegration";
 
-export class AgentDomainRuntimeBehaviorIntelligenceGovernanceIntegrationFactory implements AgentDomainRuntimeBehaviorIntelligenceGovernanceIntegration {
-  private readonly governance: AgentDomainRuntimeBehaviorIntelligenceGovernanceAdapter;
 
-  constructor(
-    governance: AgentDomainRuntimeBehaviorIntelligenceGovernanceAdapter,
-  ) {
-    this.governance = governance;
-  }
+export class AgentDomainRuntimeBehaviorIntelligenceGovernanceIntegrationFactory
+    implements AgentDomainRuntimeBehaviorIntelligenceGovernanceIntegration {
 
-  public authorize(
-    result: AgentDomainRuntimeBehaviorIntelligenceCommandResult,
-  ): boolean {
-    return this.governance.authorize(result);
-  }
+
+    private readonly governance:
+        AgentDomainRuntimeBehaviorIntelligenceGovernanceAdapter;
+
+
+    constructor(
+        governance:
+            AgentDomainRuntimeBehaviorIntelligenceGovernanceAdapter,
+    ) {
+
+        this.governance = governance;
+
+    }
+
+
+    public authorize(
+        result:
+            AgentDomainRuntimeBehaviorIntelligenceCommandResult,
+    ):
+        boolean {
+
+        return this.governance.authorize(
+            result,
+        );
+
+    }
+
 }

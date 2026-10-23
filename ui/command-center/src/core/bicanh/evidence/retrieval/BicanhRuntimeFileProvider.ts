@@ -3,8 +3,16 @@ import type {
   BicanhRuntimeFileProviderRequest,
 } from "./BicanhRuntimeFileProviderContract.js";
 
-export class DefaultBicanhRuntimeFileProvider implements BicanhRuntimeFileProvider {
-  provide(request: BicanhRuntimeFileProviderRequest): string | null {
+
+export class DefaultBicanhRuntimeFileProvider
+  implements BicanhRuntimeFileProvider {
+
+  provide(
+    request:
+      BicanhRuntimeFileProviderRequest,
+  ):
+    string | null {
+
     /*
      * Host-runtime filesystem boundary.
      *
@@ -19,10 +27,14 @@ export class DefaultBicanhRuntimeFileProvider implements BicanhRuntimeFileProvid
      * This provider remains the host-runtime extension point.
      */
 
-    if (request.path === "") {
+    if (
+      request.path === ""
+    ) {
       return null;
     }
 
     return null;
+
   }
+
 }

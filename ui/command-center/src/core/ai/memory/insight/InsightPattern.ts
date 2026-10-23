@@ -1,9 +1,16 @@
 export interface InsightPattern {
-  topic: string;
 
-  frequency: number;
 
-  confidence: number;
+ topic:string;
 
-  summary: string;
+
+ frequency:number;
+
+
+ confidence:number;
+
+
+ summary:string;
+
+
 }

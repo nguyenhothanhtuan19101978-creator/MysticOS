@@ -13,57 +13,78 @@
  * - runtime control
  */
 
+
 export type CivilizationImpactLevel =
-  "LOW" | "MEDIUM" | "HIGH" | "TRANSFORMATIVE";
+    | "LOW"
+    | "MEDIUM"
+    | "HIGH"
+    | "TRANSFORMATIVE";
+
+
 
 export interface AgentSkillIntelligenceCivilizationContract {
-  /**
-   * Skill identifier
-   */
-  skillId: string;
 
-  /**
-   * Civilization impact visibility
-   */
-  civilizationImpact: {
-    level: CivilizationImpactLevel;
 
-    description: string;
-  };
+    /**
+     * Skill identifier
+     */
+    skillId: string;
 
-  /**
-   * Ecosystem alignment
-   */
-  ecosystemAlignment: {
-    aligned: boolean;
 
-    reference: string;
-  };
+    /**
+     * Civilization impact visibility
+     */
+    civilizationImpact: {
 
-  /**
-   * Long-term intelligence value
-   */
-  intelligenceValue: {
-    score: number;
+        level:
+            CivilizationImpactLevel;
 
-    observation: string;
-  };
 
-  /**
-   * Governance continuity
-   */
-  governanceContinuity: {
-    maintained: boolean;
+        description:
+            string;
+    };
 
-    evidenceReference: string;
-  };
 
-  /**
-   * Observation metadata
-   */
-  metadata: {
-    source: string;
+    /**
+     * Ecosystem alignment
+     */
+    ecosystemAlignment: {
 
-    observedAt: number;
-  };
+        aligned: boolean;
+
+        reference: string;
+    };
+
+
+    /**
+     * Long-term intelligence value
+     */
+    intelligenceValue: {
+
+        score: number;
+
+        observation: string;
+    };
+
+
+    /**
+     * Governance continuity
+     */
+    governanceContinuity: {
+
+        maintained: boolean;
+
+        evidenceReference: string;
+    };
+
+
+    /**
+     * Observation metadata
+     */
+    metadata: {
+
+        source: string;
+
+        observedAt: number;
+    };
 }

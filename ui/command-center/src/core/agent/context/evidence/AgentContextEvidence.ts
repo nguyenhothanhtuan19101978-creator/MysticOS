@@ -14,26 +14,40 @@
  * - mutation logic
  */
 
-import type { AgentContextContract } from "../AgentContextContract";
+
+import type {
+    AgentContextContract
+} from "../AgentContextContract";
+
+
 
 export interface AgentContextEvidence {
-  /**
-   * Evidence identifier
-   */
-  readonly id: string;
 
-  /**
-   * Referenced context contract
-   */
-  readonly context: AgentContextContract;
 
-  /**
-   * Context observation timestamp
-   */
-  readonly observedAt: string;
+    /**
+     * Evidence identifier
+     */
+    readonly id: string;
 
-  /**
-   * Evidence origin
-   */
-  readonly source: string;
+
+
+    /**
+     * Referenced context contract
+     */
+    readonly context: AgentContextContract;
+
+
+
+    /**
+     * Context observation timestamp
+     */
+    readonly observedAt: string;
+
+
+
+    /**
+     * Evidence origin
+     */
+    readonly source: string;
+
 }

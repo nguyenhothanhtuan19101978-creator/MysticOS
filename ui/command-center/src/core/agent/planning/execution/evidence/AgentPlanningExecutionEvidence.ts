@@ -13,47 +13,58 @@
  * - governance decisions
  */
 
+
 /**
  * Agent Planning Execution Evidence
  */
 export interface AgentPlanningExecutionEvidence {
-  /**
-   * Unique evidence identifier
-   */
-  id: string;
 
-  /**
-   * Related execution identifier
-   */
-  executionId: string;
 
-  /**
-   * Related runtime identifier
-   */
-  runtimeId: string;
+    /**
+     * Unique evidence identifier
+     */
+    id: string;
 
-  /**
-   * Related planning contract identifier
-   */
-  planningContractId: string;
 
-  /**
-   * Execution objective snapshot
-   */
-  objective: string;
+    /**
+     * Related execution identifier
+     */
+    executionId: string;
 
-  /**
-   * Number of execution steps
-   */
-  stepCount: number;
 
-  /**
-   * Confidence snapshot
-   */
-  confidence: number;
+    /**
+     * Related runtime identifier
+     */
+    runtimeId: string;
 
-  /**
-   * Evidence creation timestamp
-   */
-  createdAt: number;
+
+    /**
+     * Related planning contract identifier
+     */
+    planningContractId: string;
+
+
+    /**
+     * Execution objective snapshot
+     */
+    objective: string;
+
+
+    /**
+     * Number of execution steps
+     */
+    stepCount: number;
+
+
+    /**
+     * Confidence snapshot
+     */
+    confidence: number;
+
+
+    /**
+     * Evidence creation timestamp
+     */
+    createdAt: number;
+
 }

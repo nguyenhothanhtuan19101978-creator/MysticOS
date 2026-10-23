@@ -1,65 +1,161 @@
-import type { CouncilBicanhEvidenceFinding } from "../evidence/CouncilBicanhEvidenceFindingContract";
+import type {
+  CouncilBicanhEvidenceFinding,
+} from "../evidence/CouncilBicanhEvidenceFindingContract";
 
-import type { CouncilEvidenceWorkingMemoryEntry } from "./CouncilEvidenceWorkingMemoryContract";
 
-import { CouncilEvidenceWorkingMemoryStore } from "./CouncilEvidenceWorkingMemoryStore";
+import type {
+  CouncilEvidenceWorkingMemoryEntry,
+} from "./CouncilEvidenceWorkingMemoryContract";
+
+
+import {
+  CouncilEvidenceWorkingMemoryStore,
+} from "./CouncilEvidenceWorkingMemoryStore";
+
+
 
 export class CouncilWorkingMemoryRuntime {
-  private readonly store: CouncilEvidenceWorkingMemoryStore;
 
-  constructor(store?: CouncilEvidenceWorkingMemoryStore) {
-    this.store = store ?? new CouncilEvidenceWorkingMemoryStore();
-  }
+
+  private readonly store:
+    CouncilEvidenceWorkingMemoryStore;
+
+
+
+  constructor(
+  store?:
+    CouncilEvidenceWorkingMemoryStore,
+) {
+
+  this.store =
+    store ??
+    new CouncilEvidenceWorkingMemoryStore();
+
+}
+
+
+
 
   /**
    * Expose shared evidence memory store
    * for runtime integrations.
    */
-  getStore(): CouncilEvidenceWorkingMemoryStore {
+  getStore():
+    CouncilEvidenceWorkingMemoryStore {
+
     return this.store;
+
   }
+
+
+
+
 
   recordFinding(
-    finding: CouncilBicanhEvidenceFinding,
-  ): CouncilEvidenceWorkingMemoryEntry {
-    const entry: CouncilEvidenceWorkingMemoryEntry = {
-      kind: "COUNCIL_EVIDENCE_WORKING_MEMORY_ENTRY",
+    finding:
+      CouncilBicanhEvidenceFinding,
+  ):
+    CouncilEvidenceWorkingMemoryEntry {
 
-      id: crypto.randomUUID(),
 
-      checkpoint: finding.checkpoint,
+    const entry:
+      CouncilEvidenceWorkingMemoryEntry = {
 
-      assessment: finding.assessment,
 
-      finding: finding.finding,
+      kind:
+        "COUNCIL_EVIDENCE_WORKING_MEMORY_ENTRY",
 
-      recommendation: finding.recommendation,
+
+
+      id:
+        crypto.randomUUID(),
+
+
+
+      checkpoint:
+        finding.checkpoint,
+
+
+
+      assessment:
+        finding.assessment,
+
+
+
+      finding:
+        finding.finding,
+
+
+
+      recommendation:
+        finding.recommendation,
+
+
 
       references: [
+
         {
-          evidenceId: finding.checkpoint,
 
-          checkpoint: finding.checkpoint,
+          evidenceId:
+            finding.checkpoint,
 
-          source: "BICANH",
 
-          kind: "BUNDLE",
+          checkpoint:
+            finding.checkpoint,
 
-          capturedAt: finding.capturedAt,
+
+          source:
+            "BICANH",
+
+
+          kind:
+            "BUNDLE",
+
+
+          capturedAt:
+            finding.capturedAt,
+
         },
+
       ],
 
-      createdAt: new Date().toISOString(),
+
+
+      createdAt:
+        new Date().toISOString(),
+
     };
 
-    this.store.remember(entry);
+
+
+    this.store.remember(
+      entry,
+    );
+
+
 
     return entry;
+
   }
 
-  recall(checkpoint?: string): readonly CouncilEvidenceWorkingMemoryEntry[] {
+
+
+
+
+  recall(
+    checkpoint?:
+      string,
+  ):
+    readonly CouncilEvidenceWorkingMemoryEntry[] {
+
+
     return this.store.recall({
+
       checkpoint,
+
     });
+
   }
+
+
 }

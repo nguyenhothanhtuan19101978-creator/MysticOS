@@ -1,25 +1,43 @@
 export interface CouncilBicanhEvidenceQueryRequest {
-  readonly requester: string;
 
-  readonly query: string;
+  readonly requester:
+    string;
+
+  readonly query:
+    string;
+
 }
+
 
 export interface CouncilBicanhEvidenceQueryMatch {
-  readonly resource: string;
 
-  readonly relevance: number;
+  readonly resource:
+    string;
+
+  readonly relevance:
+    number;
+
 }
 
+
 export interface CouncilBicanhEvidenceQueryResponse {
-  readonly source: "BICANH";
 
-  readonly capability: "QUERY_FILE_EVIDENCE";
+  readonly source:
+    "BICANH";
 
-  readonly available: boolean;
+  readonly capability:
+    "QUERY_FILE_EVIDENCE";
 
-  readonly query: string;
+  readonly available:
+    boolean;
 
-  readonly matches: readonly CouncilBicanhEvidenceQueryMatch[];
+  readonly query:
+    string;
 
-  readonly retrievedAt: string;
+  readonly matches:
+    readonly CouncilBicanhEvidenceQueryMatch[];
+
+  readonly retrievedAt:
+    string;
+
 }

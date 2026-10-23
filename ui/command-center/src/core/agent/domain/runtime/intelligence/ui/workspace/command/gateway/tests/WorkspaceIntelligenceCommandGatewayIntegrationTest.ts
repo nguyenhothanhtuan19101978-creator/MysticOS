@@ -1,52 +1,123 @@
-﻿import type { WorkspaceCommandContract } from "../../WorkspaceCommandContract";
+﻿import type {
+    WorkspaceCommandContract
+} from "../../WorkspaceCommandContract";
 
-import { WorkspaceIntelligenceCommandGatewayProvider } from "../WorkspaceIntelligenceCommandGatewayProvider";
+
+import {
+    WorkspaceIntelligenceCommandGatewayProvider
+} from "../WorkspaceIntelligenceCommandGatewayProvider";
+
+
 
 const command: WorkspaceCommandContract = {
-  commandId: "workspace-gateway-integration-test",
 
-  commandType: "inspect",
+    commandId:
+        "workspace-gateway-integration-test",
 
-  source: "founder-command-center",
 
-  target: "intelligence-workspace",
+    commandType:
+        "inspect",
 
-  payload: {
-    scope: "workspace",
-  },
 
-  governanceRequired: true,
+    source:
+        "founder-command-center",
 
-  createdAt: new Date().toISOString(),
+
+    target:
+        "intelligence-workspace",
+
+
+    payload:
+    {
+        scope:
+            "workspace"
+    },
+
+
+    governanceRequired:
+        true,
+
+
+    createdAt:
+        new Date().toISOString()
+
 };
 
-const provider = new WorkspaceIntelligenceCommandGatewayProvider();
 
-const gateway = provider.provide(command);
+
+const provider =
+    new WorkspaceIntelligenceCommandGatewayProvider();
+
+
+
+const gateway =
+    provider.provide(command);
+
+
 
 const result = {
-  gatewayId: gateway.gatewayId,
 
-  commandId: gateway.commandId,
+    gatewayId:
+        gateway.gatewayId,
 
-  workspaceId: gateway.workspaceId,
 
-  source: gateway.source,
+    commandId:
+        gateway.commandId,
 
-  state: gateway.state,
 
-  governanceRequired: gateway.governanceRequired,
+    workspaceId:
+        gateway.workspaceId,
 
-  constitutionBoundary: gateway.constitutionBoundary,
+
+    source:
+        gateway.source,
+
+
+    state:
+        gateway.state,
+
+
+    governanceRequired:
+        gateway.governanceRequired,
+
+
+    constitutionBoundary:
+        gateway.constitutionBoundary
+
 };
 
+
+
 if (
-  result.source !== "founder-command-center" ||
-  result.workspaceId !== "intelligence-command-center-workspace" ||
-  result.constitutionBoundary !== "preserved" ||
-  result.governanceRequired !== true
+
+    result.source !==
+        "founder-command-center"
+
+    ||
+
+    result.workspaceId !==
+        "intelligence-command-center-workspace"
+
+    ||
+
+    result.constitutionBoundary !==
+        "preserved"
+
+    ||
+
+    result.governanceRequired !== true
+
 ) {
-  throw new Error("WorkspaceIntelligenceCommandGatewayIntegrationTest FAILED");
+
+    throw new Error(
+        "WorkspaceIntelligenceCommandGatewayIntegrationTest FAILED"
+    );
+
 }
 
-console.log("WorkspaceIntelligenceCommandGatewayIntegrationTest PASS", result);
+
+
+console.log(
+    "WorkspaceIntelligenceCommandGatewayIntegrationTest PASS",
+    result
+);

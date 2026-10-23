@@ -12,47 +12,63 @@
  * - runtime mutation
  */
 
+
 export type SkillGovernanceEvidenceType =
-  "GOVERNANCE_VALIDATED" | "GOVERNANCE_REJECTED";
+    | "GOVERNANCE_VALIDATED"
+    | "GOVERNANCE_REJECTED";
+
 
 export interface SkillGovernanceEvidence {
-  /**
-   * Unique evidence identifier
-   */
-  evidenceId: string;
 
-  /**
-   * Evidence type
-   */
-  type: SkillGovernanceEvidenceType;
 
-  /**
-   * Related skill identifier
-   */
-  skillId: string;
+    /**
+     * Unique evidence identifier
+     */
+    evidenceId: string;
 
-  /**
-   * Validation result
-   */
-  valid: boolean;
 
-  /**
-   * Governance level
-   */
-  governanceLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+    /**
+     * Evidence type
+     */
+    type: SkillGovernanceEvidenceType;
 
-  /**
-   * Validation explanation
-   */
-  reason: string;
 
-  /**
-   * Timestamp
-   */
-  timestamp: number;
+    /**
+     * Related skill identifier
+     */
+    skillId: string;
 
-  /**
-   * Additional metadata
-   */
-  metadata?: Record<string, unknown>;
+
+    /**
+     * Validation result
+     */
+    valid: boolean;
+
+
+    /**
+     * Governance level
+     */
+    governanceLevel:
+        | "LOW"
+        | "MEDIUM"
+        | "HIGH"
+        | "CRITICAL";
+
+
+    /**
+     * Validation explanation
+     */
+    reason: string;
+
+
+    /**
+     * Timestamp
+     */
+    timestamp: number;
+
+
+    /**
+     * Additional metadata
+     */
+    metadata?: Record<string, unknown>;
 }

@@ -12,22 +12,53 @@
  * Panel presents.
  */
 
-export type IntelligencePanelStatus = "active" | "observing" | "degraded";
+
+export type IntelligencePanelStatus =
+    | "active"
+    | "observing"
+    | "degraded";
+
+
 
 export interface UnifiedIntelligencePanelContract {
-  panelId: string;
 
-  title: string;
 
-  status: IntelligencePanelStatus;
+    panelId:
+        string;
 
-  health: string;
 
-  confidenceLabel: string;
+    title:
+        string;
 
-  summary: string;
 
-  observation: string;
+    status:
+        IntelligencePanelStatus;
 
-  evidenceCount: number;
+
+
+    health:
+        string;
+
+
+
+    confidenceLabel:
+        string;
+
+
+
+    summary:
+        string;
+
+
+
+    observation:
+        string;
+
+
+
+    evidenceCount:
+        number;
+
+
+
 }

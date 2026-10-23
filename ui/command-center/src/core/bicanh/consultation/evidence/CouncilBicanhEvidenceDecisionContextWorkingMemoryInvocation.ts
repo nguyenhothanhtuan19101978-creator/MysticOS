@@ -1,185 +1,412 @@
-import { CouncilBicanhEvidenceDecisionContextInvocation } from "./CouncilBicanhEvidenceDecisionContextInvocation";
+import {
+  CouncilBicanhEvidenceDecisionContextInvocation,
+} from "./CouncilBicanhEvidenceDecisionContextInvocation";
 
-import { CouncilDecisionContextWorkingMemoryRuntime } from "../memory/CouncilDecisionContextWorkingMemoryRuntime";
 
-import { CouncilWorkingMemoryRuntime } from "../memory/CouncilWorkingMemoryRuntime";
+import {
+  CouncilDecisionContextWorkingMemoryRuntime,
+} from "../memory/CouncilDecisionContextWorkingMemoryRuntime";
 
-import type { CouncilBicanhEvidenceDecisionContext } from "./CouncilBicanhEvidenceDecisionContextContract";
 
-import type { CouncilDecisionContextWorkingMemoryEntry } from "../memory/CouncilDecisionContextWorkingMemoryContract";
+import {
+  CouncilWorkingMemoryRuntime,
+} from "../memory/CouncilWorkingMemoryRuntime";
 
-import type { CouncilBicanhEvidenceBundle } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
-import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
+import type {
+  CouncilBicanhEvidenceDecisionContext,
+} from "./CouncilBicanhEvidenceDecisionContextContract";
 
-import type { RealityInspectionReport } from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 
-import type { CouncilBicanhRealityProofVerificationProvider } from "../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
+import type {
+  CouncilDecisionContextWorkingMemoryEntry,
+} from "../memory/CouncilDecisionContextWorkingMemoryContract";
+
+
+import type {
+  CouncilBicanhEvidenceBundle,
+} from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
+
+
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
+
+import type {
+  RealityInspectionReport,
+} from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
+
+import type {
+  CouncilBicanhRealityProofVerificationProvider,
+} from "../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
 
 export interface CouncilBicanhEvidenceDecisionContextWorkingMemoryRequest {
-  readonly requester: string;
 
-  readonly workId?: string;
+  readonly requester:
+    string;
 
-  readonly objective?: string;
 
-  readonly checkpoint: string;
+  readonly workId?:
+    string;
 
-  readonly question: string;
 
-  readonly resource?: string;
+  readonly objective?:
+    string;
 
-  readonly realityInspection?: RealityInspectionReport | null;
 
-  readonly evidenceBundle?: CouncilBicanhEvidenceBundle;
+  readonly checkpoint:
+    string;
 
-  readonly securityContext: SecurityContext;
+
+  readonly question:
+    string;
+
+
+  readonly resource?:
+    string;
+
+
+  readonly realityInspection?:
+    RealityInspectionReport | null;
+
+
+  readonly evidenceBundle?:
+    CouncilBicanhEvidenceBundle;
+
+
+  readonly securityContext:
+    SecurityContext;
+
 }
+
+
 
 export interface CouncilBicanhEvidenceDecisionContextWorkingMemoryResponse {
-  readonly kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY";
 
-  readonly checkpoint: string;
+  readonly kind:
+    "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY";
 
-  readonly assessment: CouncilBicanhEvidenceDecisionContext["assessment"];
 
-  readonly severity: CouncilBicanhEvidenceDecisionContext["severity"];
+  readonly checkpoint:
+    string;
 
-  readonly decisionReady: boolean;
 
-  readonly remembered: boolean;
+  readonly assessment:
+    CouncilBicanhEvidenceDecisionContext["assessment"];
 
-  readonly entry: CouncilDecisionContextWorkingMemoryEntry;
 
-  readonly createdAt: string;
+  readonly severity:
+    CouncilBicanhEvidenceDecisionContext["severity"];
+
+
+  readonly decisionReady:
+    boolean;
+
+
+  readonly remembered:
+    boolean;
+
+
+  readonly entry:
+    CouncilDecisionContextWorkingMemoryEntry;
+
+
+  readonly createdAt:
+    string;
+
 }
 
+
+
+
 export class CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation {
-  private readonly contextInvocation: CouncilBicanhEvidenceDecisionContextInvocation;
 
-  private readonly workingMemory: CouncilDecisionContextWorkingMemoryRuntime;
 
-  private readonly evidenceMemory: CouncilWorkingMemoryRuntime;
+  private readonly contextInvocation:
+  CouncilBicanhEvidenceDecisionContextInvocation;
 
-  constructor(
-    workingMemory: CouncilDecisionContextWorkingMemoryRuntime,
-    evidenceMemory: CouncilWorkingMemoryRuntime,
-    realityProofVerificationProvider?: CouncilBicanhRealityProofVerificationProvider,
-  ) {
-    this.workingMemory = workingMemory;
 
-    this.evidenceMemory = evidenceMemory;
+  private readonly workingMemory:
+    CouncilDecisionContextWorkingMemoryRuntime;
 
-    this.contextInvocation = new CouncilBicanhEvidenceDecisionContextInvocation(
-      realityProofVerificationProvider,
-    );
-  }
+
+
+  private readonly evidenceMemory:
+  CouncilWorkingMemoryRuntime;
+
+
+constructor(
+workingMemory: CouncilDecisionContextWorkingMemoryRuntime,
+evidenceMemory: CouncilWorkingMemoryRuntime,
+realityProofVerificationProvider?: CouncilBicanhRealityProofVerificationProvider,
+) {
+this.workingMemory = workingMemory;
+
+this.evidenceMemory = evidenceMemory;
+
+this.contextInvocation =
+new CouncilBicanhEvidenceDecisionContextInvocation(
+realityProofVerificationProvider,
+);
+}
+
 
   async invoke(
-    request: CouncilBicanhEvidenceDecisionContextWorkingMemoryRequest,
-  ): Promise<CouncilBicanhEvidenceDecisionContextWorkingMemoryResponse> {
-    const context = await this.contextInvocation.invoke({
-      requester: request.requester,
 
-      workId: request.workId,
+    request:
+      CouncilBicanhEvidenceDecisionContextWorkingMemoryRequest,
 
-      objective: request.objective,
+  ):
+    Promise<
+      CouncilBicanhEvidenceDecisionContextWorkingMemoryResponse
+    > {
 
-      checkpoint: request.checkpoint,
 
-      question: request.question,
+    const context =
+      await this.contextInvocation.invoke({
 
-      resource: request.resource,
+        requester:
+          request.requester,
 
-      realityInspection: request.realityInspection ?? null,
 
-      evidenceBundle: request.evidenceBundle,
+        workId:
+          request.workId,
 
-      securityContext: request.securityContext,
-    });
 
-    const entry = this.workingMemory.remember(
-      request.requester,
+        objective:
+          request.objective,
 
-      context,
-    );
+
+        checkpoint:
+          request.checkpoint,
+
+
+        question:
+          request.question,
+
+
+        resource:
+          request.resource,
+
+
+        realityInspection:
+          request.realityInspection ?? null,
+
+
+        evidenceBundle:
+          request.evidenceBundle,
+
+
+        securityContext:
+          request.securityContext,
+
+      });
+
+
+
+    const entry =
+      this.workingMemory.remember(
+
+        request.requester,
+
+        context,
+
+      );
+
+
 
     if (request.evidenceBundle) {
-      const bundle = request.evidenceBundle;
+
+      const bundle =
+        request.evidenceBundle;
+
+
 
       this.evidenceMemory.recordFinding({
-        kind: "COUNCIL_BICANH_EVIDENCE_FINDING",
 
-        checkpoint: bundle.checkpoint,
+        kind:
+          "COUNCIL_BICANH_EVIDENCE_FINDING",
 
-        assessment: context.assessment,
 
-        severity: context.severity,
 
-        evidenceAvailable: bundle.available,
+        checkpoint:
+          bundle.checkpoint,
 
-        contentAvailable: Boolean(bundle.content),
 
-        runtimeAvailable: bundle.runtime.available,
 
-        manifestComplete: bundle.manifest.complete,
+        assessment:
+          context.assessment,
 
-        runtimeSource: bundle.runtime.capability,
 
-        runtimeRendering: false,
 
-        runtimeOnline: bundle.runtime.available,
+        severity:
+          context.severity,
 
-        runtimeHealthErrors: [],
 
-        runtimeHealthWarnings: [],
 
-        fileEvidenceContent: null,
+        evidenceAvailable:
+          bundle.available,
 
-        capturedAt: bundle.capturedAt,
 
-        finding: context.decisionReady
-          ? "Evidence decision context ready"
-          : "Evidence decision context requires validation",
 
-        recommendation: context.decisionReady
-          ? "Proceed to decision handoff"
-          : "Collect more evidence",
+        contentAvailable:
+          Boolean(
+            bundle.content,
+          ),
+
+
+
+        runtimeAvailable:
+          bundle.runtime.available,
+
+
+
+        manifestComplete:
+          bundle.manifest.complete,
+
+
+
+        runtimeSource:
+          bundle.runtime.capability,
+
+
+
+        runtimeRendering:
+          false,
+
+
+
+        runtimeOnline:
+          bundle.runtime.available,
+
+
+
+        runtimeHealthErrors:
+          [],
+
+
+
+        runtimeHealthWarnings:
+          [],
+
+
+
+        fileEvidenceContent:
+          null,
+
+
+
+        capturedAt:
+          bundle.capturedAt,
+
+
+
+        finding:
+          context.decisionReady
+            ? "Evidence decision context ready"
+            : "Evidence decision context requires validation",
+
+
+
+        recommendation:
+          context.decisionReady
+            ? "Proceed to decision handoff"
+            : "Collect more evidence",
+
       });
+
     }
 
+
+
     return {
-      kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY",
 
-      checkpoint: context.checkpoint,
+      kind:
+        "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY",
 
-      assessment: context.assessment,
 
-      severity: context.severity,
 
-      decisionReady: context.decisionReady,
+      checkpoint:
+        context.checkpoint,
 
-      remembered: true,
+
+
+      assessment:
+        context.assessment,
+
+
+
+      severity:
+        context.severity,
+
+
+
+      decisionReady:
+        context.decisionReady,
+
+
+
+      remembered:
+        true,
+
+
 
       entry,
 
-      createdAt: new Date().toISOString(),
+
+
+      createdAt:
+        new Date().toISOString(),
+
     };
+
   }
 
-  recall(checkpoint?: string) {
-    return this.workingMemory.recall(checkpoint);
+
+
+
+  recall(
+    checkpoint?:
+      string,
+  ) {
+
+    return this.workingMemory.recall(
+      checkpoint,
+    );
+
   }
 
-  recallEvidence(checkpoint?: string) {
-    return this.evidenceMemory.recall(checkpoint);
+
+
+
+  recallEvidence(
+    checkpoint?:
+      string,
+  ) {
+
+    return this.evidenceMemory.recall(
+      checkpoint,
+    );
+
   }
+
+
+
 
   size(): number {
+
     return this.workingMemory.size();
+
   }
 
+
+
+
   clear(): void {
+
     this.workingMemory.clear();
+
   }
+
 }

@@ -4,14 +4,39 @@
  * Architect Knowledge Query
  */
 
-import type { ArchitectureKnowledgeRelation } from "./ArchitectureKnowledgeGraphContract";
+
+import type {
+
+ ArchitectureKnowledgeRelation,
+
+} from "./ArchitectureKnowledgeGraphContract";
+
+
+
 
 export function findImpactScope(
-  nodeId: string,
 
-  relations: ArchitectureKnowledgeRelation[],
-) {
-  return relations.filter(
-    (relation) => relation.from === nodeId || relation.to === nodeId,
-  );
+ nodeId:
+  string,
+
+
+ relations:
+  ArchitectureKnowledgeRelation[],
+
+){
+
+
+ return relations.filter(
+
+  relation =>
+
+   relation.from === nodeId
+
+   ||
+
+   relation.to === nodeId
+
+ );
+
+
 }

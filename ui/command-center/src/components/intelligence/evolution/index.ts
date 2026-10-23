@@ -1,13 +1,46 @@
 // src/components/intelligence/evolution/index.ts
 
-export { LearningCyclePanel } from "./LearningCyclePanel";
 
-export { CapabilityGrowthCard } from "./CapabilityGrowthCard";
+export {
 
-export type { CapabilityGrowth } from "./CapabilityGrowthCard";
+    LearningCyclePanel
 
-export { CapabilityMapPanel } from "./CapabilityMapPanel";
+} from "./LearningCyclePanel";
 
-export { CapabilityNodeCard } from "./CapabilityNodeCard";
 
-export type { CapabilityNode } from "./CapabilityNodeCard";
+
+export {
+
+    CapabilityGrowthCard
+
+} from "./CapabilityGrowthCard";
+
+
+
+export type {
+
+    CapabilityGrowth
+
+} from "./CapabilityGrowthCard";
+
+export {
+
+    CapabilityMapPanel
+
+} from "./CapabilityMapPanel";
+
+
+
+export {
+
+    CapabilityNodeCard
+
+} from "./CapabilityNodeCard";
+
+
+
+export type {
+
+    CapabilityNode
+
+} from "./CapabilityNodeCard";

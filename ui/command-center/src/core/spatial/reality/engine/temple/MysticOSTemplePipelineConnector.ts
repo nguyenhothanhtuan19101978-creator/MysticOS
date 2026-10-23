@@ -1,10 +1,10 @@
-﻿export class MysticOSTemplePipelineConnector {
+export class MysticOSTemplePipelineConnector {
 
 
 
 connect(
-temple: { templeId: string },
-pipeline: { pipelineId: string }
+temple:any,
+pipeline:any
 ){
 
 return {

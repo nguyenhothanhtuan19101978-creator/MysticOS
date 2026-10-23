@@ -1,18 +1,50 @@
 export type EvolutionProposalStatus =
-  "DRAFT" | "REVIEW" | "APPROVED" | "REJECTED";
+
+    | "DRAFT"
+
+    | "REVIEW"
+
+    | "APPROVED"
+
+    | "REJECTED";
+
+
 
 export interface ConstitutionEvolutionProposal {
-  constitutionId: string;
 
-  proposalId: string;
 
-  sourceLearning: string;
+    constitutionId:
 
-  targetArea: string;
+        string;
 
-  status: EvolutionProposalStatus;
 
-  confidence: number;
+    proposalId:
 
-  createdAt: number;
+        string;
+
+
+    sourceLearning:
+
+        string;
+
+
+    targetArea:
+
+        string;
+
+
+    status:
+
+        EvolutionProposalStatus;
+
+
+    confidence:
+
+        number;
+
+
+    createdAt:
+
+        number;
+
 }

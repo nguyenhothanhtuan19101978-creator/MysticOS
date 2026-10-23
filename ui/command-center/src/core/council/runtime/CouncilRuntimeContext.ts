@@ -1,39 +1,65 @@
 ﻿export interface CouncilRuntimeContextData {
-  runtimeStatus: string;
 
-  architectureHealth: string;
+    runtimeStatus: string;
 
-  lastCheckpoint: string;
+    architectureHealth: string;
 
-  timestamp: number;
+    lastCheckpoint: string;
+
+    timestamp: number;
+
 }
 
+
 export class CouncilRuntimeContext {
-  private context: CouncilRuntimeContextData;
 
-  constructor() {
-    this.context = {
-      runtimeStatus: "INITIALIZING",
 
-      architectureHealth: "UNKNOWN",
+    private context:
+        CouncilRuntimeContextData;
 
-      lastCheckpoint: "NONE",
 
-      timestamp: Date.now(),
-    };
-  }
 
-  update(data: Partial<CouncilRuntimeContextData>) {
-    this.context = {
-      ...this.context,
+    constructor() {
 
-      ...data,
+        this.context = {
 
-      timestamp: Date.now(),
-    };
-  }
+            runtimeStatus: "INITIALIZING",
 
-  get() {
-    return this.context;
-  }
+            architectureHealth: "UNKNOWN",
+
+            lastCheckpoint: "NONE",
+
+            timestamp: Date.now()
+
+        };
+
+    }
+
+
+
+    update(
+        data: Partial<CouncilRuntimeContextData>
+    ) {
+
+        this.context = {
+
+            ...this.context,
+
+            ...data,
+
+            timestamp: Date.now()
+
+        };
+
+    }
+
+
+
+    get() {
+
+        return this.context;
+
+    }
+
+
 }

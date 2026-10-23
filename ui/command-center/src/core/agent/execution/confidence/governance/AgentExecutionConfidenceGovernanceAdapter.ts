@@ -15,29 +15,45 @@
  * - mutation logic
  */
 
-import type { AgentExecutionConfidenceContract } from "../AgentExecutionConfidenceContract";
 
-import type { AgentExecutionConfidenceEvidence } from "../evidence/AgentExecutionConfidenceEvidence";
+import type {
+    AgentExecutionConfidenceContract
+} from "../AgentExecutionConfidenceContract";
+
+import type {
+    AgentExecutionConfidenceEvidence
+} from "../evidence/AgentExecutionConfidenceEvidence";
+
+
 
 export interface AgentExecutionConfidenceGovernanceAdapter {
-  /**
-   * Confidence source provided
-   * to governance layer
-   */
-  readonly confidence: AgentExecutionConfidenceContract;
 
-  /**
-   * Confidence evidence reference
-   */
-  readonly evidence: AgentExecutionConfidenceEvidence;
 
-  /**
-   * Adapter version
-   */
-  readonly version: string;
+    /**
+     * Confidence source provided
+     * to governance layer
+     */
+    readonly confidence: AgentExecutionConfidenceContract;
 
-  /**
-   * Adapter creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * Confidence evidence reference
+     */
+    readonly evidence: AgentExecutionConfidenceEvidence;
+
+
+
+    /**
+     * Adapter version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Adapter creation timestamp
+     */
+    readonly createdAt: string;
+
 }

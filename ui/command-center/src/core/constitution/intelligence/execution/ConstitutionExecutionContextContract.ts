@@ -1,13 +1,33 @@
 export interface ConstitutionExecutionContext {
-  entityId: string;
 
-  planId: string;
 
-  objective: string;
+    entityId:
 
-  requirements: string[];
+        string;
 
-  confidence: number;
 
-  createdAt: number;
+    planId:
+
+        string;
+
+
+    objective:
+
+        string;
+
+
+    requirements:
+
+        string[];
+
+
+    confidence:
+
+        number;
+
+
+    createdAt:
+
+        number;
+
 }

@@ -15,36 +15,56 @@
  * - mutation logic
  */
 
-export type AgentAwarenessState = "AWARE" | "PARTIAL" | "LIMITED" | "UNKNOWN";
+
+export type AgentAwarenessState =
+    | "AWARE"
+    | "PARTIAL"
+    | "LIMITED"
+    | "UNKNOWN";
+
+
 
 export interface AgentAwarenessContract {
-  /**
-   * Awareness identifier
-   */
-  readonly id: string;
 
-  /**
-   * Awareness state
-   */
-  readonly state: AgentAwarenessState;
 
-  /**
-   * Related perception reference
-   */
-  readonly perceptionReference: string;
+    /**
+     * Awareness identifier
+     */
+    readonly id: string;
 
-  /**
-   * Related context reference
-   */
-  readonly contextReference: string;
 
-  /**
-   * Awareness observation timestamp
-   */
-  readonly observedAt: string;
 
-  /**
-   * Contract version
-   */
-  readonly version: string;
+    /**
+     * Awareness state
+     */
+    readonly state: AgentAwarenessState;
+
+
+
+    /**
+     * Related perception reference
+     */
+    readonly perceptionReference: string;
+
+
+
+    /**
+     * Related context reference
+     */
+    readonly contextReference: string;
+
+
+
+    /**
+     * Awareness observation timestamp
+     */
+    readonly observedAt: string;
+
+
+
+    /**
+     * Contract version
+     */
+    readonly version: string;
+
 }

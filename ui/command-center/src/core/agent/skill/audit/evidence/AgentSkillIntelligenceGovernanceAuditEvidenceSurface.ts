@@ -12,43 +12,56 @@
  * - policy mutation
  */
 
+
 export interface AgentSkillIntelligenceGovernanceAuditEvidenceSurface {
-  /**
-   * Skill identifier
-   */
-  skillId: string;
 
-  /**
-   * Audit status evidence
-   */
-  status: "PASSED" | "WARNING" | "FAILED";
 
-  /**
-   * Governance completeness evidence
-   */
-  governanceCompleteness: number;
+    /**
+     * Skill identifier
+     */
+    skillId: string;
 
-  /**
-   * Constitutional compliance evidence
-   */
-  constitutionalReference: string;
 
-  /**
-   * Evidence coverage
-   */
-  evidenceCoverage: {
-    total: number;
+    /**
+     * Audit status evidence
+     */
+    status:
+        | "PASSED"
+        | "WARNING"
+        | "FAILED";
 
-    covered: number;
-  };
 
-  /**
-   * Audit observation
-   */
-  observation: string;
+    /**
+     * Governance completeness evidence
+     */
+    governanceCompleteness: number;
 
-  /**
-   * Timestamp
-   */
-  timestamp: number;
+
+    /**
+     * Constitutional compliance evidence
+     */
+    constitutionalReference: string;
+
+
+    /**
+     * Evidence coverage
+     */
+    evidenceCoverage: {
+
+        total: number;
+
+        covered: number;
+    };
+
+
+    /**
+     * Audit observation
+     */
+    observation: string;
+
+
+    /**
+     * Timestamp
+     */
+    timestamp: number;
 }

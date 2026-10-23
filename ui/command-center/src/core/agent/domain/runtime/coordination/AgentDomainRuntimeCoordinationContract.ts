@@ -1,9 +1,13 @@
-import type { AgentDomainRuntimeCoordinationRequest } from "./AgentDomainRuntimeCoordinationRequest";
+import type { AgentDomainRuntimeCoordinationRequest }
+    from "./AgentDomainRuntimeCoordinationRequest";
 
-import type { AgentDomainRuntimeCoordinationResult } from "./AgentDomainRuntimeCoordinationResult";
+import type { AgentDomainRuntimeCoordinationResult }
+    from "./AgentDomainRuntimeCoordinationResult";
 
 export interface AgentDomainRuntimeCoordinationContract {
-  coordinate(
-    request: AgentDomainRuntimeCoordinationRequest,
-  ): AgentDomainRuntimeCoordinationResult;
+
+    coordinate(
+        request: AgentDomainRuntimeCoordinationRequest,
+    ): AgentDomainRuntimeCoordinationResult;
+
 }

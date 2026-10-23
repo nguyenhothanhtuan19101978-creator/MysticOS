@@ -1,44 +1,119 @@
 import type {
-  ConstitutionDecision,
-  ConstitutionKernelContract,
-} from "./ConstitutionKernelContract";
+    ConstitutionDecision,
+    ConstitutionKernelContract
+}
+from "./ConstitutionKernelContract";
 
-export class ConstitutionKernel implements ConstitutionKernelContract {
-  public readonly id: string;
 
-  public readonly version: string;
 
-  public readonly authoritySource = "FOUNDER" as const;
+export class ConstitutionKernel
 
-  private readonly active: boolean = true;
+    implements ConstitutionKernelContract {
 
-  private readonly deniedActions: Set<string> = new Set([
-    "MODIFY_FOUNDER_INTENT",
 
-    "OVERRIDE_CONSTITUTION",
 
-    "CREATE_UNAUTHORIZED_ENTITY",
-  ]);
+    public readonly id:
 
-  constructor(
-    id: string,
+        string;
 
-    version: string,
-  ) {
-    this.id = id;
 
-    this.version = version;
-  }
 
-  evaluate(action: string): ConstitutionDecision {
-    if (this.deniedActions.has(action)) {
-      return "DENY";
+    public readonly version:
+
+        string;
+
+
+
+    public readonly authoritySource =
+
+        "FOUNDER" as const;
+
+
+
+    private readonly active:
+
+        boolean = true;
+
+
+
+    private readonly deniedActions:
+
+        Set<string> = new Set([
+
+            "MODIFY_FOUNDER_INTENT",
+
+            "OVERRIDE_CONSTITUTION",
+
+            "CREATE_UNAUTHORIZED_ENTITY"
+
+        ]);
+
+
+
+    constructor(
+
+        id:
+
+            string,
+
+        version:
+
+            string
+
+    ) {
+
+
+        this.id = id;
+
+
+        this.version = version;
+
     }
 
-    return "ALLOW";
-  }
 
-  isActive(): boolean {
-    return this.active;
-  }
+
+    evaluate(
+
+        action:
+
+            string
+
+    ):
+
+        ConstitutionDecision {
+
+
+
+        if (
+
+            this.deniedActions.has(
+
+                action
+
+            )
+
+        ) {
+
+
+            return "DENY";
+
+        }
+
+
+
+        return "ALLOW";
+
+    }
+
+
+
+    isActive():
+
+        boolean {
+
+
+        return this.active;
+
+    }
+
 }

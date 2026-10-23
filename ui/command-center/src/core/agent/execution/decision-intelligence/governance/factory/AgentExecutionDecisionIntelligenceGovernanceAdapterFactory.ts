@@ -13,25 +13,42 @@
  * - mutation logic
  */
 
-import type { AgentExecutionDecisionIntelligenceContract } from "../../AgentExecutionDecisionIntelligenceContract";
 
-import type { AgentExecutionDecisionIntelligenceEvidence } from "../../evidence/AgentExecutionDecisionIntelligenceEvidence";
+import type {
+    AgentExecutionDecisionIntelligenceContract
+} from "../../AgentExecutionDecisionIntelligenceContract";
 
-import type { AgentExecutionDecisionIntelligenceGovernanceAdapter } from "../AgentExecutionDecisionIntelligenceGovernanceAdapter";
+
+import type {
+    AgentExecutionDecisionIntelligenceEvidence
+} from "../../evidence/AgentExecutionDecisionIntelligenceEvidence";
+
+
+import type {
+    AgentExecutionDecisionIntelligenceGovernanceAdapter
+} from "../AgentExecutionDecisionIntelligenceGovernanceAdapter";
+
+
 
 export class AgentExecutionDecisionIntelligenceGovernanceAdapterFactory {
-  static create(
-    intelligence: AgentExecutionDecisionIntelligenceContract,
-    evidence: AgentExecutionDecisionIntelligenceEvidence,
-  ): AgentExecutionDecisionIntelligenceGovernanceAdapter {
-    return {
-      intelligence,
 
-      evidence,
 
-      version: "1.0",
+    static create(
+        intelligence: AgentExecutionDecisionIntelligenceContract,
+        evidence: AgentExecutionDecisionIntelligenceEvidence
+    ): AgentExecutionDecisionIntelligenceGovernanceAdapter {
 
-      createdAt: new Date().toISOString(),
-    };
-  }
+
+        return {
+
+            intelligence,
+
+            evidence,
+
+            version: "1.0",
+
+            createdAt: new Date().toISOString()
+
+        };
+    }
 }

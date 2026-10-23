@@ -14,26 +14,40 @@
  * - mutation logic
  */
 
-import type { AgentPerceptionContract } from "../AgentPerceptionContract";
+
+import type {
+    AgentPerceptionContract
+} from "../AgentPerceptionContract";
+
+
 
 export interface AgentPerceptionEvidence {
-  /**
-   * Evidence identifier
-   */
-  readonly id: string;
 
-  /**
-   * Source perception reference
-   */
-  readonly perception: AgentPerceptionContract;
 
-  /**
-   * Evidence observation timestamp
-   */
-  readonly observedAt: string;
+    /**
+     * Evidence identifier
+     */
+    readonly id: string;
 
-  /**
-   * Evidence origin source
-   */
-  readonly source: string;
+
+
+    /**
+     * Source perception reference
+     */
+    readonly perception: AgentPerceptionContract;
+
+
+
+    /**
+     * Evidence observation timestamp
+     */
+    readonly observedAt: string;
+
+
+
+    /**
+     * Evidence origin source
+     */
+    readonly source: string;
+
 }

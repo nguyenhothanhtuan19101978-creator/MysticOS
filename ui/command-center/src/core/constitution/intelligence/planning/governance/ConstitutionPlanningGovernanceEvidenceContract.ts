@@ -1,18 +1,48 @@
 export type PlanningGovernanceEvidenceLevel =
-  "INFORMATIONAL" | "REVIEW" | "IMPORTANT";
+
+    | "INFORMATIONAL"
+
+    | "REVIEW"
+
+    | "IMPORTANT";
+
+
 
 export interface ConstitutionPlanningGovernanceEvidence {
-  evidenceId: string;
 
-  planId: string;
 
-  level: PlanningGovernanceEvidenceLevel;
+    evidenceId:
 
-  validationStatus: string;
+        string;
 
-  confidence: number;
 
-  summary: string;
+    planId:
 
-  createdAt: number;
+        string;
+
+
+    level:
+
+        PlanningGovernanceEvidenceLevel;
+
+
+    validationStatus:
+
+        string;
+
+
+    confidence:
+
+        number;
+
+
+    summary:
+
+        string;
+
+
+    createdAt:
+
+        number;
+
 }

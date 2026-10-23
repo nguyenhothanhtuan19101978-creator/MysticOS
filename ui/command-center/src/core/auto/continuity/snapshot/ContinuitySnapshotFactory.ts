@@ -1,9 +1,19 @@
-import { ContinuitySnapshotEngine } from "./ContinuitySnapshotEngine";
+import {
+    ContinuitySnapshotEngine
+}
+from "./ContinuitySnapshotEngine";
 
-import type { ProjectContinuityContract } from "../contract/ProjectContinuityContract";
+import type {
+    ProjectContinuityContract
+}
+from "../contract/ProjectContinuityContract";
+
 
 export function createContinuitySnapshotEngine(
-  contract: ProjectContinuityContract,
+    contract: ProjectContinuityContract
 ): ContinuitySnapshotEngine {
-  return new ContinuitySnapshotEngine(contract);
+
+    return new ContinuitySnapshotEngine(
+        contract
+    );
 }

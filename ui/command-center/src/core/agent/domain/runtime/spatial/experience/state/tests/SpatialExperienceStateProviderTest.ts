@@ -4,26 +4,72 @@
  * Spatial Experience State Provider Test
  */
 
-import { SpatialExperienceStateProvider } from "../SpatialExperienceStateProvider";
 
-const provider = new SpatialExperienceStateProvider({
-  entityId: "constitution-core-node",
+import {
+SpatialExperienceStateProvider
+}
+from "../SpatialExperienceStateProvider";
 
-  focused: true,
+
+
+const provider =
+new SpatialExperienceStateProvider({
+
+    entityId:
+        "constitution-core-node",
+
+
+    focused:
+        true
+
 });
 
-const state = provider.provide();
 
-if (state.activeEntityId !== "constitution-core-node") {
-  throw new Error("Active entity synchronization failed");
+
+const state =
+provider.provide();
+
+
+
+if(
+state.activeEntityId !==
+"constitution-core-node"
+){
+
+throw new Error(
+"Active entity synchronization failed"
+);
+
 }
 
-if (state.status !== "focused") {
-  throw new Error("Experience focus state failed");
+
+
+if(
+state.status !==
+"focused"
+){
+
+throw new Error(
+"Experience focus state failed"
+);
+
 }
 
-if (state.synchronized !== true) {
-  throw new Error("Experience state sync failed");
+
+
+if(
+state.synchronized !== true
+){
+
+throw new Error(
+"Experience state sync failed"
+);
+
 }
 
-console.log("SpatialExperienceStateProviderTest PASS", state);
+
+
+console.log(
+"SpatialExperienceStateProviderTest PASS",
+state
+);

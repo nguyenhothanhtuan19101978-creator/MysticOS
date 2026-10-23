@@ -1,9 +1,9 @@
 export interface DecisionContext {
-  contextId: string;
+    contextId: string;
 
-  facts: Record<string, unknown>;
+    facts: Record<string, unknown>;
 
-  constraints: string[];
+    constraints: string[];
 
-  availableEvidence: string[];
+    availableEvidence: string[];
 }

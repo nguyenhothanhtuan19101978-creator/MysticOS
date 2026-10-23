@@ -19,23 +19,57 @@
  * No runtime mutation.
  */
 
+
 export type WorkspaceCommandGatewayState =
-  "received" | "validated" | "observing";
+
+    | "received"
+    | "validated"
+    | "observing";
+
+
+
 
 export interface WorkspaceIntelligenceCommandGatewayContract {
-  gatewayId: string;
 
-  commandId: string;
 
-  workspaceId: string;
 
-  source: "founder-command-center";
+    gatewayId:
+        string;
 
-  state: WorkspaceCommandGatewayState;
 
-  governanceRequired: boolean;
 
-  constitutionBoundary: "preserved" | "violated";
+    commandId:
+        string;
 
-  receivedAt: string;
+
+
+    workspaceId:
+        string;
+
+
+
+    source:
+        "founder-command-center";
+
+
+
+    state:
+        WorkspaceCommandGatewayState;
+
+
+
+    governanceRequired:
+        boolean;
+
+
+
+    constitutionBoundary:
+        "preserved"
+        | "violated";
+
+
+
+    receivedAt:
+        string;
+
 }

@@ -1,9 +1,3 @@
-﻿export interface MysticRuntimeSurfaceInput {
-    status?: string;
-    health?: string;
-    lifecycle?: string;
-    services?: number;
-}
 export interface MysticRuntimeSurface {
 
 
@@ -35,7 +29,7 @@ export interface MysticRuntimeSurface {
 
 export function adaptRuntimeSurface(
 
-    runtime: MysticRuntimeSurfaceInput
+    runtime:any
 
 ): MysticRuntimeSurface {
 
@@ -61,7 +55,9 @@ export function adaptRuntimeSurface(
 
 
 
-        services: runtime.services === undefined ? [] : Array.from({ length: Math.max(0, runtime.services) }, (_, index) => "Service " + (index + 1))
+        services:
+
+            runtime.services ?? []
 
     };
 

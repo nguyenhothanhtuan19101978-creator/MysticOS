@@ -1,63 +1,105 @@
 import type {
-  SecurityResponseExecutionRequest,
-  SecurityResponseExecutionResult,
+    SecurityResponseExecutionRequest,
+    SecurityResponseExecutionResult,
 } from "./SecurityResponseExecutionContract";
 
 export interface SecurityResponseExecutionBoundaryContract {
-  execute(
-    request: SecurityResponseExecutionRequest,
-  ): Promise<SecurityResponseExecutionResult>;
+
+    execute(
+        request:
+            SecurityResponseExecutionRequest,
+    ):
+        Promise<SecurityResponseExecutionResult>;
+
 }
 
-export class SecurityResponseExecutionBoundary implements SecurityResponseExecutionBoundaryContract {
-  async execute(
-    request: SecurityResponseExecutionRequest,
-  ): Promise<SecurityResponseExecutionResult> {
-    switch (request.action) {
-      case "LOG_ONLY":
-        return {
-          enforcementRequestId: request.enforcementRequest.id,
+export class SecurityResponseExecutionBoundary
+    implements SecurityResponseExecutionBoundaryContract
+{
 
-          action: request.action,
+    async execute(
+        request:
+            SecurityResponseExecutionRequest,
+    ):
+        Promise<SecurityResponseExecutionResult>
+    {
 
-          accepted: true,
+        switch (
+            request.action
+        ) {
 
-          status: "EXECUTED",
+            case "LOG_ONLY":
 
-          message: "Security response recorded as log-only action.",
-        };
+                return {
 
-      case "REQUEST_REVIEW":
-        return {
-          enforcementRequestId: request.enforcementRequest.id,
+                    enforcementRequestId:
+                        request.enforcementRequest.id,
 
-          action: request.action,
+                    action:
+                        request.action,
 
-          accepted: true,
+                    accepted:
+                        true,
 
-          status: "EXECUTED",
+                    status:
+                        "EXECUTED",
 
-          message: "Security response review request accepted.",
-        };
+                    message:
+                        "Security response recorded as log-only action.",
 
-      case "LIMIT_ACCESS":
-      // falls through
-      case "FREEZE_RESOURCE":
-        return {
-          enforcementRequestId: request.enforcementRequest.id,
+                };
 
-          action: request.action,
 
-          accepted: false,
+            case "REQUEST_REVIEW":
 
-          status: "BLOCKED",
+                return {
 
-          message:
-            "Security response requires an explicit protected runtime capability boundary.",
-        };
+                    enforcementRequestId:
+                        request.enforcementRequest.id,
+
+                    action:
+                        request.action,
+
+                    accepted:
+                        true,
+
+                    status:
+                        "EXECUTED",
+
+                    message:
+                        "Security response review request accepted.",
+
+                };
+
+
+            case "LIMIT_ACCESS":
+
+            case "FREEZE_RESOURCE":
+
+                return {
+
+                    enforcementRequestId:
+                        request.enforcementRequest.id,
+
+                    action:
+                        request.action,
+
+                    accepted:
+                        false,
+
+                    status:
+                        "BLOCKED",
+
+                    message:
+                        "Security response requires an explicit protected runtime capability boundary.",
+
+                };
+
+        }
+
     }
-  }
+
 }
 
 export const securityResponseExecutionBoundary =
-  new SecurityResponseExecutionBoundary();
+    new SecurityResponseExecutionBoundary();

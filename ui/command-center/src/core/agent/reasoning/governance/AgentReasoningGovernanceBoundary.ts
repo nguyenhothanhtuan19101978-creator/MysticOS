@@ -15,22 +15,34 @@
  * - mutation logic
  */
 
-import type { AgentReasoningContract } from "../AgentReasoningContract";
+
+import type {
+    AgentReasoningContract
+} from "../AgentReasoningContract";
+
+
 
 export interface AgentReasoningGovernanceBoundary {
-  /**
-   * Reasoning source observed
-   * by governance layer
-   */
-  readonly reasoning: AgentReasoningContract;
 
-  /**
-   * Governance boundary version
-   */
-  readonly version: string;
 
-  /**
-   * Boundary creation timestamp
-   */
-  readonly createdAt: string;
+    /**
+     * Reasoning source observed
+     * by governance layer
+     */
+    readonly reasoning: AgentReasoningContract;
+
+
+
+    /**
+     * Governance boundary version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Boundary creation timestamp
+     */
+    readonly createdAt: string;
+
 }

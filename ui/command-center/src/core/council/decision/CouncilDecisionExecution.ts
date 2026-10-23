@@ -1,21 +1,40 @@
-import type { CouncilAuthorizedDecisionHandoff } from "../work/CouncilAuthorizedDecisionHandoffContract";
+import type {
+  CouncilAuthorizedDecisionHandoff,
+} from "../work/CouncilAuthorizedDecisionHandoffContract";
 
-import { CouncilDecisionHandoffConsumer } from "../work/CouncilDecisionHandoffConsumer";
+import {
+  CouncilDecisionHandoffConsumer,
+} from "../work/CouncilDecisionHandoffConsumer";
 
-import { CouncilDecisionProducer } from "./CouncilDecisionProducer";
+import {
+  CouncilDecisionProducer,
+} from "./CouncilDecisionProducer";
 
-import { CouncilDecisionMemoryIntegration } from "./CouncilDecisionMemoryIntegration";
+import {
+  CouncilDecisionMemoryIntegration,
+} from "./CouncilDecisionMemoryIntegration";
 
-import { CouncilDecisionOutcomeMemoryAdapter } from "./CouncilDecisionOutcomeMemoryAdapter";
+import {
+  CouncilDecisionOutcomeMemoryAdapter,
+} from "./CouncilDecisionOutcomeMemoryAdapter";
 
-import type { CouncilDecisionOutcome } from "./CouncilDecisionOutcomeContract";
+import type {
+  CouncilDecisionOutcome,
+} from "./CouncilDecisionOutcomeContract";
 
-import { CouncilDecisionMemoryStore } from "../../bicanh/consultation/memory/CouncilDecisionMemoryStore";
+import {
+  CouncilDecisionMemoryStore,
+} from "../../bicanh/consultation/memory/CouncilDecisionMemoryStore";
 
-import { CouncilKnowledgeGraphRuntime } from "../../bicanh/consultation/runtime/CouncilKnowledgeGraphRuntime";
+import {
+  CouncilKnowledgeGraphRuntime,
+} from "../../bicanh/consultation/runtime/CouncilKnowledgeGraphRuntime";
+
 
 export interface CouncilDecisionExecutionRequest {
-  readonly handoff: CouncilAuthorizedDecisionHandoff;
+
+  readonly handoff:
+    CouncilAuthorizedDecisionHandoff;
 
   /**
    * Explicit answer produced by the Council.
@@ -24,56 +43,93 @@ export interface CouncilDecisionExecutionRequest {
    * decision boundary. It must not be inferred from
    * evidence, decisionReady, authorization, or reason.
    */
-  readonly answer: string;
+  readonly answer:
+    string;
 }
+
 
 export interface CouncilDecisionExecutionResult {
-  readonly outcome: CouncilDecisionOutcome;
 
-  readonly memoryRecord: ReturnType<CouncilDecisionMemoryIntegration["record"]>;
+  readonly outcome:
+    CouncilDecisionOutcome;
+
+  readonly memoryRecord:
+    ReturnType<
+      CouncilDecisionMemoryIntegration["record"]
+    >;
+
 }
 
+
 export class CouncilDecisionExecution {
-  private readonly consumer: CouncilDecisionHandoffConsumer;
 
-  private readonly producer: CouncilDecisionProducer;
+  private readonly consumer:
+    CouncilDecisionHandoffConsumer;
 
-  private readonly memory: CouncilDecisionMemoryIntegration;
+  private readonly producer:
+    CouncilDecisionProducer;
 
-  private readonly graph: CouncilKnowledgeGraphRuntime;
+  private readonly memory:
+    CouncilDecisionMemoryIntegration;
+
+  private readonly graph:
+    CouncilKnowledgeGraphRuntime;
+
 
   constructor(
-    memoryStore: CouncilDecisionMemoryStore,
+    memoryStore:
+      CouncilDecisionMemoryStore,
 
-    graphRuntime: CouncilKnowledgeGraphRuntime,
+    graphRuntime:
+      CouncilKnowledgeGraphRuntime,
 
-    consumer: CouncilDecisionHandoffConsumer = new CouncilDecisionHandoffConsumer(),
+    consumer:
+      CouncilDecisionHandoffConsumer =
+        new CouncilDecisionHandoffConsumer(),
 
-    producer: CouncilDecisionProducer = new CouncilDecisionProducer(),
+    producer:
+      CouncilDecisionProducer =
+        new CouncilDecisionProducer(),
 
-    memoryIntegration: CouncilDecisionMemoryIntegration = new CouncilDecisionMemoryIntegration(
-      memoryStore,
-      new CouncilDecisionOutcomeMemoryAdapter(),
-    ),
+    memoryIntegration:
+      CouncilDecisionMemoryIntegration =
+        new CouncilDecisionMemoryIntegration(
+          memoryStore,
+          new CouncilDecisionOutcomeMemoryAdapter(),
+        ),
   ) {
-    this.consumer = consumer;
 
-    this.producer = producer;
+    this.consumer =
+      consumer;
 
-    this.memory = memoryIntegration;
+    this.producer =
+      producer;
 
-    this.graph = graphRuntime;
+    this.memory =
+      memoryIntegration;
+
+    this.graph =
+      graphRuntime;
+
   }
 
+
   execute(
-    request: CouncilDecisionExecutionRequest,
-  ): CouncilDecisionExecutionResult {
+    request:
+      CouncilDecisionExecutionRequest,
+  ):
+    CouncilDecisionExecutionResult {
+
     if (!request) {
-      throw new Error("CouncilDecisionExecution requires request");
+      throw new Error(
+        "CouncilDecisionExecution requires request",
+      );
     }
 
     if (!request.handoff) {
-      throw new Error("CouncilDecisionExecution requires handoff");
+      throw new Error(
+        "CouncilDecisionExecution requires handoff",
+      );
     }
 
     /*
@@ -90,7 +146,10 @@ export class CouncilDecisionExecution {
      *   ↓
      * DECISION OUTCOME
      */
-    const consumption = this.consumer.consume(request.handoff);
+    const consumption =
+      this.consumer.consume(
+        request.handoff,
+      );
 
     if (!request.answer?.trim()) {
       throw new Error(
@@ -98,15 +157,21 @@ export class CouncilDecisionExecution {
       );
     }
 
-    const answer = request.answer.trim();
+    const answer =
+      request.answer.trim();
 
-    const outcome = this.producer.produce({
-      handoff: consumption.handoff,
+    const outcome =
+      this.producer.produce({
+        handoff:
+          consumption.handoff,
 
-      answer,
-    });
+        answer,
+      });
 
-    const memoryRecord = this.memory.record(outcome);
+    const memoryRecord =
+      this.memory.record(
+        outcome,
+      );
 
     /*
      * Memory and Knowledge Graph use the same
@@ -120,5 +185,7 @@ export class CouncilDecisionExecution {
 
       memoryRecord,
     };
+
   }
+
 }

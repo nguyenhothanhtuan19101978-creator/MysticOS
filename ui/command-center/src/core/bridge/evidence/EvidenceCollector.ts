@@ -1,19 +1,47 @@
-﻿import type { RuntimeResultContract } from "../contracts/RuntimeResultContract";
+﻿import type {
+    RuntimeResultContract
+}
+from "../contracts/RuntimeResultContract";
 
-import type { EvidenceFeedbackContract } from "../contracts/EvidenceFeedbackContract";
+
+import type {
+    EvidenceFeedbackContract
+}
+from "../contracts/EvidenceFeedbackContract";
+
 
 export class EvidenceCollector {
-  collect(result: RuntimeResultContract): EvidenceFeedbackContract {
-    return {
-      evidenceId: `EVD-${Date.now()}`,
 
-      executionId: result.executionId,
 
-      status: result.success ? "SUCCESS" : "FAILED",
+    collect(
+        result:RuntimeResultContract
+    )
+    :
+    EvidenceFeedbackContract
+    {
 
-      summary: result.summary,
+        return {
 
-      timestamp: Date.now(),
-    };
-  }
+            evidenceId:
+            `EVD-${Date.now()}`,
+
+            executionId:
+            result.executionId,
+
+            status:
+            result.success
+            ? "SUCCESS"
+            : "FAILED",
+
+            summary:
+            result.summary,
+
+            timestamp:
+            Date.now()
+
+        };
+
+    }
+
+
 }

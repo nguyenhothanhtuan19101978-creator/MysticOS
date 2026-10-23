@@ -1,29 +1,81 @@
-export type ConstitutionEvidenceType = "STATUS" | "RULE" | "AUDIT" | "RISK";
+export type ConstitutionEvidenceType =
+
+    | "STATUS"
+
+    | "RULE"
+
+    | "AUDIT"
+
+    | "RISK";
+
+
 
 export interface ConstitutionEvidenceRecord {
-  evidenceId: string;
 
-  type: ConstitutionEvidenceType;
 
-  source: string;
+    evidenceId:
 
-  summary: string;
+        string;
 
-  confidence: number;
 
-  timestamp: number;
+    type:
+
+        ConstitutionEvidenceType;
+
+
+    source:
+
+        string;
+
+
+    summary:
+
+        string;
+
+
+    confidence:
+
+        number;
+
+
+    timestamp:
+
+        number;
+
 }
 
+
+
 export interface ConstitutionIntelligenceReport {
-  constitutionId: string;
 
-  totalEvidence: number;
 
-  averageConfidence: number;
+    constitutionId:
 
-  health: string;
+        string;
 
-  evidence: ConstitutionEvidenceRecord[];
 
-  generatedAt: number;
+    totalEvidence:
+
+        number;
+
+
+    averageConfidence:
+
+        number;
+
+
+    health:
+
+        string;
+
+
+    evidence:
+
+        ConstitutionEvidenceRecord[];
+
+
+    generatedAt:
+
+        number;
+
 }

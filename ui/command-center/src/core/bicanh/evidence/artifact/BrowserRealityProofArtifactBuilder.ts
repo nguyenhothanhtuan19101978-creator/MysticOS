@@ -2,7 +2,9 @@ import type {
   BrowserRealityProofArtifact,
   BrowserRealityProofArtifactBuilder,
 } from "./BrowserRealityProofArtifactContract.js";
-export class DefaultBrowserRealityProofArtifactBuilder implements BrowserRealityProofArtifactBuilder {
+export class DefaultBrowserRealityProofArtifactBuilder
+  implements BrowserRealityProofArtifactBuilder
+{
   build(
     input: Parameters<BrowserRealityProofArtifactBuilder["build"]>[0],
   ): BrowserRealityProofArtifact {
@@ -36,7 +38,8 @@ export class DefaultBrowserRealityProofArtifactBuilder implements BrowserReality
         screenshotPresent: input.screenshotPresent,
         pngSignatureValid: input.pngSignatureValid,
         viewportValid: input.viewportValid,
-        browserRealityReachable: input.browserRealityReachable,
+        browserRealityReachable:
+          input.browserRealityReachable,
         evidenceAccepted: input.evidenceAccepted,
       },
     };

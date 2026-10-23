@@ -1,13 +1,22 @@
 // src/core/agent-intelligence/AgentMetric.ts
 
+
 export interface AgentMetric {
-  agentId: string;
 
-  intelligence: number;
 
-  efficiency: number;
+    agentId:string;
 
-  workload: number;
 
-  timestamp: number;
+    intelligence:number;
+
+
+    efficiency:number;
+
+
+    workload:number;
+
+
+    timestamp:number;
+
+
 }

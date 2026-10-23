@@ -13,39 +13,49 @@
  * - side effects
  */
 
+
 export interface AgentPlanningExecutionIntent {
-  /**
-   * Unique intent identifier
-   */
-  intentId: string;
 
-  /**
-   * Related execution identifier
-   */
-  executionId: string;
 
-  /**
-   * Related runtime identifier
-   */
-  runtimeId: string;
+    /**
+     * Unique intent identifier
+     */
+    intentId: string;
 
-  /**
-   * Requested objective
-   */
-  objective: string;
 
-  /**
-   * Requested execution step count
-   */
-  stepCount: number;
+    /**
+     * Related execution identifier
+     */
+    executionId: string;
 
-  /**
-   * Confidence snapshot
-   */
-  confidence: number;
 
-  /**
-   * Intent creation timestamp
-   */
-  createdAt: number;
+    /**
+     * Related runtime identifier
+     */
+    runtimeId: string;
+
+
+    /**
+     * Requested objective
+     */
+    objective: string;
+
+
+    /**
+     * Requested execution step count
+     */
+    stepCount: number;
+
+
+    /**
+     * Confidence snapshot
+     */
+    confidence: number;
+
+
+    /**
+     * Intent creation timestamp
+     */
+    createdAt: number;
+
 }

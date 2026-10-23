@@ -1,15 +1,28 @@
-﻿export interface RealityEvolutionProposal {
-  [key: string]: unknown;
+export class MysticOSRealityEvolutionRuntime {
+
+
+
+private proposals:any[] = [];
+
+
+
+submit(
+proposal:any
+){
+
+this.proposals.push(
+proposal
+);
+
 }
 
-export class MysticOSRealityEvolutionRuntime {
-  private proposals: RealityEvolutionProposal[] = [];
 
-  submit(proposal: RealityEvolutionProposal) {
-    this.proposals.push(proposal);
-  }
 
-  all(): RealityEvolutionProposal[] {
-    return this.proposals;
-  }
+all(){
+
+return this.proposals;
+
+}
+
+
 }

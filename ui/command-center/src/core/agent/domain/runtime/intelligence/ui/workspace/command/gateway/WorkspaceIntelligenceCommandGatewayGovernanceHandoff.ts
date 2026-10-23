@@ -19,33 +19,58 @@
  * No runtime mutation.
  */
 
-import type { WorkspaceCommandContract } from "../WorkspaceCommandContract";
+import type {
+    WorkspaceCommandContract
+} from "../WorkspaceCommandContract";
 
-import type { WorkspaceIntelligenceCommandGatewayContract } from "./WorkspaceIntelligenceCommandGatewayContract";
+import type {
+    WorkspaceIntelligenceCommandGatewayContract
+} from "./WorkspaceIntelligenceCommandGatewayContract";
+
 
 export class WorkspaceIntelligenceCommandGatewayGovernanceHandoff {
-  handoff(
-    gateway: WorkspaceIntelligenceCommandGatewayContract,
-    command: WorkspaceCommandContract,
-  ): WorkspaceCommandContract {
-    if (gateway.state !== "validated") {
-      throw new Error(
-        "Workspace Intelligence Command Gateway Governance Handoff FAILED: gateway is not validated",
-      );
+
+
+    handoff(
+        gateway:
+            WorkspaceIntelligenceCommandGatewayContract,
+        command:
+            WorkspaceCommandContract
+    ): WorkspaceCommandContract {
+
+
+        if (
+            gateway.state !==
+            "validated"
+        ) {
+            throw new Error(
+                "Workspace Intelligence Command Gateway Governance Handoff FAILED: gateway is not validated"
+            );
+        }
+
+
+        if (
+            gateway.commandId !==
+            command.commandId
+        ) {
+            throw new Error(
+                "Workspace Intelligence Command Gateway Governance Handoff FAILED: command identity mismatch"
+            );
+        }
+
+
+        if (
+            gateway.constitutionBoundary !==
+            "preserved"
+        ) {
+            throw new Error(
+                "Workspace Intelligence Command Gateway Governance Handoff FAILED: constitution boundary violation"
+            );
+        }
+
+
+        return command;
+
     }
 
-    if (gateway.commandId !== command.commandId) {
-      throw new Error(
-        "Workspace Intelligence Command Gateway Governance Handoff FAILED: command identity mismatch",
-      );
-    }
-
-    if (gateway.constitutionBoundary !== "preserved") {
-      throw new Error(
-        "Workspace Intelligence Command Gateway Governance Handoff FAILED: constitution boundary violation",
-      );
-    }
-
-    return command;
-  }
 }

@@ -1,37 +1,61 @@
-import type { AgentDomainRuntimeBehaviorIntelligence } from "./AgentDomainRuntimeBehaviorIntelligence";
+import type {
+    AgentDomainRuntimeBehaviorIntelligence
+}
+from "./AgentDomainRuntimeBehaviorIntelligence";
 
-import type { AgentDomainRuntimeBehaviorEvidenceContract } from "../evidence/AgentDomainRuntimeBehaviorEvidenceContract";
+import type {
+    AgentDomainRuntimeBehaviorEvidenceContract
+}
+from "../evidence/AgentDomainRuntimeBehaviorEvidenceContract";
 
-export class AgentDomainRuntimeBehaviorIntelligenceSnapshot implements AgentDomainRuntimeBehaviorIntelligence {
-  public readonly totalEvidence: number;
 
-  public readonly approvedCount: number;
+export class AgentDomainRuntimeBehaviorIntelligenceSnapshot
+    implements AgentDomainRuntimeBehaviorIntelligence {
 
-  public readonly rejectedCount: number;
 
-  public readonly successRate: number;
+    public readonly totalEvidence:
+        number;
 
-  public readonly latestEvidence: readonly AgentDomainRuntimeBehaviorEvidenceContract[];
 
-  constructor(
-    totalEvidence: number,
+    public readonly approvedCount:
+        number;
 
-    approvedCount: number,
 
-    rejectedCount: number,
+    public readonly rejectedCount:
+        number;
 
-    successRate: number,
 
-    latestEvidence: readonly AgentDomainRuntimeBehaviorEvidenceContract[],
-  ) {
-    this.totalEvidence = totalEvidence;
+    public readonly successRate:
+        number;
 
-    this.approvedCount = approvedCount;
 
-    this.rejectedCount = rejectedCount;
+    public readonly latestEvidence:
+        readonly AgentDomainRuntimeBehaviorEvidenceContract[];
 
-    this.successRate = successRate;
 
-    this.latestEvidence = latestEvidence;
-  }
+    constructor(
+        totalEvidence: number,
+
+        approvedCount: number,
+
+        rejectedCount: number,
+
+        successRate: number,
+
+        latestEvidence:
+            readonly AgentDomainRuntimeBehaviorEvidenceContract[],
+    ) {
+
+        this.totalEvidence = totalEvidence;
+
+        this.approvedCount = approvedCount;
+
+        this.rejectedCount = rejectedCount;
+
+        this.successRate = successRate;
+
+        this.latestEvidence = latestEvidence;
+
+    }
+
 }

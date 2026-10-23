@@ -1,15 +1,30 @@
-import type { LearningActionType } from "../executor/LearningAction";
+import type {
+ LearningActionType
+}
+from "../executor/LearningAction";
+
+
 
 export interface MemoryFeedback {
-  memoryId: string;
 
-  action: LearningActionType;
 
-  success: boolean;
+ memoryId:string;
 
-  score: number;
 
-  message: string;
+ action:
+  LearningActionType;
 
-  createdAt: number;
+
+ success:boolean;
+
+
+ score:number;
+
+
+ message:string;
+
+
+ createdAt:number;
+
+
 }

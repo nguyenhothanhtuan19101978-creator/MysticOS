@@ -1,21 +1,39 @@
 export class CivilizationStateAnalyzer {
-  analyze() {
-    return {
-      intelligenceLevel: 1.0,
 
-      state: "EVOLVING",
 
-      capabilities: [
-        "Memory",
+analyze(){
 
-        "Reasoning",
 
-        "Prediction",
+return {
 
-        "Simulation",
 
-        "Advisor",
-      ],
-    };
-  }
+intelligenceLevel:
+1.0,
+
+
+state:
+"EVOLVING",
+
+
+capabilities:[
+
+"Memory",
+
+"Reasoning",
+
+"Prediction",
+
+"Simulation",
+
+"Advisor"
+
+]
+
+
+};
+
+
+}
+
+
 }

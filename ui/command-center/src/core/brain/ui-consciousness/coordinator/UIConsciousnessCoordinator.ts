@@ -1,19 +1,51 @@
-import { BrainModuleRegistry } from "./BrainModuleRegistry";
+import {
+BrainModuleRegistry
+}
+from "./BrainModuleRegistry";
 
-import { ReasoningPipeline } from "./ReasoningPipeline";
+
+import {
+ReasoningPipeline
+}
+from "./ReasoningPipeline";
+
 
 export class UIConsciousnessCoordinator {
-  registry = new BrainModuleRegistry();
 
-  pipeline = new ReasoningPipeline();
 
-  coordinate(signal: string) {
-    return {
-      activeModules: this.registry.getModules(),
+registry =
+new BrainModuleRegistry();
 
-      reasoning: this.pipeline.execute(signal),
 
-      decision: "ARCHITECT_REVIEW_REQUIRED",
-    };
-  }
+pipeline =
+new ReasoningPipeline();
+
+
+
+coordinate(signal:string){
+
+
+return {
+
+
+activeModules:
+this.registry.getModules(),
+
+
+reasoning:
+this.pipeline.execute(
+signal
+),
+
+
+decision:
+"ARCHITECT_REVIEW_REQUIRED"
+
+
+};
+
+
+}
+
+
 }

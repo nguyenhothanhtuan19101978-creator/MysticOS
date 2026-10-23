@@ -1,40 +1,81 @@
 export type AgentExecutionLifecycleState =
-  | "CREATED"
-  | "PLANNING"
-  | "READY"
-  | "EXECUTING"
-  | "COMPLETED"
-  | "FAILED"
-  | "LEARNED";
+
+    "CREATED" |
+    "PLANNING" |
+    "READY" |
+    "EXECUTING" |
+    "COMPLETED" |
+    "FAILED" |
+    "LEARNED";
+
+
 
 export interface AgentExecutionLifecycleTransitionRequest {
-  runtimeId: string;
 
-  from: AgentExecutionLifecycleState;
 
-  to: AgentExecutionLifecycleState;
+    runtimeId: string;
 
-  timestamp: number;
+
+    from:
+
+        AgentExecutionLifecycleState;
+
+
+
+    to:
+
+        AgentExecutionLifecycleState;
+
+
+
+    timestamp: number;
 }
+
+
 
 export interface AgentExecutionLifecycleTransitionResult {
-  success: boolean;
 
-  runtimeId: string;
 
-  previousState: AgentExecutionLifecycleState;
+    success: boolean;
 
-  currentState: AgentExecutionLifecycleState;
 
-  reason: string;
+    runtimeId: string;
 
-  timestamp: number;
+
+    previousState:
+
+        AgentExecutionLifecycleState;
+
+
+
+    currentState:
+
+        AgentExecutionLifecycleState;
+
+
+
+    reason: string;
+
+
+
+    timestamp: number;
 }
 
-export interface AgentExecutionLifecycleContract {
-  transition(
-    request: AgentExecutionLifecycleTransitionRequest,
-  ): AgentExecutionLifecycleTransitionResult;
 
-  getState(): AgentExecutionLifecycleState;
+
+export interface AgentExecutionLifecycleContract {
+
+
+    transition(
+
+        request:
+            AgentExecutionLifecycleTransitionRequest
+
+    ): AgentExecutionLifecycleTransitionResult;
+
+
+
+    getState():
+
+        AgentExecutionLifecycleState;
 }

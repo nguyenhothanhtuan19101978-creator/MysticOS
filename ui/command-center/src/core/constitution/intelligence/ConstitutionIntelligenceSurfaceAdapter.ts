@@ -15,58 +15,115 @@
  * - No healing execution
  */
 
-import { ConstitutionInterpretationService } from "./ConstitutionInterpretationService";
+import {
+    ConstitutionInterpretationService
+} from "./ConstitutionInterpretationService";
 
-import type { ConstitutionEvidenceInput } from "./ConstitutionInterpretationService";
+import type {
+    ConstitutionEvidenceInput
+} from "./ConstitutionInterpretationService";
 
-import type { ConstitutionInsight } from "./ConstitutionInsight";
+import type {
+    ConstitutionInsight
+} from "./ConstitutionInsight";
+
+
 
 export interface ConstitutionIntelligenceSurfaceState {
-  module: "CONSTITUTION_INTELLIGENCE_SURFACE";
 
-  governanceState: string;
 
-  confidence: number;
+    module:
+        "CONSTITUTION_INTELLIGENCE_SURFACE";
 
-  evidenceId: string;
 
-  observation: string;
+    governanceState:
+        string;
 
-  insight: ConstitutionInsight;
 
-  readonly: true;
+    confidence:
+        number;
 
-  updatedAt: number;
+
+    evidenceId:
+        string;
+
+
+    observation:
+        string;
+
+
+    insight:
+        ConstitutionInsight;
+
+
+    readonly:
+        true;
+
+
+    updatedAt:
+        number;
 }
 
+
+
 export class ConstitutionIntelligenceSurfaceAdapter {
-  private readonly interpreter: ConstitutionInterpretationService;
 
-  constructor() {
-    this.interpreter = new ConstitutionInterpretationService();
-  }
 
-  public createSurface(
-    evidence: ConstitutionEvidenceInput,
-  ): ConstitutionIntelligenceSurfaceState {
-    const insight = this.interpreter.interpret(evidence);
+    private readonly interpreter:
+        ConstitutionInterpretationService;
 
-    return {
-      module: "CONSTITUTION_INTELLIGENCE_SURFACE",
 
-      governanceState: evidence.status,
 
-      confidence: evidence.confidence,
+    constructor() {
 
-      evidenceId: evidence.evidenceId,
+        this.interpreter =
+            new ConstitutionInterpretationService();
+    }
 
-      observation: insight.summary,
 
-      insight,
 
-      readonly: true,
+    public createSurface(
+        evidence: ConstitutionEvidenceInput
+    ): ConstitutionIntelligenceSurfaceState {
 
-      updatedAt: Date.now(),
-    };
-  }
+
+        const insight =
+            this.interpreter.interpret(
+                evidence
+            );
+
+
+        return {
+
+            module:
+                "CONSTITUTION_INTELLIGENCE_SURFACE",
+
+
+            governanceState:
+                evidence.status,
+
+
+            confidence:
+                evidence.confidence,
+
+
+            evidenceId:
+                evidence.evidenceId,
+
+
+            observation:
+                insight.summary,
+
+
+            insight,
+
+
+            readonly:
+                true,
+
+
+            updatedAt:
+                Date.now()
+        };
+    }
 }

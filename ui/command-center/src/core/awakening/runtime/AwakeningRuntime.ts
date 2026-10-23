@@ -1,27 +1,56 @@
-import { awakenCharacters } from "../characters/CharacterBootstrap";
+import {
+  awakenCharacters
+} from "../characters/CharacterBootstrap";
 
-import { identityRegistry } from "../identity/IdentityRegistry";
+
+import {
+  identityRegistry
+} from "../identity/IdentityRegistry";
+
 
 export class AwakeningRuntime {
-  private awakened = false;
 
-  start() {
-    if (this.awakened) {
+
+  private awakened =
+  false;
+
+
+
+  start(){
+
+    if(this.awakened){
+
       return;
+
     }
+
 
     awakenCharacters();
 
-    this.awakened = true;
+
+    this.awakened =
+    true;
+
   }
 
-  getCharacters() {
+
+
+  getCharacters(){
+
     return identityRegistry.getAll();
+
   }
 
-  isAwakened() {
+
+
+  isAwakened(){
+
     return this.awakened;
+
   }
+
 }
 
-export const awakeningRuntime = new AwakeningRuntime();
+
+export const awakeningRuntime =
+new AwakeningRuntime();

@@ -1,19 +1,32 @@
-import type { AgentExecutionGovernanceObservation } from "../governance/AgentExecutionGovernanceObservation";
+import type { AgentExecutionGovernanceObservation }
+from "../governance/AgentExecutionGovernanceObservation";
 
-import type { AgentExecutionRuntimeIntelligence } from "./AgentExecutionRuntimeIntelligence";
+import type { AgentExecutionRuntimeIntelligence }
+from "./AgentExecutionRuntimeIntelligence";
 
-import type { AgentExecutionRuntimeIntelligenceAdapter } from "./AgentExecutionRuntimeIntelligenceAdapter";
+import type { AgentExecutionRuntimeIntelligenceAdapter }
+from "./AgentExecutionRuntimeIntelligenceAdapter";
 
-export class DefaultAgentExecutionRuntimeIntelligenceAdapter implements AgentExecutionRuntimeIntelligenceAdapter {
+
+export class DefaultAgentExecutionRuntimeIntelligenceAdapter
+  implements AgentExecutionRuntimeIntelligenceAdapter {
+
   analyze(
-    observation: AgentExecutionGovernanceObservation,
+    observation: AgentExecutionGovernanceObservation
   ): AgentExecutionRuntimeIntelligence {
+
     return {
       executionId: observation.executionId,
       agentId: observation.agentId,
-      state: observation.allowed ? "HEALTHY" : "DEGRADED",
-      confidence: observation.allowed ? 0.9 : 0.5,
-      summary: observation.reason ?? "No governance observation",
+      state: observation.allowed
+        ? "HEALTHY"
+        : "DEGRADED",
+      confidence: observation.allowed
+        ? 0.9
+        : 0.5,
+      summary: observation.reason ?? "No governance observation"
     };
+
   }
+
 }

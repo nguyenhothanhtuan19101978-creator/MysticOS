@@ -14,33 +14,41 @@
  */
 
 export interface ThanhDienConsciousnessInsightMemory {
-  /**
-   * Identity reference.
-   */
-  readonly identityId: string;
 
-  /**
-   * Awareness observation.
-   */
-  readonly awarenessLevel: number;
+    /**
+     * Identity reference.
+     */
+    readonly identityId: string;
 
-  /**
-   * Resonance observation.
-   */
-  readonly resonanceState: string;
 
-  /**
-   * Memory classification.
-   */
-  readonly memoryType: string;
+    /**
+     * Awareness observation.
+     */
+    readonly awarenessLevel: number;
 
-  /**
-   * Evidence references.
-   */
-  readonly evidenceReferences: readonly string[];
 
-  /**
-   * Creation timestamp.
-   */
-  readonly createdAt: string;
+    /**
+     * Resonance observation.
+     */
+    readonly resonanceState: string;
+
+
+    /**
+     * Memory classification.
+     */
+    readonly memoryType: string;
+
+
+    /**
+     * Evidence references.
+     */
+    readonly evidenceReferences:
+        readonly string[];
+
+
+    /**
+     * Creation timestamp.
+     */
+    readonly createdAt: string;
+
 }

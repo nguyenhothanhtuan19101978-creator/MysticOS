@@ -14,42 +14,64 @@
  * - mutation logic
  */
 
+
 export type AgentExecutionAuthorizationState =
-  "PENDING" | "AUTHORIZED" | "DENIED" | "EXPIRED" | "UNKNOWN";
+    | "PENDING"
+    | "AUTHORIZED"
+    | "DENIED"
+    | "EXPIRED"
+    | "UNKNOWN";
+
+
 
 export interface AgentExecutionAuthorizationContract {
-  /**
-   * Authorization identifier
-   */
-  readonly id: string;
 
-  /**
-   * Authorization state
-   */
-  readonly state: AgentExecutionAuthorizationState;
 
-  /**
-   * Decision source reference
-   */
-  readonly decisionReference: string;
+    /**
+     * Authorization identifier
+     */
+    readonly id: string;
 
-  /**
-   * Governance source reference
-   */
-  readonly governanceReference: string;
 
-  /**
-   * Constitution source reference
-   */
-  readonly constitutionReference: string;
 
-  /**
-   * Authorization creation timestamp
-   */
-  readonly createdAt: string;
+    /**
+     * Authorization state
+     */
+    readonly state: AgentExecutionAuthorizationState;
 
-  /**
-   * Contract version
-   */
-  readonly version: string;
+
+
+    /**
+     * Decision source reference
+     */
+    readonly decisionReference: string;
+
+
+
+    /**
+     * Governance source reference
+     */
+    readonly governanceReference: string;
+
+
+
+    /**
+     * Constitution source reference
+     */
+    readonly constitutionReference: string;
+
+
+
+    /**
+     * Authorization creation timestamp
+     */
+    readonly createdAt: string;
+
+
+
+    /**
+     * Contract version
+     */
+    readonly version: string;
+
 }

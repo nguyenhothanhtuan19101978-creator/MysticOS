@@ -1,4 +1,4 @@
-﻿import type {
+import type {
 
 TempleInteractionOrchestratorRequest,
 
@@ -102,9 +102,7 @@ templeInteractionStateSynchronization.update(
 
 request.surfaceId,
 
-(
-    ["IDLE", "FOCUS", "ACTIVE", "SELECTED"] as const
-).find((state) => state === commandResult.state) ?? "IDLE"
+commandResult.state as any
 
 );
 

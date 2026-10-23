@@ -1,20 +1,53 @@
 export type ConstitutionIntelligenceModuleStatus =
-  "ACTIVE" | "DEGRADED" | "DISABLED";
+
+    | "ACTIVE"
+
+    | "DEGRADED"
+
+    | "DISABLED";
+
+
 
 export interface ConstitutionIntelligenceRegistryEntry {
-  moduleId: string;
 
-  moduleName: string;
 
-  domain: string;
+    moduleId:
 
-  version: string;
+        string;
 
-  status: ConstitutionIntelligenceModuleStatus;
 
-  capabilities: string[];
+    moduleName:
 
-  confidence: number;
+        string;
 
-  registeredAt: number;
+
+    domain:
+
+        string;
+
+
+    version:
+
+        string;
+
+
+    status:
+
+        ConstitutionIntelligenceModuleStatus;
+
+
+    capabilities:
+
+        string[];
+
+
+    confidence:
+
+        number;
+
+
+    registeredAt:
+
+        number;
+
 }

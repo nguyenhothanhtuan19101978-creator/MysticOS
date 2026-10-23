@@ -1,19 +1,30 @@
-﻿import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
+﻿import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
 
 export interface CouncilBicanhEvidenceContentRequest {
-  readonly requester: string;
+  readonly requester:
+    string;
 
-  readonly securityContext: SecurityContext;
+  readonly securityContext:
+    SecurityContext;
 }
 
+
 export interface CouncilBicanhEvidenceContentResponse {
-  readonly source: "BICANH";
+  readonly source:
+    "BICANH";
 
-  readonly capability: "GET_CONTENT";
+  readonly capability:
+    "GET_CONTENT";
 
-  readonly available: boolean;
+  readonly available:
+    boolean;
 
-  readonly content: unknown;
+  readonly content:
+    unknown;
 
-  readonly retrievedAt: string;
+  readonly retrievedAt:
+    string;
 }

@@ -1,21 +1,41 @@
-import { WorkspaceRecommendationMemoryProvider } from "../WorkspaceRecommendationMemoryProvider";
+import {
+    WorkspaceRecommendationMemoryProvider
+}
+from "../WorkspaceRecommendationMemoryProvider";
 
-const provider = new WorkspaceRecommendationMemoryProvider();
 
-const result = provider.store(
-  "workspace-recommendation-test",
+const provider =
+    new WorkspaceRecommendationMemoryProvider();
 
-  "workspace-evolution-test",
 
-  "generated",
-);
+const result =
+    provider.store(
 
-if (result.memoryState !== "stored" || result.learningSignal !== "generated") {
-  throw new Error("WorkspaceRecommendationMemoryProviderTest FAILED");
+        "workspace-recommendation-test",
+
+        "workspace-evolution-test",
+
+        "generated"
+    );
+
+
+if (
+
+    result.memoryState !== "stored" ||
+
+    result.learningSignal !== "generated"
+
+) {
+
+    throw new Error(
+        "WorkspaceRecommendationMemoryProviderTest FAILED"
+    );
 }
 
-console.log(
-  "WorkspaceRecommendationMemoryProviderTest PASS",
 
-  result,
+console.log(
+
+    "WorkspaceRecommendationMemoryProviderTest PASS",
+
+    result
 );

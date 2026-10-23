@@ -1,9 +1,11 @@
 ﻿export interface ExecutionRequestContract {
-  executionId: string;
 
-  command: string;
+    executionId:string;
 
-  authority: string;
+    command:string;
 
-  requireEvidence: boolean;
+    authority:string;
+
+    requireEvidence:boolean;
+
 }

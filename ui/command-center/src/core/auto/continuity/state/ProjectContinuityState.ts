@@ -1,17 +1,19 @@
 export interface ProjectContinuityState {
-  readonly projectName: string;
 
-  readonly branch: string;
+    readonly projectName: string;
 
-  readonly milestone: string;
+    readonly branch: string;
 
-  readonly timestamp: string;
+    readonly milestone: string;
 
-  readonly completedModules: string[];
+    readonly timestamp: string;
 
-  readonly activeModules: string[];
+    readonly completedModules: string[];
 
-  readonly nextAction: string;
+    readonly activeModules: string[];
 
-  readonly buildStatus: "PASS" | "FAIL" | "UNKNOWN";
+    readonly nextAction: string;
+
+    readonly buildStatus: "PASS" | "FAIL" | "UNKNOWN";
+
 }

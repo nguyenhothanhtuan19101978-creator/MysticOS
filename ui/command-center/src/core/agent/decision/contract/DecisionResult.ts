@@ -1,9 +1,13 @@
 export interface DecisionResult {
-  decisionId: string;
+    decisionId: string;
 
-  outcome: "APPROVE" | "REJECT" | "DEFER" | "ESCALATE";
+    outcome:
+        | "APPROVE"
+        | "REJECT"
+        | "DEFER"
+        | "ESCALATE";
 
-  confidence: number;
+    confidence: number;
 
-  rationale: string;
+    rationale: string;
 }

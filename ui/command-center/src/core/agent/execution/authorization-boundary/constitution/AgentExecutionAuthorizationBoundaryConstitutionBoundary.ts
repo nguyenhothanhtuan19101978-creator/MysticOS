@@ -16,27 +16,41 @@
  * - privilege escalation logic
  */
 
-import type { AgentExecutionAuthorizationBoundaryContract } from "../AgentExecutionAuthorizationBoundaryContract";
+
+import type {
+    AgentExecutionAuthorizationBoundaryContract
+} from "../AgentExecutionAuthorizationBoundaryContract";
+
+
 
 export interface AgentExecutionAuthorizationBoundaryConstitutionBoundary {
-  /**
-   * Authorization boundary source
-   * observed by Constitution layer
-   */
-  readonly boundary: AgentExecutionAuthorizationBoundaryContract;
 
-  /**
-   * Constitution reference identifier
-   */
-  readonly constitutionReference: string;
 
-  /**
-   * Boundary version
-   */
-  readonly version: string;
+    /**
+     * Authorization boundary source
+     * observed by Constitution layer
+     */
+    readonly boundary: AgentExecutionAuthorizationBoundaryContract;
 
-  /**
-   * Boundary creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * Constitution reference identifier
+     */
+    readonly constitutionReference: string;
+
+
+
+    /**
+     * Boundary version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Boundary creation timestamp
+     */
+    readonly createdAt: string;
+
 }

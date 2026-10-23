@@ -1,39 +1,71 @@
-import type { EvidenceContentSnapshot } from "../../evidence/content/EvidenceContentContract";
+import type {
+  EvidenceContentSnapshot,
+} from "../../evidence/content/EvidenceContentContract";
 
-import type { CouncilBicanhEvidenceContentResponse } from "../evidence/CouncilBicanhEvidenceContentContract";
+import type {
+  CouncilBicanhEvidenceContentResponse,
+} from "../evidence/CouncilBicanhEvidenceContentContract";
 
-import type { CouncilEvidenceAuthorityEvaluation } from "../evidence/CouncilEvidenceAuthorityEvaluatorContract";
+import type {
+  CouncilEvidenceAuthorityEvaluation,
+} from "../evidence/CouncilEvidenceAuthorityEvaluatorContract";
 
-import type { RealityInspectionReport } from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
+import type {
+  RealityInspectionReport,
+} from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 
-import type { CouncilDecisionContext } from "../../../council/work/CouncilDecisionContextContract";
+import type {
+  CouncilDecisionContext,
+} from "../../../council/work/CouncilDecisionContextContract";
 
-import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
 
-export type CouncilDailyWorkPriority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+
+export type CouncilDailyWorkPriority =
+  | "LOW"
+  | "MEDIUM"
+  | "HIGH"
+  | "CRITICAL";
+
 
 export interface CouncilDailyWorkNextItem {
-  readonly id: string;
 
-  readonly title: string;
+  readonly id:
+    string;
 
-  readonly reason: string;
+  readonly title:
+    string;
 
-  readonly priority: CouncilDailyWorkPriority;
+  readonly reason:
+    string;
 
-  readonly evidenceBasis: string[];
+  readonly priority:
+    CouncilDailyWorkPriority;
 
-  readonly decisionRequired: boolean;
+  readonly evidenceBasis:
+    string[];
+
+  readonly decisionRequired:
+    boolean;
+
 }
 
+
 export interface CouncilDailyWorkReality {
-  readonly assessment: string;
 
-  readonly severity: string;
+  readonly assessment:
+    string;
 
-  readonly decisionReady: boolean;
+  readonly severity:
+    string;
 
-  readonly evidenceAvailable: boolean;
+  readonly decisionReady:
+    boolean;
+
+  readonly evidenceAvailable:
+    boolean;
 
   /**
    * Reality inspection produced by an earlier
@@ -48,33 +80,56 @@ export interface CouncilDailyWorkReality {
    *   - evidenceSnapshot
    *   - Decision Context authority
    */
-  readonly inspection?: RealityInspectionReport | null;
+  readonly inspection?:
+    RealityInspectionReport
+    | null;
+
 }
+
 
 export interface CouncilDailyWorkChanges {
-  readonly items: string[];
+
+  readonly items:
+    string[];
+
 }
+
 
 export interface CouncilDailyWorkDecisions {
-  readonly items: string[];
+
+  readonly items:
+    string[];
+
 }
+
 
 export interface CouncilDailyWorkRisks {
-  readonly items: string[];
+
+  readonly items:
+    string[];
+
 }
 
+
 export interface CouncilDailyWorkRequest {
-  readonly requester: string;
 
-  readonly workId: string;
+  readonly requester:
+    string;
 
-  readonly objective: string;
+  readonly workId:
+    string;
 
-  readonly question: string;
+  readonly objective:
+    string;
 
-  readonly checkpoint: string;
+  readonly question:
+    string;
 
-  readonly resource?: string;
+  readonly checkpoint:
+    string;
+
+  readonly resource?:
+    string;
 
   /**
    * Request-scoped SecurityContext.
@@ -86,7 +141,8 @@ export interface CouncilDailyWorkRequest {
    * Daily Work MUST NOT create or recover a context from
    * global security state.
    */
-  readonly securityContext: SecurityContext;
+  readonly securityContext:
+    SecurityContext;
 
   /**
    * Reality evidence produced by an earlier
@@ -95,38 +151,54 @@ export interface CouncilDailyWorkRequest {
    * Council Work carries this result into the
    * next Daily Work iteration.
    */
-  readonly realityInspection?: RealityInspectionReport;
+  readonly realityInspection?:
+    RealityInspectionReport;
+
 }
 
+
 export interface CouncilDailyWorkResponse {
-  readonly kind: "COUNCIL_DAILY_WORK";
 
-  readonly workId: string;
+  readonly kind:
+    "COUNCIL_DAILY_WORK";
 
-  readonly objective: string;
+  readonly workId:
+    string;
 
-  readonly checkpoint: string;
+  readonly objective:
+    string;
 
-  readonly capturedAt: string;
+  readonly checkpoint:
+    string;
 
-  readonly authority: CouncilEvidenceAuthorityEvaluation;
+  readonly capturedAt:
+    string;
+
+  readonly authority:
+    CouncilEvidenceAuthorityEvaluation;
 
   /**
    * Unified Council Decision Context assembled from the
    * canonical Evidence Decision Context plus any Reality
    * Inspection result produced through the Consultation Channel.
    */
-  readonly decisionContext: CouncilDecisionContext;
+  readonly decisionContext:
+    CouncilDecisionContext;
 
-  readonly reality: CouncilDailyWorkReality;
+  readonly reality:
+    CouncilDailyWorkReality;
 
-  readonly changes: CouncilDailyWorkChanges;
+  readonly changes:
+    CouncilDailyWorkChanges;
 
-  readonly decisions: CouncilDailyWorkDecisions;
+  readonly decisions:
+    CouncilDailyWorkDecisions;
 
-  readonly risks: CouncilDailyWorkRisks;
+  readonly risks:
+    CouncilDailyWorkRisks;
 
-  readonly nextWork: CouncilDailyWorkNextItem[];
+  readonly nextWork:
+    CouncilDailyWorkNextItem[];
 
   /**
    * Authoritative evidence consumed by Council.
@@ -135,11 +207,18 @@ export interface CouncilDailyWorkResponse {
    * evidence. It consumes the canonical evidence substrate
    * produced upstream.
    */
-  readonly evidenceContent: CouncilBicanhEvidenceContentResponse | null;
+  readonly evidenceContent:
+    | CouncilBicanhEvidenceContentResponse
+    | null;
 
-  readonly evidenceSnapshot: EvidenceContentSnapshot | null;
+  readonly evidenceSnapshot:
+    | EvidenceContentSnapshot
+    | null;
 
-  readonly fileEvidenceContent: string;
+  readonly fileEvidenceContent:
+    string;
 
-  readonly evidenceAvailable: boolean;
+  readonly evidenceAvailable:
+    boolean;
+
 }

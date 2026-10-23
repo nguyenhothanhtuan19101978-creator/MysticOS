@@ -37,7 +37,6 @@ function readPaths(args) {
 }
 
 const workspacePrefix = "ui/command-center/";
-
 const stagedPaths = readPaths([
   "diff",
   "--cached",
@@ -61,7 +60,6 @@ if (writeStaged) {
       workspacePrefix,
     ]),
   );
-
   const partiallyStaged = stagedPaths.filter((file) => unstagedPaths.has(file));
 
   if (partiallyStaged.length > 0) {
@@ -69,11 +67,9 @@ if (writeStaged) {
       "Formatter stopped: these staged files also have unstaged edits. " +
         "Stage or separate those edits before committing:",
     );
-
     for (const file of partiallyStaged) {
       console.error(`  - ${file}`);
     }
-
     process.exit(1);
   }
 } else {
@@ -150,54 +146,30 @@ if (!existsSync(prettierCli)) {
 }
 
 const action = writeStaged ? "--write" : "--check";
+const result = spawnSync(process.execPath, [prettierCli, action, ...files], {
+  cwd: workspaceRoot,
+  stdio: "inherit",
+});
 
-// Bound the command-line length on Windows by processing small batches.
-const batchSize = 40;
-
-for (let i = 0; i < files.length; i += batchSize) {
-  const batch = files.slice(i, i + batchSize);
-
-  console.log(
-    `Prettier ${action}: batch ${Math.floor(i / batchSize) + 1}, ` +
-      `${batch.length} file(s).`,
-  );
-
-  const result = spawnSync(process.execPath, [prettierCli, action, ...batch], {
-    cwd: workspaceRoot,
-    stdio: "inherit",
-  });
-
-  if (result.error) {
-    console.error(`Prettier failed: ${result.error.message}`);
-    process.exit(1);
-  }
-
-  if (result.status !== 0) {
-    process.exit(result.status ?? 1);
-  }
+if (result.error) {
+  console.error(result.error.message);
+  process.exit(1);
+}
+if (result.status !== 0) {
+  process.exit(result.status ?? 1);
 }
 
 if (writeStaged) {
-  const gitAddBatchSize = 40;
-  const stagedPaths = files.map((file) =>
-    path.posix.join(workspacePrefix, file),
+  execFileSync(
+    "git",
+    [
+      "add",
+      "--",
+      ...files.map((file) => path.posix.join(workspacePrefix, file)),
+    ],
+    { cwd: repositoryRoot, stdio: "inherit" },
   );
-
-  for (let i = 0; i < stagedPaths.length; i += gitAddBatchSize) {
-    const batch = stagedPaths.slice(i, i + gitAddBatchSize);
-
-    console.log(
-      `Git add: batch ${Math.floor(i / gitAddBatchSize) + 1}, ` +
-        `${batch.length} file(s).`,
-    );
-
-    execFileSync("git", ["add", "--", ...batch], {
-      cwd: repositoryRoot,
-      stdio: "inherit",
-    });
-  }
-
   console.log(
-    `Prettier formatted and re-staged ${stagedPaths.length} changed file(s).`,
+    `Prettier formatted and re-staged ${files.length} changed file(s).`,
   );
 }

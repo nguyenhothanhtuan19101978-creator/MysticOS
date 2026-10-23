@@ -7,51 +7,108 @@
  * Convert Brain Decision into executable proposal.
  */
 
+
 export type AutomationPlanStatus =
-  "PROPOSED" | "APPROVED" | "EXECUTED" | "REJECTED";
+  | "PROPOSED"
+  | "APPROVED"
+  | "EXECUTED"
+  | "REJECTED";
+
+
 
 export interface ArchitectAutomationStep {
-  order: number;
 
-  description: string;
+
+  order:
+    number;
+
+
+  description:
+    string;
+
+
 }
+
+
 
 export interface ArchitectAutomationPlanContract {
-  id: string;
 
-  recommendationId: string;
 
-  action: string;
+  id:
+    string;
 
-  objective: string;
 
-  steps: ArchitectAutomationStep[];
+  recommendationId:
+    string;
 
-  status: AutomationPlanStatus;
 
-  createdAt: string;
+  action:
+    string;
+
+
+  objective:
+    string;
+
+
+  steps:
+    ArchitectAutomationStep[];
+
+
+  status:
+    AutomationPlanStatus;
+
+
+  createdAt:
+    string;
+
 }
 
+
+
+
 export function createAutomationPlan(
-  recommendationId: string,
 
-  objective: string,
+  recommendationId:
+    string,
 
-  steps: ArchitectAutomationStep[],
-): ArchitectAutomationPlanContract {
+  objective:
+    string,
+
+  steps:
+    ArchitectAutomationStep[],
+
+):
+
+ArchitectAutomationPlanContract {
+
+
   return {
-    id: `AUTO-PLAN-${Date.now()}`,
+
+
+    id:
+      `AUTO-PLAN-${Date.now()}`,
+
 
     recommendationId,
 
-    action: "AUTOMATE",
+
+    action:
+      "AUTOMATE",
+
 
     objective,
 
+
     steps,
 
-    status: "PROPOSED",
 
-    createdAt: new Date().toISOString(),
+    status:
+      "PROPOSED",
+
+
+    createdAt:
+      new Date().toISOString(),
+
   };
+
 }

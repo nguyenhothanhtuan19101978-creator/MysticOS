@@ -13,39 +13,48 @@
  * - runtime control
  */
 
+
 export interface AgentSkillFinalGovernanceEvidenceSurface {
-  /**
-   * Skill identifier
-   */
-  skillId: string;
 
-  /**
-   * Intelligence evidence references
-   */
-  intelligenceEvidenceIds: string[];
 
-  /**
-   * Governance evidence references
-   */
-  governanceEvidenceIds: string[];
+    /**
+     * Skill identifier
+     */
+    skillId: string;
 
-  /**
-   * Constitutional evidence references
-   */
-  constitutionalEvidenceIds: string[];
 
-  /**
-   * Total evidence count
-   */
-  totalEvidenceCount: number;
+    /**
+     * Intelligence evidence references
+     */
+    intelligenceEvidenceIds: string[];
 
-  /**
-   * Evidence confidence
-   */
-  confidence: number;
 
-  /**
-   * Creation timestamp
-   */
-  timestamp: number;
+    /**
+     * Governance evidence references
+     */
+    governanceEvidenceIds: string[];
+
+
+    /**
+     * Constitutional evidence references
+     */
+    constitutionalEvidenceIds: string[];
+
+
+    /**
+     * Total evidence count
+     */
+    totalEvidenceCount: number;
+
+
+    /**
+     * Evidence confidence
+     */
+    confidence: number;
+
+
+    /**
+     * Creation timestamp
+     */
+    timestamp: number;
 }

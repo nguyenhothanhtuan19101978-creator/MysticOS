@@ -2,7 +2,7 @@ import type { DecisionGovernanceEvaluationRequest } from "./DecisionGovernanceEv
 import type { DecisionGovernanceObservation } from "./DecisionGovernanceObservation";
 
 export interface DecisionGovernanceIntegrationContract {
-  evaluate(
-    request: DecisionGovernanceEvaluationRequest,
-  ): DecisionGovernanceObservation;
+    evaluate(
+        request: DecisionGovernanceEvaluationRequest,
+    ): DecisionGovernanceObservation;
 }

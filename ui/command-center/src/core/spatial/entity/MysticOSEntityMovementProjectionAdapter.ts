@@ -1,8 +1,8 @@
-﻿export class MysticOSEntityMovementProjectionAdapter {
+export class MysticOSEntityMovementProjectionAdapter {
 
 
 project(
-movement: { entityId: string; position: unknown }
+movement:any
 ){
 
 return {

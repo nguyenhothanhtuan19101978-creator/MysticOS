@@ -14,29 +14,60 @@
  * - No execution
  */
 
-import type { ConstitutionInsight } from "../intelligence/ConstitutionInsight";
 
-import type { ConstitutionReasoningInsight } from "../reasoning/ConstitutionReasoningInsight";
+import type {
+    ConstitutionInsight
+} from "../intelligence/ConstitutionInsight";
+
+
+import type {
+    ConstitutionReasoningInsight
+} from "../reasoning/ConstitutionReasoningInsight";
+
+
 
 export type ConstitutionObservationStatus =
-  "NORMAL" | "ATTENTION" | "ESCALATION";
+    | "NORMAL"
+    | "ATTENTION"
+    | "ESCALATION";
+
+
 
 export interface ConstitutionGovernanceObservation {
-  observationId: string;
 
-  evidenceId: string;
 
-  status: ConstitutionObservationStatus;
+    observationId:
+        string;
 
-  insight: ConstitutionInsight;
 
-  reasoning: ConstitutionReasoningInsight;
+    evidenceId:
+        string;
 
-  summary: string;
 
-  confidence: number;
+    status:
+        ConstitutionObservationStatus;
 
-  readonly: true;
 
-  createdAt: number;
+    insight:
+        ConstitutionInsight;
+
+
+    reasoning:
+        ConstitutionReasoningInsight;
+
+
+    summary:
+        string;
+
+
+    confidence:
+        number;
+
+
+    readonly:
+        true;
+
+
+    createdAt:
+        number;
 }

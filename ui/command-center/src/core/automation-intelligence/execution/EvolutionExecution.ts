@@ -1,15 +1,27 @@
 export interface EvolutionExecution {
-  id: string;
 
-  roadmapId: string;
 
-  currentStep: number;
+    id:string;
 
-  totalSteps: number;
 
-  progress: number;
+    roadmapId:string;
 
-  status: string;
 
-  timestamp: number;
+    currentStep:number;
+
+
+    totalSteps:number;
+
+
+    progress:number;
+
+
+    status:string;
+
+
+    timestamp:number;
+
+
+
 }
+

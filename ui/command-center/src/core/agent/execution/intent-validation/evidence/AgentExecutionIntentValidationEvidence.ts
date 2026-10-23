@@ -15,26 +15,40 @@
  * - mutation logic
  */
 
-import type { AgentExecutionIntentValidationContract } from "../AgentExecutionIntentValidationContract";
+
+import type {
+    AgentExecutionIntentValidationContract
+} from "../AgentExecutionIntentValidationContract";
+
+
 
 export interface AgentExecutionIntentValidationEvidence {
-  /**
-   * Evidence identifier
-   */
-  readonly id: string;
 
-  /**
-   * Intent validation contract reference
-   */
-  readonly validation: AgentExecutionIntentValidationContract;
 
-  /**
-   * Evidence observation timestamp
-   */
-  readonly observedAt: string;
+    /**
+     * Evidence identifier
+     */
+    readonly id: string;
 
-  /**
-   * Evidence origin source
-   */
-  readonly source: string;
+
+
+    /**
+     * Intent validation contract reference
+     */
+    readonly validation: AgentExecutionIntentValidationContract;
+
+
+
+    /**
+     * Evidence observation timestamp
+     */
+    readonly observedAt: string;
+
+
+
+    /**
+     * Evidence origin source
+     */
+    readonly source: string;
+
 }

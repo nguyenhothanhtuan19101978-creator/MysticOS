@@ -1,1 +1,4 @@
-export { MemoryIntelligencePanel } from "./MemoryIntelligencePanel";
+export {
+    MemoryIntelligencePanel
+}
+from "./MemoryIntelligencePanel";

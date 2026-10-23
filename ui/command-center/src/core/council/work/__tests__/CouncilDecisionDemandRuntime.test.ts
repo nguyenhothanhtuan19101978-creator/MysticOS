@@ -8,21 +8,32 @@ import type { CouncilDecisionDemand } from "../CouncilDecisionDemandContract";
 
 import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
 
-import type { CouncilBicanhAutonomousEvidenceWorkResponse } from "../../../bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkContract";
+import type {
+  CouncilBicanhAutonomousEvidenceWorkResponse,
+} from "../../../bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkContract";
 
-import type { CouncilBicanhAutonomousEvidenceWorkRequest } from "../../../bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkContract";
+import type {
+  CouncilBicanhAutonomousEvidenceWorkRequest,
+} from "../../../bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkContract";
+
 
 const demand: CouncilDecisionDemand = {
-  demandId: "decision-demand-runtime-001",
+  demandId:
+    "decision-demand-runtime-001",
 
-  requester: "FOUNDER",
+  requester:
+    "FOUNDER",
 
-  question: "Should Council authorize this action?",
+  question:
+    "Should Council authorize this action?",
 
-  reason: "Explicit governance review is required.",
+  reason:
+    "Explicit governance review is required.",
 };
 
-const securityContext = {
+
+const securityContext =
+{
   status: "VALID",
 
   authentication: {
@@ -34,14 +45,23 @@ const securityContext = {
   },
 
   authorization: {
-    capabilities: ["EVIDENCE_READ"],
+    capabilities: [
+      "EVIDENCE_READ",
+    ],
   },
+
 } as unknown as SecurityContext;
 
-function createEvidenceWork(): CouncilBicanhAutonomousEvidenceWorkResponse {
-  const createdAt = new Date().toISOString();
 
-  const decisionContext = {
+
+function createEvidenceWork():
+  CouncilBicanhAutonomousEvidenceWorkResponse {
+
+  const createdAt =
+    new Date().toISOString();
+
+  const decisionContext =
+  {
     kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
     requester: demand.requester,
     workId: demand.demandId,
@@ -63,7 +83,8 @@ function createEvidenceWork(): CouncilBicanhAutonomousEvidenceWorkResponse {
     createdAt,
   } as const;
 
-  const workingMemoryEntry = {
+  const workingMemoryEntry =
+  {
     kind: "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY",
     requester: demand.requester,
     workId: demand.demandId,
@@ -110,252 +131,496 @@ function createEvidenceWork(): CouncilBicanhAutonomousEvidenceWorkResponse {
   };
 }
 
-describe("CouncilDecisionDemandRuntime", () => {
-  it("consumes a demand and sends canonical evidence to authorization", async () => {
-    const queue = new CouncilDecisionDemandQueue();
 
-    const canonicalEvidenceWork = createEvidenceWork();
+describe(
+  "CouncilDecisionDemandRuntime",
+  () => {
 
-    const evidenceRequests: CouncilBicanhAutonomousEvidenceWorkRequest[] = [];
 
-    const authorizationRequests: Array<{
-      demand: CouncilDecisionDemand;
-      securityContext: SecurityContext;
-      evidenceWork: CouncilBicanhAutonomousEvidenceWorkResponse;
-    }> = [];
+    it(
+      "consumes a demand and sends canonical evidence to authorization",
+      async () => {
 
-    const runtime = new CouncilDecisionDemandRuntime({
-      demandSource: queue,
 
-      evidenceWork: {
-        async invoke(request) {
-          evidenceRequests.push(request);
+        const queue =
+          new CouncilDecisionDemandQueue();
 
-          return canonicalEvidenceWork;
-        },
-      },
+        const canonicalEvidenceWork = createEvidenceWork();
 
-      authorization: {
-        invoke(request) {
-          authorizationRequests.push(request);
 
-          return {
-            authorization: {
-              state: "AUTHORIZED",
 
-              authorized: true,
+        const evidenceRequests:
+          CouncilBicanhAutonomousEvidenceWorkRequest[] =
+          [];
 
-              reason: "Test authorization accepted.",
+
+
+        const authorizationRequests:
+          Array<{
+            demand: CouncilDecisionDemand;
+            securityContext: SecurityContext;
+            evidenceWork: CouncilBicanhAutonomousEvidenceWorkResponse;
+          }> =
+          [];
+
+
+
+        const runtime =
+          new CouncilDecisionDemandRuntime({
+
+            demandSource:
+              queue,
+
+
+            evidenceWork:
+            {
+              async invoke(request) {
+
+                evidenceRequests.push(
+                  request,
+                );
+
+                return canonicalEvidenceWork;
+
+              },
+
             },
 
-            handoff: null,
-          };
-        },
-      },
 
-      securityContextProvider: () => securityContext,
-    });
+            authorization:
+            {
+              invoke(request) {
 
-    runtime.start();
 
-    queue.publish(demand);
+                authorizationRequests.push(
+                  request,
+                );
 
-    await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(evidenceRequests).toHaveLength(1);
+                return {
 
-    expect(evidenceRequests[0]).toMatchObject({
-      workId: demand.demandId,
+                  authorization:
+                  {
+                    state:
+                      "AUTHORIZED",
 
-      objective: "COUNCIL_DECISION_DEMAND",
+                    authorized:
+                      true,
 
-      requester: demand.requester,
+                    reason:
+                      "Test authorization accepted.",
+                  },
 
-      checkpoint: "LIVE",
 
-      question: demand.question,
+                  handoff: null,
 
-      securityContext,
-    });
+                };
 
-    expect(authorizationRequests).toHaveLength(1);
+              },
 
-    expect(authorizationRequests[0]).toMatchObject({
-      demand,
-
-      securityContext,
-    });
-
-    expect(authorizationRequests[0].evidenceWork).toMatchObject({
-      kind: "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK",
-
-      workId: demand.demandId,
-
-      objective: "COUNCIL_DECISION_DEMAND",
-
-      checkpoint: "LIVE",
-
-      decisionReady: true,
-
-      evidenceAvailable: true,
-
-      authority: {
-        state: "AUTHORITATIVE",
-
-        authoritative: true,
-      },
-    });
-
-    const authorizedEvidence = authorizationRequests[0].evidenceWork;
-
-    expect(authorizedEvidence).toMatchObject({
-      decisionContext: {
-        kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
-        workId: demand.demandId,
-        question: demand.question,
-        assessment: "OBSERVED",
-        decisionReady: true,
-      },
-      workingMemoryEntry: {
-        kind: "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY",
-        requester: demand.requester,
-        workId: demand.demandId,
-        question: demand.question,
-        assessment: "OBSERVED",
-        decisionReady: true,
-      },
-    });
-
-    expect(authorizedEvidence).toBe(canonicalEvidenceWork);
-    expect(queue.size()).toBe(0);
-
-    runtime.stop();
-  });
-
-  it("does not consume a demand without valid security", async () => {
-    const queue = new CouncilDecisionDemandQueue();
-
-    let evidenceInvoked = false;
-
-    const runtime = new CouncilDecisionDemandRuntime({
-      demandSource: queue,
-
-      evidenceWork: {
-        async invoke() {
-          evidenceInvoked = true;
-
-          return createEvidenceWork();
-        },
-      },
-
-      securityContextProvider: () =>
-        ({
-          ...securityContext,
-          status: "INVALID",
-        }) as SecurityContext,
-    });
-
-    runtime.start();
-
-    queue.publish(demand);
-
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(evidenceInvoked).toBe(false);
-
-    expect(queue.size()).toBe(1);
-
-    runtime.stop();
-  });
-
-  it("does not authorize when canonical evidence work fails", async () => {
-    const queue = new CouncilDecisionDemandQueue();
-
-    let authorizationInvoked = false;
-
-    const runtime = new CouncilDecisionDemandRuntime({
-      demandSource: queue,
-
-      evidenceWork: {
-        async invoke() {
-          throw new Error("evidence acquisition failed");
-        },
-      },
-
-      authorization: {
-        invoke() {
-          authorizationInvoked = true;
-
-          return {
-            authorization: {
-              state: "BLOCKED",
-              authorized: false,
-              reason: "Evidence acquisition failed.",
-            },
-            handoff: null,
-          };
-        },
-      },
-
-      securityContextProvider: () => securityContext,
-    });
-
-    runtime.start();
-
-    queue.publish(demand);
-
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(authorizationInvoked).toBe(false);
-
-    runtime.stop();
-  });
-
-  it("stops processing after stop", async () => {
-    const queue = new CouncilDecisionDemandQueue();
-
-    let evidenceInvoked = 0;
-
-    const runtime = new CouncilDecisionDemandRuntime({
-      demandSource: queue,
-
-      evidenceWork: {
-        async invoke() {
-          evidenceInvoked += 1;
-
-          return createEvidenceWork();
-        },
-      },
-
-      authorization: {
-        invoke() {
-          return {
-            authorization: {
-              state: "AUTHORIZED",
-
-              authorized: true,
-
-              reason: "Test authorization accepted.",
             },
 
-            handoff: null,
-          };
-        },
+
+            securityContextProvider:
+              () => securityContext,
+
+          });
+
+
+
+        runtime.start();
+
+
+        queue.publish(
+          demand,
+        );
+
+
+        await new Promise(
+          resolve =>
+            setTimeout(resolve, 0),
+        );
+
+
+
+        expect(evidenceRequests)
+          .toHaveLength(1);
+
+
+
+        expect(evidenceRequests[0])
+          .toMatchObject({
+
+            workId:
+              demand.demandId,
+
+            objective:
+              "COUNCIL_DECISION_DEMAND",
+
+            requester:
+              demand.requester,
+
+            checkpoint:
+              "LIVE",
+
+            question:
+              demand.question,
+
+            securityContext,
+
+          });
+
+
+
+        expect(authorizationRequests)
+          .toHaveLength(1);
+
+
+
+        expect(authorizationRequests[0])
+          .toMatchObject({
+
+            demand,
+
+            securityContext,
+
+          });
+
+
+
+        expect(
+          authorizationRequests[0].evidenceWork,
+        )
+          .toMatchObject({
+
+            kind:
+              "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK",
+
+            workId:
+              demand.demandId,
+
+            objective:
+              "COUNCIL_DECISION_DEMAND",
+
+            checkpoint:
+              "LIVE",
+
+            decisionReady:
+              true,
+
+            evidenceAvailable:
+              true,
+
+
+            authority:
+            {
+              state:
+                "AUTHORITATIVE",
+
+              authoritative:
+                true,
+            },
+
+
+          });
+
+
+
+        const authorizedEvidence = authorizationRequests[0].evidenceWork;
+
+        expect(authorizedEvidence).toMatchObject({
+          decisionContext: {
+            kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
+            workId: demand.demandId,
+            question: demand.question,
+            assessment: "OBSERVED",
+            decisionReady: true,
+          },
+          workingMemoryEntry: {
+            kind: "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY",
+            requester: demand.requester,
+            workId: demand.demandId,
+            question: demand.question,
+            assessment: "OBSERVED",
+            decisionReady: true,
+          },
+        });
+
+        expect(authorizedEvidence).toBe(canonicalEvidenceWork);
+        expect(queue.size())
+          .toBe(0);
+
+
+        runtime.stop();
+
       },
+    );
 
-      securityContextProvider: () => securityContext,
-    });
 
-    runtime.start();
 
-    runtime.stop();
+    it(
+      "does not consume a demand without valid security",
+      async () => {
 
-    queue.publish(demand);
+        const queue =
+          new CouncilDecisionDemandQueue();
 
-    await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(evidenceInvoked).toBe(0);
+        let evidenceInvoked =
+          false;
 
-    expect(queue.size()).toBe(1);
-  });
-});
+
+
+        const runtime =
+          new CouncilDecisionDemandRuntime({
+
+            demandSource:
+              queue,
+
+
+            evidenceWork:
+            {
+              async invoke() {
+
+                evidenceInvoked =
+                  true;
+
+                return createEvidenceWork();
+
+              },
+
+            },
+
+
+            securityContextProvider:
+              () =>
+                ({
+                  ...securityContext,
+                  status:
+                    "INVALID",
+
+                }) as SecurityContext,
+
+          });
+
+
+
+        runtime.start();
+
+
+        queue.publish(
+          demand,
+        );
+
+
+        await new Promise(
+          resolve =>
+            setTimeout(resolve,0),
+        );
+
+
+
+        expect(evidenceInvoked)
+          .toBe(false);
+
+
+        expect(queue.size())
+          .toBe(1);
+
+
+        runtime.stop();
+
+      },
+    );
+
+
+
+    it(
+      "does not authorize when canonical evidence work fails",
+      async () => {
+
+
+        const queue =
+          new CouncilDecisionDemandQueue();
+
+
+        let authorizationInvoked =
+          false;
+
+
+
+        const runtime =
+          new CouncilDecisionDemandRuntime({
+
+            demandSource:
+              queue,
+
+
+            evidenceWork:
+            {
+              async invoke() {
+
+                throw new Error(
+                  "evidence acquisition failed",
+                );
+
+              },
+
+            },
+
+
+            authorization:
+            {
+              invoke() {
+
+                authorizationInvoked =
+                  true;
+
+                return {
+                  authorization: {
+                    state: "BLOCKED",
+                    authorized: false,
+                    reason: "Evidence acquisition failed.",
+                  },
+                  handoff: null,
+                };
+
+              },
+
+            },
+
+
+            securityContextProvider:
+              () => securityContext,
+
+          });
+
+
+
+        runtime.start();
+
+
+        queue.publish(
+          demand,
+        );
+
+
+        await new Promise(
+          resolve =>
+            setTimeout(resolve,0),
+        );
+
+
+        expect(authorizationInvoked)
+          .toBe(false);
+
+
+        runtime.stop();
+
+      },
+    );
+
+
+
+    it(
+      "stops processing after stop",
+      async () => {
+
+
+        const queue =
+          new CouncilDecisionDemandQueue();
+
+
+        let evidenceInvoked =
+          0;
+
+
+
+        const runtime =
+          new CouncilDecisionDemandRuntime({
+
+            demandSource:
+              queue,
+
+
+            evidenceWork:
+            {
+              async invoke() {
+
+                evidenceInvoked += 1;
+
+                return createEvidenceWork();
+
+              },
+
+            },
+
+
+            authorization:
+            {
+              invoke() {
+
+                return {
+
+                  authorization:
+                  {
+                    state:
+                      "AUTHORIZED",
+
+                    authorized:
+                      true,
+
+                    reason:
+                      "Test authorization accepted.",
+
+                  },
+
+
+                  handoff: null,
+
+                };
+
+              },
+
+            },
+
+
+            securityContextProvider:
+              () => securityContext,
+
+          });
+
+
+
+        runtime.start();
+
+        runtime.stop();
+
+
+
+        queue.publish(
+          demand,
+        );
+
+
+        await new Promise(
+          resolve =>
+            setTimeout(resolve,0),
+        );
+
+
+
+        expect(evidenceInvoked)
+          .toBe(0);
+
+
+        expect(queue.size())
+          .toBe(1);
+
+
+      },
+    );
+
+
+  },
+);

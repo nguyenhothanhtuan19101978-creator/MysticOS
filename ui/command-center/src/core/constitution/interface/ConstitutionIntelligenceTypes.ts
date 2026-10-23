@@ -1,4 +1,4 @@
-/**
+ /**
  * MysticOS Constitution Intelligence Interface
  *
  * ConstitutionIntelligenceTypes
@@ -11,48 +11,109 @@
  * Constitution internal services.
  */
 
+
+
+
+
 export interface ConstitutionStatusView {
-  active: boolean;
 
-  rulesCount: number;
 
-  auditCount: number;
+    active:boolean;
+
+
+    rulesCount:number;
+
+
+    auditCount:number;
+
+
 }
+
+
+
+
+
+
 
 export interface ConstitutionRuleView {
-  id: string;
 
-  name: string;
 
-  description?: string;
+    id:string;
+
+
+    name:string;
+
+
+    description?:string;
+
+
 }
+
+
+
+
+
+
 
 export interface ConstitutionAuditView {
-  id: string;
 
-  timestamp: number;
 
-  action: string;
+    id:string;
 
-  source?: string;
+
+    timestamp:number;
+
+
+    action:string;
+
+
+    source?:string;
+
+
 }
+
+
+
+
+
+
 
 export interface ConstitutionObservationView {
-  active: boolean;
 
-  ruleCount: number;
 
-  auditCount: number;
+    active:boolean;
 
-  generatedAt: number;
+
+    ruleCount:number;
+
+
+    auditCount:number;
+
+
+    generatedAt:number;
+
+
 }
 
+
+
+
+
+
+
 export interface ConstitutionSnapshotView {
-  active: boolean;
 
-  ruleCount: number;
 
-  auditCount: number;
+    active:boolean;
 
-  generatedAt: number;
+
+    ruleCount:number;
+
+
+    auditCount:number;
+
+
+    generatedAt:number;
+
+
 }

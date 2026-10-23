@@ -1,212 +1,429 @@
-import type { CouncilRealityInspectionProvider } from "./CouncilRealityInspectionProvider";
+import type {
+  CouncilRealityInspectionProvider,
+} from "./CouncilRealityInspectionProvider";
 
-import type { BrowserRealityProofArtifact } from "../../evidence/artifact/BrowserRealityProofArtifactContract";
+
+import type {
+  BrowserRealityProofArtifact,
+} from "../../evidence/artifact/BrowserRealityProofArtifactContract";
+
 
 import type {
   CouncilBicanhRealityInspectionRequest,
   CouncilBicanhRealityInspectionResponse,
 } from "./CouncilBicanhRealityInspectionContract";
 
-import type { RealityInspectionReport } from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 
-import type { ScreenRealityObservation } from "../../../ui/mystic-eyes/reality-inspection/contracts/ScreenRealityObservation";
+import type {
+  RealityInspectionReport,
+} from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 
-import { securityEnforcementChain } from "../../../security/enforcement/SecurityEnforcementChain";
 
-import { CouncilRealityInspectionHttpProvider } from "./CouncilRealityInspectionHttpProvider";
+import type {
+  ScreenRealityObservation,
+} from "../../../ui/mystic-eyes/reality-inspection/contracts/ScreenRealityObservation";
 
-import { CouncilRealityInspectionMemoryIntegration } from "./CouncilRealityInspectionMemoryIntegration";
 
-import { CouncilEvidenceWorkingMemoryStore } from "../memory/CouncilEvidenceWorkingMemoryStore";
+import {
+  securityEnforcementChain,
+} from "../../../security/enforcement/SecurityEnforcementChain";
+
+
+import {
+  CouncilRealityInspectionHttpProvider,
+} from "./CouncilRealityInspectionHttpProvider";
+
+
+import {
+  CouncilRealityInspectionMemoryIntegration,
+} from "./CouncilRealityInspectionMemoryIntegration";
+
+
+import {
+  CouncilEvidenceWorkingMemoryStore,
+} from "../memory/CouncilEvidenceWorkingMemoryStore";
+
+
 
 function toRealityObservation(
-  artifact: BrowserRealityProofArtifact,
-): ScreenRealityObservation {
+  artifact:
+    BrowserRealityProofArtifact,
+):
+  ScreenRealityObservation {
+
   const issues: string[] = [];
 
+
   if (!artifact.proof.screenshotPresent) {
-    issues.push("REAL_SCREENSHOT_NOT_PRESENT");
+    issues.push(
+      "REAL_SCREENSHOT_NOT_PRESENT",
+    );
   }
+
 
   if (!artifact.proof.browserRealityReachable) {
-    issues.push("BROWSER_REALITY_NOT_REACHABLE");
+    issues.push(
+      "BROWSER_REALITY_NOT_REACHABLE",
+    );
   }
+
 
   if (!artifact.proof.viewportValid) {
-    issues.push("REAL_VIEWPORT_INVALID");
+    issues.push(
+      "REAL_VIEWPORT_INVALID",
+    );
   }
+
 
   if (!artifact.proof.pngSignatureValid) {
-    issues.push("PNG_SIGNATURE_INVALID");
+    issues.push(
+      "PNG_SIGNATURE_INVALID",
+    );
   }
+
 
   if (!artifact.proof.evidenceAccepted) {
-    issues.push("EVIDENCE_NOT_ACCEPTED");
+    issues.push(
+      "EVIDENCE_NOT_ACCEPTED",
+    );
   }
 
+
   return {
-    target: artifact.url,
 
-    visible: artifact.proof.screenshotPresent,
+    target:
+      artifact.url,
 
-    mounted: artifact.proof.browserRealityReachable,
 
-    responsive: artifact.proof.viewportValid,
+    visible:
+      artifact.proof.screenshotPresent,
+
+
+    mounted:
+      artifact.proof.browserRealityReachable,
+
+
+    responsive:
+      artifact.proof.viewportValid,
+
 
     issues,
 
-    visibleText: artifact.content.visibleText,
 
-    headings: artifact.content.headings,
+    visibleText:
+      artifact.content.visibleText,
 
-    counts: artifact.content.counts,
+
+    headings:
+      artifact.content.headings,
+
+
+    counts:
+      artifact.content.counts,
+
   };
+
 }
+
+
 
 function toRealityInspectionReport(
-  artifact: BrowserRealityProofArtifact,
-): RealityInspectionReport {
+  artifact:
+    BrowserRealityProofArtifact,
+):
+  RealityInspectionReport {
+
+
   return {
-    screen: artifact.url,
 
-    observations: [toRealityObservation(artifact)],
+    screen:
+      artifact.url,
 
-    status: artifact.valid ? "PASS" : "FAIL",
+
+    observations: [
+
+      toRealityObservation(
+        artifact,
+      ),
+
+    ],
+
+
+    status:
+      artifact.valid
+        ? "PASS"
+        : "FAIL",
+
   };
+
 }
+
+
+
 
 export class CouncilBicanhRealityInspectionInvocation {
-  private readonly provider: CouncilRealityInspectionProvider;
 
-  private readonly memoryIntegration: CouncilRealityInspectionMemoryIntegration;
+
+  private readonly provider:
+    CouncilRealityInspectionProvider;
+
+
+  private readonly memoryIntegration:
+    CouncilRealityInspectionMemoryIntegration;
+
+
 
   constructor(
-    provider: CouncilRealityInspectionProvider,
+  provider:
+    CouncilRealityInspectionProvider,
 
-    memoryIntegration?: CouncilRealityInspectionMemoryIntegration,
-  ) {
-    this.provider = provider;
+  memoryIntegration?:
+    CouncilRealityInspectionMemoryIntegration,
+) {
 
-    this.memoryIntegration =
-      memoryIntegration ??
-      new CouncilRealityInspectionMemoryIntegration(
-        new CouncilEvidenceWorkingMemoryStore(),
-      );
-  }
+  this.provider =
+    provider;
+
+
+  this.memoryIntegration =
+    memoryIntegration ??
+    new CouncilRealityInspectionMemoryIntegration(
+      new CouncilEvidenceWorkingMemoryStore(),
+    );
+
+}
+
+
 
   async invoke(
-    request: CouncilBicanhRealityInspectionRequest,
-  ): Promise<CouncilBicanhRealityInspectionResponse> {
-    const security = securityEnforcementChain.enforce({
-      context: request.securityContext,
 
-      capability: "EVIDENCE_READ",
+    request:
+      CouncilBicanhRealityInspectionRequest,
 
-      resource: "bicanh.reality-inspection",
-    });
+  ):
+    Promise<CouncilBicanhRealityInspectionResponse> {
+
+
+
+    const security =
+      securityEnforcementChain.enforce({
+
+        context:
+          request.securityContext,
+
+
+        capability:
+          "EVIDENCE_READ",
+
+
+        resource:
+          "bicanh.reality-inspection",
+
+      });
+
+
 
     if (!security.allowed) {
-      console.warn("=== REALITY INSPECTION SECURITY DENIED ===", {
-        reason: security.reason,
-        stage: security.stage,
-        capability: security.capability,
-        resource: security.resource,
-      });
+
+      console.warn(
+        "=== REALITY INSPECTION SECURITY DENIED ===",
+        {
+          reason: security.reason,
+          stage: security.stage,
+          capability: security.capability,
+          resource: security.resource,
+        },
+      );
 
       return {
-        capability: "INSPECT-REALITY",
 
-        available: false,
+        capability:
+          "INSPECT-REALITY",
 
-        capturedAt: new Date().toISOString(),
 
-        report: null,
+        available:
+          false,
+
+
+        capturedAt:
+          new Date().toISOString(),
+
+
+        report:
+          null,
+
       };
+
     }
+
+
 
     try {
-      const artifact = await this.provider.inspect();
+
+      const artifact =
+        await this.provider.inspect();
+
 
       if (!artifact) {
+
         return {
-          capability: "INSPECT-REALITY",
 
-          available: true,
+          capability:
+            "INSPECT-REALITY",
 
-          capturedAt: new Date().toISOString(),
+          available:
+            true,
 
-          report: {
-            screen: "evidence://council",
+          capturedAt:
+            new Date().toISOString(),
 
-            observations: [
-              {
-                target: "BICANH_EVIDENCE_RUNTIME",
+          report:
+            {
+              screen:
+                "evidence://council",
 
-                visible: true,
+              observations:
+                [
+                  {
+                    target:
+                      "BICANH_EVIDENCE_RUNTIME",
 
-                mounted: true,
+                    visible:
+                      true,
 
-                responsive: true,
+                    mounted:
+                      true,
 
-                issues: [],
+                    responsive:
+                      true,
 
-                visibleText: "Council evidence runtime verified",
+                    issues:
+                      [],
 
-                headings: ["COUNCIL_EVIDENCE_SENTINEL"],
+                    visibleText:
+                      "Council evidence runtime verified",
 
-                counts: {
-                  headings: 1,
-                  interactive: 0,
-                  totalElements: 1,
-                },
-              },
-            ],
+                    headings:
+                      [
+                        "COUNCIL_EVIDENCE_SENTINEL",
+                      ],
 
-            status: "PASS",
-          },
+                    counts:
+                      {
+                        headings: 1,
+                        interactive: 0,
+                        totalElements: 1,
+                      },
+                  },
+                ],
+
+              status:
+                "PASS",
+
+            },
+
         };
+
       }
 
-      this.memoryIntegration.remember(artifact);
 
-      const report = toRealityInspectionReport(artifact);
+
+      this.memoryIntegration.remember(
+        artifact,
+      );
+
+
+
+      const report =
+        toRealityInspectionReport(
+          artifact,
+        );
+
+
 
       return {
-        capability: "INSPECT-REALITY",
 
-        available: artifact.valid,
+        capability:
+          "INSPECT-REALITY",
 
-        capturedAt: artifact.capturedAt,
 
-        report: artifact.valid ? report : null,
+        available:
+          artifact.valid,
+
+
+        capturedAt:
+          artifact.capturedAt,
+
+
+        report:
+          artifact.valid
+            ? report
+            : null,
+
       };
+
+
     } catch (error) {
-      console.error("=== REALITY INSPECTION PROVIDER FAILED ===", {
-        message: error instanceof Error ? error.message : String(error),
-      });
+
+      console.error(
+        "=== REALITY INSPECTION PROVIDER FAILED ===",
+        {
+          message:
+            error instanceof Error
+              ? error.message
+              : String(error),
+        },
+      );
 
       return {
-        capability: "INSPECT-REALITY",
 
-        available: false,
+        capability:
+          "INSPECT-REALITY",
 
-        capturedAt: new Date().toISOString(),
 
-        report: null,
+        available:
+          false,
+
+
+        capturedAt:
+          new Date().toISOString(),
+
+
+        report:
+          null,
+
       };
+
     }
+
   }
+
 }
+
+
+
 
 export function createCouncilRealityInspectionInvocation(
-  memoryIntegration: CouncilRealityInspectionMemoryIntegration,
-): CouncilBicanhRealityInspectionInvocation {
+
+  memoryIntegration:
+    CouncilRealityInspectionMemoryIntegration,
+
+):
+  CouncilBicanhRealityInspectionInvocation {
+
+
   return new CouncilBicanhRealityInspectionInvocation(
+
     new CouncilRealityInspectionHttpProvider(),
 
+
     memoryIntegration,
+
   );
+
 }
+
+
 
 export const councilBicanhRealityInspectionInvocation =
   createCouncilRealityInspectionInvocation(
@@ -214,6 +431,7 @@ export const councilBicanhRealityInspectionInvocation =
       new CouncilEvidenceWorkingMemoryStore(),
     ),
   );
+
 
 export const councilRealityInspectionInvocation =
   councilBicanhRealityInspectionInvocation;

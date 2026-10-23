@@ -1,101 +1,157 @@
 export interface BrowserRealityProofArtifact {
-  readonly kind: "BROWSER_REALITY_PROOF_ARTIFACT";
 
-  readonly version: "1.0";
+  readonly kind:
+    "BROWSER_REALITY_PROOF_ARTIFACT";
 
-  readonly proofId: string;
+  readonly version:
+    "1.0";
 
-  readonly valid: boolean;
+  readonly proofId:
+    string;
 
-  readonly source: "REAL_BROWSER_SCREENSHOT";
+  readonly valid:
+    boolean;
 
-  readonly url: string;
+  readonly source:
+    "REAL_BROWSER_SCREENSHOT";
 
-  readonly title: string;
+  readonly url:
+    string;
 
-  readonly capturedAt: string;
+  readonly title:
+    string;
 
-  readonly content: {
-    readonly visibleText: string;
+  readonly capturedAt:
+    string;
 
-    readonly headings: readonly string[];
+  readonly content:
+  {
+    readonly visibleText:
+      string;
 
-    readonly counts: {
-      readonly headings: number;
+    readonly headings:
+      readonly string[];
 
-      readonly interactive: number;
+    readonly counts:
+    {
+      readonly headings:
+        number;
 
-      readonly totalElements: number;
+      readonly interactive:
+        number;
+
+      readonly totalElements:
+        number;
     };
   };
 
-  readonly viewport: {
-    readonly width: number;
+  readonly viewport:
+  {
+    readonly width:
+      number;
 
-    readonly height: number;
+    readonly height:
+      number;
   };
 
-  readonly realityState: "OBSERVED";
+  readonly realityState:
+    "OBSERVED";
 
-  readonly confidence: "HIGH";
+  readonly confidence:
+    "HIGH";
 
-  readonly signals: readonly string[];
+  readonly signals:
+    readonly string[];
 
-  readonly proof: {
-    readonly screenshotPresent: boolean;
+  readonly proof:
+  {
+    readonly screenshotPresent:
+      boolean;
 
-    readonly pngSignatureValid: boolean;
+    readonly pngSignatureValid:
+      boolean;
 
-    readonly viewportValid: boolean;
+    readonly viewportValid:
+      boolean;
 
-    readonly browserRealityReachable: boolean;
+    readonly browserRealityReachable:
+      boolean;
 
-    readonly evidenceAccepted: boolean;
+    readonly evidenceAccepted:
+      boolean;
   };
 }
+
 
 export interface BrowserRealityProofArtifactInput {
-  readonly proofId: string;
 
-  readonly url: string;
+  readonly proofId:
+    string;
 
-  readonly title: string;
+  readonly url:
+    string;
 
-  readonly capturedAt: string;
+  readonly title:
+    string;
 
-  readonly viewport: {
-    readonly width: number;
+  readonly capturedAt:
+    string;
 
-    readonly height: number;
+  readonly viewport:
+  {
+    readonly width:
+      number;
+
+    readonly height:
+      number;
   };
 
-  readonly content: {
-    readonly visibleText: string;
+  readonly content:
+  {
+    readonly visibleText:
+      string;
 
-    readonly headings: readonly string[];
+    readonly headings:
+      readonly string[];
 
-    readonly counts: {
-      readonly headings: number;
+    readonly counts:
+    {
+      readonly headings:
+        number;
 
-      readonly interactive: number;
+      readonly interactive:
+        number;
 
-      readonly totalElements: number;
+      readonly totalElements:
+        number;
     };
   };
 
-  readonly signals: readonly string[];
+  readonly signals:
+    readonly string[];
 
-  readonly screenshotPresent: boolean;
+  readonly screenshotPresent:
+    boolean;
 
-  readonly pngSignatureValid: boolean;
+  readonly pngSignatureValid:
+    boolean;
 
-  readonly viewportValid: boolean;
+  readonly viewportValid:
+    boolean;
 
-  readonly browserRealityReachable: boolean;
+  readonly browserRealityReachable:
+    boolean;
 
-  readonly evidenceAccepted: boolean;
+  readonly evidenceAccepted:
+    boolean;
 }
 
+
 export interface BrowserRealityProofArtifactBuilder {
-  build(input: BrowserRealityProofArtifactInput): BrowserRealityProofArtifact;
+
+  build(
+    input:
+      BrowserRealityProofArtifactInput,
+  ):
+    BrowserRealityProofArtifact;
 }

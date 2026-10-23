@@ -14,113 +14,212 @@
  * - No execution
  */
 
-import type { ConstitutionInsight } from "../intelligence/ConstitutionInsight";
 
 import type {
-  ConstitutionReasoningInsight,
-  ConstitutionReasoningLevel,
-  ConstitutionRuleImpact,
+    ConstitutionInsight
+} from "../intelligence/ConstitutionInsight";
+
+
+import type {
+    ConstitutionReasoningInsight,
+    ConstitutionReasoningLevel,
+    ConstitutionRuleImpact
 } from "./ConstitutionReasoningInsight";
 
+
+
 export class ConstitutionReasoningService {
-  public reason(insight: ConstitutionInsight): ConstitutionReasoningInsight {
-    return {
-      evidenceId: insight.evidenceId,
 
-      reasoningLevel: this.resolveLevel(insight.severity),
 
-      explanation: this.createExplanation(insight.severity),
 
-      ruleImpacts: this.resolveRuleImpacts(insight.severity),
+    public reason(
+        insight: ConstitutionInsight
+    ): ConstitutionReasoningInsight {
 
-      confidence: insight.confidence,
 
-      readonly: true,
+        return {
 
-      createdAt: Date.now(),
-    };
-  }
+            evidenceId:
+                insight.evidenceId,
 
-  private resolveLevel(
-    severity: ConstitutionInsight["severity"],
-  ): ConstitutionReasoningLevel {
-    switch (severity) {
-      case "CRITICAL":
-        return "ESCALATION";
 
-      case "WARNING":
-        return "ATTENTION";
+            reasoningLevel:
+                this.resolveLevel(
+                    insight.severity
+                ),
 
-      default:
-        return "NORMAL";
+
+            explanation:
+                this.createExplanation(
+                    insight.severity
+                ),
+
+
+            ruleImpacts:
+                this.resolveRuleImpacts(
+                    insight.severity
+                ),
+
+
+            confidence:
+                insight.confidence,
+
+
+            readonly:
+                true,
+
+
+            createdAt:
+                Date.now()
+        };
     }
-  }
 
-  private createExplanation(severity: ConstitutionInsight["severity"]): string {
-    switch (severity) {
-      case "CRITICAL":
-        return (
-          "Reasoning indicates " +
-          "a significant Constitution condition " +
-          "requiring governance observation."
-        );
 
-      case "WARNING":
-        return (
-          "Reasoning indicates " +
-          "a Constitution condition " +
-          "requiring monitoring."
-        );
 
-      default:
-        return "Reasoning indicates " + "normal Constitution operation.";
+
+    private resolveLevel(
+        severity:
+            ConstitutionInsight["severity"]
+    ): ConstitutionReasoningLevel {
+
+
+        switch (severity) {
+
+            case "CRITICAL":
+
+                return "ESCALATION";
+
+
+            case "WARNING":
+
+                return "ATTENTION";
+
+
+            default:
+
+                return "NORMAL";
+        }
     }
-  }
 
-  private resolveRuleImpacts(
-    severity: ConstitutionInsight["severity"],
-  ): ConstitutionRuleImpact[] {
-    switch (severity) {
-      case "CRITICAL":
-        return [
-          {
-            rule: "Constitution Governance Integrity",
 
-            impact: "Governance state requires review",
 
-            severity: "HIGH",
-          },
 
-          {
-            rule: "Runtime Constitutional Boundary",
 
-            impact: "Runtime observation detected degradation",
+    private createExplanation(
+        severity:
+            ConstitutionInsight["severity"]
+    ): string {
 
-            severity: "HIGH",
-          },
-        ];
 
-      case "WARNING":
-        return [
-          {
-            rule: "Constitution Observation Rule",
+        switch (severity) {
 
-            impact: "Condition requires monitoring",
 
-            severity: "MEDIUM",
-          },
-        ];
+            case "CRITICAL":
 
-      default:
-        return [
-          {
-            rule: "Constitution Stability Rule",
+                return (
+                    "Reasoning indicates " +
+                    "a significant Constitution condition " +
+                    "requiring governance observation."
+                );
 
-            impact: "No abnormal condition detected",
 
-            severity: "LOW",
-          },
-        ];
+            case "WARNING":
+
+                return (
+                    "Reasoning indicates " +
+                    "a Constitution condition " +
+                    "requiring monitoring."
+                );
+
+
+            default:
+
+                return (
+                    "Reasoning indicates " +
+                    "normal Constitution operation."
+                );
+        }
     }
-  }
+
+
+
+
+
+    private resolveRuleImpacts(
+        severity:
+            ConstitutionInsight["severity"]
+    ): ConstitutionRuleImpact[] {
+
+
+
+        switch (severity) {
+
+
+            case "CRITICAL":
+
+                return [
+
+                    {
+                        rule:
+                            "Constitution Governance Integrity",
+
+                        impact:
+                            "Governance state requires review",
+
+                        severity:
+                            "HIGH"
+                    },
+
+                    {
+                        rule:
+                            "Runtime Constitutional Boundary",
+
+                        impact:
+                            "Runtime observation detected degradation",
+
+                        severity:
+                            "HIGH"
+                    }
+
+                ];
+
+
+
+            case "WARNING":
+
+                return [
+
+                    {
+                        rule:
+                            "Constitution Observation Rule",
+
+                        impact:
+                            "Condition requires monitoring",
+
+                        severity:
+                            "MEDIUM"
+                    }
+
+                ];
+
+
+
+            default:
+
+                return [
+
+                    {
+                        rule:
+                            "Constitution Stability Rule",
+
+                        impact:
+                            "No abnormal condition detected",
+
+                        severity:
+                            "LOW"
+                    }
+
+                ];
+        }
+    }
 }

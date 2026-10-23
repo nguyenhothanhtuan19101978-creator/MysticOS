@@ -11,51 +11,200 @@
  * - No execution authority
  */
 
+
 export interface ConstitutionExplanationData {
-  summary: string;
 
-  evidence: string[];
 
-  confidence: number;
+    summary:string;
 
-  governance: string;
 
-  readonly: boolean;
+    evidence:string[];
+
+
+    confidence:number;
+
+
+    governance:string;
+
+
+    readonly:boolean;
+
+
 }
+
+
+
+
 
 interface ConstitutionExplainabilityPanelProps {
-  explanation: ConstitutionExplanationData;
+
+
+    explanation:
+
+        ConstitutionExplanationData;
+
+
 }
 
-export function ConstitutionExplainabilityPanel({
-  explanation,
-}: ConstitutionExplainabilityPanelProps) {
-  return (
-    <section>
-      <h2>Constitution Explainability</h2>
 
-      <div>Summary: {explanation.summary}</div>
 
-      <div>
-        Evidence:
-        <ul>
-          {explanation.evidence.map(
-            (
-              item,
 
-              index,
-            ) => (
-              <li key={index}>{item}</li>
-            ),
-          )}
-        </ul>
-      </div>
 
-      <div>Confidence: {explanation.confidence}</div>
 
-      <div>Governance: {explanation.governance}</div>
 
-      <div>Mode: {explanation.readonly ? "READ ONLY" : "UNKNOWN"}</div>
-    </section>
-  );
+export function ConstitutionExplainabilityPanel(
+
+    {
+
+        explanation
+
+    }:
+
+    ConstitutionExplainabilityPanelProps
+
+){
+
+
+
+    return (
+
+        <section>
+
+
+            <h2>
+
+                Constitution Explainability
+
+            </h2>
+
+
+
+
+            <div>
+
+
+                Summary:
+
+                {" "}
+
+                {explanation.summary}
+
+
+            </div>
+
+
+
+
+
+            <div>
+
+
+                Evidence:
+
+
+                <ul>
+
+
+                    {
+
+                        explanation.evidence.map(
+
+                            (
+
+                                item,
+
+                                index
+
+                            ) => (
+
+
+                                <li
+
+                                    key={index}
+
+                                >
+
+                                    {item}
+
+                                </li>
+
+
+                            )
+
+                        )
+
+                    }
+
+
+                </ul>
+
+
+            </div>
+
+
+
+
+
+            <div>
+
+
+                Confidence:
+
+                {" "}
+
+                {explanation.confidence}
+
+
+            </div>
+
+
+
+
+
+            <div>
+
+
+                Governance:
+
+                {" "}
+
+                {explanation.governance}
+
+
+            </div>
+
+
+
+
+
+            <div>
+
+
+                Mode:
+
+                {" "}
+
+                {
+
+                    explanation.readonly
+
+                    ?
+
+                    "READ ONLY"
+
+                    :
+
+                    "UNKNOWN"
+
+                }
+
+
+            </div>
+
+
+
+        </section>
+
+    );
+
 }

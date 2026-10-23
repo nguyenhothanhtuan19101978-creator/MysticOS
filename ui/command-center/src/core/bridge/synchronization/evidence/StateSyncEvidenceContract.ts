@@ -3,18 +3,37 @@
  * State Synchronization Evidence Contract
  */
 
+
 export interface StateSyncEvidenceContract {
-  evidenceId: string;
 
-  syncId: string;
 
-  sourceWorld: string;
+    evidenceId:
+        string;
 
-  targetWorlds: string[];
 
-  status: "SUCCESS" | "FAILED" | "PARTIAL";
+    syncId:
+        string;
 
-  timestamp: string;
 
-  message: string;
+    sourceWorld:
+        string;
+
+
+    targetWorlds:
+        string[];
+
+
+    status:
+        "SUCCESS"
+        | "FAILED"
+        | "PARTIAL";
+
+
+    timestamp:
+        string;
+
+
+    message:
+        string;
+
 }

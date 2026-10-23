@@ -1,25 +1,80 @@
-import { ConstitutionEvidenceBasedReasoningEngine } from "../ConstitutionEvidenceBasedReasoningEngine";
+import {
+
+    ConstitutionEvidenceBasedReasoningEngine
+
+} from "../ConstitutionEvidenceBasedReasoningEngine";
+
+
 
 export class ConstitutionEvidenceBasedReasoningTest {
-  run() {
-    const engine = new ConstitutionEvidenceBasedReasoningEngine();
 
-    const result = engine.analyze({
-      entityId: "RULE-001",
 
-      semanticMeaning: "FOUNDATION_SUPPORT",
 
-      evidenceConfidence: 0.9,
+    run(){
 
-      observations: ["Evidence A", "Evidence B"],
 
-      createdAt: Date.now(),
-    });
+        const engine =
 
-    return {
-      success: result.confidenceLevel === "HIGH",
+            new ConstitutionEvidenceBasedReasoningEngine();
 
-      confidence: result.confidence,
-    };
-  }
+
+
+
+
+        const result =
+
+            engine.analyze({
+
+                entityId:
+
+                    "RULE-001",
+
+
+                semanticMeaning:
+
+                    "FOUNDATION_SUPPORT",
+
+
+                evidenceConfidence:
+
+                    0.9,
+
+
+                observations:
+
+                    [
+
+                        "Evidence A",
+
+                        "Evidence B"
+
+                    ],
+
+
+                createdAt:
+
+                    Date.now()
+
+            });
+
+
+
+
+
+        return {
+
+
+            success:
+
+                result.confidenceLevel === "HIGH",
+
+
+            confidence:
+
+                result.confidence
+
+        };
+
+    }
+
 }

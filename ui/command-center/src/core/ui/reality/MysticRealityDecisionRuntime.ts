@@ -1,4 +1,3 @@
-﻿import type { MysticRealityLearningContract } from "../../intelligence/brain/learning/MysticRealityLearningContract";
 // src/core/ui/reality/MysticRealityDecisionRuntime.ts
 
 
@@ -35,7 +34,7 @@ export class MysticRealityDecisionRuntime {
 
         insight:
 
-            MysticRealityLearningContract
+            any
 
     ){
 

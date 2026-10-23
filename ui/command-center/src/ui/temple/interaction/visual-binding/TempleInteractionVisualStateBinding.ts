@@ -1,35 +1,101 @@
 import type {
-  TempleInteractionVisualState,
-  TempleShellVisualState,
-  TempleVisualBinding,
-} from "./TempleInteractionVisualStateBindingContract";
 
-class TempleInteractionVisualStateBinding {
-  bind(state: TempleInteractionVisualState): TempleVisualBinding {
-    let shellState: TempleShellVisualState;
+TempleInteractionVisualState,
 
-    switch (state) {
-      case "FOCUS":
-        shellState = "FOCUS";
-        break;
+TempleShellVisualState,
 
-      case "ACTIVE":
-      case "SELECTED":
-        shellState = "ACTIVE";
-        break;
+TempleVisualBinding
 
-      case "IDLE":
-      default:
-        shellState = "IDLE";
-        break;
-    }
-
-    return {
-      interactionState: state,
-      shellState,
-    };
-  }
 }
 
+from "./TempleInteractionVisualStateBindingContract";
+
+
+
+class TempleInteractionVisualStateBinding {
+
+
+
+bind(
+
+state:
+TempleInteractionVisualState
+
+):
+
+TempleVisualBinding {
+
+
+
+let shellState:
+TempleShellVisualState =
+"IDLE";
+
+
+
+switch(state){
+
+
+case "FOCUS":
+
+shellState="FOCUS";
+
+break;
+
+
+
+case "ACTIVE":
+
+shellState="ACTIVE";
+
+break;
+
+
+
+case "SELECTED":
+
+shellState="ACTIVE";
+
+break;
+
+
+
+case "IDLE":
+
+default:
+
+shellState="IDLE";
+
+break;
+
+
+}
+
+
+
+return {
+
+
+interactionState:
+
+state,
+
+
+shellState
+
+
+};
+
+
+
+}
+
+
+
+}
+
+
+
 export const templeInteractionVisualStateBinding =
-  new TempleInteractionVisualStateBinding();
+
+new TempleInteractionVisualStateBinding();

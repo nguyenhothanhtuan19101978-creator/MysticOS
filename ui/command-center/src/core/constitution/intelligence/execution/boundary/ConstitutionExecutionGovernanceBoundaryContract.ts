@@ -1,16 +1,43 @@
 export type ExecutionBoundaryState =
-  "ALLOWED_FOR_REVIEW" | "GOVERNANCE_REQUIRED" | "BLOCKED";
+
+    | "ALLOWED_FOR_REVIEW"
+
+    | "GOVERNANCE_REQUIRED"
+
+    | "BLOCKED";
+
+
 
 export interface ConstitutionExecutionGovernanceBoundary {
-  entityId: string;
 
-  planId: string;
 
-  state: ExecutionBoundaryState;
+    entityId:
 
-  confidence: number;
+        string;
 
-  reasons: string[];
 
-  createdAt: number;
+    planId:
+
+        string;
+
+
+    state:
+
+        ExecutionBoundaryState;
+
+
+    confidence:
+
+        number;
+
+
+    reasons:
+
+        string[];
+
+
+    createdAt:
+
+        number;
+
 }

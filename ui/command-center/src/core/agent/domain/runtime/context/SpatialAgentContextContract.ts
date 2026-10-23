@@ -15,42 +15,42 @@
  */
 
 export interface SpatialAgentContextContract {
-  /**
-   * Unique context instance identifier.
-   */
-  readonly contextId: string;
+    /**
+     * Unique context instance identifier.
+     */
+    readonly contextId: string;
 
-  /**
-   * Source spatial entity identifier.
-   */
-  readonly spatialEntityId: string;
+    /**
+     * Source spatial entity identifier.
+     */
+    readonly spatialEntityId: string;
 
-  /**
-   * Spatial world ownership boundary.
-   */
-  readonly worldId: string;
+    /**
+     * Spatial world ownership boundary.
+     */
+    readonly worldId: string;
 
-  /**
-   * Current perceived spatial state.
-   *
-   * This is observation data only.
-   * Agent reasoning layer decides interpretation.
-   */
-  readonly perceptionState: {
-    readonly position?: string;
+    /**
+     * Current perceived spatial state.
+     *
+     * This is observation data only.
+     * Agent reasoning layer decides interpretation.
+     */
+    readonly perceptionState: {
+        readonly position?: string;
 
-    readonly environment?: string;
+        readonly environment?: string;
 
-    readonly conditions?: readonly string[];
-  };
+        readonly conditions?: readonly string[];
+    };
 
-  /**
-   * Evidence references supporting this context.
-   */
-  readonly evidenceReferences: readonly string[];
+    /**
+     * Evidence references supporting this context.
+     */
+    readonly evidenceReferences: readonly string[];
 
-  /**
-   * Creation timestamp.
-   */
-  readonly createdAt: string;
+    /**
+     * Creation timestamp.
+     */
+    readonly createdAt: string;
 }

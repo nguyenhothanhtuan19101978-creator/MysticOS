@@ -1,9 +1,19 @@
-import type { ProjectContinuityState } from "../state/ProjectContinuityState";
+import type { ProjectContinuityState } 
+    from "../state/ProjectContinuityState";
+
 
 export interface ProjectContinuityContract {
-  capture(): ProjectContinuityState;
 
-  validate(state: ProjectContinuityState): boolean;
+    capture(): ProjectContinuityState;
 
-  restore(state: ProjectContinuityState): void;
+
+    validate(
+        state: ProjectContinuityState
+    ): boolean;
+
+
+    restore(
+        state: ProjectContinuityState
+    ): void;
+
 }

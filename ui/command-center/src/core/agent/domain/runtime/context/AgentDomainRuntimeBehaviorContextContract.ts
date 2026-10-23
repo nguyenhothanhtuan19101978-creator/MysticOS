@@ -1,15 +1,30 @@
 export interface AgentDomainRuntimeBehaviorContextContract {
-  contextId: string;
 
-  runtimeId: string;
+    contextId:
+        string;
 
-  evidenceId: string;
 
-  approved: boolean;
+    runtimeId:
+        string;
 
-  orchestrated: boolean;
 
-  observed: boolean;
+    evidenceId:
+        string;
 
-  createdAt: number;
+
+    approved:
+        boolean;
+
+
+    orchestrated:
+        boolean;
+
+
+    observed:
+        boolean;
+
+
+    createdAt:
+        number;
+
 }

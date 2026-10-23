@@ -15,26 +15,40 @@
  * - mutation logic
  */
 
-import type { AgentExecutionRiskAssessmentContract } from "../AgentExecutionRiskAssessmentContract";
+
+import type {
+    AgentExecutionRiskAssessmentContract
+} from "../AgentExecutionRiskAssessmentContract";
+
+
 
 export interface AgentExecutionRiskAssessmentEvidence {
-  /**
-   * Evidence identifier
-   */
-  readonly id: string;
 
-  /**
-   * Risk assessment contract reference
-   */
-  readonly assessment: AgentExecutionRiskAssessmentContract;
 
-  /**
-   * Evidence observation timestamp
-   */
-  readonly observedAt: string;
+    /**
+     * Evidence identifier
+     */
+    readonly id: string;
 
-  /**
-   * Evidence origin source
-   */
-  readonly source: string;
+
+
+    /**
+     * Risk assessment contract reference
+     */
+    readonly assessment: AgentExecutionRiskAssessmentContract;
+
+
+
+    /**
+     * Evidence observation timestamp
+     */
+    readonly observedAt: string;
+
+
+
+    /**
+     * Evidence origin source
+     */
+    readonly source: string;
+
 }

@@ -7,46 +7,154 @@
  * - Bridge Intelligence and Memory Governance
  */
 
-import type { MemoryRecord } from "../MemoryRecord";
 
-import { memoryIntelligencePolicy } from "./MemoryIntelligencePolicy";
+import type {
+    MemoryRecord
+}
+from "../MemoryRecord";
 
-import type { MemoryAccessContext } from "./MemoryIntelligencePolicy";
 
-import { unifiedMemoryService } from "../UnifiedMemoryService";
+import {
+    memoryIntelligencePolicy
+}
+from "./MemoryIntelligencePolicy";
+
+
+import type {
+    MemoryAccessContext
+}
+from "./MemoryIntelligencePolicy";
+
+
+
+import {
+    unifiedMemoryService
+}
+from "../UnifiedMemoryService";
+
+
+
+
 
 export class MemoryIntelligenceGateway {
-  recallAll(context: MemoryAccessContext): MemoryRecord[] {
-    const memories = unifiedMemoryService.getAll();
 
-    return memories.filter((memory) => {
-      const decision = memoryIntelligencePolicy.evaluate(
-        memory,
 
-        context,
-      );
 
-      return decision.decision === "ALLOW";
-    });
-  }
 
-  recallByAgent(
-    agentId: string,
+    recallAll(
 
-    context: MemoryAccessContext,
-  ): MemoryRecord[] {
-    const memories = unifiedMemoryService.recall(agentId);
+        context:
+            MemoryAccessContext
 
-    return memories.filter((memory) => {
-      const decision = memoryIntelligencePolicy.evaluate(
-        memory,
+    ):
+    MemoryRecord[] {
 
-        context,
-      );
 
-      return decision.decision === "ALLOW";
-    });
-  }
+        const memories =
+
+            unifiedMemoryService.getAll();
+
+
+
+
+        return memories.filter(
+
+            memory => {
+
+
+                const decision =
+
+                    memoryIntelligencePolicy.evaluate(
+
+                        memory,
+
+                        context
+
+                    );
+
+
+
+                return (
+
+                    decision.decision === "ALLOW"
+
+                );
+
+
+            }
+
+        );
+
+
+    }
+
+
+
+
+
+    recallByAgent(
+
+        agentId:string,
+
+        context:
+            MemoryAccessContext
+
+    ):
+    MemoryRecord[] {
+
+
+
+        const memories =
+
+            unifiedMemoryService.recall(
+
+                agentId
+
+            );
+
+
+
+
+
+        return memories.filter(
+
+            memory => {
+
+
+                const decision =
+
+                    memoryIntelligencePolicy.evaluate(
+
+                        memory,
+
+                        context
+
+                    );
+
+
+
+                return (
+
+                    decision.decision === "ALLOW"
+
+                );
+
+
+            }
+
+        );
+
+
+    }
+
+
+
+
+
 }
 
-export const memoryIntelligenceGateway = new MemoryIntelligenceGateway();
+
+
+export const memoryIntelligenceGateway =
+
+    new MemoryIntelligenceGateway();

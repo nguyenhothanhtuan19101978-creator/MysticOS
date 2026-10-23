@@ -1,4 +1,4 @@
-﻿import type {
+import type {
 MysticOSEntityAdaptationRuleContract
 }
 from "./MysticOSEntityAdaptationRuleContract";
@@ -9,7 +9,7 @@ export class MysticOSEntityIntelligenceAdaptationAdapter {
 
 
 adapt(
-state: { entityId: string; awareness: number }
+state:any
 )
 :MysticOSEntityAdaptationRuleContract {
 

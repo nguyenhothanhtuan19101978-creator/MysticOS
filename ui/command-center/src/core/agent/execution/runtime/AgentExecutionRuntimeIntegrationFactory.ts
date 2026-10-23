@@ -2,22 +2,32 @@ import type { AgentExecutionRuntimeIntegration } from "./AgentExecutionRuntimeIn
 import type { AgentExecutionRuntimeAdapter } from "./AgentExecutionRuntimeAdapter";
 import { AgentExecutionRuntimeAdapterFactory } from "./AgentExecutionRuntimeAdapterFactory";
 
-class DefaultAgentExecutionRuntimeIntegration implements AgentExecutionRuntimeIntegration {
+class DefaultAgentExecutionRuntimeIntegration
+  implements AgentExecutionRuntimeIntegration {
+
   private readonly adapter: AgentExecutionRuntimeAdapter;
 
-  constructor(adapter: AgentExecutionRuntimeAdapter) {
-    this.adapter = adapter;
-  }
+constructor(
+  adapter: AgentExecutionRuntimeAdapter,
+) {
+  this.adapter = adapter;
+}
 
-  execute(request: Parameters<AgentExecutionRuntimeAdapter["execute"]>[0]) {
+  execute(
+    request: Parameters<AgentExecutionRuntimeAdapter["execute"]>[0]
+  ) {
     return this.adapter.execute(request);
   }
 }
 
 export class AgentExecutionRuntimeIntegrationFactory {
+
   static create(): AgentExecutionRuntimeIntegration {
+
     return new DefaultAgentExecutionRuntimeIntegration(
-      AgentExecutionRuntimeAdapterFactory.create(),
+      AgentExecutionRuntimeAdapterFactory.create()
     );
+
   }
+
 }

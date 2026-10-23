@@ -1,4 +1,4 @@
-﻿// MysticRuntimeBrainProvider
+// MysticRuntimeBrainProvider
 
 import {
 runtimeService
@@ -13,7 +13,7 @@ export interface MysticRuntimeBrainState {
 
 
     health:
-        string;
+        unknown;
 
 
     services:

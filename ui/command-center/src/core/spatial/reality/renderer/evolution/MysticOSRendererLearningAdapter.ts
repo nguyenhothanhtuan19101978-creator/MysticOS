@@ -1,9 +1,9 @@
-﻿export class MysticOSRendererLearningAdapter {
+export class MysticOSRendererLearningAdapter {
 
 
 
 learn(
-observations: unknown[]
+observations:any[]
 ){
 
 return {

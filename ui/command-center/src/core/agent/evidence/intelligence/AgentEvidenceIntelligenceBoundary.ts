@@ -15,22 +15,34 @@
  * - mutation logic
  */
 
-import type { AgentEvidenceContract } from "../AgentEvidenceContract";
+
+import type {
+    AgentEvidenceContract
+} from "../AgentEvidenceContract";
+
+
 
 export interface AgentEvidenceIntelligenceBoundary {
-  /**
-   * Evidence source provided
-   * to intelligence layer
-   */
-  readonly evidence: AgentEvidenceContract;
 
-  /**
-   * Intelligence boundary version
-   */
-  readonly version: string;
 
-  /**
-   * Boundary creation timestamp
-   */
-  readonly createdAt: string;
+    /**
+     * Evidence source provided
+     * to intelligence layer
+     */
+    readonly evidence: AgentEvidenceContract;
+
+
+
+    /**
+     * Intelligence boundary version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Boundary creation timestamp
+     */
+    readonly createdAt: string;
+
 }

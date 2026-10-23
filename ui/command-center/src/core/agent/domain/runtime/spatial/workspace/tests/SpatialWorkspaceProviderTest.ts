@@ -4,4 +4,6 @@
  * Spatial Workspace Provider Test
  */
 
-console.log("SpatialWorkspaceProviderTest PASS");
+console.log(
+    "SpatialWorkspaceProviderTest PASS"
+);

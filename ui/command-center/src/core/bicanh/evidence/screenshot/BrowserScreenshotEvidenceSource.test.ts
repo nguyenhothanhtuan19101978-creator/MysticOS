@@ -46,7 +46,9 @@ describe("BrowserScreenshotEvidenceSource", () => {
 
     expect(evidence.viewport.width).toBe(window.innerWidth);
     expect(evidence.viewport.height).toBe(window.innerHeight);
-    expect(evidence.viewport.devicePixelRatio).toBe(window.devicePixelRatio);
+    expect(evidence.viewport.devicePixelRatio).toBe(
+      window.devicePixelRatio,
+    );
   });
 
   it("preserves screenshot provider output", async () => {

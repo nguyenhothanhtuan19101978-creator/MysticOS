@@ -15,27 +15,41 @@
  * - runtime invocation logic
  */
 
-import type { AgentExecutionConfidenceContract } from "../AgentExecutionConfidenceContract";
+
+import type {
+    AgentExecutionConfidenceContract
+} from "../AgentExecutionConfidenceContract";
+
+
 
 export interface AgentExecutionConfidenceConstitutionBoundary {
-  /**
-   * Confidence source observed
-   * by Constitution layer
-   */
-  readonly confidence: AgentExecutionConfidenceContract;
 
-  /**
-   * Constitution reference identifier
-   */
-  readonly constitutionReference: string;
 
-  /**
-   * Boundary version
-   */
-  readonly version: string;
+    /**
+     * Confidence source observed
+     * by Constitution layer
+     */
+    readonly confidence: AgentExecutionConfidenceContract;
 
-  /**
-   * Boundary creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * Constitution reference identifier
+     */
+    readonly constitutionReference: string;
+
+
+
+    /**
+     * Boundary version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Boundary creation timestamp
+     */
+    readonly createdAt: string;
+
 }

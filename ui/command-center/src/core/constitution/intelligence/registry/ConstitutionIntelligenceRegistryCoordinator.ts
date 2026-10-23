@@ -1,41 +1,118 @@
-import { ConstitutionIntelligenceRegistry } from "./ConstitutionIntelligenceRegistry";
+import {
 
-import { ConstitutionIntelligenceDependencyRegistry } from "./ConstitutionIntelligenceDependencyRegistry";
+    ConstitutionIntelligenceRegistry
 
-import { ConstitutionIntelligenceHealthRegistry } from "./ConstitutionIntelligenceHealthRegistry";
+} from "./ConstitutionIntelligenceRegistry";
 
-import type { ConstitutionIntelligenceRegistrySnapshot } from "./ConstitutionIntelligenceRegistryCoordinatorContract";
+
+import {
+
+    ConstitutionIntelligenceDependencyRegistry
+
+} from "./ConstitutionIntelligenceDependencyRegistry";
+
+
+import {
+
+    ConstitutionIntelligenceHealthRegistry
+
+} from "./ConstitutionIntelligenceHealthRegistry";
+
+
+import type {
+
+    ConstitutionIntelligenceRegistrySnapshot
+
+} from "./ConstitutionIntelligenceRegistryCoordinatorContract";
+
+
 
 export class ConstitutionIntelligenceRegistryCoordinator {
-  private readonly registry: ConstitutionIntelligenceRegistry;
 
-  private readonly dependencyRegistry: ConstitutionIntelligenceDependencyRegistry;
 
-  private readonly healthRegistry: ConstitutionIntelligenceHealthRegistry;
 
-  constructor(
-    registry: ConstitutionIntelligenceRegistry,
+    private readonly registry:
 
-    dependencyRegistry: ConstitutionIntelligenceDependencyRegistry,
+        ConstitutionIntelligenceRegistry;
 
-    healthRegistry: ConstitutionIntelligenceHealthRegistry,
-  ) {
-    this.registry = registry;
 
-    this.dependencyRegistry = dependencyRegistry;
 
-    this.healthRegistry = healthRegistry;
-  }
+    private readonly dependencyRegistry:
 
-  snapshot(): ConstitutionIntelligenceRegistrySnapshot {
-    return {
-      modules: this.registry.list(),
+        ConstitutionIntelligenceDependencyRegistry;
 
-      dependencies: this.dependencyRegistry.list(),
 
-      health: this.healthRegistry.list(),
 
-      generatedAt: Date.now(),
-    };
-  }
+    private readonly healthRegistry:
+
+        ConstitutionIntelligenceHealthRegistry;
+
+
+
+
+
+    constructor(
+
+        registry:
+
+            ConstitutionIntelligenceRegistry,
+
+
+        dependencyRegistry:
+
+            ConstitutionIntelligenceDependencyRegistry,
+
+
+        healthRegistry:
+
+            ConstitutionIntelligenceHealthRegistry
+
+    ){
+
+
+        this.registry = registry;
+
+
+        this.dependencyRegistry = dependencyRegistry;
+
+
+        this.healthRegistry = healthRegistry;
+
+    }
+
+
+
+
+
+    snapshot():
+
+        ConstitutionIntelligenceRegistrySnapshot {
+
+
+        return {
+
+
+            modules:
+
+                this.registry.list(),
+
+
+            dependencies:
+
+                this.dependencyRegistry.list(),
+
+
+            health:
+
+                this.healthRegistry.list(),
+
+
+            generatedAt:
+
+                Date.now()
+
+        };
+
+    }
+
 }

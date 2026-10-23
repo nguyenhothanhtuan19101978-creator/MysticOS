@@ -1,21 +1,30 @@
 import type { AgentExecutionEvidence } from "./AgentExecutionEvidence";
 
 export class AgentExecutionEvidenceBuilder {
-  private evidence: AgentExecutionEvidence | undefined;
 
-  withEvidence(
-    evidence: AgentExecutionEvidence,
-  ): AgentExecutionEvidenceBuilder {
-    this.evidence = evidence;
+    private evidence:
+        AgentExecutionEvidence | undefined;
 
-    return this;
-  }
+    withEvidence(
+        evidence: AgentExecutionEvidence,
+    ): AgentExecutionEvidenceBuilder {
 
-  build(): AgentExecutionEvidence {
-    if (!this.evidence) {
-      throw new Error("Execution evidence is required");
+        this.evidence = evidence;
+
+        return this;
+
     }
 
-    return this.evidence;
-  }
+    build(): AgentExecutionEvidence {
+
+        if (!this.evidence) {
+            throw new Error(
+                "Execution evidence is required",
+            );
+        }
+
+        return this.evidence;
+
+    }
+
 }

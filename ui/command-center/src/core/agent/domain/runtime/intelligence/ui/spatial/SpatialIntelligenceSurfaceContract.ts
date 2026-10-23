@@ -13,26 +13,62 @@
  * UI renders.
  */
 
-export type SpatialIntelligenceHealth = "healthy" | "warning" | "critical";
+
+export type SpatialIntelligenceHealth =
+    | "healthy"
+    | "warning"
+    | "critical";
+
+
 
 export interface SpatialSceneObservation {
-  sceneId: string;
 
-  activeEntities: number;
 
-  spatialContext: string;
+    sceneId:
+        string;
+
+
+    activeEntities:
+        number;
+
+
+    spatialContext:
+        string;
+
+
 }
+
+
 
 export interface SpatialIntelligenceObservation {
-  health: SpatialIntelligenceHealth;
 
-  confidence: number;
 
-  observation: string;
+    health:
+        SpatialIntelligenceHealth;
+
+
+    confidence:
+        number;
+
+
+    observation:
+        string;
+
+
 }
 
-export interface SpatialIntelligenceSurfaceContract {
-  getSceneObservation(): SpatialSceneObservation;
 
-  getIntelligenceObservation(): SpatialIntelligenceObservation;
+
+export interface SpatialIntelligenceSurfaceContract {
+
+
+    getSceneObservation():
+        SpatialSceneObservation;
+
+
+
+    getIntelligenceObservation():
+        SpatialIntelligenceObservation;
+
+
 }

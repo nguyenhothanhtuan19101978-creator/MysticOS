@@ -1,9 +1,11 @@
-﻿export class MysticEyesReviewer {
-  review(report: unknown) {
-    return {
-      reviewer: "MysticEyes",
-      approved: true,
-      report: report ?? null,
-    };
-  }
+export class MysticEyesReviewer {
+
+    review(report: any) {
+
+        return {
+            reviewer: "MysticEyes",
+            approved: true,
+            report: report ?? null,
+        };
+    }
 }

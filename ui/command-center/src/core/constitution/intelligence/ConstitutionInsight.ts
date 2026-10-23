@@ -9,43 +9,55 @@
  * - Insight has no authority
  */
 
-export type ConstitutionInsightSeverity = "INFO" | "WARNING" | "CRITICAL";
+export type ConstitutionInsightSeverity =
+    | "INFO"
+    | "WARNING"
+    | "CRITICAL";
+
 
 export interface ConstitutionInsight {
-  /**
-   * Original evidence reference
-   */
-  evidenceId: string;
 
-  /**
-   * Interpretation severity
-   */
-  severity: ConstitutionInsightSeverity;
+    /**
+     * Original evidence reference
+     */
+    evidenceId: string;
 
-  /**
-   * Short human readable summary
-   */
-  summary: string;
 
-  /**
-   * Detailed explanation
-   */
-  explanation: string;
+    /**
+     * Interpretation severity
+     */
+    severity: ConstitutionInsightSeverity;
 
-  /**
-   * Related domains
-   */
-  affectedDomains: string[];
 
-  /**
-   * Confidence inherited from evidence
-   */
-  confidence: number;
+    /**
+     * Short human readable summary
+     */
+    summary: string;
 
-  /**
-   * Immutable boundary
-   */
-  readonly: true;
 
-  createdAt: number;
+    /**
+     * Detailed explanation
+     */
+    explanation: string;
+
+
+    /**
+     * Related domains
+     */
+    affectedDomains: string[];
+
+
+    /**
+     * Confidence inherited from evidence
+     */
+    confidence: number;
+
+
+    /**
+     * Immutable boundary
+     */
+    readonly: true;
+
+
+    createdAt: number;
 }

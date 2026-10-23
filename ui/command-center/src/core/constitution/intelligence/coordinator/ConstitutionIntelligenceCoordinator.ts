@@ -1,82 +1,242 @@
-import { ConstitutionEvidenceFederationEngine } from "../evidence/ConstitutionEvidenceFederationEngine";
+import {
 
-import { ConstitutionIntelligenceReportGenerator } from "../evidence/ConstitutionIntelligenceReportGenerator";
+    ConstitutionEvidenceFederationEngine
 
-import { ConstitutionGovernanceEvidenceAdapter } from "../evidence/adapter/ConstitutionGovernanceEvidenceAdapter";
+} from "../evidence/ConstitutionEvidenceFederationEngine";
 
-import { ConstitutionIntelligenceSurfaceAdapter } from "../../surface/ConstitutionIntelligenceSurfaceAdapter";
+
+
+import {
+
+    ConstitutionIntelligenceReportGenerator
+
+} from "../evidence/ConstitutionIntelligenceReportGenerator";
+
+
+
+import {
+
+    ConstitutionGovernanceEvidenceAdapter
+
+} from "../evidence/adapter/ConstitutionGovernanceEvidenceAdapter";
+
+
+
+import {
+
+    ConstitutionIntelligenceSurfaceAdapter
+
+} from "../../surface/ConstitutionIntelligenceSurfaceAdapter";
+
 
 import type {
-  ConstitutionIntelligenceCoordinatorRequest,
-  ConstitutionIntelligenceCoordinatorResult,
+
+    ConstitutionIntelligenceCoordinatorRequest,
+
+    ConstitutionIntelligenceCoordinatorResult
+
 } from "./ConstitutionIntelligenceCoordinatorContract";
 
+
+
 export class ConstitutionIntelligenceCoordinator {
-  private readonly federation: ConstitutionEvidenceFederationEngine;
 
-  private readonly report: ConstitutionIntelligenceReportGenerator;
 
-  private readonly governance: ConstitutionGovernanceEvidenceAdapter;
 
-  private readonly surface: ConstitutionIntelligenceSurfaceAdapter;
+    private readonly federation:
 
-  constructor() {
-    this.federation = new ConstitutionEvidenceFederationEngine();
+        ConstitutionEvidenceFederationEngine;
 
-    this.report = new ConstitutionIntelligenceReportGenerator();
 
-    this.governance = new ConstitutionGovernanceEvidenceAdapter();
 
-    this.surface = new ConstitutionIntelligenceSurfaceAdapter();
-  }
+    private readonly report:
 
-  execute(
-    request: ConstitutionIntelligenceCoordinatorRequest,
-  ): ConstitutionIntelligenceCoordinatorResult {
-    const evidence = this.federation.federate(
-      request.constitutionId,
+        ConstitutionIntelligenceReportGenerator;
 
-      [
-        {
-          evidenceId: "STATUS-INTELLIGENCE",
 
-          type: "STATUS",
 
-          source: "Constitution Intelligence",
+    private readonly governance:
 
-          summary: "Constitution status collected",
+        ConstitutionGovernanceEvidenceAdapter;
 
-          confidence: 0.9,
 
-          timestamp: Date.now(),
-        },
-      ],
-    );
 
-    const report = this.report.generate(
-      request.constitutionId,
+    private readonly surface:
 
-      evidence.evidence,
-    );
+        ConstitutionIntelligenceSurfaceAdapter;
 
-    const governance = this.governance.adapt(report);
 
-    const surface = this.surface.adapt(report);
 
-    return {
-      constitutionId: surface.constitutionId,
 
-      health: surface.health,
+    constructor(){
 
-      confidence: surface.confidence,
 
-      evidenceCount: surface.evidenceCount,
+        this.federation =
 
-      governanceReady: governance.confidence >= 0.8,
+            new ConstitutionEvidenceFederationEngine();
 
-      surfaceReady: true,
 
-      generatedAt: Date.now(),
-    };
-  }
+
+        this.report =
+
+            new ConstitutionIntelligenceReportGenerator();
+
+
+
+        this.governance =
+
+            new ConstitutionGovernanceEvidenceAdapter();
+
+
+
+        this.surface =
+
+            new ConstitutionIntelligenceSurfaceAdapter();
+
+    }
+
+
+
+
+
+    execute(
+
+        request:
+
+            ConstitutionIntelligenceCoordinatorRequest
+
+    ):
+
+        ConstitutionIntelligenceCoordinatorResult {
+
+
+
+        const evidence =
+
+            this.federation.federate(
+
+                request.constitutionId,
+
+                [
+
+                    {
+
+                        evidenceId:
+
+                            "STATUS-INTELLIGENCE",
+
+
+                        type:
+
+                            "STATUS",
+
+
+                        source:
+
+                            "Constitution Intelligence",
+
+
+                        summary:
+
+                            "Constitution status collected",
+
+
+                        confidence:
+
+                            0.9,
+
+
+                        timestamp:
+
+                            Date.now()
+
+                    }
+
+                ]
+
+            );
+
+
+
+
+
+        const report =
+
+            this.report.generate(
+
+                request.constitutionId,
+
+                evidence.evidence
+
+            );
+
+
+
+
+
+        const governance =
+
+            this.governance.adapt(
+
+                report
+
+            );
+
+
+
+
+
+        const surface =
+
+            this.surface.adapt(
+
+                report
+
+            );
+
+
+
+
+
+        return {
+
+
+            constitutionId:
+
+                surface.constitutionId,
+
+
+            health:
+
+                surface.health,
+
+
+            confidence:
+
+                surface.confidence,
+
+
+            evidenceCount:
+
+                surface.evidenceCount,
+
+
+            governanceReady:
+
+                governance.confidence >= 0.8,
+
+
+            surfaceReady:
+
+                true,
+
+
+            generatedAt:
+
+                Date.now()
+
+        };
+
+    }
+
 }

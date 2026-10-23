@@ -1,27 +1,60 @@
-﻿import { CouncilRuntimeContext } from "./CouncilRuntimeContext";
+﻿import {
+    CouncilRuntimeContext
+} from "./CouncilRuntimeContext";
+
 
 export interface CouncilRuntimeEvent {
-  type: string;
 
-  payload?: unknown;
+    type: string;
 
-  timestamp: number;
+    payload?: unknown;
+
+    timestamp: number;
+
 }
 
+
+
 export class CouncilRuntimeBridge {
-  private context: CouncilRuntimeContext;
 
-  constructor(context: CouncilRuntimeContext) {
-    this.context = context;
-  }
 
-  receive(event: CouncilRuntimeEvent) {
-    this.context.update({
-      runtimeStatus: event.type,
-    });
-  }
+    private context:
+        CouncilRuntimeContext;
 
-  snapshot() {
-    return this.context.get();
-  }
+
+
+    constructor(
+        context: CouncilRuntimeContext
+    ) {
+
+        this.context = context;
+
+    }
+
+
+
+    receive(
+        event: CouncilRuntimeEvent
+    ) {
+
+
+        this.context.update({
+
+            runtimeStatus:
+                event.type
+
+        });
+
+
+    }
+
+
+
+    snapshot() {
+
+        return this.context.get();
+
+    }
+
+
 }

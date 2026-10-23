@@ -16,24 +16,51 @@
  * - decision authority
  */
 
-import type { AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract } from "../AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract";
 
-import type { AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter } from "../../AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter";
+import type {
+    AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract
+} from "../AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract";
+
+
+import type {
+    AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter
+} from "../../AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter";
+
+
 
 export class AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationFactory {
-  static create(
-    adapter: AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter,
-  ): AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract {
-    return {
-      adapter,
 
-      runtimeRegistryId: adapter.registryReference,
 
-      status: "ACTIVE",
+    static create(
+        adapter:
+            AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter
+    ):
+        AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract {
 
-      version: "1.0.0",
 
-      createdAt: new Date().toISOString(),
-    };
-  }
+        return {
+
+
+            adapter,
+
+
+            runtimeRegistryId:
+                adapter.registryReference,
+
+
+            status:
+                "ACTIVE",
+
+
+            version:
+                "1.0.0",
+
+
+            createdAt:
+                new Date().toISOString()
+
+        };
+
+    }
+
 }

@@ -1,4 +1,9 @@
-﻿export interface UIRealityAuditReport {
-  generatedAt: string;
-  audits: unknown[];
+export interface UIRealityAuditReport {
+
+
+generatedAt:string;
+
+audits:any[];
+
+
 }

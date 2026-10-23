@@ -3,26 +3,39 @@
  * State Synchronization Context
  */
 
-import type { WorldStateContract } from "../contracts/WorldStateContract";
+import type {
+    WorldStateContract
+} from "../contracts/WorldStateContract";
+
 
 export interface StateSyncContext {
-  /**
-   * Synchronization request id
-   */
-  syncId: string;
 
-  /**
-   * Source state
-   */
-  source: WorldStateContract;
 
-  /**
-   * Target worlds
-   */
-  targets: WorldStateContract["world"][];
+    /**
+     * Synchronization request id
+     */
+    syncId:
+        string;
 
-  /**
-   * Synchronization timestamp
-   */
-  timestamp: string;
+
+    /**
+     * Source state
+     */
+    source:
+        WorldStateContract;
+
+
+    /**
+     * Target worlds
+     */
+    targets:
+        WorldStateContract["world"][];
+
+
+    /**
+     * Synchronization timestamp
+     */
+    timestamp:
+        string;
+
 }

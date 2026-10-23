@@ -12,56 +12,93 @@
  * - MUST provide governance decision
  */
 
-import type { AgentPlanningIntelligenceSnapshot } from "../intelligence/AgentPlanningIntelligenceAdapter";
 
-export type AgentPlanningGovernanceDecision = "ALLOW" | "REVIEW" | "BLOCK";
+import type {
+    AgentPlanningIntelligenceSnapshot
+} from "../intelligence/AgentPlanningIntelligenceAdapter";
+
+
+export type AgentPlanningGovernanceDecision =
+    | "ALLOW"
+    | "REVIEW"
+    | "BLOCK";
+
 
 export interface AgentPlanningGovernanceResult {
-  decision: AgentPlanningGovernanceDecision;
 
-  planningId: string;
 
-  confidence: number;
+    decision: AgentPlanningGovernanceDecision;
 
-  reason: string;
+
+    planningId: string;
+
+
+    confidence: number;
+
+
+    reason: string;
+
+
 }
 
+
 export class AgentPlanningGovernanceBoundary {
-  evaluate(
-    snapshot: AgentPlanningIntelligenceSnapshot,
-  ): AgentPlanningGovernanceResult {
-    if (snapshot.confidence >= 0.8) {
-      return {
-        decision: "ALLOW",
 
-        planningId: snapshot.planningId,
 
-        confidence: snapshot.confidence,
+    evaluate(
+        snapshot: AgentPlanningIntelligenceSnapshot
+    ): AgentPlanningGovernanceResult {
 
-        reason: "Planning confidence within governance threshold.",
-      };
+
+        if (snapshot.confidence >= 0.8) {
+
+            return {
+
+                decision: "ALLOW",
+
+                planningId: snapshot.planningId,
+
+                confidence: snapshot.confidence,
+
+                reason:
+                    "Planning confidence within governance threshold."
+
+            };
+
+        }
+
+
+        if (snapshot.confidence >= 0.5) {
+
+            return {
+
+                decision: "REVIEW",
+
+                planningId: snapshot.planningId,
+
+                confidence: snapshot.confidence,
+
+                reason:
+                    "Planning requires additional review."
+
+            };
+
+        }
+
+
+        return {
+
+            decision: "BLOCK",
+
+            planningId: snapshot.planningId,
+
+            confidence: snapshot.confidence,
+
+            reason:
+                "Planning confidence below governance threshold."
+
+        };
+
     }
 
-    if (snapshot.confidence >= 0.5) {
-      return {
-        decision: "REVIEW",
-
-        planningId: snapshot.planningId,
-
-        confidence: snapshot.confidence,
-
-        reason: "Planning requires additional review.",
-      };
-    }
-
-    return {
-      decision: "BLOCK",
-
-      planningId: snapshot.planningId,
-
-      confidence: snapshot.confidence,
-
-      reason: "Planning confidence below governance threshold.",
-    };
-  }
 }

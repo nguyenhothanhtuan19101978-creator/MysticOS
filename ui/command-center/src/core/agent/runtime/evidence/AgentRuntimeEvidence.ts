@@ -14,26 +14,40 @@
  * - decision logic
  */
 
-import type { AgentRuntimeContract } from "../AgentRuntimeContract";
+
+import type {
+    AgentRuntimeContract
+} from "../AgentRuntimeContract";
+
+
 
 export interface AgentRuntimeEvidence {
-  /**
-   * Evidence identifier
-   */
-  readonly id: string;
 
-  /**
-   * Referenced runtime contract
-   */
-  readonly runtime: AgentRuntimeContract;
 
-  /**
-   * Observation timestamp
-   */
-  readonly observedAt: string;
+    /**
+     * Evidence identifier
+     */
+    readonly id: string;
 
-  /**
-   * Evidence origin
-   */
-  readonly source: string;
+
+
+    /**
+     * Referenced runtime contract
+     */
+    readonly runtime: AgentRuntimeContract;
+
+
+
+    /**
+     * Observation timestamp
+     */
+    readonly observedAt: string;
+
+
+
+    /**
+     * Evidence origin
+     */
+    readonly source: string;
+
 }

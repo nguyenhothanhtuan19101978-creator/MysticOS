@@ -1,193 +1,461 @@
-﻿import { afterEach, describe, expect, it, vi } from "vitest";
+﻿import {
+    afterEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from "vitest";
 
-import { createSecurityContext } from "../../../../security/context/SecurityContext";
 
-import { securityContextManager } from "../../../../security/context/SecurityContextManager";
+import {
+    createSecurityContext,
+} from "../../../../security/context/SecurityContext";
 
-import { securityGovernanceDecisionService } from "../../../../security/governance/SecurityGovernanceDecisionService";
 
-import { ExecutionRuntimeCommandHandler } from "../ExecutionRuntimeCommandHandler";
+import {
+    securityContextManager,
+} from "../../../../security/context/SecurityContextManager";
 
-import { ExecutionRuntimeCommandProvider } from "../ExecutionRuntimeCommandProvider";
 
-import { ExecutionRuntimeCommandRuntimeBridgeAdapter } from "../ExecutionRuntimeCommandRuntimeBridgeAdapter";
+import {
+    securityGovernanceDecisionService,
+} from "../../../../security/governance/SecurityGovernanceDecisionService";
 
-describe("MCK-SECURITY-FOUNDATION-001.18 Execution Runtime Command Bridge Security Boundary", () => {
-  afterEach(() => {
-    securityContextManager.clearContext();
 
-    vi.restoreAllMocks();
-  });
+import {
+    ExecutionRuntimeCommandHandler,
+} from "../ExecutionRuntimeCommandHandler";
 
-  const createContext = (capabilities: string[]) => {
-    const context = createSecurityContext({
-      id: "founder",
 
-      type: "FOUNDER",
+import {
+    ExecutionRuntimeCommandProvider,
+} from "../ExecutionRuntimeCommandProvider";
 
-      name: "Founder",
 
-      source: "test",
+import {
+    ExecutionRuntimeCommandRuntimeBridgeAdapter,
+} from "../ExecutionRuntimeCommandRuntimeBridgeAdapter";
 
-      verified: true,
 
-      createdAt: Date.now(),
-    });
+describe(
+    "MCK-SECURITY-FOUNDATION-001.18 Execution Runtime Command Bridge Security Boundary",
+    () => {
 
-    context.authentication.status = "AUTHENTICATED";
+        afterEach(
+            () => {
 
-    context.authentication.provider = "ZALO";
+                securityContextManager.clearContext();
 
-    context.authentication.authenticatedAt = Date.now();
+                vi.restoreAllMocks();
 
-    context.session.status = "ACTIVE";
+            }
+        );
 
-    context.session.sessionId = "bridge-security-test";
 
-    context.session.createdAt = Date.now();
+        const createContext = (
+            capabilities:
+                string[]
+        ) => {
 
-    context.session.lastActiveAt = Date.now();
+            const context =
+                createSecurityContext({
 
-    context.status = "VALID";
+                    id:
+                        "founder",
 
-    context.authorization.capabilities =
-      capabilities as typeof context.authorization.capabilities;
+                    type:
+                        "FOUNDER",
 
-    securityContextManager.setContext(context);
+                    name:
+                        "Founder",
 
-    return context;
-  };
+                    source:
+                        "test",
 
-  const request = (commandId: string) => ({
-    commandId,
+                    verified:
+                        true,
 
-    type: "EXECUTE_RUNTIME_ACTION" as const,
+                    createdAt:
+                        Date.now(),
 
-    source: "bridge-security-test",
+                });
 
-    correlationId: `correlation-${commandId}`,
-  });
 
-  it("delegates to the security-bound provider and requires approved Founder governance", async () => {
-    createContext(["MACHINE_INTERVENTION"]);
+            context.authentication.status =
+                "AUTHENTICATED";
 
-    const handler = new ExecutionRuntimeCommandHandler();
+            context.authentication.provider =
+                "ZALO";
 
-    const execute = vi.spyOn(handler, "execute");
+            context.authentication.authenticatedAt =
+                Date.now();
 
-    const provider = new ExecutionRuntimeCommandProvider(handler);
 
-    const bridge = new ExecutionRuntimeCommandRuntimeBridgeAdapter(provider);
+            context.session.status =
+                "ACTIVE";
 
-    /*
-     * First bridge call.
-     *
-     * Bridge itself does not authorize.
-     * Provider -> EnforcementChain creates governance
-     * request and blocks execution.
-     */
-    const pending = await bridge.execute(request("bridge-001"));
+            context.session.sessionId =
+                "bridge-security-test";
 
-    expect(pending.accepted).toBe(false);
+            context.session.createdAt =
+                Date.now();
 
-    expect(pending.status).toBe("BLOCKED");
+            context.session.lastActiveAt =
+                Date.now();
 
-    expect(pending.error?.code).toBe("SECURITY_ENFORCEMENT_DENIED");
 
-    expect(pending.error?.governanceDecisionId).toBeDefined();
+            context.status =
+                "VALID";
 
-    expect(execute).not.toHaveBeenCalled();
 
-    /*
-     * Founder approves the governance decision.
-     */
-    const governanceDecisionId = pending.error?.governanceDecisionId;
+            context.authorization.capabilities =
+                capabilities as typeof context.authorization.capabilities;
 
-    const approved = securityGovernanceDecisionService.approveDecision(
-      governanceDecisionId!,
-    );
 
-    expect(approved?.status).toBe("APPROVED");
+            securityContextManager.setContext(
+                context
+            );
 
-    /*
-     * Second bridge call carries only the governance
-     * reference. Authorization still belongs to the
-     * Provider / EnforcementChain.
-     */
-    const result = await bridge.execute({
-      ...request("bridge-001"),
 
-      governanceDecisionId: governanceDecisionId,
-    });
+            return context;
 
-    expect(result.accepted).toBe(true);
+        };
 
-    expect(execute).toHaveBeenCalledTimes(1);
-  });
 
-  it("does not bypass provider security enforcement", async () => {
-    createContext(["MEMORY_READ"]);
+        const request = (
+            commandId:
+                string
+        ) => ({
 
-    const handler = new ExecutionRuntimeCommandHandler();
+            commandId,
 
-    const execute = vi.spyOn(handler, "execute");
+            type:
+                "EXECUTE_RUNTIME_ACTION" as const,
 
-    const provider = new ExecutionRuntimeCommandProvider(handler);
+            source:
+                "bridge-security-test",
 
-    const bridge = new ExecutionRuntimeCommandRuntimeBridgeAdapter(provider);
+            correlationId:
+                `correlation-${commandId}`,
 
-    const result = await bridge.execute(request("bridge-002"));
+        });
 
-    expect(result.accepted).toBe(false);
 
-    expect(result.status).toBe("BLOCKED");
+        it(
+            "delegates to the security-bound provider and requires approved Founder governance",
+            async () => {
 
-    expect(result.error?.code).toBe("SECURITY_ENFORCEMENT_DENIED");
+                createContext([
+                    "MACHINE_INTERVENTION",
+                ]);
 
-    expect(execute).not.toHaveBeenCalled();
-  });
 
-  it("blocks an invalid security context through the bridge", async () => {
-    const context = createContext(["MACHINE_INTERVENTION"]);
+                const handler =
+                    new ExecutionRuntimeCommandHandler();
 
-    context.status = "INVALID";
 
-    const handler = new ExecutionRuntimeCommandHandler();
+                const execute =
+                    vi.spyOn(
+                        handler,
+                        "execute"
+                    );
 
-    const execute = vi.spyOn(handler, "execute");
 
-    const provider = new ExecutionRuntimeCommandProvider(handler);
+                const provider =
+                    new ExecutionRuntimeCommandProvider(
+                        handler
+                    );
 
-    const bridge = new ExecutionRuntimeCommandRuntimeBridgeAdapter(provider);
 
-    const result = await bridge.execute(request("bridge-003"));
+                const bridge =
+                    new ExecutionRuntimeCommandRuntimeBridgeAdapter(
+                        provider
+                    );
 
-    expect(result.accepted).toBe(false);
 
-    expect(result.status).toBe("BLOCKED");
+                /*
+                 * First bridge call.
+                 *
+                 * Bridge itself does not authorize.
+                 * Provider -> EnforcementChain creates governance
+                 * request and blocks execution.
+                 */
+                const pending =
+                    await bridge.execute(
+                        request(
+                            "bridge-001"
+                        )
+                    );
 
-    expect(execute).not.toHaveBeenCalled();
-  });
 
-  it("blocks a revoked security context through the bridge", async () => {
-    const context = createContext(["MACHINE_INTERVENTION"]);
+                expect(
+                    pending.accepted
+                ).toBe(false);
 
-    context.status = "REVOKED";
 
-    const handler = new ExecutionRuntimeCommandHandler();
+                expect(
+                    pending.status
+                ).toBe("BLOCKED");
 
-    const execute = vi.spyOn(handler, "execute");
 
-    const provider = new ExecutionRuntimeCommandProvider(handler);
+                expect(
+                    pending.error?.code
+                ).toBe(
+                    "SECURITY_ENFORCEMENT_DENIED"
+                );
 
-    const bridge = new ExecutionRuntimeCommandRuntimeBridgeAdapter(provider);
 
-    const result = await bridge.execute(request("bridge-004"));
+                expect(
+                    pending.error?.governanceDecisionId
+                ).toBeDefined();
 
-    expect(result.accepted).toBe(false);
 
-    expect(result.status).toBe("BLOCKED");
+                expect(
+                    execute
+                ).not.toHaveBeenCalled();
 
-    expect(execute).not.toHaveBeenCalled();
-  });
-});
+
+                /*
+                 * Founder approves the governance decision.
+                 */
+                const governanceDecisionId =
+                    pending.error?.governanceDecisionId;
+
+
+                const approved =
+                    securityGovernanceDecisionService
+                        .approveDecision(
+                            governanceDecisionId!
+                        );
+
+
+                expect(
+                    approved?.status
+                ).toBe(
+                    "APPROVED"
+                );
+
+
+                /*
+                 * Second bridge call carries only the governance
+                 * reference. Authorization still belongs to the
+                 * Provider / EnforcementChain.
+                 */
+                const result =
+                    await bridge.execute({
+
+                        ...request(
+                            "bridge-001"
+                        ),
+
+                        governanceDecisionId:
+                            governanceDecisionId,
+
+                    });
+
+
+                expect(
+                    result.accepted
+                ).toBe(true);
+
+
+                expect(
+                    execute
+                ).toHaveBeenCalledTimes(1);
+
+            }
+        );
+
+
+        it(
+            "does not bypass provider security enforcement",
+            async () => {
+
+                createContext([
+                    "MEMORY_READ",
+                ]);
+
+
+                const handler =
+                    new ExecutionRuntimeCommandHandler();
+
+
+                const execute =
+                    vi.spyOn(
+                        handler,
+                        "execute"
+                    );
+
+
+                const provider =
+                    new ExecutionRuntimeCommandProvider(
+                        handler
+                    );
+
+
+                const bridge =
+                    new ExecutionRuntimeCommandRuntimeBridgeAdapter(
+                        provider
+                    );
+
+
+                const result =
+                    await bridge.execute(
+                        request(
+                            "bridge-002"
+                        )
+                    );
+
+
+                expect(
+                    result.accepted
+                ).toBe(false);
+
+
+                expect(
+                    result.status
+                ).toBe("BLOCKED");
+
+
+                expect(
+                    result.error?.code
+                ).toBe(
+                    "SECURITY_ENFORCEMENT_DENIED"
+                );
+
+
+                expect(
+                    execute
+                ).not.toHaveBeenCalled();
+
+            }
+        );
+
+
+        it(
+            "blocks an invalid security context through the bridge",
+            async () => {
+
+                const context =
+                    createContext([
+                        "MACHINE_INTERVENTION",
+                    ]);
+
+
+                context.status =
+                    "INVALID";
+
+
+                const handler =
+                    new ExecutionRuntimeCommandHandler();
+
+
+                const execute =
+                    vi.spyOn(
+                        handler,
+                        "execute"
+                    );
+
+
+                const provider =
+                    new ExecutionRuntimeCommandProvider(
+                        handler
+                    );
+
+
+                const bridge =
+                    new ExecutionRuntimeCommandRuntimeBridgeAdapter(
+                        provider
+                    );
+
+
+                const result =
+                    await bridge.execute(
+                        request(
+                            "bridge-003"
+                        )
+                    );
+
+
+                expect(
+                    result.accepted
+                ).toBe(false);
+
+
+                expect(
+                    result.status
+                ).toBe("BLOCKED");
+
+
+                expect(
+                    execute
+                ).not.toHaveBeenCalled();
+
+            }
+        );
+
+
+        it(
+            "blocks a revoked security context through the bridge",
+            async () => {
+
+                const context =
+                    createContext([
+                        "MACHINE_INTERVENTION",
+                    ]);
+
+
+                context.status =
+                    "REVOKED";
+
+
+                const handler =
+                    new ExecutionRuntimeCommandHandler();
+
+
+                const execute =
+                    vi.spyOn(
+                        handler,
+                        "execute"
+                    );
+
+
+                const provider =
+                    new ExecutionRuntimeCommandProvider(
+                        handler
+                    );
+
+
+                const bridge =
+                    new ExecutionRuntimeCommandRuntimeBridgeAdapter(
+                        provider
+                    );
+
+
+                const result =
+                    await bridge.execute(
+                        request(
+                            "bridge-004"
+                        )
+                    );
+
+
+                expect(
+                    result.accepted
+                ).toBe(false);
+
+
+                expect(
+                    result.status
+                ).toBe("BLOCKED");
+
+
+                expect(
+                    execute
+                ).not.toHaveBeenCalled();
+
+            }
+        );
+
+    }
+);

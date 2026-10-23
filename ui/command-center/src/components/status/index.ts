@@ -1,1 +1,3 @@
-export { SystemStatusPanel } from "./SystemStatusPanel";
+export {
+    SystemStatusPanel
+} from "./SystemStatusPanel";

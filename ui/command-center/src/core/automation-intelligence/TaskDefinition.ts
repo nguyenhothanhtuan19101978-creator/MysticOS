@@ -1,14 +1,41 @@
 export type AutomationTaskStatus =
-  "PENDING" | "RUNNING" | "COMPLETED" | "FAILED";
+
+    | "PENDING"
+
+    | "RUNNING"
+
+    | "COMPLETED"
+
+    | "FAILED";
+
+
+
+
 
 export interface AutomationTask {
-  id: string;
 
-  name: string;
 
-  status: AutomationTaskStatus;
+    id:string;
 
-  priority: number;
 
-  createdAt: number;
+
+    name:string;
+
+
+
+    status:
+
+        AutomationTaskStatus;
+
+
+
+    priority:number;
+
+
+
+    createdAt:number;
+
+
+
 }
+

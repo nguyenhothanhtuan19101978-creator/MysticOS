@@ -43,15 +43,15 @@ function parseVerification(
         value.expectedFingerprint.toLowerCase() ||
       !value.reasons.includes("REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"))
   ) {
-    throw new Error(
-      "Reality Proof response contains inconsistent verified state.",
-    );
+    throw new Error("Reality Proof response contains inconsistent verified state.");
   }
 
   return value as unknown as DurableRealityProofVerification;
 }
 
-export class HttpCouncilBicanhRealityProofVerificationProvider implements CouncilBicanhRealityProofVerificationProvider {
+export class HttpCouncilBicanhRealityProofVerificationProvider
+  implements CouncilBicanhRealityProofVerificationProvider
+{
   private readonly endpoint: string;
   private readonly fetchImpl: typeof fetch;
 
@@ -69,15 +69,11 @@ export class HttpCouncilBicanhRealityProofVerificationProvider implements Counci
       endpoint.hash ||
       endpoint.pathname !== "/__mysticos/council/reality-proof-verification"
     ) {
-      throw new Error(
-        "Reality Proof browser endpoint must be a same-origin path.",
-      );
+      throw new Error("Reality Proof browser endpoint must be a same-origin path.");
     }
   }
 
-  async verify(
-    resource: string,
-  ): Promise<DurableRealityProofVerification | null> {
+  async verify(resource: string): Promise<DurableRealityProofVerification | null> {
     if (typeof resource !== "string" || !resource.trim()) {
       throw new Error("Reality Proof resource is required.");
     }

@@ -1,21 +1,86 @@
-import type { CapabilityDefinition } from "./CapabilityDefinition";
+import type {
 
-export class CapabilityRegistry {
-  private capabilities: CapabilityDefinition[] = [];
+    CapabilityDefinition
 
-  register(capability: CapabilityDefinition) {
-    this.capabilities.push(capability);
-  }
-
-  discover(category: string): CapabilityDefinition[] {
-    return this.capabilities.filter(
-      (capability) => capability.category === category,
-    );
-  }
-
-  list() {
-    return this.capabilities;
-  }
 }
 
-export const capabilityRegistry = new CapabilityRegistry();
+from "./CapabilityDefinition";
+
+
+
+
+
+export class CapabilityRegistry {
+
+
+
+    private capabilities:
+
+    CapabilityDefinition[] = [];
+
+
+
+
+
+    register(
+
+        capability:CapabilityDefinition
+
+    ){
+
+
+        this.capabilities.push(capability);
+
+
+    }
+
+
+
+
+
+    discover(
+
+        category:string
+
+    ):
+
+    CapabilityDefinition[] {
+
+
+
+        return this.capabilities.filter(
+
+
+            capability =>
+
+                capability.category === category
+
+
+        );
+
+
+
+    }
+
+
+
+
+
+    list(){
+
+        return this.capabilities;
+
+    }
+
+
+
+}
+
+
+
+
+
+export const capabilityRegistry =
+
+    new CapabilityRegistry();
+

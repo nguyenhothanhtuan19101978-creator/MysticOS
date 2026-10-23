@@ -7,46 +7,175 @@
  * into MysticOS Runtime Event System.
  */
 
-import { runtimeEventBus } from "../events/RuntimeEventBus";
 
-import type { ConstitutionAudit } from "./ConstitutionAudit";
+import {
 
-import type { ConstitutionAuditRecord } from "./ConstitutionAudit";
+    runtimeEventBus
+
+} from "../events/RuntimeEventBus";
+
+
+
+import type {
+
+    ConstitutionAudit
+
+} from "./ConstitutionAudit";
+
+
+
+import type {
+
+    ConstitutionAuditRecord
+
+} from "./ConstitutionAudit";
+
+
+
+
+
+
 
 export class ConstitutionEventBridge {
-  private unsubscribe: (() => void) | null = null;
 
-  start(audit: ConstitutionAudit): void {
-    if (this.unsubscribe) {
-      return;
+
+
+    private unsubscribe:
+        (() => void) | null =
+        null;
+
+
+
+
+
+
+
+    start(
+
+        audit:ConstitutionAudit
+
+    ):void {
+
+
+
+        if(this.unsubscribe){
+
+            return;
+
+        }
+
+
+
+
+
+
+        this.unsubscribe =
+
+            audit.subscribe(
+
+                (
+
+                    record:ConstitutionAuditRecord
+
+                ) => {
+
+
+
+                    runtimeEventBus.publish({
+
+
+
+                        id:
+
+                            crypto.randomUUID(),
+
+
+
+                        type:
+
+                            "constitution.decision",
+
+
+
+                        source:
+
+                            "constitution",
+
+
+
+                        message:
+
+                            "Constitution decision recorded",
+
+
+
+                        timestamp:
+
+                            record.timestamp,
+
+
+
+                        payload:
+
+                            record
+
+
+                    });
+
+
+                }
+
+            );
+
+
+
+
+
+
+        console.log(
+
+            "🏛 Constitution Event Bridge ONLINE"
+
+        );
+
+
     }
 
-    this.unsubscribe = audit.subscribe((record: ConstitutionAuditRecord) => {
-      runtimeEventBus.publish({
-        id: crypto.randomUUID(),
 
-        type: "constitution.decision",
 
-        source: "constitution",
 
-        message: "Constitution decision recorded",
 
-        timestamp: record.timestamp,
 
-        payload: record,
-      });
-    });
 
-    console.log("🏛 Constitution Event Bridge ONLINE");
-  }
 
-  stop(): void {
-    if (this.unsubscribe) {
-      this.unsubscribe();
+    stop():void {
 
-      this.unsubscribe = null;
+
+
+        if(this.unsubscribe){
+
+
+            this.unsubscribe();
+
+
+            this.unsubscribe = null;
+
+
+        }
+
+
+
+
+
+        console.log(
+
+            "🏛 Constitution Event Bridge STOPPED"
+
+        );
+
+
     }
 
-    console.log("🏛 Constitution Event Bridge STOPPED");
-  }
+
+
 }

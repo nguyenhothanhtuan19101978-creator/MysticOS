@@ -1,19 +1,42 @@
-import type { DecisionIntelligenceCommandCenterIntegration } from "./DecisionIntelligenceCommandCenterIntegration";
+import type {
+    DecisionIntelligenceCommandCenterIntegration
+} from "./DecisionIntelligenceCommandCenterIntegration";
 
-import type { DecisionIntelligenceCommandSurface } from "./DecisionIntelligenceCommandSurface";
+import type {
+    DecisionIntelligenceCommandSurface
+} from "./DecisionIntelligenceCommandSurface";
 
-export class DecisionIntelligenceCommandCenterAdapter implements DecisionIntelligenceCommandCenterIntegration {
-  private readonly surface: DecisionIntelligenceCommandSurface;
 
-  constructor(surface: DecisionIntelligenceCommandSurface) {
-    this.surface = surface;
-  }
+export class DecisionIntelligenceCommandCenterAdapter
+    implements DecisionIntelligenceCommandCenterIntegration {
 
-  register(): void {
-    // Read-only command center registration.
-  }
 
-  getSurface(): DecisionIntelligenceCommandSurface {
-    return this.surface;
-  }
+    private readonly surface:
+        DecisionIntelligenceCommandSurface;
+
+
+    constructor(
+        surface: DecisionIntelligenceCommandSurface
+    ) {
+
+        this.surface = surface;
+
+    }
+
+
+    register(): void {
+
+        // Read-only command center registration.
+
+    }
+
+
+    getSurface():
+        DecisionIntelligenceCommandSurface {
+
+        return this.surface;
+
+    }
+
+
 }

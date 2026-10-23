@@ -1,10 +1,10 @@
 export type EvidenceSourceKind =
-  | "mysticos-runtime"
-  | "web"
-  | "document"
-  | "public-platform"
-  | "api"
-  | "unknown";
+  | 'mysticos-runtime'
+  | 'web'
+  | 'document'
+  | 'public-platform'
+  | 'api'
+  | 'unknown';
 
 export interface EvidenceSourceLocator {
   readonly uri?: string;

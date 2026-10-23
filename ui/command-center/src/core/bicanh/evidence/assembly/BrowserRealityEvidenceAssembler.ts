@@ -2,7 +2,9 @@ import type {
   RealityEvidenceAssembly,
   RealityEvidenceAssembler,
 } from "./RealityEvidenceAssemblyContract.js";
-export class BrowserRealityEvidenceAssembler implements RealityEvidenceAssembler {
+export class BrowserRealityEvidenceAssembler
+  implements RealityEvidenceAssembler
+{
   assemble(input: {
     readonly interpretation: RealityEvidenceAssembly["interpretation"];
     readonly observation: RealityEvidenceAssembly["observation"];

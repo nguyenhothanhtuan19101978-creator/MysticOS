@@ -1,9 +1,27 @@
-﻿import { RealityGapAnalyzer } from "../analyzer/RealityGapAnalyzer";
+import {
+
+RealityGapAnalyzer
+
+}
+from "../analyzer/RealityGapAnalyzer";
+
 
 export class RealityGapAnalysisRuntime {
-  private analyzer = new RealityGapAnalyzer();
 
-  analyze(report: unknown) {
-    return this.analyzer.analyze(report);
-  }
+
+private analyzer =
+new RealityGapAnalyzer();
+
+
+
+analyze(report:any){
+
+
+return this.analyzer.analyze(report);
+
+
 }
+
+
+}
+

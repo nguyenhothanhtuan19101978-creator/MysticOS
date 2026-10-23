@@ -26,9 +26,10 @@ describe("Vite Playwright isolated worker", () => {
 
       console.log("=== VITE ISOLATED: LISTEN COMPLETE ===");
 
-      const response = await fetch("http://127.0.0.1:5180/", {
-        signal: AbortSignal.timeout(5000),
-      });
+      const response = await fetch(
+        "http://127.0.0.1:5180/",
+        { signal: AbortSignal.timeout(5000) },
+      );
 
       console.log("=== VITE ISOLATED: FETCH COMPLETE ===", {
         status: response.status,

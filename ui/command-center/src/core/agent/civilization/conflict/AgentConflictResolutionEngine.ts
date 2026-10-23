@@ -1,81 +1,258 @@
-import type { AgentConflictContract } from "./AgentConflictContract";
+import type {
+
+    AgentConflictContract
+
+} from "./AgentConflictContract";
+
+
 
 export class AgentConflictResolutionEngine {
-  private readonly conflicts: AgentConflictContract[] = [];
 
-  detect(
-    firstAgentId: string,
 
-    secondAgentId: string,
 
-    firstProposal: string,
+    private readonly conflicts:
 
-    secondProposal: string,
+        AgentConflictContract[] = [];
 
-    firstConfidence: number,
 
-    secondConfidence: number,
-  ): AgentConflictContract {
-    const conflict: AgentConflictContract = {
-      conflictId: crypto.randomUUID(),
 
-      firstAgentId,
+    detect(
 
-      secondAgentId,
+        firstAgentId:
 
-      firstProposal,
+            string,
 
-      secondProposal,
 
-      firstConfidence,
+        secondAgentId:
 
-      secondConfidence,
+            string,
 
-      status: "DETECTED",
 
-      createdAt: Date.now(),
-    };
+        firstProposal:
 
-    this.conflicts.push(conflict);
+            string,
 
-    return conflict;
-  }
 
-  resolve(conflictId: string): AgentConflictContract | undefined {
-    const conflict = this.conflicts.find(
-      (item) => item.conflictId === conflictId,
-    );
+        secondProposal:
 
-    if (!conflict) {
-      return undefined;
+            string,
+
+
+        firstConfidence:
+
+            number,
+
+
+        secondConfidence:
+
+            number
+
+    ): AgentConflictContract {
+
+
+
+        const conflict:
+
+            AgentConflictContract = {
+
+
+            conflictId:
+
+                crypto.randomUUID(),
+
+
+
+            firstAgentId,
+
+
+
+            secondAgentId,
+
+
+
+            firstProposal,
+
+
+
+            secondProposal,
+
+
+
+            firstConfidence,
+
+
+
+            secondConfidence,
+
+
+
+            status:
+
+                "DETECTED",
+
+
+
+            createdAt:
+
+                Date.now()
+
+        };
+
+
+
+        this.conflicts.push(
+
+            conflict
+
+        );
+
+
+
+        return conflict;
+
     }
 
-    if (conflict.firstConfidence > conflict.secondConfidence) {
-      conflict.decision = "FIRST_AGENT";
 
-      conflict.reason = "First proposal has higher confidence";
-    } else if (conflict.secondConfidence > conflict.firstConfidence) {
-      conflict.decision = "SECOND_AGENT";
 
-      conflict.reason = "Second proposal has higher confidence";
-    } else {
-      conflict.decision = "REVIEW";
 
-      conflict.status = "ESCALATED";
 
-      conflict.reason = "Equal confidence requires governance review";
+    resolve(
 
-      return conflict;
+        conflictId:
+
+            string
+
+    ):
+
+        AgentConflictContract | undefined {
+
+
+
+        const conflict =
+
+            this.conflicts.find(
+
+                item =>
+
+                    item.conflictId === conflictId
+
+            );
+
+
+
+        if (!conflict) {
+
+            return undefined;
+
+        }
+
+
+
+        if (
+
+            conflict.firstConfidence
+
+            >
+
+            conflict.secondConfidence
+
+        ) {
+
+
+            conflict.decision =
+
+                "FIRST_AGENT";
+
+
+
+            conflict.reason =
+
+                "First proposal has higher confidence";
+
+
+        }
+
+        else if (
+
+            conflict.secondConfidence
+
+            >
+
+            conflict.firstConfidence
+
+        ) {
+
+
+            conflict.decision =
+
+                "SECOND_AGENT";
+
+
+
+            conflict.reason =
+
+                "Second proposal has higher confidence";
+
+
+        }
+
+        else {
+
+
+            conflict.decision =
+
+                "REVIEW";
+
+
+
+            conflict.status =
+
+                "ESCALATED";
+
+
+
+            conflict.reason =
+
+                "Equal confidence requires governance review";
+
+
+
+            return conflict;
+
+        }
+
+
+
+        conflict.status =
+
+            "RESOLVED";
+
+
+
+        conflict.resolvedAt =
+
+            Date.now();
+
+
+
+        return conflict;
+
     }
 
-    conflict.status = "RESOLVED";
 
-    conflict.resolvedAt = Date.now();
 
-    return conflict;
-  }
+    history():
 
-  history(): AgentConflictContract[] {
-    return [...this.conflicts];
-  }
+        AgentConflictContract[] {
+
+
+
+        return [
+
+            ...this.conflicts
+
+        ];
+
+    }
+
 }

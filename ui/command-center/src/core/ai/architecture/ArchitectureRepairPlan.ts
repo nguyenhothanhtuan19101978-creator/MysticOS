@@ -8,14 +8,45 @@
  * MCK-019.C.6.6.4
  */
 
-import type { RepairStrategy } from "./RepairStrategy";
+
+
+import type {
+    RepairStrategy
+} from "./RepairStrategy";
+
+
+
+
+
+
+
 
 export interface ArchitectureRepairPlan {
-  strategy: RepairStrategy;
 
-  priority: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
-  description: string;
 
-  actions: string[];
+    strategy:
+        RepairStrategy;
+
+
+
+    priority:
+        "LOW"
+        |
+        "MEDIUM"
+        |
+        "HIGH"
+        |
+        "CRITICAL";
+
+
+
+    description:
+        string;
+
+
+
+    actions:
+        string[];
+
 }

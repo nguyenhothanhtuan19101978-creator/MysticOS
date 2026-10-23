@@ -1,11 +1,19 @@
 // src/core/autonomy/ExecutionResult.ts
 
+
 export interface ExecutionResult {
-  success: boolean;
 
-  action: string;
 
-  message: string;
+    success:boolean;
 
-  timestamp: number;
+
+    action:string;
+
+
+    message:string;
+
+
+    timestamp:number;
+
+
 }

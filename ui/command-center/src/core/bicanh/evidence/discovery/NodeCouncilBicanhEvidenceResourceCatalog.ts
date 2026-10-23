@@ -3,33 +3,43 @@ import type {
   CouncilBicanhEvidenceResourceRecord,
 } from "./CouncilBicanhEvidenceResourceCatalogContract.js";
 
-export class NodeCouncilBicanhEvidenceResourceCatalog implements CouncilBicanhEvidenceResourceCatalog {
+export class NodeCouncilBicanhEvidenceResourceCatalog
+  implements CouncilBicanhEvidenceResourceCatalog
+{
   listResources(): readonly CouncilBicanhEvidenceResourceRecord[] {
     return [
+        {
+  resource:
+    "evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt",
+  description:
+    "Council-requested Bí Cảnh consultation evidence for operational learning, verification, and continuation",
+  keywords: [
+    "council",
+    "evidence",
+    "consultation",
+    "resource",
+    "requested",
+    "learning",
+    "operational",
+    "verification",
+    "continuation",
+  ],
+},
       {
-        resource: "evidence/MCK-BI-CANH-CONSULTATION-RESOURCE-001.txt",
+        resource:
+          "src/ui/mystic-space/render3d/components/MysticReality3DRenderer.tsx",
         description:
-          "Council-requested Bí Cảnh consultation evidence for operational learning, verification, and continuation",
+          "MysticOS Reality 3D renderer implementation",
         keywords: [
-          "council",
-          "evidence",
-          "consultation",
-          "resource",
-          "requested",
-          "learning",
-          "operational",
-          "verification",
-          "continuation",
+          "renderer",
+          "render3d",
+          "reality",
+          "implementation",
         ],
       },
       {
         resource:
-          "src/ui/mystic-space/render3d/components/MysticReality3DRenderer.tsx",
-        description: "MysticOS Reality 3D renderer implementation",
-        keywords: ["renderer", "render3d", "reality", "implementation"],
-      },
-      {
-        resource: "src/core/council/work/CouncilAutonomousActivation.ts",
+          "src/core/council/work/CouncilAutonomousActivation.ts",
         description:
           "Council autonomous activation runtime and security validation",
         keywords: [
@@ -43,8 +53,10 @@ export class NodeCouncilBicanhEvidenceResourceCatalog implements CouncilBicanhEv
         ],
       },
       {
-        resource: "src/core/council/work/CouncilWorkLoop.ts",
-        description: "Council Work execution loop and continuation processing",
+        resource:
+          "src/core/council/work/CouncilWorkLoop.ts",
+        description:
+          "Council Work execution loop and continuation processing",
         keywords: [
           "council",
           "work",
@@ -58,7 +70,8 @@ export class NodeCouncilBicanhEvidenceResourceCatalog implements CouncilBicanhEv
       {
         resource:
           "src/core/bicanh/consultation/evidence/CouncilAutonomousEvidenceAcquisition.ts",
-        description: "Council autonomous evidence acquisition runtime",
+        description:
+          "Council autonomous evidence acquisition runtime",
         keywords: [
           "council",
           "evidence",

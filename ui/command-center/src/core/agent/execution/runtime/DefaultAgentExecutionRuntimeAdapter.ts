@@ -2,14 +2,17 @@ import type { AgentExecutionRuntimeAdapter } from "./AgentExecutionRuntimeAdapte
 import type { AgentExecutionRuntimeRequest } from "./AgentExecutionRuntimeRequest";
 import type { AgentExecutionRuntimeResult } from "./AgentExecutionRuntimeResult";
 
-export class DefaultAgentExecutionRuntimeAdapter implements AgentExecutionRuntimeAdapter {
+export class DefaultAgentExecutionRuntimeAdapter
+  implements AgentExecutionRuntimeAdapter {
+
   async execute(
-    request: AgentExecutionRuntimeRequest,
+    request: AgentExecutionRuntimeRequest
   ): Promise<AgentExecutionRuntimeResult> {
+
     return {
       executionId: request.executionId,
       success: true,
-      output: null,
+      output: null
     };
   }
 }

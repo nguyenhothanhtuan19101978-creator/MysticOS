@@ -4,54 +4,128 @@
  * Founder Command Center Intelligence Runtime Binding Test
  */
 
-import { createFounderCommandCenterIntelligenceRuntimeBinding } from "../FounderCommandCenterIntelligenceRuntimeBinding";
+import {
+    createFounderCommandCenterIntelligenceRuntimeBinding
+}
+from "../FounderCommandCenterIntelligenceRuntimeBinding";
+
+
 
 const surface = {
-  getStatus() {
-    return {
-      domain: "runtime",
 
-      health: "healthy" as const,
 
-      confidence: 0.99,
+    getStatus() {
 
-      observation: "Runtime intelligence bound.",
-    };
-  },
 
-  getEvidence() {
-    return [
-      {
-        id: "evidence-001",
+        return {
 
-        source: "runtime",
 
-        category: "runtime" as const,
+            domain:
+                "runtime",
 
-        severity: "info" as const,
 
-        timestamp: Date.now(),
-      },
-    ];
-  },
+            health:
+                "healthy" as const,
 
-  getGovernanceState() {
-    return {
-      state: "observing" as const,
 
-      observation: "Governance observation active.",
+            confidence:
+                0.99,
 
-      confidence: 1,
-    };
-  },
+
+            observation:
+                "Runtime intelligence bound."
+
+        };
+
+    },
+
+
+    getEvidence() {
+
+
+        return [
+
+
+            {
+
+
+                id:
+                    "evidence-001",
+
+
+                source:
+                    "runtime",
+
+
+                category:
+                    "runtime" as const,
+
+
+                severity:
+                    "info" as const,
+
+
+                timestamp:
+                    Date.now()
+
+            }
+
+        ];
+
+    },
+
+
+    getGovernanceState() {
+
+
+        return {
+
+
+            state:
+                "observing" as const,
+
+
+            observation:
+                "Governance observation active.",
+
+
+            confidence:
+                1
+
+        };
+
+    }
+
 };
 
-const binding = createFounderCommandCenterIntelligenceRuntimeBinding(surface);
 
-const state = binding.gateway.getIntelligencePanelState();
 
-if (state.title !== "Founder Intelligence Panel") {
-  throw new Error("Runtime binding failed");
+const binding =
+    createFounderCommandCenterIntelligenceRuntimeBinding(
+        surface
+    );
+
+
+
+const state =
+    binding.gateway.getIntelligencePanelState();
+
+
+
+if (
+    state.title !==
+    "Founder Intelligence Panel"
+) {
+
+    throw new Error(
+        "Runtime binding failed"
+    );
+
 }
 
-console.log("FounderCommandCenterIntelligenceRuntimeBindingTest PASS", state);
+
+
+console.log(
+    "FounderCommandCenterIntelligenceRuntimeBindingTest PASS",
+    state
+);

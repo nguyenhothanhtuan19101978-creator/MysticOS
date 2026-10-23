@@ -1,34 +1,73 @@
 ﻿export type CouncilLifecycleState =
-  "INIT" | "ACTIVE" | "SUSPENDED" | "SHUTDOWN";
+
+    | "INIT"
+    | "ACTIVE"
+    | "SUSPENDED"
+    | "SHUTDOWN";
+
+
 
 export interface CouncilLifecycleSnapshot {
-  state: CouncilLifecycleState;
 
-  timestamp: number;
+    state: CouncilLifecycleState;
+
+    timestamp: number;
+
 }
 
+
+
 export class CouncilLifecycleManager {
-  private state: CouncilLifecycleState;
 
-  private timestamp: number;
 
-  constructor() {
-    this.state = "INIT";
+    private state:
+        CouncilLifecycleState;
 
-    this.timestamp = Date.now();
-  }
 
-  transition(next: CouncilLifecycleState) {
-    this.state = next;
 
-    this.timestamp = Date.now();
-  }
+    private timestamp:
+        number;
 
-  snapshot(): CouncilLifecycleSnapshot {
-    return {
-      state: this.state,
 
-      timestamp: this.timestamp,
-    };
-  }
+
+    constructor() {
+
+        this.state = "INIT";
+
+        this.timestamp = Date.now();
+
+    }
+
+
+
+    transition(
+        next:
+            CouncilLifecycleState
+    ) {
+
+        this.state = next;
+
+        this.timestamp = Date.now();
+
+    }
+
+
+
+    snapshot():
+
+        CouncilLifecycleSnapshot {
+
+        return {
+
+            state:
+                this.state,
+
+            timestamp:
+                this.timestamp
+
+        };
+
+    }
+
+
 }

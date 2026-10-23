@@ -4,65 +4,153 @@
  * Adaptive Spatial Rendering Quality Provider
  */
 
-import type { AdaptiveSpatialQualityContract } from "./AdaptiveSpatialQualityContract";
+
+import type {
+AdaptiveSpatialQualityContract
+}
+from "./AdaptiveSpatialQualityContract";
+
+
 
 export interface AdaptiveSpatialQualityRequest {
-  deviceClass: "desktop" | "mobile" | "tablet" | "xr";
+
+
+    deviceClass:
+        "desktop"
+        |
+        "mobile"
+        |
+        "tablet"
+        |
+        "xr";
+
 }
 
+
+
+
 export class AdaptiveSpatialQualityProvider {
-  private readonly request: AdaptiveSpatialQualityRequest;
 
-  constructor(request: AdaptiveSpatialQualityRequest) {
-    this.request = request;
-  }
 
-  provide(): AdaptiveSpatialQualityContract {
-    switch (this.request.deviceClass) {
-      case "mobile":
-        return {
-          qualityId: "adaptive-spatial-quality",
+    private readonly request:
+        AdaptiveSpatialQualityRequest;
 
-          deviceClass: "mobile",
 
-          renderQuality: "adaptive",
 
-          targetFPS: 60,
+    constructor(
+        request:
+        AdaptiveSpatialQualityRequest
+    ){
 
-          adaptive: true,
+        this.request =
+            request;
 
-          state: "ready",
-        };
-
-      case "tablet":
-        return {
-          qualityId: "adaptive-spatial-quality",
-
-          deviceClass: "tablet",
-
-          renderQuality: "medium",
-
-          targetFPS: 60,
-
-          adaptive: true,
-
-          state: "ready",
-        };
-
-      default:
-        return {
-          qualityId: "adaptive-spatial-quality",
-
-          deviceClass: this.request.deviceClass,
-
-          renderQuality: "high",
-
-          targetFPS: 60,
-
-          adaptive: false,
-
-          state: "ready",
-        };
     }
-  }
+
+
+
+    provide():
+        AdaptiveSpatialQualityContract {
+
+
+        switch(
+            this.request.deviceClass
+        ){
+
+
+            case "mobile":
+
+                return {
+
+                    qualityId:
+                        "adaptive-spatial-quality",
+
+
+                    deviceClass:
+                        "mobile",
+
+
+                    renderQuality:
+                        "adaptive",
+
+
+                    targetFPS:
+                        60,
+
+
+                    adaptive:
+                        true,
+
+
+                    state:
+                        "ready"
+
+                };
+
+
+
+            case "tablet":
+
+                return {
+
+                    qualityId:
+                        "adaptive-spatial-quality",
+
+
+                    deviceClass:
+                        "tablet",
+
+
+                    renderQuality:
+                        "medium",
+
+
+                    targetFPS:
+                        60,
+
+
+                    adaptive:
+                        true,
+
+
+                    state:
+                        "ready"
+
+                };
+
+
+
+            default:
+
+                return {
+
+                    qualityId:
+                        "adaptive-spatial-quality",
+
+
+                    deviceClass:
+                        this.request.deviceClass,
+
+
+                    renderQuality:
+                        "high",
+
+
+                    targetFPS:
+                        60,
+
+
+                    adaptive:
+                        false,
+
+
+                    state:
+                        "ready"
+
+                };
+
+        }
+
+    }
+
 }

@@ -1,9 +1,15 @@
 export interface DecisionRiskEvaluation {
-  decisionId: string;
 
-  riskLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+    decisionId: string;
 
-  allowed: boolean;
+    riskLevel:
+        | "LOW"
+        | "MEDIUM"
+        | "HIGH"
+        | "CRITICAL";
 
-  evaluatedAt: number;
+    allowed: boolean;
+
+    evaluatedAt: number;
+
 }

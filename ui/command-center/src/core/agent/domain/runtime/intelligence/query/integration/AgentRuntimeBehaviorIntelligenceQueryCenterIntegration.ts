@@ -1,15 +1,26 @@
-import type { AgentRuntimeBehaviorIntelligenceQuery } from "../AgentRuntimeBehaviorIntelligenceQuery";
+import type {
+    AgentRuntimeBehaviorIntelligenceQuery
+} from "../AgentRuntimeBehaviorIntelligenceQuery";
 
-import { AgentRuntimeBehaviorIntelligenceQueryHandler } from "../AgentRuntimeBehaviorIntelligenceQueryHandler";
+import {
+    AgentRuntimeBehaviorIntelligenceQueryHandler
+} from "../AgentRuntimeBehaviorIntelligenceQueryHandler";
+
 
 export class AgentRuntimeBehaviorIntelligenceQueryCenterIntegration {
-  private readonly handler: typeof AgentRuntimeBehaviorIntelligenceQueryHandler;
 
-  constructor() {
-    this.handler = AgentRuntimeBehaviorIntelligenceQueryHandler;
-  }
+    private readonly handler:
+        typeof AgentRuntimeBehaviorIntelligenceQueryHandler;
 
-  execute(query: AgentRuntimeBehaviorIntelligenceQuery) {
-    return this.handler.handle(query);
-  }
+
+    constructor() {
+        this.handler = AgentRuntimeBehaviorIntelligenceQueryHandler;
+    }
+
+
+    execute(
+        query: AgentRuntimeBehaviorIntelligenceQuery
+    ) {
+        return this.handler.handle(query);
+    }
 }

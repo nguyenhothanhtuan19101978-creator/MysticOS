@@ -1,25 +1,79 @@
-import { describe, expect, it } from "vitest";
+import {
+describe,
+expect,
+it
+}
+from "vitest";
 
-import { bindThanhDienConsciousnessInsightMemory } from "../ThanhDienConsciousnessInsightMemoryAdapter";
 
-describe("ThanhDien Consciousness Insight Memory Binding", () => {
-  it("should bind consciousness feedback into memory evidence", () => {
-    const result = bindThanhDienConsciousnessInsightMemory({
-      identityId: "thanh-dien",
+import {
+bindThanhDienConsciousnessInsightMemory
+}
+from "../ThanhDienConsciousnessInsightMemoryAdapter";
 
-      awarenessLevel: 0.75,
 
-      resonanceState: "active",
+describe(
+"ThanhDien Consciousness Insight Memory Binding",
+()=>{
 
-      evidenceReferences: ["consciousness-feedback"],
 
-      createdAt: "2026-08-12T10:00:00Z",
-    });
+it(
+"should bind consciousness feedback into memory evidence",
+()=>{
 
-    expect(result.identityId).toBe("thanh-dien");
 
-    expect(result.memoryType).toBe("consciousness-insight");
+const result =
+bindThanhDienConsciousnessInsightMemory({
 
-    expect(result.evidenceReferences).toContain("memory-binding");
-  });
+identityId:
+"thanh-dien",
+
+
+awarenessLevel:
+0.75,
+
+
+resonanceState:
+"active",
+
+
+evidenceReferences:
+[
+"consciousness-feedback"
+],
+
+
+createdAt:
+"2026-08-12T10:00:00Z"
+
+});
+
+
+expect(
+result.identityId
+)
+.toBe(
+"thanh-dien"
+);
+
+
+expect(
+result.memoryType
+)
+.toBe(
+"consciousness-insight"
+);
+
+
+expect(
+result.evidenceReferences
+)
+.toContain(
+"memory-binding"
+);
+
+
+});
+
+
 });

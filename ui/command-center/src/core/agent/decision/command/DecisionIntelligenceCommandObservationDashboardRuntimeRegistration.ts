@@ -1,7 +1,16 @@
-import type { DecisionIntelligenceCommandObservationDashboardRuntimeProvider } from "./DecisionIntelligenceCommandObservationDashboardRuntimeProvider";
+import type {
+    DecisionIntelligenceCommandObservationDashboardRuntimeProvider
+} from "./DecisionIntelligenceCommandObservationDashboardRuntimeProvider";
+
 
 export interface DecisionIntelligenceCommandObservationDashboardRuntimeRegistration {
-  register(
-    provider: DecisionIntelligenceCommandObservationDashboardRuntimeProvider,
-  ): void;
+
+
+    register(
+        provider:
+            DecisionIntelligenceCommandObservationDashboardRuntimeProvider
+    ):
+        void;
+
+
 }

@@ -15,31 +15,51 @@
  * - UI rendering logic
  */
 
-import type { AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract } from "../consumer/integration/AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract";
+
+import type {
+    AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract
+} from "../consumer/integration/AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract";
+
+
 
 export interface AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract {
-  /**
-   * Consumer integration source
-   */
-  readonly integration: AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract;
 
-  /**
-   * Runtime binding identifier
-   */
-  readonly bindingId: string;
 
-  /**
-   * Binding status
-   */
-  readonly status: "BOUND" | "UNBOUND" | "UNKNOWN";
+    /**
+     * Consumer integration source
+     */
+    readonly integration:
+        AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract;
 
-  /**
-   * Binding version
-   */
-  readonly version: string;
 
-  /**
-   * Binding timestamp
-   */
-  readonly boundAt: string;
+
+    /**
+     * Runtime binding identifier
+     */
+    readonly bindingId: string;
+
+
+
+    /**
+     * Binding status
+     */
+    readonly status:
+        | "BOUND"
+        | "UNBOUND"
+        | "UNKNOWN";
+
+
+
+    /**
+     * Binding version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Binding timestamp
+     */
+    readonly boundAt: string;
+
 }

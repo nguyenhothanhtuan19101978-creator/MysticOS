@@ -1,61 +1,180 @@
 // src/components/intelligence/evolution/CapabilityMapPanel.tsx
 
-import { useState } from "react";
 
-import { CapabilityNodeCard } from "./CapabilityNodeCard";
+import {
 
-import type { CapabilityNode } from "./CapabilityNodeCard";
+    useState
 
-export function CapabilityMapPanel() {
-  const [capabilities] = useState<CapabilityNode[]>([
-    {
-      id: "cap-001",
+} from "react";
 
-      name: "Runtime Intelligence",
 
-      category: "Core System",
 
-      level: 8,
+import {
 
-      growth: 82,
-    },
+    CapabilityNodeCard
 
-    {
-      id: "cap-002",
+} from "./CapabilityNodeCard";
 
-      name: "Memory Prediction",
 
-      category: "Learning",
 
-      level: 6,
+import type {
 
-      growth: 60,
-    },
+    CapabilityNode
 
-    {
-      id: "cap-003",
+} from "./CapabilityNodeCard";
 
-      name: "Decision Accuracy",
 
-      category: "Autonomy",
 
-      level: 9,
 
-      growth: 91,
-    },
-  ]);
 
-  return (
-    <section>
-      <h2>🧬 Capability Evolution Map</h2>
 
-      {capabilities.map((capability) => (
-        <CapabilityNodeCard
-          key={capability.id}
 
-          capability={capability}
-        />
-      ))}
-    </section>
-  );
+
+export function CapabilityMapPanel(){
+
+
+
+    const [
+
+        capabilities
+
+    ] = useState<CapabilityNode[]>([
+
+
+
+        {
+
+
+            id:
+            "cap-001",
+
+
+            name:
+            "Runtime Intelligence",
+
+
+            category:
+            "Core System",
+
+
+            level:
+            8,
+
+
+            growth:
+            82
+
+
+        },
+
+
+
+        {
+
+
+            id:
+            "cap-002",
+
+
+            name:
+            "Memory Prediction",
+
+
+            category:
+            "Learning",
+
+
+            level:
+            6,
+
+
+            growth:
+            60
+
+
+        },
+
+
+
+        {
+
+
+            id:
+            "cap-003",
+
+
+            name:
+            "Decision Accuracy",
+
+
+            category:
+            "Autonomy",
+
+
+            level:
+            9,
+
+
+            growth:
+            91
+
+
+        }
+
+
+
+    ]);
+
+
+
+
+
+
+
+    return (
+
+
+        <section>
+
+
+            <h2>
+
+                🧬 Capability Evolution Map
+
+            </h2>
+
+
+
+            {
+
+
+                capabilities.map(
+
+                    capability =>
+
+
+                    <CapabilityNodeCard
+
+                        key={
+                            capability.id
+                        }
+
+                        capability={
+                            capability
+                        }
+
+                    />
+
+                )
+
+            }
+
+
+
+        </section>
+
+
+    );
+
+
 }

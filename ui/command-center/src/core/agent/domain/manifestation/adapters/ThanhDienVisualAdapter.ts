@@ -13,32 +13,57 @@
  * - No identity mutation
  */
 
-import type { ThanhDienManifestationRuntime } from "../ThanhDienManifestationRuntime";
+
+import type {
+    ThanhDienManifestationRuntime
+} from "../ThanhDienManifestationRuntime";
+
 
 export interface ThanhDienVisualState {
-  readonly identityId: string;
 
-  readonly manifestationName: string;
+    readonly identityId: string;
 
-  readonly state: string;
+    readonly manifestationName: string;
+
+    readonly state: string;
+
 }
 
+
 export class ThanhDienVisualAdapter {
-  private readonly runtime: ThanhDienManifestationRuntime;
 
-  constructor(runtime: ThanhDienManifestationRuntime) {
-    this.runtime = runtime;
-  }
 
-  getVisualState(): ThanhDienVisualState {
-    const profile = this.runtime.getProfile();
+    private readonly runtime:
+        ThanhDienManifestationRuntime;
 
-    return {
-      identityId: profile.manifestation.identityId,
 
-      manifestationName: profile.manifestation.manifestationName,
+    constructor(
+        runtime:
+            ThanhDienManifestationRuntime
+    ) {
 
-      state: this.runtime.getCurrentState(),
-    };
-  }
+        this.runtime = runtime;
+    }
+
+
+    getVisualState():
+        ThanhDienVisualState {
+
+        const profile =
+            this.runtime.getProfile();
+
+
+        return {
+
+            identityId:
+                profile.manifestation.identityId,
+
+            manifestationName:
+                profile.manifestation.manifestationName,
+
+            state:
+                this.runtime.getCurrentState()
+        };
+    }
+
 }

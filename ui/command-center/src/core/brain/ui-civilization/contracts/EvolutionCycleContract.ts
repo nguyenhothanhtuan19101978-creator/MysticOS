@@ -1,11 +1,16 @@
 export interface EvolutionCycleContract {
-  id: string;
 
-  trigger: string;
+ id:string;
 
-  currentState: string;
+ trigger:string;
 
-  targetState: string;
+ currentState:string;
 
-  decision: "WAIT" | "PROPOSE" | "EVOLVE";
+ targetState:string;
+
+ decision:
+  | "WAIT"
+  | "PROPOSE"
+  | "EVOLVE";
+
 }

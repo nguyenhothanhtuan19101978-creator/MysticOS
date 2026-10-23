@@ -1,5 +1,7 @@
 export interface AgentDomainObservationSurface<TObservation> {
-  latest(): TObservation | undefined;
+    latest():
+        TObservation | undefined;
 
-  history(): readonly TObservation[];
+    history():
+        readonly TObservation[];
 }

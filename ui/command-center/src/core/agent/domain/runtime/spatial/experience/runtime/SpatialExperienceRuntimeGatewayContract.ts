@@ -4,17 +4,38 @@
  * Spatial Experience Runtime Gateway Contract
  */
 
+
 export type SpatialRuntimeGatewayState =
-  "connected" | "synchronized" | "unavailable";
+    | "connected"
+    | "synchronized"
+    | "unavailable";
+
+
 
 export interface SpatialExperienceRuntimeGatewayContract {
-  runtimeGatewayId: string;
 
-  experienceId: string;
 
-  activeEntityId: string;
+    runtimeGatewayId:
+        string;
 
-  state: SpatialRuntimeGatewayState;
 
-  ready: boolean;
+
+    experienceId:
+        string;
+
+
+
+    activeEntityId:
+        string;
+
+
+
+    state:
+        SpatialRuntimeGatewayState;
+
+
+
+    ready:
+        boolean;
+
 }

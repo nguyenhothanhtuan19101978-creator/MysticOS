@@ -1,3 +1,5 @@
 export interface AgentDomainRuntimeOrchestrationIntegrationContract {
-  initialize(): void;
+
+    initialize(): void;
+
 }

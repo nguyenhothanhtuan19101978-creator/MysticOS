@@ -1,29 +1,79 @@
-export type ConstitutionAwarenessState = "STABLE" | "DEGRADING" | "IMPROVING";
+export type ConstitutionAwarenessState =
+
+    | "STABLE"
+
+    | "DEGRADING"
+
+    | "IMPROVING";
+
+
 
 export interface ConstitutionAwarenessSnapshot {
-  snapshotId: string;
 
-  constitutionId: string;
 
-  health: string;
+    snapshotId:
 
-  confidence: number;
+        string;
 
-  evidenceCount: number;
 
-  state: ConstitutionAwarenessState;
+    constitutionId:
 
-  timestamp: number;
+        string;
+
+
+    health:
+
+        string;
+
+
+    confidence:
+
+        number;
+
+
+    evidenceCount:
+
+        number;
+
+
+    state:
+
+        ConstitutionAwarenessState;
+
+
+    timestamp:
+
+        number;
+
 }
 
+
+
 export interface ConstitutionAwarenessTrend {
-  constitutionId: string;
 
-  previousHealth: string;
 
-  currentHealth: string;
+    constitutionId:
 
-  transition: ConstitutionAwarenessState;
+        string;
 
-  generatedAt: number;
+
+    previousHealth:
+
+        string;
+
+
+    currentHealth:
+
+        string;
+
+
+    transition:
+
+        ConstitutionAwarenessState;
+
+
+    generatedAt:
+
+        number;
+
 }

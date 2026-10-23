@@ -2,7 +2,7 @@ import type { DecisionIntelligenceCommandContract } from "./DecisionIntelligence
 import { DecisionIntelligenceCommand } from "./DecisionIntelligenceCommand";
 
 export class DecisionIntelligenceCommandFactory {
-  static create(): DecisionIntelligenceCommandContract {
-    return new DecisionIntelligenceCommand();
-  }
+    static create(): DecisionIntelligenceCommandContract {
+        return new DecisionIntelligenceCommand();
+    }
 }

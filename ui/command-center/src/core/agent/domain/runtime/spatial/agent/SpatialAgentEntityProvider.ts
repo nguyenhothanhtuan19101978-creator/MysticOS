@@ -4,22 +4,56 @@
  * Spatial Agent Entity Provider
  */
 
-import type { SpatialAgentEntityContract } from "./SpatialAgentEntityContract";
+
+import type {
+SpatialAgentEntityContract
+}
+from "./SpatialAgentEntityContract";
+
+
 
 export class SpatialAgentEntityProvider {
-  provide(): SpatialAgentEntityContract {
-    return {
-      entityId: "spatial-agent-entity",
 
-      agentId: "mystic-agent",
 
-      role: "reasoning-agent",
 
-      intelligenceState: "active",
+    provide():
+        SpatialAgentEntityContract {
 
-      spatialZone: "intelligence-zone",
 
-      state: "ready",
-    };
-  }
+        return {
+
+
+            entityId:
+                "spatial-agent-entity",
+
+
+
+            agentId:
+                "mystic-agent",
+
+
+
+            role:
+                "reasoning-agent",
+
+
+
+            intelligenceState:
+                "active",
+
+
+
+            spatialZone:
+                "intelligence-zone",
+
+
+
+            state:
+                "ready"
+
+
+        };
+
+    }
+
 }

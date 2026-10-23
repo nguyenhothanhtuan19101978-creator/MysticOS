@@ -12,30 +12,62 @@
  * - alter governance outcome
  */
 
-import type { DecisionIntelligenceCommandObservationSurface } from "./DecisionIntelligenceCommandObservationSurface";
+import type {
+    DecisionIntelligenceCommandObservationSurface
+} from "./DecisionIntelligenceCommandObservationSurface";
+
 
 export interface DecisionIntelligenceCommandObservationState {
-  module: "DECISION_INTELLIGENCE_COMMAND_OBSERVATION";
 
-  status: "AVAILABLE" | "UNAVAILABLE";
+    module:
+        "DECISION_INTELLIGENCE_COMMAND_OBSERVATION";
 
-  evidenceId: string;
+    status:
+        "AVAILABLE"
+        | "UNAVAILABLE";
 
-  observedAt: number;
+    evidenceId:
+        string;
+
+    observedAt:
+        number;
+
 }
 
+
+
 export class DecisionIntelligenceCommandObservationAdapter {
-  adapt(
-    surface: DecisionIntelligenceCommandObservationSurface,
-  ): DecisionIntelligenceCommandObservationState {
-    return {
-      module: "DECISION_INTELLIGENCE_COMMAND_OBSERVATION",
 
-      status: surface.available ? "AVAILABLE" : "UNAVAILABLE",
 
-      evidenceId: surface.evidenceId,
+    adapt(
+        surface:
+            DecisionIntelligenceCommandObservationSurface
 
-      observedAt: surface.observedAt,
-    };
-  }
+    ):
+        DecisionIntelligenceCommandObservationState {
+
+
+        return {
+
+            module:
+                "DECISION_INTELLIGENCE_COMMAND_OBSERVATION",
+
+
+            status:
+                surface.available
+                    ? "AVAILABLE"
+                    : "UNAVAILABLE",
+
+
+            evidenceId:
+                surface.evidenceId,
+
+
+            observedAt:
+                surface.observedAt
+
+        };
+
+    }
+
 }

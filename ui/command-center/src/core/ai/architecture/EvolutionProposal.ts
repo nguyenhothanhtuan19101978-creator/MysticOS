@@ -8,16 +8,37 @@
  * MCK-019.C.6.6.8
  */
 
-import type { OptimizationDecision } from "./OptimizationDecision";
+
+
+import type {
+    OptimizationDecision
+} from "./OptimizationDecision";
+
+
+
+
 
 export interface EvolutionProposal {
-  decision: OptimizationDecision;
 
-  reason: string;
 
-  confidence: number;
+    decision:
+        OptimizationDecision;
 
-  approved: boolean;
 
-  createdAt: string;
+
+    reason:string;
+
+
+
+    confidence:number;
+
+
+
+    approved:boolean;
+
+
+
+    createdAt:string;
+
+
 }

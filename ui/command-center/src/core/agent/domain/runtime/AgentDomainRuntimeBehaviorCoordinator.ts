@@ -1,69 +1,112 @@
-import type { AgentDomainRuntimeContext } from "./AgentDomainRuntimeContext";
+import type { AgentDomainRuntimeContext }
+    from "./AgentDomainRuntimeContext";
 
-import type { AgentDomainRuntimeGovernanceRuntimeFacade } from "./governance/AgentDomainRuntimeGovernanceRuntimeFacade";
+import type { AgentDomainRuntimeGovernanceRuntimeFacade }
+    from "./governance/AgentDomainRuntimeGovernanceRuntimeFacade";
 
-import type { AgentDomainRuntimeOrchestrationRuntimeFacade } from "./orchestration/AgentDomainRuntimeOrchestrationRuntimeFacade";
+import type { AgentDomainRuntimeOrchestrationRuntimeFacade }
+    from "./orchestration/AgentDomainRuntimeOrchestrationRuntimeFacade";
 
-import type { AgentDomainLifecycleManager } from "../lifecycle/AgentDomainLifecycleManager";
+import type { AgentDomainLifecycleManager }
+    from "../lifecycle/AgentDomainLifecycleManager";
+
 
 export interface AgentDomainRuntimeBehaviorResult {
-  readonly approved: boolean;
 
-  readonly orchestrated: boolean;
+    readonly approved: boolean;
 
-  readonly observed: boolean;
+    readonly orchestrated: boolean;
 
-  readonly timestamp: string;
+    readonly observed: boolean;
+
+    readonly timestamp: string;
+
 }
 
+
 export class AgentDomainRuntimeBehaviorCoordinator {
-  private readonly governance: AgentDomainRuntimeGovernanceRuntimeFacade;
 
-  private readonly orchestration: AgentDomainRuntimeOrchestrationRuntimeFacade;
+    private readonly governance:
+        AgentDomainRuntimeGovernanceRuntimeFacade;
 
-  private readonly lifecycle: AgentDomainLifecycleManager;
+    private readonly orchestration:
+        AgentDomainRuntimeOrchestrationRuntimeFacade;
 
-  constructor(
-    governance: AgentDomainRuntimeGovernanceRuntimeFacade,
+    private readonly lifecycle:
+        AgentDomainLifecycleManager;
 
-    orchestration: AgentDomainRuntimeOrchestrationRuntimeFacade,
 
-    lifecycle: AgentDomainLifecycleManager,
-  ) {
-    this.governance = governance;
+    constructor(
+        governance:
+            AgentDomainRuntimeGovernanceRuntimeFacade,
 
-    this.orchestration = orchestration;
+        orchestration:
+            AgentDomainRuntimeOrchestrationRuntimeFacade,
 
-    this.lifecycle = lifecycle;
-  }
+        lifecycle:
+            AgentDomainLifecycleManager,
+    ) {
 
-  public execute(
-    context: AgentDomainRuntimeContext,
+        this.governance = governance;
 
-    operation: string,
-  ): AgentDomainRuntimeBehaviorResult {
-    const governanceResult = this.governance.evaluationEngine().evaluate({
-      context,
-    });
+        this.orchestration = orchestration;
 
-    const orchestrationResult = this.orchestration
-      .orchestrationEngine()
-      .orchestrate({
-        domainId: context.runtimeId,
+        this.lifecycle = lifecycle;
 
-        operation,
-      });
+    }
 
-    this.lifecycle.latest(context.runtimeId);
 
-    return {
-      approved: governanceResult.approved,
+    public execute(
+        context:
+            AgentDomainRuntimeContext,
 
-      orchestrated: orchestrationResult.success,
+        operation:
+            string,
 
-      observed: false,
+    ): AgentDomainRuntimeBehaviorResult {
 
-      timestamp: new Date().toISOString(),
-    };
-  }
+
+        const governanceResult =
+            this.governance
+                .evaluationEngine()
+                .evaluate({
+                    context,
+                });
+
+
+        const orchestrationResult =
+            this.orchestration
+                .orchestrationEngine()
+                .orchestrate({
+                    domainId:
+                        context.runtimeId,
+
+                    operation,
+
+                });
+
+
+        this.lifecycle.latest(
+            context.runtimeId,
+        );
+
+
+        return {
+
+            approved:
+                governanceResult.approved,
+
+            orchestrated:
+                orchestrationResult.success,
+
+            observed:
+                false,
+
+            timestamp:
+                new Date().toISOString(),
+
+        };
+
+    }
+
 }

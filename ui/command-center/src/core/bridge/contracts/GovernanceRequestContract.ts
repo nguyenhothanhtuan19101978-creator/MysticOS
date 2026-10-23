@@ -1,11 +1,13 @@
 ﻿export interface GovernanceRequestContract {
-  requestId: string;
 
-  intentId: string;
+    requestId:string;
 
-  action: string;
+    intentId:string;
 
-  target: string;
+    action:string;
 
-  requestedAt: number;
+    target:string;
+
+    requestedAt:number;
+
 }

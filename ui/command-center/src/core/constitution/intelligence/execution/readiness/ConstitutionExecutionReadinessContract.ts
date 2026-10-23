@@ -1,16 +1,43 @@
 export type ExecutionReadinessStatus =
-  "READY" | "REVIEW_REQUIRED" | "NOT_READY";
+
+    | "READY"
+
+    | "REVIEW_REQUIRED"
+
+    | "NOT_READY";
+
+
 
 export interface ConstitutionExecutionReadiness {
-  entityId: string;
 
-  planId: string;
 
-  status: ExecutionReadinessStatus;
+    entityId:
 
-  confidence: number;
+        string;
 
-  reasons: string[];
 
-  createdAt: number;
+    planId:
+
+        string;
+
+
+    status:
+
+        ExecutionReadinessStatus;
+
+
+    confidence:
+
+        number;
+
+
+    reasons:
+
+        string[];
+
+
+    createdAt:
+
+        number;
+
 }

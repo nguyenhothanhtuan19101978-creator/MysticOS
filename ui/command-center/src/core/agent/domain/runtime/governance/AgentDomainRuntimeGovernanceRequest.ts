@@ -1,5 +1,9 @@
-import type { AgentDomainRuntimeContext } from "../AgentDomainRuntimeContext";
+import type { AgentDomainRuntimeContext }
+    from "../AgentDomainRuntimeContext";
 
 export interface AgentDomainRuntimeGovernanceRequest {
-  readonly context: AgentDomainRuntimeContext;
+
+    readonly context:
+        AgentDomainRuntimeContext;
+
 }

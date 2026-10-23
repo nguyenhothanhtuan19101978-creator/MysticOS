@@ -1,19 +1,30 @@
-import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
 
 export interface CouncilEvidenceRequest {
-  readonly kind: "COUNCIL_EVIDENCE_REQUEST";
+  readonly kind:
+    "COUNCIL_EVIDENCE_REQUEST";
 
-  readonly requester: string;
+  readonly requester:
+    string;
 
-  readonly workId: string;
+  readonly workId:
+    string;
 
-  readonly objective: string;
+  readonly objective:
+    string;
 
-  readonly question: string;
+  readonly question:
+    string;
 
-  readonly checkpoint: string;
+  readonly checkpoint:
+    string;
 
-  readonly resource?: string;
+  readonly resource?:
+    string;
 
-  readonly securityContext: SecurityContext;
+  readonly securityContext:
+    SecurityContext;
 }

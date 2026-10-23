@@ -1,15 +1,16 @@
 export interface WorkspaceRecommendationSurfaceContract {
-  surfaceId: string;
 
-  recommendationId: string;
+    surfaceId: string;
 
-  governanceState: string;
+    recommendationId: string;
 
-  confidence: number;
+    governanceState: string;
 
-  displayState: string;
+    confidence: number;
 
-  visibility: string;
+    displayState: string;
 
-  observation: string;
+    visibility: string;
+
+    observation: string;
 }

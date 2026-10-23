@@ -8,61 +8,126 @@
  * - Bridge Architect -> Mystic Brain Memory
  */
 
-export const ARCHITECT_RECOMMENDATION_SCHEMA_VERSION = "1.0" as const;
 
-export type ArchitectRecommendationStatus = "OPEN" | "DEFERRED" | "IMPLEMENTED";
+export const ARCHITECT_RECOMMENDATION_SCHEMA_VERSION =
+  "1.0" as const;
+
+
+
+export type ArchitectRecommendationStatus =
+  | "OPEN"
+  | "DEFERRED"
+  | "IMPLEMENTED";
+
+
 
 export type ArchitectRecommendationPriority =
-  "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  | "LOW"
+  | "MEDIUM"
+  | "HIGH"
+  | "CRITICAL";
+
+
 
 export interface ArchitectRecommendationContract {
-  id: string;
 
-  schemaVersion: string;
 
-  source: "ARCHITECT_GUARD";
+  id:
+    string;
 
-  category: string;
 
-  title: string;
+  schemaVersion:
+    string;
 
-  description: string;
 
-  priority: ArchitectRecommendationPriority;
+  source:
+    "ARCHITECT_GUARD";
 
-  status: ArchitectRecommendationStatus;
 
-  automationCandidate: string | null;
+  category:
+    string;
 
-  createdAt: string;
+
+  title:
+    string;
+
+
+  description:
+    string;
+
+
+  priority:
+    ArchitectRecommendationPriority;
+
+
+  status:
+    ArchitectRecommendationStatus;
+
+
+  automationCandidate:
+    string | null;
+
+
+  createdAt:
+    string;
+
 }
 
+
+
 export function createArchitectRecommendation(
+
   title: string,
 
   description: string,
 
-  automationCandidate: string | null = null,
-): ArchitectRecommendationContract {
+  automationCandidate:
+    string | null = null,
+
+):
+
+ArchitectRecommendationContract {
+
+
   return {
-    id: `ARCH-${Date.now()}`,
 
-    schemaVersion: ARCHITECT_RECOMMENDATION_SCHEMA_VERSION,
 
-    source: "ARCHITECT_GUARD",
+    id:
+      `ARCH-${Date.now()}`,
 
-    category: "AUTOMATION",
+
+    schemaVersion:
+      ARCHITECT_RECOMMENDATION_SCHEMA_VERSION,
+
+
+    source:
+      "ARCHITECT_GUARD",
+
+
+    category:
+      "AUTOMATION",
+
 
     title,
 
+
     description,
 
-    priority: "MEDIUM",
 
-    status: "OPEN",
+    priority:
+      "MEDIUM",
+
+
+    status:
+      "OPEN",
+
 
     automationCandidate,
 
-    createdAt: new Date().toISOString(),
+
+    createdAt:
+      new Date().toISOString(),
+
   };
+
 }

@@ -11,42 +11,74 @@
  * - runtime mutation
  */
 
-import type { AgentSkill } from "../../AgentSkill";
 
 import type {
-  MarketplaceGovernanceRequest,
-  MarketplaceGovernanceGate,
+    AgentSkill
+} from "../../AgentSkill";
+
+import type {
+    MarketplaceGovernanceRequest,
+    MarketplaceGovernanceGate
 } from "./MarketplaceGovernanceGate";
 
+
+
 export class MarketplaceGovernanceGateEngine {
-  evaluate(
-    _request: MarketplaceGovernanceRequest,
-    skill: AgentSkill,
-  ): MarketplaceGovernanceGate {
-    let decision: "ALLOWED" | "REVIEW_REQUIRED" | "DENIED";
 
-    let reason: string;
 
-    if (skill.governance.governanceLevel === "CRITICAL") {
-      decision = "REVIEW_REQUIRED";
+    evaluate(
+        _request: MarketplaceGovernanceRequest,
+        skill: AgentSkill
+    ):
+        MarketplaceGovernanceGate {
 
-      reason = "Critical skill requires governance review.";
-    } else {
-      decision = "ALLOWED";
 
-      reason = "Skill access governance approved.";
+        let decision:
+            "ALLOWED"
+            | "REVIEW_REQUIRED"
+            | "DENIED";
+
+
+        let reason: string;
+
+
+
+        if (
+            skill.governance.governanceLevel === "CRITICAL"
+        ) {
+
+            decision =
+                "REVIEW_REQUIRED";
+
+            reason =
+                "Critical skill requires governance review.";
+
+        } else {
+
+            decision =
+                "ALLOWED";
+
+            reason =
+                "Skill access governance approved.";
+
+        }
+
+
+
+        return {
+
+            evaluationId:
+                crypto.randomUUID(),
+
+            decision,
+
+            skillId:
+                skill.skillId,
+
+            reason,
+
+            timestamp:
+                Date.now()
+        };
     }
-
-    return {
-      evaluationId: crypto.randomUUID(),
-
-      decision,
-
-      skillId: skill.skillId,
-
-      reason,
-
-      timestamp: Date.now(),
-    };
-  }
 }

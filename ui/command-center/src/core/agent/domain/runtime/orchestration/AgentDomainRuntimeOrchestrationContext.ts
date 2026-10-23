@@ -1,5 +1,7 @@
 export interface AgentDomainRuntimeOrchestrationContext {
-  readonly runtimeId: string;
 
-  readonly domainId: string;
+    readonly runtimeId: string;
+
+    readonly domainId: string;
+
 }

@@ -4,16 +4,40 @@
  * Mobile Spatial Runtime Adapter Contract
  */
 
+
 export interface MobileSpatialRuntimeAdapterContract {
-  adapterId: string;
 
-  deviceClass: "mobile";
 
-  interactionMode: "touch" | "gesture";
+    adapterId:
+        string;
 
-  orientationSupport: "portrait-landscape";
 
-  renderingMode: "adaptive";
 
-  state: "ready" | "inactive";
+    deviceClass:
+        "mobile";
+
+
+
+    interactionMode:
+        "touch"
+        |
+        "gesture";
+
+
+
+    orientationSupport:
+        "portrait-landscape";
+
+
+
+    renderingMode:
+        "adaptive";
+
+
+
+    state:
+        "ready"
+        |
+        "inactive";
+
 }

@@ -4,20 +4,57 @@
  * Mobile Spatial Runtime Adapter Test
  */
 
-import { MobileSpatialRuntimeAdapterProvider } from "../MobileSpatialRuntimeAdapterProvider";
 
-const adapter = new MobileSpatialRuntimeAdapterProvider().provide();
+import {
+MobileSpatialRuntimeAdapterProvider
+}
+from "../MobileSpatialRuntimeAdapterProvider";
 
-if (adapter.deviceClass !== "mobile") {
-  throw new Error("Mobile class failed");
+
+
+const adapter =
+new MobileSpatialRuntimeAdapterProvider()
+.provide();
+
+
+
+if(
+adapter.deviceClass !== "mobile"
+){
+
+throw new Error(
+"Mobile class failed"
+);
+
 }
 
-if (adapter.interactionMode !== "gesture") {
-  throw new Error("Gesture mode failed");
+
+
+if(
+adapter.interactionMode !== "gesture"
+){
+
+throw new Error(
+"Gesture mode failed"
+);
+
 }
 
-if (adapter.renderingMode !== "adaptive") {
-  throw new Error("Adaptive rendering failed");
+
+
+if(
+adapter.renderingMode !== "adaptive"
+){
+
+throw new Error(
+"Adaptive rendering failed"
+);
+
 }
 
-console.log("MobileSpatialRuntimeAdapterProviderTest PASS", adapter);
+
+
+console.log(
+"MobileSpatialRuntimeAdapterProviderTest PASS",
+adapter
+);

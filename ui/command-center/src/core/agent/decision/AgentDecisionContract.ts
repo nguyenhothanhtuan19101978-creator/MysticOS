@@ -3,11 +3,15 @@ import type { AgentDecisionGovernance } from "./AgentDecisionGovernance";
 import type { AgentDecisionProposal } from "./AgentDecisionProposal";
 
 export interface AgentDecisionContract {
-  proposeDecision(): AgentDecisionProposal;
+    proposeDecision(): AgentDecisionProposal;
 
-  generateEvidence(proposal: AgentDecisionProposal): AgentDecisionEvidence;
+    generateEvidence(
+        proposal: AgentDecisionProposal,
+    ): AgentDecisionEvidence;
 
-  evaluateGovernance(proposal: AgentDecisionProposal): AgentDecisionGovernance;
+    evaluateGovernance(
+        proposal: AgentDecisionProposal,
+    ): AgentDecisionGovernance;
 
-  getDecisionState(): AgentDecisionGovernance;
+    getDecisionState(): AgentDecisionGovernance;
 }

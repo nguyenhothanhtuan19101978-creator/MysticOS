@@ -1,25 +1,43 @@
-import type { AgentDomainRuntimeCoordinationContract } from "./AgentDomainRuntimeCoordinationContract";
+import type { AgentDomainRuntimeCoordinationContract }
+    from "./AgentDomainRuntimeCoordinationContract";
 
-import type { AgentDomainRuntimeCoordinationPolicy } from "./AgentDomainRuntimeCoordinationPolicy";
+import type { AgentDomainRuntimeCoordinationPolicy }
+    from "./AgentDomainRuntimeCoordinationPolicy";
 
-import type { AgentDomainRuntimeCoordinationRequest } from "./AgentDomainRuntimeCoordinationRequest";
+import type { AgentDomainRuntimeCoordinationRequest }
+    from "./AgentDomainRuntimeCoordinationRequest";
 
-import type { AgentDomainRuntimeCoordinationResult } from "./AgentDomainRuntimeCoordinationResult";
+import type { AgentDomainRuntimeCoordinationResult }
+    from "./AgentDomainRuntimeCoordinationResult";
 
-export class AgentDomainRuntimeCoordinationEngine implements AgentDomainRuntimeCoordinationContract {
-  private readonly policy: AgentDomainRuntimeCoordinationPolicy;
+export class AgentDomainRuntimeCoordinationEngine
+    implements AgentDomainRuntimeCoordinationContract {
 
-  constructor(policy: AgentDomainRuntimeCoordinationPolicy) {
-    this.policy = policy;
-  }
+    private readonly policy:
+        AgentDomainRuntimeCoordinationPolicy;
 
-  public coordinate(
-    request: AgentDomainRuntimeCoordinationRequest,
-  ): AgentDomainRuntimeCoordinationResult {
-    return {
-      success: this.policy.evaluate(request.operation),
+    constructor(
+        policy: AgentDomainRuntimeCoordinationPolicy,
+    ) {
 
-      timestamp: new Date().toISOString(),
-    };
-  }
+        this.policy = policy;
+
+    }
+
+    public coordinate(
+        request: AgentDomainRuntimeCoordinationRequest,
+    ): AgentDomainRuntimeCoordinationResult {
+
+        return {
+
+            success: this.policy.evaluate(
+                request.operation,
+            ),
+
+            timestamp: new Date().toISOString(),
+
+        };
+
+    }
+
 }

@@ -1,27 +1,49 @@
-import type { CouncilBicanhEvidenceManifest } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
+import type {
+  CouncilBicanhEvidenceManifest,
+} from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
-import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
 
-export type { CouncilBicanhEvidenceManifest };
+
+export type {
+  CouncilBicanhEvidenceManifest,
+};
+
 
 export interface CouncilBicanhEvidenceManifestRequest {
-  readonly requester: string;
 
-  readonly checkpoint?: string;
+  readonly requester:
+    string;
 
-  readonly resource?: string;
+  readonly checkpoint?:
+    string;
 
-  readonly securityContext: SecurityContext;
+  readonly resource?:
+    string;
+
+  readonly securityContext:
+    SecurityContext;
+
 }
 
+
 export interface CouncilBicanhEvidenceManifestResponse {
-  readonly source: "BICANH";
 
-  readonly capability: "GET_EVIDENCE_MANIFEST";
+  readonly source:
+    "BICANH";
 
-  readonly available: boolean;
+  readonly capability:
+    "GET_EVIDENCE_MANIFEST";
 
-  readonly manifest: CouncilBicanhEvidenceManifest;
+  readonly available:
+    boolean;
 
-  readonly retrievedAt: string;
+  readonly manifest:
+    CouncilBicanhEvidenceManifest;
+
+  readonly retrievedAt:
+    string;
+
 }

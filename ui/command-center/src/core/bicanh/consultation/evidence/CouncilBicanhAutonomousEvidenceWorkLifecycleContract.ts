@@ -1,18 +1,31 @@
 export type CouncilBicanhAutonomousEvidenceWorkStatus =
-  "CREATED" | "RUNNING" | "COMPLETED" | "FAILED";
+  | "CREATED"
+  | "RUNNING"
+  | "COMPLETED"
+  | "FAILED";
+
 
 export interface CouncilBicanhAutonomousEvidenceWorkLifecycle {
-  readonly workId: string;
 
-  readonly objective: string;
+  readonly workId:
+    string;
 
-  readonly status: CouncilBicanhAutonomousEvidenceWorkStatus;
+  readonly objective:
+    string;
 
-  readonly createdAt: string;
+  readonly status:
+    CouncilBicanhAutonomousEvidenceWorkStatus;
 
-  readonly startedAt?: string;
+  readonly createdAt:
+    string;
 
-  readonly completedAt?: string;
+  readonly startedAt?:
+    string;
 
-  readonly failureReason?: string;
+  readonly completedAt?:
+    string;
+
+  readonly failureReason?:
+    string;
+
 }

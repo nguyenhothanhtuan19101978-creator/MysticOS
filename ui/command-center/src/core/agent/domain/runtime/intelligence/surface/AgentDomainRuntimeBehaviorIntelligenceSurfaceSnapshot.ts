@@ -1,7 +1,17 @@
-import type { AgentDomainRuntimeBehaviorIntelligenceCommandResult } from "../command/AgentDomainRuntimeBehaviorIntelligenceCommandResult";
+import type {
+    AgentDomainRuntimeBehaviorIntelligenceCommandResult
+}
+from "../command/AgentDomainRuntimeBehaviorIntelligenceCommandResult";
+
 
 export interface AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot {
-  readonly result: AgentDomainRuntimeBehaviorIntelligenceCommandResult;
 
-  readonly generatedAt: string;
+
+    readonly result:
+        AgentDomainRuntimeBehaviorIntelligenceCommandResult;
+
+
+    readonly generatedAt:
+        string;
+
 }

@@ -19,22 +19,30 @@
  */
 
 export type ExecutionRuntimeCommandType =
-  "EXECUTE_RUNTIME_ACTION" | "INSPECT_RUNTIME_STATE" | "QUERY_RUNTIME_EVIDENCE";
+  | "EXECUTE_RUNTIME_ACTION"
+  | "INSPECT_RUNTIME_STATE"
+  | "QUERY_RUNTIME_EVIDENCE";
+
 
 export interface ExecutionRuntimeCommandRequest {
-  commandId: string;
 
-  type: ExecutionRuntimeCommandType;
+  commandId:
+    string;
+
+  type:
+    ExecutionRuntimeCommandType;
 
   /**
    * Runtime target identifier.
    */
-  runtimeId?: string;
+  runtimeId?:
+    string;
 
   /**
    * Optional execution payload.
    */
-  payload?: Record<string, unknown>;
+  payload?:
+    Record<string, unknown>;
 
   /**
    * Request origin.
@@ -42,7 +50,8 @@ export interface ExecutionRuntimeCommandRequest {
    * This is provenance metadata only.
    * It is NOT a security identity.
    */
-  source: string;
+  source:
+    string;
 
   /**
    * Governance decision reference.
@@ -55,39 +64,63 @@ export interface ExecutionRuntimeCommandRequest {
    *
    * SecurityEnforcementChain remains authoritative.
    */
-  governanceDecisionId?: string;
+  governanceDecisionId?:
+    string;
 
   /**
    * Governance / execution trace.
    */
-  correlationId: string;
+  correlationId:
+    string;
 }
+
 
 export interface ExecutionRuntimeCommandEvidence {
-  evidenceId: string;
 
-  createdAt: string;
+  evidenceId:
+    string;
 
-  status: "SUCCESS" | "FAILED" | "BLOCKED" | "PENDING";
+  createdAt:
+    string;
 
-  summary: string;
+  status:
+    | "SUCCESS"
+    | "FAILED"
+    | "BLOCKED"
+    | "PENDING";
 
-  metadata?: Record<string, unknown>;
+  summary:
+    string;
+
+  metadata?:
+    Record<string, unknown>;
 }
 
+
 export interface ExecutionRuntimeCommandResult {
-  commandId: string;
 
-  accepted: boolean;
+  commandId:
+    string;
 
-  status: "SUCCESS" | "FAILED" | "BLOCKED" | "PENDING";
+  accepted:
+    boolean;
 
-  evidence?: ExecutionRuntimeCommandEvidence;
+  status:
+    | "SUCCESS"
+    | "FAILED"
+    | "BLOCKED"
+    | "PENDING";
+
+  evidence?:
+    ExecutionRuntimeCommandEvidence;
 
   error?: {
-    code: string;
 
-    message: string;
+    code:
+      string;
+
+    message:
+      string;
 
     /**
      * Governance decision created by the
@@ -96,12 +129,20 @@ export interface ExecutionRuntimeCommandResult {
      * Present when execution is deferred
      * pending Founder governance.
      */
-    governanceDecisionId?: string;
+    governanceDecisionId?:
+      string;
+
   };
+
 }
 
+
 export interface ExecutionRuntimeCommandHandler {
+
   execute(
-    request: ExecutionRuntimeCommandRequest,
-  ): Promise<ExecutionRuntimeCommandResult>;
+    request:
+      ExecutionRuntimeCommandRequest
+  ):
+    Promise<ExecutionRuntimeCommandResult>;
+
 }

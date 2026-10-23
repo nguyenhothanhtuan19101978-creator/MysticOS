@@ -14,39 +14,50 @@
  * - No decision authority
  */
 
+
 export interface ThanhDienManifestationInsight {
-  /**
-   * Stable identity reference.
-   */
-  readonly identityId: string;
 
-  /**
-   * Current manifestation state.
-   */
-  readonly currentState: string;
 
-  /**
-   * Presence intensity level.
-   */
-  readonly presenceLevel: number;
+    /**
+     * Stable identity reference.
+     */
+    readonly identityId: string;
 
-  /**
-   * Symbolic manifestation signal.
-   */
-  readonly symbolicSignal: string;
 
-  /**
-   * Intelligence confidence.
-   */
-  readonly confidence: number;
+    /**
+     * Current manifestation state.
+     */
+    readonly currentState: string;
 
-  /**
-   * Evidence references.
-   */
-  readonly evidenceReferences: readonly string[];
 
-  /**
-   * Insight timestamp.
-   */
-  readonly createdAt: string;
+    /**
+     * Presence intensity level.
+     */
+    readonly presenceLevel: number;
+
+
+    /**
+     * Symbolic manifestation signal.
+     */
+    readonly symbolicSignal: string;
+
+
+    /**
+     * Intelligence confidence.
+     */
+    readonly confidence: number;
+
+
+    /**
+     * Evidence references.
+     */
+    readonly evidenceReferences:
+        readonly string[];
+
+
+    /**
+     * Insight timestamp.
+     */
+    readonly createdAt: string;
+
 }

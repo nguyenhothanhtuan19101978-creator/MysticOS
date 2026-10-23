@@ -13,56 +13,148 @@
  * Unified Command Center Surface
  */
 
-import { UnifiedCommandCenterViewAdapter } from "../UnifiedCommandCenterViewAdapter";
+import {
+    UnifiedCommandCenterViewAdapter
+}
+from "../UnifiedCommandCenterViewAdapter";
+
+
 
 const unifiedSurface = {
-  getUnifiedIntelligenceSnapshot() {
-    return {
-      health: "healthy" as const,
 
-      confidence: 0.99,
+    getUnifiedIntelligenceSnapshot() {
 
-      summary: "Founder and spatial intelligence unified observation active.",
 
-      founder: {
-        observation: "Founder awareness active.",
+        return {
 
-        confidence: 0.97,
-      },
 
-      spatial: {
-        observation: "Spatial awareness active.",
+            health:
+                "healthy" as const,
 
-        activeEntities: 15,
 
-        confidence: 0.98,
-      },
-    };
-  },
+            confidence:
+                0.99,
+
+
+            summary:
+                "Founder and spatial intelligence unified observation active.",
+
+
+            founder: {
+
+
+                observation:
+                    "Founder awareness active.",
+
+
+                confidence:
+                    0.97
+
+            },
+
+
+            spatial: {
+
+
+                observation:
+                    "Spatial awareness active.",
+
+
+                activeEntities:
+                    15,
+
+
+                confidence:
+                    0.98
+
+            }
+
+        };
+
+    }
+
 };
 
-const adapter = new UnifiedCommandCenterViewAdapter(unifiedSurface);
 
-const view = adapter.adapt();
 
-if (view.title !== "Unified Intelligence") {
-  throw new Error("Unified title mapping failed");
+const adapter =
+new UnifiedCommandCenterViewAdapter(
+    unifiedSurface
+);
+
+
+
+const view =
+adapter.adapt();
+
+
+
+if (
+    view.title !==
+    "Unified Intelligence"
+) {
+
+    throw new Error(
+        "Unified title mapping failed"
+    );
+
 }
 
-if (view.confidenceLabel !== "99%") {
-  throw new Error("Unified confidence propagation failed");
+
+
+if (
+    view.confidenceLabel !==
+    "99%"
+) {
+
+    throw new Error(
+        "Unified confidence propagation failed"
+    );
+
 }
 
-if (view.founderObservation !== "Founder awareness active.") {
-  throw new Error("Founder intelligence propagation failed");
+
+
+if (
+    view.founderObservation !==
+    "Founder awareness active."
+) {
+
+    throw new Error(
+        "Founder intelligence propagation failed"
+    );
+
 }
 
-if (view.spatialObservation !== "Spatial awareness active.") {
-  throw new Error("Spatial intelligence propagation failed");
+
+
+if (
+    view.spatialObservation !==
+    "Spatial awareness active."
+) {
+
+    throw new Error(
+        "Spatial intelligence propagation failed"
+    );
+
 }
 
-if (view.activeEntities !== "15 active entities") {
-  throw new Error("Spatial entity aggregation failed");
+
+
+if (
+    view.activeEntities !==
+    "15 active entities"
+) {
+
+    throw new Error(
+        "Spatial entity aggregation failed"
+    );
+
 }
 
-console.log("UnifiedIntelligenceSurfaceIntegrationTest PASS", view);
+
+
+console.log(
+    "UnifiedIntelligenceSurfaceIntegrationTest PASS",
+    view
+);

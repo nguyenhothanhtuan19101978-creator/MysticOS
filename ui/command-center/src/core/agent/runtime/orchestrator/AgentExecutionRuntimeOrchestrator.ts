@@ -1,97 +1,231 @@
-import type { AgentExecutionRuntimeContract } from "../contract/AgentExecutionRuntimeContract";
+import type {
+    AgentExecutionRuntimeContract
+} from "../contract/AgentExecutionRuntimeContract";
 
-import type { AgentExecutionContextContract } from "../contract/AgentExecutionContextContract";
 
-import type { AgentExecutionResultContract } from "../contract/AgentExecutionResultContract";
+import type {
+    AgentExecutionContextContract
+} from "../contract/AgentExecutionContextContract";
 
-import { ExecutionIntelligenceEngine } from "../../execution/engine/ExecutionIntelligenceEngine";
 
-import type { ExecutionTaskContract } from "../../execution/contract/ExecutionTaskContract";
+import type {
+    AgentExecutionResultContract
+} from "../contract/AgentExecutionResultContract";
 
-export class AgentExecutionRuntimeOrchestrator implements AgentExecutionRuntimeContract {
-  private state: "IDLE" | "RUNNING" | "COMPLETED" | "FAILED" = "IDLE";
 
-  private readonly executionEngine: ExecutionIntelligenceEngine;
+import {
+    ExecutionIntelligenceEngine
+} from "../../execution/engine/ExecutionIntelligenceEngine";
 
-  constructor(executionEngine?: ExecutionIntelligenceEngine) {
-    this.executionEngine = executionEngine ?? new ExecutionIntelligenceEngine();
-  }
 
-  startExecution(
-    context: AgentExecutionContextContract,
-  ): AgentExecutionResultContract {
-    this.state = "RUNNING";
+import type {
+    ExecutionTaskContract
+} from "../../execution/contract/ExecutionTaskContract";
 
-    try {
-      const task: ExecutionTaskContract = {
-        id: `task-${Date.now()}`,
 
-        planId: context.planId,
 
-        objective: `Execute goal ${context.goalId}`,
+export class AgentExecutionRuntimeOrchestrator
 
-        steps: [
-          "Prepare execution context",
+    implements AgentExecutionRuntimeContract {
 
-          "Execute agent task",
 
-          "Collect execution result",
-        ],
 
-        priority: "HIGH",
+    private state:
 
-        createdAt: Date.now(),
-      };
+        "IDLE" |
+        "RUNNING" |
+        "COMPLETED" |
+        "FAILED" = "IDLE";
 
-      const evidence = this.executionEngine.executeTask(task);
 
-      if (evidence.status === "FAILED") {
-        this.state = "FAILED";
 
-        return {
-          runtimeId: context.runtimeId,
+    private readonly executionEngine:
+        ExecutionIntelligenceEngine;
 
-          status: "FAILED",
 
-          confidence: evidence.confidence,
 
-          message: "Execution failed",
+    constructor(
 
-          completedAt: Date.now(),
-        };
-      }
+        executionEngine?:
+            ExecutionIntelligenceEngine
 
-      this.state = "COMPLETED";
+    ) {
 
-      return {
-        runtimeId: context.runtimeId,
-
-        status: "COMPLETED",
-
-        confidence: evidence.confidence,
-
-        message: "Execution completed successfully",
-
-        completedAt: Date.now(),
-      };
-    } catch (error) {
-      this.state = "FAILED";
-
-      return {
-        runtimeId: context.runtimeId,
-
-        status: "FAILED",
-
-        confidence: 0,
-
-        message: String(error),
-
-        completedAt: Date.now(),
-      };
+        this.executionEngine =
+            executionEngine ??
+            new ExecutionIntelligenceEngine();
     }
-  }
 
-  getRuntimeState(): "IDLE" | "RUNNING" | "COMPLETED" | "FAILED" {
-    return this.state;
-  }
+
+
+    startExecution(
+
+        context:
+            AgentExecutionContextContract
+
+    ): AgentExecutionResultContract {
+
+
+
+        this.state =
+            "RUNNING";
+
+
+
+        try {
+
+
+
+            const task:
+                ExecutionTaskContract = {
+
+
+                    id:
+                        `task-${Date.now()}`,
+
+
+                    planId:
+                        context.planId,
+
+
+                    objective:
+                        `Execute goal ${context.goalId}`,
+
+
+                    steps: [
+
+                        "Prepare execution context",
+
+                        "Execute agent task",
+
+                        "Collect execution result"
+
+                    ],
+
+
+                    priority:
+                        "HIGH",
+
+
+                    createdAt:
+                        Date.now()
+                };
+
+
+
+            const evidence =
+                this.executionEngine.executeTask(task);
+
+
+
+            if (
+                evidence.status === "FAILED"
+            ) {
+
+
+                this.state =
+                    "FAILED";
+
+
+                return {
+
+
+                    runtimeId:
+                        context.runtimeId,
+
+
+                    status:
+                        "FAILED",
+
+
+                    confidence:
+                        evidence.confidence,
+
+
+                    message:
+                        "Execution failed",
+
+
+                    completedAt:
+                        Date.now()
+                };
+            }
+
+
+
+            this.state =
+                "COMPLETED";
+
+
+
+            return {
+
+
+                runtimeId:
+                    context.runtimeId,
+
+
+                status:
+                    "COMPLETED",
+
+
+                confidence:
+                    evidence.confidence,
+
+
+                message:
+                    "Execution completed successfully",
+
+
+                completedAt:
+                    Date.now()
+            };
+
+
+
+        } catch(error) {
+
+
+            this.state =
+                "FAILED";
+
+
+            return {
+
+
+                runtimeId:
+                    context.runtimeId,
+
+
+                status:
+                    "FAILED",
+
+
+                confidence:
+                    0,
+
+
+                message:
+                    String(error),
+
+
+                completedAt:
+                    Date.now()
+            };
+        }
+    }
+
+
+
+
+    getRuntimeState():
+
+        "IDLE" |
+        "RUNNING" |
+        "COMPLETED" |
+        "FAILED" {
+
+
+        return this.state;
+    }
 }

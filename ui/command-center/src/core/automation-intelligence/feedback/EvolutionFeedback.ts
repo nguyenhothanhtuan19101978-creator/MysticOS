@@ -1,11 +1,21 @@
 export interface EvolutionFeedback {
-  evolutionId: string;
 
-  success: boolean;
 
-  qualityScore: number;
+    evolutionId:string;
 
-  lesson: string;
 
-  timestamp: number;
+    success:boolean;
+
+
+    qualityScore:number;
+
+
+    lesson:string;
+
+
+    timestamp:number;
+
+
+
 }
+

@@ -15,21 +15,33 @@
  * - decision logic
  */
 
-import type { AgentMemoryContract } from "../AgentMemoryContract";
+
+import type {
+    AgentMemoryContract
+} from "../AgentMemoryContract";
+
+
 
 export interface AgentMemoryIntelligenceBoundary {
-  /**
-   * Memory source observed by intelligence layer
-   */
-  readonly memory: AgentMemoryContract;
 
-  /**
-   * Intelligence boundary version
-   */
-  readonly version: string;
 
-  /**
-   * Boundary creation timestamp
-   */
-  readonly createdAt: string;
+    /**
+     * Memory source observed by intelligence layer
+     */
+    readonly memory: AgentMemoryContract;
+
+
+
+    /**
+     * Intelligence boundary version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Boundary creation timestamp
+     */
+    readonly createdAt: string;
+
 }

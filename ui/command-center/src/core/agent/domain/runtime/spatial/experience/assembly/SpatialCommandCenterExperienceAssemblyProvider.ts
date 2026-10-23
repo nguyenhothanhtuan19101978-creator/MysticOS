@@ -4,36 +4,89 @@
  * Spatial Command Center Experience Assembly Provider
  */
 
-import type { SpatialCommandCenterExperienceAssemblyContract } from "./SpatialCommandCenterExperienceAssemblyContract";
+
+import type {
+SpatialCommandCenterExperienceAssemblyContract
+}
+from "./SpatialCommandCenterExperienceAssemblyContract";
+
+
 
 export interface SpatialExperienceAssemblyRequest {
-  runtimeGatewayId: string;
 
-  experienceId: string;
 
-  entityId: string;
+    runtimeGatewayId:
+        string;
+
+
+
+    experienceId:
+        string;
+
+
+
+    entityId:
+        string;
+
 }
 
+
+
+
 export class SpatialCommandCenterExperienceAssemblyProvider {
-  private readonly request: SpatialExperienceAssemblyRequest;
 
-  constructor(request: SpatialExperienceAssemblyRequest) {
-    this.request = request;
-  }
 
-  provide(): SpatialCommandCenterExperienceAssemblyContract {
-    return {
-      assemblyId: "spatial-command-center-experience-assembly",
 
-      runtimeGatewayId: this.request.runtimeGatewayId,
+    private readonly request:
+        SpatialExperienceAssemblyRequest;
 
-      experienceId: this.request.experienceId,
 
-      activeEntityId: this.request.entityId,
 
-      state: "assembled",
+    constructor(
+        request:
+            SpatialExperienceAssemblyRequest
+    ){
 
-      ready: true,
-    };
-  }
+        this.request =
+            request;
+
+    }
+
+
+
+
+    provide():
+        SpatialCommandCenterExperienceAssemblyContract {
+
+
+        return {
+
+
+            assemblyId:
+                "spatial-command-center-experience-assembly",
+
+
+            runtimeGatewayId:
+                this.request.runtimeGatewayId,
+
+
+            experienceId:
+                this.request.experienceId,
+
+
+            activeEntityId:
+                this.request.entityId,
+
+
+            state:
+                "assembled",
+
+
+            ready:
+                true
+
+        };
+
+    }
+
 }

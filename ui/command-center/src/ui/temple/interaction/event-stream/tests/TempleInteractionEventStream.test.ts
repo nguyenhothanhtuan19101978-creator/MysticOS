@@ -1,4 +1,3 @@
-﻿import type { TempleInteractionEvent } from "../TempleInteractionEventStreamContract";
 import {
 
 describe,
@@ -36,7 +35,7 @@ it(
 ()=>{
 
 
-let received: TempleInteractionEvent | undefined;
+let received:any;
 
 
 

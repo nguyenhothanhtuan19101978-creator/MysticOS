@@ -3,14 +3,28 @@
  * Machine Execution Feedback Result
  */
 
-export type FeedbackProcessingStatus = "ACCEPTED" | "REJECTED";
+
+export type FeedbackProcessingStatus =
+    | "ACCEPTED"
+    | "REJECTED";
+
 
 export interface ExecutionFeedbackResult {
-  executionId: string;
 
-  status: FeedbackProcessingStatus;
 
-  reason: string;
+    executionId:
+        string;
 
-  timestamp: string;
+
+    status:
+        FeedbackProcessingStatus;
+
+
+    reason:
+        string;
+
+
+    timestamp:
+        string;
+
 }

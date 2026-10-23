@@ -1,18 +1,42 @@
-﻿import { RealityEvidenceCorrelationEngine } from "../correlation/RealityEvidenceCorrelationEngine";
-
-interface RealityEvidence {
-  reliability: number;
-  impact: number;
+import {
+RealityEvidenceCorrelationEngine
 }
+from "../correlation/RealityEvidenceCorrelationEngine";
+
 
 export class RealityCollectiveReasoningRuntime {
-  reason(evidence: RealityEvidence[]) {
-    const result = RealityEvidenceCorrelationEngine.correlate(evidence);
 
-    return {
-      evidenceCount: result.count,
-      reasoningScore: result.score,
-      timestamp: result.timestamp,
-    };
-  }
+
+reason(
+evidence:any[]
+){
+
+
+const result =
+RealityEvidenceCorrelationEngine.correlate(
+evidence
+);
+
+
+
+return {
+
+
+evidenceCount:
+result.count,
+
+
+reasoningScore:
+result.score,
+
+
+timestamp:
+result.timestamp
+
+
+};
+
+
+}
+
 }

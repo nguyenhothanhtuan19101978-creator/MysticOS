@@ -1,24 +1,44 @@
-﻿export type MemoryCategory = "experience" | "knowledge" | "insight";
+﻿export type MemoryCategory =
+  | "experience"
+  | "knowledge"
+  | "insight";
+
 
 export type MemorySource =
-  "execution" | "agent" | "system" | "external" | "founder_awareness";
+  | "execution"
+  | "agent"
+  | "system"
+  | "external"
+  | "founder_awareness";
+
 
 export interface MemoryRecord {
-  id: string;
 
-  agentId: string;
 
-  category: MemoryCategory;
+  id:string;
 
-  source: MemorySource;
 
-  content: unknown;
+  agentId:string;
 
-  importance: number;
 
-  confidence: number;
+  category:MemoryCategory;
 
-  createdAt: number;
 
-  updatedAt: number;
+  source:MemorySource;
+
+
+  content:unknown;
+
+
+  importance:number;
+
+
+  confidence:number;
+
+
+  createdAt:number;
+
+
+  updatedAt:number;
+
 }

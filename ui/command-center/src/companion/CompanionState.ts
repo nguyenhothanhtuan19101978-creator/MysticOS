@@ -1,19 +1,33 @@
 export interface CompanionStatus {
-  name: string;
 
-  status: string;
+name:string;
 
-  memory: string;
+status:string;
 
-  mode: string;
+memory:string;
+
+mode:string;
+
 }
 
-export const CompanionStatus: CompanionStatus = {
-  name: "Người Thần Bí",
 
-  status: "ONLINE",
+export const CompanionStatus:CompanionStatus = {
 
-  memory: "CONNECTED",
 
-  mode: "ASSISTANT",
+name:
+"Người Thần Bí",
+
+
+status:
+"ONLINE",
+
+
+memory:
+"CONNECTED",
+
+
+mode:
+"ASSISTANT"
+
+
 };

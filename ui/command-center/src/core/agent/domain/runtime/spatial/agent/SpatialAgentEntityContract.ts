@@ -4,18 +4,45 @@
  * Spatial Agent Entity Contract
  */
 
-export type SpatialAgentIntelligenceState = "active" | "idle" | "unknown";
+
+export type SpatialAgentIntelligenceState =
+    | "active"
+    | "idle"
+    | "unknown";
+
+
 
 export interface SpatialAgentEntityContract {
-  entityId: string;
 
-  agentId: string;
 
-  role: string;
+    entityId:
+        string;
 
-  intelligenceState: SpatialAgentIntelligenceState;
 
-  spatialZone: string;
 
-  state: "ready" | "inactive";
+    agentId:
+        string;
+
+
+
+    role:
+        string;
+
+
+
+    intelligenceState:
+        SpatialAgentIntelligenceState;
+
+
+
+    spatialZone:
+        string;
+
+
+
+    state:
+        "ready"
+        |
+        "inactive";
+
 }

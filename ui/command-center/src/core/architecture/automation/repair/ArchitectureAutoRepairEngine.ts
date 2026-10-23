@@ -4,50 +4,145 @@
  * Architecture Auto Repair Engine
  */
 
+
 import type {
-  ArchitectureRepairRecommendation,
-  RepairPriority,
+
+ ArchitectureRepairRecommendation,
+
+ RepairPriority,
+
 } from "./ArchitectureRepairContract";
 
+
+
+
 export class ArchitectureAutoRepairEngine {
-  recommend(
-    issue: string,
 
-    module: string,
 
-    confidence: number,
-  ): ArchitectureRepairRecommendation {
-    const priority: RepairPriority =
-      confidence >= 0.9 ? "HIGH" : confidence >= 0.6 ? "MEDIUM" : "LOW";
 
-    return {
-      id: crypto.randomUUID(),
+ recommend(
 
-      issue,
+  issue:
+    string,
 
-      affectedModule: module,
 
-      suggestedAction: this.generateAction(issue),
+  module:
+    string,
 
-      priority,
 
-      confidence,
+  confidence:
+    number,
 
-      automated: confidence >= 0.85,
+ ):
+ ArchitectureRepairRecommendation {
 
-      createdAt: new Date().toISOString(),
-    };
+
+
+  const priority:
+    RepairPriority =
+
+      confidence >= 0.9
+
+      ?
+
+      "HIGH"
+
+      :
+
+      confidence >= 0.6
+
+      ?
+
+      "MEDIUM"
+
+      :
+
+      "LOW";
+
+
+
+
+  return {
+
+
+    id:
+      crypto.randomUUID(),
+
+
+
+    issue,
+
+
+
+    affectedModule:
+      module,
+
+
+
+    suggestedAction:
+      this.generateAction(issue),
+
+
+
+    priority,
+
+
+
+    confidence,
+
+
+
+    automated:
+      confidence >= 0.85,
+
+
+
+    createdAt:
+      new Date().toISOString(),
+
+
+  };
+
+
+ }
+
+
+
+
+ private generateAction(
+
+  issue:
+    string,
+
+ ) {
+
+
+  if(
+    issue.includes("import")
+  )
+  {
+
+    return "Repair dependency boundary";
+
   }
 
-  private generateAction(issue: string) {
-    if (issue.includes("import")) {
-      return "Repair dependency boundary";
-    }
 
-    if (issue.includes("test")) {
-      return "Generate regression test";
-    }
 
-    return "Architect review required";
+  if(
+    issue.includes("test")
+  )
+  {
+
+    return "Generate regression test";
+
   }
+
+
+
+  return "Architect review required";
+
+
+ }
+
+
 }

@@ -13,34 +13,42 @@
  * - governance logic
  */
 
+
 export type AgentPlanningRuntimeLifecycle =
-  | "INITIALIZED"
-  | "OBSERVING"
-  | "PLANNING"
-  | "WAITING_GOVERNANCE"
-  | "APPROVED"
-  | "REJECTED"
-  | "COMPLETED"
-  | "FAILED";
+    | "INITIALIZED"
+    | "OBSERVING"
+    | "PLANNING"
+    | "WAITING_GOVERNANCE"
+    | "APPROVED"
+    | "REJECTED"
+    | "COMPLETED"
+    | "FAILED";
+
 
 export interface AgentPlanningRuntimeState {
-  /**
-   * Runtime identifier
-   */
-  runtimeId: string;
 
-  /**
-   * Current lifecycle state
-   */
-  lifecycle: AgentPlanningRuntimeLifecycle;
 
-  /**
-   * Confidence score
-   */
-  confidence: number;
+    /**
+     * Runtime identifier
+     */
+    runtimeId: string;
 
-  /**
-   * Read-only observation timestamp
-   */
-  observedAt: number;
+
+    /**
+     * Current lifecycle state
+     */
+    lifecycle: AgentPlanningRuntimeLifecycle;
+
+
+    /**
+     * Confidence score
+     */
+    confidence: number;
+
+
+    /**
+     * Read-only observation timestamp
+     */
+    observedAt: number;
+
 }

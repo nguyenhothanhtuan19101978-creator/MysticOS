@@ -1,25 +1,49 @@
-import type { WorkspaceRecommendationEvolutionContract } from "./WorkspaceRecommendationEvolutionContract";
+import type {
+    WorkspaceRecommendationEvolutionContract
+} from "./WorkspaceRecommendationEvolutionContract";
+
 
 export class WorkspaceRecommendationEvolutionProvider {
-  evolve(
-    recommendationId: string,
-    feedbackId: string,
-    learningSignal: string,
-  ): WorkspaceRecommendationEvolutionContract {
-    return {
-      evolutionId: `workspace-evolution-${Date.now()}`,
 
-      recommendationId,
 
-      feedbackId,
+    evolve(
+        recommendationId: string,
+        feedbackId: string,
+        learningSignal: string
+    ):
+        WorkspaceRecommendationEvolutionContract {
 
-      evolutionState: "learning",
 
-      improvementSignal: learningSignal,
+        return {
 
-      confidence: 0.99,
+            evolutionId:
+                `workspace-evolution-${Date.now()}`,
 
-      observation: "Recommendation evolution intelligence active.",
-    };
-  }
+
+            recommendationId,
+
+
+            feedbackId,
+
+
+            evolutionState:
+                "learning",
+
+
+            improvementSignal:
+                learningSignal,
+
+
+            confidence:
+                0.99,
+
+
+            observation:
+                "Recommendation evolution intelligence active."
+
+        };
+
+    }
+
+
 }

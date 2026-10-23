@@ -7,26 +7,60 @@
  * of runtime entities.
  */
 
+
 export interface SpatialVector3 {
-  x: number;
 
-  y: number;
 
-  z: number;
+    x:
+        number;
+
+
+    y:
+        number;
+
+
+    z:
+        number;
+
 }
 
-export type SpatialVisualEntityState = "visible" | "hidden";
+
+
+export type SpatialVisualEntityState =
+    | "visible"
+    | "hidden";
+
+
 
 export interface SpatialVisualEntityContract {
-  entityId: string;
 
-  position: SpatialVector3;
 
-  rotation: SpatialVector3;
+    entityId:
+        string;
 
-  scale: SpatialVector3;
 
-  state: SpatialVisualEntityState;
 
-  interactive: boolean;
+    position:
+        SpatialVector3;
+
+
+
+    rotation:
+        SpatialVector3;
+
+
+
+    scale:
+        SpatialVector3;
+
+
+
+    state:
+        SpatialVisualEntityState;
+
+
+
+    interactive:
+        boolean;
+
 }

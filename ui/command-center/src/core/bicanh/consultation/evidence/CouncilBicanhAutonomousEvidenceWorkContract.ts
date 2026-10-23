@@ -1,66 +1,113 @@
-import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
 
-import type { CouncilBicanhEvidenceDecisionContext } from "./CouncilBicanhEvidenceDecisionContextContract";
 
-import type { CouncilDecisionContextWorkingMemoryEntry } from "../memory/CouncilDecisionContextWorkingMemoryContract";
+import type {
+  CouncilBicanhEvidenceDecisionContext,
+} from "./CouncilBicanhEvidenceDecisionContextContract";
 
-import type { CouncilBicanhAutonomousEvidenceWorkLifecycle } from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
 
-import type { CouncilBicanhEvidenceContentResponse } from "./CouncilBicanhEvidenceContentContract";
+import type {
+  CouncilDecisionContextWorkingMemoryEntry,
+} from "../memory/CouncilDecisionContextWorkingMemoryContract";
 
-import type { CouncilEvidenceAuthorityEvaluation } from "./CouncilEvidenceAuthorityEvaluatorContract";
 
-import type { RealityInspectionReport } from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
+import type {
+  CouncilBicanhAutonomousEvidenceWorkLifecycle,
+} from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
+
+
+import type {
+  CouncilBicanhEvidenceContentResponse,
+} from "./CouncilBicanhEvidenceContentContract";
+
+
+import type {
+  CouncilEvidenceAuthorityEvaluation,
+} from "./CouncilEvidenceAuthorityEvaluatorContract";
+
+import type {
+  RealityInspectionReport,
+} from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 
 export interface CouncilBicanhAutonomousEvidenceWorkRequest {
-  readonly workId: string;
 
-  readonly objective: string;
+  readonly workId:
+    string;
 
-  readonly requester: string;
+  readonly objective:
+    string;
 
-  readonly checkpoint: string;
+  readonly requester:
+    string;
 
-  readonly question: string;
+  readonly checkpoint:
+    string;
 
-  readonly resource?: string;
-  readonly realityInspection?: RealityInspectionReport | null;
+  readonly question:
+    string;
 
-  readonly securityContext: SecurityContext;
+  readonly resource?:
+    string;
+  readonly realityInspection?:
+    RealityInspectionReport | null;
+
+  readonly securityContext:
+    SecurityContext;
 }
 
+
 export interface CouncilBicanhAutonomousEvidenceWorkResponse {
-  readonly kind: "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK";
 
-  readonly workId: string;
+  readonly kind:
+    "COUNCIL_BICANH_AUTONOMOUS_EVIDENCE_WORK";
 
-  readonly objective: string;
+  readonly workId:
+    string;
 
-  readonly checkpoint: string;
+  readonly objective:
+    string;
 
-  readonly assessment: CouncilBicanhEvidenceDecisionContext["assessment"];
+  readonly checkpoint:
+    string;
 
-  readonly severity: CouncilBicanhEvidenceDecisionContext["severity"];
+  readonly assessment:
+    CouncilBicanhEvidenceDecisionContext["assessment"];
 
-  readonly decisionReady: boolean;
+  readonly severity:
+    CouncilBicanhEvidenceDecisionContext["severity"];
 
-  readonly evidenceAvailable: boolean;
+  readonly decisionReady:
+    boolean;
 
-  readonly authority?: CouncilEvidenceAuthorityEvaluation;
+  readonly evidenceAvailable:
+    boolean;
 
-  readonly remembered: boolean;
+  readonly authority?:
+    CouncilEvidenceAuthorityEvaluation;
 
-  readonly decisionContext: CouncilBicanhEvidenceDecisionContext;
+  readonly remembered:
+    boolean;
 
-  readonly workingMemoryEntry: CouncilDecisionContextWorkingMemoryEntry;
+  readonly decisionContext:
+    CouncilBicanhEvidenceDecisionContext;
 
-  readonly evidenceContent: CouncilBicanhEvidenceContentResponse | null;
+  readonly workingMemoryEntry:
+    CouncilDecisionContextWorkingMemoryEntry;
 
-  readonly fileEvidenceContent: string | null;
+  readonly evidenceContent:
+    CouncilBicanhEvidenceContentResponse | null;
 
-  readonly summary: string;
+  readonly fileEvidenceContent:
+    string | null;
 
-  readonly lifecycle: CouncilBicanhAutonomousEvidenceWorkLifecycle;
+  readonly summary:
+    string;
 
-  readonly createdAt: string;
+  readonly lifecycle:
+    CouncilBicanhAutonomousEvidenceWorkLifecycle;
+
+  readonly createdAt:
+    string;
 }

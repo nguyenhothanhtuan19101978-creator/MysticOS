@@ -13,39 +13,92 @@
  * Provider presents.
  */
 
-import type { UnifiedIntelligenceSurfaceContract } from "../unified/UnifiedIntelligenceSurfaceContract";
+import type {
+    UnifiedIntelligenceSurfaceContract
+} from "../unified/UnifiedIntelligenceSurfaceContract";
 
-import type { UnifiedIntelligencePanelContract } from "./UnifiedIntelligencePanelContract";
+import type {
+    UnifiedIntelligencePanelContract
+} from "./UnifiedIntelligencePanelContract";
+
+
 
 export class UnifiedIntelligencePanelProvider {
-  private readonly surface: UnifiedIntelligenceSurfaceContract;
 
-  constructor(surface: UnifiedIntelligenceSurfaceContract) {
-    this.surface = surface;
-  }
 
-  provide(): UnifiedIntelligencePanelContract {
-    const snapshot = this.surface.getUnifiedIntelligenceSnapshot();
+    private readonly surface:
+        UnifiedIntelligenceSurfaceContract;
 
-    return {
-      panelId: "unified-intelligence-panel",
 
-      title: "Unified Intelligence",
 
-      status: snapshot.health === "healthy" ? "active" : "degraded",
+    constructor(
+        surface:
+            UnifiedIntelligenceSurfaceContract
+    ) {
 
-      health: snapshot.health,
+        this.surface = surface;
 
-      confidenceLabel: `${Math.round(snapshot.confidence * 100)}%`,
+    }
 
-      summary: snapshot.summary,
 
-      observation: [
-        snapshot.founder.observation,
-        snapshot.spatial.observation,
-      ].join(" | "),
 
-      evidenceCount: 1,
-    };
-  }
+    provide():
+
+        UnifiedIntelligencePanelContract {
+
+
+
+        const snapshot =
+            this.surface.getUnifiedIntelligenceSnapshot();
+
+
+
+        return {
+
+
+            panelId:
+                "unified-intelligence-panel",
+
+
+            title:
+                "Unified Intelligence",
+
+
+            status:
+                snapshot.health === "healthy"
+                    ? "active"
+                    : "degraded",
+
+
+            health:
+                snapshot.health,
+
+
+            confidenceLabel:
+                `${Math.round(
+                    snapshot.confidence * 100
+                )}%`,
+
+
+            summary:
+                snapshot.summary,
+
+
+            observation:
+                [
+                    snapshot.founder.observation,
+                    snapshot.spatial.observation
+                ].join(
+                    " | "
+                ),
+
+
+            evidenceCount:
+                1
+
+        };
+
+    }
+
+
 }

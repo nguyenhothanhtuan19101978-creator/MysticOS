@@ -1,11 +1,12 @@
 export interface AgentRuntimeBehaviorIntelligenceReasoning {
-  readonly agentId: string;
 
-  readonly reasoningType: string;
+    readonly agentId: string;
 
-  readonly explanation: string;
+    readonly reasoningType: string;
 
-  readonly confidence: number;
+    readonly explanation: string;
 
-  readonly generatedAt: string;
+    readonly confidence: number;
+
+    readonly generatedAt: string;
 }

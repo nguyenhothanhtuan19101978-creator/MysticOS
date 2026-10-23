@@ -13,14 +13,28 @@
  * - runtime control
  */
 
-import type { AgentSkillIntelligenceCommandCenterFinalContract } from "./AgentSkillIntelligenceCommandCenterFinalContract";
 
-import type { AgentSkillCommandCenterFinalEvidence } from "./evidence/AgentSkillCommandCenterFinalEvidenceBridge";
+import type {
+    AgentSkillIntelligenceCommandCenterFinalContract
+} from "./AgentSkillIntelligenceCommandCenterFinalContract";
+
+import type {
+    AgentSkillCommandCenterFinalEvidence
+} from "./evidence/AgentSkillCommandCenterFinalEvidenceBridge";
+
+
 
 export interface AgentSkillIntelligenceCommandCenterFinalSurface {
-  contract: AgentSkillIntelligenceCommandCenterFinalContract;
 
-  evidence: AgentSkillCommandCenterFinalEvidence;
 
-  generatedAt: number;
+    contract:
+        AgentSkillIntelligenceCommandCenterFinalContract;
+
+
+    evidence:
+        AgentSkillCommandCenterFinalEvidence;
+
+
+    generatedAt:
+        number;
 }

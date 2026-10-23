@@ -1,10 +1,29 @@
-﻿export class RealityKnowledgeSynthesisBoundary {
-  static validate(insight: unknown) {
-    return {
-      approved: false,
-      requiresGovernance: true,
-      reason: "knowledge synthesis requires validation",
-      insight,
-    };
-  }
+export class RealityKnowledgeSynthesisBoundary {
+
+
+static validate(
+insight:any
+){
+
+
+return {
+
+
+approved:false,
+
+
+requiresGovernance:true,
+
+
+reason:
+"knowledge synthesis requires validation",
+
+
+insight
+
+};
+
+
+}
+
 }

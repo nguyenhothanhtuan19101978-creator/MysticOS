@@ -1,9 +1,11 @@
 export interface DecisionGovernanceEvidence {
-  decisionId: string;
 
-  policyId: string;
+    decisionId: string;
 
-  approved: boolean;
+    policyId: string;
 
-  evaluatedAt: number;
+    approved: boolean;
+
+    evaluatedAt: number;
+
 }

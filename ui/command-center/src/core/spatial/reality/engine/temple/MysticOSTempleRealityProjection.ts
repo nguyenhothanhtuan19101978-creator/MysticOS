@@ -1,9 +1,9 @@
-﻿export class MysticOSTempleRealityProjection {
+export class MysticOSTempleRealityProjection {
 
 
 
 project(
-render: { state: string }
+render:any
 ){
 
 return {

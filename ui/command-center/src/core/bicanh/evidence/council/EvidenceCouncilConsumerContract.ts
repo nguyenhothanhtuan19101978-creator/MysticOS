@@ -1,15 +1,26 @@
 export interface EvidenceCouncilReview {
-  readonly kind: "EVIDENCE_COUNCIL_REVIEW";
 
-  readonly evidenceKind: string;
+  readonly kind:
+    "EVIDENCE_COUNCIL_REVIEW";
 
-  readonly accepted: boolean;
+  readonly evidenceKind:
+    string;
 
-  readonly reviewedAt: string;
+  readonly accepted:
+    boolean;
 
-  readonly summary: string;
+  readonly reviewedAt:
+    string;
+
+  readonly summary:
+    string;
 }
 
+
 export interface EvidenceCouncilConsumer<T> {
-  consume(evidence: T): EvidenceCouncilReview;
+
+  consume(
+    evidence: T,
+  ): EvidenceCouncilReview;
+
 }

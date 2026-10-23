@@ -1,228 +1,467 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
-import { CouncilDailyWorkInterpretation } from "../CouncilDailyWorkInterpretation";
+import {
+  CouncilDailyWorkInterpretation,
+} from "../CouncilDailyWorkInterpretation";
 
-import type { CouncilDailyWorkReality } from "../CouncilDailyWorkContract";
+import type {
+  CouncilDailyWorkReality,
+} from "../CouncilDailyWorkContract";
 
-import type { CouncilDailyWorkInterpretationRequest } from "../CouncilDailyWorkInterpretationContract";
+import type {
+  CouncilDailyWorkInterpretationRequest,
+} from "../CouncilDailyWorkInterpretationContract";
 
-import type { CouncilBicanhEvidenceDecisionContext } from "../../evidence/CouncilBicanhEvidenceDecisionContextContract";
+import type {
+  CouncilBicanhEvidenceDecisionContext,
+} from "../../evidence/CouncilBicanhEvidenceDecisionContextContract";
 
-describe("MCK-BI-CANH-CONSULTATION-016.2 � Council Daily Work Interpretation", () => {
-  it("derives grounded next work from incomplete Reality without inventing decisions", () => {
-    const interpretation = new CouncilDailyWorkInterpretation();
 
-    const context: CouncilBicanhEvidenceDecisionContext = {
-      kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
+describe(
+  "MCK-BI-CANH-CONSULTATION-016.2 � Council Daily Work Interpretation",
+  () => {
 
-      requester: "COUNCIL",
+    it(
+      "derives grounded next work from incomplete Reality without inventing decisions",
+      () => {
 
-      workId: "MCK-BI-CANH-CONSULTATION-016.2",
+        const interpretation =
+          new CouncilDailyWorkInterpretation();
 
-      objective: "Council s? d?ng B� C?nh trong c�ng vi?c h?ng ng�y.",
 
-      checkpoint: "MCK-BI-CANH-CONSULTATION-016.2",
+        const context:
+          CouncilBicanhEvidenceDecisionContext = {
 
-      resource: "MCK-BI-CANH-CONSULTATION-016.2",
+          kind:
+            "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
 
-      assessment: "PARTIAL",
+          requester:
+            "COUNCIL",
 
-      severity: "WARNING",
+          workId:
+            "MCK-BI-CANH-CONSULTATION-016.2",
 
-      question: "B� C?nh hi?n t?i cung c?p b?ng ch?ng g�?",
+          objective:
+            "Council s? d?ng B� C?nh trong c�ng vi?c h?ng ng�y.",
 
-      decisionReady: false,
+          checkpoint:
+            "MCK-BI-CANH-CONSULTATION-016.2",
 
-      dashboardSnapshot: null,
+          resource:
+            "MCK-BI-CANH-CONSULTATION-016.2",
 
-      fileEvidenceContent: "COUNCIL_EVIDENCE_SENTINEL_001",
-      realityDiagnostics: {
-        runtimeRendering: true,
-        runtimeOnline: true,
-        runtimeHealthErrors: [],
-        runtimeHealthWarnings: [],
+          assessment:
+            "PARTIAL",
+
+          severity:
+            "WARNING",
+
+          question:
+            "B� C?nh hi?n t?i cung c?p b?ng ch?ng g�?",
+
+          decisionReady:
+            false,
+
+          dashboardSnapshot:
+            null,
+
+          fileEvidenceContent:
+            "COUNCIL_EVIDENCE_SENTINEL_001",
+           realityDiagnostics: {
+  runtimeRendering: true,
+  runtimeOnline: true,
+  runtimeHealthErrors: [],
+  runtimeHealthWarnings: [],
+},
+          createdAt:
+            new Date().toISOString(),
+
+        };
+
+
+        const reality:
+          CouncilDailyWorkReality = {
+
+          assessment:
+            "PARTIAL",
+
+          severity:
+            "WARNING",
+
+          decisionReady:
+            false,
+
+          evidenceAvailable:
+            true,
+
+        };
+
+
+        const request:
+          CouncilDailyWorkInterpretationRequest = {
+
+          context,
+
+          reality,
+
+        };
+
+
+        const result =
+          interpretation.interpret(
+            request,
+          );
+
+
+        expect(
+          result.changes.items,
+        )
+          .toEqual(
+            [],
+          );
+
+
+        expect(
+          result.decisions.items,
+        )
+          .toEqual(
+            [],
+          );
+
+
+        expect(
+          result.risks.items,
+        )
+          .toContain(
+            "Authoritative evidence exists, but Reality state is incomplete.",
+          );
+
+
+        expect(
+          result.nextWork,
+        )
+          .toHaveLength(
+            1,
+          );
+
+
+        const nextWork =
+          result.nextWork[0];
+
+
+        expect(
+          nextWork,
+        )
+          .toBeDefined();
+
+
+        expect(
+          nextWork?.title,
+        )
+          .toBe(
+            "Inspect incomplete Reality state",
+          );
+
+
+        expect(
+          nextWork?.priority,
+        )
+          .toBe(
+            "HIGH",
+          );
+
+
+        expect(
+          nextWork?.decisionRequired,
+        )
+          .toBe(
+            false,
+          );
+
+
+        expect(
+          nextWork?.evidenceBasis,
+        )
+          .toEqual(
+            expect.arrayContaining([
+
+              "checkpoint:MCK-BI-CANH-CONSULTATION-016.2",
+
+              "assessment:PARTIAL",
+
+              "severity:WARNING",
+
+              "decisionReady:false",
+
+              "evidenceAvailable:true",
+
+            ]),
+          );
+
       },
-      createdAt: new Date().toISOString(),
-    };
-
-    const reality: CouncilDailyWorkReality = {
-      assessment: "PARTIAL",
-
-      severity: "WARNING",
-
-      decisionReady: false,
-
-      evidenceAvailable: true,
-    };
-
-    const request: CouncilDailyWorkInterpretationRequest = {
-      context,
-
-      reality,
-    };
-
-    const result = interpretation.interpret(request);
-
-    expect(result.changes.items).toEqual([]);
-
-    expect(result.decisions.items).toEqual([]);
-
-    expect(result.risks.items).toContain(
-      "Authoritative evidence exists, but Reality state is incomplete.",
     );
 
-    expect(result.nextWork).toHaveLength(1);
 
-    const nextWork = result.nextWork[0];
+    it(
+      "does not manufacture a decision from OBSERVED Reality",
+      () => {
 
-    expect(nextWork).toBeDefined();
+        const interpretation =
+          new CouncilDailyWorkInterpretation();
 
-    expect(nextWork?.title).toBe("Inspect incomplete Reality state");
 
-    expect(nextWork?.priority).toBe("HIGH");
+        const context:
+          CouncilBicanhEvidenceDecisionContext = {
 
-    expect(nextWork?.decisionRequired).toBe(false);
+          kind:
+            "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
 
-    expect(nextWork?.evidenceBasis).toEqual(
-      expect.arrayContaining([
-        "checkpoint:MCK-BI-CANH-CONSULTATION-016.2",
+          requester:
+            "COUNCIL",
 
-        "assessment:PARTIAL",
+          workId:
+            "MCK-BI-CANH-CONSULTATION-016.2-OBSERVED",
 
-        "severity:WARNING",
+          objective:
+            "Validate observed Reality.",
 
-        "decisionReady:false",
+          checkpoint:
+            "MCK-BI-CANH-CONSULTATION-016.2-OBSERVED",
 
-        "evidenceAvailable:true",
-      ]),
-    );
-  });
+          resource:
+            "MCK-BI-CANH-CONSULTATION-016.2-OBSERVED",
 
-  it("does not manufacture a decision from OBSERVED Reality", () => {
-    const interpretation = new CouncilDailyWorkInterpretation();
+          assessment:
+            "OBSERVED",
 
-    const context: CouncilBicanhEvidenceDecisionContext = {
-      kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
+          severity:
+            "INFO",
 
-      requester: "COUNCIL",
+          question:
+            "Reality c� quan s�t du?c kh�ng?",
 
-      workId: "MCK-BI-CANH-CONSULTATION-016.2-OBSERVED",
+          decisionReady:
+            true,
 
-      objective: "Validate observed Reality.",
+          dashboardSnapshot:
+            null,
 
-      checkpoint: "MCK-BI-CANH-CONSULTATION-016.2-OBSERVED",
+          fileEvidenceContent:
+            "COUNCIL_EVIDENCE_SENTINEL_001",
+          realityDiagnostics: {
+  runtimeRendering: true,
+  runtimeOnline: true,
+  runtimeHealthErrors: [],
+  runtimeHealthWarnings: [],
+},
+          createdAt:
+            new Date().toISOString(),
 
-      resource: "MCK-BI-CANH-CONSULTATION-016.2-OBSERVED",
+        };
 
-      assessment: "OBSERVED",
 
-      severity: "INFO",
+        const reality:
+          CouncilDailyWorkReality = {
 
-      question: "Reality c� quan s�t du?c kh�ng?",
+          assessment:
+            "OBSERVED",
 
-      decisionReady: true,
+          severity:
+            "INFO",
 
-      dashboardSnapshot: null,
+          decisionReady:
+            true,
 
-      fileEvidenceContent: "COUNCIL_EVIDENCE_SENTINEL_001",
-      realityDiagnostics: {
-        runtimeRendering: true,
-        runtimeOnline: true,
-        runtimeHealthErrors: [],
-        runtimeHealthWarnings: [],
+          evidenceAvailable:
+            true,
+
+        };
+
+
+        const result =
+          interpretation.interpret({
+
+            context,
+
+            reality,
+
+          });
+
+
+        expect(
+          result.changes.items,
+        )
+          .toEqual(
+            [],
+          );
+
+
+        expect(
+          result.decisions.items,
+        )
+          .toEqual(
+            [],
+          );
+
+
+        expect(
+          result.risks.items,
+        )
+          .toEqual(
+            [],
+          );
+
+
+        expect(
+          result.nextWork,
+        )
+          .toEqual(
+            [],
+          );
+
       },
-      createdAt: new Date().toISOString(),
-    };
-
-    const reality: CouncilDailyWorkReality = {
-      assessment: "OBSERVED",
-
-      severity: "INFO",
-
-      decisionReady: true,
-
-      evidenceAvailable: true,
-    };
-
-    const result = interpretation.interpret({
-      context,
-
-      reality,
-    });
-
-    expect(result.changes.items).toEqual([]);
-
-    expect(result.decisions.items).toEqual([]);
-
-    expect(result.risks.items).toEqual([]);
-
-    expect(result.nextWork).toEqual([]);
-  });
-
-  it("requests evidence acquisition when Reality is unavailable", () => {
-    const interpretation = new CouncilDailyWorkInterpretation();
-
-    const context: CouncilBicanhEvidenceDecisionContext = {
-      kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
-
-      requester: "COUNCIL",
-
-      workId: "MCK-BI-CANH-CONSULTATION-016.2-UNAVAILABLE",
-
-      objective: "Inspect unavailable Reality.",
-
-      checkpoint: "MCK-BI-CANH-CONSULTATION-016.2-UNAVAILABLE",
-
-      resource: "MCK-BI-CANH-CONSULTATION-016.2-UNAVAILABLE",
-
-      assessment: "UNAVAILABLE",
-
-      severity: "CRITICAL",
-
-      question: "B� C?nh c� b?ng ch?ng kh�ng?",
-
-      decisionReady: false,
-
-      dashboardSnapshot: null,
-
-      fileEvidenceContent: "",
-      realityDiagnostics: {
-        runtimeRendering: true,
-        runtimeOnline: true,
-        runtimeHealthErrors: [],
-        runtimeHealthWarnings: [],
-      },
-      createdAt: new Date().toISOString(),
-    };
-
-    const reality: CouncilDailyWorkReality = {
-      assessment: "UNAVAILABLE",
-
-      severity: "CRITICAL",
-
-      decisionReady: false,
-
-      evidenceAvailable: false,
-    };
-
-    const result = interpretation.interpret({
-      context,
-
-      reality,
-    });
-
-    expect(result.changes.items).toEqual([]);
-
-    expect(result.decisions.items).toEqual([]);
-
-    expect(result.risks.items).toContain(
-      "Authoritative Reality evidence is unavailable for Daily Work interpretation.",
     );
 
-    expect(result.nextWork).toHaveLength(1);
 
-    expect(result.nextWork[0]?.priority).toBe("CRITICAL");
+    it(
+      "requests evidence acquisition when Reality is unavailable",
+      () => {
 
-    expect(result.nextWork[0]?.decisionRequired).toBe(false);
-  });
-});
+        const interpretation =
+          new CouncilDailyWorkInterpretation();
+
+
+        const context:
+          CouncilBicanhEvidenceDecisionContext = {
+
+          kind:
+            "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT",
+
+          requester:
+            "COUNCIL",
+
+          workId:
+            "MCK-BI-CANH-CONSULTATION-016.2-UNAVAILABLE",
+
+          objective:
+            "Inspect unavailable Reality.",
+
+          checkpoint:
+            "MCK-BI-CANH-CONSULTATION-016.2-UNAVAILABLE",
+
+          resource:
+            "MCK-BI-CANH-CONSULTATION-016.2-UNAVAILABLE",
+
+          assessment:
+            "UNAVAILABLE",
+
+          severity:
+            "CRITICAL",
+
+          question:
+            "B� C?nh c� b?ng ch?ng kh�ng?",
+
+          decisionReady:
+            false,
+
+          dashboardSnapshot:
+            null,
+
+          fileEvidenceContent:
+            "",
+           realityDiagnostics: {
+  runtimeRendering: true,
+  runtimeOnline: true,
+  runtimeHealthErrors: [],
+  runtimeHealthWarnings: [],
+},
+          createdAt:
+            new Date().toISOString(),
+
+        };
+
+
+        const reality:
+          CouncilDailyWorkReality = {
+
+          assessment:
+            "UNAVAILABLE",
+
+          severity:
+            "CRITICAL",
+
+          decisionReady:
+            false,
+
+          evidenceAvailable:
+            false,
+
+        };
+
+
+        const result =
+          interpretation.interpret({
+
+            context,
+
+            reality,
+
+          });
+
+
+        expect(
+          result.changes.items,
+        )
+          .toEqual(
+            [],
+          );
+
+
+        expect(
+          result.decisions.items,
+        )
+          .toEqual(
+            [],
+          );
+
+
+        expect(
+          result.risks.items,
+        )
+          .toContain(
+            "Authoritative Reality evidence is unavailable for Daily Work interpretation.",
+          );
+
+
+        expect(
+          result.nextWork,
+        )
+          .toHaveLength(
+            1,
+          );
+
+
+        expect(
+          result.nextWork[0]?.priority,
+        )
+          .toBe(
+            "CRITICAL",
+          );
+
+
+        expect(
+          result.nextWork[0]?.decisionRequired,
+        )
+          .toBe(
+            false,
+          );
+
+      },
+    );
+
+  },
+);

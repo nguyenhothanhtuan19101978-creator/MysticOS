@@ -14,22 +14,37 @@
  * - UI rendering logic
  */
 
-import type { AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract } from "../../AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract";
 
-import type { AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot } from "../AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot";
+import type {
+    AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract
+} from "../../AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract";
+
+
+import type {
+    AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot
+} from "../AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot";
+
+
 
 export class AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshotFactory {
-  static create(
-    surface: AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract,
-  ): AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot {
-    return {
-      surface,
 
-      status: "AVAILABLE",
 
-      version: "1.0",
+    static create(
+        surface:
+            AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract
+    ): AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot {
 
-      createdAt: new Date().toISOString(),
-    };
-  }
+
+        return {
+
+            surface,
+
+            status: "AVAILABLE",
+
+            version: "1.0",
+
+            createdAt: new Date().toISOString()
+
+        };
+    }
 }

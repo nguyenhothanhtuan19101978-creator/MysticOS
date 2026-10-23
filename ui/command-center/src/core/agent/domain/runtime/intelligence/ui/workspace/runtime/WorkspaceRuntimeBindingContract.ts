@@ -12,21 +12,53 @@
  * Workspace composes representation.
  */
 
-export type WorkspaceRuntimeHealth = "healthy" | "degraded" | "critical";
+
+export type WorkspaceRuntimeHealth =
+    | "healthy"
+    | "degraded"
+    | "critical";
+
+
 
 export type WorkspaceRuntimeObservationState =
-  "active" | "observing" | "unavailable";
+    | "active"
+    | "observing"
+    | "unavailable";
+
+
 
 export interface WorkspaceRuntimeBindingContract {
-  runtimeId: string;
 
-  runtimeHealth: WorkspaceRuntimeHealth;
 
-  observationState: WorkspaceRuntimeObservationState;
 
-  confidence: number;
+    runtimeId:
+        string;
 
-  evidenceCount: number;
 
-  governanceState: string;
+
+    runtimeHealth:
+        WorkspaceRuntimeHealth;
+
+
+
+    observationState:
+        WorkspaceRuntimeObservationState;
+
+
+
+    confidence:
+        number;
+
+
+
+    evidenceCount:
+        number;
+
+
+
+    governanceState:
+        string;
+
+
+
 }

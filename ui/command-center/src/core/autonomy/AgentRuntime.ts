@@ -1,12 +1,34 @@
 // src/core/autonomy/AgentRuntime.ts
 
-import type { PlanModel } from "./PlanningEngine";
+
+import type {
+
+    PlanModel
+
+} from "./PlanningEngine";
+
+
+
+
+
+
 
 /**
  * Agent Status
  */
 export type AgentStatus =
-  "IDLE" | "PLANNING" | "EXECUTING" | "COMPLETED" | "FAILED";
+
+    | "IDLE"
+    | "PLANNING"
+    | "EXECUTING"
+    | "COMPLETED"
+    | "FAILED";
+
+
+
+
+
+
 
 /**
  * MysticOS Agent Runtime
@@ -14,51 +36,175 @@ export type AgentStatus =
  * Represents an autonomous actor.
  */
 export class AgentRuntime {
-  id: string;
 
-  status: AgentStatus;
 
-  private currentPlan: PlanModel | null;
 
-  constructor() {
-    this.id = crypto.randomUUID();
+    id:string;
 
-    this.status = "IDLE";
 
-    this.currentPlan = null;
-  }
 
-  /**
-   * Assign plan
-   */
-  assignPlan(plan: PlanModel): void {
-    this.currentPlan = plan;
+    status:
 
-    this.status = "PLANNING";
-  }
+        AgentStatus;
 
-  /**
-   * Execute current plan
-   */
-  execute(): boolean {
-    if (!this.currentPlan) {
-      this.status = "FAILED";
 
-      return false;
+
+    private currentPlan:
+
+        PlanModel | null;
+
+
+
+
+
+
+
+    constructor(){
+
+
+        this.id =
+
+            crypto.randomUUID();
+
+
+
+        this.status =
+
+            "IDLE";
+
+
+
+        this.currentPlan =
+
+            null;
+
+
     }
 
-    this.status = "EXECUTING";
 
-    for (const step of this.currentPlan.steps) {
-      step.completed = true;
+
+
+
+
+
+    /**
+     * Assign plan
+     */
+    assignPlan(
+
+        plan:PlanModel
+
+    ):
+
+
+    void {
+
+
+        this.currentPlan =
+
+            plan;
+
+
+
+        this.status =
+
+            "PLANNING";
+
+
     }
 
-    this.status = "COMPLETED";
 
-    return true;
-  }
 
-  getPlan(): PlanModel | null {
-    return this.currentPlan;
-  }
+
+
+
+
+    /**
+     * Execute current plan
+     */
+    execute():
+
+    boolean {
+
+
+
+        if(
+            !this.currentPlan
+        ){
+
+            this.status =
+
+                "FAILED";
+
+
+            return false;
+
+        }
+
+
+
+
+
+
+        this.status =
+
+            "EXECUTING";
+
+
+
+
+
+
+        for(
+
+            const step
+
+            of
+
+            this.currentPlan.steps
+
+        ){
+
+            step.completed = true;
+
+        }
+
+
+
+
+
+
+        this.status =
+
+            "COMPLETED";
+
+
+
+
+
+
+        return true;
+
+
+    }
+
+
+
+
+
+
+
+    getPlan():
+
+    PlanModel | null {
+
+
+        return this.currentPlan;
+
+
+    }
+
+
+
+
 }

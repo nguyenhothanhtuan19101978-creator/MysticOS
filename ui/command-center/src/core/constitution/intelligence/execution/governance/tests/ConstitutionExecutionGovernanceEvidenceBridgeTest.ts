@@ -1,27 +1,83 @@
-import { ConstitutionExecutionGovernanceEvidenceBridge } from "../ConstitutionExecutionGovernanceEvidenceBridge";
+import {
+
+    ConstitutionExecutionGovernanceEvidenceBridge
+
+} from "../ConstitutionExecutionGovernanceEvidenceBridge";
+
+
 
 export class ConstitutionExecutionGovernanceEvidenceBridgeTest {
-  run() {
-    const bridge = new ConstitutionExecutionGovernanceEvidenceBridge();
 
-    const result = bridge.adapt({
-      entityId: "RUNTIME-001",
 
-      planId: "PLAN-001",
 
-      state: "ALLOWED_FOR_REVIEW",
+    run(){
 
-      confidence: 0.85,
 
-      reasons: ["Execution conditions satisfied"],
+        const bridge =
 
-      createdAt: Date.now(),
-    });
+            new ConstitutionExecutionGovernanceEvidenceBridge();
 
-    return {
-      success: result.level === "IMPORTANT",
 
-      level: result.level,
-    };
-  }
+
+
+
+        const result =
+
+            bridge.adapt({
+
+                entityId:
+
+                    "RUNTIME-001",
+
+
+                planId:
+
+                    "PLAN-001",
+
+
+                state:
+
+                    "ALLOWED_FOR_REVIEW",
+
+
+                confidence:
+
+                    0.85,
+
+
+                reasons:
+
+                    [
+
+                        "Execution conditions satisfied"
+
+                    ],
+
+
+                createdAt:
+
+                    Date.now()
+
+            });
+
+
+
+
+
+        return {
+
+
+            success:
+
+                result.level === "IMPORTANT",
+
+
+            level:
+
+                result.level
+
+        };
+
+    }
+
 }

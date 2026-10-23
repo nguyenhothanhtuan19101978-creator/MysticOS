@@ -2,7 +2,7 @@
 export class RealityMemoryPersistenceAdapter {
 
 
-connect(runtime: unknown){
+connect(runtime:any){
 
 
 return {

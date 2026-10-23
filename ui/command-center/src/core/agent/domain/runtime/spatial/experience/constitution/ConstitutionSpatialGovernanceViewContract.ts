@@ -4,18 +4,47 @@
  * Constitution Spatial Governance View Contract
  */
 
+
 export interface ConstitutionSpatialGovernanceViewContract {
-  viewId: string;
 
-  commandCenterId: string;
 
-  constitutionNodeId: string;
+    viewId:
+        string;
 
-  governanceNodes: string[];
 
-  governanceState: "healthy" | "warning" | "critical";
 
-  activeZone: string;
+    commandCenterId:
+        string;
 
-  state: "ready" | "inactive";
+
+
+    constitutionNodeId:
+        string;
+
+
+
+    governanceNodes:
+        string[];
+
+
+
+    governanceState:
+        "healthy"
+        |
+        "warning"
+        |
+        "critical";
+
+
+
+    activeZone:
+        string;
+
+
+
+    state:
+        "ready"
+        |
+        "inactive";
+
 }

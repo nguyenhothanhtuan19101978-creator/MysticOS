@@ -1,230 +1,434 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
-import { queryBus } from "../../../../communication";
+import {
+  queryBus,
+} from "../../../../communication";
 
-import { CouncilChallengeDecisionMemoryIntegration } from "../../memory/CouncilChallengeDecisionMemoryIntegration";
+import {
+  CouncilChallengeDecisionMemoryIntegration,
+} from "../../memory/CouncilChallengeDecisionMemoryIntegration";
 
-import { CouncilDecisionMemoryStore } from "../../memory/CouncilDecisionMemoryStore";
+import {
+  CouncilDecisionMemoryStore,
+} from "../../memory/CouncilDecisionMemoryStore";
 
-import { CouncilKnowledgeGraphRuntime } from "../CouncilKnowledgeGraphRuntime";
+import {
+  CouncilKnowledgeGraphRuntime,
+} from "../CouncilKnowledgeGraphRuntime";
 
-import { COUNCIL_KNOWLEDGE_QUERY } from "../../bridge/CouncilKnowledgeGraphBridgeContract";
+import {
+  COUNCIL_KNOWLEDGE_QUERY,
+} from "../../bridge/CouncilKnowledgeGraphBridgeContract";
 
-import type { CouncilKnowledgeGraphBridgeResponse } from "../../bridge/CouncilKnowledgeGraphBridgeContract";
+import type {
+  CouncilKnowledgeGraphBridgeResponse,
+} from "../../bridge/CouncilKnowledgeGraphBridgeContract";
 
-import type { SecurityContext } from "../../../../security/context/SecurityContextTypes";
+import type {
+  SecurityContext,
+} from "../../../../security/context/SecurityContextTypes";
 
-function createKnowledgeReadSecurityContext(): SecurityContext {
-  const now = Date.now();
+
+function createKnowledgeReadSecurityContext():
+  SecurityContext {
+
+  const now =
+    Date.now();
 
   return {
-    contextId: "ctx-0163-allowed",
+
+    contextId:
+      "ctx-0163-allowed",
 
     identity: {
-      id: "council.member.0163",
 
-      type: "COUNCIL",
+      id:
+        "council.member.0163",
 
-      name: "Council 016.3",
+      type:
+        "COUNCIL",
 
-      source: "TEST",
+      name:
+        "Council 016.3",
 
-      verified: true,
+      source:
+        "TEST",
 
-      createdAt: now,
+      verified:
+        true,
+
+      createdAt:
+        now,
+
     },
 
     authentication: {
-      status: "AUTHENTICATED",
 
-      provider: "TEST",
+      status:
+        "AUTHENTICATED",
 
-      authenticatedAt: now,
+      provider:
+        "TEST",
+
+      authenticatedAt:
+        now,
+
     },
 
     session: {
-      sessionId: "session-0163-allowed",
 
-      status: "ACTIVE",
+      sessionId:
+        "session-0163-allowed",
 
-      createdAt: now,
+      status:
+        "ACTIVE",
 
-      lastActiveAt: now,
+      createdAt:
+        now,
+
+      lastActiveAt:
+        now,
+
     },
 
     authorization: {
-      capabilities: ["KNOWLEDGE_READ"],
+
+      capabilities: [
+        "KNOWLEDGE_READ",
+      ],
+
     },
 
     evidence: {
-      verificationId: null,
 
-      evidenceIds: [],
+      verificationId:
+        null,
+
+      evidenceIds:
+        [],
+
     },
 
-    status: "VALID",
+    status:
+      "VALID",
 
-    createdAt: now,
+    createdAt:
+      now,
 
-    updatedAt: now,
+    updatedAt:
+      now,
+
   };
+
 }
 
-function createDeniedSecurityContext(): SecurityContext {
-  const now = Date.now();
+
+function createDeniedSecurityContext():
+  SecurityContext {
+
+  const now =
+    Date.now();
 
   return {
-    contextId: "ctx-0163-denied",
+
+    contextId:
+      "ctx-0163-denied",
 
     identity: {
-      id: "external.0163",
 
-      type: "EXTERNAL",
+      id:
+        "external.0163",
 
-      name: "External 016.3",
+      type:
+        "EXTERNAL",
 
-      source: "TEST",
+      name:
+        "External 016.3",
 
-      verified: true,
+      source:
+        "TEST",
 
-      createdAt: now,
+      verified:
+        true,
+
+      createdAt:
+        now,
+
     },
 
     authentication: {
-      status: "AUTHENTICATED",
 
-      provider: "TEST",
+      status:
+        "AUTHENTICATED",
 
-      authenticatedAt: now,
+      provider:
+        "TEST",
+
+      authenticatedAt:
+        now,
+
     },
 
     session: {
-      sessionId: "session-0163-denied",
 
-      status: "ACTIVE",
+      sessionId:
+        "session-0163-denied",
 
-      createdAt: now,
+      status:
+        "ACTIVE",
 
-      lastActiveAt: now,
+      createdAt:
+        now,
+
+      lastActiveAt:
+        now,
+
     },
 
     authorization: {
-      capabilities: [],
+
+      capabilities:
+        [],
+
     },
 
     evidence: {
-      verificationId: null,
 
-      evidenceIds: [],
+      verificationId:
+        null,
+
+      evidenceIds:
+        [],
+
     },
 
-    status: "VALID",
+    status:
+      "VALID",
 
-    createdAt: now,
+    createdAt:
+      now,
 
-    updatedAt: now,
+    updatedAt:
+      now,
+
   };
+
 }
 
-describe("MCK-BI-CANH-CONSULTATION-016.3 — Governed Knowledge Graph Query", () => {
-  let memory: CouncilDecisionMemoryStore;
 
-  beforeEach(() => {
-    memory = new CouncilDecisionMemoryStore();
+describe(
+  "MCK-BI-CANH-CONSULTATION-016.3 — Governed Knowledge Graph Query",
+  () => {
 
-    const integration = new CouncilChallengeDecisionMemoryIntegration(memory);
+    let memory:
+      CouncilDecisionMemoryStore;
 
-    integration.record({
-      memberId: "member-0163",
 
-      question: "What is the dashboard state?",
+    beforeEach(
+      () => {
 
-      response: {
-        challengeId: "challenge-0163-001",
+        memory =
+          new CouncilDecisionMemoryStore();
 
-        status: "ANSWERED",
+        const integration =
+          new CouncilChallengeDecisionMemoryIntegration(
+            memory,
+          );
 
-        answer: "Dashboard is online.",
+        integration.record({
 
-        evidence: ["dashboard-evidence-0163"],
+          memberId:
+            "member-0163",
 
-        createdAt: "2026-09-01T12:30:00.000Z",
+          question:
+            "What is the dashboard state?",
+
+          response: {
+
+            challengeId:
+              "challenge-0163-001",
+
+            status:
+              "ANSWERED",
+
+            answer:
+              "Dashboard is online.",
+
+            evidence: [
+              "dashboard-evidence-0163",
+            ],
+
+            createdAt:
+              "2026-09-01T12:30:00.000Z",
+
+          },
+
+        });
+
+
+        const runtime =
+          new CouncilKnowledgeGraphRuntime(
+            memory,
+          );
+
+
+        runtime.start();
+
       },
-    });
+    );
 
-    const runtime = new CouncilKnowledgeGraphRuntime(memory);
 
-    runtime.start();
-  });
+    it(
+  "projects decision memory and returns it through the governed query bus",
+  () => {
 
-  it("projects decision memory and returns it through the governed query bus", () => {
-    const result = queryBus.execute<CouncilKnowledgeGraphBridgeResponse>({
-      name: COUNCIL_KNOWLEDGE_QUERY,
+    const result =
+      queryBus.execute<CouncilKnowledgeGraphBridgeResponse>({
 
-      payload: {
-        requester: "COUNCIL",
+        name:
+          COUNCIL_KNOWLEDGE_QUERY,
 
-        query: "Dashboard is online",
+        payload: {
 
-        securityContext: createKnowledgeReadSecurityContext(),
-      },
-    });
+          requester:
+            "COUNCIL",
 
-    expect(result.security.allowed).toBe(true);
+          query:
+            "Dashboard is online",
 
-    expect(result.security.capability).toBe("KNOWLEDGE_READ");
+          securityContext:
+            createKnowledgeReadSecurityContext(),
 
-    expect(result.found).toBe(true);
+        },
+
+      });
+
+
+    expect(
+      result.security.allowed,
+    ).toBe(true);
+
+
+    expect(
+      result.security.capability,
+    ).toBe(
+      "KNOWLEDGE_READ",
+    );
+
+
+    expect(
+      result.found,
+    ).toBe(true);
+
 
     expect(
       result.nodes.some(
-        (node) => node.id === "decision:decision-challenge-0163-001",
+        node =>
+          node.id ===
+          "decision:decision-challenge-0163-001",
       ),
     ).toBe(true);
 
+
     expect(
       result.nodes.some(
-        (node) =>
-          node.kind === "decision" && node.label === "Dashboard is online.",
+        node =>
+          node.kind ===
+            "decision" &&
+          node.label ===
+            "Dashboard is online.",
       ),
     ).toBe(true);
+
 
     expect(
       result.relations.some(
-        (relation) =>
-          relation.from === "decision:decision-challenge-0163-001" &&
+        relation =>
+          relation.from ===
+            "decision:decision-challenge-0163-001" &&
           relation.to ===
             "evidence:decision-challenge-0163-001:dashboard-evidence-0163" &&
-          relation.kind === "SUPPORTED_BY",
+          relation.kind ===
+            "SUPPORTED_BY",
       ),
     ).toBe(true);
 
-    expect(result.queriedAt).toBeTypeOf("string");
 
-    expect(Number.isNaN(Date.parse(result.queriedAt))).toBe(false);
-  });
+    expect(
+      result.queriedAt,
+    ).toBeTypeOf("string");
 
-  it("blocks the same knowledge query when KNOWLEDGE_READ is absent", () => {
-    const result = queryBus.execute<CouncilKnowledgeGraphBridgeResponse>({
-      name: COUNCIL_KNOWLEDGE_QUERY,
 
-      payload: {
-        requester: "UNAUTHORIZED",
+    expect(
+      Number.isNaN(
+        Date.parse(
+          result.queriedAt,
+        ),
+      ),
+    ).toBe(false);
 
-        query: "Dashboard is online",
+  },
+);
 
-        securityContext: createDeniedSecurityContext(),
+    it(
+      "blocks the same knowledge query when KNOWLEDGE_READ is absent",
+      () => {
+
+        const result =
+          queryBus.execute<CouncilKnowledgeGraphBridgeResponse>({
+
+            name:
+              COUNCIL_KNOWLEDGE_QUERY,
+
+            payload: {
+
+              requester:
+                "UNAUTHORIZED",
+
+              query:
+                "Dashboard is online",
+
+              securityContext:
+                createDeniedSecurityContext(),
+
+            },
+
+          });
+
+
+        expect(
+          result.security.allowed,
+        ).toBe(false);
+
+
+        expect(
+          result.security.capability,
+        ).toBe(
+          "KNOWLEDGE_READ",
+        );
+
+
+        expect(
+          result.found,
+        ).toBe(false);
+
+
+        expect(
+          result.nodes,
+        ).toEqual([]);
+
+
+        expect(
+          result.relations,
+        ).toEqual([]);
+
       },
-    });
+    );
 
-    expect(result.security.allowed).toBe(false);
-
-    expect(result.security.capability).toBe("KNOWLEDGE_READ");
-
-    expect(result.found).toBe(false);
-
-    expect(result.nodes).toEqual([]);
-
-    expect(result.relations).toEqual([]);
-  });
-});
+  },
+);

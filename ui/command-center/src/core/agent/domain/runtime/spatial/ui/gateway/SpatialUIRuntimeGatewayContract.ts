@@ -6,18 +6,42 @@
  * Runtime boundary exposed to UI.
  */
 
-export type SpatialUIRuntimeGatewayState = "connected" | "disconnected";
+
+export type SpatialUIRuntimeGatewayState =
+    | "connected"
+    | "disconnected";
+
+
 
 export interface SpatialUIRuntimeGatewayContract {
-  gatewayId: string;
 
-  layoutId: string;
 
-  sceneId: string;
+    gatewayId:
+        string;
 
-  surfaceId: string;
 
-  state: SpatialUIRuntimeGatewayState;
 
-  available: boolean;
+    layoutId:
+        string;
+
+
+
+    sceneId:
+        string;
+
+
+
+    surfaceId:
+        string;
+
+
+
+    state:
+        SpatialUIRuntimeGatewayState;
+
+
+
+    available:
+        boolean;
+
 }

@@ -13,57 +13,88 @@
  * - runtime control
  */
 
-export type CommandCenterObservationState = "HEALTHY" | "DEGRADED" | "BLOCKED";
+
+export type CommandCenterObservationState =
+    | "HEALTHY"
+    | "DEGRADED"
+    | "BLOCKED";
+
+
 
 export interface AgentSkillIntelligenceCommandCenterFinalContract {
-  /**
-   * Skill identifier
-   */
-  skillId: string;
 
-  /**
-   * Command Center observation state
-   */
-  state: CommandCenterObservationState;
 
-  /**
-   * Intelligence visibility
-   */
-  intelligence: {
-    capabilityType: string;
+    /**
+     * Skill identifier
+     */
+    skillId: string;
 
-    confidence: number;
-  };
 
-  /**
-   * Governance visibility
-   */
-  governance: {
-    level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+    /**
+     * Command Center observation state
+     */
+    state:
+        CommandCenterObservationState;
 
-    status: "APPROVED" | "REVIEW_REQUIRED" | "RESTRICTED";
-  };
 
-  /**
-   * Constitutional visibility
-   */
-  constitution: {
-    alignment: "ALIGNED" | "WARNING" | "VIOLATION";
+    /**
+     * Intelligence visibility
+     */
+    intelligence: {
 
-    reference: string;
-  };
+        capabilityType: string;
 
-  /**
-   * Evidence references
-   */
-  evidenceIds: string[];
+        confidence: number;
+    };
 
-  /**
-   * Observation metadata
-   */
-  metadata: {
-    source: string;
 
-    generatedAt: number;
-  };
+    /**
+     * Governance visibility
+     */
+    governance: {
+
+        level:
+            | "LOW"
+            | "MEDIUM"
+            | "HIGH"
+            | "CRITICAL";
+
+
+        status:
+            | "APPROVED"
+            | "REVIEW_REQUIRED"
+            | "RESTRICTED";
+    };
+
+
+    /**
+     * Constitutional visibility
+     */
+    constitution: {
+
+        alignment:
+            | "ALIGNED"
+            | "WARNING"
+            | "VIOLATION";
+
+
+        reference: string;
+    };
+
+
+    /**
+     * Evidence references
+     */
+    evidenceIds: string[];
+
+
+    /**
+     * Observation metadata
+     */
+    metadata: {
+
+        source: string;
+
+        generatedAt: number;
+    };
 }

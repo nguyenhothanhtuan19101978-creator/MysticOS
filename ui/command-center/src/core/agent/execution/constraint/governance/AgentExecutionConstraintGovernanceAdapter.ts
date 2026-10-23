@@ -15,29 +15,45 @@
  * - mutation logic
  */
 
-import type { AgentExecutionConstraintContract } from "../AgentExecutionConstraintContract";
 
-import type { AgentExecutionConstraintEvidence } from "../evidence/AgentExecutionConstraintEvidence";
+import type {
+    AgentExecutionConstraintContract
+} from "../AgentExecutionConstraintContract";
+
+import type {
+    AgentExecutionConstraintEvidence
+} from "../evidence/AgentExecutionConstraintEvidence";
+
+
 
 export interface AgentExecutionConstraintGovernanceAdapter {
-  /**
-   * Constraint source provided
-   * to governance layer
-   */
-  readonly constraint: AgentExecutionConstraintContract;
 
-  /**
-   * Constraint evidence reference
-   */
-  readonly evidence: AgentExecutionConstraintEvidence;
 
-  /**
-   * Adapter version
-   */
-  readonly version: string;
+    /**
+     * Constraint source provided
+     * to governance layer
+     */
+    readonly constraint: AgentExecutionConstraintContract;
 
-  /**
-   * Adapter creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * Constraint evidence reference
+     */
+    readonly evidence: AgentExecutionConstraintEvidence;
+
+
+
+    /**
+     * Adapter version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Adapter creation timestamp
+     */
+    readonly createdAt: string;
+
 }

@@ -1,7 +1,23 @@
-import { UIDesignReasoningEngine } from "../design-reasoning/UIDesignReasoningEngine";
+import {
+UIDesignReasoningEngine
+}
+from "../design-reasoning/UIDesignReasoningEngine";
 
-const brain = new UIDesignReasoningEngine();
 
-const report = brain.evaluate("TempleShell");
+const brain =
+new UIDesignReasoningEngine();
 
-console.log("MCK-BRAIN-UI-003 DESIGN REASONING PASS", report);
+
+
+const report =
+brain.evaluate(
+"TempleShell"
+);
+
+
+
+console.log(
+"MCK-BRAIN-UI-003 DESIGN REASONING PASS",
+report
+);
+

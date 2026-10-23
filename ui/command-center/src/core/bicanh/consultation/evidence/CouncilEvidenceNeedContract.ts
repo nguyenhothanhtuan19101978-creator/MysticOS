@@ -1,13 +1,21 @@
 export interface CouncilEvidenceNeed {
-  readonly needed: boolean;
 
-  readonly reason: string;
+  readonly needed:
+    boolean;
 
-  readonly checkpoint: string;
+  readonly reason:
+    string;
 
-  readonly workId: string;
+  readonly checkpoint:
+    string;
 
-  readonly objective: string;
+  readonly workId:
+    string;
 
-  readonly question: string;
+  readonly objective:
+    string;
+
+  readonly question:
+    string;
+
 }

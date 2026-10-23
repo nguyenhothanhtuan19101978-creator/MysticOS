@@ -4,46 +4,124 @@
  * Spatial Device Capability Provider
  */
 
-import type { SpatialDeviceCapabilityContract } from "./SpatialDeviceCapabilityContract";
+
+import type {
+SpatialDeviceCapabilityContract
+}
+from "./SpatialDeviceCapabilityContract";
+
+
 
 export interface SpatialDeviceCapabilityRequest {
-  deviceId: string;
 
-  deviceClass: "desktop" | "mobile" | "tablet" | "xr";
+
+    deviceId:
+        string;
+
+
+
+    deviceClass:
+        "desktop"
+        |
+        "mobile"
+        |
+        "tablet"
+        |
+        "xr";
+
 }
 
+
+
+
 export class SpatialDeviceCapabilityProvider {
-  private readonly request: SpatialDeviceCapabilityRequest;
 
-  constructor(request: SpatialDeviceCapabilityRequest) {
-    this.request = request;
-  }
 
-  provide(): SpatialDeviceCapabilityContract {
-    if (this.request.deviceClass === "mobile") {
-      return {
-        deviceId: this.request.deviceId,
 
-        deviceClass: "mobile",
+    private readonly request:
+        SpatialDeviceCapabilityRequest;
 
-        inputCapabilities: ["touch", "gesture", "sensor"],
 
-        maxRenderQuality: "adaptive",
 
-        state: "ready",
-      };
+    constructor(
+        request:
+            SpatialDeviceCapabilityRequest
+    ){
+
+        this.request =
+            request;
+
     }
 
-    return {
-      deviceId: this.request.deviceId,
 
-      deviceClass: this.request.deviceClass,
 
-      inputCapabilities: ["mouse", "keyboard"],
+    provide():
+        SpatialDeviceCapabilityContract {
 
-      maxRenderQuality: "high",
 
-      state: "ready",
-    };
-  }
+        if(
+            this.request.deviceClass === "mobile"
+        ){
+
+            return {
+
+
+                deviceId:
+                    this.request.deviceId,
+
+
+                deviceClass:
+                    "mobile",
+
+
+                inputCapabilities:
+                [
+                    "touch",
+                    "gesture",
+                    "sensor"
+                ],
+
+
+                maxRenderQuality:
+                    "adaptive",
+
+
+                state:
+                    "ready"
+
+            };
+
+        }
+
+
+
+        return {
+
+
+            deviceId:
+                this.request.deviceId,
+
+
+            deviceClass:
+                this.request.deviceClass,
+
+
+            inputCapabilities:
+            [
+                "mouse",
+                "keyboard"
+            ],
+
+
+            maxRenderQuality:
+                "high",
+
+
+            state:
+                "ready"
+
+        };
+
+    }
+
 }

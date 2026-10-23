@@ -1,7 +1,7 @@
-﻿export class MysticEyesActivationObserver {
+export class MysticEyesActivationObserver {
 
 
-observe(state: { surface?: string; visible?: boolean; runtimeConnected?: boolean }){
+observe(state:any){
 
 
 return {

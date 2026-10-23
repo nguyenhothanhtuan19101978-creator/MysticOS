@@ -1,12 +1,27 @@
 export type LearningActionType =
-  "GENERATE_INSIGHT" | "STRENGTHEN_MEMORY" | "REDUCE_MEMORY_WEIGHT";
+
+ | "GENERATE_INSIGHT"
+
+ | "STRENGTHEN_MEMORY"
+
+ | "REDUCE_MEMORY_WEIGHT";
+
+
 
 export interface LearningAction {
-  type: LearningActionType;
 
-  memoryId: string;
 
-  description: string;
+ type:
+  LearningActionType;
 
-  executedAt: number;
+
+ memoryId:string;
+
+
+ description:string;
+
+
+ executedAt:number;
+
+
 }

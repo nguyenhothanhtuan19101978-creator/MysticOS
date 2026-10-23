@@ -11,28 +11,71 @@
  * Renderer materializes composition.
  */
 
-import type { SpatialCameraContract } from "../camera/SpatialCameraContract";
 
-import type { SpatialLightingContract } from "../lighting/SpatialLightingContract";
+import type {
+    SpatialCameraContract
+}
+from "../camera/SpatialCameraContract";
 
-import type { SpatialMaterialContract } from "../material/SpatialMaterialContract";
+
+import type {
+    SpatialLightingContract
+}
+from "../lighting/SpatialLightingContract";
+
+
+import type {
+    SpatialMaterialContract
+}
+from "../material/SpatialMaterialContract";
+
+
 
 export interface SpatialSceneReference {
-  sceneId: string;
 
-  entityCount: number;
+
+    sceneId:
+        string;
+
+
+
+    entityCount:
+        number;
+
 }
 
+
+
 export interface SpatialRenderingCompositionContract {
-  compositionId: string;
 
-  scene: SpatialSceneReference;
 
-  camera: SpatialCameraContract;
+    compositionId:
+        string;
 
-  lighting: SpatialLightingContract;
 
-  material: SpatialMaterialContract;
 
-  state: "ready" | "invalid";
+    scene:
+        SpatialSceneReference;
+
+
+
+    camera:
+        SpatialCameraContract;
+
+
+
+    lighting:
+        SpatialLightingContract;
+
+
+
+    material:
+        SpatialMaterialContract;
+
+
+
+    state:
+        "ready"
+        | "invalid";
+
 }

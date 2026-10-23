@@ -7,20 +7,42 @@
  * and visual entity.
  */
 
+
 export interface SpatialNodeCompositionContract {
-  nodeId: string;
 
-  entityId: string;
 
-  sceneId: string;
+    nodeId:
+        string;
 
-  position: {
-    x: number;
-    y: number;
-    z: number;
-  };
 
-  visible: boolean;
 
-  state: "composed" | "empty";
+    entityId:
+        string;
+
+
+
+    sceneId:
+        string;
+
+
+
+    position:
+    {
+        x:number;
+        y:number;
+        z:number;
+    };
+
+
+
+    visible:
+        boolean;
+
+
+
+    state:
+        "composed"
+        |
+        "empty";
+
 }

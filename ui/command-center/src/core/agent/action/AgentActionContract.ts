@@ -14,36 +14,56 @@
  * - permission granting logic
  */
 
-export type AgentActionState = "PROPOSED" | "VALIDATED" | "BLOCKED" | "UNKNOWN";
+
+export type AgentActionState =
+    | "PROPOSED"
+    | "VALIDATED"
+    | "BLOCKED"
+    | "UNKNOWN";
+
+
 
 export interface AgentActionContract {
-  /**
-   * Action identifier
-   */
-  readonly id: string;
 
-  /**
-   * Action state
-   */
-  readonly state: AgentActionState;
 
-  /**
-   * Planning source reference
-   */
-  readonly planningReference: string;
+    /**
+     * Action identifier
+     */
+    readonly id: string;
 
-  /**
-   * Reasoning source reference
-   */
-  readonly reasoningReference: string;
 
-  /**
-   * Action creation timestamp
-   */
-  readonly createdAt: string;
 
-  /**
-   * Contract version
-   */
-  readonly version: string;
+    /**
+     * Action state
+     */
+    readonly state: AgentActionState;
+
+
+
+    /**
+     * Planning source reference
+     */
+    readonly planningReference: string;
+
+
+
+    /**
+     * Reasoning source reference
+     */
+    readonly reasoningReference: string;
+
+
+
+    /**
+     * Action creation timestamp
+     */
+    readonly createdAt: string;
+
+
+
+    /**
+     * Contract version
+     */
+    readonly version: string;
+
 }

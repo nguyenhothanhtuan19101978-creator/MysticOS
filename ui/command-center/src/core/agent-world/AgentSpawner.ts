@@ -1,27 +1,71 @@
-import { Agent } from "../agent";
+import {
 
-import type { AgentEntity } from "./AgentEntity";
+    Agent
+
+}
+
+from "../agent";
+
+
+
+import type {
+
+    AgentEntity
+
+}
+
+from "./AgentEntity";
+
+
+
+
 
 export class AgentSpawner {
-  spawn(
-    id: string,
 
-    name: string,
 
-    worldId: string,
-  ): AgentEntity {
+
+spawn(
+
+    id:string,
+
+    name:string,
+
+    worldId:string
+
+):AgentEntity {
+
+
+
     return {
-      id,
 
-      agent: new Agent(
+
         id,
 
-        name,
-      ),
 
-      worldId,
+        agent:
 
-      active: true,
+            new Agent(
+
+                id,
+
+                name
+
+            ),
+
+
+
+        worldId,
+
+
+
+        active:true
+
+
     };
-  }
+
+
+}
+
+
+
 }

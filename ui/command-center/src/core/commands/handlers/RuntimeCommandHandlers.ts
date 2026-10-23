@@ -1,72 +1,142 @@
 // src/core/commands/handlers/RuntimeCommandHandlers.ts
 
-import { runtimeCommandRegistry } from "../RuntimeCommandRegistry";
 
-import { logRuntimeActivity } from "../../events";
+import {
 
-import { queryBus } from "../../communication/queryBus";
+    runtimeCommandRegistry
 
-import type { CouncilWorkRequest } from "../../council/work/CouncilWorkContract";
+}
 
-runtimeCommandRegistry.register("COUNCIL_WORK", async (payload?: unknown) => {
-  return await queryBus.executeAsync({
-    name: "GET_BICANH_COUNCIL_WORK",
-    payload: payload as CouncilWorkRequest,
-  });
-});
+from "../RuntimeCommandRegistry";
+
+
+
+import {
+
+    logRuntimeActivity
+
+}
+
+from "../../events";
+
+import {
+    queryBus
+} from "../../communication/queryBus";
+
+import type {
+    CouncilWorkRequest
+} from "../../council/work/CouncilWorkContract";
 
 runtimeCommandRegistry.register(
-  "REFRESH_RUNTIME",
+    "COUNCIL_WORK",
+    async (payload?: unknown) => {
 
-  () => {
-    logRuntimeActivity(
-      "Runtime",
+        return await queryBus.executeAsync({
+            name: "GET_BICANH_COUNCIL_WORK",
+            payload: payload as CouncilWorkRequest,
+        });
 
-      "Runtime refresh requested",
-
-      "SYSTEM",
-    );
-  },
+    }
 );
 
+
+
 runtimeCommandRegistry.register(
-  "CLEAR_EVENTS",
 
-  () => {
-    logRuntimeActivity(
-      "Runtime",
+    "REFRESH_RUNTIME",
 
-      "Event clear requested",
+    ()=>{
 
-      "SYSTEM",
-    );
-  },
+
+        logRuntimeActivity(
+
+            "Runtime",
+
+            "Runtime refresh requested",
+
+            "SYSTEM"
+
+        );
+
+
+    }
+
 );
 
+
+
+
+
 runtimeCommandRegistry.register(
-  "INITIALIZE_SPATIAL",
 
-  () => {
-    logRuntimeActivity(
-      "Spatial",
+    "CLEAR_EVENTS",
 
-      "Spatial initialization requested",
+    ()=>{
 
-      "WORLD",
-    );
-  },
+
+        logRuntimeActivity(
+
+            "Runtime",
+
+            "Event clear requested",
+
+            "SYSTEM"
+
+        );
+
+
+    }
+
 );
 
+
+
+
+
 runtimeCommandRegistry.register(
-  "ACTIVATE_COMPANION",
 
-  () => {
-    logRuntimeActivity(
-      "Companion",
+    "INITIALIZE_SPATIAL",
 
-      "Companion activation requested",
+    ()=>{
 
-      "AI",
-    );
-  },
+
+        logRuntimeActivity(
+
+            "Spatial",
+
+            "Spatial initialization requested",
+
+            "WORLD"
+
+        );
+
+
+    }
+
+);
+
+
+
+
+
+runtimeCommandRegistry.register(
+
+    "ACTIVATE_COMPANION",
+
+    ()=>{
+
+
+        logRuntimeActivity(
+
+            "Companion",
+
+            "Companion activation requested",
+
+            "AI"
+
+        );
+
+
+    }
+
 );

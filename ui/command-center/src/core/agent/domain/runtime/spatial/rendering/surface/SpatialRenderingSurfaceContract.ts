@@ -1,15 +1,27 @@
-﻿export type SpatialRenderingSurfaceState = "ready" | "degraded" | "unavailable";
+﻿export type SpatialRenderingSurfaceState =
+    | "ready"
+    | "degraded"
+    | "unavailable";
+
 
 export interface SpatialRenderingSurfaceContract {
-  surfaceId: string;
 
-  gatewayId: string;
+    surfaceId:
+        string;
 
-  sceneId: string;
+    gatewayId:
+        string;
 
-  state: SpatialRenderingSurfaceState;
+    sceneId:
+        string;
 
-  renderable: boolean;
+    state:
+        SpatialRenderingSurfaceState;
 
-  entityCount: number;
+    renderable:
+        boolean;
+
+    entityCount:
+        number;
+
 }

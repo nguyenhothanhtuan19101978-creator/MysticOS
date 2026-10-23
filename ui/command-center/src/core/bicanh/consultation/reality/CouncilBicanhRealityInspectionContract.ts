@@ -1,23 +1,41 @@
-import type { RealityInspectionReport } from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
+import type {
+  RealityInspectionReport,
+} from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 
-import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
+
 
 export interface CouncilBicanhRealityInspectionRequest {
-  readonly requester: string;
 
-  readonly workId: string;
+  readonly requester:
+    string;
 
-  readonly question: string;
+  readonly workId:
+    string;
 
-  readonly securityContext: SecurityContext;
+  readonly question:
+    string;
+
+  readonly securityContext:
+    SecurityContext;
+
 }
 
+
 export interface CouncilBicanhRealityInspectionResponse {
-  readonly capability: "INSPECT-REALITY";
 
-  readonly available: boolean;
+  readonly capability:
+    "INSPECT-REALITY";
 
-  readonly capturedAt: string;
+  readonly available:
+    boolean;
 
-  readonly report: RealityInspectionReport | null;
+  readonly capturedAt:
+    string;
+
+  readonly report:
+    RealityInspectionReport | null;
+
 }

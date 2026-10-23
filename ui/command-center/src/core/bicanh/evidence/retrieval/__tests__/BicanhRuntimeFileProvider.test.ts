@@ -1,15 +1,41 @@
-import { describe, expect, it } from "vitest";
+import {
+ describe,
+ expect,
+ it,
+} from "vitest";
 
-import { DefaultBicanhRuntimeFileProvider } from "../BicanhRuntimeFileProvider.js";
 
-describe("MCK-BI-CANH-EVIDENCE-RETRIEVAL-007", () => {
-  it("creates runtime file provider", () => {
-    const provider = new DefaultBicanhRuntimeFileProvider();
+import {
+ DefaultBicanhRuntimeFileProvider,
+} from "../BicanhRuntimeFileProvider.js";
 
-    const result = provider.provide({
-      path: "src/App.tsx",
-    });
 
-    expect(result).toBeNull();
+describe(
+ "MCK-BI-CANH-EVIDENCE-RETRIEVAL-007",
+ ()=>{
+
+
+ it(
+ "creates runtime file provider",
+ ()=>{
+
+
+ const provider =
+  new DefaultBicanhRuntimeFileProvider();
+
+
+ const result =
+  provider.provide({
+    path:
+      "src/App.tsx",
   });
+
+
+ expect(result)
+  .toBeNull();
+
+
+ });
+
+
 });

@@ -12,47 +12,64 @@
  * - runtime mutation
  */
 
+
 export type MarketplaceGovernanceEvidenceType =
-  "ACCESS_ALLOWED" | "ACCESS_REVIEW_REQUIRED" | "ACCESS_DENIED";
+    | "ACCESS_ALLOWED"
+    | "ACCESS_REVIEW_REQUIRED"
+    | "ACCESS_DENIED";
+
+
 
 export interface MarketplaceGovernanceEvidence {
-  /**
-   * Unique evidence identifier
-   */
-  evidenceId: string;
 
-  /**
-   * Evidence classification
-   */
-  type: MarketplaceGovernanceEvidenceType;
 
-  /**
-   * Governance evaluation identifier
-   */
-  evaluationId: string;
+    /**
+     * Unique evidence identifier
+     */
+    evidenceId: string;
 
-  /**
-   * Related skill identifier
-   */
-  skillId: string;
 
-  /**
-   * Governance decision
-   */
-  decision: "ALLOWED" | "REVIEW_REQUIRED" | "DENIED";
+    /**
+     * Evidence classification
+     */
+    type: MarketplaceGovernanceEvidenceType;
 
-  /**
-   * Explanation
-   */
-  reason: string;
 
-  /**
-   * Timestamp
-   */
-  timestamp: number;
+    /**
+     * Governance evaluation identifier
+     */
+    evaluationId: string;
 
-  /**
-   * Additional metadata
-   */
-  metadata?: Record<string, unknown>;
+
+    /**
+     * Related skill identifier
+     */
+    skillId: string;
+
+
+    /**
+     * Governance decision
+     */
+    decision:
+        | "ALLOWED"
+        | "REVIEW_REQUIRED"
+        | "DENIED";
+
+
+    /**
+     * Explanation
+     */
+    reason: string;
+
+
+    /**
+     * Timestamp
+     */
+    timestamp: number;
+
+
+    /**
+     * Additional metadata
+     */
+    metadata?: Record<string, unknown>;
 }

@@ -1,17 +1,48 @@
-export type KnowledgeGovernancePriority = "LOW" | "MEDIUM" | "HIGH";
+export type KnowledgeGovernancePriority =
+
+    | "LOW"
+
+    | "MEDIUM"
+
+    | "HIGH";
+
+
 
 export interface ConstitutionKnowledgeGovernanceEvidence {
-  evidenceId: string;
 
-  constitutionId: string;
 
-  priority: KnowledgeGovernancePriority;
+    evidenceId:
 
-  entityId: string;
+        string;
 
-  relationshipCount: number;
 
-  summary: string;
+    constitutionId:
 
-  createdAt: number;
+        string;
+
+
+    priority:
+
+        KnowledgeGovernancePriority;
+
+
+    entityId:
+
+        string;
+
+
+    relationshipCount:
+
+        number;
+
+
+    summary:
+
+        string;
+
+
+    createdAt:
+
+        number;
+
 }

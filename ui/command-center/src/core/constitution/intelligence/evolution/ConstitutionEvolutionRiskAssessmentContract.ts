@@ -1,17 +1,48 @@
-export type EvolutionRiskLevel = "SAFE" | "CAUTION" | "CRITICAL";
+export type EvolutionRiskLevel =
+
+    | "SAFE"
+
+    | "CAUTION"
+
+    | "CRITICAL";
+
+
 
 export interface ConstitutionEvolutionRiskAssessment {
-  constitutionId: string;
 
-  proposalId: string;
 
-  impactLevel: string;
+    constitutionId:
 
-  riskLevel: EvolutionRiskLevel;
+        string;
 
-  riskFactors: string[];
 
-  confidence: number;
+    proposalId:
 
-  createdAt: number;
+        string;
+
+
+    impactLevel:
+
+        string;
+
+
+    riskLevel:
+
+        EvolutionRiskLevel;
+
+
+    riskFactors:
+
+        string[];
+
+
+    confidence:
+
+        number;
+
+
+    createdAt:
+
+        number;
+
 }

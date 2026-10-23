@@ -1,11 +1,21 @@
 export interface DecisionExplanation {
-  decisionId: string;
 
-  summary: string;
 
-  factors: string[];
+    decisionId:string;
 
-  confidence: number;
 
-  timestamp: number;
+    summary:string;
+
+
+    factors:string[];
+
+
+    confidence:number;
+
+
+    timestamp:number;
+
+
+
 }
+

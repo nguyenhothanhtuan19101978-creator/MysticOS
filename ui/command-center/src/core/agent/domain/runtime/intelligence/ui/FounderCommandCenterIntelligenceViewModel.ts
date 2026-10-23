@@ -11,16 +11,31 @@
  * Intelligence decides.
  */
 
+
 export interface FounderCommandCenterIntelligenceViewModel {
-  header: string;
 
-  health: string;
 
-  confidenceLabel: string;
+    header:
+        string;
 
-  observation: string;
 
-  evidenceSummary: string;
+    health:
+        string;
 
-  governanceSummary: string;
+
+    confidenceLabel:
+        string;
+
+
+    observation:
+        string;
+
+
+    evidenceSummary:
+        string;
+
+
+    governanceSummary:
+        string;
+
 }

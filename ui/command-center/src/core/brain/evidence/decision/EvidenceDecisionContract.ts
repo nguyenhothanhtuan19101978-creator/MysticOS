@@ -4,18 +4,38 @@
  * Evidence Decision Intelligence Contract
  */
 
-export type EvidenceDecisionLevel = "ACCEPT" | "REVIEW" | "REJECT";
+
+export type EvidenceDecisionLevel =
+  | "ACCEPT"
+  | "REVIEW"
+  | "REJECT";
+
+
 
 export interface EvidenceDecision {
-  id: string;
 
-  evidenceId: string;
 
-  decision: EvidenceDecisionLevel;
+ id:
+   string;
 
-  confidence: number;
 
-  reason: string;
+ evidenceId:
+   string;
 
-  createdAt: string;
+
+ decision:
+   EvidenceDecisionLevel;
+
+
+ confidence:
+   number;
+
+
+ reason:
+   string;
+
+
+ createdAt:
+   string;
+
 }

@@ -1,11 +1,19 @@
-import { AgentDomainRuntimeOrchestrationEngine } from "./AgentDomainRuntimeOrchestrationEngine";
+import { AgentDomainRuntimeOrchestrationEngine }
+    from "./AgentDomainRuntimeOrchestrationEngine";
 
-import type { AgentDomainRuntimeOrchestrationPolicy } from "./AgentDomainRuntimeOrchestrationPolicy";
+import type { AgentDomainRuntimeOrchestrationPolicy }
+    from "./AgentDomainRuntimeOrchestrationPolicy";
 
 export class AgentDomainRuntimeOrchestrationCompositionRoot {
-  public create(
-    policy: AgentDomainRuntimeOrchestrationPolicy,
-  ): AgentDomainRuntimeOrchestrationEngine {
-    return new AgentDomainRuntimeOrchestrationEngine(policy);
-  }
+
+    public create(
+        policy: AgentDomainRuntimeOrchestrationPolicy,
+    ): AgentDomainRuntimeOrchestrationEngine {
+
+        return new AgentDomainRuntimeOrchestrationEngine(
+            policy,
+        );
+
+    }
+
 }

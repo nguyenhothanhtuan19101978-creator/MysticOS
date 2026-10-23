@@ -11,46 +11,79 @@
  * - Rules
  */
 
-export type AuthorityLevel = "FOUNDER" | "GOVERNANCE" | "SYSTEM" | "AGENT";
+
+export type AuthorityLevel =
+
+    | "FOUNDER"
+
+    | "GOVERNANCE"
+
+    | "SYSTEM"
+
+    | "AGENT";
+
+
 
 export type ConstitutionAction =
-  | "READ"
-  | "EXECUTE"
-  | "MODIFY_SYSTEM"
-  | "MODIFY_CONSTITUTION"
-  | "GRANT_PERMISSION"
-  | "REVOKE_PERMISSION";
+
+    | "READ"
+
+    | "EXECUTE"
+
+    | "MODIFY_SYSTEM"
+
+    | "MODIFY_CONSTITUTION"
+
+    | "GRANT_PERMISSION"
+
+    | "REVOKE_PERMISSION";
+
+
 
 export interface ConstitutionActor {
-  id: string;
 
-  authority: AuthorityLevel;
+    id:string;
+
+    authority:AuthorityLevel;
+
 }
+
+
 
 export interface ConstitutionRequest {
-  actor: ConstitutionActor;
 
-  action: ConstitutionAction;
+    actor:ConstitutionActor;
 
-  target: string;
+    action:ConstitutionAction;
 
-  reason?: string;
+    target:string;
+
+    reason?:string;
+
 }
+
+
 
 export interface ConstitutionDecision {
-  allowed: boolean;
 
-  reason: string;
+    allowed:boolean;
 
-  ruleId?: string;
+    reason:string;
+
+    ruleId?:string;
+
 }
 
+
+
 export interface ConstitutionRule {
-  id: string;
 
-  name: string;
+    id:string;
 
-  description: string;
+    name:string;
 
-  enabled: boolean;
+    description:string;
+
+    enabled:boolean;
+
 }

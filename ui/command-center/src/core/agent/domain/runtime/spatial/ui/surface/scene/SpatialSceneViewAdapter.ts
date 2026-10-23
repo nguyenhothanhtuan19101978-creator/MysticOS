@@ -4,36 +4,94 @@
  * Spatial Scene View Adapter
  */
 
-import type { SpatialSceneViewContract } from "./SpatialSceneViewContract";
+
+import type {
+SpatialSceneViewContract
+}
+from "./SpatialSceneViewContract";
+
+
 
 export interface SpatialSceneRuntimeSnapshot {
-  sceneId: string;
 
-  entityCount: number;
 
-  focusedEntityId: string;
+    sceneId:
+        string;
+
+
+
+    entityCount:
+        number;
+
+
+
+    focusedEntityId:
+        string;
+
 }
 
+
+
+
 export class SpatialSceneViewAdapter {
-  private readonly snapshot: SpatialSceneRuntimeSnapshot;
 
-  constructor(snapshot: SpatialSceneRuntimeSnapshot) {
-    this.snapshot = snapshot;
-  }
 
-  adapt(): SpatialSceneViewContract {
-    return {
-      sceneId: this.snapshot.sceneId,
 
-      title: "Founder Spatial Command Scene",
+    private readonly snapshot:
+        SpatialSceneRuntimeSnapshot;
 
-      entityCount: this.snapshot.entityCount,
 
-      activeEntityId: this.snapshot.focusedEntityId,
 
-      state: "ready",
+    constructor(
+        snapshot:
+            SpatialSceneRuntimeSnapshot
+    ){
 
-      visible: true,
-    };
-  }
+        this.snapshot =
+            snapshot;
+
+    }
+
+
+
+    adapt():
+        SpatialSceneViewContract {
+
+
+        return {
+
+
+            sceneId:
+                this.snapshot.sceneId,
+
+
+
+            title:
+                "Founder Spatial Command Scene",
+
+
+
+            entityCount:
+                this.snapshot.entityCount,
+
+
+
+            activeEntityId:
+                this.snapshot.focusedEntityId,
+
+
+
+            state:
+                "ready",
+
+
+
+            visible:
+                true
+
+
+        };
+
+    }
+
 }

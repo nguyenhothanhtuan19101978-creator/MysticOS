@@ -15,26 +15,40 @@
  * - mutation logic
  */
 
-import type { AgentExecutionAuthorityReviewContract } from "../AgentExecutionAuthorityReviewContract";
+
+import type {
+    AgentExecutionAuthorityReviewContract
+} from "../AgentExecutionAuthorityReviewContract";
+
+
 
 export interface AgentExecutionAuthorityReviewEvidence {
-  /**
-   * Evidence identifier
-   */
-  readonly id: string;
 
-  /**
-   * Authority review reference
-   */
-  readonly review: AgentExecutionAuthorityReviewContract;
 
-  /**
-   * Evidence observation timestamp
-   */
-  readonly observedAt: string;
+    /**
+     * Evidence identifier
+     */
+    readonly id: string;
 
-  /**
-   * Evidence origin source
-   */
-  readonly source: string;
+
+
+    /**
+     * Authority review reference
+     */
+    readonly review: AgentExecutionAuthorityReviewContract;
+
+
+
+    /**
+     * Evidence observation timestamp
+     */
+    readonly observedAt: string;
+
+
+
+    /**
+     * Evidence origin source
+     */
+    readonly source: string;
+
 }

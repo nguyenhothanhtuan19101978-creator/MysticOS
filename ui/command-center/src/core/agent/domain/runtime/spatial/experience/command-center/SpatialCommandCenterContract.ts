@@ -4,18 +4,48 @@
  * Spatial Command Center Contract
  */
 
-export type SpatialCommandCenterState = "ready" | "inactive";
+
+export type SpatialCommandCenterState =
+    | "ready"
+    | "inactive";
+
+
 
 export interface SpatialCommandCenterContract {
-  commandCenterId: string;
 
-  sceneId: string;
 
-  cameraId: string;
+    commandCenterId:
+        string;
 
-  deviceClass: "desktop" | "mobile" | "tablet" | "xr";
 
-  activeZones: string[];
 
-  state: SpatialCommandCenterState;
+    sceneId:
+        string;
+
+
+
+    cameraId:
+        string;
+
+
+
+    deviceClass:
+        "desktop"
+        |
+        "mobile"
+        |
+        "tablet"
+        |
+        "xr";
+
+
+
+    activeZones:
+        string[];
+
+
+
+    state:
+        SpatialCommandCenterState;
+
 }

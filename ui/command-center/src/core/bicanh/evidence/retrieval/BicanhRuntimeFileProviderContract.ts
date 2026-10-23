@@ -1,7 +1,17 @@
 export interface BicanhRuntimeFileProviderRequest {
-  readonly path: string;
+
+  readonly path:
+    string;
+
 }
 
+
 export interface BicanhRuntimeFileProvider {
-  provide(request: BicanhRuntimeFileProviderRequest): string | null;
+
+  provide(
+    request:
+      BicanhRuntimeFileProviderRequest,
+  ):
+    string | null;
+
 }

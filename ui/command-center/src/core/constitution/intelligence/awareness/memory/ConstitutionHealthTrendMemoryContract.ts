@@ -1,25 +1,64 @@
 export interface ConstitutionHealthMemoryRecord {
-  recordId: string;
 
-  constitutionId: string;
 
-  health: string;
+    recordId:
 
-  confidence: number;
+        string;
 
-  evidenceCount: number;
 
-  timestamp: number;
+    constitutionId:
+
+        string;
+
+
+    health:
+
+        string;
+
+
+    confidence:
+
+        number;
+
+
+    evidenceCount:
+
+        number;
+
+
+    timestamp:
+
+        number;
+
 }
 
+
+
 export interface ConstitutionHealthTrendHistory {
-  constitutionId: string;
 
-  records: ConstitutionHealthMemoryRecord[];
 
-  latestHealth: string;
+    constitutionId:
 
-  averageConfidence: number;
+        string;
 
-  generatedAt: number;
+
+    records:
+
+        ConstitutionHealthMemoryRecord[];
+
+
+    latestHealth:
+
+        string;
+
+
+    averageConfidence:
+
+        number;
+
+
+    generatedAt:
+
+        number;
+
 }

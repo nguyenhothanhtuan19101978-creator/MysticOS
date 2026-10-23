@@ -13,47 +13,67 @@
  * - governance decisions
  */
 
-import type { AgentPlanningContract } from "../AgentPlanningContract";
 
-import type { AgentPlanningEvidence } from "../evidence/AgentPlanningEvidence";
+import type {
+    AgentPlanningContract
+} from "../AgentPlanningContract";
+
+
+import type {
+    AgentPlanningEvidence
+} from "../evidence/AgentPlanningEvidence";
+
 
 /**
  * Runtime planning lifecycle state
  */
 export type AgentPlanningRuntimeState =
-  "CREATED" | "ANALYZING" | "READY" | "BLOCKED" | "COMPLETED";
+    | "CREATED"
+    | "ANALYZING"
+    | "READY"
+    | "BLOCKED"
+    | "COMPLETED";
+
 
 /**
  * Runtime planning contract
  */
 export interface AgentPlanningRuntimeContract {
-  /**
-   * Unique runtime planning identifier
-   */
-  id: string;
 
-  /**
-   * Current runtime state
-   */
-  state: AgentPlanningRuntimeState;
 
-  /**
-   * Source planning contract
-   */
-  planningContract: AgentPlanningContract;
+    /**
+     * Unique runtime planning identifier
+     */
+    id: string;
 
-  /**
-   * Evidence generated during planning runtime
-   */
-  evidence?: AgentPlanningEvidence;
 
-  /**
-   * Creation timestamp
-   */
-  createdAt: number;
+    /**
+     * Current runtime state
+     */
+    state: AgentPlanningRuntimeState;
 
-  /**
-   * Last update timestamp
-   */
-  updatedAt: number;
+
+    /**
+     * Source planning contract
+     */
+    planningContract: AgentPlanningContract;
+
+
+    /**
+     * Evidence generated during planning runtime
+     */
+    evidence?: AgentPlanningEvidence;
+
+
+    /**
+     * Creation timestamp
+     */
+    createdAt: number;
+
+
+    /**
+     * Last update timestamp
+     */
+    updatedAt: number;
+
 }

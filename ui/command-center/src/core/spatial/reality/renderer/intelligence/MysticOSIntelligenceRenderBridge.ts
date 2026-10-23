@@ -1,10 +1,10 @@
-﻿export class MysticOSIntelligenceRenderBridge {
+export class MysticOSIntelligenceRenderBridge {
 
 
 
 apply(
-decision: { action: string },
-frame: { frameId: string }
+decision:any,
+frame:any
 ){
 
 return {

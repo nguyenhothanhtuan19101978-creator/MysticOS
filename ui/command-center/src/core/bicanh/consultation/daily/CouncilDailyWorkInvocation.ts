@@ -1,27 +1,46 @@
-import { CouncilBicanhAutonomousEvidenceWorkInvocation } from "../evidence/CouncilBicanhAutonomousEvidenceWorkInvocation";
+import {
+  CouncilBicanhAutonomousEvidenceWorkInvocation,
+} from "../evidence/CouncilBicanhAutonomousEvidenceWorkInvocation";
 
-import { councilDecisionContextAssembler } from "../../../council/work/CouncilDecisionContextAssembler";
+import {
+  councilDecisionContextAssembler,
+} from "../../../council/work/CouncilDecisionContextAssembler";
 
-import { councilDailyWorkInterpretation } from "./CouncilDailyWorkInterpretation";
+import {
+  councilDailyWorkInterpretation,
+} from "./CouncilDailyWorkInterpretation";
 
 import type {
   CouncilDailyWorkRequest,
   CouncilDailyWorkResponse,
 } from "./CouncilDailyWorkContract";
 
+
 export class CouncilDailyWorkInvocation {
-  private readonly autonomousEvidenceWork: CouncilBicanhAutonomousEvidenceWorkInvocation;
+
+  private readonly autonomousEvidenceWork:
+    CouncilBicanhAutonomousEvidenceWorkInvocation;
+
 
   constructor(
-    autonomousEvidenceWork: CouncilBicanhAutonomousEvidenceWorkInvocation = new CouncilBicanhAutonomousEvidenceWorkInvocation(),
+    autonomousEvidenceWork:
+      CouncilBicanhAutonomousEvidenceWorkInvocation =
+        new CouncilBicanhAutonomousEvidenceWorkInvocation(),
   ) {
-    this.autonomousEvidenceWork = autonomousEvidenceWork;
+    this.autonomousEvidenceWork =
+      autonomousEvidenceWork;
   }
 
+
   async invoke(
-    request: CouncilDailyWorkRequest,
-  ): Promise<CouncilDailyWorkResponse> {
-    const capturedAt = new Date().toISOString();
+    request:
+      CouncilDailyWorkRequest,
+  ):
+    Promise<CouncilDailyWorkResponse> {
+
+    const capturedAt =
+      new Date().toISOString();
+
 
     /*
      * =========================================================
@@ -45,23 +64,35 @@ export class CouncilDailyWorkInvocation {
      * =========================================================
      */
 
-    const work = await this.autonomousEvidenceWork.invoke({
-      requester: request.requester,
+    const work =
+      await this.autonomousEvidenceWork.invoke({
 
-      workId: request.workId,
+        requester:
+          request.requester,
 
-      objective: request.objective,
+        workId:
+          request.workId,
 
-      checkpoint: request.checkpoint,
+        objective:
+          request.objective,
 
-      question: request.question,
+        checkpoint:
+          request.checkpoint,
 
-      resource: request.resource,
+        question:
+          request.question,
 
-      realityInspection: request.realityInspection ?? null,
+        resource:
+          request.resource,
 
-      securityContext: request.securityContext,
-    });
+        realityInspection:
+          request.realityInspection ?? null,
+
+        securityContext:
+          request.securityContext,
+
+      });
+
 
     /*
      * =========================================================
@@ -69,13 +100,21 @@ export class CouncilDailyWorkInvocation {
      * =========================================================
      */
 
-    const context = work.decisionContext;
+    const context =
+      work.decisionContext;
 
-    const councilDecisionContext = councilDecisionContextAssembler.assemble({
-      evidence: context,
+    const councilDecisionContext =
+      councilDecisionContextAssembler.assemble({
 
-      realityInspection: request.realityInspection ?? null,
-    });
+        evidence:
+          context,
+
+        realityInspection:
+          request.realityInspection
+          ?? null,
+
+      });
+
 
     /*
      * =========================================================
@@ -103,7 +142,9 @@ export class CouncilDailyWorkInvocation {
      * =========================================================
      */
 
-    const authority = work.authority;
+    const authority =
+      work.authority;
+
 
     /*
      * =========================================================
@@ -124,13 +165,22 @@ export class CouncilDailyWorkInvocation {
      * =========================================================
      */
 
-    const evidenceContent = work.evidenceContent;
+    const evidenceContent =
+      work.evidenceContent;
 
-    const evidenceSnapshot = context.dashboardSnapshot;
 
-    const fileEvidenceContent = work.fileEvidenceContent ?? "";
+    const evidenceSnapshot =
+      context.dashboardSnapshot;
 
-    const evidenceAvailable = work.evidenceAvailable;
+
+    const fileEvidenceContent =
+      work.fileEvidenceContent
+      ?? "";
+
+
+    const evidenceAvailable =
+      work.evidenceAvailable;
+
 
     /*
      * =========================================================
@@ -145,16 +195,23 @@ export class CouncilDailyWorkInvocation {
      */
 
     const reality = {
-      assessment: context.assessment,
 
-      severity: context.severity,
+      assessment:
+        context.assessment,
 
-      decisionReady: councilDecisionContext.decisionReady,
+      severity:
+        context.severity,
+
+      decisionReady:
+        councilDecisionContext.decisionReady,
 
       evidenceAvailable,
 
-      inspection: councilDecisionContext.realityInspection,
+      inspection:
+        councilDecisionContext.realityInspection,
+
     };
+
 
     /*
      * =========================================================
@@ -179,15 +236,20 @@ export class CouncilDailyWorkInvocation {
      * =========================================================
      */
 
-    const interpretation = councilDailyWorkInterpretation.interpret({
-      context,
+    const interpretation =
+      councilDailyWorkInterpretation.interpret({
 
-      reality,
+        context,
 
-      authority,
+        reality,
 
-      decisionContext: councilDecisionContext,
-    });
+        authority,
+
+        decisionContext:
+          councilDecisionContext,
+
+      });
+
 
     /*
      * =========================================================
@@ -196,29 +258,39 @@ export class CouncilDailyWorkInvocation {
      */
 
     return {
-      kind: "COUNCIL_DAILY_WORK",
 
-      workId: request.workId,
+      kind:
+        "COUNCIL_DAILY_WORK",
 
-      objective: request.objective,
+      workId:
+        request.workId,
 
-      checkpoint: context.checkpoint,
+      objective:
+        request.objective,
+
+      checkpoint:
+        context.checkpoint,
 
       capturedAt,
 
       authority,
 
-      decisionContext: councilDecisionContext,
+      decisionContext:
+        councilDecisionContext,
 
       reality,
 
-      changes: interpretation.changes,
+      changes:
+        interpretation.changes,
 
-      decisions: interpretation.decisions,
+      decisions:
+        interpretation.decisions,
 
-      risks: interpretation.risks,
+      risks:
+        interpretation.risks,
 
-      nextWork: interpretation.nextWork,
+      nextWork:
+        interpretation.nextWork,
 
       evidenceContent,
 
@@ -227,6 +299,9 @@ export class CouncilDailyWorkInvocation {
       fileEvidenceContent,
 
       evidenceAvailable,
+
     };
+
   }
+
 }

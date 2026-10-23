@@ -15,54 +15,81 @@
  * - Adapter only
  */
 
-import type { ThanhDienCivilizationMemoryResonanceState } from "./ThanhDienCivilizationMemoryResonanceState";
+import type {
+    ThanhDienCivilizationMemoryResonanceState
+} from "./ThanhDienCivilizationMemoryResonanceState";
+
 
 export interface ThanhDienCivilizationMemoryResonanceBinding {
-  /**
-   * Stable identity reference.
-   */
-  readonly identityId: string;
 
-  /**
-   * Civilization memory domain.
-   */
-  readonly memoryDomain: string;
+    /**
+     * Stable identity reference.
+     */
+    readonly identityId:string;
 
-  /**
-   * Resonance strength.
-   */
-  readonly resonanceLevel: number;
 
-  /**
-   * Memory continuity state.
-   */
-  readonly connected: boolean;
+    /**
+     * Civilization memory domain.
+     */
+    readonly memoryDomain:string;
 
-  /**
-   * Evidence chain.
-   */
-  readonly evidenceReferences: readonly string[];
+
+    /**
+     * Resonance strength.
+     */
+    readonly resonanceLevel:number;
+
+
+    /**
+     * Memory continuity state.
+     */
+    readonly connected:boolean;
+
+
+    /**
+     * Evidence chain.
+     */
+    readonly evidenceReferences:
+        readonly string[];
+
 }
+
 
 /**
  * Maps memory resonance state
  * into civilization memory surface.
  */
 export function bindThanhDienCivilizationMemoryResonance(
-  state: ThanhDienCivilizationMemoryResonanceState,
-): ThanhDienCivilizationMemoryResonanceBinding {
-  return {
-    identityId: state.identityId,
+    state:
+        ThanhDienCivilizationMemoryResonanceState
+):
+    ThanhDienCivilizationMemoryResonanceBinding {
 
-    memoryDomain: state.memoryDomain,
 
-    resonanceLevel: state.resonanceLevel,
+    return {
 
-    connected: state.memoryReferences.length > 0,
+        identityId:
+            state.identityId,
 
-    evidenceReferences: [
-      ...state.evidenceReferences,
-      "memory-resonance-binding",
-    ],
-  };
+
+        memoryDomain:
+            state.memoryDomain,
+
+
+        resonanceLevel:
+            state.resonanceLevel,
+
+
+        connected:
+            state.memoryReferences.length > 0,
+
+
+        evidenceReferences:
+    [
+        ...state.evidenceReferences,
+        "memory-resonance-binding"
+    ]
+
+    };
+
 }

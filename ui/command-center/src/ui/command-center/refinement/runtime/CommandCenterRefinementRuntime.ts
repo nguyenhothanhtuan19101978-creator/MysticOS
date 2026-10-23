@@ -1,11 +1,27 @@
-﻿import { RefinementEngine } from "../engine/RefinementEngine";
+import {
+
+RefinementEngine
+
+}
+from "../engine/RefinementEngine";
+
 
 export class CommandCenterRefinementRuntime {
-  private engine = new RefinementEngine();
 
-  refine(review: unknown) {
-    return this.engine.analyze(
-      Array.isArray(review) ? review : [review],
-    );
-  }
+
+private engine =
+new RefinementEngine();
+
+
+
+refine(review:any){
+
+
+return this.engine.analyze(review);
+
+
 }
+
+
+}
+

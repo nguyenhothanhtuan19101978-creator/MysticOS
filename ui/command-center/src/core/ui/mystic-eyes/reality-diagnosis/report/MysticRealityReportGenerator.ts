@@ -1,18 +1,30 @@
-﻿interface MysticRealityDiagnosis {
-  visualScore: number;
-  structureScore: number;
-  runtimeScore: number;
-  interactionScore: number;
-  overallScore: number;
-  status: "REALITY_HEALTHY" | "REALITY_REVIEW";
+export class MysticRealityReportGenerator {
+
+
+generate(diagnosis:any){
+
+
+return {
+
+
+title:
+
+"MysticOS Reality Diagnosis",
+
+
+generated:
+
+new Date().toISOString(),
+
+
+diagnosis
+
+
+};
+
+
 }
 
-export class MysticRealityReportGenerator {
-  generate(diagnosis: MysticRealityDiagnosis) {
-    return {
-      title: "MysticOS Reality Diagnosis",
-      generated: new Date().toISOString(),
-      diagnosis,
-    };
-  }
+
 }
+

@@ -7,38 +7,72 @@
  * into intelligence surface model.
  */
 
-import type { ThanhDienConsciousnessGovernanceEvidence } from "./ThanhDienConsciousnessGovernanceEvidence";
+import type {
+    ThanhDienConsciousnessGovernanceEvidence
+}
+from "./ThanhDienConsciousnessGovernanceEvidence";
 
-import type { ThanhDienConsciousnessEvidenceSurface } from "./ThanhDienConsciousnessEvidenceSurface";
+
+import type {
+    ThanhDienConsciousnessEvidenceSurface
+}
+from "./ThanhDienConsciousnessEvidenceSurface";
+
 
 export function bindThanhDienConsciousnessEvidenceSurface(
-  evidence: ThanhDienConsciousnessGovernanceEvidence,
-): ThanhDienConsciousnessEvidenceSurface {
-  return {
-    identityId: evidence.identityId,
+    evidence:
+    ThanhDienConsciousnessGovernanceEvidence
+):
+ThanhDienConsciousnessEvidenceSurface {
 
-    status: evidence.governanceState,
 
-    confidence: evidence.confidence,
+    return {
 
-    observation: createObservation(evidence),
+        identityId:
+            evidence.identityId,
 
-    evidenceReferences: [
-      ...evidence.evidenceReferences,
-      "consciousness-evidence-surface",
-    ],
 
-    createdAt: evidence.createdAt,
-  };
+        status:
+            evidence.governanceState,
+
+
+        confidence:
+            evidence.confidence,
+
+
+        observation:
+            createObservation(
+                evidence
+            ),
+
+
+        evidenceReferences:
+            [
+                ...evidence.evidenceReferences,
+                "consciousness-evidence-surface"
+            ],
+
+
+        createdAt:
+            evidence.createdAt
+
+    };
+
 }
 
+
+
 function createObservation(
-  evidence: ThanhDienConsciousnessGovernanceEvidence,
+    evidence:
+    ThanhDienConsciousnessGovernanceEvidence
 ): string {
-  return [
-    "Consciousness observation:",
-    evidence.evidenceType,
-    "confidence",
-    evidence.confidence,
-  ].join(" ");
+
+
+    return [
+        "Consciousness observation:",
+        evidence.evidenceType,
+        "confidence",
+        evidence.confidence
+    ].join(" ");
+
 }

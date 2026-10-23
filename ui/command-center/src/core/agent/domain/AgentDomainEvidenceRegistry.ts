@@ -1,15 +1,40 @@
-export class AgentDomainEvidenceRegistry<TKey, TEvidence> {
-  private readonly records = new Map<TKey, TEvidence>();
+export class AgentDomainEvidenceRegistry<
+    TKey,
+    TEvidence,
+> {
 
-  register(key: TKey, evidence: TEvidence): void {
-    this.records.set(key, evidence);
-  }
+    private readonly records =
+        new Map<TKey, TEvidence>();
 
-  get(key: TKey): TEvidence | undefined {
-    return this.records.get(key);
-  }
+    register(
+        key: TKey,
+        evidence: TEvidence,
+    ): void {
 
-  list(): readonly TEvidence[] {
-    return Array.from(this.records.values());
-  }
+        this.records.set(
+            key,
+            evidence,
+        );
+
+    }
+
+    get(
+        key: TKey,
+    ): TEvidence | undefined {
+
+        return this.records.get(
+            key,
+        );
+
+    }
+
+    list():
+        readonly TEvidence[] {
+
+        return Array.from(
+            this.records.values(),
+        );
+
+    }
+
 }

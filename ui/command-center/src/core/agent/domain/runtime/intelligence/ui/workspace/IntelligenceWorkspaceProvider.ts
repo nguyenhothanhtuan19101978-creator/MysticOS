@@ -13,42 +13,108 @@
  * Intelligence decides.
  */
 
-import type { IntelligenceWorkspaceContract } from "./IntelligenceWorkspaceContract";
+import type {
+    IntelligenceWorkspaceContract
+}
+from "./IntelligenceWorkspaceContract";
 
-import type { UnifiedIntelligencePanelContract } from "../presentation/UnifiedIntelligencePanelContract";
+
+import type {
+    UnifiedIntelligencePanelContract
+}
+from "../presentation/UnifiedIntelligencePanelContract";
+
+
 
 export class IntelligenceWorkspaceProvider {
-  private readonly panels: UnifiedIntelligencePanelContract[];
 
-  constructor(panels: UnifiedIntelligencePanelContract[]) {
-    this.panels = panels;
-  }
 
-  provide(): IntelligenceWorkspaceContract {
-    return {
-      workspaceId: "intelligence-command-center-workspace",
+    private readonly panels:
+        UnifiedIntelligencePanelContract[];
 
-      title: "Intelligence Workspace",
 
-      state: this.resolveState(),
 
-      panels: this.panels.map((panel) => ({
-        panelId: panel.panelId,
+    constructor(
+        panels:
+            UnifiedIntelligencePanelContract[]
+    ) {
 
-        title: panel.title,
+        this.panels = panels;
 
-        priority: 1,
-      })),
+    }
 
-      summary: "Unified intelligence workspace active.",
 
-      observationCount: this.panels.length,
-    };
-  }
 
-  private resolveState(): "ready" | "observing" | "degraded" {
-    const degraded = this.panels.some((panel) => panel.status === "degraded");
+    provide():
 
-    return degraded ? "degraded" : "ready";
-  }
+        IntelligenceWorkspaceContract {
+
+
+
+        return {
+
+
+            workspaceId:
+                "intelligence-command-center-workspace",
+
+
+            title:
+                "Intelligence Workspace",
+
+
+            state:
+                this.resolveState(),
+
+
+            panels:
+                this.panels.map(
+                    panel => ({
+
+                        panelId:
+                            panel.panelId,
+
+
+                        title:
+                            panel.title,
+
+
+                        priority:
+                            1
+
+                    })
+                ),
+
+
+            summary:
+                "Unified intelligence workspace active.",
+
+
+            observationCount:
+                this.panels.length
+
+        };
+
+    }
+
+
+
+    private resolveState():
+
+        "ready" | "observing" | "degraded" {
+
+
+        const degraded =
+            this.panels.some(
+                panel =>
+                    panel.status === "degraded"
+            );
+
+
+        return degraded
+            ? "degraded"
+            : "ready";
+
+    }
+
+
 }

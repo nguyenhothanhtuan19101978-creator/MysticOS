@@ -1,70 +1,117 @@
-import type { EvidenceContentSnapshot } from "../../evidence/content/EvidenceContentContract";
+import type {
+  EvidenceContentSnapshot,
+} from "../../evidence/content/EvidenceContentContract";
 
-import type { CouncilBicanhEvidenceBundle } from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
+import type {
+  CouncilBicanhEvidenceBundle,
+} from "../../evidence/bundle/CouncilBicanhEvidenceBundleContract";
 
-import type { CouncilBicanhRealityDiagnostics } from "./CouncilBicanhRealityAssessmentContract";
+import type {
+  CouncilBicanhRealityDiagnostics,
+} from "./CouncilBicanhRealityAssessmentContract";
 
-import type { SecurityContext } from "../../../security/context/SecurityContextTypes";
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes";
 
-import type { RealityInspectionReport } from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
+import type {
+  RealityInspectionReport,
+} from "../../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
+
 
 export type CouncilBicanhEvidenceDecisionAssessment =
-  "OBSERVED" | "PARTIAL" | "UNAVAILABLE";
+  | "OBSERVED"
+  | "PARTIAL"
+  | "UNAVAILABLE";
+
 
 export type CouncilBicanhEvidenceDecisionSeverity =
-  "INFO" | "WARNING" | "CRITICAL";
+  | "INFO"
+  | "WARNING"
+  | "CRITICAL";
+
 
 export interface CouncilBicanhEvidenceDecisionContextRequest {
-  readonly requester: string;
 
-  readonly workId?: string;
+  readonly requester:
+    string;
 
-  readonly objective?: string;
+  readonly workId?:
+    string;
 
-  readonly checkpoint: string;
+  readonly objective?:
+    string;
 
-  readonly resource?: string;
+  readonly checkpoint:
+    string;
 
-  readonly question: string;
+  readonly resource?:
+    string;
 
-  readonly evidenceBundle?: CouncilBicanhEvidenceBundle;
+  readonly question:
+    string;
 
-  readonly securityContext: SecurityContext;
+  readonly evidenceBundle?:
+    CouncilBicanhEvidenceBundle;
 
-  readonly realityInspection?: RealityInspectionReport | null;
+  readonly securityContext:
+    SecurityContext;
+
+  readonly realityInspection?:
+    RealityInspectionReport | null;
+
 }
+
 
 export interface CouncilBicanhEvidenceDecisionContextResponse {
-  readonly kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT";
 
-  readonly requester: string;
+  readonly kind:
+    "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT";
 
-  readonly workId: string;
+  readonly requester:
+    string;
 
-  readonly objective: string;
+  readonly workId:
+    string;
 
-  readonly checkpoint: string;
+  readonly objective:
+    string;
 
-  readonly resource: string;
+  readonly checkpoint:
+    string;
 
-  readonly assessment: CouncilBicanhEvidenceDecisionAssessment;
+  readonly resource:
+    string;
 
-  readonly severity: CouncilBicanhEvidenceDecisionSeverity;
+  readonly assessment:
+    CouncilBicanhEvidenceDecisionAssessment;
 
-  readonly question: string;
+  readonly severity:
+    CouncilBicanhEvidenceDecisionSeverity;
 
-  readonly decisionReady: boolean;
+  readonly question:
+    string;
 
-  readonly realityDiagnostics: CouncilBicanhRealityDiagnostics;
+  readonly decisionReady:
+    boolean;
 
-  readonly dashboardSnapshot: EvidenceContentSnapshot | null;
+  readonly realityDiagnostics:
+    CouncilBicanhRealityDiagnostics;
 
-  readonly fileEvidenceContent: string | null;
+  readonly dashboardSnapshot:
+    EvidenceContentSnapshot | null;
 
-  readonly codeEvidence?: CouncilBicanhEvidenceBundle["codeEvidence"];
+  readonly fileEvidenceContent:
+    string | null;
 
-  readonly createdAt: string;
+  readonly codeEvidence?:
+    CouncilBicanhEvidenceBundle["codeEvidence"];
+
+  readonly createdAt:
+    string;
+
 }
+
 
 export type CouncilBicanhEvidenceDecisionContext =
   CouncilBicanhEvidenceDecisionContextResponse;

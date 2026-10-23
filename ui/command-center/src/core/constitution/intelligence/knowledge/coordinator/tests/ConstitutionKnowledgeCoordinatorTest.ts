@@ -1,21 +1,64 @@
-import { ConstitutionKnowledgeCoordinator } from "../ConstitutionKnowledgeCoordinator";
+import {
+
+    ConstitutionKnowledgeCoordinator
+
+} from "../ConstitutionKnowledgeCoordinator";
+
+
 
 export class ConstitutionKnowledgeCoordinatorTest {
-  run() {
-    const coordinator = new ConstitutionKnowledgeCoordinator();
 
-    const result = coordinator.execute({
-      constitutionId: "CONSTITUTION-V1",
 
-      entityId: "RULE-001",
 
-      timestamp: Date.now(),
-    });
+    run(){
 
-    return {
-      success: result.governanceEvidenceCreated,
 
-      relationships: result.relationshipCount,
-    };
-  }
+        const coordinator =
+
+            new ConstitutionKnowledgeCoordinator();
+
+
+
+
+
+        const result =
+
+            coordinator.execute({
+
+                constitutionId:
+
+                    "CONSTITUTION-V1",
+
+
+                entityId:
+
+                    "RULE-001",
+
+
+                timestamp:
+
+                    Date.now()
+
+            });
+
+
+
+
+
+        return {
+
+
+            success:
+
+                result.governanceEvidenceCreated,
+
+
+            relationships:
+
+                result.relationshipCount
+
+        };
+
+    }
+
 }

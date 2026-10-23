@@ -1,11 +1,21 @@
 export interface ImprovementSuggestion {
-  id: string;
 
-  source: string;
 
-  recommendation: string;
+    id:string;
 
-  priority: number;
 
-  timestamp: number;
+    source:string;
+
+
+    recommendation:string;
+
+
+    priority:number;
+
+
+    timestamp:number;
+
+
+
 }
+

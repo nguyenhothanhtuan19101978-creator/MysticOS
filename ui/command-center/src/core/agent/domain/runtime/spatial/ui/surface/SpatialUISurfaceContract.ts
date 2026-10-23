@@ -7,16 +7,38 @@
  * exposed from spatial runtime.
  */
 
-export type SpatialUISurfaceState = "ready" | "inactive" | "unavailable";
+
+export type SpatialUISurfaceState =
+    | "ready"
+    | "inactive"
+    | "unavailable";
+
+
 
 export interface SpatialUISurfaceContract {
-  surfaceId: string;
 
-  experienceId: string;
 
-  activeEntityId: string;
+    surfaceId:
+        string;
 
-  state: SpatialUISurfaceState;
 
-  visible: boolean;
+
+    experienceId:
+        string;
+
+
+
+    activeEntityId:
+        string;
+
+
+
+    state:
+        SpatialUISurfaceState;
+
+
+
+    visible:
+        boolean;
+
 }

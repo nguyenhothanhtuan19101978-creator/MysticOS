@@ -1,19 +1,46 @@
-import { decisionManager } from "./DecisionManager";
+import {
+ decisionManager
+} from "./DecisionManager";
 
-export function registerDecisions() {
-  decisionManager.create({
-    id: "decision-001",
 
-    question: "Choose MysticOS growth direction",
 
-    options: ["Enterprise AI", "Personal AI", "Automation Platform"],
+export function registerDecisions(){
 
-    confidence: 0,
 
-    reasoning: "",
+ decisionManager.create({
 
-    status: "pending",
+  id:"decision-001",
 
-    createdAt: Date.now(),
-  });
+  question:
+  "Choose MysticOS growth direction",
+
+
+  options:[
+
+   "Enterprise AI",
+
+   "Personal AI",
+
+   "Automation Platform"
+
+  ],
+
+
+  confidence:0,
+
+
+  reasoning:"",
+
+
+  status:
+  "pending",
+
+
+  createdAt:
+  Date.now()
+
+
+ });
+
+
 }

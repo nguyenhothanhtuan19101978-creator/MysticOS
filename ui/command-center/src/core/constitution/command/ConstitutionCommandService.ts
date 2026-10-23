@@ -14,38 +14,87 @@
  * - No execution
  */
 
-import type { ConstitutionCommandState } from "./ConstitutionCommandState";
 
-import type { ConstitutionAuditTimelineService } from "../audit/ConstitutionAuditTimelineService";
+import type {
+    ConstitutionCommandState
+} from "./ConstitutionCommandState";
+
+
+import type {
+    ConstitutionAuditTimelineService
+} from "../audit/ConstitutionAuditTimelineService";
+
+
 
 export class ConstitutionCommandService {
-  private readonly auditService: ConstitutionAuditTimelineService;
 
-  constructor(auditService: ConstitutionAuditTimelineService) {
-    this.auditService = auditService;
-  }
 
-  public getState(): ConstitutionCommandState {
-    const timeline = this.auditService.getTimeline();
+    private readonly auditService:
+        ConstitutionAuditTimelineService;
 
-    const latestAudit = this.auditService.getLatest();
 
-    const currentObservation = latestAudit ? latestAudit.observation : null;
 
-    return {
-      module: "CONSTITUTION_COMMAND_SURFACE",
+    constructor(
+        auditService:
+            ConstitutionAuditTimelineService
+    ) {
 
-      currentObservation,
+        this.auditService =
+            auditService;
+    }
 
-      latestAudit,
 
-      auditCount: timeline.length,
 
-      confidence: currentObservation ? currentObservation.confidence : 0,
 
-      readonly: true,
+    public getState():
+        ConstitutionCommandState {
 
-      updatedAt: Date.now(),
-    };
-  }
+
+        const timeline =
+            this.auditService.getTimeline();
+
+
+        const latestAudit =
+            this.auditService.getLatest();
+
+
+
+        const currentObservation =
+            latestAudit
+                ? latestAudit.observation
+                : null;
+
+
+
+        return {
+
+
+            module:
+                "CONSTITUTION_COMMAND_SURFACE",
+
+
+            currentObservation,
+
+
+            latestAudit,
+
+
+            auditCount:
+                timeline.length,
+
+
+            confidence:
+                currentObservation
+                    ? currentObservation.confidence
+                    : 0,
+
+
+            readonly:
+                true,
+
+
+            updatedAt:
+                Date.now()
+        };
+    }
 }

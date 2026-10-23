@@ -6,38 +6,54 @@
  */
 
 export interface ConstitutionalStateContract {
-  /**
-   * State identity
-   */
-  stateId: string;
 
-  /**
-   * Origin world
-   */
-  sourceWorld: string;
 
-  /**
-   * Constitution version
-   */
-  constitutionVersion: string;
+    /**
+     * State identity
+     */
+    stateId:
+        string;
 
-  /**
-   * Applicable rules
-   */
-  ruleSet: string[];
 
-  /**
-   * Governance approval flag
-   */
-  approved: boolean;
+    /**
+     * Origin world
+     */
+    sourceWorld:
+        string;
 
-  /**
-   * Creation timestamp
-   */
-  timestamp: string;
 
-  /**
-   * Evidence trace
-   */
-  evidenceId?: string;
+    /**
+     * Constitution version
+     */
+    constitutionVersion:
+        string;
+
+
+    /**
+     * Applicable rules
+     */
+    ruleSet:
+        string[];
+
+
+    /**
+     * Governance approval flag
+     */
+    approved:
+        boolean;
+
+
+    /**
+     * Creation timestamp
+     */
+    timestamp:
+        string;
+
+
+    /**
+     * Evidence trace
+     */
+    evidenceId?:
+        string;
+
 }

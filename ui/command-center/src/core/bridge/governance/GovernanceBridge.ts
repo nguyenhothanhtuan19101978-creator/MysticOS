@@ -1,19 +1,45 @@
-﻿import type { GovernanceRequestContract } from "../contracts/GovernanceRequestContract";
+﻿import type {
+    GovernanceRequestContract
+}
+from "../contracts/GovernanceRequestContract";
 
-import type { GovernanceDecisionContract } from "../contracts/GovernanceDecisionContract";
+
+import type {
+    GovernanceDecisionContract
+}
+from "../contracts/GovernanceDecisionContract";
+
 
 export class GovernanceBridge {
-  evaluate(request: GovernanceRequestContract): GovernanceDecisionContract {
-    return {
-      decisionId: `DEC-${Date.now()}`,
 
-      status: "REVIEW",
 
-      reason: `Awaiting Constitution evaluation for ${request.action} on ${request.target}`,
+    evaluate(
+        request: GovernanceRequestContract
+    )
+    :
+    GovernanceDecisionContract
+    {
 
-      evidenceRequired: true,
+        return {
 
-      createdAt: Date.now(),
-    };
-  }
+            decisionId:
+            `DEC-${Date.now()}`,
+
+            status:
+            "REVIEW",
+
+            reason:
+            `Awaiting Constitution evaluation for ${request.action} on ${request.target}`,
+
+            evidenceRequired:
+            true,
+
+            createdAt:
+            Date.now()
+
+        };
+
+    }
+
+
 }

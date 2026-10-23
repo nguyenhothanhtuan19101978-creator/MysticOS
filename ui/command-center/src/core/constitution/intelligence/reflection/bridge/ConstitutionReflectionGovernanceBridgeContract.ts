@@ -1,17 +1,48 @@
-export type ReflectionGovernancePriority = "LOW" | "MEDIUM" | "HIGH";
+export type ReflectionGovernancePriority =
+
+    | "LOW"
+
+    | "MEDIUM"
+
+    | "HIGH";
+
+
 
 export interface ConstitutionReflectionGovernanceEvidence {
-  evidenceId: string;
 
-  constitutionId: string;
 
-  priority: ReflectionGovernancePriority;
+    evidenceId:
 
-  reflectionStatus: string;
+        string;
 
-  intelligenceScore: number;
 
-  summary: string;
+    constitutionId:
 
-  createdAt: number;
+        string;
+
+
+    priority:
+
+        ReflectionGovernancePriority;
+
+
+    reflectionStatus:
+
+        string;
+
+
+    intelligenceScore:
+
+        number;
+
+
+    summary:
+
+        string;
+
+
+    createdAt:
+
+        number;
+
 }

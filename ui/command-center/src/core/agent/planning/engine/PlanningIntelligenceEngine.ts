@@ -3,82 +3,132 @@ import type { PlanningGoalContract } from "../contract/PlanningGoalContract";
 import type { PlanningStrategyContract } from "../contract/PlanningStrategyContract";
 import type { PlanningEvidenceContract } from "../contract/PlanningEvidenceContract";
 
-export class PlanningIntelligenceEngine implements PlanningIntelligenceContract {
-  private state: "IDLE" | "PLANNING" | "COMPLETED" | "FAILED" = "IDLE";
 
-  createPlan(goal: PlanningGoalContract): PlanningStrategyContract {
-    this.state = "PLANNING";
+export class PlanningIntelligenceEngine
+    implements PlanningIntelligenceContract {
 
-    const strategy: PlanningStrategyContract = {
-      id: `plan-${Date.now()}`,
+    private state:
+        "IDLE" |
+        "PLANNING" |
+        "COMPLETED" |
+        "FAILED" = "IDLE";
 
-      name: "Adaptive Goal Execution Strategy",
 
-      objective: goal.description,
+    createPlan(
+        goal: PlanningGoalContract
+    ): PlanningStrategyContract {
 
-      steps: [
-        "Analyze goal context",
+        this.state = "PLANNING";
 
-        "Determine required capabilities",
 
-        "Generate execution sequence",
+        const strategy: PlanningStrategyContract = {
 
-        "Validate strategy confidence",
-      ],
+            id: `plan-${Date.now()}`,
 
-      confidence: this.calculateConfidence(goal),
-    };
+            name:
+                "Adaptive Goal Execution Strategy",
 
-    this.state = "COMPLETED";
+            objective:
+                goal.description,
 
-    return strategy;
-  }
+            steps: [
 
-  evaluatePlan(strategy: PlanningStrategyContract): PlanningEvidenceContract {
-    return {
-      planningId: `planning-${Date.now()}`,
+                "Analyze goal context",
 
-      goalId: "unknown",
+                "Determine required capabilities",
 
-      strategyId: strategy.id,
+                "Generate execution sequence",
 
-      confidence: strategy.confidence,
+                "Validate strategy confidence"
 
-      reasoningTrace: [
-        "Strategy generated",
+            ],
 
-        "Steps evaluated",
+            confidence:
+                this.calculateConfidence(goal)
 
-        "Confidence calculated",
-      ],
+        };
 
-      timestamp: Date.now(),
-    };
-  }
 
-  getPlanningState(): "IDLE" | "PLANNING" | "COMPLETED" | "FAILED" {
-    return this.state;
-  }
+        this.state = "COMPLETED";
 
-  private calculateConfidence(goal: PlanningGoalContract): number {
-    if (!goal.description.trim()) {
-      this.state = "FAILED";
 
-      return 0;
+        return strategy;
     }
 
-    switch (goal.priority) {
-      case "CRITICAL":
-        return 0.95;
 
-      case "HIGH":
-        return 0.85;
 
-      case "MEDIUM":
-        return 0.75;
+    evaluatePlan(
+        strategy: PlanningStrategyContract
+    ): PlanningEvidenceContract {
 
-      default:
-        return 0.65;
+
+        return {
+
+            planningId:
+                `planning-${Date.now()}`,
+
+            goalId:
+                "unknown",
+
+            strategyId:
+                strategy.id,
+
+            confidence:
+                strategy.confidence,
+
+            reasoningTrace: [
+
+                "Strategy generated",
+
+                "Steps evaluated",
+
+                "Confidence calculated"
+
+            ],
+
+            timestamp:
+                Date.now()
+        };
     }
-  }
+
+
+
+    getPlanningState():
+        "IDLE" |
+        "PLANNING" |
+        "COMPLETED" |
+        "FAILED" {
+
+        return this.state;
+    }
+
+
+
+    private calculateConfidence(
+        goal: PlanningGoalContract
+    ): number {
+
+        if (!goal.description.trim()) {
+
+            this.state = "FAILED";
+
+            return 0;
+        }
+
+
+        switch(goal.priority) {
+
+            case "CRITICAL":
+                return 0.95;
+
+            case "HIGH":
+                return 0.85;
+
+            case "MEDIUM":
+                return 0.75;
+
+            default:
+                return 0.65;
+        }
+    }
 }

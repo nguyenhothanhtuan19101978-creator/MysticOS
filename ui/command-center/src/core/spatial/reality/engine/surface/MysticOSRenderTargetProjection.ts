@@ -1,9 +1,9 @@
-﻿export class MysticOSRenderTargetProjection {
+export class MysticOSRenderTargetProjection {
 
 
 
 project(
-surface: { surfaceId: string; active: boolean }
+surface:any
 ){
 
 return {

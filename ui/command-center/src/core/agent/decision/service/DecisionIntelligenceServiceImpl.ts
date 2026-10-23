@@ -1,17 +1,35 @@
-import type { DecisionResult, DecisionRequest } from "../contract";
+import type {
+    DecisionResult,
+    DecisionRequest
+} from "../contract";
 
-import type { DecisionIntelligenceService } from "./DecisionIntelligenceService";
+import type {
+    DecisionIntelligenceService
+} from "./DecisionIntelligenceService";
 
-export class DecisionIntelligenceServiceImpl implements DecisionIntelligenceService {
-  async decide(request: DecisionRequest): Promise<DecisionResult> {
-    return {
-      decisionId: request.decisionId,
+export class DecisionIntelligenceServiceImpl
+    implements DecisionIntelligenceService {
 
-      outcome: "APPROVE",
+    async decide(
+        request: DecisionRequest
+    ): Promise<DecisionResult> {
 
-      confidence: 1,
+        return {
 
-      rationale: "Decision intelligence evaluation completed.",
-    };
-  }
+            decisionId:
+                request.decisionId,
+
+            outcome:
+                "APPROVE",
+
+            confidence:
+                1,
+
+            rationale:
+                "Decision intelligence evaluation completed."
+
+        };
+
+    }
+
 }

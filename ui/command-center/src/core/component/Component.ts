@@ -1,9 +1,17 @@
 export interface Component {
-  id: string;
 
-  type: string;
 
-  enabled: boolean;
+    id:string;
 
-  data: Record<string, unknown>;
+
+    type:string;
+
+
+    enabled:boolean;
+
+
+    data:
+        Record<string, unknown>;
+
+
 }

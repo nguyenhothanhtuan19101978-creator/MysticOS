@@ -15,29 +15,45 @@
  * - mutation logic
  */
 
-import type { AgentExecutionRiskAssessmentContract } from "../AgentExecutionRiskAssessmentContract";
 
-import type { AgentExecutionRiskAssessmentEvidence } from "../evidence/AgentExecutionRiskAssessmentEvidence";
+import type {
+    AgentExecutionRiskAssessmentContract
+} from "../AgentExecutionRiskAssessmentContract";
+
+import type {
+    AgentExecutionRiskAssessmentEvidence
+} from "../evidence/AgentExecutionRiskAssessmentEvidence";
+
+
 
 export interface AgentExecutionRiskAssessmentGovernanceAdapter {
-  /**
-   * Risk assessment source provided
-   * to governance layer
-   */
-  readonly assessment: AgentExecutionRiskAssessmentContract;
 
-  /**
-   * Risk evidence reference
-   */
-  readonly evidence: AgentExecutionRiskAssessmentEvidence;
 
-  /**
-   * Adapter version
-   */
-  readonly version: string;
+    /**
+     * Risk assessment source provided
+     * to governance layer
+     */
+    readonly assessment: AgentExecutionRiskAssessmentContract;
 
-  /**
-   * Adapter creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * Risk evidence reference
+     */
+    readonly evidence: AgentExecutionRiskAssessmentEvidence;
+
+
+
+    /**
+     * Adapter version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Adapter creation timestamp
+     */
+    readonly createdAt: string;
+
 }

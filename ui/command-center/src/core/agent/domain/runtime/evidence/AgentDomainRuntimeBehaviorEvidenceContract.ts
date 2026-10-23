@@ -1,13 +1,15 @@
 export interface AgentDomainRuntimeBehaviorEvidenceContract {
-  readonly evidenceId: string;
 
-  readonly runtimeId: string;
+    readonly evidenceId: string;
 
-  readonly approved: boolean;
+    readonly runtimeId: string;
 
-  readonly orchestrated: boolean;
+    readonly approved: boolean;
 
-  readonly observed: boolean;
+    readonly orchestrated: boolean;
 
-  readonly timestamp: string;
+    readonly observed: boolean;
+
+    readonly timestamp: string;
+
 }

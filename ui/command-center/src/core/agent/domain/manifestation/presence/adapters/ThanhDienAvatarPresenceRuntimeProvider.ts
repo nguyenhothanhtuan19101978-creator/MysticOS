@@ -13,28 +13,51 @@
  * - No rendering logic
  */
 
-import type { ThanhDienPresenceState } from "../ThanhDienPresenceState";
+import type {
+    ThanhDienPresenceState
+} from "../ThanhDienPresenceState";
 
-import type { ThanhDienConsciousnessAvatarSurface } from "../ThanhDienConsciousnessAvatarSurface";
+import type {
+    ThanhDienConsciousnessAvatarSurface
+} from "../ThanhDienConsciousnessAvatarSurface";
 
-import type { ThanhDienAvatarRuntimeSurfaceAdapter } from "./ThanhDienAvatarRuntimeSurfaceAdapter";
+import type {
+    ThanhDienAvatarRuntimeSurfaceAdapter
+} from "./ThanhDienAvatarRuntimeSurfaceAdapter";
+
 
 export class ThanhDienAvatarPresenceRuntimeProvider {
-  private readonly presenceState: ThanhDienPresenceState;
 
-  private readonly adapter: ThanhDienAvatarRuntimeSurfaceAdapter;
+    private readonly presenceState:
+        ThanhDienPresenceState;
 
-  constructor(
-    presenceState: ThanhDienPresenceState,
 
-    adapter: ThanhDienAvatarRuntimeSurfaceAdapter,
-  ) {
-    this.presenceState = presenceState;
+    private readonly adapter:
+        ThanhDienAvatarRuntimeSurfaceAdapter;
 
-    this.adapter = adapter;
-  }
 
-  provide(): ThanhDienConsciousnessAvatarSurface {
-    return this.adapter.adapt(this.presenceState);
-  }
+    constructor(
+        presenceState:
+            ThanhDienPresenceState,
+
+        adapter:
+            ThanhDienAvatarRuntimeSurfaceAdapter
+    ) {
+
+        this.presenceState =
+            presenceState;
+
+        this.adapter =
+            adapter;
+    }
+
+
+    provide():
+        ThanhDienConsciousnessAvatarSurface {
+
+        return this.adapter.adapt(
+            this.presenceState
+        );
+    }
+
 }

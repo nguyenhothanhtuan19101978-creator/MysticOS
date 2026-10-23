@@ -1,7 +1,7 @@
-﻿export class RealityRegressionGuard {
+export class RealityRegressionGuard {
 
 
-compare(current: { layers: unknown }, baseline: { layers: unknown }){
+compare(current:any,baseline:any){
 
 
 return {

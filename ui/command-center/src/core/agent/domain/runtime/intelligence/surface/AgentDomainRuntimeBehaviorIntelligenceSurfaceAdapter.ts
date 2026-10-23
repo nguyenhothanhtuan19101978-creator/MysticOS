@@ -1,32 +1,70 @@
-import type { AgentDomainRuntimeBehaviorIntelligenceGovernanceRuntimeFacade } from "../governance/runtime/AgentDomainRuntimeBehaviorIntelligenceGovernanceRuntimeFacade";
+import type {
+    AgentDomainRuntimeBehaviorIntelligenceGovernanceRuntimeFacade
+}
+from "../governance/runtime/AgentDomainRuntimeBehaviorIntelligenceGovernanceRuntimeFacade";
 
-import type { AgentDomainRuntimeBehaviorIntelligenceCommandResult } from "../command/AgentDomainRuntimeBehaviorIntelligenceCommandResult";
+import type {
+    AgentDomainRuntimeBehaviorIntelligenceCommandResult
+}
+from "../command/AgentDomainRuntimeBehaviorIntelligenceCommandResult";
 
-import type { AgentDomainRuntimeBehaviorIntelligenceSurface } from "./AgentDomainRuntimeBehaviorIntelligenceSurface";
+import type {
+    AgentDomainRuntimeBehaviorIntelligenceSurface
+}
+from "./AgentDomainRuntimeBehaviorIntelligenceSurface";
 
-import type { AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot } from "./AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot";
+import type {
+    AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot
+}
+from "./AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot";
 
-export class AgentDomainRuntimeBehaviorIntelligenceSurfaceAdapter implements AgentDomainRuntimeBehaviorIntelligenceSurface {
-  private readonly governance: AgentDomainRuntimeBehaviorIntelligenceGovernanceRuntimeFacade;
 
-  private readonly result: AgentDomainRuntimeBehaviorIntelligenceCommandResult;
+export class AgentDomainRuntimeBehaviorIntelligenceSurfaceAdapter
+    implements AgentDomainRuntimeBehaviorIntelligenceSurface {
 
-  constructor(
-    governance: AgentDomainRuntimeBehaviorIntelligenceGovernanceRuntimeFacade,
 
-    result: AgentDomainRuntimeBehaviorIntelligenceCommandResult,
-  ) {
-    this.governance = governance;
-    this.result = result;
-  }
+    private readonly governance:
+        AgentDomainRuntimeBehaviorIntelligenceGovernanceRuntimeFacade;
 
-  public snapshot(): AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot {
-    this.governance.authorize(this.result);
 
-    return {
-      result: this.result,
+    private readonly result:
+        AgentDomainRuntimeBehaviorIntelligenceCommandResult;
 
-      generatedAt: new Date().toISOString(),
-    };
-  }
+
+    constructor(
+        governance:
+            AgentDomainRuntimeBehaviorIntelligenceGovernanceRuntimeFacade,
+
+        result:
+            AgentDomainRuntimeBehaviorIntelligenceCommandResult,
+    ) {
+
+        this.governance = governance;
+        this.result = result;
+
+    }
+
+
+    public snapshot():
+        AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot {
+
+
+        this.governance.authorize(
+            this.result,
+        );
+
+
+        return {
+
+            result:
+                this.result,
+
+
+            generatedAt:
+                new Date().toISOString(),
+
+        };
+
+    }
+
 }

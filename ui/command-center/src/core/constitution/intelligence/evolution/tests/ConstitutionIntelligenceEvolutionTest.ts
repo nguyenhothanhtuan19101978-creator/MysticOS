@@ -1,29 +1,79 @@
-import { ConstitutionIntelligenceEvolutionAnalyzer } from "../ConstitutionIntelligenceEvolutionAnalyzer";
+import {
+
+    ConstitutionIntelligenceEvolutionAnalyzer
+
+} from "../ConstitutionIntelligenceEvolutionAnalyzer";
+
+
 
 export class ConstitutionIntelligenceEvolutionTest {
-  run() {
-    const analyzer = new ConstitutionIntelligenceEvolutionAnalyzer();
 
-    const result = analyzer.analyze(
-      "CONSTITUTION-V1",
 
-      [
-        {
-          capabilityId: "AWARENESS",
 
-          capabilityName: "Awareness Intelligence",
+    run(){
 
-          score: 0.9,
 
-          timestamp: Date.now(),
-        },
-      ],
-    );
+        const analyzer =
 
-    return {
-      success: result.stage === "ADVANCED",
+            new ConstitutionIntelligenceEvolutionAnalyzer();
 
-      maturity: result.maturityIndex,
-    };
-  }
+
+
+
+
+        const result =
+
+            analyzer.analyze(
+
+                "CONSTITUTION-V1",
+
+                [
+
+                    {
+
+                        capabilityId:
+
+                            "AWARENESS",
+
+
+                        capabilityName:
+
+                            "Awareness Intelligence",
+
+
+                        score:
+
+                            0.9,
+
+
+                        timestamp:
+
+                            Date.now()
+
+                    }
+
+                ]
+
+            );
+
+
+
+
+
+        return {
+
+
+            success:
+
+                result.stage === "ADVANCED",
+
+
+            maturity:
+
+                result.maturityIndex
+
+        };
+
+    }
+
 }

@@ -12,34 +12,64 @@
  * - runtime control
  */
 
-import type { AgentSkillIntelligenceGovernanceCertificationContract } from "./AgentSkillIntelligenceGovernanceCertificationContract";
+
+import type {
+    AgentSkillIntelligenceGovernanceCertificationContract
+} from "./AgentSkillIntelligenceGovernanceCertificationContract";
+
+
 
 export class AgentSkillIntelligenceGovernanceCertificationEngine {
-  certify(
-    contract: AgentSkillIntelligenceGovernanceCertificationContract,
-  ): AgentSkillIntelligenceGovernanceCertificationContract {
-    const readinessValid = contract.governanceReadiness >= 0.8;
 
-    const evidenceValid =
-      contract.evidenceValidation.totalEvidence > 0 &&
-      contract.evidenceValidation.validatedEvidence ===
-        contract.evidenceValidation.totalEvidence;
 
-    const constitutionValid = contract.constitutionalAlignment.aligned;
+    certify(
+        contract:
+            AgentSkillIntelligenceGovernanceCertificationContract
 
-    return {
-      ...contract,
+    ):
+        AgentSkillIntelligenceGovernanceCertificationContract {
 
-      status:
-        readinessValid && evidenceValid && constitutionValid
-          ? "CERTIFIED"
-          : "CONDITIONAL",
 
-      metadata: {
-        ...contract.metadata,
+        const readinessValid =
+            contract.governanceReadiness >= 0.8;
 
-        issuedAt: Date.now(),
-      },
-    };
-  }
+
+        const evidenceValid =
+            contract.evidenceValidation.totalEvidence > 0
+            &&
+            contract.evidenceValidation.validatedEvidence
+                === contract.evidenceValidation.totalEvidence;
+
+
+        const constitutionValid =
+            contract.constitutionalAlignment.aligned;
+
+
+
+        return {
+
+            ...contract,
+
+
+            status:
+                readinessValid
+                &&
+                evidenceValid
+                &&
+                constitutionValid
+
+                    ? "CERTIFIED"
+
+                    : "CONDITIONAL",
+
+
+            metadata: {
+
+                ...contract.metadata,
+
+                issuedAt:
+                    Date.now()
+            }
+        };
+    }
 }

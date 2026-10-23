@@ -8,14 +8,27 @@
  * MCK-019.C.6.6.6
  */
 
+
+
+
+
 export interface EvolutionLearning {
-  total: number;
 
-  successful: number;
 
-  failed: number;
+    total:number;
 
-  successRate: number;
 
-  recommendations: string[];
+    successful:number;
+
+
+    failed:number;
+
+
+    successRate:number;
+
+
+
+    recommendations:string[];
+
+
 }

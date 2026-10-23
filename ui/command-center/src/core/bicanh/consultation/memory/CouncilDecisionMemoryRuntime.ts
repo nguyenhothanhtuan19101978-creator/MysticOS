@@ -1,25 +1,50 @@
-import { CouncilDecisionMemoryStore } from "./CouncilDecisionMemoryStore";
+
+import {
+  CouncilDecisionMemoryStore,
+} from "./CouncilDecisionMemoryStore";
 
 export class CouncilDecisionMemoryRuntime {
-  private readonly store: CouncilDecisionMemoryStore;
 
-  private started = false;
+  private readonly store:
+    CouncilDecisionMemoryStore;
 
-  constructor(store?: CouncilDecisionMemoryStore) {
-    this.store = store ?? new CouncilDecisionMemoryStore();
+  private started =
+    false;
+
+  constructor(
+    store?:
+      CouncilDecisionMemoryStore,
+  ) {
+
+    this.store =
+      store ??
+      new CouncilDecisionMemoryStore();
+
   }
 
-  start(): CouncilDecisionMemoryStore {
-    this.started = true;
+  start():
+    CouncilDecisionMemoryStore {
+
+    this.started =
+      true;
 
     return this.store;
+
   }
 
-  current(): CouncilDecisionMemoryStore {
+  current():
+    CouncilDecisionMemoryStore {
+
     return this.store;
+
   }
 
-  isStarted(): boolean {
+  isStarted():
+    boolean {
+
     return this.started;
+
   }
+
 }
+

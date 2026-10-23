@@ -1,10 +1,10 @@
-﻿export interface ScreenAuditReport {
+export interface ScreenAuditReport {
 
 
 timestamp:string;
 
 
-observations: unknown[];
+observations:any[];
 
 
 overall:

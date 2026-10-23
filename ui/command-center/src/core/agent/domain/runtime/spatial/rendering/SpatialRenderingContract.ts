@@ -11,20 +11,51 @@
  * Rendering materializes.
  */
 
-export type SpatialRenderMode = "2d" | "hybrid" | "3d";
 
-export type SpatialCameraMode = "fixed" | "orbit" | "immersive";
+export type SpatialRenderMode =
+    | "2d"
+    | "hybrid"
+    | "3d";
 
-export type SpatialLightingMode = "flat" | "dynamic";
+
+
+export type SpatialCameraMode =
+    | "fixed"
+    | "orbit"
+    | "immersive";
+
+
+
+export type SpatialLightingMode =
+    | "flat"
+    | "dynamic";
+
+
 
 export interface SpatialRenderingContract {
-  sceneId: string;
 
-  renderMode: SpatialRenderMode;
 
-  cameraMode: SpatialCameraMode;
+    sceneId:
+        string;
 
-  lightingMode: SpatialLightingMode;
 
-  visibleEntities: number;
+
+    renderMode:
+        SpatialRenderMode;
+
+
+
+    cameraMode:
+        SpatialCameraMode;
+
+
+
+    lightingMode:
+        SpatialLightingMode;
+
+
+
+    visibleEntities:
+        number;
+
 }

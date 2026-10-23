@@ -12,38 +12,80 @@
  */
 
 import type {
-  FounderCommandCenterIntelligencePanelContract,
-  FounderCommandCenterIntelligencePanelState,
+    FounderCommandCenterIntelligencePanelContract,
+    FounderCommandCenterIntelligencePanelState
 } from "./FounderCommandCenterIntelligencePanelContract";
 
-import type { AgentDomainRuntimeIntelligenceUISurfaceContract } from "./AgentDomainRuntimeIntelligenceUISurfaceContract";
+import type {
+    AgentDomainRuntimeIntelligenceUISurfaceContract
+} from "./AgentDomainRuntimeIntelligenceUISurfaceContract";
 
-export class FounderCommandCenterIntelligencePanelProvider implements FounderCommandCenterIntelligencePanelContract {
-  private readonly surface: AgentDomainRuntimeIntelligenceUISurfaceContract;
 
-  constructor(surface: AgentDomainRuntimeIntelligenceUISurfaceContract) {
-    this.surface = surface;
-  }
+export class FounderCommandCenterIntelligencePanelProvider
+implements FounderCommandCenterIntelligencePanelContract {
 
-  getPanelState(): FounderCommandCenterIntelligencePanelState {
-    const status = this.surface.getStatus();
 
-    const evidence = this.surface.getEvidence();
+    private readonly surface:
+        AgentDomainRuntimeIntelligenceUISurfaceContract;
 
-    const governance = this.surface.getGovernanceState();
 
-    return {
-      title: "Founder Intelligence Panel",
 
-      health: status.health,
+    constructor(
+        surface:
+            AgentDomainRuntimeIntelligenceUISurfaceContract
+    ) {
 
-      confidence: status.confidence,
+        this.surface = surface;
 
-      observation: status.observation,
+    }
 
-      evidenceCount: evidence.length,
 
-      governanceState: governance.state,
-    };
-  }
+
+    getPanelState():
+        FounderCommandCenterIntelligencePanelState {
+
+
+        const status =
+            this.surface.getStatus();
+
+
+        const evidence =
+            this.surface.getEvidence();
+
+
+        const governance =
+            this.surface.getGovernanceState();
+
+
+
+        return {
+
+            title:
+                "Founder Intelligence Panel",
+
+
+            health:
+                status.health,
+
+
+            confidence:
+                status.confidence,
+
+
+            observation:
+                status.observation,
+
+
+            evidenceCount:
+                evidence.length,
+
+
+            governanceState:
+                governance.state
+
+        };
+
+    }
+
+
 }

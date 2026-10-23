@@ -1,9 +1,14 @@
-import type { AgentRuntimeBehaviorIntelligenceConsumerContract } from "./AgentRuntimeBehaviorIntelligenceConsumerContract";
+import type {
+    AgentRuntimeBehaviorIntelligenceConsumerContract
+} from "./AgentRuntimeBehaviorIntelligenceConsumerContract";
+
 
 export class AgentRuntimeBehaviorIntelligenceConsumerFactory {
-  static create(
-    consumer: AgentRuntimeBehaviorIntelligenceConsumerContract,
-  ): AgentRuntimeBehaviorIntelligenceConsumerContract {
-    return consumer;
-  }
+
+    static create(
+        consumer: AgentRuntimeBehaviorIntelligenceConsumerContract
+    ): AgentRuntimeBehaviorIntelligenceConsumerContract {
+
+        return consumer;
+    }
 }

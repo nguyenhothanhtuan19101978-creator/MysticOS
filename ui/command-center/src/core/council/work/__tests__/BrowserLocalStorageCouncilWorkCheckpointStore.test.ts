@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import type { CouncilWorkCheckpoint } from "../CouncilWorkCheckpointContract";
-import { BrowserLocalStorageCouncilWorkCheckpointStore } from "../BrowserLocalStorageCouncilWorkCheckpointStore";
+import type {
+  CouncilWorkCheckpoint,
+} from "../CouncilWorkCheckpointContract";
+import {
+  BrowserLocalStorageCouncilWorkCheckpointStore,
+} from "../BrowserLocalStorageCouncilWorkCheckpointStore";
 
 class TestStorage {
   readonly values = new Map<string, string>();
@@ -63,9 +67,7 @@ function createCheckpoint(): CouncilWorkCheckpoint {
           title: "Inspect Reality",
           reason: "The next canonical step remains pending.",
           priority: "HIGH",
-          evidenceBasis: [
-            "resource:http://localhost:5173/evidence/checkpoint.txt",
-          ],
+          evidenceBasis: ["resource:http://localhost:5173/evidence/checkpoint.txt"],
           decisionRequired: false,
         },
       ],
@@ -145,9 +147,9 @@ describe("BrowserLocalStorageCouncilWorkCheckpointStore", () => {
       rootWorkId: "UNRELATED-ROOT",
     };
 
-    await expect(store.save(invalid as CouncilWorkCheckpoint)).rejects.toThrow(
-      "COUNCIL_WORK_CHECKPOINT_INVALID_RECORD",
-    );
+    await expect(
+      store.save(invalid as CouncilWorkCheckpoint),
+    ).rejects.toThrow("COUNCIL_WORK_CHECKPOINT_INVALID_RECORD");
     expect(storage.getItem("test:invalid-root-checkpoint")).toBeNull();
   });
 
@@ -219,8 +221,8 @@ describe("BrowserLocalStorageCouncilWorkCheckpointStore", () => {
       },
     };
 
-    await expect(store.save(invalid as CouncilWorkCheckpoint)).rejects.toThrow(
-      "COUNCIL_WORK_CHECKPOINT_INVALID_RECORD",
-    );
+    await expect(
+      store.save(invalid as CouncilWorkCheckpoint),
+    ).rejects.toThrow("COUNCIL_WORK_CHECKPOINT_INVALID_RECORD");
   });
 });

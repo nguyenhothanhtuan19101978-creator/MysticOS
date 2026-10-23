@@ -1,27 +1,88 @@
-import { componentRegistry } from "./ComponentRegistry";
+import {
 
-import type { Component } from "./Component";
+    componentRegistry
 
-class ComponentManager {
-  attach(component: Component) {
-    componentRegistry.register(component);
+}
+from "./ComponentRegistry";
 
-    console.log(
-      "🧩 Component Attached:",
 
-      component.id,
-    );
 
-    return component;
-  }
+import type {
 
-  get(id: string) {
-    return componentRegistry.get(id);
-  }
+    Component
 
-  list() {
-    return componentRegistry.list();
-  }
 }
 
-export const componentManager = new ComponentManager();
+from "./Component";
+
+
+
+
+
+class ComponentManager {
+
+
+
+    attach(
+
+        component:Component
+
+    ){
+
+
+        componentRegistry.register(
+
+            component
+
+        );
+
+
+        console.log(
+
+            "🧩 Component Attached:",
+
+            component.id
+
+        );
+
+
+        return component;
+
+
+    }
+
+
+
+
+
+    get(
+        id:string
+    ){
+
+
+        return componentRegistry.get(
+            id
+        );
+
+
+    }
+
+
+
+
+
+    list(){
+
+        return componentRegistry.list();
+
+    }
+
+
+
+}
+
+
+
+export const componentManager =
+
+new ComponentManager();

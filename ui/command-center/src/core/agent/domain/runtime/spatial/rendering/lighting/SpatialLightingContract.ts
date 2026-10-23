@@ -11,24 +11,56 @@
  * Renderer materializes lighting.
  */
 
-export type SpatialLightType = "ambient" | "directional" | "point";
+
+export type SpatialLightType =
+    | "ambient"
+    | "directional"
+    | "point";
+
+
 
 export interface SpatialLightColor {
-  r: number;
 
-  g: number;
 
-  b: number;
+    r:
+        number;
+
+
+    g:
+        number;
+
+
+    b:
+        number;
+
 }
 
+
+
 export interface SpatialLightingContract {
-  lightingId: string;
 
-  type: SpatialLightType;
 
-  intensity: number;
+    lightingId:
+        string;
 
-  color: SpatialLightColor;
 
-  enabled: boolean;
+
+    type:
+        SpatialLightType;
+
+
+
+    intensity:
+        number;
+
+
+
+    color:
+        SpatialLightColor;
+
+
+
+    enabled:
+        boolean;
+
 }

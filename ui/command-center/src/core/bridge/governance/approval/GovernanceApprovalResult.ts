@@ -3,14 +3,29 @@
  * Governance Approval Result
  */
 
-export type GovernanceApprovalStatus = "APPROVED" | "DENIED" | "PENDING";
+
+export type GovernanceApprovalStatus =
+    | "APPROVED"
+    | "DENIED"
+    | "PENDING";
+
 
 export interface GovernanceApprovalResult {
-  approvalId: string;
 
-  status: GovernanceApprovalStatus;
 
-  reason: string;
+    approvalId:
+        string;
 
-  timestamp: string;
+
+    status:
+        GovernanceApprovalStatus;
+
+
+    reason:
+        string;
+
+
+    timestamp:
+        string;
+
 }

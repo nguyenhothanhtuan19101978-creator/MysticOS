@@ -3,14 +3,29 @@
  * Constitutional State Result
  */
 
-export type ConstitutionalValidationStatus = "APPROVED" | "REJECTED" | "REVIEW";
+
+export type ConstitutionalValidationStatus =
+    | "APPROVED"
+    | "REJECTED"
+    | "REVIEW";
+
 
 export interface ConstitutionalStateResult {
-  stateId: string;
 
-  status: ConstitutionalValidationStatus;
 
-  reason: string;
+    stateId:
+        string;
 
-  timestamp: string;
+
+    status:
+        ConstitutionalValidationStatus;
+
+
+    reason:
+        string;
+
+
+    timestamp:
+        string;
+
 }

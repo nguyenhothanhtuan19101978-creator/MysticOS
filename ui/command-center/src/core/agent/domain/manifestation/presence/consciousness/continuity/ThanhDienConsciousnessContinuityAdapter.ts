@@ -8,28 +8,60 @@
  * into runtime surface contract.
  */
 
-import type { ThanhDienConsciousnessContinuityState } from "./ThanhDienConsciousnessContinuityState";
+
+import type {
+    ThanhDienConsciousnessContinuityState
+}
+from "./ThanhDienConsciousnessContinuityState";
+
 
 export interface ThanhDienConsciousnessContinuityBinding {
-  readonly identityId: string;
 
-  readonly continuityStatus: string;
 
-  readonly active: boolean;
+    readonly identityId:string;
 
-  readonly evidenceReferences: readonly string[];
+
+    readonly continuityStatus:string;
+
+
+    readonly active:boolean;
+
+
+    readonly evidenceReferences:
+        readonly string[];
+
 }
 
+
 export function bindThanhDienConsciousnessContinuity(
-  state: ThanhDienConsciousnessContinuityState,
-): ThanhDienConsciousnessContinuityBinding {
-  return {
-    identityId: state.identityId,
 
-    continuityStatus: state.continuityStatus,
+    state:
+    ThanhDienConsciousnessContinuityState
 
-    active: state.continuityStatus === "ACTIVE",
+):
+ThanhDienConsciousnessContinuityBinding {
 
-    evidenceReferences: [...state.evidenceReferences, "continuity-binding"],
-  };
+
+    return {
+
+        identityId:
+            state.identityId,
+
+
+        continuityStatus:
+            state.continuityStatus,
+
+
+        active:
+            state.continuityStatus === "ACTIVE",
+
+
+        evidenceReferences:
+        [
+            ...state.evidenceReferences,
+            "continuity-binding"
+        ]
+
+    };
+
 }

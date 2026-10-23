@@ -436,7 +436,8 @@ export class PlaywrightBrowserScreenshotProvider {
       return;
     }
 
-    const endpoint = this.options.cdpEndpoint ?? "http://127.0.0.1:9222";
+    const endpoint =
+      this.options.cdpEndpoint ?? "http://127.0.0.1:9222";
 
     this.browser = await chromium.connectOverCDP(endpoint);
   }
@@ -515,9 +516,11 @@ export class PlaywrightBrowserScreenshotProvider {
     await this.waitForRenderableSurface();
 
     try {
-      await page.waitForFunction(WAIT_FOR_VISIBLE_CONTENT_SCRIPT, undefined, {
-        timeout: 5000,
-      });
+      await page.waitForFunction(
+        WAIT_FOR_VISIBLE_CONTENT_SCRIPT,
+        undefined,
+        { timeout: 5000 },
+      );
     } catch {
       console.error("=== REALITY CONTENT: VISIBLE CONTENT NOT READY ===", {
         url: page.url(),
@@ -581,9 +584,11 @@ export class PlaywrightBrowserScreenshotProvider {
     // reality canvas, which otherwise produces a blank PNG paired with a
     // later, populated DOM snapshot.
     try {
-      await page.waitForFunction(WAIT_FOR_VISIBLE_CONTENT_SCRIPT, undefined, {
-        timeout: 10000,
-      });
+      await page.waitForFunction(
+        WAIT_FOR_VISIBLE_CONTENT_SCRIPT,
+        undefined,
+        { timeout: 10000 },
+      );
       await page.evaluate(
         () =>
           new Promise<void>((resolve) => {

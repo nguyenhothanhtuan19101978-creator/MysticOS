@@ -16,18 +16,28 @@
  * - mutation logic
  */
 
-import type { AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerObservationContract } from "../AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerObservationContract";
+import type {
+    AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerObservationContract
+} from "../AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerObservationContract";
 
-import type { AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerIntegrationContract } from "../../integration/AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerIntegrationContract";
+import type {
+    AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerIntegrationContract
+} from "../../integration/AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerIntegrationContract";
 
-import type { AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot } from "../../../../snapshot/AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot";
+import type {
+    AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot
+} from "../../../../snapshot/AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot";
+
+
 
 export interface AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerObservationFactory {
-  /**
-   * Creates runtime surface consumer observation.
-   */
-  create(
-    integration: AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerIntegrationContract,
-    observation: AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot,
-  ): AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerObservationContract;
+
+    /**
+     * Creates runtime surface consumer observation.
+     */
+    create(
+        integration: AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerIntegrationContract,
+        observation: AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot
+    ): AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerObservationContract;
+
 }

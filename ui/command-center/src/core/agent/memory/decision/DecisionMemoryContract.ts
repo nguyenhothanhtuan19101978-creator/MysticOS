@@ -1,13 +1,38 @@
 export interface DecisionMemoryContract {
-  decisionId: string;
 
-  context: string;
 
-  recommendation: string;
+    decisionId:
 
-  confidence: number;
+        string;
 
-  sourcePatternId?: string;
 
-  createdAt: number;
+
+    context:
+
+        string;
+
+
+
+    recommendation:
+
+        string;
+
+
+
+    confidence:
+
+        number;
+
+
+
+    sourcePatternId?:
+
+        string;
+
+
+
+    createdAt:
+
+        number;
+
 }

@@ -1,7 +1,17 @@
-import type { AgentDomainRuntimeBehaviorIntelligenceSnapshot } from "../AgentDomainRuntimeBehaviorIntelligenceSnapshot";
+import type {
+    AgentDomainRuntimeBehaviorIntelligenceSnapshot
+}
+from "../AgentDomainRuntimeBehaviorIntelligenceSnapshot";
+
 
 export interface AgentDomainRuntimeBehaviorIntelligenceCommandResult {
-  readonly snapshot: AgentDomainRuntimeBehaviorIntelligenceSnapshot;
 
-  readonly timestamp: string;
+
+    readonly snapshot:
+        AgentDomainRuntimeBehaviorIntelligenceSnapshot;
+
+
+    readonly timestamp:
+        string;
+
 }

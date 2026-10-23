@@ -1,40 +1,68 @@
 import type { PlanningStrategyContract } from "../contract/PlanningStrategyContract";
 import type { PlanningEvidenceContract } from "../contract/PlanningEvidenceContract";
 
-import type { PlanningEvidenceAdapterContract } from "./PlanningEvidenceAdapterContract";
+import type { PlanningEvidenceAdapterContract }
+    from "./PlanningEvidenceAdapterContract";
 
-export class PlanningEvidenceAdapter implements PlanningEvidenceAdapterContract {
-  private readonly history: PlanningEvidenceContract[] = [];
 
-  capturePlanningEvidence(
-    strategy: PlanningStrategyContract,
-  ): PlanningEvidenceContract {
-    const evidence: PlanningEvidenceContract = {
-      planningId: `planning-${Date.now()}`,
+export class PlanningEvidenceAdapter
+    implements PlanningEvidenceAdapterContract {
 
-      goalId: "generated-goal",
 
-      strategyId: strategy.id,
+    private readonly history:
+        PlanningEvidenceContract[] = [];
 
-      confidence: strategy.confidence,
 
-      reasoningTrace: [
-        "Planning strategy received",
 
-        "Evidence captured",
+    capturePlanningEvidence(
+        strategy: PlanningStrategyContract
+    ): PlanningEvidenceContract {
 
-        "Planning confidence recorded",
-      ],
 
-      timestamp: Date.now(),
-    };
+        const evidence: PlanningEvidenceContract = {
 
-    this.history.push(evidence);
+            planningId:
+                `planning-${Date.now()}`,
 
-    return evidence;
-  }
+            goalId:
+                "generated-goal",
 
-  getEvidenceHistory(): PlanningEvidenceContract[] {
-    return [...this.history];
-  }
+            strategyId:
+                strategy.id,
+
+            confidence:
+                strategy.confidence,
+
+
+            reasoningTrace: [
+
+                "Planning strategy received",
+
+                "Evidence captured",
+
+                "Planning confidence recorded"
+
+            ],
+
+
+            timestamp:
+                Date.now()
+        };
+
+
+        this.history.push(evidence);
+
+
+        return evidence;
+    }
+
+
+
+    getEvidenceHistory():
+        PlanningEvidenceContract[] {
+
+        return [
+            ...this.history
+        ];
+    }
 }

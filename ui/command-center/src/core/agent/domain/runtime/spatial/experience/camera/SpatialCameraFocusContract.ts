@@ -7,16 +7,39 @@
  * inside spatial experience layer.
  */
 
-export type SpatialCameraFocusMode = "orbit" | "follow" | "inspect";
+
+export type SpatialCameraFocusMode =
+    | "orbit"
+    | "follow"
+    | "inspect";
+
+
 
 export interface SpatialCameraFocusContract {
-  cameraId: string;
 
-  targetEntityId: string;
 
-  focusMode: SpatialCameraFocusMode;
+    cameraId:
+        string;
 
-  transition: "instant" | "smooth";
 
-  active: boolean;
+
+    targetEntityId:
+        string;
+
+
+
+    focusMode:
+        SpatialCameraFocusMode;
+
+
+
+    transition:
+        "instant"
+        | "smooth";
+
+
+
+    active:
+        boolean;
+
 }

@@ -11,18 +11,36 @@
  * View only.
  */
 
+
 export interface UnifiedCommandCenterViewModel {
-  title: string;
 
-  health: string;
 
-  confidenceLabel: string;
+    title:
+        string;
 
-  summary: string;
 
-  founderObservation: string;
+    health:
+        string;
 
-  spatialObservation: string;
 
-  activeEntities: string;
+    confidenceLabel:
+        string;
+
+
+    summary:
+        string;
+
+
+    founderObservation:
+        string;
+
+
+    spatialObservation:
+        string;
+
+
+    activeEntities:
+        string;
+
+
 }

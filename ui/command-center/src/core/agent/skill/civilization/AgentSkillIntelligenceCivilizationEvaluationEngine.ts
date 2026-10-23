@@ -12,35 +12,66 @@
  * - runtime control
  */
 
-import type { AgentSkillIntelligenceCivilizationContract } from "./AgentSkillIntelligenceCivilizationContract";
+
+import type {
+    AgentSkillIntelligenceCivilizationContract
+} from "./AgentSkillIntelligenceCivilizationContract";
+
+
 
 export class AgentSkillIntelligenceCivilizationEvaluationEngine {
-  evaluate(
-    contract: AgentSkillIntelligenceCivilizationContract,
-  ): AgentSkillIntelligenceCivilizationContract {
-    const ecosystemValid = contract.ecosystemAlignment.aligned;
 
-    const intelligenceValid = contract.intelligenceValue.score >= 0.8;
 
-    const governanceValid = contract.governanceContinuity.maintained;
+    evaluate(
+        contract:
+            AgentSkillIntelligenceCivilizationContract
 
-    return {
-      ...contract,
+    ):
+        AgentSkillIntelligenceCivilizationContract {
 
-      civilizationImpact: {
-        ...contract.civilizationImpact,
 
-        description:
-          ecosystemValid && intelligenceValid && governanceValid
-            ? "Civilization aligned intelligence contribution."
-            : "Civilization observation requires review.",
-      },
+        const ecosystemValid =
+            contract.ecosystemAlignment.aligned;
 
-      metadata: {
-        ...contract.metadata,
 
-        observedAt: Date.now(),
-      },
-    };
-  }
+        const intelligenceValid =
+            contract.intelligenceValue.score >= 0.8;
+
+
+        const governanceValid =
+            contract.governanceContinuity.maintained;
+
+
+
+        return {
+
+            ...contract,
+
+
+            civilizationImpact: {
+
+                ...contract.civilizationImpact,
+
+                description:
+                    ecosystemValid
+                    &&
+                    intelligenceValid
+                    &&
+                    governanceValid
+
+                        ? "Civilization aligned intelligence contribution."
+
+                        : "Civilization observation requires review."
+            },
+
+
+            metadata: {
+
+                ...contract.metadata,
+
+                observedAt:
+                    Date.now()
+            }
+        };
+    }
 }

@@ -1,5 +1,12 @@
-import type { AgentDomainRuntimeBehaviorEvidenceContract } from "../AgentDomainRuntimeBehaviorEvidenceContract";
+import type {
+    AgentDomainRuntimeBehaviorEvidenceContract
+}
+from "../AgentDomainRuntimeBehaviorEvidenceContract";
+
 
 export interface AgentDomainRuntimeBehaviorEvidenceSurface {
-  readonly records: readonly AgentDomainRuntimeBehaviorEvidenceContract[];
+
+    readonly records:
+        readonly AgentDomainRuntimeBehaviorEvidenceContract[];
+
 }

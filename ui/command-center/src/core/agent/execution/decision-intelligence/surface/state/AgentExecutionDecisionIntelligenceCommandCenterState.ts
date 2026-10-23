@@ -15,26 +15,43 @@
  * - UI rendering logic
  */
 
-import type { AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot } from "../snapshot/AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot";
+
+import type {
+    AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot
+} from "../snapshot/AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot";
+
+
 
 export interface AgentExecutionDecisionIntelligenceCommandCenterState {
-  /**
-   * Source observation snapshot
-   */
-  readonly snapshot: AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot;
 
-  /**
-   * State availability
-   */
-  readonly status: "READY" | "UNKNOWN";
 
-  /**
-   * State version
-   */
-  readonly version: string;
+    /**
+     * Source observation snapshot
+     */
+    readonly snapshot:
+        AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot;
 
-  /**
-   * State creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * State availability
+     */
+    readonly status:
+        | "READY"
+        | "UNKNOWN";
+
+
+
+    /**
+     * State version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * State creation timestamp
+     */
+    readonly createdAt: string;
+
 }

@@ -15,39 +15,50 @@
  * - Adapter only
  */
 
-import type { ThanhDienPresenceState } from "../ThanhDienPresenceState";
+import type {
+    ThanhDienPresenceState
+} from "../ThanhDienPresenceState";
+
 
 export interface ThanhDienPresenceVisualBinding {
-  /**
-   * Identity reference.
-   */
-  readonly identityId: string;
 
-  /**
-   * Visual presence mode.
-   */
-  readonly presenceMode: string;
+    /**
+     * Identity reference.
+     */
+    readonly identityId: string;
 
-  /**
-   * Visual intensity.
-   */
-  readonly intensity: number;
 
-  /**
-   * Evolution representation.
-   */
-  readonly evolutionStage: string;
+    /**
+     * Visual presence mode.
+     */
+    readonly presenceMode: string;
 
-  /**
-   * Surface activation state.
-   */
-  readonly active: boolean;
 
-  /**
-   * Evidence references.
-   */
-  readonly evidenceReferences: readonly string[];
+    /**
+     * Visual intensity.
+     */
+    readonly intensity: number;
+
+
+    /**
+     * Evolution representation.
+     */
+    readonly evolutionStage: string;
+
+
+    /**
+     * Surface activation state.
+     */
+    readonly active: boolean;
+
+
+    /**
+     * Evidence references.
+     */
+    readonly evidenceReferences:
+        readonly string[];
 }
+
 
 /**
  * Maps Presence State
@@ -56,34 +67,67 @@ export interface ThanhDienPresenceVisualBinding {
  * Pure adapter function.
  */
 export function bindThanhDienPresenceVisual(
-  state: ThanhDienPresenceState,
+    state: ThanhDienPresenceState
 ): ThanhDienPresenceVisualBinding {
-  return {
-    identityId: state.identityId,
 
-    presenceMode: state.presenceMode,
 
-    intensity: normalizeIntensity(state.intensity),
+    return {
 
-    evolutionStage: state.evolutionStage,
+        identityId:
+            state.identityId,
 
-    active: true,
 
-    evidenceReferences: [
-      ...state.evidenceReferences,
-      "visual-presence-binding",
-    ],
-  };
+        presenceMode:
+            state.presenceMode,
+
+
+        intensity:
+            normalizeIntensity(
+                state.intensity
+            ),
+
+
+        evolutionStage:
+            state.evolutionStage,
+
+
+        active:
+    true,
+
+        evidenceReferences:
+            [
+                ...state.evidenceReferences,
+                "visual-presence-binding"
+            ]
+    };
 }
+
 
 /**
  * Keeps visual intensity inside contract range.
  */
-function normalizeIntensity(intensity: number): number {
-  return Math.max(0, Math.min(intensity, 1));
+function normalizeIntensity(
+    intensity: number
+): number {
+
+    return Math.max(
+        0,
+        Math.min(
+            intensity,
+            1
+        )
+    );
 }
 export class ThanhDienPresenceVisualAdapter {
-  bind(state: ThanhDienPresenceState): ThanhDienPresenceVisualBinding {
-    return bindThanhDienPresenceVisual(state);
-  }
+
+    bind(
+        state: ThanhDienPresenceState
+    ): ThanhDienPresenceVisualBinding {
+
+        return bindThanhDienPresenceVisual(
+            state
+        );
+
+    }
+
 }

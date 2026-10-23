@@ -1,32 +1,60 @@
-import type { CouncilBicanhEvidenceDecisionContext } from "./CouncilBicanhEvidenceDecisionContextContract";
+import type {
+  CouncilBicanhEvidenceDecisionContext,
+} from "./CouncilBicanhEvidenceDecisionContextContract";
+
 
 export interface CouncilBicanhEvidenceDecisionContextProvenance {
-  readonly kind: "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT_PROVENANCE";
 
-  readonly checkpoint: string;
-  readonly resource: string;
+  readonly kind:
+    "COUNCIL_BICANH_EVIDENCE_DECISION_CONTEXT_PROVENANCE";
 
-  readonly contextKind: CouncilBicanhEvidenceDecisionContext["kind"];
 
-  readonly assessment: CouncilBicanhEvidenceDecisionContext["assessment"];
+  readonly checkpoint:
+    string;
+    readonly resource:
+    string;
 
-  readonly severity: CouncilBicanhEvidenceDecisionContext["severity"];
+  readonly contextKind:
+    CouncilBicanhEvidenceDecisionContext["kind"];
 
-  readonly decisionReady: boolean;
+
+  readonly assessment:
+    CouncilBicanhEvidenceDecisionContext["assessment"];
+
+
+  readonly severity:
+    CouncilBicanhEvidenceDecisionContext["severity"];
+
+
+  readonly decisionReady:
+    boolean;
+
 
   readonly evidence: {
-    readonly content: boolean;
 
-    readonly runtime: boolean;
+    readonly content:
+      boolean;
 
-    readonly manifest: boolean;
+    readonly runtime:
+      boolean;
 
-    readonly file: boolean;
+    readonly manifest:
+      boolean;
 
-    readonly dashboard: boolean;
+    readonly file:
+      boolean;
+
+    readonly dashboard:
+      boolean;
+
   };
 
-  readonly sources: readonly string[];
 
-  readonly createdAt: string;
+  readonly sources:
+    readonly string[];
+
+
+  readonly createdAt:
+    string;
+
 }

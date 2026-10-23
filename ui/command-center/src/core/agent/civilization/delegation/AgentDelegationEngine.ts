@@ -1,69 +1,225 @@
-import type { AgentDelegationContract } from "./AgentDelegationContract";
+import type {
+
+    AgentDelegationContract
+
+} from "./AgentDelegationContract";
+
+
 
 export class AgentDelegationEngine {
-  private readonly delegations: AgentDelegationContract[] = [];
 
-  delegate(
-    sourceAgentId: string,
 
-    targetAgentId: string,
 
-    objective: string,
+    private readonly delegations:
 
-    requiredCapability: string,
-  ): AgentDelegationContract {
-    const delegation: AgentDelegationContract = {
-      delegationId: crypto.randomUUID(),
+        AgentDelegationContract[] = [];
 
-      sourceAgentId,
 
-      targetAgentId,
 
-      objective,
+    delegate(
 
-      requiredCapability,
+        sourceAgentId:
 
-      status: "REQUESTED",
+            string,
 
-      createdAt: Date.now(),
-    };
 
-    this.delegations.push(delegation);
+        targetAgentId:
 
-    return delegation;
-  }
+            string,
 
-  accept(delegationId: string): AgentDelegationContract | undefined {
-    const delegation = this.find(delegationId);
 
-    if (!delegation) {
-      return undefined;
+        objective:
+
+            string,
+
+
+        requiredCapability:
+
+            string
+
+    ): AgentDelegationContract {
+
+
+
+        const delegation:
+
+            AgentDelegationContract = {
+
+
+            delegationId:
+
+                crypto.randomUUID(),
+
+
+
+            sourceAgentId,
+
+
+
+            targetAgentId,
+
+
+
+            objective,
+
+
+
+            requiredCapability,
+
+
+
+            status:
+
+                "REQUESTED",
+
+
+
+            createdAt:
+
+                Date.now()
+
+        };
+
+
+
+        this.delegations.push(
+
+            delegation
+
+        );
+
+
+
+        return delegation;
+
     }
 
-    delegation.status = "ACCEPTED";
 
-    return delegation;
-  }
 
-  complete(delegationId: string): AgentDelegationContract | undefined {
-    const delegation = this.find(delegationId);
+    accept(
 
-    if (!delegation) {
-      return undefined;
+        delegationId:
+
+            string
+
+    ):
+
+        AgentDelegationContract | undefined {
+
+
+
+        const delegation =
+
+            this.find(
+
+                delegationId
+
+            );
+
+
+
+        if (!delegation) {
+
+            return undefined;
+
+        }
+
+
+
+        delegation.status =
+
+            "ACCEPTED";
+
+
+
+        return delegation;
+
     }
 
-    delegation.status = "COMPLETED";
 
-    delegation.completedAt = Date.now();
 
-    return delegation;
-  }
+    complete(
 
-  getHistory(): AgentDelegationContract[] {
-    return [...this.delegations];
-  }
+        delegationId:
 
-  private find(id: string) {
-    return this.delegations.find((item) => item.delegationId === id);
-  }
+            string
+
+    ):
+
+        AgentDelegationContract | undefined {
+
+
+
+        const delegation =
+
+            this.find(
+
+                delegationId
+
+            );
+
+
+
+        if (!delegation) {
+
+            return undefined;
+
+        }
+
+
+
+        delegation.status =
+
+            "COMPLETED";
+
+
+
+        delegation.completedAt =
+
+            Date.now();
+
+
+
+        return delegation;
+
+    }
+
+
+
+    getHistory():
+
+        AgentDelegationContract[] {
+
+
+
+        return [
+
+            ...this.delegations
+
+        ];
+
+    }
+
+
+
+    private find(
+
+        id:
+
+            string
+
+    ) {
+
+
+
+        return this.delegations.find(
+
+            item =>
+
+                item.delegationId === id
+
+        );
+
+    }
+
 }

@@ -12,14 +12,28 @@
  * - runtime control
  */
 
-import type { AgentSkillIntelligenceUnifiedConsciousnessContract } from "./AgentSkillIntelligenceUnifiedConsciousnessContract";
 
-import type { AgentSkillIntelligenceUnifiedConsciousnessEvidenceSurface } from "./evidence/AgentSkillIntelligenceUnifiedConsciousnessEvidenceSurface";
+import type {
+    AgentSkillIntelligenceUnifiedConsciousnessContract
+} from "./AgentSkillIntelligenceUnifiedConsciousnessContract";
+
+import type {
+    AgentSkillIntelligenceUnifiedConsciousnessEvidenceSurface
+} from "./evidence/AgentSkillIntelligenceUnifiedConsciousnessEvidenceSurface";
+
+
 
 export interface AgentSkillIntelligenceUnifiedConsciousnessSurface {
-  consciousness: AgentSkillIntelligenceUnifiedConsciousnessContract;
 
-  evidence: AgentSkillIntelligenceUnifiedConsciousnessEvidenceSurface;
 
-  observedAt: number;
+    consciousness:
+        AgentSkillIntelligenceUnifiedConsciousnessContract;
+
+
+    evidence:
+        AgentSkillIntelligenceUnifiedConsciousnessEvidenceSurface;
+
+
+    observedAt:
+        number;
 }

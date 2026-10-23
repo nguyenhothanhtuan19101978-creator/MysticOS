@@ -4,78 +4,193 @@
  * Spatial Rendering Composition Provider Test
  */
 
-import { SpatialRenderingCompositionProvider } from "../SpatialRenderingCompositionProvider";
 
-import { SpatialCameraProvider } from "../../camera/SpatialCameraProvider";
+import {
+    SpatialRenderingCompositionProvider
+}
+from "../SpatialRenderingCompositionProvider";
 
-import { SpatialLightingProvider } from "../../lighting/SpatialLightingProvider";
 
-import { SpatialMaterialProvider } from "../../material/SpatialMaterialProvider";
+import {
+    SpatialCameraProvider
+}
+from "../../camera/SpatialCameraProvider";
 
-const camera = new SpatialCameraProvider({
-  mode: "orbit",
 
-  width: 1920,
+import {
+    SpatialLightingProvider
+}
+from "../../lighting/SpatialLightingProvider";
 
-  height: 1080,
-}).provide();
 
-const lighting = new SpatialLightingProvider({
-  type: "directional",
+import {
+    SpatialMaterialProvider
+}
+from "../../material/SpatialMaterialProvider";
 
-  intensity: 0.8,
-}).provide();
 
-const material = new SpatialMaterialProvider({
-  type: "metallic",
 
-  color: {
-    r: 0.8,
+const camera =
+    new SpatialCameraProvider({
 
-    g: 0.8,
+        mode:
+            "orbit",
 
-    b: 0.85,
-  },
+        width:
+            1920,
 
-  roughness: 0.2,
+        height:
+            1080
 
-  metallic: 0.95,
-}).provide();
+    })
+    .provide();
 
-const provider = new SpatialRenderingCompositionProvider({
-  scene: {
-    sceneId: "founder-spatial-command-scene",
 
-    entityCount: 25,
-  },
 
-  camera,
+const lighting =
+    new SpatialLightingProvider({
 
-  lighting,
+        type:
+            "directional",
 
-  material,
-});
+        intensity:
+            0.8
 
-const composition = provider.provide();
+    })
+    .provide();
 
-if (composition.state !== "ready") {
-  throw new Error("Composition state failed");
+
+
+const material =
+    new SpatialMaterialProvider({
+
+        type:
+            "metallic",
+
+        color:
+        {
+
+            r:
+                0.8,
+
+            g:
+                0.8,
+
+            b:
+                0.85
+
+        },
+
+        roughness:
+            0.2,
+
+        metallic:
+            0.95
+
+    })
+    .provide();
+
+
+
+const provider =
+    new SpatialRenderingCompositionProvider({
+
+        scene:
+        {
+
+            sceneId:
+                "founder-spatial-command-scene",
+
+
+            entityCount:
+                25
+
+        },
+
+
+        camera,
+
+
+        lighting,
+
+
+        material
+
+    });
+
+
+
+const composition =
+    provider.provide();
+
+
+
+if (
+    composition.state !==
+    "ready"
+) {
+
+    throw new Error(
+        "Composition state failed"
+    );
+
 }
 
-if (composition.scene.sceneId !== "founder-spatial-command-scene") {
-  throw new Error("Scene composition failed");
+
+
+if (
+    composition.scene.sceneId !==
+    "founder-spatial-command-scene"
+) {
+
+    throw new Error(
+        "Scene composition failed"
+    );
+
 }
 
-if (composition.camera.cameraId !== "founder-spatial-camera") {
-  throw new Error("Camera composition failed");
+
+
+if (
+    composition.camera.cameraId !==
+    "founder-spatial-camera"
+) {
+
+    throw new Error(
+        "Camera composition failed"
+    );
+
 }
 
-if (composition.lighting.lightingId !== "founder-spatial-lighting") {
-  throw new Error("Lighting composition failed");
+
+
+if (
+    composition.lighting.lightingId !==
+    "founder-spatial-lighting"
+) {
+
+    throw new Error(
+        "Lighting composition failed"
+    );
+
 }
 
-if (composition.material.materialId !== "founder-spatial-material") {
-  throw new Error("Material composition failed");
+
+
+if (
+    composition.material.materialId !==
+    "founder-spatial-material"
+) {
+
+    throw new Error(
+        "Material composition failed"
+    );
+
 }
 
-console.log("SpatialRenderingCompositionProviderTest PASS", composition);
+
+
+console.log(
+    "SpatialRenderingCompositionProviderTest PASS",
+    composition
+);

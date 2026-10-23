@@ -1,27 +1,56 @@
-﻿import type { SpatialRendererGatewayContract } from "../gateway/SpatialRendererGatewayContract";
+﻿import type {
+    SpatialRendererGatewayContract
+}
+from "../gateway/SpatialRendererGatewayContract";
 
-import type { SpatialRenderingSurfaceContract } from "./SpatialRenderingSurfaceContract";
+import type {
+    SpatialRenderingSurfaceContract
+}
+from "./SpatialRenderingSurfaceContract";
+
 
 export class SpatialRenderingSurfaceProvider {
-  private readonly gateway: SpatialRendererGatewayContract;
 
-  constructor(gateway: SpatialRendererGatewayContract) {
-    this.gateway = gateway;
-  }
+    private readonly gateway:
+        SpatialRendererGatewayContract;
 
-  provide(): SpatialRenderingSurfaceContract {
-    return {
-      surfaceId: "founder-spatial-rendering-surface",
 
-      gatewayId: this.gateway.gatewayId,
+    constructor(
+        gateway:
+            SpatialRendererGatewayContract
+    ) {
 
-      sceneId: this.gateway.sceneId,
+        this.gateway =
+            gateway;
 
-      state: this.gateway.state,
+    }
 
-      renderable: this.gateway.renderable,
 
-      entityCount: this.gateway.entityCount,
-    };
-  }
+    provide():
+        SpatialRenderingSurfaceContract {
+
+        return {
+
+            surfaceId:
+                "founder-spatial-rendering-surface",
+
+            gatewayId:
+                this.gateway.gatewayId,
+
+            sceneId:
+                this.gateway.sceneId,
+
+            state:
+                this.gateway.state,
+
+            renderable:
+                this.gateway.renderable,
+
+            entityCount:
+                this.gateway.entityCount
+
+        };
+
+    }
+
 }

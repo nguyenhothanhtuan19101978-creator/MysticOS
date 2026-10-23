@@ -7,32 +7,85 @@
  * into Spatial Interaction Intent.
  */
 
-import type { SpatialInteractionIntentContract } from "./SpatialInteractionIntentContract";
+
+import type {
+    SpatialInteractionIntentContract
+} from "./SpatialInteractionIntentContract";
+
+
 
 export interface TouchGestureRequest {
-  gesture: "tap" | "drag" | "pinch" | "rotate" | "swipe";
 
-  targetEntityId: string;
+
+    gesture:
+        | "tap"
+        | "drag"
+        | "pinch"
+        | "rotate"
+        | "swipe";
+
+
+
+    targetEntityId:
+        string;
+
 }
 
+
+
 export class TouchGestureSpatialInputProvider {
-  private readonly request: TouchGestureRequest;
 
-  constructor(request: TouchGestureRequest) {
-    this.request = request;
-  }
 
-  provide(): SpatialInteractionIntentContract {
-    return {
-      intentId: "spatial-touch-intent",
+    private readonly request:
+        TouchGestureRequest;
 
-      gesture: this.request.gesture,
 
-      targetEntityId: this.request.targetEntityId,
 
-      source: "touch",
+    constructor(
+        request:
+        TouchGestureRequest
+    ){
 
-      state: "received",
-    };
-  }
+        this.request =
+            request;
+
+    }
+
+
+
+    provide():
+        SpatialInteractionIntentContract {
+
+
+        return {
+
+
+            intentId:
+                "spatial-touch-intent",
+
+
+
+            gesture:
+                this.request.gesture,
+
+
+
+            targetEntityId:
+                this.request.targetEntityId,
+
+
+
+            source:
+                "touch",
+
+
+
+            state:
+                "received"
+
+
+        };
+
+    }
+
 }

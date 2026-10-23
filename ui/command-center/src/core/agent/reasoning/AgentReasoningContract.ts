@@ -14,37 +14,56 @@
  * - mutation logic
  */
 
+
 export type AgentReasoningState =
-  "FORMING" | "STRUCTURED" | "ANALYZED" | "UNKNOWN";
+    | "FORMING"
+    | "STRUCTURED"
+    | "ANALYZED"
+    | "UNKNOWN";
+
+
 
 export interface AgentReasoningContract {
-  /**
-   * Reasoning identifier
-   */
-  readonly id: string;
 
-  /**
-   * Reasoning state
-   */
-  readonly state: AgentReasoningState;
 
-  /**
-   * Intelligence source reference
-   */
-  readonly intelligenceReference: string;
+    /**
+     * Reasoning identifier
+     */
+    readonly id: string;
 
-  /**
-   * Awareness source reference
-   */
-  readonly awarenessReference: string;
 
-  /**
-   * Reasoning observation timestamp
-   */
-  readonly createdAt: string;
 
-  /**
-   * Contract version
-   */
-  readonly version: string;
+    /**
+     * Reasoning state
+     */
+    readonly state: AgentReasoningState;
+
+
+
+    /**
+     * Intelligence source reference
+     */
+    readonly intelligenceReference: string;
+
+
+
+    /**
+     * Awareness source reference
+     */
+    readonly awarenessReference: string;
+
+
+
+    /**
+     * Reasoning observation timestamp
+     */
+    readonly createdAt: string;
+
+
+
+    /**
+     * Contract version
+     */
+    readonly version: string;
+
 }

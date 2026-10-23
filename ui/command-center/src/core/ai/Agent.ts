@@ -1,15 +1,23 @@
-export type AgentStatus = "idle" | "thinking" | "working" | "offline";
+export type AgentStatus =
+  | "idle"
+  | "thinking"
+  | "working"
+  | "offline";
+
+
 
 export interface Agent {
-  id: string;
 
-  name: string;
+  id:string;
 
-  role: string;
+  name:string;
 
-  department: string;
+  role:string;
 
-  intelligence: number;
+  department:string;
 
-  status: AgentStatus;
+  intelligence:number;
+
+  status:AgentStatus;
+
 }

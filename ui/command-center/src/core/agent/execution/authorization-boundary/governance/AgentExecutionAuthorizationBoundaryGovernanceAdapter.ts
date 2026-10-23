@@ -16,29 +16,45 @@
  * - mutation logic
  */
 
-import type { AgentExecutionAuthorizationBoundaryContract } from "../AgentExecutionAuthorizationBoundaryContract";
 
-import type { AgentExecutionAuthorizationBoundaryEvidence } from "../evidence/AgentExecutionAuthorizationBoundaryEvidence";
+import type {
+    AgentExecutionAuthorizationBoundaryContract
+} from "../AgentExecutionAuthorizationBoundaryContract";
+
+import type {
+    AgentExecutionAuthorizationBoundaryEvidence
+} from "../evidence/AgentExecutionAuthorizationBoundaryEvidence";
+
+
 
 export interface AgentExecutionAuthorizationBoundaryGovernanceAdapter {
-  /**
-   * Authorization boundary source
-   * provided to governance layer
-   */
-  readonly boundary: AgentExecutionAuthorizationBoundaryContract;
 
-  /**
-   * Boundary evidence reference
-   */
-  readonly evidence: AgentExecutionAuthorizationBoundaryEvidence;
 
-  /**
-   * Adapter version
-   */
-  readonly version: string;
+    /**
+     * Authorization boundary source
+     * provided to governance layer
+     */
+    readonly boundary: AgentExecutionAuthorizationBoundaryContract;
 
-  /**
-   * Adapter creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * Boundary evidence reference
+     */
+    readonly evidence: AgentExecutionAuthorizationBoundaryEvidence;
+
+
+
+    /**
+     * Adapter version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Adapter creation timestamp
+     */
+    readonly createdAt: string;
+
 }

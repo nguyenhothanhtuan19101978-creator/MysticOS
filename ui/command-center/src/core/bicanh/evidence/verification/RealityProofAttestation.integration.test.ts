@@ -24,16 +24,10 @@ const SIGNATURE_REASON = "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID";
 
 interface Harness {
   readonly targetUrl: string;
-  readonly verify: () => Promise<
-    Awaited<
-      ReturnType<LiveCouncilBicanhRealityProofVerificationProvider["verify"]>
-    >
-  >;
+  readonly verify: () => Promise<Awaited<ReturnType<LiveCouncilBicanhRealityProofVerificationProvider["verify"]>>>;
   readonly assessInCouncil: () => Promise<{
     readonly assessment: string;
-    readonly verification: Awaited<
-      ReturnType<LiveCouncilBicanhRealityProofVerificationProvider["verify"]>
-    > | null;
+    readonly verification: Awaited<ReturnType<LiveCouncilBicanhRealityProofVerificationProvider["verify"]>> | null;
   }>;
   readonly close: () => Promise<void>;
 }
@@ -167,7 +161,10 @@ async function createHarness(tamperAttestation = false): Promise<Harness> {
     }
 
     const prefix = "/__mysticos/reality-proof";
-    if (pathname !== prefix + "/challenge" && pathname !== prefix + "/attest") {
+    if (
+      pathname !== prefix + "/challenge" &&
+      pathname !== prefix + "/attest"
+    ) {
       res.writeHead(404, { "Cache-Control": "no-store" });
       res.end("Not Found");
       return;
@@ -276,10 +273,7 @@ async function createHarness(tamperAttestation = false): Promise<Harness> {
         securityContext: createTestSecurityContext(),
       });
 
-      return {
-        assessment: assessment.assessment,
-        verification: latestVerification,
-      };
+      return { assessment: assessment.assessment, verification: latestVerification };
     },
     close: async () => {
       await new Promise<void>((resolve, reject) => {

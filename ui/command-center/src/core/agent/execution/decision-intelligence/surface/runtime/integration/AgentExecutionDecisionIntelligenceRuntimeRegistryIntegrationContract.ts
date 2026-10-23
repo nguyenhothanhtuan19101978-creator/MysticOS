@@ -16,31 +16,51 @@
  * - decision authority
  */
 
-import type { AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter } from "../AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter";
+
+import type {
+    AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter
+} from "../AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter";
+
+
 
 export interface AgentExecutionDecisionIntelligenceRuntimeRegistryIntegrationContract {
-  /**
-   * Runtime registry adapter source
-   */
-  readonly adapter: AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter;
 
-  /**
-   * Runtime registry identity
-   */
-  readonly runtimeRegistryId: string;
 
-  /**
-   * Integration status
-   */
-  readonly status: "ACTIVE" | "INACTIVE" | "UNKNOWN";
+    /**
+     * Runtime registry adapter source
+     */
+    readonly adapter:
+        AgentExecutionDecisionIntelligenceRuntimeRegistryAdapter;
 
-  /**
-   * Integration version
-   */
-  readonly version: string;
 
-  /**
-   * Integration creation timestamp
-   */
-  readonly createdAt: string;
+
+    /**
+     * Runtime registry identity
+     */
+    readonly runtimeRegistryId: string;
+
+
+
+    /**
+     * Integration status
+     */
+    readonly status:
+        | "ACTIVE"
+        | "INACTIVE"
+        | "UNKNOWN";
+
+
+
+    /**
+     * Integration version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Integration creation timestamp
+     */
+    readonly createdAt: string;
+
 }

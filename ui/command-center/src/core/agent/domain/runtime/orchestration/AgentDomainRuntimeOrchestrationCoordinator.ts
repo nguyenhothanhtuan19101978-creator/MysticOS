@@ -1,13 +1,24 @@
-import type { AgentDomainRuntimeOrchestrationEngine } from "./AgentDomainRuntimeOrchestrationEngine";
+import type { AgentDomainRuntimeOrchestrationEngine }
+    from "./AgentDomainRuntimeOrchestrationEngine";
 
 export class AgentDomainRuntimeOrchestrationCoordinator {
-  private readonly engine: AgentDomainRuntimeOrchestrationEngine;
 
-  constructor(engine: AgentDomainRuntimeOrchestrationEngine) {
-    this.engine = engine;
-  }
+    private readonly engine:
+        AgentDomainRuntimeOrchestrationEngine;
 
-  public orchestrationEngine(): AgentDomainRuntimeOrchestrationEngine {
-    return this.engine;
-  }
+    constructor(
+        engine: AgentDomainRuntimeOrchestrationEngine,
+    ) {
+
+        this.engine = engine;
+
+    }
+
+    public orchestrationEngine():
+        AgentDomainRuntimeOrchestrationEngine {
+
+        return this.engine;
+
+    }
+
 }

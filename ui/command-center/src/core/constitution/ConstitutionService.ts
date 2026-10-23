@@ -6,106 +6,329 @@
  * Managed by MysticOS Kernel lifecycle.
  */
 
-import type { IService } from "../kernel/types";
-
-import { ConstitutionKernel } from "./ConstitutionKernel";
-
-import { ConstitutionRegistry } from "./ConstitutionRegistry";
-
-import { ConstitutionAudit } from "./ConstitutionAudit";
 
 import type {
-  ConstitutionRequest,
-  ConstitutionRule,
-  ConstitutionDecision,
+
+    IService
+
+} from "../kernel/types";
+
+
+import {
+
+    ConstitutionKernel
+
+} from "./ConstitutionKernel";
+
+
+import {
+
+    ConstitutionRegistry
+
+} from "./ConstitutionRegistry";
+
+
+import {
+
+    ConstitutionAudit
+
+} from "./ConstitutionAudit";
+
+
+import type {
+
+    ConstitutionRequest,
+
+    ConstitutionRule,
+
+    ConstitutionDecision
+
 } from "./ConstitutionTypes";
 
+
+
+
 export interface ConstitutionStatus {
-  id: string;
 
-  initialized: boolean;
 
-  active: boolean;
+    id:string;
 
-  auditReady: boolean;
 
-  timestamp: number;
+    initialized:boolean;
+
+
+    active:boolean;
+
+
+    auditReady:boolean;
+
+
+    timestamp:number;
+
+
 }
 
-export class ConstitutionService implements IService {
-  public readonly id = "constitution";
 
-  public readonly kernel: ConstitutionKernel;
 
-  public readonly registry: ConstitutionRegistry;
 
-  public readonly audit: ConstitutionAudit;
 
-  private initialized = false;
+export class ConstitutionService
+implements IService {
 
-  private active = false;
 
-  constructor() {
-    this.kernel = new ConstitutionKernel();
+    public readonly id =
+        "constitution";
 
-    this.registry = new ConstitutionRegistry();
 
-    this.audit = new ConstitutionAudit();
-  }
 
-  async initialize(): Promise<void> {
-    console.log("🏛 Constitution Service Initializing");
+    public readonly kernel:
+        ConstitutionKernel;
 
-    this.initialized = true;
-  }
 
-  async start(): Promise<void> {
-    this.active = true;
 
-    console.log("🏛 Constitution Service ONLINE");
-  }
+    public readonly registry:
+        ConstitutionRegistry;
 
-  async stop(): Promise<void> {
-    this.active = false;
 
-    console.log("🏛 Constitution Service STOPPED");
-  }
 
-  async dispose(): Promise<void> {
-    console.log("🏛 Constitution Service DISPOSED");
-  }
+    public readonly audit:
+        ConstitutionAudit;
 
-  evaluate(request: ConstitutionRequest): ConstitutionDecision {
-    const decision = this.kernel.evaluate(request);
 
-    this.audit.record(
-      request,
 
-      decision,
-    );
+    private initialized =
+        false;
 
-    return decision;
-  }
 
-  registerRule(rule: ConstitutionRule) {
-    this.registry.register(rule);
-  }
 
-  getStatus(): ConstitutionStatus {
-    return {
-      id: this.id,
+    private active =
+        false;
 
-      initialized: this.initialized,
 
-      active: this.active,
 
-      auditReady: true,
+    constructor(){
 
-      timestamp: Date.now(),
-    };
-  }
 
-  isActive(): boolean {
-    return this.active;
-  }
+        this.kernel =
+            new ConstitutionKernel();
+
+
+
+        this.registry =
+            new ConstitutionRegistry();
+
+
+
+        this.audit =
+            new ConstitutionAudit();
+
+
+    }
+
+
+
+
+
+
+
+    async initialize():
+
+    Promise<void>{
+
+
+        console.log(
+
+            "🏛 Constitution Service Initializing"
+
+        );
+
+
+        this.initialized =
+            true;
+
+
+    }
+
+
+
+
+
+
+
+    async start():
+
+    Promise<void>{
+
+
+        this.active =
+            true;
+
+
+        console.log(
+
+            "🏛 Constitution Service ONLINE"
+
+        );
+
+
+    }
+
+
+
+
+
+
+
+    async stop():
+
+    Promise<void>{
+
+
+        this.active =
+            false;
+
+
+        console.log(
+
+            "🏛 Constitution Service STOPPED"
+
+        );
+
+
+    }
+
+
+
+
+
+
+
+    async dispose():
+
+    Promise<void>{
+
+
+        console.log(
+
+            "🏛 Constitution Service DISPOSED"
+
+        );
+
+
+    }
+
+
+
+
+
+
+
+    evaluate(
+
+        request:ConstitutionRequest
+
+    ):ConstitutionDecision{
+
+
+        const decision =
+
+            this.kernel.evaluate(
+                request
+            );
+
+
+
+        this.audit.record(
+
+            request,
+
+            decision
+
+        );
+
+
+
+        return decision;
+
+
+    }
+
+
+
+
+
+
+
+    registerRule(
+
+        rule:ConstitutionRule
+
+    ){
+
+
+        this.registry.register(
+
+            rule
+
+        );
+
+
+    }
+
+
+
+
+
+
+
+    getStatus():
+
+    ConstitutionStatus {
+
+
+        return {
+
+
+            id:
+                this.id,
+
+
+            initialized:
+                this.initialized,
+
+
+            active:
+                this.active,
+
+
+            auditReady:
+                true,
+
+
+            timestamp:
+                Date.now()
+
+
+        };
+
+
+    }
+
+
+
+
+
+
+
+    isActive():
+
+    boolean {
+
+
+        return this.active;
+
+
+    }
+
+
 }

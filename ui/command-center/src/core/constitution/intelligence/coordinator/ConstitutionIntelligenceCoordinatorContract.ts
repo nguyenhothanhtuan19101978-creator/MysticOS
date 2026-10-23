@@ -1,21 +1,54 @@
 export interface ConstitutionIntelligenceCoordinatorRequest {
-  constitutionId: string;
 
-  timestamp: number;
+
+    constitutionId:
+
+        string;
+
+
+    timestamp:
+
+        number;
+
 }
 
+
+
 export interface ConstitutionIntelligenceCoordinatorResult {
-  constitutionId: string;
 
-  health: string;
 
-  confidence: number;
+    constitutionId:
 
-  evidenceCount: number;
+        string;
 
-  governanceReady: boolean;
 
-  surfaceReady: boolean;
+    health:
 
-  generatedAt: number;
+        string;
+
+
+    confidence:
+
+        number;
+
+
+    evidenceCount:
+
+        number;
+
+
+    governanceReady:
+
+        boolean;
+
+
+    surfaceReady:
+
+        boolean;
+
+
+    generatedAt:
+
+        number;
+
 }

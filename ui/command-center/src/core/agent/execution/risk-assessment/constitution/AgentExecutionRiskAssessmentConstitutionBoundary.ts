@@ -15,27 +15,41 @@
  * - runtime invocation logic
  */
 
-import type { AgentExecutionRiskAssessmentContract } from "../AgentExecutionRiskAssessmentContract";
+
+import type {
+    AgentExecutionRiskAssessmentContract
+} from "../AgentExecutionRiskAssessmentContract";
+
+
 
 export interface AgentExecutionRiskAssessmentConstitutionBoundary {
-  /**
-   * Risk assessment source observed
-   * by Constitution layer
-   */
-  readonly assessment: AgentExecutionRiskAssessmentContract;
 
-  /**
-   * Constitution reference identifier
-   */
-  readonly constitutionReference: string;
 
-  /**
-   * Boundary version
-   */
-  readonly version: string;
+    /**
+     * Risk assessment source observed
+     * by Constitution layer
+     */
+    readonly assessment: AgentExecutionRiskAssessmentContract;
 
-  /**
-   * Boundary creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * Constitution reference identifier
+     */
+    readonly constitutionReference: string;
+
+
+
+    /**
+     * Boundary version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Boundary creation timestamp
+     */
+    readonly createdAt: string;
+
 }

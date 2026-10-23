@@ -1,11 +1,12 @@
 export interface AgentExecutionContextContract {
-  runtimeId: string;
 
-  agentId: string;
+    runtimeId: string;
 
-  goalId: string;
+    agentId: string;
 
-  planId: string;
+    goalId: string;
 
-  createdAt: number;
+    planId: string;
+
+    createdAt: number;
 }

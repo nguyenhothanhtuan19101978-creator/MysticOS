@@ -1,33 +1,91 @@
-import { ConstitutionIntelligenceReportGenerator } from "../ConstitutionIntelligenceReportGenerator";
+import {
+
+    ConstitutionIntelligenceReportGenerator
+
+} from "../ConstitutionIntelligenceReportGenerator";
+
+
 
 export class ConstitutionIntelligenceReportGeneratorTest {
-  run() {
-    const generator = new ConstitutionIntelligenceReportGenerator();
 
-    const report = generator.generate(
-      "CONSTITUTION-V1",
 
-      [
-        {
-          evidenceId: "EVIDENCE-001",
 
-          type: "AUDIT",
+    run(){
 
-          source: "Audit Intelligence",
 
-          summary: "Audit completed",
+        const generator =
 
-          confidence: 0.95,
+            new ConstitutionIntelligenceReportGenerator();
 
-          timestamp: Date.now(),
-        },
-      ],
-    );
 
-    return {
-      success: report.health === "HEALTHY",
 
-      confidence: report.averageConfidence,
-    };
-  }
+
+
+        const report =
+
+            generator.generate(
+
+                "CONSTITUTION-V1",
+
+                [
+
+                    {
+
+                        evidenceId:
+
+                            "EVIDENCE-001",
+
+
+                        type:
+
+                            "AUDIT",
+
+
+                        source:
+
+                            "Audit Intelligence",
+
+
+                        summary:
+
+                            "Audit completed",
+
+
+                        confidence:
+
+                            0.95,
+
+
+                        timestamp:
+
+                            Date.now()
+
+                    }
+
+                ]
+
+            );
+
+
+
+
+
+        return {
+
+
+            success:
+
+                report.health ===
+
+                "HEALTHY",
+
+
+            confidence:
+
+                report.averageConfidence
+
+        };
+
+    }
+
 }

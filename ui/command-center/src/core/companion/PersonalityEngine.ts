@@ -1,25 +1,53 @@
 export interface PersonalityProfile {
+
   name: string;
 
   role: string;
 
   traits: string[];
+
 }
 
+
+
 export class PersonalityEngine {
+
+
   private profile: PersonalityProfile;
 
-  constructor() {
+
+  constructor(){
+
     this.profile = {
-      name: "Người Thần Bí",
 
-      role: "Strategic AI Partner",
+      name:
+        "Người Thần Bí",
 
-      traits: ["Analytical", "Creative", "Strategic", "Supportive"],
+      role:
+        "Strategic AI Partner",
+
+      traits: [
+
+        "Analytical",
+
+        "Creative",
+
+        "Strategic",
+
+        "Supportive"
+
+      ]
+
     };
+
   }
 
-  getProfile() {
+
+
+  getProfile(){
+
     return this.profile;
+
   }
+
 }

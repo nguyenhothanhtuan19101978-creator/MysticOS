@@ -11,34 +11,46 @@
  * - persistence logic
  */
 
-import type { AgentExecutionDecisionIntelligenceEvidence } from "./AgentExecutionDecisionIntelligenceEvidence";
+
+import type {
+    AgentExecutionDecisionIntelligenceEvidence
+} from "./AgentExecutionDecisionIntelligenceEvidence";
+
 
 export interface AgentExecutionDecisionIntelligenceEvidenceInput {
-  readonly source: string;
 
-  readonly confidence: number;
+    readonly source: string;
 
-  readonly observation: string;
+    readonly confidence: number;
 
-  readonly metadata?: Readonly<Record<string, unknown>>;
+    readonly observation: string;
+
+    readonly metadata?: Readonly<Record<string, unknown>>;
 }
 
+
 export class AgentExecutionDecisionIntelligenceEvidenceFactory {
-  static create(
-    input: AgentExecutionDecisionIntelligenceEvidenceInput,
-  ): AgentExecutionDecisionIntelligenceEvidence {
-    return {
-      id: crypto.randomUUID(),
 
-      timestamp: new Date().toISOString(),
 
-      source: input.source,
+    static create(
+        input: AgentExecutionDecisionIntelligenceEvidenceInput
+    ): AgentExecutionDecisionIntelligenceEvidence {
 
-      confidence: input.confidence,
 
-      observation: input.observation,
+        return {
 
-      metadata: input.metadata,
-    };
-  }
+            id: crypto.randomUUID(),
+
+            timestamp: new Date().toISOString(),
+
+            source: input.source,
+
+            confidence: input.confidence,
+
+            observation: input.observation,
+
+            metadata: input.metadata
+
+        };
+    }
 }

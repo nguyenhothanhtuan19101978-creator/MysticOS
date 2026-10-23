@@ -1,20 +1,47 @@
 export type KnowledgeRelationshipType =
-  | "DEPENDS_ON"
-  | "SUPPORTS"
-  | "DERIVED_FROM"
-  | "CONTRADICTS"
-  | "ASSOCIATED_WITH";
+
+    | "DEPENDS_ON"
+
+    | "SUPPORTS"
+
+    | "DERIVED_FROM"
+
+    | "CONTRADICTS"
+
+    | "ASSOCIATED_WITH";
+
+
 
 export interface ConstitutionKnowledgeRelationship {
-  relationshipId: string;
 
-  sourceEntityId: string;
 
-  targetEntityId: string;
+    relationshipId:
 
-  type: KnowledgeRelationshipType;
+        string;
 
-  confidence: number;
 
-  createdAt: number;
+    sourceEntityId:
+
+        string;
+
+
+    targetEntityId:
+
+        string;
+
+
+    type:
+
+        KnowledgeRelationshipType;
+
+
+    confidence:
+
+        number;
+
+
+    createdAt:
+
+        number;
+
 }

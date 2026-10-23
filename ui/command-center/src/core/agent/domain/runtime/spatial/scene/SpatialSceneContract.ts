@@ -11,16 +11,31 @@
  * Scene does not own intelligence decisions.
  */
 
-export type SpatialSceneState = "initializing" | "active" | "inactive";
+export type SpatialSceneState =
+    | "initializing"
+    | "active"
+    | "inactive";
+
 
 export interface SpatialSceneContract {
-  sceneId: string;
 
-  name: string;
+    sceneId:
+        string;
 
-  state: SpatialSceneState;
 
-  entitiesCount: number;
+    name:
+        string;
 
-  intelligenceBinding: string;
+
+    state:
+        SpatialSceneState;
+
+
+    entitiesCount:
+        number;
+
+
+    intelligenceBinding:
+        string;
+
 }

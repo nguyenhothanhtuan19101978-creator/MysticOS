@@ -1,5 +1,4 @@
-﻿import type { SpatialInteractionType } from "./SpatialInteractionGateway";
-import {
+﻿import {
 
 spatialInteractionGateway
 
@@ -17,7 +16,7 @@ function interact(
 
 objectId:string,
 
-type: SpatialInteractionType,
+type:any,
 
 payload?:unknown
 

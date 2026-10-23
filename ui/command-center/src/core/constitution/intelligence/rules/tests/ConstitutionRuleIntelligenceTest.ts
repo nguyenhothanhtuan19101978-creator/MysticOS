@@ -1,43 +1,110 @@
-import { ConstitutionRuleIntelligenceAnalyzer } from "../ConstitutionRuleIntelligenceAnalyzer";
+import {
+
+    ConstitutionRuleIntelligenceAnalyzer
+
+} from "../ConstitutionRuleIntelligenceAnalyzer";
+
+
 
 export class ConstitutionRuleIntelligenceTest {
-  run() {
-    const analyzer = new ConstitutionRuleIntelligenceAnalyzer();
 
-    const result = analyzer.analyze(
-      "CONSTITUTION-V1",
 
-      [
-        {
-          ruleId: "RULE-001",
 
-          name: "Founder Sovereignty",
+    run(){
 
-          category: "CORE",
 
-          active: true,
+        const analyzer =
 
-          priority: 1,
-        },
+            new ConstitutionRuleIntelligenceAnalyzer();
 
-        {
-          ruleId: "RULE-002",
 
-          name: "Governance Boundary",
 
-          category: "GOVERNANCE",
+        const result =
 
-          active: true,
+            analyzer.analyze(
 
-          priority: 2,
-        },
-      ],
-    );
+                "CONSTITUTION-V1",
 
-    return {
-      success: result.totalRules === 2,
+                [
 
-      coreRules: result.categories.CORE,
-    };
-  }
+                    {
+
+                        ruleId:
+
+                            "RULE-001",
+
+
+                        name:
+
+                            "Founder Sovereignty",
+
+
+                        category:
+
+                            "CORE",
+
+
+                        active:
+
+                            true,
+
+
+                        priority:
+
+                            1
+
+                    },
+
+                    {
+
+                        ruleId:
+
+                            "RULE-002",
+
+
+                        name:
+
+                            "Governance Boundary",
+
+
+                        category:
+
+                            "GOVERNANCE",
+
+
+                        active:
+
+                            true,
+
+
+                        priority:
+
+                            2
+
+                    }
+
+                ]
+
+            );
+
+
+
+
+
+        return {
+
+
+            success:
+
+                result.totalRules === 2,
+
+
+            coreRules:
+
+                result.categories.CORE
+
+        };
+
+    }
+
 }

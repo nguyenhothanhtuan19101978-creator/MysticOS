@@ -1,12 +1,34 @@
 export type ConstitutionAwarenessOperation =
-  "OBSERVE" | "CREATE_EVIDENCE" | "REQUEST_REVIEW" | "MUTATE";
+
+    | "OBSERVE"
+
+    | "CREATE_EVIDENCE"
+
+    | "REQUEST_REVIEW"
+
+    | "MUTATE";
+
 
 export interface ConstitutionIntelligenceAwarenessBoundaryResult {
-  operation: ConstitutionAwarenessOperation;
 
-  allowed: boolean;
 
-  reason: string;
+    operation:
 
-  evaluatedAt: number;
+        ConstitutionAwarenessOperation;
+
+
+    allowed:
+
+        boolean;
+
+
+    reason:
+
+        string;
+
+
+    evaluatedAt:
+
+        number;
+
 }

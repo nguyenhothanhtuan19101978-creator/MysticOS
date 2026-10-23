@@ -13,7 +13,9 @@ class MessageBus {
     const handler = this.handlers.get(message.target);
 
     if (!handler) {
-      console.warn(`Message target not found: ${message.target}`);
+      console.warn(
+        `Message target not found: ${message.target}`
+      );
       return;
     }
 

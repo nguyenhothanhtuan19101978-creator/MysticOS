@@ -1,25 +1,39 @@
-import type { AgentDomainRegistry } from "../AgentDomainRegistry";
+import type { AgentDomainRegistry }
+    from "../AgentDomainRegistry";
 
-import type { AgentDomainLifecycleManager } from "../lifecycle/AgentDomainLifecycleManager";
+import type { AgentDomainLifecycleManager }
+    from "../lifecycle/AgentDomainLifecycleManager";
 
 export class AgentDomainRuntimeCoordinator {
-  private readonly registry: AgentDomainRegistry;
 
-  private readonly lifecycle: AgentDomainLifecycleManager;
+    private readonly registry:
+        AgentDomainRegistry;
 
-  constructor(
-    registry: AgentDomainRegistry,
-    lifecycle: AgentDomainLifecycleManager,
-  ) {
-    this.registry = registry;
-    this.lifecycle = lifecycle;
-  }
+    private readonly lifecycle:
+        AgentDomainLifecycleManager;
 
-  public registryService(): AgentDomainRegistry {
-    return this.registry;
-  }
+    constructor(
+        registry: AgentDomainRegistry,
+        lifecycle: AgentDomainLifecycleManager,
+    ) {
 
-  public lifecycleManager(): AgentDomainLifecycleManager {
-    return this.lifecycle;
-  }
+        this.registry = registry;
+        this.lifecycle = lifecycle;
+
+    }
+
+    public registryService():
+        AgentDomainRegistry {
+
+        return this.registry;
+
+    }
+
+    public lifecycleManager():
+        AgentDomainLifecycleManager {
+
+        return this.lifecycle;
+
+    }
+
 }

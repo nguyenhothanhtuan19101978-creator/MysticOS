@@ -15,27 +15,41 @@
  * - side-effect logic
  */
 
-import type { AgentExecutionDecisionContract } from "../AgentExecutionDecisionContract";
+
+import type {
+    AgentExecutionDecisionContract
+} from "../AgentExecutionDecisionContract";
+
+
 
 export interface AgentExecutionDecisionConstitutionBoundary {
-  /**
-   * Decision source observed
-   * by Constitution layer
-   */
-  readonly decision: AgentExecutionDecisionContract;
 
-  /**
-   * Constitution reference identifier
-   */
-  readonly constitutionReference: string;
 
-  /**
-   * Boundary version
-   */
-  readonly version: string;
+    /**
+     * Decision source observed
+     * by Constitution layer
+     */
+    readonly decision: AgentExecutionDecisionContract;
 
-  /**
-   * Boundary creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * Constitution reference identifier
+     */
+    readonly constitutionReference: string;
+
+
+
+    /**
+     * Boundary version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Boundary creation timestamp
+     */
+    readonly createdAt: string;
+
 }

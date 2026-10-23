@@ -1,5 +1,9 @@
-import type { AgentDomainRuntimeObservation } from "./AgentDomainRuntimeObservation";
+import type { AgentDomainRuntimeObservation }
+    from "./AgentDomainRuntimeObservation";
 
 export interface AgentDomainRuntimeObservationRequest {
-  readonly observation: AgentDomainRuntimeObservation;
+
+    readonly observation:
+        AgentDomainRuntimeObservation;
+
 }

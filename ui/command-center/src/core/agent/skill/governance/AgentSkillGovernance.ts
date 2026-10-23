@@ -12,11 +12,17 @@
  * - approval workflow
  */
 
-import type { AgentSkillGovernanceMetadata } from "../AgentSkill";
+import type {
+    AgentSkillGovernanceMetadata
+} from "../AgentSkill";
 
-export interface AgentSkillGovernance extends AgentSkillGovernanceMetadata {
-  /**
-   * Skill identifier.
-   */
-  skillId: string;
+
+export interface AgentSkillGovernance
+    extends AgentSkillGovernanceMetadata {
+
+    /**
+     * Skill identifier.
+     */
+    skillId: string;
+
 }

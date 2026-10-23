@@ -133,9 +133,7 @@ describe("PlaywrightBrowserScreenshotProvider", () => {
       const provider = new PlaywrightBrowserScreenshotProvider({ runtime });
       const evidence = await provider.capture();
 
-      expect(evidence.imageData.startsWith("data:image/png;base64,")).toBe(
-        true,
-      );
+      expect(evidence.imageData.startsWith("data:image/png;base64,")).toBe(true);
 
       const capturedPixel = await page.evaluate(async (imageData) => {
         const image = new Image();
@@ -143,8 +141,7 @@ describe("PlaywrightBrowserScreenshotProvider", () => {
 
         await new Promise<void>((resolve, reject) => {
           image.onload = () => resolve();
-          image.onerror = () =>
-            reject(new Error("SCREENSHOT_PNG_DECODE_FAILED"));
+          image.onerror = () => reject(new Error("SCREENSHOT_PNG_DECODE_FAILED"));
         });
 
         const canvas = document.createElement("canvas");

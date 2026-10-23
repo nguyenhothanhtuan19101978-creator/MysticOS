@@ -1,6 +1,10 @@
-import type { CouncilChallengeResponse } from "../challenge/CouncilChallengeContract";
+import type {
+  CouncilChallengeResponse,
+} from "../challenge/CouncilChallengeContract";
 
-import type { CouncilDecisionMemoryRecord } from "./CouncilDecisionMemoryContract";
+import type {
+  CouncilDecisionMemoryRecord,
+} from "./CouncilDecisionMemoryContract";
 
 export class CouncilDecisionMemoryAdapter {
   adapt(
@@ -24,7 +28,10 @@ export class CouncilDecisionMemoryAdapter {
       question,
       answer: response.answer,
       evidence: [...response.evidence],
-      status: response.status === "OPEN" ? "PROPOSED" : response.status,
+      status:
+        response.status === "OPEN"
+          ? "PROPOSED"
+          : response.status,
       createdAt: response.createdAt,
     };
   }

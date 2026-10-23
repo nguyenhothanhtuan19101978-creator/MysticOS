@@ -3,13 +3,24 @@ import type { AgentExecutionGovernanceContract } from "./AgentExecutionGovernanc
 import type { AgentExecutionGovernanceResult } from "./AgentExecutionGovernanceResult";
 
 export class AgentExecutionGovernanceEvaluationEngine {
-  private readonly governance: AgentExecutionGovernanceContract;
 
-  constructor(governance: AgentExecutionGovernanceContract) {
-    this.governance = governance;
-  }
+    private readonly governance:
+        AgentExecutionGovernanceContract;
 
-  evaluate(plan: AgentExecutionPlan): AgentExecutionGovernanceResult {
-    return this.governance.evaluate(plan);
-  }
+    constructor(
+        governance: AgentExecutionGovernanceContract,
+    ) {
+        this.governance = governance;
+    }
+
+    evaluate(
+        plan: AgentExecutionPlan,
+    ): AgentExecutionGovernanceResult {
+
+        return this.governance.evaluate(
+            plan,
+        );
+
+    }
+
 }

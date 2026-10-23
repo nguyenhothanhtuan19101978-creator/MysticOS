@@ -14,22 +14,47 @@
  * - No execution
  */
 
-import type { ConstitutionGovernanceObservation } from "../observation/ConstitutionGovernanceObservation";
 
-import type { ConstitutionAuditRecord } from "../audit/ConstitutionAuditRecord";
+import type {
+    ConstitutionGovernanceObservation
+} from "../observation/ConstitutionGovernanceObservation";
+
+
+import type {
+    ConstitutionAuditRecord
+} from "../audit/ConstitutionAuditRecord";
+
+
 
 export interface ConstitutionDashboardState {
-  module: "CONSTITUTION_DASHBOARD_SURFACE";
 
-  governanceState: string;
 
-  observation: ConstitutionGovernanceObservation | null;
+    module:
+        "CONSTITUTION_DASHBOARD_SURFACE";
 
-  latestAudit: ConstitutionAuditRecord | null;
 
-  confidence: number;
+    governanceState:
+        string;
 
-  readonly: true;
 
-  updatedAt: number;
+    observation:
+        ConstitutionGovernanceObservation
+        | null;
+
+
+    latestAudit:
+        ConstitutionAuditRecord
+        | null;
+
+
+    confidence:
+        number;
+
+
+    readonly:
+        true;
+
+
+    updatedAt:
+        number;
 }

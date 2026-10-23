@@ -2,7 +2,9 @@ import type { ContinuationPlan } from "./ContinuationPlan";
 import type { ContinuationSignal } from "./ContinuationSignal";
 
 export class AutonomousContinuationPlanner {
-  public createPlan(signal: ContinuationSignal): ContinuationPlan {
+  public createPlan(
+    signal: ContinuationSignal
+  ): ContinuationPlan {
     const priority =
       signal.reflectionScore < 0.5
         ? "HIGH"
@@ -25,11 +27,15 @@ export class AutonomousContinuationPlanner {
 
       priority,
 
-      confidence: Math.min(Math.max(signal.reflectionScore, 0), 1),
+      confidence:
+        Math.min(
+          Math.max(signal.reflectionScore, 0),
+          1
+        ),
 
       requiresFounderApproval: true,
 
-      createdAt: Date.now(),
+      createdAt: Date.now()
     };
   }
 }

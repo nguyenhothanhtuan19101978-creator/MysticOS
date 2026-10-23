@@ -1,14 +1,35 @@
 import type { AgentDomainIntelligence } from "./AgentDomainIntelligence";
 import type { AgentDomainIntelligenceFactory } from "./AgentDomainIntelligenceFactory";
 
-export class AgentDomainCompositionRoot<TRequest, TResult> {
-  private readonly factory: AgentDomainIntelligenceFactory<TRequest, TResult>;
+export class AgentDomainCompositionRoot<
+    TRequest,
+    TResult,
+> {
 
-  constructor(factory: AgentDomainIntelligenceFactory<TRequest, TResult>) {
-    this.factory = factory;
-  }
+    private readonly factory:
+        AgentDomainIntelligenceFactory<
+            TRequest,
+            TResult
+        >;
 
-  build(): AgentDomainIntelligence<TRequest, TResult> {
-    return this.factory.create();
-  }
+    constructor(
+        factory:
+            AgentDomainIntelligenceFactory<
+                TRequest,
+                TResult
+            >,
+    ) {
+        this.factory = factory;
+    }
+
+    build():
+        AgentDomainIntelligence<
+            TRequest,
+            TResult
+        > {
+
+        return this.factory.create();
+
+    }
+
 }

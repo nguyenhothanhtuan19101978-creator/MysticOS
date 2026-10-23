@@ -11,26 +11,61 @@
  * Renderer materializes view.
  */
 
-export type SpatialCameraMode = "fixed" | "orbit" | "immersive";
+
+export type SpatialCameraMode =
+    | "fixed"
+    | "orbit"
+    | "immersive";
+
+
 
 export interface SpatialViewport {
-  width: number;
 
-  height: number;
+
+    width:
+        number;
+
+
+
+    height:
+        number;
+
 }
 
+
+
 export interface SpatialCameraContract {
-  cameraId: string;
 
-  mode: SpatialCameraMode;
 
-  viewport: SpatialViewport;
+    cameraId:
+        string;
 
-  position: {
-    x: number;
 
-    y: number;
 
-    z: number;
-  };
+    mode:
+        SpatialCameraMode;
+
+
+
+    viewport:
+        SpatialViewport;
+
+
+
+    position:
+
+
+    {
+        x:
+            number;
+
+
+        y:
+            number;
+
+
+        z:
+            number;
+    };
+
 }

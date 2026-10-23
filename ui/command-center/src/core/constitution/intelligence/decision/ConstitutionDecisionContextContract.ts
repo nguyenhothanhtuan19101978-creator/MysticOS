@@ -1,11 +1,28 @@
 export interface ConstitutionDecisionContext {
-  entityId: string;
 
-  reasoningInsight: string;
 
-  evidenceConfidence: number;
+    entityId:
 
-  observations: string[];
+        string;
 
-  createdAt: number;
+
+    reasoningInsight:
+
+        string;
+
+
+    evidenceConfidence:
+
+        number;
+
+
+    observations:
+
+        string[];
+
+
+    createdAt:
+
+        number;
+
 }

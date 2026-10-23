@@ -15,63 +15,93 @@
  * - No identity mutation
  */
 
-import type { ThanhDienCivilizationAwarenessProjectionState } from "./ThanhDienCivilizationAwarenessProjectionState";
+import type {
+    ThanhDienCivilizationAwarenessProjectionState
+} from "./ThanhDienCivilizationAwarenessProjectionState";
+
 
 export interface ThanhDienCivilizationAwarenessSurfaceBinding {
-  /**
-   * Stable identity reference.
-   */
-  readonly identityId: string;
 
-  /**
-   * Awareness domain.
-   */
-  readonly awarenessDomain: string;
+    /**
+     * Stable identity reference.
+     */
+    readonly identityId: string;
 
-  /**
-   * Collective awareness level.
-   */
-  readonly awarenessLevel: number;
 
-  /**
-   * Surface activation state.
-   */
-  readonly active: boolean;
+    /**
+     * Awareness domain.
+     */
+    readonly awarenessDomain: string;
 
-  /**
-   * Number of awareness signals.
-   */
-  readonly signalCount: number;
 
-  /**
-   * Evidence chain.
-   */
-  readonly evidenceReferences: readonly string[];
+    /**
+     * Collective awareness level.
+     */
+    readonly awarenessLevel: number;
+
+
+    /**
+     * Surface activation state.
+     */
+    readonly active: boolean;
+
+
+    /**
+     * Number of awareness signals.
+     */
+    readonly signalCount: number;
+
+
+    /**
+     * Evidence chain.
+     */
+    readonly evidenceReferences:
+        readonly string[];
+
 }
+
 
 /**
  * Converts civilization awareness projection
  * into surface binding model.
  */
 export function adaptThanhDienCivilizationAwarenessSurface(
-  projection: ThanhDienCivilizationAwarenessProjectionState,
-): ThanhDienCivilizationAwarenessSurfaceBinding {
-  return {
-    identityId: projection.identityId,
+    projection:
+        ThanhDienCivilizationAwarenessProjectionState
+):
+    ThanhDienCivilizationAwarenessSurfaceBinding {
 
-    awarenessDomain: projection.awarenessDomain,
 
-    awarenessLevel: projection.collectiveIntelligenceLevel,
+    return {
 
-    active: projection.awarenessSignals.length > 0,
+        identityId:
+            projection.identityId,
 
-    signalCount: projection.awarenessSignals.length,
 
-    evidenceReferences: [
-      ...projection.evidenceReferences,
-      "civilization-awareness-surface-binding",
-    ],
-  };
+        awarenessDomain:
+            projection.awarenessDomain,
+
+
+        awarenessLevel:
+            projection.collectiveIntelligenceLevel,
+
+
+        active:
+            projection.awarenessSignals.length > 0,
+
+
+        signalCount:
+            projection.awarenessSignals.length,
+
+
+        evidenceReferences:
+            [
+                ...projection.evidenceReferences,
+                "civilization-awareness-surface-binding"
+            ]
+
+    };
+
 }
 export const bindThanhDienCivilizationAwarenessSurface =
-  adaptThanhDienCivilizationAwarenessSurface;
+    adaptThanhDienCivilizationAwarenessSurface;

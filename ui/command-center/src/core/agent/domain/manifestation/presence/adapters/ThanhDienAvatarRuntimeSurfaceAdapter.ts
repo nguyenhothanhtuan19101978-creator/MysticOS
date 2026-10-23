@@ -14,15 +14,26 @@
  * - No rendering logic
  */
 
-import type { ThanhDienPresenceState } from "../ThanhDienPresenceState";
+import type {
+    ThanhDienPresenceState
+} from "../ThanhDienPresenceState";
 
-import type { ThanhDienConsciousnessAvatarSurface } from "../ThanhDienConsciousnessAvatarSurface";
+
+import type {
+    ThanhDienConsciousnessAvatarSurface
+} from "../ThanhDienConsciousnessAvatarSurface";
+
 
 export interface ThanhDienAvatarRuntimeSurfaceAdapter {
-  /**
-   * Creates civilization avatar surface.
-   */
-  adapt(
-    presenceState: ThanhDienPresenceState,
-  ): ThanhDienConsciousnessAvatarSurface;
+
+
+    /**
+     * Creates civilization avatar surface.
+     */
+    adapt(
+        presenceState:
+            ThanhDienPresenceState
+    ):
+        ThanhDienConsciousnessAvatarSurface;
+
 }

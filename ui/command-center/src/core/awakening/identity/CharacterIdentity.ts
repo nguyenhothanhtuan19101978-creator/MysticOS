@@ -1,13 +1,29 @@
-import type { Identity } from "./Identity";
+import type {
+  Identity
+} from "./Identity";
 
-import { IdentityCapability } from "./IdentityCapability";
 
-export interface CharacterIdentity extends Identity {
-  role: string;
+import {
+  IdentityCapability
+} from "./IdentityCapability";
 
-  capabilities: IdentityCapability[];
 
-  limitations: string[];
+export interface CharacterIdentity
+extends Identity {
 
-  connectedModules: string[];
+
+  role:string;
+
+
+  capabilities:
+  IdentityCapability[];
+
+
+  limitations:
+  string[];
+
+
+  connectedModules:
+  string[];
+
 }

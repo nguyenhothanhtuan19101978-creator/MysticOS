@@ -1,34 +1,56 @@
-import { BicanhConsultationGateway } from "../BicanhConsultationGateway";
+import {
+  BicanhConsultationGateway,
+} from "../BicanhConsultationGateway";
 
 import type {
   CouncilBicanhConsultationInvocationRequest,
   CouncilBicanhConsultationInvocationResponse,
 } from "./CouncilBicanhConsultationInvocationContract";
 
+
 export class CouncilBicanhConsultationInvocation {
-  private readonly gateway = new BicanhConsultationGateway();
+
+  private readonly gateway =
+    new BicanhConsultationGateway();
 
   async invoke(
-    request: CouncilBicanhConsultationInvocationRequest,
-  ): Promise<CouncilBicanhConsultationInvocationResponse> {
-    const consultation = await this.gateway.consult({
-      requester: request.requester,
+    request:
+      CouncilBicanhConsultationInvocationRequest,
+  ):
+    Promise<CouncilBicanhConsultationInvocationResponse> {
 
-      question: request.question,
+    const consultation =
+      await this.gateway.consult({
 
-      kind: request.kind,
+        requester:
+          request.requester,
 
-      resource: request.resource,
+        question:
+          request.question,
 
-      securityContext: request.securityContext,
-    });
+        kind:
+          request.kind,
+
+        resource:
+          request.resource,
+
+        securityContext:
+          request.securityContext,
+
+      });
 
     return {
-      invoked: true,
 
-      requester: request.requester,
+      invoked:
+        true,
+
+      requester:
+        request.requester,
 
       consultation,
+
     };
+
   }
+
 }

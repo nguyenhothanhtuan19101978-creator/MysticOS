@@ -1,8 +1,21 @@
-export { ArchitectureAutoRepairEngine } from "./ArchitectureAutoRepairEngine";
+export {
 
-export { ArchitectureRepairMemoryBridge } from "./ArchitectureRepairMemoryBridge";
+ ArchitectureAutoRepairEngine,
+
+} from "./ArchitectureAutoRepairEngine";
+
+
+export {
+
+ ArchitectureRepairMemoryBridge,
+
+} from "./ArchitectureRepairMemoryBridge";
+
 
 export type {
-  ArchitectureRepairRecommendation,
-  RepairPriority,
+
+ ArchitectureRepairRecommendation,
+
+ RepairPriority,
+
 } from "./ArchitectureRepairContract";

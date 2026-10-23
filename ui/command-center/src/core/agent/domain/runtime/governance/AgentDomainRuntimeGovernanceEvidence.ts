@@ -1,7 +1,11 @@
-import type { AgentDomainRuntimeGovernanceResult } from "./AgentDomainRuntimeGovernanceResult";
+import type { AgentDomainRuntimeGovernanceResult }
+    from "./AgentDomainRuntimeGovernanceResult";
 
 export interface AgentDomainRuntimeGovernanceEvidence {
-  readonly result: AgentDomainRuntimeGovernanceResult;
 
-  readonly timestamp: string;
+    readonly result:
+        AgentDomainRuntimeGovernanceResult;
+
+    readonly timestamp: string;
+
 }

@@ -12,30 +12,55 @@
  * - mission control
  */
 
-import type { AgentSkillIntelligenceSnapshot } from "./AgentSkillIntelligenceSnapshot";
 
-import type { AgentSkillIntelligenceEvidenceSurface } from "./evidence/AgentSkillIntelligenceEvidenceSurface";
+import type {
+    AgentSkillIntelligenceSnapshot
+} from "./AgentSkillIntelligenceSnapshot";
+
+import type {
+    AgentSkillIntelligenceEvidenceSurface
+} from "./evidence/AgentSkillIntelligenceEvidenceSurface";
+
+
 
 export interface AgentSkillIntelligenceSurface {
-  snapshot: AgentSkillIntelligenceSnapshot;
 
-  evidence: AgentSkillIntelligenceEvidenceSurface;
 
-  generatedAt: number;
+    snapshot:
+        AgentSkillIntelligenceSnapshot;
+
+
+    evidence:
+        AgentSkillIntelligenceEvidenceSurface;
+
+
+    generatedAt:
+        number;
 }
 
+
+
 export class AgentSkillIntelligenceSurfaceAdapter {
-  createSurface(
-    snapshot: AgentSkillIntelligenceSnapshot,
 
-    evidence: AgentSkillIntelligenceEvidenceSurface,
-  ): AgentSkillIntelligenceSurface {
-    return {
-      snapshot,
 
-      evidence,
+    createSurface(
+        snapshot:
+            AgentSkillIntelligenceSnapshot,
 
-      generatedAt: Date.now(),
-    };
-  }
+        evidence:
+            AgentSkillIntelligenceEvidenceSurface
+    ):
+        AgentSkillIntelligenceSurface {
+
+
+        return {
+
+            snapshot,
+
+            evidence,
+
+            generatedAt:
+                Date.now()
+        };
+    }
 }

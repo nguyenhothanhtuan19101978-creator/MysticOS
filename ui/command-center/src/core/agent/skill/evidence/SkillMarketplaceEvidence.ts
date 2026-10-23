@@ -12,42 +12,54 @@
  * - mission control
  */
 
+
 export type SkillMarketplaceEvidenceType =
-  "SKILL_REGISTERED" | "SKILL_DISCOVERED" | "SKILL_MATCHED";
+    | "SKILL_REGISTERED"
+    | "SKILL_DISCOVERED"
+    | "SKILL_MATCHED";
+
 
 export interface SkillMarketplaceEvidence {
-  /**
-   * Unique evidence identifier
-   */
-  evidenceId: string;
 
-  /**
-   * Evidence classification
-   */
-  type: SkillMarketplaceEvidenceType;
 
-  /**
-   * Related skill identifier
-   */
-  skillId: string;
+    /**
+     * Unique evidence identifier
+     */
+    evidenceId: string;
 
-  /**
-   * Requesting agent if available
-   */
-  requesterAgentId?: string;
 
-  /**
-   * Matching confidence
-   */
-  confidence?: number;
+    /**
+     * Evidence classification
+     */
+    type: SkillMarketplaceEvidenceType;
 
-  /**
-   * Timestamp
-   */
-  timestamp: number;
 
-  /**
-   * Additional evidence metadata
-   */
-  metadata?: Record<string, unknown>;
+    /**
+     * Related skill identifier
+     */
+    skillId: string;
+
+
+    /**
+     * Requesting agent if available
+     */
+    requesterAgentId?: string;
+
+
+    /**
+     * Matching confidence
+     */
+    confidence?: number;
+
+
+    /**
+     * Timestamp
+     */
+    timestamp: number;
+
+
+    /**
+     * Additional evidence metadata
+     */
+    metadata?: Record<string, unknown>;
 }

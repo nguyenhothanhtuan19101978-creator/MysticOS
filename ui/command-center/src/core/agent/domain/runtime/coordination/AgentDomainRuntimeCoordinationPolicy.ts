@@ -1,3 +1,7 @@
 export interface AgentDomainRuntimeCoordinationPolicy {
-  evaluate(operation: string): boolean;
+
+    evaluate(
+        operation: string,
+    ): boolean;
+
 }

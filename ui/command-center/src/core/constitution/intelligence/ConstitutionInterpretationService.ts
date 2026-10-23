@@ -15,19 +15,26 @@
  */
 
 import type {
-  ConstitutionInsight,
-  ConstitutionInsightSeverity,
+    ConstitutionInsight,
+    ConstitutionInsightSeverity
 } from "./ConstitutionInsight";
 
+
 export interface ConstitutionEvidenceInput {
-  evidenceId: string;
 
-  status: "HEALTHY" | "WARNING" | "CRITICAL" | string;
+    evidenceId: string;
 
-  confidence: number;
+    status:
+        | "HEALTHY"
+        | "WARNING"
+        | "CRITICAL"
+        | string;
 
-  timestamp?: number;
+    confidence: number;
+
+    timestamp?: number;
 }
+
 
 /**
  * Constitution Interpretation Service
@@ -35,83 +42,187 @@ export interface ConstitutionEvidenceInput {
  * Evidence -> Insight
  */
 export class ConstitutionInterpretationService {
-  public interpret(evidence: ConstitutionEvidenceInput): ConstitutionInsight {
-    return {
-      evidenceId: evidence.evidenceId,
 
-      severity: this.resolveSeverity(evidence.status),
 
-      summary: this.createSummary(evidence.status),
+    public interpret(
+        evidence: ConstitutionEvidenceInput
+    ): ConstitutionInsight {
 
-      explanation: this.createExplanation(evidence.status),
 
-      affectedDomains: this.resolveDomains(evidence.status),
+        return {
 
-      confidence: evidence.confidence,
+            evidenceId:
+                evidence.evidenceId,
 
-      readonly: true,
 
-      createdAt: evidence.timestamp ?? Date.now(),
-    };
-  }
+            severity:
+                this.resolveSeverity(
+                    evidence.status
+                ),
 
-  private resolveSeverity(status: string): ConstitutionInsightSeverity {
-    const normalized = status.toUpperCase();
 
-    if (normalized === "CRITICAL") {
-      return "CRITICAL";
+            summary:
+                this.createSummary(
+                    evidence.status
+                ),
+
+
+            explanation:
+                this.createExplanation(
+                    evidence.status
+                ),
+
+
+            affectedDomains:
+                this.resolveDomains(
+                    evidence.status
+                ),
+
+
+            confidence:
+                evidence.confidence,
+
+
+            readonly: true,
+
+
+            createdAt:
+                evidence.timestamp ??
+                Date.now()
+        };
     }
 
-    if (normalized === "WARNING") {
-      return "WARNING";
+
+
+    private resolveSeverity(
+        status: string
+    ): ConstitutionInsightSeverity {
+
+
+        const normalized =
+            status.toUpperCase();
+
+
+        if (
+            normalized === "CRITICAL"
+        ) {
+            return "CRITICAL";
+        }
+
+
+        if (
+            normalized === "WARNING"
+        ) {
+            return "WARNING";
+        }
+
+
+        return "INFO";
     }
 
-    return "INFO";
-  }
 
-  private createSummary(status: string): string {
-    switch (status.toUpperCase()) {
-      case "CRITICAL":
-        return "Constitution health degraded.";
 
-      case "WARNING":
-        return "Constitution requires observation.";
+    private createSummary(
+        status: string
+    ): string {
 
-      default:
-        return "Constitution state stable.";
+
+        switch (
+            status.toUpperCase()
+        ) {
+
+            case "CRITICAL":
+
+                return (
+                    "Constitution health degraded."
+                );
+
+
+            case "WARNING":
+
+                return (
+                    "Constitution requires observation."
+                );
+
+
+            default:
+
+                return (
+                    "Constitution state stable."
+                );
+        }
     }
-  }
 
-  private createExplanation(status: string): string {
-    switch (status.toUpperCase()) {
-      case "CRITICAL":
-        return (
-          "Constitution evidence indicates " +
-          "a degraded governance condition " +
-          "requiring review."
-        );
 
-      case "WARNING":
-        return (
-          "Constitution evidence indicates " +
-          "a condition requiring monitoring."
-        );
 
-      default:
-        return "Constitution evidence indicates " + "normal operational state.";
+    private createExplanation(
+        status: string
+    ): string {
+
+
+        switch (
+            status.toUpperCase()
+        ) {
+
+            case "CRITICAL":
+
+                return (
+                    "Constitution evidence indicates " +
+                    "a degraded governance condition " +
+                    "requiring review."
+                );
+
+
+            case "WARNING":
+
+                return (
+                    "Constitution evidence indicates " +
+                    "a condition requiring monitoring."
+                );
+
+
+            default:
+
+                return (
+                    "Constitution evidence indicates " +
+                    "normal operational state."
+                );
+        }
     }
-  }
 
-  private resolveDomains(status: string): string[] {
-    switch (status.toUpperCase()) {
-      case "CRITICAL":
-        return ["runtime", "governance", "constitution"];
 
-      case "WARNING":
-        return ["runtime", "observation"];
 
-      default:
-        return ["constitution"];
+    private resolveDomains(
+        status: string
+    ): string[] {
+
+
+        switch (
+            status.toUpperCase()
+        ) {
+
+            case "CRITICAL":
+
+                return [
+                    "runtime",
+                    "governance",
+                    "constitution"
+                ];
+
+
+            case "WARNING":
+
+                return [
+                    "runtime",
+                    "observation"
+                ];
+
+
+            default:
+
+                return [
+                    "constitution"
+                ];
+        }
     }
-  }
 }

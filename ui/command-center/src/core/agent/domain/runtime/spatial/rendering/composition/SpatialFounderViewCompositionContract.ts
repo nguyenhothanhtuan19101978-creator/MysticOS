@@ -1,18 +1,37 @@
 ﻿export type SpatialFounderViewCompositionState =
-  "ready" | "degraded" | "unavailable";
+    | "ready"
+    | "degraded"
+    | "unavailable";
+
 
 export interface SpatialFounderViewCompositionContract {
-  compositionId: string;
 
-  sceneId: string;
 
-  cameraId: string;
+    compositionId:
+        string;
 
-  surfaceId: string;
 
-  materialProfile: string;
+    sceneId:
+        string;
 
-  state: SpatialFounderViewCompositionState;
 
-  entityCount: number;
+    cameraId:
+        string;
+
+
+    surfaceId:
+        string;
+
+
+    materialProfile:
+        string;
+
+
+    state:
+        SpatialFounderViewCompositionState;
+
+
+    entityCount:
+        number;
+
 }

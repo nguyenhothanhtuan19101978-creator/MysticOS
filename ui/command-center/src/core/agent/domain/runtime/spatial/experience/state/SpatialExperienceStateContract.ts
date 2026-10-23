@@ -4,14 +4,33 @@
  * Spatial Experience State Contract
  */
 
-export type SpatialExperienceStateStatus = "idle" | "active" | "focused";
+
+export type SpatialExperienceStateStatus =
+    | "idle"
+    | "active"
+    | "focused";
+
+
 
 export interface SpatialExperienceStateContract {
-  stateId: string;
 
-  activeEntityId: string;
 
-  status: SpatialExperienceStateStatus;
+    stateId:
+        string;
 
-  synchronized: boolean;
+
+
+    activeEntityId:
+        string;
+
+
+
+    status:
+        SpatialExperienceStateStatus;
+
+
+
+    synchronized:
+        boolean;
+
 }

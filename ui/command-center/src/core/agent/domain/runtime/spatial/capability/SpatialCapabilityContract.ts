@@ -11,16 +11,39 @@
  * It does not change intelligence model.
  */
 
-export type SpatialDeviceClass = "desktop" | "mobile";
 
-export type SpatialLevel = "full" | "adaptive";
+export type SpatialDeviceClass =
+    | "desktop"
+    | "mobile";
 
-export type SpatialInteractionMode = "pointer" | "touch";
+
+
+export type SpatialLevel =
+    | "full"
+    | "adaptive";
+
+
+
+export type SpatialInteractionMode =
+    | "pointer"
+    | "touch";
+
+
 
 export interface SpatialCapabilityContract {
-  deviceClass: SpatialDeviceClass;
 
-  spatialLevel: SpatialLevel;
 
-  interactionMode: SpatialInteractionMode;
+    deviceClass:
+        SpatialDeviceClass;
+
+
+
+    spatialLevel:
+        SpatialLevel;
+
+
+
+    interactionMode:
+        SpatialInteractionMode;
+
 }

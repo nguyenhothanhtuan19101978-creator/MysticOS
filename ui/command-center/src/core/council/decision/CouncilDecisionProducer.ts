@@ -1,32 +1,61 @@
-import type { CouncilDecisionOutcome } from "./CouncilDecisionOutcomeContract";
+import type {
+  CouncilDecisionOutcome,
+} from "./CouncilDecisionOutcomeContract";
 
 import type {
   CouncilDecisionProducer as CouncilDecisionProducerContract,
   CouncilDecisionProductionRequest,
 } from "./CouncilDecisionProducerContract";
 
-export class CouncilDecisionProducer implements CouncilDecisionProducerContract {
-  produce(request: CouncilDecisionProductionRequest): CouncilDecisionOutcome {
+
+export class CouncilDecisionProducer
+  implements CouncilDecisionProducerContract
+{
+
+  produce(
+    request:
+      CouncilDecisionProductionRequest,
+  ):
+    CouncilDecisionOutcome {
+
     if (!request) {
-      throw new Error("CouncilDecisionProducer requires request");
+      throw new Error(
+        "CouncilDecisionProducer requires request",
+      );
     }
 
-    const handoff = request.handoff;
+
+    const handoff =
+      request.handoff;
+
 
     if (
       handoff.authorization.state !== "AUTHORIZED" ||
       handoff.authorization.authorized !== true
     ) {
-      throw new Error("CouncilDecisionProducer requires AUTHORIZED handoff");
+      throw new Error(
+        "CouncilDecisionProducer requires AUTHORIZED handoff",
+      );
     }
 
-    if (!handoff.decisionRequest.requester?.trim()) {
-      throw new Error("CouncilDecisionProducer requires requester");
+
+    if (
+      !handoff.decisionRequest.requester?.trim()
+    ) {
+      throw new Error(
+        "CouncilDecisionProducer requires requester",
+      );
     }
 
-    if (!handoff.decisionRequest.question?.trim()) {
-      throw new Error("CouncilDecisionProducer requires question");
+
+    if (
+      !handoff.decisionRequest.question?.trim()
+    ) {
+      throw new Error(
+        "CouncilDecisionProducer requires question",
+      );
     }
+
 
     if (!request.answer?.trim()) {
       throw new Error(
@@ -34,12 +63,20 @@ export class CouncilDecisionProducer implements CouncilDecisionProducerContract 
       );
     }
 
-    const decisionId = `council-decision-${Date.now()}`;
 
-    const codeEvidence = handoff.decisionContext.evidence?.codeEvidence;
+    const decisionId =
+      `council-decision-${Date.now()}`;
 
-    const evidence: string[] =
-      handoff.evidenceAuthority.authoritative && codeEvidence
+
+    const codeEvidence =
+      handoff.decisionContext.evidence
+        ?.codeEvidence;
+
+
+    const evidence:
+      string[] =
+      handoff.evidenceAuthority.authoritative &&
+      codeEvidence
         ? [
             typeof codeEvidence === "string"
               ? codeEvidence
@@ -47,22 +84,40 @@ export class CouncilDecisionProducer implements CouncilDecisionProducerContract 
           ]
         : [];
 
+
     return {
+
       decisionId,
 
-      requester: handoff.decisionRequest.requester,
 
-      question: handoff.decisionRequest.question,
+      requester:
+        handoff.decisionRequest.requester,
 
-      answer: request.answer.trim(),
+
+      question:
+        handoff.decisionRequest.question,
+
+
+      answer:
+        request.answer.trim(),
+
 
       evidence,
 
-      status: "DECIDED",
 
-      createdAt: new Date().toISOString(),
+      status:
+        "DECIDED",
+
+
+      createdAt:
+        new Date().toISOString(),
+
     };
+
   }
+
 }
 
-export const councilDecisionProducer = new CouncilDecisionProducer();
+
+export const councilDecisionProducer =
+  new CouncilDecisionProducer();

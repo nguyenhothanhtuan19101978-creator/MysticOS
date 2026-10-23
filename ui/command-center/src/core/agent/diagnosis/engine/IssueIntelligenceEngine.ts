@@ -1,65 +1,209 @@
-import type { IssueIntelligenceContract } from "../contract/IssueIntelligenceContract";
+import type {
 
-import type { RepositoryIssueContract } from "../contract/RepositoryIssueContract";
+    IssueIntelligenceContract
 
-export class IssueIntelligenceEngine implements IssueIntelligenceContract {
-  analyze(evidence: any): RepositoryIssueContract[] {
-    const issues: RepositoryIssueContract[] = [];
+} from "../contract/IssueIntelligenceContract";
 
-    const signals: string[] = evidence?.findings ?? [];
 
-    for (const signal of signals) {
-      issues.push({
-        issueId: `issue-${Date.now()}`,
+import type {
 
-        evidenceId: evidence.evidenceId,
+    RepositoryIssueContract
 
-        category: this.detectCategory(signal),
+} from "../contract/RepositoryIssueContract";
 
-        severity: this.detectSeverity(signal),
 
-        title: "Repository improvement signal detected",
 
-        description: signal,
+export class IssueIntelligenceEngine
 
-        confidence: evidence.confidence ?? 0.5,
+    implements IssueIntelligenceContract {
 
-        detectedAt: Date.now(),
-      });
+
+
+    analyze(
+
+        evidence:
+
+            any
+
+    ): RepositoryIssueContract[] {
+
+
+
+        const issues:
+
+            RepositoryIssueContract[] = [];
+
+
+
+        const signals:
+
+            string[] =
+
+            evidence?.findings ??
+
+            [];
+
+
+
+        for (const signal of signals) {
+
+
+            issues.push({
+
+
+                issueId:
+
+                    `issue-${Date.now()}`,
+
+
+
+                evidenceId:
+
+                    evidence.evidenceId,
+
+
+
+                category:
+
+                    this.detectCategory(signal),
+
+
+
+                severity:
+
+                    this.detectSeverity(signal),
+
+
+
+                title:
+
+                    "Repository improvement signal detected",
+
+
+
+                description:
+
+                    signal,
+
+
+
+                confidence:
+
+                    evidence.confidence ?? 0.5,
+
+
+
+                detectedAt:
+
+                    Date.now()
+
+            });
+        }
+
+
+
+        return issues;
     }
 
-    return issues;
-  }
 
-  private detectCategory(signal: string) {
-    const value = signal.toLowerCase();
 
-    if (value.includes("architecture")) {
-      return "ARCHITECTURE";
+
+    private detectCategory(
+
+        signal:
+
+            string
+
+    ) {
+
+
+        const value =
+
+            signal.toLowerCase();
+
+
+
+        if (
+
+            value.includes("architecture")
+
+        ) {
+
+
+            return "ARCHITECTURE";
+        }
+
+
+
+        if (
+
+            value.includes("build")
+
+        ) {
+
+
+            return "BUILD";
+        }
+
+
+
+        if (
+
+            value.includes("dependency")
+
+        ) {
+
+
+            return "DEPENDENCY";
+        }
+
+
+
+        return "QUALITY";
     }
 
-    if (value.includes("build")) {
-      return "BUILD";
+
+
+
+    private detectSeverity(
+
+        signal:
+
+            string
+
+    ) {
+
+
+        const value =
+
+            signal.toLowerCase();
+
+
+
+        if (
+
+            value.includes("critical")
+
+        ) {
+
+
+            return "CRITICAL";
+        }
+
+
+
+        if (
+
+            value.includes("risk")
+
+        ) {
+
+
+            return "HIGH";
+        }
+
+
+
+        return "MEDIUM";
     }
-
-    if (value.includes("dependency")) {
-      return "DEPENDENCY";
-    }
-
-    return "QUALITY";
-  }
-
-  private detectSeverity(signal: string) {
-    const value = signal.toLowerCase();
-
-    if (value.includes("critical")) {
-      return "CRITICAL";
-    }
-
-    if (value.includes("risk")) {
-      return "HIGH";
-    }
-
-    return "MEDIUM";
-  }
 }

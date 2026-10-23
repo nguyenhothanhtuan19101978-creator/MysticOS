@@ -14,18 +14,38 @@
  * - No execution
  */
 
-export type ConstitutionBootstrapStatus = "INITIALIZING" | "READY" | "DEGRADED";
+
+
+export type ConstitutionBootstrapStatus =
+    | "INITIALIZING"
+    | "READY"
+    | "DEGRADED";
+
+
 
 export interface ConstitutionBootstrapState {
-  module: "CONSTITUTION_INTELLIGENCE_BOOTSTRAP";
 
-  status: ConstitutionBootstrapStatus;
 
-  services: string[];
+    module:
+        "CONSTITUTION_INTELLIGENCE_BOOTSTRAP";
 
-  confidence: number;
 
-  readonly: true;
+    status:
+        ConstitutionBootstrapStatus;
 
-  initializedAt: number;
+
+    services:
+        string[];
+
+
+    confidence:
+        number;
+
+
+    readonly:
+        true;
+
+
+    initializedAt:
+        number;
 }

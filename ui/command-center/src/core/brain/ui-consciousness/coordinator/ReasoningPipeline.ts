@@ -1,21 +1,38 @@
 export class ReasoningPipeline {
-  execute(signal: string) {
-    return {
-      signal,
 
-      pipeline: [
-        "Memory Analysis",
 
-        "Graph Lookup",
+execute(signal:string){
 
-        "Reasoning",
 
-        "Prediction",
+return {
 
-        "Recommendation",
-      ],
 
-      status: "COMPLETED",
-    };
-  }
+signal,
+
+
+pipeline:[
+
+"Memory Analysis",
+
+"Graph Lookup",
+
+"Reasoning",
+
+"Prediction",
+
+"Recommendation"
+
+],
+
+
+status:
+"COMPLETED"
+
+
+};
+
+
+}
+
+
 }

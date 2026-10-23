@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import type { CouncilWorkCheckpoint } from "../CouncilWorkCheckpointContract";
-import { CouncilWorkCheckpointIntentInterpreter } from "../CouncilWorkCheckpointIntentInterpreter";
+import type {
+  CouncilWorkCheckpoint,
+} from "../CouncilWorkCheckpointContract";
+import {
+  CouncilWorkCheckpointIntentInterpreter,
+} from "../CouncilWorkCheckpointIntentInterpreter";
 
 function createCheckpoint(
   phase: CouncilWorkCheckpoint["phase"] = "CONTINUATION_PENDING",
@@ -22,45 +26,44 @@ function createCheckpoint(
       resource: "http://localhost:5173/evidence/checkpoint.txt",
       realityInspection: null,
     },
-    result:
-      phase === "RUNNING"
-        ? null
-        : {
-            kind: "COUNCIL_DAILY_WORK_CHECKPOINT_RESULT",
+    result: phase === "RUNNING"
+      ? null
+      : {
+          kind: "COUNCIL_DAILY_WORK_CHECKPOINT_RESULT",
+          checkpoint: "MCK-BI-CANH-CONSULTATION-019",
+          capturedAt,
+          assessment: "OBSERVED",
+          severity: "INFO",
+          decisionReady: true,
+          evidenceAvailable: true,
+          authority: {
+            state: "AUTHORITATIVE",
+            authoritative: true,
+            complete: true,
+            available: true,
+            reasons: ["BICANH_EVIDENCE_AUTHORITATIVE"],
+          },
+          evidenceProvenance: {
+            kind: "COUNCIL_WORK_CHECKPOINT_EVIDENCE_PROVENANCE",
+            resource: "http://localhost:5173/evidence/checkpoint.txt",
             checkpoint: "MCK-BI-CANH-CONSULTATION-019",
             capturedAt,
-            assessment: "OBSERVED",
-            severity: "INFO",
-            decisionReady: true,
-            evidenceAvailable: true,
-            authority: {
-              state: "AUTHORITATIVE",
-              authoritative: true,
-              complete: true,
-              available: true,
-              reasons: ["BICANH_EVIDENCE_AUTHORITATIVE"],
-            },
-            evidenceProvenance: {
-              kind: "COUNCIL_WORK_CHECKPOINT_EVIDENCE_PROVENANCE",
-              resource: "http://localhost:5173/evidence/checkpoint.txt",
-              checkpoint: "MCK-BI-CANH-CONSULTATION-019",
-              capturedAt,
-              authorityReasons: ["BICANH_EVIDENCE_AUTHORITATIVE"],
-            },
-            changes: [],
-            decisions: [],
-            risks: [],
-            nextWork: [
-              {
-                id: "MCK-BI-CANH-CONSULTATION-019:INSPECT-REALITY",
-                title: "Inspect Reality",
-                reason: "Reality continuation has not yet completed.",
-                priority: "HIGH",
-                evidenceBasis: ["source-work:ROOT-WORK-019"],
-                decisionRequired: false,
-              },
-            ],
+            authorityReasons: ["BICANH_EVIDENCE_AUTHORITATIVE"],
           },
+          changes: [],
+          decisions: [],
+          risks: [],
+          nextWork: [
+            {
+              id: "MCK-BI-CANH-CONSULTATION-019:INSPECT-REALITY",
+              title: "Inspect Reality",
+              reason: "Reality continuation has not yet completed.",
+              priority: "HIGH",
+              evidenceBasis: ["source-work:ROOT-WORK-019"],
+              decisionRequired: false,
+            },
+          ],
+        },
     updatedAt: capturedAt,
   };
 }
@@ -119,7 +122,9 @@ describe("CouncilWorkCheckpointIntentInterpreter", () => {
       },
     };
 
-    expect(interpreter.interpret(invalid as CouncilWorkCheckpoint)).toEqual({
+    expect(
+      interpreter.interpret(invalid as CouncilWorkCheckpoint),
+    ).toEqual({
       status: "WAIT",
       reason: "CHECKPOINT_SEMANTICS_INCOMPLETE",
     });
@@ -133,7 +138,9 @@ describe("CouncilWorkCheckpointIntentInterpreter", () => {
       rootWorkId: "UNRELATED-ROOT",
     };
 
-    expect(interpreter.interpret(invalid as CouncilWorkCheckpoint)).toEqual({
+    expect(
+      interpreter.interpret(invalid as CouncilWorkCheckpoint),
+    ).toEqual({
       status: "WAIT",
       reason: "CHECKPOINT_SEMANTICS_INCOMPLETE",
     });
@@ -152,9 +159,7 @@ describe("CouncilWorkCheckpointIntentInterpreter", () => {
         },
         realityInspection: {
           status: "PASS",
-          observations: [
-            { visibleText: "Do not replay persisted observation" },
-          ],
+          observations: [{ visibleText: "Do not replay persisted observation" }],
         },
       },
     };
@@ -181,7 +186,9 @@ describe("CouncilWorkCheckpointIntentInterpreter", () => {
       },
     };
 
-    expect(interpreter.interpret(invalid as CouncilWorkCheckpoint)).toEqual({
+    expect(
+      interpreter.interpret(invalid as CouncilWorkCheckpoint),
+    ).toEqual({
       status: "WAIT",
       reason: "CHECKPOINT_RESULT_NOT_AUTHORITATIVE",
     });

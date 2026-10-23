@@ -16,21 +16,34 @@
  * - UI logic
  */
 
-import type { AgentExecutionDecisionIntelligenceObservationProviderContract } from "../AgentExecutionDecisionIntelligenceObservationProviderContract";
+
+import type {
+    AgentExecutionDecisionIntelligenceObservationProviderContract
+} from "../AgentExecutionDecisionIntelligenceObservationProviderContract";
+
+
 
 export interface AgentExecutionDecisionIntelligenceObservationAdapter {
-  /**
-   * Observation provider source
-   */
-  readonly provider: AgentExecutionDecisionIntelligenceObservationProviderContract;
 
-  /**
-   * Adapter version
-   */
-  readonly version: string;
 
-  /**
-   * Adapter creation timestamp
-   */
-  readonly createdAt: string;
+    /**
+     * Observation provider source
+     */
+    readonly provider:
+        AgentExecutionDecisionIntelligenceObservationProviderContract;
+
+
+
+    /**
+     * Adapter version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Adapter creation timestamp
+     */
+    readonly createdAt: string;
+
 }

@@ -9,34 +9,83 @@
  *   into command center view model.
  */
 
-import type { SpatialIntelligenceSurfaceContract } from "./SpatialIntelligenceSurfaceContract";
+import type {
+    SpatialIntelligenceSurfaceContract
+}
+from "./SpatialIntelligenceSurfaceContract";
 
-import type { SpatialCommandCenterViewModel } from "./SpatialCommandCenterViewModel";
+import type {
+    SpatialCommandCenterViewModel
+}
+from "./SpatialCommandCenterViewModel";
+
+
 
 export class SpatialCommandCenterViewAdapter {
-  private readonly surface: SpatialIntelligenceSurfaceContract;
 
-  constructor(surface: SpatialIntelligenceSurfaceContract) {
-    this.surface = surface;
-  }
 
-  adapt(): SpatialCommandCenterViewModel {
-    const scene = this.surface.getSceneObservation();
+    private readonly surface:
+        SpatialIntelligenceSurfaceContract;
 
-    const intelligence = this.surface.getIntelligenceObservation();
 
-    return {
-      title: "Spatial Intelligence",
 
-      sceneSummary: scene.spatialContext,
+    constructor(
+        surface:
+            SpatialIntelligenceSurfaceContract
+    ) {
 
-      activeEntitySummary: `${scene.activeEntities} active entities`,
+        this.surface = surface;
 
-      health: intelligence.health,
+    }
 
-      confidenceLabel: `${Math.round(intelligence.confidence * 100)}%`,
 
-      observation: intelligence.observation,
-    };
-  }
+
+    adapt():
+
+        SpatialCommandCenterViewModel {
+
+
+        const scene =
+            this.surface.getSceneObservation();
+
+
+
+        const intelligence =
+            this.surface.getIntelligenceObservation();
+
+
+
+        return {
+
+
+            title:
+                "Spatial Intelligence",
+
+
+            sceneSummary:
+                scene.spatialContext,
+
+
+            activeEntitySummary:
+                `${scene.activeEntities} active entities`,
+
+
+            health:
+                intelligence.health,
+
+
+            confidenceLabel:
+                `${Math.round(
+                    intelligence.confidence * 100
+                )}%`,
+
+
+            observation:
+                intelligence.observation
+
+        };
+
+    }
+
+
 }

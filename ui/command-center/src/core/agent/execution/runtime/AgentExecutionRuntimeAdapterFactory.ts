@@ -2,7 +2,9 @@ import type { AgentExecutionRuntimeAdapter } from "./AgentExecutionRuntimeAdapte
 import { DefaultAgentExecutionRuntimeAdapter } from "./DefaultAgentExecutionRuntimeAdapter";
 
 export class AgentExecutionRuntimeAdapterFactory {
+
   static create(): AgentExecutionRuntimeAdapter {
     return new DefaultAgentExecutionRuntimeAdapter();
   }
+
 }

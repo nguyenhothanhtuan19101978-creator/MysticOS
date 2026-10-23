@@ -11,24 +11,56 @@
  * Entity does not own intelligence logic.
  */
 
-export type SpatialEntityState = "visible" | "hidden" | "inactive";
+
+export type SpatialEntityState =
+    | "visible"
+    | "hidden"
+    | "inactive";
+
+
 
 export interface SpatialCoordinate {
-  x: number;
 
-  y: number;
+    x:
+        number;
 
-  z: number;
+
+    y:
+        number;
+
+
+    z:
+        number;
+
 }
 
+
+
 export interface SpatialEntityContract {
-  entityId: string;
 
-  name: string;
 
-  state: SpatialEntityState;
+    entityId:
+        string;
 
-  position: SpatialCoordinate;
 
-  intelligenceReference: string;
+
+    name:
+        string;
+
+
+
+    state:
+        SpatialEntityState;
+
+
+
+    position:
+        SpatialCoordinate;
+
+
+
+    intelligenceReference:
+        string;
+
+
 }

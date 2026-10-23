@@ -1,13 +1,28 @@
-import type { AgentDomainRuntimeBehaviorEvidenceContract } from "../evidence/AgentDomainRuntimeBehaviorEvidenceContract";
+import type {
+    AgentDomainRuntimeBehaviorEvidenceContract
+}
+from "../evidence/AgentDomainRuntimeBehaviorEvidenceContract";
+
 
 export interface AgentDomainRuntimeBehaviorIntelligence {
-  readonly totalEvidence: number;
 
-  readonly approvedCount: number;
+    readonly totalEvidence:
+        number;
 
-  readonly rejectedCount: number;
 
-  readonly successRate: number;
+    readonly approvedCount:
+        number;
 
-  readonly latestEvidence: readonly AgentDomainRuntimeBehaviorEvidenceContract[];
+
+    readonly rejectedCount:
+        number;
+
+
+    readonly successRate:
+        number;
+
+
+    readonly latestEvidence:
+        readonly AgentDomainRuntimeBehaviorEvidenceContract[];
+
 }

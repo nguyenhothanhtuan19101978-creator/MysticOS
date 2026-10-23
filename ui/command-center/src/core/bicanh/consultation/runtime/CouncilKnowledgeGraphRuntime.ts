@@ -1,71 +1,160 @@
-import { CouncilDecisionMemoryStore } from "../memory/CouncilDecisionMemoryStore";
+import {
+  CouncilDecisionMemoryStore,
+} from "../memory/CouncilDecisionMemoryStore";
 
-import { CouncilKnowledgeGraphBuilder } from "../graph/CouncilKnowledgeGraphBuilder";
+import {
+  CouncilKnowledgeGraphBuilder,
+} from "../graph/CouncilKnowledgeGraphBuilder";
 
-import { CouncilKnowledgeGraphLiveBridge } from "../bridge/CouncilKnowledgeGraphLiveBridge";
+import {
+  CouncilKnowledgeGraphLiveBridge,
+} from "../bridge/CouncilKnowledgeGraphLiveBridge";
 
-import { CouncilKnowledgeGraph } from "../graph/CouncilKnowledgeGraph";
+import {
+  CouncilKnowledgeGraph,
+} from "../graph/CouncilKnowledgeGraph";
+
 
 export class CouncilKnowledgeGraphRuntime {
-  private graph: CouncilKnowledgeGraph | null = null;
 
-  private readonly builder = new CouncilKnowledgeGraphBuilder();
+  private graph:
+    CouncilKnowledgeGraph | null =
+    null;
 
-  private bridge: CouncilKnowledgeGraphLiveBridge | null = null;
 
-  private readonly memory: CouncilDecisionMemoryStore;
+  private readonly builder =
+    new CouncilKnowledgeGraphBuilder();
 
-  private started = false;
 
-  constructor(memory: CouncilDecisionMemoryStore) {
-    this.memory = memory;
+  private bridge:
+    CouncilKnowledgeGraphLiveBridge | null =
+    null;
+
+
+  private readonly memory:
+    CouncilDecisionMemoryStore;
+
+
+  private started =
+    false;
+
+
+  constructor(
+    memory:
+      CouncilDecisionMemoryStore,
+  ) {
+
+    this.memory =
+      memory;
+
   }
 
-  start(): CouncilKnowledgeGraph {
-    if (this.started && this.graph !== null) {
+
+  start():
+    CouncilKnowledgeGraph {
+
+    if (
+      this.started &&
+      this.graph !== null
+    ) {
+
       return this.graph;
+
     }
 
-    this.graph = this.buildGraph();
 
-    this.memory.subscribe(() => {
-      this.refresh();
-    });
+    this.graph =
+  this.buildGraph();
 
-    this.bridge = new CouncilKnowledgeGraphLiveBridge(this.graph);
+
+this.memory.subscribe(
+  () => {
+
+    this.refresh();
+
+  },
+);
+
+
+this.bridge =
+  new CouncilKnowledgeGraphLiveBridge(
+    this.graph,
+  );
+
 
     this.bridge.register();
 
-    this.started = true;
+
+    this.started =
+      true;
+
 
     return this.graph;
+
   }
 
-  refresh(): CouncilKnowledgeGraph {
-    this.graph = this.buildGraph();
 
-    if (this.bridge === null) {
-      this.bridge = new CouncilKnowledgeGraphLiveBridge(this.graph);
+  refresh():
+  CouncilKnowledgeGraph {
+
+    this.graph =
+      this.buildGraph();
+
+
+    if (
+      this.bridge === null
+    ) {
+
+      this.bridge =
+        new CouncilKnowledgeGraphLiveBridge(
+          this.graph,
+        );
+
 
       this.bridge.register();
-    } else {
-      this.bridge.updateGraph(this.graph);
+
+    }
+    else {
+
+      this.bridge.updateGraph(
+        this.graph,
+      );
+
     }
 
-    this.started = true;
+
+    this.started =
+      true;
+
 
     return this.graph;
-  }
 
-  current(): CouncilKnowledgeGraph | null {
+}
+
+
+  current():
+    CouncilKnowledgeGraph | null {
+
     return this.graph;
+
   }
 
-  isStarted(): boolean {
+
+  isStarted():
+    boolean {
+
     return this.started;
+
   }
 
-  private buildGraph(): CouncilKnowledgeGraph {
-    return this.builder.build(this.memory.all());
+
+  private buildGraph():
+    CouncilKnowledgeGraph {
+
+    return this.builder.build(
+      this.memory.all(),
+    );
+
   }
+
 }

@@ -1,15 +1,30 @@
-﻿interface CoordinationProposal {
-  requiresGovernance: boolean;
-  [key: string]: unknown;
+export class RealityCoordinationGovernanceBoundary {
+
+
+static validate(
+proposal:any
+){
+
+
+return {
+
+
+approved:false,
+
+
+requiresReview:
+proposal.requiresGovernance,
+
+
+reason:
+"coordination requires governance approval",
+
+
+proposal
+
+};
+
+
 }
 
-export class RealityCoordinationGovernanceBoundary {
-  static validate(proposal: CoordinationProposal) {
-    return {
-      approved: false as const,
-      requiresReview: proposal.requiresGovernance,
-      reason: "coordination requires governance approval",
-      proposal,
-    };
-  }
 }

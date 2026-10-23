@@ -13,21 +13,34 @@
  * - permission enforcement
  */
 
-import type { AgentIdentityContract } from "./AgentIdentityContract";
+
+import type {
+    AgentIdentityContract
+} from "./AgentIdentityContract";
+
+
 
 export interface AgentRegistryContract {
-  /**
-   * Immutable collection of registered agents
-   */
-  readonly agents: readonly AgentIdentityContract[];
 
-  /**
-   * Registry contract version
-   */
-  readonly version: string;
 
-  /**
-   * Registry creation timestamp
-   */
-  readonly createdAt: string;
+    /**
+     * Immutable collection of registered agents
+     */
+    readonly agents: readonly AgentIdentityContract[];
+
+
+
+    /**
+     * Registry contract version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Registry creation timestamp
+     */
+    readonly createdAt: string;
+
+
 }

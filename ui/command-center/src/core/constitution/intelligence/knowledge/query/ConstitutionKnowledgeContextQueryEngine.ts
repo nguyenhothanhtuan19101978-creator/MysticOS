@@ -1,36 +1,114 @@
-import { ConstitutionKnowledgeGraphEngine } from "../graph/ConstitutionKnowledgeGraphEngine";
+import {
+
+    ConstitutionKnowledgeGraphEngine
+
+} from "../graph/ConstitutionKnowledgeGraphEngine";
+
+
 
 import type {
-  ConstitutionKnowledgeQueryRequest,
-  ConstitutionKnowledgeContextResult,
+
+    ConstitutionKnowledgeQueryRequest,
+
+    ConstitutionKnowledgeContextResult
+
 } from "./ConstitutionKnowledgeQueryContract";
 
+
+
 export class ConstitutionKnowledgeContextQueryEngine {
-  private readonly graph: ConstitutionKnowledgeGraphEngine;
 
-  constructor(graph: ConstitutionKnowledgeGraphEngine) {
-    this.graph = graph;
-  }
 
-  query(
-    request: ConstitutionKnowledgeQueryRequest,
-  ): ConstitutionKnowledgeContextResult {
-    const relationships = this.graph.findByEntity(request.entityId);
 
-    const relatedEntities = relationships.map((item) =>
-      item.sourceEntityId === request.entityId
-        ? item.targetEntityId
-        : item.sourceEntityId,
-    );
+    private readonly graph:
 
-    return {
-      entityId: request.entityId,
+        ConstitutionKnowledgeGraphEngine;
 
-      relatedEntities,
 
-      relationshipCount: relationships.length,
 
-      generatedAt: Date.now(),
-    };
-  }
+    constructor(
+
+        graph:
+
+            ConstitutionKnowledgeGraphEngine
+
+    ){
+
+
+        this.graph =
+
+            graph;
+
+    }
+
+
+
+
+
+    query(
+
+        request:
+
+            ConstitutionKnowledgeQueryRequest
+
+    ):
+
+        ConstitutionKnowledgeContextResult {
+
+
+
+        const relationships =
+
+            this.graph.findByEntity(
+
+                request.entityId
+
+            );
+
+
+
+
+
+        const relatedEntities =
+
+            relationships.map(
+
+                item =>
+
+                    item.sourceEntityId === request.entityId
+
+                        ? item.targetEntityId
+
+                        : item.sourceEntityId
+
+            );
+
+
+
+
+
+        return {
+
+
+            entityId:
+
+                request.entityId,
+
+
+            relatedEntities,
+
+
+            relationshipCount:
+
+                relationships.length,
+
+
+            generatedAt:
+
+                Date.now()
+
+        };
+
+    }
+
 }

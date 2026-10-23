@@ -1,4 +1,6 @@
-import type { RealityProofVerificationHistoryIntegrityPersistenceRecord } from "./RealityProofVerificationHistoryIntegrityPersistenceContract.js";
+import type {
+  RealityProofVerificationHistoryIntegrityPersistenceRecord,
+} from "./RealityProofVerificationHistoryIntegrityPersistenceContract.js";
 
 export interface RealityProofVerificationHistoryIntegrityRehydrator {
   rehydrate(

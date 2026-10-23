@@ -4,66 +4,170 @@
  * Reality Proof Package Aggregator
  */
 
-import type { RealityProofPackage } from "./RealityProofPackageContract";
+
+import type {
+
+ RealityProofPackage,
+
+} from "./RealityProofPackageContract";
+
+
+
 
 export class RealityProofPackageAggregator {
-  create(
-    id: string,
 
-    commit: string,
-  ): RealityProofPackage {
-    return {
-      id,
 
-      createdAt: new Date().toISOString(),
 
-      git: {
-        commit,
-      },
+ create(
 
-      build: {
-        passed: false,
+  id:
+   string,
 
-        command: "",
-      },
 
-      tests: {
-        passed: false,
+  commit:
+   string,
 
-        command: "",
-      },
-    };
-  }
+ ):
+ RealityProofPackage {
 
-  attachBuild(
-    packageData: RealityProofPackage,
 
-    command: string,
-  ): RealityProofPackage {
-    packageData.build = {
-      passed: true,
+  return {
 
-      command,
-    };
 
-    return packageData;
-  }
+   id,
 
-  attachTests(
-    packageData: RealityProofPackage,
 
-    command: string,
-  ): RealityProofPackage {
-    packageData.tests = {
-      passed: true,
+   createdAt:
+    new Date().toISOString(),
 
-      command,
-    };
 
-    return packageData;
-  }
 
-  complete(packageData: RealityProofPackage): boolean {
-    return packageData.build.passed && packageData.tests.passed;
-  }
+   git:
+   {
+
+    commit,
+
+   },
+
+
+
+   build:
+   {
+
+    passed:false,
+
+    command:"",
+
+   },
+
+
+
+   tests:
+   {
+
+    passed:false,
+
+    command:"",
+
+   },
+
+
+  };
+
+
+ }
+
+
+
+ attachBuild(
+
+  packageData:
+   RealityProofPackage,
+
+
+  command:
+   string,
+
+ ):
+
+
+ RealityProofPackage {
+
+
+  packageData.build = {
+
+
+   passed:true,
+
+   command,
+
+
+  };
+
+
+  return packageData;
+
+
+ }
+
+
+
+ attachTests(
+
+  packageData:
+   RealityProofPackage,
+
+
+  command:
+   string,
+
+ ):
+
+
+ RealityProofPackage {
+
+
+  packageData.tests = {
+
+
+   passed:true,
+
+   command,
+
+
+  };
+
+
+  return packageData;
+
+
+ }
+
+
+
+ complete(
+
+  packageData:
+   RealityProofPackage,
+
+ ):
+
+
+ boolean {
+
+
+  return (
+
+   packageData.build.passed
+
+   &&
+
+   packageData.tests.passed
+
+  );
+
+
+ }
+
+
 }

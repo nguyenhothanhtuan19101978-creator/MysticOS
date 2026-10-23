@@ -6,18 +6,53 @@
  * MCK-019.C.6.6.2
  */
 
+
 export interface ArchitectureState {
-  healthScore: number;
 
-  healthStatus: "EXCELLENT" | "GOOD" | "WARNING" | "CRITICAL";
 
-  riskLevel: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+    healthScore:number;
 
-  trend: "IMPROVING" | "STABLE" | "DEGRADING";
 
-  evolution: string;
+    healthStatus:
+        "EXCELLENT"
+        |
+        "GOOD"
+        |
+        "WARNING"
+        |
+        "CRITICAL";
 
-  recommendations: string[];
 
-  timestamp: string;
+
+    riskLevel:
+        "LOW"
+        |
+        "MEDIUM"
+        |
+        "HIGH"
+        |
+        "CRITICAL";
+
+
+
+    trend:
+        "IMPROVING"
+        |
+        "STABLE"
+        |
+        "DEGRADING";
+
+
+
+    evolution:string;
+
+
+
+    recommendations:string[];
+
+
+
+    timestamp:string;
+
+
 }

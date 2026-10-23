@@ -14,22 +14,34 @@
  * - decision logic
  */
 
-import type { AgentGovernanceContract } from "./AgentGovernanceContract";
+
+import type {
+    AgentGovernanceContract
+} from "./AgentGovernanceContract";
+
+
 
 export interface AgentGovernanceConstitutionAdapter {
-  /**
-   * Governance contract observed
-   * by Constitution layer
-   */
-  readonly governance: AgentGovernanceContract;
 
-  /**
-   * Adapter version
-   */
-  readonly version: string;
 
-  /**
-   * Observation timestamp
-   */
-  readonly observedAt: string;
+    /**
+     * Governance contract observed
+     * by Constitution layer
+     */
+    readonly governance: AgentGovernanceContract;
+
+
+
+    /**
+     * Adapter version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Observation timestamp
+     */
+    readonly observedAt: string;
+
 }

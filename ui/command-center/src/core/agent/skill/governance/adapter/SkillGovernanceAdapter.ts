@@ -12,45 +12,88 @@
  * - runtime mutation
  */
 
-import type { AgentSkill } from "../../AgentSkill";
 
-import { AgentSkillGovernanceValidator } from "../AgentSkillGovernanceValidator";
+import type {
+    AgentSkill
+} from "../../AgentSkill";
 
-import type { SkillGovernanceEvidence } from "../evidence/SkillGovernanceEvidence";
+import {
+    AgentSkillGovernanceValidator
+} from "../AgentSkillGovernanceValidator";
+
+import type {
+    SkillGovernanceEvidence
+} from "../evidence/SkillGovernanceEvidence";
+
+
 
 export class SkillGovernanceAdapter {
-  private readonly validator: AgentSkillGovernanceValidator;
 
-  constructor(validator: AgentSkillGovernanceValidator) {
-    this.validator = validator;
-  }
 
-  validate(skill: AgentSkill): {
-    valid: boolean;
-    evidence: SkillGovernanceEvidence;
-  } {
-    const result = this.validator.validate(skill);
+    private readonly validator:
+        AgentSkillGovernanceValidator;
 
-    const evidence: SkillGovernanceEvidence = {
-      evidenceId: crypto.randomUUID(),
 
-      type: result.valid ? "GOVERNANCE_VALIDATED" : "GOVERNANCE_REJECTED",
+    constructor(
+        validator:
+            AgentSkillGovernanceValidator
+    ) {
 
-      skillId: skill.skillId,
+        this.validator =
+            validator;
+    }
 
-      valid: result.valid,
 
-      governanceLevel: result.governance.governanceLevel,
 
-      reason: result.reason,
+    validate(
+        skill: AgentSkill
+    ):
+        {
+            valid: boolean;
+            evidence: SkillGovernanceEvidence;
+        } {
 
-      timestamp: Date.now(),
-    };
 
-    return {
-      valid: result.valid,
+        const result =
+            this.validator.validate(skill);
 
-      evidence,
-    };
-  }
+
+
+        const evidence:
+            SkillGovernanceEvidence =
+        {
+
+            evidenceId:
+                crypto.randomUUID(),
+
+            type:
+                result.valid
+                    ? "GOVERNANCE_VALIDATED"
+                    : "GOVERNANCE_REJECTED",
+
+            skillId:
+                skill.skillId,
+
+            valid:
+                result.valid,
+
+            governanceLevel:
+                result.governance.governanceLevel,
+
+            reason:
+                result.reason,
+
+            timestamp:
+                Date.now()
+        };
+
+
+        return {
+
+            valid:
+                result.valid,
+
+            evidence
+        };
+    }
 }

@@ -13,22 +13,40 @@
  * - authority logic
  */
 
-import type { AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot } from "../snapshot/AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot";
 
-import type { AgentExecutionDecisionIntelligenceCommandCenterState } from "./AgentExecutionDecisionIntelligenceCommandCenterState";
+import type {
+    AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot
+} from "../snapshot/AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot";
+
+
+import type {
+    AgentExecutionDecisionIntelligenceCommandCenterState
+} from "./AgentExecutionDecisionIntelligenceCommandCenterState";
+
+
 
 export class AgentExecutionDecisionIntelligenceCommandCenterStateAdapter {
-  static fromSnapshot(
-    snapshot: AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot,
-  ): AgentExecutionDecisionIntelligenceCommandCenterState {
-    return {
-      snapshot,
 
-      status: snapshot.status === "AVAILABLE" ? "READY" : "UNKNOWN",
 
-      version: "1.0",
+    static fromSnapshot(
+        snapshot:
+            AgentExecutionDecisionIntelligenceCommandCenterObservationSnapshot
+    ): AgentExecutionDecisionIntelligenceCommandCenterState {
 
-      createdAt: new Date().toISOString(),
-    };
-  }
+
+        return {
+
+            snapshot,
+
+            status:
+                snapshot.status === "AVAILABLE"
+                    ? "READY"
+                    : "UNKNOWN",
+
+            version: "1.0",
+
+            createdAt: new Date().toISOString()
+
+        };
+    }
 }

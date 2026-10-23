@@ -1,25 +1,62 @@
-import type { MemoryRecord } from "./MemoryRecord";
+import type {
+ MemoryRecord
+}
+from "./MemoryRecord";
+
+
 
 export class KnowledgeProcessor {
-  create(agentId: string, content: any): MemoryRecord {
-    return {
-      id: `knowledge-${Date.now()}`,
 
-      agentId,
 
-      category: "knowledge",
 
-      source: "external",
+ create(
+  agentId:string,
+  content:any
+ ):MemoryRecord{
 
-      content,
 
-      importance: 0.8,
+  return {
 
-      confidence: 0.8,
 
-      createdAt: Date.now(),
+   id:
+   `knowledge-${Date.now()}`,
 
-      updatedAt: Date.now(),
-    };
-  }
+
+   agentId,
+
+
+   category:
+   "knowledge",
+
+
+   source:
+   "external",
+
+
+   content,
+
+
+   importance:
+   0.8,
+
+
+   confidence:
+   0.8,
+
+
+   createdAt:
+   Date.now(),
+
+
+   updatedAt:
+   Date.now()
+
+
+  };
+
+
+ }
+
+
+
 }

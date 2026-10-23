@@ -13,67 +13,99 @@
  * - governance decisions
  */
 
-import type { AgentPlanningExecutionIntent } from "../AgentPlanningExecutionIntent";
 
-import type { AgentPlanningExecutionContract } from "../AgentPlanningExecutionContract";
+import type {
+    AgentPlanningExecutionIntent
+} from "../AgentPlanningExecutionIntent";
 
-import type { AgentPlanningExecutionEvidence } from "../evidence/AgentPlanningExecutionEvidence";
+
+import type {
+    AgentPlanningExecutionContract
+} from "../AgentPlanningExecutionContract";
+
+
+import type {
+    AgentPlanningExecutionEvidence
+} from "../evidence/AgentPlanningExecutionEvidence";
+
+
 
 /**
  * Runtime execution observation
  */
 export interface AgentPlanningExecutionRuntimeObservation {
-  /**
-   * Runtime execution identifier
-   */
-  executionId: string;
 
-  /**
-   * Source planning runtime identifier
-   */
-  runtimeId: string;
 
-  /**
-   * Related planning contract identifier
-   */
-  planningContractId: string;
+    /**
+     * Runtime execution identifier
+     */
+    executionId: string;
 
-  /**
-   * Planned execution objective
-   */
-  objective: string;
 
-  /**
-   * Number of execution steps
-   */
-  stepCount: number;
 
-  /**
-   * Execution confidence snapshot
-   */
-  confidence: number;
+    /**
+     * Source planning runtime identifier
+     */
+    runtimeId: string;
 
-  /**
-   * Current execution runtime state
-   */
-  state:
-    | "CREATED"
-    | "OBSERVING"
-    | "READY"
-    | "WAITING_GOVERNANCE"
-    | "COMPLETED"
-    | "FAILED";
 
-  /**
-   * Observation timestamp
-   */
-  observedAt: number;
 
-  /**
-   * Generated evidence reference
-   */
-  evidence?: AgentPlanningExecutionEvidence;
+    /**
+     * Related planning contract identifier
+     */
+    planningContractId: string;
+
+
+
+    /**
+     * Planned execution objective
+     */
+    objective: string;
+
+
+
+    /**
+     * Number of execution steps
+     */
+    stepCount: number;
+
+
+
+    /**
+     * Execution confidence snapshot
+     */
+    confidence: number;
+
+
+
+    /**
+     * Current execution runtime state
+     */
+    state:
+        | "CREATED"
+        | "OBSERVING"
+        | "READY"
+        | "WAITING_GOVERNANCE"
+        | "COMPLETED"
+        | "FAILED";
+
+
+
+    /**
+     * Observation timestamp
+     */
+    observedAt: number;
+
+
+
+    /**
+     * Generated evidence reference
+     */
+    evidence?: AgentPlanningExecutionEvidence;
+
 }
+
+
 
 /**
  * Agent Planning Execution Runtime Adapter
@@ -89,34 +121,59 @@ export interface AgentPlanningExecutionRuntimeObservation {
  * - mutate planning state
  */
 export class AgentPlanningExecutionRuntimeAdapter {
-  /**
-   * Creates execution runtime observation.
-   *
-   * This method MUST remain:
-   * - deterministic
-   * - side-effect free
-   * - governance neutral
-   */
-  public createObservation(
-    _contract: AgentPlanningExecutionContract,
-    _intent: AgentPlanningExecutionIntent,
-  ): AgentPlanningExecutionRuntimeObservation {
-    return {
-      executionId: crypto.randomUUID(),
 
-      runtimeId: crypto.randomUUID(),
 
-      planningContractId: crypto.randomUUID(),
 
-      objective: "UNDEFINED",
+    /**
+     * Creates execution runtime observation.
+     *
+     * This method MUST remain:
+     * - deterministic
+     * - side-effect free
+     * - governance neutral
+     */
+    public createObservation(
+        _contract: AgentPlanningExecutionContract,
+        _intent: AgentPlanningExecutionIntent
+    ): AgentPlanningExecutionRuntimeObservation {
 
-      stepCount: 0,
 
-      confidence: 0,
+        return {
 
-      state: "OBSERVING",
+            executionId:
+                crypto.randomUUID(),
 
-      observedAt: Date.now(),
-    };
-  }
+
+            runtimeId:
+                crypto.randomUUID(),
+
+
+            planningContractId:
+                crypto.randomUUID(),
+
+
+            objective:
+                "UNDEFINED",
+
+
+            stepCount:
+                0,
+
+
+            confidence:
+                0,
+
+
+            state:
+                "OBSERVING",
+
+
+            observedAt:
+                Date.now()
+
+        };
+
+    }
+
+
 }

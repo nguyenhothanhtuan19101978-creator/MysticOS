@@ -1,4 +1,4 @@
-﻿import {
+import {
     Points,
     Point,
     PointMaterial
@@ -96,9 +96,13 @@ export function MysticCosmosStarField(){
 
 
                             position={[
-                                ((index * 17) % 600) / 10 - 30,
-                                ((index * 29) % 400) / 10 - 20,
-                                ((index * 37) % 400) / 10 - 20
+
+                                Math.random()*60-30,
+
+                                Math.random()*40-20,
+
+                                Math.random()*40-20
+
                             ]}
 
 

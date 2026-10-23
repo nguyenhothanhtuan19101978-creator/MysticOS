@@ -14,16 +14,32 @@
  * - No execution
  */
 
-import type { ConstitutionCommandState } from "../command/ConstitutionCommandState";
+
+import type {
+    ConstitutionCommandState
+} from "../command/ConstitutionCommandState";
+
+
 
 export interface ConstitutionQueryResult {
-  query: string;
 
-  state: ConstitutionCommandState;
 
-  success: boolean;
+    query:
+        string;
 
-  timestamp: number;
 
-  readonly: true;
+    state:
+        ConstitutionCommandState;
+
+
+    success:
+        boolean;
+
+
+    timestamp:
+        number;
+
+
+    readonly:
+        true;
 }

@@ -1,47 +1,135 @@
-import { ConstitutionEvolutionGovernanceEvidenceBridge } from "../ConstitutionEvolutionGovernanceEvidenceBridge";
+import {
+
+    ConstitutionEvolutionGovernanceEvidenceBridge
+
+} from "../ConstitutionEvolutionGovernanceEvidenceBridge";
+
+
 
 export class ConstitutionEvolutionGovernanceEvidenceBridgeTest {
-  run() {
-    const bridge = new ConstitutionEvolutionGovernanceEvidenceBridge();
 
-    const result = bridge.adapt(
-      {
-        constitutionId: "CONSTITUTION-001",
 
-        proposalId: "EVOLUTION-001",
 
-        affectedArea: "LEARNING",
+    run(){
 
-        impactLevel: "LOW",
 
-        affectedComponents: ["Learning Layer"],
+        const bridge =
 
-        confidence: 0.9,
+            new ConstitutionEvolutionGovernanceEvidenceBridge();
 
-        createdAt: Date.now(),
-      },
 
-      {
-        constitutionId: "CONSTITUTION-001",
 
-        proposalId: "EVOLUTION-001",
 
-        impactLevel: "LOW",
 
-        riskLevel: "SAFE",
+        const result =
 
-        riskFactors: ["Limited impact scope"],
+            bridge.adapt(
 
-        confidence: 0.9,
+                {
 
-        createdAt: Date.now(),
-      },
-    );
+                    constitutionId:
 
-    return {
-      success: result.evidenceLevel === "INFORMATIONAL",
+                        "CONSTITUTION-001",
 
-      level: result.evidenceLevel,
-    };
-  }
+
+                    proposalId:
+
+                        "EVOLUTION-001",
+
+
+                    affectedArea:
+
+                        "LEARNING",
+
+
+                    impactLevel:
+
+                        "LOW",
+
+
+                    affectedComponents:
+
+                        [
+
+                            "Learning Layer"
+
+                        ],
+
+
+                    confidence:
+
+                        0.9,
+
+
+                    createdAt:
+
+                        Date.now()
+
+                },
+
+
+                {
+
+                    constitutionId:
+
+                        "CONSTITUTION-001",
+
+
+                    proposalId:
+
+                        "EVOLUTION-001",
+
+
+                    impactLevel:
+
+                        "LOW",
+
+
+                    riskLevel:
+
+                        "SAFE",
+
+
+                    riskFactors:
+
+                        [
+
+                            "Limited impact scope"
+
+                        ],
+
+
+                    confidence:
+
+                        0.9,
+
+
+                    createdAt:
+
+                        Date.now()
+
+                }
+
+            );
+
+
+
+
+
+        return {
+
+
+            success:
+
+                result.evidenceLevel === "INFORMATIONAL",
+
+
+            level:
+
+                result.evidenceLevel
+
+        };
+
+    }
+
 }

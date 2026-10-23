@@ -14,48 +14,74 @@
  */
 
 export type AgentDomainRuntimeIntelligenceUIHealth =
-  "healthy" | "warning" | "critical";
+    | "healthy"
+    | "warning"
+    | "critical";
+
 
 export type AgentDomainRuntimeIntelligenceUIEvidenceCategory =
-  "runtime" | "constitution" | "memory" | "governance";
+    | "runtime"
+    | "constitution"
+    | "memory"
+    | "governance";
+
 
 export type AgentDomainRuntimeIntelligenceUIEvidenceSeverity =
-  "info" | "warning" | "critical";
+    | "info"
+    | "warning"
+    | "critical";
+
 
 export interface AgentDomainRuntimeIntelligenceUIStatus {
-  domain: string;
 
-  health: AgentDomainRuntimeIntelligenceUIHealth;
+    domain: string;
 
-  confidence: number;
+    health:
+        AgentDomainRuntimeIntelligenceUIHealth;
 
-  observation: string;
+    confidence: number;
+
+    observation: string;
 }
+
 
 export interface AgentDomainRuntimeIntelligenceUIEvidence {
-  id: string;
 
-  source: string;
+    id: string;
 
-  category: AgentDomainRuntimeIntelligenceUIEvidenceCategory;
+    source: string;
 
-  severity: AgentDomainRuntimeIntelligenceUIEvidenceSeverity;
+    category:
+        AgentDomainRuntimeIntelligenceUIEvidenceCategory;
 
-  timestamp: number;
+    severity:
+        AgentDomainRuntimeIntelligenceUIEvidenceSeverity;
+
+    timestamp: number;
 }
+
 
 export interface AgentDomainRuntimeIntelligenceUIGovernanceState {
-  state: string;
 
-  observation: string;
+    state: string;
 
-  confidence: number;
+    observation: string;
+
+    confidence: number;
 }
 
+
 export interface AgentDomainRuntimeIntelligenceUISurfaceContract {
-  getStatus(): AgentDomainRuntimeIntelligenceUIStatus;
 
-  getEvidence(): AgentDomainRuntimeIntelligenceUIEvidence[];
+    getStatus():
+        AgentDomainRuntimeIntelligenceUIStatus;
 
-  getGovernanceState(): AgentDomainRuntimeIntelligenceUIGovernanceState;
+
+    getEvidence():
+        AgentDomainRuntimeIntelligenceUIEvidence[];
+
+
+    getGovernanceState():
+        AgentDomainRuntimeIntelligenceUIGovernanceState;
+
 }

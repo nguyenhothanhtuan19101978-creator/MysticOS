@@ -1,4 +1,3 @@
-﻿import type { TempleInteractionCommand } from "../TempleInteractionCommandRouterContract";
 import {
 
 describe,
@@ -36,7 +35,7 @@ it(
 ()=>{
 
 
-let received: TempleInteractionCommand | undefined;
+let received:any;
 
 
 

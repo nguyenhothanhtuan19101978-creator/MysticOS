@@ -16,33 +16,53 @@
  * - mutation logic
  */
 
-import type { AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingContract } from "../AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingContract";
 
-import type { AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract } from "../../../consumer/integration/AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract";
+import type {
+    AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingContract
+} from "../AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingContract";
+
+import type {
+    AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract
+} from "../../../consumer/integration/AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract";
+
+
 
 export interface AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerIntegrationContract {
-  /**
-   * Runtime surface consumer binding source
-   */
-  readonly binding: AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingContract;
 
-  /**
-   * Consumer integration destination
-   */
-  readonly consumerIntegration: AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract;
 
-  /**
-   * Integration identifier
-   */
-  readonly id: string;
+    /**
+     * Runtime surface consumer binding source
+     */
+    readonly binding:
+        AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingContract;
 
-  /**
-   * Integration version
-   */
-  readonly version: string;
 
-  /**
-   * Integration creation timestamp
-   */
-  readonly createdAt: string;
+
+    /**
+     * Consumer integration destination
+     */
+    readonly consumerIntegration:
+        AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract;
+
+
+
+    /**
+     * Integration identifier
+     */
+    readonly id: string;
+
+
+
+    /**
+     * Integration version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Integration creation timestamp
+     */
+    readonly createdAt: string;
+
 }

@@ -1,21 +1,54 @@
-import type { Task } from "./Task";
+import type {
+ Task
+} from "./Task";
+
+
 
 class TaskQueue {
-  private tasks: Task[] = [];
 
-  add(task: Task) {
-    this.tasks.push(task);
 
-    console.log("📌 Task Added:", task.title);
-  }
+ private tasks:Task[]=[];
 
-  getNext() {
-    return this.tasks.find((t) => t.status === "pending");
-  }
 
-  getAll() {
-    return this.tasks;
-  }
+
+ add(
+  task:Task
+ ){
+
+  this.tasks.push(task);
+
+
+  console.log(
+   "📌 Task Added:",
+   task.title
+  );
+
+ }
+
+
+
+ getNext(){
+
+  return this.tasks
+   .find(
+    t=>t.status==="pending"
+   );
+
+ }
+
+
+
+ getAll(){
+
+  return this.tasks;
+
+ }
+
+
+
 }
 
-export const taskQueue = new TaskQueue();
+
+
+export const taskQueue =
+ new TaskQueue();

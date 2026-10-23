@@ -9,32 +9,62 @@
  */
 
 import type {
-  ExecutionRuntimeCommandRequest,
-  ExecutionRuntimeCommandResult,
+    ExecutionRuntimeCommandRequest,
+    ExecutionRuntimeCommandResult,
 } from "./ExecutionRuntimeCommandContract";
 
-import { ExecutionRuntimeCommandProvider } from "./ExecutionRuntimeCommandProvider";
+import {
+    ExecutionRuntimeCommandProvider,
+} from "./ExecutionRuntimeCommandProvider";
 
-import { ExecutionRuntimeCommandHandler } from "./ExecutionRuntimeCommandHandler";
+import {
+    ExecutionRuntimeCommandHandler,
+} from "./ExecutionRuntimeCommandHandler";
+
 
 export interface ExecutionRuntimeBridge {
-  execute(
-    request: ExecutionRuntimeCommandRequest,
-  ): Promise<ExecutionRuntimeCommandResult>;
+
+    execute(
+        request:
+            ExecutionRuntimeCommandRequest,
+    ):
+        Promise<ExecutionRuntimeCommandResult>;
+
 }
 
-export class ExecutionRuntimeCommandRuntimeBridgeAdapter implements ExecutionRuntimeBridge {
-  private readonly provider: ExecutionRuntimeCommandProvider;
 
-  constructor(provider?: ExecutionRuntimeCommandProvider) {
-    this.provider =
-      provider ??
-      new ExecutionRuntimeCommandProvider(new ExecutionRuntimeCommandHandler());
-  }
+export class ExecutionRuntimeCommandRuntimeBridgeAdapter
+    implements ExecutionRuntimeBridge
+{
 
-  async execute(
-    request: ExecutionRuntimeCommandRequest,
-  ): Promise<ExecutionRuntimeCommandResult> {
-    return this.provider.execute(request);
-  }
+    private readonly provider:
+        ExecutionRuntimeCommandProvider;
+
+
+    constructor(
+        provider?:
+            ExecutionRuntimeCommandProvider,
+    ) {
+
+        this.provider =
+            provider ??
+            new ExecutionRuntimeCommandProvider(
+                new ExecutionRuntimeCommandHandler(),
+            );
+
+    }
+
+
+    async execute(
+        request:
+            ExecutionRuntimeCommandRequest,
+    ):
+        Promise<ExecutionRuntimeCommandResult> {
+
+        return this.provider.execute(
+            request,
+        );
+
+    }
+
 }

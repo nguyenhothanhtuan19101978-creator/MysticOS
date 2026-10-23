@@ -4,16 +4,38 @@
  * Spatial Render Frame Contract
  */
 
+
 export interface SpatialRenderFrameContract {
-  frameId: string;
 
-  sceneId: string;
 
-  cameraId: string;
+    frameId:
+        string;
 
-  contextId: string;
 
-  nodeCount: number;
 
-  state: "prepared" | "empty";
+    sceneId:
+        string;
+
+
+
+    cameraId:
+        string;
+
+
+
+    contextId:
+        string;
+
+
+
+    nodeCount:
+        number;
+
+
+
+    state:
+        "prepared"
+        |
+        "empty";
+
 }

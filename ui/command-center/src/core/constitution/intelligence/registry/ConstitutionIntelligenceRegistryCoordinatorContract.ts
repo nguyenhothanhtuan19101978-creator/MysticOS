@@ -1,15 +1,45 @@
-import type { ConstitutionIntelligenceRegistryEntry } from "./ConstitutionIntelligenceRegistryContract";
+import type {
 
-import type { ConstitutionIntelligenceDependency } from "./ConstitutionIntelligenceDependencyContract";
+    ConstitutionIntelligenceRegistryEntry
 
-import type { ConstitutionIntelligenceHealthRecord } from "./ConstitutionIntelligenceHealthContract";
+} from "./ConstitutionIntelligenceRegistryContract";
+
+
+import type {
+
+    ConstitutionIntelligenceDependency
+
+} from "./ConstitutionIntelligenceDependencyContract";
+
+
+import type {
+
+    ConstitutionIntelligenceHealthRecord
+
+} from "./ConstitutionIntelligenceHealthContract";
+
+
 
 export interface ConstitutionIntelligenceRegistrySnapshot {
-  modules: ConstitutionIntelligenceRegistryEntry[];
 
-  dependencies: ConstitutionIntelligenceDependency[];
 
-  health: ConstitutionIntelligenceHealthRecord[];
+    modules:
 
-  generatedAt: number;
+        ConstitutionIntelligenceRegistryEntry[];
+
+
+    dependencies:
+
+        ConstitutionIntelligenceDependency[];
+
+
+    health:
+
+        ConstitutionIntelligenceHealthRecord[];
+
+
+    generatedAt:
+
+        number;
+
 }

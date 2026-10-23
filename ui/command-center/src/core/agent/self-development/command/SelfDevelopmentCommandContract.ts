@@ -1,12 +1,35 @@
 export type SelfDevelopmentCommandType =
-  "STATUS" | "START" | "TRANSITION" | "LEARNING";
+
+    "STATUS" |
+    "START" |
+    "TRANSITION" |
+    "LEARNING";
+
+
 
 export interface SelfDevelopmentCommandContract {
-  commandId: string;
 
-  type: SelfDevelopmentCommandType;
 
-  payload?: Record<string, unknown>;
+    commandId:
 
-  createdAt: number;
+        string;
+
+
+
+    type:
+
+        SelfDevelopmentCommandType;
+
+
+
+    payload?:
+
+        Record<string, unknown>;
+
+
+
+    createdAt:
+
+        number;
+
 }

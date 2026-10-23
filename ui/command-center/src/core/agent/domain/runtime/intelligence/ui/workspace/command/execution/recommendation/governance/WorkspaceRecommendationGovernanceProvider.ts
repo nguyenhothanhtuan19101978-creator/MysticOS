@@ -1,28 +1,54 @@
-import type { WorkspaceRecommendationGovernanceContract } from "./WorkspaceRecommendationGovernanceContract";
+import type {
+    WorkspaceRecommendationGovernanceContract
+}
+from "./WorkspaceRecommendationGovernanceContract";
+
 
 export class WorkspaceRecommendationGovernanceProvider {
-  evaluate(
-    recommendationId: string,
-    commandId: string,
-    workspaceId: string,
-    confidence: number,
-  ): WorkspaceRecommendationGovernanceContract {
-    return {
-      recommendationId,
 
-      commandId,
 
-      workspaceId,
+    evaluate(
+        recommendationId: string,
+        commandId: string,
+        workspaceId: string,
+        confidence: number
+    ):
+        WorkspaceRecommendationGovernanceContract {
 
-      confidence,
 
-      governanceState: "observing",
+        return {
 
-      constitutionBoundary: "preserved",
 
-      allowed: confidence >= 0.8,
+            recommendationId,
 
-      reason: "Recommendation requires governance observation.",
-    };
-  }
+
+            commandId,
+
+
+            workspaceId,
+
+
+            confidence,
+
+
+            governanceState:
+                "observing",
+
+
+            constitutionBoundary:
+                "preserved",
+
+
+            allowed:
+                confidence >= 0.8,
+
+
+            reason:
+                "Recommendation requires governance observation."
+
+        };
+
+    }
+
+
 }

@@ -1,9 +1,14 @@
-import type { SecurityContext } from "../../../security/context/SecurityContextTypes.js";
+import type {
+  SecurityContext,
+} from "../../../security/context/SecurityContextTypes.js";
+
 
 export interface CouncilBicanhEvidenceRetrievalRequest {
-  readonly requester: string;
+  readonly requester:
+    string;
 
-  readonly resource: string;
+  readonly resource:
+    string;
 
   /**
    * Request-scoped security context.
@@ -13,27 +18,40 @@ export interface CouncilBicanhEvidenceRetrievalRequest {
    *
    * No global SecurityContext fallback is permitted.
    */
-  readonly securityContext: SecurityContext;
+  readonly securityContext:
+    SecurityContext;
 }
+
 
 export interface CouncilBicanhEvidenceFileEvidence {
-  readonly kind: "FILE_CONTENT";
+  readonly kind:
+    "FILE_CONTENT";
 
-  readonly resource: string;
+  readonly resource:
+    string;
 
-  readonly content: string;
+  readonly content:
+    string;
 
-  readonly capturedAt: string;
+  readonly capturedAt:
+    string;
 }
 
+
 export interface CouncilBicanhEvidenceRetrievalResponse {
-  readonly source: "BICANH";
 
-  readonly capability: "GET_FILE_EVIDENCE";
+  readonly source:
+    "BICANH";
 
-  readonly available: boolean;
+  readonly capability:
+    "GET_FILE_EVIDENCE";
 
-  readonly evidence: CouncilBicanhEvidenceFileEvidence | null;
+  readonly available:
+    boolean;
 
-  readonly retrievedAt: string;
+  readonly evidence:
+    CouncilBicanhEvidenceFileEvidence | null;
+
+  readonly retrievedAt:
+    string;
 }

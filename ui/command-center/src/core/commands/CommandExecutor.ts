@@ -1,59 +1,141 @@
-import { commandRegistry } from "./CommandRegistry";
+import {
 
-import { securityAudit } from "../security";
+  commandRegistry,
+
+} from "./CommandRegistry";
+
+
+
+import {
+
+  securityAudit,
+
+} from "../security";
+
+
 
 export interface CommandExecutionRequest {
+
+
   commandId: string;
+
 
   actorId: string;
+
+
 }
 
+
+
 export interface CommandExecutionResult {
+
+
   success: boolean;
+
 
   commandId: string;
 
+
   message: string;
+
+
 }
+
+
 
 class CommandExecutor {
-  execute(request: CommandExecutionRequest): CommandExecutionResult {
-    const command = commandRegistry.get(request.commandId);
 
-    if (!command) {
+
+
+  execute(
+
+    request:
+      CommandExecutionRequest
+
+  ): CommandExecutionResult {
+
+
+
+    const command =
+      commandRegistry.get(
+
+        request.commandId
+
+      );
+
+
+
+    if(!command){
+
+
       securityAudit.record({
-        actorId: request.actorId,
 
-        type: "access_denied",
+        actorId:
+          request.actorId,
 
-        description: `Unknown command: ${request.commandId}`,
+        type:
+          "access_denied",
+
+        description:
+          `Unknown command: ${request.commandId}`,
+
       });
 
+
+
       return {
-        success: false,
 
-        commandId: request.commandId,
+        success:false,
 
-        message: "Command not found",
+        commandId:
+          request.commandId,
+
+        message:
+          "Command not found",
+
       };
+
     }
 
+
+
     securityAudit.record({
-      actorId: request.actorId,
 
-      type: "access_granted",
+      actorId:
+        request.actorId,
 
-      description: `Executed command: ${command.title}`,
+      type:
+        "access_granted",
+
+      description:
+        `Executed command: ${command.title}`,
+
     });
 
+
+
     return {
-      success: true,
 
-      commandId: command.id,
 
-      message: `Command ${command.title} executed`,
+      success:true,
+
+
+      commandId:
+        command.id,
+
+
+      message:
+        `Command ${command.title} executed`,
+
     };
+
+
   }
+
+
 }
 
-export const commandExecutor = new CommandExecutor();
+
+
+export const commandExecutor =
+new CommandExecutor();

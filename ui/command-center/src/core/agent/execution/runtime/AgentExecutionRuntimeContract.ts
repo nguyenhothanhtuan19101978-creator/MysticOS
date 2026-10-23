@@ -2,6 +2,6 @@ import type { AgentExecutionRuntimeRequest } from "./AgentExecutionRuntimeReques
 import type { AgentExecutionRuntimeResult } from "./AgentExecutionRuntimeResult";
 export interface AgentExecutionRuntimeContract {
   execute(
-    request: AgentExecutionRuntimeRequest,
+    request: AgentExecutionRuntimeRequest
   ): Promise<AgentExecutionRuntimeResult>;
 }

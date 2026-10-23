@@ -1,49 +1,138 @@
-import type { ExecutionRequestContract } from "../contract/ExecutionRequestContract";
+import type {
+    ExecutionRequestContract
+} from "../contract/ExecutionRequestContract";
 
-import type { ExecutionResultContract } from "../contract/ExecutionResultContract";
 
-import { SafeExecutionController } from "../controller/SafeExecutionController";
+import type {
+    ExecutionResultContract
+} from "../contract/ExecutionResultContract";
 
-import { ExecutionEvidenceRuntimeBridge } from "../evidence/ExecutionEvidenceRuntimeBridge";
+
+import {
+    SafeExecutionController
+} from "../controller/SafeExecutionController";
+
+
+import {
+    ExecutionEvidenceRuntimeBridge
+} from "../evidence/ExecutionEvidenceRuntimeBridge";
+
+
 
 export class ExecutionIntegrationSurfaceAdapter {
-  private readonly controller: SafeExecutionController;
 
-  private readonly evidenceBridge: ExecutionEvidenceRuntimeBridge;
 
-  constructor(
-    controller?: SafeExecutionController,
 
-    evidenceBridge?: ExecutionEvidenceRuntimeBridge,
-  ) {
-    this.controller = controller ?? new SafeExecutionController();
+    private readonly controller:
 
-    this.evidenceBridge =
-      evidenceBridge ?? new ExecutionEvidenceRuntimeBridge();
-  }
+        SafeExecutionController;
 
-  execute(request: ExecutionRequestContract): ExecutionResultContract {
-    const result = this.controller.execute(request);
 
-    this.evidenceBridge.capture({
-      executionId: result.executionId,
 
-      taskId: request.executionId,
+    private readonly evidenceBridge:
 
-      executionTrace: result.output,
+        ExecutionEvidenceRuntimeBridge;
 
-      status:
-        result.status === "COMPLETED"
-          ? "COMPLETED"
-          : result.status === "FAILED"
-            ? "FAILED"
-            : "RUNNING",
 
-      confidence: result.confidence,
 
-      timestamp: Date.now(),
-    });
+    constructor(
 
-    return result;
-  }
+        controller?:
+
+            SafeExecutionController,
+
+
+        evidenceBridge?:
+
+            ExecutionEvidenceRuntimeBridge
+
+    ) {
+
+
+        this.controller =
+
+            controller ??
+
+            new SafeExecutionController();
+
+
+
+        this.evidenceBridge =
+
+            evidenceBridge ??
+
+            new ExecutionEvidenceRuntimeBridge();
+
+    }
+
+
+
+    execute(
+
+        request:
+
+            ExecutionRequestContract
+
+    ): ExecutionResultContract {
+
+
+
+        const result =
+
+            this.controller.execute(
+
+                request
+
+            );
+
+
+
+        this.evidenceBridge.capture({
+
+
+            executionId:
+
+                result.executionId,
+
+
+            taskId:
+
+                request.executionId,
+
+
+            executionTrace:
+
+                result.output,
+
+
+            status:
+
+                result.status === "COMPLETED"
+
+                    ? "COMPLETED"
+
+                    : result.status === "FAILED"
+
+                        ? "FAILED"
+
+                        : "RUNNING",
+
+
+            confidence:
+
+                result.confidence,
+
+
+            timestamp:
+
+                Date.now()
+
+        });
+
+
+
+        return result;
+
+    }
+
 }

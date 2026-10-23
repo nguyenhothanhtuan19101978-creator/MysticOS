@@ -1,2 +1,6 @@
 export type TaskStatus =
-  "pending" | "assigned" | "working" | "completed" | "failed";
+  | "pending"
+  | "assigned"
+  | "working"
+  | "completed"
+  | "failed";

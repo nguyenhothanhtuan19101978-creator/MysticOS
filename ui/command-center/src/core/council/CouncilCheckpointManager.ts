@@ -1,31 +1,66 @@
 ﻿export interface CouncilCheckpoint {
-  id: string;
 
-  name: string;
+    id: string;
 
-  status: string;
+    name: string;
 
-  metadata?: unknown;
+    status: string;
 
-  timestamp: number;
+    metadata?: unknown;
+
+    timestamp: number;
+
 }
 
+
 export class CouncilCheckpointManager {
-  private checkpoints: CouncilCheckpoint[] = [];
 
-  save(checkpoint: CouncilCheckpoint) {
-    this.checkpoints.push(checkpoint);
-  }
 
-  all() {
-    return this.checkpoints;
-  }
+    private checkpoints:
+        CouncilCheckpoint[] = [];
 
-  latest() {
-    return this.checkpoints[this.checkpoints.length - 1];
-  }
 
-  find(id: string) {
-    return this.checkpoints.find((checkpoint) => checkpoint.id === id);
-  }
+
+    save(
+        checkpoint: CouncilCheckpoint
+    ) {
+
+        this.checkpoints.push(
+            checkpoint
+        );
+
+    }
+
+
+
+    all() {
+
+        return this.checkpoints;
+
+    }
+
+
+
+    latest() {
+
+        return this.checkpoints[
+            this.checkpoints.length - 1
+        ];
+
+    }
+
+
+
+    find(
+        id: string
+    ) {
+
+        return this.checkpoints.find(
+            checkpoint =>
+                checkpoint.id === id
+        );
+
+    }
+
+
 }

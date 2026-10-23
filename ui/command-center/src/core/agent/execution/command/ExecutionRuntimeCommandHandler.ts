@@ -13,7 +13,9 @@ import type {
   ExecutionRuntimeCommandResult,
 } from "./ExecutionRuntimeCommandContract";
 
-export class ExecutionRuntimeCommandHandler implements ICommandHandler {
+export class ExecutionRuntimeCommandHandler
+  implements ICommandHandler
+{
   async execute(
     request: ExecutionRuntimeCommandRequest,
   ): Promise<ExecutionRuntimeCommandResult> {
@@ -51,7 +53,9 @@ export class ExecutionRuntimeCommandHandler implements ICommandHandler {
     };
   }
 
-  private validate(request: ExecutionRuntimeCommandRequest): {
+  private validate(
+    request: ExecutionRuntimeCommandRequest,
+  ): {
     valid: boolean;
     message?: string;
   } {

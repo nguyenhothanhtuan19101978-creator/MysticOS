@@ -8,16 +8,39 @@
  * MCK-019.C.6.6.7
  */
 
-import type { OptimizationGoalType } from "./OptimizationGoal";
+
+
+import type {
+    OptimizationGoalType
+} from "./OptimizationGoal";
+
+
+
+
+
+
 
 export interface OptimizationDecision {
-  goal: OptimizationGoalType;
 
-  action: string;
 
-  confidence: number;
+    goal:
+        OptimizationGoalType;
 
-  approved: boolean;
 
-  timestamp: string;
+
+    action:string;
+
+
+
+    confidence:number;
+
+
+
+    approved:boolean;
+
+
+
+    timestamp:string;
+
+
 }

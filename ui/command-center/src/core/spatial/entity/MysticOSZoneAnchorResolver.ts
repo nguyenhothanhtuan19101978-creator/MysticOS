@@ -1,13 +1,11 @@
-﻿export class MysticOSZoneAnchorResolver {
+export class MysticOSZoneAnchorResolver {
 
 
 resolve(
 zoneId:string
 ){
 
-interface ZoneAnchor { x: number; y: number; z: number; }
-
-const zones: Record<string, ZoneAnchor> = {
+const zones:any = {
 
 
 "temple-core":{

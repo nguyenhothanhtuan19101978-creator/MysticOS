@@ -15,29 +15,45 @@
  * - mutation logic
  */
 
-import type { AgentReasoningContract } from "../AgentReasoningContract";
 
-import type { AgentReasoningEvidence } from "../evidence/AgentReasoningEvidence";
+import type {
+    AgentReasoningContract
+} from "../AgentReasoningContract";
+
+import type {
+    AgentReasoningEvidence
+} from "../evidence/AgentReasoningEvidence";
+
+
 
 export interface AgentReasoningIntelligenceAdapter {
-  /**
-   * Reasoning source provided
-   * to intelligence layer
-   */
-  readonly reasoning: AgentReasoningContract;
 
-  /**
-   * Reasoning evidence reference
-   */
-  readonly evidence: AgentReasoningEvidence;
 
-  /**
-   * Adapter version
-   */
-  readonly version: string;
+    /**
+     * Reasoning source provided
+     * to intelligence layer
+     */
+    readonly reasoning: AgentReasoningContract;
 
-  /**
-   * Adapter creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * Reasoning evidence reference
+     */
+    readonly evidence: AgentReasoningEvidence;
+
+
+
+    /**
+     * Adapter version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Adapter creation timestamp
+     */
+    readonly createdAt: string;
+
 }

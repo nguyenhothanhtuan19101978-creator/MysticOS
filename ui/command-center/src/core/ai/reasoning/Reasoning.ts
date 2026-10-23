@@ -1,9 +1,11 @@
 export interface Reasoning {
-  decisionId: string;
 
-  analysis: string;
+  decisionId:string;
 
-  recommendation: string;
+  analysis:string;
 
-  confidence: number;
+  recommendation:string;
+
+  confidence:number;
+
 }

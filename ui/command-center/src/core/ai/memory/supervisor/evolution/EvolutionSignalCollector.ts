@@ -1,74 +1,153 @@
-import { runtimeLearningMemory } from "../../../../runtime/RuntimeLearningMemory";
+import {
+    runtimeLearningMemory
+} from "../../../../runtime/RuntimeLearningMemory";
 
 export type EvolutionSignalType =
-  "IMPROVEMENT" | "FAILURE" | "ADAPTATION" | "DISCOVERY" | "OPTIMIZATION";
+    | "IMPROVEMENT"
+    | "FAILURE"
+    | "ADAPTATION"
+    | "DISCOVERY"
+    | "OPTIMIZATION";
+
+
 
 export interface EvolutionSignal {
-  type: EvolutionSignalType;
 
-  source: string;
+    type: EvolutionSignalType;
 
-  message: string;
+    source:string;
 
-  impact: number;
+    message:string;
 
-  timestamp: number;
+    impact:number;
+
+    timestamp:number;
+
 }
+
+
 
 export class EvolutionSignalCollector {
-  collect(): EvolutionSignal[] {
-    const memories = runtimeLearningMemory.all();
 
-    return memories.map((memory) => ({
-      type: this.mapType(memory.type),
 
-      source: "RuntimeLearningMemory",
+    collect():EvolutionSignal[] {
 
-      message: memory.message,
 
-      impact: this.calculateImpact(memory.type),
+        const memories =
+            runtimeLearningMemory.all();
 
-      timestamp: memory.timestamp,
-    }));
-  }
 
-  private mapType(type: string): EvolutionSignalType {
-    switch (type) {
-      case "FAILURE":
-        return "FAILURE";
 
-      case "RECOVERY":
-        return "ADAPTATION";
+        return memories.map(
+            memory => ({
 
-      case "PERFORMANCE":
-        return "OPTIMIZATION";
+                type:
+                    this.mapType(
+                        memory.type
+                    ),
 
-      case "BEHAVIOR":
-        return "DISCOVERY";
+                source:
+                    "RuntimeLearningMemory",
 
-      default:
-        return "IMPROVEMENT";
+
+                message:
+                    memory.message,
+
+
+                impact:
+                    this.calculateImpact(
+                        memory.type
+                    ),
+
+
+                timestamp:
+                    memory.timestamp
+
+            })
+        );
+
+
     }
-  }
 
-  private calculateImpact(type: string): number {
-    switch (type) {
-      case "FAILURE":
-        return 40;
 
-      case "RECOVERY":
-        return 70;
 
-      case "PERFORMANCE":
-        return 80;
+    private mapType(
+        type:string
+    ):EvolutionSignalType {
 
-      case "BEHAVIOR":
-        return 60;
 
-      default:
-        return 50;
+        switch(type){
+
+
+            case "FAILURE":
+
+                return "FAILURE";
+
+
+            case "RECOVERY":
+
+                return "ADAPTATION";
+
+
+            case "PERFORMANCE":
+
+                return "OPTIMIZATION";
+
+
+            case "BEHAVIOR":
+
+                return "DISCOVERY";
+
+
+            default:
+
+                return "IMPROVEMENT";
+
+        }
+
     }
-  }
+
+
+
+
+    private calculateImpact(
+        type:string
+    ):number {
+
+
+        switch(type){
+
+            case "FAILURE":
+
+                return 40;
+
+
+            case "RECOVERY":
+
+                return 70;
+
+
+            case "PERFORMANCE":
+
+                return 80;
+
+
+            case "BEHAVIOR":
+
+                return 60;
+
+
+            default:
+
+                return 50;
+
+        }
+
+    }
+
+
 }
 
-export const evolutionSignalCollector = new EvolutionSignalCollector();
+
+export const evolutionSignalCollector =
+    new EvolutionSignalCollector();

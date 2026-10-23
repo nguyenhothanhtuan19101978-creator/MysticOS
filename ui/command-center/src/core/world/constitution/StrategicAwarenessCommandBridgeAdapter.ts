@@ -1,74 +1,120 @@
-// src/core/world/constitution/StrategicAwarenessCommandBridgeAdapter.ts
+﻿// src/core/world/constitution/StrategicAwarenessCommandBridgeAdapter.ts
 
 import type {
   StrategicAwarenessCommandBridge,
   StrategicAwarenessCommandRequest,
-  StrategicAwarenessCommandResult,
+  StrategicAwarenessCommandResult
 } from "./StrategicAwarenessCommandBridgeContract";
 
-import { strategicAwarenessSurfaceProvider } from "./StrategicAwarenessSurfaceProvider";
+import {
+  strategicAwarenessSurfaceProvider
+} from "./StrategicAwarenessSurfaceProvider";
 
-export class StrategicAwarenessCommandBridgeAdapter implements StrategicAwarenessCommandBridge {
+
+export class StrategicAwarenessCommandBridgeAdapter
+implements StrategicAwarenessCommandBridge {
+
   execute(
-    request: StrategicAwarenessCommandRequest,
+    request: StrategicAwarenessCommandRequest
   ): StrategicAwarenessCommandResult {
-    const surface = strategicAwarenessSurfaceProvider.getSurface();
+
+
+    const surface =
+      strategicAwarenessSurfaceProvider.getSurface();
+
 
     switch (request.command) {
+
+
       case "OBSERVE_STRATEGIC_STATE":
-      // falls through
+
       case "REFRESH_AWARENESS_SURFACE":
+
         return {
-          commandId: request.commandId,
 
-          status: "EXECUTED",
+          commandId:
+            request.commandId,
 
-          message: "Strategic awareness surface observed.",
+          status:
+            "EXECUTED",
 
-          timestamp: Date.now(),
+          message:
+            "Strategic awareness surface observed.",
 
-          surface,
+          timestamp:
+            Date.now(),
+
+          surface
+
         };
+
 
       case "INSPECT_PLANNING_DRIFT":
+
         return {
-          commandId: request.commandId,
 
-          status: "EXECUTED",
+          commandId:
+            request.commandId,
 
-          message: "Strategic planning drift inspection completed.",
+          status:
+            "EXECUTED",
 
-          timestamp: Date.now(),
+          message:
+            "Strategic planning drift inspection completed.",
 
-          surface,
+          timestamp:
+            Date.now(),
+
+          surface
+
         };
+
 
       case "REQUEST_AWARENESS_REVIEW":
+
         return {
-          commandId: request.commandId,
 
-          status: "EXECUTED",
+          commandId:
+            request.commandId,
 
-          message: "Strategic awareness review requested.",
+          status:
+            "EXECUTED",
 
-          timestamp: Date.now(),
+          message:
+            "Strategic awareness review requested.",
 
-          surface,
+          timestamp:
+            Date.now(),
+
+          surface
+
         };
+
 
       default:
+
         return {
-          commandId: request.commandId,
 
-          status: "REJECTED",
+          commandId:
+            request.commandId,
 
-          message: "Unsupported strategic awareness command.",
+          status:
+            "REJECTED",
 
-          timestamp: Date.now(),
+          message:
+            "Unsupported strategic awareness command.",
+
+          timestamp:
+            Date.now()
+
         };
+
     }
+
   }
+
 }
 
+
 export const strategicAwarenessCommandBridgeAdapter =
-  new StrategicAwarenessCommandBridgeAdapter();
+new StrategicAwarenessCommandBridgeAdapter();

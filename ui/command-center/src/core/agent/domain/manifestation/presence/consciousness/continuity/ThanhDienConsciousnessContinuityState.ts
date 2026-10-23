@@ -15,38 +15,48 @@
  */
 
 export interface ThanhDienConsciousnessContinuityState {
-  /**
-   * Stable identity reference.
-   */
-  readonly identityId: string;
 
-  /**
-   * Current consciousness cycle.
-   */
-  readonly consciousnessCycleId: string;
+    /**
+     * Stable identity reference.
+     */
+    readonly identityId: string;
 
-  /**
-   * Continuity status.
-   */
-  readonly continuityStatus: string;
 
-  /**
-   * Previous consciousness references.
-   */
-  readonly previousStates: readonly string[];
+    /**
+     * Current consciousness cycle.
+     */
+    readonly consciousnessCycleId: string;
 
-  /**
-   * Current insight references.
-   */
-  readonly insightReferences: readonly string[];
 
-  /**
-   * Evidence chain.
-   */
-  readonly evidenceReferences: readonly string[];
+    /**
+     * Continuity status.
+     */
+    readonly continuityStatus: string;
 
-  /**
-   * Observation timestamp.
-   */
-  readonly createdAt: string;
+
+    /**
+     * Previous consciousness references.
+     */
+    readonly previousStates:
+        readonly string[];
+
+
+    /**
+     * Current insight references.
+     */
+    readonly insightReferences:
+        readonly string[];
+
+
+    /**
+     * Evidence chain.
+     */
+    readonly evidenceReferences:
+        readonly string[];
+
+
+    /**
+     * Observation timestamp.
+     */
+    readonly createdAt: string;
 }

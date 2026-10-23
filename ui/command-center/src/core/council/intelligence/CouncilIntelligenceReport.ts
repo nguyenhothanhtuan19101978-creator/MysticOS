@@ -1,40 +1,104 @@
-﻿import type { VerificationPatternResult } from "./VerificationPatternAnalyzer";
+﻿import type {
+    VerificationPatternResult
+} from "./VerificationPatternAnalyzer";
+
+
 
 export interface CouncilIntelligenceReport {
-  title: string;
 
-  summary: string;
 
-  stability: "STABLE" | "UNSTABLE";
+    title:
+        string;
 
-  totalChecks: number;
 
-  successfulChecks: number;
 
-  failedChecks: number;
+    summary:
+        string;
 
-  timestamp: number;
+
+
+    stability:
+        "STABLE"
+        |
+        "UNSTABLE";
+
+
+
+    totalChecks:
+        number;
+
+
+
+    successfulChecks:
+        number;
+
+
+
+    failedChecks:
+        number;
+
+
+
+    timestamp:
+        number;
+
 }
 
+
+
 export class CouncilIntelligenceReportBuilder {
-  build(pattern: VerificationPatternResult): CouncilIntelligenceReport {
-    return {
-      title: "Council Verification Intelligence Report",
 
-      summary:
-        pattern.stability === "STABLE"
-          ? "Verification system operating normally"
-          : "Verification instability detected",
 
-      stability: pattern.stability,
 
-      totalChecks: pattern.total,
+    build(
 
-      successfulChecks: pattern.passed,
+        pattern:
+            VerificationPatternResult
 
-      failedChecks: pattern.failed,
+    ):
 
-      timestamp: Date.now(),
-    };
-  }
+        CouncilIntelligenceReport {
+
+
+        return {
+
+
+            title:
+                "Council Verification Intelligence Report",
+
+
+            summary:
+
+                pattern.stability === "STABLE"
+
+                    ? "Verification system operating normally"
+
+                    : "Verification instability detected",
+
+
+            stability:
+                pattern.stability,
+
+
+            totalChecks:
+                pattern.total,
+
+
+            successfulChecks:
+                pattern.passed,
+
+
+            failedChecks:
+                pattern.failed,
+
+
+            timestamp:
+                Date.now()
+
+
+        };
+
+    }
+
+
 }

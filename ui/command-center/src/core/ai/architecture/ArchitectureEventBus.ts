@@ -9,36 +9,120 @@
  * MCK-019.C.6.6.2.5
  */
 
-import { ArchitectureStream } from "./ArchitectureStream";
 
-import { ArchitectureRuntimeListener } from "./ArchitectureRuntimeListener";
+import {
+    ArchitectureStream
+} from "./ArchitectureStream";
 
-import { ArchitectureRuntimeStore } from "./ArchitectureRuntimeStore";
 
-import { ArchitectureService } from "./ArchitectureService";
+import {
+    ArchitectureRuntimeListener
+} from "./ArchitectureRuntimeListener";
+
+
+
+import {
+    ArchitectureRuntimeStore
+} from "./ArchitectureRuntimeStore";
+
+
+import {
+    ArchitectureService
+} from "./ArchitectureService";
+
+
+
+
+
+
 
 export class ArchitectureEventBus {
-  private stream: ArchitectureStream;
 
-  private listener: ArchitectureRuntimeListener;
 
-  constructor() {
-    const store = new ArchitectureRuntimeStore();
 
-    const service = new ArchitectureService();
+    private stream:
+    ArchitectureStream;
 
-    this.stream = new ArchitectureStream();
 
-    this.listener = new ArchitectureRuntimeListener(store, service);
 
-    this.stream.subscribe((event) => this.listener.handle(event));
-  }
+    private listener:
+    ArchitectureRuntimeListener;
 
-  emit(event: any) {
-    this.stream.publish(event);
-  }
 
-  getStream() {
-    return this.stream;
-  }
+
+
+
+
+
+    constructor(){
+
+
+        const store =
+            new ArchitectureRuntimeStore();
+
+
+
+        const service =
+            new ArchitectureService();
+
+
+
+
+        this.stream =
+            new ArchitectureStream();
+
+
+
+
+        this.listener =
+            new ArchitectureRuntimeListener(
+                store,
+                service
+            );
+
+
+
+
+        this.stream.subscribe(
+
+            event =>
+
+                this.listener.handle(
+                    event
+                )
+
+        );
+
+
+    }
+
+
+
+
+
+
+
+    emit(
+        event:any
+    ){
+
+        this.stream.publish(
+            event
+        );
+
+    }
+
+
+
+
+
+
+
+    getStream(){
+
+        return this.stream;
+
+    }
+
+
 }

@@ -1,15 +1,16 @@
 export interface WorkspaceCommandExecutionRecommendationContract {
-  recommendationId: string;
 
-  commandId: string;
+    recommendationId: string;
 
-  workspaceId: string;
+    commandId: string;
 
-  recommendation: string;
+    workspaceId: string;
 
-  confidence: number;
+    recommendation: string;
 
-  governanceRequired: boolean;
+    confidence: number;
 
-  recommendationState: string;
+    governanceRequired: boolean;
+
+    recommendationState: string;
 }

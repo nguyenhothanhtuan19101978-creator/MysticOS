@@ -14,36 +14,61 @@
  * - No execution
  */
 
-import type { ConstitutionBootstrapState } from "./ConstitutionBootstrapState";
+
+import type {
+    ConstitutionBootstrapState
+} from "./ConstitutionBootstrapState";
+
+
 
 export class ConstitutionBootstrapService {
-  public initialize(): ConstitutionBootstrapState {
-    return {
-      module: "CONSTITUTION_INTELLIGENCE_BOOTSTRAP",
 
-      status: "READY",
 
-      services: [
-        "ConstitutionInterpretationService",
 
-        "ConstitutionReasoningService",
+    public initialize():
+        ConstitutionBootstrapState {
 
-        "ConstitutionGovernanceObservationService",
 
-        "ConstitutionAuditTimelineService",
+        return {
 
-        "ConstitutionCommandService",
 
-        "ConstitutionQueryService",
+            module:
+                "CONSTITUTION_INTELLIGENCE_BOOTSTRAP",
 
-        "ConstitutionDashboardAdapter",
-      ],
 
-      confidence: 1,
+            status:
+                "READY",
 
-      readonly: true,
 
-      initializedAt: Date.now(),
-    };
-  }
+            services: [
+
+                "ConstitutionInterpretationService",
+
+                "ConstitutionReasoningService",
+
+                "ConstitutionGovernanceObservationService",
+
+                "ConstitutionAuditTimelineService",
+
+                "ConstitutionCommandService",
+
+                "ConstitutionQueryService",
+
+                "ConstitutionDashboardAdapter"
+
+            ],
+
+
+            confidence:
+                1,
+
+
+            readonly:
+                true,
+
+
+            initializedAt:
+                Date.now()
+        };
+    }
 }

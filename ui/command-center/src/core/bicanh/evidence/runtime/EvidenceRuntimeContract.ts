@@ -1,4 +1,7 @@
-﻿export type EvidenceDocumentReadyState = "loading" | "interactive" | "complete";
+﻿export type EvidenceDocumentReadyState =
+  | "loading"
+  | "interactive"
+  | "complete";
 
 export interface EvidenceRuntimeSnapshot {
   readonly capturedAt: string;
@@ -21,14 +24,14 @@ export interface EvidenceRuntimeSnapshot {
   };
 
   readonly rendering: {
-    readonly hasRenderableSurface: boolean;
+  readonly hasRenderableSurface: boolean;
 
-    readonly reality3D: {
-      readonly canvasPresent: boolean;
-      readonly ready: boolean;
-      readonly livingScenePresent: boolean;
-    };
+  readonly reality3D: {
+    readonly canvasPresent: boolean;
+    readonly ready: boolean;
+    readonly livingScenePresent: boolean;
   };
+};
 
   readonly health: {
     readonly errors: readonly string[];

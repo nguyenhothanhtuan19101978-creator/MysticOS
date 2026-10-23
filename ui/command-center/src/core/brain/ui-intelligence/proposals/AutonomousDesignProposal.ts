@@ -1,15 +1,23 @@
 export interface AutonomousDesignProposal {
-  id: string;
 
-  targetSurface: string;
+ id:string;
 
-  problem: string;
+ targetSurface:string;
 
-  recommendation: string;
+ problem:string;
 
-  priority: "LOW" | "MEDIUM" | "HIGH";
+ recommendation:string;
 
-  confidence: number;
+ priority:
+  | "LOW"
+  | "MEDIUM"
+  | "HIGH";
 
-  status: "PROPOSED" | "REVIEW_REQUIRED" | "APPROVED";
+ confidence:number;
+
+ status:
+  | "PROPOSED"
+  | "REVIEW_REQUIRED"
+  | "APPROVED";
+
 }

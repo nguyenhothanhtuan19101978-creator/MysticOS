@@ -1,15 +1,27 @@
 // src/core/ai-behavior/BehaviorModel.ts
 
+
 export interface BehaviorModel {
-  id: string;
 
-  name: string;
 
-  goal: string;
+    id:string;
 
-  priority: number;
 
-  enabled: boolean;
+    name:string;
 
-  execute(): void;
+
+    goal:string;
+
+
+    priority:number;
+
+
+    enabled:boolean;
+
+
+    execute():
+
+        void;
+
+
 }

@@ -1,27 +1,79 @@
-import { ConstitutionSemanticEntityStore } from "../ConstitutionSemanticEntityStore";
+import {
+
+    ConstitutionSemanticEntityStore
+
+} from "../ConstitutionSemanticEntityStore";
+
+
 
 export class ConstitutionSemanticEntityStoreTest {
-  run() {
-    const store = new ConstitutionSemanticEntityStore();
 
-    const result = store.register({
-      entityId: "RULE-001",
 
-      meaning: "Core constitutional constraint",
 
-      purpose: "Protect system integrity",
+    run(){
 
-      role: "FOUNDATION",
 
-      confidence: 1,
+        const store =
 
-      createdAt: Date.now(),
-    });
+            new ConstitutionSemanticEntityStore();
 
-    return {
-      success: result.length === 1,
 
-      entity: result[0].entityId,
-    };
-  }
+
+
+
+        const result =
+
+            store.register({
+
+                entityId:
+
+                    "RULE-001",
+
+
+                meaning:
+
+                    "Core constitutional constraint",
+
+
+                purpose:
+
+                    "Protect system integrity",
+
+
+                role:
+
+                    "FOUNDATION",
+
+
+                confidence:
+
+                    1,
+
+
+                createdAt:
+
+                    Date.now()
+
+            });
+
+
+
+
+
+        return {
+
+
+            success:
+
+                result.length === 1,
+
+
+            entity:
+
+                result[0].entityId
+
+        };
+
+    }
+
 }

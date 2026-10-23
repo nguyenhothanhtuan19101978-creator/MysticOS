@@ -1,8 +1,15 @@
-import ReactFlow, { Background, Controls, MiniMap } from "reactflow";
+import ReactFlow, {
+  Background,
+  Controls,
+  MiniMap,
+} from "reactflow";
 
 import "reactflow/dist/style.css";
 
-import { createFlowNodes, createFlowEdges } from "./FlowAdapter";
+import {
+  createFlowNodes,
+  createFlowEdges,
+} from "./FlowAdapter";
 
 import CommandNode from "./CommandNode";
 
@@ -22,7 +29,12 @@ export default function SpatialScene() {
         height: "100%",
       }}
     >
-      <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView>
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        nodeTypes={nodeTypes}
+        fitView
+      >
         <Background />
 
         <MiniMap />

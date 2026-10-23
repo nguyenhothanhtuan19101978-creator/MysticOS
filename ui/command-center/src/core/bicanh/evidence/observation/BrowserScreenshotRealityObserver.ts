@@ -3,7 +3,9 @@ import type {
   MysticEyesRealityObservationInput,
   MysticEyesRealityObserver,
 } from "./MysticEyesRealityObservationContract.js";
-export class BrowserScreenshotRealityObserver implements MysticEyesRealityObserver {
+export class BrowserScreenshotRealityObserver
+  implements MysticEyesRealityObserver
+{
   observe(
     input: MysticEyesRealityObservationInput,
   ): MysticEyesRealityObservation {

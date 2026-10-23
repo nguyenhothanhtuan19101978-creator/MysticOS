@@ -1,37 +1,64 @@
-import type { CouncilBicanhEvidenceDecisionContext } from "../evidence/CouncilBicanhEvidenceDecisionContextContract";
+import type {
+  CouncilBicanhEvidenceDecisionContext,
+} from "../evidence/CouncilBicanhEvidenceDecisionContextContract";
+
 
 export interface CouncilDecisionContextWorkingMemoryEntry {
-  readonly kind: "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY";
 
-  readonly requester: string;
+  readonly kind:
+    "COUNCIL_DECISION_CONTEXT_WORKING_MEMORY";
 
-  readonly workId: string;
+  readonly requester:
+    string;
 
-  readonly objective: string;
+  readonly workId:
+    string;
 
-  readonly checkpoint: string;
+  readonly objective:
+    string;
 
-  readonly question: string;
+  readonly checkpoint:
+    string;
 
-  readonly assessment: CouncilBicanhEvidenceDecisionContext["assessment"];
+  readonly question:
+    string;
 
-  readonly severity: CouncilBicanhEvidenceDecisionContext["severity"];
+  readonly assessment:
+    CouncilBicanhEvidenceDecisionContext["assessment"];
 
-  readonly decisionReady: boolean;
+  readonly severity:
+    CouncilBicanhEvidenceDecisionContext["severity"];
 
-  readonly context: CouncilBicanhEvidenceDecisionContext;
+  readonly decisionReady:
+    boolean;
 
-  readonly rememberedAt: string;
+  readonly context:
+    CouncilBicanhEvidenceDecisionContext;
+
+  readonly rememberedAt:
+    string;
+
 }
 
+
 export interface CouncilDecisionContextWorkingMemory {
-  remember(entry: CouncilDecisionContextWorkingMemoryEntry): void;
+
+  remember(
+    entry:
+      CouncilDecisionContextWorkingMemoryEntry,
+  ): void;
+
 
   recall(
-    checkpoint?: string,
-  ): readonly CouncilDecisionContextWorkingMemoryEntry[];
+    checkpoint?:
+      string,
+  ):
+    readonly CouncilDecisionContextWorkingMemoryEntry[];
+
 
   size(): number;
 
+
   clear(): void;
+
 }

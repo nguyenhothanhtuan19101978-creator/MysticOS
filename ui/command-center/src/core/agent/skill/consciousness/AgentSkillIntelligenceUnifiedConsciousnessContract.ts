@@ -15,66 +15,89 @@
  * - runtime control
  */
 
+
 export type UnifiedConsciousnessState =
-  "OBSERVING" | "ALIGNED" | "INTEGRATED" | "EVOLVING";
+    | "OBSERVING"
+    | "ALIGNED"
+    | "INTEGRATED"
+    | "EVOLVING";
+
+
 
 export interface AgentSkillIntelligenceUnifiedConsciousnessContract {
-  /**
-   * Skill identifier
-   */
-  skillId: string;
 
-  /**
-   * Unified intelligence state
-   */
-  consciousnessState: {
-    state: UnifiedConsciousnessState;
 
-    observation: string;
-  };
+    /**
+     * Skill identifier
+     */
+    skillId: string;
 
-  /**
-   * Governance continuity
-   */
-  governanceContinuity: {
-    maintained: boolean;
 
-    reference: string;
-  };
+    /**
+     * Unified intelligence state
+     */
+    consciousnessState: {
 
-  /**
-   * Civilization awareness
-   */
-  civilizationAwareness: {
-    active: boolean;
+        state:
+            UnifiedConsciousnessState;
 
-    observation: string;
-  };
 
-  /**
-   * Living World awareness
-   */
-  livingWorldAwareness: {
-    active: boolean;
+        observation:
+            string;
+    };
 
-    observation: string;
-  };
 
-  /**
-   * Unified intelligence coherence
-   */
-  intelligenceCoherence: {
-    score: number;
+    /**
+     * Governance continuity
+     */
+    governanceContinuity: {
 
-    signal: string;
-  };
+        maintained: boolean;
 
-  /**
-   * Observation metadata
-   */
-  metadata: {
-    source: string;
+        reference: string;
+    };
 
-    observedAt: number;
-  };
+
+    /**
+     * Civilization awareness
+     */
+    civilizationAwareness: {
+
+        active: boolean;
+
+        observation: string;
+    };
+
+
+    /**
+     * Living World awareness
+     */
+    livingWorldAwareness: {
+
+        active: boolean;
+
+        observation: string;
+    };
+
+
+    /**
+     * Unified intelligence coherence
+     */
+    intelligenceCoherence: {
+
+        score: number;
+
+        signal: string;
+    };
+
+
+    /**
+     * Observation metadata
+     */
+    metadata: {
+
+        source: string;
+
+        observedAt: number;
+    };
 }

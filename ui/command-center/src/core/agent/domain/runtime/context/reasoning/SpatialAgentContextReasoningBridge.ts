@@ -13,26 +13,44 @@
  * - No decision authority
  */
 
-import type { SpatialContextInsight } from "../intelligence/SpatialContextInsight";
+import type {
+    SpatialContextInsight
+} from "../intelligence/SpatialContextInsight";
 
-import type { SpatialAgentContextReasoningContract } from "./SpatialAgentContextReasoningContract";
+import type {
+    SpatialAgentContextReasoningContract
+} from "./SpatialAgentContextReasoningContract";
+
 
 export class SpatialAgentContextReasoningBridge {
-  transform(
-    insight: SpatialContextInsight,
-  ): SpatialAgentContextReasoningContract {
-    return {
-      contextId: insight.contextId,
 
-      spatialEntityId: insight.spatialEntityId,
 
-      observation: insight.observation,
+    transform(
+        insight:
+            SpatialContextInsight
+    ):
+    SpatialAgentContextReasoningContract {
 
-      confidence: insight.confidence,
+        return {
 
-      evidenceReferences: insight.evidenceReferences,
+            contextId:
+                insight.contextId,
 
-      createdAt: insight.createdAt,
-    };
-  }
+            spatialEntityId:
+                insight.spatialEntityId,
+
+            observation:
+                insight.observation,
+
+            confidence:
+                insight.confidence,
+
+            evidenceReferences:
+                insight.evidenceReferences,
+
+            createdAt:
+                insight.createdAt
+        };
+    }
+
 }

@@ -1,4 +1,4 @@
-﻿// src/hooks/useKernelStatus.ts
+// src/hooks/useKernelStatus.ts
 
 
 import {
@@ -57,7 +57,7 @@ export function useKernelStatus(){
 
 
                 timestamp:
-                    0
+                    Date.now()
 
             }
 
@@ -121,7 +121,7 @@ export function useKernelStatus(){
 
 
                 timestamp:
-                    0
+                    Date.now()
 
 
             });

@@ -1,12 +1,16 @@
 export type ConstitutionDecisionStatus =
-  "APPROVED" | "REJECTED" | "REVIEW_REQUIRED";
+    | "APPROVED"
+    | "REJECTED"
+    | "REVIEW_REQUIRED";
+
 
 export interface ConstitutionDecisionResult {
-  status: ConstitutionDecisionStatus;
 
-  reason: string;
+    status: ConstitutionDecisionStatus;
 
-  matchedRules: string[];
+    reason: string;
 
-  evidenceId?: string;
+    matchedRules: string[];
+
+    evidenceId?: string;
 }

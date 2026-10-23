@@ -1,23 +1,73 @@
-export type AgentMessageType = "REQUEST" | "RESPONSE" | "NOTIFICATION";
+export type AgentMessageType =
 
-export type AgentMessagePriority = "LOW" | "NORMAL" | "HIGH" | "CRITICAL";
+    "REQUEST" |
+    "RESPONSE" |
+    "NOTIFICATION";
+
+
+
+export type AgentMessagePriority =
+
+    "LOW" |
+    "NORMAL" |
+    "HIGH" |
+    "CRITICAL";
+
+
 
 export interface AgentMessageContract {
-  messageId: string;
 
-  senderId: string;
 
-  receiverId: string;
+    messageId:
 
-  type: AgentMessageType;
+        string;
 
-  priority: AgentMessagePriority;
 
-  intent: string;
 
-  payload: unknown;
+    senderId:
 
-  trace: string[];
+        string;
 
-  createdAt: number;
+
+
+    receiverId:
+
+        string;
+
+
+
+    type:
+
+        AgentMessageType;
+
+
+
+    priority:
+
+        AgentMessagePriority;
+
+
+
+    intent:
+
+        string;
+
+
+
+    payload:
+
+        unknown;
+
+
+
+    trace:
+
+        string[];
+
+
+
+    createdAt:
+
+        number;
+
 }

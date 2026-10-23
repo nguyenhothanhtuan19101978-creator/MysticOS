@@ -1,39 +1,76 @@
 export interface CouncilBicanhRealityDiagnostics {
-  readonly runtimeRendering: boolean;
 
-  readonly runtimeOnline: boolean;
+  readonly runtimeRendering:
+    boolean;
 
-  readonly runtimeHealthErrors: readonly string[];
+  readonly runtimeOnline:
+    boolean;
 
-  readonly runtimeHealthWarnings: readonly string[];
+  readonly runtimeHealthErrors:
+    readonly string[];
+
+  readonly runtimeHealthWarnings:
+    readonly string[];
+
 }
 
+
 export interface CouncilBicanhRealityAssessmentResponse {
-  readonly kind: "COUNCIL_BICANH_REALITY_ASSESSMENT";
 
-  readonly checkpoint: string;
+  readonly kind:
+    "COUNCIL_BICANH_REALITY_ASSESSMENT";
 
-  readonly assessment: "OBSERVED" | "PARTIAL" | "UNAVAILABLE";
 
-  readonly severity: "INFO" | "WARNING" | "CRITICAL";
+  readonly checkpoint:
+    string;
+
+
+  readonly assessment:
+    "OBSERVED"
+    | "PARTIAL"
+    | "UNAVAILABLE";
+
+
+  readonly severity:
+    "INFO"
+    | "WARNING"
+    | "CRITICAL";
+
 
   readonly evidence: {
-    readonly content: boolean;
 
-    readonly runtime: boolean;
+    readonly content:
+      boolean;
 
-    readonly manifest: boolean;
+    readonly runtime:
+      boolean;
 
-    readonly file: boolean;
+    readonly manifest:
+      boolean;
+
+    readonly file:
+      boolean;
+
   };
 
-  readonly diagnostics: CouncilBicanhRealityDiagnostics;
 
-  readonly finding: string;
+  readonly diagnostics:
+    CouncilBicanhRealityDiagnostics;
 
-  readonly recommendation: string;
 
-  readonly fileEvidenceContent: string | null;
+  readonly finding:
+    string;
 
-  readonly capturedAt: string;
+
+  readonly recommendation:
+    string;
+
+
+  readonly fileEvidenceContent:
+    string | null;
+
+
+  readonly capturedAt:
+    string;
+
 }

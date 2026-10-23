@@ -14,42 +14,63 @@
  * - side-effect logic
  */
 
+
 export type AgentExecutionAuditState =
-  "CREATED" | "OBSERVED" | "RECORDED" | "UNKNOWN";
+    | "CREATED"
+    | "OBSERVED"
+    | "RECORDED"
+    | "UNKNOWN";
+
+
 
 export interface AgentExecutionAuditContract {
-  /**
-   * Audit identifier
-   */
-  readonly id: string;
 
-  /**
-   * Audit state
-   */
-  readonly state: AgentExecutionAuditState;
 
-  /**
-   * Action reference
-   */
-  readonly actionReference: string;
+    /**
+     * Audit identifier
+     */
+    readonly id: string;
 
-  /**
-   * Governance reference
-   */
-  readonly governanceReference: string;
 
-  /**
-   * Constitution reference
-   */
-  readonly constitutionReference: string;
 
-  /**
-   * Audit creation timestamp
-   */
-  readonly createdAt: string;
+    /**
+     * Audit state
+     */
+    readonly state: AgentExecutionAuditState;
 
-  /**
-   * Contract version
-   */
-  readonly version: string;
+
+
+    /**
+     * Action reference
+     */
+    readonly actionReference: string;
+
+
+
+    /**
+     * Governance reference
+     */
+    readonly governanceReference: string;
+
+
+
+    /**
+     * Constitution reference
+     */
+    readonly constitutionReference: string;
+
+
+
+    /**
+     * Audit creation timestamp
+     */
+    readonly createdAt: string;
+
+
+
+    /**
+     * Contract version
+     */
+    readonly version: string;
+
 }

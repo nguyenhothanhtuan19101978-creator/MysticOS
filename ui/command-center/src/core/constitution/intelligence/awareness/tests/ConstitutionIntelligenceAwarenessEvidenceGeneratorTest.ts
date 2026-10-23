@@ -1,29 +1,85 @@
-import { ConstitutionIntelligenceAwarenessEvidenceGenerator } from "../ConstitutionIntelligenceAwarenessEvidenceGenerator";
+import {
+
+    ConstitutionIntelligenceAwarenessEvidenceGenerator
+
+} from "../ConstitutionIntelligenceAwarenessEvidenceGenerator";
+
+
 
 export class ConstitutionIntelligenceAwarenessEvidenceGeneratorTest {
-  run() {
-    const generator = new ConstitutionIntelligenceAwarenessEvidenceGenerator();
 
-    const evidence = generator.generate({
-      awarenessId: "AWARENESS-001",
 
-      intelligenceState: "STABLE",
 
-      moduleCount: 5,
+    run(){
 
-      healthyModuleCount: 5,
 
-      degradedModuleCount: 0,
+        const generator =
 
-      criticalModuleCount: 0,
+            new ConstitutionIntelligenceAwarenessEvidenceGenerator();
 
-      confidence: 0.9,
 
-      generatedAt: Date.now(),
-    });
 
-    return {
-      success: evidence.confidence === 0.9,
-    };
-  }
+
+
+        const evidence =
+
+            generator.generate({
+
+
+                awarenessId:
+
+                    "AWARENESS-001",
+
+
+                intelligenceState:
+
+                    "STABLE",
+
+
+                moduleCount:
+
+                    5,
+
+
+                healthyModuleCount:
+
+                    5,
+
+
+                degradedModuleCount:
+
+                    0,
+
+
+                criticalModuleCount:
+
+                    0,
+
+
+                confidence:
+
+                    0.9,
+
+
+                generatedAt:
+
+                    Date.now()
+
+            });
+
+
+
+
+
+        return {
+
+
+            success:
+
+                evidence.confidence === 0.9
+
+        };
+
+    }
+
 }

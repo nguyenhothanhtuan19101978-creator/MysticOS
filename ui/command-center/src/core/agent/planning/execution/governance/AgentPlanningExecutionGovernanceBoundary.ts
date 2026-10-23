@@ -13,67 +13,111 @@
  * - external side effects
  */
 
-import type { AgentPlanningExecutionContract } from "../AgentPlanningExecutionContract";
 
-import type { AgentPlanningExecutionEvidence } from "../evidence/AgentPlanningExecutionEvidence";
+import type {
+    AgentPlanningExecutionContract
+} from "../AgentPlanningExecutionContract";
+
+
+import type {
+    AgentPlanningExecutionEvidence
+} from "../evidence/AgentPlanningExecutionEvidence";
+
 
 export interface AgentPlanningExecutionGovernanceDecision {
-  /**
-   * Authorization result
-   */
-  approved: boolean;
 
-  /**
-   * Governance reason
-   */
-  reason: string;
 
-  /**
-   * Immutable evidence
-   */
-  evidence: AgentPlanningExecutionEvidence;
+    /**
+     * Authorization result
+     */
+    approved: boolean;
+
+
+    /**
+     * Governance reason
+     */
+    reason: string;
+
+
+    /**
+     * Immutable evidence
+     */
+    evidence: AgentPlanningExecutionEvidence;
+
 }
+
 
 /**
  * Execution governance boundary
  */
 export class AgentPlanningExecutionGovernanceBoundary {
-  /**
-   * Evaluate execution request
-   */
-  public evaluate(
-    execution: AgentPlanningExecutionContract,
-  ): AgentPlanningExecutionGovernanceDecision {
-    const approved = execution.state !== "BLOCKED";
 
-    const reason = approved
-      ? "Execution request accepted by governance boundary."
-      : "Execution request blocked by governance boundary.";
 
-    const evidence: AgentPlanningExecutionEvidence = {
-      id: `execution-governance-${Date.now()}`,
+    /**
+     * Evaluate execution request
+     */
+    public evaluate(
+        execution: AgentPlanningExecutionContract
+    ): AgentPlanningExecutionGovernanceDecision {
 
-      executionId: execution.executionId,
 
-      runtimeId: execution.runtimeId,
+        const approved =
+            execution.state !== "BLOCKED";
 
-      planningContractId: execution.planningContractId,
 
-      objective: execution.objective,
+        const reason =
+            approved
+                ? "Execution request accepted by governance boundary."
+                : "Execution request blocked by governance boundary.";
 
-      stepCount: execution.stepCount,
 
-      confidence: execution.confidence,
+        const evidence: AgentPlanningExecutionEvidence = {
 
-      createdAt: Date.now(),
-    };
 
-    return {
-      approved,
+            id:
+                `execution-governance-${Date.now()}`,
 
-      reason,
 
-      evidence,
-    };
-  }
+            executionId:
+                execution.executionId,
+
+
+            runtimeId:
+                execution.runtimeId,
+
+
+            planningContractId:
+                execution.planningContractId,
+
+
+            objective:
+                execution.objective,
+
+
+            stepCount:
+                execution.stepCount,
+
+
+            confidence:
+                execution.confidence,
+
+
+            createdAt:
+                Date.now()
+
+        };
+
+
+        return {
+
+            approved,
+
+            reason,
+
+            evidence
+
+        };
+
+    }
+
 }

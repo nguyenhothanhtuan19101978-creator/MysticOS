@@ -1,52 +1,159 @@
-import { ConstitutionIntelligenceRegistry } from "./ConstitutionIntelligenceRegistry";
+import {
 
-import type { ConstitutionIntelligenceModuleStatus } from "./ConstitutionIntelligenceRegistryContract";
+    ConstitutionIntelligenceRegistry
+
+} from "./ConstitutionIntelligenceRegistry";
+
 
 import type {
-  ConstitutionIntelligenceRegistrationRequest,
-  ConstitutionIntelligenceRegistrationResult,
+
+    ConstitutionIntelligenceModuleStatus
+
+} from "./ConstitutionIntelligenceRegistryContract";
+
+
+import type {
+
+    ConstitutionIntelligenceRegistrationRequest,
+
+    ConstitutionIntelligenceRegistrationResult
+
 } from "./ConstitutionIntelligenceRegistrationContract";
 
-import type { ConstitutionIntelligenceRegistryEntry } from "./ConstitutionIntelligenceRegistryContract";
+
+import type {
+
+    ConstitutionIntelligenceRegistryEntry
+
+} from "./ConstitutionIntelligenceRegistryContract";
+
+
 
 export class ConstitutionIntelligenceRegistrationEngine {
-  private readonly registry: ConstitutionIntelligenceRegistry;
 
-  constructor(registry: ConstitutionIntelligenceRegistry) {
-    this.registry = registry;
-  }
 
-  register(
-    request: ConstitutionIntelligenceRegistrationRequest,
-  ): ConstitutionIntelligenceRegistrationResult {
-    const status: ConstitutionIntelligenceModuleStatus = "ACTIVE";
 
-    const entry: ConstitutionIntelligenceRegistryEntry = {
-      moduleId: request.moduleId,
+    private readonly registry:
 
-      moduleName: request.moduleName,
+        ConstitutionIntelligenceRegistry;
 
-      domain: request.domain,
 
-      version: request.version,
 
-      status,
 
-      capabilities: request.capabilities,
 
-      confidence: request.confidence,
+    constructor(
 
-      registeredAt: Date.now(),
-    };
+        registry:
 
-    this.registry.register(entry);
+            ConstitutionIntelligenceRegistry
 
-    return {
-      registered: true,
+    ){
 
-      entry,
+        this.registry = registry;
 
-      registrationTimestamp: Date.now(),
-    };
-  }
+    }
+
+
+
+
+
+    register(
+
+        request:
+
+            ConstitutionIntelligenceRegistrationRequest
+
+    ):
+
+        ConstitutionIntelligenceRegistrationResult {
+
+
+
+        const status:
+
+            ConstitutionIntelligenceModuleStatus =
+
+                "ACTIVE";
+
+
+
+
+
+        const entry:
+
+            ConstitutionIntelligenceRegistryEntry = {
+
+
+            moduleId:
+
+                request.moduleId,
+
+
+            moduleName:
+
+                request.moduleName,
+
+
+            domain:
+
+                request.domain,
+
+
+            version:
+
+                request.version,
+
+
+            status,
+
+
+            capabilities:
+
+                request.capabilities,
+
+
+            confidence:
+
+                request.confidence,
+
+
+            registeredAt:
+
+                Date.now()
+
+        };
+
+
+
+
+
+        this.registry.register(
+
+            entry
+
+        );
+
+
+
+
+
+        return {
+
+
+            registered:
+
+                true,
+
+
+            entry,
+
+
+            registrationTimestamp:
+
+                Date.now()
+
+        };
+
+    }
+
 }

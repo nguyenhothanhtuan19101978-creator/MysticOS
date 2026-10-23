@@ -1,8 +1,3 @@
-﻿export interface MysticIntelligenceSurfaceInput {
-    state?: string;
-    confidence?: number;
-    observations?: number;
-}
 export interface MysticIntelligenceSurface {
 
     state:
@@ -22,7 +17,7 @@ export interface MysticIntelligenceSurface {
 
 export function adaptIntelligenceSurface(
 
-    intelligence: MysticIntelligenceSurfaceInput
+    intelligence:any
 
 ):
     MysticIntelligenceSurface {

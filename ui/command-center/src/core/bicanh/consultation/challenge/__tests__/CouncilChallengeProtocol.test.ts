@@ -1,29 +1,64 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
-import { createTestSecurityContext } from "../../../../security/context/__tests__/createTestSecurityContext";
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
 
-import { bootCommunication } from "../../../../kernel/boot/bootCommunication";
+import {
+  bootCommunication,
+} from "../../../../kernel/boot/bootCommunication";
 
-import { CouncilChallengeProtocol } from "../CouncilChallengeProtocol";
+import {
+  CouncilChallengeProtocol,
+} from "../CouncilChallengeProtocol";
 
-describe("Council Challenge Protocol", () => {
-  it("answers council challenge with evidence", async () => {
-    await bootCommunication();
 
-    const protocol = new CouncilChallengeProtocol();
+describe(
+  "Council Challenge Protocol",
+  () => {
 
-    const response = await protocol.challenge({
-      memberId: "COUNCIL_MEMBER_A",
+    it(
+      "answers council challenge with evidence",
+      async () => {
 
-      question: "Evidence nằm ở đâu?",
+        await bootCommunication();
 
-      type: "EVIDENCE",
+        const protocol =
+          new CouncilChallengeProtocol();
 
-      securityContext: createTestSecurityContext(),
-    });
+        const response =
+          await protocol.challenge({
 
-    expect(response.status).toBe("ANSWERED");
+            memberId:
+              "COUNCIL_MEMBER_A",
 
-    expect(response.evidence.length).toBeGreaterThan(0);
-  });
-});
+            question:
+              "Evidence nằm ở đâu?",
+
+            type:
+              "EVIDENCE",
+
+            securityContext:
+              createTestSecurityContext(),
+
+          });
+
+        expect(
+          response.status,
+        ).toBe(
+          "ANSWERED",
+        );
+
+        expect(
+          response.evidence.length,
+        ).toBeGreaterThan(0);
+
+      },
+    );
+
+  },
+);

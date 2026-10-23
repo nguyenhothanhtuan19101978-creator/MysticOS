@@ -1,29 +1,88 @@
-import { ConstitutionEvolutionRiskAssessmentEngine } from "../ConstitutionEvolutionRiskAssessmentEngine";
+import {
+
+    ConstitutionEvolutionRiskAssessmentEngine
+
+} from "../ConstitutionEvolutionRiskAssessmentEngine";
+
+
 
 export class ConstitutionEvolutionRiskAssessmentTest {
-  run() {
-    const engine = new ConstitutionEvolutionRiskAssessmentEngine();
 
-    const result = engine.assess({
-      constitutionId: "CONSTITUTION-001",
 
-      proposalId: "EVOLUTION-001",
 
-      affectedArea: "POSITIVE",
+    run(){
 
-      impactLevel: "LOW",
 
-      affectedComponents: ["Learning Layer"],
+        const engine =
 
-      confidence: 0.9,
+            new ConstitutionEvolutionRiskAssessmentEngine();
 
-      createdAt: Date.now(),
-    });
 
-    return {
-      success: result.riskLevel === "SAFE",
 
-      risk: result.riskLevel,
-    };
-  }
+
+
+        const result =
+
+            engine.assess({
+
+                constitutionId:
+
+                    "CONSTITUTION-001",
+
+
+                proposalId:
+
+                    "EVOLUTION-001",
+
+
+                affectedArea:
+
+                    "POSITIVE",
+
+
+                impactLevel:
+
+                    "LOW",
+
+
+                affectedComponents:
+
+                    [
+
+                        "Learning Layer"
+
+                    ],
+
+
+                confidence:
+
+                    0.9,
+
+
+                createdAt:
+
+                    Date.now()
+
+            });
+
+
+
+
+
+        return {
+
+
+            success:
+
+                result.riskLevel === "SAFE",
+
+
+            risk:
+
+                result.riskLevel
+
+        };
+
+    }
+
 }

@@ -4,71 +4,127 @@
  * Workspace Intelligence Command Gateway Governance Handoff Test
  */
 
-import type { WorkspaceCommandContract } from "../../WorkspaceCommandContract";
+import type {
+    WorkspaceCommandContract
+} from "../../WorkspaceCommandContract";
 
-import { WorkspaceIntelligenceCommandGatewayProvider } from "../WorkspaceIntelligenceCommandGatewayProvider";
+import {
+    WorkspaceIntelligenceCommandGatewayProvider
+} from "../WorkspaceIntelligenceCommandGatewayProvider";
 
-import { WorkspaceIntelligenceCommandGatewayValidationProvider } from "../WorkspaceIntelligenceCommandGatewayValidationProvider";
+import {
+    WorkspaceIntelligenceCommandGatewayValidationProvider
+} from "../WorkspaceIntelligenceCommandGatewayValidationProvider";
 
-import { WorkspaceIntelligenceCommandGatewayGovernanceHandoff } from "../WorkspaceIntelligenceCommandGatewayGovernanceHandoff";
+import {
+    WorkspaceIntelligenceCommandGatewayGovernanceHandoff
+} from "../WorkspaceIntelligenceCommandGatewayGovernanceHandoff";
+
 
 const command: WorkspaceCommandContract = {
-  commandId: "workspace-gateway-governance-handoff-test",
 
-  commandType: "inspect",
+    commandId:
+        "workspace-gateway-governance-handoff-test",
 
-  source: "founder-command-center",
+    commandType:
+        "inspect",
 
-  target: "intelligence-workspace",
+    source:
+        "founder-command-center",
 
-  payload: {
-    scope: "workspace",
-  },
+    target:
+        "intelligence-workspace",
 
-  governanceRequired: true,
+    payload:
+    {
+        scope:
+            "workspace"
+    },
 
-  createdAt: new Date().toISOString(),
+    governanceRequired:
+        true,
+
+    createdAt:
+        new Date().toISOString()
+
 };
 
-const gatewayProvider = new WorkspaceIntelligenceCommandGatewayProvider();
+
+const gatewayProvider =
+    new WorkspaceIntelligenceCommandGatewayProvider();
+
 
 const validationProvider =
-  new WorkspaceIntelligenceCommandGatewayValidationProvider();
+    new WorkspaceIntelligenceCommandGatewayValidationProvider();
 
-const handoff = new WorkspaceIntelligenceCommandGatewayGovernanceHandoff();
 
-const gateway = gatewayProvider.provide(command);
+const handoff =
+    new WorkspaceIntelligenceCommandGatewayGovernanceHandoff();
 
-const validated = validationProvider.validate(gateway);
 
-const handedOff = handoff.handoff(validated, command);
+const gateway =
+    gatewayProvider.provide(command);
 
-if (handedOff.commandId !== command.commandId) {
-  throw new Error(
-    "WorkspaceIntelligenceCommandGatewayGovernanceHandoffTest FAILED: command identity",
-  );
+
+const validated =
+    validationProvider.validate(gateway);
+
+
+const handedOff =
+    handoff.handoff(
+        validated,
+        command
+    );
+
+
+if (
+    handedOff.commandId !==
+    command.commandId
+) {
+    throw new Error(
+        "WorkspaceIntelligenceCommandGatewayGovernanceHandoffTest FAILED: command identity"
+    );
 }
 
-if (handedOff.source !== "founder-command-center") {
-  throw new Error(
-    "WorkspaceIntelligenceCommandGatewayGovernanceHandoffTest FAILED: source",
-  );
+
+if (
+    handedOff.source !==
+    "founder-command-center"
+) {
+    throw new Error(
+        "WorkspaceIntelligenceCommandGatewayGovernanceHandoffTest FAILED: source"
+    );
 }
 
-if (handedOff.target !== "intelligence-workspace") {
-  throw new Error(
-    "WorkspaceIntelligenceCommandGatewayGovernanceHandoffTest FAILED: target",
-  );
+
+if (
+    handedOff.target !==
+    "intelligence-workspace"
+) {
+    throw new Error(
+        "WorkspaceIntelligenceCommandGatewayGovernanceHandoffTest FAILED: target"
+    );
 }
 
-if (handedOff.governanceRequired !== true) {
-  throw new Error(
-    "WorkspaceIntelligenceCommandGatewayGovernanceHandoffTest FAILED: governance requirement",
-  );
+
+if (
+    handedOff.governanceRequired !==
+    true
+) {
+    throw new Error(
+        "WorkspaceIntelligenceCommandGatewayGovernanceHandoffTest FAILED: governance requirement"
+    );
 }
 
-console.log("WorkspaceIntelligenceCommandGatewayGovernanceHandoffTest PASS", {
-  commandId: handedOff.commandId,
-  gatewayState: validated.state,
-  governanceRequired: handedOff.governanceRequired,
-});
+
+console.log(
+    "WorkspaceIntelligenceCommandGatewayGovernanceHandoffTest PASS",
+    {
+        commandId:
+            handedOff.commandId,
+        gatewayState:
+            validated.state,
+        governanceRequired:
+            handedOff.governanceRequired
+    }
+);

@@ -1,35 +1,57 @@
-﻿import type { CouncilKnowledgeGraphBridgeResponse } from "../bridge/CouncilKnowledgeGraphBridgeContract";
+﻿import type {
+  CouncilKnowledgeGraphBridgeResponse,
+} from "../bridge/CouncilKnowledgeGraphBridgeContract";
 
-import type { CouncilKnowledgeDecisionContext } from "./CouncilKnowledgeDecisionContextContract";
+import type {
+  CouncilKnowledgeDecisionContext,
+} from "./CouncilKnowledgeDecisionContextContract";
 
-import { COUNCIL_KNOWLEDGE_DECISION_CONTEXT_KIND } from "./CouncilKnowledgeDecisionContextContract";
+import {
+  COUNCIL_KNOWLEDGE_DECISION_CONTEXT_KIND,
+} from "./CouncilKnowledgeDecisionContextContract";
+
 
 export class CouncilKnowledgeDecisionContextProjector {
+
   project(
     requester: string,
     query: string,
     result: CouncilKnowledgeGraphBridgeResponse,
-  ): CouncilKnowledgeDecisionContext {
+  ):
+    CouncilKnowledgeDecisionContext {
+
     return {
-      kind: COUNCIL_KNOWLEDGE_DECISION_CONTEXT_KIND,
+
+      kind:
+        COUNCIL_KNOWLEDGE_DECISION_CONTEXT_KIND,
 
       requester,
 
       query,
 
-      found: result.found,
+      found:
+        result.found,
 
-      nodes: result.nodes,
+      nodes:
+        result.nodes,
 
-      relations: result.relations,
+      relations:
+        result.relations,
 
-      queriedAt: result.queriedAt,
+      queriedAt:
+        result.queriedAt,
 
-      decisionReady: false,
+      decisionReady:
+        false,
 
-      security: result.security,
+      security:
+        result.security,
 
-      createdAt: new Date().toISOString(),
+      createdAt:
+        new Date().toISOString(),
+
     };
+
   }
+
 }

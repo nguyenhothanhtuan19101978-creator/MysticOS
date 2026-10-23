@@ -1,9 +1,14 @@
-import type { DecisionRuntimeIntelligenceState } from "./DecisionRuntimeIntelligenceState";
+import type { DecisionRuntimeIntelligenceState }
+from "./DecisionRuntimeIntelligenceState";
 
-import type { DecisionRuntimeIntelligenceSurface } from "./DecisionRuntimeIntelligenceSurface";
+import type { DecisionRuntimeIntelligenceSurface }
+from "./DecisionRuntimeIntelligenceSurface";
+
 
 export interface DecisionRuntimeIntelligenceSurfaceContract {
+
   publish(
-    state: DecisionRuntimeIntelligenceState,
+    state: DecisionRuntimeIntelligenceState
   ): DecisionRuntimeIntelligenceSurface;
+
 }

@@ -1,13 +1,24 @@
 export interface EvolutionRoadmap {
-  id: string;
 
-  title: string;
 
-  steps: string[];
+    id:string;
 
-  duration: number;
 
-  confidence: number;
+    title:string;
 
-  timestamp: number;
+
+    steps:string[];
+
+
+    duration:number;
+
+
+    confidence:number;
+
+
+    timestamp:number;
+
+
+
 }
+

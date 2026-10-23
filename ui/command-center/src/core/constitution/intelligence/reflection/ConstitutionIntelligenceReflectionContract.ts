@@ -1,63 +1,122 @@
 export type ConstitutionIntelligenceReflectionStatus =
-  "HEALTHY" | "WARNING" | "DEGRADED" | "CRITICAL";
+
+    | "HEALTHY"
+
+    | "WARNING"
+
+    | "DEGRADED"
+
+    | "CRITICAL";
+
+
 
 export type ConstitutionIntelligenceReflectionState =
-  "INSIGHTFUL" | "NEEDS_REVIEW" | "UNSTABLE";
+
+    | "INSIGHTFUL"
+
+    | "NEEDS_REVIEW"
+
+    | "UNSTABLE";
+
+
+
+
 
 export interface ConstitutionReflectionMetric {
-  metricId: string;
 
-  name: string;
 
-  description?: string;
+    metricId: string;
 
-  value: number;
 
-  confidence?: number;
+    name: string;
 
-  timestamp?: number;
+
+    description?: string;
+
+
+    value: number;
+
+
+    confidence?: number;
+
+
+    timestamp?: number;
+
 }
+
+
+
+
 
 export interface ConstitutionIntelligenceReflectionReport {
-  constitutionId: string;
 
-  status: ConstitutionIntelligenceReflectionStatus;
 
-  intelligenceScore: number;
+    constitutionId: string;
 
-  metrics: ConstitutionReflectionMetric[];
 
-  recommendation: string;
+    status: ConstitutionIntelligenceReflectionStatus;
 
-  generatedAt: number;
 
-  reflectionId?: string;
+    intelligenceScore: number;
 
-  awarenessId?: string;
 
-  reflectionState?: ConstitutionIntelligenceReflectionState;
+    metrics: ConstitutionReflectionMetric[];
 
-  observationSummary?: string;
 
-  learningSignal?: string;
+    recommendation: string;
 
-  confidence?: number;
 
-  createdAt?: number;
+    generatedAt: number;
+
+
+
+    reflectionId?: string;
+
+
+    awarenessId?: string;
+
+
+    reflectionState?: ConstitutionIntelligenceReflectionState;
+
+
+    observationSummary?: string;
+
+
+    learningSignal?: string;
+
+
+    confidence?: number;
+
+
+    createdAt?: number;
+
 }
 
+
+
+
+
 export interface ConstitutionIntelligenceReflectionRecord {
-  reflectionId: string;
 
-  awarenessId: string;
 
-  reflectionState: ConstitutionIntelligenceReflectionState;
+    reflectionId: string;
 
-  observationSummary: string;
 
-  learningSignal: string;
+    awarenessId: string;
 
-  confidence: number;
 
-  createdAt: number;
+    reflectionState: ConstitutionIntelligenceReflectionState;
+
+
+    observationSummary: string;
+
+
+    learningSignal: string;
+
+
+    confidence: number;
+
+
+    createdAt: number;
+
 }

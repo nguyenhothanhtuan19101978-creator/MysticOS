@@ -15,33 +15,42 @@
  */
 
 export interface ThanhDienConsciousnessSignal {
-  /**
-   * Identity reference.
-   */
-  readonly identityId: string;
 
-  /**
-   * Current observed presence.
-   */
-  readonly presenceMode: string;
+    /**
+     * Identity reference.
+     */
+    readonly identityId: string;
 
-  /**
-   * Avatar activity level.
-   */
-  readonly activityLevel: number;
 
-  /**
-   * Surface context.
-   */
-  readonly contextSignals: readonly string[];
+    /**
+     * Current observed presence.
+     */
+    readonly presenceMode: string;
 
-  /**
-   * Evidence source.
-   */
-  readonly evidenceReferences: readonly string[];
 
-  /**
-   * Observation timestamp.
-   */
-  readonly createdAt: string;
+    /**
+     * Avatar activity level.
+     */
+    readonly activityLevel: number;
+
+
+    /**
+     * Surface context.
+     */
+    readonly contextSignals:
+        readonly string[];
+
+
+    /**
+     * Evidence source.
+     */
+    readonly evidenceReferences:
+        readonly string[];
+
+
+    /**
+     * Observation timestamp.
+     */
+    readonly createdAt: string;
+
 }

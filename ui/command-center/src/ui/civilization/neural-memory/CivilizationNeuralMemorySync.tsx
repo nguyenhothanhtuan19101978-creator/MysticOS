@@ -39,7 +39,7 @@ className="civilization-neural-memory-sync"
 
 <h2>
 
-ðŸ§&nbsp; Civilization Neural Memory Synchronization
+ðŸ§  Civilization Neural Memory Synchronization
 
 </h2>
 

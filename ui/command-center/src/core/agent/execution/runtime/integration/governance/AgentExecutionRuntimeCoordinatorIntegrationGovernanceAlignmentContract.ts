@@ -14,29 +14,42 @@
  * - policy mutation logic
  */
 
-import type { AgentExecutionRuntimeCoordinatorIntegrationContract } from "../AgentExecutionRuntimeCoordinatorIntegrationContract";
+import type {
+    AgentExecutionRuntimeCoordinatorIntegrationContract
+} from "../AgentExecutionRuntimeCoordinatorIntegrationContract";
+
 
 export interface AgentExecutionRuntimeCoordinatorIntegrationGovernanceAlignmentContract {
-  /**
-   * Integration reference
-   */
-  readonly integration: AgentExecutionRuntimeCoordinatorIntegrationContract;
 
-  /**
-   * Governance alignment identifier
-   */
-  readonly alignmentId: string;
+    /**
+     * Integration reference
+     */
+    readonly integration:
+        AgentExecutionRuntimeCoordinatorIntegrationContract;
 
-  /**
-   * Governance alignment state
-   */
-  readonly state: AgentExecutionRuntimeCoordinatorIntegrationGovernanceAlignmentState;
 
-  /**
-   * Compliance observation reference
-   */
-  readonly observationId: string;
+    /**
+     * Governance alignment identifier
+     */
+    readonly alignmentId: string;
+
+
+    /**
+     * Governance alignment state
+     */
+    readonly state:
+        AgentExecutionRuntimeCoordinatorIntegrationGovernanceAlignmentState;
+
+
+    /**
+     * Compliance observation reference
+     */
+    readonly observationId: string;
 }
 
+
 export type AgentExecutionRuntimeCoordinatorIntegrationGovernanceAlignmentState =
-  "PENDING" | "OBSERVED" | "ALIGNED" | "BLOCKED";
+    | "PENDING"
+    | "OBSERVED"
+    | "ALIGNED"
+    | "BLOCKED";

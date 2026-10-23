@@ -13,28 +13,42 @@
  * - persistence logic
  */
 
-import type { AgentExecutionDecisionIntelligenceAuditSnapshot } from "../AgentExecutionDecisionIntelligenceAuditSnapshot";
 
-import type { AgentExecutionDecisionIntelligenceGovernanceAdapter } from "../../governance/AgentExecutionDecisionIntelligenceGovernanceAdapter";
+import type {
+    AgentExecutionDecisionIntelligenceAuditSnapshot
+} from "../AgentExecutionDecisionIntelligenceAuditSnapshot";
+
+
+import type {
+    AgentExecutionDecisionIntelligenceGovernanceAdapter
+} from "../../governance/AgentExecutionDecisionIntelligenceGovernanceAdapter";
+
+
 
 export class AgentExecutionDecisionIntelligenceAuditSnapshotFactory {
-  static create(
-    adapter: AgentExecutionDecisionIntelligenceGovernanceAdapter,
-    evidenceValid: boolean,
-    observation: string,
-  ): AgentExecutionDecisionIntelligenceAuditSnapshot {
-    return {
-      id: crypto.randomUUID(),
 
-      timestamp: new Date().toISOString(),
 
-      source: adapter.intelligence.id,
+    static create(
+        adapter: AgentExecutionDecisionIntelligenceGovernanceAdapter,
+        evidenceValid: boolean,
+        observation: string
+    ): AgentExecutionDecisionIntelligenceAuditSnapshot {
 
-      evidenceValid,
 
-      governanceVersion: adapter.version,
+        return {
 
-      observation,
-    };
-  }
+            id: crypto.randomUUID(),
+
+            timestamp: new Date().toISOString(),
+
+            source: adapter.intelligence.id,
+
+            evidenceValid,
+
+            governanceVersion: adapter.version,
+
+            observation
+
+        };
+    }
 }

@@ -6,15 +6,24 @@ import type {
   CouncilDailyWorkNextItem,
 } from "./CouncilDailyWorkContract";
 
-import type { CouncilBicanhEvidenceDecisionContext } from "../evidence/CouncilBicanhEvidenceDecisionContextContract";
+import type {
+  CouncilBicanhEvidenceDecisionContext,
+} from "../evidence/CouncilBicanhEvidenceDecisionContextContract";
 
-import type { CouncilEvidenceAuthorityEvaluation } from "../evidence/CouncilEvidenceAuthorityEvaluatorContract";
-import type { CouncilDecisionContext } from "../../../council/work/CouncilDecisionContextContract";
+import type {
+  CouncilEvidenceAuthorityEvaluation,
+} from "../evidence/CouncilEvidenceAuthorityEvaluatorContract";
+import type {
+  CouncilDecisionContext,
+} from "../../../council/work/CouncilDecisionContextContract";
 
 export interface CouncilDailyWorkInterpretationRequest {
-  readonly context: CouncilBicanhEvidenceDecisionContext;
 
-  readonly reality: CouncilDailyWorkReality;
+  readonly context:
+    CouncilBicanhEvidenceDecisionContext;
+
+  readonly reality:
+    CouncilDailyWorkReality;
 
   /**
    * Authority is optional for backward compatibility with the
@@ -29,31 +38,40 @@ export interface CouncilDailyWorkInterpretationRequest {
    *
    * remain valid.
    */
-  readonly authority?: CouncilEvidenceAuthorityEvaluation;
-  /**
-   * Unified Council Decision Context.
-   *
-   * Phase 2B:
-   *
-   *   canonical Evidence Decision Context
-   *                 +
-   *   RealityInspectionReport
-   *                 ↓
-   *   CouncilDecisionContext
-   *
-   * This is supplied only after Reality Inspection has
-   * actually produced a report through the Consultation
-   * Channel.
-   */
-  readonly decisionContext?: CouncilDecisionContext;
+  readonly authority?:
+    CouncilEvidenceAuthorityEvaluation;
+    /**
+ * Unified Council Decision Context.
+ *
+ * Phase 2B:
+ *
+ *   canonical Evidence Decision Context
+ *                 +
+ *   RealityInspectionReport
+ *                 ↓
+ *   CouncilDecisionContext
+ *
+ * This is supplied only after Reality Inspection has
+ * actually produced a report through the Consultation
+ * Channel.
+ */
+readonly decisionContext?:
+  CouncilDecisionContext;
 }
 
+
 export interface CouncilDailyWorkInterpretationResponse {
-  readonly changes: CouncilDailyWorkChanges;
 
-  readonly decisions: CouncilDailyWorkDecisions;
+  readonly changes:
+    CouncilDailyWorkChanges;
 
-  readonly risks: CouncilDailyWorkRisks;
+  readonly decisions:
+    CouncilDailyWorkDecisions;
 
-  readonly nextWork: CouncilDailyWorkNextItem[];
+  readonly risks:
+    CouncilDailyWorkRisks;
+
+  readonly nextWork:
+    CouncilDailyWorkNextItem[];
+
 }

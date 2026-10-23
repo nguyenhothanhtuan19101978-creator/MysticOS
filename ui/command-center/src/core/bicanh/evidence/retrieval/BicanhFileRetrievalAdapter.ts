@@ -3,30 +3,55 @@ import type {
   BicanhFileContentEvidence,
 } from "./BicanhFileRetrievalContract.js";
 
-import { DefaultBicanhRuntimeFileReader } from "./BicanhRuntimeFileReader.js";
+
+import {
+  DefaultBicanhRuntimeFileReader,
+} from "./BicanhRuntimeFileReader.js";
+
 
 export class BicanhFileRetrievalAdapter {
-  private readonly reader = new DefaultBicanhRuntimeFileReader();
+
+  private readonly reader =
+    new DefaultBicanhRuntimeFileReader();
+
 
   async retrieve(
-    request: BicanhFileRetrievalRequest,
-  ): Promise<BicanhFileContentEvidence> {
-    const content = await this.reader.read({
-      path: request.path,
-    });
+    request:
+      BicanhFileRetrievalRequest,
+  ):
+    Promise<BicanhFileContentEvidence>
+  {
+
+    const content =
+      await this.reader.read({
+        path:
+          request.path,
+      });
+
 
     return {
-      kind: "BICANH_FILE_CONTENT_EVIDENCE",
 
-      source: "BICANH",
+      kind:
+        "BICANH_FILE_CONTENT_EVIDENCE",
 
-      path: request.path,
+      source:
+        "BICANH",
 
-      available: content !== null,
+      path:
+        request.path,
 
-      content: content ?? "",
+      available:
+        content !== null,
 
-      capturedAt: new Date().toISOString(),
+      content:
+        content ?? "",
+
+      capturedAt:
+        new Date()
+          .toISOString(),
+
     };
+
   }
+
 }

@@ -1,57 +1,151 @@
-import { CompanionState } from "./CompanionState";
+import {
+  CompanionState
+} from "./CompanionState";
 
-import type { CompanionState as CompanionStateType } from "./CompanionState";
 
-import { PersonalityEngine } from "./PersonalityEngine";
+import type {
+  CompanionState as CompanionStateType
+} from "./CompanionState";
 
-import { IntentAnalyzer } from "./IntentAnalyzer";
 
-import { MemoryBridge } from "./MemoryBridge";
+import {
+  PersonalityEngine
+} from "./PersonalityEngine";
 
-import { ResponseGenerator } from "./ResponseGenerator";
 
-import { ConversationEngine } from "./ConversationEngine";
+import {
+  IntentAnalyzer
+} from "./IntentAnalyzer";
+
+
+import {
+  MemoryBridge
+} from "./MemoryBridge";
+
+
+import {
+  ResponseGenerator
+} from "./ResponseGenerator";
+
+
+import {
+  ConversationEngine
+} from "./ConversationEngine";
+
+
 
 export class CompanionRuntime {
-  private state: CompanionStateType = CompanionState.OFFLINE;
 
-  private personality: PersonalityEngine;
 
-  private memory: MemoryBridge;
+  private state: CompanionStateType =
+    CompanionState.OFFLINE;
 
-  private conversation: ConversationEngine;
 
-  constructor() {
-    this.personality = new PersonalityEngine();
+  private personality:
+    PersonalityEngine;
 
-    this.memory = new MemoryBridge();
 
-    const analyzer = new IntentAnalyzer();
+  private memory:
+    MemoryBridge;
 
-    const generator = new ResponseGenerator(this.personality);
 
-    this.conversation = new ConversationEngine(analyzer, generator);
+  private conversation:
+    ConversationEngine;
+
+
+
+  constructor(){
+
+
+    this.personality =
+      new PersonalityEngine();
+
+
+
+    this.memory =
+      new MemoryBridge();
+
+
+
+    const analyzer =
+      new IntentAnalyzer();
+
+
+
+    const generator =
+      new ResponseGenerator(
+        this.personality
+      );
+
+
+
+    this.conversation =
+      new ConversationEngine(
+        analyzer,
+        generator
+      );
+
   }
+
+
 
   initialize(): void {
-    this.state = CompanionState.INITIALIZING;
 
-    this.state = CompanionState.READY;
+
+    this.state =
+      CompanionState.INITIALIZING;
+
+
+
+    this.state =
+      CompanionState.READY;
+
+
   }
 
-  chat(message: string) {
-    this.state = CompanionState.THINKING;
 
-    this.memory.remember(message);
 
-    const result = this.conversation.process(message);
+  chat(
+    message:string
+  ){
 
-    this.state = CompanionState.RESPONDING;
+
+    this.state =
+      CompanionState.THINKING;
+
+
+
+    this.memory.remember(
+      message
+    );
+
+
+
+    const result =
+      this.conversation.process(
+        message
+      );
+
+
+
+    this.state =
+      CompanionState.RESPONDING;
+
+
 
     return result;
+
   }
 
-  getState(): CompanionStateType {
+
+
+  getState():
+    CompanionStateType {
+
+
     return this.state;
+
   }
+
+
 }

@@ -1,13 +1,29 @@
-﻿interface MysticOSWorldGovernanceResult {
-  worldId: string;
-  approved: boolean;
+export class MysticOSWorldGovernanceProjection {
+
+
+project(
+result:any
+){
+
+return {
+
+
+worldId:
+result.worldId,
+
+
+state:
+result.approved
+?
+"governed"
+:
+"blocked"
+
+
+};
+
+
 }
 
-export class MysticOSWorldGovernanceProjection {
-  project(result: MysticOSWorldGovernanceResult) {
-    return {
-      worldId: result.worldId,
-      state: result.approved ? "governed" : "blocked"
-    };
-  }
+
 }

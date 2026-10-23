@@ -1,7 +1,9 @@
 import type { AgentDomainObservation } from "./AgentDomainObservation";
 
 export interface AgentDomainObservationPublisher<
-  TObservation extends AgentDomainObservation,
+    TObservation extends AgentDomainObservation,
 > {
-  publish(observation: TObservation): void;
+    publish(
+        observation: TObservation,
+    ): void;
 }

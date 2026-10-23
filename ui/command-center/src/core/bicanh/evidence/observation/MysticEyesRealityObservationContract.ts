@@ -18,7 +18,10 @@ export interface MysticEyesRealityObservationInput {
 
 export interface MysticEyesRealityObservation {
   readonly kind: "MYSTIC_EYES_REALITY_OBSERVATION";
-  readonly realityState: "OBSERVED" | "PARTIAL" | "UNAVAILABLE";
+  readonly realityState:
+    | "OBSERVED"
+    | "PARTIAL"
+    | "UNAVAILABLE";
   readonly confidence: "HIGH" | "MEDIUM" | "LOW";
   readonly source: "REAL_BROWSER_SCREENSHOT";
   readonly url: string;

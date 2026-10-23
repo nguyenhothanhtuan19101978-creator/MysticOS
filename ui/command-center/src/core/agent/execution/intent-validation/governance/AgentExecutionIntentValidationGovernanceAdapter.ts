@@ -15,29 +15,45 @@
  * - mutation logic
  */
 
-import type { AgentExecutionIntentValidationContract } from "../AgentExecutionIntentValidationContract";
 
-import type { AgentExecutionIntentValidationEvidence } from "../evidence/AgentExecutionIntentValidationEvidence";
+import type {
+    AgentExecutionIntentValidationContract
+} from "../AgentExecutionIntentValidationContract";
+
+import type {
+    AgentExecutionIntentValidationEvidence
+} from "../evidence/AgentExecutionIntentValidationEvidence";
+
+
 
 export interface AgentExecutionIntentValidationGovernanceAdapter {
-  /**
-   * Intent validation source provided
-   * to governance layer
-   */
-  readonly validation: AgentExecutionIntentValidationContract;
 
-  /**
-   * Validation evidence reference
-   */
-  readonly evidence: AgentExecutionIntentValidationEvidence;
 
-  /**
-   * Adapter version
-   */
-  readonly version: string;
+    /**
+     * Intent validation source provided
+     * to governance layer
+     */
+    readonly validation: AgentExecutionIntentValidationContract;
 
-  /**
-   * Adapter creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * Validation evidence reference
+     */
+    readonly evidence: AgentExecutionIntentValidationEvidence;
+
+
+
+    /**
+     * Adapter version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Adapter creation timestamp
+     */
+    readonly createdAt: string;
+
 }

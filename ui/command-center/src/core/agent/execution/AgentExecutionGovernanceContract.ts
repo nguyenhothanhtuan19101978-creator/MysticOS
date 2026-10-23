@@ -14,37 +14,57 @@
  * - mutation logic
  */
 
+
 export type AgentExecutionGovernanceState =
-  "PROPOSED" | "UNDER_REVIEW" | "AUTHORIZED" | "BLOCKED" | "UNKNOWN";
+    | "PROPOSED"
+    | "UNDER_REVIEW"
+    | "AUTHORIZED"
+    | "BLOCKED"
+    | "UNKNOWN";
+
+
 
 export interface AgentExecutionGovernanceContract {
-  /**
-   * Execution governance identifier
-   */
-  readonly id: string;
 
-  /**
-   * Governance state
-   */
-  readonly state: AgentExecutionGovernanceState;
 
-  /**
-   * Action source reference
-   */
-  readonly actionReference: string;
+    /**
+     * Execution governance identifier
+     */
+    readonly id: string;
 
-  /**
-   * Constitution reference
-   */
-  readonly constitutionReference: string;
 
-  /**
-   * Governance creation timestamp
-   */
-  readonly createdAt: string;
 
-  /**
-   * Contract version
-   */
-  readonly version: string;
+    /**
+     * Governance state
+     */
+    readonly state: AgentExecutionGovernanceState;
+
+
+
+    /**
+     * Action source reference
+     */
+    readonly actionReference: string;
+
+
+
+    /**
+     * Constitution reference
+     */
+    readonly constitutionReference: string;
+
+
+
+    /**
+     * Governance creation timestamp
+     */
+    readonly createdAt: string;
+
+
+
+    /**
+     * Contract version
+     */
+    readonly version: string;
+
 }

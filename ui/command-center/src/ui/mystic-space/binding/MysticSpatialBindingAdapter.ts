@@ -1,4 +1,4 @@
-﻿import type {
+import type {
 
     MysticSpatialBindingContract
 
@@ -9,7 +9,7 @@ from "./MysticSpatialBindingContract";
 
 export function createSpatialBinding(
 
-    source: { runtime?: Partial<MysticSpatialBindingContract['runtime']>; intelligence?: Partial<MysticSpatialBindingContract['intelligence']>; constitution?: { state?: string; evidence?: number; approved?: boolean } }
+    source:any
 
 ):MysticSpatialBindingContract {
 
@@ -34,7 +34,7 @@ export function createSpatialBinding(
 
             services:
 
-                source.runtime?.services ?? 0
+                source.runtime?.services?.length ?? 0
 
         },
 

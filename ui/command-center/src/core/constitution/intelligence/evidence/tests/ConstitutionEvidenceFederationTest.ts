@@ -1,33 +1,90 @@
-import { ConstitutionEvidenceFederationEngine } from "../ConstitutionEvidenceFederationEngine";
+import {
+
+    ConstitutionEvidenceFederationEngine
+
+} from "../ConstitutionEvidenceFederationEngine";
+
+
 
 export class ConstitutionEvidenceFederationTest {
-  run() {
-    const engine = new ConstitutionEvidenceFederationEngine();
 
-    const report = engine.federate(
-      "CONSTITUTION-V1",
 
-      [
-        {
-          evidenceId: "STATUS-001",
 
-          type: "STATUS",
+    run(){
 
-          source: "Status Intelligence",
 
-          summary: "Constitution active",
+        const engine =
 
-          confidence: 0.9,
+            new ConstitutionEvidenceFederationEngine();
 
-          timestamp: Date.now(),
-        },
-      ],
-    );
 
-    return {
-      success: report.health === "HEALTHY",
 
-      evidence: report.totalEvidence,
-    };
-  }
+
+        const report =
+
+            engine.federate(
+
+                "CONSTITUTION-V1",
+
+                [
+
+                    {
+
+                        evidenceId:
+
+                            "STATUS-001",
+
+
+                        type:
+
+                            "STATUS",
+
+
+                        source:
+
+                            "Status Intelligence",
+
+
+                        summary:
+
+                            "Constitution active",
+
+
+                        confidence:
+
+                            0.9,
+
+
+                        timestamp:
+
+                            Date.now()
+
+                    }
+
+                ]
+
+            );
+
+
+
+
+
+        return {
+
+
+            success:
+
+                report.health ===
+
+                "HEALTHY",
+
+
+            evidence:
+
+                report.totalEvidence
+
+        };
+
+    }
+
 }

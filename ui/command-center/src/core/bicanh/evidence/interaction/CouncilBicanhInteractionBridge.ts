@@ -1,4 +1,7 @@
-import { captureCurrentEvidenceContent } from "../EvidenceContentCapture.js";
+import {
+  captureCurrentEvidenceContent,
+} from "../EvidenceContentCapture.js";
+
 
 import type {
   CouncilBicanhInteraction,
@@ -6,38 +9,99 @@ import type {
   CouncilBicanhResponse,
 } from "./CouncilBicanhInteractionContract.js";
 
-export class CouncilBicanhInteractionBridge implements CouncilBicanhInteraction {
-  handle<T = unknown>(request: CouncilBicanhRequest): CouncilBicanhResponse<T> {
-    if (request.kind === "REQUEST_EVIDENCE") {
-      const evidence = captureCurrentEvidenceContent();
 
-      return {
-        kind: "EVIDENCE_RESPONSE",
 
-        requestId: request.requestId,
+export class CouncilBicanhInteractionBridge
+implements CouncilBicanhInteraction {
 
-        receiver: request.requester,
 
-        createdAt: new Date().toISOString(),
 
-        payload: evidence as T,
-      };
-    }
+handle<T = unknown>(
+ request:
+ CouncilBicanhRequest,
+):
+CouncilBicanhResponse<T>
+{
 
-    if (request.kind === "SUBMIT_REVIEW") {
-      return {
-        kind: "REVIEW_ACKNOWLEDGED",
 
-        requestId: request.requestId,
+if (
+request.kind ===
+"REQUEST_EVIDENCE"
+) {
 
-        receiver: "bicanh",
 
-        createdAt: new Date().toISOString(),
+const evidence =
+captureCurrentEvidenceContent();
 
-        payload: undefined as T,
-      };
-    }
 
-    throw new Error(`Unsupported council request: ${request.kind}`);
-  }
+return {
+
+kind:
+"EVIDENCE_RESPONSE",
+
+
+requestId:
+request.requestId,
+
+
+receiver:
+request.requester,
+
+
+createdAt:
+new Date()
+.toISOString(),
+
+
+payload:
+evidence as T,
+
+};
+
+}
+
+
+
+if (
+request.kind ===
+"SUBMIT_REVIEW"
+) {
+
+
+return {
+
+kind:
+"REVIEW_ACKNOWLEDGED",
+
+
+requestId:
+request.requestId,
+
+
+receiver:
+"bicanh",
+
+
+createdAt:
+new Date()
+.toISOString(),
+
+
+payload:
+undefined as T,
+
+};
+
+}
+
+
+
+throw new Error(
+`Unsupported council request: ${request.kind}`,
+);
+
+
+}
+
+
 }

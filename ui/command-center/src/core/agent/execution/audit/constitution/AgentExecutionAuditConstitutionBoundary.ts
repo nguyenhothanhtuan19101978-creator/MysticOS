@@ -15,27 +15,41 @@
  * - side-effect logic
  */
 
-import type { AgentExecutionAuditContract } from "../AgentExecutionAuditContract";
+
+import type {
+    AgentExecutionAuditContract
+} from "../AgentExecutionAuditContract";
+
+
 
 export interface AgentExecutionAuditConstitutionBoundary {
-  /**
-   * Audit source observed
-   * by Constitution layer
-   */
-  readonly audit: AgentExecutionAuditContract;
 
-  /**
-   * Constitution reference identifier
-   */
-  readonly constitutionReference: string;
 
-  /**
-   * Boundary version
-   */
-  readonly version: string;
+    /**
+     * Audit source observed
+     * by Constitution layer
+     */
+    readonly audit: AgentExecutionAuditContract;
 
-  /**
-   * Boundary creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * Constitution reference identifier
+     */
+    readonly constitutionReference: string;
+
+
+
+    /**
+     * Boundary version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Boundary creation timestamp
+     */
+    readonly createdAt: string;
+
 }

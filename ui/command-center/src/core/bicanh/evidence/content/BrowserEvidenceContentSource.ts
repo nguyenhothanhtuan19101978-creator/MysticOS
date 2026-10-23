@@ -85,11 +85,11 @@ export class BrowserEvidenceContentSource implements EvidenceContentSource {
       },
 
       visibleText: clean(
-        elements
-          .map((element) => element.text)
-          .filter(Boolean)
-          .join("\n"),
-      ),
+  elements
+    .map((element) => element.text)
+    .filter(Boolean)
+    .join("\n"),
+),
 
       headings,
 

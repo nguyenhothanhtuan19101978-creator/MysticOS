@@ -1,8 +1,3 @@
-﻿export interface MysticConstitutionSurfaceInput {
-    state?: string;
-    evidence?: string | number;
-    approved?: boolean;
-}
 export interface MysticConstitutionSurface {
 
     state:
@@ -22,7 +17,7 @@ export interface MysticConstitutionSurface {
 
 export function adaptConstitutionSurface(
 
-    constitution: MysticConstitutionSurfaceInput
+    constitution:any
 
 ):
     MysticConstitutionSurface {

@@ -2,13 +2,20 @@ import type { AgentExecutionIntelligence } from "./AgentExecutionIntelligence";
 import type { AgentExecutionIntelligenceFactory } from "./AgentExecutionIntelligenceFactory";
 
 export class AgentExecutionCompositionRoot {
-  private readonly factory: AgentExecutionIntelligenceFactory;
 
-  constructor(factory: AgentExecutionIntelligenceFactory) {
-    this.factory = factory;
-  }
+    private readonly factory:
+        AgentExecutionIntelligenceFactory;
 
-  build(): AgentExecutionIntelligence {
-    return this.factory.create();
-  }
+    constructor(
+        factory: AgentExecutionIntelligenceFactory,
+    ) {
+        this.factory = factory;
+    }
+
+    build(): AgentExecutionIntelligence {
+
+        return this.factory.create();
+
+    }
+
 }

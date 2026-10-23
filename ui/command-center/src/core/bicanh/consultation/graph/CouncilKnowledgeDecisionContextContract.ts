@@ -3,43 +3,67 @@
   CouncilKnowledgeRelation,
 } from "./CouncilKnowledgeGraphContract";
 
-import type { SecurityEnforcementResult } from "../../../security/enforcement/SecurityEnforcementTypes";
+import type {
+  SecurityEnforcementResult,
+} from "../../../security/enforcement/SecurityEnforcementTypes";
+
 
 export const COUNCIL_KNOWLEDGE_DECISION_CONTEXT_KIND =
   "COUNCIL_KNOWLEDGE_GRAPH_DECISION_CONTEXT";
 
-export interface CouncilKnowledgeDecisionContextRequest {
-  readonly requester: string;
 
-  readonly query: string;
+export interface CouncilKnowledgeDecisionContextRequest {
+
+  readonly requester:
+    string;
+
+  readonly query:
+    string;
 
   readonly securityContext:
-    | import("../../../security/context/SecurityContextTypes").SecurityContext
-    | null;
+    import("../../../security/context/SecurityContextTypes").SecurityContext | null;
+
 }
+
 
 export interface CouncilKnowledgeDecisionContext {
-  readonly kind: typeof COUNCIL_KNOWLEDGE_DECISION_CONTEXT_KIND;
 
-  readonly requester: string;
+  readonly kind:
+    typeof COUNCIL_KNOWLEDGE_DECISION_CONTEXT_KIND;
 
-  readonly query: string;
+  readonly requester:
+    string;
 
-  readonly found: boolean;
+  readonly query:
+    string;
 
-  readonly nodes: readonly CouncilKnowledgeNode[];
+  readonly found:
+    boolean;
 
-  readonly relations: readonly CouncilKnowledgeRelation[];
+  readonly nodes:
+    readonly CouncilKnowledgeNode[];
 
-  readonly queriedAt: string;
+  readonly relations:
+    readonly CouncilKnowledgeRelation[];
 
-  readonly decisionReady: false;
+  readonly queriedAt:
+    string;
 
-  readonly security: SecurityEnforcementResult;
+  readonly decisionReady:
+    false;
 
-  readonly createdAt: string;
+  readonly security:
+    SecurityEnforcementResult;
+
+  readonly createdAt:
+    string;
+
 }
 
+
 export interface CouncilKnowledgeDecisionContextResponse {
-  readonly context: CouncilKnowledgeDecisionContext;
+
+  readonly context:
+    CouncilKnowledgeDecisionContext;
+
 }

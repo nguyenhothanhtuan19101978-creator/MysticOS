@@ -11,16 +11,32 @@
  * Spatial Intelligence decides.
  */
 
+
 export interface SpatialCommandCenterViewModel {
-  title: string;
 
-  sceneSummary: string;
 
-  activeEntitySummary: string;
+    title:
+        string;
 
-  health: string;
 
-  confidenceLabel: string;
+    sceneSummary:
+        string;
 
-  observation: string;
+
+    activeEntitySummary:
+        string;
+
+
+    health:
+        string;
+
+
+    confidenceLabel:
+        string;
+
+
+    observation:
+        string;
+
+
 }

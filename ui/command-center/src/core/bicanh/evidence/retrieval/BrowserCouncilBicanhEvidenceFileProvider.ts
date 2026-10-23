@@ -1,5 +1,7 @@
 export interface CouncilBicanhEvidenceFileProvider {
-  capture(resource: string): Promise<{
+  capture(
+    resource: string,
+  ): Promise<{
     available: boolean;
     resource: string;
     content: string | null;
@@ -7,16 +9,25 @@ export interface CouncilBicanhEvidenceFileProvider {
   }>;
 }
 
-export class BrowserCouncilBicanhEvidenceFileProvider implements CouncilBicanhEvidenceFileProvider {
+export class BrowserCouncilBicanhEvidenceFileProvider
+  implements CouncilBicanhEvidenceFileProvider
+{
   async capture(resource: string) {
-    const capturedAt = new Date().toISOString();
+    const capturedAt =
+      new Date().toISOString();
 
-    const baseOrigin = globalThis.location?.origin ?? "http://localhost:5173";
+    const baseOrigin =
+      globalThis.location?.origin ??
+      "http://localhost:5173";
 
     const resolvedResource =
-      resource.startsWith("http://") || resource.startsWith("https://")
+      resource.startsWith("http://") ||
+      resource.startsWith("https://")
         ? resource
-        : new URL(resource, baseOrigin).toString();
+        : new URL(
+            resource,
+            baseOrigin,
+          ).toString();
 
     console.log(
       "=== BICANH FILE PROVIDER DIAGNOSTIC ===",
@@ -45,7 +56,10 @@ export class BrowserCouncilBicanhEvidenceFileProvider implements CouncilBicanhEv
        * ==========================================================
        */
 
-      const response = await fetch(resolvedResource);
+      const response =
+        await fetch(
+          resolvedResource,
+        );
 
       if (!response.ok) {
         console.log(
@@ -54,8 +68,10 @@ export class BrowserCouncilBicanhEvidenceFileProvider implements CouncilBicanhEv
             {
               resource,
               resolvedResource,
-              status: response.status,
-              statusText: response.statusText,
+              status:
+                response.status,
+              statusText:
+                response.statusText,
             },
             null,
             2,
@@ -70,15 +86,28 @@ export class BrowserCouncilBicanhEvidenceFileProvider implements CouncilBicanhEv
         };
       }
 
-      const contentType = response.headers.get("content-type") ?? "";
+      const contentType =
+        response.headers.get(
+          "content-type",
+        ) ?? "";
 
-      const requestedPath = new URL(resolvedResource).pathname;
+      const requestedPath =
+        new URL(
+          resolvedResource,
+        ).pathname;
 
       /*
        * If the requested evidence resource resolves to the
        * E2E HTML shell, it is not real evidence content.
        */
-      if (contentType.includes("text/html") && /\.[^/]+$/.test(requestedPath)) {
+      if (
+        contentType.includes(
+          "text/html",
+        ) &&
+        /\.[^/]+$/.test(
+          requestedPath,
+        )
+      ) {
         console.log(
           "=== BICANH FILE PROVIDER HTML FALLBACK ===",
           JSON.stringify(
@@ -101,7 +130,8 @@ export class BrowserCouncilBicanhEvidenceFileProvider implements CouncilBicanhEv
         };
       }
 
-      const content = await response.text();
+      const content =
+        await response.text();
 
       console.log(
         "=== BICANH FILE PROVIDER CAPTURED ===",
@@ -110,7 +140,8 @@ export class BrowserCouncilBicanhEvidenceFileProvider implements CouncilBicanhEv
             resource,
             resolvedResource,
             contentType,
-            size: content.length,
+            size:
+              content.length,
           },
           null,
           2,
@@ -131,7 +162,10 @@ export class BrowserCouncilBicanhEvidenceFileProvider implements CouncilBicanhEv
             resource,
             baseOrigin,
             resolvedResource,
-            error: error instanceof Error ? error.message : String(error),
+            error:
+              error instanceof Error
+                ? error.message
+                : String(error),
           },
           null,
           2,

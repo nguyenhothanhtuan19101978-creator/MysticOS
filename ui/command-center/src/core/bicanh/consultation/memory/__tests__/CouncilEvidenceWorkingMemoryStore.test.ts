@@ -1,47 +1,87 @@
-import { describe, expect, it } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+} from "vitest";
 
-import { CouncilEvidenceWorkingMemoryStore } from "../CouncilEvidenceWorkingMemoryStore";
 
-describe("MCK-BI-CANH-CONSULTATION-015.2 Council Evidence Working Memory", () => {
-  it("Council can remember and recall Evidence Finding", () => {
-    const memory = new CouncilEvidenceWorkingMemoryStore();
+import {
+  CouncilEvidenceWorkingMemoryStore,
+} from "../CouncilEvidenceWorkingMemoryStore";
 
-    memory.remember({
-      kind: "COUNCIL_EVIDENCE_WORKING_MEMORY_ENTRY",
 
-      id: "evidence-001",
+describe(
+  "MCK-BI-CANH-CONSULTATION-015.2 Council Evidence Working Memory",
+  () => {
 
-      checkpoint: "MCK-BI-CANH-CONSULTATION-014",
+    it(
+      "Council can remember and recall Evidence Finding",
+      () => {
 
-      assessment: "OBSERVED",
+        const memory =
+          new CouncilEvidenceWorkingMemoryStore();
 
-      finding: "Council received live Evidence Bundle from Bí Cảnh",
 
-      recommendation: "Continue consultation",
+        memory.remember({
 
-      references: [
-        {
-          evidenceId: "bundle-001",
+          kind:
+            "COUNCIL_EVIDENCE_WORKING_MEMORY_ENTRY",
 
-          checkpoint: "LIVE",
+          id:
+            "evidence-001",
 
-          source: "BICANH",
+          checkpoint:
+            "MCK-BI-CANH-CONSULTATION-014",
 
-          kind: "BUNDLE",
+          assessment:
+            "OBSERVED",
 
-          capturedAt: new Date().toISOString(),
-        },
-      ],
+          finding:
+            "Council received live Evidence Bundle from Bí Cảnh",
 
-      createdAt: new Date().toISOString(),
-    });
+          recommendation:
+            "Continue consultation",
 
-    const result = memory.recall({
-      checkpoint: "MCK-BI-CANH-CONSULTATION-014",
-    });
+          references: [
+            {
+              evidenceId:
+                "bundle-001",
 
-    expect(result.length).toBe(1);
+              checkpoint:
+                "LIVE",
 
-    expect(result[0].assessment).toBe("OBSERVED");
-  });
-});
+              source:
+                "BICANH",
+
+              kind:
+                "BUNDLE",
+
+              capturedAt:
+                new Date().toISOString(),
+            },
+          ],
+
+          createdAt:
+            new Date().toISOString(),
+        });
+
+
+        const result =
+          memory.recall({
+            checkpoint:
+              "MCK-BI-CANH-CONSULTATION-014",
+          });
+
+
+        expect(result.length)
+          .toBe(1);
+
+
+        expect(result[0].assessment)
+          .toBe("OBSERVED");
+
+      },
+    );
+
+  },
+);

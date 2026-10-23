@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { BrowserRealityProofArtifact } from "../../../evidence/artifact/BrowserRealityProofArtifactContract";
+import type {
+  BrowserRealityProofArtifact,
+} from "../../../evidence/artifact/BrowserRealityProofArtifactContract";
 
-import { CouncilRealityInspectionNodeHandler } from "../CouncilRealityInspectionNodeHandler";
+import {
+  CouncilRealityInspectionNodeHandler,
+} from "../CouncilRealityInspectionNodeHandler";
 
 describe("Council reality inspection Node handler", () => {
   it("produces browser reality evidence through the injected producer", async () => {
@@ -44,9 +48,13 @@ describe("Council reality inspection Node handler", () => {
       produce: vi.fn().mockResolvedValue(artifact),
     };
 
-    const handler = new CouncilRealityInspectionNodeHandler(producer);
+    const handler =
+      new CouncilRealityInspectionNodeHandler(
+        producer,
+      );
 
-    const result = await handler.handle();
+    const result =
+      await handler.handle();
 
     expect(result).toEqual(artifact);
     expect(producer.produce).toHaveBeenCalledTimes(1);

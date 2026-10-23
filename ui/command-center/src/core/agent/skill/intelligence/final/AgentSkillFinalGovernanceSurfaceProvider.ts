@@ -12,30 +12,55 @@
  * - runtime control
  */
 
-import type { AgentSkillIntelligenceFinalGovernanceSnapshot } from "./AgentSkillIntelligenceFinalGovernanceSnapshot";
 
-import type { AgentSkillFinalGovernanceEvidenceSurface } from "./evidence/AgentSkillFinalGovernanceEvidenceSurface";
+import type {
+    AgentSkillIntelligenceFinalGovernanceSnapshot
+} from "./AgentSkillIntelligenceFinalGovernanceSnapshot";
+
+import type {
+    AgentSkillFinalGovernanceEvidenceSurface
+} from "./evidence/AgentSkillFinalGovernanceEvidenceSurface";
+
 
 export interface AgentSkillFinalGovernanceSurface {
-  snapshot: AgentSkillIntelligenceFinalGovernanceSnapshot;
 
-  evidence: AgentSkillFinalGovernanceEvidenceSurface;
 
-  generatedAt: number;
+    snapshot:
+        AgentSkillIntelligenceFinalGovernanceSnapshot;
+
+
+    evidence:
+        AgentSkillFinalGovernanceEvidenceSurface;
+
+
+    generatedAt:
+        number;
 }
 
+
+
 export class AgentSkillFinalGovernanceSurfaceProvider {
-  provide(
-    snapshot: AgentSkillIntelligenceFinalGovernanceSnapshot,
 
-    evidence: AgentSkillFinalGovernanceEvidenceSurface,
-  ): AgentSkillFinalGovernanceSurface {
-    return {
-      snapshot,
 
-      evidence,
+    provide(
+        snapshot:
+            AgentSkillIntelligenceFinalGovernanceSnapshot,
 
-      generatedAt: Date.now(),
-    };
-  }
+        evidence:
+            AgentSkillFinalGovernanceEvidenceSurface
+
+    ):
+        AgentSkillFinalGovernanceSurface {
+
+
+        return {
+
+            snapshot,
+
+            evidence,
+
+            generatedAt:
+                Date.now()
+        };
+    }
 }

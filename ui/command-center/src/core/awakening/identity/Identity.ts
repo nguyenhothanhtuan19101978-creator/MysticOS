@@ -1,13 +1,18 @@
-import { IdentityStatus } from "./IdentityStatus";
+import {
+  IdentityStatus
+} from "./IdentityStatus";
+
 
 export interface Identity {
-  id: string;
 
-  name: string;
+  id:string;
 
-  symbol: string;
+  name:string;
 
-  description: string;
+  symbol:string;
 
-  status: IdentityStatus;
+  description:string;
+
+  status:IdentityStatus;
+
 }

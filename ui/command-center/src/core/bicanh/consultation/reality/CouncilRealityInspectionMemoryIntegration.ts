@@ -1,53 +1,88 @@
-import type { BrowserRealityProofArtifact } from "../../evidence/artifact/BrowserRealityProofArtifactContract";
+import type {
+  BrowserRealityProofArtifact,
+} from "../../evidence/artifact/BrowserRealityProofArtifactContract";
 
-import { CouncilEvidenceWorkingMemoryStore } from "../memory/CouncilEvidenceWorkingMemoryStore";
+import {
+  CouncilEvidenceWorkingMemoryStore,
+} from "../memory/CouncilEvidenceWorkingMemoryStore";
+
 
 export class CouncilRealityInspectionMemoryIntegration {
-  private readonly memory: CouncilEvidenceWorkingMemoryStore;
 
-  constructor(memory: CouncilEvidenceWorkingMemoryStore) {
+  private readonly memory:
+    CouncilEvidenceWorkingMemoryStore;
+
+
+  constructor(
+    memory:
+      CouncilEvidenceWorkingMemoryStore,
+  ) {
     this.memory = memory;
   }
 
-  remember(artifact: BrowserRealityProofArtifact): void {
+
+  remember(
+    artifact:
+      BrowserRealityProofArtifact,
+  ): void {
+
     this.memory.remember({
-      kind: "COUNCIL_EVIDENCE_WORKING_MEMORY_ENTRY",
 
-      id: artifact.proofId,
+      kind:
+        "COUNCIL_EVIDENCE_WORKING_MEMORY_ENTRY",
 
-      checkpoint: "LIVE",
+      id:
+        artifact.proofId,
 
-      assessment: artifact.valid ? "OBSERVED" : "UNAVAILABLE",
+      checkpoint:
+        "LIVE",
 
-      finding: artifact.valid
-        ? `Browser reality observed: ${artifact.title}`
-        : "Browser reality inspection failed",
+      assessment:
+        artifact.valid
+          ? "OBSERVED"
+          : "UNAVAILABLE",
 
-      recommendation: artifact.valid
-        ? "Use observed reality artifact as current evidence"
-        : "Retry reality inspection",
+      finding:
+        artifact.valid
+          ? `Browser reality observed: ${artifact.title}`
+          : "Browser reality inspection failed",
+
+      recommendation:
+        artifact.valid
+          ? "Use observed reality artifact as current evidence"
+          : "Retry reality inspection",
 
       references: [
         {
-          evidenceId: artifact.proofId,
+          evidenceId:
+            artifact.proofId,
 
-          checkpoint: "LIVE",
+          checkpoint:
+            "LIVE",
 
-          source: "BICANH",
+          source:
+            "BICANH",
 
-          kind: "CONTENT",
+          kind:
+            "CONTENT",
 
-          capturedAt: artifact.capturedAt,
+          capturedAt:
+            artifact.capturedAt,
         },
       ],
 
-      createdAt: new Date().toISOString(),
+      createdAt:
+        new Date().toISOString(),
+
     });
   }
 
+
   recall() {
     return this.memory.recall({
-      checkpoint: "LIVE",
+      checkpoint:
+        "LIVE",
     });
   }
+
 }

@@ -1,15 +1,16 @@
 export interface WorkspaceRecommendationMemoryContract {
-  memoryId: string;
 
-  recommendationId: string;
+    memoryId: string;
 
-  evolutionId: string;
+    recommendationId: string;
 
-  memoryState: string;
+    evolutionId: string;
 
-  learningSignal: string;
+    memoryState: string;
 
-  confidence: number;
+    learningSignal: string;
 
-  observation: string;
+    confidence: number;
+
+    observation: string;
 }

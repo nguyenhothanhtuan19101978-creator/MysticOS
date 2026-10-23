@@ -15,22 +15,46 @@
  * - permission logic
  */
 
-import type { AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract } from "../AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract";
 
-import type { AgentExecutionDecisionIntelligenceCommandCenterConsumerContract } from "../../AgentExecutionDecisionIntelligenceCommandCenterConsumerContract";
+import type {
+    AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract
+} from "../AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract";
+
+import type {
+    AgentExecutionDecisionIntelligenceCommandCenterConsumerContract
+} from "../../AgentExecutionDecisionIntelligenceCommandCenterConsumerContract";
+
+
 
 export class AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationFactory {
-  static create(
-    consumer: AgentExecutionDecisionIntelligenceCommandCenterConsumerContract,
-  ): AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract {
-    return {
-      consumer,
 
-      integrationId: `agent-decision-intelligence-consumer-integration-${Date.now()}`,
 
-      version: "1.0.0",
+    static create(
+        consumer:
+            AgentExecutionDecisionIntelligenceCommandCenterConsumerContract
+    ):
+        AgentExecutionDecisionIntelligenceCommandCenterConsumerIntegrationContract {
 
-      integratedAt: new Date().toISOString(),
-    };
-  }
+
+        return {
+
+
+            consumer,
+
+
+            integrationId:
+                `agent-decision-intelligence-consumer-integration-${Date.now()}`,
+
+
+            version:
+                "1.0.0",
+
+
+            integratedAt:
+                new Date().toISOString()
+
+        };
+
+    }
+
 }

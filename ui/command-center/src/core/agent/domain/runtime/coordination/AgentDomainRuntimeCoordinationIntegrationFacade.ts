@@ -1,7 +1,11 @@
-import type { AgentDomainRuntimeCoordinationIntegrationContract } from "./AgentDomainRuntimeCoordinationIntegrationContract";
+import type { AgentDomainRuntimeCoordinationIntegrationContract }
+    from "./AgentDomainRuntimeCoordinationIntegrationContract";
 
-export class AgentDomainRuntimeCoordinationIntegrationFacade implements AgentDomainRuntimeCoordinationIntegrationContract {
-  public initialize(): void {
-    // Runtime integration bootstrap.
-  }
+export class AgentDomainRuntimeCoordinationIntegrationFacade
+    implements AgentDomainRuntimeCoordinationIntegrationContract {
+
+    public initialize(): void {
+        // Runtime integration bootstrap.
+    }
+
 }

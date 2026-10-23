@@ -12,46 +12,63 @@
  * - MUST provide explainable plan structure
  */
 
-export type AgentPlanningPriority = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+
+export type AgentPlanningPriority =
+    | "LOW"
+    | "MEDIUM"
+    | "HIGH"
+    | "CRITICAL";
+
 
 export interface AgentPlanningStep {
-  id: string;
 
-  description: string;
+    id: string;
 
-  order: number;
+    description: string;
+
+    order: number;
+
 }
 
+
 export interface AgentPlanningContract {
-  id: string;
 
-  /**
-   * Source reasoning reference
-   */
-  reasoningEvidenceId: string;
+    id: string;
 
-  /**
-   * Planning objective
-   */
-  objective: string;
 
-  /**
-   * Generated plan steps
-   */
-  steps: AgentPlanningStep[];
+    /**
+     * Source reasoning reference
+     */
+    reasoningEvidenceId: string;
 
-  /**
-   * Planning confidence
-   */
-  confidence: number;
 
-  /**
-   * Priority classification
-   */
-  priority: AgentPlanningPriority;
+    /**
+     * Planning objective
+     */
+    objective: string;
 
-  /**
-   * Creation timestamp
-   */
-  createdAt: number;
+
+    /**
+     * Generated plan steps
+     */
+    steps: AgentPlanningStep[];
+
+
+    /**
+     * Planning confidence
+     */
+    confidence: number;
+
+
+    /**
+     * Priority classification
+     */
+    priority: AgentPlanningPriority;
+
+
+    /**
+     * Creation timestamp
+     */
+    createdAt: number;
+
 }

@@ -12,26 +12,62 @@
  * Intelligence decides.
  */
 
-export type IntelligenceWorkspaceState = "ready" | "observing" | "degraded";
+
+export type IntelligenceWorkspaceState =
+    | "ready"
+    | "observing"
+    | "degraded";
+
+
 
 export interface IntelligenceWorkspacePanelReference {
-  panelId: string;
 
-  title: string;
 
-  priority: number;
+    panelId:
+        string;
+
+
+    title:
+        string;
+
+
+    priority:
+        number;
+
 }
 
+
+
 export interface IntelligenceWorkspaceContract {
-  workspaceId: string;
 
-  title: string;
 
-  state: IntelligenceWorkspaceState;
+    workspaceId:
+        string;
 
-  panels: IntelligenceWorkspacePanelReference[];
 
-  summary: string;
 
-  observationCount: number;
+    title:
+        string;
+
+
+
+    state:
+        IntelligenceWorkspaceState;
+
+
+
+    panels:
+        IntelligenceWorkspacePanelReference[];
+
+
+
+    summary:
+        string;
+
+
+
+    observationCount:
+        number;
+
+
 }

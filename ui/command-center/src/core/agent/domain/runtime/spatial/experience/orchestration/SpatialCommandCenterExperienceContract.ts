@@ -4,15 +4,33 @@
  * Spatial Command Center Experience State Contract
  */
 
+
 export type SpatialCommandCenterExperienceStatus =
-  "initializing" | "active" | "focused";
+    | "initializing"
+    | "active"
+    | "focused";
+
+
 
 export interface SpatialCommandCenterExperienceContract {
-  experienceId: string;
 
-  activeEntityId: string;
 
-  status: SpatialCommandCenterExperienceStatus;
+    experienceId:
+        string;
 
-  synchronized: boolean;
+
+
+    activeEntityId:
+        string;
+
+
+
+    status:
+        SpatialCommandCenterExperienceStatus;
+
+
+
+    synchronized:
+        boolean;
+
 }

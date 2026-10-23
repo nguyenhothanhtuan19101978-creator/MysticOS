@@ -1,11 +1,21 @@
 export interface DecisionAdaptation {
-  id: string;
 
-  sourceLessonId: string;
 
-  adjustment: string;
+    id:string;
 
-  impact: number;
 
-  timestamp: number;
+    sourceLessonId:string;
+
+
+    adjustment:string;
+
+
+    impact:number;
+
+
+    timestamp:number;
+
+
+
 }
+

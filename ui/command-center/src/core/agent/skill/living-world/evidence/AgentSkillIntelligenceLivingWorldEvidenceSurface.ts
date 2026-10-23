@@ -12,64 +12,79 @@
  * - runtime control
  */
 
+
 export interface AgentSkillIntelligenceLivingWorldEvidenceSurface {
-  /**
-   * Skill identifier
-   */
-  skillId: string;
 
-  /**
-   * Observation state evidence
-   */
-  observationState: {
-    state: string;
 
-    summary: string;
-  };
+    /**
+     * Skill identifier
+     */
+    skillId: string;
 
-  /**
-   * Ecosystem presence evidence
-   */
-  ecosystemPresence: {
-    detected: boolean;
 
-    reference: string;
-  };
+    /**
+     * Observation state evidence
+     */
+    observationState: {
 
-  /**
-   * Adaptive intelligence evidence
-   */
-  adaptiveIntelligence: {
-    score: number;
+        state: string;
 
-    signal: string;
-  };
+        summary: string;
+    };
 
-  /**
-   * World impact evidence
-   */
-  worldImpact: {
-    visible: boolean;
 
-    description: string;
-  };
+    /**
+     * Ecosystem presence evidence
+     */
+    ecosystemPresence: {
 
-  /**
-   * Continuity evidence
-   */
-  continuity: {
-    maintained: boolean;
+        detected: boolean;
 
-    evidenceReference: string;
-  };
+        reference: string;
+    };
 
-  /**
-   * Observation trace
-   */
-  observation: string;
 
-  /**
-   * Timestamp
-   */
-  timestamp: number;
+    /**
+     * Adaptive intelligence evidence
+     */
+    adaptiveIntelligence: {
+
+        score: number;
+
+        signal: string;
+    };
+
+
+    /**
+     * World impact evidence
+     */
+    worldImpact: {
+
+        visible: boolean;
+
+        description: string;
+    };
+
+
+    /**
+     * Continuity evidence
+     */
+    continuity: {
+
+        maintained: boolean;
+
+        evidenceReference: string;
+    };
+
+
+    /**
+     * Observation trace
+     */
+    observation: string;
+
+
+    /**
+     * Timestamp
+     */
+    timestamp: number;
 }

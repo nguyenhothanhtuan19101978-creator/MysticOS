@@ -1,13 +1,15 @@
 export interface MysticAgent {
-  id: string;
 
-  name: string;
+    id: string;
 
-  description: string;
+    name: string;
 
-  start(): Promise<void> | void;
+    description: string;
 
-  think(): Promise<void> | void;
+    start(): Promise<void> | void;
 
-  stop(): Promise<void> | void;
+    think(): Promise<void> | void;
+
+    stop(): Promise<void> | void;
+
 }

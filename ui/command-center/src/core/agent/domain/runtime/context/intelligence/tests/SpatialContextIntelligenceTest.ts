@@ -9,44 +9,96 @@
  * - Evidence preservation
  */
 
-import { SpatialContextIntelligence } from "../SpatialContextIntelligence";
+import {
+    SpatialContextIntelligence
+} from "../SpatialContextIntelligence";
 
-import type { SpatialAgentContextContract } from "../../SpatialAgentContextContract";
 
-const context: SpatialAgentContextContract = {
-  contextId: "context-intelligence-test-001",
+import type {
+    SpatialAgentContextContract
+} from "../../SpatialAgentContextContract";
 
-  spatialEntityId: "spatial-agent-001",
 
-  worldId: "living-world",
+const context:
+    SpatialAgentContextContract = {
 
-  perceptionState: {
-    position: "command-center",
+    contextId:
+        "context-intelligence-test-001",
 
-    environment: "runtime-space",
+    spatialEntityId:
+        "spatial-agent-001",
 
-    conditions: ["active"],
-  },
+    worldId:
+        "living-world",
 
-  evidenceReferences: ["evidence-spatial-001"],
+    perceptionState: {
 
-  createdAt: new Date().toISOString(),
+        position:
+            "command-center",
+
+        environment:
+            "runtime-space",
+
+        conditions: [
+            "active"
+        ]
+    },
+
+    evidenceReferences: [
+        "evidence-spatial-001"
+    ],
+
+    createdAt:
+        new Date().toISOString()
 };
 
-const intelligence = new SpatialContextIntelligence();
 
-const insight = intelligence.analyze(context);
+const intelligence =
+    new SpatialContextIntelligence();
 
-if (insight.contextId !== context.contextId) {
-  throw new Error("Context identity lost");
+
+const insight =
+    intelligence.analyze(
+        context
+    );
+
+
+if (
+    insight.contextId
+    !==
+    context.contextId
+) {
+
+    throw new Error(
+        "Context identity lost"
+    );
 }
 
-if (insight.evidenceReferences[0] !== "evidence-spatial-001") {
-  throw new Error("Evidence reference lost");
+
+if (
+    insight.evidenceReferences[0]
+    !==
+    "evidence-spatial-001"
+) {
+
+    throw new Error(
+        "Evidence reference lost"
+    );
 }
 
-if (insight.confidence < 0 || insight.confidence > 1) {
-  throw new Error("Invalid confidence score");
+
+if (
+    insight.confidence < 0
+    ||
+    insight.confidence > 1
+) {
+
+    throw new Error(
+        "Invalid confidence score"
+    );
 }
 
-console.log("SpatialContextIntelligenceTest PASS");
+
+console.log(
+    "SpatialContextIntelligenceTest PASS"
+);

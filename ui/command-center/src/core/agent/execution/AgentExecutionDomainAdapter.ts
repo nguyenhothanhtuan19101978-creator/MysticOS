@@ -1,11 +1,20 @@
-import type { AgentDomainAdapter } from "../domain/adoption/AgentDomainAdapter";
+import type { AgentDomainAdapter }
+    from "../domain/adoption/AgentDomainAdapter";
 
-import type { AgentDomainMetadata } from "../domain/AgentDomainMetadata";
+import type { AgentDomainMetadata }
+    from "../domain/AgentDomainMetadata";
 
-import { AgentExecutionDomainMetadata } from "./AgentExecutionDomainMetadata";
+import { AgentExecutionDomainMetadata }
+    from "./AgentExecutionDomainMetadata";
 
-export class AgentExecutionDomainAdapter implements AgentDomainAdapter {
-  metadata(): AgentDomainMetadata {
-    return AgentExecutionDomainMetadata;
-  }
+export class AgentExecutionDomainAdapter
+    implements AgentDomainAdapter {
+
+    metadata():
+        AgentDomainMetadata {
+
+        return AgentExecutionDomainMetadata;
+
+    }
+
 }

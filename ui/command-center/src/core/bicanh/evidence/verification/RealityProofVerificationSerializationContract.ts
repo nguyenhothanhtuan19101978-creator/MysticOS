@@ -1,7 +1,13 @@
-import type { DurableRealityProofVerification } from "./DurableRealityProofVerificationContract.js";
+import type {
+  DurableRealityProofVerification,
+} from "./DurableRealityProofVerificationContract.js";
 
 export interface RealityProofVerificationSerializer {
-  serialize(record: DurableRealityProofVerification): string;
+  serialize(
+    record: DurableRealityProofVerification,
+  ): string;
 
-  recover(serialized: string): DurableRealityProofVerification;
+  recover(
+    serialized: string,
+  ): DurableRealityProofVerification;
 }

@@ -4,24 +4,55 @@
  * Spatial Intelligence Layer Provider
  */
 
-import type { SpatialIntelligenceLayerContract } from "./SpatialIntelligenceLayerContract";
+
+import type {
+SpatialIntelligenceLayerContract
+}
+from "./SpatialIntelligenceLayerContract";
+
+
 
 export class SpatialIntelligenceLayerProvider {
-  provide(): SpatialIntelligenceLayerContract {
-    return {
-      layerId: "spatial-intelligence-layer",
 
-      commandCenterId: "founder-spatial-command-center",
 
-      intelligenceNodes: [
-        "agent-intelligence-node",
-        "memory-intelligence-node",
-        "reasoning-intelligence-node",
-      ],
 
-      activeZone: "intelligence-zone",
+    provide():
+        SpatialIntelligenceLayerContract {
 
-      state: "ready",
-    };
-  }
+
+        return {
+
+
+            layerId:
+                "spatial-intelligence-layer",
+
+
+
+            commandCenterId:
+                "founder-spatial-command-center",
+
+
+
+            intelligenceNodes:
+            [
+                "agent-intelligence-node",
+                "memory-intelligence-node",
+                "reasoning-intelligence-node"
+            ],
+
+
+
+            activeZone:
+                "intelligence-zone",
+
+
+
+            state:
+                "ready"
+
+
+        };
+
+    }
+
 }

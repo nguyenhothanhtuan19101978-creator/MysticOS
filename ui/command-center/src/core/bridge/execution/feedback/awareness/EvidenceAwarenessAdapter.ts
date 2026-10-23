@@ -2,13 +2,19 @@
 import type { EvidenceAwarenessResult } from "./EvidenceAwarenessResult";
 
 export class EvidenceAwarenessAdapter {
-  synchronize(context: EvidenceAwarenessContext): EvidenceAwarenessResult {
-    return {
-      awarenessId: `AWARENESS-${Date.now()}`,
 
-      synchronized: true,
+    synchronize(
+        context: EvidenceAwarenessContext
+    ): EvidenceAwarenessResult {
 
-      message: `Evidence ${context.evidenceId} synchronized`,
-    };
-  }
+        return {
+            awarenessId:
+                `AWARENESS-${Date.now()}`,
+
+            synchronized: true,
+
+            message:
+                `Evidence ${context.evidenceId} synchronized`
+        };
+    }
 }

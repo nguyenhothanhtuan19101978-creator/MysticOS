@@ -1,11 +1,21 @@
 export interface CommandIntent {
-  id: string;
 
-  input: string;
 
-  category: string;
+    id:string;
 
-  confidence: number;
 
-  timestamp: number;
+    input:string;
+
+
+    category:string;
+
+
+    confidence:number;
+
+
+    timestamp:number;
+
+
+
 }
+

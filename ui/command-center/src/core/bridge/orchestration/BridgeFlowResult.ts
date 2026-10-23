@@ -1,11 +1,19 @@
 ﻿export interface BridgeFlowResult {
-  flowId: string;
 
-  success: boolean;
+    flowId:string;
 
-  stage: "INTENT" | "GOVERNANCE" | "EXECUTION" | "EVIDENCE" | "COMPLETE";
+    success:boolean;
 
-  message: string;
+    stage:
+        | "INTENT"
+        | "GOVERNANCE"
+        | "EXECUTION"
+        | "EVIDENCE"
+        | "COMPLETE";
 
-  completedAt: number;
+
+    message:string;
+
+    completedAt:number;
+
 }

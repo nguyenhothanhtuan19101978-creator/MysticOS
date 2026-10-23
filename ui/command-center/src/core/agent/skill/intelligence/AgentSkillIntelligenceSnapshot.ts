@@ -12,51 +12,71 @@
  * - mission control
  */
 
+
 export type AgentSkillIntelligenceState =
-  "AVAILABLE" | "DEGRADED" | "UNAVAILABLE";
+    | "AVAILABLE"
+    | "DEGRADED"
+    | "UNAVAILABLE";
+
+
 
 export interface AgentSkillIntelligenceSnapshot {
-  /**
-   * Skill identifier
-   */
-  skillId: string;
 
-  /**
-   * Provider agent
-   */
-  providerAgentId: string;
 
-  /**
-   * Current intelligence state
-   */
-  state: AgentSkillIntelligenceState;
+    /**
+     * Skill identifier
+     */
+    skillId: string;
 
-  /**
-   * Capability classification
-   */
-  capabilityType: string;
 
-  /**
-   * Confidence score
-   */
-  confidence: number;
+    /**
+     * Provider agent
+     */
+    providerAgentId: string;
 
-  /**
-   * Governance state
-   */
-  governance: {
-    level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
-    requiresApproval: boolean;
-  };
+    /**
+     * Current intelligence state
+     */
+    state: AgentSkillIntelligenceState;
 
-  /**
-   * Evidence references
-   */
-  evidenceIds: string[];
 
-  /**
-   * Snapshot timestamp
-   */
-  timestamp: number;
+    /**
+     * Capability classification
+     */
+    capabilityType: string;
+
+
+    /**
+     * Confidence score
+     */
+    confidence: number;
+
+
+    /**
+     * Governance state
+     */
+    governance: {
+
+        level:
+            | "LOW"
+            | "MEDIUM"
+            | "HIGH"
+            | "CRITICAL";
+
+
+        requiresApproval: boolean;
+    };
+
+
+    /**
+     * Evidence references
+     */
+    evidenceIds: string[];
+
+
+    /**
+     * Snapshot timestamp
+     */
+    timestamp: number;
 }

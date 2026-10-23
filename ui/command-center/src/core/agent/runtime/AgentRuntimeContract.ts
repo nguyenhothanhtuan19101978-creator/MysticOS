@@ -14,29 +14,48 @@
  * - decision logic
  */
 
-import type { AgentIdentityContract } from "../AgentIdentityContract";
+
+import type {
+    AgentIdentityContract
+} from "../AgentIdentityContract";
+
+
 
 export type AgentRuntimeState =
-  "REGISTERED" | "OBSERVED" | "AVAILABLE" | "SUSPENDED";
+    | "REGISTERED"
+    | "OBSERVED"
+    | "AVAILABLE"
+    | "SUSPENDED";
+
+
 
 export interface AgentRuntimeContract {
-  /**
-   * Runtime identity reference
-   */
-  readonly identity: AgentIdentityContract;
 
-  /**
-   * Current runtime state observation
-   */
-  readonly state: AgentRuntimeState;
 
-  /**
-   * Runtime contract version
-   */
-  readonly version: string;
+    /**
+     * Runtime identity reference
+     */
+    readonly identity: AgentIdentityContract;
 
-  /**
-   * Runtime creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * Current runtime state observation
+     */
+    readonly state: AgentRuntimeState;
+
+
+
+    /**
+     * Runtime contract version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Runtime creation timestamp
+     */
+    readonly createdAt: string;
+
 }

@@ -1,19 +1,49 @@
-import { PersonalityEngine } from "./PersonalityEngine";
+import {
+  PersonalityEngine
+} from "./PersonalityEngine";
+
+
 
 export class ResponseGenerator {
-  private personality: PersonalityEngine;
 
-  constructor(personality: PersonalityEngine) {
-    this.personality = personality;
+
+  private personality:
+    PersonalityEngine;
+
+
+
+  constructor(
+    personality: PersonalityEngine
+  ){
+
+    this.personality =
+      personality;
+
   }
 
-  generate(input: string) {
-    const identity = this.personality.getProfile().name;
+
+
+  generate(
+    input: string
+  ){
+
+    const identity =
+      this.personality
+        .getProfile()
+        .name;
+
+
 
     return {
-      speaker: identity,
 
-      message: `Tôi đã nhận được: ${input}`,
+      speaker:
+        identity,
+
+      message:
+        `Tôi đã nhận được: ${input}`
+
     };
+
   }
+
 }

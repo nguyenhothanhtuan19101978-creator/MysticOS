@@ -1,11 +1,21 @@
 export interface AutomationCheckpoint {
-  id: string;
 
-  executionId: string;
 
-  stage: string;
+    id:string;
 
-  status: string;
 
-  timestamp: number;
+    executionId:string;
+
+
+    stage:string;
+
+
+    status:string;
+
+
+    timestamp:number;
+
+
+
 }
+

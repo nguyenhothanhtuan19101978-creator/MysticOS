@@ -12,44 +12,68 @@
  * - runtime mutation
  */
 
-export type UnifiedSkillIntelligenceState = "HEALTHY" | "DEGRADED" | "BLOCKED";
+
+export type UnifiedSkillIntelligenceState =
+    | "HEALTHY"
+    | "DEGRADED"
+    | "BLOCKED";
+
+
 
 export interface AgentSkillUnifiedIntelligenceGovernanceSnapshot {
-  /**
-   * Skill identifier
-   */
-  skillId: string;
 
-  /**
-   * Intelligence state
-   */
-  state: UnifiedSkillIntelligenceState;
 
-  /**
-   * Capability summary
-   */
-  capability: {
-    type: string;
+    /**
+     * Skill identifier
+     */
+    skillId: string;
 
-    confidence: number;
-  };
 
-  /**
-   * Governance summary
-   */
-  governance: {
-    level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+    /**
+     * Intelligence state
+     */
+    state:
+        UnifiedSkillIntelligenceState;
 
-    status: "APPROVED" | "REVIEW_REQUIRED" | "RESTRICTED";
-  };
 
-  /**
-   * Evidence references
-   */
-  evidenceIds: string[];
+    /**
+     * Capability summary
+     */
+    capability: {
 
-  /**
-   * Snapshot timestamp
-   */
-  timestamp: number;
+        type: string;
+
+        confidence: number;
+    };
+
+
+    /**
+     * Governance summary
+     */
+    governance: {
+
+        level:
+            | "LOW"
+            | "MEDIUM"
+            | "HIGH"
+            | "CRITICAL";
+
+
+        status:
+            | "APPROVED"
+            | "REVIEW_REQUIRED"
+            | "RESTRICTED";
+    };
+
+
+    /**
+     * Evidence references
+     */
+    evidenceIds: string[];
+
+
+    /**
+     * Snapshot timestamp
+     */
+    timestamp: number;
 }

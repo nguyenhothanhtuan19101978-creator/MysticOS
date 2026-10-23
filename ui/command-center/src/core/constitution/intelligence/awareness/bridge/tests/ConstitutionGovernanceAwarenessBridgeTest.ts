@@ -1,25 +1,74 @@
-import { ConstitutionGovernanceAwarenessBridge } from "../ConstitutionGovernanceAwarenessBridge";
+import {
+
+    ConstitutionGovernanceAwarenessBridge
+
+} from "../ConstitutionGovernanceAwarenessBridge";
+
+
 
 export class ConstitutionGovernanceAwarenessBridgeTest {
-  run() {
-    const bridge = new ConstitutionGovernanceAwarenessBridge();
 
-    const result = bridge.adapt({
-      constitutionId: "CONSTITUTION-V1",
 
-      risk: "MEDIUM",
 
-      confidence: 0.6,
+    run(){
 
-      signals: [],
 
-      generatedAt: Date.now(),
-    });
+        const bridge =
 
-    return {
-      success: result.level === "WARNING",
+            new ConstitutionGovernanceAwarenessBridge();
 
-      confidence: result.confidence,
-    };
-  }
+
+
+
+
+        const result =
+
+            bridge.adapt({
+
+                constitutionId:
+
+                    "CONSTITUTION-V1",
+
+
+                risk:
+
+                    "MEDIUM",
+
+
+                confidence:
+
+                    0.6,
+
+
+                signals:
+
+                    [],
+
+
+                generatedAt:
+
+                    Date.now()
+
+            });
+
+
+
+
+
+        return {
+
+
+            success:
+
+                result.level === "WARNING",
+
+
+            confidence:
+
+                result.confidence
+
+        };
+
+    }
+
 }

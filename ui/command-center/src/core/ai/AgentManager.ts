@@ -1,21 +1,55 @@
-import { agentRegistry } from "./AgentRegistry";
+import {
+ agentRegistry
+} from "./AgentRegistry";
+
+
 
 class AgentManager {
-  activate(id: string) {
-    const agent = agentRegistry.get(id);
 
-    if (!agent) {
-      console.error("Agent not found", id);
 
-      return false;
-    }
+ activate(
+  id:string
+ ){
 
-    agent.status = "working";
+  const agent =
+   agentRegistry.get(id);
 
-    console.log("⚡ Agent Activated:", agent.name);
 
-    return true;
+
+  if(!agent){
+
+   console.error(
+    "Agent not found",
+    id
+   );
+
+   return false;
+
   }
+
+
+
+  agent.status =
+   "working";
+
+
+
+  console.log(
+   "⚡ Agent Activated:",
+   agent.name
+  );
+
+
+
+  return true;
+
+ }
+
+
+
 }
 
-export const agentManager = new AgentManager();
+
+
+export const agentManager =
+ new AgentManager();

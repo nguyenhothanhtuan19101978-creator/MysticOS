@@ -1,5 +1,19 @@
-import type { RepositoryIssueContract } from "./RepositoryIssueContract";
+import type {
+
+    RepositoryIssueContract
+
+} from "./RepositoryIssueContract";
+
+
 
 export interface IssueIntelligenceContract {
-  analyze(evidence: unknown): RepositoryIssueContract[];
+
+
+    analyze(
+
+        evidence:
+
+            unknown
+
+    ): RepositoryIssueContract[];
 }

@@ -1,9 +1,11 @@
 export interface DecisionEvidenceObservation {
-  decisionId: string;
 
-  evidence: string[];
+    decisionId: string;
 
-  observedAt: number;
+    evidence: string[];
 
-  confidence: number;
+    observedAt: number;
+
+    confidence: number;
+
 }

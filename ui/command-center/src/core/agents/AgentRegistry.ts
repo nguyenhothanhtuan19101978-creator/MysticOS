@@ -1,19 +1,22 @@
 import type { MysticAgent } from "./Agent";
 
 class AgentRegistry {
-  private agents = new Map<string, MysticAgent>();
 
-  register(agent: MysticAgent) {
-    this.agents.set(agent.id, agent);
-  }
+    private agents = new Map<string, MysticAgent>();
 
-  get(id: string) {
-    return this.agents.get(id);
-  }
+    register(agent: MysticAgent) {
+        this.agents.set(agent.id, agent);
+    }
 
-  list() {
-    return [...this.agents.values()];
-  }
+    get(id: string) {
+        return this.agents.get(id);
+    }
+
+    list() {
+        return [...this.agents.values()];
+    }
+
 }
 
-export const agentRegistry = new AgentRegistry();
+export const agentRegistry =
+    new AgentRegistry();

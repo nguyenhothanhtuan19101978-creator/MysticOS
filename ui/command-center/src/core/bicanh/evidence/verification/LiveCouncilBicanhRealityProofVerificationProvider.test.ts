@@ -14,14 +14,17 @@ import {
 } from "./RealityProofAttestation.js";
 
 import type { RealityProofVerificationHistory } from "./RealityProofVerificationHistoryContract.js";
-import type { RealityProofVerificationLifecycleOptions } from "./RealityProofVerificationLifecycleContract.js";
+import type {
+  RealityProofVerificationLifecycleOptions,
+} from "./RealityProofVerificationLifecycleContract.js";
 
 const TARGET_URL = "http://127.0.0.1:5173/";
 const EXPECTED_FINGERPRINT = "a".repeat(64);
 const ALTERNATE_FINGERPRINT = "b".repeat(64);
 const EXTERNAL_FINGERPRINT = "c".repeat(64);
 
-const ATTESTATION_VERIFIED_REASON = "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID";
+const ATTESTATION_VERIFIED_REASON =
+  "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID";
 
 const artifact: BrowserRealityProofArtifact = {
   kind: "BROWSER_REALITY_PROOF_ARTIFACT",
@@ -122,10 +125,9 @@ const attestationOptions = {
   now: () => TEST_NOW,
 };
 
-const fingerprintArtifact =
-  vi.fn<
-    (artifact: BrowserRealityProofArtifact) => BrowserRealityProofFingerprint
-  >();
+const fingerprintArtifact = vi.fn<
+  (artifact: BrowserRealityProofArtifact) => BrowserRealityProofFingerprint
+>();
 
 const verify = vi.fn<
   (
@@ -133,7 +135,8 @@ const verify = vi.fn<
     expectedFingerprint: string,
     expectedTargetUrl: string,
     additionalReasonsOrOptions?:
-      readonly string[] | RealityProofVerificationLifecycleOptions,
+      | readonly string[]
+      | RealityProofVerificationLifecycleOptions,
   ) => {
     verification: DurableRealityProofVerification;
     history: RealityProofVerificationHistory;
@@ -248,8 +251,8 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
     expect(
       isRealityProofAttestationCapabilityFor(
         lifecycleCall?.[3] &&
-          typeof lifecycleCall[3] === "object" &&
-          "attestationCapability" in lifecycleCall[3]
+        typeof lifecycleCall[3] === "object" &&
+        "attestationCapability" in lifecycleCall[3]
           ? (lifecycleCall[3] as RealityProofVerificationLifecycleOptions)
               .attestationCapability
           : undefined,
@@ -260,7 +263,10 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
 
     expect(result).toEqual({
       ...verification,
-      reasons: [...verification.reasons, ATTESTATION_VERIFIED_REASON],
+      reasons: [
+        ...verification.reasons,
+        ATTESTATION_VERIFIED_REASON,
+      ],
     });
   });
 
@@ -413,7 +419,10 @@ describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
     verify.mockReturnValue({
       verification: {
         ...verification,
-        reasons: [...verification.reasons, ATTESTATION_VERIFIED_REASON],
+        reasons: [
+          ...verification.reasons,
+          ATTESTATION_VERIFIED_REASON,
+        ],
       },
       history: {
         kind: "REALITY_PROOF_VERIFICATION_HISTORY",

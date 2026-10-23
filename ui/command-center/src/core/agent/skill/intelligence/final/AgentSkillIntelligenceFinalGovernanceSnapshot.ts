@@ -16,53 +16,83 @@
  * - runtime control
  */
 
-export type FinalGovernanceHealthState = "HEALTHY" | "DEGRADED" | "BLOCKED";
+
+export type FinalGovernanceHealthState =
+    | "HEALTHY"
+    | "DEGRADED"
+    | "BLOCKED";
+
+
 
 export interface AgentSkillIntelligenceFinalGovernanceSnapshot {
-  /**
-   * Skill identifier
-   */
-  skillId: string;
 
-  /**
-   * Overall governance health
-   */
-  health: FinalGovernanceHealthState;
 
-  /**
-   * Intelligence summary
-   */
-  intelligence: {
-    capabilityType: string;
+    /**
+     * Skill identifier
+     */
+    skillId: string;
 
-    confidence: number;
-  };
 
-  /**
-   * Governance summary
-   */
-  governance: {
-    level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+    /**
+     * Overall governance health
+     */
+    health:
+        FinalGovernanceHealthState;
 
-    status: "APPROVED" | "REVIEW_REQUIRED" | "RESTRICTED";
-  };
 
-  /**
-   * Constitutional alignment
-   */
-  constitution: {
-    alignment: "ALIGNED" | "WARNING" | "VIOLATION";
+    /**
+     * Intelligence summary
+     */
+    intelligence: {
 
-    reference: string;
-  };
+        capabilityType: string;
 
-  /**
-   * Complete evidence chain
-   */
-  evidenceIds: string[];
+        confidence: number;
+    };
 
-  /**
-   * Snapshot timestamp
-   */
-  timestamp: number;
+
+    /**
+     * Governance summary
+     */
+    governance: {
+
+        level:
+            | "LOW"
+            | "MEDIUM"
+            | "HIGH"
+            | "CRITICAL";
+
+
+        status:
+            | "APPROVED"
+            | "REVIEW_REQUIRED"
+            | "RESTRICTED";
+    };
+
+
+    /**
+     * Constitutional alignment
+     */
+    constitution: {
+
+        alignment:
+            | "ALIGNED"
+            | "WARNING"
+            | "VIOLATION";
+
+
+        reference: string;
+    };
+
+
+    /**
+     * Complete evidence chain
+     */
+    evidenceIds: string[];
+
+
+    /**
+     * Snapshot timestamp
+     */
+    timestamp: number;
 }

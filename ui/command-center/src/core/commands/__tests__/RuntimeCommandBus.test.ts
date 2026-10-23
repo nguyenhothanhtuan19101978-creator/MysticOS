@@ -4,29 +4,44 @@ import { runtimeCommandBus } from "../RuntimeCommandBus";
 import { runtimeCommandRegistry } from "../RuntimeCommandRegistry";
 
 describe("RuntimeCommandBus", () => {
-  it("dispatches by command type to RuntimeCommandRegistry", () => {
-    const handler = vi.fn();
 
-    const commandType = "TEST_RUNTIME_COMMAND";
+    it("dispatches by command type to RuntimeCommandRegistry", () => {
 
-    runtimeCommandRegistry.register(commandType, handler);
+        const handler = vi.fn();
 
-    runtimeCommandBus.dispatch({
-      id: "test-command-instance",
+        const commandType =
+            "TEST_RUNTIME_COMMAND";
 
-      type: commandType,
+        runtimeCommandRegistry.register(
+            commandType,
+            handler
+        );
 
-      source: "TEST",
+        runtimeCommandBus.dispatch({
 
-      timestamp: Date.now(),
+            id:
+                "test-command-instance",
 
-      payload: {
-        value: 42,
-      },
+            type:
+                commandType,
+
+            source:
+                "TEST",
+
+            timestamp:
+                Date.now(),
+
+            payload:
+                {
+                    value: 42
+                }
+
+        });
+
+        expect(handler).toHaveBeenCalledWith({
+            value: 42
+        });
+
     });
 
-    expect(handler).toHaveBeenCalledWith({
-      value: 42,
-    });
-  });
 });

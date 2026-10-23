@@ -3,14 +3,29 @@
  * Governance State Decision Result
  */
 
-export type GovernanceDecisionStatus = "APPROVED" | "REJECTED" | "ESCALATED";
+
+export type GovernanceDecisionStatus =
+    | "APPROVED"
+    | "REJECTED"
+    | "ESCALATED";
+
 
 export interface GovernanceStateDecisionResult {
-  decisionId: string;
 
-  status: GovernanceDecisionStatus;
 
-  reason: string;
+    decisionId:
+        string;
 
-  timestamp: string;
+
+    status:
+        GovernanceDecisionStatus;
+
+
+    reason:
+        string;
+
+
+    timestamp:
+        string;
+
 }

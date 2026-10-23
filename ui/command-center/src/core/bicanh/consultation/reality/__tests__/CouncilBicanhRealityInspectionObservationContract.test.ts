@@ -1,110 +1,161 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
-const produceMock = vi.fn();
+const produceMock =
+  vi.fn();
 
-vi.mock("../LiveBrowserRealityProofArtifactProducer", () => ({
-  LiveBrowserRealityProofArtifactProducer: class {
-    async produce() {
-      return produceMock();
-    }
-  },
-}));
+vi.mock(
+  "../LiveBrowserRealityProofArtifactProducer",
+  () => ({
+    LiveBrowserRealityProofArtifactProducer:
+      class {
+        async produce() {
+          return produceMock();
+        }
+      },
+  }),
+);
 
-import { CouncilBicanhRealityInspectionInvocation } from "../CouncilBicanhRealityInspectionInvocation";
+import {
+  CouncilBicanhRealityInspectionInvocation,
+} from "../CouncilBicanhRealityInspectionInvocation";
 
-import { createTestSecurityContext } from "../../../../security/context/__tests__/createTestSecurityContext";
+import {
+  createTestSecurityContext,
+} from "../../../../security/context/__tests__/createTestSecurityContext";
 
-describe("CouncilBicanhRealityInspectionInvocation � Reality observation contract", () => {
-  beforeEach(() => {
-    produceMock.mockReset();
+describe(
+  "CouncilBicanhRealityInspectionInvocation � Reality observation contract",
+  () => {
+    beforeEach(() => {
+      produceMock.mockReset();
 
-    produceMock.mockResolvedValue({
-      kind: "BROWSER_REALITY_PROOF_ARTIFACT",
+      produceMock.mockResolvedValue({
+        kind:
+          "BROWSER_REALITY_PROOF_ARTIFACT",
 
-      version: "1.0",
+        version:
+          "1.0",
 
-      proofId: "MCK-REALITY-OBSERVATION-CONTRACT-001",
+        proofId:
+          "MCK-REALITY-OBSERVATION-CONTRACT-001",
 
-      valid: true,
+        valid:
+          true,
 
-      source: "REAL_BROWSER_SCREENSHOT",
+        source:
+          "REAL_BROWSER_SCREENSHOT",
 
-      url: "http://localhost:5173/",
+        url:
+          "http://localhost:5173/",
 
-      title: "command-center",
+        title:
+          "command-center",
 
-      capturedAt: "2026-09-16T00:00:00.000Z",
+        capturedAt:
+          "2026-09-16T00:00:00.000Z",
 
-      content: {
-        visibleText: "MysticOS",
+        content: {
+          visibleText:
+            "MysticOS",
 
-        headings: ["MysticOS"],
+          headings: [
+            "MysticOS",
+          ],
 
-        counts: {
-          headings: 1,
-          interactive: 0,
-          totalElements: 2,
+          counts: {
+            headings: 1,
+            interactive: 0,
+            totalElements: 2,
+          },
         },
-      },
 
-      viewport: {
-        width: 1280,
-        height: 720,
-      },
+        viewport: {
+          width: 1280,
+          height: 720,
+        },
 
-      realityState: "OBSERVED",
+        realityState:
+          "OBSERVED",
 
-      confidence: "HIGH",
+        confidence:
+          "HIGH",
 
-      signals: [
-        "REAL_SCREENSHOT_PRESENT",
-        "PNG_SIGNATURE_VALID",
-        "REAL_VIEWPORT_VALID",
-        "BROWSER_REALITY_REACHABLE",
-      ],
+        signals: [
+          "REAL_SCREENSHOT_PRESENT",
+          "PNG_SIGNATURE_VALID",
+          "REAL_VIEWPORT_VALID",
+          "BROWSER_REALITY_REACHABLE",
+        ],
 
-      proof: {
-        screenshotPresent: true,
+        proof: {
+          screenshotPresent:
+            true,
 
-        pngSignatureValid: true,
+          pngSignatureValid:
+            true,
 
-        viewportValid: true,
+          viewportValid:
+            true,
 
-        browserRealityReachable: true,
+          browserRealityReachable:
+            true,
 
-        evidenceAccepted: true,
-      },
-    });
-  });
-
-  it("returns semantic ScreenRealityObservation entries for a valid browser inspection", async () => {
-    const invocation = new CouncilBicanhRealityInspectionInvocation({
-      inspect: async () => produceMock(),
-    });
-    const response = await invocation.invoke({
-      requester: "MCK-REALITY-OBSERVATION-CONTRACT-001",
-
-      workId: "MCK-REALITY-OBSERVATION-CONTRACT-001",
-
-      question: "Can Council inspect browser Reality?",
-
-      securityContext: createTestSecurityContext(),
+          evidenceAccepted:
+            true,
+        },
+      });
     });
 
-    expect(response.available).toBe(true);
-    expect(response.report).not.toBeNull();
+    it(
+      "returns semantic ScreenRealityObservation entries for a valid browser inspection",
+      async () => {
+        const invocation =
+          new CouncilBicanhRealityInspectionInvocation(
+  {
+    inspect: async () => produceMock(),
+  },
+);
+        const response =
+          await invocation.invoke({
+            requester:
+              "MCK-REALITY-OBSERVATION-CONTRACT-001",
 
-    const observations = response.report?.observations ?? [];
+            workId:
+              "MCK-REALITY-OBSERVATION-CONTRACT-001",
 
-    expect(observations.length).toBeGreaterThan(0);
+            question:
+              "Can Council inspect browser Reality?",
 
-    for (const observation of observations) {
-      expect(observation.target).toEqual(expect.any(String));
+            securityContext:
+  createTestSecurityContext(),
+          });
 
-      expect(observation.visible).toBe(true);
-      expect(observation.mounted).toBe(true);
-      expect(observation.responsive).toBe(true);
-      expect(observation.issues).toEqual([]);
-    }
-  });
-});
+        expect(response.available).toBe(true);
+        expect(response.report).not.toBeNull();
+
+        const observations =
+          response.report?.observations ?? [];
+
+        expect(observations.length).toBeGreaterThan(0);
+
+        for (const observation of observations) {
+          expect(observation.target).toEqual(
+            expect.any(String),
+          );
+
+          expect(observation.visible).toBe(true);
+          expect(observation.mounted).toBe(true);
+          expect(observation.responsive).toBe(true);
+          expect(observation.issues).toEqual([]);
+        }
+      },
+    );
+  },
+);
+

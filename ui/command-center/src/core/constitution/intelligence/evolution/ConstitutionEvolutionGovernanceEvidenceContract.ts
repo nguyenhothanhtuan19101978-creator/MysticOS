@@ -1,20 +1,53 @@
 export type EvolutionGovernanceEvidenceLevel =
-  "INFORMATIONAL" | "REVIEW" | "CRITICAL";
+
+    | "INFORMATIONAL"
+
+    | "REVIEW"
+
+    | "CRITICAL";
+
+
 
 export interface ConstitutionEvolutionGovernanceEvidence {
-  constitutionId: string;
 
-  proposalId: string;
 
-  impactLevel: string;
+    constitutionId:
 
-  riskLevel: string;
+        string;
 
-  evidenceLevel: EvolutionGovernanceEvidenceLevel;
 
-  summary: string;
+    proposalId:
 
-  confidence: number;
+        string;
 
-  createdAt: number;
+
+    impactLevel:
+
+        string;
+
+
+    riskLevel:
+
+        string;
+
+
+    evidenceLevel:
+
+        EvolutionGovernanceEvidenceLevel;
+
+
+    summary:
+
+        string;
+
+
+    confidence:
+
+        number;
+
+
+    createdAt:
+
+        number;
+
 }

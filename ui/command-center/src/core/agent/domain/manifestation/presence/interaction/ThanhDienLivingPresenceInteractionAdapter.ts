@@ -12,31 +12,68 @@
  * - No mutation
  */
 
-import type { ThanhDienPresenceState } from "../ThanhDienPresenceState";
 
-import type { ThanhDienLivingPresenceInteractionState } from "./ThanhDienLivingPresenceInteractionState";
+import type {
+    ThanhDienPresenceState
+}
+from "../ThanhDienPresenceState";
+
+
+import type {
+    ThanhDienLivingPresenceInteractionState
+}
+from "./ThanhDienLivingPresenceInteractionState";
+
+
 
 export function adaptThanhDienLivingPresenceInteraction(
-  state: ThanhDienPresenceState,
-): ThanhDienLivingPresenceInteractionState {
-  return {
-    identityId: state.identityId,
 
-    interactionMode:
-      state.intensity > 0.7
-        ? "RESPONDING"
-        : state.intensity > 0
-          ? "OBSERVING"
-          : "IDLE",
+    state:
+        ThanhDienPresenceState
 
-    intensity: state.intensity,
+):
+    ThanhDienLivingPresenceInteractionState {
 
-    userSignals: state.contextSignals,
 
-    feedbackSignals: ["presence-detected", "consciousness-visible"],
+    return {
 
-    evidenceReferences: state.evidenceReferences,
 
-    createdAt: state.createdAt,
-  };
+        identityId:
+            state.identityId,
+
+
+        interactionMode:
+            state.intensity > 0.7
+                ? "RESPONDING"
+                :
+                state.intensity > 0
+                    ? "OBSERVING"
+                    :
+                    "IDLE",
+
+
+        intensity:
+            state.intensity,
+
+
+        userSignals:
+            state.contextSignals,
+
+
+        feedbackSignals:
+            [
+                "presence-detected",
+                "consciousness-visible"
+            ],
+
+
+        evidenceReferences:
+            state.evidenceReferences,
+
+
+        createdAt:
+            state.createdAt
+
+    };
+
 }

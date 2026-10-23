@@ -1,16 +1,34 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
-import { queryBus } from "../../../../communication";
+import {
+  queryBus,
+} from "../../../../communication";
 
-import { CouncilKnowledgeGraph } from "../../graph/CouncilKnowledgeGraph";
+import {
+  CouncilKnowledgeGraph,
+} from "../../graph/CouncilKnowledgeGraph";
 
-import { CouncilKnowledgeGraphLiveBridge } from "../CouncilKnowledgeGraphLiveBridge";
+import {
+  CouncilKnowledgeGraphLiveBridge,
+} from "../CouncilKnowledgeGraphLiveBridge";
 
-import { COUNCIL_KNOWLEDGE_QUERY } from "../CouncilKnowledgeGraphBridgeContract";
+import {
+  COUNCIL_KNOWLEDGE_QUERY,
+} from "../CouncilKnowledgeGraphBridgeContract";
 
-import type { CouncilKnowledgeGraphBridgeResponse } from "../CouncilKnowledgeGraphBridgeContract";
+import type {
+  CouncilKnowledgeGraphBridgeResponse,
+} from "../CouncilKnowledgeGraphBridgeContract";
 
-import type { SecurityContext } from "../../../../security/context/SecurityContextTypes";
+import type {
+  SecurityContext,
+} from "../../../../security/context/SecurityContextTypes";
+
 
 /*
  * ============================================================
@@ -24,303 +42,632 @@ import type { SecurityContext } from "../../../../security/context/SecurityConte
  * ============================================================
  */
 
-function createKnowledgeReadSecurityContext(): SecurityContext {
-  const now = Date.now();
+function createKnowledgeReadSecurityContext():
+  SecurityContext {
+
+  const now =
+    Date.now();
 
   return {
-    contextId: "ctx-council-knowledge-test",
+
+    contextId:
+      "ctx-council-knowledge-test",
 
     identity: {
-      id: "council.member.knowledge-test",
 
-      type: "COUNCIL",
+      id:
+        "council.member.knowledge-test",
 
-      name: "Council Knowledge Test",
+      type:
+        "COUNCIL",
 
-      source: "TEST",
+      name:
+        "Council Knowledge Test",
 
-      verified: true,
+      source:
+        "TEST",
 
-      createdAt: now,
+      verified:
+        true,
+
+      createdAt:
+        now,
+
     },
 
     authentication: {
-      status: "AUTHENTICATED",
 
-      provider: "TEST",
+      status:
+        "AUTHENTICATED",
 
-      authenticatedAt: now,
+      provider:
+        "TEST",
+
+      authenticatedAt:
+        now,
+
     },
 
     session: {
-      sessionId: "session-council-knowledge-test",
 
-      status: "ACTIVE",
+      sessionId:
+        "session-council-knowledge-test",
 
-      createdAt: now,
+      status:
+        "ACTIVE",
 
-      lastActiveAt: now,
+      createdAt:
+        now,
+
+      lastActiveAt:
+        now,
+
     },
 
     authorization: {
-      capabilities: ["KNOWLEDGE_READ"],
+
+      capabilities: [
+        "KNOWLEDGE_READ",
+      ],
+
     },
 
     evidence: {
-      verificationId: null,
 
-      evidenceIds: [],
+      verificationId:
+        null,
+
+      evidenceIds:
+        [],
+
     },
 
-    status: "VALID",
+    status:
+      "VALID",
 
-    createdAt: now,
+    createdAt:
+      now,
 
-    updatedAt: now,
+    updatedAt:
+      now,
+
   };
+
 }
 
-function createDeniedSecurityContext(): SecurityContext {
-  const now = Date.now();
+
+function createDeniedSecurityContext():
+  SecurityContext {
+
+  const now =
+    Date.now();
 
   return {
-    contextId: "ctx-unauthorized-knowledge-test",
+
+    contextId:
+      "ctx-unauthorized-knowledge-test",
 
     identity: {
-      id: "unauthorized.knowledge-test",
 
-      type: "EXTERNAL",
+      id:
+        "unauthorized.knowledge-test",
 
-      name: "Unauthorized Knowledge Test",
+      type:
+        "EXTERNAL",
 
-      source: "TEST",
+      name:
+        "Unauthorized Knowledge Test",
 
-      verified: true,
+      source:
+        "TEST",
 
-      createdAt: now,
+      verified:
+        true,
+
+      createdAt:
+        now,
+
     },
 
     authentication: {
-      status: "AUTHENTICATED",
 
-      provider: "TEST",
+      status:
+        "AUTHENTICATED",
 
-      authenticatedAt: now,
+      provider:
+        "TEST",
+
+      authenticatedAt:
+        now,
+
     },
 
     session: {
-      sessionId: "session-unauthorized-knowledge-test",
 
-      status: "ACTIVE",
+      sessionId:
+        "session-unauthorized-knowledge-test",
 
-      createdAt: now,
+      status:
+        "ACTIVE",
 
-      lastActiveAt: now,
+      createdAt:
+        now,
+
+      lastActiveAt:
+        now,
+
     },
 
     authorization: {
-      capabilities: [],
+
+      capabilities:
+        [],
+
     },
 
     evidence: {
-      verificationId: null,
 
-      evidenceIds: [],
+      verificationId:
+        null,
+
+      evidenceIds:
+        [],
+
     },
 
-    status: "VALID",
+    status:
+      "VALID",
 
-    createdAt: now,
+    createdAt:
+      now,
 
-    updatedAt: now,
+    updatedAt:
+      now,
+
   };
+
 }
 
-describe("Council Knowledge Graph Live Bridge", () => {
-  let graph: CouncilKnowledgeGraph;
 
-  beforeEach(() => {
-    graph = new CouncilKnowledgeGraph();
+describe(
+  "Council Knowledge Graph Live Bridge",
+  () => {
 
-    graph.addNode({
-      id: "decision:001",
+    let graph:
+      CouncilKnowledgeGraph;
 
-      kind: "decision",
 
-      label: "Evidence pipeline verified",
-    });
+    beforeEach(
+      () => {
 
-    graph.addNode({
-      id: "evidence:001",
+        graph =
+          new CouncilKnowledgeGraph();
 
-      kind: "evidence",
 
-      label: "src/core/bicanh/evidence/",
-    });
+        graph.addNode({
 
-    graph.addRelation({
-      from: "decision:001",
+          id:
+            "decision:001",
 
-      to: "evidence:001",
+          kind:
+            "decision",
 
-      kind: "SUPPORTED_BY",
-    });
+          label:
+            "Evidence pipeline verified",
 
-    new CouncilKnowledgeGraphLiveBridge(graph).register();
-  });
+        });
 
-  it("answers through the existing query bus", () => {
-    const result = queryBus.execute<CouncilKnowledgeGraphBridgeResponse>({
-      name: COUNCIL_KNOWLEDGE_QUERY,
 
-      payload: {
-        requester: "COUNCIL",
+        graph.addNode({
 
-        query: "Evidence",
+          id:
+            "evidence:001",
 
-        securityContext: createKnowledgeReadSecurityContext(),
+          kind:
+            "evidence",
+
+          label:
+            "src/core/bicanh/evidence/",
+
+        });
+
+
+        graph.addRelation({
+
+          from:
+            "decision:001",
+
+          to:
+            "evidence:001",
+
+          kind:
+            "SUPPORTED_BY",
+
+        });
+
+
+        new CouncilKnowledgeGraphLiveBridge(
+          graph,
+        ).register();
+
       },
-    });
-
-    expect(result).toBeDefined();
-
-    expect(result.found).toBe(true);
-
-    expect(result.nodes.length).toBeGreaterThan(0);
-
-    expect(
-      result.relations.some((relation) => relation.kind === "SUPPORTED_BY"),
-    ).toBe(true);
-
-    expect(result.security.allowed).toBe(true);
-
-    expect(result.security.capability).toBe("KNOWLEDGE_READ");
-  });
-
-  it("allows a direct governed bridge query", () => {
-    const bridge = new CouncilKnowledgeGraphLiveBridge(graph);
-
-    const result = bridge.query({
-      requester: "COUNCIL",
-
-      query: "Evidence",
-
-      securityContext: createKnowledgeReadSecurityContext(),
-    });
-
-    expect(result.security.allowed).toBe(true);
-
-    expect(result.security.capability).toBe("KNOWLEDGE_READ");
-
-    expect(result.found).toBe(true);
-
-    expect(result.nodes.some((node) => node.kind === "decision")).toBe(true);
-
-    expect(result.nodes.some((node) => node.kind === "evidence")).toBe(true);
-
-    expect(
-      result.relations.some((relation) => relation.kind === "SUPPORTED_BY"),
-    ).toBe(true);
-  });
-
-  it("denies a knowledge graph query without KNOWLEDGE_READ", () => {
-    const bridge = new CouncilKnowledgeGraphLiveBridge(graph);
-
-    const result = bridge.query({
-      requester: "UNAUTHORIZED",
-
-      query: "Evidence",
-
-      securityContext: createDeniedSecurityContext(),
-    });
-
-    expect(result.security.allowed).toBe(false);
-
-    expect(result.security.capability).toBe("KNOWLEDGE_READ");
-
-    expect(result.found).toBe(false);
-
-    expect(result.nodes).toEqual([]);
-
-    expect(result.relations).toEqual([]);
-  });
-
-  it("denies a null security context", () => {
-    const bridge = new CouncilKnowledgeGraphLiveBridge(graph);
-
-    const result = bridge.query({
-      requester: "UNAUTHENTICATED",
-
-      query: "Evidence",
-
-      securityContext: null,
-    });
-
-    expect(result.security.allowed).toBe(false);
-
-    expect(result.found).toBe(false);
-
-    expect(result.nodes).toEqual([]);
-
-    expect(result.relations).toEqual([]);
-  });
-
-  it("does not expose graph data when access is denied", () => {
-    const bridge = new CouncilKnowledgeGraphLiveBridge(graph);
-
-    const result = bridge.query({
-      requester: "UNAUTHORIZED",
-
-      query: "Evidence",
-
-      securityContext: createDeniedSecurityContext(),
-    });
-
-    expect(result.found).toBe(false);
-
-    expect(result.nodes.length).toBe(0);
-
-    expect(result.relations.length).toBe(0);
-
-    expect(result.security.allowed).toBe(false);
-  });
-
-  it("preserves the query timestamp", () => {
-    const bridge = new CouncilKnowledgeGraphLiveBridge(graph);
-
-    const result = bridge.query({
-      requester: "COUNCIL",
-
-      query: "Evidence",
-
-      securityContext: createKnowledgeReadSecurityContext(),
-    });
-
-    expect(result.queriedAt).toBeTypeOf("string");
-
-    expect(Number.isNaN(Date.parse(result.queriedAt))).toBe(false);
-  });
-
-  it("keeps the supported-by relation available through the bus", () => {
-    const result = queryBus.execute<CouncilKnowledgeGraphBridgeResponse>({
-      name: COUNCIL_KNOWLEDGE_QUERY,
-
-      payload: {
-        requester: "COUNCIL",
-
-        query: "Evidence",
-
-        securityContext: createKnowledgeReadSecurityContext(),
-      },
-    });
-
-    const supportedBy = result.relations.find(
-      (relation) =>
-        relation.from === "decision:001" &&
-        relation.to === "evidence:001" &&
-        relation.kind === "SUPPORTED_BY",
     );
 
-    expect(supportedBy).toBeDefined();
-  });
-});
+
+    it(
+      "answers through the existing query bus",
+      () => {
+
+        const result =
+          queryBus.execute<CouncilKnowledgeGraphBridgeResponse>({
+
+            name:
+              COUNCIL_KNOWLEDGE_QUERY,
+
+            payload: {
+
+              requester:
+                "COUNCIL",
+
+              query:
+                "Evidence",
+
+              securityContext:
+                createKnowledgeReadSecurityContext(),
+
+            },
+
+          });
+
+
+        expect(
+          result,
+        ).toBeDefined();
+
+
+        expect(
+          result.found,
+        ).toBe(true);
+
+
+        expect(
+          result.nodes.length,
+        ).toBeGreaterThan(0);
+
+
+        expect(
+          result.relations.some(
+            (relation) =>
+              relation.kind ===
+              "SUPPORTED_BY",
+          ),
+        ).toBe(true);
+
+
+        expect(
+          result.security.allowed,
+        ).toBe(true);
+
+
+        expect(
+          result.security.capability,
+        ).toBe(
+          "KNOWLEDGE_READ",
+        );
+
+      },
+    );
+
+
+    it(
+      "allows a direct governed bridge query",
+      () => {
+
+        const bridge =
+          new CouncilKnowledgeGraphLiveBridge(
+            graph,
+          );
+
+
+        const result =
+          bridge.query({
+
+            requester:
+              "COUNCIL",
+
+            query:
+              "Evidence",
+
+            securityContext:
+              createKnowledgeReadSecurityContext(),
+
+          });
+
+
+        expect(
+          result.security.allowed,
+        ).toBe(true);
+
+
+        expect(
+          result.security.capability,
+        ).toBe(
+          "KNOWLEDGE_READ",
+        );
+
+
+        expect(
+          result.found,
+        ).toBe(true);
+
+
+        expect(
+          result.nodes.some(
+            (node) =>
+              node.kind ===
+              "decision",
+          ),
+        ).toBe(true);
+
+
+        expect(
+          result.nodes.some(
+            (node) =>
+              node.kind ===
+              "evidence",
+          ),
+        ).toBe(true);
+
+
+        expect(
+          result.relations.some(
+            (relation) =>
+              relation.kind ===
+              "SUPPORTED_BY",
+          ),
+        ).toBe(true);
+
+      },
+    );
+
+
+    it(
+      "denies a knowledge graph query without KNOWLEDGE_READ",
+      () => {
+
+        const bridge =
+          new CouncilKnowledgeGraphLiveBridge(
+            graph,
+          );
+
+
+        const result =
+          bridge.query({
+
+            requester:
+              "UNAUTHORIZED",
+
+            query:
+              "Evidence",
+
+            securityContext:
+              createDeniedSecurityContext(),
+
+          });
+
+
+        expect(
+          result.security.allowed,
+        ).toBe(false);
+
+
+        expect(
+          result.security.capability,
+        ).toBe(
+          "KNOWLEDGE_READ",
+        );
+
+
+        expect(
+          result.found,
+        ).toBe(false);
+
+
+        expect(
+          result.nodes,
+        ).toEqual([]);
+
+
+        expect(
+          result.relations,
+        ).toEqual([]);
+
+      },
+    );
+
+
+    it(
+      "denies a null security context",
+      () => {
+
+        const bridge =
+          new CouncilKnowledgeGraphLiveBridge(
+            graph,
+          );
+
+
+        const result =
+          bridge.query({
+
+            requester:
+              "UNAUTHENTICATED",
+
+            query:
+              "Evidence",
+
+            securityContext:
+              null,
+
+          });
+
+
+        expect(
+          result.security.allowed,
+        ).toBe(false);
+
+
+        expect(
+          result.found,
+        ).toBe(false);
+
+
+        expect(
+          result.nodes,
+        ).toEqual([]);
+
+
+        expect(
+          result.relations,
+        ).toEqual([]);
+
+      },
+    );
+
+
+    it(
+      "does not expose graph data when access is denied",
+      () => {
+
+        const bridge =
+          new CouncilKnowledgeGraphLiveBridge(
+            graph,
+          );
+
+
+        const result =
+          bridge.query({
+
+            requester:
+              "UNAUTHORIZED",
+
+            query:
+              "Evidence",
+
+            securityContext:
+              createDeniedSecurityContext(),
+
+          });
+
+
+        expect(
+          result.found,
+        ).toBe(false);
+
+
+        expect(
+          result.nodes.length,
+        ).toBe(0);
+
+
+        expect(
+          result.relations.length,
+        ).toBe(0);
+
+
+        expect(
+          result.security.allowed,
+        ).toBe(false);
+
+      },
+    );
+
+
+    it(
+      "preserves the query timestamp",
+      () => {
+
+        const bridge =
+          new CouncilKnowledgeGraphLiveBridge(
+            graph,
+          );
+
+
+        const result =
+          bridge.query({
+
+            requester:
+              "COUNCIL",
+
+            query:
+              "Evidence",
+
+            securityContext:
+              createKnowledgeReadSecurityContext(),
+
+          });
+
+
+        expect(
+          result.queriedAt,
+        ).toBeTypeOf("string");
+
+
+        expect(
+          Number.isNaN(
+            Date.parse(
+              result.queriedAt,
+            ),
+          ),
+        ).toBe(false);
+
+      },
+    );
+
+
+    it(
+      "keeps the supported-by relation available through the bus",
+      () => {
+
+        const result =
+          queryBus.execute<CouncilKnowledgeGraphBridgeResponse>({
+
+            name:
+              COUNCIL_KNOWLEDGE_QUERY,
+
+            payload: {
+
+              requester:
+                "COUNCIL",
+
+              query:
+                "Evidence",
+
+              securityContext:
+                createKnowledgeReadSecurityContext(),
+
+            },
+
+          });
+
+
+        const supportedBy =
+          result.relations.find(
+            (relation) =>
+              relation.from ===
+                "decision:001" &&
+              relation.to ===
+                "evidence:001" &&
+              relation.kind ===
+                "SUPPORTED_BY",
+          );
+
+
+        expect(
+          supportedBy,
+        ).toBeDefined();
+
+      },
+    );
+
+  },
+);

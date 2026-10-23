@@ -1,17 +1,28 @@
 // src/core/autonomous-civilization/CivilizationState.ts
 
+
 export interface CivilizationState {
-  id: string;
 
-  agents: number;
 
-  resources: number;
+    id:string;
 
-  knowledge: number;
 
-  growth: number;
+    agents:number;
 
-  stability: number;
 
-  timestamp: number;
+    resources:number;
+
+
+    knowledge:number;
+
+
+    growth:number;
+
+
+    stability:number;
+
+
+    timestamp:number;
+
+
 }

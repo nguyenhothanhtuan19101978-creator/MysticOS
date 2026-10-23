@@ -11,27 +11,47 @@
  */
 
 export interface AgentSkillUnifiedGovernanceSurface {
-  snapshot: {
-    skillId: string;
 
-    state: "HEALTHY" | "WARNING" | "CRITICAL";
+    snapshot: {
 
-    capability: {
-      type: string;
+        skillId: string;
 
-      confidence: number;
+        state:
+            | "HEALTHY"
+            | "WARNING"
+            | "CRITICAL";
+
+        capability: {
+
+            type: string;
+
+            confidence: number;
+
+        };
+
+        governance: {
+
+            level:
+                | "LOW"
+                | "MEDIUM"
+                | "HIGH"
+                | "CRITICAL";
+
+            status:
+                | "APPROVED"
+                | "RESTRICTED"
+                | "REVIEW_REQUIRED";
+
+        };
+
     };
 
-    governance: {
-      level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+    evidence: {
 
-      status: "APPROVED" | "RESTRICTED" | "REVIEW_REQUIRED";
+        intelligenceEvidenceIds: string[];
+
+        governanceEvidenceIds: string[];
+
     };
-  };
 
-  evidence: {
-    intelligenceEvidenceIds: string[];
-
-    governanceEvidenceIds: string[];
-  };
 }

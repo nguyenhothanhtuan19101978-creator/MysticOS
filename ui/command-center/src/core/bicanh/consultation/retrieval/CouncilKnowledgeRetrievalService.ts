@@ -3,32 +3,50 @@ import type {
   CouncilKnowledgeResult,
 } from "./CouncilKnowledgeQueryContract";
 
-import { CouncilKnowledgeIndex } from "./CouncilKnowledgeIndex";
+import {
+  CouncilKnowledgeIndex,
+} from "./CouncilKnowledgeIndex";
 
 export class CouncilKnowledgeRetrievalService {
   private readonly index: CouncilKnowledgeIndex;
 
-  constructor(index: CouncilKnowledgeIndex) {
+  constructor(
+    index: CouncilKnowledgeIndex,
+  ) {
     this.index = index;
   }
 
-  retrieve(query: CouncilKnowledgeQuery): CouncilKnowledgeResult {
-    const matches = this.index.search(query.query);
+  retrieve(
+    query: CouncilKnowledgeQuery,
+  ): CouncilKnowledgeResult {
+    const matches =
+      this.index.search(
+        query.query,
+      );
 
     return {
-      found: matches.length > 0,
+      found:
+        matches.length > 0,
 
-      matches: matches.map((item) => ({
-        question: item.question,
+      matches:
+        matches.map(
+          (item) => ({
+            question:
+              item.question,
 
-        answer: item.answer,
+            answer:
+              item.answer,
 
-        evidence: item.evidence,
+            evidence:
+              item.evidence,
 
-        status: item.status,
-      })),
+            status:
+              item.status,
+          }),
+        ),
 
-      createdAt: new Date().toISOString(),
+      createdAt:
+        new Date().toISOString(),
     };
   }
 }

@@ -1,5 +1,4 @@
-﻿import type { RealityMemoryPersistenceState } from "../contracts/RealityMemoryPersistenceState";
-
+﻿
 import type {
 
 RealityMemoryWorldState
@@ -12,7 +11,7 @@ export class RealityMemorySynchronizationRuntime {
 
 
 
-synchronize(memory: Partial<RealityMemoryPersistenceState>):RealityMemoryWorldState {
+synchronize(memory:any):RealityMemoryWorldState {
 
 
 return {
@@ -20,19 +19,19 @@ return {
 
 worldId:
 
-memory.worldId ?? "mystic-reality-world",
+"mystic-reality-world",
 
 
 
 memoryInfluence:
 
-(memory.continuityScore ?? 0),
+memory.continuityScore ?? 0,
 
 
 
 continuity:
 
-(memory.continuityScore ?? 0),
+memory.memoryResonance ?? 0,
 
 
 
@@ -40,7 +39,9 @@ evolutionPressure:
 
 (
 
-(memory.historicalMemory ?? 0) + (memory.experienceMemory ?? 0)
+memory.historicalMemory +
+
+memory.experienceMemory
 
 ) / 2 || 0,
 
@@ -50,7 +51,9 @@ worldAwareness:
 
 (
 
-(memory.spatialMemory ?? 0) + (memory.continuityScore ?? 0)
+memory.spatialMemory +
+
+memory.continuityScore
 
 ) /2 || 0
 

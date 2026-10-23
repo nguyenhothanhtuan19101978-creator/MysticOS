@@ -11,51 +11,86 @@
  * - runtime mutation
  */
 
-import type { AgentSkill } from "../AgentSkill";
 
-import type { AgentSkillGovernance } from "./AgentSkillGovernance";
+import type {
+    AgentSkill
+} from "../AgentSkill";
+
+import type {
+    AgentSkillGovernance
+} from "./AgentSkillGovernance";
+
+
 
 export interface AgentSkillGovernanceValidationResult {
-  valid: boolean;
 
-  reason: string;
+    valid: boolean;
 
-  governance: AgentSkillGovernance;
+    reason: string;
+
+    governance:
+        AgentSkillGovernance;
 }
 
+
+
 export class AgentSkillGovernanceValidator {
-  validate(skill: AgentSkill): AgentSkillGovernanceValidationResult {
-    const governance = skill.governance;
 
-    const normalizedGovernance: AgentSkillGovernance = {
-      skillId: skill.skillId,
 
-      requiresApproval: governance.requiresApproval,
+    validate(
+        skill: AgentSkill
+    ):
+        AgentSkillGovernanceValidationResult {
 
-      governanceLevel: governance.governanceLevel,
 
-      constitutionalReference: governance.constitutionalReference,
-    };
+        const governance =
+            skill.governance;
 
-    if (
-      governance.governanceLevel === "CRITICAL" &&
-      governance.requiresApproval === false
-    ) {
-      return {
-        valid: false,
 
-        reason: "Critical skill requires governance approval.",
+        const normalizedGovernance:
+            AgentSkillGovernance =
+        {
+            skillId:
+                skill.skillId,
 
-        governance: normalizedGovernance,
-      };
+            requiresApproval:
+                governance.requiresApproval,
+
+            governanceLevel:
+                governance.governanceLevel,
+
+            constitutionalReference:
+                governance.constitutionalReference
+        };
+
+
+        if (
+            governance.governanceLevel === "CRITICAL" &&
+            governance.requiresApproval === false
+        ) {
+
+            return {
+
+                valid: false,
+
+                reason:
+                    "Critical skill requires governance approval.",
+
+                governance:
+                    normalizedGovernance
+            };
+        }
+
+
+        return {
+
+            valid: true,
+
+            reason:
+                "Skill governance validated.",
+
+            governance:
+                normalizedGovernance
+        };
     }
-
-    return {
-      valid: true,
-
-      reason: "Skill governance validated.",
-
-      governance: normalizedGovernance,
-    };
-  }
 }

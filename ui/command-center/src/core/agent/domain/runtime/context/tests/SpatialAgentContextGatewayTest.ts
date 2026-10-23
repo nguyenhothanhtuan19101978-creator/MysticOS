@@ -9,42 +9,88 @@
  * - Evidence preservation
  */
 
-import { SpatialAgentContextFactory } from "../SpatialAgentContextFactory";
+import {
+    SpatialAgentContextFactory
+} from "../SpatialAgentContextFactory";
 
-import { SpatialRuntimeContextAdapter } from "../adapters/SpatialRuntimeContextAdapter";
+import {
+    SpatialRuntimeContextAdapter
+} from "../adapters/SpatialRuntimeContextAdapter";
 
-const context = SpatialAgentContextFactory.create({
-  contextId: "context-space-test-001",
 
-  spatialEntityId: "spatial-entity-001",
+const context =
+    SpatialAgentContextFactory.create({
 
-  worldId: "living-world",
+        contextId:
+            "context-space-test-001",
 
-  perceptionState: {
-    position: "command-center",
+        spatialEntityId:
+            "spatial-entity-001",
 
-    environment: "runtime-space",
+        worldId:
+            "living-world",
 
-    conditions: ["active", "observed"],
-  },
+        perceptionState: {
 
-  evidenceReferences: ["evidence-space-001"],
-});
+            position:
+                "command-center",
 
-const store = new Map();
+            environment:
+                "runtime-space",
 
-store.set(context.spatialEntityId, context);
+            conditions: [
+                "active",
+                "observed"
+            ]
+        },
 
-const gateway = new SpatialRuntimeContextAdapter(store);
+        evidenceReferences: [
+            "evidence-space-001"
+        ]
+    });
 
-const resolved = gateway.resolveContext("spatial-entity-001");
+
+const store =
+    new Map();
+
+store.set(
+    context.spatialEntityId,
+    context
+);
+
+
+const gateway =
+    new SpatialRuntimeContextAdapter(
+        store
+    );
+
+
+const resolved =
+    gateway.resolveContext(
+        "spatial-entity-001"
+    );
+
 
 if (!resolved) {
-  throw new Error("Spatial context resolution failed");
+
+    throw new Error(
+        "Spatial context resolution failed"
+    );
 }
 
-if (resolved.evidenceReferences[0] !== "evidence-space-001") {
-  throw new Error("Evidence reference lost");
+
+if (
+    resolved.evidenceReferences[0]
+    !==
+    "evidence-space-001"
+) {
+
+    throw new Error(
+        "Evidence reference lost"
+    );
 }
 
-console.log("SpatialAgentContextGatewayTest PASS");
+
+console.log(
+    "SpatialAgentContextGatewayTest PASS"
+);

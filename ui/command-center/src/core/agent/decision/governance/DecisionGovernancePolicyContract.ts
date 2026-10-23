@@ -3,9 +3,9 @@ import type { DecisionGovernanceEvaluationResult } from "./DecisionGovernanceEva
 import type { DecisionGovernancePolicy } from "./DecisionGovernancePolicy";
 
 export interface DecisionGovernancePolicyContract {
-  getPolicy(): DecisionGovernancePolicy;
+    getPolicy(): DecisionGovernancePolicy;
 
-  evaluate(
-    request: DecisionGovernanceEvaluationRequest,
-  ): DecisionGovernanceEvaluationResult;
+    evaluate(
+        request: DecisionGovernanceEvaluationRequest,
+    ): DecisionGovernanceEvaluationResult;
 }

@@ -1,100 +1,233 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
-import { CouncilBicanhConsultationInvocation } from "../CouncilBicanhConsultationInvocation";
+import {
+  CouncilBicanhConsultationInvocation,
+} from "../CouncilBicanhConsultationInvocation";
 
-import { createCouncilConsultationTestSecurityContext } from "../../channel/__tests__/CouncilConsultationSecurityTestContext";
+import {
+  createCouncilConsultationTestSecurityContext,
+} from "../../channel/__tests__/CouncilConsultationSecurityTestContext";
 
-import { bootCommunication } from "../../../../kernel/boot/bootCommunication";
+import {
+  bootCommunication,
+} from "../../../../kernel/boot/bootCommunication";
 
-describe("Council → Bí Cảnh Consultation Invocation", () => {
-  beforeEach(async () => {
-    await bootCommunication();
-  });
 
-  it("invokes Bí Cảnh directly for a council member", async () => {
-    const invocation = new CouncilBicanhConsultationInvocation();
+describe(
+  "Council → Bí Cảnh Consultation Invocation",
+  () => {
 
-    const result = await invocation.invoke({
-      requester: "COUNCIL_MEMBER",
+    beforeEach(
+      async () => {
+        await bootCommunication();
+      },
+    );
 
-      question: "Làm thế nào để lấy evidence?",
 
-      kind: "EVIDENCE",
+    it(
+      "invokes Bí Cảnh directly for a council member",
+      async () => {
 
-      securityContext: createCouncilConsultationTestSecurityContext(),
-    });
+        const invocation =
+          new CouncilBicanhConsultationInvocation();
 
-    expect(result.invoked).toBe(true);
 
-    expect(result.requester).toBe("COUNCIL_MEMBER");
+        const result =
+          await invocation.invoke({
 
-    expect(result.consultation.source).toBe("BICANH");
+            requester:
+              "COUNCIL_MEMBER",
 
-    expect(result.consultation.answer.length).toBeGreaterThan(0);
+            question:
+              "Làm thế nào để lấy evidence?",
 
-    expect(result.consultation.references.length).toBeGreaterThan(0);
+            kind:
+              "EVIDENCE",
 
-    expect(result.consultation.grounding.grounded).toBe(true);
-  });
+            securityContext:
+              createCouncilConsultationTestSecurityContext(),
 
-  it("supports HOW consultation", async () => {
-    const invocation = new CouncilBicanhConsultationInvocation();
+          });
 
-    const result = await invocation.invoke({
-      requester: "COUNCIL_MEMBER",
 
-      question: "Làm thế nào để truy vấn capability?",
+        expect(
+          result.invoked,
+        ).toBe(true);
 
-      kind: "HOW",
 
-      securityContext: createCouncilConsultationTestSecurityContext(),
-    });
+        expect(
+          result.requester,
+        ).toBe(
+          "COUNCIL_MEMBER",
+        );
 
-    expect(result.invoked).toBe(true);
 
-    expect(result.consultation.source).toBe("BICANH");
-  });
+        expect(
+          result.consultation.source,
+        ).toBe(
+          "BICANH",
+        );
 
-  it("supports WHERE consultation", async () => {
-    const invocation = new CouncilBicanhConsultationInvocation();
 
-    const result = await invocation.invoke({
-      requester: "COUNCIL_MEMBER",
+        expect(
+          result.consultation.answer.length,
+        ).toBeGreaterThan(0);
 
-      question: "Chức năng này ở đâu?",
 
-      kind: "WHERE",
+        expect(
+          result.consultation.references.length,
+        ).toBeGreaterThan(0);
 
-      securityContext: createCouncilConsultationTestSecurityContext(),
-    });
 
-    expect(result.invoked).toBe(true);
+        expect(
+          result.consultation.grounding.grounded,
+        ).toBe(true);
 
-    expect(result.consultation.references.length).toBeGreaterThan(0);
-  });
+      },
+    );
 
-  it("014.6 autonomously acquires live evidence for an operational question", async () => {
-    const invocation = new CouncilBicanhConsultationInvocation();
 
-    const result = await invocation.invoke({
-      requester: "COUNCIL_MEMBER",
+    it(
+      "supports HOW consultation",
+      async () => {
 
-      question:
-        "Đánh giá tình trạng hiện tại của hệ thống và cho biết cần làm gì tiếp theo.",
+        const invocation =
+          new CouncilBicanhConsultationInvocation();
 
-      kind: "STATUS",
 
-      securityContext: createCouncilConsultationTestSecurityContext(),
-    });
+        const result =
+          await invocation.invoke({
 
-    expect(result.invoked).toBe(true);
+            requester:
+              "COUNCIL_MEMBER",
 
-    expect(result.consultation.source).toBe("BICANH");
+            question:
+              "Làm thế nào để truy vấn capability?",
 
-    expect(result.consultation.answer.length).toBeGreaterThan(0);
+            kind:
+              "HOW",
 
-    expect(result.consultation.references).toContain("GET_EVIDENCE_BUNDLE");
+            securityContext:
+              createCouncilConsultationTestSecurityContext(),
 
-    expect(result.consultation.grounding.grounded).toBe(true);
-  });
-});
+          });
+
+
+        expect(
+          result.invoked,
+        ).toBe(true);
+
+
+        expect(
+          result.consultation.source,
+        ).toBe(
+          "BICANH",
+        );
+
+      },
+    );
+
+
+    it(
+      "supports WHERE consultation",
+      async () => {
+
+        const invocation =
+          new CouncilBicanhConsultationInvocation();
+
+
+        const result =
+          await invocation.invoke({
+
+            requester:
+              "COUNCIL_MEMBER",
+
+            question:
+              "Chức năng này ở đâu?",
+
+            kind:
+              "WHERE",
+
+            securityContext:
+              createCouncilConsultationTestSecurityContext(),
+
+          });
+
+
+        expect(
+          result.invoked,
+        ).toBe(true);
+
+
+        expect(
+          result.consultation.references.length,
+        ).toBeGreaterThan(0);
+
+      },
+    );
+
+
+    it(
+      "014.6 autonomously acquires live evidence for an operational question",
+      async () => {
+
+        const invocation =
+          new CouncilBicanhConsultationInvocation();
+
+
+        const result =
+          await invocation.invoke({
+
+            requester:
+              "COUNCIL_MEMBER",
+
+            question:
+              "Đánh giá tình trạng hiện tại của hệ thống và cho biết cần làm gì tiếp theo.",
+
+            kind:
+              "STATUS",
+
+            securityContext:
+              createCouncilConsultationTestSecurityContext(),
+
+          });
+
+
+        expect(
+          result.invoked,
+        ).toBe(true);
+
+
+        expect(
+          result.consultation.source,
+        ).toBe(
+          "BICANH",
+        );
+
+
+        expect(
+          result.consultation.answer.length,
+        ).toBeGreaterThan(0);
+
+
+        expect(
+          result.consultation.references,
+        ).toContain(
+          "GET_EVIDENCE_BUNDLE",
+        );
+
+
+        expect(
+          result.consultation.grounding.grounded,
+        ).toBe(true);
+
+      },
+    );
+
+  },
+);

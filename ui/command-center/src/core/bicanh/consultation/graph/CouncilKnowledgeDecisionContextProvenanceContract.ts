@@ -1,34 +1,57 @@
-import { COUNCIL_KNOWLEDGE_DECISION_CONTEXT_KIND } from "./CouncilKnowledgeDecisionContextContract";
+import {
+  COUNCIL_KNOWLEDGE_DECISION_CONTEXT_KIND,
+} from "./CouncilKnowledgeDecisionContextContract";
+
 
 export const COUNCIL_KNOWLEDGE_DECISION_CONTEXT_PROVENANCE_KIND =
   "COUNCIL_KNOWLEDGE_DECISION_CONTEXT_PROVENANCE";
 
+
 export interface CouncilKnowledgeDecisionContextProvenanceRequest {
-  readonly requester: string;
 
-  readonly query: string;
+  readonly requester:
+    string;
 
-  readonly securityContext: import("../../../security/context/SecurityContextTypes").SecurityContext;
+  readonly query:
+    string;
+
+  readonly securityContext:
+    import("../../../security/context/SecurityContextTypes")
+      .SecurityContext;
+
 }
 
+
 export interface CouncilKnowledgeDecisionContextProvenance {
-  readonly kind: typeof COUNCIL_KNOWLEDGE_DECISION_CONTEXT_PROVENANCE_KIND;
 
-  readonly requester: string;
+  readonly kind:
+    typeof COUNCIL_KNOWLEDGE_DECISION_CONTEXT_PROVENANCE_KIND;
 
-  readonly query: string;
+  readonly requester:
+    string;
 
-  readonly contextKind: typeof COUNCIL_KNOWLEDGE_DECISION_CONTEXT_KIND;
+  readonly query:
+    string;
 
-  readonly found: boolean;
+  readonly contextKind:
+    typeof COUNCIL_KNOWLEDGE_DECISION_CONTEXT_KIND;
 
-  readonly decisionReady: false;
+  readonly found:
+    boolean;
 
-  readonly nodesProjected: number;
+  readonly decisionReady:
+    false;
 
-  readonly relationsProjected: number;
+  readonly nodesProjected:
+    number;
 
-  readonly sources: readonly string[];
+  readonly relationsProjected:
+    number;
 
-  readonly createdAt: string;
+  readonly sources:
+    readonly string[];
+
+  readonly createdAt:
+    string;
+
 }

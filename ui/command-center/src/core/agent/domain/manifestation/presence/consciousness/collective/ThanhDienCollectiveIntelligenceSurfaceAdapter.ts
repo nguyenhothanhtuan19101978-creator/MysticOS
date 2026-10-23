@@ -8,39 +8,77 @@
  * resonance into surface contract.
  */
 
-import type { ThanhDienCollectiveIntelligenceResonanceState } from "./ThanhDienCollectiveIntelligenceResonanceState";
+
+import type {
+    ThanhDienCollectiveIntelligenceResonanceState
+}
+from "./ThanhDienCollectiveIntelligenceResonanceState";
+
 
 export interface ThanhDienCollectiveIntelligenceSurfaceBinding {
-  readonly identityId: string;
 
-  readonly intelligenceDomain: string;
 
-  readonly resonanceLevel: number;
+    readonly identityId:string;
 
-  readonly active: boolean;
 
-  readonly nodeCount: number;
+    readonly intelligenceDomain:string;
 
-  readonly evidenceReferences: readonly string[];
+
+    readonly resonanceLevel:number;
+
+
+    readonly active:boolean;
+
+
+    readonly nodeCount:number;
+
+
+    readonly evidenceReferences:
+        readonly string[];
+
 }
 
-export function bindThanhDienCollectiveIntelligenceSurface(
-  state: ThanhDienCollectiveIntelligenceResonanceState,
-): ThanhDienCollectiveIntelligenceSurfaceBinding {
-  return {
-    identityId: state.identityId,
 
-    intelligenceDomain: state.intelligenceDomain,
 
-    resonanceLevel: state.resonanceLevel,
+export function
+bindThanhDienCollectiveIntelligenceSurface(
 
-    active: state.intelligenceNodes.length > 0,
+    state:
+    ThanhDienCollectiveIntelligenceResonanceState
 
-    nodeCount: state.intelligenceNodes.length,
+):
+ThanhDienCollectiveIntelligenceSurfaceBinding {
 
-    evidenceReferences: [
-      ...state.evidenceReferences,
-      "collective-intelligence-surface-binding",
-    ],
-  };
+
+    return {
+
+
+        identityId:
+            state.identityId,
+
+
+        intelligenceDomain:
+            state.intelligenceDomain,
+
+
+        resonanceLevel:
+            state.resonanceLevel,
+
+
+        active:
+            state.intelligenceNodes.length > 0,
+
+
+        nodeCount:
+            state.intelligenceNodes.length,
+
+
+        evidenceReferences:
+        [
+            ...state.evidenceReferences,
+            "collective-intelligence-surface-binding"
+        ]
+
+    };
+
 }

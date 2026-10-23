@@ -15,27 +15,41 @@
  * - side-effect logic
  */
 
-import type { AgentExecutionConstraintContract } from "../AgentExecutionConstraintContract";
+
+import type {
+    AgentExecutionConstraintContract
+} from "../AgentExecutionConstraintContract";
+
+
 
 export interface AgentExecutionConstraintConstitutionBoundary {
-  /**
-   * Constraint source observed
-   * by Constitution layer
-   */
-  readonly constraint: AgentExecutionConstraintContract;
 
-  /**
-   * Constitution reference identifier
-   */
-  readonly constitutionReference: string;
 
-  /**
-   * Boundary version
-   */
-  readonly version: string;
+    /**
+     * Constraint source observed
+     * by Constitution layer
+     */
+    readonly constraint: AgentExecutionConstraintContract;
 
-  /**
-   * Boundary creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * Constitution reference identifier
+     */
+    readonly constitutionReference: string;
+
+
+
+    /**
+     * Boundary version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Boundary creation timestamp
+     */
+    readonly createdAt: string;
+
 }

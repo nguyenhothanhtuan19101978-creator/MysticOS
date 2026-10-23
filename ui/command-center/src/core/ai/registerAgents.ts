@@ -1,45 +1,63 @@
-import { agentRegistry } from "./AgentRegistry";
+import {
+ agentRegistry
+} from "./AgentRegistry";
 
-export function registerAgents() {
-  agentRegistry.register({
-    id: "knowledge-agent",
 
-    name: "Knowledge Agent",
 
-    role: "Research & Learning",
+export function registerAgents(){
 
-    department: "Knowledge",
 
-    intelligence: 90,
+ agentRegistry.register({
 
-    status: "idle",
-  });
+  id:"knowledge-agent",
 
-  agentRegistry.register({
-    id: "council-agent",
+  name:"Knowledge Agent",
 
-    name: "AI Council Agent",
+  role:"Research & Learning",
 
-    role: "Decision Support",
+  department:"Knowledge",
 
-    department: "Council",
+  intelligence:90,
 
-    intelligence: 95,
+  status:"idle"
 
-    status: "idle",
-  });
+ });
 
-  agentRegistry.register({
-    id: "strategy-agent",
 
-    name: "Strategy Agent",
 
-    role: "Future Analysis",
+ agentRegistry.register({
 
-    department: "Strategy",
+  id:"council-agent",
 
-    intelligence: 92,
+  name:"AI Council Agent",
 
-    status: "idle",
-  });
+  role:"Decision Support",
+
+  department:"Council",
+
+  intelligence:95,
+
+  status:"idle"
+
+ });
+
+
+
+ agentRegistry.register({
+
+  id:"strategy-agent",
+
+  name:"Strategy Agent",
+
+  role:"Future Analysis",
+
+  department:"Strategy",
+
+  intelligence:92,
+
+  status:"idle"
+
+ });
+
+
 }

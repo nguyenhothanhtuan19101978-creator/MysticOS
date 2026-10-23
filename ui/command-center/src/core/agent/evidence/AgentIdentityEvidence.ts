@@ -13,26 +13,40 @@
  * - governance decisions
  */
 
-import type { AgentIdentityContract } from "../AgentIdentityContract";
+
+import type {
+    AgentIdentityContract
+} from "../AgentIdentityContract";
+
+
 
 export interface AgentIdentityEvidence {
-  /**
-   * Evidence identifier
-   */
-  readonly id: string;
 
-  /**
-   * Referenced agent identity
-   */
-  readonly agent: AgentIdentityContract;
 
-  /**
-   * Evidence creation timestamp
-   */
-  readonly observedAt: string;
+    /**
+     * Evidence identifier
+     */
+    readonly id: string;
 
-  /**
-   * Evidence source
-   */
-  readonly source: string;
+
+
+    /**
+     * Referenced agent identity
+     */
+    readonly agent: AgentIdentityContract;
+
+
+
+    /**
+     * Evidence creation timestamp
+     */
+    readonly observedAt: string;
+
+
+
+    /**
+     * Evidence source
+     */
+    readonly source: string;
+
 }

@@ -16,29 +16,45 @@
  * - mutation logic
  */
 
-import type { AgentExecutionReadinessIntelligenceContract } from "../AgentExecutionReadinessIntelligenceContract";
 
-import type { AgentExecutionReadinessIntelligenceEvidence } from "../evidence/AgentExecutionReadinessIntelligenceEvidence";
+import type {
+    AgentExecutionReadinessIntelligenceContract
+} from "../AgentExecutionReadinessIntelligenceContract";
+
+import type {
+    AgentExecutionReadinessIntelligenceEvidence
+} from "../evidence/AgentExecutionReadinessIntelligenceEvidence";
+
+
 
 export interface AgentExecutionReadinessIntelligenceGovernanceAdapter {
-  /**
-   * Readiness intelligence source
-   * provided to governance layer
-   */
-  readonly intelligence: AgentExecutionReadinessIntelligenceContract;
 
-  /**
-   * Readiness evidence reference
-   */
-  readonly evidence: AgentExecutionReadinessIntelligenceEvidence;
 
-  /**
-   * Adapter version
-   */
-  readonly version: string;
+    /**
+     * Readiness intelligence source
+     * provided to governance layer
+     */
+    readonly intelligence: AgentExecutionReadinessIntelligenceContract;
 
-  /**
-   * Adapter creation timestamp
-   */
-  readonly createdAt: string;
+
+
+    /**
+     * Readiness evidence reference
+     */
+    readonly evidence: AgentExecutionReadinessIntelligenceEvidence;
+
+
+
+    /**
+     * Adapter version
+     */
+    readonly version: string;
+
+
+
+    /**
+     * Adapter creation timestamp
+     */
+    readonly createdAt: string;
+
 }

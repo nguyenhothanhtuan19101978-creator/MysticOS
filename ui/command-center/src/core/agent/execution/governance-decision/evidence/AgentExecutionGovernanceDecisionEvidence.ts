@@ -15,26 +15,40 @@
  * - mutation logic
  */
 
-import type { AgentExecutionGovernanceDecisionContract } from "../AgentExecutionGovernanceDecisionContract";
+
+import type {
+    AgentExecutionGovernanceDecisionContract
+} from "../AgentExecutionGovernanceDecisionContract";
+
+
 
 export interface AgentExecutionGovernanceDecisionEvidence {
-  /**
-   * Evidence identifier
-   */
-  readonly id: string;
 
-  /**
-   * Governance decision reference
-   */
-  readonly decision: AgentExecutionGovernanceDecisionContract;
 
-  /**
-   * Evidence observation timestamp
-   */
-  readonly observedAt: string;
+    /**
+     * Evidence identifier
+     */
+    readonly id: string;
 
-  /**
-   * Evidence origin source
-   */
-  readonly source: string;
+
+
+    /**
+     * Governance decision reference
+     */
+    readonly decision: AgentExecutionGovernanceDecisionContract;
+
+
+
+    /**
+     * Evidence observation timestamp
+     */
+    readonly observedAt: string;
+
+
+
+    /**
+     * Evidence origin source
+     */
+    readonly source: string;
+
 }

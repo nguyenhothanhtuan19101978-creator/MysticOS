@@ -1,34 +1,50 @@
-﻿import { queryBus } from "../../../communication";
+﻿import {
+  queryBus,
+} from "../../../communication";
 
 import type {
   CouncilBicanhEvidenceContentRequest,
   CouncilBicanhEvidenceContentResponse,
 } from "./CouncilBicanhEvidenceContentContract";
 
+
 export class CouncilBicanhEvidenceContentInvocation {
+
   async invoke(
-    request: CouncilBicanhEvidenceContentRequest,
-  ): Promise<CouncilBicanhEvidenceContentResponse> {
-    const content = await queryBus.executeAsync({
-      name: "GET_CONTENT",
+  request:
+    CouncilBicanhEvidenceContentRequest,
+):
+  Promise<CouncilBicanhEvidenceContentResponse> {
 
-      payload: {
-        requester: request.requester,
+    const content =
+  await queryBus.executeAsync({
+        name:
+          "GET_CONTENT",
 
-        securityContext: request.securityContext,
-      },
-    });
+        payload: {
+          requester:
+            request.requester,
+
+          securityContext:
+            request.securityContext,
+        },
+      });
 
     return {
-      source: "BICANH",
+      source:
+        "BICANH",
 
-      capability: "GET_CONTENT",
+      capability:
+        "GET_CONTENT",
 
-      available: content !== null && content !== undefined,
+      available:
+        content !== null &&
+        content !== undefined,
 
       content,
 
-      retrievedAt: new Date().toISOString(),
+      retrievedAt:
+        new Date().toISOString(),
     };
   }
 }

@@ -1,32 +1,58 @@
-import type { ConsultationEvidenceGrounding } from "./grounding/ConsultationEvidenceGroundingContract";
+import type {
+ ConsultationEvidenceGrounding,
+} from "./grounding/ConsultationEvidenceGroundingContract";
 
-import type { SecurityContext } from "../../security/context/SecurityContextTypes";
+import type {
+  SecurityContext,
+} from "../../security/context/SecurityContextTypes";
 
 export type BicanhQuestionKind =
-  "HOW" | "WHERE" | "WHY" | "STATUS" | "EVIDENCE" | "GET_CONTENT";
+  | "HOW"
+  | "WHERE"
+  | "WHY"
+  | "STATUS"
+  | "EVIDENCE"
+  | "GET_CONTENT";
+
 
 export interface BicanhConsultationRequest {
-  readonly requester: string;
 
-  readonly question: string;
+  readonly requester:
+    string;
 
-  readonly kind: BicanhQuestionKind;
+  readonly question:
+    string;
 
-  readonly resource: string;
+  readonly kind:
+    BicanhQuestionKind;
 
-  readonly securityContext?: SecurityContext | null;
+  readonly resource:
+    string;
+
+  readonly securityContext?:
+    SecurityContext | null;
+
 }
 
+
 export interface BicanhConsultationResponse {
-  readonly source: "BICANH";
 
-  readonly question: string;
+ readonly source:
+ "BICANH";
 
-  readonly answer: string;
+ readonly question:
+ string;
 
-  readonly references: readonly string[];
+ readonly answer:
+ string;
 
-  readonly grounding: ConsultationEvidenceGrounding;
+ readonly references:
+ readonly string[];
 
-  readonly createdAt: string;
+ readonly grounding:
+ ConsultationEvidenceGrounding;
+
+ readonly createdAt:
+ string;
+
 }

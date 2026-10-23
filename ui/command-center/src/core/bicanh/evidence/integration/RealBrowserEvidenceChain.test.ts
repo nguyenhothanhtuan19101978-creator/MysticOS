@@ -7,16 +7,21 @@ import { BrowserRealityEvidenceConsumer } from "../consumer/BrowserRealityEviden
 
 describe("RealBrowserEvidenceChain", () => {
   it("proves the complete real-browser evidence chain", () => {
-    const interpreter = new BrowserScreenshotRealityInterpreter();
+    const interpreter =
+      new BrowserScreenshotRealityInterpreter();
 
-    const observer = new BrowserScreenshotRealityObserver();
+    const observer =
+      new BrowserScreenshotRealityObserver();
 
-    const assembler = new BrowserRealityEvidenceAssembler();
+    const assembler =
+      new BrowserRealityEvidenceAssembler();
 
-    const consumer = new BrowserRealityEvidenceConsumer();
+    const consumer =
+      new BrowserRealityEvidenceConsumer();
 
     const interpretation = interpreter.interpret({
-      imageData: "data:image/png;base64,iVBORw0KGgo=",
+      imageData:
+        "data:image/png;base64,iVBORw0KGgo=",
       mimeType: "image/png",
       url: "http://127.0.0.1:5173/",
       title: "command-center",
@@ -40,23 +45,37 @@ describe("RealBrowserEvidenceChain", () => {
 
     expect(interpretation.valid).toBe(true);
 
-    expect(observation.realityState).toBe("OBSERVED");
+    expect(observation.realityState).toBe(
+      "OBSERVED",
+    );
 
-    expect(observation.confidence).toBe("HIGH");
+    expect(observation.confidence).toBe(
+      "HIGH",
+    );
 
-    expect(assembly.kind).toBe("REALITY_EVIDENCE_ASSEMBLY");
+    expect(assembly.kind).toBe(
+      "REALITY_EVIDENCE_ASSEMBLY",
+    );
 
     expect(assembly.valid).toBe(true);
 
-    expect(record.kind).toBe("REALITY_EVIDENCE_RECORD");
+    expect(record.kind).toBe(
+      "REALITY_EVIDENCE_RECORD",
+    );
 
     expect(record.accepted).toBe(true);
 
-    expect(record.source).toBe("REAL_BROWSER_SCREENSHOT");
+    expect(record.source).toBe(
+      "REAL_BROWSER_SCREENSHOT",
+    );
 
-    expect(record.url).toBe("http://127.0.0.1:5173/");
+    expect(record.url).toBe(
+      "http://127.0.0.1:5173/",
+    );
 
-    expect(record.title).toBe("command-center");
+    expect(record.title).toBe(
+      "command-center",
+    );
 
     expect(record.viewport).toEqual({
       width: 1041,
@@ -65,13 +84,17 @@ describe("RealBrowserEvidenceChain", () => {
   });
 
   it("does not promote an invalid browser reality chain", () => {
-    const interpreter = new BrowserScreenshotRealityInterpreter();
+    const interpreter =
+      new BrowserScreenshotRealityInterpreter();
 
-    const observer = new BrowserScreenshotRealityObserver();
+    const observer =
+      new BrowserScreenshotRealityObserver();
 
-    const assembler = new BrowserRealityEvidenceAssembler();
+    const assembler =
+      new BrowserRealityEvidenceAssembler();
 
-    const consumer = new BrowserRealityEvidenceConsumer();
+    const consumer =
+      new BrowserRealityEvidenceConsumer();
 
     const interpretation = interpreter.interpret({
       imageData: "",
@@ -98,9 +121,13 @@ describe("RealBrowserEvidenceChain", () => {
 
     expect(interpretation.valid).toBe(false);
 
-    expect(observation.realityState).toBe("UNAVAILABLE");
+    expect(observation.realityState).toBe(
+      "UNAVAILABLE",
+    );
 
-    expect(observation.confidence).toBe("LOW");
+    expect(observation.confidence).toBe(
+      "LOW",
+    );
 
     expect(assembly.valid).toBe(false);
 

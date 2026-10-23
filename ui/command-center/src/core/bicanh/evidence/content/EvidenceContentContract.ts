@@ -1,5 +1,11 @@
 ﻿export type EvidenceContentElementKind =
-  "heading" | "paragraph" | "button" | "link" | "input" | "status" | "other";
+  | "heading"
+  | "paragraph"
+  | "button"
+  | "link"
+  | "input"
+  | "status"
+  | "other";
 
 export interface EvidenceContentElement {
   kind: EvidenceContentElementKind;

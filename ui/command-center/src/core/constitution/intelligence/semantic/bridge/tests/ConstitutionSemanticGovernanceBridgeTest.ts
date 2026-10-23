@@ -1,23 +1,69 @@
-import { ConstitutionSemanticGovernanceBridge } from "../ConstitutionSemanticGovernanceBridge";
+import {
+
+    ConstitutionSemanticGovernanceBridge
+
+} from "../ConstitutionSemanticGovernanceBridge";
+
+
 
 export class ConstitutionSemanticGovernanceBridgeTest {
-  run() {
-    const bridge = new ConstitutionSemanticGovernanceBridge();
 
-    const result = bridge.adapt({
-      entityId: "RULE-001",
 
-      understanding: "Foundation rule semantic context",
 
-      semanticConfidence: 0.75,
+    run(){
 
-      createdAt: Date.now(),
-    });
 
-    return {
-      success: result.priority === "MEDIUM",
+        const bridge =
 
-      priority: result.priority,
-    };
-  }
+            new ConstitutionSemanticGovernanceBridge();
+
+
+
+
+
+        const result =
+
+            bridge.adapt({
+
+                entityId:
+
+                    "RULE-001",
+
+
+                understanding:
+
+                    "Foundation rule semantic context",
+
+
+                semanticConfidence:
+
+                    0.75,
+
+
+                createdAt:
+
+                    Date.now()
+
+            });
+
+
+
+
+
+        return {
+
+
+            success:
+
+                result.priority === "MEDIUM",
+
+
+            priority:
+
+                result.priority
+
+        };
+
+    }
+
 }

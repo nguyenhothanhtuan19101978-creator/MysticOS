@@ -7,22 +7,52 @@
  * 3D engine integration.
  */
 
-export interface SpatialViewport {
-  width: number;
 
-  height: number;
+export interface SpatialViewport {
+
+
+    width:
+        number;
+
+
+    height:
+        number;
+
 }
 
+
+
 export interface SpatialRenderingContextContract {
-  contextId: string;
 
-  sceneId: string;
 
-  cameraId: string;
+    contextId:
+        string;
 
-  viewport: SpatialViewport;
 
-  state: "ready" | "inactive";
 
-  renderEnabled: boolean;
+    sceneId:
+        string;
+
+
+
+    cameraId:
+        string;
+
+
+
+    viewport:
+        SpatialViewport;
+
+
+
+    state:
+        "ready"
+        |
+        "inactive";
+
+
+
+    renderEnabled:
+        boolean;
+
 }

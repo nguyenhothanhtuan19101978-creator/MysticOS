@@ -1,13 +1,19 @@
-﻿export type GovernanceStatus = "APPROVED" | "REJECTED" | "REVIEW";
+﻿export type GovernanceStatus =
+    | "APPROVED"
+    | "REJECTED"
+    | "REVIEW";
+
 
 export interface GovernanceDecisionContract {
-  decisionId: string;
 
-  status: GovernanceStatus;
+    decisionId:string;
 
-  reason: string;
+    status:GovernanceStatus;
 
-  evidenceRequired: boolean;
+    reason:string;
 
-  createdAt: number;
+    evidenceRequired:boolean;
+
+    createdAt:number;
+
 }

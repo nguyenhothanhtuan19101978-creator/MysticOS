@@ -1,3 +1,5 @@
 export interface AgentDomainRuntimeObservationIntegrationContract {
-  initialize(): void;
+
+    initialize(): void;
+
 }

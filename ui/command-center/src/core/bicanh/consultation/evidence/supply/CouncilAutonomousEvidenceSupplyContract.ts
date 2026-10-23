@@ -1,56 +1,96 @@
-import type { SecurityContext } from "../../../../security/context/SecurityContextTypes";
+import type {
+  SecurityContext,
+} from "../../../../security/context/SecurityContextTypes";
+
 
 export const COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY_QUERY =
   "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY" as const;
 
-export type EvidenceSupplyAvailability = "AVAILABLE" | "UNAVAILABLE";
 
-export type EvidenceSupplyGrounding = "GROUNDED" | "UNGROUNDED";
+export type EvidenceSupplyAvailability =
+  | "AVAILABLE"
+  | "UNAVAILABLE";
+
+
+export type EvidenceSupplyGrounding =
+  | "GROUNDED"
+  | "UNGROUNDED";
+
 
 export interface CouncilAutonomousEvidenceSupplyRequest {
-  readonly requester: string;
 
-  readonly checkpoint: string;
+  readonly requester:
+    string;
 
-  readonly workId: string;
+  readonly checkpoint:
+    string;
 
-  readonly question: string;
+  readonly workId:
+    string;
 
-  readonly resource?: string;
+  readonly question:
+    string;
 
-  readonly securityContext: SecurityContext;
+  readonly resource?:
+    string;
+
+  readonly securityContext:
+    SecurityContext;
+
 }
+
 
 export interface CouncilAutonomousEvidenceSupplyReference {
-  readonly kind: "QUERY";
 
-  readonly reference: string;
+  readonly kind:
+    "QUERY";
 
-  readonly description: string;
+  readonly reference:
+    string;
+
+  readonly description:
+    string;
+
 }
+
 
 export interface CouncilAutonomousEvidenceSupplyResponse {
-  readonly kind: "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY_RESPONSE";
 
-  readonly source: "BICANH";
+  readonly kind:
+    "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY_RESPONSE";
 
-  readonly capability: "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY";
+  readonly source:
+    "BICANH";
 
-  readonly accepted: boolean;
+  readonly capability:
+    "COUNCIL_AUTONOMOUS_EVIDENCE_SUPPLY";
 
-  readonly availability: EvidenceSupplyAvailability;
+  readonly accepted:
+    boolean;
 
-  readonly grounding: EvidenceSupplyGrounding;
+  readonly availability:
+    EvidenceSupplyAvailability;
 
-  readonly workId: string;
+  readonly grounding:
+    EvidenceSupplyGrounding;
 
-  readonly question: string;
+  readonly workId:
+    string;
 
-  readonly evidence: unknown | null;
+  readonly question:
+    string;
 
-  readonly references: readonly CouncilAutonomousEvidenceSupplyReference[];
+  readonly evidence:
+    unknown | null;
 
-  readonly reason?: string;
+  readonly references:
+    readonly CouncilAutonomousEvidenceSupplyReference[];
 
-  readonly suppliedAt: string;
+  readonly reason?:
+    string;
+
+  readonly suppliedAt:
+    string;
+
 }
+

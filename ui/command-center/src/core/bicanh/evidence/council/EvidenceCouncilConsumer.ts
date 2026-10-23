@@ -3,20 +3,35 @@ import type {
   EvidenceCouncilReview,
 } from "./EvidenceCouncilConsumerContract.js";
 
-export class DefaultEvidenceCouncilConsumer<
-  T,
-> implements EvidenceCouncilConsumer<T> {
-  consume(evidence: T): EvidenceCouncilReview {
-    return {
-      kind: "EVIDENCE_COUNCIL_REVIEW",
 
-      evidenceKind: typeof evidence,
+export class DefaultEvidenceCouncilConsumer<T>
+implements EvidenceCouncilConsumer<T> {
 
-      accepted: true,
 
-      reviewedAt: new Date().toISOString(),
+consume(
+ evidence: T,
+): EvidenceCouncilReview {
 
-      summary: "Evidence received and available for council review",
-    };
-  }
+
+return {
+
+kind:
+"EVIDENCE_COUNCIL_REVIEW",
+
+evidenceKind:
+typeof evidence,
+
+accepted:
+true,
+
+reviewedAt:
+new Date().toISOString(),
+
+summary:
+"Evidence received and available for council review",
+
+};
+
+}
+
 }

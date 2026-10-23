@@ -1,15 +1,27 @@
 export class DesignQualityAnalyzer {
-  analyze(surface: string) {
-    return {
-      surface,
 
-      qualityScore: 0.85,
 
-      findings: [
-        "Architecture consistency checked",
+ analyze(surface:string) {
 
-        "Component evolution compatible",
-      ],
-    };
-  }
+
+ return {
+
+  surface,
+
+  qualityScore: 0.85,
+
+  findings:[
+
+   "Architecture consistency checked",
+
+   "Component evolution compatible"
+
+  ]
+
+ };
+
+
+ }
+
+
 }

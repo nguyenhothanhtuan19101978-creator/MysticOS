@@ -1,13 +1,33 @@
 export interface ConstitutionPlanningContext {
-  entityId: string;
 
-  decisionInsight: string;
 
-  objective: string;
+    entityId:
 
-  constraints: string[];
+        string;
 
-  confidence: number;
 
-  createdAt: number;
+    decisionInsight:
+
+        string;
+
+
+    objective:
+
+        string;
+
+
+    constraints:
+
+        string[];
+
+
+    confidence:
+
+        number;
+
+
+    createdAt:
+
+        number;
+
 }

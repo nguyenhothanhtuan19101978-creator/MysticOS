@@ -1,0 +1,29 @@
+
+> command-center@0.0.0 build
+> tsc -b && vite build
+
+[36mvite v8.1.5 [32mbuilding client environment for production...[36m[39m
+[2Ktransforming...✓ 1284 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                              0.80 kB │ gzip:   0.38 kB
+dist/assets/index-mlBK6fAO.css                               3.77 kB │ gzip:   1.48 kB
+dist/assets/vendor-react-8hax8RNO.css                        6.99 kB │ gzip:   1.52 kB
+dist/assets/MysticLivingReality3DScene-C2AOv5K6.js           0.48 kB │ gzip:   0.32 kB
+dist/assets/rolldown-runtime-QTnfLwEv.js                     0.69 kB │ gzip:   0.42 kB
+dist/assets/MysticReality3DRenderer-CctBt8ej.js              1.72 kB │ gzip:   0.93 kB
+dist/assets/index-xNSXTgc4.js                                3.43 kB │ gzip:   1.54 kB
+dist/assets/App-Dhb51nIe.js                                  4.92 kB │ gzip:   1.74 kB
+dist/assets/SpatialTempleShellSurface-CKPFslFG.js           35.17 kB │ gzip:   8.03 kB
+dist/assets/vendor-DEEx-X7s.js                              65.61 kB │ gzip:  22.41 kB
+dist/assets/MysticOSApplicationBootstrap-BfZ6YkK1.js       174.42 kB │ gzip:  44.18 kB
+dist/assets/vendor-react-CJoZtiR4.js                       273.05 kB │ gzip:  85.97 kB
+dist/assets/CouncilConsultationChannelRuntime-Bj4PyLdn.js  508.85 kB │ gzip:  39.63 kB
+dist/assets/vendor-three-3xjzkyAn.js                       891.05 kB │ gzip: 236.56 kB
+
+[32m✓ built in 777ms[39m
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
