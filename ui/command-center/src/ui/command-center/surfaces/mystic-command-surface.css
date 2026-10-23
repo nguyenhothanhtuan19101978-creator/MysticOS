@@ -1,0 +1,29 @@
+.reality-panel {
+    position: relative;
+
+    padding: 1rem;
+
+    min-width: 0;
+    min-height: 0;
+
+    overflow: hidden;
+
+    pointer-events: none;
+}
+
+
+.reality-panel button {
+    display: block;
+
+    width: 100%;
+
+    margin-top: .75rem;
+
+    padding: .75rem;
+
+    border-radius: 12px;
+
+    cursor: pointer;
+
+    background:
+        rgba(255,255,255,0.08);

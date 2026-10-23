@@ -1,0 +1,20 @@
+.mysticos-living-civilization-chamber {
+
+    position:relative;
+
+    min-height:600px;
+
+    overflow:hidden;
+
+    background:
+    radial-gradient(
+        circle at center,
+        rgba(255,215,120,0.12),
+        transparent 55%
+    ),
+    #050510;
+
+
+    color:white;
+
+}
