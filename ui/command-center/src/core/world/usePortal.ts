@@ -3,7 +3,7 @@ import {
 } from "./Portal";
 
 
-export function usePortal(
+export function createPortal(
   target: string
 ){
 

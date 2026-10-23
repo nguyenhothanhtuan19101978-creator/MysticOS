@@ -4,8 +4,11 @@ import type { RealityProofAttestationService } from "./RealityProofAttestationSe
 const MAX_REQUEST_BYTES = 8 * 1024;
 
 export class RealityProofAttestationNodeHandler {
-  constructor(private readonly service: RealityProofAttestationService) {}
+  private readonly service: RealityProofAttestationService;
 
+constructor(service: RealityProofAttestationService) {
+  this.service = service;
+}
   async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");

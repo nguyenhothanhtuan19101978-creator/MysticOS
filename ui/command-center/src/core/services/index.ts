@@ -1,3 +1,4 @@
+import type { World } from "../world/World";
 // src/core/services/index.ts
 
 
@@ -211,7 +212,7 @@ export const worldService = {
 
 
     registerWorld(
-        world:any
+        world:World
     ){
 
 

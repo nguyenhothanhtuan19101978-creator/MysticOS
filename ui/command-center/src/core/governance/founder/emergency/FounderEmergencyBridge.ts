@@ -19,8 +19,11 @@ from "../authority/FounderAuthority";
 
 import type {
     EmergencyCommand
-}
-from "./EmergencyCommandPolicy";
+} from "./EmergencyCommandPolicy";
+
+import type {
+    FounderCommand
+} from "../authority/AuthorityCommand";
 
 
 
@@ -93,7 +96,7 @@ export class FounderEmergencyBridge {
 
 
         let mappedCommand:
-        any;
+        FounderCommand;
 
 
 

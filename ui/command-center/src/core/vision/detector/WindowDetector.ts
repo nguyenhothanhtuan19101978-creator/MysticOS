@@ -10,6 +10,7 @@ export class WindowDetector implements Detector {
         _frame: VisionFrame
     ): Promise<VisionObject[]> {
 
+        void _frame;
         return [];
 
     }

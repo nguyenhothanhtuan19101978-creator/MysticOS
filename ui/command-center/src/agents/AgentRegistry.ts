@@ -1,10 +1,10 @@
-export class AgentRegistry {
+﻿export class AgentRegistry {
 
 
-agents:any[]=[];
+agents:unknown[]=[];
 
 
-register(agent:any){
+register(agent:unknown){
 
 
 this.agents.push(agent);

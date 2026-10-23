@@ -2,11 +2,13 @@ import {
   kernel
 } from "../kernel";
 
+import type { RuntimeService } from "../services/RuntimeService";
+
 
 export function getSpatialRuntime(){
 
   const runtime =
-    kernel.get<any>(
+    kernel.get<RuntimeService>(
       "runtime"
     );
 

@@ -1,5 +1,5 @@
-export type EventHandler =
-  (...args: any[]) => void;
+﻿export type EventHandler =
+  (...args: unknown[]) => void;
 
 
 export class EventBus {
@@ -24,7 +24,7 @@ export class EventBus {
 
   emit(
     event:string,
-    ...args:any[]
+    ...args:unknown[]
   ){
 
     this.events[event]

@@ -24,7 +24,7 @@ export class VaultIntegrity {
 
 
     detectTampering(
-        payload:any
+        payload:unknown
     ){
 
         if(

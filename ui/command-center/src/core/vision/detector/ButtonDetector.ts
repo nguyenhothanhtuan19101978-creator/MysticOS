@@ -9,6 +9,7 @@ export class ButtonDetector implements Detector {
     async detect(
         _frame: VisionFrame
     ): Promise<VisionObject[]> {
+        void _frame;
         return [];
     }
 

@@ -1,6 +1,7 @@
 // src/core/history/CouncilMemory.ts
 
 
+import type { DecisionRecord } from "./DecisionRecord";
 import {
 
     DecisionHistory
@@ -66,7 +67,7 @@ constructor(){
 
 remember(
 
-    record:any
+    record: DecisionRecord
 
 ){
 

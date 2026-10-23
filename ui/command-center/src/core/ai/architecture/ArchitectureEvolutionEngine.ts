@@ -78,7 +78,7 @@ export interface ArchitectureEvolutionResult {
 
 
 
-    result:any;
+    result: ReturnType<EvolutionExecutor["execute"]>;
 
 
 

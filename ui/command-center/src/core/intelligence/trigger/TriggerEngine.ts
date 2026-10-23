@@ -32,6 +32,7 @@ class TriggerEngine {
  evaluate(
  _context:Record<string,unknown>
 ){
+        void _context;
 
  return this.triggers.filter(
 

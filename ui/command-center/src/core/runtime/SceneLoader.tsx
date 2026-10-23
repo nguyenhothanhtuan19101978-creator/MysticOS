@@ -1,12 +1,16 @@
+﻿import type { ComponentType } from "react";
+
 import {
   useEffect,
   useState
 } from "react";
 
 
+
 import {
   eventBus
 } from "../kernel/EventBus";
+
 
 
 import {
@@ -23,7 +27,7 @@ export default function SceneLoader(){
   setScene
  ]
  =
- useState<any>(null);
+ useState<ComponentType | null>(null);
 
 
 
@@ -73,7 +77,7 @@ export default function SceneLoader(){
 
    <div>
 
-    🌌 Loading Scene...
+    ðŸŒŒ Loading Scene...
 
    </div>
 

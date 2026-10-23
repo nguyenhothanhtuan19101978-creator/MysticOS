@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MysticOS Architecture Intelligence
  *
  * ArchitectureIntelligenceRunner
@@ -72,28 +72,13 @@ import {
 
 
 export interface ArchitectureIntelligenceResult {
-
-
-    score:any;
-
-
-    risk:any;
-
-
-    trend:any;
-
-
-    insight:any;
-
-
-    evolution:EvolutionResult;
-
-
-    snapshot:ArchitectureSnapshot;
-
-
+    score: ReturnType<typeof ArchitectureScore.calculate>;
+    risk: ReturnType<typeof RiskAnalyzer.analyze>;
+    trend: ReturnType<typeof TrendAnalyzer.analyze>;
+    insight: ReturnType<typeof ArchitectureInsight.generate>;
+    evolution: EvolutionResult;
+    snapshot: ArchitectureSnapshot;
 }
-
 
 
 

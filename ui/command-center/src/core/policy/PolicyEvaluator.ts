@@ -1,4 +1,4 @@
-// src/core/policy/PolicyEvaluator.ts
+﻿// src/core/policy/PolicyEvaluator.ts
 
 
 import type {
@@ -22,6 +22,8 @@ from "./PolicyDecision";
 
 
 
+import type { Policy } from "../governance/Policy";
+
 export class PolicyEvaluator {
 
 
@@ -30,7 +32,7 @@ evaluate(
 
     context:PolicyContext,
 
-    policies:any[]
+    policies: Policy[]
 
 ):PolicyDecision {
 

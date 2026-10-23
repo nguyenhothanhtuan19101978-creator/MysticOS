@@ -1,3 +1,4 @@
+﻿import type { MemoryRecord } from "./MemoryRecord";
 import {
  memoryStore
 }
@@ -46,7 +47,7 @@ class UnifiedMemoryService {
 
 
  remember(
-  memory:any
+  memory: MemoryRecord
  ){
 
   memoryStore.add(
@@ -80,7 +81,7 @@ class UnifiedMemoryService {
 
  addKnowledge(
   agentId:string,
-  content:any
+  content: unknown
  ){
 
   const memory =
@@ -103,7 +104,7 @@ class UnifiedMemoryService {
 
  addInsight(
   agentId:string,
-  insight:any
+  insight: unknown
  ){
 
   const memory =

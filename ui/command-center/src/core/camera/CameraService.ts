@@ -1,6 +1,7 @@
 // src/core/camera/CameraService.ts
 
 
+import type { CameraAnchor } from "./CameraAnchor";
 import {
     cameraManager
 }
@@ -16,7 +17,7 @@ export class CameraService {
 
 
 
-private current:any = null;
+private current: CameraAnchor | null = null;
 
 
 

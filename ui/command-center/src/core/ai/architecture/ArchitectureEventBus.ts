@@ -10,6 +10,7 @@
  */
 
 
+import type { ArchitectureEvent } from "./ArchitectureEvent";
 import {
     ArchitectureStream
 } from "./ArchitectureStream";
@@ -103,7 +104,7 @@ export class ArchitectureEventBus {
 
 
     emit(
-        event:any
+        event: ArchitectureEvent
     ){
 
         this.stream.publish(

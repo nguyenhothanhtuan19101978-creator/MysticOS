@@ -1,7 +1,7 @@
-import type { MysticEvent } from "./eventTypes";
+﻿import type { MysticEvent } from "./eventTypes";
 
 type Listener = (event: MysticEvent) => void;
-type LegacyListener = (payload: any) => void;
+type LegacyListener = (payload: unknown) => void;
 
 class EventBus {
 
@@ -26,7 +26,7 @@ class EventBus {
     // Implementation
     //----------------------------------------
 
-    subscribe(...args: any[]) {
+    subscribe(...args: unknown[]) {
 
         //----------------------------------------
         // Legacy API
@@ -78,7 +78,7 @@ class EventBus {
 
     publish(
         eventName: string,
-        payload: any
+        payload: unknown
     ) {
 
         console.log(

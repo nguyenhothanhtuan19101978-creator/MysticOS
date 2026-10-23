@@ -72,7 +72,7 @@ export class MemoryRecallEngine {
 
 
 
-  let memories =
+  const memories =
 
    memoryStore
    .getByAgent(
