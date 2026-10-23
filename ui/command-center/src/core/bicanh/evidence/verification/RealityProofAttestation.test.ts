@@ -6,7 +6,8 @@ import {
   verifyRealityProofAttestation,
 } from "./RealityProofAttestation.js";
 
-const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048,
+const { privateKey, publicKey } = generateKeyPairSync("rsa", {
+  modulusLength: 2048,
   privateKeyEncoding: { type: "pkcs8", format: "pem" },
   publicKeyEncoding: { type: "spki", format: "pem" },
 });
@@ -59,7 +60,9 @@ const options = {
 
 describe("RealityProofAttestation", () => {
   it("signs and verifies a target-bound, fresh artifact", () => {
-    expect(verifyRealityProofAttestation(artifact, signed(), options)).toBe(true);
+    expect(verifyRealityProofAttestation(artifact, signed(), options)).toBe(
+      true,
+    );
   });
 
   it("rejects a nonce mismatch", () => {
@@ -94,6 +97,36 @@ describe("RealityProofAttestation", () => {
         nowMs: now + 120_000,
       }),
     ).toThrow("Reality Proof attestation is stale or from the future");
+  });
+
+  it("refuses to sign an artifact whose target differs from the requested target", () => {
+    expect(() =>
+      signRealityProofAttestation(artifact, {
+        nonce: "one-time-nonce",
+        targetUrl: "https://other.example.test/",
+        capturedAt: artifact.capturedAt,
+        verifierVersion: "test-verifier/1",
+        privateKey,
+      }),
+    ).toThrow(
+      "Reality Proof artifact target does not match attestation target",
+    );
+  });
+
+  it("refuses to sign an artifact with failed proof flags", () => {
+    const failedArtifact = {
+      ...artifact,
+      proof: { ...artifact.proof, pngSignatureValid: false },
+    };
+    expect(() =>
+      signRealityProofAttestation(failedArtifact, {
+        nonce: "one-time-nonce",
+        targetUrl: artifact.url,
+        capturedAt: artifact.capturedAt,
+        verifierVersion: "test-verifier/1",
+        privateKey,
+      }),
+    ).toThrow("Reality Proof artifact has failed proof checks");
   });
 
   it("rejects an invalid signature", () => {

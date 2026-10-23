@@ -1,0 +1,84 @@
+import { createServer, type Server } from "node:http";
+
+import { afterEach, describe, expect, it } from "vitest";
+
+import { LiveBrowserRealityProofArtifactProducer } from "./BrowserRealityProofArtifactProducer.js";
+
+let server: Server | undefined;
+
+async function startEvidenceServer(): Promise<string> {
+  server = createServer((_request, response) => {
+    response.writeHead(200, {
+      "content-type": "text/html; charset=utf-8",
+    });
+
+    response.end(
+      "<!doctype html><html><head><title>MysticOS Browser Reality</title></head>" +
+        "<body><main><h1>COUNCIL_REAL_BROWSER_EVIDENCE_001</h1><p>Authoritative browser reality evidence.</p></main></body></html>",
+    );
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    server!.once("error", reject);
+    server!.listen(0, "127.0.0.1", () => resolve());
+  });
+
+  const address = server.address();
+
+  if (!address || typeof address === "string") {
+    throw new Error("REAL_BROWSER_TEST_SERVER_ADDRESS_UNAVAILABLE");
+  }
+
+  return `http://127.0.0.1:${address.port}/`;
+}
+
+afterEach(async () => {
+  if (!server) return;
+
+  await new Promise<void>((resolve, reject) => {
+    server!.close((error) => {
+      server = undefined;
+
+      if (error) {
+        reject(error);
+        return;
+      }
+
+      resolve();
+    });
+  });
+});
+
+describe("LiveBrowserRealityProofArtifactProducer", () => {
+  it("produces browser reality through an owned runtime without CDP", async () => {
+    const targetUrl = await startEvidenceServer();
+
+    const producer = new LiveBrowserRealityProofArtifactProducer({
+      targetUrl,
+      allowedTargetHosts: ["127.0.0.1"],
+    });
+
+    const artifact = await producer.produce();
+
+    expect(artifact.kind).toBe("BROWSER_REALITY_PROOF_ARTIFACT");
+
+    expect(artifact.version).toBe("1.0");
+    expect(artifact.valid).toBe(true);
+    expect(artifact.source).toBe("REAL_BROWSER_SCREENSHOT");
+    expect(artifact.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
+    expect(artifact.title).toBe("MysticOS Browser Reality");
+    expect(artifact.viewport.width).toBeGreaterThan(0);
+    expect(artifact.viewport.height).toBeGreaterThan(0);
+    expect(artifact.realityState).toBe("OBSERVED");
+    expect(artifact.confidence).toBe("HIGH");
+    expect(artifact.proof.screenshotPresent).toBe(true);
+    expect(artifact.proof.pngSignatureValid).toBe(true);
+    expect(artifact.proof.viewportValid).toBe(true);
+    expect(artifact.proof.browserRealityReachable).toBe(true);
+    expect(artifact.proof.evidenceAccepted).toBe(true);
+
+    expect(JSON.stringify(artifact)).toContain(
+      "COUNCIL_REAL_BROWSER_EVIDENCE_001",
+    );
+  }, 15000);
+});

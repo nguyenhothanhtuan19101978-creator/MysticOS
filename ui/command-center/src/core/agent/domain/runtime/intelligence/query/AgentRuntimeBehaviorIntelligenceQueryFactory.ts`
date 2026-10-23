@@ -1,0 +1,12 @@
+import {
+    AgentRuntimeBehaviorIntelligenceQueryHandler
+} from "./AgentRuntimeBehaviorIntelligenceQueryHandler";
+
+
+export class AgentRuntimeBehaviorIntelligenceQueryFactory {
+
+    static create(): typeof AgentRuntimeBehaviorIntelligenceQueryHandler {
+
+        return AgentRuntimeBehaviorIntelligenceQueryHandler;
+    }
+}

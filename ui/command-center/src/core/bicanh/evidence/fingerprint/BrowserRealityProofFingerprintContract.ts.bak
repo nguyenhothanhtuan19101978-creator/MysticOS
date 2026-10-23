@@ -1,0 +1,12 @@
+
+
+export interface BrowserRealityProofFingerprint {
+  readonly algorithm: "SHA-256";
+  readonly fingerprint: string;
+}
+
+export interface BrowserRealityProofFingerprintAuthority {
+  fingerprint(
+    artifact: Readonly<Record<string, unknown>>,
+  ): BrowserRealityProofFingerprint;
+}
