@@ -1,0 +1,260 @@
+﻿
+family-a-pass5-a2-final-tsc.txt:6:src/core/brain/ui-memory/runtime/UIDesignMemoryRuntime.ts(1,10): error TS1484: 'UIDesignMemoryRecord' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:8:src/core/intelligence/brain/architecture/ArchitectureIntelligenceCore.ts(20,3): error TS1484: 'ArchitectureObservation' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:9:src/core/intelligence/brain/architecture/knowledge/ArchitectureKnowledgeGraph.ts(9,2): error TS1484: 'ArchitectureKnowledgeNode' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:10:src/core/intelligence/brain/architecture/knowledge/ArchitectureKnowledgeGraph.ts(15,2): error TS1484: 'ArchitectureKnowledgeEdge' is a type and must be imported using a 
+type-only import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:11:src/core/intelligence/brain/architecture/knowledge/ArchitectureKnowledgeMemory.ts(15,2): error TS1484: 'ArchitectureKnowledgeNode' is a type and must be imported using a 
+type-only import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:12:src/core/intelligence/brain/architecture/knowledge/ArchitectureKnowledgeMemory.ts(21,2): error TS1484: 'ArchitectureKnowledgeEdge' is a type and must be imported using a 
+type-only import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:13:src/core/intelligence/brain/architecture/knowledge/ArchitectureKnowledgeQuery.ts(9,2): error TS1484: 'ArchitectureKnowledgeNode' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:14:src/core/intelligence/brain/architecture/memory/ArchitectureMemory.ts(9,2): error TS1484: 'ArchitectureObservation' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:15:src/core/intelligence/brain/architecture/pattern/ArchitecturePatternEngine.ts(21,2): error TS1484: 'PatternDetectionResult' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:16:src/core/intelligence/brain/architecture/pattern/HealthDecayPatternDetector.ts(9,2): error TS1484: 'ArchitecturePattern' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:17:src/core/intelligence/brain/architecture/pattern/PatternDetectionResult.ts(9,2): error TS1484: 'ArchitecturePattern' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:18:src/core/intelligence/brain/architecture/pattern/RepairFrequencyPatternDetector.ts(9,2): error TS1484: 'ArchitecturePattern' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:19:src/core/intelligence/brain/architecture/reasoning/ArchitectureRootCauseAnalyzer.ts(9,2): error TS1484: 'ArchitectureRootCause' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:20:src/core/intelligence/brain/architecture/reasoning/ArchitectureRootCauseAnalyzer.ts(15,2): error TS1484: 'RootCauseEvidence' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:21:src/core/intelligence/brain/architecture/runtime/ArchitectureObservationAdapter.ts(9,2): error TS1484: 'ArchitectureObservation' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:29:src/core/intelligence/code-vision/ArchitectureAnalyzer.ts(3,5): error TS1484: 'ArchitectureRule' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:30:src/core/intelligence/code-vision/ArchitectureAnalyzer.ts(5,5): error TS1484: 'ArchitectureContext' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:31:src/core/intelligence/code-vision/ArchitectureAnalyzer.ts(7,5): error TS1484: 'ArchitectureResult' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:32:src/core/intelligence/code-vision/ASTComponentAnalyzer.ts(3,1): error TS1484: 'ASTNode' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is 
+enabled.
+family-a-pass5-a2-final-tsc.txt:33:src/core/intelligence/code-vision/ASTParser.ts(4,5): error TS1484: 'ASTNode' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:34:src/core/intelligence/code-vision/ASTSemanticContext.ts(3,1): error TS1484: 'ASTNode' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is 
+enabled.
+family-a-pass5-a2-final-tsc.txt:35:src/core/intelligence/code-vision/CodeVisionScanner.ts(3,5): error TS1484: 'CodeFileRecord' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' 
+is enabled.
+family-a-pass5-a2-final-tsc.txt:37:src/core/intelligence/code-vision/JSXAutonomousRefactoringAnalyzer.ts(2,5): error TS1484: 'JSXSemanticDependencyGraph' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:38:src/core/intelligence/code-vision/JSXAutonomousRefactoringAnalyzer.ts(7,5): error TS1484: 'JSXRefactorProposal' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:39:src/core/intelligence/code-vision/JSXAutonomousRefactoringAnalyzer.ts(8,5): error TS1484: 'JSXRefactorReport' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:43:src/core/intelligence/code-vision/JSXMigrationGovernance.ts(2,5): error TS1484: 'JSXSafeMigrationPlan' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:44:src/core/intelligence/code-vision/JSXMigrationGovernance.ts(8,5): error TS1484: 'JSXMigrationDecision' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:45:src/core/intelligence/code-vision/JSXMigrationGovernance.ts(14,5): error TS1484: 'JSXMigrationApprovalPolicy' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:47:src/core/intelligence/code-vision/JSXMigrationRiskAnalyzer.ts(2,5): error TS1484: 'JSXMigrationRisk' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:48:src/core/intelligence/code-vision/JSXRefactoringSimulationEngine.ts(2,5): error TS1484: 'JSXSemanticDependencyGraph' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:49:src/core/intelligence/code-vision/JSXRefactoringSimulationEngine.ts(7,5): error TS1484: 'JSXRefactorProposal' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:50:src/core/intelligence/code-vision/JSXRefactoringSimulationEngine.ts(12,5): error TS1484: 'JSXRefactoringSimulation' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:52:src/core/intelligence/code-vision/JSXRefactoringStrategy.ts(2,5): error TS1484: 'JSXRefactorProposal' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:53:src/core/intelligence/code-vision/JSXSafeMigrationPlanner.ts(2,5): error TS1484: 'JSXSafeMigrationPlan' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:55:src/core/intelligence/code-vision/JSXSemanticAnalyzer.ts(2,5): error TS1484: 'JSXSemanticNode' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:56:src/core/intelligence/code-vision/JSXSemanticAnalyzer.ts(8,5): error TS1484: 'JSXSemanticTree' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:57:src/core/intelligence/code-vision/JSXSemanticContext.ts(2,5): error TS1484: 'JSXSemanticAnalysis' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:58:src/core/intelligence/code-vision/JSXSemanticDataflowAnalyzer.ts(25,5): error TS1484: 'JSXSemanticNode' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:59:src/core/intelligence/code-vision/JSXSemanticDataflowAnalyzer.ts(29,5): error TS1484: 'JSXSemanticTree' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:60:src/core/intelligence/code-vision/JSXSemanticDataflowAnalyzer.ts(33,5): error TS1484: 'JSXSemanticDataflow' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:61:src/core/intelligence/code-vision/JSXSemanticDataflowAnalyzer.ts(34,5): error TS1484: 'JSXSemanticDataflowType' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:62:src/core/intelligence/code-vision/JSXSemanticDataflowContext.ts(2,5): error TS1484: 'JSXSemanticDataflowAnalysis' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:63:src/core/intelligence/code-vision/JSXSemanticDataflowContext.ts(7,5): error TS1484: 'JSXSemanticTree' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:64:src/core/intelligence/code-vision/JSXSemanticDependencyAnalyzer.ts(2,5): error TS1484: 'JSXSemanticTree' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:65:src/core/intelligence/code-vision/JSXSemanticDependencyAnalyzer.ts(7,5): error TS1484: 'JSXSemanticNode' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:66:src/core/intelligence/code-vision/JSXSemanticDependencyAnalyzer.ts(12,5): error TS1484: 'JSXSemanticDependency' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:67:src/core/intelligence/code-vision/JSXSemanticDependencyAnalyzer.ts(13,5): error TS1484: 'JSXSemanticDependencyType' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:68:src/core/intelligence/code-vision/JSXSemanticDependencyAnalyzer.ts(19,5): error TS1484: 'JSXSemanticDependencyContext' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:70:src/core/intelligence/code-vision/JSXSemanticDependencyContext.ts(2,5): error TS1484: 'JSXSemanticDependency' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:71:src/core/intelligence/code-vision/JSXSemanticDependencyGraphBuilder.ts(2,5): error TS1484: 'JSXSemanticDependencyGraph' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:72:src/core/intelligence/code-vision/JSXSemanticDependencyGraphBuilder.ts(3,5): error TS1484: 'JSXSemanticDependencyGraphNode' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:73:src/core/intelligence/code-vision/JSXSemanticDependencyGraphBuilder.ts(4,5): error TS1484: 'JSXSemanticDependencyGraphEdge' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:74:src/core/intelligence/code-vision/JSXSemanticImpactAnalyzer.ts(2,5): error TS1484: 'JSXSemanticDependencyGraph' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:75:src/core/intelligence/code-vision/JSXSemanticImpactAnalyzer.ts(7,5): error TS1484: 'JSXSemanticImpactReport' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:76:src/core/intelligence/code-vision/JSXSemanticImpactAnalyzer.ts(8,5): error TS1484: 'JSXSemanticImpact' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:77:src/core/intelligence/code-vision/JSXSemanticRelationship.ts(21,5): error TS1484: 'JSXSemanticNode' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:78:src/core/intelligence/code-vision/JSXSemanticRelationshipAnalyzer.ts(13,5): error TS1484: 'JSXSemanticNode' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:79:src/core/intelligence/code-vision/JSXSemanticRelationshipAnalyzer.ts(17,5): error TS1484: 'JSXSemanticTree' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:80:src/core/intelligence/code-vision/JSXSemanticRelationshipAnalyzer.ts(21,5): error TS1484: 'JSXSemanticRelationship' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:81:src/core/intelligence/code-vision/JSXSemanticRelationshipAnalyzer.ts(22,5): error TS1484: 'JSXSemanticRelationshipType' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:82:src/core/intelligence/code-vision/JSXSemanticRelationshipContext.ts(10,5): error TS1484: 'JSXSemanticRelationshipAnalysis' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:83:src/core/intelligence/code-vision/JSXSemanticRelationshipContext.ts(15,5): error TS1484: 'JSXSemanticTree' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:84:src/core/intelligence/code-vision/JSXSemanticTree.ts(4,5): error TS1484: 'JSXSemanticAttribute' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:85:src/core/intelligence/code-vision/JSXSemanticTree.ts(5,5): error TS1484: 'JSXSemanticNode' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is 
+enabled.
+family-a-pass5-a2-final-tsc.txt:88:src/core/intelligence/code-vision/MysticOSArchitectureRules.ts(3,5): error TS1484: 'ArchitectureRule' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:93:src/core/intelligence/code-vision/SelfDiagnosisEngine.ts(3,5): error TS1484: 'DiagnosisFinding' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:94:src/core/intelligence/eye/architecture/approval/RepairApprovalGate.ts(9,2): error TS1484: 'RepairSimulation' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:95:src/core/intelligence/eye/architecture/approval/RepairApprovalGate.ts(15,2): error TS1484: 'RepairApprovalDecision' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:96:src/core/intelligence/eye/architecture/approval/RepairSimulationEngine.ts(12,2): error TS1484: 'RepairSimulation' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:97:src/core/intelligence/eye/architecture/approval/RepairSimulationEngine.ts(18,2): error TS1484: 'RepairRecommendation' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:98:src/core/intelligence/eye/architecture/ast/ASTMutationEngine.ts(12,2): error TS1484: 'ASTMutationRequest' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:99:src/core/intelligence/eye/architecture/ast/ASTMutationEngine.ts(18,2): error TS1484: 'ASTMutationPlan' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:101:src/core/intelligence/eye/architecture/consciousness/ArchitectureConsciousnessEngine.ts(9,2): error TS1484: 'ArchitectureSignal' is a type and must be imported using a 
+type-only import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:102:src/core/intelligence/eye/architecture/consciousness/ArchitectureConsciousnessEngine.ts(15,2): error TS1484: 'ArchitectureState' is a type and must be imported using a 
+type-only import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:103:src/core/intelligence/eye/architecture/consciousness/ArchitectureHealthModel.ts(9,2): error TS1484: 'ArchitectureState' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:104:src/core/intelligence/eye/architecture/evolution/ArchitectureEvolutionMemory.ts(9,2): error TS1484: 'EvolutionObservation' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:105:src/core/intelligence/eye/architecture/executor/ArchitectureRepairExecutor.ts(25,3): error TS1484: 'RepairRecommendation' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:106:src/core/intelligence/eye/architecture/executor/ArchitectureRepairExecutor.ts(43,3): error TS1484: 'RepairExecutionResult' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:107:src/core/intelligence/eye/architecture/executor/RepairRollback.ts(12,2): error TS1484: 'RepairExecutionContext' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:108:src/core/intelligence/eye/architecture/executor/RepairTransaction.ts(12,2): error TS1484: 'RepairExecutionContext' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:109:src/core/intelligence/eye/architecture/governance/RepairAuthorityGuard.ts(1,9): error TS1484: 'ArchitectureRepairPlan' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:110:src/core/intelligence/eye/architecture/memory/ArchitectureMemoryGraph.ts(9,2): error TS1484: 'ArchitectureMemoryNode' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:111:src/core/intelligence/eye/architecture/memory/ArchitectureMemoryGraph.ts(15,2): error TS1484: 'ArchitectureMemoryEdge' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:112:src/core/intelligence/eye/architecture/memory/ArchitectureMemoryQuery.ts(9,2): error TS1484: 'ArchitectureMemoryNode' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:113:src/core/intelligence/eye/architecture/mutation/FileMutationBoundaryEngine.ts(14,2): error TS1484: 'FileMutationRequest' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:114:src/core/intelligence/eye/architecture/mutation/FileMutationBoundaryEngine.ts(15,2): error TS1484: 'FileMutationResult' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:115:src/core/intelligence/eye/architecture/prediction/ArchitectureDriftPredictionEngine.ts(9,2): error TS1484: 'ArchitectureDriftSignal' is a type and must be imported using a 
+type-only import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:116:src/core/intelligence/eye/architecture/recommendation/RepairRecommendation.ts(9,2): error TS1484: 'ArtifactIntegrityIssue' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:117:src/core/intelligence/eye/architecture/recommendation/RepairRecommendationEngine.ts(10,2): error TS1484: 'ArtifactIntegrityIssue' is a type and must be imported using a 
+type-only import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:118:src/core/intelligence/eye/architecture/recommendation/RepairRecommendationEngine.ts(16,2): error TS1484: 'RepairRecommendation' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:119:src/core/intelligence/eye/architecture/recommendation/RepairStrategyResolver.ts(9,2): error TS1484: 'ArtifactIntegrityIssue' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:120:src/core/intelligence/eye/architecture/recommendation/RepairStrategyResolver.ts(15,2): error TS1484: 'RepairActionType' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:121:src/core/intelligence/eye/architecture/scanner/EmptyArtifactDetector.ts(12,2): error TS1484: 'ArtifactIntegrityIssue' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:122:src/core/intelligence/eye/architecture/scanner/ExportRealityDetector.ts(5,3): error TS1484: 'ArtifactIntegrityIssue' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:123:src/core/intelligence/eye/architecture/scanner/PlaceholderDetector.ts(12,2): error TS1484: 'ArtifactIntegrityIssue' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:124:src/core/intelligence/eye/architecture/scanner/SemanticArtifactDetector.ts(19,2): error TS1484: 'ArtifactIntegrityIssue' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:125:src/core/intelligence/eye/architecture/validation/MutationValidationGate.ts(9,2): error TS1484: 'MutationValidationResult' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:138:src/core/intelligence/founder/FounderEyeBridge.ts(2,5): error TS1484: 'FounderIntelligenceSignal' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:139:src/core/intelligence/founder/FounderIntelligenceAggregator.ts(2,5): error TS1484: 'FounderIntelligenceSignal' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:140:src/core/intelligence/founder/FounderIntelligenceAggregator.ts(6,5): error TS1484: 'FounderIntelligenceReport' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:141:src/core/intelligence/founder/FounderIntelligenceReport.ts(2,5): error TS1484: 'FounderIntelligenceSignal' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:142:src/core/intelligence/founder/reality/ArchitectureRealityHealthObserver.ts(2,5): error TS1484: 'ArchitectureRealitySignal' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:143:src/core/intelligence/founder/reality/ArchitectureRealityHealthObserver.ts(7,5): error TS1484: 'ArchitectureRealityReport' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:144:src/core/intelligence/founder/reality/ArchitectureRealityReport.ts(2,5): error TS1484: 'ArchitectureRealitySignal' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:145:src/core/intelligence/founder/reality/repair/ArchitectureRepairRecommendation.ts(2,5): error TS1484: 'ArchitectureRepairAction' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:146:src/core/intelligence/founder/reality/repair/ArchitectureRepairRecommendationEngine.ts(2,5): error TS1484: 'ArchitectureRealitySignal' is a type and must be imported using a 
+type-only import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:147:src/core/intelligence/founder/reality/repair/ArchitectureRepairRecommendationEngine.ts(8,5): error TS1484: 'ArchitectureRepairRecommendation' is a type and must be imported 
+using a type-only import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:148:src/core/intelligence/founder/reality/repair/simulation/ArchitectureRepairApprovalGate.ts(2,5): error TS1484: 'ArchitectureRepairSimulation' is a type and must be imported 
+using a type-only import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:149:src/core/intelligence/founder/reality/repair/simulation/ArchitectureRepairSimulationEngine.ts(2,5): error TS1484: 'ArchitectureRepairRecommendation' is a type and must be 
+imported using a type-only import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:150:src/core/intelligence/founder/reality/repair/simulation/ArchitectureRepairSimulationEngine.ts(8,5): error TS1484: 'ArchitectureRepairSimulation' is a type and must be imported 
+using a type-only import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:151:src/core/reality/repair/automation/RealityAutomationAdapter.ts(2,5): error TS1484: 'RealityRepairDecision' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:152:src/core/reality/repair/decision/RealityRepairDecisionEngine.ts(2,5): error TS1484: 'RealityIssueContract' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:153:src/core/reality/repair/decision/RealityRepairDecisionEngine.ts(8,5): error TS1484: 'RealityRepairDecision' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:154:src/core/reality/repair/diagnosis/RealityDiagnosisEngine.ts(2,5): error TS1484: 'RealityIssueContract' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:155:src/core/reality/repair/live-evidence/bridge/MysticEyesRepairBridge.ts(2,1): error TS1484: 'RealityLiveEvidence' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:156:src/core/reality/repair/live-evidence/collector/MysticEyesLiveEvidenceCollector.ts(2,1): error TS1484: 'RealityLiveEvidence' is a type and must be imported using a type-only 
+import when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:157:src/core/reality/verification/analyzer/RealityRealityAnalyzer.ts(3,1): error TS1484: 'RealityMetrics' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:158:src/core/reality/verification/metrics/RealityMetricsCollector.ts(3,1): error TS1484: 'RealityMetrics' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:168:src/core/ui/design-council/architects/RealityArchitectRuntime.ts(1,10): error TS1484: 'RealityArchitectContract' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:169:src/core/ui/design-council/architects/UIArchitectRuntime.ts(1,10): error TS1484: 'UIArchitectContract' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:170:src/core/ui/design-council/evolution/EvolutionProposalGenerator.ts(2,2): error TS1484: 'DesignEvolutionProposal' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:178:src/core/ui/mystic-eyes/contracts/RealityObservationGatewayContract.ts(2,2): error TS1484: 'ObservationRequestContract' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:179:src/core/ui/mystic-eyes/contracts/RealityObservationGatewayContract.ts(8,2): error TS1484: 'ObservationResponseContract' is a type and must be imported using a type-only import 
+when 'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:180:src/core/ui/mystic-eyes/gateway/MysticEyesRealityGateway.ts(2,1): error TS1484: 'RealityObservationGatewayContract' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:267:src/core/ui/screen/MainScreenRuntimeIntegration.ts(29,3): error TS1484: 'MainScreenCompositionRuntimeContract' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:297:src/ui/mystic-space/reality-safe/RealityMountGuard.tsx(3,1): error TS1484: 'ReactNode' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is 
+enabled.
+family-a-pass5-a2-final-tsc.txt:299:src/ui/mystic-space/render3d/error-boundary/MysticRealityErrorBoundary.tsx(3,5): error TS1484: 'ReactNode' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:300:src/ui/mystic-space/render3d/guardian/components/MysticRealityGuardian.tsx(2,1): error TS1484: 'ReactNode' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+family-a-pass5-a2-final-tsc.txt:301:src/ui/mystic-space/render3d/recovery/components/MysticRealityRecoverySurface.tsx(3,1): error TS1484: 'ReactNode' is a type and must be imported using a type-only import when 
+'verbatimModuleSyntax' is enabled.
+
+
