@@ -1,0 +1,107 @@
+﻿.mysticos-face-presence {
+
+    position:
+        absolute;
+
+    right:
+        24px;
+
+    bottom:
+        24px;
+
+    z-index:
+        20;
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    gap:
+        10px;
+
+    padding:
+        10px 14px;
+
+    border:
+        1px solid rgba(34,211,238,0.28);
+
+    border-radius:
+        12px;
+
+    background:
+        rgba(5,8,22,0.72);
+
+    backdrop-filter:
+        blur(10px);
+
+    box-shadow:
+        0 0 24px rgba(34,211,238,0.08);
+
+    pointer-events:
+        none;
+
+}
+
+
+.mysticos-face-presence-indicator {
+
+    width:
+        8px;
+
+    height:
+        8px;
+
+    border-radius:
+        50%;
+
+    background:
+        #22d3ee;
+
+    box-shadow:
+        0 0 12px rgba(34,211,238,0.85);
+
+}
+
+
+.mysticos-face-presence-content {
+
+    display:
+        flex;
+
+    flex-direction:
+        column;
+
+    gap:
+        2px;
+
+}
+
+
+.mysticos-face-presence-label {
+
+    font-size:
+        9px;
+
+    letter-spacing:
+        2px;
+
+    color:
+        rgba(255,255,255,0.48);
+
+}
+
+
+.mysticos-face-presence-state {
+
+    font-size:
+        11px;
+
+    letter-spacing:
+        1px;
+
+    color:
+        rgba(255,255,255,0.88);
+
+}
