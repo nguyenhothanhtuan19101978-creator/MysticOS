@@ -1,3 +1,4 @@
+
 import { ProposalStorage } from "./ProposalStorage";
 import {
     CouncilWorkIntentQueue,
@@ -7,6 +8,10 @@ import {
 export class ApprovedLearningConsumer {
     private readonly storage: ProposalStorage;
     private readonly queue: CouncilWorkIntentQueue;
+
+    // Prevent polling from republishing proposals already accepted
+    // by this consumer instance.
+    private readonly publishedProposalIds = new Set<string>();
 
     constructor(
         storage = new ProposalStorage(),
@@ -22,6 +27,10 @@ export class ApprovedLearningConsumer {
 
         for (const item of approved) {
             const proposal = item.document;
+
+            if (this.publishedProposalIds.has(proposal.id)) {
+                continue;
+            }
 
             const published = this.queue.publish({
                 intentId: `LEARNING-${proposal.id}`,
@@ -39,6 +48,7 @@ export class ApprovedLearningConsumer {
             });
 
             if (published) {
+                this.publishedProposalIds.add(proposal.id);
                 publishedCount += 1;
             }
         }
