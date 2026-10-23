@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MysticOS Architecture Intelligence
  *
  * RiskAnalyzer
@@ -21,7 +21,7 @@ export interface RiskInput {
     cycles:string[][];
 
 
-    violations:any[];
+    violations:unknown[];
 
 
     hotspots:{

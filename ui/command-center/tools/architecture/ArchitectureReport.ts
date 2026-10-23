@@ -60,7 +60,7 @@ export interface ArchitectureReportData {
     cycles:string[][];
 
 
-    layerViolations:any[];
+    layerViolations:unknown[];
 
 }
 

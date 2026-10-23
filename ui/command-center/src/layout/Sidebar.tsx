@@ -1,6 +1,4 @@
-import {
-  createPortal
-} from "../core/world/createPortal";
+import { createPortal } from "../core/world/usePortal";
 
 
 

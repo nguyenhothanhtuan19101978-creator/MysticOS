@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MysticOS Governance Kernel
  *
  * MCK-003.GOV.SEC.6.0
@@ -14,14 +14,12 @@ import type {
 from "./GovernanceRequest";
 
 
-import type { GovernanceAction } from "../founder/constitution/GovernanceRule";
 import type {
     GovernanceDecision
 }
 from "./GovernanceDecision";
 
 
-import type { GovernanceAction } from "../founder/constitution/GovernanceRule";
 import {
     GovernancePolicyEngine
 }

@@ -1,4 +1,4 @@
-import type {
+﻿import type {
  MemoryRecord
 }
 from "../MemoryRecord";
@@ -43,7 +43,14 @@ export class ExperienceClusterer {
 
    const key =
 
-    memory.content?.type
+    (
+      typeof memory.content === "object" &&
+      memory.content !== null &&
+      "type" in memory.content &&
+      typeof memory.content.type === "string"
+        ? memory.content.type
+        : undefined
+    )
 
     ||
 

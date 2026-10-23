@@ -14,10 +14,7 @@ import fs from "fs";
 import path from "path";
 
 
-import {
-    ArchitectureSnapshot,
-    ArchitectureHistory
-} from "./ArchitectureHistory";
+import { ArchitectureSnapshot } from "./ArchitectureHistory";
 
 
 import {

@@ -6,14 +6,12 @@ import {
 } from "react";
 
 
-import type { ComponentType } from "react";
 
 import {
   eventBus
 } from "../kernel/EventBus";
 
 
-import type { ComponentType } from "react";
 
 import {
   sceneComponentRegistry
