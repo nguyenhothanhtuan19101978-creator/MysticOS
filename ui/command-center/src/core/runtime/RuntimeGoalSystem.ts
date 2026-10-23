@@ -394,11 +394,6 @@ export class RuntimeGoalSystem {
 
 
 
-        let recommendation =
-            "";
-
-
-
         switch(
             goal.status
         ){

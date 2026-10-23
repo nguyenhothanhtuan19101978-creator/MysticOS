@@ -7,18 +7,21 @@
  */
 
 
+import type { GovernanceAction } from "../founder/constitution/GovernanceRule";
 import type {
     GovernanceRequest
 }
 from "./GovernanceRequest";
 
 
+import type { GovernanceAction } from "../founder/constitution/GovernanceRule";
 import type {
     GovernanceDecision
 }
 from "./GovernanceDecision";
 
 
+import type { GovernanceAction } from "../founder/constitution/GovernanceRule";
 import {
     GovernancePolicyEngine
 }
@@ -28,6 +31,19 @@ from "../founder/constitution/GovernancePolicyEngine";
 
 
 
+
+function isGovernanceAction(action: string): action is GovernanceAction {
+    switch (action) {
+        case "UPDATE_FOUNDER":
+        case "CHANGE_PERMISSION":
+        case "EMERGENCY_ACTION":
+        case "GENESIS_RESTORE":
+        case "SYSTEM_CONTROL":
+            return true;
+        default:
+            return false;
+    }
+}
 
 export class GovernanceKernel {
 
@@ -76,13 +92,7 @@ export class GovernanceKernel {
 
 
 
-        const approved =
-
-            this.policyEngine.validate(
-
-                request.action as any
-
-            );
+        const approved = isGovernanceAction(request.action) && this.policyEngine.validate(request.action);
 
 
 

@@ -1,4 +1,4 @@
-// src/core/policy/PolicyEngine.ts
+﻿// src/core/policy/PolicyEngine.ts
 
 
 import {
@@ -34,7 +34,7 @@ PolicyEvaluator;
 
 private policies:
 
-any[]
+unknown[]
 
 =
 
@@ -60,7 +60,7 @@ constructor(){
 
 register(
 
-    policy:any
+    policy:unknown
 
 ){
 

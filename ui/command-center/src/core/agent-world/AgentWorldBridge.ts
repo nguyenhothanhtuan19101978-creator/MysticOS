@@ -1,10 +1,5 @@
-import {
-
-    AgentRegistry
-
-}
-
-from "./AgentRegistry";
+import type { AgentEntity } from "./AgentEntity";
+import { AgentRegistry } from "./AgentRegistry";
 
 
 
@@ -38,7 +33,7 @@ constructor(){
 
 attach(
 
-    entity:any
+    entity: AgentEntity
 
 ){
 

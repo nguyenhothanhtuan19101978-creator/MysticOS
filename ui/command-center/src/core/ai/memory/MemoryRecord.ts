@@ -1,4 +1,4 @@
-export type MemoryCategory =
+﻿export type MemoryCategory =
   | "experience"
   | "knowledge"
   | "insight";
@@ -26,7 +26,7 @@ export interface MemoryRecord {
   source:MemorySource;
 
 
-  content:any;
+  content: unknown;
 
 
   importance:number;

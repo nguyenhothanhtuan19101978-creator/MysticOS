@@ -1,4 +1,4 @@
-// src/core/governance-intelligence/GovernancePredictor.ts
+﻿// src/core/governance-intelligence/GovernancePredictor.ts
 
 
 export class GovernancePredictor {
@@ -7,7 +7,7 @@ export class GovernancePredictor {
 
 predict(
 
-    history:any[]
+    history: unknown[]
 
 ){
 

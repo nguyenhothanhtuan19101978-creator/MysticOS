@@ -1,3 +1,4 @@
+import type { CollectiveInput } from "./CollectiveMemory";
 import {
 
     CollectiveMemory
@@ -38,7 +39,7 @@ constructor(){
 
 learn(
 
-    input:any
+    input:CollectiveInput
 
 ){
 

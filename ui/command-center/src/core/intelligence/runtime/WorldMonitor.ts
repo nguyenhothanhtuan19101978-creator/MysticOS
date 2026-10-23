@@ -1,4 +1,4 @@
-// src/core/intelligence/runtime/WorldMonitor.ts
+﻿// src/core/intelligence/runtime/WorldMonitor.ts
 
 
 import {
@@ -46,7 +46,7 @@ export class WorldMonitor {
 
             worlds:
                 worlds.map(
-                    (world:any)=>({
+                    (world) =>({
 
 
                         id:

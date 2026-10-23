@@ -1,6 +1,6 @@
 import {
-  usePortal
-} from "../core/world/usePortal";
+  createPortal
+} from "../core/world/createPortal";
 
 
 
@@ -68,7 +68,7 @@ export default function Sidebar(){
 
 
     const portal =
-      usePortal(id);
+      createPortal(id);
 
 
 

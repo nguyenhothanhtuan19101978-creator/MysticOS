@@ -1,4 +1,4 @@
-// src/core/governance-intelligence/IntelligenceEngine.ts
+﻿// src/core/governance-intelligence/IntelligenceEngine.ts
 
 
 import {
@@ -63,9 +63,9 @@ constructor(){
 
 analyze(
 
-    history:any[],
+    history:unknown[],
 
-    metrics:any[]
+    metrics:unknown[]
 
 ){
 

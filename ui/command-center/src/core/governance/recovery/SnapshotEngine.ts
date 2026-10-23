@@ -1,4 +1,4 @@
-/**
+﻿/**
  * MysticOS Snapshot Engine
  *
  * MCK-003.GOV.SEC.4.2
@@ -26,22 +26,22 @@ export type SnapshotType =
 export interface MysticOSState {
 
 
-    kernel:any;
+    kernel:unknown;
 
 
-    runtime:any;
+    runtime:unknown;
 
 
-    agents:any;
+    agents:unknown;
 
 
-    memory:any;
+    memory:unknown;
 
 
-    configuration:any;
+    configuration:unknown;
 
 
-    governance:any;
+    governance:unknown;
 
 
 }
@@ -256,13 +256,8 @@ export class SnapshotEngine {
 
 
 
-    private generateHash(
-        data:any
-    ){
-
-
-        const value =
-            JSON.stringify(data);
+    private generateHash(data: unknown): string {
+        const value = JSON.stringify(data) ?? String(data);
 
 
 

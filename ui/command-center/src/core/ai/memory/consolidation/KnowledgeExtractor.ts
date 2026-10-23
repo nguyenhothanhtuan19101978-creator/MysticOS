@@ -5,6 +5,10 @@ from "../MemoryRecord";
 
 
 
+interface KnowledgePattern {
+    confidence?: number;
+}
+
 export class KnowledgeExtractor {
 
 
@@ -13,7 +17,7 @@ export class KnowledgeExtractor {
 
   agentId:string,
 
-  pattern:any
+  pattern: KnowledgePattern
 
  ):MemoryRecord {
 

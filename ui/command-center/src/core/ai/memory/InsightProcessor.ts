@@ -1,4 +1,4 @@
-import type {
+﻿import type {
  MemoryRecord
 }
 from "./MemoryRecord";
@@ -11,7 +11,7 @@ export class InsightProcessor {
 
  create(
   agentId:string,
-  insight:any
+  insight: unknown
  ):MemoryRecord{
 
 

@@ -10,6 +10,12 @@ from "./KnowledgeShare";
 
 
 
+export interface CollectiveInput {
+    topic: string;
+    confidence?: number;
+    value: unknown;
+}
+
 export class CollectiveMemory {
 
 
@@ -38,7 +44,7 @@ constructor(){
 
 remember(
 
-    data:any
+    data:CollectiveInput
 
 ){
 

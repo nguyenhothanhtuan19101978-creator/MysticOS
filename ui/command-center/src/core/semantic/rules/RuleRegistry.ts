@@ -1,3 +1,4 @@
+﻿import type { VisionObject } from "../../vision/pipeline/VisionObject";
 import type { Rule } from "./Rule";
 
 class RuleRegistry {
@@ -10,7 +11,7 @@ class RuleRegistry {
 
     }
 
-    resolve(object: any) {
+    resolve(object: VisionObject) {
 
         return this.rules.find(r => r.match(object));
 
@@ -20,3 +21,4 @@ class RuleRegistry {
 
 export const ruleRegistry =
     new RuleRegistry();
+

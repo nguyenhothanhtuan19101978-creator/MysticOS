@@ -1,4 +1,4 @@
-// src/core/learning/PatternAnalyzer.ts
+﻿// src/core/learning/PatternAnalyzer.ts
 
 
 export class PatternAnalyzer {
@@ -7,7 +7,7 @@ export class PatternAnalyzer {
 
 analyze(
 
-    history:any[]
+    history: { result: unknown }[]
 
 ){
 

@@ -1,4 +1,4 @@
-export type EventHandler<T = any> =
+﻿export type EventHandler<T = unknown> =
   (payload: T) => void | Promise<void>;
 
 export class EventBus {

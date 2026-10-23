@@ -1,4 +1,4 @@
-// src/core/governance-intelligence/RiskDetector.ts
+﻿// src/core/governance-intelligence/RiskDetector.ts
 
 
 export interface RiskResult {
@@ -22,7 +22,7 @@ export class RiskDetector {
 
 detect(
 
-    metrics:any[]
+    metrics: { score: number }[]
 
 ):RiskResult {
 

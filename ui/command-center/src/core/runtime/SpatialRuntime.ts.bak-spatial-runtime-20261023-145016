@@ -1,0 +1,158 @@
+// src/core/runtime/SpatialRuntime.ts
+
+
+import type { Kernel } from "../kernel/Kernel";
+
+
+
+export class SpatialRuntime {
+
+
+    private kernel: Kernel;
+
+
+
+    private worldService: any | null = null;
+
+
+
+    constructor(
+        kernel: Kernel
+    ){
+
+        this.kernel = kernel;
+
+    }
+
+
+
+    /**
+     * Initialize Spatial Runtime
+     */
+    async initialize(): Promise<void>{
+
+
+        console.log(
+            "🌀 SpatialRuntime Initializing..."
+        );
+
+
+
+        this.worldService =
+            this.kernel.get<any>(
+                "world"
+            );
+
+
+
+        console.log(
+            "🌍 World Service Connected:",
+            this.worldService
+        );
+
+
+
+        console.log(
+            "🌀 SpatialRuntime READY"
+        );
+
+
+    }
+
+
+
+    /**
+     * Enter another world
+     */
+    enterWorld(
+        worldId: string
+    ): void{
+
+
+        if(!this.worldService){
+
+            throw new Error(
+                "WorldService unavailable"
+            );
+
+        }
+
+
+
+        if(
+            typeof this.worldService.enterWorld ===
+            "function"
+        ){
+
+            this.worldService.enterWorld(
+                worldId
+            );
+
+        }
+
+
+    }
+
+
+
+    /**
+     * Get current world
+     */
+    getCurrentWorld(){
+
+
+        if(!this.worldService){
+
+            return null;
+
+        }
+
+
+
+        if(
+            typeof this.worldService.getCurrentWorld ===
+            "function"
+        ){
+
+            return this.worldService.getCurrentWorld();
+
+        }
+
+
+
+        return null;
+
+    }
+
+
+
+    /**
+     * Get world service
+     */
+    getWorldService(){
+
+
+        return this.worldService;
+
+    }
+
+
+
+    /**
+     * Shutdown
+     */
+    async dispose(): Promise<void>{
+
+
+        this.worldService = null;
+
+
+        console.log(
+            "🌀 SpatialRuntime DISPOSED"
+        );
+
+
+    }
+
+
+}

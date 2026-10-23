@@ -115,7 +115,7 @@ export function SpatialProvider(
         );
 
 
-    }, []);
+    }, [currentSpace]);
 
 
 
@@ -198,6 +198,7 @@ export function SpatialProvider(
 
 
 
+// eslint-disable-next-line react-refresh/only-export-components -- Keep the public hook export in this module for compatibility.
 export function useSpatial(){
 
 
