@@ -1,0 +1,50 @@
+﻿MCK-FOUNDER-EXPERIENCE-REALITY-013
+ACTIVE RUNTIME GRAPH VALIDATION
+
+ENTRYPOINT
+src/main.tsx
+    ->
+src/App.tsx
+    ->
+MysticReality3DRenderer
+    ->
+MysticLivingReality3DScene
+
+ACTIVE RENDERER
+src/ui/mystic-space/render3d/components/MysticReality3DRenderer.tsx
+
+ACTIVE SCENE
+src/ui/mystic-space/render3d/scene/MysticLivingReality3DScene.tsx
+
+ACTIVE CANVAS BOUNDARY
+MysticReality3DRenderer creates the R3F Canvas.
+Active children are Three/R3F scene objects.
+No DOM command surface is mounted inside the active Canvas.
+
+FOUNDER REALITY LAYERS
+FounderRealityPresence3D: 1 active occurrence
+FounderRealityBeacon: 1 active occurrence
+
+DUPLICATE LAYER VALIDATION
+MysticTempleEnvironment: 1
+MysticTempleVisualRealityLayer: 1
+FounderRealityPresence3D: 1
+FounderRealityBeacon: 1
+RealityEnergyFieldProjection: 1
+CivilizationAuraHorizon: 1
+RealityAtmosphereResonanceProjection: 1
+
+LEGACY / ALTERNATE PATHS
+MysticTempleLivingScene references MysticLivingReality3DScene.
+MysticOSWorldComposition contains a separate renderer path.
+These are not imported by active src/App.tsx and are therefore not part of the current active runtime graph.
+
+VALIDATION
+npx tsc --noEmit: PASS
+npm run build: PASS
+Build warning: bundle chunk exceeds 500 kB; non-blocking.
+
+DECISION
+MCK-FOUNDER-EXPERIENCE-REALITY-013 active visual entrypoint is validated.
+Do not merge legacy composition roots into the active path in this checkpoint.
+Do not remove legacy composition files in this checkpoint.

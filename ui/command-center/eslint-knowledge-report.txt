@@ -1,0 +1,320 @@
+﻿
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\autonomy\AutonomousLoopController.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 30 | Unexpected any. Specify a different type.
+  22: };
+  23: 
+  24: 
+  25: }
+  26: 
+  27: 
+  28: 
+  29: decide(
+  30: analysis:any
+  31: ){
+  32: 
+  33: return {
+  34: 
+  35: decision:
+  36: "apply improvement",
+  37: 
+  38: source:
+
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\autonomy\CivilizationEvolutionRuntime.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 15 | Unexpected any. Specify a different type.
+   7: 
+   8: 
+   9: private controller =
+  10: new AutonomousLoopController();
+  11: 
+  12: 
+  13: 
+  14: run(
+  15: observation:any
+  16: ){
+  17: 
+  18: const analysis =
+  19: this.controller.observe(
+  20: observation
+  21: );
+  22: 
+  23: 
+
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\constitution\CivilizationConstitutionRuntime.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 15 | Unexpected any. Specify a different type.
+   7: 
+   8: 
+   9: private validator =
+  10: new ConstitutionValidator();
+  11: 
+  12: 
+  13: 
+  14: check(
+  15: rule:any,
+  16: proposal:any
+  17: ){
+  18: 
+  19: return this.validator.validate(
+  20: rule,
+  21: proposal
+  22: );
+  23: 
+
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\constitution\CivilizationConstitutionRuntime.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 16 | Unexpected any. Specify a different type.
+   8: 
+   9: private validator =
+  10: new ConstitutionValidator();
+  11: 
+  12: 
+  13: 
+  14: check(
+  15: rule:any,
+  16: proposal:any
+  17: ){
+  18: 
+  19: return this.validator.validate(
+  20: rule,
+  21: proposal
+  22: );
+  23: 
+  24: 
+
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\constitution\ConstitutionValidator.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 11 | Unexpected any. Specify a different type.
+   3: } from "./ConstitutionRule";
+   4: 
+   5: 
+   6: export class ConstitutionValidator {
+   7: 
+   8: 
+   9: validate(
+  10: rule:ConstitutionRule,
+  11: proposal:any
+  12: ){
+  13: 
+  14: 
+  15: if(
+  16: rule.requirement &&
+  17: !proposal.evidence
+  18: ){
+  19: 
+
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\decision\CivilizationDecisionRuntime.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 24 | Unexpected any. Specify a different type.
+  16: 
+  17: 
+  18: private memory =
+  19: new DecisionMemoryStore();
+  20: 
+  21: 
+  22: 
+  23: decide(
+  24: context:any
+  25: ){
+  26: 
+  27: const decision =
+  28: this.engine.evaluate(
+  29: context
+  30: );
+  31: 
+  32: 
+
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\decision\IntelligenceDecisionEngine.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 10 | Unexpected any. Specify a different type.
+   2: DecisionRecommendation
+   3: } from "./DecisionRecommendation";
+   4: 
+   5: 
+   6: export class IntelligenceDecisionEngine {
+   7: 
+   8: 
+   9: evaluate(
+  10: context:any
+  11: ):DecisionRecommendation {
+  12: 
+  13: 
+  14: if(
+  15: context.risk
+  16: ){
+  17: 
+  18: return {
+
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\evolution-governance\SelfEvolutionGovernanceRuntime.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 33 | Unexpected any. Specify a different type.
+  25: 
+  26: 
+  27: private memory =
+  28: new EvolutionMemoryStore();
+  29: 
+  30: 
+  31: 
+  32: evaluate(
+  33: proposal:any
+  34: ){
+  35: 
+  36: const decision =
+  37: this.validator.validate(
+  38: proposal
+  39: );
+  40: 
+  41: 
+
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\execution\CivilizationExecutionRuntime.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 24 | Unexpected any. Specify a different type.
+  16: 
+  17: 
+  18: private memory =
+  19: new ExecutionMemoryStore();
+  20: 
+  21: 
+  22: 
+  23: run(
+  24: context:any
+  25: ){
+  26: 
+  27: const result =
+  28: this.engine.execute(
+  29: context
+  30: );
+  31: 
+  32: 
+
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\meta-learning\CivilizationMetaLearningRuntime.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 25 | Unexpected any. Specify a different type.
+  17: 
+  18: 
+  19: private memory =
+  20: new MetaKnowledgeStore();
+  21: 
+  22: 
+  23: 
+  24: learn(
+  25: experience:any
+  26: ){
+  27: 
+  28: const evaluation =
+  29: this.engine.evaluate(
+  30: experience
+  31: );
+  32: 
+  33: 
+
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\planning\AutonomousPlanningRuntime.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 24 | Unexpected any. Specify a different type.
+  16: 
+  17: 
+  18: private memory =
+  19: new PlanningMemoryStore();
+  20: 
+  21: 
+  22: 
+  23: plan(
+  24: context:any
+  25: ){
+  26: 
+  27: const result =
+  28: this.engine.createPlan(
+  29: context
+  30: );
+  31: 
+  32: 
+
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\predictive\CivilizationPredictiveRuntime.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 25 | Unexpected any. Specify a different type.
+  17: 
+  18: 
+  19: private memory =
+  20: new PredictiveMemoryStore();
+  21: 
+  22: 
+  23: 
+  24: predict(
+  25: context:any
+  26: ){
+  27: 
+  28: const result =
+  29: this.engine.predict(
+  30: context
+  31: );
+  32: 
+  33: 
+
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\reasoning\CivilizationReasoningRuntime.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 24 | Unexpected any. Specify a different type.
+  16: 
+  17: 
+  18: private memory =
+  19: new ReasoningMemoryStore();
+  20: 
+  21: 
+  22: 
+  23: reason(
+  24: rule:any
+  25: ){
+  26: 
+  27: const inference =
+  28: this.engine.infer(
+  29: rule
+  30: );
+  31: 
+  32: 
+
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\relations\RelationshipRuntime.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 17 | Unexpected any. Specify a different type.
+   9: private store =
+  10: new RelationshipGraphStore();
+  11: 
+  12: 
+  13: 
+  14: connect(
+  15: from:string,
+  16: to:string,
+  17: relation:any,
+  18: strength:number=0.5
+  19: ){
+  20: 
+  21: 
+  22: const edge={
+  23: 
+  24: from,
+  25: 
+
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\runtime\CivilizationKnowledgeRuntime.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 15 | Unexpected any. Specify a different type.
+   7: 
+   8: 
+   9: private store =
+  10: new KnowledgeGraphStore();
+  11: 
+  12: 
+  13: 
+  14: registerEntity(
+  15: entity:any
+  16: ){
+  17: 
+  18: 
+  19: const node={
+  20: 
+  21: id:
+  22: entity.id,
+  23: 
+
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\strategic\CivilizationStrategicRuntime.ts
+RULE: @typescript-eslint/no-explicit-any | LINE: 24 | Unexpected any. Specify a different type.
+  16: 
+  17: 
+  18: private memory =
+  19: new StrategicMemoryStore();
+  20: 
+  21: 
+  22: 
+  23: plan(
+  24: context:any
+  25: ){
+  26: 
+  27: const goal =
+  28: this.engine.generate(
+  29: context
+  30: );
+  31: 
+  32: 

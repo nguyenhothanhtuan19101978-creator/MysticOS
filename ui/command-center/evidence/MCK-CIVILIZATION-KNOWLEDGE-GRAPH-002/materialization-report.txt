@@ -1,0 +1,14 @@
+﻿MCK-CIVILIZATION-KNOWLEDGE-GRAPH-002
+
+STATUS:
+Materialized
+
+BASELINE:
+f4b99618
+
+CAPABILITY:
+
+Relationship Types
+Relationship Scoring
+Relationship Runtime
+

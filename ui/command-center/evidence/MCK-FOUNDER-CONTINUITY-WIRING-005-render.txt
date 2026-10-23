@@ -1,0 +1,16 @@
+MCK-FOUNDER-CONTINUITY-WIRING-005
+
+Scope:
+FounderCommandModel ? FounderCommandSurface rendering.
+
+Verified:
+- FounderCommandSurface receives FounderCommandModel.
+- continuitySignal is passed to FounderContinuityPanel.
+- FounderContinuityPanel renders the live continuity signal.
+- EVOLVING is rendered as surface output.
+
+Rendering verification:
+PASS
+
+Status:
+PASS

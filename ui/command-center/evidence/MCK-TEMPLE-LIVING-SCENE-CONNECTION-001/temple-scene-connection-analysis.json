@@ -1,0 +1,50 @@
+﻿[
+    {
+        "File":  "src/ui/temple/components/TempleShell.tsx",
+        "Exists":  true,
+        "HasProjection":  false,
+        "HasReality":  false,
+        "HasRuntime":  false,
+        "HasState":  true,
+        "HasMemory":  false,
+        "HasProps":  true,
+        "HasChildren":  true,
+        "HasEntity":  false
+    },
+    {
+        "File":  "src/ui/mystic-space/entities/MysticTempleAtmosphere.tsx",
+        "Exists":  true,
+        "HasProjection":  false,
+        "HasReality":  false,
+        "HasRuntime":  false,
+        "HasState":  false,
+        "HasMemory":  false,
+        "HasProps":  true,
+        "HasChildren":  false,
+        "HasEntity":  false
+    },
+    {
+        "File":  "src/ui/mystic-space/entities/MysticTempleInteraction.tsx",
+        "Exists":  true,
+        "HasProjection":  false,
+        "HasReality":  false,
+        "HasRuntime":  false,
+        "HasState":  false,
+        "HasMemory":  false,
+        "HasProps":  true,
+        "HasChildren":  false,
+        "HasEntity":  false
+    },
+    {
+        "File":  "src/ui/temple/runtime/TempleRealityProjection.ts",
+        "Exists":  true,
+        "HasProjection":  true,
+        "HasReality":  true,
+        "HasRuntime":  false,
+        "HasState":  true,
+        "HasMemory":  true,
+        "HasProps":  false,
+        "HasChildren":  false,
+        "HasEntity":  true
+    }
+]

@@ -1,0 +1,10 @@
+﻿
+FullName                                                                                                  
+--------                                                                                                  
+T:\MysticOS\MysticOS\ui\command-center\src\foundation\founder\FounderDomain.ts                            
+T:\MysticOS\MysticOS\ui\command-center\src\foundation\founder\constitution\FounderConstitutionReference.ts
+T:\MysticOS\MysticOS\ui\command-center\src\foundation\founder\identity\FounderIdentityContract.ts         
+T:\MysticOS\MysticOS\ui\command-center\src\foundation\founder\identity\FounderIdentityRuntime.ts          
+T:\MysticOS\MysticOS\ui\command-center\src\foundation\founder\vision\FounderVisionContract.ts             
+
+
