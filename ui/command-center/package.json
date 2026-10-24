@@ -10,6 +10,7 @@
     "checkpoint": "powershell ./scripts/save-checkpoint.ps1",
     "continuity:bootstrap": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/continuity-bootstrap.ps1",
     "lint": "eslint .",
+    "test": "vitest run",
     "preview": "vite preview",
     "architecture:scan": "tsx tools/architecture/run.ts",
     "council:start": "tsx tools/council/start.ts",
