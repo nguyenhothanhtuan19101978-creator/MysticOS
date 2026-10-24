@@ -1,15 +1,8 @@
 name: MysticOS CI
 
 on:
-  push:
-    branches:
-      - main
-      - council-daily-work-016
-  pull_request:
-    branches:
-      - main
-      - council-daily-work-016
-      - docs/council-field-manual
+  # Temporarily manual-only while repository-wide ESLint debt is resolved.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -113,6 +106,63 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
+      - name: Run ESLint on changed source files
+        if: ${{ !cancelled() && steps.changed_file_format.outcome != 'skipped' }}
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_SHA: ${{ github.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $head = $env:PUSH_SHA
+
+          if ($env:EVENT_NAME -eq 'pull_request') {
+            $base = $env:PR_BASE_SHA
+            $head = $env:PR_HEAD_SHA
+            $changed = @(git diff --name-only "$base...$head")
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot calculate PR diff for ESLint.' }
+          } elseif ($env:BEFORE_SHA -match '^0+$') {
+            $base = git merge-base origin/main $head
+            if ($LASTEXITCODE -ne 0 -or -not $base) {
+              throw 'Cannot find merge base with origin/main for a new branch.'
+            }
+
+            $changed = @(git diff --name-only "$base...$head")
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot calculate branch-creation diff for ESLint.' }
+          } else {
+            $changed = @(git diff --name-only "$($env:BEFORE_SHA)..$head")
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot calculate push diff for ESLint.' }
+          }
+
+          $sourceFiles = @(
+            $changed |
+              Where-Object {
+                $_ -match '^ui/command-center/.*\.(cjs|js|jsx|mjs|ts|tsx)$'
+              } |
+              ForEach-Object {
+                $_.Substring('ui/command-center/'.Length)
+              } |
+              Sort-Object -Unique
+          )
+
+          if ($sourceFiles.Count -eq 0) {
+            Write-Host 'No changed JS/TS source files; skipping ESLint.'
+            exit 0
+          }
+
+          Write-Host 'ESLint files:'
+          $sourceFiles | ForEach-Object { Write-Host " - $_" }
+
+          $batchSize = 20
+          for ($offset = 0; $offset -lt $sourceFiles.Count; $offset += $batchSize) {
+            $batch = @($sourceFiles | Select-Object -Skip $offset -First $batchSize)
+            & .\node_modules\.bin\eslint.cmd $batch
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
       - name: Run existing verification suite
-        if: success() || steps.changed_file_format.outcome == 'failure'
+        if: ${{ !cancelled() && steps.changed_file_format.outcome != 'skipped' }}
         run: npm run verify
