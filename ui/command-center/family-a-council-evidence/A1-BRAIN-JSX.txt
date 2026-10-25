@@ -1,0 +1,22 @@
+﻿src/core/intelligence/code-vision/__tests__/JSXAutonomousRefactoringAnalyzer.test.ts(36,1): error TS2353: Object literal may only specify known properties, and 'type' does not exist in type 'JSXSemanticDependencyInput'.
+src/core/intelligence/code-vision/__tests__/JSXAutonomousRefactoringAnalyzer.test.ts(42,1): error TS2353: Object literal may only specify known properties, and 'type' does not exist in type 'JSXSemanticDependencyInput'.
+src/core/intelligence/code-vision/__tests__/JSXAutonomousRefactoringAnalyzer.test.ts(48,1): error TS2353: Object literal may only specify known properties, and 'type' does not exist in type 'JSXSemanticDependencyInput'.
+src/core/intelligence/code-vision/__tests__/JSXRefactoringSimulationEngine.test.ts(36,1): error TS2353: Object literal may only specify known properties, and 'type' does not exist in type 'JSXSemanticDependencyInput'.
+src/core/intelligence/code-vision/__tests__/JSXRefactoringSimulationEngine.test.ts(42,1): error TS2353: Object literal may only specify known properties, and 'type' does not exist in type 'JSXSemanticDependencyInput'.
+src/core/intelligence/code-vision/__tests__/JSXSemanticDependencyAnalyzer.test.ts(82,1): error TS2345: Argument of type 'JSXSemanticTree' is not assignable to parameter of type 'string'.
+src/core/intelligence/code-vision/__tests__/JSXSemanticImpactAnalyzer.test.ts(35,1): error TS2353: Object literal may only specify known properties, and 'type' does not exist in type 'JSXSemanticDependencyInput'.
+src/core/intelligence/code-vision/JSXAutonomousRefactoringAnalyzer.ts(23,19): error TS2339: Property 'dependencies' does not exist on type 'JSXSemanticDependencyGraph'.
+src/core/intelligence/code-vision/JSXRefactoringSimulationEngine.ts(27,11): error TS2339: Property 'dependencies' does not exist on type 'JSXSemanticDependencyGraph'.
+src/core/intelligence/code-vision/JSXSemanticDependencyAnalyzer.ts(183,15): error TS2741: Property 'valid' is missing in type 'Readonly<{ file: string; dependencies: readonly JSXSemanticDependency[]; }>' but required in type 'JSXSemanticDependencyContext'.
+src/core/intelligence/code-vision/JSXSemanticTree.ts(12,33): error TS2694: Namespace 'ts' has no exported member 'JsxTagName'.
+src/core/intelligence/code-vision/__tests__/JSXAutonomousRefactoringAnalyzer.test.ts(36,1): error TS2353: Object literal may only specify known properties, and 'type' does not exist in type 'JSXSemanticDependencyInput'.
+src/core/intelligence/code-vision/__tests__/JSXAutonomousRefactoringAnalyzer.test.ts(42,1): error TS2353: Object literal may only specify known properties, and 'type' does not exist in type 'JSXSemanticDependencyInput'.
+src/core/intelligence/code-vision/__tests__/JSXAutonomousRefactoringAnalyzer.test.ts(48,1): error TS2353: Object literal may only specify known properties, and 'type' does not exist in type 'JSXSemanticDependencyInput'.
+src/core/intelligence/code-vision/JSXAutonomousRefactoringAnalyzer.ts(23,19): error TS2339: Property 'dependencies' does not exist on type 'JSXSemanticDependencyGraph'.
+src/core/intelligence/code-vision/JSXAutonomousRefactoringAnalyzer.ts(60,21): error TS2322: Type 'unknown' is not assignable to type 'string'.
+src/core/intelligence/code-vision/__tests__/JSXRefactoringSimulationEngine.test.ts(36,1): error TS2353: Object literal may only specify known properties, and 'type' does not exist in type 'JSXSemanticDependencyInput'.
+src/core/intelligence/code-vision/__tests__/JSXRefactoringSimulationEngine.test.ts(42,1): error TS2353: Object literal may only specify known properties, and 'type' does not exist in type 'JSXSemanticDependencyInput'.
+src/core/intelligence/code-vision/JSXRefactoringSimulationEngine.ts(27,11): error TS2339: Property 'dependencies' does not exist on type 'JSXSemanticDependencyGraph'.
+src/core/intelligence/code-vision/JSXSafeMigrationPlanner.ts(5,5): error TS2724: '"./JSXRefactoringSimulationEngine"' has no exported member named 'JSXRefactoringSimulationResult'. Did you mean 'JSXRefactoringSimulationEngine'?
+src/core/intelligence/code-vision/JSXMigrationExecutionPlanner.ts(10,9): error TS6133: 'input' is declared but its value is never read.
+src/core/intelligence/code-vision/JSXMigrationGovernance.ts(18,1): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.

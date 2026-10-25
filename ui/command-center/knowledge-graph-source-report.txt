@@ -1,0 +1,813 @@
+﻿
+==========================================================================================
+FILE: autonomy/AutonomousLoopController.ts
+==========================================================================================
+import type {
+CivilizationObservation
+} from "./CivilizationObservation";
+
+
+export class AutonomousLoopController {
+
+
+observe(
+observation:CivilizationObservation
+){
+
+
+return {
+
+analysis:
+`Observed ${observation.event}`,
+
+next:
+"evaluate"
+
+};
+
+
+}
+
+
+
+decide(
+analysis:any
+){
+
+return {
+
+decision:
+"apply improvement",
+
+source:
+analysis.analysis
+
+};
+
+
+}
+
+
+}
+
+
+==========================================================================================
+FILE: autonomy/CivilizationEvolutionRuntime.ts
+==========================================================================================
+import {
+AutonomousLoopController
+} from "./AutonomousLoopController";
+
+
+export class CivilizationEvolutionRuntime {
+
+
+private controller =
+new AutonomousLoopController();
+
+
+
+run(
+observation:any
+){
+
+const analysis =
+this.controller.observe(
+observation
+);
+
+
+const decision =
+this.controller.decide(
+analysis
+);
+
+
+return {
+
+analysis,
+
+decision
+
+};
+
+
+}
+
+
+}
+
+
+==========================================================================================
+FILE: constitution/CivilizationConstitutionRuntime.ts
+==========================================================================================
+import {
+ConstitutionValidator
+} from "./ConstitutionValidator";
+
+
+export class CivilizationConstitutionRuntime {
+
+
+private validator =
+new ConstitutionValidator();
+
+
+
+check(
+rule:any,
+proposal:any
+){
+
+return this.validator.validate(
+rule,
+proposal
+);
+
+
+}
+
+
+}
+
+
+==========================================================================================
+FILE: constitution/ConstitutionValidator.ts
+==========================================================================================
+import type {
+ConstitutionRule
+} from "./ConstitutionRule";
+
+
+export class ConstitutionValidator {
+
+
+validate(
+rule:ConstitutionRule,
+proposal:any
+){
+
+
+if(
+rule.requirement &&
+!proposal.evidence
+){
+
+return {
+
+allowed:false,
+
+reason:
+"constitution requires evidence"
+
+};
+
+}
+
+
+
+return {
+
+allowed:true,
+
+reason:
+"constitution approved"
+
+};
+
+
+}
+
+
+}
+
+
+==========================================================================================
+FILE: decision/CivilizationDecisionRuntime.ts
+==========================================================================================
+import {
+IntelligenceDecisionEngine
+} from "./IntelligenceDecisionEngine";
+
+
+import {
+DecisionMemoryStore
+} from "./DecisionMemoryStore";
+
+
+export class CivilizationDecisionRuntime {
+
+
+private engine =
+new IntelligenceDecisionEngine();
+
+
+private memory =
+new DecisionMemoryStore();
+
+
+
+decide(
+context:any
+){
+
+const decision =
+this.engine.evaluate(
+context
+);
+
+
+this.memory.store(
+decision
+);
+
+
+return decision;
+
+}
+
+
+
+history(){
+
+return this.memory.all();
+
+}
+
+
+}
+
+
+==========================================================================================
+FILE: decision/IntelligenceDecisionEngine.ts
+==========================================================================================
+import type {
+DecisionRecommendation
+} from "./DecisionRecommendation";
+
+
+export class IntelligenceDecisionEngine {
+
+
+evaluate(
+context:any
+):DecisionRecommendation {
+
+
+if(
+context.risk
+){
+
+return {
+
+action:
+"validate affected modules",
+
+priority:
+"high"
+
+};
+
+}
+
+
+return {
+
+action:
+"observe",
+
+priority:
+"low"
+
+};
+
+
+}
+
+
+}
+
+
+==========================================================================================
+FILE: evolution-governance/SelfEvolutionGovernanceRuntime.ts
+==========================================================================================
+import {
+EvolutionValidator
+} from "./EvolutionValidator";
+
+
+import {
+EvolutionMemoryStore
+} from "./EvolutionMemoryStore";
+
+
+export class SelfEvolutionGovernanceRuntime {
+
+
+private validator =
+new EvolutionValidator({
+
+minimumConfidence:
+0.7,
+
+requireEvidence:
+true
+
+});
+
+
+
+private memory =
+new EvolutionMemoryStore();
+
+
+
+evaluate(
+proposal:any
+){
+
+const decision =
+this.validator.validate(
+proposal
+);
+
+
+this.memory.record(
+decision
+);
+
+
+return decision;
+
+}
+
+
+
+history(){
+
+return this.memory.all();
+
+}
+
+
+}
+
+
+==========================================================================================
+FILE: execution/CivilizationExecutionRuntime.ts
+==========================================================================================
+import {
+ExecutionEngine
+} from "./ExecutionEngine";
+
+
+import {
+ExecutionMemoryStore
+} from "./ExecutionMemoryStore";
+
+
+export class CivilizationExecutionRuntime {
+
+
+private engine =
+new ExecutionEngine();
+
+
+private memory =
+new ExecutionMemoryStore();
+
+
+
+run(
+context:any
+){
+
+const result =
+this.engine.execute(
+context
+);
+
+
+this.memory.record(
+result
+);
+
+
+return result;
+
+}
+
+
+
+history(){
+
+return this.memory.all();
+
+}
+
+
+}
+
+
+==========================================================================================
+FILE: meta-learning/CivilizationMetaLearningRuntime.ts
+==========================================================================================
+import {
+MetaLearningEngine
+} from "./MetaLearningEngine";
+
+
+import {
+MetaKnowledgeStore
+} from "./MetaKnowledgeStore";
+
+
+export class CivilizationMetaLearningRuntime {
+
+
+private engine =
+new MetaLearningEngine();
+
+
+
+private memory =
+new MetaKnowledgeStore();
+
+
+
+learn(
+experience:any
+){
+
+const evaluation =
+this.engine.evaluate(
+experience
+);
+
+
+this.memory.store(
+evaluation
+);
+
+
+return evaluation;
+
+}
+
+
+
+knowledge(){
+
+return this.memory.all();
+
+}
+
+
+}
+
+
+==========================================================================================
+FILE: planning/AutonomousPlanningRuntime.ts
+==========================================================================================
+import {
+PlanningEngine
+} from "./PlanningEngine";
+
+
+import {
+PlanningMemoryStore
+} from "./PlanningMemoryStore";
+
+
+export class AutonomousPlanningRuntime {
+
+
+private engine =
+new PlanningEngine();
+
+
+private memory =
+new PlanningMemoryStore();
+
+
+
+plan(
+context:any
+){
+
+const result =
+this.engine.createPlan(
+context
+);
+
+
+this.memory.store(
+result
+);
+
+
+return result;
+
+}
+
+
+
+history(){
+
+return this.memory.all();
+
+}
+
+
+}
+
+
+==========================================================================================
+FILE: predictive/CivilizationPredictiveRuntime.ts
+==========================================================================================
+import {
+PredictiveIntelligenceEngine
+} from "./PredictiveIntelligenceEngine";
+
+
+import {
+PredictiveMemoryStore
+} from "./PredictiveMemoryStore";
+
+
+export class CivilizationPredictiveRuntime {
+
+
+private engine =
+new PredictiveIntelligenceEngine();
+
+
+
+private memory =
+new PredictiveMemoryStore();
+
+
+
+predict(
+context:any
+){
+
+const result =
+this.engine.predict(
+context
+);
+
+
+this.memory.store(
+result
+);
+
+
+return result;
+
+}
+
+
+
+history(){
+
+return this.memory.all();
+
+}
+
+
+}
+
+
+==========================================================================================
+FILE: reasoning/CivilizationReasoningRuntime.ts
+==========================================================================================
+import {
+ReasoningEngine
+} from "./ReasoningEngine";
+
+
+import {
+ReasoningMemoryStore
+} from "./ReasoningMemoryStore";
+
+
+export class CivilizationReasoningRuntime {
+
+
+private engine =
+new ReasoningEngine();
+
+
+private memory =
+new ReasoningMemoryStore();
+
+
+
+reason(
+rule:any
+){
+
+const inference =
+this.engine.infer(
+rule
+);
+
+
+this.memory.store(
+inference
+);
+
+
+return inference;
+
+}
+
+
+
+insights(){
+
+return this.memory.all();
+
+}
+
+
+}
+
+
+==========================================================================================
+FILE: relations/RelationshipRuntime.ts
+==========================================================================================
+import {
+RelationshipGraphStore
+} from "../store/RelationshipGraphStore";
+
+
+export class RelationshipRuntime {
+
+
+private store =
+new RelationshipGraphStore();
+
+
+
+connect(
+from:string,
+to:string,
+relation:any,
+strength:number=0.5
+){
+
+
+const edge={
+
+from,
+
+to,
+
+relation,
+
+strength
+
+};
+
+
+this.store.add(
+edge
+);
+
+
+return edge;
+
+}
+
+
+
+relations(){
+
+return this.store.all();
+
+}
+
+
+}
+
+
+==========================================================================================
+FILE: runtime/CivilizationKnowledgeRuntime.ts
+==========================================================================================
+import {
+KnowledgeGraphStore
+} from "../store/KnowledgeGraphStore";
+
+
+export class CivilizationKnowledgeRuntime {
+
+
+private store =
+new KnowledgeGraphStore();
+
+
+
+registerEntity(
+entity:any
+){
+
+
+const node={
+
+id:
+entity.id,
+
+type:
+entity.type ?? "entity",
+
+domain:
+entity.domain ?? "civilization",
+
+name:
+entity.name
+
+};
+
+
+this.store.addNode(
+node
+);
+
+
+return node;
+
+}
+
+
+
+knowledge(){
+
+return this.store.graph();
+
+}
+
+
+}
+
+
+==========================================================================================
+FILE: strategic/CivilizationStrategicRuntime.ts
+==========================================================================================
+import {
+StrategicIntelligenceEngine
+} from "./StrategicIntelligenceEngine";
+
+
+import {
+StrategicMemoryStore
+} from "./StrategicMemoryStore";
+
+
+export class CivilizationStrategicRuntime {
+
+
+private engine =
+new StrategicIntelligenceEngine();
+
+
+private memory =
+new StrategicMemoryStore();
+
+
+
+plan(
+context:any
+){
+
+const goal =
+this.engine.generate(
+context
+);
+
+
+const evaluation =
+this.engine.evaluate(
+goal
+);
+
+
+this.memory.store(
+evaluation
+);
+
+
+return {
+
+goal,
+
+evaluation
+
+};
+
+}
+
+
+}
+

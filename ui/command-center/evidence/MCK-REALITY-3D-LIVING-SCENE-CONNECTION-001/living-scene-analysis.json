@@ -1,0 +1,10 @@
+﻿{
+    "File":  "src/ui/mystic-space/render3d/scene/MysticLivingReality3DScene.tsx",
+    "Exists":  true,
+    "HasProps":  false,
+    "HasReactNode":  false,
+    "HasChildren":  false,
+    "HasStore":  true,
+    "HasVisualization":  true,
+    "HasEntities":  true
+}

@@ -1,0 +1,1018 @@
+﻿
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\autonomy\AutonomousLoopController.ts
+================================================================================
+import type {
+CivilizationObservation
+} from "./CivilizationObservation";
+
+
+export class AutonomousLoopController {
+
+
+observe(
+observation:CivilizationObservation
+){
+
+
+return {
+
+analysis:
+`Observed ${observation.event}`,
+
+next:
+"evaluate"
+
+};
+
+
+}
+
+
+
+decide(
+analysis:any
+){
+
+return {
+
+decision:
+"apply improvement",
+
+source:
+analysis.analysis
+
+};
+
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\autonomy\CivilizationObservation.ts
+================================================================================
+export interface CivilizationObservation {
+
+    source:string;
+
+    event:string;
+
+    impact:string;
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\constitution\ConstitutionRule.ts
+================================================================================
+export interface ConstitutionRule {
+
+    principle:string;
+
+    requirement:string;
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\constitution\ConstitutionValidator.ts
+================================================================================
+import type {
+ConstitutionRule
+} from "./ConstitutionRule";
+
+
+export class ConstitutionValidator {
+
+
+validate(
+rule:ConstitutionRule,
+proposal:any
+){
+
+
+if(
+rule.requirement &&
+!proposal.evidence
+){
+
+return {
+
+allowed:false,
+
+reason:
+"constitution requires evidence"
+
+};
+
+}
+
+
+
+return {
+
+allowed:true,
+
+reason:
+"constitution approved"
+
+};
+
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\decision\DecisionMemoryStore.ts
+================================================================================
+import type {
+DecisionRecommendation
+} from "./DecisionRecommendation";
+
+
+export class DecisionMemoryStore {
+
+
+private decisions:
+DecisionRecommendation[]=[];
+
+
+
+store(
+decision:DecisionRecommendation
+){
+
+this.decisions.push(
+decision
+);
+
+}
+
+
+
+all(){
+
+return this.decisions;
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\decision\DecisionRecommendation.ts
+================================================================================
+export interface DecisionRecommendation {
+
+    action:string;
+
+    priority:string;
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\decision\IntelligenceDecisionEngine.ts
+================================================================================
+import type {
+DecisionRecommendation
+} from "./DecisionRecommendation";
+
+
+export class IntelligenceDecisionEngine {
+
+
+evaluate(
+context:any
+):DecisionRecommendation {
+
+
+if(
+context.risk
+){
+
+return {
+
+action:
+"validate affected modules",
+
+priority:
+"high"
+
+};
+
+}
+
+
+return {
+
+action:
+"observe",
+
+priority:
+"low"
+
+};
+
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\evolution-governance\EvolutionMemoryStore.ts
+================================================================================
+import type {
+EvolutionDecision
+} from "./EvolutionDecision";
+
+
+export class EvolutionMemoryStore {
+
+
+private history:
+EvolutionDecision[]=[];
+
+
+
+record(
+decision:EvolutionDecision
+){
+
+this.history.push(
+decision
+);
+
+}
+
+
+
+all(){
+
+return this.history;
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\evolution-governance\EvolutionValidator.ts
+================================================================================
+import type {
+EvolutionProposal
+} from "./EvolutionProposal";
+
+
+import type {
+EvolutionDecision
+} from "./EvolutionDecision";
+
+
+import type {
+EvolutionGovernancePolicy
+} from "./EvolutionGovernancePolicy";
+
+
+export class EvolutionValidator {
+
+
+private policy: EvolutionGovernancePolicy;
+
+
+constructor(
+policy: EvolutionGovernancePolicy
+){
+
+this.policy = policy;
+
+}
+
+
+
+validate(
+proposal: EvolutionProposal
+): EvolutionDecision {
+
+
+if(
+this.policy.requireEvidence &&
+!proposal.evidence
+){
+
+return {
+
+status:
+"REJECTED",
+
+reason:
+"missing evidence"
+
+};
+
+}
+
+
+
+if(
+proposal.confidence <
+this.policy.minimumConfidence
+){
+
+return {
+
+status:
+"REVIEW",
+
+reason:
+"low confidence"
+
+};
+
+}
+
+
+
+return {
+
+status:
+"APPROVED",
+
+reason:
+"meets governance policy"
+
+};
+
+
+}
+
+
+}
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\execution\ExecutionEngine.ts
+================================================================================
+import type {
+ExecutionContext
+} from "./ExecutionContext";
+
+
+import type {
+ExecutionAction
+} from "./ExecutionAction";
+
+
+import type {
+ExecutionResult
+} from "./ExecutionResult";
+
+
+export class ExecutionEngine {
+
+
+execute(
+context:ExecutionContext
+):ExecutionResult {
+
+
+const action:ExecutionAction = {
+
+id:
+"EXEC-001",
+
+action:
+context.objective,
+
+status:
+"COMPLETED"
+
+};
+
+
+
+return {
+
+success:
+true,
+
+message:
+`Executed ${action.action}`
+
+};
+
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\execution\ExecutionMemoryStore.ts
+================================================================================
+import type {
+ExecutionResult
+} from "./ExecutionResult";
+
+
+export class ExecutionMemoryStore {
+
+
+private history:
+ExecutionResult[]=[];
+
+
+
+record(
+result:ExecutionResult
+){
+
+this.history.push(
+result
+);
+
+}
+
+
+
+all(){
+
+return this.history;
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\meta-learning\MetaKnowledgeStore.ts
+================================================================================
+import type {
+LearningEvaluation
+} from "./LearningEvaluation";
+
+
+export class MetaKnowledgeStore {
+
+
+private lessons:
+LearningEvaluation[]=[];
+
+
+
+store(
+lesson:LearningEvaluation
+){
+
+this.lessons.push(
+lesson
+);
+
+}
+
+
+
+all(){
+
+return this.lessons;
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\meta-learning\MetaLearningEngine.ts
+================================================================================
+import type {
+LearningExperience
+} from "./LearningExperience";
+
+
+import type {
+LearningEvaluation
+} from "./LearningEvaluation";
+
+
+export class MetaLearningEngine {
+
+
+evaluate(
+experience:LearningExperience
+):LearningEvaluation {
+
+
+return {
+
+success:
+experience.result === "success",
+
+lesson:
+`Improve learning from ${experience.source}`
+
+};
+
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\planning\PlanningEngine.ts
+================================================================================
+import type {
+PlanningContext
+} from "./PlanningContext";
+
+
+import type {
+CivilizationPlan
+} from "./CivilizationPlan";
+
+
+export class PlanningEngine {
+
+
+createPlan(
+context:PlanningContext
+):CivilizationPlan {
+
+
+return {
+
+goal:
+context.goal,
+
+tasks:[
+
+{
+
+id:
+"TASK-001",
+
+action:
+"analyze objective",
+
+status:
+"PENDING"
+
+},
+
+{
+
+id:
+"TASK-002",
+
+action:
+"execute improvement",
+
+status:
+"PENDING"
+
+}
+
+]
+
+};
+
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\planning\PlanningMemoryStore.ts
+================================================================================
+import type {
+CivilizationPlan
+} from "./CivilizationPlan";
+
+
+export class PlanningMemoryStore {
+
+
+private plans:
+CivilizationPlan[]=[];
+
+
+
+store(
+plan:CivilizationPlan
+){
+
+this.plans.push(
+plan
+);
+
+}
+
+
+
+all(){
+
+return this.plans;
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\predictive\PredictiveIntelligenceEngine.ts
+================================================================================
+import type {
+PredictionContext
+} from "./PredictionContext";
+
+
+import type {
+PredictionResult
+} from "./PredictionResult";
+
+
+export class PredictiveIntelligenceEngine {
+
+
+predict(
+context:PredictionContext
+):PredictionResult {
+
+
+return {
+
+prediction:
+`Future risk from ${context.pattern}`,
+
+confidence:
+0.8
+
+};
+
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\predictive\PredictiveMemoryStore.ts
+================================================================================
+import type {
+PredictionResult
+} from "./PredictionResult";
+
+
+export class PredictiveMemoryStore {
+
+
+private history:
+PredictionResult[]=[];
+
+
+
+store(
+prediction:PredictionResult
+){
+
+this.history.push(
+prediction
+);
+
+}
+
+
+
+all(){
+
+return this.history;
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\reasoning\ReasoningEngine.ts
+================================================================================
+import type {
+ReasoningRule
+} from "./ReasoningRule";
+
+
+import type {
+KnowledgeInference
+} from "./KnowledgeInference";
+
+
+export class ReasoningEngine {
+
+
+
+infer(
+rule:ReasoningRule
+):KnowledgeInference {
+
+
+return {
+
+statement:
+rule.result,
+
+confidence:
+0.8
+
+};
+
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\reasoning\ReasoningMemoryStore.ts
+================================================================================
+import type {
+KnowledgeInference
+} from "./KnowledgeInference";
+
+
+export class ReasoningMemoryStore {
+
+
+private insights:
+KnowledgeInference[]=[];
+
+
+
+store(
+inference:KnowledgeInference
+){
+
+this.insights.push(
+inference
+);
+
+}
+
+
+
+all(){
+
+return this.insights;
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\store\KnowledgeGraphStore.ts
+================================================================================
+import type {
+KnowledgeNode
+} from "../nodes/KnowledgeNode";
+
+
+import type {
+KnowledgeRelation
+} from "../relations/KnowledgeRelation";
+
+
+export class KnowledgeGraphStore {
+
+
+private nodes:
+KnowledgeNode[]=[];
+
+
+private relations:
+KnowledgeRelation[]=[];
+
+
+
+addNode(
+node:KnowledgeNode
+){
+
+this.nodes.push(
+node
+);
+
+}
+
+
+
+addRelation(
+relation:KnowledgeRelation
+){
+
+this.relations.push(
+relation
+);
+
+}
+
+
+
+queryNode(
+id:string
+){
+
+return this.nodes.find(
+node=>node.id===id
+);
+
+}
+
+
+
+graph(){
+
+return {
+
+nodes:this.nodes,
+
+relations:this.relations
+
+};
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\store\RelationshipGraphStore.ts
+================================================================================
+import type {
+KnowledgeRelationship
+} from "../relations/RelationshipAnalyzer";
+
+
+export class RelationshipGraphStore {
+
+
+private relations:
+KnowledgeRelationship[]=[];
+
+
+
+add(
+relation:KnowledgeRelationship
+){
+
+this.relations.push(
+relation
+);
+
+}
+
+
+
+find(
+entity:string
+){
+
+return this.relations.filter(
+relation=>
+relation.from===entity ||
+relation.to===entity
+);
+
+}
+
+
+
+all(){
+
+return this.relations;
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\strategic\StrategicIntelligenceEngine.ts
+================================================================================
+import type {
+StrategicContext
+} from "./StrategicContext";
+
+
+import type {
+StrategicGoal
+} from "./StrategicGoal";
+
+
+import type {
+StrategyEvaluation
+} from "./StrategyEvaluation";
+
+
+export class StrategicIntelligenceEngine {
+
+
+generate(
+context:StrategicContext
+):StrategicGoal {
+
+
+return {
+
+goal:
+`Improve ${context.domain}`,
+
+priority:
+"HIGH"
+
+};
+
+
+}
+
+
+
+evaluate(
+goal:StrategicGoal
+):StrategyEvaluation {
+
+
+return {
+
+score:
+0.85,
+
+reason:
+`Strategic evaluation for ${goal.goal}`
+
+};
+
+
+}
+
+
+}
+
+
+================================================================================
+FILE: T:\MysticOS-Clean\ui\command-center\src\core\intelligence\knowledge\MysticCivilizationKnowledgeGraph\strategic\StrategicMemoryStore.ts
+================================================================================
+import type {
+StrategyEvaluation
+} from "./StrategyEvaluation";
+
+
+export class StrategicMemoryStore {
+
+
+private history:
+StrategyEvaluation[]=[];
+
+
+
+store(
+evaluation:StrategyEvaluation
+){
+
+this.history.push(
+evaluation
+);
+
+}
+
+
+
+all(){
+
+return this.history;
+
+}
+
+
+}
+

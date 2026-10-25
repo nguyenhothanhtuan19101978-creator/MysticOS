@@ -1,0 +1,15 @@
+﻿MCK-MEMORY-CIVILIZATION-006
+
+STATUS:
+Materialized
+
+BASELINE:
+f4b99618
+
+CAPABILITY:
+
+Memory Governance
+Memory Validation
+Wisdom Filtering
+Memory Constitution
+

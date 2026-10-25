@@ -1,0 +1,13 @@
+﻿{
+ "milestone":
+ "MCK-FACE-001.3.4",
+
+ "layer":
+ "Adaptive Camera Experience",
+
+ "purpose":
+ "Select camera perspective based on reality context",
+
+ "principle":
+ "Perspective serves experience"
+}

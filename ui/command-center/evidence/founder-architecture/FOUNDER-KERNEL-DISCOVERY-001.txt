@@ -1,0 +1,566 @@
+﻿
+src\core\founder\authority\AuthorityGuard.ts:4:export interface AuthorityCheckResult {
+src\core\founder\authority\AuthorityGuard.ts:9:export class AuthorityGuard {
+src\core\founder\authority\AuthorityGuard.ts:14:    ): AuthorityCheckResult {
+src\core\founder\authority\AuthorityGuard.ts:32:            reason: "Founder authority verified"
+src\core\founder\authority\FounderCommand.ts:13:    intent: string;
+src\core\founder\authority\FounderCommand.ts:17:    authorityLevel:
+src\core\founder\authority\FounderCommand.ts:18:        | "CONSTITUTIONAL"
+src\core\founder\authority\FounderCommandAuthorization.ts:4:import { AuthorityGuard } from "./AuthorityGuard";
+src\core\founder\authority\FounderCommandAuthorization.ts:20:            AuthorityGuard.verify(
+src\core\founder\authority\FounderIdentity.ts:4:    authorityLevel: "SUPREME";
+src\core\founder\authority\FounderPermission.ts:2:    | "CONSTITUTIONAL"
+src\core\founder\awareness\FounderAwarenessContract.ts:3:    | "CONSTITUTION_STATE"
+src\core\founder\awareness\FounderAwarenessContract.ts:32:    authority: "FOUNDER";
+src\core\founder\awareness\FounderAwarenessGovernanceBoundary.ts:17:    private readonly protectedAuthority =
+src\core\founder\awareness\FounderAwarenessGovernanceBoundary.ts:28:            context.authority !==
+src\core\founder\awareness\FounderAwarenessGovernanceBoundary.ts:29:            this.protectedAuthority
+src\core\founder\awareness\FounderAwarenessGovernanceBoundary.ts:37:                    "Founder awareness authority validation failed"
+src\core\founder\awareness\FounderDecisionContextBuilder.ts:17:    authority: "FOUNDER";
+src\core\founder\awareness\FounderDecisionContextBuilder.ts:78:            authority:
+src\core\founder\awareness\FounderObservationIntelligenceEngine.ts:24:            authority:
+src\core\founder\boundary\FounderAwarenessCommandBoundary.ts:5:from "../authority/FounderCommand";
+src\core\founder\bridge\FounderCommandAuditBridge.ts:2:from "../authority/FounderAuditRecord";
+src\core\founder\bridge\FounderCommandBridge.ts:2:from "../authority/FounderCommand";
+src\core\founder\bridge\FounderCommandExecutionGate.ts:2:from "../authority/FounderCommand";
+src\core\founder\bridge\FounderCommandExecutionGate.ts:5:from "../authority/FounderIdentity";
+src\core\founder\bridge\FounderCommandExecutionGate.ts:8:from "../authority/FounderPermission";
+src\core\founder\bridge\FounderCommandExecutionGate.ts:11:from "../authority/FounderCommandAuthorization";
+src\core\founder\bridge\FounderCommandRouter.ts:2:from "../authority/FounderCommand";
+src\core\founder\command\FounderCommandAuditEvidenceLayer.ts:16:    authority: "FOUNDER";
+src\core\founder\command\FounderCommandAuthorizationEngine.ts:10:    private readonly authority =
+src\core\founder\command\FounderCommandAuthorizationEngine.ts:20:            command.authority !==
+src\core\founder\command\FounderCommandAuthorizationEngine.ts:21:            this.authority
+src\core\founder\command\FounderCommandAuthorizationEngine.ts:32:                    "Founder authority validation failed"
+src\core\founder\command\FounderCommandCenterContract.ts:13:    sovereigntyActive: boolean;
+src\core\founder\command\FounderCommandCenterContract.ts:21:    authority:
+src\core\founder\command\FounderCommandContract.ts:16:    intent: string;
+src\core\founder\command\FounderCommandContract.ts:18:    authority: "FOUNDER";
+src\core\founder\command\FounderCommandExecutionAuthorizationGate.ts:2:from "./FounderIntentCommandGenesis";
+src\core\founder\command\FounderCommandExecutionAuthorizationGate.ts:43:            command.authorityLevel !==
+src\core\founder\command\FounderCommandExecutionAuthorizationGate.ts:46:            command.authorityLevel !==
+src\core\founder\command\FounderCommandExecutionAuthorizationGate.ts:55:                    "Unknown authority level"
+src\core\founder\command\FounderCommandExecutorBridge.ts:5:from "./FounderIntentCommandGenesis";
+src\core\founder\command\FounderCommandExecutorBridge.ts:15:    intent:
+src\core\founder\command\FounderCommandExecutorBridge.ts:42:            intent:
+src\core\founder\command\FounderCommandExecutorBridge.ts:43:                command.intent,
+src\core\founder\command\FounderCommandRoutingGate.ts:2:from "./FounderIntentCommandGenesis";
+src\core\founder\command\FounderCommandRoutingGate.ts:34:            command.authorityLevel === "STRATEGIC"
+src\core\founder\command\FounderCommandValidation.ts:2:from "./FounderIntentCommandGenesis";
+src\core\founder\command\FounderCommandValidation.ts:47:        if (!command.intent) {
+src\core\founder\command\FounderCommandValidation.ts:54:                    "Intent missing"
+src\core\founder\command\FounderEmergencyCommandCenterAdapter.ts:2:    FounderEmergencyAuthorityContext
+src\core\founder\command\FounderEmergencyCommandCenterAdapter.ts:3:} from "../emergency/FounderEmergencyKeyAuthorityGateway";
+src\core\founder\command\FounderEmergencyCommandCenterAdapter.ts:18:    authority:
+src\core\founder\command\FounderEmergencyCommandCenterAdapter.ts:30:            FounderEmergencyAuthorityContext
+src\core\founder\command\FounderEmergencyCommandCenterAdapter.ts:50:            authority:
+src\core\founder\command\FounderEmergencyProtectionDashboardAdapter.ts:27:    authority:
+src\core\founder\command\FounderEmergencyProtectionDashboardAdapter.ts:65:            authority:
+src\core\founder\command\FounderIntentCommandGenesis.ts:1:export interface FounderIntentInput {
+src\core\founder\command\FounderIntentCommandGenesis.ts:5:    intent: string;
+src\core\founder\command\FounderIntentCommandGenesis.ts:7:    authorityLevel:
+src\core\founder\command\FounderIntentCommandGenesis.ts:22:    intent: string;
+src\core\founder\command\FounderIntentCommandGenesis.ts:24:    authorityLevel: string;
+src\core\founder\command\FounderIntentCommandGenesis.ts:31:export class FounderIntentCommandGenesis {
+src\core\founder\command\FounderIntentCommandGenesis.ts:36:        input: FounderIntentInput
+src\core\founder\command\FounderIntentCommandGenesis.ts:48:            intent:
+src\core\founder\command\FounderIntentCommandGenesis.ts:49:                input.intent,
+src\core\founder\command\FounderIntentCommandGenesis.ts:51:            authorityLevel:
+src\core\founder\command\FounderIntentCommandGenesis.ts:52:                input.authorityLevel,
+src\core\founder\command\FounderSupremeGovernanceDashboardSurface.ts:29:    authority:
+src\core\founder\command\FounderSupremeGovernanceDashboardSurface.ts:76:            authority:
+src\core\founder\command\FounderSupremeStateCommandCenterAdapter.ts:18:    sovereignty:
+src\core\founder\command\FounderSupremeStateCommandCenterAdapter.ts:26:    authority:
+src\core\founder\command\FounderSupremeStateCommandCenterAdapter.ts:64:            sovereignty:
+src\core\founder\command\FounderSupremeStateCommandCenterAdapter.ts:65:                state.sovereigntyActive,
+src\core\founder\command\FounderSupremeStateCommandCenterAdapter.ts:72:            authority:
+src\core\founder\constitution\FounderConstitutionalAuthorityEvidenceLedger.ts:1:export type FounderConstitutionalEvidenceEvent =
+src\core\founder\constitution\FounderConstitutionalAuthorityEvidenceLedger.ts:2:    | "AUTHORITY_RECEIVED"
+src\core\founder\constitution\FounderConstitutionalAuthorityEvidenceLedger.ts:3:    | "CONSTITUTION_VALIDATED"
+src\core\founder\constitution\FounderConstitutionalAuthorityEvidenceLedger.ts:8:export interface FounderConstitutionalEvidenceRecord {
+src\core\founder\constitution\FounderConstitutionalAuthorityEvidenceLedger.ts:13:        FounderConstitutionalEvidenceEvent;
+src\core\founder\constitution\FounderConstitutionalAuthorityEvidenceLedger.ts:15:    founderAuthority:
+src\core\founder\constitution\FounderConstitutionalAuthorityEvidenceLedger.ts:18:    constitutionValidated:
+src\core\founder\constitution\FounderConstitutionalAuthorityEvidenceLedger.ts:37:export class FounderConstitutionalAuthorityEvidenceLedger {
+src\core\founder\constitution\FounderConstitutionalAuthorityEvidenceLedger.ts:41:        FounderConstitutionalEvidenceRecord[] = [];
+src\core\founder\constitution\FounderConstitutionalAuthorityEvidenceLedger.ts:47:            FounderConstitutionalEvidenceRecord
+src\core\founder\constitution\FounderConstitutionalAuthorityEvidenceLedger.ts:49:        FounderConstitutionalEvidenceRecord {
+src\core\founder\constitution\FounderConstitutionalAuthorityEvidenceLedger.ts:60:        FounderConstitutionalEvidenceRecord[] {
+src\core\founder\constitution\FounderConstitutionalAuthorityEvidenceLedger.ts:71:        FounderConstitutionalEvidenceRecord | undefined {
+src\core\founder\constitution\FounderConstitutionalRuntimeBoundary.ts:3:    founderAuthority:
+src\core\founder\constitution\FounderConstitutionalRuntimeBoundary.ts:7:    constitutionValidated:
+src\core\founder\constitution\FounderConstitutionalRuntimeBoundary.ts:31:    authority:
+src\core\founder\constitution\FounderConstitutionalRuntimeBoundary.ts:41:export class FounderConstitutionalRuntimeBoundary {
+src\core\founder\constitution\FounderConstitutionalRuntimeBoundary.ts:52:            context.founderAuthority
+src\core\founder\constitution\FounderConstitutionalRuntimeBoundary.ts:54:            context.constitutionValidated;
+src\core\founder\constitution\FounderConstitutionalRuntimeBoundary.ts:64:                    ? "Founder runtime action accepted within constitutional boundary"
+src\core\founder\constitution\FounderConstitutionalRuntimeBoundary.ts:66:                    : "Runtime action rejected by constitutional boundary",
+src\core\founder\constitution\FounderConstitutionalRuntimeBoundary.ts:69:            authority:
+src\core\founder\constitution\FounderConstitutionalRuntimeGovernanceMonitor.ts:13:    founderAuthorityPresent:
+src\core\founder\constitution\FounderConstitutionalRuntimeGovernanceMonitor.ts:17:    constitutionBoundaryActive:
+src\core\founder\constitution\FounderConstitutionalRuntimeGovernanceMonitor.ts:37:    founderAuthority:
+src\core\founder\constitution\FounderConstitutionalRuntimeGovernanceMonitor.ts:41:    constitutionValidated:
+src\core\founder\constitution\FounderConstitutionalRuntimeGovernanceMonitor.ts:51:export class FounderConstitutionalRuntimeGovernanceMonitor {
+src\core\founder\constitution\FounderConstitutionalRuntimeGovernanceMonitor.ts:62:            snapshot.founderAuthority
+src\core\founder\constitution\FounderConstitutionalRuntimeGovernanceMonitor.ts:64:            snapshot.constitutionValidated;
+src\core\founder\constitution\FounderConstitutionalRuntimeGovernanceMonitor.ts:79:            founderAuthorityPresent:
+src\core\founder\constitution\FounderConstitutionalRuntimeGovernanceMonitor.ts:80:                snapshot.founderAuthority,
+src\core\founder\constitution\FounderConstitutionalRuntimeGovernanceMonitor.ts:82:            constitutionBoundaryActive:
+src\core\founder\constitution\FounderConstitutionalRuntimeGovernanceMonitor.ts:83:                snapshot.constitutionValidated,
+src\core\founder\constitution\FounderConstitutionalRuntimeGovernanceMonitor.ts:91:                    ? "Founder constitutional runtime governance aligned"
+src\core\founder\constitution\FounderConstitutionalRuntimeGovernanceMonitor.ts:93:                    : "Founder constitutional runtime governance requires attention",
+src\core\founder\constitution\FounderConstitutionGateway.ts:2:    FounderIntentContract
+src\core\founder\constitution\FounderConstitutionGateway.ts:3:} from "../intent/FounderIntentContract";
+src\core\founder\constitution\FounderConstitutionGateway.ts:7:export type ConstitutionProposalStatus =
+src\core\founder\constitution\FounderConstitutionGateway.ts:14:export interface FounderConstitutionProposal {
+src\core\founder\constitution\FounderConstitutionGateway.ts:29:    intentId:
+src\core\founder\constitution\FounderConstitutionGateway.ts:43:        ConstitutionProposalStatus;
+src\core\founder\constitution\FounderConstitutionGateway.ts:57:export class FounderConstitutionGateway {
+src\core\founder\constitution\FounderConstitutionGateway.ts:63:        intent:
+src\core\founder\constitution\FounderConstitutionGateway.ts:65:            FounderIntentContract
+src\core\founder\constitution\FounderConstitutionGateway.ts:69:        FounderConstitutionProposal {
+src\core\founder\constitution\FounderConstitutionGateway.ts:78:                `CONSTITUTION-${Date.now()}`,
+src\core\founder\constitution\FounderConstitutionGateway.ts:84:                intent.founderId,
+src\core\founder\constitution\FounderConstitutionGateway.ts:88:            intentId:
+src\core\founder\constitution\FounderConstitutionGateway.ts:90:                intent.intentId,
+src\core\founder\constitution\FounderConstitutionGateway.ts:96:                intent.description,
+src\core\founder\continuity\FounderContinuityIntentContract.ts:9:export interface FounderContinuityIntent {
+src\core\founder\continuity\FounderContinuityIntentContract.ts:20:    authority:
+src\core\founder\continuity\FounderContinuityProtectionBoundary.ts:12:    authority:
+src\core\founder\continuity\FounderContinuityProtectionBoundary.ts:39:                    "Legacy authority validation failed",
+src\core\founder\continuity\FounderContinuityProtectionBoundary.ts:41:                authority:
+src\core\founder\continuity\FounderContinuityProtectionBoundary.ts:57:            authority:
+src\core\founder\continuity\FounderLegacyEvidenceLayer.ts:19:    authority:
+src\core\founder\continuity\FounderLegacyMemoryEngine.ts:2:    FounderContinuityIntent
+src\core\founder\continuity\FounderLegacyMemoryEngine.ts:3:} from "./FounderContinuityIntentContract";
+src\core\founder\continuity\FounderLegacyMemoryEngine.ts:10:    continuityIntentId: string;
+src\core\founder\continuity\FounderLegacyMemoryEngine.ts:31:        intent:
+src\core\founder\continuity\FounderLegacyMemoryEngine.ts:32:            FounderContinuityIntent
+src\core\founder\continuity\FounderLegacyMemoryEngine.ts:42:            continuityIntentId:
+src\core\founder\continuity\FounderLegacyMemoryEngine.ts:43:                intent.id,
+src\core\founder\continuity\FounderLegacyMemoryEngine.ts:46:                intent.domain,
+src\core\founder\continuity\FounderLegacyMemoryEngine.ts:49:                intent.statement,
+src\core\founder\emergency\EmergencyAuthorityGuard.ts:10:export class EmergencyAuthorityGuard {
+src\core\founder\emergency\EmergencyAuthorityGuard.ts:26:            reason: "Emergency authority verified"
+src\core\founder\emergency\FounderEmergencyAuthorityKernel.ts:6:export interface FounderEmergencyAuthorityContext {
+src\core\founder\emergency\FounderEmergencyAuthorityKernel.ts:15:    authority:
+src\core\founder\emergency\FounderEmergencyAuthorityKernel.ts:22:export class FounderEmergencyAuthorityKernel {
+src\core\founder\emergency\FounderEmergencyAuthorityKernel.ts:29:        FounderEmergencyAuthorityContext {
+src\core\founder\emergency\FounderEmergencyAuthorityKernel.ts:33:            request.authority ===
+src\core\founder\emergency\FounderEmergencyAuthorityKernel.ts:47:            authority:
+src\core\founder\emergency\FounderEmergencyCommandCenterAdapter.ts:32:    authority:
+src\core\founder\emergency\FounderEmergencyCommandCenterAdapter.ts:79:            authority:
+src\core\founder\emergency\FounderEmergencyEvidenceLayer.ts:17:    authority: "FOUNDER";
+src\core\founder\emergency\FounderEmergencyGovernanceBoundary.ts:15:    authority:
+src\core\founder\emergency\FounderEmergencyGovernanceBoundary.ts:63:            authority:
+src\core\founder\emergency\FounderEmergencyKeyAuthorityGateway.ts:6:export interface FounderEmergencyAuthorityContext {
+src\core\founder\emergency\FounderEmergencyKeyAuthorityGateway.ts:15:    authority:
+src\core\founder\emergency\FounderEmergencyKeyAuthorityGateway.ts:22:export class FounderEmergencyKeyAuthorityGateway {
+src\core\founder\emergency\FounderEmergencyKeyAuthorityGateway.ts:29:        FounderEmergencyAuthorityContext {
+src\core\founder\emergency\FounderEmergencyKeyAuthorityGateway.ts:33:            request.authority ===
+src\core\founder\emergency\FounderEmergencyKeyAuthorityGateway.ts:50:            authority:
+src\core\founder\emergency\FounderEmergencyKeyContract.ts:23:    authority:
+src\core\founder\emergency\FounderEmergencyKeyContract.ts:39:    authority:
+src\core\founder\emergency\FounderEmergencyProtectionCommandCenterSurface.ts:27:    authority:
+src\core\founder\emergency\FounderEmergencyProtectionCommandCenterSurface.ts:78:            authority:
+src\core\founder\emergency\FounderEmergencyProtectionContract.ts:26:    authority:
+src\core\founder\emergency\FounderEmergencyProtectionDecisionEngine.ts:2:    FounderEmergencyAuthorityContext
+src\core\founder\emergency\FounderEmergencyProtectionDecisionEngine.ts:3:} from "./FounderEmergencyAuthorityKernel";
+src\core\founder\emergency\FounderEmergencyProtectionDecisionEngine.ts:17:    authority:
+src\core\founder\emergency\FounderEmergencyProtectionDecisionEngine.ts:29:            FounderEmergencyAuthorityContext
+src\core\founder\emergency\FounderEmergencyProtectionDecisionEngine.ts:47:                    "Emergency authority validation failed",
+src\core\founder\emergency\FounderEmergencyProtectionDecisionEngine.ts:49:                authority:
+src\core\founder\emergency\FounderEmergencyProtectionDecisionEngine.ts:74:            authority:
+src\core\founder\emergency\FounderEmergencyProtectionEnforcement.ts:11:    constitutionValidated:
+src\core\founder\emergency\FounderEmergencyProtectionEnforcement.ts:15:    authority:
+src\core\founder\emergency\FounderEmergencyProtectionEnforcement.ts:44:    authority:
+src\core\founder\emergency\FounderEmergencyProtectionEnforcement.ts:67:            context.constitutionValidated
+src\core\founder\emergency\FounderEmergencyProtectionEnforcement.ts:69:            context.authority === "FOUNDER";
+src\core\founder\emergency\FounderEmergencyProtectionEnforcement.ts:96:            authority:
+src\core\founder\emergency\FounderEmergencyProtectionEvidenceLedger.ts:33:    authority:
+src\core\founder\emergency\FounderEmergencyProtectionGateway.ts:12:    authority:
+src\core\founder\emergency\FounderEmergencyProtectionGateway.ts:36:    authority:
+src\core\founder\emergency\FounderEmergencyProtectionGateway.ts:56:            request.authority === "FOUNDER"
+src\core\founder\emergency\FounderEmergencyProtectionGateway.ts:85:            authority:
+src\core\founder\emergency\FounderEmergencyProtectionKernel.ts:36:export class FounderEmergencyProtectionKernel {
+src\core\founder\emergency\FounderEmergencyProtectionKernel.ts:38:    private readonly founderAuthority = true;
+src\core\founder\emergency\FounderEmergencyProtectionKernel.ts:46:        if (!this.founderAuthority) {
+src\core\founder\emergency\FounderEmergencyProtectionKernel.ts:52:                    "Founder authority unavailable"
+src\core\founder\emergency\FounderEmergencyProtectionTrigger.ts:17:    authority:
+src\core\founder\emergency\FounderEmergencyProtectionTrigger.ts:44:            authority:
+src\core\founder\emergency\FounderEmergencyResponseEvidenceLedger.ts:40:    authority:
+src\core\founder\emergency\FounderEmergencyResponseIntelligenceContract.ts:63:    authority:
+src\core\founder\emergency\FounderEmergencyScenarioAnalysisEngine.ts:51:            authority:
+src\core\founder\emergency\FounderProtectionBoundary.ts:3:    | "CONSTITUTION"
+src\core\founder\emergency\FounderProtectionBoundary.ts:35:            "CONSTITUTION",
+src\core\founder\emergency\MysticOSEmergencyProtectionEvidenceLedger.ts:3:    | "AUTHORITY_VERIFIED"
+src\core\founder\emergency\MysticOSEmergencyProtectionEvidenceLedger.ts:19:    authority:
+src\core\founder\evolution\FounderEvolutionDirectionEngine.ts:2:    FounderEvolutionIntent
+src\core\founder\evolution\FounderEvolutionDirectionEngine.ts:3:} from "./FounderEvolutionIntentContract";
+src\core\founder\evolution\FounderEvolutionDirectionEngine.ts:20:    authority:
+src\core\founder\evolution\FounderEvolutionDirectionEngine.ts:31:        intent: FounderEvolutionIntent
+src\core\founder\evolution\FounderEvolutionDirectionEngine.ts:38:                intent.domain,
+src\core\founder\evolution\FounderEvolutionDirectionEngine.ts:41:                intent.objective,
+src\core\founder\evolution\FounderEvolutionDirectionEngine.ts:44:                intent.priority,
+src\core\founder\evolution\FounderEvolutionDirectionEngine.ts:47:                `Evolution direction established for ${intent.domain}`,
+src\core\founder\evolution\FounderEvolutionDirectionEngine.ts:49:            authority:
+src\core\founder\evolution\FounderEvolutionGovernanceGate.ts:12:    authority:
+src\core\founder\evolution\FounderEvolutionGovernanceGate.ts:30:            direction.authority !==
+src\core\founder\evolution\FounderEvolutionGovernanceGate.ts:39:                    "Evolution authority validation failed",
+src\core\founder\evolution\FounderEvolutionGovernanceGate.ts:41:                authority:
+src\core\founder\evolution\FounderEvolutionGovernanceGate.ts:57:            authority:
+src\core\founder\evolution\FounderEvolutionImpactEvidenceLayer.ts:12:    evolutionIntentId: string;
+src\core\founder\evolution\FounderEvolutionImpactEvidenceLayer.ts:19:    authority:
+src\core\founder\evolution\FounderEvolutionImpactEvidenceLayer.ts:54:    findByIntent(
+src\core\founder\evolution\FounderEvolutionImpactEvidenceLayer.ts:55:        evolutionIntentId: string
+src\core\founder\evolution\FounderEvolutionImpactEvidenceLayer.ts:62:                item.evolutionIntentId ===
+src\core\founder\evolution\FounderEvolutionImpactEvidenceLayer.ts:63:                evolutionIntentId
+src\core\founder\evolution\FounderEvolutionIntentContract.ts:9:export interface FounderEvolutionIntent {
+src\core\founder\evolution\FounderEvolutionIntentContract.ts:25:    authority:
+src\core\founder\executor\FounderExecutorExecutionContext.ts:7:    intent: string;
+src\core\founder\executor\FounderExecutorExecutionContext.ts:9:    authorityLevel: string;
+src\core\founder\executor\FounderExecutorRequest.ts:5:    intent: string;
+src\core\founder\executor\FounderExecutorRuntimeExecutionBridge.ts:32:            intent:
+src\core\founder\governance\FounderGovernanceStateMachine.ts:59:    authority:
+src\core\founder\governance\FounderGovernanceStateMachine.ts:110:            authority:
+src\core\founder\governance\FounderGovernanceTransitionValidationEngine.ts:51:    authority:
+src\core\founder\governance\FounderGovernanceTransitionValidationEngine.ts:115:            authority:
+src\core\founder\intelligence\FounderCommandIntelligenceContinuityMemory.ts:6:        | "INTENT"
+src\core\founder\intelligence\FounderCommandIntelligenceContract.ts:5:    intent: string;
+src\core\founder\intelligence\FounderInsightEvaluation.ts:44:                "Evaluation only. Founder retains final authority."
+src\core\founder\intelligence\FounderIntelligenceAuthorityBridge.ts:5:export interface AuthorityValidation {
+src\core\founder\intelligence\FounderIntelligenceAuthorityBridge.ts:14:export class FounderIntelligenceAuthorityBridge {
+src\core\founder\intelligence\FounderIntelligenceAuthorityBridge.ts:20:    ): AuthorityValidation {
+src\core\founder\intelligence\FounderIntelligenceAuthorityBridge.ts:52:                "Authority bridge validated. Founder approval required."
+src\core\founder\intelligence\FounderProtectionIntelligenceCommandCenterAdapter.ts:28:    authority:
+src\core\founder\intelligence\FounderProtectionIntelligenceCommandCenterAdapter.ts:71:            authority:
+src\core\founder\intelligence\FounderProtectionIntelligenceContract.ts:47:    authority:
+src\core\founder\intelligence\FounderProtectionIntelligenceEvidenceLedger.ts:34:    authority:
+src\core\founder\intelligence\FounderProtectionRiskAssessmentEngine.ts:43:            authority:
+src\core\founder\intent\FounderIntentContract.ts:1:export type FounderIntentPriority =
+src\core\founder\intent\FounderIntentContract.ts:9:export type FounderIntentStatus =
+src\core\founder\intent\FounderIntentContract.ts:18:export interface FounderIntentContract {
+src\core\founder\intent\FounderIntentContract.ts:21:    intentId:
+src\core\founder\intent\FounderIntentContract.ts:47:        FounderIntentPriority;
+src\core\founder\intent\FounderIntentContract.ts:53:        FounderIntentStatus;
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:1:export interface FounderAuthorityValidationRequest {
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:12:    sovereigntyTokenValid:
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:22:export interface FounderAuthorityValidationResult {
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:37:    authority:
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:47:export class FounderSovereigntyAuthorityValidationEngine {
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:54:            FounderAuthorityValidationRequest
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:57:        FounderAuthorityValidationResult {
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:64:            request.sovereigntyTokenValid;
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:82:                    ? "Founder authority validated"
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:84:                    : "Founder authority validation failed",
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:87:            authority:
+src\core\founder\kernel\FounderSovereigntyCommandCenterSurface.ts:3:} from "./FounderSovereigntyCommandEvidenceLedger";
+src\core\founder\kernel\FounderSovereigntyCommandCenterSurface.ts:6:export interface FounderSovereigntyDashboardState {
+src\core\founder\kernel\FounderSovereigntyCommandCenterSurface.ts:25:    authority:
+src\core\founder\kernel\FounderSovereigntyCommandCenterSurface.ts:35:export class FounderSovereigntyCommandCenterSurface {
+src\core\founder\kernel\FounderSovereigntyCommandCenterSurface.ts:45:        FounderSovereigntyDashboardState {
+src\core\founder\kernel\FounderSovereigntyCommandCenterSurface.ts:84:            authority:
+src\core\founder\kernel\FounderSovereigntyCommandEvidenceLedger.ts:5:    | "AUTHORITY_VALIDATED"
+src\core\founder\kernel\FounderSovereigntyCommandEvidenceLedger.ts:40:    authority:
+src\core\founder\kernel\FounderSovereigntyCommandEvidenceLedger.ts:50:export class FounderSovereigntyCommandEvidenceLedger {
+src\core\founder\kernel\FounderSovereigntyCommandKernel.ts:3:    | "CONSTITUTION"
+src\core\founder\kernel\FounderSovereigntyCommandKernel.ts:53:    authority:
+src\core\founder\kernel\FounderSovereigntyCommandKernel.ts:63:export class FounderSovereigntyCommandKernel {
+src\core\founder\kernel\FounderSovereigntyCommandKernel.ts:104:            authority:
+src\core\founder\master\FounderMasterControlPlaneCommandCenterSurface.ts:19:    intent:
+src\core\founder\master\FounderMasterControlPlaneCommandCenterSurface.ts:27:    authority:
+src\core\founder\master\FounderMasterControlPlaneCommandCenterSurface.ts:74:            intent:
+src\core\founder\master\FounderMasterControlPlaneCommandCenterSurface.ts:75:                latest?.intent
+src\core\founder\master\FounderMasterControlPlaneCommandCenterSurface.ts:77:                "Waiting for Founder Intent",
+src\core\founder\master\FounderMasterControlPlaneCommandCenterSurface.ts:86:            authority:
+src\core\founder\master\FounderMasterControlPlaneContract.ts:4:    | "SOVEREIGNTY"
+src\core\founder\master\FounderMasterControlPlaneContract.ts:6:    | "CONSTITUTION"
+src\core\founder\master\FounderMasterControlPlaneContract.ts:24:    authority:
+src\core\founder\master\FounderMasterControlPlaneContract.ts:47:    intent:
+src\core\founder\master\FounderMasterControlPlaneCoordinator.ts:38:            authority:
+src\core\founder\master\FounderMasterControlPlaneGovernanceEvidenceLedger.ts:10:    | "INTENT_RECEIVED"
+src\core\founder\master\FounderMasterControlPlaneGovernanceEvidenceLedger.ts:37:    intent:
+src\core\founder\master\FounderMasterControlPlaneGovernanceEvidenceLedger.ts:41:    authority:
+src\core\founder\memory\FounderIntentRecallEngine.ts:1:import type { FounderStrategicIntentRecord }
+src\core\founder\memory\FounderIntentRecallEngine.ts:2:from "./FounderStrategicIntentMemory";
+src\core\founder\memory\FounderIntentRecallEngine.ts:5:    FounderStrategicIntentMemory
+src\core\founder\memory\FounderIntentRecallEngine.ts:7:from "./FounderStrategicIntentMemory";
+src\core\founder\memory\FounderIntentRecallEngine.ts:11:export interface IntentRecallResult {
+src\core\founder\memory\FounderIntentRecallEngine.ts:14:        FounderStrategicIntentRecord[];
+src\core\founder\memory\FounderIntentRecallEngine.ts:22:export class FounderIntentRecallEngine {
+src\core\founder\memory\FounderIntentRecallEngine.ts:27:        FounderStrategicIntentMemory;
+src\core\founder\memory\FounderIntentRecallEngine.ts:33:            FounderStrategicIntentMemory
+src\core\founder\memory\FounderIntentRecallEngine.ts:45:            FounderStrategicIntentRecord["category"]
+src\core\founder\memory\FounderIntentRecallEngine.ts:48:        IntentRecallResult {
+src\core\founder\memory\FounderStrategicIntentMemory.ts:1:export interface FounderStrategicIntentRecord {
+src\core\founder\memory\FounderStrategicIntentMemory.ts:6:    intent:
+src\core\founder\memory\FounderStrategicIntentMemory.ts:27:export class FounderStrategicIntentMemory {
+src\core\founder\memory\FounderStrategicIntentMemory.ts:32:        FounderStrategicIntentRecord[] = [];
+src\core\founder\memory\FounderStrategicIntentMemory.ts:39:            FounderStrategicIntentRecord
+src\core\founder\memory\FounderStrategicIntentMemory.ts:54:            FounderStrategicIntentRecord["category"]
+src\core\founder\memory\FounderStrategicIntentMemory.ts:57:        FounderStrategicIntentRecord[] {
+src\core\founder\memory\FounderStrategicIntentMemory.ts:71:        FounderStrategicIntentRecord[] {
+src\core\founder\perception\FounderAwarenessRuntimeHealingInsightBridge.ts:7: * - No execution authority
+src\core\founder\perception\FounderAwarenessRuntimeHealingInsightBridge.ts:8: * - No governance authority
+src\core\founder\perception\MysticEyeRuntimeHealingObserverBridge.ts:7: * - No execution authority
+src\core\founder\perception\MysticEyeRuntimeHealingObserverBridge.ts:8: * - No governance authority
+src\core\founder\perception\MysticEyeRuntimeService.ts:1:import type { IService } from "../../kernel/types";
+src\core\founder\perception\attention\DynamicAttentionController.ts:10:  authority: "PERCEPTION_ONLY";
+src\core\founder\perception\attention\DynamicAttentionController.ts:34:      authority: "PERCEPTION_ONLY"
+src\core\founder\perception\attention\MysticEyeAttentionEngine.ts:55:            authority:
+src\core\founder\perception\attention\MysticEyeAttentionScore.ts:32:    authority:
+src\core\founder\perception\bridge\AwarenessContinuityBridge.ts:49:      authority:
+src\core\founder\perception\bridge\AwarenessContinuityPacket.ts:22:  authority:
+src\core\founder\perception\context\AwarenessContextAggregator.ts:45:      authority:
+src\core\founder\perception\context\AwarenessContextRecord.ts:12:  authority: "PERCEPTION_ONLY";
+src\core\founder\perception\context-focus\MysticEyeContextFocusRecord.ts:45:    authority:
+src\core\founder\perception\context-focus\MysticEyeContextResolver.ts:73:            authority:
+src\core\founder\perception\governance\MysticEyeDataAccessGateway.ts:17:  authority:
+src\core\founder\perception\governance\MysticEyeDataAccessGateway.ts:35:      request.authority !== "PERCEPTION_ONLY"
+src\core\founder\perception\governance\MysticEyeDataAccessGateway.ts:56:      authority:
+src\core\founder\perception\governance\ObservationAccessRequest.ts:22:  authority:
+src\core\founder\perception\governance\audit\DataAccessAuditRecord.ts:24:  authority:
+src\core\founder\perception\governance\memory\PerceptionGovernanceMemoryRecord.ts:21:  authority:
+src\core\founder\perception\governance\policy\MysticEyeAccessPolicyEngine.ts:16:  authority:
+src\core\founder\perception\governance\policy\MysticEyeAccessPolicyEngine.ts:33:  authority:
+src\core\founder\perception\governance\policy\MysticEyeAccessPolicyEngine.ts:64:      input.authority === this.policy.allowedAuthority
+src\core\founder\perception\governance\policy\MysticEyeAccessPolicyEngine.ts:75:        authority:
+src\core\founder\perception\governance\policy\MysticEyeAccessPolicyEngine.ts:91:      authority:
+src\core\founder\perception\governance\policy\ObservationAccessPolicy.ts:10:  allowedAuthority:
+src\core\founder\perception\memory\PerceptionMemoryRecord.ts:17:  authority:
+src\core\founder\perception\memory\TemporalEvidenceMemoryAdapter.ts:90:            authority:
+src\core\founder\perception\memory\TemporalEvidenceMemoryRecord.ts:45:    authority:
+src\core\founder\perception\temporal\TemporalEvidenceCapturePipeline.ts:65:            authority:
+src\core\founder\perception\temporal\TemporalPatternService.ts:42:    authority:
+src\core\founder\perception\temporal\TemporalPatternService.ts:145:            authority:
+src\core\founder\runtime\FounderRuntimeAuthorityGateway.ts:1:export interface FounderRuntimeAuthorityContext {
+src\core\founder\runtime\FounderRuntimeAuthorityGateway.ts:3:    founderAuthorityActive:
+src\core\founder\runtime\FounderRuntimeAuthorityGateway.ts:11:    intentSource:
+src\core\founder\runtime\FounderRuntimeAuthorityGateway.ts:33:export class FounderRuntimeAuthorityGateway {
+src\core\founder\runtime\FounderRuntimeAuthorityGateway.ts:41:            FounderRuntimeAuthorityContext
+src\core\founder\runtime\FounderRuntimeAuthorityGateway.ts:48:                context.founderAuthorityActive,
+src\core\founder\runtime\FounderRuntimeAuthorityGateway.ts:58:                context.intentSource,
+src\core\founder\runtime\FounderRuntimeCommandAdapter.ts:2:from "../authority/FounderCommand";
+src\core\founder\runtime\FounderRuntimeCommandAdapter.ts:31:            payload: command.intent,
+src\core\founder\runtime\FounderRuntimeCommandAuditLink.ts:2:from "../authority/FounderAuditRecord";
+src\core\founder\runtime\FounderRuntimeCommandGateway.ts:2:from "../authority/FounderCommand";
+src\core\founder\runtime\FounderRuntimeCommandGateway.ts:5:from "../authority/FounderIdentity";
+src\core\founder\runtime\FounderRuntimeCommandGateway.ts:8:from "../authority/FounderPermission";
+src\core\founder\runtime\FounderRuntimeGovernanceEvidenceLedger.ts:2:    | "AUTHORITY_CHECKED"
+src\core\founder\runtime\FounderRuntimeGovernanceEvidenceLedger.ts:22:    authority:
+src\core\founder\runtime\FounderRuntimeProtectionEnforcement.ts:17:    authority:
+src\core\founder\runtime\FounderRuntimeProtectionEnforcement.ts:52:    authority:
+src\core\founder\runtime\FounderRuntimeProtectionEnforcement.ts:94:                authority:
+src\core\founder\runtime\FounderRuntimeProtectionEnforcement.ts:114:            authority:
+src\core\founder\shell\FounderIntentBridge.ts:1:import type { FounderCommand } from "../authority/FounderCommand";
+src\core\founder\shell\FounderIntentBridge.ts:3:export interface FounderIntent {
+src\core\founder\shell\FounderIntentBridge.ts:5:    intent: string;
+src\core\founder\shell\FounderIntentBridge.ts:10:export class FounderIntentBridge {
+src\core\founder\shell\FounderIntentBridge.ts:14:        intent: FounderIntent
+src\core\founder\shell\FounderIntentBridge.ts:23:            intent: intent.intent,
+src\core\founder\shell\FounderIntentBridge.ts:27:            authorityLevel: "STRATEGIC",
+src\core\founder\shell\FounderIntentBridge.ts:29:            timestamp: intent.timestamp
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:1:export type FounderSovereigntyLevel =
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:5:export type FounderSovereigntyCapability =
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:6:    | "DEFINE_INTENT"
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:8:    | "REQUEST_CONSTITUTION_EVOLUTION"
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:13:export interface FounderSovereigntyKernel {
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:22:    sovereigntyLevel:
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:24:        FounderSovereigntyLevel;
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:30:        FounderSovereigntyCapability[];
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:44:export class FounderSovereigntyAuthority {
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:47:    private readonly kernel:
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:49:        FounderSovereigntyKernel;
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:62:        this.kernel = {
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:68:            sovereigntyLevel:
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:77:                "DEFINE_INTENT",
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:83:                "REQUEST_CONSTITUTION_EVOLUTION",
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:105:    getKernel():
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:107:        FounderSovereigntyKernel {
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:110:        return this.kernel;
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:120:            FounderSovereigntyCapability
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:127:        return this.kernel.capabilities.includes(
+src\core\founder\state\FounderSupremeStateAggregator.ts:14:    intentAvailable:
+src\core\founder\state\FounderSupremeStateAggregator.ts:18:    sovereigntyActive:
+src\core\founder\state\FounderSupremeStateAggregator.ts:30:    authority:
+src\core\founder\state\FounderSupremeStateAggregator.ts:42:    intentAvailable:
+src\core\founder\state\FounderSupremeStateAggregator.ts:46:    sovereigntyActive:
+src\core\founder\state\FounderSupremeStateAggregator.ts:90:            input.sovereigntyActive
+src\core\founder\state\FounderSupremeStateAggregator.ts:103:            intentAvailable:
+src\core\founder\state\FounderSupremeStateAggregator.ts:104:                input.intentAvailable,
+src\core\founder\state\FounderSupremeStateAggregator.ts:106:            sovereigntyActive:
+src\core\founder\state\FounderSupremeStateAggregator.ts:107:                input.sovereigntyActive,
+src\core\founder\state\FounderSupremeStateAggregator.ts:115:            authority:
+src\core\founder\tests\FounderAwarenessFullIntegrationTest.ts:67:            awareness.authority ===
+src\core\founder\tests\FounderAwarenessFullIntegrationTest.ts:90:            decisionContext.authority ===
+src\core\founder\tests\FounderCommandFullIntegrationTest.ts:54:            intent:
+src\core\founder\tests\FounderCommandFullIntegrationTest.ts:57:            authority:
+src\core\founder\tests\FounderCommandFullIntegrationTest.ts:107:            authority:
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:2:    FounderConstitutionalRuntimeBoundary
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:3:} from "../constitution/FounderConstitutionalRuntimeBoundary";
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:6:    FounderConstitutionalAuthorityEvidenceLedger
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:7:} from "../constitution/FounderConstitutionalAuthorityEvidenceLedger";
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:10:    FounderConstitutionalRuntimeGovernanceMonitor
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:11:} from "../constitution/FounderConstitutionalRuntimeGovernanceMonitor";
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:14:export interface FounderConstitutionalLifecycleResult {
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:25:export class FounderConstitutionalRuntimeGovernanceFullLifecycleTest {
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:29:        FounderConstitutionalLifecycleResult {
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:37:            new FounderConstitutionalRuntimeBoundary();
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:44:                founderAuthority:
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:47:                constitutionValidated:
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:64:                "Founder constitutional boundary verified"
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:71:            new FounderConstitutionalAuthorityEvidenceLedger();
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:78:                "founder-constitutional-evidence-001",
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:83:            founderAuthority:
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:86:            constitutionValidated:
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:109:                "Authority evidence verified"
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:116:            new FounderConstitutionalRuntimeGovernanceMonitor();
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:123:                founderAuthority:
+src\core\founder\tests\FounderConstitutionalRuntimeGovernanceFullLifecycleTest.ts:126:                constitutionValidated:
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:2:    FounderConstitutionalRuntimeBoundary
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:3:} from "../constitution/FounderConstitutionalRuntimeBoundary";
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:6:    FounderConstitutionalAuthorityEvidenceLedger
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:7:} from "../constitution/FounderConstitutionalAuthorityEvidenceLedger";
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:10:export interface FounderConstitutionalRuntimeResult {
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:19:export class FounderConstitutionalRuntimeIntegrationTest {
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:23:        FounderConstitutionalRuntimeResult {
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:31:            new FounderConstitutionalRuntimeBoundary();
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:38:                founderAuthority:
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:41:                constitutionValidated:
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:58:                "Constitutional runtime boundary approved"
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:65:            new FounderConstitutionalAuthorityEvidenceLedger();
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:72:                "constitutional-runtime-evidence-001",
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:77:            founderAuthority:
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:80:            constitutionValidated:
+src\core\founder\tests\FounderConstitutionalRuntimeIntegrationTest.ts:103:                "Constitutional evidence recorded"
+src\core\founder\tests\FounderContinuityFullIntegrationTest.ts:32:        const intent = {
+src\core\founder\tests\FounderContinuityFullIntegrationTest.ts:46:            authority:
+src\core\founder\tests\FounderContinuityFullIntegrationTest.ts:62:                intent
+src\core\founder\tests\FounderContinuityFullIntegrationTest.ts:119:            authority:
+src\core\founder\tests\FounderControlPlaneIntegrityVerification.ts:7:    authority:
+src\core\founder\tests\FounderControlPlaneIntegrityVerification.ts:26:            "Founder Intent Layer"
+src\core\founder\tests\FounderControlPlaneIntegrityVerification.ts:31:            "Founder Sovereignty Layer"
+src\core\founder\tests\FounderControlPlaneIntegrityVerification.ts:62:            authority:
+src\core\founder\tests\FounderEmergencyCommandCenterIntegrationTest.ts:2:    FounderEmergencyKeyAuthorityGateway
+src\core\founder\tests\FounderEmergencyCommandCenterIntegrationTest.ts:3:} from "../emergency/FounderEmergencyKeyAuthorityGateway";
+src\core\founder\tests\FounderEmergencyCommandCenterIntegrationTest.ts:39:            authority:
+src\core\founder\tests\FounderEmergencyCommandCenterIntegrationTest.ts:52:            new FounderEmergencyKeyAuthorityGateway();
+src\core\founder\tests\FounderEmergencyCommandCenterIntegrationTest.ts:67:                "Emergency key authority verified"
+src\core\founder\tests\FounderEmergencyProtectionFullLifecycleTest.ts:63:                authority:
+src\core\founder\tests\FounderEmergencyProtectionFullLifecycleTest.ts:97:                constitutionValidated:
+src\core\founder\tests\FounderEmergencyProtectionFullLifecycleTest.ts:100:                authority:
+src\core\founder\tests\FounderEmergencyProtectionFullLifecycleTest.ts:142:            authority:
+src\core\founder\tests\FounderEmergencyProtectionFullLifecycleTest.ts:175:            state.authority ===
+src\core\founder\tests\FounderEmergencyProtectionIntegrationTest.ts:2:    FounderEmergencyAuthorityKernel
+src\core\founder\tests\FounderEmergencyProtectionIntegrationTest.ts:3:} from "../emergency/FounderEmergencyAuthorityKernel";
+src\core\founder\tests\FounderEmergencyProtectionIntegrationTest.ts:46:            authority:
+src\core\founder\tests\FounderEmergencyProtectionIntegrationTest.ts:55:        const authorityKernel =
+src\core\founder\tests\FounderEmergencyProtectionIntegrationTest.ts:56:            new FounderEmergencyAuthorityKernel();
+src\core\founder\tests\FounderEmergencyProtectionIntegrationTest.ts:61:            authorityKernel.validate(
+src\core\founder\tests\FounderEmergencyProtectionIntegrationTest.ts:71:                "Emergency authority validated"
+src\core\founder\tests\FounderEmergencyResponseIntelligenceFullLifecycleTest.ts:104:            authority:
+src\core\founder\tests\FounderEmergencyResponseIntelligenceFullLifecycleTest.ts:141:            dashboard.authority ===
+src\core\founder\tests\FounderEvolutionFullIntegrationTest.ts:32:        const intent = {
+src\core\founder\tests\FounderEvolutionFullIntegrationTest.ts:49:            authority:
+src\core\founder\tests\FounderEvolutionFullIntegrationTest.ts:65:                intent
+src\core\founder\tests\FounderEvolutionFullIntegrationTest.ts:70:            direction.authority ===
+src\core\founder\tests\FounderEvolutionFullIntegrationTest.ts:113:            evolutionIntentId:
+src\core\founder\tests\FounderEvolutionFullIntegrationTest.ts:114:                intent.id,
+src\core\founder\tests\FounderEvolutionFullIntegrationTest.ts:122:            authority:
+src\core\founder\tests\FounderMasterControlPlaneFullLifecycleTest.ts:47:                    "SOVEREIGNTY",
+src\core\founder\tests\FounderMasterControlPlaneFullLifecycleTest.ts:49:                intent:
+src\core\founder\tests\FounderMasterControlPlaneFullLifecycleTest.ts:62:            state.authority ===
+src\core\founder\tests\FounderMasterControlPlaneFullLifecycleTest.ts:67:                "Founder master intent coordinated"
+src\core\founder\tests\FounderMasterControlPlaneFullLifecycleTest.ts:87:                "SOVEREIGNTY",
+src\core\founder\tests\FounderMasterControlPlaneFullLifecycleTest.ts:92:            intent:
+src\core\founder\tests\FounderMasterControlPlaneFullLifecycleTest.ts:95:            authority:
+src\core\founder\tests\FounderMasterControlPlaneFullLifecycleTest.ts:128:            dashboard.authority ===
+src\core\founder\tests\FounderProtectionIntelligenceFullLifecycleTest.ts:98:            authority:
+src\core\founder\tests\FounderProtectionIntelligenceFullLifecycleTest.ts:135:            dashboard.authority ===
+src\core\founder\tests\FounderRuntimeGovernanceFullLifecycleTest.ts:2:    FounderRuntimeAuthorityGateway
+src\core\founder\tests\FounderRuntimeGovernanceFullLifecycleTest.ts:3:} from "../runtime/FounderRuntimeAuthorityGateway";
+src\core\founder\tests\FounderRuntimeGovernanceFullLifecycleTest.ts:35:            new FounderRuntimeAuthorityGateway();
+src\core\founder\tests\FounderRuntimeGovernanceFullLifecycleTest.ts:51:                    founderAuthorityActive:
+src\core\founder\tests\FounderRuntimeGovernanceFullLifecycleTest.ts:57:                    intentSource:
+src\core\founder\tests\FounderRuntimeGovernanceFullLifecycleTest.ts:72:                "Founder authority propagated"
+src\core\founder\tests\FounderRuntimeGovernanceFullLifecycleTest.ts:101:                    authority:
+src\core\founder\tests\FounderRuntimeGovernanceFullLifecycleTest.ts:141:            authority:
+src\core\founder\tests\FounderRuntimeGovernanceIntegrationTest.ts:2:    FounderRuntimeAuthorityGateway
+src\core\founder\tests\FounderRuntimeGovernanceIntegrationTest.ts:3:} from "../runtime/FounderRuntimeAuthorityGateway";
+src\core\founder\tests\FounderRuntimeGovernanceIntegrationTest.ts:30:        const authorityGateway =
+src\core\founder\tests\FounderRuntimeGovernanceIntegrationTest.ts:31:            new FounderRuntimeAuthorityGateway();
+src\core\founder\tests\FounderRuntimeGovernanceIntegrationTest.ts:36:            authorityGateway.authorize(
+src\core\founder\tests\FounderRuntimeGovernanceIntegrationTest.ts:47:                    founderAuthorityActive:
+src\core\founder\tests\FounderRuntimeGovernanceIntegrationTest.ts:53:                    intentSource:
+src\core\founder\tests\FounderRuntimeGovernanceIntegrationTest.ts:68:                "Founder runtime authority verified"
+src\core\founder\tests\FounderRuntimeGovernanceIntegrationTest.ts:97:                    authority:
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:2:    FounderSovereigntyAuthorityValidationEngine
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:3:} from "../kernel/FounderSovereigntyAuthorityValidationEngine";
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:6:    FounderSovereigntyCommandKernel
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:7:} from "../kernel/FounderSovereigntyCommandKernel";
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:10:    FounderSovereigntyCommandEvidenceLedger
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:11:} from "../kernel/FounderSovereigntyCommandEvidenceLedger";
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:14:    FounderSovereigntyCommandCenterSurface
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:15:} from "../kernel/FounderSovereigntyCommandCenterSurface";
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:19:export interface FounderSovereigntyLifecycleResult {
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:31:export class FounderSovereigntyCommandKernelFullLifecycleTest {
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:35:        FounderSovereigntyLifecycleResult {
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:43:            new FounderSovereigntyAuthorityValidationEngine();
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:56:                sovereigntyTokenValid:
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:70:                "Founder authority validated"
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:76:        const kernel =
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:77:            new FounderSovereigntyCommandKernel();
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:82:            kernel.execute({
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:104:                "Founder command accepted by kernel"
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:111:            new FounderSovereigntyCommandEvidenceLedger();
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:135:            authority:
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:156:            new FounderSovereigntyCommandCenterSurface();
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:168:            dashboard.authority ===
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:2:    FounderSovereigntyAuthority
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:3:} from "../sovereignty/FounderSovereigntyKernel";
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:7:    FounderSovereigntyKernel
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:8:} from "../sovereignty/FounderSovereigntyKernel";
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:12:export interface FounderSovereigntyIntegrationResult {
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:25:export class FounderSovereigntyFullIntegrationTest {
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:29:        FounderSovereigntyIntegrationResult {
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:36:        const authority =
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:37:            new FounderSovereigntyAuthority(
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:43:        const sovereigntyKernel:
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:44:            FounderSovereigntyKernel =
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:45:                authority.getKernel();
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:50:            sovereigntyKernel.sovereigntyLevel ===
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:55:                "Founder sovereignty kernel initialized"
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:62:            authority.hasCapability(
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:63:                "DEFINE_INTENT"
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:68:                "Founder intent authority verified"
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:75:            authority.hasCapability(
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:2:    FounderSovereigntyAuthority
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:3:} from "../sovereignty/FounderSovereigntyKernel";
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:10:    FounderIntentContract
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:11:} from "../intent/FounderIntentContract";
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:15:export interface FounderSovereigntyTestResult {
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:36:export class FounderSovereigntyIntegrationTest {
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:41:        FounderSovereigntyTestResult {
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:54:        const authority =
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:56:            new FounderSovereigntyAuthority(
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:64:        const kernel =
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:66:            authority.getKernel();
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:72:            kernel.founderId === founderId
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:89:            authority.hasCapability(
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:91:                "DEFINE_INTENT"
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:100:                "Founder intent authority verified"
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:108:        const intent:
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:110:            FounderIntentContract = {
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:113:                intentId:
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:115:                    "INTENT-001",
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:128:                    "Founder constitutional direction",
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:152:            intent.founderId === founderId
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:159:                "Founder intent chain verified"
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:187:                    "Founder constitutional memory",
+src\core\founder\tests\FounderSupremeGovernanceIntegrationTest.ts:42:                intentAvailable:
+src\core\founder\tests\FounderSupremeGovernanceIntegrationTest.ts:45:                sovereigntyActive:
+src\core\founder\tests\FounderSupremeGovernanceIntegrationTest.ts:58:            supremeState.sovereigntyActive
+src\core\founder\tests\FounderSupremeGovernanceIntegrationTest.ts:62:                "Founder sovereignty connected"
+src\core\founder\tests\FounderSupremeGovernanceIntegrationTest.ts:81:            dashboardState.authority ===
+
+

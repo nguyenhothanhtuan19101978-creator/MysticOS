@@ -1,0 +1,37 @@
+﻿
+
+    Directory: T:\MysticOS\MysticOS\ui\command-center\src\core\founder\experience\adapters
+
+
+Mode                 LastWriteTime         Length Name                                                                                                                                                               
+----                 -------------         ------ ----                                                                                                                                                               
+-a----        22/08/2026   2:30 PM            888 FounderPresenceAdapter.ts                                                                                                                                          
+
+
+    Directory: T:\MysticOS\MysticOS\ui\command-center\src\core\founder\experience\contracts
+
+
+Mode                 LastWriteTime         Length Name                                                                                                                                                               
+----                 -------------         ------ ----                                                                                                                                                               
+-a----        22/08/2026   2:28 PM            552 FounderExperienceContract.ts                                                                                                                                       
+-a----        22/08/2026   2:27 PM            379 FounderPresenceContract.ts                                                                                                                                         
+-a----        22/08/2026   2:28 PM            178 index.ts                                                                                                                                                           
+
+
+    Directory: T:\MysticOS\MysticOS\ui\command-center\src\core\founder\experience\integration
+
+
+Mode                 LastWriteTime         Length Name                                                                                                                                                               
+----                 -------------         ------ ----                                                                                                                                                               
+-a----        22/08/2026   2:42 PM            707 FounderExperienceIntegrationKernel.ts                                                                                                                              
+-a----        22/08/2026   2:29 PM            508 FounderExperienceState.ts                                                                                                                                          
+
+
+    Directory: T:\MysticOS\MysticOS\ui\command-center\src\core\founder\experience\runtime
+
+
+Mode                 LastWriteTime         Length Name                                                                                                                                                               
+----                 -------------         ------ ----                                                                                                                                                               
+-a----        22/08/2026   2:43 PM            979 FounderExperienceRuntime.ts                                                                                                                                        
+
+

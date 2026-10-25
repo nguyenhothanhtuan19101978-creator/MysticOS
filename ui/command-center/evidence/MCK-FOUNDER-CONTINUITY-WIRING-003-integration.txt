@@ -1,0 +1,33 @@
+MCK-FOUNDER-CONTINUITY-WIRING-003
+
+Purpose:
+Prove live Founder Continuity state propagation into the Founder Command Experience model.
+
+Verified path:
+FounderContinuityRuntime
+-> FounderContinuityProjection
+-> FounderContinuityExperienceBinding
+-> FounderContinuityExperienceRuntime
+-> FounderContinuityReflectionLayer
+-> FounderCommandModel.continuitySignal
+-> FounderContinuityPanel
+
+Live runtime events:
+DECISION_RECORDED
+ACTION_RECORDED
+EXECUTION_COMPLETED
+FEEDBACK_RECEIVED
+ADAPTATION_CREATED
+
+Observed:
+continuitySignal = FORMING
+founderId = founder
+
+Validation:
+TypeScript compilation = PASS
+Production build = PASS
+Core Continuity tests = 6 files / 7 tests PASS
+Composition integration test = PASS
+
+Status:
+PASS

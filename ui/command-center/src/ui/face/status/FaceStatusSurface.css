@@ -1,0 +1,71 @@
+﻿.mysticos-face-status {
+
+    position:
+        relative;
+
+    z-index:
+        20;
+
+    width:
+        100%;
+
+    min-height:
+        44px;
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    justify-content:
+        space-between;
+
+    padding:
+        8px 18px;
+
+    box-sizing:
+        border-box;
+
+    background:
+        rgba(5, 8, 22, 0.86);
+
+    border-top:
+        1px solid rgba(255,255,255,0.08);
+
+    color:
+        rgba(255,255,255,0.82);
+
+    backdrop-filter:
+        blur(10px);
+
+}
+
+.mysticos-face-status-label {
+
+    font-size:
+        10px;
+
+    font-weight:
+        700;
+
+    letter-spacing:
+        2px;
+
+    opacity:
+        0.58;
+
+}
+
+.mysticos-face-status-value {
+
+    font-size:
+        12px;
+
+    font-weight:
+        600;
+
+    letter-spacing:
+        1px;
+
+}

@@ -1,0 +1,15 @@
+﻿MCK-CIVILIZATION-KNOWLEDGE-GRAPH-010
+
+STATUS:
+Materialized
+
+BASELINE:
+f4b99618
+
+CAPABILITY:
+
+Strategic Context
+Goal Generation
+Strategy Evaluation
+Strategic Memory
+

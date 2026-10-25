@@ -1,0 +1,15 @@
+﻿MCK-CIVILIZATION-KNOWLEDGE-GRAPH-007
+
+STATUS:
+Materialized
+
+BASELINE:
+f4b99618
+
+CAPABILITY:
+
+Constitution Principles
+Intelligence Policies
+Governance Validation
+Civilization Law Memory
+

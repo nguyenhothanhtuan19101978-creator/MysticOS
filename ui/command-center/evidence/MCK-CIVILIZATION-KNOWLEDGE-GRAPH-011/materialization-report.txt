@@ -1,0 +1,15 @@
+﻿MCK-CIVILIZATION-KNOWLEDGE-GRAPH-011
+
+STATUS:
+Materialized
+
+BASELINE:
+f4b99618
+
+CAPABILITY:
+
+Planning Context
+Task Decomposition
+Plan Generation
+Planning Memory
+
