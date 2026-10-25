@@ -1,0 +1,1818 @@
+{
+  "generatedAt": "2026-08-10T01:47:25.582Z",
+  "totalArtifacts": 453,
+  "artifacts": [
+    {
+      "file": "src\\App.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\companion\\CompanionPanel.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\companion\\MysticAvatar.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\companion\\MysticCompanionPanel.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\Architecture\\ArchitectureDashboard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\Architecture\\ArchitectureDashboardContainer.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\Architecture\\EvolutionCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\Architecture\\HealthCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\Architecture\\RecommendationList.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\Architecture\\RiskCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\constitution\\ConstitutionEvidencePanel.tsx",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\components\\constitution\\ConstitutionExplainabilityPanel.tsx",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\components\\constitution\\ConstitutionGovernanceTimelinePanel.tsx",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\components\\constitution\\ConstitutionIntelligencePanel.tsx",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\components\\dashboard\\AgentCard.tsx",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\components\\dashboard\\DashboardCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\dashboard\\RevenueCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\dashboard\\RuntimeCard.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\components\\dashboard\\RuntimeDashboard.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\components\\dashboard\\StatusBar.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\DashboardCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\intelligence\\action\\ActionCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\intelligence\\action\\ActionTimeline.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\intelligence\\decision\\DecisionCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\intelligence\\decision\\DecisionTimeline.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\intelligence\\evolution\\CapabilityGrowthCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\intelligence\\evolution\\CapabilityMapPanel.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\intelligence\\evolution\\CapabilityNodeCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\intelligence\\evolution\\LearningCyclePanel.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\intelligence\\feed\\IntelligenceEventCard.tsx",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\components\\intelligence\\feed\\IntelligenceFeedPanel.tsx",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\components\\intelligence\\IntelligenceDashboardPanel.tsx",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\components\\intelligence\\memory\\MemoryIntelligencePanel.tsx",
+      "space": "MEMORY_SPACE"
+    },
+    {
+      "file": "src\\components\\ModuleGrid.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\MysticUniverse.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\runtime\\RuntimeMetrics.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\components\\RuntimePanel.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\components\\Spatial\\CommandNode.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\Spatial\\ConnectionLine.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\Spatial\\FlowCanvas.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\Spatial\\NodeStatus.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\Spatial\\OrbitLayer.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\Spatial\\SpatialScene.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\Spatial\\SystemNode.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\status\\SystemStatusPanel.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\components\\StatusChip.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\civilization\\council\\AgentCouncilSurfaceAdapter.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboard.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardAdapter.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardBootstrap.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardCommandIntegration.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardCommandIntegrationFactory.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardCommandIntegrationImpl.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardFactory.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardIntegration.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardProvider.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardProviderFactory.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardProviderImpl.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardRuntime.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardRuntimeFactory.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardRuntimeImpl.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardRuntimeProvider.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardRuntimeProviderFactory.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardRuntimeProviderImpl.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardRuntimeRegistration.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardRuntimeRegistrationFactory.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardRuntimeRegistrationImpl.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardService.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardServiceFactory.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationDashboardVerification.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationSurface.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandObservationSurfaceFactory.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandProvider.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandProviderFactory.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandSurface.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\command\\DecisionIntelligenceCommandSurfaceFactory.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\governance\\DecisionGovernanceObservationSurface.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\provider\\DecisionIntelligenceProvider.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\provider\\DecisionIntelligenceProviderFactory.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\runtime\\DecisionIntelligenceRuntimeSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\runtime\\DecisionIntelligenceRuntimeSurfaceFactory.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\runtime\\DecisionRuntimeIntelligenceSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\runtime\\DecisionRuntimeIntelligenceSurfaceContract.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\decision\\runtime\\DefaultDecisionRuntimeIntelligenceSurfaceAdapter.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\diagnosis\\surface\\IssueIntelligenceSurfaceAdapter.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\AgentDomainObservationSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\evidence\\surface\\AgentDomainRuntimeBehaviorEvidenceSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\evidence\\surface\\AgentDomainRuntimeBehaviorEvidenceSurfaceAdapter.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\evidence\\surface\\AgentDomainRuntimeBehaviorEvidenceSurfaceSnapshot.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\dashboard\\AgentRuntimeBehaviorIntelligenceDashboardAdapter.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\dashboard\\AgentRuntimeBehaviorIntelligenceDashboardFactory.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\dashboard\\AgentRuntimeBehaviorIntelligenceDashboardSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\dashboard\\integration\\AgentRuntimeBehaviorIntelligenceDashboardCenterIntegration.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\surface\\AgentDomainRuntimeBehaviorIntelligenceSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\surface\\AgentDomainRuntimeBehaviorIntelligenceSurfaceAdapter.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\surface\\AgentDomainRuntimeBehaviorIntelligenceSurfaceSnapshot.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\surface\\integration\\AgentDomainRuntimeBehaviorIntelligenceSurfaceIntegration.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\surface\\integration\\AgentDomainRuntimeBehaviorIntelligenceSurfaceIntegrationFactory.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\AgentDomainRuntimeIntelligenceUISurfaceAdapter.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\AgentDomainRuntimeIntelligenceUISurfaceContract.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\FounderCommandCenterIntelligencePanelProvider.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\FounderIntelligenceSurfaceState.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\presentation\\tests\\UnifiedIntelligencePanelProviderTest.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\presentation\\UnifiedIntelligencePanelProvider.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\spatial\\SpatialIntelligenceSurfaceContract.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\spatial\\tests\\SpatialIntelligenceSurfaceIntegrationTest.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\tests\\FounderIntelligenceSurfaceIntegrationTest.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\unified\\tests\\UnifiedIntelligenceSurfaceIntegrationTest.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\unified\\UnifiedIntelligenceSurfaceContract.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\intelligence\\tests\\WorkspaceCommandExecutionIntelligenceProviderTest.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\intelligence\\WorkspaceCommandExecutionIntelligenceProvider.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\learning\\tests\\WorkspaceCommandExecutionLearningProviderTest.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\learning\\WorkspaceCommandExecutionLearningProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\recommendation\\evolution\\tests\\WorkspaceRecommendationEvolutionProviderTest.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\recommendation\\evolution\\WorkspaceRecommendationEvolutionProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\recommendation\\feedback\\tests\\WorkspaceRecommendationFeedbackProviderTest.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\recommendation\\feedback\\WorkspaceRecommendationFeedbackProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\recommendation\\governance\\tests\\WorkspaceRecommendationGovernanceProviderTest.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\recommendation\\governance\\WorkspaceRecommendationGovernanceProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\recommendation\\memory\\tests\\WorkspaceRecommendationMemoryProviderTest.ts",
+      "space": "MEMORY_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\recommendation\\memory\\WorkspaceRecommendationMemoryProvider.ts",
+      "space": "MEMORY_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\recommendation\\surface\\tests\\WorkspaceRecommendationSurfaceProviderTest.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\recommendation\\surface\\WorkspaceRecommendationSurfaceContract.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\recommendation\\surface\\WorkspaceRecommendationSurfaceProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\recommendation\\tests\\WorkspaceCommandExecutionRecommendationProviderTest.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\recommendation\\WorkspaceCommandExecutionRecommendationProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\tests\\WorkspaceCommandExecutionProviderTest.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\execution\\WorkspaceCommandExecutionProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\gateway\\WorkspaceIntelligenceCommandGatewayProvider.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\governance\\WorkspaceCommandGovernanceDecisionProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\tests\\WorkspaceCommandProviderTest.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\command\\WorkspaceCommandProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\IntelligenceWorkspaceProvider.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\runtime\\tests\\WorkspaceRuntimeBindingProviderTest.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\runtime\\WorkspaceRuntimeBindingProvider.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\intelligence\\ui\\workspace\\tests\\IntelligenceWorkspaceProviderTest.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\domain\\runtime\\observation\\AgentDomainRuntimeObservationSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\AgentExecutionObservationSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\command\\ExecutionCommandSurfaceAdapter.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\command\\ExecutionRuntimeCommandProvider.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\decision-intelligence\\observation\\AgentExecutionDecisionIntelligenceObservationProviderContract.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\decision-intelligence\\observation\\factory\\AgentExecutionDecisionIntelligenceObservationProviderFactory.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\decision-intelligence\\surface\\AgentExecutionDecisionIntelligenceCommandCenterSurfaceContract.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\decision-intelligence\\surface\\binding\\AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingContract.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\decision-intelligence\\surface\\binding\\factory\\AgentExecutionDecisionIntelligenceCommandCenterSurfaceRuntimeBindingFactory.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\decision-intelligence\\surface\\factory\\AgentExecutionDecisionIntelligenceCommandCenterSurfaceFactory.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\decision-intelligence\\surface\\runtime\\bridge\\AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridge.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\decision-intelligence\\surface\\runtime\\bridge\\factory\\AgentExecutionDecisionIntelligenceRuntimeRegistrySurfaceBridgeFactory.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\decision-intelligence\\surface\\runtime\\consumer\\AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingContract.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\decision-intelligence\\surface\\runtime\\consumer\\factory\\AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerBindingFactory.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\decision-intelligence\\surface\\runtime\\consumer\\integration\\AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerIntegrationContract.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\decision-intelligence\\surface\\runtime\\consumer\\integration\\factory\\AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerIntegrationFactory.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\decision-intelligence\\surface\\runtime\\consumer\\observation\\AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerObservationContract.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\decision-intelligence\\surface\\runtime\\consumer\\observation\\factory\\AgentExecutionDecisionIntelligenceRuntimeSurfaceConsumerObservationFactory.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\surface\\AgentExecutionRuntimeSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\surface\\AgentExecutionRuntimeSurfaceAdapter.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\surface\\DefaultAgentExecutionRuntimeSurfaceAdapter.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\execution\\surface\\ExecutionIntegrationSurfaceAdapter.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\governance\\command\\GovernanceCommandSurfaceAdapter.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\improvement\\surface\\ImprovementPlanningSurfaceAdapter.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\memory\\command\\MemoryCommandSurfaceAdapter.ts",
+      "space": "MEMORY_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\perception\\surface\\RepositoryPerceptionSurfaceAdapter.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\planning\\command\\PlanningCommandSurfaceAdapter.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\self-development\\command\\SelfDevelopmentCommandSurfaceAdapter.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\audit\\AgentSkillIntelligenceGovernanceCompletionSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\audit\\evidence\\AgentSkillIntelligenceGovernanceAuditEvidenceSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\certification\\AgentSkillIntelligenceGovernanceCertifiedSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\certification\\evidence\\AgentSkillIntelligenceGovernanceCertificationEvidenceSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\civilization\\AgentSkillIntelligenceCivilizationSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\civilization\\evidence\\AgentSkillIntelligenceCivilizationEvidenceSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\command\\AgentSkillIntelligenceCommandCenterProvider.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\command\\final\\AgentSkillIntelligenceCommandCenterFinalProvider.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\command\\final\\AgentSkillIntelligenceCommandCenterFinalSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\consciousness\\AgentSkillIntelligenceUnifiedConsciousnessSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\consciousness\\evidence\\AgentSkillIntelligenceUnifiedConsciousnessEvidenceSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\governance\\command\\AgentSkillGovernanceCommandCenterProvider.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\governance\\constitution\\AgentSkillConstitutionalGovernanceSurfaceAdapter.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\governance\\constitution\\evidence\\AgentSkillConstitutionalGovernanceEvidenceSurface.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\intelligence\\AgentSkillIntelligenceSurfaceAdapter.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\intelligence\\evidence\\AgentSkillIntelligenceEvidenceSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\intelligence\\final\\AgentSkillFinalGovernanceSurfaceProvider.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\intelligence\\final\\evidence\\AgentSkillFinalGovernanceEvidenceSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\intelligence\\governance\\AgentSkillUnifiedGovernanceSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\intelligence\\governance\\AgentSkillUnifiedGovernanceSurfaceAdapter.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\intelligence\\governance\\evidence\\AgentSkillUnifiedGovernanceEvidenceSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\living-world\\AgentSkillIntelligenceLivingWorldSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\agent\\skill\\living-world\\evidence\\AgentSkillIntelligenceLivingWorldEvidenceSurface.ts",
+      "space": "AGENT_SPACE"
+    },
+    {
+      "file": "src\\core\\brain\\dashboard\\BrainDashboard.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\camera\\CameraContext.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\constitution\\dashboard\\ConstitutionDashboardAdapter.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\constitution\\dashboard\\ConstitutionDashboardState.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\constitution\\intelligence\\ConstitutionIntelligenceSurfaceAdapter.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\constitution\\surface\\ConstitutionIntelligenceSurfaceAdapter.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\constitution\\surface\\ConstitutionIntelligenceSurfaceContract.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\constitution\\surface\\tests\\ConstitutionIntelligenceSurfaceTest.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\development\\feedback\\DevelopmentFeedbackSurfaceAdapter.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\development\\feedback\\DevelopmentFeedbackSurfaceContract.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\development\\governance\\DevelopmentGovernanceSurfaceAdapter.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\development\\intelligence\\DevelopmentIntelligenceSurfaceAdapter.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\core\\development\\learning\\DevelopmentLearningSurfaceAdapter.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\development\\memory\\DevelopmentMemorySurfaceAdapter.ts",
+      "space": "MEMORY_SPACE"
+    },
+    {
+      "file": "src\\core\\development\\optimization\\DevelopmentOptimizationSurfaceAdapter.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\development\\optimization\\DevelopmentOptimizationSurfaceContract.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\development\\runtime\\DevelopmentIntelligenceRuntimeProvider.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\development\\runtime\\DevelopmentIntelligenceRuntimeSurfaceAdapter.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\development\\runtime\\DevelopmentIntelligenceRuntimeSurfaceContract.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\founder\\awareness\\FounderAwarenessDashboard.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\founder\\command\\FounderEmergencyProtectionDashboardAdapter.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\founder\\command\\FounderSupremeGovernanceDashboardSurface.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\founder\\control\\FounderAwarenessDashboardState.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\founder\\emergency\\FounderEmergencyProtectionCommandCenterSurface.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\founder\\kernel\\FounderSovereigntyCommandCenterSurface.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\founder\\master\\FounderMasterControlPlaneCommandCenterSurface.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\governance-intelligence\\founder-dashboard\\CommandDashboardEngine.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\governance-intelligence\\founder-dashboard\\CommandDashboardState.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\intelligence\\dashboard\\RuntimeIntelligenceDashboardModel.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\kernel\\container\\ServiceProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\knowledge\\dashboard\\KnowledgeDashboard.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\language\\dashboard\\LanguageDashboard.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\navigation\\NavigationContext.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\navigation\\SceneLoader.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\rendering\\Renderer.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\runtime\\healing\\impact\\command-center\\adapter\\RuntimeHealingImpactCommandCenterSurfaceAdapter.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\healing\\impact\\command-center\\adapter\\RuntimeHealingImpactCommandCenterSurfaceAdapterState.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\healing\\impact\\constitution\\bridge\\RuntimeHealingImpactConstitutionSurfaceBridge.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\healing\\impact\\constitution\\bridge\\RuntimeHealingImpactConstitutionSurfaceBridgeState.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\healing\\impact\\founder\\perception\\RuntimeHealingImpactFounderPerceptionSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\healing\\impact\\founder\\perception\\RuntimeHealingImpactFounderPerceptionSurfaceState.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\healing\\impact\\governance\\insight\\RuntimeHealingImpactGovernanceInsightSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\healing\\impact\\governance\\insight\\RuntimeHealingImpactGovernanceInsightSurfaceState.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\memory\\MemoryDashboardAdapter.ts",
+      "space": "MEMORY_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\memory\\MemoryDashboardState.ts",
+      "space": "MEMORY_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\observability\\RuntimeObservabilityProvider.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolEvidenceGovernanceSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolEvidenceSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolGovernanceAlignmentProvider.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolGovernanceAlignmentSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolIntelligenceCommandSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolIntelligenceConsumerAuthorizationSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolIntelligenceConsumerGovernanceAuditSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolIntelligenceConsumerGovernanceCommandRuntimeProvider.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolIntelligenceConsumerGovernanceCommandRuntimeSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolIntelligenceConsumerGovernanceCommandSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolIntelligenceConsumerGovernanceEvidenceSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolIntelligenceDashboardAdapter.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolIntelligenceDashboardSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolOperationalContextProvider.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolOperationalIntelligenceContextSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolOperationalIntelligenceRuntimeSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\protocol\\RuntimeProtocolVerificationEvidenceSurface.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\providers\\DefaultKernelStatusProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\runtime\\providers\\DefaultMemoryStatusProvider.ts",
+      "space": "MEMORY_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\providers\\KernelStatusProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\runtime\\providers\\MemoryStatusProvider.ts",
+      "space": "MEMORY_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\RuntimeDashboardBridge.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\RuntimeHealingConstitutionAuditSurface.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\RuntimeHealingConstitutionCommandCenterProvider.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\RuntimeHealingConstitutionDashboardAdapter.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\RuntimeHealingConstitutionEvidenceSurfaceAdapter.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\RuntimeHealingConstitutionIntelligenceSurfaceAdapter.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\RuntimeHealingConstitutionQuerySurface.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\RuntimeStatusProvider.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\runtime\\SceneLoader.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\runtime\\SceneRuntime.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\core\\spatial\\SpatialContext.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\spatial\\surface\\SpatialSurfaceContract.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\spatial\\surface\\SpatialSurfaceState.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\spatial\\surface\\tests\\SpatialSurfaceIntegrationTest.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\status\\KernelStatusProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\vision\\capture\\BrowserCaptureProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\vision\\capture\\CaptureProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\core\\vision\\capture\\CaptureProviderRegistry.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\design\\theme\\ThemeProvider.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\ai-council\\AICouncil.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\command-center\\CommandCenter.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\command-palette\\CommandInput.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\command-palette\\CommandItem.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\command-palette\\CommandList.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\command-palette\\CommandPalette.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\founder\\FounderSanctumPage.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\knowledge\\KnowledgeGalaxy.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\marketplace\\InstalledPlugins.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\marketplace\\MarketplaceWindow.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\marketplace\\PluginCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\marketplace\\PluginCatalog.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\marketplace\\PluginDetails.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\marketplace\\SearchMarketplace.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\marketplace\\UpdateCenter.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\portal\\components\\PortalEffect.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\portal\\components\\PortalGate.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\revenue\\RevenueHub.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\runtime\\RuntimeMonitor.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\features\\spatial\\components\\PortalList.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\spatial\\components\\SpatialHUD.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\universe\\components\\PortalNode.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\universe\\components\\Starfield.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\universe\\components\\UniverseBackground.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\features\\universe\\components\\UniverseScene.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\founder\\FounderChamber.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\founder\\FounderCommandPanel.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\founder\\RootCommandPanel.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\layout\\Footer.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\layout\\Header.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\layout\\MainLayout.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\layout\\Sidebar.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\layout\\StatusBar.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\layout\\Workspace.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\main.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\pages\\SpatialCommandCenter.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\platform\\workspace\\bootstrap.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\platform\\workspace\\WorkspaceContext.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\platform\\workspace\\WorkspaceProvider.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\scenes\\AICouncilScene.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\scenes\\CommandCenterScene.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\scenes\\FounderSanctumScene.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\scenes\\IntelligenceCenterScene.tsx",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\scenes\\KnowledgeGalaxyScene.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\scenes\\LegacyLibraryScene.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\scenes\\MissionControlScene.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\scenes\\RevenueHubScene.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\scenes\\RuntimeMonitorScene.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\scenes\\SimulationScene.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\tools\\mck-auto\\spatial\\command\\SpatialIntelligenceCommandSurface.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\tools\\mck-auto\\spatial\\command\\tests\\SpatialCommandSurfaceTest.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\tools\\mck-auto\\spatial\\dashboard\\SpatialDashboardEvidence.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\tools\\mck-auto\\spatial\\dashboard\\SpatialDashboardView.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\tools\\mck-auto\\spatial\\dashboard\\SpatialIntelligenceDashboardAdapter.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\tools\\mck-auto\\spatial\\dashboard\\tests\\SpatialDashboardAdapterTest.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\tools\\mck-auto\\spatial\\ui\\surface\\SpatialCommandSurface.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\tools\\mck-auto\\spatial\\ui\\surface\\SpatialSurfaceAdapter.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\tools\\mck-auto\\spatial\\ui\\surface\\SpatialSurfaceEvidence.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\tools\\mck-auto\\spatial\\ui\\surface\\SpatialSurfaceState.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\tools\\mck-auto\\spatial\\ui\\surface\\tests\\SpatialCommandSurfaceTest.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\components\\CommandPalette.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\components\\QuickCommandButton.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\components\\RuntimeStatusPanel.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\ui\\face\\FaceLayout.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\face\\MysticOSFace.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\founder\\awareness\\FounderAwarenessSurface.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\founder\\composition\\FounderSpaceComposition.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\founder\\protection\\MysticOSProtectionMode.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\founder\\state\\FounderSurfaceState.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\founder\\surface\\FounderActivationSurface.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\founder\\surface\\FounderCommandRevealSurface.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\founder\\surface\\FounderCommandSurface.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\founder\\surface\\FounderProtectionLock.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\founder\\surface\\FounderProtectionSurface.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\founder\\surface\\FounderSpaceSurface.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\intelligence\\InsightFeed.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\intelligence\\IntelligencePanel.tsx",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\adapter\\MysticConstitutionSurfaceAdapter.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\adapter\\MysticIntelligenceSurfaceAdapter.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\adapter\\MysticRuntimeSurfaceAdapter.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\cards\\MysticInfoCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\layout\\MysticCommandCenter.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\layout\\MysticCommandMigration.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\layout\\MysticCommandSpace.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\layout\\MysticLivingCommandSpace.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\providers\\MysticBrainSnapshotProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\providers\\MysticConstitutionBrainProvider.ts",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\providers\\MysticIntelligenceBrainProvider.ts",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\providers\\MysticRuntimeBrainProvider.ts",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\providers\\MysticSpatialDataProvider.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\surface\\MysticLegacyBridge.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\surfaces\\ConstitutionSurfacePanel.tsx",
+      "space": "CONSTITUTION_SPACE"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\surfaces\\IntelligenceSurfacePanel.tsx",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\surfaces\\RuntimeSurfacePanel.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\zones\\EvolutionZone.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\zones\\FounderZone.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\zones\\GovernanceZone.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\zones\\IntelligenceZone.tsx",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\ui\\mystic-space\\zones\\RuntimeZone.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\ui\\runtime\\RuntimeCard.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\ui\\runtime\\RuntimeDashboard.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\ui\\runtime\\RuntimeEventCard.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\ui\\runtime\\RuntimeIntelligenceDashboard.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\ui\\runtime\\RuntimeStatusCards.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\ui\\runtime\\RuntimeTimeline.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\ui\\shell\\FounderShell.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\shell\\Sidebar.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\shell\\StatusBar.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\shell\\TopBar.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\shell\\WorkspaceHost.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\spatial\\SpatialPortalMenu.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\atmosphere\\MysticOSPresenceAura.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\atmosphere\\TempleAmbientMotion.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\atmosphere\\TempleAtmosphere.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\atmosphere\\TempleDynamicLight.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\atmosphere\\TempleEmblem.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\atmosphere\\TempleIdentityComposition.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\atmosphere\\TempleSymbol.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\CharacterIdentityCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\CharacterPanel.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\components\\CharacterIdentityCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\components\\SacredPanel.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\components\\StatusBadge.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\components\\TempleShell.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\contracts\\MysticOSLivingSpaceSurfaceContract.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\empleHeader.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\FounderSpace.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\memory\\components\\MemoryHealthBadge.tsx",
+      "space": "MEMORY_SPACE"
+    },
+    {
+      "file": "src\\ui\\temple\\memory\\components\\MemoryPanel.tsx",
+      "space": "MEMORY_SPACE"
+    },
+    {
+      "file": "src\\ui\\temple\\memory\\components\\MemoryTimeline.tsx",
+      "space": "MEMORY_SPACE"
+    },
+    {
+      "file": "src\\ui\\temple\\MysticOSPresence.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\MysticTemple.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\navigation\\TempleNavigator.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\SacredRoomCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\space\\MysticOSLivingSpaceSurface.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\space\\MysticOSSpaceAnchor.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\space\\MysticOSSpatialCommandSurface.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\space\\MysticOSSpatialCommandSurfaceContract.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\space\\MysticOSSpatialComposition.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\space\\MysticOSSpatialZone.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\space\\TempleEnvironmentSurface.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\space\\TempleHarmonySurface.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\space\\TempleLivingRhythm.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\space\\TempleLivingSpaceSurface.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\space\\TempleSpaceAnchor.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\space\\TempleSpatialExpansion.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\spatial\\SpatialNavigation.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\spatial\\TemplePortal.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\spatial\\TempleRoom.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\spatial\\TempleWorld.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\state\\MysticOSSpatialCommandSurfaceState.ts",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\state\\MysticOSStateProvider.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\TempleAtmosphere.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\TempleDashboard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\TempleDepthLayer.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\TempleInteractionLayer.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\TempleMap.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\TempleShell.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\ui\\temple\\TempleSymbolLayer.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\universe\\GenesisPortal.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\universe\\SpatialNavigation.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\workspaces\\founder\\EmergencyProtocol.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\workspaces\\founder\\FounderCommands.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\workspaces\\founder\\FounderDashboard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\workspaces\\founder\\FounderIdentity.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\workspaces\\founder\\FounderSecurity.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\workspaces\\founder\\FounderWorkspace.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\workspaces\\founder\\intelligence\\cards\\ActivityCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\workspaces\\founder\\intelligence\\cards\\HealthCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\workspaces\\founder\\intelligence\\cards\\RuntimeCard.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\workspaces\\founder\\intelligence\\cards\\SecurityCard.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\workspaces\\founder\\intelligence\\IntelligenceDashboard.tsx",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\workspaces\\founder\\intelligence\\LiveIntelligenceFeed.tsx",
+      "space": "INTELLIGENCE_SPACE"
+    },
+    {
+      "file": "src\\workspaces\\founder\\panels\\ActivityTimeline.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\workspaces\\founder\\panels\\RuntimePanel.tsx",
+      "space": "RUNTIME_SPACE"
+    },
+    {
+      "file": "src\\workspaces\\founder\\panels\\SystemStatusPanel.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\workspaces\\sanctum\\ExecutiveSummary.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\workspaces\\sanctum\\QuickActions.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\workspaces\\sanctum\\SanctumHeader.tsx",
+      "space": "UNKNOWN"
+    },
+    {
+      "file": "src\\workspaces\\sanctum\\SanctumWorkspace.tsx",
+      "space": "UNKNOWN"
+    }
+  ]
+}

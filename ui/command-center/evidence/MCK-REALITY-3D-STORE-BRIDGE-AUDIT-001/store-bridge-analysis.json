@@ -1,0 +1,10 @@
+﻿{
+  "File": "src/ui/mystic-space/render3d/scene/MysticLivingReality3DScene.tsx",
+  "StoreReference": false,
+  "RuntimeReference": true,
+  "StateReference": true,
+  "RealityReference": true,
+  "VisualizationReference": false,
+  "EntityReference": false,
+  "ImportMatches": null
+}

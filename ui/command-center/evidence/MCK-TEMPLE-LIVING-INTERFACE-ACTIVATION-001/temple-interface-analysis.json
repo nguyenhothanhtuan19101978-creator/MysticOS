@@ -1,0 +1,10 @@
+﻿{
+  "File": "src/ui/temple/components/TempleShell.tsx",
+  "Exists": true,
+  "HasProps": true,
+  "HasChildren": true,
+  "HasState": true,
+  "HasRuntime": false,
+  "HasProjection": false,
+  "HasTextOutput": true
+}

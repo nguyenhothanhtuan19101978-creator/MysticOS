@@ -1,0 +1,40 @@
+﻿[
+  {
+    "File": "src/ui/temple/components/TempleShell.tsx",
+    "Exists": true,
+    "HasReality": false,
+    "HasRuntime": false,
+    "HasState": true,
+    "HasMemory": false,
+    "HasInteraction": false,
+    "Has3D": false
+  },
+  {
+    "File": "src/ui/temple/components/TempleAtmosphere.tsx",
+    "Exists": false
+  },
+  {
+    "File": "src/ui/temple/MysticTempleLivingScene.tsx",
+    "Exists": false
+  },
+  {
+    "File": "src/ui/mystic-space/entities/MysticTempleAtmosphere.tsx",
+    "Exists": true,
+    "HasReality": false,
+    "HasRuntime": false,
+    "HasState": false,
+    "HasMemory": false,
+    "HasInteraction": false,
+    "Has3D": true
+  },
+  {
+    "File": "src/ui/mystic-space/entities/MysticTempleInteraction.tsx",
+    "Exists": true,
+    "HasReality": false,
+    "HasRuntime": false,
+    "HasState": false,
+    "HasMemory": false,
+    "HasInteraction": true,
+    "Has3D": true
+  }
+]

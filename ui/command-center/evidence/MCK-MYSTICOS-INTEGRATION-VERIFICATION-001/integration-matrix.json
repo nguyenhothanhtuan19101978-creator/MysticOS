@@ -1,0 +1,10 @@
+﻿{
+  "Planning Layer -\u003e Execution Layer": "VERIFY_EXISTENCE",
+  "Knowledge Graph -\u003e Planning Layer": "VERIFY_EXISTENCE",
+  "Mystic Eyes -\u003e Architecture Memory": "VERIFY_EXISTENCE",
+  "Safeguard -\u003e All Layers": "VERIFY_EXISTENCE",
+  "Mystic Brain -\u003e Memory Civilization": "VERIFY_EXISTENCE",
+  "Bí Cảnh -\u003e Reality 3D": "VERIFY_EXISTENCE",
+  "Memory Civilization -\u003e Knowledge Graph": "VERIFY_EXISTENCE",
+  "Execution Layer -\u003e Bí Cảnh": "VERIFY_EXISTENCE"
+}
