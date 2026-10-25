@@ -1,0 +1,7 @@
+.founder-presence-surface {
+  position: relative;
+
+  width: auto;
+
+  pointer-events: none;
+}

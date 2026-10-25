@@ -1,0 +1,179 @@
+﻿.mystic-face {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  color: #f8fafc;
+  background:
+    radial-gradient(
+      circle at 50% 42%,
+      rgba(34, 211, 238, 0.09),
+      transparent 34%
+    ),
+    radial-gradient(
+      circle at 15% 15%,
+      rgba(59, 130, 246, 0.08),
+      transparent 28%
+    ),
+    #050816;
+}
+
+.mystic-face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 49.9%,
+      rgba(103, 232, 249, 0.035) 50%,
+      transparent 50.1%
+    ),
+    linear-gradient(
+      transparent 49.9%,
+      rgba(103, 232, 249, 0.025) 50%,
+      transparent 50.1%
+    );
+  background-size: 72px 72px;
+  mask-image: radial-gradient(circle, black, transparent 72%);
+}
+
+.mystic-face__identity {
+  position: relative;
+  z-index: 10;
+  min-height: 64px;
+  padding: 12px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid rgba(103, 232, 249, 0.18);
+  background: rgba(5, 8, 22, 0.68);
+  backdrop-filter: blur(18px);
+}
+
+.mystic-face__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mystic-face__emblem {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(103, 232, 249, 0.42);
+  border-radius: 50%;
+  color: #67e8f9;
+  box-shadow:
+    0 0 18px rgba(34, 211, 238, 0.16),
+    inset 0 0 12px rgba(34, 211, 238, 0.08);
+}
+
+.mystic-face__title {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+}
+
+.mystic-face__subtitle {
+  margin-top: 2px;
+  color: rgba(226, 232, 240, 0.62);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.mystic-face__presence {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(226, 232, 240, 0.62);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.mystic-face__presence-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #67e8f9;
+  box-shadow: 0 0 12px rgba(103, 232, 249, 0.9);
+  animation: mystic-presence-pulse 2.8s ease-in-out infinite;
+}
+
+.mystic-face__world {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.mystic-face__status {
+  position: relative;
+  z-index: 10;
+  min-height: 34px;
+  padding: 7px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  border-top: 1px solid rgba(103, 232, 249, 0.18);
+  background: rgba(5, 8, 22, 0.7);
+  backdrop-filter: blur(14px);
+}
+
+.mystic-face__status-item {
+  color: rgba(226, 232, 240, 0.62);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.mystic-face__status-item strong {
+  color: #67e8f9;
+  font-weight: 600;
+}
+
+@keyframes mystic-presence-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@media (max-width: 700px) {
+  .mystic-face__identity {
+    min-height: 56px;
+    padding: 10px 14px;
+  }
+
+  .mystic-face__subtitle {
+    display: none;
+  }
+
+  .mystic-face__presence {
+    font-size: 9px;
+  }
+
+  .mystic-face__status {
+    gap: 10px;
+    justify-content: space-around;
+  }
+
+  .mystic-face__status-item {
+    font-size: 8px;
+  }
+}

@@ -1,0 +1,71 @@
+﻿.mysticos-face-visual-intelligence {
+  position: absolute;
+
+  left: 1rem;
+  bottom: 4.5rem;
+
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+
+  padding: 0.55rem 0.8rem;
+
+  pointer-events: none;
+
+  z-index: 30;
+
+  border: 1px solid rgba(255, 255, 255, 0.12);
+
+  border-radius: 0.65rem;
+
+  background: rgba(8, 10, 18, 0.72);
+
+  backdrop-filter: blur(8px);
+}
+
+.mysticos-face-visual-intelligence__indicator {
+  width: 0.5rem;
+  height: 0.5rem;
+
+  border-radius: 50%;
+
+  background: currentColor;
+}
+
+.mysticos-face-visual-intelligence__content {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 0.1rem;
+}
+
+.mysticos-face-visual-intelligence__label {
+  font-size: 0.62rem;
+
+  letter-spacing: 0.12em;
+
+  opacity: 0.7;
+}
+
+.mysticos-face-visual-intelligence__state {
+  font-size: 0.78rem;
+
+  font-weight: 600;
+}
+
+.mysticos-face-visual-intelligence__confidence {
+  font-size: 0.6rem;
+
+  opacity: 0.6;
+}
+
+@media (max-width: 640px) {
+  .mysticos-face-visual-intelligence {
+    left: 0.65rem;
+
+    bottom: 4rem;
+
+    padding: 0.45rem 0.6rem;
+  }
+}

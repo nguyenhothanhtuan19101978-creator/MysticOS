@@ -1,0 +1,150 @@
+import { TempleShell } from "./TempleShell";
+
+import { MysticOSPresence } from "./MysticOSPresence";
+
+import {
+  MysticOSStateProvider,
+  useMysticOSState,
+} from "./state/MysticOSStateProvider";
+
+import { MysticOSSpatialCommandSurface } from "./space/MysticOSSpatialCommandSurface";
+
+import { TempleLivingRhythm } from "./space/TempleLivingRhythm";
+
+import { MysticOSSpatialComposition } from "./space/MysticOSSpatialComposition";
+
+import { TempleSpatialExpansion } from "./space/TempleSpatialExpansion";
+
+import { TempleSpaceAnchor } from "./space/TempleSpaceAnchor";
+
+import { TempleAtmosphere } from "./atmosphere/TempleAtmosphere";
+
+import { TempleDynamicLight } from "./atmosphere/TempleDynamicLight";
+
+import { MysticOSPresenceAura } from "./atmosphere/MysticOSPresenceAura";
+
+import { TempleAmbientMotion } from "./atmosphere/TempleAmbientMotion";
+
+import { TempleSymbol } from "./atmosphere/TempleSymbol";
+
+import { TempleEmblem } from "./atmosphere/TempleEmblem";
+
+import { TempleIdentityComposition } from "./atmosphere/TempleIdentityComposition";
+
+import { mapMysticOSAtmosphereState } from "./atmosphere/MysticOSAtmosphereStateTransition";
+
+import { MYSTICOS_CORE_COMPOSITION } from "./state/MysticOSSpatialComposition";
+
+import { MYSTICOS_SPATIAL_COMMAND_SURFACE_STATE } from "./state/MysticOSSpatialCommandSurfaceState";
+
+import { MYSTICOS_TEMPLE_SYMBOL } from "./state/TempleSymbolState";
+
+import { MYSTICOS_TEMPLE_EMBLEM } from "./state/TempleEmblemState";
+
+import { MYSTICOS_TEMPLE_IDENTITY } from "./state/TempleIdentityCompositionState";
+
+import { MYSTICOS_TEMPLE_EXPANSION } from "./state/TempleSpatialExpansionState";
+
+import { MYSTICOS_TEMPLE_SPACE_ANCHOR } from "./state/TempleSpaceAnchorState";
+
+import {} from "./state/TempleLivingSpaceState";
+
+import { MYSTICOS_TEMPLE_LIVING_RHYTHM } from "./state/TempleLivingRhythmState";
+
+import {} from "./state/TempleEnvironmentState";
+
+import {} from "./state/TempleHarmonyState";
+
+export function MysticTemple() {
+  return (
+    <MysticOSStateProvider>
+      <MysticTempleRuntime />
+    </MysticOSStateProvider>
+  );
+}
+
+function MysticTempleRuntime() {
+  const mysticState = useMysticOSState();
+
+  const transition = mapMysticOSAtmosphereState(mysticState.state);
+
+  const atmosphere = {
+    id: "mysticos-temple-atmosphere",
+
+    mode: transition.atmosphereMode,
+
+    intensity: transition.intensity,
+
+    enabled: true,
+  };
+
+  const light = {
+    id: "mysticos-dynamic-light",
+
+    mode: transition.lightMode,
+
+    intensity: transition.intensity,
+
+    color: "255,215,0",
+
+    enabled: true,
+  };
+
+  const aura = {
+    id: "mysticos-presence-aura",
+
+    mode: transition.auraMode,
+
+    intensity: transition.intensity,
+
+    color: "255,215,0",
+
+    enabled: true,
+  };
+
+  const motion = {
+    id: "mysticos-ambient-motion",
+
+    mode: "FLOW" as const,
+
+    duration: 12000,
+
+    enabled: true,
+  };
+
+  return (
+    <TempleShell>
+      <MysticOSSpatialCommandSurface
+        surface={MYSTICOS_SPATIAL_COMMAND_SURFACE_STATE}
+      >
+        <TempleLivingRhythm rhythm={MYSTICOS_TEMPLE_LIVING_RHYTHM}>
+          <TempleSpatialExpansion expansion={MYSTICOS_TEMPLE_EXPANSION}>
+            <TempleSpaceAnchor anchor={MYSTICOS_TEMPLE_SPACE_ANCHOR} />
+
+            <TempleAtmosphere atmosphere={atmosphere}>
+              <TempleDynamicLight light={light}>
+                <TempleAmbientMotion motion={motion}>
+                  <TempleIdentityComposition
+                    identity={MYSTICOS_TEMPLE_IDENTITY}
+                  >
+                    <TempleSymbol symbol={MYSTICOS_TEMPLE_SYMBOL} />
+
+                    <TempleEmblem emblem={MYSTICOS_TEMPLE_EMBLEM} />
+
+                    <MysticOSSpatialComposition
+                      composition={MYSTICOS_CORE_COMPOSITION}
+                    >
+                      <MysticOSPresenceAura aura={aura}>
+                        <MysticOSPresence />
+                      </MysticOSPresenceAura>
+                    </MysticOSSpatialComposition>
+                  </TempleIdentityComposition>
+                </TempleAmbientMotion>
+              </TempleDynamicLight>
+            </TempleAtmosphere>
+          </TempleSpatialExpansion>
+        </TempleLivingRhythm>
+      </MysticOSSpatialCommandSurface>
+    </TempleShell>
+  );
+}

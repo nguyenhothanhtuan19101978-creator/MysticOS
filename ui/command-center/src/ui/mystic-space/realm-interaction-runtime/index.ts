@@ -1,0 +1,1 @@
+export { MysticRealmPresenceInteractionRuntimeBinding } from "./MysticRealmPresenceInteractionRuntimeBinding";

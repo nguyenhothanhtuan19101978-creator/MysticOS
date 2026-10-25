@@ -1,0 +1,35 @@
+.mystic-screen {
+  width: 100vw;
+  height: 100vh;
+
+  display: flex;
+  flex-direction: column;
+}
+
+.mystic-header {
+  height: 64px;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 0 24px;
+}
+
+.mystic-surface {
+  flex: 1;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.surface-placeholder {
+  padding: 40px;
+}
+
+.mystic-footer {
+  height: 32px;
+
+  padding: 8px 24px;
+}

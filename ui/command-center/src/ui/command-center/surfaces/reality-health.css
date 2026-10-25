@@ -1,0 +1,33 @@
+.reality-health {
+  padding: 16px;
+
+  border-radius: 12px;
+
+  transition: all 300ms ease;
+}
+
+.reality-health.healthy {
+  animation: realityPulse 3s infinite;
+}
+
+.reality-health.warning {
+  animation: realityPulse 2s infinite;
+}
+
+.reality-health.critical {
+  animation: realityPulse 1s infinite;
+}
+
+@keyframes realityPulse {
+  0% {
+    opacity: 0.75;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.75;
+  }
+}
