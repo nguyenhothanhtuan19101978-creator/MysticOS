@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-07-30T10:54:40.026Z",
+  "score": 85,
+  "health": "GOOD",
+  "risk": "HIGH",
+  "trend": "STABLE",
+  "files": 3177,
+  "imports": 2433,
+  "cycles": 0,
+  "violations": 2
+}
