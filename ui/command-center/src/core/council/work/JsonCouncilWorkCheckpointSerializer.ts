@@ -1,5 +1,6 @@
 import type {
   CouncilWorkCheckpoint,
+  CouncilWorkCheckpointRequest,
   CouncilWorkCheckpointResult,
 } from "./CouncilWorkCheckpointContract";
 
@@ -33,7 +34,7 @@ function isNextWork(value: unknown): boolean {
   );
 }
 
-function isCheckpointRequest(value: unknown): boolean {
+function isCheckpointRequest(value: unknown): value is CouncilWorkCheckpointRequest {
   if (!isRecord(value) || Object.prototype.hasOwnProperty.call(value, "securityContext")) {
     return false;
   }
@@ -94,40 +95,61 @@ function isCheckpointResult(value: unknown): value is CouncilWorkCheckpointResul
 }
 
 function isCheckpoint(value: unknown): value is CouncilWorkCheckpoint {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  const rootWorkId = value.rootWorkId;
+  const workId = value.workId;
+  const phase = value.phase;
+  const requestValue = value.request;
+  const resultValue = value.result;
+  const updatedAt = value.updatedAt;
+
   if (
-    !isRecord(value) ||
     value.schemaVersion !== 1 ||
-    !isNonEmptyString(value.rootWorkId) ||
-    !isNonEmptyString(value.workId) ||
-    !["RUNNING", "CONTINUATION_PENDING", "COMPLETED", "BLOCKED"].includes(String(value.phase)) ||
-    !isCheckpointRequest(value.request) ||
-    value.request.workId !== value.workId ||
-    !isTimestamp(value.updatedAt) ||
-    !(value.result === null || isCheckpointResult(value.result))
+    !isNonEmptyString(rootWorkId) ||
+    !isNonEmptyString(workId) ||
+    !["RUNNING", "CONTINUATION_PENDING", "COMPLETED", "BLOCKED"].includes(String(phase)) ||
+    !isCheckpointRequest(requestValue) ||
+    requestValue.workId !== workId ||
+    !isTimestamp(updatedAt) ||
+    !(resultValue === null || isCheckpointResult(resultValue))
   ) {
     return false;
   }
 
-  if (
-    value.workId !== value.rootWorkId &&
-    !value.workId.startsWith(`${value.rootWorkId}/`)
-  ) {
+  if (workId !== rootWorkId && !workId.startsWith(`${rootWorkId}/`)) {
     return false;
   }
 
+    const request = requestValue;
+
+  let result: CouncilWorkCheckpointResult | null;
+
+  if (resultValue === null) {
+    result = null;
+  } else {
+    if (!isCheckpointResult(resultValue)) {
+      return false;
+    }
+
+    result = resultValue;
+  }
+
   if (
-    value.result !== null &&
+    result !== null &&
     (
-      value.result.checkpoint !== value.request.checkpoint ||
-      value.result.evidenceProvenance.checkpoint !== value.result.checkpoint ||
-      value.result.capturedAt !== value.result.evidenceProvenance.capturedAt ||
-      value.result.authority.reasons.length !== value.result.evidenceProvenance.authorityReasons.length ||
-      !value.result.authority.reasons.every(
-        (reason, index) => reason === value.result!.evidenceProvenance.authorityReasons[index],
+      result.checkpoint !== request.checkpoint ||
+      result.evidenceProvenance.checkpoint !== result.checkpoint ||
+      result.capturedAt !== result.evidenceProvenance.capturedAt ||
+      result.authority.reasons.length !== result.evidenceProvenance.authorityReasons.length ||
+      !result.authority.reasons.every(
+        (reason, index) => reason === result.evidenceProvenance.authorityReasons[index],
       ) ||
       (
-        value.request.resource !== undefined &&
-        value.result.evidenceProvenance.resource !== value.request.resource
+        request.resource !== undefined &&
+        result.evidenceProvenance.resource !== request.resource
       )
     )
   ) {
@@ -135,22 +157,24 @@ function isCheckpoint(value: unknown): value is CouncilWorkCheckpoint {
   }
 
   if (
-    value.phase === "CONTINUATION_PENDING" &&
-    (!value.result ||
-      value.result.authority.authoritative !== true ||
-      value.result.authority.complete !== true ||
-      value.result.authority.available !== true ||
-      value.result.authority.state !== "AUTHORITATIVE" ||
-      !value.result.authority.reasons.includes("BICANH_EVIDENCE_AUTHORITATIVE") ||
-      value.result.evidenceAvailable !== true ||
-      value.result.nextWork.length === 0)
+    phase === "CONTINUATION_PENDING" &&
+    (
+      result === null ||
+      result.authority.authoritative !== true ||
+      result.authority.complete !== true ||
+      result.authority.available !== true ||
+      result.authority.state !== "AUTHORITATIVE" ||
+      !result.authority.reasons.includes("BICANH_EVIDENCE_AUTHORITATIVE") ||
+      result.evidenceAvailable !== true ||
+      result.nextWork.length === 0
+    )
   ) {
     return false;
   }
 
   if (
-    value.phase === "COMPLETED" &&
-    (value.result === null || value.result.nextWork.length !== 0)
+    phase === "COMPLETED" &&
+    (result === null || result.nextWork.length !== 0)
   ) {
     return false;
   }

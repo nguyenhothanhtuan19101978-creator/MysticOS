@@ -12,9 +12,6 @@ import type {
   CouncilWorkContinuityRecord,
 } from "../CouncilWorkContinuityContract";
 
-import {
-  createTestSecurityContext,
-} from "../../../security/context/__tests__/createTestSecurityContext";
 
 describe(
   "InMemoryCouncilWorkContinuityStore",
@@ -48,9 +45,6 @@ describe(
 
               resource:
                 "test-resource",
-
-              securityContext:
-                createTestSecurityContext(),
 
             },
 
@@ -111,9 +105,6 @@ describe(
               checkpoint:
                 "CHECKPOINT-003",
 
-              securityContext:
-                createTestSecurityContext(),
-
             },
 
             updatedAt:
@@ -140,9 +131,6 @@ describe(
 
               checkpoint:
                 "CHECKPOINT-004",
-
-              securityContext:
-                createTestSecurityContext(),
 
             },
 
@@ -199,9 +187,6 @@ describe(
 
               checkpoint:
                 "CHECKPOINT-002",
-
-              securityContext:
-                createTestSecurityContext(),
 
             },
 
