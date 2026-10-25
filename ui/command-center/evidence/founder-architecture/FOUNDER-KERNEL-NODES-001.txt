@@ -1,0 +1,96 @@
+
+src\core\founder\emergency\FounderEmergencyAuthorityKernel.ts:6:export interface FounderEmergencyAuthorityContext {
+src\core\founder\emergency\FounderEmergencyAuthorityKernel.ts:15:    authority:
+src\core\founder\emergency\FounderEmergencyAuthorityKernel.ts:22:export class FounderEmergencyAuthorityKernel {
+src\core\founder\emergency\FounderEmergencyAuthorityKernel.ts:29:        FounderEmergencyAuthorityContext {
+src\core\founder\emergency\FounderEmergencyAuthorityKernel.ts:33:            request.authority ===
+src\core\founder\emergency\FounderEmergencyAuthorityKernel.ts:47:            authority:
+src\core\founder\emergency\FounderEmergencyProtectionDecisionEngine.ts:3:} from "./FounderEmergencyAuthorityKernel";
+src\core\founder\emergency\FounderEmergencyProtectionKernel.ts:36:export class FounderEmergencyProtectionKernel {
+src\core\founder\emergency\FounderEmergencyProtectionKernel.ts:38:    private readonly founderAuthority = true;
+src\core\founder\emergency\FounderEmergencyProtectionKernel.ts:46:        if (!this.founderAuthority) {
+src\core\founder\emergency\FounderEmergencyProtectionKernel.ts:52:                    "Founder authority unavailable"
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:1:export interface FounderAuthorityValidationRequest {
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:12:    sovereigntyTokenValid:
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:22:export interface FounderAuthorityValidationResult {
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:37:    authority:
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:47:export class FounderSovereigntyAuthorityValidationEngine {
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:54:            FounderAuthorityValidationRequest
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:57:        FounderAuthorityValidationResult {
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:64:            request.sovereigntyTokenValid;
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:82:                    ? "Founder authority validated"
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:84:                    : "Founder authority validation failed",
+src\core\founder\kernel\FounderSovereigntyAuthorityValidationEngine.ts:87:            authority:
+src\core\founder\kernel\FounderSovereigntyCommandCenterSurface.ts:3:} from "./FounderSovereigntyCommandEvidenceLedger";
+src\core\founder\kernel\FounderSovereigntyCommandCenterSurface.ts:6:export interface FounderSovereigntyDashboardState {
+src\core\founder\kernel\FounderSovereigntyCommandCenterSurface.ts:25:    authority:
+src\core\founder\kernel\FounderSovereigntyCommandCenterSurface.ts:35:export class FounderSovereigntyCommandCenterSurface {
+src\core\founder\kernel\FounderSovereigntyCommandCenterSurface.ts:45:        FounderSovereigntyDashboardState {
+src\core\founder\kernel\FounderSovereigntyCommandCenterSurface.ts:84:            authority:
+src\core\founder\kernel\FounderSovereigntyCommandEvidenceLedger.ts:5:    | "AUTHORITY_VALIDATED"
+src\core\founder\kernel\FounderSovereigntyCommandEvidenceLedger.ts:40:    authority:
+src\core\founder\kernel\FounderSovereigntyCommandEvidenceLedger.ts:50:export class FounderSovereigntyCommandEvidenceLedger {
+src\core\founder\kernel\FounderSovereigntyCommandKernel.ts:3:    | "CONSTITUTION"
+src\core\founder\kernel\FounderSovereigntyCommandKernel.ts:53:    authority:
+src\core\founder\kernel\FounderSovereigntyCommandKernel.ts:63:export class FounderSovereigntyCommandKernel {
+src\core\founder\kernel\FounderSovereigntyCommandKernel.ts:104:            authority:
+src\core\founder\perception\MysticEyeRuntimeService.ts:1:import type { IService } from "../../kernel/types";
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:1:export type FounderSovereigntyLevel =
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:5:export type FounderSovereigntyCapability =
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:6:    | "DEFINE_INTENT"
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:8:    | "REQUEST_CONSTITUTION_EVOLUTION"
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:13:export interface FounderSovereigntyKernel {
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:22:    sovereigntyLevel:
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:24:        FounderSovereigntyLevel;
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:30:        FounderSovereigntyCapability[];
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:44:export class FounderSovereigntyAuthority {
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:47:    private readonly kernel:
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:49:        FounderSovereigntyKernel;
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:62:        this.kernel = {
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:68:            sovereigntyLevel:
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:77:                "DEFINE_INTENT",
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:83:                "REQUEST_CONSTITUTION_EVOLUTION",
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:105:    getKernel():
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:107:        FounderSovereigntyKernel {
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:110:        return this.kernel;
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:120:            FounderSovereigntyCapability
+src\core\founder\sovereignty\FounderSovereigntyKernel.ts:127:        return this.kernel.capabilities.includes(
+src\core\founder\tests\FounderEmergencyProtectionIntegrationTest.ts:2:    FounderEmergencyAuthorityKernel
+src\core\founder\tests\FounderEmergencyProtectionIntegrationTest.ts:3:} from "../emergency/FounderEmergencyAuthorityKernel";
+src\core\founder\tests\FounderEmergencyProtectionIntegrationTest.ts:55:        const authorityKernel =
+src\core\founder\tests\FounderEmergencyProtectionIntegrationTest.ts:56:            new FounderEmergencyAuthorityKernel();
+src\core\founder\tests\FounderEmergencyProtectionIntegrationTest.ts:61:            authorityKernel.validate(
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:2:    FounderSovereigntyAuthorityValidationEngine
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:3:} from "../kernel/FounderSovereigntyAuthorityValidationEngine";
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:6:    FounderSovereigntyCommandKernel
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:7:} from "../kernel/FounderSovereigntyCommandKernel";
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:10:    FounderSovereigntyCommandEvidenceLedger
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:11:} from "../kernel/FounderSovereigntyCommandEvidenceLedger";
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:14:    FounderSovereigntyCommandCenterSurface
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:15:} from "../kernel/FounderSovereigntyCommandCenterSurface";
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:19:export interface FounderSovereigntyLifecycleResult {
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:31:export class FounderSovereigntyCommandKernelFullLifecycleTest {
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:35:        FounderSovereigntyLifecycleResult {
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:43:            new FounderSovereigntyAuthorityValidationEngine();
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:56:                sovereigntyTokenValid:
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:70:                "Founder authority validated"
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:76:        const kernel =
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:77:            new FounderSovereigntyCommandKernel();
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:82:            kernel.execute({
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:104:                "Founder command accepted by kernel"
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:111:            new FounderSovereigntyCommandEvidenceLedger();
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:135:            authority:
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:156:            new FounderSovereigntyCommandCenterSurface();
+src\core\founder\tests\FounderSovereigntyCommandKernelFullLifecycleTest.ts:168:            dashboard.authority ===
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:3:} from "../sovereignty/FounderSovereigntyKernel";
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:7:    FounderSovereigntyKernel
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:8:} from "../sovereignty/FounderSovereigntyKernel";
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:43:        const sovereigntyKernel:
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:44:            FounderSovereigntyKernel =
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:45:                authority.getKernel();
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:50:            sovereigntyKernel.sovereigntyLevel ===
+src\core\founder\tests\FounderSovereigntyFullIntegrationTest.ts:55:                "Founder sovereignty kernel initialized"
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:3:} from "../sovereignty/FounderSovereigntyKernel";
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:64:        const kernel =
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:66:            authority.getKernel();
+src\core\founder\tests\FounderSovereigntyIntegrationTest.ts:72:            kernel.founderId === founderId

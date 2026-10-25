@@ -1,0 +1,54 @@
+﻿import type {
+    TemporalEvidenceMemoryRecord
+}
+from "./TemporalEvidenceMemoryRecord";
+
+
+import {
+    PerceptionMemoryStore
+}
+from "./PerceptionMemoryStore";
+
+
+
+export class TemporalEvidenceMemoryAdapter {
+
+
+    private store:
+        PerceptionMemoryStore;
+
+
+
+    constructor(
+        store:
+            PerceptionMemoryStore
+    ){
+
+
+        this.store =
+            store;
+
+
+    }
+
+
+
+
+
+    save(
+        record:
+            TemporalEvidenceMemoryRecord
+    ):void {
+
+
+        this.store.save(
+
+            record as any
+
+        );
+
+
+    }
+
+
+}

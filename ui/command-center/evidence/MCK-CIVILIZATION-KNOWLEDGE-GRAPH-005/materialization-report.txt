@@ -1,0 +1,14 @@
+MCK-CIVILIZATION-KNOWLEDGE-GRAPH-005
+
+STATUS:
+Materialized
+
+BASELINE:
+f4b99618
+
+CAPABILITY:
+
+Observation Loop
+Decision Cycle
+Improvement Memory
+Civilization Evolution Runtime

@@ -1,0 +1,31 @@
+﻿src/core/brain/ui-intelligence/simulation/RealityImpactAnalyzer.ts(5,1): error TS6133: 'simulation' is declared but its value is never read.
+src/core/brain/ui-meta-learning/learning/StrategyImprovementEngine.ts(4,9): error TS6133: 'pattern' is declared but its value is never read.
+src/core/intelligence/code-vision/JSXMigrationExecutionPlanner.ts(10,9): error TS6133: 'input' is declared but its value is never read.
+src/core/intelligence/code-vision/MysticOSArchitectureRules.ts(126,10): error TS6133: 'context' is declared but its value is never read.
+src/core/intelligence/eye/runtime/RuntimeBehaviorIntelligenceProfile.ts(64,9): error TS6133: 'activeDimensions' is declared but its value is never read.
+src/core/ui/adaptive-reality/engine/AdaptiveRealityEngine.ts(4,10): error TS6133: 'observation' is declared but its value is never read.
+src/core/ui/design-council-review/members/MysticEyesReviewer.ts(4,8): error TS6133: 'report' is declared but its value is never read.
+src/core/ui/design-council-review/members/RealityArchitectReviewer.ts(4,8): error TS6133: 'report' is declared but its value is never read.
+src/core/ui/design-council-review/members/UIArchitectReviewer.ts(4,8): error TS6133: 'report' is declared but its value is never read.
+src/core/ui/design-council/members/MysticEyesReviewer.ts(4,8): error TS6133: 'issue' is declared but its value is never read.
+src/core/ui/design-council/members/RealityArchitect.ts(4,8): error TS6133: 'issue' is declared but its value is never read.
+src/core/ui/design-council/members/UIArchitect.ts(4,8): error TS6133: 'issue' is declared but its value is never read.
+src/core/ui/design-council/visual-correction/council/RealityArchitectVisualReviewer.ts(4,8): error TS6133: 'snapshot' is declared but its value is never read.
+src/core/ui/design-council/visual-correction/council/UIArchitectVisualReviewer.ts(4,8): error TS6133: 'snapshot' is declared but its value is never read.
+src/core/ui/reality-audit/analysis/RealityGapAnalyzer.ts(4,9): error TS6133: 'data' is declared but its value is never read.
+src/core/ui/reality-gap-analysis/analyzer/RealityGapAnalyzer.ts(4,9): error TS6133: 'observation' is declared but its value is never read.
+src/ui/command-center/live-composition/components/LiveMysticOSComponentComposition.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/ui/command-center/reality/mount/CommandCenterLiveSurfaceMount.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/ui/command-center/reality/MysticCommandCenterReality.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/ui/command-center/reality/surfaces/BrainRealitySurface.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/ui/command-center/reality/surfaces/FounderCommandSurface.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/ui/command-center/reality/surfaces/MysticEyesSurface.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/ui/command-center/reality/surfaces/RealityMapSurface.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/ui/command-center/refinement/engine/RefinementEngine.ts(4,9): error TS6133: 'reviews' is declared but its value is never read.
+src/ui/command-center/surfaces/RealityHealthMapper.ts(33,5): error TS6133: 'realityState' is declared but its value is never read.
+src/ui/mystic-space/render3d/error-boundary/MysticRealityErrorBoundary.tsx(1,8): error TS6133: 'React' is declared but its value is never read.
+src/ui/reality/live-mount/components/MysticOSLiveRealityMount.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/ui/reality/live-reconstruction/components/RealityReconstructionLive.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/ui/reality/root/components/MysticOSRealityRoot.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/ui/mystic-space/reality-safe/MysticRealityMinimalScene.tsx(1,1): error TS6192: All imports in import declaration are unused.
+src/ui/mystic-space/render3d/error-boundary/MysticRealityErrorBoundary.tsx(3,5): error TS1484: 'ReactNode' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.

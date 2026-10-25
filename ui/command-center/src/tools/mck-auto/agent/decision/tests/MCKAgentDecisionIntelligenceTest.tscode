@@ -1,0 +1,77 @@
+import {
+
+    MCKAgentDecisionIntelligenceEngine
+
+} from "../MCKAgentDecisionIntelligenceEngine";
+
+
+
+export class MCKAgentDecisionIntelligenceTest {
+
+
+
+    run(){
+
+
+        const engine =
+
+            new MCKAgentDecisionIntelligenceEngine();
+
+
+
+        const result =
+
+            engine.decide({
+
+                insightId:
+
+                    "INSIGHT-020",
+
+
+                type:
+
+                    "OBSERVATION",
+
+
+                mckId:
+
+                    "MCK-AUTO-020.2",
+
+
+                description:
+
+                    "Runtime stable",
+
+
+                confidence:
+
+                    0.9,
+
+
+                timestamp:
+
+                    Date.now()
+
+            });
+
+
+
+        return {
+
+
+            success:
+
+                result.action ===
+
+                "CONTINUE",
+
+
+            priority:
+
+                result.priority
+
+        };
+
+    }
+
+}

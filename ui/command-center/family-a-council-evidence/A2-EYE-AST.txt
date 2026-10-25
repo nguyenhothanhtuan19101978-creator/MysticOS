@@ -1,0 +1,5 @@
+﻿src/core/intelligence/eye/architecture/ast/ASTMutationEngine.ts(137,3): error TS2554: Expected 5 arguments, but got 6.
+src/core/intelligence/eye/runtime/RuntimeBehaviorAstExtractor.ts(213,41): error TS2339: Property 'modifiers' does not exist on type 'SignatureDeclaration'.
+src/core/intelligence/eye/runtime/RuntimeBehaviorAstExtractor.ts(214,28): error TS2339: Property 'modifiers' does not exist on type 'SignatureDeclaration'.
+src/core/intelligence/eye/runtime/RuntimeBehaviorAstExtractor.ts(221,32): error TS2345: Argument of type 'SignatureDeclaration' is not assignable to parameter of type 'FunctionLikeDeclaration'.
+src/core/intelligence/code-vision/JSXSemanticTree.ts(12,33): error TS2694: Namespace 'ts' has no exported member 'JsxTagName'.

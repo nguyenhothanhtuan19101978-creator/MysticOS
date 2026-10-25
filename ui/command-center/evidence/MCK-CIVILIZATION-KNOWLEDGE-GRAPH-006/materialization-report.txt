@@ -1,0 +1,14 @@
+MCK-CIVILIZATION-KNOWLEDGE-GRAPH-006
+
+STATUS:
+Materialized
+
+BASELINE:
+f4b99618
+
+CAPABILITY:
+
+Evolution Proposal
+Governance Policy
+Evolution Validation
+Evolution Memory

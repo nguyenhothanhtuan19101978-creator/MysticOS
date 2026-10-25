@@ -1,0 +1,13 @@
+MCK-CIVILIZATION-KNOWLEDGE-GRAPH-001
+
+STATUS:
+Materialized
+
+BASELINE:
+f4b99618
+
+CAPABILITY:
+
+Knowledge Entity Layer
+Relationship Foundation
+Knowledge Graph Runtime

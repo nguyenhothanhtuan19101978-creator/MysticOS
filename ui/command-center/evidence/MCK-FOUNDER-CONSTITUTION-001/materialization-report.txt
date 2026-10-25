@@ -1,0 +1,13 @@
+﻿MCK-FOUNDER-CONSTITUTION-001
+
+Status:
+Materialized
+
+Baseline:
+f4b99618
+
+Module:
+MysticOS Founder Constitution Layer
+
+Generated:
+2026-08-22 07:39:03

@@ -1,0 +1,33 @@
+*** Begin Patch
+*** Update File: src/core/council/work/ProductionStrategicSignalRuntime.ts
+@@
+     const signal: ProductionStrategicSignal = {
+       signalId: `STRATEGIC-${crypto.randomUUID()}`,
+       objective: normalizedObjective,
+       rationale: rationale.trim(),
+       source,
++      timestamp: Date.now(),
+     };
+*** Update File: src/core/runtime/RuntimeAutonomousCivilizationDirector.ts
+@@
+ import {
+     runtimeMissionIntelligenceEngine
+ } from "./RuntimeMissionIntelligenceEngine";
+
++import {
++    productionStrategicSignalRuntime
++} from "../council/work/ProductionStrategicSignalRuntime";
+@@
+         this.directives.push(
+             directive
+         );
+
++        productionStrategicSignalRuntime.publish(
++            objective,
++            "Autonomous civilization direction requires Council runtime evidence.",
++            "RuntimeAutonomousCivilizationDirector"
++        );
++
+         this.state =
+             "STABLE";
+*** End Patch
