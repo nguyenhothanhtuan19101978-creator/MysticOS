@@ -1,0 +1,9 @@
+﻿{
+  "milestone": "MCK-FACE-001.3.2",
+
+  "layer": "Camera Reality Transition Engine",
+
+  "purpose": "Enable smooth camera movement in MysticOS Reality",
+
+  "principle": "Perspective transitions through continuous motion"
+}

@@ -1,0 +1,12 @@
+﻿{
+  "id": "MCK-UI-REALITY-001.1",
+  "name": "MysticOS Sanctuary Interactive Surface",
+  "status": "implemented",
+  "layer": "ui-reality",
+  "capabilities": [
+    "temple-core-entity",
+    "spatial-interaction",
+    "camera-focus-bridge"
+  ],
+  "dependsOn": ["MCK-FACE-001.3.4"]
+}

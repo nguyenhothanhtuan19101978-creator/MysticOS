@@ -1,0 +1,9 @@
+﻿{
+  "milestone": "MCK-FACE-001.2.4",
+
+  "layer": "Reality Motion Renderer Binding",
+
+  "purpose": "Connect MysticOS presence motion to renderer boundary",
+
+  "principle": "Runtime state becomes visible spatial motion"
+}

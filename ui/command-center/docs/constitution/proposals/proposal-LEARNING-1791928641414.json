@@ -1,0 +1,16 @@
+{
+  "id": "LEARNING-1791928641414",
+  "createdAt": "2026-10-13T21:57:21.414Z",
+  "proposal": {
+    "sourceSession": "MXA-AUTO-001.A.4",
+    "lessons": ["Verify runtime before registration"],
+    "improvementAreas": ["Need stronger self-learning loop"],
+    "recommendations": [
+      "Increase automation coverage",
+      "Improve verification pipeline",
+      "Maintain Constitution history"
+    ],
+    "requiresFounderApproval": true
+  },
+  "status": "PENDING_FOUNDER_APPROVAL"
+}
