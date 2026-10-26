@@ -97,7 +97,7 @@ Workflow `.github/workflows/python-app.yml` chạy khi push hoặc pull request 
 
 Package có script `hooks:install`, đặt `core.hooksPath` thành `.githooks`; tuy nhiên checkout hiện tại **không có thư mục `.githooks`**, vì vậy chưa có hook thực tế để cài. Đừng xem hook đã hoạt động chỉ vì script này tồn tại.
 
-Tương tự, `npm run verify` đang trỏ tới `scripts/verify.ps1`, nhưng file đó không có trong checkout này. Dùng các lệnh lint/build/test đã nêu cho tới khi script được thêm.
+Trong checkout máy 1, `scripts/verify.ps1` và `scripts/format-changed.mjs` đã được chép từ repo nguồn `D:\Tuấn\Mystic\MysticOS\ui\command-center\scripts`. `format:check` thành công sau khi chạy Prettier trên `scripts/format-changed.mjs`. Tuy nhiên, `npm run build` và `npm test` không tìm thấy `tsc`/`vitest` qua npm script, dù binary cục bộ có sẵn. Gọi trực tiếp `tsc.cmd -b` và `vite.cmd build` đã thành công. Cập nhật `verify.ps1` để gọi `node_modules/.bin/tsc.cmd`, `vite.cmd`, `vitest.cmd` trực tiếp; chỉ ghi nhận `npm run verify` đạt sau khi có kết quả cuối của lần chạy hiện tại.
 
 ## 8. Sự cố hay gặp
 
@@ -105,9 +105,57 @@ Tương tự, `npm run verify` đang trỏ tới `scripts/verify.ps1`, nhưng fi
 |---|---|
 | `'eslint' is not recognized` | Chạy `npm ci`, sau đó dùng `npm run lint` hoặc lệnh `eslint.cmd` trong trang health-check. |
 | `npm tsc -b` báo Unknown command | Đây không phải lệnh npm; dùng lệnh `tsc.cmd -b` trong trang health-check. |
+| `npm run build` báo `tsc` không nhận diện hoặc `npm test` báo `vitest` không nhận diện | Kiểm tra `Test-Path .\node_modules\.bin\tsc.cmd` / `vitest.cmd`; nếu có, chạy binary cục bộ trực tiếp. Sửa `scripts/verify.ps1` gọi binary cục bộ để bước verify không phụ thuộc PATH của npm script. |
 | README trùng chữ hoa/thường bị bỏ sót | Bật case sensitivity trên thư mục checkout rồi clone lại vào thư mục trống. |
 | Browser báo `WorldService not initialized` | Đảm bảo `bootstrap()` chạy trước `GenesisBoot()`/`registerWorld()`, rồi đọc browser console để tìm lỗi khởi tạo tiếp theo. |
 | E2E không tải được script hoặc timeout | Kiểm tra request URL/status, `pageerror`, cổng E2E và việc Playwright Chromium đã cài. |
 | CI không khớp phiên bản Node local | Đối chiếu `package.json` với `node-version` trong workflow; hiện chúng khác nhau. |
 
 Cập nhật sổ tay khi package script, workflow CI, biến môi trường hoặc quy trình clone thay đổi. Không ghi trạng thái test “đạt” cố định ở đây; kết quả phụ thuộc revision và môi trường chạy.
+
+
+## 9. Làm việc trên hai máy: commit, push và đồng bộ
+
+`MysticOS-Máy 1` là tên checkout local trên máy 1; đây vẫn là repo MysticOS dùng chung qua remote GitHub. Ghi riêng đường dẫn và khác biệt môi trường từng máy khi đã xác minh. Sau khi làm việc trên một máy, kiểm tra thay đổi và nhánh trước khi commit:
+
+```powershell
+Set-Location 'D:\MysticOS-Máy 1'
+git status --short --branch
+git branch --show-current
+git remote -v
+git diff --check
+git diff --stat
+git diff
+```
+
+Stage đúng các file đã xem xét, kiểm tra staged diff rồi commit:
+
+```powershell
+git add -- 'path/to/file-one' 'path/to/file-two'
+git diff --cached --check
+git diff --cached
+git commit -m 'fix: describe the change'
+git log -1 --oneline
+```
+
+Đẩy nhánh hiện tại lên remote và xác nhận trạng thái:
+
+```powershell
+$branch = git branch --show-current
+git push -u origin $branch
+git status --short --branch
+```
+
+Trên máy còn lại, trước khi lấy commit mới, xác nhận đúng repo và nhánh, kiểm tra working tree sạch, rồi mới fetch/pull:
+
+```powershell
+git status --short --branch
+git branch --show-current
+git fetch origin
+git pull --ff-only
+git status --short --branch
+```
+
+Với nhánh đã có upstream, dùng `git push` là đủ. Không force-push hoặc đồng bộ khi còn thay đổi chưa hiểu rõ; không stage secrets, file build hoặc thay đổi ngoài phạm vi.
+
+
