@@ -1,30 +1,14 @@
+import type { MysticOSSpatialSurfaceContract } from "./MysticOSSpatialSurfaceContract";
+
 export class MysticOSFaceSpatialSurfaceAdapter {
-
-
-
-attach(
-face:any,
-surface:any
-){
-
-return {
-
-
-face:
-face.id,
-
-
-surface:
-surface.surfaceId,
-
-
-connected:true
-
-
-};
-
-
-}
-
-
+  attach(
+    face: { id: string },
+    surface: MysticOSSpatialSurfaceContract
+  ) {
+    return {
+      face: face.id,
+      surface: surface.surfaceId,
+      connected: true
+    };
+  }
 }
