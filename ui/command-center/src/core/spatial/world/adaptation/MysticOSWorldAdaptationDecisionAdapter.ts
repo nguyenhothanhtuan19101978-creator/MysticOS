@@ -2,8 +2,8 @@ export class MysticOSWorldAdaptationDecisionAdapter {
 
 
 decide(
-memory:any,
-intelligence:any
+memory:{ count: number },
+intelligence:{ worldId: string; awareness: number }
 ){
 
 return {

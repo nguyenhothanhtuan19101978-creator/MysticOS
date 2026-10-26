@@ -34,7 +34,7 @@ export class MysticRealityDecisionRuntime {
 
         insight:
 
-            any
+    Parameters<MysticRealityGovernanceBoundary["evaluate"]>[0]
 
     ){
 

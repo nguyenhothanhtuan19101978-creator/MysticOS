@@ -235,7 +235,9 @@ describe(
               {
                 ...validSecurityContext,
                 status: "INVALID",
-              } as any,
+              } as unknown as Parameters<
+                typeof councilDecisionDemandAuthorizationInvocation.invoke
+              >[0]["securityContext"],
           });
 
         expect(

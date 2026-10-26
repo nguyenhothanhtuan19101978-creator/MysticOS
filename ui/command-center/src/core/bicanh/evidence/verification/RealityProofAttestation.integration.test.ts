@@ -148,7 +148,7 @@ async function createHarness(tamperAttestation = false): Promise<Harness> {
     privateKeyEncoding: { type: "pkcs8", format: "pem" },
   });
 
-  let handler: RealityProofAttestationNodeHandler | undefined;
+  const handlerState: { current?: RealityProofAttestationNodeHandler } = {};
   const server = createServer(async (req, res) => {
     const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
 
@@ -170,6 +170,7 @@ async function createHarness(tamperAttestation = false): Promise<Harness> {
       return;
     }
 
+    const handler = handlerState.current;
     if (!handler) {
       res.writeHead(503, { "Cache-Control": "no-store" });
       res.end("Verifier not initialized");
@@ -208,7 +209,10 @@ async function createHarness(tamperAttestation = false): Promise<Harness> {
     nonceStore,
     producer,
   });
-  handler = new RealityProofAttestationNodeHandler(service, ACCESS_TOKEN);
+  handlerState.current = new RealityProofAttestationNodeHandler(
+    service,
+    ACCESS_TOKEN,
+  );
 
   const fetchImpl: typeof fetch = async (input, init) => {
     const response = await fetch(input, init);

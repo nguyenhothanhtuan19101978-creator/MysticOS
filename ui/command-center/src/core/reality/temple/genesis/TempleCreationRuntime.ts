@@ -23,7 +23,7 @@ new TempleRealityGenesisEngine();
 
 
 create(
-intent:any
+intent: Parameters<TempleRealityGenesisEngine["generate"]>[0]
 ){
 
 return this.engine.generate(

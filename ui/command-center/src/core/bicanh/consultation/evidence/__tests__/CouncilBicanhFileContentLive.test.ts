@@ -16,6 +16,17 @@ import {
   chromium,
   type Browser,
 } from "playwright";
+
+type CouncilConsultResult = {
+  source: string;
+  answer: string;
+};
+
+type CouncilConsultWindow = Window & {
+  __MYSTICOS_COUNCIL_CONSULT__?: (
+    ...args: unknown[]
+  ) => CouncilConsultResult | Promise<CouncilConsultResult>;
+};
 let browser: Browser | null = null;
 describe(
   "MCK-BI-CANH-CONSULTATION-015 â€” Council live file content retrieval",
@@ -158,7 +169,7 @@ console.time("E2E: Council live file consultation");
 
               consult:
                 typeof (
-                  window as any
+                  window as CouncilConsultWindow
                 ).__MYSTICOS_COUNCIL_CONSULT__,
 
             }),
@@ -170,7 +181,7 @@ console.timeEnd("E2E: Council live file consultation");
         await page.waitForFunction(
           () =>
             typeof (
-              window as any
+              window as CouncilConsultWindow
             ).__MYSTICOS_COUNCIL_CONSULT__ === "function",
 
           undefined,
@@ -202,7 +213,7 @@ console.timeEnd("E2E: Council live file consultation");
 
               const consult =
                 (
-                  window as any
+                  window as CouncilConsultWindow
                 ).__MYSTICOS_COUNCIL_CONSULT__;
 
 

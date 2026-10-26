@@ -2,7 +2,7 @@ export class MysticOSWorldPresenceSurfaceAdapter {
 
 
 project(
-presence:any
+presence:{ state: unknown; energy: number; visible: boolean }
 ){
 
 return {

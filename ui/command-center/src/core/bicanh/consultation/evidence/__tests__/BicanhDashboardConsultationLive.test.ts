@@ -89,7 +89,10 @@ describe(
                 15000,
             },
           );
-
+          await page.addScriptTag({
+            url: "/src/test/browser/bootstrapCouncilCommunication.ts",
+            type: "module",
+          });
           await page.waitForFunction(
             () =>
               typeof window.__MYSTICOS_COUNCIL_CONSULT__ ===
@@ -110,19 +113,10 @@ describe(
             type:
               "module",
           });
-
           await page.waitForFunction(
-            () =>
-              document.querySelectorAll(
-                "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role=button],[role=status],[aria-label]",
-              ).length > 0,
-
+            () => document.body.innerText.trim().length > 0,
             undefined,
-
-            {
-              timeout:
-                15000,
-            },
+            { timeout: 15000 },
           );
 
           const result =

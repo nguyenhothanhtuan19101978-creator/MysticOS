@@ -1,4 +1,4 @@
-﻿import type { MemoryRecord } from "./MemoryRecord";
+import type { MemoryRecord } from "./MemoryRecord";
 import {
  memoryStore
 }
@@ -31,6 +31,10 @@ from "../execution/ExecutionResult";
 
 
 class UnifiedMemoryService {
+
+ getAll(){
+  return memoryStore.getAll();
+ }
 
 
  private experience =
@@ -143,3 +147,4 @@ class UnifiedMemoryService {
 
 export const memoryService =
  new UnifiedMemoryService();
+export const unifiedMemoryService = memoryService;

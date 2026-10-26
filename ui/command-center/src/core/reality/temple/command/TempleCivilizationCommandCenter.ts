@@ -41,7 +41,7 @@ new TempleCommandRouter();
 
 
 command(
-input:any
+input: Parameters<TempleCommandDecisionEngine["decide"]>[0]
 ){
 
 

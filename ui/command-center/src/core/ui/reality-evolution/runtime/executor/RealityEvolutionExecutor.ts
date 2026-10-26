@@ -1,7 +1,7 @@
 export class RealityEvolutionExecutor {
 
 
-execute(proposal:any){
+execute(proposal:{ approved: boolean; change: unknown }){
 
 
 if(!proposal.approved){

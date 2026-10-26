@@ -4,7 +4,7 @@ export class MysticOSRenderStageAdapter {
 
 run(
 stage:string,
-payload:any
+payload:unknown
 ){
 
 return {

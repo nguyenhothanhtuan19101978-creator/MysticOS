@@ -2,7 +2,7 @@ export class RealityMeshAggregationEngine {
 
 
 static aggregate(
-packets:any[]
+ packets:Array<{ knowledgeValue: number }>
 ){
 
 

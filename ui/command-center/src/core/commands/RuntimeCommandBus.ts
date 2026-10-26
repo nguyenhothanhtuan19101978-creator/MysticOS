@@ -1,3 +1,4 @@
+import { runtimeCommandRegistry } from "./RuntimeCommandRegistry";
 // src/core/commands/RuntimeCommandBus.ts
 
 
@@ -97,6 +98,7 @@ export class RuntimeCommandBus {
         command: RuntimeCommand
 
     ){
+        runtimeCommandRegistry.execute(command.type, command.payload);
 
 
         this.handlers.forEach(

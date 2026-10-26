@@ -1,7 +1,7 @@
 export class VisualRealityAnalyzer {
 
 
-analyze(snapshot:any){
+ analyze(snapshot:{ viewport: string; timestamp: string }){
 
 
 return {

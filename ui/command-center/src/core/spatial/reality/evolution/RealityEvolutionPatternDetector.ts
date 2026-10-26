@@ -1,7 +1,7 @@
 export class RealityEvolutionPatternDetector {
 
 
-detect(memories:any[]){
+detect(memories:Array<Record<string, unknown>>){
 
 
 return {

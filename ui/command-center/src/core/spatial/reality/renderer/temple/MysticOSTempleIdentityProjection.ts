@@ -3,7 +3,7 @@ export class MysticOSTempleIdentityProjection {
 
 
 project(
-binding:any
+binding:{ identity: string; sceneId: string }
 ){
 
 return {

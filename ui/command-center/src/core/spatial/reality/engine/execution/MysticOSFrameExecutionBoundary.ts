@@ -2,7 +2,7 @@ export interface MysticOSFrameExecutionBoundary {
 
 
 execute(
-frame:any
+frame:unknown
 ):
 unknown;
 

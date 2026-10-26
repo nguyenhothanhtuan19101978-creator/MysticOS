@@ -73,6 +73,7 @@ export class SecurityResponseExecutionBoundary
 
 
             case "LIMIT_ACCESS":
+                // falls through
 
             case "FREEZE_RESOURCE":
 

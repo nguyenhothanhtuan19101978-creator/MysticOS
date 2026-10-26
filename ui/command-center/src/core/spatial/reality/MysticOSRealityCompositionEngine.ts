@@ -3,7 +3,7 @@ export class MysticOSRealityCompositionEngine {
 
 
 compose(
-layers:any[]
+layers:Array<Record<string, unknown>>
 ){
 
 return {

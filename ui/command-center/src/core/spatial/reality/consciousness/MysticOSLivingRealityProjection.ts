@@ -2,7 +2,7 @@ export class MysticOSLivingRealityProjection {
 
 
 project(
-sync:any
+sync:{ realityId: string; presenceLevel: number; synchronized: boolean }
 ){
 
 return {

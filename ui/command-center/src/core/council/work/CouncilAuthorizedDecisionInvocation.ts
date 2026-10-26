@@ -16,8 +16,8 @@ import {
 } from "./CouncilAuthorizedDecisionHandoff";
 
 
-export interface CouncilAuthorizedDecisionInvocationRequest
-  extends CouncilDecisionAuthorizationRequest {}
+export type CouncilAuthorizedDecisionInvocationRequest =
+  CouncilDecisionAuthorizationRequest;
 
 
 export interface CouncilAuthorizedDecisionInvocationResponse {

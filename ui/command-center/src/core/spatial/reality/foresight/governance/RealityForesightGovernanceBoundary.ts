@@ -2,7 +2,7 @@ export class RealityForesightGovernanceBoundary {
 
 
 static validate(
-scenario:any
+scenario:unknown
 ){
 
 

@@ -1,8 +1,10 @@
-﻿export class WisdomFilter {
+﻿import type { MemoryRecord } from "../contracts/MemoryRecordContract";
+
+export class WisdomFilter {
 
 
 filter(
-memory:any
+memory: Pick<MemoryRecord, "subject" | "source">
 ){
 
 return {

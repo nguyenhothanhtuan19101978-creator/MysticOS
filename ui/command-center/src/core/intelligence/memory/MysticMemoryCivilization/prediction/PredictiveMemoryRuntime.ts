@@ -21,7 +21,7 @@ new PredictionMemoryStore();
 
 
 predict(
-pattern:any
+pattern: Parameters<PredictionEngine["predict"]>[0]
 ){
 
 const result =

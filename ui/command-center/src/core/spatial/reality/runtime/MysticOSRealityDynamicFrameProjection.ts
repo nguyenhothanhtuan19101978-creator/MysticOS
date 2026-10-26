@@ -3,7 +3,7 @@ export class MysticOSRealityDynamicFrameProjection {
 
 
 project(
-runtime:any
+runtime:{ realityId: string; state: unknown }
 ){
 
 return {

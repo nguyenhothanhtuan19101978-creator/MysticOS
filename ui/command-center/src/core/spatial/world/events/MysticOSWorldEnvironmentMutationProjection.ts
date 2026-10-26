@@ -2,7 +2,7 @@ export class MysticOSWorldEnvironmentMutationProjection {
 
 
 project(
-reaction:any
+reaction:{ worldId: string; lightingChange: unknown; atmosphereChange: unknown; zoneMutation: unknown }
 ){
 
 return {

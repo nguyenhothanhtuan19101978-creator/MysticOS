@@ -75,6 +75,7 @@ export class AgentPlanningExecutionRuntimeGovernanceAdapter {
         _governanceBoundary: AgentPlanningExecutionGovernanceBoundary
     ): AgentPlanningExecutionRuntimeGovernanceResult {
 
+        void _governanceBoundary;
 
         return {
 

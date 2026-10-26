@@ -1,7 +1,7 @@
 export class RealityEvolutionProposalEngine {
 
 
-generate(signal:any){
+generate(signal:{ confidence: number }){
 
 
 return {

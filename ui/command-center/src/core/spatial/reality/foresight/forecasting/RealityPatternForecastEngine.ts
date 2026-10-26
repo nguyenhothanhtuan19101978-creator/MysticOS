@@ -2,7 +2,7 @@ export class RealityPatternForecastEngine {
 
 
 forecast(
-signals:any[]
+signals:Array<Record<string, unknown>>
 ){
 
 

@@ -9,7 +9,7 @@ export class MysticOSEntityIntelligenceAdaptationAdapter {
 
 
 adapt(
-state:any
+state:{ entityId: string; awareness: number }
 )
 :MysticOSEntityAdaptationRuleContract {
 

@@ -2,7 +2,7 @@ export class MysticOSWorldIntelligenceVisualAdapter {
 
 
 adapt(
-projection:any
+projection:{ adaptationLevel: unknown; environmentMode: string; adaptive: boolean }
 ){
 
 return {

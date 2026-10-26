@@ -2,7 +2,7 @@ export class RealityFutureScenarioProjection {
 
 
 static project(
-pattern:any
+pattern:{ civilizationId: string; trend: unknown; confidence: number }
 ){
 
 

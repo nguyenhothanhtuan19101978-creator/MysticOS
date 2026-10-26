@@ -2,7 +2,7 @@ export interface DesignCouncilDecision {
 
  issue:string;
 
- reviews:any[];
+ reviews:unknown[];
 
  decision:
  | "WAIT"

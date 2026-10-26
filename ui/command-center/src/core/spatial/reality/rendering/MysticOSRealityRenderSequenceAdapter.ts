@@ -3,7 +3,7 @@ export class MysticOSRealityRenderSequenceAdapter {
 
 
 create(
-layers:any[]
+layers:Array<Record<string, unknown>>
 ){
 
 return {

@@ -2,7 +2,7 @@ export class RealityGovernanceProjectionAdapter {
 
 
 static project(
-insight:any
+insight:{ recommendation: unknown; alignmentScore: unknown; riskScore: number; timestamp: unknown }
 ){
 
 return {

@@ -12,7 +12,7 @@ new RealityPatternForecastEngine();
 
 
 analyze(
-signals:any[]
+signals:Array<Record<string, unknown>>
 ){
 
 

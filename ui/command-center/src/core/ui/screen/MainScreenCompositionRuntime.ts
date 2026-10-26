@@ -71,8 +71,7 @@ readonly MainScreenLayer[] =
 /* -------------------------------------------------------------------------- */
 
 
-export interface MainScreenCompositionRuntimeState
-extends MainScreenStateContract {}
+export type MainScreenCompositionRuntimeState = MainScreenStateContract;
 
 
 

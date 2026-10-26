@@ -2,7 +2,7 @@ export class MysticOSSpatialSurfaceOutputAdapter {
 
 
 output(
-frame:any
+frame:unknown
 ){
 
 return {

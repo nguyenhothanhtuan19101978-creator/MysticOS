@@ -28,7 +28,7 @@ new MysticRealityReportGenerator();
 
 
 
-execute(evidence:any){
+execute(evidence: Parameters<MysticEyesRealityDiagnosisEngine["diagnose"]>[0]){
 
 
 const result =

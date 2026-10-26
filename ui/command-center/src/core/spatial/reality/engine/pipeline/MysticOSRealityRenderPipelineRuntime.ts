@@ -15,7 +15,7 @@ private pipelineStages:string[] = [
 
 
 execute(
-context:any
+context:unknown
 ){
 
 const result = {

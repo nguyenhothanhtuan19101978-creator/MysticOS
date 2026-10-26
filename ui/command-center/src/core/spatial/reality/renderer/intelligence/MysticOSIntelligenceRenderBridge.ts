@@ -3,8 +3,8 @@ export class MysticOSIntelligenceRenderBridge {
 
 
 apply(
-decision:any,
-frame:any
+decision:{ action: unknown },
+frame:{ frameId: string }
 ){
 
 return {

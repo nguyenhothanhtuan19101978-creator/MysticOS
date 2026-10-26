@@ -2,7 +2,7 @@ export class MysticOSLightingProjection {
 
 
 project(
-lights:any[]
+lights:Array<Record<string, unknown>>
 ){
 
 return {

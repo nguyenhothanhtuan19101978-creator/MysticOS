@@ -2,7 +2,7 @@ export class RealityCivilizationIntelligenceBoundary {
 
 
 static validate(
-state:any
+state:unknown
 ){
 
 

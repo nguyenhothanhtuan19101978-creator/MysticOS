@@ -2,7 +2,7 @@ export class MysticOSPresenceLightingAdapter {
 
 
 adapt(
-presence:any
+presence:{ level: number }
 ){
 
 return {

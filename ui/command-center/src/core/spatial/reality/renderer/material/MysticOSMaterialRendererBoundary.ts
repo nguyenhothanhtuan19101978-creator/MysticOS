@@ -2,7 +2,7 @@ export interface MysticOSMaterialRendererBoundary {
 
 
 apply(
-material:any
+material:unknown
 ):
 unknown;
 

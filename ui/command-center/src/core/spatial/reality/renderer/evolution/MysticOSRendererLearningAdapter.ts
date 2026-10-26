@@ -3,7 +3,7 @@ export class MysticOSRendererLearningAdapter {
 
 
 learn(
-observations:any[]
+observations:Array<Record<string, unknown>>
 ){
 
 return {

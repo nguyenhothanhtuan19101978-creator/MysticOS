@@ -1,9 +1,4 @@
 import type { AgentDomainIntegrationContract } from "./AgentDomainIntegrationContract";
 
-export interface AgentDomainIntegrationFacade<
-    TRequest,
-    TResult,
-> extends AgentDomainIntegrationContract<
-    TRequest,
-    TResult
-> {}
+export type AgentDomainIntegrationFacade<TRequest, TResult> =
+    AgentDomainIntegrationContract<TRequest, TResult>;

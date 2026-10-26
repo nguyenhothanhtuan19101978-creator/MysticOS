@@ -1,7 +1,7 @@
 export class SpatialRealityAnalyzer {
 
 
-analyze(elements:any[]){
+analyze(elements:Array<Record<string, unknown>>){
 
 
 const hidden =

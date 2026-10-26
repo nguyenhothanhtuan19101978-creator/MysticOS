@@ -17,15 +17,12 @@ export class DynamicAttentionController {
     signalIntensity: number
   ): AttentionAdaptationResult {
 
-    let next: AttentionLevel = previous.level;
-
-    if (signalIntensity >= 0.8) {
-      next = "HIGH";
-    } else if (signalIntensity >= 0.4) {
-      next = "MEDIUM";
-    } else {
-      next = "LOW";
-    }
+    const next: AttentionLevel =
+      signalIntensity >= 0.8
+        ? "HIGH"
+        : signalIntensity >= 0.4
+          ? "MEDIUM"
+          : "LOW";
 
     return {
       previous: previous.level,

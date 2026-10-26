@@ -1,7 +1,7 @@
 export class RealityRegressionGuard {
 
 
-compare(current:any,baseline:any){
+ compare(current:{ layers: string[] },baseline:{ layers: string[] }){
 
 
 return {

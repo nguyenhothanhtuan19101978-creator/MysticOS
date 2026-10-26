@@ -3,8 +3,8 @@ export class MysticOSRealityLayerMutationAdapter {
 
 
 apply(
-layer:any,
-update:any
+layer:{ id: unknown; state: unknown },
+update:{ state: unknown }
 ){
 
 return {

@@ -1,6 +1,30 @@
 // src/core/BootSequence.ts
 
 
+
+import {
+    councilAutonomousWorkRuntime
+} from "./council/work/CouncilAutonomousWorkRuntime";
+
+import {
+    productionCouncilObjectiveActivation
+} from "./council/work/ProductionCouncilObjectiveActivation";
+
+import {
+    councilWorkIntentQueue
+} from "./council/work/CouncilWorkIntentSource";
+
+import {
+    ProductionDemandFormationBoundary
+} from "./council/work/ProductionDemandFormationBoundary";
+
+import {
+    StrategicAwarenessDemandProducer
+} from "./council/work/StrategicAwarenessDemandProducer";
+
+import {
+    strategicAwarenessSurfaceSignal
+} from "./world/constitution/StrategicAwarenessSurfaceSignal";
 import {
     runtimeService
 }
@@ -202,4 +226,17 @@ export async function GenesisBoot(){
 
 
 
+}
+export const strategicAwarenessDemandProducer =
+    new StrategicAwarenessDemandProducer(
+        strategicAwarenessSurfaceSignal,
+        new ProductionDemandFormationBoundary(),
+        councilWorkIntentQueue,
+    );
+
+export async function GenesisActivation(): Promise<{ success: boolean }> {
+    await councilAutonomousWorkRuntime.start();
+    strategicAwarenessDemandProducer.start();
+    productionCouncilObjectiveActivation.start();
+    return { success: true };
 }

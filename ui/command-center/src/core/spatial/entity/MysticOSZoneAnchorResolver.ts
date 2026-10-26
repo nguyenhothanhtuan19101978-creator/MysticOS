@@ -5,7 +5,7 @@ resolve(
 zoneId:string
 ){
 
-const zones:any = {
+const zones:unknown = {
 
 
 "temple-core":{

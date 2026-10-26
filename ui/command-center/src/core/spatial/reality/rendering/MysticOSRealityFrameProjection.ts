@@ -3,7 +3,7 @@ export class MysticOSRealityFrameProjection {
 
 
 project(
-sequence:any
+ sequence:{ sequence: Array<{ layer: unknown }> }
 ){
 
 return {

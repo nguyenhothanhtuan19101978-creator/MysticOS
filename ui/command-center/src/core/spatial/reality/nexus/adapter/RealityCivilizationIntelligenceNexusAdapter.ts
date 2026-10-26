@@ -2,7 +2,7 @@ export class RealityCivilizationIntelligenceNexusAdapter {
 
 
 static connect(
-state:any
+state:{ civilizationId: string; intelligenceLevel: unknown; confidence: number; timestamp: unknown }
 ){
 
 

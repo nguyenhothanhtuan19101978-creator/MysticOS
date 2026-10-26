@@ -51,7 +51,7 @@ new TempleRealityMutation();
 
 
 
-process(event:any){
+process(event: Parameters<TemplePerceptionEngine["observe"]>[0]){
 
 
 const perception =

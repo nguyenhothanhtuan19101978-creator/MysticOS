@@ -3,7 +3,7 @@ export class MysticOSRenderFrameSurfaceAdapter {
 
 
 adapt(
-frame:any
+frame:{ frameId: string }
 ){
 
 return {

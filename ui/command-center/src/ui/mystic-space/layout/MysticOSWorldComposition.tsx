@@ -72,6 +72,8 @@ export function MysticOSWorldComposition({
 
   children,
 }: MysticOSWorldCompositionProps) {
+  void _atmosphere;
+
   return (
     <div
       className="

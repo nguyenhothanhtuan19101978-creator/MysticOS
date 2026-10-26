@@ -1,6 +1,6 @@
 export class UIArchitectVisualReviewer {
 
-    review(snapshot: any) {
+ review(snapshot: unknown) {
 
         return {
             reviewer: "UIArchitect",

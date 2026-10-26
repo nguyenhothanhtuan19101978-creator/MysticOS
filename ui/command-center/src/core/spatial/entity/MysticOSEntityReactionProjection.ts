@@ -2,7 +2,7 @@ export class MysticOSEntityReactionProjection {
 
 
 project(
-reaction:any
+reaction:{ entityId: string; visualEffect: string; auraIntensity: unknown; movementModifier: unknown }
 ){
 
 return {

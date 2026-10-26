@@ -2,7 +2,7 @@ export class MysticOSWorldRenderFrameProjection {
 
 
 project(
-scene:any
+scene:{ id: unknown; children: Array<Record<string, unknown>> }
 ){
 
 return {

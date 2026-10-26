@@ -2,7 +2,7 @@ export class MysticOSWorldGovernanceProjection {
 
 
 project(
-result:any
+result:{ worldId: string; approved: boolean }
 ){
 
 return {

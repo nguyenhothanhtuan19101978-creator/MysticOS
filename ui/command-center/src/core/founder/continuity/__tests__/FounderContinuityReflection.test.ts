@@ -86,7 +86,7 @@ describe(
 
 
         expect(
-          (reflection as any).founderId
+          Reflect.get(reflection, "founderId")
         )
         .toBeUndefined();
 

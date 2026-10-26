@@ -84,7 +84,7 @@ export class RuntimeHealingEventAnalyzer {
 
 
                     const severity =
-                        (event.payload as any)
+                        (event.payload as { severity?: RuntimeHealingSignal["severity"] })
                         ?.severity;
 
 
@@ -120,7 +120,7 @@ export class RuntimeHealingEventAnalyzer {
 
 
             severity:
-                highest as any,
+                highest as RuntimeHealingSignal["severity"],
 
 
             healingRequired:true

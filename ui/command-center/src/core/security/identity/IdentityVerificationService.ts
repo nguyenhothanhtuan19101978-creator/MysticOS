@@ -30,17 +30,11 @@ export class IdentityVerificationService {
 
 
 
-        let status:
-
-        IdentityVerificationResult["status"] =
-
-            "UNKNOWN";
+        let status: IdentityVerificationResult["status"];
 
 
 
-        let reason =
-
-            "Identity not verified";
+        let reason: string;
 
 
 

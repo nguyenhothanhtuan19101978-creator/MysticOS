@@ -2,7 +2,7 @@ export class MysticOSCivilizationLightingAdapter {
 
 
 adapt(
-state:any
+state:{ awareness: number }
 ){
 
 return {

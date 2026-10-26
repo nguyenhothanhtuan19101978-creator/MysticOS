@@ -2,7 +2,7 @@ export class RealityMeshGovernanceBoundary {
 
 
 static validate(
-state:any
+state:unknown
 ){
 
 

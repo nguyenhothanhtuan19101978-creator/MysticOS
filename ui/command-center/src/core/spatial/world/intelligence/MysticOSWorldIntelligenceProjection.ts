@@ -2,7 +2,7 @@ export class MysticOSWorldIntelligenceProjection {
 
 
 project(
-state:any
+state:{ worldId: string; intelligenceMode: string; awareness: number; adaptive: boolean }
 ){
 
 return {

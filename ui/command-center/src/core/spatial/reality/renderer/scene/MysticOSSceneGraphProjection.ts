@@ -2,7 +2,7 @@ export class MysticOSSceneGraphProjection {
 
 
 project(
-nodes:any[]
+nodes:Array<Record<string, unknown>>
 ){
 
 return {

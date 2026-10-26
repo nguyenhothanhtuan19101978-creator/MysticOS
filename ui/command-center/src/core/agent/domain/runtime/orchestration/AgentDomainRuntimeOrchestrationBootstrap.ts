@@ -7,6 +7,8 @@ export class AgentDomainRuntimeOrchestrationBootstrap {
         _registry: AgentDomainRuntimeOrchestrationRegistry,
     ): void {
 
+        void _registry;
+
         // Bootstrap placeholder.
 
     }

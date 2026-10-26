@@ -3,7 +3,7 @@ export class MysticOSRealityKernelProjection {
 
 
 project(
-kernel:any
+kernel:{ realityId: string; layers: Array<Record<string, unknown>>; runtimeState: string; active: boolean }
 ){
 
 return {

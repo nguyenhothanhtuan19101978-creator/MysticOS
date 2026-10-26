@@ -11,6 +11,8 @@ export class AgentDomainRuntimeObservationPublisher
         _observation: AgentDomainRuntimeObservation,
     ): void {
 
+        void _observation;
+
         // Observation publication placeholder.
 
     }

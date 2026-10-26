@@ -3,12 +3,12 @@ export class MysticOSPhysicalSceneRuntime {
 
 
 private scenes =
-new Map<string,any>();
+new Map<string,unknown>();
 
 
 
 register(
-scene:any
+scene:{ sceneId: string }
 ){
 
 this.scenes.set(

@@ -2,7 +2,7 @@ export class EvolutionRuleEvaluator {
 
 
  evaluate(
-  proposal:any
+  proposal:{ confidence: number }
  ){
 
 

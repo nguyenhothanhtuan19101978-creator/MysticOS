@@ -2,7 +2,7 @@ export class MysticOSRealityEvolutionProjection {
 
 
 project(
-result:any
+result:{ approved: boolean }
 ){
 
 return {

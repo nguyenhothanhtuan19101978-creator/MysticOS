@@ -1,3 +1,4 @@
+import type { WorldSnapshot } from "./WorldSnapshot";
 // src/core/world-engine/WorldEngine.ts
 
 
@@ -117,7 +118,17 @@ emitEvent(
 
 
 
-state(){
+snapshot():
+    WorldSnapshot {
+    return {
+      objects: [...this.objects],
+      zones: [...this.zones],
+      events: [...this.events],
+      timestamp: Date.now(),
+    };
+  }
+
+  state(){
 
 
     return {

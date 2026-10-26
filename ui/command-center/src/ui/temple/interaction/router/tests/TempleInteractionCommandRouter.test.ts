@@ -35,7 +35,7 @@ it(
 ()=>{
 
 
-let received:any;
+let received: { type: string } | undefined;
 
 
 
@@ -75,7 +75,7 @@ type:
 
 expect(
 
-received.type
+received?.type
 
 )
 

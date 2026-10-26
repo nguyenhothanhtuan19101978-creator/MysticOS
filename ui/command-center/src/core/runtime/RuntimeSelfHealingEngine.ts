@@ -1,4 +1,4 @@
-// src/core/runtime/RuntimeSelfHealingEngine.ts
+﻿// src/core/runtime/RuntimeSelfHealingEngine.ts
 
 
 import type {
@@ -29,6 +29,14 @@ import type {
 import {
     RuntimeRegistry
 } from "./RuntimeRegistry";
+
+import {
+    securityContextManager
+} from "../security/context/SecurityContextManager";
+
+import {
+    securityEnforcementChain
+} from "../security/enforcement/SecurityEnforcementChain";
 
 
 
@@ -75,6 +83,9 @@ export interface RuntimeHealingReport {
 
 
     reason:string;
+
+
+    governanceDecisionId?:string;
 
 
     completedAt:number;
@@ -151,7 +162,8 @@ export class RuntimeSelfHealingEngine {
      * Execute healing from reports
      */
     async heal(
-        reports:RuntimeHealthReport[]
+        reports:RuntimeHealthReport[],
+        governanceDecisionId?:string
     ):
     Promise<RuntimeHealingReport[]> {
 
@@ -178,7 +190,8 @@ export class RuntimeSelfHealingEngine {
 
             const result =
                 await this.recover(
-                    failure
+                    failure,
+                    governanceDecisionId
                 );
 
 
@@ -206,7 +219,8 @@ export class RuntimeSelfHealingEngine {
      */
     private async recover(
         failure:
-        RuntimeFailureReport
+        RuntimeFailureReport,
+        governanceDecisionId?:string
     ):
     Promise<RuntimeHealingReport> {
 
@@ -217,6 +231,49 @@ export class RuntimeSelfHealingEngine {
             this.strategy.createPlan(
                 failure
             );
+
+        let authorizedGovernanceDecisionId =
+            governanceDecisionId;
+
+        if (
+            plan.action === "RESTART"
+        ) {
+            const authorization =
+                securityEnforcementChain.enforce({
+                    context:
+                        securityContextManager.getContext(),
+                    capability:
+                        "MACHINE_INTERVENTION",
+                    resource:
+                        failure.id,
+                    governanceDecisionId,
+                });
+
+            authorizedGovernanceDecisionId =
+                authorization.governanceDecisionId ??
+                undefined;
+
+            if (!authorization.allowed) {
+                return this.record({
+                    runtime:
+                        failure.name,
+                    action:
+                        plan.action,
+                    success:
+                        false,
+                    status:
+                        "SKIPPED",
+                    attempt:
+                        0,
+                    reason:
+                        authorization.reason,
+                    governanceDecisionId:
+                        authorizedGovernanceDecisionId,
+                    completedAt:
+                        Date.now(),
+                });
+            }
+        }
 
 
 
@@ -251,6 +308,8 @@ export class RuntimeSelfHealingEngine {
                 reason:
                     plan.reason,
 
+                governanceDecisionId:
+                    authorizedGovernanceDecisionId,
 
                 completedAt:
                     Date.now()
@@ -353,6 +412,8 @@ export class RuntimeSelfHealingEngine {
                 reason:
                     plan.reason,
 
+                governanceDecisionId:
+                    authorizedGovernanceDecisionId,
 
                 completedAt:
                     Date.now()
@@ -390,6 +451,8 @@ export class RuntimeSelfHealingEngine {
                 reason:
                     String(error),
 
+                governanceDecisionId:
+                    authorizedGovernanceDecisionId,
 
                 completedAt:
                     Date.now()

@@ -1,4 +1,4 @@
-﻿export type MemoryCategory =
+export type MemoryCategory =
   | "experience"
   | "knowledge"
   | "insight";
@@ -8,7 +8,8 @@ export type MemorySource =
   | "execution"
   | "agent"
   | "system"
-  | "external";
+  | "external"
+  | "founder_awareness";
 
 
 export interface MemoryRecord {

@@ -3,7 +3,7 @@ export class MysticOSRendererAdaptationDecisionAdapter {
 
 
 decide(
-analysis:any
+analysis:{ state: unknown }
 ){
 
 return {

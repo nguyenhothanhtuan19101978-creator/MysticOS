@@ -2,7 +2,7 @@ export class RealityReasoningSynthesizer {
 
 
 static synthesize(
-state:any
+ state:{ reasoningScore: number; timestamp: string }
 ){
 
 

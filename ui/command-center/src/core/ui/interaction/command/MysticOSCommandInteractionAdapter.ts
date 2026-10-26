@@ -33,7 +33,7 @@ export function mapCommandToInteraction(
 
 
         target:
-            command.target as any,
+        command.target as MysticOSInteractionEvent["target"],
 
 
         source:

@@ -3,7 +3,7 @@ export class MysticOSRenderTargetProjection {
 
 
 project(
-surface:any
+surface:{ surfaceId: string; active: boolean }
 ){
 
 return {

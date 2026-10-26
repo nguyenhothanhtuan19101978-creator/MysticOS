@@ -55,7 +55,7 @@ new TempleMemoryPatternEngine();
 
 
 experience(
-event:any
+event: Parameters<TempleExperienceEncoder["encode"]>[0]
 ){
 
 

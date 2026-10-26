@@ -2,8 +2,8 @@ export class MysticOSWorldEnvironmentProjectionAdapter {
 
 
 project(
-lighting:any,
-atmosphere:any
+lighting:{ intensity: number; ambientLevel: number },
+atmosphere:{ state: unknown; density: number }
 ){
 
 return {

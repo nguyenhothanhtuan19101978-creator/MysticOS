@@ -184,6 +184,7 @@ class RecordingContinuityStore
   async load(
     _workId: string,
   ): Promise<CouncilWorkContinuityRecord | null> {
+    void _workId;
     return null;
   }
 

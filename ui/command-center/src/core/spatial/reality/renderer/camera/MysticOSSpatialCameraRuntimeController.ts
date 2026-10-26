@@ -31,7 +31,7 @@ camera
 
 move(
 cameraId:string,
-position:any
+ position:{ x: number; y: number; z: number }
 ){
 
 const camera =
@@ -53,7 +53,7 @@ position;
 
 rotate(
 cameraId:string,
-rotation:any
+ rotation:{ x: number; y: number; z: number }
 ){
 
 const camera =

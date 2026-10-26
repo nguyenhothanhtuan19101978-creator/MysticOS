@@ -30,10 +30,6 @@ import {
 } from "./scenes/registerScenes";
 
 import {
-    registerWorld
-} from "./core/world/registerWorld";
-
-import {
     registerPortals
 }
 from "./core/spatial/registerPortals";
@@ -90,8 +86,6 @@ import { GenesisBoot }
 from "./core/BootSequence";
 
 
-GenesisBoot();
-
 
 async function startMysticOS(){
 
@@ -110,8 +104,6 @@ async function startMysticOS(){
 
 
     registerScenes();
-
-    registerWorld();
 
     registerPortals();
 
@@ -150,6 +142,10 @@ async function startMysticOS(){
 
 
     await bootstrap();
+
+
+
+    await GenesisBoot();
 
 
 

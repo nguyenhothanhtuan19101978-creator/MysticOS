@@ -2,7 +2,7 @@ export class MysticOSWorldEntityProjection {
 
 
 project(
-world:any
+world:{ id: unknown; zones: Array<Record<string, unknown>>; entities: Array<Record<string, unknown>> }
 ){
 
 return {

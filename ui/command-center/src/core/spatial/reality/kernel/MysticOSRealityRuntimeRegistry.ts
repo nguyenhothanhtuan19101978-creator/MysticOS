@@ -2,13 +2,13 @@ export class MysticOSRealityRuntimeRegistry {
 
 
 private modules =
-new Map<string,any>();
+new Map<string,unknown>();
 
 
 
 register(
 name:string,
-runtime:any
+runtime:unknown
 ){
 
 this.modules.set(

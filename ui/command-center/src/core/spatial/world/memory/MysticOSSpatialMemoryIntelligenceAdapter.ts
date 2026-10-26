@@ -2,7 +2,7 @@ export class MysticOSSpatialMemoryIntelligenceAdapter {
 
 
 analyze(
-memories:any[]
+memories:Array<Record<string, unknown>>
 ){
 
 return {

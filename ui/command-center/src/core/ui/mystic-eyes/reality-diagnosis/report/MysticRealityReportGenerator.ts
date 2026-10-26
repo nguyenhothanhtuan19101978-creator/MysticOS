@@ -1,7 +1,7 @@
 export class MysticRealityReportGenerator {
 
 
-generate(diagnosis:any){
+generate(diagnosis:unknown){
 
 
 return {

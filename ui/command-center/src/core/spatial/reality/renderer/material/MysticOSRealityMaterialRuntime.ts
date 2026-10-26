@@ -31,7 +31,7 @@ material
 
 update(
 materialId:string,
-properties:any
+ properties:Record<string, unknown>
 ){
 
 const material =

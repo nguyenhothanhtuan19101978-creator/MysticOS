@@ -2,7 +2,7 @@ export class MysticOSSpatialToRendererSyncAdapter {
 
 
 project(
-spatial:any
+spatial:{ worldId: string }
 ){
 
 return {

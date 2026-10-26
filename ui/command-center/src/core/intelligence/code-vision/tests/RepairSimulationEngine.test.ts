@@ -42,7 +42,7 @@ const result =
    "HIGH",
 
    strategy:
-   "CREATE_ADAPTER" as any,
+   "CREATE_ADAPTER" as Parameters<RepairSimulationEngine["simulate"]>[0]["strategy"],
 
    summary:
    "Create runtime adapter",
@@ -96,7 +96,7 @@ const decision =
  gate.requestApproval(
  {
   id:"repair-002"
- } as any
+ } as unknown as Parameters<ApprovalGate["requestApproval"]>[0]
 );
 
 

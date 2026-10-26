@@ -20,7 +20,7 @@ document.querySelectorAll(
 
 return elements.map(
 
-(element:any)=>{
+    (element: HTMLElement)=>{
 
 
 const rect =

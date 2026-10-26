@@ -32,7 +32,7 @@ new MysticEyesReviewer();
 
 
 
-review(report:any){
+review(report: unknown){
 
 
 return {

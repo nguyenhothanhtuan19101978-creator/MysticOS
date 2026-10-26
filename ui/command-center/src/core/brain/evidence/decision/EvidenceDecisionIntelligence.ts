@@ -114,22 +114,19 @@ export class EvidenceDecisionIntelligence {
 
    case "ACCEPT":
 
-    return
-     "Evidence satisfies validation requirements";
+    return "Evidence satisfies validation requirements";
 
 
 
    case "REVIEW":
 
-    return
-     "Evidence requires architect review";
+    return "Evidence requires architect review";
 
 
 
    default:
 
-    return
-     "Evidence confidence insufficient";
+    return "Evidence confidence insufficient";
 
 
   }

@@ -41,8 +41,8 @@ new TempleAdaptationIntelligenceEngine();
 
 
 process(
-experience:any,
-pattern:any
+experience: Parameters<TempleCivilizationLearningEngine["learn"]>[0],
+pattern: Parameters<TempleAdaptationIntelligenceEngine["adapt"]>[0]
 ){
 
 

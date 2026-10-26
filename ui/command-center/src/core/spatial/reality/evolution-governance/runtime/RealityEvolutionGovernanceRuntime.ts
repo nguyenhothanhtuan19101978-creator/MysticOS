@@ -2,7 +2,7 @@ export class RealityEvolutionGovernanceRuntime {
 
 
 evaluate(
-proposal:any
+proposal:{ confidence: number; evidenceCount: number; civilizationId: string }
 ){
 
 

@@ -19,3 +19,4 @@ import { Kernel } from "./Kernel";
 
 export const kernel =
     Kernel.getInstance();
+export { Kernel };

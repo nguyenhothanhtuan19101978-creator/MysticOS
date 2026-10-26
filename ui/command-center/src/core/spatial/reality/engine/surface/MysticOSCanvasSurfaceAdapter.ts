@@ -3,7 +3,7 @@ export class MysticOSCanvasSurfaceAdapter {
 
 
 attach(
-element:any
+element:unknown
 ){
 
 return {

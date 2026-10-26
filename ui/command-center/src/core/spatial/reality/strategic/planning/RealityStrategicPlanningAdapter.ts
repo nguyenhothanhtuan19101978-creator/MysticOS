@@ -2,7 +2,7 @@ export class RealityStrategicPlanningAdapter {
 
 
 static adapt(
-recommendation:any
+recommendation:{ strategy: unknown; confidence: number; evidence: Array<Record<string, unknown>>; timestamp: unknown }
 ){
 
 

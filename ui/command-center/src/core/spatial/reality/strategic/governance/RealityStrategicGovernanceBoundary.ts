@@ -2,7 +2,7 @@ export class RealityStrategicGovernanceBoundary {
 
 
 static validate(
-recommendation:any
+recommendation:{ requiresGovernance: boolean }
 ){
 
 

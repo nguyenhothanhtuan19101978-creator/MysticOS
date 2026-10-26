@@ -2,7 +2,7 @@ export class MysticOSSceneTraversalEngine {
 
 
 walk(
-node:any
+node:{ id: unknown; children: Array<Record<string, unknown>>; visible: boolean }
 ){
 
 return {

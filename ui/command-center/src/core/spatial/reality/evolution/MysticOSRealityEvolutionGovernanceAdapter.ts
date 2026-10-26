@@ -2,7 +2,7 @@ export class MysticOSRealityEvolutionGovernanceAdapter {
 
 
 validate(
-proposal:any
+proposal:{ confidence: number }
 ){
 
 return {

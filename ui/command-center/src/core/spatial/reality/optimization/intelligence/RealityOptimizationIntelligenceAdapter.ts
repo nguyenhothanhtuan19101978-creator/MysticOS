@@ -2,7 +2,7 @@ export class RealityOptimizationIntelligenceAdapter {
 
 
 static adapt(
-proposal:any
+proposal:{ civilizationId: string; optimization: unknown; expectedGain: unknown; confidence: number; timestamp: unknown }
 ){
 
 

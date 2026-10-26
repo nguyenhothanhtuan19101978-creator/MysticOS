@@ -8,7 +8,7 @@ export interface MysticOSRealityRenderPipelineContract {
 
 
     execute(
-        context:any
+        context:unknown
     ):
     unknown;
 

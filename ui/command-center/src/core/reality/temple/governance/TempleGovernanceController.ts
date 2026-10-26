@@ -23,7 +23,7 @@ new TempleCosmicGovernanceEngine();
 
 
 audit(
-law:any
+law: Parameters<TempleCosmicGovernanceEngine["evaluate"]>[0]
 ){
 
 return this.engine.evaluate(

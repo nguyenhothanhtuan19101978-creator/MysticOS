@@ -3,7 +3,7 @@ export class MysticOSTemporalRealityFrameProjection {
 
 
 project(
-temporal:any
+temporal:{ past: { length: unknown }; current: unknown }
 ){
 
 return {

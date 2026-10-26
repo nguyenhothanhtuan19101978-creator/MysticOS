@@ -31,6 +31,9 @@ import {
 
 
 
+import { queryBus } from "../communication/queryBus";
+import type { CouncilWorkRequest } from "../council/work/CouncilWorkContract";
+
 let initialized = false;
 
 
@@ -415,4 +418,15 @@ export function registerCommands():void {
 
 
 
+
+    commandRegistry.register({
+        id: "COUNCIL_WORK",
+        label: "COUNCIL WORK",
+        description: "Execute autonomous Council Work through the production Council Work boundary.",
+        handler: async (payload?: unknown) => queryBus.executeAsync({
+            name: "GET_BICANH_COUNCIL_WORK",
+            payload: payload as CouncilWorkRequest,
+        }),
+        createdAt: Date.now(),
+    });
 }

@@ -3,8 +3,8 @@ export class MysticOSLivingRealityEvolutionBridge {
 
 
 apply(
-decision:any,
-renderer:any
+decision:{ action: unknown },
+renderer:{ rendererId: string }
 ){
 
 return {

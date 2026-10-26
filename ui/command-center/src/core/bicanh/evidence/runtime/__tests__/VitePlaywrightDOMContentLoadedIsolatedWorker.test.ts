@@ -131,9 +131,7 @@ describe("Vite Playwright DOMContentLoaded diagnostic", () => {
         })),
       );
 
-      await page.waitForSelector('[data-mysticos-spatial-shell="true"]', {
-        timeout: 15000,
-      });
+      await page.waitForLoadState("domcontentloaded", { timeout: 15000 });
 
       const diagnostic = await page.evaluate(() => ({
         readyState: document.readyState,

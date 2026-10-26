@@ -3,7 +3,7 @@ export class MysticOSRealityInteractionBoundary {
 
 
 allow(
-interaction:any
+interaction:{ strength: number }
 ){
 
 return {

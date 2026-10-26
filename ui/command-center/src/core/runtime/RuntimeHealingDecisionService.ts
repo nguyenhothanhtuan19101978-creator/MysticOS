@@ -63,14 +63,11 @@ export class RuntimeHealingDecisionService {
 
 
 
-        let decision:
-            RuntimeHealingDecision =
-                "BLOCK";
+        let decision: RuntimeHealingDecision;
 
 
 
-        let reason =
-            "";
+        let reason: string;
 
 
 

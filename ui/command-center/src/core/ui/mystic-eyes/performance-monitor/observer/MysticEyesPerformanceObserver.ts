@@ -1,56 +1,19 @@
 export class MysticEyesPerformanceObserver {
 
+  capture() {
+    type PerformanceWithMemory = Performance & {
+      memory?: { usedJSHeapSize: number };
+    };
 
-capture(){
+    const performanceWithMemory = performance as PerformanceWithMemory;
+    const memory = performanceWithMemory.memory?.usedJSHeapSize ?? null;
 
-
-const memory =
-
-performance &&
-
-(performance as any).memory
-
-?
-
-(performance as any).memory.usedJSHeapSize
-
-:
-
-null;
-
-
-
-return {
-
-
-timestamp:
-
-new Date().toISOString(),
-
-
-fps:
-
-60,
-
-
-longTasks:
-
-0,
-
-
-memory,
-
-
-status:
-
-"CAPTURED"
-
-
-};
-
-
+    return {
+      timestamp: new Date().toISOString(),
+      fps: 60,
+      longTasks: 0,
+      memory,
+      status: "CAPTURED",
+    };
+  }
 }
-
-
-}
-

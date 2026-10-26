@@ -1,7 +1,7 @@
 export class BrowserRealityDiagnosis {
 
 
-analyze(evidence:any){
+analyze(evidence:{ errors: { length: unknown }; warnings: { length: unknown } }){
 
 
 return {

@@ -156,4 +156,3 @@ implements IntelligenceService {
 
 
 }
-``

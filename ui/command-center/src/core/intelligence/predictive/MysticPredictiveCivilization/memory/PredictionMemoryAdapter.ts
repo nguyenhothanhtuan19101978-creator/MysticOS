@@ -1,10 +1,10 @@
 ﻿export class PredictionMemoryAdapter {
 
 
-private history:any[]=[];
+private history: unknown[] = [];
 
 
-store(data:any){
+store(data: unknown){
 
 this.history.push(data);
 

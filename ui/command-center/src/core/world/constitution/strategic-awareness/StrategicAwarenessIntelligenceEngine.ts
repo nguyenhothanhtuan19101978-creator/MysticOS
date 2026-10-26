@@ -13,6 +13,8 @@ implements StrategicAwarenessRuntimeContract {
         _input: unknown
     ): StrategicAwarenessReport {
 
+        void _input;
+
         return {
 
             awarenessId:

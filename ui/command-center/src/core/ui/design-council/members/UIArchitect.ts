@@ -1,6 +1,6 @@
 export class UIArchitect {
 
-    review(issue: any) {
+ review(issue: unknown) {
 
         return {
             reviewer: "UIArchitect",

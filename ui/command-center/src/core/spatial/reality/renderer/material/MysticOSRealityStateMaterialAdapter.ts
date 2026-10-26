@@ -3,7 +3,7 @@ export class MysticOSRealityStateMaterialAdapter {
 
 
 adapt(
-state:any
+state:{ stability: number; energy: number; presence: unknown }
 ){
 
 return {

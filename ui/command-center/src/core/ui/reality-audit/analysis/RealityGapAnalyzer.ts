@@ -1,6 +1,6 @@
 export class RealityGapAnalyzer {
 
-    analyze(data: any) {
+    analyze(data: unknown) {
 
         return {
             target: "MysticOS Command Center",

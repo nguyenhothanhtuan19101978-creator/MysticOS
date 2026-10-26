@@ -2,7 +2,7 @@ export class RealityEvolutionGovernanceAdapter {
 
 
 static adapt(
-decision:any
+decision:{ decision: string; approved: boolean; reason: unknown; timestamp: unknown }
 ){
 
 

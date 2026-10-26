@@ -3,7 +3,7 @@ export class MysticOSRealityPresenceSynchronizationAdapter {
 
 
 project(
-presence:any
+presence:{ intensity: number }
 ){
 
 return {

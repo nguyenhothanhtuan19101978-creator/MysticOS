@@ -35,7 +35,7 @@ it(
 ()=>{
 
 
-let received:any;
+let received: { type: string } | undefined;
 
 
 
@@ -63,7 +63,7 @@ templeInteractionEventStream.emit(
 
 expect(
 
-received.type
+received?.type
 
 )
 

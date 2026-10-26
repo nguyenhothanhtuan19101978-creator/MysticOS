@@ -1,7 +1,7 @@
 export class VisualRealityValidator {
 
 
-validate(snapshot:any){
+validate(snapshot:{ visible: boolean }){
 
 
 const issues=[];

@@ -4,7 +4,7 @@ export interface ScreenAuditReport {
 timestamp:string;
 
 
-observations:any[];
+ observations: unknown[];
 
 
 overall:

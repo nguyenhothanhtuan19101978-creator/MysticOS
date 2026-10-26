@@ -1,7 +1,7 @@
 export class EvolutionValidator {
 
 
-validate(proposal:any){
+validate(proposal:{ confidence: number }){
 
 
 return {

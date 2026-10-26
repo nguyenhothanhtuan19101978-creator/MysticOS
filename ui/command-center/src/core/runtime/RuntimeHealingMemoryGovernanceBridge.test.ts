@@ -42,6 +42,7 @@ function createHarness(
 
   const memory = {
     add: vi.fn((_record: RuntimeHealingMemoryRecord) => {
+      void _record;
       events.push("memory");
       return storedMemory;
     }),

@@ -39,6 +39,7 @@ export const MysticOSArchitectureRules: ArchitectureRule[] = [
     severity: "WARNING",
 
     evaluate(_context) {
+      void _context;
       return {
         rule: "TEMPLE-REALITY-BOUNDARY",
 

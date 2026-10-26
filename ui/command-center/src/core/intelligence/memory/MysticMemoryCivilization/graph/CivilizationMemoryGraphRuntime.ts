@@ -22,7 +22,7 @@ new MemoryGraphBuilder();
 
 
 ingest(
-memory:any
+memory: Parameters<MemoryGraphBuilder["build"]>[0]
 ){
 
 

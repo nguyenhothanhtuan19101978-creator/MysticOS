@@ -2,7 +2,7 @@ export class MysticOSWorldEvolutionProjection {
 
 
 project(
-decision:any
+decision:{ worldId: string; action: unknown; confidence: number }
 ){
 
 return {

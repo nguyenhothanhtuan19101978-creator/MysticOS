@@ -55,7 +55,7 @@ new TempleAtmosphereAdapter();
 
 
 update(
-memory:any[]
+memory: Parameters<TempleEmotionAnalyzer["analyze"]>[0]
 ){
 
 

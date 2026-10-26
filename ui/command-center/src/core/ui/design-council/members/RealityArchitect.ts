@@ -1,6 +1,6 @@
 export class RealityArchitect {
 
-    review(issue: any) {
+ review(issue: unknown) {
 
         return {
             reviewer: "RealityArchitect",

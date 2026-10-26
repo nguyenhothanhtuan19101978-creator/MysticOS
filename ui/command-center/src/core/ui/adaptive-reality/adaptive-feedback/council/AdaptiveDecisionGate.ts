@@ -1,7 +1,7 @@
 export class AdaptiveDecisionGate {
 
 
-approve(reasoning:any){
+approve(reasoning:{ learning: unknown }){
 
 
 return {

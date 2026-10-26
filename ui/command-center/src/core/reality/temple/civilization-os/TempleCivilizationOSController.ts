@@ -41,7 +41,7 @@ new TempleCivilizationScheduler();
 
 
 operate(
-modules:any[]
+modules: Parameters<TempleCivilizationScheduler["schedule"]>[0]
 ){
 
 

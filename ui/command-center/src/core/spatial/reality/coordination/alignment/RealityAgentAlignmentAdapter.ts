@@ -2,7 +2,7 @@ export class RealityAgentAlignmentAdapter {
 
 
 static align(
-proposal:any
+proposal:{ coordinationMode: string; confidence: number; timestamp: unknown }
 ){
 
 

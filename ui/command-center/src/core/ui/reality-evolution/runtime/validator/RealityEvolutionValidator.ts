@@ -1,7 +1,7 @@
 export class RealityEvolutionValidator {
 
 
-validate(result:any){
+validate(result:unknown){
 
 
 return {

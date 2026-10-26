@@ -1,7 +1,7 @@
 export class MysticEyesRealityDiagnosisEngine {
 
 
-diagnose(evidence:any){
+ diagnose(evidence:{ visual: unknown; spatial: unknown; consoleErrors: number; interaction: unknown }){
 
 
 const visual =

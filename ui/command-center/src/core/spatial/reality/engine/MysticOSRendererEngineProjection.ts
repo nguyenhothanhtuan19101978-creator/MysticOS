@@ -3,7 +3,7 @@ export class MysticOSRendererEngineProjection {
 
 
 project(
-engine:any
+engine:{ engineId: string; version: string; active: boolean }
 ){
 
 return {

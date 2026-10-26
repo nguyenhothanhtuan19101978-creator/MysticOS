@@ -3,7 +3,7 @@ export class MysticOSTempleRealityProjection {
 
 
 project(
-render:any
+render:{ state: unknown }
 ){
 
 return {

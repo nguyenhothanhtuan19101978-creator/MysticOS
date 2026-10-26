@@ -8,9 +8,8 @@ import type {
 } from "./CouncilBicanhAutonomousEvidenceWorkLifecycleContract";
 
 
-export interface CouncilBicanhAutonomousEvidenceWorkRuntimeRequest
-  extends CouncilBicanhAutonomousEvidenceWorkRequest {
-}
+export type CouncilBicanhAutonomousEvidenceWorkRuntimeRequest =
+  CouncilBicanhAutonomousEvidenceWorkRequest;
 
 
 export interface CouncilBicanhAutonomousEvidenceWorkRuntimeResponse {

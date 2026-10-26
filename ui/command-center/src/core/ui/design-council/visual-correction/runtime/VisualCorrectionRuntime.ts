@@ -19,7 +19,7 @@ new RealityArchitectVisualReviewer()
 }
 
 
-execute(snapshot:any){
+execute(snapshot: unknown){
 
 
 return this.reviewers.map(

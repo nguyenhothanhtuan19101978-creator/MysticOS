@@ -1,6 +1,6 @@
 export class MysticEyesReviewer {
 
-    review(issue: any) {
+ review(issue: unknown) {
 
         return {
             reviewer: "MysticEyes",

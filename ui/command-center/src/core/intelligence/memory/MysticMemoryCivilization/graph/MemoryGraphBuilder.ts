@@ -2,12 +2,14 @@
 MemoryGraphNode
 } from "./MemoryGraphNode";
 
+import type { MemoryRecord } from "../contracts/MemoryRecordContract";
+
 
 export class MemoryGraphBuilder {
 
 
 build(
-memory:any
+memory: Pick<MemoryRecord, "id" | "category" | "subject"> & { confidence?: number }
 ):MemoryGraphNode {
 
 

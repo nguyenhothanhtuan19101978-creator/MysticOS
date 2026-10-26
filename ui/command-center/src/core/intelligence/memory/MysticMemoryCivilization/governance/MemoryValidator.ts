@@ -1,8 +1,10 @@
-﻿export class MemoryValidator {
+﻿import type { MemoryRecord } from "../contracts/MemoryRecordContract";
+
+export class MemoryValidator {
 
 
 validate(
-memory:any
+memory: Pick<MemoryRecord, "source" | "timestamp">
 ){
 
 if(

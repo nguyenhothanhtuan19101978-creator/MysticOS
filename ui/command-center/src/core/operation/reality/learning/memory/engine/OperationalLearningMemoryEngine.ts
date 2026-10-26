@@ -38,13 +38,11 @@ OperationalLearningMemoryRecord
 
 
 
-    let pattern =
-    "INSUFFICIENT_DATA";
+    let pattern: OperationalLearningMemoryRecord["learnedPattern"];
 
 
 
-    let confidence =
-    0.5;
+    let confidence: number;
 
 
 

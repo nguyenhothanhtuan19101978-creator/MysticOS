@@ -9,7 +9,7 @@ describe("Founder Council Decision Projection", () => {
     const result = projection.project({
       question: "Should Founder UI activate Council?",
       answer: "Approved",
-    } as any);
+    } as unknown as Parameters<FounderCouncilDecisionProjection["project"]>[0]);
 
     expect(result.source)
       .toBe("COUNCIL");

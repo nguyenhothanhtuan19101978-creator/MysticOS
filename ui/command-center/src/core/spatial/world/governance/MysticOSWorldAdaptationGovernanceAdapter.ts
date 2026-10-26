@@ -3,7 +3,7 @@ export class MysticOSWorldAdaptationGovernanceAdapter {
 
 
 validate(
-adaptation:any
+adaptation:{ worldId: string; environmentAction: string }
 ){
 
 return {

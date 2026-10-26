@@ -21,6 +21,8 @@ export class AgentDomainRuntimeOrchestrator {
         _context: AgentDomainRuntimeContext,
     ): AgentDomainRuntimeCoordinator {
 
+        void _context;
+
         return this.coordinator;
 
     }

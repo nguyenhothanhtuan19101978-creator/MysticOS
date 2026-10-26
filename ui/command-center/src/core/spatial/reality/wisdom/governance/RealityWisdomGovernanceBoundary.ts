@@ -2,7 +2,7 @@ export class RealityWisdomGovernanceBoundary {
 
 
 static validate(
-insight:any
+insight:unknown
 ){
 
 

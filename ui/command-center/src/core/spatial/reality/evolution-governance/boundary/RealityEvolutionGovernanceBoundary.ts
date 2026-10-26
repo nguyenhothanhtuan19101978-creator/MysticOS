@@ -2,7 +2,7 @@ export class RealityEvolutionGovernanceBoundary {
 
 
 static validate(
-decision:any
+decision:{ decision: string }
 ){
 
 

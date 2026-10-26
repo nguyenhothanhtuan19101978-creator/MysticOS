@@ -39,7 +39,7 @@ new RealityEvolutionValidator();
 
 
 
-run(signal:any){
+run(signal: Parameters<RealityEvolutionProposalEngine["generate"]>[0]){
 
 
 const request =

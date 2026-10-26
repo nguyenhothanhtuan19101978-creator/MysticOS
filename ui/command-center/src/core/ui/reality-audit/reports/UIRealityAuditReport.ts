@@ -3,7 +3,7 @@ export interface UIRealityAuditReport {
 
 generatedAt:string;
 
-audits:any[];
+ audits: unknown[];
 
 
 }

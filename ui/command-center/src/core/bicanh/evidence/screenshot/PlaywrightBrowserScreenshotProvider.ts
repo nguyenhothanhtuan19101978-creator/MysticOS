@@ -590,14 +590,9 @@ export class PlaywrightBrowserScreenshotProvider {
         { timeout: 10000 },
       );
       await page.evaluate(
-        () =>
-          new Promise<void>((resolve) => {
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => resolve());
-            });
-          }),
+        "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
       );
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      await page.evaluate("document.fonts.ready.then(() => undefined)");
     } catch {
       console.error("=== REALITY SCREENSHOT: VISIBLE CONTENT NOT READY ===", {
         url: page.url(),

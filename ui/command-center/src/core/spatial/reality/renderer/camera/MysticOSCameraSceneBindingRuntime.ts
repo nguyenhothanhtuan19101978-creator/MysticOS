@@ -3,8 +3,8 @@ export class MysticOSCameraSceneBindingRuntime {
 
 
 bind(
-camera:any,
-scene:any
+camera:{ cameraId: string },
+scene:{ sceneId: string }
 ){
 
 return {

@@ -37,9 +37,11 @@ class MemoryStore {
 
 
  getAll(){
-
   return this.memories;
+ }
 
+ count(){
+  return this.memories.length;
  }
 
 

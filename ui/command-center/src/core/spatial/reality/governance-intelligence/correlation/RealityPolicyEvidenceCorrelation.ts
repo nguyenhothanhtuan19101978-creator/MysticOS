@@ -2,7 +2,7 @@ export class RealityPolicyEvidenceCorrelation {
 
 
 static analyze(
-signal:any
+ signal:{ policyAlignment: number; evidenceStrength: number; riskLevel: number; civilizationId?: string }
 ){
 
 const alignment =

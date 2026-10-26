@@ -3,7 +3,7 @@ export class MysticOSTempleMaterialProjection {
 
 
 project(
-materials:any[]
+materials:Array<Record<string, unknown>>
 ){
 
 return {

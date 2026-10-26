@@ -51,6 +51,8 @@ class FailingCouncilBicanhAutonomousEvidenceWorkInvocation
       >
     > {
 
+    void _request;
+
     throw new Error(
       this.failureReason,
     );

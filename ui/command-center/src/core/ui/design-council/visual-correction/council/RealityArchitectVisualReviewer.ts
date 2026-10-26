@@ -1,6 +1,6 @@
 export class RealityArchitectVisualReviewer {
 
-    review(snapshot: any) {
+ review(snapshot: unknown) {
 
         return {
             reviewer: "RealityArchitect",

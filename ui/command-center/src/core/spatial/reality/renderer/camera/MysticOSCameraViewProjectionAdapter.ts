@@ -3,7 +3,7 @@ export class MysticOSCameraViewProjectionAdapter {
 
 
 project(
-camera:any
+camera:{ cameraId: string; position: Record<string, number>; rotation: Record<string, number> }
 ){
 
 return {

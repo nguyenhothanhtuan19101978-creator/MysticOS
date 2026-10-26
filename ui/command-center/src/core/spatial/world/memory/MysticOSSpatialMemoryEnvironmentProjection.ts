@@ -2,7 +2,7 @@ export class MysticOSSpatialMemoryEnvironmentProjection {
 
 
 project(
-analysis:any
+analysis:{ influence: number; count: number }
 ){
 
 return {

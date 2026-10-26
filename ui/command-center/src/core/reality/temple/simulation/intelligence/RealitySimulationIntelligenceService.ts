@@ -23,7 +23,7 @@ export class RealitySimulationIntelligenceService {
         new RealitySimulationConfidenceModel();
 
 
-    analyzeScenario(scenario: any) {
+analyzeScenario(scenario: Parameters<RealitySimulationScenarioAnalyzer["analyze"]>[0]) {
 
         const analysis =
             this.analyzer.analyze(scenario);

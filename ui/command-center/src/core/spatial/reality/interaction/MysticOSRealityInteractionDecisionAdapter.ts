@@ -3,7 +3,7 @@ export class MysticOSRealityInteractionDecisionAdapter {
 
 
 evaluate(
-interaction:any
+interaction:{ sourceLayer: string; targetLayer: string; interaction: unknown; strength: number }
 ){
 
 return {

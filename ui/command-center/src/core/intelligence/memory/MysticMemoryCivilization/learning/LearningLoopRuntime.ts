@@ -23,7 +23,7 @@ new LearningMemoryStore();
 
 
 learn(
-experiences:any[]
+experiences: Parameters<PatternDetector["detect"]>[0]
 ){
 
 const pattern =

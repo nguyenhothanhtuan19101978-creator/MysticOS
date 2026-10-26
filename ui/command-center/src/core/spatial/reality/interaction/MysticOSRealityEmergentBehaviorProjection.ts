@@ -3,7 +3,7 @@ export class MysticOSRealityEmergentBehaviorProjection {
 
 
 project(
-decisions:any[]
+decisions:Array<Record<string, unknown>>
 ){
 
 return {

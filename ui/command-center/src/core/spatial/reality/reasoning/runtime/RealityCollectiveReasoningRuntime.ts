@@ -8,7 +8,7 @@ export class RealityCollectiveReasoningRuntime {
 
 
 reason(
-evidence:any[]
+ evidence:Array<{ reliability: number; impact: number }>
 ){
 
 

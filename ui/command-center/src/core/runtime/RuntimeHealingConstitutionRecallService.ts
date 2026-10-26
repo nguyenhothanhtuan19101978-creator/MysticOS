@@ -25,14 +25,16 @@ from "./RuntimeHealingConstitutionMemoryConsolidator";
 
 export interface ConstitutionRecallResult {
 
+    latest: ReturnType<typeof runtimeHealingConstitutionMemoryConsolidator.recall>[number] | undefined;
+
+    history: ReturnType<typeof runtimeHealingConstitutionMemoryConsolidator.recall>;
+
 
     total:number;
 
 
-    latest:any;
 
 
-    history:any[];
 
 
     stableCount:number;

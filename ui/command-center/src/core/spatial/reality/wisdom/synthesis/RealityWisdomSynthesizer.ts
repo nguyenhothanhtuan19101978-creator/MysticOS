@@ -2,7 +2,7 @@ export class RealityWisdomSynthesizer {
 
 
 static synthesize(
-state:any
+state:{ civilizationId: string; wisdomScore: number; timestamp: string }
 ){
 
 

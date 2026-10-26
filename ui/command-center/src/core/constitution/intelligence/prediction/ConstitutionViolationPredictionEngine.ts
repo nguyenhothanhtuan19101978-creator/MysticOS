@@ -68,9 +68,7 @@ export class ConstitutionViolationPredictionEngine {
 
 
 
-        let probability =
-
-            0.1;
+        let probability: number;
 
 
 

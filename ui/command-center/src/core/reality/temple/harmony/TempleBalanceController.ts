@@ -23,7 +23,7 @@ new TempleHarmonyIntelligenceEngine();
 
 
 balance(
-metrics:any[]
+metrics: Parameters<TempleHarmonyIntelligenceEngine["analyze"]>[0]
 ){
 
 

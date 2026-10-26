@@ -9,6 +9,8 @@ export class JSXMigrationExecutionPlanner {
     _input?: unknown,
   ): JSXMigrationExecutionPlan {
 
+    void _input;
+
     return {
 
       executable: true,

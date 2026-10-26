@@ -40,7 +40,7 @@ new TempleNetworkCoordinationEngine();
 
 
 synchronize(
-nodes:any[]
+nodes: Parameters<TempleNetworkCoordinationEngine["coordinate"]>[0]
 ){
 
 

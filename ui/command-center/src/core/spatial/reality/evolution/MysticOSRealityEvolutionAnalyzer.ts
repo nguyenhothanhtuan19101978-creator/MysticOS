@@ -2,7 +2,7 @@ export class MysticOSRealityEvolutionAnalyzer {
 
 
 analyze(
-history:any[]
+history:Array<Record<string, unknown>>
 ){
 
 return {

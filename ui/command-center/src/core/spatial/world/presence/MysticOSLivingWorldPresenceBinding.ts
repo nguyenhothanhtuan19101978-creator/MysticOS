@@ -2,7 +2,7 @@ export class MysticOSLivingWorldPresenceBinding {
 
 
 bind(
-presence:any
+presence:{ worldId: string }
 ){
 
 return {

@@ -2,7 +2,7 @@ export class MysticOSZonePlacementProjection {
 
 
 project(
-zone:any
+zone:{ anchor: { x: unknown; y: unknown; z: unknown } }
 ){
 
 return {

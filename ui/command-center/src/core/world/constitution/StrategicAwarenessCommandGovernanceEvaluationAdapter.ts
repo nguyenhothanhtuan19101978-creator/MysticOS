@@ -5,8 +5,8 @@
 } from "./StrategicAwarenessCommandGovernanceContract";
 
 
-export interface StrategicAwarenessCommandGovernanceEvaluationAdapter
-extends StrategicAwarenessCommandGovernanceGate {}
+export type StrategicAwarenessCommandGovernanceEvaluationAdapter =
+  StrategicAwarenessCommandGovernanceGate;
 
 
 

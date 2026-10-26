@@ -475,6 +475,15 @@ export class Kernel implements IKernel {
             online:
                 this.online,
 
+            health:
+                this.online ? "HEALTHY" : "OFFLINE",
+
+            lifecycle:
+                this.online
+                    ? "RUNNING"
+                    : this.initialized
+                      ? "INITIALIZED"
+                      : "STOPPED",
 
             uptime:
                 this.getUptime(),

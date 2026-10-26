@@ -137,6 +137,8 @@ export class AgentPlanningExecutionRuntimeAdapter {
         _intent: AgentPlanningExecutionIntent
     ): AgentPlanningExecutionRuntimeObservation {
 
+        void _contract;
+        void _intent;
 
         return {
 

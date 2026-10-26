@@ -2,7 +2,7 @@ export class MysticOSRealityTemporalProjectionAdapter {
 
 
 project(
-history:any[]
+history:Array<Record<string, unknown>>
 ){
 
 return {

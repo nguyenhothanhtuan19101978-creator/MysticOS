@@ -2,7 +2,7 @@ export class MysticOSCivilizationWorldSceneAdapter {
 
 
 create(
-world:any
+world:{ id: unknown }
 ){
 
 return {

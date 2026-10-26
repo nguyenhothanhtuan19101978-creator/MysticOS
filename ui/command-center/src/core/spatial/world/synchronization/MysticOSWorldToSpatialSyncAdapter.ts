@@ -2,7 +2,7 @@ export class MysticOSWorldToSpatialSyncAdapter {
 
 
 project(
-world:any
+world:{ id: unknown }
 ){
 
 return {

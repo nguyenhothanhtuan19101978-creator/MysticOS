@@ -9,7 +9,7 @@ export class MysticOSWorldEventReactionAdapter {
 
 
 react(
-event:any
+ event:{ id: string; payload: { worldId: string }; type: string }
 )
 :MysticOSWorldReactionContract {
 

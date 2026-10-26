@@ -1,7 +1,7 @@
 export class RealityLearningProcessor {
 
 
-process(signal:any){
+process(signal:{ impact: number }){
 
 
 return {

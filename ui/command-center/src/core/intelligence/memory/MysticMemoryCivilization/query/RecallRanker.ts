@@ -1,8 +1,10 @@
-﻿export class RecallRanker {
+﻿import type { MemoryRecord } from "../contracts/MemoryRecordContract";
+
+export class RecallRanker {
 
 
 rank(
-records:any[]
+records: MemoryRecord[]
 ){
 
 return records.sort(

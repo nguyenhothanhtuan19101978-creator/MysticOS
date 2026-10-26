@@ -63,3 +63,4 @@ export type {
   SecurityEventType,
 
 } from "./SecurityAudit";
+export { securityContextManager } from "./context/SecurityContextManager";

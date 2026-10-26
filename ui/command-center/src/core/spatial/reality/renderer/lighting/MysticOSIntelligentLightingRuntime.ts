@@ -31,7 +31,7 @@ light
 
 update(
 lightId:string,
-state:any
+state:unknown
 ){
 
 const light =

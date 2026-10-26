@@ -2,7 +2,7 @@ export class MysticOSEntitySyncValidator {
 
 
 validate(
-sync:any
+sync:{ realityState: string; spatialState: string; rendererState: string }
 ){
 
 return (

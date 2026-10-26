@@ -10,7 +10,7 @@ export interface MysticOSWorldEventContract {
     source:string;
 
 
-    payload:any;
+ payload: { worldId: string; [key: string]: unknown };
 
 
     timestamp:number;

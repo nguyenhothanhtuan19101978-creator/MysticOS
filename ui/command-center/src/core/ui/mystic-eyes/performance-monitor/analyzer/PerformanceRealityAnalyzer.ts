@@ -1,7 +1,7 @@
 export class PerformanceRealityAnalyzer {
 
 
-analyze(evidence:any){
+analyze(evidence:{ fps: number; longTasks: unknown; memory: unknown }){
 
 
 return {

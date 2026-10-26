@@ -3,7 +3,7 @@ export class MysticOSRealityRendererBoundaryAdapter {
 
 
 project(
-composition:any
+composition:{ layers: Array<Record<string, unknown>> }
 ){
 
 return {

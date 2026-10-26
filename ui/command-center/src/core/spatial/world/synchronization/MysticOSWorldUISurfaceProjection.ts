@@ -2,7 +2,7 @@ export class MysticOSWorldUISurfaceProjection {
 
 
 project(
-runtime:any
+runtime:{ worldId: string; synced: boolean }
 ){
 
 return {

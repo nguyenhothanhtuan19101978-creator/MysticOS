@@ -3,7 +3,7 @@ export class MysticOSRenderCompletionAdapter {
 
 
 complete(
-execution:any
+execution:{ frameId: string }
 ){
 
 return {

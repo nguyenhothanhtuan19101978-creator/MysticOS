@@ -11,6 +11,8 @@ import {
 
 } from "../loop/AutonomousImprovementLoopEngine";
 
+type ImprovementLoopStage = Parameters<AutonomousImprovementLoopEngine["transition"]>[0];
+
 
 
 export class SelfDevelopmentCommandHandler {

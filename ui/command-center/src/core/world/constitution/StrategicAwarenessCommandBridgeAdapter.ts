@@ -27,6 +27,7 @@ implements StrategicAwarenessCommandBridge {
 
 
       case "OBSERVE_STRATEGIC_STATE":
+        // falls through
 
       case "REFRESH_AWARENESS_SURFACE":
 

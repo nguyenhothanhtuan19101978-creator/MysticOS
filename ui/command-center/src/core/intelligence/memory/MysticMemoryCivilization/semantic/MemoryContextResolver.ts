@@ -1,8 +1,10 @@
-﻿export class MemoryContextResolver {
+﻿import type { MemoryRecord } from "../contracts/MemoryRecordContract";
+
+export class MemoryContextResolver {
 
 
 resolve(
-memory:any
+memory: Pick<MemoryRecord, "subject" | "category">
 ){
 
 return {

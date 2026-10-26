@@ -40,7 +40,7 @@ new TempleConsensusEngine();
 
 
 federate(
-nodes:any[]
+nodes: Parameters<TempleConsensusEngine["evaluate"]>[0]
 ){
 
 

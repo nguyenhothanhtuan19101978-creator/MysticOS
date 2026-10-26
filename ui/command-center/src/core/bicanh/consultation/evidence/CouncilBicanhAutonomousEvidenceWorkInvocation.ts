@@ -82,7 +82,6 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
       startedAt: new Date().toISOString(),
     };
 
-    try {
       const acquisition = await this.acquisition.acquire({
         requester: request.requester,
 
@@ -227,18 +226,5 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
         createdAt,
       };
-    } catch (error) {
-      lifecycle = {
-        ...lifecycle,
-
-        status: "FAILED",
-
-        failureReason: error instanceof Error ? error.message : String(error),
-
-        completedAt: new Date().toISOString(),
-      };
-
-      throw error;
-    }
   }
 }

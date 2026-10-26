@@ -8,7 +8,7 @@ export class RealityGovernanceIntelligenceRuntime {
 
 
 evaluate(
-signal:any
+ signal:{ civilizationId: string; policyAlignment: number; evidenceStrength: number; riskLevel: number }
 ){
 
 

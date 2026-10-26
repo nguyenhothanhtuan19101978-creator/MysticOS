@@ -2,7 +2,7 @@ export class MysticOSRealityToSpatialEntityAdapter {
 
 
 project(
-reality:any
+reality:{ entityId: string }
 ){
 
 return {

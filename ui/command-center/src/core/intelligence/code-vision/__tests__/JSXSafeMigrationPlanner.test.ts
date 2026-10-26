@@ -35,7 +35,7 @@ planner.plan({
     targetNodeId:
     "jsx-10"
 
-} as any);
+} as unknown as Parameters<JSXSafeMigrationPlanner["plan"]>[0]);
 
 
 

@@ -2,7 +2,7 @@ export class MysticOSEntityMovementProjectionAdapter {
 
 
 project(
-movement:any
+movement:{ entityId: string; position: Record<string, number> }
 ){
 
 return {

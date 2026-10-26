@@ -1,6 +1,5 @@
 // src/core/runtime/RuntimeAutonomousCivilizationDirector.ts
 
-
 /**
  * Runtime Autonomous Civilization Director
  *
@@ -10,14 +9,11 @@
  * missions and autonomous direction.
  */
 
-
-
 import {
 
     runtimeAutonomousGoalEngine
 
 } from "./RuntimeAutonomousGoalEngine";
-
 
 import {
 
@@ -25,18 +21,23 @@ import {
 
 } from "./RuntimeStrategicPlanningEngine";
 
-
 import {
 
     runtimeMissionIntelligenceEngine
 
 } from "./RuntimeMissionIntelligenceEngine";
 
+import {
 
+    productionStrategicSignalRuntime
 
+} from "../council/work/ProductionStrategicSignalRuntime";
 
+import {
 
+    runtimeEventStream
 
+} from "../events/RuntimeEventStream";
 
 export type DirectorState =
 
@@ -50,76 +51,40 @@ export type DirectorState =
 
     | "STABLE";
 
-
-
-
-
-
-
 export interface CivilizationDirective {
-
 
     id:string;
 
-
     objective:string;
-
 
     priority:string;
 
-
     timestamp:number;
-
 
 }
 
-
-
-
-
-
-
 export class RuntimeAutonomousCivilizationDirector {
-
-
 
     private state:
         DirectorState =
         "OFFLINE";
 
-
-
     private directives:
         CivilizationDirective[] =
         [];
-
-
-
-
-
-
 
     /**
      * Initialize director
      */
     initialize():void {
 
-
         this.state =
             "INITIALIZING";
-
 
         this.state =
             "STABLE";
 
-
     }
-
-
-
-
-
-
 
     /**
      * Direct civilization activity
@@ -131,8 +96,6 @@ export class RuntimeAutonomousCivilizationDirector {
     ):
     CivilizationDirective {
 
-
-
         if(
             this.state === "OFFLINE"
         ){
@@ -141,12 +104,8 @@ export class RuntimeAutonomousCivilizationDirector {
 
         }
 
-
-
         this.state =
             "DIRECTING";
-
-
 
         const goals =
             runtimeAutonomousGoalEngine
@@ -160,20 +119,12 @@ export class RuntimeAutonomousCivilizationDirector {
 
                 );
 
-
-
-
-
         runtimeAutonomousGoalEngine
             .activate(
 
                 goals.id
 
             );
-
-
-
-
 
         const plan =
             runtimeStrategicPlanningEngine
@@ -185,20 +136,12 @@ export class RuntimeAutonomousCivilizationDirector {
 
                 );
 
-
-
-
-
         runtimeStrategicPlanningEngine
             .activate(
 
                 plan.id
 
             );
-
-
-
-
 
         const mission =
             runtimeMissionIntelligenceEngine
@@ -212,10 +155,6 @@ export class RuntimeAutonomousCivilizationDirector {
 
                 );
 
-
-
-
-
         runtimeMissionIntelligenceEngine
             .activate(
 
@@ -223,133 +162,106 @@ export class RuntimeAutonomousCivilizationDirector {
 
             );
 
-
-
-
-
         const directive:
         CivilizationDirective = {
-
 
             id:
                 crypto.randomUUID(),
 
-
-
             objective,
-
-
 
             priority:
                 "HIGH",
 
-
-
             timestamp:
                 Date.now()
 
-
-
         };
-
-
 
         this.directives.push(
             directive
         );
 
+        productionStrategicSignalRuntime.publish(
+            objective,
+            "Autonomous civilization direction requires Council runtime evidence.",
+            "RuntimeAutonomousCivilizationDirector",
+        );
+        runtimeEventStream.publish({
+            id:
+                crypto.randomUUID(),
 
+            type:
+                "STRATEGIC_OBJECTIVE_UPDATED",
+
+            source:
+                "RuntimeAutonomousCivilizationDirector",
+
+            message:
+                "Production strategic objective updated.",
+
+            timestamp:
+                Date.now(),
+
+            payload: {
+                objective,
+            },
+        });
 
         this.state =
             "STABLE";
 
-
-
         return directive;
 
     }
-
-
-
-
-
-
 
     /**
      * Evaluate civilization direction
      */
     evaluate(){
 
-
         return {
-
 
             goals:
 
                 runtimeAutonomousGoalEngine
                     .status(),
 
-
-
             plans:
 
                 runtimeStrategicPlanningEngine
                     .status(),
-
-
 
             missions:
 
                 runtimeMissionIntelligenceEngine
                     .status(),
 
-
-
             directives:
                 this.directives.length
 
-
         };
 
-
     }
-
-
-
-
-
-
 
     /**
      * Status
      */
     status(){
 
-
         return {
-
 
             state:
                 this.state,
 
-
             directives:
                 this.directives.length
 
-
         };
-
 
     }
 
-
 }
-
-
-
-
-
-
 
 export const runtimeAutonomousCivilizationDirector =
     new RuntimeAutonomousCivilizationDirector();

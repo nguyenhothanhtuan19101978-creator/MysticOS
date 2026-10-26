@@ -2,7 +2,7 @@ export class RealityEvidenceCorrelationEngine {
 
 
 static correlate(
-evidence:any[]
+ evidence:Array<{ reliability: number; impact: number }>
 ){
 
 

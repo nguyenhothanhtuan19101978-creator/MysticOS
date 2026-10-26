@@ -6,7 +6,7 @@ export interface MysticOSPhysicalRendererBoundary {
 
 
     render(
-        scene:any
+        scene:unknown
     ):
     unknown;
 

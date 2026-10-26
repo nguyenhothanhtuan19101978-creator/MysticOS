@@ -23,6 +23,8 @@ export class FounderContinuityLifecycle {
     _intent: FounderContinuityIntent
   ): void {
 
+    void _intent;
+
     // Lifecycle processing hook.
     // State mutation will be handled by runtime layer.
   }

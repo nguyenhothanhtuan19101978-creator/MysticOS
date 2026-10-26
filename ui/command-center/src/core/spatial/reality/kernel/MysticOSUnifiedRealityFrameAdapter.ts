@@ -2,7 +2,7 @@ export class MysticOSUnifiedRealityFrameAdapter {
 
 
 create(
-projection:any
+projection:{ id: unknown; ready: boolean }
 ){
 
 return {

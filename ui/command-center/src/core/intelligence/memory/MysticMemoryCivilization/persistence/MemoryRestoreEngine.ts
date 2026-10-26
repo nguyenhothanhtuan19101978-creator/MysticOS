@@ -8,7 +8,7 @@ export class MemoryRestoreEngine {
 
     restore(
         vault: MemoryVault,
-        snapshot: any
+        snapshot: ReturnType<MemoryVault["snapshot"]>
     ) {
 
 

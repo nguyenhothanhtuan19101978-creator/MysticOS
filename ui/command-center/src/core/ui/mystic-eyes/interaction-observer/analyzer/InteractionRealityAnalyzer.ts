@@ -1,7 +1,7 @@
 export class InteractionRealityAnalyzer {
 
 
-analyze(events:any[]){
+ analyze(events:unknown[]){
 
 
 return {

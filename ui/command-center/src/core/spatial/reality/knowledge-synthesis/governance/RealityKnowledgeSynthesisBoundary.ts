@@ -2,7 +2,7 @@ export class RealityKnowledgeSynthesisBoundary {
 
 
 static validate(
-insight:any
+insight:unknown
 ){
 
 

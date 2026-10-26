@@ -46,7 +46,7 @@ locked:true
 
 
 
-verify(current:any){
+verify(current: Parameters<RealityRegressionGuard["compare"]>[0]){
 
 
 return this.guard.compare(

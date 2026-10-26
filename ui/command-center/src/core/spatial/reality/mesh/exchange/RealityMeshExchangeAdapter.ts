@@ -2,7 +2,7 @@ export class RealityMeshExchangeAdapter {
 
 
 static exchange(
-packet:any
+packet:{ sourceNode: string; targetNodes: Array<Record<string, unknown>>; confidence: number; timestamp: unknown }
 ){
 
 

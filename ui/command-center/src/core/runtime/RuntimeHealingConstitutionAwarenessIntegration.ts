@@ -304,6 +304,7 @@ export class RuntimeHealingConstitutionAwarenessIntegration {
 
 
             case "WARNING":
+                // falls through
 
             case "HIGH":
 

@@ -45,7 +45,7 @@ const runtimeMock = {
 
     }
 
-} as any;
+} as unknown as Parameters<ThanhDienManifestationAnalyzer["analyze"]>[0];
 
 
 

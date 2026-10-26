@@ -330,6 +330,8 @@ describe(
               >
             > {
 
+            void _request;
+
             throw new Error(
               failureReason,
             );

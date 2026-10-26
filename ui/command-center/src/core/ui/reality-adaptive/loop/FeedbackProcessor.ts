@@ -1,7 +1,7 @@
 export class FeedbackProcessor {
 
 
-process(feedback:any){
+process(feedback:{ issue: unknown }){
 
 
 return {

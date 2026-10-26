@@ -3,7 +3,7 @@ export class MysticOSRealityFutureEvolutionPredictor {
 
 
 predict(
-history:any[]
+history:Array<Record<string, unknown>>
 ){
 
 return {

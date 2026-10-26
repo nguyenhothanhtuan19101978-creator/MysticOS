@@ -41,7 +41,7 @@ new TempleStrategyEvaluationEngine();
 
 
 execute(
-intent:any
+intent: Parameters<TempleStrategyEvaluationEngine["evaluate"]>[0]
 ){
 
 

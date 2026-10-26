@@ -9,6 +9,10 @@ import {
 
 export interface KernelSnapshot {
 
+    health: ReturnType<Kernel["getState"]>["health"];
+
+    lifecycle: ReturnType<Kernel["getState"]>["lifecycle"];
+
 
     online:boolean;
 
@@ -16,10 +20,8 @@ export interface KernelSnapshot {
     uptime:number;
 
 
-    health:any;
 
 
-    lifecycle:any;
 
 
     services:string[];

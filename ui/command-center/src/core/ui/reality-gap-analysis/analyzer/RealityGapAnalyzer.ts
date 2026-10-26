@@ -1,7 +1,7 @@
 ﻿export class RealityGapAnalyzer {
 
 
-analyze(observation:any){
+analyze(observation:unknown){
 
 
 return {

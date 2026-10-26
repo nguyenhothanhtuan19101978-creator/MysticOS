@@ -2,7 +2,7 @@ export class RealityCoordinationGovernanceBoundary {
 
 
 static validate(
-proposal:any
+proposal:{ requiresGovernance: boolean }
 ){
 
 

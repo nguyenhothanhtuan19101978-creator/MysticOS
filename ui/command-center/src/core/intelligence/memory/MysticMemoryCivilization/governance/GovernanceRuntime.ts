@@ -21,7 +21,8 @@ new WisdomFilter();
 
 
 evaluate(
-memory:any
+ memory: Parameters<MemoryValidator["validate"]>[0] &
+   Parameters<WisdomFilter["filter"]>[0]
 ){
 
 const valid =

@@ -3,7 +3,7 @@ export class MysticOSRenderPipelineOutputProjection {
 
 
 project(
-result:any
+result:{ pipeline: unknown; state: unknown }
 ){
 
 return {
