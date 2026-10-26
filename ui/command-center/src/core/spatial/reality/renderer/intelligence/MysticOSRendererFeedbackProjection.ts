@@ -1,27 +1,20 @@
-export class MysticOSRendererFeedbackProjection {
+﻿import type {
+  MysticOSRealityRenderObservationContract
+} from "./MysticOSRealityRenderObservationContract";
 
-
-
-project(
-observation:any,
-decision:any
-){
-
-return {
-
-
-observation,
-decision,
-
-
-state:
-"feedback-loop-active"
-
-
+type RendererFeedbackDecision = {
+  action: string;
 };
 
-
-}
-
-
+export class MysticOSRendererFeedbackProjection {
+  project(
+    observation: MysticOSRealityRenderObservationContract,
+    decision: RendererFeedbackDecision
+  ) {
+    return {
+      observation,
+      decision,
+      state: "feedback-loop-active"
+    };
+  }
 }
