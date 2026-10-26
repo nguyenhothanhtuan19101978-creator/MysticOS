@@ -1,28 +1,13 @@
+import type { MysticOSRealityArbitrationDecisionContract } from "./MysticOSRealityArbitrationDecisionContract";
+
 export class MysticOSRealityArbitrationRuntime {
+  private history: MysticOSRealityArbitrationDecisionContract[] = [];
 
+  record(decision: MysticOSRealityArbitrationDecisionContract) {
+    this.history.push(decision);
+  }
 
-
-private history:any[] = [];
-
-
-
-record(
-decision:any
-){
-
-this.history.push(
-decision
-);
-
-}
-
-
-
-getHistory(){
-
-return this.history;
-
-}
-
-
+  getHistory(): MysticOSRealityArbitrationDecisionContract[] {
+    return this.history;
+  }
 }
