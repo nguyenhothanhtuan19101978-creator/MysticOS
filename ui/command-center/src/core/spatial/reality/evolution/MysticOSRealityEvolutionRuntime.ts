@@ -1,28 +1,13 @@
+import type { EvolutionProposalContract } from "../../../agent/evolution/proposal/EvolutionProposalContract";
+
 export class MysticOSRealityEvolutionRuntime {
+  private proposals: EvolutionProposalContract[] = [];
 
+  submit(proposal: EvolutionProposalContract): void {
+    this.proposals.push(proposal);
+  }
 
-
-private proposals:any[] = [];
-
-
-
-submit(
-proposal:any
-){
-
-this.proposals.push(
-proposal
-);
-
-}
-
-
-
-all(){
-
-return this.proposals;
-
-}
-
-
+  all(): EvolutionProposalContract[] {
+    return this.proposals;
+  }
 }
