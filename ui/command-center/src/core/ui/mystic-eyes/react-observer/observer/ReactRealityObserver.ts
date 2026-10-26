@@ -1,39 +1,16 @@
-export class ReactRealityObserver {
+import type { ReactRealityComponentEvidence } from "../contracts/ReactRealityComponentEvidence";
 
-
-observe(registry:any){
-
-
-return registry.list().map(
-
-(item:any)=>{
-
-
-return {
-
-
-id:item.id,
-
-
-component:item.component,
-
-
-layer:item.layer,
-
-
-mounted:true
-
-
+type ReactRealityRegistryLike = {
+  list(): Array<Pick<ReactRealityComponentEvidence, "id" | "component" | "layer">>;
 };
 
-
+export class ReactRealityObserver {
+  observe(registry: ReactRealityRegistryLike): ReactRealityComponentEvidence[] {
+    return registry.list().map((item) => ({
+      id: item.id,
+      component: item.component,
+      layer: item.layer,
+      mounted: true
+    }));
+  }
 }
-
-);
-
-
-}
-
-
-}
-
