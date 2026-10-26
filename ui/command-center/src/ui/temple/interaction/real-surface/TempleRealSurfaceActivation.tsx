@@ -1,4 +1,4 @@
-﻿import type { ReactNode, FocusEvent, MouseEvent, PointerEvent } from "react";
+﻿import type { ReactNode, FocusEvent } from "react";
 
 import { useState } from "react";
 
@@ -28,7 +28,7 @@ export function TempleRealSurfaceActivation({
      * Chá»‰ xá»­ lÃ½ focus cá»§a chÃ­nh surface.
      *
      * Focus cá»§a button/input bÃªn trong khÃ´ng
-     * Ä‘Æ°á»£c biáº¿n thÃ nh focus cá»§a toÃ n surface.
+     * Ä‘Æ°á»£c biáº¿n thÃ nh focus cá»§a toÃ n surface.
      */
 
     if (event.currentTarget !== event.target) {
@@ -40,11 +40,11 @@ export function TempleRealSurfaceActivation({
     emit("FOCUS");
   };
 
-  const handlePointerDown = (_event: PointerEvent<HTMLDivElement>) => {
+  const handlePointerDown = () => {
     setInteractionState("ACTIVE");
   };
 
-  const handleClick = (_event: MouseEvent<HTMLDivElement>) => {
+  const handleClick = () => {
     setInteractionState("ACTIVE");
 
     emit("CLICK");
@@ -73,7 +73,7 @@ export function TempleRealSurfaceActivation({
          * ÄÃ¢y KHÃ”NG pháº£i fullscreen
          * pointer-transparent wrapper.
          *
-         * File nÃ y chá»‰ sá»­a lá»—i build vÃ 
+         * File nÃ y chá»‰ sá»­a lá»—i build vÃ
          * giá»¯ nguyÃªn semantic interaction.
          */
 
