@@ -1,27 +1,11 @@
+﻿import type { RealityAutonomousDecision } from "../RealityAutonomousDecision";
+
 export class RealityAutonomousRuntimeAdapter {
-
-
-executeProposal(
-decision:any
-){
-
-
-return {
-
-entityId:
-decision.entityId,
-
-
-status:
-"proposal-created",
-
-
-timestamp:
-Date.now()
-
-};
-
-
-}
-
+  executeProposal(decision: RealityAutonomousDecision) {
+    return {
+      entityId: decision.entityId,
+      status: "proposal-created",
+      timestamp: Date.now()
+    };
+  }
 }
