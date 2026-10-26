@@ -1,10 +1,10 @@
-import {
+﻿import {
   queryBus,
 } from "../../../communication";
 
 import {
   securityEnforcementChain,
-} from "../../../security";
+} from "../../../security/enforcement/SecurityEnforcementChain.js";
 
 import {
   COUNCIL_KNOWLEDGE_QUERY,

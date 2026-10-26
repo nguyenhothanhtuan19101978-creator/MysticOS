@@ -30,7 +30,10 @@ import { CouncilBicanhAutonomousEvidenceWorkInvocation } from "../evidence/Counc
 
 import { CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation } from "../evidence/CouncilBicanhAutonomousEvidenceWorkProvenanceInvocation";
 
-import { securityEnforcementChain } from "../../../security";
+import {
+  securityEnforcementChain,
+} from "../../../security/enforcement/SecurityEnforcementChain.js";
+
 import type { CouncilBicanhCodeEvidenceProvider } from "../../evidence/retrieval/CouncilBicanhCodeEvidenceProvider";
 
 import type { CouncilBicanhRealityProofVerificationProvider } from "../../evidence/verification/CouncilBicanhRealityProofVerificationProvider";
