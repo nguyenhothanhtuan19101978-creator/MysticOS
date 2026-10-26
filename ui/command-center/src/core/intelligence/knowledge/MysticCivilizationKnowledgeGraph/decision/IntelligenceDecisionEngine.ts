@@ -1,13 +1,12 @@
-﻿import type {
-DecisionRecommendation
-} from "./DecisionRecommendation";
+import type { DecisionRecommendation } from "./DecisionRecommendation";
+import type { DecisionContext } from "./DecisionContext";
 
 
 export class IntelligenceDecisionEngine {
 
 
 evaluate(
-context:any
+context:DecisionContext
 ):DecisionRecommendation {
 
 

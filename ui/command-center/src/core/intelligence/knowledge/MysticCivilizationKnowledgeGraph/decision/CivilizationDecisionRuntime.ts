@@ -1,6 +1,5 @@
-﻿import {
-IntelligenceDecisionEngine
-} from "./IntelligenceDecisionEngine";
+import { IntelligenceDecisionEngine } from "./IntelligenceDecisionEngine";
+import type { DecisionContext } from "./DecisionContext";
 
 
 import {
@@ -21,7 +20,7 @@ new DecisionMemoryStore();
 
 
 decide(
-context:any
+context:DecisionContext
 ){
 
 const decision =
