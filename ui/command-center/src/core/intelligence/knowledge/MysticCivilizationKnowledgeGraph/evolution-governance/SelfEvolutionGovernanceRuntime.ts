@@ -1,6 +1,5 @@
-﻿import {
-EvolutionValidator
-} from "./EvolutionValidator";
+import { EvolutionValidator } from "./EvolutionValidator";
+import type { EvolutionProposal } from "./EvolutionProposal";
 
 
 import {
@@ -30,7 +29,7 @@ new EvolutionMemoryStore();
 
 
 evaluate(
-proposal:any
+proposal:EvolutionProposal
 ){
 
 const decision =
