@@ -1,14 +1,13 @@
-/**
+﻿/**
  * MCK-EYE-004.1
  *
  * Architecture Memory Store
  */
 
 
-import {
- ArchitectureMemoryGraph
-}
-from "./ArchitectureMemoryGraph";
+import { ArchitectureMemoryGraph } from "./ArchitectureMemoryGraph";
+import type { ArchitectureMemoryNode } from "./ArchitectureMemoryNode";
+import type { ArchitectureMemoryEdge } from "./ArchitectureMemoryEdge";
 
 
 
@@ -23,7 +22,7 @@ export class ArchitectureMemoryStore {
 
 
  saveNode(
-  node:any
+  node:ArchitectureMemoryNode
  )
  {
 
@@ -38,7 +37,7 @@ export class ArchitectureMemoryStore {
 
 
  saveEdge(
-  edge:any
+  edge:ArchitectureMemoryEdge
  )
  {
 

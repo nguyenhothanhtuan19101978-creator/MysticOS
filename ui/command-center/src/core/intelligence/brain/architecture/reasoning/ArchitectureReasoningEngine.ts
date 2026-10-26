@@ -1,14 +1,12 @@
-/**
+﻿/**
  * MCK-BRAIN-ARCH-001.3
  *
  * Architecture Reasoning Engine
  */
 
 
-import {
- ArchitectureRootCauseAnalyzer
-}
-from "./ArchitectureRootCauseAnalyzer";
+import { ArchitectureRootCauseAnalyzer } from "./ArchitectureRootCauseAnalyzer";
+import type { RootCauseEvidence } from "./RootCauseEvidence";
 
 
 
@@ -28,7 +26,7 @@ reason(
 
 pattern:string,
 
-evidence:any[]
+evidence:RootCauseEvidence[]
 
 )
 {

@@ -1,4 +1,4 @@
-﻿import type {
+import type {
 CivilizationObservation
 } from "./CivilizationObservation";
 
@@ -27,7 +27,7 @@ next:
 
 
 decide(
-analysis:any
+analysis:{ analysis: string }
 ){
 
 return {
