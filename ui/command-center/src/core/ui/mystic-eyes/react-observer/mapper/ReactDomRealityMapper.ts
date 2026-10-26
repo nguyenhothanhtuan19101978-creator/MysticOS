@@ -1,26 +1,9 @@
 export class ReactDomRealityMapper {
-
-
-map(component:any,geometry:any){
-
-
-return {
-
-
-component,
-
-
-geometry,
-
-
-linked:true
-
-
-};
-
-
+  map(component: unknown, geometry: unknown) {
+    return {
+      component,
+      geometry,
+      linked: true
+    };
+  }
 }
-
-
-}
-
