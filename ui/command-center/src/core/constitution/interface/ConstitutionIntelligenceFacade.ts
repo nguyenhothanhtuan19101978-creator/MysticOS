@@ -1,4 +1,4 @@
- /**
+﻿ /**
  * MysticOS Constitution Intelligence Interface
  *
  * ConstitutionIntelligenceFacade
@@ -90,9 +90,7 @@ export class ConstitutionIntelligenceFacade {
 
 
 
-        const data:any =
-
-            result.data;
+        const data = result.data as { active?: boolean; rules?: unknown[] };
 
 
 

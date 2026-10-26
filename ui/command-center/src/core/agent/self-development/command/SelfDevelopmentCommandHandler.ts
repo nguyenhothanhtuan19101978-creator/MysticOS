@@ -1,4 +1,4 @@
-import type {
+﻿import type {
 
     SelfDevelopmentCommandContract
 
@@ -84,19 +84,24 @@ export class SelfDevelopmentCommandHandler {
 
 
 
-            case "TRANSITION":
+            case "TRANSITION": {
+                const requestedStage = command.payload?.stage;
+                const validStages: readonly ImprovementLoopStage[] = [
+                    "OBSERVE",
+                    "ANALYZE",
+                    "PLAN",
+                    "EXECUTE",
+                    "LEARN"
+                ];
 
-                return this.engine.transition(
+                const stage: ImprovementLoopStage =
+                    typeof requestedStage === "string" &&
+                    validStages.includes(requestedStage as ImprovementLoopStage)
+                        ? requestedStage as ImprovementLoopStage
+                        : "OBSERVE";
 
-                    String(
-
-                        command.payload?.stage ??
-
-                        "OBSERVE"
-
-                    ) as any
-
-                );
+                return this.engine.transition(stage);
+            }
 
 
 

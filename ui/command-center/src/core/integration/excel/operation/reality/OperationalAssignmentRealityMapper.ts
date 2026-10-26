@@ -4,11 +4,18 @@
 from "./contracts/OperationalAssignmentRealityContract";
 
 
+interface OperationalAssignmentInput {
+    id: string;
+    domain: string;
+    status: string;
+    progress?: number;
+}
+
 export class OperationalAssignmentRealityMapper {
 
 
     map(
-        assignment: any
+        assignment: OperationalAssignmentInput
     ):
         OperationalAssignmentRealityState {
 

@@ -1,15 +1,10 @@
-export class StrategyImprovementEngine {
-
-    improve(pattern: any) {
-
+﻿export class StrategyImprovementEngine {
+    improve(pattern: unknown) {
         return {
             strategy:
                 "Improve future design recommendation based on history",
-
             confidence: 0.85,
-
-            basedOn:
-                pattern ?? null,
+            basedOn: pattern ?? null
         };
     }
 }

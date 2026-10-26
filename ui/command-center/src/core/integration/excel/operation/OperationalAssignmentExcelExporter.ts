@@ -1,8 +1,8 @@
-export class OperationalAssignmentExcelExporter {
+﻿export class OperationalAssignmentExcelExporter {
 
 
  export(
-  rows:any[]
+  rows: unknown[]
  ){
 
   return {
