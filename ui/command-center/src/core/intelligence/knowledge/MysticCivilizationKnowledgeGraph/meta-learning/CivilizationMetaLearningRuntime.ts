@@ -1,4 +1,8 @@
-﻿import {
+import type {
+LearningExperience
+} from "./LearningExperience";
+
+import {
 MetaLearningEngine
 } from "./MetaLearningEngine";
 
@@ -22,7 +26,7 @@ new MetaKnowledgeStore();
 
 
 learn(
-experience:any
+experience:LearningExperience
 ){
 
 const evaluation =

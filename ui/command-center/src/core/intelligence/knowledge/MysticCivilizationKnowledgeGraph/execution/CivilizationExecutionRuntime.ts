@@ -1,4 +1,8 @@
-﻿import {
+import type {
+ExecutionContext
+} from "./ExecutionContext";
+
+import {
 ExecutionEngine
 } from "./ExecutionEngine";
 
@@ -21,7 +25,7 @@ new ExecutionMemoryStore();
 
 
 run(
-context:any
+context:ExecutionContext
 ){
 
 const result =

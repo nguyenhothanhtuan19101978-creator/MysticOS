@@ -1,4 +1,8 @@
-﻿import {
+import type {
+PlanningContext
+} from "./PlanningContext";
+
+import {
 PlanningEngine
 } from "./PlanningEngine";
 
@@ -21,7 +25,7 @@ new PlanningMemoryStore();
 
 
 plan(
-context:any
+context:PlanningContext
 ){
 
 const result =
