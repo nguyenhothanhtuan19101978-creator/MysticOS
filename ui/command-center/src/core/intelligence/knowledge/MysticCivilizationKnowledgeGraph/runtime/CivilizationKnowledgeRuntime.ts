@@ -1,4 +1,5 @@
-﻿import {
+import type { KnowledgeNode } from "../nodes/KnowledgeNode";
+import {
 KnowledgeGraphStore
 } from "../store/KnowledgeGraphStore";
 
@@ -12,7 +13,7 @@ new KnowledgeGraphStore();
 
 
 registerEntity(
-entity:any
+entity:KnowledgeNode
 ){
 
 

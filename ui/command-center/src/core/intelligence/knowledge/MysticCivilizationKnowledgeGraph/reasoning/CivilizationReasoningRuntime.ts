@@ -1,4 +1,5 @@
-﻿import {
+import type { ReasoningRule } from "./ReasoningRule";
+import {
 ReasoningEngine
 } from "./ReasoningEngine";
 
@@ -21,7 +22,7 @@ new ReasoningMemoryStore();
 
 
 reason(
-rule:any
+rule:ReasoningRule
 ){
 
 const inference =

@@ -1,4 +1,5 @@
-﻿import {
+import type { PredictionContext } from "./PredictionContext";
+import {
 PredictiveIntelligenceEngine
 } from "./PredictiveIntelligenceEngine";
 
@@ -22,7 +23,7 @@ new PredictiveMemoryStore();
 
 
 predict(
-context:any
+context:PredictionContext
 ){
 
 const result =

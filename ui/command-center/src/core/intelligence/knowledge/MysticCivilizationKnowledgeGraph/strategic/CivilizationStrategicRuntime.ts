@@ -1,4 +1,5 @@
-﻿import {
+import type { StrategicContext } from "./StrategicContext";
+import {
 StrategicIntelligenceEngine
 } from "./StrategicIntelligenceEngine";
 
@@ -21,7 +22,7 @@ new StrategicMemoryStore();
 
 
 plan(
-context:any
+context:StrategicContext
 ){
 
 const goal =

@@ -1,4 +1,5 @@
-﻿import {
+import type { KnowledgeRelationship } from "./RelationshipAnalyzer";
+import {
 RelationshipGraphStore
 } from "../store/RelationshipGraphStore";
 
@@ -14,7 +15,7 @@ new RelationshipGraphStore();
 connect(
 from:string,
 to:string,
-relation:any,
+relation:KnowledgeRelationship["relation"],
 strength:number=0.5
 ){
 
