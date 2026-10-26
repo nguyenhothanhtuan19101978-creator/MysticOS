@@ -1,28 +1,14 @@
-﻿import {
-ConstitutionValidator
-} from "./ConstitutionValidator";
+﻿import type { ConstitutionRule } from "./ConstitutionRule";
+import { ConstitutionValidator } from "./ConstitutionValidator";
 
-
-export class CivilizationConstitutionRuntime {
-
-
-private validator =
-new ConstitutionValidator();
-
-
-
-check(
-rule:any,
-proposal:any
-){
-
-return this.validator.validate(
-rule,
-proposal
-);
-
-
+export interface ConstitutionProposal {
+  evidence?: unknown;
 }
 
+export class CivilizationConstitutionRuntime {
+  private validator = new ConstitutionValidator();
 
+  check(rule: ConstitutionRule, proposal: ConstitutionProposal) {
+    return this.validator.validate(rule, proposal);
+  }
 }

@@ -1,46 +1,18 @@
-﻿import type {
-ConstitutionRule
-} from "./ConstitutionRule";
-
+﻿import type { ConstitutionRule } from "./ConstitutionRule";
+import type { ConstitutionProposal } from "./CivilizationConstitutionRuntime";
 
 export class ConstitutionValidator {
+  validate(rule: ConstitutionRule, proposal: ConstitutionProposal) {
+    if (rule.requirement && !proposal.evidence) {
+      return {
+        allowed: false,
+        reason: "constitution requires evidence",
+      };
+    }
 
-
-validate(
-rule:ConstitutionRule,
-proposal:any
-){
-
-
-if(
-rule.requirement &&
-!proposal.evidence
-){
-
-return {
-
-allowed:false,
-
-reason:
-"constitution requires evidence"
-
-};
-
-}
-
-
-
-return {
-
-allowed:true,
-
-reason:
-"constitution approved"
-
-};
-
-
-}
-
-
+    return {
+      allowed: true,
+      reason: "constitution approved",
+    };
+  }
 }
