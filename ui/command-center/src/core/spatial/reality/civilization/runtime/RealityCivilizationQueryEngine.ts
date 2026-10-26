@@ -1,15 +1,10 @@
+﻿import type { RealityCivilizationMembershipState } from "../RealityCivilizationMembershipState";
+
 export class RealityCivilizationQueryEngine {
-
-
-static byCivilization(
-members:any[],
-civilizationId:string
-){
-
-return members.filter(
-m=>m.civilizationId===civilizationId
-);
-
-}
-
+  static byCivilization(
+    members: RealityCivilizationMembershipState[],
+    civilizationId: string
+  ) {
+    return members.filter((member) => member.civilizationId === civilizationId);
+  }
 }
