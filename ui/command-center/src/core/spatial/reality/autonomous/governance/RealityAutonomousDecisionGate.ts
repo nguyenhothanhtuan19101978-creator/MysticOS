@@ -1,27 +1,10 @@
+﻿import type { RealityAutonomousDecision } from "../RealityAutonomousDecision";
+
 export class RealityAutonomousDecisionGate {
-
-
-static evaluate(
-decision:any
-){
-
-
-return {
-
-
-allowed:
-decision.requiresGovernance
-?
-false
-:
-true,
-
-
-decision
-
-};
-
-
-}
-
+  static evaluate(decision: RealityAutonomousDecision) {
+    return {
+      allowed: decision.requiresGovernance ? false : true,
+      decision
+    };
+  }
 }
