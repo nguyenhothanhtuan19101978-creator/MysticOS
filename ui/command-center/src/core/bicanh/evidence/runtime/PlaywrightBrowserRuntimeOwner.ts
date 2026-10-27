@@ -89,7 +89,9 @@ export class PlaywrightBrowserRuntimeOwner {
 
     try {
       const context = await Promise.race([
-        this.browser.newContext(),
+        this.browser.newContext({
+          serviceWorkers: "block",
+        }),
 
         new Promise<never>((_, reject) => {
           setTimeout(() => {

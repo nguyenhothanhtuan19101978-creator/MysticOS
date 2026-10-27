@@ -6,19 +6,44 @@ async function startLocalServer(): Promise<{
   url: string;
   close: () => Promise<void>;
 }> {
-  const server: Server = createServer((_req, res) => {
-    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+  const server: Server = createServer((req, res) => {
+    const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+
+    if (pathname === "/sw.js") {
+      res.writeHead(200, {
+        "content-type": "application/javascript; charset=utf-8",
+        "cache-control": "no-cache",
+      });
+      res.end(`
+        self.addEventListener("install", (event) => {
+          event.waitUntil(self.skipWaiting());
+        });
+        self.addEventListener("activate", (event) => {
+          event.waitUntil(self.clients.claim());
+        });
+      `);
+      return;
+    }
+
+    res.writeHead(200, {
+      "content-type": "text/html; charset=utf-8",
+    });
     res.end(
       "<!doctype html><html><body><main>MysticOS runtime test</main></body></html>",
     );
   });
+
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);
   });
+
   const address = server.address();
-  if (!address || typeof address === "string")
+
+  if (!address || typeof address === "string") {
     throw new Error("Test server did not bind TCP");
+  }
+
   return {
     url: `http://127.0.0.1:${address.port}/`,
     close: () =>
@@ -42,6 +67,49 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
       expect(page).toBeDefined();
       expect(await page.evaluate(() => navigator.userAgent)).toBeTruthy();
       expect(await page.evaluate(() => document.readyState)).toBeTruthy();
+    } finally {
+      await owner.stop();
+      await target.close();
+    }
+  }, 15000);
+
+  it("keeps service workers disabled in the browser context", async () => {
+    const target = await startLocalServer();
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: target.url,
+      allowedTargetHosts: ["127.0.0.1"],
+    });
+
+    try {
+      await owner.start();
+
+      const page = owner.page();
+
+      const registrationState = await page.evaluate(async () => {
+        try {
+          const registration = await navigator.serviceWorker.register("/sw.js");
+
+          return {
+            registrationResolved: true,
+            active: registration.active !== null,
+            installing: registration.installing !== null,
+            waiting: registration.waiting !== null,
+          };
+        } catch (error) {
+          return {
+            registrationResolved: false,
+            error: error instanceof Error ? error.message : String(error),
+            active: false,
+            installing: false,
+            waiting: false,
+          };
+        }
+      });
+
+      expect(registrationState.active).toBe(false);
+      expect(registrationState.installing).toBe(false);
+      expect(registrationState.waiting).toBe(false);
+      expect(page.context().serviceWorkers()).toHaveLength(0);
     } finally {
       await owner.stop();
       await target.close();
