@@ -172,7 +172,7 @@ export class PlaywrightBrowserRuntimeOwner {
         console.log("=== PLAYWRIGHT RESPONSE ===", response.status(), host);
       });
 
-      await page.route("**/*", async (route) => {
+      await context.route("**/*", async (route) => {
         try {
           const requestUrl = new URL(route.request().url());
           const requestHost = requestUrl.hostname.toLowerCase();

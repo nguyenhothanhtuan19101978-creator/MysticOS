@@ -241,6 +241,96 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
     }
   }, 15000);
 
+  it("blocks popup requests to a non-target port", async () => {
+    let sidePortRequests = 0;
+
+    const sideServer: Server = createServer((_req, res) => {
+      sidePortRequests += 1;
+      res.writeHead(200, { "content-type": "text/plain" });
+      res.end("should not be reached");
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      sideServer.once("error", reject);
+      sideServer.listen(0, "127.0.0.1", resolve);
+    });
+
+    const sideAddress = sideServer.address();
+
+    if (!sideAddress || typeof sideAddress === "string") {
+      throw new Error("Popup side-server did not bind TCP");
+    }
+
+    const targetServer: Server = createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(`
+        <!doctype html>
+        <html>
+          <body>
+            <button id="open-popup">Open popup</button>
+            <script>
+              document.getElementById("open-popup").addEventListener("click", () => {
+                window.open(
+                  "http://127.0.0.1:${sideAddress.port}/popup-target",
+                  "_blank"
+                );
+              });
+            </script>
+          </body>
+        </html>
+      `);
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      targetServer.once("error", reject);
+      targetServer.listen(0, "127.0.0.1", resolve);
+    });
+
+    const targetAddress = targetServer.address();
+
+    if (!targetAddress || typeof targetAddress === "string") {
+      throw new Error("Popup target-server did not bind TCP");
+    }
+
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: `http://127.0.0.1:${targetAddress.port}/`,
+      allowedTargetHosts: ["127.0.0.1"],
+    });
+
+    try {
+      await owner.start();
+
+      const page = owner.page();
+      const context = page.context();
+
+      const popupPromise = context.waitForEvent("page", {
+        timeout: 3000,
+      });
+
+      await page.locator("#open-popup").click();
+
+      const popup = await popupPromise;
+
+      await popup.waitForLoadState("domcontentloaded").catch(() => undefined);
+      await page.evaluate(
+        () => new Promise((resolve) => setTimeout(resolve, 200)),
+      );
+
+      expect(sidePortRequests).toBe(0);
+    } finally {
+      await owner.stop();
+
+      await Promise.all([
+        new Promise<void>((resolve, reject) => {
+          targetServer.close((error) => (error ? reject(error) : resolve()));
+        }),
+        new Promise<void>((resolve, reject) => {
+          sideServer.close((error) => (error ? reject(error) : resolve()));
+        }),
+      ]);
+    }
+  }, 15000);
+
   it("rejects a target hostname outside the explicit allowlist before launch", async () => {
     const owner = new PlaywrightBrowserRuntimeOwner({
       targetUrl: "https://mysticos.example.test/",
