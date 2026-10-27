@@ -85,11 +85,7 @@ export function MemoryDashboard({
       () =>
         mysticSystemMemoryService
           .getAllEntries(),
-      [
-        capabilities,
-        tools,
-        functions,
-      ],
+      [],
     );
 
 
@@ -405,7 +401,7 @@ export function MemoryDashboard({
                 "rgba(255,255,255,0.32)",
             }}
           >
-            Capability â†’ Tool â†’ Function â†’ Execution Path
+            Capability | Tool | Function | Execution Path
           </div>
 
         </div>
@@ -1188,13 +1184,13 @@ function Overview({
             }}
           >
             Capability
-            {" â†’ "}
+            {" | "}
             Tool
-            {" â†’ "}
+            {" | "}
             Function
-            {" â†’ "}
+            {" | "}
             Syntax
-            {" â†’ "}
+            {" | "}
             Execution Path
           </div>
 
