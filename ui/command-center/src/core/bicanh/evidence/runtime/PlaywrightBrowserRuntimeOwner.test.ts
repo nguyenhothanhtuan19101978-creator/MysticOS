@@ -1,7 +1,8 @@
 import { createServer, type Server } from "node:http";
 import { describe, expect, it } from "vitest";
-import { PlaywrightBrowserRuntimeOwner } from "./PlaywrightBrowserRuntimeOwner.js";
 
+import { PlaywrightBrowserRuntimeOwner } from "./PlaywrightBrowserRuntimeOwner.js";
+import { createHash } from "node:crypto";
 async function startLocalServer(): Promise<{
   url: string;
   close: () => Promise<void>;
@@ -328,6 +329,165 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
           sideServer.close((error) => (error ? reject(error) : resolve()));
         }),
       ]);
+    }
+  }, 15000);
+
+  it("blocks WebSocket connections to a non-target port", async () => {
+    let sidePortUpgrades = 0;
+
+    const sideServer: Server = createServer();
+    sideServer.on("upgrade", (_req, socket) => {
+      sidePortUpgrades += 1;
+      socket.destroy();
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      sideServer.once("error", reject);
+      sideServer.listen(0, "127.0.0.1", resolve);
+    });
+
+    const sideAddress = sideServer.address();
+
+    if (!sideAddress || typeof sideAddress === "string") {
+      await new Promise<void>((resolve) => sideServer.close(() => resolve()));
+      throw new Error("WebSocket side-server did not bind TCP");
+    }
+
+    const targetServer: Server = createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(
+        "<!doctype html><html><body>WebSocket boundary test</body></html>",
+      );
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      targetServer.once("error", reject);
+      targetServer.listen(0, "127.0.0.1", resolve);
+    });
+
+    const targetAddress = targetServer.address();
+
+    if (!targetAddress || typeof targetAddress === "string") {
+      await Promise.all([
+        new Promise<void>((resolve) => targetServer.close(() => resolve())),
+        new Promise<void>((resolve) => sideServer.close(() => resolve())),
+      ]);
+      throw new Error("WebSocket target-server did not bind TCP");
+    }
+
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: `http://127.0.0.1:${targetAddress.port}/`,
+      allowedTargetHosts: ["127.0.0.1"],
+    });
+
+    try {
+      await owner.start();
+
+      const page = owner.page();
+
+      await page.evaluate((url) => {
+        const socket = new WebSocket(url);
+        socket.addEventListener("open", () => socket.close());
+      }, `ws://127.0.0.1:${sideAddress.port}/socket`);
+
+      await page.evaluate(
+        () => new Promise((resolve) => setTimeout(resolve, 500)),
+      );
+
+      expect(sidePortUpgrades).toBe(0);
+    } finally {
+      await owner.stop();
+
+      await Promise.all([
+        new Promise<void>((resolve, reject) => {
+          targetServer.close((error) => (error ? reject(error) : resolve()));
+        }),
+        new Promise<void>((resolve, reject) => {
+          sideServer.close((error) => (error ? reject(error) : resolve()));
+        }),
+      ]);
+    }
+  }, 15000);
+
+  it("allows WebSocket connections to the target origin", async () => {
+    const targetServer: Server = createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end("<!doctype html><html><body>WebSocket test</body></html>");
+    });
+
+    targetServer.on("upgrade", (req, socket) => {
+      const key = req.headers["sec-websocket-key"];
+
+      if (!key) {
+        socket.destroy();
+        return;
+      }
+
+      const accept = createHash("sha1")
+        .update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
+        .digest("base64");
+
+      socket.write(
+        [
+          "HTTP/1.1 101 Switching Protocols",
+          "Upgrade: websocket",
+          "Connection: Upgrade",
+          `Sec-WebSocket-Accept: ${accept}`,
+          "",
+          "",
+        ].join("\r\n"),
+      );
+
+      socket.on("data", () => socket.destroy());
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      targetServer.once("error", reject);
+      targetServer.listen(0, "127.0.0.1", resolve);
+    });
+
+    const address = targetServer.address();
+
+    if (!address || typeof address === "string") {
+      await new Promise<void>((resolve) => targetServer.close(() => resolve()));
+      throw new Error("WebSocket target-server did not bind TCP");
+    }
+
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: `http://127.0.0.1:${address.port}/`,
+      allowedTargetHosts: ["127.0.0.1"],
+    });
+
+    try {
+      await owner.start();
+
+      const opened = await owner.page().evaluate((url) => {
+        return new Promise<boolean>((resolve) => {
+          const socket = new WebSocket(url);
+          const timeout = setTimeout(() => {
+            socket.close();
+            resolve(false);
+          }, 3000);
+
+          socket.addEventListener("open", () => {
+            clearTimeout(timeout);
+            socket.close();
+            resolve(true);
+          });
+
+          socket.addEventListener("error", () => {
+            clearTimeout(timeout);
+            resolve(false);
+          });
+        });
+      }, `ws://127.0.0.1:${address.port}/socket`);
+
+      expect(opened).toBe(true);
+    } finally {
+      await owner.stop();
+      await new Promise<void>((resolve, reject) => {
+        targetServer.close((error) => (error ? reject(error) : resolve()));
+      });
     }
   }, 15000);
 

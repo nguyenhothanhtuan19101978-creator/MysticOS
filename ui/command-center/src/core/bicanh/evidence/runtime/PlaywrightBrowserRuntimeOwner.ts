@@ -202,6 +202,46 @@ export class PlaywrightBrowserRuntimeOwner {
         }
       });
 
+      await context.routeWebSocket("**/*", async (webSocketRoute) => {
+        try {
+          const requestUrl = new URL(webSocketRoute.url());
+          const requestHost = requestUrl.hostname.toLowerCase();
+
+          const isWebSocket = ["ws:", "wss:"].includes(requestUrl.protocol);
+          const isApprovedHost = allowedHosts.includes(requestHost);
+
+          const preservesTargetScheme =
+            target.protocol !== "https:" || requestUrl.protocol === "wss:";
+
+          const isApprovedOrigin =
+            requestHost === target.hostname.toLowerCase()
+              ? requestUrl.protocol ===
+                  (target.protocol === "https:" ? "wss:" : "ws:") &&
+                requestUrl.port === target.port
+              : requestUrl.port === "";
+
+          if (
+            !isWebSocket ||
+            !isApprovedHost ||
+            !preservesTargetScheme ||
+            !isApprovedOrigin
+          ) {
+            await webSocketRoute.close({
+              code: 1008,
+              reason: "Blocked by network policy",
+            });
+            return;
+          }
+
+          await webSocketRoute.connectToServer();
+        } catch {
+          await webSocketRoute.close({
+            code: 1008,
+            reason: "Blocked by network policy",
+          });
+        }
+      });
+
       await page.goto(targetUrl, {
         waitUntil: "commit",
         timeout: 10000,
