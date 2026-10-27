@@ -1,4 +1,4 @@
-export interface RealityDynamicLightingState {
+﻿export interface RealityDynamicLightingState {
 
 
 intensity:number;
@@ -14,3 +14,4 @@ resonance:number;
 
 
 }
+

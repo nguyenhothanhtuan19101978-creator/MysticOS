@@ -1,4 +1,5 @@
 import {
+  useRef,
   useState,
 } from "react";
 
@@ -21,29 +22,25 @@ import {
 
 console.log("[CDP-PROBE] UI-MODULE-IDENTITY:20260908-A");
 
-const consultation =
-  new ConsultationRuntime();
-
 
 export function CouncilConsultationSurface() {
+  const consultationRef =
+    useRef<ConsultationRuntime | null>(null);
 
   const [
     question,
     setQuestion,
   ] = useState<string>("");
 
-
   const [
     kind,
     setKind,
   ] = useState<BicanhQuestionKind>("HOW");
 
-
   const [
     answer,
     setAnswer,
   ] = useState<CouncilConsultationSurfaceState | null>(null);
-
 
   const [
     collapsed,
@@ -52,101 +49,74 @@ export function CouncilConsultationSurface() {
 
 
   async function ask() {
-
     console.log("[CDP-PROBE] UI:ASK-INVOKED", {
       question,
       kind,
     });
 
-    const trimmed =
-      question.trim();
-
+    const trimmed = question.trim();
 
     if (!trimmed) {
       console.log("[CDP-PROBE] UI:ASK-EMPTY");
       return;
     }
 
-
     console.log("[CDP-PROBE] UI:ask-enter");
 
-    const securityContext =
-      securityContextManager.getContext();
+    try {
+      const securityContext =
+        securityContextManager.getContext();
 
+      if (consultationRef.current === null) {
+        consultationRef.current =
+          new ConsultationRuntime();
+      }
 
-    const result =
-      await consultation.ask({
+      const result =
+        await consultationRef.current.ask({
+          requester: "council.surface",
+          question: trimmed,
+          kind,
+          securityContext,
+        });
 
-        requester:
-          "council.surface",
+      console.log("[CDP-PROBE] UI:ask-after");
 
-        question:
-          trimmed,
-
-        kind,
-
-        securityContext,
-
-      });
-
-
-    console.log("[CDP-PROBE] UI:ask-after");
-
-    setAnswer(result);
-
+      setAnswer(result);
+    } catch (error) {
+      console.error(
+        "[CouncilConsultationSurface] Consultation failed",
+        error,
+      );
+    }
   }
 
 
   return (
     <section
       style={{
-        width:
-          collapsed
-            ? "auto"
-            : "100%",
-
-        maxWidth:
-          collapsed
-            ? "none"
-            : 720,
-
-        padding:
-          collapsed
-            ? 0
-            : 24,
-
-        border:
-          collapsed
-            ? "none"
-            : "1px solid rgba(255,255,255,0.12)",
-
-        borderRadius:
-          collapsed
-            ? 0
-            : 16,
-
-        background:
-          collapsed
-            ? "transparent"
-            : "rgba(8,10,18,0.78)",
-
+        width: collapsed ? "auto" : "100%",
+        maxWidth: collapsed ? "none" : 720,
+        padding: collapsed ? 0 : 24,
+        border: collapsed
+          ? "none"
+          : "1px solid rgba(255,255,255,0.12)",
+        borderRadius: collapsed ? 0 : 16,
+        background: collapsed
+          ? "transparent"
+          : "rgba(8,10,18,0.78)",
         color: "#fff",
-
-        backdropFilter:
-          collapsed
-            ? "none"
-            : "blur(14px)",
+        backdropFilter: collapsed
+          ? "none"
+          : "blur(14px)",
       }}
     >
-
       {!collapsed && (
-
         <div
           style={{
             marginBottom: 16,
           }}
         >
-
           <div
             style={{
               display: "flex",
@@ -155,9 +125,7 @@ export function CouncilConsultationSurface() {
               gap: 12,
             }}
           >
-
             <div>
-
               <div
                 style={{
                   fontSize: 12,
@@ -169,35 +137,27 @@ export function CouncilConsultationSurface() {
                 Bí Cảnh Consultation
               </div>
 
-
               <h2
                 style={{
-                  margin:
-                    "6px 0 4px",
+                  margin: "6px 0 4px",
                 }}
               >
                 Council → Bí Cảnh
               </h2>
-
             </div>
-
 
             <button
               type="button"
-              onClick={() =>
-                setCollapsed(true)
-              }
+              onClick={() => setCollapsed(true)}
               aria-label="Thu nhỏ Bí Cảnh Consultation"
               title="Thu nhỏ"
               style={{
                 flexShrink: 0,
-                padding:
-                  "6px 10px",
+                padding: "6px 10px",
                 borderRadius: 8,
                 border:
                   "1px solid rgba(255,255,255,0.14)",
-                background:
-                  "transparent",
+                background: "transparent",
                 color: "#fff",
                 cursor: "pointer",
                 fontSize: 16,
@@ -206,9 +166,7 @@ export function CouncilConsultationSurface() {
             >
               −
             </button>
-
           </div>
-
 
           <div
             style={{
@@ -220,19 +178,13 @@ export function CouncilConsultationSurface() {
             biết làm thế nào, ở đâu hoặc
             bằng chứng ở đâu.
           </div>
-
         </div>
-
       )}
 
-
       {collapsed && (
-
         <button
           type="button"
-          onClick={() =>
-            setCollapsed(false)
-          }
+          onClick={() => setCollapsed(false)}
           aria-label="Mở Bí Cảnh Consultation"
           title="Mở Consultation"
           style={{
@@ -242,26 +194,20 @@ export function CouncilConsultationSurface() {
             borderRadius: 10,
             border:
               "1px solid rgba(255,255,255,0.14)",
-            background:
-              "rgba(8,10,18,0.78)",
+            background: "rgba(8,10,18,0.78)",
             color: "#fff",
             cursor: "pointer",
             fontSize: 22,
             lineHeight: 1,
-            backdropFilter:
-              "blur(14px)",
+            backdropFilter: "blur(14px)",
           }}
         >
           +
         </button>
-
       )}
 
-
       {!collapsed && (
-
         <>
-
           <div
             style={{
               display: "flex",
@@ -270,7 +216,6 @@ export function CouncilConsultationSurface() {
               flexWrap: "wrap",
             }}
           >
-
             {(
               [
                 "HOW",
@@ -280,16 +225,12 @@ export function CouncilConsultationSurface() {
                 "EVIDENCE",
               ] as BicanhQuestionKind[]
             ).map((item) => (
-
               <button
                 key={item}
                 type="button"
-                onClick={() =>
-                  setKind(item)
-                }
+                onClick={() => setKind(item)}
                 style={{
-                  padding:
-                    "6px 10px",
+                  padding: "6px 10px",
                   borderRadius: 8,
                   border:
                     "1px solid rgba(255,255,255,0.14)",
@@ -303,11 +244,8 @@ export function CouncilConsultationSurface() {
               >
                 {item}
               </button>
-
             ))}
-
           </div>
-
 
           <div
             style={{
@@ -315,7 +253,6 @@ export function CouncilConsultationSurface() {
               gap: 10,
             }}
           >
-
             <input
               value={question}
               onChange={(event) => {
@@ -326,19 +263,14 @@ export function CouncilConsultationSurface() {
                 setQuestion(event.target.value);
               }}
               onKeyDown={(event) => {
-
-                if (
-                  event.key === "Enter"
-                ) {
+                if (event.key === "Enter") {
                   void ask();
                 }
-
               }}
               placeholder="Hỏi Bí Cảnh..."
               style={{
                 flex: 1,
-                padding:
-                  "12px 14px",
+                padding: "12px 14px",
                 borderRadius: 10,
                 border:
                   "1px solid rgba(255,255,255,0.14)",
@@ -349,7 +281,6 @@ export function CouncilConsultationSurface() {
               }}
             />
 
-
             <button
               type="button"
               onClick={() => {
@@ -359,8 +290,7 @@ export function CouncilConsultationSurface() {
                 void ask();
               }}
               style={{
-                padding:
-                  "0 18px",
+                padding: "0 18px",
                 borderRadius: 10,
                 border: "none",
                 background:
@@ -371,12 +301,9 @@ export function CouncilConsultationSurface() {
             >
               Hỏi
             </button>
-
           </div>
 
-
           {answer && (
-
             <div
               style={{
                 marginTop: 20,
@@ -385,7 +312,6 @@ export function CouncilConsultationSurface() {
                   "1px solid rgba(255,255,255,0.10)",
               }}
             >
-
               <div
                 style={{
                   fontSize: 11,
@@ -397,9 +323,7 @@ export function CouncilConsultationSurface() {
                 BÍ CẢNH RESPONSE
               </div>
 
-
               {answer.status === "ASKING" && (
-
                 <div
                   style={{
                     opacity: 0.65,
@@ -407,12 +331,9 @@ export function CouncilConsultationSurface() {
                 >
                   Bí Cảnh đang xử lý...
                 </div>
-
               )}
 
-
               {answer.status === "ERROR" && (
-
                 <div
                   style={{
                     opacity: 0.75,
@@ -420,14 +341,10 @@ export function CouncilConsultationSurface() {
                 >
                   Không thể nhận phản hồi từ Bí Cảnh.
                 </div>
-
               )}
 
-
               {answer.status === "ANSWERED" && (
-
                 <>
-
                   <div
                     style={{
                       lineHeight: 1.6,
@@ -437,7 +354,6 @@ export function CouncilConsultationSurface() {
                       "Không có câu trả lời."}
                   </div>
 
-
                   <div
                     style={{
                       marginTop: 14,
@@ -446,21 +362,15 @@ export function CouncilConsultationSurface() {
                     }}
                   >
                     Grounded:{" "}
-                    {answer.grounded
-                      ? "YES"
-                      : "NO"}
+                    {answer.grounded ? "YES" : "NO"}
                   </div>
 
-
-                  {answer.references.length >
-                    0 && (
-
+                  {answer.references.length > 0 && (
                     <div
                       style={{
                         marginTop: 12,
                       }}
                     >
-
                       <div
                         style={{
                           fontSize: 11,
@@ -471,15 +381,12 @@ export function CouncilConsultationSurface() {
                         REFERENCES
                       </div>
 
-
                       {answer.references.map(
                         (reference) => (
-
                           <div
                             key={reference}
                             style={{
-                              fontFamily:
-                                "monospace",
+                              fontFamily: "monospace",
                               fontSize: 12,
                               opacity: 0.75,
                               marginBottom: 4,
@@ -487,26 +394,16 @@ export function CouncilConsultationSurface() {
                           >
                             {reference}
                           </div>
-
                         ),
                       )}
-
                     </div>
-
                   )}
-
                 </>
-
               )}
-
             </div>
-
           )}
-
         </>
-
       )}
-
     </section>
   );
 }

@@ -1,143 +1,159 @@
-﻿import { MysticCommandSurface } from "../../command-center/surfaces/MysticCommandSurface";
+﻿import {
+    MysticCommandSurface
+} from "../../command-center/surfaces/MysticCommandSurface";
 
-import { CouncilConsultationSurface } from "../consultation/CouncilConsultationSurface";
+import {
+    CouncilConsultationSurface
+} from "../consultation/CouncilConsultationSurface";
+
 
 export function SpatialTempleShellSurface() {
-  return (
-    <div
-      data-spatial-surface="command"
 
-      style={{
-        position: "absolute",
+    return (
 
-        inset: 0,
+        <div
+            data-spatial-surface="command"
 
-        width: "100%",
-        height: "100%",
+            style={{
+                position: "absolute",
 
-        boxSizing: "border-box",
+                inset: 0,
 
-        overflow: "hidden",
+                width: "100%",
+                height: "100%",
 
-        zIndex: 20,
+                boxSizing: "border-box",
 
-        /*
-         * The spatial shell itself remains transparent
-         * to pointer hit testing.
-         *
-         * Interactive descendants explicitly opt in.
-         */
-        pointerEvents: "none",
-      }}
-    >
-      {/*
-       * =====================================================
-       * COMMAND SURFACE
-       * =====================================================
-       *
-       * Existing command surface remains untouched.
-       *
-       * It does NOT receive pointer input.
-       *
-       * Reality / Canvas keeps its existing ownership.
-       */}
+                overflow: "hidden",
 
-      <div
-        data-command-surface-layer="true"
+                zIndex: 20,
 
-        style={{
-          position: "absolute",
+                /*
+                 * The spatial shell itself remains transparent
+                 * to pointer hit testing.
+                 *
+                 * Interactive descendants explicitly opt in.
+                 */
+                pointerEvents: "none",
+            }}
+        >
 
-          inset: 0,
+            {/*
+             * =====================================================
+             * COMMAND SURFACE
+             * =====================================================
+             *
+             * Existing command surface remains untouched.
+             *
+             * It does NOT receive pointer input.
+             *
+             * Reality / Canvas keeps its existing ownership.
+             */}
 
-          width: "100%",
-          height: "100%",
+            <div
+                data-command-surface-layer="true"
 
-          boxSizing: "border-box",
+                style={{
+                    position: "absolute",
 
-          overflow: "hidden",
+                    inset: 0,
 
-          pointerEvents: "none",
-        }}
-      >
-        <MysticCommandSurface
-          state={{
-            realityState: {
-              status: "ACTIVE",
-            },
+                    width: "100%",
+                    height: "100%",
 
-            runtimeState: {
-              status: "READY",
-            },
+                    boxSizing: "border-box",
 
-            constitutionState: {
-              status: "ALLOWED",
-            },
+                    overflow: "hidden",
 
-            presence: {
-              active: true,
-            },
+                    pointerEvents: "none",
+                }}
+            >
 
-            realityHealth: {
-              status: "HEALTHY",
-            },
+                <MysticCommandSurface
+                    state={{
+                        realityState: {
+                            status: "ACTIVE"
+                        },
 
-            commandFeedback: [],
-          }}
-        />
-      </div>
+                        runtimeState: {
+                            status: "READY"
+                        },
 
-      {/*
-       * =====================================================
-       * COUNCIL → BÍ CẢNH CONSULTATION
-       * =====================================================
-       *
-       * This is the first real UI consumer of:
-       *
-       * ui/mystic-space/consultation/
-       *
-       * The outer spatial shell remains pointer-transparent.
-       *
-       * Only this consultation surface opts into interaction.
-       *
-       * Therefore:
-       *
-       * Reality Canvas
-       *     ↓
-       * camera / orbit / pointer
-       *
-       * Council Consultation
-       *     ↓
-       * input / button / keyboard
-       *
-       * coexist without changing the existing Reality
-       * pointer architecture.
-       */}
+                        constitutionState: {
+                            status: "ALLOWED"
+                        },
 
-      <div
-        data-council-consultation-layer="true"
+                        presence: {
+                            active: true
+                        },
 
-        style={{
-          position: "absolute",
+                        realityHealth: {
+                            status: "HEALTHY"
+                        },
 
-          top: 24,
-          right: 24,
+                        commandFeedback: []
+                    }}
+                />
 
-          width: "min(720px, calc(100vw - 48px))",
+            </div>
 
-          maxHeight: "calc(100vh - 48px)",
 
-          overflowY: "auto",
+            {/*
+             * =====================================================
+             * COUNCIL → BÍ CẢNH CONSULTATION
+             * =====================================================
+             *
+             * This is the first real UI consumer of:
+             *
+             * ui/mystic-space/consultation/
+             *
+             * The outer spatial shell remains pointer-transparent.
+             *
+             * Only this consultation surface opts into interaction.
+             *
+             * Therefore:
+             *
+             * Reality Canvas
+             *     ↓
+             * camera / orbit / pointer
+             *
+             * Council Consultation
+             *     ↓
+             * input / button / keyboard
+             *
+             * coexist without changing the existing Reality
+             * pointer architecture.
+             */}
 
-          boxSizing: "border-box",
+            <div
+                data-council-consultation-layer="true"
 
-          zIndex: 30,
+                style={{
+                    position: "absolute",
 
-          pointerEvents: "auto",
-        }}
-      >
-        <CouncilConsultationSurface />
-      </div>
-    </div>
-  );
+                    top: 24,
+                    right: 24,
+
+                    width: "min(720px, calc(100vw - 48px))",
+
+                    maxHeight: "calc(100vh - 48px)",
+
+                    overflowY: "auto",
+
+                    boxSizing: "border-box",
+
+                    zIndex: 30,
+
+                    pointerEvents: "auto",
+                }}
+            >
+
+                <CouncilConsultationSurface />
+
+            </div>
+
+        </div>
+
+    );
+
 }

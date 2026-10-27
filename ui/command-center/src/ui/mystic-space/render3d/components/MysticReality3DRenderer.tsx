@@ -1,155 +1,253 @@
-﻿import { Canvas } from "@react-three/fiber";
+import {
+    Canvas
+} from "@react-three/fiber";
 
-import { OrbitControls } from "@react-three/drei";
+import {
+    OrbitControls
+} from "@react-three/drei";
 
-import type { ReactNode } from "react";
+import type {
+    ReactNode
+} from "react";
 
-import { useRef } from "react";
+import {
+    useRef
+} from "react";
 
-import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import type {
+    OrbitControls as OrbitControlsImpl
+} from "three-stdlib";
+
 
 interface Props {
-  children: ReactNode;
+
+    children: ReactNode;
+
 }
 
-export function MysticReality3DRenderer({ children }: Props) {
-  const controlsRef = useRef<OrbitControlsImpl | null>(null);
 
-  return (
-    <div
-      data-reality-3d-surface="true"
+export function MysticReality3DRenderer({
 
-      style={{
-        position: "absolute",
+    children
 
-        inset: 0,
+}: Props) {
 
-        width: "100%",
+    const controlsRef =
+        useRef<OrbitControlsImpl | null>(null);
 
-        height: "100%",
 
-        zIndex: 0,
+    return (
 
-        pointerEvents: "auto",
+        <div
 
-        overflow: "hidden",
-      }}
-    >
-      <Canvas
-        onCreated={({ gl }) => {
-          const canvas = gl.domElement;
+            data-reality-3d-surface="true"
 
-          const context = gl.getContext();
+            style={{
 
-          const debugExtension = context.getExtension(
-            "WEBGL_debug_renderer_info",
-          );
+                position: "absolute",
 
-          const debugInfo = {
-            renderer: debugExtension
-              ? context.getParameter(debugExtension.UNMASKED_RENDERER_WEBGL)
-              : null,
+                inset: 0,
 
-            vendor: debugExtension
-              ? context.getParameter(debugExtension.UNMASKED_VENDOR_WEBGL)
-              : null,
+                width: "100%",
 
-            version: context.getParameter(context.VERSION),
+                height: "100%",
 
-            shadingLanguageVersion: context.getParameter(
-              context.SHADING_LANGUAGE_VERSION,
-            ),
+                zIndex: 0,
 
-            maxTextureSize: context.getParameter(context.MAX_TEXTURE_SIZE),
+                pointerEvents: "auto",
 
-            maxViewportDims: context.getParameter(context.MAX_VIEWPORT_DIMS),
+                overflow: "hidden"
 
-            antialias: context.getContextAttributes()?.antialias,
+            }}
 
-            powerPreference: context.getContextAttributes()?.powerPreference,
+        >
 
-            isContextLost: context.isContextLost(),
-          };
+            <Canvas
 
-          console.log("=== REALITY WEBGL CONTEXT DIAGNOSTIC ===", debugInfo);
+                onCreated={({ gl }) => {
 
-          canvas.setAttribute("data-reality-3d-canvas", "true");
+                    const canvas =
+                        gl.domElement;
 
-          canvas.setAttribute("data-reality-3d-ready", "true");
-        }}
+                    const context =
+                        gl.getContext();
 
-        camera={{
-          position: [0, 1.15, 8],
+                    const debugExtension =
+                        context.getExtension(
+                            "WEBGL_debug_renderer_info"
+                        );
 
-          fov: 50,
+                    const debugInfo = {
 
-          near: 0.1,
+                        renderer:
+                            debugExtension
+                                ? context.getParameter(
+                                    debugExtension.UNMASKED_RENDERER_WEBGL
+                                )
+                                : null,
 
-          far: 1000,
-        }}
+                        vendor:
+                            debugExtension
+                                ? context.getParameter(
+                                    debugExtension.UNMASKED_VENDOR_WEBGL
+                                )
+                                : null,
 
-        gl={{
-          alpha: false,
+                        version:
+                            context.getParameter(
+                                context.VERSION
+                            ),
 
-          antialias: true,
-        }}
+                        shadingLanguageVersion:
+                            context.getParameter(
+                                context.SHADING_LANGUAGE_VERSION
+                            ),
 
-        style={{
-          position: "absolute",
+                        maxTextureSize:
+                            context.getParameter(
+                                context.MAX_TEXTURE_SIZE
+                            ),
 
-          inset: 0,
+                        maxViewportDims:
+                            context.getParameter(
+                                context.MAX_VIEWPORT_DIMS
+                            ),
 
-          width: "100%",
+                        antialias:
+                            context.getContextAttributes()
+                                ?.antialias,
 
-          height: "100%",
+                        powerPreference:
+                            context.getContextAttributes()
+                                ?.powerPreference,
 
-          display: "block",
+                        isContextLost:
+                            context.isContextLost()
 
-          pointerEvents: "auto",
+                    };
 
-          touchAction: "none",
+                    console.log(
+                        "=== REALITY WEBGL CONTEXT DIAGNOSTIC ===",
+                        debugInfo
+                    );
 
-          cursor: "grab",
-        }}
-      >
-        <color
-          attach="background"
+                    canvas.setAttribute(
+                        "data-reality-3d-canvas",
+                        "true"
+                    );
 
-          args={["#050510"]}
-        />
+                    canvas.setAttribute(
+                        "data-reality-3d-ready",
+                        "true"
+                    );
 
-        <ambientLight intensity={0.45} />
+                }}
 
-        {children}
+                camera={{
 
-        <OrbitControls
-          ref={controlsRef}
+                    position: [
+                        0,
+                        1.15,
+                        8
+                    ],
 
-          makeDefault
+                    fov: 50,
 
-          enableRotate={true}
+                    near: 0.1,
 
-          enableZoom={true}
+                    far: 1000
 
-          enablePan={true}
+                }}
 
-          enableDamping={true}
+                gl={{
 
-          dampingFactor={0.08}
+                    alpha: false,
 
-          rotateSpeed={0.8}
+                    antialias: true
 
-          zoomSpeed={1}
+                }}
 
-          panSpeed={0.8}
+                style={{
 
-          minDistance={3}
+                    position: "absolute",
 
-          maxDistance={30}
+                    inset: 0,
 
-          target={[0, 0, 0]}
-        />
-      </Canvas>
-    </div>
-  );
+                    width: "100%",
+
+                    height: "100%",
+
+                    display: "block",
+
+                    pointerEvents: "auto",
+
+                    touchAction: "none",
+
+                    cursor: "grab"
+
+                }}
+
+            >
+
+                <color
+
+                    attach="background"
+
+                    args={[
+                        "#050510"
+                    ]}
+
+                />
+
+
+                <ambientLight
+
+                    intensity={0.45}
+
+                />
+
+
+                {children}
+
+
+                <OrbitControls
+
+                    ref={controlsRef}
+
+                    makeDefault
+
+                    enableRotate={true}
+
+                    enableZoom={true}
+
+                    enablePan={true}
+
+                    enableDamping={true}
+
+                    dampingFactor={0.08}
+
+                    rotateSpeed={0.8}
+
+                    zoomSpeed={1}
+
+                    panSpeed={0.8}
+
+                    minDistance={3}
+
+                    maxDistance={30}
+
+                    target={[
+                        0,
+                        0,
+                        0
+                    ]}
+
+                />
+
+            </Canvas>
+
+        </div>
+
+    );
+
 }

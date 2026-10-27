@@ -1,4 +1,4 @@
-import type {
+﻿import type {
 RealityDynamicLightingState
 }
 from "../contracts/RealityDynamicLightingState";
@@ -44,3 +44,4 @@ resonance
 
 
 }
+

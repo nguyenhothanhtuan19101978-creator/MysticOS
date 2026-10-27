@@ -1,141 +1,188 @@
-﻿import type { ReactNode, CSSProperties } from "react";
+import type {
+    ReactNode,
+    CSSProperties
+} from "react";
+
 
 interface Props {
-  id: string;
 
-  children: ReactNode;
+    id: string;
 
-  zone?: "founder" | "temple" | "intelligence" | "command";
+    children: ReactNode;
 
-  nested?: boolean;
+    zone?:
+        | "founder"
+        | "temple"
+        | "intelligence"
+        | "command";
+
+    nested?: boolean;
+
 }
 
+
 type SpatialZoneStyle = {
-  top: string;
 
-  left?: string;
+    top: string;
 
-  right?: string;
+    left?: string;
 
-  width: string;
+    right?: string;
 
-  height: string;
+    width: string;
+
+    height: string;
+
 };
 
-const spatialZones: Record<NonNullable<Props["zone"]>, SpatialZoneStyle> = {
-  founder: {
-    top: "24px",
-    left: "24px",
-    width: "360px",
-    height: "auto",
-  },
 
-  temple: {
-    top: "0",
-    left: "0",
-    width: "100%",
-    height: "100%",
-  },
+const spatialZones:
+    Record<
+        NonNullable<Props["zone"]>,
+        SpatialZoneStyle
+    >
+    = {
 
-  intelligence: {
-    top: "0",
-    left: "0",
-    width: "100%",
-    height: "100%",
-  },
+        founder: {
+            top: "24px",
+            left: "24px",
+            width: "360px",
+            height: "auto"
+        },
 
-  command: {
-    top: "0",
-    right: "0",
-    width: "100%",
-    height: "100%",
-  },
-};
+        temple: {
+            top: "0",
+            left: "0",
+            width: "100%",
+            height: "100%"
+        },
+
+        intelligence: {
+            top: "0",
+            left: "0",
+            width: "100%",
+            height: "100%"
+        },
+
+        command: {
+            top: "0",
+            right: "0",
+            width: "100%",
+            height: "100%"
+        }
+
+    };
+
 
 export function MysticOSSpatialRegion({
-  id,
 
-  children,
+    id,
 
-  zone = "temple",
+    children,
 
-  nested = false,
+    zone = "temple",
+
+    nested = false
+
 }: Props) {
-  const regionStyle = spatialZones[zone];
 
-  const style: CSSProperties = nested
-    ? {
-        position: "relative",
+    const regionStyle =
+        spatialZones[zone];
 
-        width: "100%",
-        height: "100%",
 
-        display: "flex",
+    const style:
+        CSSProperties = nested
 
-        flexDirection: "column",
+        ? {
 
-        gap: "16px",
+            position: "relative",
 
-        boxSizing: "border-box",
+            width: "100%",
+            height: "100%",
 
-        padding: "16px",
+            display: "flex",
 
-        color: "#ffffff",
+            flexDirection: "column",
 
-        /*
-         * Nested region is also visual-only
-         * unless a child explicitly opts in.
-         */
-        pointerEvents: "none",
-      }
-    : {
-        position: "absolute",
+            gap: "16px",
 
-        top: regionStyle.top,
+            boxSizing: "border-box",
 
-        left: regionStyle.left,
+            padding: "16px",
 
-        right: regionStyle.right,
+            color: "#ffffff",
 
-        width: regionStyle.width,
+            /*
+             * Nested region is also visual-only
+             * unless a child explicitly opts in.
+             */
+            pointerEvents: "none"
 
-        height: regionStyle.height,
+        }
 
-        display: "flex",
+        : {
 
-        flexDirection: "column",
+            position: "absolute",
 
-        gap: "16px",
+            top: regionStyle.top,
 
-        alignItems: "flex-start",
+            left: regionStyle.left,
 
-        boxSizing: "border-box",
+            right: regionStyle.right,
 
-        overflow: "visible",
+            width: regionStyle.width,
 
-        zIndex: zone === "founder" ? 40 : zone === "command" ? 50 : 10,
+            height: regionStyle.height,
 
-        /*
-         * CRITICAL:
-         *
-         * Spatial markers never block Canvas.
-         */
-        pointerEvents: "none",
+            display: "flex",
 
-        userSelect: "none",
+            flexDirection: "column",
 
-        color: "#ffffff",
-      };
+            gap: "16px",
 
-  return (
-    <section
-      data-spatial-region={id}
+            alignItems: "flex-start",
 
-      data-spatial-zone={zone}
+            boxSizing: "border-box",
 
-      style={style}
-    >
-      {children}
-    </section>
-  );
+            overflow: "visible",
+
+            zIndex:
+                zone === "founder"
+                    ? 40
+                    : zone === "command"
+                        ? 50
+                        : 10,
+
+            /*
+             * CRITICAL:
+             *
+             * Spatial markers never block Canvas.
+             */
+            pointerEvents: "none",
+
+            userSelect: "none",
+
+            color: "#ffffff"
+
+        };
+
+
+    return (
+
+        <section
+
+            data-spatial-region={id}
+
+            data-spatial-zone={zone}
+
+            style={style}
+
+        >
+
+            {children}
+
+        </section>
+
+    );
+
 }

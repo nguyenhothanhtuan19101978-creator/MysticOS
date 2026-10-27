@@ -51,32 +51,50 @@
  *     explicitly opt in
  */
 
-import type { ReactNode } from "react";
+import type {
+    ReactNode
+} from "react";
 
-import { MysticOSSpatialRegion } from "./MysticOSSpatialRegion";
 
-import { Reality3DLazySurface } from "../runtime/Reality3DLazySurface";
+import {
+    MysticOSSpatialRegion
+} from "./MysticOSSpatialRegion";
+
+
+import {
+    Reality3DLazySurface
+} from "../runtime/Reality3DLazySurface";
+
+
 
 interface MysticOSWorldCompositionProps {
-  realityEnabled?: boolean;
 
-  atmosphere?: boolean;
+    realityEnabled?: boolean;
 
-  children?: ReactNode;
+    atmosphere?: boolean;
+
+    children?: ReactNode;
+
 }
 
+
+
 export function MysticOSWorldComposition({
-  realityEnabled = true,
 
-  atmosphere: _atmosphere = true,
+    realityEnabled = true,
 
-  children,
+    atmosphere: _atmosphere = true,
+
+    children
+
 }: MysticOSWorldCompositionProps) {
-  void _atmosphere;
 
-  return (
-    <div
-      className="
+
+    return (
+
+        <div
+
+            className="
                 mysticos-world-composition
                 relative
                 w-full
@@ -84,154 +102,189 @@ export function MysticOSWorldComposition({
                 overflow-hidden
             "
 
-      data-layer="world-composition"
+            data-layer="world-composition"
 
-      style={{
-        position: "relative",
+            style={{
 
-        width: "100vw",
+                position: "relative",
 
-        height: "100vh",
+                width: "100vw",
 
-        overflow: "hidden",
+                height: "100vh",
 
-        isolation: "isolate",
-      }}
-    >
-      {/*
-       * =========================================================
-       * Z0 — REALITY 3D
-       * =========================================================
-       *
-       * KEEP UNCHANGED.
-       *
-       * This wrapper is transparent to pointer hit-testing.
-       *
-       * Canvas inside Reality3DLazySurface owns:
-       *
-       *   pointer
-       *   drag
-       *   camera
-       *   orbit
-       */}
+                overflow: "hidden",
 
-      {realityEnabled && (
-        <div
-          className="
+                isolation: "isolate"
+
+            }}
+
+        >
+
+
+            {/*
+             * =========================================================
+             * Z0 — REALITY 3D
+             * =========================================================
+             *
+             * KEEP UNCHANGED.
+             *
+             * This wrapper is transparent to pointer hit-testing.
+             *
+             * Canvas inside Reality3DLazySurface owns:
+             *
+             *   pointer
+             *   drag
+             *   camera
+             *   orbit
+             */}
+
+            {
+
+                realityEnabled && (
+
+                    <div
+
+                        className="
                             absolute
                             inset-0
                         "
 
-          data-layer="reality-runtime"
+                        data-layer="reality-runtime"
 
-          style={{
-            position: "absolute",
+                        style={{
 
-            inset: 0,
+                            position: "absolute",
 
-            width: "100%",
+                            inset: 0,
 
-            height: "100%",
+                            width: "100%",
 
-            zIndex: 0,
+                            height: "100%",
 
-            pointerEvents: "none",
-          }}
-        >
-          <Reality3DLazySurface />
-        </div>
-      )}
+                            zIndex: 0,
 
-      {/*
-       * =========================================================
-       * Z10 — SPATIAL WORLD
-       * =========================================================
-       *
-       * Intentionally empty.
-       *
-       * No RuntimeZone
-       * No IntelligenceZone
-       * No GovernanceZone
-       * No EvolutionZone
-       * No FounderZone
-       * No StrategicPlanningZone
-       *
-       * Those components remain in the source tree.
-       *
-       * They are simply not mounted into this fullscreen
-       * composition.
-       *
-       * This keeps the Reality viewport visually clean.
-       */}
+                            pointerEvents: "none"
 
-      <div
-        className="
+                        }}
+
+                    >
+
+                        <Reality3DLazySurface />
+
+                    </div>
+
+                )
+
+            }
+
+
+
+            {/*
+             * =========================================================
+             * Z10 — SPATIAL WORLD
+             * =========================================================
+             *
+             * Intentionally empty.
+             *
+             * No RuntimeZone
+             * No IntelligenceZone
+             * No GovernanceZone
+             * No EvolutionZone
+             * No FounderZone
+             * No StrategicPlanningZone
+             *
+             * Those components remain in the source tree.
+             *
+             * They are simply not mounted into this fullscreen
+             * composition.
+             *
+             * This keeps the Reality viewport visually clean.
+             */}
+
+            <div
+
+                className="
                     absolute
                     inset-0
                 "
 
-        data-layer="spatial-world"
+                data-layer="spatial-world"
 
-        style={{
-          position: "absolute",
+                style={{
 
-          inset: 0,
+                    position: "absolute",
 
-          width: "100%",
+                    inset: 0,
 
-          height: "100%",
+                    width: "100%",
 
-          zIndex: 10,
+                    height: "100%",
 
-          pointerEvents: "none",
+                    zIndex: 10,
 
-          overflow: "visible",
-        }}
-      >
-        <MysticOSSpatialRegion
-          id="mysticos-world"
+                    pointerEvents: "none",
 
-          zone="temple"
-        >
-          {/*
-           * Spatial composition injection point.
-           *
-           * MysticOSSpatialCompositionRoot supplies:
-           *
-           * TempleRealSurfaceActivation
-           *     -> SpatialTempleShellSurface
-           *
-           * That is the SINGLE owner of the Temple surface.
-           */}
+                    overflow: "visible"
 
-          {children}
-        </MysticOSSpatialRegion>
-      </div>
+                }}
 
-      {/*
-       * =========================================================
-       * NO Z20 TEMPLE HERE
-       * =========================================================
-       *
-       * IMPORTANT:
-       *
-       * TempleShell is intentionally NOT rendered here.
-       *
-       * Temple ownership belongs to:
-       *
-       * MysticOSSpatialCompositionRoot
-       *     -> SpatialTempleShellSurface
-       *
-       * This prevents duplicate:
-       *
-       *   TempleShell
-       *   MysticCommandSurface
-       *
-       * composition.
-       *
-       * The existing pointer/camera pipeline is therefore left
-       * untouched.
-       */}
-    </div>
-  );
+            >
+
+                <MysticOSSpatialRegion
+
+                    id="mysticos-world"
+
+                    zone="temple"
+
+                >
+
+                    {/*
+                     * Spatial composition injection point.
+                     *
+                     * MysticOSSpatialCompositionRoot supplies:
+                     *
+                     * TempleRealSurfaceActivation
+                     *     -> SpatialTempleShellSurface
+                     *
+                     * That is the SINGLE owner of the Temple surface.
+                     */}
+
+                    {children}
+
+                </MysticOSSpatialRegion>
+
+            </div>
+
+
+
+            {/*
+             * =========================================================
+             * NO Z20 TEMPLE HERE
+             * =========================================================
+             *
+             * IMPORTANT:
+             *
+             * TempleShell is intentionally NOT rendered here.
+             *
+             * Temple ownership belongs to:
+             *
+             * MysticOSSpatialCompositionRoot
+             *     -> SpatialTempleShellSurface
+             *
+             * This prevents duplicate:
+             *
+             *   TempleShell
+             *   MysticCommandSurface
+             *
+             * composition.
+             *
+             * The existing pointer/camera pipeline is therefore left
+             * untouched.
+             */}
+
+
+        </div>
+
+    );
+
 }

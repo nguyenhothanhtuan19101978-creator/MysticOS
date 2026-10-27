@@ -1,4 +1,4 @@
-import type {
+﻿import type {
 RealityAtmosphereResonanceState
 }
 from "../contracts/RealityAtmosphereResonanceState";
@@ -54,3 +54,4 @@ energy
 
 
 }
+

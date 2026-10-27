@@ -1,4 +1,4 @@
-export interface RealityAtmosphereResonanceState {
+﻿export interface RealityAtmosphereResonanceState {
 
 
 density:number;
@@ -17,3 +17,4 @@ energyFlow:number;
 
 
 }
+
