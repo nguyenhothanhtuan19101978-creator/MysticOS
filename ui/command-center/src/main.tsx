@@ -85,7 +85,40 @@ import "./core/runtime/SceneController";
 import { GenesisBoot } 
 from "./core/BootSequence";
 
+// TEMP: WebGL context lifecycle diagnostics
+if (typeof document !== "undefined") {
+    const logWebGLContext = (event: Event) => {
+        const target = event.target;
 
+        if (!(target instanceof HTMLCanvasElement)) {
+            return;
+        }
+
+        console.warn("[WEBGL LIFECYCLE]", {
+            type: event.type,
+            realityCanvas:
+                target.getAttribute("data-reality-3d-canvas"),
+            ready:
+                target.getAttribute("data-reality-3d-ready"),
+            connected: target.isConnected,
+            width: target.width,
+            height: target.height,
+            time: new Date().toISOString(),
+        });
+    };
+
+    document.addEventListener(
+        "webglcontextlost",
+        logWebGLContext,
+        true
+    );
+
+    document.addEventListener(
+        "webglcontextrestored",
+        logWebGLContext,
+        true
+    );
+}
 
 async function startMysticOS(){
 
