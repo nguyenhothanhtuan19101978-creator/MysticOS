@@ -1,0 +1,22 @@
+﻿{
+    "status":  "GRAPH_READY",
+    "capability":  "COMPONENT_RELATIONSHIP_GRAPH",
+    "graph":  [
+                  {
+                      "parent":  "MysticOSWorldComposition",
+                      "children":  [
+                                       "MysticReality3DRenderer",
+                                       "MysticOSSpatialRegion",
+                                       "TempleShell"
+                                   ]
+                  },
+                  {
+                      "parent":  "TempleShell",
+                      "children":  [
+                                       "MysticCommandSurface",
+                                       "TempleAtmosphere"
+                                   ]
+                  }
+              ],
+    "milestone":  "MCK-EYE-INTELLIGENCE-001.2"
+}

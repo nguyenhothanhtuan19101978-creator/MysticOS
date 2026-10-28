@@ -1,0 +1,28 @@
+﻿{
+    "sample":  [
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\agents\\AgentRegistry.ts",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\companion\\Awareness.ts",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\companion\\CompanionCommand.ts",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\companion\\CompanionMemory.ts",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\companion\\CompanionPanel.tsx",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\companion\\CompanionState.ts",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\companion\\MysticAvatar.tsx",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\companion\\MysticCompanion.ts",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\companion\\MysticCompanionPanel.tsx",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\companion\\Notification.ts",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\components\\Architecture\\ArchitectureDashboard.tsx",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\components\\Architecture\\ArchitectureDashboardContainer.tsx",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\components\\Architecture\\EvolutionCard.tsx",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\components\\Architecture\\HealthCard.tsx",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\components\\Architecture\\index.ts",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\components\\Architecture\\RecommendationList.tsx",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\components\\Architecture\\RiskCard.tsx",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\components\\Architecture\\useArchitectureIntelligence.ts",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\components\\constitution\\ConstitutionEvidencePanel.tsx",
+                   "D:\\tuấn\\mystic\\mysticos\\ui\\command-center\\src\\components\\constitution\\ConstitutionExplainabilityPanel.tsx"
+               ],
+    "status":  "DISCOVERY_READY",
+    "timestamp":  "2026-08-17T20:20:27.5037723+07:00",
+    "scannedFiles":  6896,
+    "milestone":  "MCK-EYE-INTELLIGENCE-001.1"
+}

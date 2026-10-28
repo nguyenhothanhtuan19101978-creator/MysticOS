@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-004.2",
+
+  "name":
+  "Civilization World Lighting Atmosphere Runtime",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "world-lighting",
+    "world-atmosphere",
+    "environment-projection"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

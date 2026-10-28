@@ -1,0 +1,13 @@
+﻿{
+  "milestone": "MCK-OPERATION-005.5",
+  "name": "Operational Adaptive Proposal Intelligence Layer",
+  "status": "IMPLEMENTED",
+  "boundary": {
+    "input": "OperationalAdaptiveInsight",
+    "output": "OperationalAdaptiveProposal",
+    "execution": false,
+    "governanceDecision": false
+  },
+  "principle": "Adaptive intelligence may propose operational change but may not execute or authorize the change.",
+  "nextBoundary": "Governance / Decision"
+}

@@ -1,0 +1,10 @@
+﻿{
+    "analyzers":  [
+                      "Import Analysis",
+                      "Component Structure",
+                      "Function Detection"
+                  ],
+    "capability":  "AST_SEMANTIC_UNDERSTANDING",
+    "status":  "AST_READY",
+    "milestone":  "MCK-EYE-INTELLIGENCE-002"
+}

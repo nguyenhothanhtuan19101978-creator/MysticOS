@@ -1,0 +1,25 @@
+﻿{
+  "milestone":
+  "MCK-OPERATION-003.3",
+
+  "name":
+  "Operational Schedule Timeline Engine",
+
+  "layer":
+  "Operational Reality Knowledge Memory",
+
+  "input":
+  "Operational Assignment Dataset",
+
+  "output":
+  "Timeline Model",
+
+  "mutation":
+  false,
+
+  "status":
+  "IMPLEMENTED",
+
+  "test":
+  "PENDING"
+}

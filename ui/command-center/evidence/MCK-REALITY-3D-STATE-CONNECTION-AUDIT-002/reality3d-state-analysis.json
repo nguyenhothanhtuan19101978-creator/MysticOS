@@ -1,0 +1,34 @@
+﻿[
+    {
+        "File":  "src/ui/mystic-space/layout/MysticOSWorldComposition.tsx",
+        "Exists":  true,
+        "HasRealityState":  true,
+        "HasContext":  false,
+        "HasStore":  true,
+        "HasProps":  true
+    },
+    {
+        "File":  "src/ui/mystic-space/layout/MysticOSSpatialCompositionRoot.tsx",
+        "Exists":  true,
+        "HasRealityState":  false,
+        "HasContext":  false,
+        "HasStore":  false,
+        "HasProps":  false
+    },
+    {
+        "File":  "src/ui/mystic-space/render3d/components/MysticReality3DRenderer.tsx",
+        "Exists":  true,
+        "HasRealityState":  false,
+        "HasContext":  false,
+        "HasStore":  false,
+        "HasProps":  true
+    },
+    {
+        "File":  "src/ui/mystic-space/render3d/scene/MysticLivingReality3DScene.tsx",
+        "Exists":  true,
+        "HasRealityState":  false,
+        "HasContext":  false,
+        "HasStore":  true,
+        "HasProps":  false
+    }
+]

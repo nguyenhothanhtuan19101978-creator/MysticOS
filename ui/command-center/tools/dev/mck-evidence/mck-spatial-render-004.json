@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-004",
+
+  "name":
+  "Civilization Spatial World Layer",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "spatial-world",
+    "civilization-zone",
+    "world-projection"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

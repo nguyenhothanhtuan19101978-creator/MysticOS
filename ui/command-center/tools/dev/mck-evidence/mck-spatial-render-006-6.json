@@ -1,0 +1,20 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-006.6",
+
+  "name":
+  "Spatial Render Loop Runtime",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "frame-runtime",
+    "composition",
+    "heartbeat",
+    "surface-output"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

@@ -1,0 +1,25 @@
+﻿{
+    "capability":  "JSX_SEMANTIC_RELATIONSHIP_INTELLIGENCE",
+    "health":  "GREEN",
+    "relationships":  [
+                          "PARENT_CHILD",
+                          "CONTAINS",
+                          "COMPONENT_USAGE",
+                          "PROP_BINDING",
+                          "EXPRESSION_BINDING",
+                          "RENDERS"
+                      ],
+    "analyzers":  [
+                      "Parent-Child Relationship Analysis",
+                      "Containment Analysis",
+                      "Component Usage Analysis",
+                      "Prop Binding Analysis",
+                      "Expression Binding Analysis",
+                      "Render Relationship Analysis",
+                      "Semantic Relationship Validation",
+                      "Immutable Boundary Validation"
+                  ],
+    "milestone":  "MCK-EYE-INTELLIGENCE-002.2",
+    "status":  "JSX_SEMANTIC_RELATIONSHIP_READY",
+    "foundation":  "MCK-EYE-INTELLIGENCE-002.1"
+}

@@ -1,0 +1,20 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-006.7",
+
+  "name":
+  "Spatial Render Surface Integration",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "surface-runtime",
+    "frame-adapter",
+    "temple-bridge",
+    "face-bridge"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

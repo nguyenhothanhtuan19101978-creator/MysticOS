@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-005.2",
+
+  "name":
+  "Reality Layer Composition Runtime",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "composition-runtime",
+    "layer-adapter",
+    "instance-validation"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

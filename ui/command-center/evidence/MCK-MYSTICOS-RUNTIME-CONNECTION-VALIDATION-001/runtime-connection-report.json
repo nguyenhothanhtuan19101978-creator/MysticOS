@@ -1,0 +1,47 @@
+﻿[
+    {
+        "capability":  "Mystic Eyes Runtime",
+        "status":  "DISCOVERY_REQUIRED",
+        "note":  "Runtime connection requires source validation"
+    },
+    {
+        "capability":  "Architecture Memory Runtime",
+        "status":  "DISCOVERY_REQUIRED",
+        "note":  "Runtime connection requires source validation"
+    },
+    {
+        "capability":  "Memory Civilization Runtime",
+        "status":  "DISCOVERY_REQUIRED",
+        "note":  "Runtime connection requires source validation"
+    },
+    {
+        "capability":  "Knowledge Graph Runtime",
+        "status":  "DISCOVERY_REQUIRED",
+        "note":  "Runtime connection requires source validation"
+    },
+    {
+        "capability":  "Planning Runtime",
+        "status":  "DISCOVERY_REQUIRED",
+        "note":  "Runtime connection requires source validation"
+    },
+    {
+        "capability":  "Execution Runtime",
+        "status":  "DISCOVERY_REQUIRED",
+        "note":  "Runtime connection requires source validation"
+    },
+    {
+        "capability":  "Temple Reality Runtime",
+        "status":  "DISCOVERY_REQUIRED",
+        "note":  "Runtime connection requires source validation"
+    },
+    {
+        "capability":  "Reality 3D Runtime",
+        "status":  "DISCOVERY_REQUIRED",
+        "note":  "Runtime connection requires source validation"
+    },
+    {
+        "capability":  "Safeguard Validation",
+        "status":  "DISCOVERY_REQUIRED",
+        "note":  "Runtime connection requires source validation"
+    }
+]

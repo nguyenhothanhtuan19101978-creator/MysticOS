@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-004.9",
+
+  "name":
+  "Civilization World Reality Presence Surface",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "world-presence",
+    "reality-projection",
+    "ui-surface-binding"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

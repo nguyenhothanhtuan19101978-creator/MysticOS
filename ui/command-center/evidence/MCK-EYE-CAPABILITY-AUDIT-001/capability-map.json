@@ -1,0 +1,23 @@
+﻿{
+    "MysticEyes":  [
+                       "Code Discovery",
+                       "AST Analysis",
+                       "JSX Semantic Tree",
+                       "Architecture Awareness",
+                       "Architecture Memory"
+                   ],
+    "MysticBrain":  [
+                        "Memory Civilization",
+                        "Knowledge Graph",
+                        "Predictive Intelligence",
+                        "Strategic Intelligence",
+                        "Planning Layer",
+                        "Execution Layer"
+                    ],
+    "Reality3D":  [
+                      "MysticOSWorldComposition",
+                      "MysticOSSpatialCompositionRoot",
+                      "MysticReality3DRenderer",
+                      "MysticLivingReality3DScene"
+                  ]
+}

@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-RENDER-001",
+ "name":"Reality 3D Renderer Foundation",
+ "status":"implemented",
+ "layer":"webgl-render-foundation"
+}

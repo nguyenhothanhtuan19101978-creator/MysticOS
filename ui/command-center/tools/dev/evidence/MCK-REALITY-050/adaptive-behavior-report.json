@@ -1,0 +1,12 @@
+﻿{
+    "milestone":  "MCK-REALITY-050.4",
+    "timestamp":  "2026-08-17T20:08:23.3169429+07:00",
+    "health":  "GREEN",
+    "adaptiveBehavior":  {
+                             "PresenceBehavior":  true,
+                             "MotionController":  true,
+                             "MotionState":  true,
+                             "RealityMotionBinding":  true,
+                             "AnimationProfile":  true
+                         }
+}

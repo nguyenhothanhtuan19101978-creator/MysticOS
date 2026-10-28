@@ -1,0 +1,33 @@
+{
+    "timestamp": "2026-08-02T08:33:50.501Z",
+    "report": {
+        "summary": {
+            "files": 82,
+            "domains": 16
+        },
+        "distribution": {
+            "memory": 15,
+            "intelligence": 20,
+            "module": 2,
+            "observation": 8,
+            "entry": 2,
+            "kernel": 2,
+            "lifecycle": 10,
+            "provider": 2,
+            "scene": 5,
+            "execution": 7,
+            "bridge": 1,
+            "system": 2,
+            "registry": 3,
+            "service": 1,
+            "store": 1,
+            "types": 1
+        },
+        "unknownFiles": 0,
+        "unknownAnalysis": {
+            "inferred": 19,
+            "unresolved": 0
+        },
+        "health": "GOOD"
+    }
+}

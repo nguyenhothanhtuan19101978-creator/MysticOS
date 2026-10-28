@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-VISUAL-014",
+ "name":"Reality State Feedback Visualization Layer",
+ "status":"implemented",
+ "layer":"feedback-runtime"
+}

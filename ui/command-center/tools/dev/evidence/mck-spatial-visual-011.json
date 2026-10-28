@@ -1,0 +1,7 @@
+{
+ "mck":"MCK-SPATIAL-VISUAL-011",
+ "name":"MysticOS Living Scene Root Binding",
+ "status":"implemented",
+ "target":"MysticOSWorldComposition",
+ "layer":"root-render-binding"
+}

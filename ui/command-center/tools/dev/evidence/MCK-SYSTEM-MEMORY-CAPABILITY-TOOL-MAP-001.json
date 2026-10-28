@@ -1,0 +1,55 @@
+{
+  "kind": "MCK_SYSTEM_MEMORY_CAPABILITY_TOOL_MAP_EVIDENCE",
+  "checkpoint": "MCK-SYSTEM-MEMORY-CAPABILITY-TOOL-MAP-001",
+  "title": "Extensible System Capability & Tool Discovery",
+  "capturedAt": "2026-08-26T03:53:45.755Z",
+  "source": "MysticOS System Memory",
+  "projectRoot": "D:\\tuấn\\Mystic\\MysticOS\\ui\\command-center",
+  "gitCommit": "8210c7932f072490d6c8fefc67e05684044bfb72",
+  "discovery": {
+    "generatedRegistry": "src/core/memory/MysticMemoryToolRegistry.generated.ts",
+    "discoveredToolCount": 872,
+    "categoryCount": 17,
+    "knownTools": [
+      {
+        "name": "mck-dashboard",
+        "discovered": true
+      },
+      {
+        "name": "mck-memory",
+        "discovered": true
+      },
+      {
+        "name": "mck-pipeline",
+        "discovered": true
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "bicanh-dashboard-snapshot",
+      "registered": true
+    },
+    {
+      "id": "bicanh-reality-assessment",
+      "registered": true
+    },
+    {
+      "id": "system-memory",
+      "registered": true
+    }
+  ],
+  "dashboard": {
+    "tools": true,
+    "capabilities": true,
+    "functions": true,
+    "domains": true,
+    "search": true
+  },
+  "verification": {
+    "generatedRegistryExists": true,
+    "capabilityCatalogExists": true,
+    "dashboardExists": true
+  },
+  "workingTreeAtCapture": "M package-lock.json\n M package.json\n M src/core/communication/queryBus.ts\n M src/core/memory/MysticCapabilityCatalog.ts\n M src/core/memory/MysticCapabilityRegistry.ts\n M src/core/memory/MysticCapabilityRegistryContract.ts\n M src/core/memory/MysticMemoryCapabilityService.ts\n M src/core/memory/MysticMemoryFunctionContract.ts\n M src/core/memory/MysticMemoryFunctionRegistry.ts\n M src/core/memory/MysticSystemMemoryService.ts\n M src/core/runtime/memory/MemoryDashboardAdapter.ts\n M src/core/runtime/memory/MemoryDashboardState.ts\n M src/ui/command-center/memory/MemoryDashboard.tsx\n M tsconfig.app.json\n?? src/core/kernel/boot/MysticOSCouncilBrowserBridge.d.ts\n?? src/core/memory/MysticMemoryToolRegistry.generated.ts\n?? src/core/memory/__tests__/MCKSystemMemoryCapabilityToolMap001.test.ts\n?? src/core/memory/__tests__/MysticSystemMemoryCapabilityToolMap.test.ts\n?? src/core/memory/system/\n?? tools/dev/generate-memory-tool-registry.ps1\n?? tools/dev/mck-system-memory-capability-tool-map-001-evidence.mjs"
+}

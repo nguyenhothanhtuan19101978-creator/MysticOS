@@ -1,0 +1,8 @@
+﻿{
+    "confidence":  0.4,
+    "relationship":  "DIFFERENT_DOMAIN",
+    "timestamp":  "2026-08-07T13:47:52",
+    "classification":  "SCOPE_DRIFT",
+    "milestone":  "MCK-AUTO-020.7",
+    "recommendation":  "REVIEW"
+}

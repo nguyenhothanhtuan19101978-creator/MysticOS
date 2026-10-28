@@ -1,0 +1,20 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-006.2",
+
+  "name":
+  "Spatial Camera Runtime Controller",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "camera-state",
+    "camera-controller",
+    "view-projection",
+    "scene-binding"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

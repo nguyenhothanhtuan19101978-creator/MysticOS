@@ -1,0 +1,2 @@
+﻿src/core/ui/mystic-eyes/gateway/MysticEyesRealityGateway.ts(8,1): error TS2416: Property 'observe' in type 'MysticEyesRealityGateway' is not assignable to the same property in base type 'RealityObservationGatewayContract'.
+src/core/ui/mystic-eyes/gateway/MysticEyesRealityGateway.ts(8,1): error TS2416: Property 'observe' in type 'MysticEyesRealityGateway' is not assignable to the same property in base type 'RealityObservationGatewayContract'.

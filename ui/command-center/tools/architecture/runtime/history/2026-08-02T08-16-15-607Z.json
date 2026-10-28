@@ -1,0 +1,33 @@
+{
+    "timestamp": "2026-08-02T08:16:15.607Z",
+    "report": {
+        "summary": {
+            "files": 82,
+            "domains": 15
+        },
+        "distribution": {
+            "memory": 14,
+            "intelligence": 14,
+            "unknown": 12,
+            "observation": 6,
+            "kernel": 4,
+            "lifecycle": 9,
+            "scene": 4,
+            "execution": 10,
+            "bridge": 1,
+            "system": 1,
+            "module": 1,
+            "registry": 3,
+            "service": 1,
+            "store": 1,
+            "types": 1
+        },
+        "unknownFiles": 12,
+        "unknownAnalysis": {
+            "lowRisk": 19,
+            "mediumRisk": 0,
+            "highRisk": 63
+        },
+        "health": "CRITICAL"
+    }
+}

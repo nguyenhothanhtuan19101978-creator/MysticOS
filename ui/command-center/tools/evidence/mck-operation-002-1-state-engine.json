@@ -1,0 +1,22 @@
+﻿{
+  "milestone":
+  "MCK-OPERATION-002.1",
+
+  "name":
+  "Operational Reality State Engine",
+
+  "layer":
+  "Operational Reality Intelligence",
+
+  "status":
+  "IMPLEMENTED",
+
+  "governance":
+  "OBSERVE_ANALYZE_ONLY",
+
+  "mutation":
+  false,
+
+  "test":
+  "PENDING"
+}

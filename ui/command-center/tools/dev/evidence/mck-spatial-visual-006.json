@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-VISUAL-006",
+ "name":"Spatial Interaction Runtime",
+ "status":"implemented",
+ "layer":"interaction-runtime"
+}

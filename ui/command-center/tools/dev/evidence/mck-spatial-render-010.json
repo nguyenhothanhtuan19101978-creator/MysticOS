@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-RENDER-010",
+ "name":"Reality Spatial Interaction Layer",
+ "status":"implemented",
+ "layer":"spatial-interaction-runtime"
+}

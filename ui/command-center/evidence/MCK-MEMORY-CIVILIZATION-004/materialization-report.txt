@@ -1,0 +1,14 @@
+﻿MCK-MEMORY-CIVILIZATION-004
+
+STATUS:
+Materialized
+
+BASELINE:
+f4b99618
+
+CAPABILITY:
+
+Experience Extraction
+Pattern Detection
+Learning Memory
+

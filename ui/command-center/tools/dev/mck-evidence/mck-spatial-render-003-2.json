@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-003.2",
+
+  "name":
+  "Entity Material Presence Aura Binding",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "material-runtime",
+    "presence-aura",
+    "visual-projection"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

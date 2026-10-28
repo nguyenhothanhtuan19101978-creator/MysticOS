@@ -1,0 +1,20 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-006.5",
+
+  "name":
+  "Mystic Temple 3D Scene Binding",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "temple-binding",
+    "identity-projection",
+    "face-bridge",
+    "reality-surface"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

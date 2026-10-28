@@ -1,0 +1,21 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-007.3",
+
+  "name":
+  "Reality Render Pipeline Orchestrator",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "pipeline-contract",
+    "pipeline-runtime",
+    "stage-adapter",
+    "context-builder",
+    "output-projection"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

@@ -1,0 +1,529 @@
+==================================================
+MCK-FAMILY-A-PASS6C — ROOT CAUSE MAP
+Root: T:\mysticos\mysticos\ui\command-center
+Generated: 2026-08-20 14:25:53
+==================================================
+
+--------------------------------------------------
+A1 — TS1294 ROOT INVENTORY
+--------------------------------------------------
+src/core/intelligence/code-vision/drift/ArchitectureDriftDetector.ts(25,9): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/intelligence/code-vision/JSXMigrationGovernance.ts(18,1): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/intelligence/code-vision/memory/ArchitectureEvolutionEngine.ts(19,9): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/intelligence/code-vision/repair/RepairStrategy.ts(1,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/spatial/founder/FounderSpatialRegistryAdapter.ts(40,9): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/CommandSurfaceContract.ts(49,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/CommandSurfaceContract.ts(56,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/CommandSurfaceContract.ts(71,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/CommandSurfaceContract.ts(85,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/CommandSurfaceContract.ts(97,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/CommandSurfaceContract.ts(107,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/CommandSurfaceContract.ts(116,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/ContextSurfaceContract.ts(46,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/ContextSurfaceContract.ts(53,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/ContextSurfaceContract.ts(64,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/ContextSurfaceContract.ts(75,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/ContextSurfaceContract.ts(85,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/ContextSurfaceContract.ts(98,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/IntelligenceSurfaceContract.ts(33,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/IntelligenceSurfaceContract.ts(37,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/IntelligenceSurfaceContract.ts(46,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/IntelligenceSurfaceContract.ts(54,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/IntelligenceSurfaceContract.ts(62,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/IntelligenceSurfaceContract.ts(70,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/IntelligenceSurfaceContract.ts(79,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/MainScreenCompositionContract.ts(31,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/MainScreenCompositionContract.ts(43,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/MainScreenCompositionContract.ts(55,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/MainScreenCompositionContract.ts(65,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/MainScreenCompositionContract.ts(74,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/RealityPresenceLayerContract.ts(36,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/RealityPresenceLayerContract.ts(44,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/RealityPresenceLayerContract.ts(54,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/RealityPresenceLayerContract.ts(66,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/RealityPresenceLayerContract.ts(77,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/RealityPresenceLayerContract.ts(90,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/SystemOverlayContract.ts(33,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/SystemOverlayContract.ts(37,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/SystemOverlayContract.ts(44,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/SystemOverlayContract.ts(52,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/SystemOverlayContract.ts(60,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/SystemOverlayContract.ts(68,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/ui/screen/SystemOverlayContract.ts(75,13): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+
+--------------------------------------------------
+A1 — ENUM INVENTORY
+--------------------------------------------------
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\repair\RepairStrategy.ts:1:export enum RepairStrategy {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\CommandSurfaceContract.ts:49:export enum CommandSurfaceLayer {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\CommandSurfaceContract.ts:56:export enum CommandIntentType {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\CommandSurfaceContract.ts:71:export enum CommandExecutionState {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\CommandSurfaceContract.ts:85:export enum CommandTargetType {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\CommandSurfaceContract.ts:97:export enum CommandRiskLevel {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\CommandSurfaceContract.ts:107:export enum CommandConfirmationPolicy {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\CommandSurfaceContract.ts:116:export enum CommandResultType {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\ContextSurfaceContract.ts:46:export enum ContextSurfaceLayer {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\ContextSurfaceContract.ts:53:export enum ContextLocationType {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\ContextSurfaceContract.ts:64:export enum ContextFocusType {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\ContextSurfaceContract.ts:75:export enum ContextInteractionState {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\ContextSurfaceContract.ts:85:export enum ContextVisibility {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\ContextSurfaceContract.ts:98:export enum ContextSource {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\IntelligenceSurfaceContract.ts:33:export enum IntelligenceSurfaceLayer {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\IntelligenceSurfaceContract.ts:37:export enum IntelligenceInsightType {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\IntelligenceSurfaceContract.ts:46:export enum IntelligenceRecommendationType {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\IntelligenceSurfaceContract.ts:54:export enum IntelligenceReasoningState {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\IntelligenceSurfaceContract.ts:62:export enum IntelligenceConfidenceLevel {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\IntelligenceSurfaceContract.ts:70:export enum IntelligenceEvidenceType {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\IntelligenceSurfaceContract.ts:79:export enum IntelligenceAttentionLevel {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionContract.ts:31:export enum MainScreenLayer {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionContract.ts:43:export enum MainScreenSurface {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionContract.ts:55:export enum MainScreenVisualState {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionContract.ts:65:export enum MainScreenResponsiveMode {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionContract.ts:74:export enum MainScreenVisibility {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\RealityPresenceLayerContract.ts:36:export enum RealityPresenceLayer {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\RealityPresenceLayerContract.ts:44:export enum RealitySurfaceRole {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\RealityPresenceLayerContract.ts:54:export enum PresenceSurfaceRole {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\RealityPresenceLayerContract.ts:66:export enum RealityLifecycleState {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\RealityPresenceLayerContract.ts:77:export enum PresenceLifecycleState {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\RealityPresenceLayerContract.ts:90:export enum RealityPresenceVisualState {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\SystemOverlayContract.ts:33:export enum SystemOverlayLayer {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\SystemOverlayContract.ts:37:export enum SystemOverlayState {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\SystemOverlayContract.ts:44:export enum SystemOverlayMessageType {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\SystemOverlayContract.ts:52:export enum SystemOverlayRuntimeState {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\SystemOverlayContract.ts:60:export enum SystemOverlayConnectionState {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\SystemOverlayContract.ts:68:export enum SystemOverlayGovernanceState {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\SystemOverlayContract.ts:75:export enum SystemOverlayAttentionLevel {
+
+--------------------------------------------------
+A1 — PARAMETER PROPERTY INVENTORY
+--------------------------------------------------
+MISSING: family-a-pass6-parameter-property-inventory.txt
+
+--------------------------------------------------
+A2 — JSX CONTRACT INVENTORY
+--------------------------------------------------
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXAutonomousRefactoringAnalyzer.test.ts:14:JSXSemanticDependencyGraphBuilder
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXAutonomousRefactoringAnalyzer.test.ts:15:} from "../JSXSemanticDependencyGraphBuilder";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXAutonomousRefactoringAnalyzer.test.ts:30:new JSXSemanticDependencyGraphBuilder()
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXRefactoringSimulationEngine.test.ts:14:JSXSemanticDependencyGraphBuilder
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXRefactoringSimulationEngine.test.ts:15:} from "../JSXSemanticDependencyGraphBuilder";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXRefactoringSimulationEngine.test.ts:30:new JSXSemanticDependencyGraphBuilder()
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticDependencyAnalyzer.test.ts:16:createJSXSemanticDependencyContext,
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticDependencyAnalyzer.test.ts:17:} from "../JSXSemanticDependencyContext";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticDependencyAnalyzer.test.ts:81:createJSXSemanticDependencyContext(
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticDependencyGraphBuilder.test.ts:9:JSXSemanticDependencyGraphBuilder,
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticDependencyGraphBuilder.test.ts:10:} from "../JSXSemanticDependencyGraphBuilder";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticDependencyGraphBuilder.test.ts:24:new JSXSemanticDependencyGraphBuilder();
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticImpactAnalyzer.test.ts:14:JSXSemanticDependencyGraphBuilder
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticImpactAnalyzer.test.ts:15:} from "../JSXSemanticDependencyGraphBuilder";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticImpactAnalyzer.test.ts:30:new JSXSemanticDependencyGraphBuilder()
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXAutonomousRefactoringAnalyzer.ts:1:import type { JSXSemanticDependencyGraph } from "./JSXSemanticDependencyGraph";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXAutonomousRefactoringAnalyzer.ts:13:graph: JSXSemanticDependencyGraph
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXRefactoringSimulationEngine.ts:1:import type { JSXSemanticDependencyGraph } from "./JSXSemanticDependencyGraph";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXRefactoringSimulationEngine.ts:17:graph:JSXSemanticDependencyGraph,
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSafeMigrationPlanner.ts:5:JSXRefactoringSimulationResult
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSafeMigrationPlanner.ts:13:simulation: JSXRefactoringSimulationResult
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyAnalyzer.ts:14:import type { JSXSemanticDependencyContext } from "./JSXSemanticDependencyContext";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyAnalyzer.ts:25:JSXSemanticDependencyContext;
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyAnalyzer.ts:184:JSXSemanticDependencyContext =
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyContext.ts:4:export interface JSXSemanticDependencyContext {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyContext.ts:17:export function createJSXSemanticDependencyContext(
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyContext.ts:23:JSXSemanticDependencyContext
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:1:export interface JSXSemanticDependencyGraphNode {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:13:export interface JSXSemanticDependencyGraphEdge {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:23:export interface JSXSemanticDependencyGraph {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:26:Readonly<Record<string, JSXSemanticDependencyGraphNode>>;
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:29:readonly JSXSemanticDependencyGraphEdge[];
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:35:export function createJSXSemanticDependencyGraph(
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:37:Readonly<Record<string, JSXSemanticDependencyGraphNode>>,
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:40:readonly JSXSemanticDependencyGraphEdge[],
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:41:): JSXSemanticDependencyGraph {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:2:createJSXSemanticDependencyGraph,
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:3:} from "./JSXSemanticDependencyGraph";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:4:import type { JSXSemanticDependencyGraphEdge } from "./JSXSemanticDependencyGraph";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:5:import type { JSXSemanticDependencyGraphNode } from "./JSXSemanticDependencyGraph";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:6:import type { JSXSemanticDependencyGraph } from "./JSXSemanticDependencyGraph";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:9:export interface JSXSemanticDependencyInput {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:18:export class JSXSemanticDependencyGraphBuilder {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:23:readonly JSXSemanticDependencyInput[],
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:24:): JSXSemanticDependencyGraph {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:28:Record<string, JSXSemanticDependencyGraphNode>
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:34:JSXSemanticDependencyGraphEdge[]
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:123:return createJSXSemanticDependencyGraph(
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticImpactAnalyzer.ts:1:import type { JSXSemanticDependencyGraph } from "./JSXSemanticDependencyGraph";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticImpactAnalyzer.ts:12:graph:JSXSemanticDependencyGraph,
+
+--------------------------------------------------
+A3 — SCREEN CONTRACT INVENTORY
+--------------------------------------------------
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\__tests__\MainScreenCompositionContract.test.ts:16:validateMainScreenCompositionContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\__tests__\MainScreenCompositionContract.test.ts:17:} from "../MainScreenCompositionContract";
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\__tests__\MainScreenCompositionContract.test.ts:222:validateMainScreenCompositionContract(
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\__tests__\MainScreenCompositionContract.test.ts:235:validateMainScreenCompositionContract(
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\__tests__\MainScreenCompositionRuntime.test.ts:33:} from "../MainScreenCompositionContract";
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\__tests__\MainScreenRuntimeIntegration.test.ts:12:} from "../MainScreenCompositionContract";
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\CommandSurfaceContract.ts:213:export interface CommandSurfaceCapabilityContract {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\CommandSurfaceContract.ts:271:CommandSurfaceCapabilityContract;
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\CommandSurfaceContract.ts:281:CommandSurfaceCapabilityContract =
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\CommandSurfaceContract.ts:481:CommandSurfaceCapabilityContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\ContextSurfaceContract.ts:177:export interface ContextSurfaceCapabilityContract {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\ContextSurfaceContract.ts:235:ContextSurfaceCapabilityContract;
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\ContextSurfaceContract.ts:245:ContextSurfaceCapabilityContract =
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\ContextSurfaceContract.ts:448:ContextSurfaceCapabilityContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:14:validateMainScreenCompositionContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:15:} from "./MainScreenCompositionContract";
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:21:MainScreenCompositionContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:22:} from "./MainScreenCompositionContract";
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:56:ContextSurfaceCapabilityContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:97:CommandSurfaceCapabilityContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:140:IntelligenceSurfaceCapabilityContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:181:SystemOverlayCapabilityContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\IntelligenceSurfaceContract.ts:139:export interface IntelligenceSurfaceCapabilityContract {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\IntelligenceSurfaceContract.ts:209:IntelligenceSurfaceCapabilityContract;
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\IntelligenceSurfaceContract.ts:216:IntelligenceSurfaceCapabilityContract = {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\IntelligenceSurfaceContract.ts:406:IntelligenceSurfaceCapabilityContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionContract.ts:131:export interface MainScreenCompositionContract {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionContract.ts:260:MainScreenCompositionContract =
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionContract.ts:313:export function validateMainScreenCompositionContract(
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionContract.ts:315:MainScreenCompositionContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:8:* MainScreenCompositionContract
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:12:* MainScreenCompositionContract.ts is the canonical
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:38:type MainScreenCompositionContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:40:} from "./MainScreenCompositionContract";
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:64:* MainScreenCompositionContract.ts.
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:117:MainScreenCompositionContract;
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:314:* MainScreenCompositionContract.ts.
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:630:MainScreenCompositionContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:787:composition is MainScreenCompositionContract {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenRuntimeIntegration.ts:24:} from "./MainScreenCompositionContract";
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\RealityPresenceLayerContract.ts:156:export interface RealityPresenceRelationshipContract {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\RealityPresenceLayerContract.ts:216:RealityPresenceRelationshipContract;
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\RealityPresenceLayerContract.ts:272:RealityPresenceRelationshipContract =
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\RealityPresenceLayerContract.ts:417:RealityPresenceRelationshipContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\SystemOverlayContract.ts:125:export interface SystemOverlayCapabilityContract {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\SystemOverlayContract.ts:200:SystemOverlayCapabilityContract;
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\SystemOverlayContract.ts:207:SystemOverlayCapabilityContract = {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\SystemOverlayContract.ts:328:SystemOverlayCapabilityContract,
+
+--------------------------------------------------
+A4 — MISSING MODULE INVENTORY
+--------------------------------------------------
+src/core/spatial/founder/createFounderSpatialRegistry.ts(13,6): error TS2307: Cannot find module './FounderSpatialRegistry' or its corresponding type declarations.
+src/core/spatial/founder/FounderSpatialRegistryAdapter.ts(25,6): error TS2307: Cannot find module './FounderSpatialRegistry' or its corresponding type declarations.
+src/core/spatial/founder/FounderSpatialRegistryAdapter.ts(31,6): error TS2307: Cannot find module './FounderSpatialPlacementContract' or its corresponding type declarations.
+src/ui/command-center/live-composition/components/LiveMysticOSComponentComposition.tsx(7,6): error TS2307: Cannot find module '../../temple/components/TempleShell' or its corresponding type declarations.
+src/ui/reality/live-mount/components/MysticOSLiveRealityMount.tsx(9,6): error TS2307: Cannot find module '../root/components/MysticOSRealityRoot' or its corresponding type declarations.
+src/ui/reality/live-reconstruction/components/RealityReconstructionLive.tsx(9,6): error TS2307: Cannot find module '../../temple/components/TempleShell' or its corresponding type declarations.
+
+--------------------------------------------------
+MYSTIC EYES — CROSS-FAMILY SYMBOL SEARCH
+--------------------------------------------------
+
+SYMBOL: JSXSemanticDependencyInput
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:9:export interface JSXSemanticDependencyInput {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:23:readonly JSXSemanticDependencyInput[],
+
+SYMBOL: JSXSemanticDependencyGraph
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXAutonomousRefactoringAnalyzer.test.ts:14:JSXSemanticDependencyGraphBuilder
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXAutonomousRefactoringAnalyzer.test.ts:15:} from "../JSXSemanticDependencyGraphBuilder";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXAutonomousRefactoringAnalyzer.test.ts:30:new JSXSemanticDependencyGraphBuilder()
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXRefactoringSimulationEngine.test.ts:14:JSXSemanticDependencyGraphBuilder
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXRefactoringSimulationEngine.test.ts:15:} from "../JSXSemanticDependencyGraphBuilder";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXRefactoringSimulationEngine.test.ts:30:new JSXSemanticDependencyGraphBuilder()
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticDependencyGraphBuilder.test.ts:9:JSXSemanticDependencyGraphBuilder,
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticDependencyGraphBuilder.test.ts:10:} from "../JSXSemanticDependencyGraphBuilder";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticDependencyGraphBuilder.test.ts:24:new JSXSemanticDependencyGraphBuilder();
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticImpactAnalyzer.test.ts:14:JSXSemanticDependencyGraphBuilder
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticImpactAnalyzer.test.ts:15:} from "../JSXSemanticDependencyGraphBuilder";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticImpactAnalyzer.test.ts:30:new JSXSemanticDependencyGraphBuilder()
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXAutonomousRefactoringAnalyzer.ts:1:import type { JSXSemanticDependencyGraph } from "./JSXSemanticDependencyGraph";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXAutonomousRefactoringAnalyzer.ts:13:graph: JSXSemanticDependencyGraph
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXRefactoringSimulationEngine.ts:1:import type { JSXSemanticDependencyGraph } from "./JSXSemanticDependencyGraph";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXRefactoringSimulationEngine.ts:17:graph:JSXSemanticDependencyGraph,
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:1:export interface JSXSemanticDependencyGraphNode {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:13:export interface JSXSemanticDependencyGraphEdge {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:23:export interface JSXSemanticDependencyGraph {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:26:Readonly<Record<string, JSXSemanticDependencyGraphNode>>;
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:29:readonly JSXSemanticDependencyGraphEdge[];
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:35:export function createJSXSemanticDependencyGraph(
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:37:Readonly<Record<string, JSXSemanticDependencyGraphNode>>,
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:40:readonly JSXSemanticDependencyGraphEdge[],
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraph.ts:41:): JSXSemanticDependencyGraph {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:2:createJSXSemanticDependencyGraph,
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:3:} from "./JSXSemanticDependencyGraph";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:4:import type { JSXSemanticDependencyGraphEdge } from "./JSXSemanticDependencyGraph";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:5:import type { JSXSemanticDependencyGraphNode } from "./JSXSemanticDependencyGraph";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:6:import type { JSXSemanticDependencyGraph } from "./JSXSemanticDependencyGraph";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:18:export class JSXSemanticDependencyGraphBuilder {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:24:): JSXSemanticDependencyGraph {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:28:Record<string, JSXSemanticDependencyGraphNode>
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:34:JSXSemanticDependencyGraphEdge[]
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts:123:return createJSXSemanticDependencyGraph(
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticImpactAnalyzer.ts:1:import type { JSXSemanticDependencyGraph } from "./JSXSemanticDependencyGraph";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticImpactAnalyzer.ts:12:graph:JSXSemanticDependencyGraph,
+
+SYMBOL: JSXSemanticDependencyContext
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticDependencyAnalyzer.test.ts:16:createJSXSemanticDependencyContext,
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticDependencyAnalyzer.test.ts:17:} from "../JSXSemanticDependencyContext";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\__tests__\JSXSemanticDependencyAnalyzer.test.ts:81:createJSXSemanticDependencyContext(
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyAnalyzer.ts:14:import type { JSXSemanticDependencyContext } from "./JSXSemanticDependencyContext";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyAnalyzer.ts:25:JSXSemanticDependencyContext;
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyAnalyzer.ts:184:JSXSemanticDependencyContext =
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyContext.ts:4:export interface JSXSemanticDependencyContext {
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyContext.ts:17:export function createJSXSemanticDependencyContext(
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSemanticDependencyContext.ts:23:JSXSemanticDependencyContext
+
+SYMBOL: JSXRefactoringSimulationResult
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSafeMigrationPlanner.ts:5:JSXRefactoringSimulationResult
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\JSXSafeMigrationPlanner.ts:13:simulation: JSXRefactoringSimulationResult
+
+SYMBOL: CommandSurfaceCapabilityContract
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\CommandSurfaceContract.ts:213:export interface CommandSurfaceCapabilityContract {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\CommandSurfaceContract.ts:271:CommandSurfaceCapabilityContract;
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\CommandSurfaceContract.ts:281:CommandSurfaceCapabilityContract =
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\CommandSurfaceContract.ts:481:CommandSurfaceCapabilityContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:97:CommandSurfaceCapabilityContract,
+
+SYMBOL: ContextSurfaceCapabilityContract
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\ContextSurfaceContract.ts:177:export interface ContextSurfaceCapabilityContract {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\ContextSurfaceContract.ts:235:ContextSurfaceCapabilityContract;
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\ContextSurfaceContract.ts:245:ContextSurfaceCapabilityContract =
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\ContextSurfaceContract.ts:448:ContextSurfaceCapabilityContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:56:ContextSurfaceCapabilityContract,
+
+SYMBOL: IntelligenceSurfaceCapabilityContract
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:140:IntelligenceSurfaceCapabilityContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\IntelligenceSurfaceContract.ts:139:export interface IntelligenceSurfaceCapabilityContract {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\IntelligenceSurfaceContract.ts:209:IntelligenceSurfaceCapabilityContract;
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\IntelligenceSurfaceContract.ts:216:IntelligenceSurfaceCapabilityContract = {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\IntelligenceSurfaceContract.ts:406:IntelligenceSurfaceCapabilityContract,
+
+SYMBOL: MainScreenCompositionContract
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\__tests__\MainScreenCompositionContract.test.ts:16:validateMainScreenCompositionContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\__tests__\MainScreenCompositionContract.test.ts:17:} from "../MainScreenCompositionContract";
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\__tests__\MainScreenCompositionContract.test.ts:222:validateMainScreenCompositionContract(
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\__tests__\MainScreenCompositionContract.test.ts:235:validateMainScreenCompositionContract(
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\__tests__\MainScreenCompositionRuntime.test.ts:33:} from "../MainScreenCompositionContract";
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\__tests__\MainScreenRuntimeIntegration.test.ts:12:} from "../MainScreenCompositionContract";
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:14:validateMainScreenCompositionContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:15:} from "./MainScreenCompositionContract";
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:21:MainScreenCompositionContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:22:} from "./MainScreenCompositionContract";
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionContract.ts:131:export interface MainScreenCompositionContract {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionContract.ts:260:MainScreenCompositionContract =
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionContract.ts:313:export function validateMainScreenCompositionContract(
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionContract.ts:315:MainScreenCompositionContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:8:* MainScreenCompositionContract
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:12:* MainScreenCompositionContract.ts is the canonical
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:38:type MainScreenCompositionContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:40:} from "./MainScreenCompositionContract";
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:64:* MainScreenCompositionContract.ts.
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:117:MainScreenCompositionContract;
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:314:* MainScreenCompositionContract.ts.
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:630:MainScreenCompositionContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenCompositionRuntime.ts:787:composition is MainScreenCompositionContract {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\MainScreenRuntimeIntegration.ts:24:} from "./MainScreenCompositionContract";
+
+SYMBOL: RealityPresenceRelationshipContract
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\RealityPresenceLayerContract.ts:156:export interface RealityPresenceRelationshipContract {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\RealityPresenceLayerContract.ts:216:RealityPresenceRelationshipContract;
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\RealityPresenceLayerContract.ts:272:RealityPresenceRelationshipContract =
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\RealityPresenceLayerContract.ts:417:RealityPresenceRelationshipContract,
+
+SYMBOL: SystemOverlayCapabilityContract
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\index.ts:181:SystemOverlayCapabilityContract,
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\SystemOverlayContract.ts:125:export interface SystemOverlayCapabilityContract {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\SystemOverlayContract.ts:200:SystemOverlayCapabilityContract;
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\SystemOverlayContract.ts:207:SystemOverlayCapabilityContract = {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\screen\SystemOverlayContract.ts:328:SystemOverlayCapabilityContract,
+
+SYMBOL: FounderSpatialRegistry
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\createFounderSpatialRegistry.ts:11:FounderSpatialRegistry
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\createFounderSpatialRegistry.ts:13:from "./FounderSpatialRegistry";
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\createFounderSpatialRegistry.ts:16:export function createFounderSpatialRegistry(){
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\createFounderSpatialRegistry.ts:19:return new FounderSpatialRegistry();
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderSpatialRegistryAdapter.ts:23:FounderSpatialRegistry
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderSpatialRegistryAdapter.ts:25:from "./FounderSpatialRegistry";
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderSpatialRegistryAdapter.ts:35:export class FounderSpatialRegistryAdapter {
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderSpatialRegistryAdapter.ts:41:FounderSpatialRegistry
+
+SYMBOL: FounderSpatialPlacementContract
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderPlacementRuntimeBinding.ts:12:FounderSpatialPlacementContract
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderPlacementRuntimeBinding.ts:53:FounderSpatialPlacementContract
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderSpatialRegistryAdapter.ts:31:from "./FounderSpatialPlacementContract";
+
+SYMBOL: FounderSpacePlacementContract
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderPlacementRuntimeBinding.ts:14:from "./FounderSpacePlacementContract";
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderSpacePlacementContract.ts:1:export interface FounderSpacePlacementContract {
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderSpacePlacementRuntime.ts:2:FounderSpacePlacementContract
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderSpacePlacementRuntime.ts:4:from "./FounderSpacePlacementContract";
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderSpacePlacementRuntime.ts:12:FounderSpacePlacementContract {
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderSpaceRegistry.ts:2:FounderSpacePlacementContract
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderSpaceRegistry.ts:4:from "./FounderSpacePlacementContract";
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderSpaceRegistry.ts:11:FounderSpacePlacementContract[] = [];
+T:\mysticos\mysticos\ui\command-center\src\core\spatial\founder\FounderSpaceRegistry.ts:15:placement:FounderSpacePlacementContract
+
+SYMBOL: WorldCompositionContract
+T:\mysticos\mysticos\ui\command-center\src\core\ui\reality-composition\contracts\LivingInterfaceContract.ts:5:worlds:WorldCompositionContract[];
+T:\mysticos\mysticos\ui\command-center\src\core\ui\reality-composition\contracts\WorldCompositionContract.ts:1:export interface WorldCompositionContract {
+
+SYMBOL: UIArchitectVisualReviewer
+T:\mysticos\mysticos\ui\command-center\src\core\ui\design-council\visual-correction\council\UIArchitectVisualReviewer.ts:1:export class UIArchitectVisualReviewer {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\design-council\visual-correction\runtime\VisualCorrectionRuntime.ts:11:new UIArchitectVisualReviewer(),
+
+SYMBOL: RealityArchitectVisualReviewer
+T:\mysticos\mysticos\ui\command-center\src\core\ui\design-council\visual-correction\council\RealityArchitectVisualReviewer.ts:1:export class RealityArchitectVisualReviewer {
+T:\mysticos\mysticos\ui\command-center\src\core\ui\design-council\visual-correction\runtime\VisualCorrectionRuntime.ts:13:new RealityArchitectVisualReviewer()
+
+SYMBOL: MysticOSRealityRoot
+T:\mysticos\mysticos\ui\command-center\src\ui\reality\live-mount\components\MysticOSLiveRealityMount.tsx:6:MysticOSRealityRoot
+T:\mysticos\mysticos\ui\command-center\src\ui\reality\live-mount\components\MysticOSLiveRealityMount.tsx:9:from "../root/components/MysticOSRealityRoot";
+T:\mysticos\mysticos\ui\command-center\src\ui\reality\live-mount\components\MysticOSLiveRealityMount.tsx:19:<MysticOSRealityRoot />
+T:\mysticos\mysticos\ui\command-center\src\ui\reality\root\components\MysticOSRealityRoot.tsx:13:export function MysticOSRealityRoot(){
+
+SYMBOL: TempleShell
+T:\mysticos\mysticos\ui\command-center\src\core\brain\ui-intelligence\tests\DesignAdvisorTest.ts:17:"TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\core\brain\ui-intelligence\tests\DesignReasoningTest.ts:14:"TempleShell"
+T:\mysticos\mysticos\ui\command-center\src\core\brain\ui-intelligence\tests\PredictiveUITest.ts:16:"TempleShell"
+T:\mysticos\mysticos\ui\command-center\src\core\brain\ui-intelligence\tests\RealitySimulationTest.ts:16:"TempleShell Reality Evolution"
+T:\mysticos\mysticos\ui\command-center\src\core\brain\ui-knowledge\tests\UIReasoningEngineTest.ts:14:"TempleShell blank screen"
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\tests\ArchitectureDriftDetector.test.ts:59:"TempleShell"
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\tests\ArchitectureDriftDetector.test.ts:87:"TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\tests\ArchitectureRepairAdvisor.test.ts:37:"TempleShell.tsx",
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\tests\AutonomousArchitectureGuardian.test.ts:55:name:"TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\tests\ComponentRelationshipScanner.test.ts:54:<TempleShell />
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\MysticOSComponentGraph.ts:38:"TempleShell"
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\MysticOSComponentGraph.ts:50:"TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\code-vision\MysticOSComponentGraph.ts:54:"src/ui/temple/components/TempleShell.tsx",
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\eye\runtime\__tests__\RuntimeBehaviorAstExtractor.test.ts:365:import { TempleShell } from "./TempleShell";
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\eye\runtime\__tests__\RuntimeBehaviorAstExtractor.test.ts:384:name: "./TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\eye\runtime\__tests__\RuntimeBehaviorSemanticAggregator.test.ts:333:name: "./TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\eye\runtime\__tests__\RuntimeBehaviorSemanticAggregator.test.ts:335:'import { TempleShell } from "./TempleShell";',
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\eye\runtime\__tests__\RuntimeBehaviorSemanticAggregator.test.ts:343:"./TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\core\intelligence\founder\__tests__\FounderEyeBridge.test.ts:31:"TempleShell Extraction",
+T:\mysticos\mysticos\ui\command-center\src\core\ui\design-council\tests\DesignCouncilRuntimeTest.ts:17:"TempleShell Reality Enhancement"
+T:\mysticos\mysticos\ui\command-center\src\core\ui\design-council\tests\DesignEvolutionEngineTest.ts:15:"TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\core\ui\mystic-eyes\browser-validation\snapshot\BrowserSnapshotCollector.ts:20:"TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\core\ui\mystic-eyes\reality-inspection\runtime\LiveBrowserRealityInspectionRuntime.ts:26:"TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\core\ui\mystic-eyes\tests\MysticEyesGatewayTest.ts:16:"TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\core\ui\reality-adaptive\tests\AdaptiveInterfaceLoopTest.ts:17:"TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\core\ui\reality-audit\tests\UIRealityAuditTest.ts:17:"temple/TempleShell"
+T:\mysticos\mysticos\ui\command-center\src\core\ui\reality-validation\tests\MysticEyesValidationTest.ts:17:"TempleShell"
+T:\mysticos\mysticos\ui\command-center\src\ui\command-center\live-composition\components\LiveMysticOSComponentComposition.tsx:5:TempleShell
+T:\mysticos\mysticos\ui\command-center\src\ui\command-center\live-composition\components\LiveMysticOSComponentComposition.tsx:7:from "../../temple/components/TempleShell";
+T:\mysticos\mysticos\ui\command-center\src\ui\command-center\live-composition\components\LiveMysticOSComponentComposition.tsx:18:<TempleShell />
+T:\mysticos\mysticos\ui\command-center\src\ui\command-center\live-composition\runtime\LiveComponentCompositionRuntime.ts:16:"TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\ui\command-center\living-binding\binding\ExistingComponentRegistry.ts:10:"TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\ui\command-center\living-binding\binding\ExistingComponentRegistry.ts:13:"src/ui/temple/components/TempleShell.tsx",
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\layout\MysticOSSpatialCompositionRoot.tsx:18:const SpatialTempleShellSurface =
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\layout\MysticOSSpatialCompositionRoot.tsx:21:import("./SpatialTempleShellSurface")
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\layout\MysticOSSpatialCompositionRoot.tsx:25:module.SpatialTempleShellSurface
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\layout\MysticOSSpatialCompositionRoot.tsx:110:<SpatialTempleShellSurface />
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\layout\MysticOSWorldComposition.tsx:48:TempleShell
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\layout\MysticOSWorldComposition.tsx:50:from "../../temple/components/TempleShell";
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\layout\MysticOSWorldComposition.tsx:295:TempleShell
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\layout\MysticOSWorldComposition.tsx:297:SpatialTempleShellSurface
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\layout\MysticOSWorldComposition.tsx:336:<TempleShell
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\layout\MysticOSWorldComposition.tsx:433:</TempleShell>
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\layout\SpatialTempleShellSurface.tsx:7:TempleShell
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\layout\SpatialTempleShellSurface.tsx:8:} from "../../temple/components/TempleShell";
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\layout\SpatialTempleShellSurface.tsx:28:export function SpatialTempleShellSurface() {
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\layout\SpatialTempleShellSurface.tsx:78:<TempleShell
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\layout\SpatialTempleShellSurface.tsx:215:</TempleShell>
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\temple\shell\contracts\MysticTempleShellState.ts:1:export interface MysticTempleShellState {
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\temple\shell\runtime\MysticTempleShellRuntime.ts:3:MysticTempleShellState
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\temple\shell\runtime\MysticTempleShellRuntime.ts:7:from "../contracts/MysticTempleShellState";
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\temple\shell\runtime\MysticTempleShellRuntime.ts:10:export class MysticTempleShellRuntime {
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\temple\shell\runtime\MysticTempleShellRuntime.ts:19:):MysticTempleShellState {
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\temple\shell\runtime\MysticTempleVisualState.ts:2:MysticTempleShellRuntime
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\temple\shell\runtime\MysticTempleVisualState.ts:3:} from "./MysticTempleShellRuntime";
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\temple\shell\runtime\MysticTempleVisualState.ts:12:new MysticTempleShellRuntime();
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\temple\shell\runtime\MysticTempleVisualState.ts:40:export function resolveMysticTempleShellPresence(
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\temple\shell\tests\MysticTempleShell.test.ts:14:MysticTempleShellRuntime
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\temple\shell\tests\MysticTempleShell.test.ts:18:from "../runtime/MysticTempleShellRuntime";
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\temple\shell\tests\MysticTempleShell.test.ts:30:new MysticTempleShellRuntime()
+T:\mysticos\mysticos\ui\command-center\src\ui\mystic-space\temple\shell\MysticTempleShell.tsx:19:export function MysticTempleShell(){
+T:\mysticos\mysticos\ui\command-center\src\ui\reality\live-reconstruction\components\RealityReconstructionLive.tsx:6:TempleShell
+T:\mysticos\mysticos\ui\command-center\src\ui\reality\live-reconstruction\components\RealityReconstructionLive.tsx:9:from "../../temple/components/TempleShell";
+T:\mysticos\mysticos\ui\command-center\src\ui\reality\live-reconstruction\components\RealityReconstructionLive.tsx:20:<TempleShell />
+T:\mysticos\mysticos\ui\command-center\src\ui\reality\live-reconstruction\runtime\LiveRealityLayerRegistry.ts:12:component:"TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\ui\reality-composition\binding\RealitySurfaceBindingRegistry.ts:37:"TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\components\TempleShell.tsx:27:export function TempleShell({
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\interaction\integration\tests\TempleInteractiveComponentIntegration.test.ts:33:"binds TempleShell component",
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\interaction\integration\tests\TempleInteractiveComponentIntegration.test.ts:42:"TempleShell"
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\interaction\integration\tests\TempleInteractiveComponentIntegration.test.ts:77:"TempleShell"
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\interaction\integration\TempleInteractiveComponentIntegration.ts:32:"TempleShell",
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\interaction\visual-binding\TempleInteractionVisualStateBinding.ts:5:TempleShellVisualState,
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\interaction\visual-binding\TempleInteractionVisualStateBinding.ts:31:TempleShellVisualState =
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\interaction\visual-binding\TempleInteractionVisualStateBindingContract.ts:1:export type TempleShellVisualState =
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\interaction\visual-binding\TempleInteractionVisualStateBindingContract.ts:27:TempleShellVisualState;
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\MysticTemple.tsx:2:TempleShell
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\MysticTemple.tsx:4:from "./TempleShell";
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\MysticTemple.tsx:324:<TempleShell>
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\MysticTemple.tsx:520:</TempleShell>
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\TempleDashboard.tsx:30:TempleShell
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\TempleDashboard.tsx:32:} from "./components/TempleShell";
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\TempleDashboard.tsx:72:<TempleShell
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\TempleDashboard.tsx:136:</TempleShell>
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\TempleShell.tsx:32:interface TempleShellProps {
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\TempleShell.tsx:40:export function TempleShell(
+T:\mysticos\mysticos\ui\command-center\src\ui\temple\TempleShell.tsx:44:}: TempleShellProps
+
+--------------------------------------------------
+MYSTIC EYES — FILE EXISTENCE CHECK
+--------------------------------------------------
+EXISTS : .\src\core\intelligence\code-vision\JSXSemanticDependencyAnalyzer.ts
+EXISTS : .\src\core\intelligence\code-vision\JSXSemanticDependencyGraphBuilder.ts
+EXISTS : .\src\core\intelligence\code-vision\JSXRefactoringSimulationEngine.ts
+EXISTS : .\src\core\intelligence\code-vision\JSXSafeMigrationPlanner.ts
+MISSING : .\src\core\spatial\founder\FounderSpatialRegistry.ts
+MISSING : .\src\core\spatial\founder\FounderSpatialPlacementContract.ts
+EXISTS : .\src\core\spatial\founder\FounderSpacePlacementContract.ts
+EXISTS : .\src\core\ui\reality-composition\contracts\LivingInterfaceContract.ts
+EXISTS : .\src\core\ui\screen\MainScreenCompositionContract.ts
+EXISTS : .\src\ui\temple\components\TempleShell.tsx
+MISSING : .\src\ui\command-center\temple\components\TempleShell.tsx
+EXISTS : .\src\ui\reality\root\components\MysticOSRealityRoot.tsx
+
+--------------------------------------------------
+MYSTIC BRAIN — ERROR DENSITY
+--------------------------------------------------
+TS1294	43
+TS6133	29
+TS2353	6
+TS2339	6
+TS2345	4
+TS2741	2
+TS2724	2
+TS2307	6
+TS2416	1
+TS2554	1
+TS2694	1
+TS1484	1
+
+--------------------------------------------------
+COUNCIL REPAIR ORDER
+--------------------------------------------------
+A0  BUILD GRAPH / PROJECT CONFIGURATION
+A1  ERASABLE SYNTAX / TS1294
+A2  JSX SEMANTIC DEPENDENCY CONTRACT
+A3  UI SCREEN CONTRACT
+A4  FOUNDER SPATIAL CONTRACTS
+A5  MYSTIC EYES RUNTIME / TS API DRIFT
+A6  REALITY / R3F / TEMPLE IMPORT DRIFT
+A7  UNUSED SYMBOL CLEANUP
+A8  FULL TSC -B
+A9  VITE BUILD
+A10 TARGETED TESTS
+A11 ARCHITECTURE DRIFT AUDIT
+
+--------------------------------------------------
+SAFETY RULES
+--------------------------------------------------
+1. NO automatic test weakening.
+2. NO s unknown as solely to silence architecture errors.
+3. NO empty stubs for missing modules.
+4. NO broad tsconfig relaxation before root-cause confirmation.
+5. NO R3F repair before core contracts stabilize.
+6. NO commit during active Family A repair.
+7. Every repair must produce targeted evidence.

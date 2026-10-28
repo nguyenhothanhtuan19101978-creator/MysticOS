@@ -1,0 +1,11 @@
+﻿src/core/spatial/founder/createFounderSpatialRegistry.ts(13,6): error TS2307: Cannot find module './FounderSpatialRegistry' or its corresponding type declarations.
+src/core/spatial/founder/FounderPlacementRuntimeBinding.ts(12,5): error TS2724: '"./FounderSpacePlacementContract"' has no exported member named 'FounderSpatialPlacementContract'. Did you mean 'FounderSpacePlacementContract'?
+src/core/spatial/founder/FounderSpatialRegistryAdapter.ts(25,6): error TS2307: Cannot find module './FounderSpatialRegistry' or its corresponding type declarations.
+src/core/spatial/founder/FounderSpatialRegistryAdapter.ts(31,6): error TS2307: Cannot find module './FounderSpatialPlacementContract' or its corresponding type declarations.
+src/core/spatial/founder/FounderSpatialRegistryAdapter.ts(40,9): error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.
+src/core/spatial/founder/FounderPlacementRuntimeBinding.ts(12,5): error TS2724: '"./FounderSpacePlacementContract"' has no exported member named 'FounderSpatialPlacementContract'. Did you mean 'FounderSpacePlacementContract'?
+src/ui/reality/live-mount/components/MysticOSLiveRealityMount.tsx(9,6): error TS2307: Cannot find module '../root/components/MysticOSRealityRoot' or its corresponding type declarations.
+src/ui/reality/root/components/MysticOSRealityRoot.tsx(1,1): error TS6133: 'React' is declared but its value is never read.
+src/core/ui/reality-composition/contracts/LivingInterfaceContract.ts(5,9): error TS2304: Cannot find name 'WorldCompositionContract'.
+src/ui/command-center/live-composition/components/LiveMysticOSComponentComposition.tsx(7,6): error TS2307: Cannot find module '../../temple/components/TempleShell' or its corresponding type declarations.
+src/ui/reality/live-reconstruction/components/RealityReconstructionLive.tsx(9,6): error TS2307: Cannot find module '../../temple/components/TempleShell' or its corresponding type declarations.

@@ -1,0 +1,28 @@
+﻿{
+  "milestone":
+  "MCK-OPERATION-005.2",
+
+  "name":
+  "Operational Learning Memory Engine",
+
+  "layer":
+  "Operational Autonomous Learning",
+
+  "input":
+  "Operational Experience Record",
+
+  "output":
+  "Operational Learning Memory",
+
+  "mutation":
+  false,
+
+  "execution":
+  false,
+
+  "status":
+  "IMPLEMENTED",
+
+  "test":
+  "PENDING"
+}

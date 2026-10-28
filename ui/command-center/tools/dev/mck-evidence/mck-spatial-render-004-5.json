@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-004.5",
+
+  "name":
+  "Civilization World Persistent Spatial Memory",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "spatial-memory",
+    "memory-runtime",
+    "adaptive-projection"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

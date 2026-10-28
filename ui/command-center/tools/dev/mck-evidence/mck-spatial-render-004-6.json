@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-004.6",
+
+  "name":
+  "Civilization World Autonomous Adaptation Runtime",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "adaptation-runtime",
+    "decision-engine",
+    "world-evolution"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

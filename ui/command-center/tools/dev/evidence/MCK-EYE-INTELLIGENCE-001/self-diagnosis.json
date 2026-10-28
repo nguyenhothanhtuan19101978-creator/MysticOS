@@ -1,0 +1,15 @@
+﻿{
+    "observation":  {
+                        "canvasCount":  1,
+                        "realityLayer":  0,
+                        "templeLayer":  20
+                    },
+    "capability":  "SELF_DIAGNOSIS",
+    "status":  "SELF_DIAGNOSIS_READY",
+    "diagnosis":  {
+                      "confidence":  0.87,
+                      "severity":  "WARNING",
+                      "finding":  "REALITY-TEMPLE-OVERLAY"
+                  },
+    "milestone":  "MCK-EYE-INTELLIGENCE-001.4"
+}

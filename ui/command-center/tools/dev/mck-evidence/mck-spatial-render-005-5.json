@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-005.5",
+
+  "name":
+  "Reality Layer Intelligence Arbitration",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "arbitration-engine",
+    "decision-runtime",
+    "reality-boundary"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

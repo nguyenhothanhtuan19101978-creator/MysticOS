@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-VISUAL-005",
+ "name":"Spatial Camera & Viewport Runtime",
+ "status":"implemented",
+ "layer":"spatial-view-runtime"
+}

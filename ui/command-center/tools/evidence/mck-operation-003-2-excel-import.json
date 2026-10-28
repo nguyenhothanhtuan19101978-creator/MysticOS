@@ -1,0 +1,22 @@
+﻿{
+  "milestone":
+  "MCK-OPERATION-003.2",
+
+  "name":
+  "Operational Assignment Excel Import Layer",
+
+  "layer":
+  "Operational Reality Knowledge Memory",
+
+  "source":
+  "EXCEL",
+
+  "mutation":
+  false,
+
+  "status":
+  "IMPLEMENTED",
+
+  "test":
+  "PENDING"
+}

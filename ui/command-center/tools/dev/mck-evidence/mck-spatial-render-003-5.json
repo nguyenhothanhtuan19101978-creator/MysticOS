@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-003.5",
+
+  "name":
+  "Entity Spatial Zone Intelligence Binding",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "spatial-zone",
+    "entity-zone-binding",
+    "intelligent-placement"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

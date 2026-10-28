@@ -1,0 +1,14 @@
+﻿{
+  "milestone":
+  "MCK-AUTO-SPATIAL-001",
+
+  "status":
+  "FOUNDATION_CREATED",
+
+  "components":
+  [
+    "Spatial Doctrine",
+    "Realm Registry",
+    "Evolution Planner"
+  ]
+}

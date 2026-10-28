@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-005.3",
+
+  "name":
+  "Reality Layer Dynamic Update Runtime",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "dynamic-runtime",
+    "layer-mutation",
+    "runtime-recomposition"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

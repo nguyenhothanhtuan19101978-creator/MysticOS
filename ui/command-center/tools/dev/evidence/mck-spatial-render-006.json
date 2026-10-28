@@ -1,0 +1,6 @@
+{
+ "mck":"MCK-SPATIAL-RENDER-006",
+ "name":"Reality Lighting & Atmosphere Engine",
+ "status":"implemented",
+ "layer":"lighting-atmosphere-runtime"
+}

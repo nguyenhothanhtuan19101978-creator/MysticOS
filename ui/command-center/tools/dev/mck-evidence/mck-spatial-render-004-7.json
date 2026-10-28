@@ -1,0 +1,19 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-004.7",
+
+  "name":
+  "Civilization World Reality Governance Boundary",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "governance-runtime",
+    "adaptation-boundary",
+    "mutation-control"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

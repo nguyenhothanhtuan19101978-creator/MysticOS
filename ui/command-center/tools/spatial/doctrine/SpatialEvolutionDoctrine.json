@@ -1,0 +1,26 @@
+﻿{
+  "id": "MCK-AUTO-SPATIAL-001",
+  "name": "MysticOS Spatial Evolution Governor",
+
+  "vision":
+  "Living Civilization Spatial Experience",
+
+  "principles":
+  {
+    "spatialFirst": true,
+    "intentDriven": true,
+    "realmBased": true,
+    "portalEnabled": true,
+    "motionRequired": true,
+    "intelligenceSynchronized": true
+  },
+
+  "priority":
+  [
+    "Command Nexus",
+    "Portal Foundation",
+    "Realm Navigation",
+    "Transition Experience",
+    "Adaptive Spatial Intelligence"
+  ]
+}

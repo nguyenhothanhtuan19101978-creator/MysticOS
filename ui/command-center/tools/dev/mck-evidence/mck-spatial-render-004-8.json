@@ -1,0 +1,20 @@
+{
+  "milestone":
+  "MCK-SPATIAL-RENDER-004.8",
+
+  "name":
+  "Civilization World Runtime Synchronization Layer",
+
+  "status":
+  "IMPLEMENTED",
+
+  "layers":[
+    "world-runtime-sync",
+    "spatial-sync",
+    "renderer-sync",
+    "ui-projection"
+  ],
+
+  "architecture":
+  "constitution-first"
+}

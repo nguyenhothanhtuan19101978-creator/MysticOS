@@ -1,0 +1,227 @@
+import type {
+    ReactNode
+} from "react";
+
+
+import type {
+    CSSProperties
+} from "react";
+
+
+
+interface MysticOSPresenceAuraProps {
+
+    aura: {
+
+        id:
+            string;
+
+
+        mode:
+            string;
+
+
+        intensity:
+            number;
+
+
+        color:
+            string;
+
+
+        enabled:
+            boolean;
+
+    };
+
+
+    children:
+        ReactNode;
+
+}
+
+
+
+export function MysticOSPresenceAura(
+{
+    aura,
+
+    children
+
+}: MysticOSPresenceAuraProps
+){
+
+
+    if(!aura.enabled){
+
+        return null;
+
+    }
+
+
+
+    const containerStyle: CSSProperties = {
+
+
+        position:
+            "relative",
+
+
+        width:
+            "100%",
+
+
+        height:"auto",
+
+
+        maxHeight:
+            "280px",
+
+
+        flex:
+            "1",
+
+
+        minHeight:
+            0,
+
+
+        display:
+            "flex",
+
+
+        alignItems:
+            "center",
+
+
+        justifyContent:
+            "center",
+
+
+        overflow:
+            "hidden"
+
+    };
+
+
+
+    const auraStyle: CSSProperties = {
+
+
+        position:
+            "absolute",
+
+
+        inset:
+            "0",
+
+
+        pointerEvents:
+            "none",
+
+
+        background:
+
+        `
+        radial-gradient(
+            circle at center,
+            rgba(
+                ${aura.color},
+                ${aura.intensity}
+            ),
+            transparent 70%
+        )
+        `,
+
+
+        opacity:
+            aura.intensity,
+
+
+        transform:
+            "scale(0.85)",
+
+
+        transition:
+            "all 1200ms ease"
+
+    };
+
+
+
+    const contentStyle: CSSProperties = {
+
+
+        position:
+            "relative",
+
+
+        zIndex:
+            1,
+
+
+        width:
+            "100%",
+
+
+        height:"auto",
+
+
+        display:
+            "flex",
+
+
+        alignItems:
+            "center",
+
+
+        justifyContent:
+            "center",
+
+
+        flex:
+            "1",
+
+        minHeight:
+            0
+
+    };
+
+
+
+    return (
+
+        <div
+
+            data-presence-aura={aura.id}
+
+            data-aura-mode={aura.mode}
+
+            style={containerStyle}
+
+        >
+
+            <div
+
+                style={auraStyle}
+
+            />
+
+
+            <div
+
+                style={contentStyle}
+
+            >
+
+                {children}
+
+            </div>
+
+
+        </div>
+
+    );
+
+}
+

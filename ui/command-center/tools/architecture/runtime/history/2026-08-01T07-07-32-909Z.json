@@ -1,0 +1,28 @@
+{
+    "timestamp": "2026-08-01T07:07:32.909Z",
+    "report": {
+        "summary": {
+            "files": 82,
+            "domains": 15
+        },
+        "distribution": {
+            "memory": 13,
+            "intelligence": 14,
+            "unknown": 20,
+            "observation": 6,
+            "kernel": 4,
+            "lifecycle": 5,
+            "scene": 4,
+            "execution": 7,
+            "bridge": 1,
+            "system": 1,
+            "module": 1,
+            "registry": 3,
+            "service": 1,
+            "store": 1,
+            "types": 1
+        },
+        "unknownFiles": 20,
+        "health": "CRITICAL"
+    }
+}

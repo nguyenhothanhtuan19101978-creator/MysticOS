@@ -1,0 +1,22 @@
+﻿{
+  "milestone":
+  "MCK-OPERATION-002.2",
+
+  "name":
+  "Operational Anomaly Intelligence",
+
+  "layer":
+  "Operational Reality Intelligence",
+
+  "status":
+  "IMPLEMENTED",
+
+  "governance":
+  "OBSERVE_ANALYZE_REPORT",
+
+  "mutation":
+  false,
+
+  "test":
+  "PENDING"
+}
