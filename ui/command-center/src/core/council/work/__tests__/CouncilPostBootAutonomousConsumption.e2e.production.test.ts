@@ -1,10 +1,17 @@
-import {
+﻿import {
+  afterAll,
   afterEach,
+  beforeAll,
   beforeEach,
   describe,
   expect,
   it,
 } from "vitest";
+
+import {
+  startViteE2ERuntime,
+  stopViteE2ERuntime,
+} from "../../../../test/e2e/ViteE2ERuntime";
 
 import {
   GenesisActivation,
@@ -45,6 +52,14 @@ import type {
 describe(
   "MCK-COUNCIL-POST-BOOT-AUTONOMOUS-CONSUMPTION-E2E",
   () => {
+    beforeAll(async () => {
+      await startViteE2ERuntime();
+    });
+
+    afterAll(async () => {
+      await stopViteE2ERuntime();
+    });
+
     beforeEach(() => {
       productionStrategicSignalRuntime.clear();
 
