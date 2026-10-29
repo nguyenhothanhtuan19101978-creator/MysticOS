@@ -73,3 +73,4 @@ export * from "./SceneLoader";
 export * from "./EntityProcessor";
 export * from "./SystemObserver";
 export * from "./UpdateLoop";
+export * from "./memory";

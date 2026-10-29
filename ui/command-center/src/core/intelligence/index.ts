@@ -41,3 +41,5 @@ export type {
 } from "./IntelligenceState";
 export { IntelligenceBus } from "./IntelligenceBus";
 export { IntelligenceEvents } from "./bus/EventTypes";
+
+export * from "./bridge";

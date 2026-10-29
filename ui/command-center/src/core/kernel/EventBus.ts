@@ -1,42 +1,52 @@
-﻿export type EventHandler =
-  (...args: unknown[]) => void;
-
+﻿
+export type EventHandler =
+    (...args: unknown[]) => void;
 
 export class EventBus {
+    private events: Record<string, EventHandler[]> = {};
 
-  private events:
-  Record<string, EventHandler[]> = {};
+    on(
+        event: string,
+        handler: EventHandler
+    ): void {
+        if (!this.events[event]) {
+            this.events[event] = [];
+        }
 
-
-  on(
-    event:string,
-    handler:EventHandler
-  ){
-
-    if(!this.events[event]){
-      this.events[event]=[];
+        this.events[event].push(handler);
     }
 
-    this.events[event].push(handler);
+    off(
+        event: string,
+        handler: EventHandler
+    ): void {
+        const handlers = this.events[event];
 
-  }
+        if (!handlers) {
+            return;
+        }
 
+        this.events[event] = handlers.filter(
+            registeredHandler => registeredHandler !== handler
+        );
 
-  emit(
-    event:string,
-    ...args:unknown[]
-  ){
+        if (this.events[event].length === 0) {
+            delete this.events[event];
+        }
+    }
 
-    this.events[event]
-      ?.forEach(
-        handler=>handler(...args)
-      );
+    emit(
+        event: string,
+        ...args: unknown[]
+    ): void {
+        this.events[event]?.forEach(
+            handler => handler(...args)
+        );
+    }
 
-  }
-
-
+    clear(): void {
+        this.events = {};
+    }
 }
 
-
-export const eventBus =
-  new EventBus();
+export const eventBus = new EventBus();

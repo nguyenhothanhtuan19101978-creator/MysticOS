@@ -1,27 +1,12 @@
 import {
-  FounderShell,
-} from "./ui/shell";
+    MysticOSSpatialCompositionRoot
+} from "./ui/mystic-space/layout/MysticOSSpatialCompositionRoot";
 
 
-import {
-  WorkspaceProvider,
-  bootstrapWorkspaces,
-} from "./platform/workspace";
+export default function App() {
 
-
-bootstrapWorkspaces();
-
-
-export default function App(){
-
-  return (
-
-    <WorkspaceProvider>
-
-      <FounderShell />
-
-    </WorkspaceProvider>
-
-  );
+    return (
+        <MysticOSSpatialCompositionRoot />
+    );
 
 }
