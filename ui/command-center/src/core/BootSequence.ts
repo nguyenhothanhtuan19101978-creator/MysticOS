@@ -1,3 +1,4 @@
+﻿import { securityContextManager } from "./security/context/SecurityContextManager";
 // src/core/BootSequence.ts
 
 
@@ -72,7 +73,7 @@ from "./runtime/SystemObserver";
 export async function GenesisBoot(){
 
     console.log(
-        "🚀 MysticOS Genesis Boot Starting..."
+        "ðŸš€ MysticOS Genesis Boot Starting..."
     );
 
 
@@ -81,7 +82,7 @@ export async function GenesisBoot(){
 
 
         console.log(
-            "⚙️ Initializing Runtime..."
+            "âš™ï¸ Initializing Runtime..."
         );
 
 
@@ -97,7 +98,7 @@ export async function GenesisBoot(){
 
 
         console.log(
-            "🌎 Registering World..."
+            "ðŸŒŽ Registering World..."
         );
 
 
@@ -112,7 +113,7 @@ export async function GenesisBoot(){
 
 
         console.log(
-            "👁 Starting Observer..."
+            "ðŸ‘ Starting Observer..."
         );
 
 
@@ -127,7 +128,7 @@ export async function GenesisBoot(){
 
 
         console.log(
-            "🧠 Activating Awareness..."
+            "ðŸ§  Activating Awareness..."
         );
 
 
@@ -142,7 +143,7 @@ export async function GenesisBoot(){
 
 
         console.log(
-            "🔮 Starting Intelligence Loop..."
+            "ðŸ”® Starting Intelligence Loop..."
         );
 
 
@@ -158,7 +159,7 @@ export async function GenesisBoot(){
 
 
         console.log(
-            "🧠 Activating Cognitive Core..."
+            "ðŸ§  Activating Cognitive Core..."
         );
 
 
@@ -174,7 +175,7 @@ export async function GenesisBoot(){
 
 
         console.log(
-            "✨ MysticOS Genesis Boot COMPLETE"
+            "âœ¨ MysticOS Genesis Boot COMPLETE"
         );
 
 
@@ -199,7 +200,7 @@ export async function GenesisBoot(){
 
         console.error(
 
-            "❌ MysticOS Boot Failed",
+            "âŒ MysticOS Boot Failed",
 
             error
 
@@ -235,8 +236,25 @@ export const strategicAwarenessDemandProducer =
     );
 
 export async function GenesisActivation(): Promise<{ success: boolean }> {
+    const context = securityContextManager.getContext();
+
+    const authorized =
+        context !== null &&
+        context.status === "VALID" &&
+        context.authentication.status === "AUTHENTICATED" &&
+        context.session.status === "ACTIVE" &&
+        context.authorization.capabilities.includes("EVIDENCE_READ");
+
+    if (!authorized) {
+        throw new Error(
+            "[GENESIS] Council activation denied: valid Founder security context required",
+        );
+    }
+
     await councilAutonomousWorkRuntime.start();
     strategicAwarenessDemandProducer.start();
     productionCouncilObjectiveActivation.start();
+
     return { success: true };
 }
+

@@ -1,10 +1,12 @@
-import {
+ï»¿import {
     beforeEach,
     describe,
     expect,
     it,
     vi,
 } from "vitest";
+
+import { securityContextManager } from "../../../security/context/SecurityContextManager";
 
 vi.mock("../../../services", () => ({
     runtimeService: {
@@ -109,8 +111,24 @@ import {
     GenesisActivation,
 } from "../../../BootSequence";
 
-describe("GenesisActivation — Council Autonomous Work", () => {
+describe("GenesisActivation â€” Council Autonomous Work", () => {
     beforeEach(() => {
+    vi.spyOn(
+        securityContextManager,
+        "getContext",
+    ).mockReturnValue({
+        contextId: "genesis-lifecycle-test-context",
+        authentication: {
+            status: "AUTHENTICATED",
+        },
+        session: {
+            status: "ACTIVE",
+        },
+        status: "VALID",
+        authorization: {
+            capabilities: ["EVIDENCE_READ"],
+        },
+    } as never);
         runtimeStart.mockClear();
         producerStart.mockClear();
         objectiveActivationStart.mockClear();
@@ -151,3 +169,5 @@ describe("GenesisActivation — Council Autonomous Work", () => {
         ).toHaveBeenCalledTimes(1);
     });
 });
+
+
