@@ -11,10 +11,6 @@ import type {
 
 export class CouncilConsultationSurface {
 
-  private readonly channel =
-    councilConsultationChannelRuntime.current();
-
-
   private state:
     CouncilConsultationSurfaceState = {
 
@@ -68,12 +64,13 @@ export class CouncilConsultationSurface {
 
 
     try {
+      const channel =
+        councilConsultationChannelRuntime.current();
 
       const response =
-        await this.channel.ask(
+        await channel.ask(
           request,
         );
-
 
       this.state = {
 

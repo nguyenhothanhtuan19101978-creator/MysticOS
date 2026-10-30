@@ -1,190 +1,113 @@
-// src/main.tsx
-
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import {
+  createRoot
+} from "react-dom/client";
 
 import "./index.css";
+import "./App.css";
 
 
-// Core Bootstrap
-import { bootstrap } from "./core/kernel/Bootstrap";
+console.log(
+  "=== MAIN MODULE LOADED ===",
+);
 
 
-// React Providers
-import {
-    NavigationProvider
-} from "./core/navigation/NavigationContext";
+async function start() {
 
-import {
-    SpatialProvider
-} from "./core/spatial/SpatialContext";
+  console.log(
+    "=== START ENTER ===",
+  );
 
 
-// Application
-import App from "./App";
+  console.log(
+    "=== BEFORE APP IMPORT ===",
+  );
 
 
-// Registries
-import {
-    registerScenes
-} from "./scenes/registerScenes";
-
-import {
-    registerPortals
-}
-from "./core/spatial/registerPortals";
-
-import {
-    registerIntelligenceSpace
-} from "./core/world/registerIntelligenceSpace";
-
-import {
-    registerCouncil
-} from "./core/ai/council/registerCouncil";
-
-import {
-    registerAgents
-} from "./core/ai/registerAgents";
-
-import {
-    registerDepartments
-} from "./core/ai/workforce/registerDepartments";
-
-import {
-    registerTasks
-} from "./core/ai/tasks/registerTasks";
-
-import {
-    registerMemory
-} from "./core/ai/memory/registerMemory";
-
-import {
-    registerDecisions
-} from "./core/ai/decision/registerDecisions";
-
-import {
-    registerIntelligence
-} from "./core/intelligence/registerIntelligence";
-
-import {
-    registerQueries
-} from "./core/intelligence/query/registerQueries";
-
-import {
-    registerExecutive
-} from "./core/intelligence/executive/registerExecutive";
+  const {
+    default: App
+  } =
+    await import("./App");
 
 
-// Runtime initialization
-import {
-    registerSceneComponents
-} from "./core/runtime/registerSceneComponents";
-
-import "./core/runtime/SceneController";
-
-import { GenesisBoot } 
-from "./core/BootSequence";
+  console.log(
+    "=== AFTER APP IMPORT ===",
+  );
 
 
+  console.log(
+    "=== BEFORE BOOTSTRAP IMPORT ===",
+  );
 
-async function startMysticOS(){
 
-
-    console.log(
-        "🌌 Starting MysticOS..."
+  const {
+    MysticOSApplicationBootstrap
+  } =
+    await import(
+      "./composition/MysticOSApplicationBootstrap"
     );
 
 
-
-    /*
-     * ==================================
-     * Register Systems
-     * ==================================
-     */
+  console.log(
+    "=== AFTER BOOTSTRAP IMPORT ===",
+  );
 
 
-    registerScenes();
-
-    registerPortals();
-
-    registerCouncil();
-
-    registerAgents();
-
-    registerDepartments();
-
-    registerTasks();
-
-    registerMemory();
-
-    registerDecisions();
-
-    registerIntelligence();
-
-    registerExecutive();
-
-    registerQueries();
-
-    registerIntelligenceSpace();
-
-    registerSceneComponents();
-
-
-
-    /*
-     * ==================================
-     * Boot Kernel
-     *
-     * IMPORTANT:
-     * Only ONE Kernel starts here
-     * ==================================
-     */
-
-
-    await bootstrap();
-
-
-
-    await GenesisBoot();
-
-
-
-    console.log(
-        "🌌 MysticOS READY"
+  const rootElement =
+    document.getElementById(
+      "root",
     );
 
 
+  if (!rootElement) {
+    throw new Error(
+      "ROOT MISSING",
+    );
+  }
 
-    /*
-     * ==================================
-     * Render Application
-     * ==================================
-     */
+
+  console.log(
+    "=== BEFORE BOOTSTRAP CALL ===",
+  );
 
 
-    createRoot(
-        document.getElementById("root")!
-    )
+  const bootstrapPromise =
+    MysticOSApplicationBootstrap();
+
+
+  console.log(
+    "=== BOOTSTRAP PROMISE CREATED ===",
+  );
+
+
+  await bootstrapPromise;
+
+
+  console.log(
+    "=== BOOTSTRAP FINISHED ===",
+  );
+
+
+  createRoot(rootElement)
     .render(
-
-        <StrictMode>
-
-            <NavigationProvider>
-
-                <SpatialProvider>
-
-                    <App />
-
-                </SpatialProvider>
-
-            </NavigationProvider>
-
-        </StrictMode>
-
+      <App />,
     );
+
+
+  console.log(
+    "=== RENDER FINISHED ===",
+  );
 
 }
 
 
+start()
+.catch(
+  error => {
 
-startMysticOS();
+    console.error(
+      "=== MAIN FAILED ===",
+      error,
+    );
+
+  },
+);

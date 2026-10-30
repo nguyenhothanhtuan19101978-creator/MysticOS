@@ -589,6 +589,10 @@ export class PlaywrightBrowserScreenshotProvider {
         undefined,
         { timeout: 10000 },
       );
+
+      console.log("=== REALITY SCREENSHOT: WAITING 5S FOR 3D ===");
+      await page.waitForTimeout(5000);
+
       await page.evaluate(
         "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
       );
@@ -599,7 +603,6 @@ export class PlaywrightBrowserScreenshotProvider {
       });
       throw new Error("REALITY_SCREENSHOT_CONTENT_NOT_READY");
     }
-
     console.log(
       "=== REALITY SCREENSHOT: PRE-SCREENSHOT DOM ===",
       await page.evaluate(`
@@ -635,11 +638,33 @@ export class PlaywrightBrowserScreenshotProvider {
 
     const screenshotStartedAt = Date.now();
 
-    const buffer = await page.screenshot({
-      type: "png",
-      fullPage: false,
-      timeout: 5000,
-    });
+    let buffer: Buffer;
+
+    try {
+      buffer = await page.screenshot({
+        type: "png",
+        fullPage: false,
+        timeout: 15000,
+      });
+    } catch (error) {
+      const diagnostic =
+        error instanceof Error
+          ? {
+              name: error.name,
+              message: error.message.slice(0, 1000),
+            }
+          : {
+              name: "UnknownError",
+              message: "Screenshot failed with a non-Error value",
+            };
+
+      console.error(
+        "=== REALITY SCREENSHOT: PAGE SCREENSHOT FAILED ===",
+        diagnostic,
+      );
+
+      throw error;
+    }
 
     console.log("=== REALITY SCREENSHOT: CAPTURE COMPLETE ===", {
       bytes: buffer.length,

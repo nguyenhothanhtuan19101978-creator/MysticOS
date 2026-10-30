@@ -41,4 +41,13 @@ function councilRealityInspectionPlugin() {
 
 export default defineConfig({
   plugins: [react(), councilRealityInspectionPlugin()],
+  server: {
+    proxy: {
+      "/__mysticos/council/reality-proof-verification": {
+        target: "http://127.0.0.1:5175",
+        changeOrigin: false,
+        secure: true,
+      },
+    },
+  },
 });
