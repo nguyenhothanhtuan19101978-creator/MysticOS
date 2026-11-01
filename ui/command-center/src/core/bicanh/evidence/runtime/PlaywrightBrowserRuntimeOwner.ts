@@ -1,3 +1,4 @@
+
 import {
   chromium,
   type Browser,
@@ -14,9 +15,18 @@ export interface PlaywrightBrowserRuntimeOwnerOptions {
   readonly allowedTargetHosts?: readonly string[];
 }
 
+const CONTEXT_TIMEOUT_MS = 15000;
+const PAGE_CREATE_TIMEOUT_MS = 15000;
+const PAGE_CLOSE_TIMEOUT_MS = 1000;
+const BROWSER_CLOSE_TIMEOUT_MS = 5000;
+
 export class PlaywrightBrowserRuntimeOwner {
   private browser: Browser | null = null;
   private currentPage: Page | null = null;
+
+  private startupPromise: Promise<void> | null = null;
+  private stopPromise: Promise<void> | null = null;
+  private stopRequested = false;
 
   private readonly options: PlaywrightBrowserRuntimeOwnerOptions;
 
@@ -24,11 +34,100 @@ export class PlaywrightBrowserRuntimeOwner {
     this.options = options;
   }
 
+  /**
+   * Runs an operation with a bounded wait.
+   *
+   * The underlying operation is not cancelled when the timeout expires.
+   */
+  private async withTimeout<T>(
+    operation: Promise<T>,
+    timeoutMs: number,
+    errorMessage: string,
+  ): Promise<T> {
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+
+    try {
+      return await Promise.race([
+        operation,
+        new Promise<never>((_, reject) => {
+          timeout = setTimeout(() => {
+            reject(new Error(errorMessage));
+          }, timeoutMs);
+        }),
+      ]);
+    } finally {
+      if (timeout !== undefined) {
+        clearTimeout(timeout);
+      }
+    }
+  }
+
+  /**
+   * Closes the owned browser.
+   *
+   * The ownership reference is cleared only after close succeeds.
+   * On failure or timeout, the reference remains available for retry.
+   */
+  private async closeOwnedBrowser(browser: Browser): Promise<void> {
+    await this.withTimeout(
+      browser.close(),
+      BROWSER_CLOSE_TIMEOUT_MS,
+      "PLAYWRIGHT_BROWSER_CLOSE_TIMEOUT_AFTER_5000MS",
+    );
+
+    if (this.browser === browser) {
+      this.browser = null;
+    }
+  }
+
   async start(): Promise<void> {
+    // Concurrent callers share the same startup operation.
+    if (this.startupPromise) {
+      return this.startupPromise;
+    }
+
+    // A stop operation must finish before another startup can begin.
+    const stopping = this.stopPromise;
+
+    if (stopping) {
+      await stopping;
+    }
+
+    // Recheck after waiting: another caller may have started meanwhile.
+    if (this.startupPromise) {
+      return this.startupPromise;
+    }
+
+    if (this.browser && this.currentPage) {
+      return;
+    }
+
+    // A browser without a page means cleanup is incomplete.
+    // Require an explicit successful stop/retry before starting again.
+    if (this.browser && !this.currentPage) {
+      throw new Error("PLAYWRIGHT_BROWSER_CLEANUP_PENDING");
+    }
+
+    this.stopRequested = false;
+
+    // Defer execution so startupPromise is assigned before startup begins.
+    const startup = Promise.resolve().then(() => this.startInternal());
+    this.startupPromise = startup;
+
+    try {
+      await startup;
+    } finally {
+      if (this.startupPromise === startup) {
+        this.startupPromise = null;
+      }
+    }
+  }
+
+  private async startInternal(): Promise<void> {
     const startedAt = Date.now();
 
-    if (this.browser) {
-      return;
+    if (this.stopRequested) {
+      throw new Error("PLAYWRIGHT_START_CANCELLED");
     }
 
     const targetUrl = this.options.targetUrl;
@@ -38,11 +137,13 @@ export class PlaywrightBrowserRuntimeOwner {
     }
 
     let target: URL;
+
     try {
       target = new URL(targetUrl);
     } catch {
       throw new Error("PLAYWRIGHT_TARGET_URL_INVALID");
     }
+
     if (
       !["http:", "https:"].includes(target.protocol) ||
       target.username ||
@@ -50,13 +151,17 @@ export class PlaywrightBrowserRuntimeOwner {
     ) {
       throw new Error("PLAYWRIGHT_TARGET_URL_UNSAFE");
     }
+
     const configuredHosts = this.options.allowedTargetHosts;
+
     if (!configuredHosts || configuredHosts.length === 0) {
       throw new Error("PLAYWRIGHT_ALLOWED_TARGET_HOSTS_INVALID");
     }
+
     const allowedHosts = configuredHosts.map((host) =>
       host.trim().toLowerCase(),
     );
+
     if (
       !allowedHosts.length ||
       allowedHosts.some(
@@ -65,6 +170,7 @@ export class PlaywrightBrowserRuntimeOwner {
     ) {
       throw new Error("PLAYWRIGHT_ALLOWED_TARGET_HOSTS_INVALID");
     }
+
     if (!allowedHosts.includes(target.hostname.toLowerCase())) {
       throw new Error("PLAYWRIGHT_TARGET_HOST_NOT_ALLOWLISTED");
     }
@@ -78,43 +184,51 @@ export class PlaywrightBrowserRuntimeOwner {
       elapsedMs: Date.now() - startedAt,
     });
 
-    this.browser = await chromium.launch({
-      args: [],
-      headless,
-    });
-
-    console.log("=== PLAYWRIGHT RUNTIME: LAUNCH COMPLETE ===", {
-      elapsedMs: Date.now() - startedAt,
-    });
+    if (this.stopRequested) {
+      throw new Error("PLAYWRIGHT_START_CANCELLED");
+    }
 
     try {
-      const context = await Promise.race([
-        this.browser.newContext({
+      const launchedBrowser = await chromium.launch({
+        args: [],
+        headless,
+      });
+
+      this.browser = launchedBrowser;
+
+      if (this.stopRequested) {
+        throw new Error("PLAYWRIGHT_START_CANCELLED");
+      }
+
+      console.log("=== PLAYWRIGHT RUNTIME: LAUNCH COMPLETE ===", {
+        elapsedMs: Date.now() - startedAt,
+      });
+
+      const context = await this.withTimeout(
+        launchedBrowser.newContext({
           serviceWorkers: "block",
         }),
+        CONTEXT_TIMEOUT_MS,
+        "PLAYWRIGHT_NEW_CONTEXT_TIMEOUT_AFTER_15000MS",
+      );
 
-        new Promise<never>((_, reject) => {
-          setTimeout(() => {
-            reject(new Error("PLAYWRIGHT_NEW_CONTEXT_TIMEOUT_AFTER_15000MS"));
-          }, 15000);
-        }),
-      ]);
+      if (this.stopRequested) {
+        throw new Error("PLAYWRIGHT_START_CANCELLED");
+      }
 
       console.log("=== PLAYWRIGHT RUNTIME: CONTEXT COMPLETE ===", {
         elapsedMs: Date.now() - startedAt,
       });
 
-      this.currentPage = await Promise.race([
+      this.currentPage = await this.withTimeout(
         context.newPage(),
+        PAGE_CREATE_TIMEOUT_MS,
+        "PLAYWRIGHT_CONTEXT_NEW_PAGE_TIMEOUT_AFTER_15000MS",
+      );
 
-        new Promise<never>((_, reject) => {
-          setTimeout(() => {
-            reject(
-              new Error("PLAYWRIGHT_CONTEXT_NEW_PAGE_TIMEOUT_AFTER_15000MS"),
-            );
-          }, 15000);
-        }),
-      ]);
+      if (this.stopRequested) {
+        throw new Error("PLAYWRIGHT_START_CANCELLED");
+      }
 
       console.log("=== PLAYWRIGHT RUNTIME: PAGE COMPLETE ===", {
         elapsedMs: Date.now() - startedAt,
@@ -147,6 +261,7 @@ export class PlaywrightBrowserRuntimeOwner {
           "request-failed",
         );
       });
+
       console.log("=== PLAYWRIGHT RUNTIME: BEFORE GOTO ===", {
         targetHost: target.hostname,
         elapsedMs: Date.now() - startedAt,
@@ -154,21 +269,25 @@ export class PlaywrightBrowserRuntimeOwner {
 
       page.on("request", (request: Request) => {
         let host = "invalid-url";
+
         try {
           host = new URL(request.url()).hostname;
         } catch {
           /* fail-closed route below */
         }
+
         console.log("=== PLAYWRIGHT REQUEST ===", request.method(), host);
       });
 
       page.on("response", (response: Response) => {
         let host = "invalid-url";
+
         try {
           host = new URL(response.url()).hostname;
         } catch {
           /* ignore malformed diagnostic URL */
         }
+
         console.log("=== PLAYWRIGHT RESPONSE ===", response.status(), host);
       });
 
@@ -176,12 +295,16 @@ export class PlaywrightBrowserRuntimeOwner {
         try {
           const requestUrl = new URL(route.request().url());
           const requestHost = requestUrl.hostname.toLowerCase();
+
           const isHttpRequest = ["http:", "https:"].includes(
             requestUrl.protocol,
           );
+
           const isApprovedHost = allowedHosts.includes(requestHost);
+
           const preservesTargetScheme =
             target.protocol !== "https:" || requestUrl.protocol === "https:";
+
           const isApprovedOrigin =
             requestHost === target.hostname.toLowerCase()
               ? requestUrl.origin === target.origin
@@ -196,6 +319,7 @@ export class PlaywrightBrowserRuntimeOwner {
             await route.abort("blockedbyclient");
             return;
           }
+
           await route.continue();
         } catch {
           await route.abort("blockedbyclient");
@@ -247,6 +371,10 @@ export class PlaywrightBrowserRuntimeOwner {
         timeout: 10000,
       });
 
+      if (this.stopRequested) {
+        throw new Error("PLAYWRIGHT_START_CANCELLED");
+      }
+
       console.log("=== PLAYWRIGHT RUNTIME: DOMCONTENTLOADED WAIT SKIPPED ===", {
         reason:
           "Navigation already completed at commit; runtime inspection reads document.readyState directly.",
@@ -262,29 +390,33 @@ export class PlaywrightBrowserRuntimeOwner {
         mainCount: number;
         scriptCount: number;
       }>(`
-      (() => {
-        return {
-          readyState:
-            document.readyState,
+        (() => {
+          return {
+            readyState:
+              document.readyState,
 
-          url:
-            window.location.href,
+            url:
+              window.location.href,
 
-          body:
-            document.body?.innerHTML ?? null,
+            body:
+              document.body?.innerHTML ?? null,
 
-          root:
-            document.getElementById("root")?.innerHTML ??
-            null,
+            root:
+              document.getElementById("root")?.innerHTML ??
+              null,
 
-          mainCount:
-            document.querySelectorAll("main").length,
+            mainCount:
+              document.querySelectorAll("main").length,
 
-          scriptCount:
-            document.scripts.length,
-        };
-      })()
-    `);
+            scriptCount:
+              document.scripts.length,
+          };
+        })()
+      `);
+
+      if (this.stopRequested) {
+        throw new Error("PLAYWRIGHT_START_CANCELLED");
+      }
 
       console.log("=== PLAYWRIGHT RUNTIME: POST GOTO DOM ===", {
         readyState: diagnostic.readyState,
@@ -297,14 +429,15 @@ export class PlaywrightBrowserRuntimeOwner {
 
       this.currentPage = null;
 
-      this.browser = null;
-
+      // Do not clear browser ownership before close succeeds.
+      // If cleanup fails, stop() can retry using the retained reference.
       if (browser) {
         try {
-          await browser.close();
+          await this.closeOwnedBrowser(browser);
         } catch {
-          // Cleanup error text may contain browser or target details.
-          console.warn("=== PLAYWRIGHT RUNTIME: STARTUP CLEANUP FAILED ===");
+          console.warn(
+            "=== PLAYWRIGHT RUNTIME: STARTUP CLEANUP FAILED ===",
+          );
         }
       }
 
@@ -323,6 +456,37 @@ export class PlaywrightBrowserRuntimeOwner {
   }
 
   async stop(): Promise<void> {
+    this.stopRequested = true;
+
+    // Concurrent stop callers share the same cleanup operation.
+    if (this.stopPromise) {
+      return this.stopPromise;
+    }
+
+    const stopping = this.stopInternal();
+    this.stopPromise = stopping;
+
+    try {
+      await stopping;
+    } finally {
+      if (this.stopPromise === stopping) {
+        this.stopPromise = null;
+      }
+    }
+  }
+
+  private async stopInternal(): Promise<void> {
+    // Wait for startup to observe cancellation and finish its own cleanup.
+    const startup = this.startupPromise;
+
+    if (startup) {
+      try {
+        await startup;
+      } catch {
+        // Startup cancellation/failure is handled by startInternal().
+      }
+    }
+
     console.log("=== PLAYWRIGHT RUNTIME: STOP START ===", {
       browserPresent: Boolean(this.browser),
       pagePresent: Boolean(this.currentPage),
@@ -331,15 +495,13 @@ export class PlaywrightBrowserRuntimeOwner {
     const browser = this.browser;
     const page = this.currentPage;
 
+    // Invalidate page access immediately, but retain browser ownership.
     this.currentPage = null;
-    this.browser = null;
 
     if (!browser) {
       console.log("=== PLAYWRIGHT RUNTIME: STOP COMPLETE ===");
-
       return;
     }
-
     console.log("=== PLAYWRIGHT RUNTIME: PRE-CLOSE STATE ===", {
       contexts: browser.contexts().length,
 
@@ -361,32 +523,35 @@ export class PlaywrightBrowserRuntimeOwner {
       });
 
       try {
-        await page.close({
-          runBeforeUnload: false,
-        });
+        await this.withTimeout(
+          page.close({
+            runBeforeUnload: false,
+          }),
+          PAGE_CLOSE_TIMEOUT_MS,
+          "PLAYWRIGHT_PAGE_CLOSE_TIMEOUT_AFTER_1000MS",
+        );
 
         console.log("=== PLAYWRIGHT RUNTIME: PAGE CLOSE COMPLETE ===");
       } catch {
-        console.warn("=== PLAYWRIGHT RUNTIME: PAGE CLOSE FAILED ===");
+        // Browser close is still attempted after page cleanup failure.
+        console.warn(
+          "=== PLAYWRIGHT RUNTIME: PAGE CLOSE FAILED OR TIMED OUT ===",
+        );
       }
     }
 
     console.log("=== PLAYWRIGHT RUNTIME: BEFORE BROWSER CLOSE ===");
 
     try {
-      await Promise.race([
-        browser.close(),
-
-        new Promise<never>((_, reject) => {
-          setTimeout(() => {
-            reject(new Error("PLAYWRIGHT_BROWSER_CLOSE_TIMEOUT_AFTER_5000MS"));
-          }, 5000);
-        }),
-      ]);
+      await this.closeOwnedBrowser(browser);
 
       console.log("=== PLAYWRIGHT RUNTIME: AFTER BROWSER CLOSE ===");
-    } catch {
+    } catch (error) {
+      // Keep this.browser intact so a later stop() can retry.
       console.warn("=== PLAYWRIGHT RUNTIME: BROWSER CLOSE FAILED ===");
+
+      // Do not report STOP COMPLETE when browser cleanup failed.
+      throw error;
     }
 
     console.log("=== PLAYWRIGHT RUNTIME: STOP COMPLETE ===");

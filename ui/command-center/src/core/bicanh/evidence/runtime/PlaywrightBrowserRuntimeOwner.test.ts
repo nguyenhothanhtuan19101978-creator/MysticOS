@@ -1,5 +1,6 @@
 import { createServer, type Server } from "node:http";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { chromium, type Browser } from "playwright";
 
 import { PlaywrightBrowserRuntimeOwner } from "./PlaywrightBrowserRuntimeOwner.js";
 import { createHash } from "node:crypto";
@@ -501,4 +502,209 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
       "PLAYWRIGHT_TARGET_HOST_NOT_ALLOWLISTED",
     );
   });
+    it("bounds page cleanup when page.close never settles", async () => {
+    const target = await startLocalServer();
+
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: target.url,
+      allowedTargetHosts: ["127.0.0.1"],
+    });
+
+    const originalLaunch = chromium.launch.bind(chromium);
+    let launchedBrowser: Browser | undefined;
+
+    const launchSpy = vi
+      .spyOn(chromium, "launch")
+      .mockImplementation(async (options) => {
+        launchedBrowser = await originalLaunch(options);
+        return launchedBrowser;
+      });
+
+    let releasePageClose!: () => void;
+
+    const pageCloseGate = new Promise<void>((resolve) => {
+      releasePageClose = resolve;
+    });
+
+    let stopPromise: Promise<void> | undefined;
+
+    try {
+      await owner.start();
+
+      const page = owner.page();
+
+      const pageCloseSpy = vi
+        .spyOn(page, "close")
+        .mockImplementation(() => pageCloseGate);
+
+      stopPromise = owner.stop();
+
+      const stopSettled = await Promise.race([
+        stopPromise.then(() => true),
+        new Promise<boolean>((resolve) =>
+          setTimeout(() => resolve(false), 1500),
+        ),
+      ]);
+
+      expect(pageCloseSpy).toHaveBeenCalledTimes(1);
+      expect(stopSettled).toBe(true);
+      expect(launchedBrowser?.isConnected()).toBe(false);
+    } finally {
+      releasePageClose();
+
+      if (stopPromise) {
+        await stopPromise.catch(() => undefined);
+      }
+
+      launchSpy.mockRestore();
+
+      if (launchedBrowser?.isConnected()) {
+        await launchedBrowser.close().catch(() => undefined);
+      }
+
+      await target.close();
+    }
+  }, 15000);
+    it("preserves browser ownership and retries after browser.close fails", async () => {
+    const target = await startLocalServer();
+
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: target.url,
+      allowedTargetHosts: ["127.0.0.1"],
+    });
+
+    const originalLaunch = chromium.launch.bind(chromium);
+    let launchedBrowser: Browser | undefined;
+
+    const launchSpy = vi
+      .spyOn(chromium, "launch")
+      .mockImplementation(async (options) => {
+        launchedBrowser = await originalLaunch(options);
+        return launchedBrowser;
+      });
+
+    try {
+      await owner.start();
+
+      const browser = launchedBrowser;
+
+      expect(browser).toBeDefined();
+
+      if (!browser) {
+        throw new Error("TEST_BROWSER_NOT_CAPTURED");
+      }
+
+      const originalClose = browser.close.bind(browser);
+
+      const closeSpy = vi
+        .spyOn(browser, "close")
+        .mockRejectedValueOnce(
+          new Error("TEST_BROWSER_CLOSE_FAILURE"),
+        )
+        .mockImplementationOnce(originalClose);
+
+      await expect(owner.stop()).rejects.toThrow();
+
+      expect(closeSpy).toHaveBeenCalledTimes(1);
+      expect(browser.isConnected()).toBe(true);
+
+      await owner.stop();
+
+      expect(closeSpy).toHaveBeenCalledTimes(2);
+      expect(browser.isConnected()).toBe(false);
+    } finally {
+      launchSpy.mockRestore();
+
+      if (launchedBrowser?.isConnected()) {
+        await launchedBrowser.close().catch(() => undefined);
+      }
+
+      await target.close();
+    }
+  }, 15000);
+
+  it("serializes concurrent start calls into one browser launch", async () => {
+    const target = await startLocalServer();
+
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: target.url,
+      allowedTargetHosts: ["127.0.0.1"],
+    });
+
+    const originalLaunch = chromium.launch.bind(chromium);
+    let launchPromise: Promise<Browser> | undefined;
+
+    const launchSpy = vi
+      .spyOn(chromium, "launch")
+      .mockImplementation((options) => {
+        launchPromise ??= originalLaunch(options);
+        return launchPromise;
+      });
+
+    try {
+      await Promise.all([owner.start(), owner.start()]);
+
+      expect(launchSpy).toHaveBeenCalledTimes(1);
+      expect(owner.page()).toBeDefined();
+    } finally {
+      await owner.stop();
+      launchSpy.mockRestore();
+      await target.close();
+    }
+  }, 20000);
+
+  it("cancels startup and closes a browser launched after stop was requested", async () => {
+    const target = await startLocalServer();
+
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: target.url,
+      allowedTargetHosts: ["127.0.0.1"],
+    });
+
+    const originalLaunch = chromium.launch.bind(chromium);
+
+    let releaseLaunch!: () => void;
+    let notifyLaunchStarted!: () => void;
+
+    const launchGate = new Promise<void>((resolve) => {
+      releaseLaunch = resolve;
+    });
+
+    const launchStarted = new Promise<void>((resolve) => {
+      notifyLaunchStarted = resolve;
+    });
+
+    const launchSpy = vi
+      .spyOn(chromium, "launch")
+      .mockImplementation(async (options) => {
+        notifyLaunchStarted();
+        await launchGate;
+        return originalLaunch(options);
+      });
+
+    const startPromise = owner.start();
+
+    try {
+      await launchStarted;
+
+      const stopPromise = owner.stop();
+
+      releaseLaunch();
+
+      await expect(startPromise).rejects.toThrow(
+        "PLAYWRIGHT_START_CANCELLED",
+      );
+
+      await stopPromise;
+
+      expect(() => owner.page()).toThrow(
+        "REAL_BROWSER_RUNTIME_NOT_STARTED",
+      );
+    } finally {
+      releaseLaunch();
+      await owner.stop().catch(() => undefined);
+      launchSpy.mockRestore();
+      await target.close();
+    }
+  }, 20000);
 });
