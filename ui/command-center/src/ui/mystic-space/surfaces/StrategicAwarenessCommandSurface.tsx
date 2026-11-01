@@ -1,47 +1,71 @@
+
 import {
-  strategicAwarenessCommandBridgeBinding
-} from "../binding/StrategicAwarenessCommandBridgeBinding";
+    useEffect,
+    useRef,
+    useState
+} from "react";
 
+import type {
+    StrategicAwarenessCommandResult
+} from "../../../core/world/constitution/StrategicAwarenessCommandBridgeContract";
 
-export function StrategicAwarenessCommandSurface(){
+import {
+    strategicAwarenessCommandSurfaceBinding
+} from "../binding/StrategicAwarenessCommandSurfaceBinding";
 
-  const result =
-    strategicAwarenessCommandBridgeBinding.execute({
-      commandId: crypto.randomUUID(),
-      issuedAt: Date.now(),
-      command: "OBSERVE_STRATEGIC_STATE"
-    });
+export function StrategicAwarenessCommandSurface() {
+    const executedRef = useRef(false);
 
+    const [result, setResult] =
+        useState<StrategicAwarenessCommandResult | null>(null);
 
-  return (
-    <section
-      data-mystic-surface="strategic-awareness-command"
-      style={{
-        display:"grid",
-        gap:"12px",
-        padding:"20px",
-        border:"1px solid rgba(120,160,255,.25)",
-        borderRadius:"16px"
-      }}
-    >
+    const [error, setError] = useState<string | null>(null);
 
-      <h2>
-        Strategic Awareness Command
-      </h2>
+    useEffect(() => {
+        if (executedRef.current) {
+            return;
+        }
 
+        executedRef.current = true;
 
-      <div>
-        Status: {result.status}
-      </div>
+        void Promise.resolve().then(() => {
+            try {
+                const commandResult =
+                    strategicAwarenessCommandSurfaceBinding.execute();
 
+                setResult(commandResult);
+            } catch (caught: unknown) {
+                setError(
+                    caught instanceof Error
+                        ? caught.message
+                        : String(caught)
+                );
+            }
+        });
+    }, []);
 
-      <div>
-        {result.message}
-      </div>
+    return (
+        <section
+            data-mystic-surface="strategic-awareness-command"
+            style={{
+                display: "grid",
+                gap: "12px",
+                padding: "20px",
+                border: "1px solid rgba(120,160,255,.25)",
+                borderRadius: "16px"
+            }}
+        >
+            <h2>
+                Strategic Awareness Command
+            </h2>
 
+            <div>
+                Status: {result?.status ?? (error ? "FAILED" : "PENDING")}
+            </div>
 
-    </section>
-  );
-
+            <div>
+                {result?.message ?? error ?? "Observing strategic state..."}
+            </div>
+        </section>
+    );
 }
-
