@@ -1,77 +1,43 @@
+
 import {
-    useRef,
+    useCallback,
     useState
 } from "react";
-
 
 import {
     AutonomousWorldOrchestrator
 } from "../orchestration/AutonomousWorldOrchestrator";
 
-
 import {
     useAutonomousWorldLoop
 } from "../orchestration/useAutonomousWorldLoop";
 
-
 export interface LivingRealityRuntimeState {
-
     running: boolean;
-
     cycle: number;
-
     intelligence: number;
-
     temporal: number;
-
 }
 
+export function useLivingRealityRuntime() {
+    const [orchestrator] = useState(
+        () => new AutonomousWorldOrchestrator()
+    );
 
-export function useLivingRealityRuntime(){
-
-    const orchestratorRef =
-        useRef<AutonomousWorldOrchestrator | null>(null);
-
-
-    if(!orchestratorRef.current){
-
-        orchestratorRef.current =
-            new AutonomousWorldOrchestrator();
-
-    }
-
-
-    const [
-        state,
-        setState
-    ] =
+    const [state, setState] =
         useState<LivingRealityRuntimeState>(
-            orchestratorRef.current.getState()
+            () => ({ ...orchestrator.getState() })
         );
 
-
-    useAutonomousWorldLoop(()=>{
-
-        const orchestrator =
-            orchestratorRef.current;
-
-        if(!orchestrator){
-
-            return;
-
-        }
-
-
+    const tick = useCallback(() => {
         orchestrator.tick();
 
+        setState({
+            ...orchestrator.getState()
+        });
+    }, [orchestrator]);
 
-        setState(
-            orchestrator.getState()
-        );
-
-    });
-
+    useAutonomousWorldLoop(tick);
 
     return state;
-
 }
