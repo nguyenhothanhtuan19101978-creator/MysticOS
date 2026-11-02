@@ -14,7 +14,7 @@ console.log(
 
 "MCK-UI-REALIZATION-002.5 REFINEMENT",
 
-runtime.refine([])
+runtime.refine()
 
 );
 
