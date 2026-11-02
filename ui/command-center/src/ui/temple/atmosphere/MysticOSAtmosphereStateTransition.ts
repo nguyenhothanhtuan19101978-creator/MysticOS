@@ -244,7 +244,7 @@ MysticOSAtmosphereTransition {
 
 
         case "DORMANT":
-
+            // falls through
         default:
 
             return {

@@ -154,7 +154,7 @@ RealityActivityViewModel {
 
 
         case "IDLE":
-
+            // falls through
         default:
 
             return {
