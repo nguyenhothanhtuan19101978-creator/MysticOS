@@ -6,7 +6,13 @@ import {
 from "../../../core/constitution";
 
 
-export function getMysticConstitutionBrain(){
+export interface MysticConstitutionBrainState {
+    state: string;
+    evidence: number;
+    approved: boolean;
+}
+
+export function getMysticConstitutionBrain(): MysticConstitutionBrainState{
 
     const evidenceStore =
         new ConstitutionEvidenceStore();

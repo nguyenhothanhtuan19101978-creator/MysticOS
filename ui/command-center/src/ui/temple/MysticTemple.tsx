@@ -10,12 +10,8 @@ import {
 from "./MysticOSPresence";
 
 
-import {
-    MysticOSStateProvider,
-
-    useMysticOSState
-}
-from "./state/MysticOSStateProvider";
+import { MysticOSStateProvider } from "./state/MysticOSStateProvider";
+import { useMysticOSState } from "./state/MysticOSStateContext";
 
 
 
@@ -335,7 +331,7 @@ function MysticTempleRuntime(){
 >
 
 
-                
+
 
 
                     <TempleLivingRhythm
@@ -349,10 +345,10 @@ function MysticTempleRuntime(){
                     >
 
 
-                        
 
 
-                            
+
+
 
 
                                 <TempleSpatialExpansion
@@ -498,11 +494,11 @@ function MysticTempleRuntime(){
 
 
 
-                            
 
 
 
-                        
+
+
 
 
 
@@ -510,7 +506,7 @@ function MysticTempleRuntime(){
 
 
 
-                
+
 
 
 

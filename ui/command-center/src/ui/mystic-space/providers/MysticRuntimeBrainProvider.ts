@@ -1,126 +1,48 @@
-// MysticRuntimeBrainProvider
-
 import {
-runtimeService
-}
-from "../../../core/services";
-
+    runtimeService
+} from "../../../core/services";
 
 export interface MysticRuntimeBrainState {
-
-    status:
-        string;
-
-
-    health:
-        unknown;
-
-
-    services:
-        number;
-
-
-    worlds:
-        number;
-
-
-    currentWorld:
-        string | null;
-
+    status: string;
+    health: string;
+    lifecycle: string;
+    services: number;
+    worlds: number;
+    currentWorld: string | null;
 }
 
+export function getMysticRuntimeBrain(): MysticRuntimeBrainState {
+    const runtime = runtimeService.getRuntime();
+    const kernelState = runtimeService.getKernelState();
 
-
-export function getMysticRuntimeBrain():
-MysticRuntimeBrainState {
-
-
-    const runtime =
-        runtimeService.getRuntime();
-
-
-
-    if(!runtime){
-
-
+    if (!runtime) {
         return {
-
-            status:
-                "OFFLINE",
-
-            health:
-                "UNAVAILABLE",
-
-            services:
-                0,
-
-            worlds:
-                0,
-
-            currentWorld:
-                null
-
+            status: "OFFLINE",
+            health: "UNAVAILABLE",
+            lifecycle: "STOPPED",
+            services: 0,
+            worlds: 0,
+            currentWorld: null
         };
-
     }
 
-
-
-    const worldService =
-        runtime.getWorldService();
-
-
+    const worldService = runtime.getWorldService();
 
     const worlds =
-        worldService?.listWorlds?.()
-        ??
-        [];
-
-
+        worldService?.listWorlds?.() ?? [];
 
     const currentWorld =
-        worldService?.getCurrentWorld?.()
-        ??
-        null;
-
-
+        worldService?.getCurrentWorld?.() ?? null;
 
     return {
-
-
-        status:
-
-            "ONLINE",
-
-
-
-        health:
-
-            "AVAILABLE",
-
-
-
-        services:
-
-            worlds.length,
-
-
-
-        worlds:
-
-            worlds.length,
-
-
-
+        status: kernelState.online ? "ONLINE" : "OFFLINE",
+        health: kernelState.health,
+        lifecycle: kernelState.lifecycle,
+        services: kernelState.services.length,
+        worlds: worlds.length,
         currentWorld:
-
-            currentWorld?.id
-            ??
-            currentWorld?.name
-            ??
+            currentWorld?.id ??
+            currentWorld?.name ??
             null
-
-
     };
-
 }

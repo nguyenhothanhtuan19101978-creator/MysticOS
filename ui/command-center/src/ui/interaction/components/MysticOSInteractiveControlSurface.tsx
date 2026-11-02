@@ -1,4 +1,5 @@
-﻿/**
+﻿
+/**
  * MCK-UI-INTERACTION-006.1
  *
  * MysticOS Interactive Control Surface
@@ -24,23 +25,19 @@ import type {
 } from "../contracts/MysticOSInteractiveControlContract";
 
 export interface MysticOSInteractiveControlSurfaceProps {
-
-  readonly controller?:
-    MysticOSInteractionController;
-
-  readonly onInteraction?:
-    (event: MysticOSInteractionEvent) => void;
+  readonly controller?: MysticOSInteractionController;
+  readonly onInteraction?: (event: MysticOSInteractionEvent) => void;
 }
 
-export function MysticOSInteractiveControlSurface(
-  props: MysticOSInteractiveControlSurfaceProps,
-) {
-
+export function MysticOSInteractiveControlSurface({
+  controller: suppliedController,
+  onInteraction,
+}: MysticOSInteractiveControlSurfaceProps) {
   const controller = useMemo(
     () =>
-      props.controller ??
+      suppliedController ??
       new MysticOSInteractionController(),
-    [props.controller],
+    [suppliedController],
   );
 
   const [state, setState] =
@@ -49,49 +46,32 @@ export function MysticOSInteractiveControlSurface(
     );
 
   useEffect(() => {
-
-    const unsubscribe =
-      controller.subscribe(
-        (event) => {
-
-          setState(
-            controller.getState(),
-          );
-
-          props.onInteraction?.(
-            event,
-          );
-        },
-      );
+    const unsubscribe = controller.subscribe(
+      (event) => {
+        setState(controller.getState());
+        onInteraction?.(event);
+      },
+    );
 
     return unsubscribe;
-
-  }, [controller, props.onInteraction]);
+  }, [controller, onInteraction]);
 
   return (
     <section
       data-mystic-ui="interactive-control-surface"
       aria-label="MysticOS Interactive Control Surface"
     >
-
-      <div
-        data-mystic-ui="interactive-control-list"
-      >
-
+      <div data-mystic-ui="interactive-control-list">
         {MYSTICOS_INTERACTIVE_CONTROLS.map(
           (control) => {
-
             const selected =
-              state.selectedControlId ===
-              control.id;
+              state.selectedControlId === control.id;
 
             const focused =
-              state.focusedControlId ===
-              control.id;
+              state.focusedControlId === control.id;
 
             const hovered =
-              state.hoveredControlId ===
-              control.id;
+              state.hoveredControlId === control.id;
 
             const phase =
               selected
@@ -114,25 +94,19 @@ export function MysticOSInteractiveControlSurface(
                 aria-label={control.label}
                 title={control.description}
                 onMouseEnter={() =>
-                  controller.hover(
-                    control.id,
-                  )
+                  controller.hover(control.id)
                 }
                 onMouseLeave={() =>
                   controller.clearHover()
                 }
                 onFocus={() =>
-                  controller.focus(
-                    control.id,
-                  )
+                  controller.focus(control.id)
                 }
                 onBlur={() =>
                   controller.clearFocus()
                 }
                 onClick={() =>
-                  controller.activate(
-                    control.id,
-                  )
+                  controller.activate(control.id)
                 }
               >
                 {control.label}
@@ -140,9 +114,7 @@ export function MysticOSInteractiveControlSurface(
             );
           },
         )}
-
       </div>
-
     </section>
   );
 }

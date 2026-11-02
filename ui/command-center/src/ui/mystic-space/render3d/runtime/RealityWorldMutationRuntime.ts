@@ -1,4 +1,10 @@
-﻿
+﻿export interface RealityWorldMutationInput {
+  growth?: number;
+  adaptation?: number;
+  evolutionPhase?: string;
+}
+
+
 import type {
 
 RealityWorldMutationContract
@@ -12,7 +18,7 @@ export class RealityWorldMutationRuntime {
 
     mutate(
 
-        evolution:any
+        evolution: RealityWorldMutationInput
 
     ):RealityWorldMutationContract {
 
@@ -29,7 +35,7 @@ export class RealityWorldMutationRuntime {
 
 
             evolutionPhase:
-                evolution.evolutionPhase ?? 
+                evolution.evolutionPhase ??
                 "initial",
 
 

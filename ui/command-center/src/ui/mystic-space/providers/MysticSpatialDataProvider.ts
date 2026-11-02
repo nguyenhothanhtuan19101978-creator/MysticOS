@@ -22,22 +22,13 @@ export function getMysticSpatialData(){
     return createSpatialBinding({
 
 
-        runtime: {
-
-
-            status:
-                brain.runtime.status,
-
-
-            health:
-                brain.runtime.health,
-
-
-            services:
-                brain.runtime.services,
-
-
-        },
+runtime: {
+    status: brain.runtime.status,
+    health: brain.runtime.health,
+    lifecycle: brain.runtime.lifecycle,
+    services: brain.runtime.services,
+    worlds: brain.runtime.worlds,
+},
 
 
 

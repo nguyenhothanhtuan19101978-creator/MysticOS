@@ -57,16 +57,17 @@ RealityEntity[] = [];
 
 
 
-register(
+register(entity: RealityEntity) {
+    const existingIndex = this.entities.findIndex(
+        existing => existing.id === entity.id
+    );
 
-entity:RealityEntity
+    if (existingIndex === -1) {
+        this.entities.push(entity);
+        return;
+    }
 
-){
-
-
-this.entities.push(entity);
-
-
+    this.entities[existingIndex] = entity;
 }
 
 

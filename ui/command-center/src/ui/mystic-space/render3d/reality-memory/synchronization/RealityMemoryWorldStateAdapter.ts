@@ -1,14 +1,11 @@
-﻿
+﻿import type {
+  RealityMemoryWorldState
+} from "../contracts/RealityMemoryWorldState";
+
 export class RealityMemoryWorldStateAdapter {
 
 
-apply(
-
-state:any,
-
-world:any
-
-){
+apply<TWorld extends object>(state: RealityMemoryWorldState, world: TWorld){
 
 
 return {

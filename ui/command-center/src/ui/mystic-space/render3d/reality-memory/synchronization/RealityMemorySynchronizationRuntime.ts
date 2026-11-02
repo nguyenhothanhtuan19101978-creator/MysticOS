@@ -7,11 +7,19 @@ RealityMemoryWorldState
 
 
 
+interface RealityMemorySynchronizationInput {
+  continuityScore: number;
+  memoryResonance: number;
+  historicalMemory: number;
+  experienceMemory: number;
+  spatialMemory: number;
+}
+
 export class RealityMemorySynchronizationRuntime {
 
 
 
-synchronize(memory:any):RealityMemoryWorldState {
+synchronize(memory: RealityMemorySynchronizationInput):RealityMemoryWorldState {
 
 
 return {

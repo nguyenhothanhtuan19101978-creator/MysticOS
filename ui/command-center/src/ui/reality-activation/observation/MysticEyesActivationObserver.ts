@@ -1,7 +1,13 @@
+interface MysticEyesActivationState {
+    surface: string;
+    visible: boolean;
+    runtimeConnected: boolean;
+}
+
 export class MysticEyesActivationObserver {
 
 
-observe(state:any){
+observe(state: MysticEyesActivationState){
 
 
 return {

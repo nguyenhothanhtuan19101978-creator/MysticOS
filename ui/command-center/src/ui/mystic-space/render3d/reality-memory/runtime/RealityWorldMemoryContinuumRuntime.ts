@@ -7,13 +7,20 @@ RealityWorldMemoryContinuumContract
 
 
 
+interface RealityWorldMemoryContinuumInput {
+  historical?: number;
+  experience?: number;
+  spatial?: number;
+  knowledge?: number;
+}
+
 export class RealityWorldMemoryContinuumRuntime {
 
 
 
 project(
 
-state:any
+state: RealityWorldMemoryContinuumInput
 
 ):RealityWorldMemoryContinuumContract {
 

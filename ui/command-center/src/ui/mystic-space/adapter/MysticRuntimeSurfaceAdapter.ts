@@ -1,64 +1,21 @@
+import type {
+    MysticRuntimeBrainState
+} from "../providers/MysticRuntimeBrainProvider";
+
 export interface MysticRuntimeSurface {
-
-
-    status:
-
-        string;
-
-
-
-    health:
-
-        string;
-
-
-
-    lifecycle:
-
-        string;
-
-
-
-    services:
-
-        string[];
-
+    status: string;
+    health: string;
+    lifecycle: string;
+    services: number;
 }
 
-
-
 export function adaptRuntimeSurface(
-
-    runtime:any
-
+    runtime: MysticRuntimeBrainState
 ): MysticRuntimeSurface {
-
-
     return {
-
-
-        status:
-
-            runtime.status ?? "UNKNOWN",
-
-
-
-        health:
-
-            runtime.health ?? "UNKNOWN",
-
-
-
-        lifecycle:
-
-            runtime.lifecycle ?? "UNKNOWN",
-
-
-
-        services:
-
-            runtime.services ?? []
-
+        status: runtime.status,
+        health: runtime.health,
+        lifecycle: runtime.lifecycle,
+        services: runtime.services
     };
-
 }

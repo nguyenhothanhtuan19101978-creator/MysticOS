@@ -1,54 +1,19 @@
+import type {
+    MysticIntelligenceBrainState
+} from "../providers/MysticIntelligenceBrainProvider";
+
 export interface MysticIntelligenceSurface {
-
-    state:
-        string;
-
-
-    confidence:
-        number;
-
-
-    observations:
-        number;
-
+    state: string;
+    confidence: number;
+    observations: number;
 }
 
-
-
 export function adaptIntelligenceSurface(
-
-    intelligence:any
-
-):
-    MysticIntelligenceSurface {
-
-
+    intelligence: MysticIntelligenceBrainState
+): MysticIntelligenceSurface {
     return {
-
-
-        state:
-
-            intelligence.state
-            ??
-            "DORMANT",
-
-
-
-        confidence:
-
-            intelligence.confidence
-            ??
-            0,
-
-
-
-        observations:
-
-            intelligence.observations
-            ??
-            0,
-
-
+        state: intelligence.state ?? "DORMANT",
+        confidence: intelligence.confidence ?? 0,
+        observations: intelligence.observations ?? 0
     };
-
 }

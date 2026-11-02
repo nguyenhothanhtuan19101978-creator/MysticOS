@@ -7,13 +7,18 @@ AutonomousCivilizationMemoryContract
 
 
 
+interface CivilizationMemoryContinuityInput {
+  historicalMemory?: number;
+  experienceMemory?: number;
+  knowledgeContinuity?: number;
+}
 export class CivilizationMemoryContinuityRuntime {
 
 
 
 project(
 
-memory:any
+memory: CivilizationMemoryContinuityInput
 
 ):AutonomousCivilizationMemoryContract {
 

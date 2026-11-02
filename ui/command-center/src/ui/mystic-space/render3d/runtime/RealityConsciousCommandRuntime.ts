@@ -1,4 +1,10 @@
-﻿
+﻿export interface RealityConsciousCommandInput {
+  type?: string;
+  target?: string;
+  intensity?: number;
+}
+
+
 import type {
 
 RealityConsciousCommandContract
@@ -12,7 +18,7 @@ export class RealityConsciousCommandRuntime {
 
     create(
 
-        command:any
+        command: RealityConsciousCommandInput
 
     ):RealityConsciousCommandContract {
 

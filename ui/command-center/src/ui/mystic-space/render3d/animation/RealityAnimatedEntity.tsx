@@ -1,3 +1,5 @@
+import type { Group } from "three";
+import type { ReactNode } from "react";
 import {
 
 useRef
@@ -15,7 +17,7 @@ useFrame
 
 interface Props {
 
-children:any;
+children: ReactNode;
 
 }
 
@@ -29,7 +31,7 @@ children
 
 
 const ref =
-useRef<any>(null);
+useRef<Group | null>(null);
 
 
 

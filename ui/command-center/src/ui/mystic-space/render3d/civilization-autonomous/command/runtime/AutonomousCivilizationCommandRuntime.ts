@@ -7,13 +7,16 @@ AutonomousCivilizationCommandContract
 
 
 
+interface AutonomousCivilizationCommandInput {
+  directive?: string;
+}
 export class AutonomousCivilizationCommandRuntime {
 
 
 
 bind(
 
-state:any
+state: AutonomousCivilizationCommandInput
 
 ):AutonomousCivilizationCommandContract {
 

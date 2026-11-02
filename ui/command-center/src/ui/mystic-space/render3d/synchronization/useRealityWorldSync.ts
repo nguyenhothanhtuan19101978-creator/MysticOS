@@ -1,60 +1,23 @@
-import {
 
-useEffect,
-
-useState
-
-} from "react";
-
-
+import { useEffect, useRef, useState } from "react";
 
 export function useRealityWorldSync<T>(
+  adapter: { read: () => T },
+) {
+  const [state, setState] = useState(adapter.read());
+  const adapterRef = useRef(adapter);
 
-adapter:{read:()=>T}
+  useEffect(() => {
+    adapterRef.current = adapter;
+  }, [adapter]);
 
-){
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setState(adapterRef.current.read());
+    }, 1000);
 
+    return () => clearInterval(timer);
+  }, []);
 
-const [
-
-state,
-
-setState
-
-]=useState(
-
-adapter.read()
-
-);
-
-
-
-useEffect(()=>{
-
-
-const timer=setInterval(()=>{
-
-
-setState(
-
-adapter.read()
-
-);
-
-
-},1000);
-
-
-
-return ()=>clearInterval(timer);
-
-
-},[]);
-
-
-
-return state;
-
-
+  return state;
 }
-

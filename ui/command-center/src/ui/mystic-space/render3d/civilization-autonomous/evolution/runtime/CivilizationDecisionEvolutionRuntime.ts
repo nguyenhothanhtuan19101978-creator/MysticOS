@@ -7,13 +7,17 @@ CivilizationDecisionEvolutionContract
 
 
 
+interface CivilizationDecisionEvolutionInput {
+  intelligence?: number;
+  memory?: number;
+}
 export class CivilizationDecisionEvolutionRuntime {
 
 
 
 evaluate(
 
-state:any
+state: CivilizationDecisionEvolutionInput
 
 ):CivilizationDecisionEvolutionContract {
 

@@ -7,12 +7,15 @@ AutonomousCivilizationWorldContract
 
 
 
+interface AutonomousCivilizationWorldInput {
+  intelligence?: number;
+}
 export class AutonomousCivilizationWorldRuntime {
 
 
     evaluate(
 
-        civilization:any
+        civilization: AutonomousCivilizationWorldInput
 
     ):AutonomousCivilizationWorldContract {
 

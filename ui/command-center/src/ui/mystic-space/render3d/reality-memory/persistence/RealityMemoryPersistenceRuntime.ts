@@ -1,4 +1,7 @@
-﻿
+﻿import type {
+  RealityWorldMemoryContinuumContract
+} from "../contracts/RealityWorldMemoryContinuumContract";
+
 import {
 
 RealityMemoryPersistenceStore
@@ -16,7 +19,7 @@ new RealityMemoryPersistenceStore();
 
 
 
-commit(memory:any){
+commit(memory: RealityWorldMemoryContinuumContract){
 
 
 this.store.save({

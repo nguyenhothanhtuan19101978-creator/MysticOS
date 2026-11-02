@@ -1,84 +1,15 @@
-import type {
-    ReactNode
-}
-from "react";
-
-
-import {
-
-    createContext,
-
-    useContext
-
-}
-from "react";
-
-
-import {
-
-    DEFAULT_MYSTICOS_STATE
-
-}
-from "./MysticOSStateConfig";
-
-
-import type {
-
-    MysticOSStateContract
-
-}
-from "../contracts/MysticOSStateContract";
-
-
-
-const Context =
-
-createContext<MysticOSStateContract>(
-
-    DEFAULT_MYSTICOS_STATE
-
-);
-
-
+import type { ReactNode } from "react";
+import { MysticOSStateContext } from "./MysticOSStateContext";
+import { DEFAULT_MYSTICOS_STATE } from "./MysticOSStateConfig";
 
 interface Props {
-
-    children:ReactNode;
-
+    children: ReactNode;
 }
 
-
-
-export function MysticOSStateProvider(
-{
-    children
-}:Props
-){
-
-
+export function MysticOSStateProvider({ children }: Props) {
     return (
-
-        <Context.Provider
-
-            value={
-                DEFAULT_MYSTICOS_STATE
-            }
-
-        >
-
+        <MysticOSStateContext.Provider value={DEFAULT_MYSTICOS_STATE}>
             {children}
-
-
-        </Context.Provider>
-
+        </MysticOSStateContext.Provider>
     );
-
-}
-
-
-
-export function useMysticOSState(){
-
-    return useContext(Context);
-
 }

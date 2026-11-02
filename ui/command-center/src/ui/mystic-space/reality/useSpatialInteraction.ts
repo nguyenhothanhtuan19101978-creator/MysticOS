@@ -1,58 +1,25 @@
-﻿import {
+import {
+  spatialInteractionGateway
+} from "./SpatialInteractionGateway";
 
-spatialInteractionGateway
+import type {
+  SpatialInteractionType
+} from "./SpatialInteractionGateway";
 
-}
+export function useSpatialInteraction() {
+  function interact(
+    objectId: string,
+    type: SpatialInteractionType,
+    payload?: unknown
+  ) {
+    spatialInteractionGateway.dispatch({
+      objectId,
+      type,
+      payload
+    });
+  }
 
-from "./SpatialInteractionGateway";
-
-
-
-export function useSpatialInteraction(){
-
-
-
-function interact(
-
-objectId:string,
-
-type:any,
-
-payload?:unknown
-
-){
-
-
-
-spatialInteractionGateway.dispatch({
-
-
-objectId,
-
-
-type,
-
-
-payload
-
-
-
-});
-
-
-
-}
-
-
-
-return {
-
-
-interact
-
-
-};
-
-
-
+  return {
+    interact
+  };
 }

@@ -13,10 +13,9 @@ export interface MysticRuntimeBinding {
 
 
 
-    services:
-
-        number;
-
+   services: number;
+   worlds: number;
+   lifecycle: string;
 }
 
 

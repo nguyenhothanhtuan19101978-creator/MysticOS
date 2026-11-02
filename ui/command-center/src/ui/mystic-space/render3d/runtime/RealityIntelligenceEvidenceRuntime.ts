@@ -1,4 +1,9 @@
-﻿
+﻿export interface RealityIntelligenceEvidenceInput {
+  confidence?: number;
+  observation?: string;
+}
+
+
 import type {
 
 RealityIntelligenceEvidenceContract
@@ -12,7 +17,7 @@ export class RealityIntelligenceEvidenceRuntime {
 
     collect(
 
-        intelligence:any
+        intelligence: RealityIntelligenceEvidenceInput
 
     ):RealityIntelligenceEvidenceContract {
 

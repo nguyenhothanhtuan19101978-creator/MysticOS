@@ -143,12 +143,12 @@ export const runtimeService = {
 
 
 
-    getRuntime(){
-
-
+    getRuntime() {
         return this.instance.getRuntime();
+    },
 
-
+    getKernelState() {
+        return this.instance.getKernelState();
     }
 
 

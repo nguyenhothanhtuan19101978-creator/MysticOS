@@ -1,4 +1,9 @@
-﻿
+﻿export interface RealityAutonomousAdaptationInput {
+  decision?: number;
+  awareness?: number;
+}
+
+
 import type {
 
 RealityAutonomousAdaptationContract
@@ -12,7 +17,7 @@ export class RealityAutonomousAdaptationRuntime {
 
     adapt(
 
-        intelligence:any
+        intelligence: RealityAutonomousAdaptationInput
 
     ):RealityAutonomousAdaptationContract {
 

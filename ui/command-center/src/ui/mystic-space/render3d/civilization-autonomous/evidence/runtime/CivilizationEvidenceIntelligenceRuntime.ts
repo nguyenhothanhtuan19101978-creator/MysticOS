@@ -7,13 +7,19 @@ CivilizationEvidenceIntelligenceContract
 
 
 
+interface CivilizationEvidenceIntelligenceInput {
+  decision?: number;
+  memory?: number;
+  governance?: number;
+  evolution?: number;
+}
 export class CivilizationEvidenceIntelligenceRuntime {
 
 
 
 evaluate(
 
-state:any
+state: CivilizationEvidenceIntelligenceInput
 
 ):CivilizationEvidenceIntelligenceContract {
 

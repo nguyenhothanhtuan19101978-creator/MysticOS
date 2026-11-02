@@ -1,91 +1,15 @@
-﻿import type {
-
-ReactNode
-
-} from "react";
-
-
-import {
-
-createContext,
-
-useContext
-
-}
-
-from "react";
-
-
-import {
-
-spatialCameraRuntime
-
-}
-
-from "./SpatialCameraRuntime";
-
-
-
-
-const CameraContext =
-
-createContext(
-
-spatialCameraRuntime
-
-);
-
-
-
+import type { ReactNode } from "react";
+import { CameraContext } from "./SpatialCameraContext";
+import { spatialCameraRuntime } from "./SpatialCameraRuntime";
 
 interface Props {
-
-
-children:ReactNode;
-
-
+  children: ReactNode;
 }
 
-
-
-export function SpatialCameraProvider({
-
-children
-
-}:Props){
-
-
-return (
-
-
-<CameraContext.Provider
-
-value={spatialCameraRuntime}
-
->
-
-
-{children}
-
-
-</CameraContext.Provider>
-
-
-);
-
-
-}
-
-
-
-export function useCameraRuntime(){
-
-
-return useContext(
-
-CameraContext
-
-);
-
-
+export function SpatialCameraProvider({ children }: Props) {
+  return (
+    <CameraContext.Provider value={spatialCameraRuntime}>
+      {children}
+    </CameraContext.Provider>
+  );
 }

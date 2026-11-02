@@ -47,6 +47,20 @@ interface RealityStatusPanelProps {
 }
 
 
+function readStatus(value: unknown): string {
+    if (
+        typeof value !== "object" ||
+        value === null ||
+        !("status" in value)
+    ) {
+        return "UNKNOWN";
+    }
+
+    return typeof value.status === "string"
+        ? value.status
+        : "UNKNOWN";
+}
+
 export function RealityStatusPanel({
 
     realityState,
@@ -278,7 +292,7 @@ export function RealityStatusPanel({
                     label="State"
 
                     value={
-                        (realityState as any)?.status
+                        readStatus(realityState)
                         ??
                         "UNKNOWN"
                     }
@@ -291,7 +305,7 @@ export function RealityStatusPanel({
                     label="Constitution"
 
                     value={
-                        (constitutionState as any)?.status
+                        readStatus(constitutionState)
                         ??
                         "UNKNOWN"
                     }
@@ -304,7 +318,7 @@ export function RealityStatusPanel({
                     label="Runtime"
 
                     value={
-                        (runtimeState as any)?.status
+                        readStatus(runtimeState)
                         ??
                         "UNKNOWN"
                     }

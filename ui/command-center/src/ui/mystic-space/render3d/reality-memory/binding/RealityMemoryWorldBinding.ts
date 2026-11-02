@@ -2,7 +2,7 @@
 export class RealityMemoryWorldBinding {
 
 
-bind(memory:any){
+bind(memory: unknown){
 
 return {
 

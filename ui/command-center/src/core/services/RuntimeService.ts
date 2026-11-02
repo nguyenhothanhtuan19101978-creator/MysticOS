@@ -106,12 +106,12 @@ export class RuntimeService implements IService {
 
 
 
-    getRuntime(){
-
-
+    getRuntime() {
         return this.spatialRuntime;
+    }
 
-
+    getKernelState() {
+        return this.kernel.getState();
     }
 
 

@@ -1,64 +1,25 @@
 export interface MysticCommandSpaceContext {
-
-
-    runtime:
-
-        unknown;
-
-
-
-    intelligence:
-
-        unknown;
-
-
-
-    constitution:
-
-        unknown;
-
-
-
-    founder:
-
-        unknown;
-
+    runtime: unknown;
+    intelligence: unknown;
+    constitution: unknown;
+    founder: unknown;
 }
 
-
+function isRecord(
+    value: unknown
+): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null;
+}
 
 export function createMysticCommandSpaceContext(
-
-    source:any
-
-):MysticCommandSpaceContext {
-
+    source: unknown
+): MysticCommandSpaceContext {
+    const data = isRecord(source) ? source : {};
 
     return {
-
-
-        runtime:
-
-            source.runtime ?? {},
-
-
-
-        intelligence:
-
-            source.intelligence ?? {},
-
-
-
-        constitution:
-
-            source.constitution ?? {},
-
-
-
-        founder:
-
-            source.founder ?? {}
-
+        runtime: data.runtime ?? {},
+        intelligence: data.intelligence ?? {},
+        constitution: data.constitution ?? {},
+        founder: data.founder ?? {}
     };
-
 }

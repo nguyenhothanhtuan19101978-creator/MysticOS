@@ -68,14 +68,16 @@ export function RuntimeSurfacePanel({
             </p>
 
 
-            <p>
-
+                        <p>
                 Lifecycle:
-
                 {" "}
-
                 {runtime.lifecycle}
+            </p>
 
+            <p>
+                Registered Services:
+                {" "}
+                {runtime.services}
             </p>
 
 

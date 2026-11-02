@@ -7,13 +7,17 @@ CivilizationGovernanceIntelligenceContract
 
 
 
+interface CivilizationGovernanceIntelligenceInput {
+  stability?: number;
+  intelligence?: number;
+}
 export class CivilizationGovernanceIntelligenceRuntime {
 
 
 
 evaluate(
 
-state:any
+state: CivilizationGovernanceIntelligenceInput
 
 ):CivilizationGovernanceIntelligenceContract {
 

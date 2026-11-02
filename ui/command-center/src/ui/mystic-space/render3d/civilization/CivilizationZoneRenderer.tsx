@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 interface Props {
 
 
 name:string;
 
 
-children:any;
+children: ReactNode;
 
 
 }
