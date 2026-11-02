@@ -64,8 +64,7 @@ export function DecisionTimeline(){
             "completed",
 
 
-            timestamp:
-            Date.now()
+            timestamp: 0
 
 
         }

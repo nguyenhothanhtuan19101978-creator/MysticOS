@@ -62,43 +62,19 @@ export function IntelligenceDashboardPanel(){
 
 
 
-    useEffect(()=>{
+    useEffect(() => {
+        const refresh = () => {
+            setStatus(bridge.status());
+        };
 
+        const initialTimer = setTimeout(refresh, 0);
+        const timer = setInterval(refresh, 3000);
 
-        setStatus(
-
-            bridge.status()
-
-        );
-
-
-        const timer =
-
-            setInterval(()=>{
-
-
-                setStatus(
-
-                    bridge.status()
-
-                );
-
-
-            },3000);
-
-
-
-
-        return ()=>
-
-
-            clearInterval(
-                timer
-            );
-
-
-
-    },[]);
+        return () => {
+            clearTimeout(initialTimer);
+            clearInterval(timer);
+        };
+    }, []);
 
 
 

@@ -65,8 +65,7 @@ export function ActionTimeline(){
             "completed",
 
 
-            timestamp:
-            Date.now()
+            timestamp: 0
 
 
         }

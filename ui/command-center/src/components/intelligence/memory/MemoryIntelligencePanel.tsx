@@ -35,40 +35,19 @@ export function MemoryIntelligencePanel(){
 
 
 
-    useEffect(()=>{
+    useEffect(() => {
+        const refresh = () => {
+            setState(memoryDashboardAdapter.getState());
+        };
 
+        const initialTimer = setTimeout(refresh, 0);
+        const timer = setInterval(refresh, 3000);
 
-        setState(
-            memoryDashboardAdapter.getState()
-        );
-
-
-
-        const timer =
-
-            setInterval(()=>{
-
-
-                setState(
-
-                    memoryDashboardAdapter.getState()
-
-                );
-
-
-            },3000);
-
-
-
-
-        return ()=>
-
-
+        return () => {
+            clearTimeout(initialTimer);
             clearInterval(timer);
-
-
-
-    },[]);
+        };
+    }, []);
 
 
 

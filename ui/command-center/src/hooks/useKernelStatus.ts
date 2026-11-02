@@ -21,7 +21,7 @@ export function useKernelStatus() {
             : "STOPPED",
         uptime: kernel.getUptime(),
         services: [],
-        timestamp: Date.now()
+        timestamp: 0
     });
 
     useEffect(() => {
