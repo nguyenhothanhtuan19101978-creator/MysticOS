@@ -32,7 +32,7 @@ className="civilization-neural-network"
 
 <h2>
 
-ðŸ§  Civilization Neural Network
+ðŸ§  Civilization Neural Network
 
 </h2>
 
