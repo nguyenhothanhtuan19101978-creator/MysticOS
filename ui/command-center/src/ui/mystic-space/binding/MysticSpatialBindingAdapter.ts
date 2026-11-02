@@ -1,4 +1,4 @@
-import type {
+﻿import type {
     MysticRuntimeBrainState
 } from "../providers/MysticRuntimeBrainProvider";
 
@@ -31,12 +31,15 @@ export function createSpatialBinding(
                 : "UNKNOWN",
             services: source.runtime.services,
             worlds: source.runtime.worlds,
-            lifecycle: source.runtime.lifecycle
+            lifecycle: source.runtime.lifecycle,
+            currentWorld: source.runtime.currentWorld
         },
         intelligence: {
             state: source.intelligence.state ?? "DORMANT",
             confidence: source.intelligence.confidence ?? 0,
-            observations: source.intelligence.observations ?? 0
+            observations: source.intelligence.observations ?? 0,
+            approved: source.intelligence.approved ?? 0,
+            rejected: source.intelligence.rejected ?? 0
         },
         governance: {
             state: source.constitution.state ?? "PENDING",

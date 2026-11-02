@@ -1,6 +1,6 @@
-import type {
-    MysticIntelligenceBrainState
-} from "../providers/MysticIntelligenceBrainProvider";
+﻿import type {
+    MysticIntelligenceBinding
+} from "../binding/MysticSpatialBindingContract";
 
 export interface MysticIntelligenceSurface {
     state: string;
@@ -9,7 +9,7 @@ export interface MysticIntelligenceSurface {
 }
 
 export function adaptIntelligenceSurface(
-    intelligence: MysticIntelligenceBrainState
+    intelligence: MysticIntelligenceBinding
 ): MysticIntelligenceSurface {
     return {
         state: intelligence.state ?? "DORMANT",

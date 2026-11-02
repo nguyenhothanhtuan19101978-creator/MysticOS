@@ -1,6 +1,6 @@
-import type {
-    MysticRuntimeBrainState
-} from "../providers/MysticRuntimeBrainProvider";
+﻿import type {
+    MysticRuntimeBinding
+} from "../binding/MysticSpatialBindingContract";
 
 export interface MysticRuntimeSurface {
     status: string;
@@ -10,7 +10,7 @@ export interface MysticRuntimeSurface {
 }
 
 export function adaptRuntimeSurface(
-    runtime: MysticRuntimeBrainState
+    runtime: MysticRuntimeBinding
 ): MysticRuntimeSurface {
     return {
         status: runtime.status,
