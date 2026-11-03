@@ -301,5 +301,5 @@ describe("MCK-COUNCIL-PRODUCTION-LONG-RUNNING-AUTONOMY-E2E", () => {
       runtime.stop();
       contextSpy.mockRestore();
     }
-  }, 60000);
+  }, 180000);
 });

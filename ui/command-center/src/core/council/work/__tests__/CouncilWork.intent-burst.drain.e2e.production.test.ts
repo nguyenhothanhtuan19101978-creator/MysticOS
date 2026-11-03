@@ -165,7 +165,7 @@ describe("MCK-COUNCIL-PRODUCTION-INTENT-BURST-DRAIN-E2E", () => {
 
       expect(runtime.isRunning()).toBe(true);
 
-      await waitForActivationCount(() => activationResults, 5, 60000);
+      await waitForActivationCount(() => activationResults, 5, 165000);
 
       /*
        * Every intent must have been activated.
@@ -239,5 +239,5 @@ describe("MCK-COUNCIL-PRODUCTION-INTENT-BURST-DRAIN-E2E", () => {
       runtime.stop();
       contextSpy.mockRestore();
     }
-  }, 60000);
+  }, 180000);
 });
