@@ -1,0 +1,14 @@
+import type { ReactNode } from "react";
+import { MysticOSStateContext } from "./MysticOSStateContext";
+
+interface Props {
+    children: ReactNode;
+}
+
+export function MysticOSStateProvider({ children }: Props) {
+    return (
+        <MysticOSStateContext.Provider value={MysticOSStateContextValue}>
+            {children}
+        </MysticOSStateContext.Provider>
+    );
+}

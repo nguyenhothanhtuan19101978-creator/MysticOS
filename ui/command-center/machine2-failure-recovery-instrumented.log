@@ -1,0 +1,1300 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.10 [39m[90mT:/MysticOs Máy 2/ui/command-center[39m
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E
+[22m[39m=== E2E RUNTIME: ACQUIRE === { runtimeUsers: [33m1[39m }
+=== E2E RUNTIME: BEFORE VITE CONFIG IMPORT ===
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E
+[22m[39m=== E2E RUNTIME: VITE CONFIG IMPORT COMPLETE ===
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E
+[22m[39m=== E2E SERVER 5173 CREATED ===
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E
+[22m[39m=== E2E BROWSER SERVER 5174 CREATED ===
+=== E2E RUNTIME: BEFORE SERVER 5173 LISTEN ===
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E
+[22m[39m=== E2E SERVER 5173 READY === { httpServerPresent: [33mtrue[39m, listening: [33mtrue[39m }
+=== E2E RUNTIME: BEFORE BROWSER SERVER 5174 LISTEN ===
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E
+[22m[39m=== E2E BROWSER SERVER 5174 READY === { httpServerPresent: [33mtrue[39m, listening: [33mtrue[39m }
+=== E2E BROWSER TARGET === http://127.0.0.1:5174/e2e-reality.html
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E
+[22m[39m=== E2E BROWSER DIRECT FETCH === {
+  status: [33m200[39m,
+  ok: [33mtrue[39m,
+  url: [32m'http://127.0.0.1:5174/e2e-reality.html'[39m
+}
+=== E2E RUNTIME: START COMPLETE === { server5173Listening: [33mtrue[39m, browserServer5174Listening: [33mtrue[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E
+[22m[39mCommunication ONLINE
+Council -> Bi Canh Consultation Channel ONLINE
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m[TRACE INTENT QUEUE] SIZE [33m0[39m
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m[TRACE INTENT QUEUE] SIZE [33m0[39m
+[TRACE COUNCIL RUNTIME] START ENTER { running: [33mfalse[39m, processing: [33mfalse[39m, queueSize: [33m0[39m }
+[TRACE COUNCIL RUNTIME] RUNNING TRUE
+[TRACE INTENT QUEUE] SUBSCRIBE ENTER { listenerCountBefore: [33m0[39m }
+[TRACE INTENT QUEUE] SUBSCRIBE COMPLETE { listenerCountAfter: [33m1[39m }
+[TRACE INTENT QUEUE] SIZE [33m0[39m
+[TRACE COUNCIL RUNTIME] SUBSCRIBED { queueSize: [33m0[39m }
+[TRACE COUNCIL RUNTIME] START EXIT
+[TRACE INTENT QUEUE] PUBLISH ENTER {
+  intentId: [32m'COUNCIL-PHASE4-RECOVERY-FAILURE-001'[39m,
+  requester: [32m'COUNCIL-PHASE4-RECOVERY-E2E'[39m,
+  objective: [32m'Prove autonomous recovery after evidence failure'[39m
+}
+[TRACE INTENT QUEUE] SIZE AFTER PUBLISH [33m1[39m
+[TRACE INTENT QUEUE] LISTENER COUNT [33m1[39m
+[TRACE INTENT QUEUE] NOTIFY SUBSCRIBER ENTER
+[TRACE INTENT QUEUE] SIZE [33m1[39m
+[TRACE COUNCIL RUNTIME] QUEUE NOTIFIED { running: [33mtrue[39m, processing: [33mfalse[39m, queueSize: [33m1[39m }
+[TRACE INTENT QUEUE] SIZE [33m1[39m
+[TRACE COUNCIL RUNTIME] PROCESS ENTER { running: [33mtrue[39m, processing: [33mfalse[39m, queueSize: [33m1[39m }
+[TRACE COUNCIL RUNTIME] PROCESSING TRUE
+[TRACE INTENT QUEUE] SIZE [33m1[39m
+[TRACE COUNCIL RUNTIME] LOOP { running: [33mtrue[39m, queueSize: [33m1[39m }
+[TRACE COUNCIL RUNTIME] ACTIVATE NEXT { queueSize: [33m1[39m }
+[TRACE INTENT QUEUE] SIZE [33m1[39m
+[TRACE ACTIVATION] ENTER { queueSize: [33m1[39m }
+[TRACE ACTIVATION] SECURITY {
+  valid: [33mtrue[39m,
+  reason: [32m''[39m,
+  status: [32m'VALID'[39m,
+  authentication: [32m'AUTHENTICATED'[39m,
+  session: [32m'ACTIVE'[39m,
+  hasEvidenceRead: [33mtrue[39m
+}
+[TRACE INTENT QUEUE] SIZE [33m1[39m
+[TRACE ACTIVATION] BEFORE GET NEXT INTENT { queueSize: [33m1[39m }
+[TRACE INTENT QUEUE] GET NEXT ENTER { size: [33m1[39m }
+[TRACE INTENT QUEUE] GET NEXT EXIT {
+  found: [33mtrue[39m,
+  intentId: [32m'COUNCIL-PHASE4-RECOVERY-FAILURE-001'[39m,
+  size: [33m0[39m
+}
+[TRACE INTENT QUEUE] NOTIFY SUBSCRIBER EXIT
+[TRACE INTENT QUEUE] PUBLISH EXIT { size: [33m0[39m }
+[FAILURE-RECOVERY] WAIT START stage=FIRST_FAILURE_ACTIVATION expected=1
+[TRACE INTENT QUEUE] SIZE [33m0[39m
+[TRACE ACTIVATION] AFTER GET NEXT INTENT {
+  hasIntent: [33mtrue[39m,
+  workId: [32m'COUNCIL-PHASE4-RECOVERY-FAILURE-001'[39m,
+  queueSize: [33m0[39m
+}
+[TRACE INTENT QUEUE] SIZE [33m0[39m
+[TRACE ACTIVATION] REQUEST CREATED { workId: [32m'COUNCIL-PHASE4-RECOVERY-FAILURE-001'[39m, queueSize: [33m0[39m }
+[TRACE ACTIVATION] LIFECYCLE STARTED { workId: [32m'COUNCIL-PHASE4-RECOVERY-FAILURE-001'[39m }
+[TRACE ACTIVATION] BEFORE WORK LOOP { workId: [32m'COUNCIL-PHASE4-RECOVERY-FAILURE-001'[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m[CouncilAutonomousWorkRuntime] Checkpoint resume preparation. { queued: [33mfalse[39m, reason: [32m'No eligible pending Council checkpoint'[39m }
+[TRACE INTENT QUEUE] SIZE [33m0[39m
+[TRACE COUNCIL RUNTIME] PROCESS ENTER { running: [33mtrue[39m, processing: [33mtrue[39m, queueSize: [33m0[39m }
+[TRACE COUNCIL RUNTIME] PROCESS SKIPPED ALREADY PROCESSING
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== BICANH FILE PROVIDER DIAGNOSTIC === {
+  "resource": "http://localhost:5173/evidence/DOES-NOT-EXIST-PHASE4-RECOVERY-001.txt",
+  "baseOrigin": "http://localhost:5173",
+  "resolvedResource": "http://localhost:5173/evidence/DOES-NOT-EXIST-PHASE4-RECOVERY-001.txt"
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== BICANH FILE PROVIDER HTML FALLBACK === {
+  "resource": "http://localhost:5173/evidence/DOES-NOT-EXIST-PHASE4-RECOVERY-001.txt",
+  "resolvedResource": "http://localhost:5173/evidence/DOES-NOT-EXIST-PHASE4-RECOVERY-001.txt",
+  "contentType": "text/html",
+  "requestedPath": "/evidence/DOES-NOT-EXIST-PHASE4-RECOVERY-001.txt"
+}
+
+[90mstderr[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== AUTONOMOUS EVIDENCE SUPPLY FAILURE === {
+  name: [32m'Error'[39m,
+  message: [32m'Council Evidence Bundle requires GET_FILE_EVIDENCE evidence'[39m,
+  stack: [32m'Error: Council Evidence Bundle requires GET_FILE_EVIDENCE evidence\n'[39m +
+    [32m'    at CouncilBicanhEvidenceBundleInvocation.invoke (T:/MysticOs Máy 2/ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhEvidenceBundleInvocation.ts:161:13)\n'[39m +
+    [32m'    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n'[39m +
+    [32m'    at CouncilAutonomousEvidenceSupply.supply (T:/MysticOs Máy 2/ui/command-center/src/core/bicanh/consultation/evidence/supply/CouncilAutonomousEvidenceSupply.ts:59:22)\n'[39m +
+    [32m'    at CouncilEvidenceRequestInvocation.invoke (T:/MysticOs Máy 2/ui/command-center/src/core/bicanh/consultation/evidence/CouncilEvidenceRequestInvocation.ts:56:22)\n'[39m +
+    [32m'    at CouncilAutonomousEvidenceAcquisition.requestEvidence (T:/MysticOs Máy 2/ui/command-center/src/core/bicanh/consultation/evidence/CouncilAutonomousEvidenceAcquisition.ts:162:12)\n'[39m +
+    [32m'    at CouncilAutonomousEvidenceAcquisition.acquire (T:/MysticOs Máy 2/ui/command-center/src/core/bicanh/consultation/evidence/CouncilAutonomousEvidenceAcquisition.ts:241:22)\n'[39m +
+    [32m'    at CouncilBicanhAutonomousEvidenceWorkInvocation.invoke (T:/MysticOs Máy 2/ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkInvocation.ts:85:27)\n'[39m +
+    [32m'    at CouncilDailyWorkInvocation.invoke (T:/MysticOs Máy 2/ui/command-center/src/core/bicanh/consultation/daily/CouncilDailyWorkInvocation.ts:68:7)\n'[39m +
+    [32m'    at CouncilWorkLoop.invoke (T:/MysticOs Máy 2/ui/command-center/src/core/council/work/CouncilWorkLoop.ts:268:20)\n'[39m +
+    [32m'    at CouncilAutonomousActivation.activateNext (T:/MysticOs Máy 2/ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts:352:22)'[39m
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== EVIDENCE REQUEST SUPPLY RESULT === {
+  "accepted": false,
+  "availability": "UNAVAILABLE",
+  "grounding": "UNGROUNDED",
+  "hasEvidence": false,
+  "reason": "Council Evidence Bundle requires GET_FILE_EVIDENCE evidence"
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== AUTONOMOUS EVIDENCE RESPONSE DIAGNOSTIC === {
+  "accepted": false,
+  "available": false,
+  "hasBundle": false,
+  "requestResource": "http://localhost:5173/evidence/DOES-NOT-EXIST-PHASE4-RECOVERY-001.txt",
+  "requestRequester": "COUNCIL-PHASE4-RECOVERY-E2E",
+  "requestCheckpoint": "PHASE4-RECOVERY-FAILURE",
+  "requestWorkId": "COUNCIL-PHASE4-RECOVERY-FAILURE-001",
+  "requestSecurityContext": {
+    "contextId": "test-security-context",
+    "identity": {
+      "id": "test-founder",
+      "type": "FOUNDER",
+      "name": "Test Founder",
+      "source": "TEST",
+      "verified": true,
+      "createdAt": 1793678840018
+    },
+    "authentication": {
+      "status": "AUTHENTICATED",
+      "provider": "TEST",
+      "authenticatedAt": 1793678840018
+    },
+    "session": {
+      "sessionId": "test-session",
+      "status": "ACTIVE",
+      "createdAt": 1793678840018,
+      "lastActiveAt": 1793678840018
+    },
+    "authorization": {
+      "capabilities": [
+        "EVIDENCE_READ"
+      ]
+    },
+    "evidence": {
+      "verificationId": "test-verification",
+      "evidenceIds": []
+    },
+    "status": "VALID",
+    "createdAt": 1793678840018,
+    "updatedAt": 1793678840018
+  }
+}
+=== AUTONOMOUS EVIDENCE ACQUISITION FAILED === {
+  "need": {
+    "needed": true,
+    "reason": "Evidence is unavailable.",
+    "checkpoint": "PHASE4-RECOVERY-FAILURE",
+    "workId": "COUNCIL-PHASE4-RECOVERY-FAILURE-001",
+    "objective": "Prove autonomous recovery after evidence failure",
+    "question": "Can Council recover after authoritative evidence is unavailable?"
+  },
+  "request": {
+    "kind": "COUNCIL_EVIDENCE_REQUEST",
+    "requester": "COUNCIL-PHASE4-RECOVERY-E2E",
+    "workId": "COUNCIL-PHASE4-RECOVERY-FAILURE-001",
+    "objective": "Prove autonomous recovery after evidence failure",
+    "question": "Can Council recover after authoritative evidence is unavailable?",
+    "checkpoint": "PHASE4-RECOVERY-FAILURE",
+    "resource": "http://localhost:5173/evidence/DOES-NOT-EXIST-PHASE4-RECOVERY-001.txt",
+    "securityContext": {
+      "contextId": "test-security-context",
+      "identity": {
+        "id": "test-founder",
+        "type": "FOUNDER",
+        "name": "Test Founder",
+        "source": "TEST",
+        "verified": true,
+        "createdAt": 1793678840018
+      },
+      "authentication": {
+        "status": "AUTHENTICATED",
+        "provider": "TEST",
+        "authenticatedAt": 1793678840018
+      },
+      "session": {
+        "sessionId": "test-session",
+        "status": "ACTIVE",
+        "createdAt": 1793678840018,
+        "lastActiveAt": 1793678840018
+      },
+      "authorization": {
+        "capabilities": [
+          "EVIDENCE_READ"
+        ]
+      },
+      "evidence": {
+        "verificationId": "test-verification",
+        "evidenceIds": []
+      },
+      "status": "VALID",
+      "createdAt": 1793678840018,
+      "updatedAt": 1793678840018
+    }
+  },
+  "responseAccepted": false,
+  "responseAvailable": false,
+  "hasBundle": false,
+  "reason": "Evidence response did not contain authoritative bundle"
+}
+
+[90mstderr[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== AUTONOMOUS EVIDENCE AUTHORITY GATE === {
+  "bundleIsNull": true,
+  "acquisitionAvailable": false,
+  "authorityAuthoritative": false,
+  "authority": {
+    "state": "UNAVAILABLE",
+    "authoritative": false,
+    "complete": false,
+    "available": false,
+    "reasons": [
+      "BICANH_EVIDENCE_BUNDLE_MISSING"
+    ]
+  }
+}
+=== AUTONOMOUS EVIDENCE FAILURE DIAGNOSTIC === {
+  "hasBundle": false,
+  "acquisitionAvailable": false,
+  "responseAccepted": false,
+  "responseAvailable": false,
+  "responseBundle": false,
+  "authority": {
+    "state": "UNAVAILABLE",
+    "authoritative": false,
+    "complete": false,
+    "available": false,
+    "reasons": [
+      "BICANH_EVIDENCE_BUNDLE_MISSING"
+    ]
+  },
+  "resource": "http://localhost:5173/evidence/DOES-NOT-EXIST-PHASE4-RECOVERY-001.txt",
+  "checkpoint": "PHASE4-RECOVERY-FAILURE",
+  "workId": "COUNCIL-PHASE4-RECOVERY-FAILURE-001"
+}
+
+[90mstderr[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== COUNCIL WORK DAILY WORK FAILED === {
+  "iterationIndex": 0,
+  "workId": "COUNCIL-PHASE4-RECOVERY-FAILURE-001",
+  "checkpoint": "PHASE4-RECOVERY-FAILURE",
+  "error": {
+    "name": "Error",
+    "message": "Council autonomous evidence work requires authoritative evidence bundle",
+    "stack": "Error: Council autonomous evidence work requires authoritative evidence bundle\n    at CouncilBicanhAutonomousEvidenceWorkInvocation.invoke (T:/MysticOs Máy 2/ui/command-center/src/core/bicanh/consultation/evidence/CouncilBicanhAutonomousEvidenceWorkInvocation.ts:155:15)\n    at processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at CouncilDailyWorkInvocation.invoke (T:/MysticOs Máy 2/ui/command-center/src/core/bicanh/consultation/daily/CouncilDailyWorkInvocation.ts:68:7)\n    at CouncilWorkLoop.invoke (T:/MysticOs Máy 2/ui/command-center/src/core/council/work/CouncilWorkLoop.ts:268:20)\n    at CouncilAutonomousActivation.activateNext (T:/MysticOs Máy 2/ui/command-center/src/core/council/work/CouncilAutonomousActivation.ts:352:22)\n    at CouncilAutonomousActivation.<anonymous> (T:/MysticOs Máy 2/ui/command-center/src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts:117:24)"
+  }
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m[TRACE ACTIVATION] WORK LOOP RESULT { workId: [32m'COUNCIL-PHASE4-RECOVERY-FAILURE-001'[39m, status: [32m'BLOCKED'[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m[TRACE COUNCIL RUNTIME] ACTIVATE NEXT RESULT {
+  activated: [33mtrue[39m,
+  reason: [32m'Council autonomous work activated from intent'[39m,
+  status: [32m'BLOCKED'[39m,
+  workId: [32m'COUNCIL-PHASE4-RECOVERY-FAILURE-001'[39m
+}
+[TRACE COUNCIL RUNTIME] HANDLE RESULT {
+  activated: [33mtrue[39m,
+  status: [32m'BLOCKED'[39m,
+  workId: [32m'COUNCIL-PHASE4-RECOVERY-FAILURE-001'[39m
+}
+[TRACE INTENT QUEUE] SIZE [33m0[39m
+[TRACE COUNCIL RUNTIME] LOOP { running: [33mtrue[39m, queueSize: [33m0[39m }
+[TRACE COUNCIL RUNTIME] LOOP BREAK QUEUE EMPTY
+[TRACE INTENT QUEUE] SIZE [33m0[39m
+[TRACE COUNCIL RUNTIME] PROCESS FINALLY { running: [33mtrue[39m, processing: [33mfalse[39m, queueSize: [33m0[39m }
+[TRACE COUNCIL RUNTIME] PROCESS EXIT
+
+[90mstderr[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m[CouncilAutonomousWorkRuntime] Autonomous work blocked. {
+  reason: [32m'Council autonomous work activated from intent'[39m,
+  workId: [32m'COUNCIL-PHASE4-RECOVERY-FAILURE-001'[39m
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m[FAILURE-RECOVERY] WAIT COMPLETE stage=FIRST_FAILURE_ACTIVATION count=1 elapsedMs=1548
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m[TRACE INTENT QUEUE] SIZE [33m0[39m
+[TRACE INTENT QUEUE] PUBLISH ENTER {
+  intentId: [32m'COUNCIL-PHASE4-RECOVERY-SUCCESS-001'[39m,
+  requester: [32m'COUNCIL-PHASE4-RECOVERY-E2E'[39m,
+  objective: [32m'Recover autonomous Council work'[39m
+}
+[TRACE INTENT QUEUE] SIZE AFTER PUBLISH [33m1[39m
+[TRACE INTENT QUEUE] LISTENER COUNT [33m1[39m
+[TRACE INTENT QUEUE] NOTIFY SUBSCRIBER ENTER
+[TRACE INTENT QUEUE] SIZE [33m1[39m
+[TRACE COUNCIL RUNTIME] QUEUE NOTIFIED { running: [33mtrue[39m, processing: [33mfalse[39m, queueSize: [33m1[39m }
+[TRACE INTENT QUEUE] SIZE [33m1[39m
+[TRACE COUNCIL RUNTIME] PROCESS ENTER { running: [33mtrue[39m, processing: [33mfalse[39m, queueSize: [33m1[39m }
+[TRACE COUNCIL RUNTIME] PROCESSING TRUE
+[TRACE INTENT QUEUE] SIZE [33m1[39m
+[TRACE COUNCIL RUNTIME] LOOP { running: [33mtrue[39m, queueSize: [33m1[39m }
+[TRACE COUNCIL RUNTIME] ACTIVATE NEXT { queueSize: [33m1[39m }
+[TRACE INTENT QUEUE] SIZE [33m1[39m
+[TRACE ACTIVATION] ENTER { queueSize: [33m1[39m }
+[TRACE ACTIVATION] SECURITY {
+  valid: [33mtrue[39m,
+  reason: [32m''[39m,
+  status: [32m'VALID'[39m,
+  authentication: [32m'AUTHENTICATED'[39m,
+  session: [32m'ACTIVE'[39m,
+  hasEvidenceRead: [33mtrue[39m
+}
+[TRACE INTENT QUEUE] SIZE [33m1[39m
+[TRACE ACTIVATION] BEFORE GET NEXT INTENT { queueSize: [33m1[39m }
+[TRACE INTENT QUEUE] GET NEXT ENTER { size: [33m1[39m }
+[TRACE INTENT QUEUE] GET NEXT EXIT {
+  found: [33mtrue[39m,
+  intentId: [32m'COUNCIL-PHASE4-RECOVERY-SUCCESS-001'[39m,
+  size: [33m0[39m
+}
+[TRACE INTENT QUEUE] NOTIFY SUBSCRIBER EXIT
+[TRACE INTENT QUEUE] PUBLISH EXIT { size: [33m0[39m }
+[FAILURE-RECOVERY] WAIT START stage=SECOND_RECOVERY_ACTIVATION expected=2
+[TRACE INTENT QUEUE] SIZE [33m0[39m
+[TRACE ACTIVATION] AFTER GET NEXT INTENT {
+  hasIntent: [33mtrue[39m,
+  workId: [32m'COUNCIL-PHASE4-RECOVERY-SUCCESS-001'[39m,
+  queueSize: [33m0[39m
+}
+[TRACE INTENT QUEUE] SIZE [33m0[39m
+[TRACE ACTIVATION] REQUEST CREATED { workId: [32m'COUNCIL-PHASE4-RECOVERY-SUCCESS-001'[39m, queueSize: [33m0[39m }
+[TRACE ACTIVATION] LIFECYCLE STARTED { workId: [32m'COUNCIL-PHASE4-RECOVERY-SUCCESS-001'[39m }
+[TRACE ACTIVATION] BEFORE WORK LOOP { workId: [32m'COUNCIL-PHASE4-RECOVERY-SUCCESS-001'[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== BICANH FILE PROVIDER DIAGNOSTIC === {
+  "resource": "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+  "baseOrigin": "http://localhost:5173",
+  "resolvedResource": "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt"
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== BICANH FILE PROVIDER CAPTURED === {
+  "resource": "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+  "resolvedResource": "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+  "contentType": "text/plain",
+  "size": 33
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== EVIDENCE REQUEST SUPPLY RESULT === {
+  "accepted": true,
+  "availability": "AVAILABLE",
+  "grounding": "GROUNDED",
+  "hasEvidence": true,
+  "evidenceType": "Object"
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== AUTONOMOUS EVIDENCE RESPONSE DIAGNOSTIC === {
+  "accepted": true,
+  "available": true,
+  "hasBundle": true,
+  "bundleResource": "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+  "bundleKind": "COUNCIL_BICANH_EVIDENCE_BUNDLE",
+  "bundleCheckpoint": "PHASE4-RECOVERY-SUCCESS",
+  "requestResource": "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+  "requestRequester": "COUNCIL-PHASE4-RECOVERY-E2E",
+  "requestCheckpoint": "PHASE4-RECOVERY-SUCCESS",
+  "requestWorkId": "COUNCIL-PHASE4-RECOVERY-SUCCESS-001",
+  "requestSecurityContext": {
+    "contextId": "test-security-context",
+    "identity": {
+      "id": "test-founder",
+      "type": "FOUNDER",
+      "name": "Test Founder",
+      "source": "TEST",
+      "verified": true,
+      "createdAt": 1793678840018
+    },
+    "authentication": {
+      "status": "AUTHENTICATED",
+      "provider": "TEST",
+      "authenticatedAt": 1793678840018
+    },
+    "session": {
+      "sessionId": "test-session",
+      "status": "ACTIVE",
+      "createdAt": 1793678840018,
+      "lastActiveAt": 1793678840018
+    },
+    "authorization": {
+      "capabilities": [
+        "EVIDENCE_READ"
+      ]
+    },
+    "evidence": {
+      "verificationId": "test-verification",
+      "evidenceIds": []
+    },
+    "status": "VALID",
+    "createdAt": 1793678840018,
+    "updatedAt": 1793678840018
+  }
+}
+
+[90mstderr[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== AUTONOMOUS EVIDENCE AUTHORITY GATE === {
+  "bundleIsNull": false,
+  "acquisitionAvailable": true,
+  "authorityAuthoritative": true,
+  "authority": {
+    "state": "AUTHORITATIVE",
+    "authoritative": true,
+    "complete": true,
+    "available": true,
+    "reasons": [
+      "BICANH_EVIDENCE_AUTHORITATIVE"
+    ]
+  }
+}
+=== AUTONOMOUS EVIDENCE FAILURE DIAGNOSTIC === {
+  "hasBundle": true,
+  "acquisitionAvailable": true,
+  "responseAccepted": true,
+  "responseAvailable": true,
+  "responseBundle": true,
+  "authority": {
+    "state": "AUTHORITATIVE",
+    "authoritative": true,
+    "complete": true,
+    "available": true,
+    "reasons": [
+      "BICANH_EVIDENCE_AUTHORITATIVE"
+    ]
+  },
+  "manifest": {
+    "kind": "COUNCIL_BICANH_EVIDENCE_MANIFEST",
+    "checkpoint": "PHASE4-RECOVERY-SUCCESS",
+    "capturedAt": "2026-11-03T04:07:22.490Z",
+    "sources": [
+      "BICANH_CONTENT",
+      "BICANH_RUNTIME",
+      "BICANH_FILE_EVIDENCE"
+    ],
+    "capabilities": [
+      "GET_CONTENT",
+      "GET_RUNTIME",
+      "GET_FILE_EVIDENCE"
+    ],
+    "complete": true
+  },
+  "resource": "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+  "checkpoint": "PHASE4-RECOVERY-SUCCESS",
+  "workId": "COUNCIL-PHASE4-RECOVERY-SUCCESS-001"
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY ASSESSMENT GATE DIAGNOSTIC === {
+  "bundleWasProvided": true,
+  "resourceMatchesBundle": true,
+  "findingAssessment": "OBSERVED",
+  "proofPresent": true,
+  "proofVerified": true,
+  "proofTargetUrlValid": true,
+  "proofIntegrityValid": true,
+  "proofValid": true,
+  "signatureMarkerPresent": true,
+  "fingerprintMatches": true,
+  "inspectionPassed": false,
+  "evidence": {
+    "content": true,
+    "runtime": true,
+    "manifest": true,
+    "file": true
+  },
+  "runtimeRendering": true,
+  "runtimeOnline": true,
+  "runtimeHealthErrors": [],
+  "runtimeHealthWarnings": [],
+  "finalAssessment": "PARTIAL"
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== WORK LOOP BEFORE RESOLVE === {
+  "index": 0,
+  "action": "PHASE4-RECOVERY-SUCCESS:INSPECT-REALITY",
+  "hasRealityInspection": false
+}
+=== INSPECT REALITY EXECUTOR START === {
+  "requester": "COUNCIL-PHASE4-RECOVERY-E2E",
+  "workId": "COUNCIL-PHASE4-RECOVERY-SUCCESS-001/inspect-reality",
+  "checkpoint": "PHASE4-RECOVERY-SUCCESS",
+  "question": "Inspect the incomplete Reality state identified by \"Inspect incomplete Reality state\" for the Council question: Can Council continue after authoritative evidence becomes available?",
+  "objective": "Inspect the incomplete Reality state identified by Council Work."
+}
+=== REALITY HTTP FETCH START === {
+  endpoint: [32m'http://127.0.0.1:5173/__mysticos/council/reality-inspection'[39m
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY NODE HANDLER HTTP START === { method: [32m'POST'[39m }
+=== REALITY NODE HANDLER HANDLE START ===
+=== REALITY NODE HANDLER HANDLE START ===
+=== REALITY PRODUCER: RUNTIME START === { targetHost: [32m'127.0.0.1'[39m, elapsedMs: [33m0[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RUNTIME: BEFORE LAUNCH === { targetHost: [32m'127.0.0.1'[39m, headless: [33mtrue[39m, elapsedMs: [33m0[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RUNTIME: LAUNCH COMPLETE === { elapsedMs: [33m1676[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RUNTIME: CONTEXT COMPLETE === { elapsedMs: [33m2298[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RUNTIME: PAGE COMPLETE === { elapsedMs: [33m3171[39m }
+=== PLAYWRIGHT RUNTIME: BEFORE GOTO === { targetHost: [32m'127.0.0.1'[39m, elapsedMs: [33m3171[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RUNTIME: DOMCONTENTLOADED WAIT SKIPPED === {
+  reason: [32m'Navigation already completed at commit; runtime inspection reads document.readyState directly.'[39m,
+  elapsedMs: [33m3914[39m
+}
+=== PLAYWRIGHT RUNTIME: GOTO COMPLETE === { elapsedMs: [33m3914[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RUNTIME: POST GOTO DOM === {
+  readyState: [32m'interactive'[39m,
+  mainCount: [33m0[39m,
+  scriptCount: [33m2[39m,
+  elapsedMs: [33m3948[39m
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY PRODUCER: RUNTIME START COMPLETE === { elapsedMs: [33m3950[39m }
+=== REALITY PRODUCER: SURFACE WAIT START === { elapsedMs: [33m3950[39m }
+=== REALITY SCREENSHOT: WAIT FOR RENDERABLE PAGE === {
+  timeoutMs: [33m10000[39m,
+  currentUrl: [32m'http://127.0.0.1:5174/e2e-reality.html'[39m
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === debug
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === debug
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT REQUEST === GET 127.0.0.1
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RESPONSE === [33m200[39m 127.0.0.1
+
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === info
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === log
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === log
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === log
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === log
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === log
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY SCREENSHOT: RENDERABLE PAGE CONFIRMED === {
+  elapsedMs: [33m970[39m,
+  currentUrl: [32m'http://127.0.0.1:5174/e2e-reality.html'[39m
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY PRODUCER: SURFACE WAIT COMPLETE === { elapsedMs: [33m4921[39m }
+=== REALITY PRODUCER: SCREENSHOT START === { elapsedMs: [33m4921[39m }
+=== REALITY SCREENSHOT: CAPTURE START === {
+  currentUrl: [32m'http://127.0.0.1:5174/e2e-reality.html'[39m,
+  targetUrl: [90mundefined[39m
+}
+
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === log
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY SCREENSHOT: WAITING 5S FOR 3D ===
+
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === warning
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === log
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === warning
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === log
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === log
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === warning
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === warning
+=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === warning
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY SCREENSHOT: PRE-SCREENSHOT DOM === {
+  readyState: [32m'complete'[39m,
+  bodyTextLength: [33m37[39m,
+  rootChildCount: [33m1[39m,
+  canvasCount: [33m1[39m,
+  realityCanvasCount: [33m1[39m,
+  realitySurfaceCount: [33m1[39m,
+  realityReady: [33mtrue[39m
+}
+=== REALITY SCREENSHOT: BEFORE PAGE SCREENSHOT === { startedAt: [33m1793678855772[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY SCREENSHOT: CAPTURE COMPLETE === {
+  bytes: [33m107424[39m,
+  elapsedMs: [33m5504[39m,
+  url: [32m'http://127.0.0.1:5174/e2e-reality.html'[39m
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY SCREENSHOT: CAPTURE COMPLETE === {
+  bytes: [33m107424[39m,
+  url: [32m'http://127.0.0.1:5174/e2e-reality.html'[39m,
+  title: [32m'MysticOS Reality E2E Target'[39m
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY PRODUCER: SCREENSHOT COMPLETE === { elapsedMs: [33m18968[39m }
+=== REALITY PRODUCER: CONTENT START === { elapsedMs: [33m18968[39m }
+=== REALITY SCREENSHOT: WAIT FOR RENDERABLE PAGE === {
+  timeoutMs: [33m10000[39m,
+  currentUrl: [32m'http://127.0.0.1:5174/e2e-reality.html'[39m
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY SCREENSHOT: RENDERABLE PAGE CONFIRMED === {
+  elapsedMs: [33m1503[39m,
+  currentUrl: [32m'http://127.0.0.1:5174/e2e-reality.html'[39m
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY PRODUCER: RUNTIME EVIDENCE START === { elapsedMs: [33m22745[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY PRODUCER: RUNTIME EVIDENCE COMPLETE === { elapsedMs: [33m23543[39m }
+=== REALITY PRODUCER: CONTENT COMPLETE === { elapsedMs: [33m23543[39m }
+=== REALITY PRODUCER: RUNTIME STOP START ===
+=== PLAYWRIGHT RUNTIME: STOP START === { browserPresent: [33mtrue[39m, pagePresent: [33mtrue[39m }
+=== PLAYWRIGHT RUNTIME: PRE-CLOSE STATE === { contexts: [33m1[39m, pages: [33m1[39m }
+=== PLAYWRIGHT RUNTIME: PAGE PRESENT BEFORE CLOSE === { targetHost: [32m'127.0.0.1'[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RUNTIME: PAGE CLOSE COMPLETE ===
+=== PLAYWRIGHT RUNTIME: BEFORE BROWSER CLOSE ===
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== PLAYWRIGHT RUNTIME: AFTER BROWSER CLOSE ===
+=== PLAYWRIGHT RUNTIME: STOP COMPLETE ===
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY PRODUCER: RUNTIME STOP COMPLETE ===
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY NODE HANDLER HANDLE COMPLETE === { valid: [33mtrue[39m, url: [32m'http://127.0.0.1:5174/e2e-reality.html'[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY NODE HANDLER HANDLE COMPLETE === { valid: [33mtrue[39m, url: [32m'http://127.0.0.1:5174/e2e-reality.html'[39m }
+=== REALITY NODE HANDLER HTTP COMPLETE === { statusCode: [33m200[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY HTTP FETCH RESPONSE === { status: [33m200[39m, elapsedMs: [33m24900[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY HTTP FETCH COMPLETE === { elapsedMs: [33m24901[39m, valid: [33mtrue[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== INSPECT REALITY INVOCATION RESULT === {
+  "capability": "INSPECT-REALITY",
+  "available": true,
+  "report": {
+    "screen": "http://127.0.0.1:5174/e2e-reality.html",
+    "observations": [
+      {
+        "target": "http://127.0.0.1:5174/e2e-reality.html",
+        "visible": true,
+        "mounted": true,
+        "responsive": true,
+        "issues": [],
+        "visibleText": "MysticOS Reality E2E content observed",
+        "headings": [],
+        "counts": {
+          "headings": 0,
+          "interactive": 0,
+          "totalElements": 1
+        }
+      }
+    ],
+    "status": "PASS"
+  }
+}
+=== INSPECT REALITY EXECUTOR DECISION === {
+  "available": true,
+  "executed": true,
+  "hasReport": true
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== WORK LOOP NEXT REQUEST === {
+  "index": 0,
+  "continuationAction": "INSPECT-REALITY",
+  "hasRealityInspection": true,
+  "realityInspectionStatus": "PASS",
+  "observationCount": 1
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== BICANH FILE PROVIDER DIAGNOSTIC === {
+  "resource": "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+  "baseOrigin": "http://localhost:5173",
+  "resolvedResource": "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt"
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== BICANH FILE PROVIDER CAPTURED === {
+  "resource": "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+  "resolvedResource": "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+  "contentType": "text/plain",
+  "size": 33
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== EVIDENCE REQUEST SUPPLY RESULT === {
+  "accepted": true,
+  "availability": "AVAILABLE",
+  "grounding": "GROUNDED",
+  "hasEvidence": true,
+  "evidenceType": "Object"
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== AUTONOMOUS EVIDENCE RESPONSE DIAGNOSTIC === {
+  "accepted": true,
+  "available": true,
+  "hasBundle": true,
+  "bundleResource": "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+  "bundleKind": "COUNCIL_BICANH_EVIDENCE_BUNDLE",
+  "bundleCheckpoint": "PHASE4-RECOVERY-SUCCESS",
+  "requestResource": "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+  "requestRequester": "COUNCIL-PHASE4-RECOVERY-E2E",
+  "requestCheckpoint": "PHASE4-RECOVERY-SUCCESS",
+  "requestWorkId": "COUNCIL-PHASE4-RECOVERY-SUCCESS-001/inspect-reality",
+  "requestSecurityContext": {
+    "contextId": "test-security-context",
+    "identity": {
+      "id": "test-founder",
+      "type": "FOUNDER",
+      "name": "Test Founder",
+      "source": "TEST",
+      "verified": true,
+      "createdAt": 1793678840018
+    },
+    "authentication": {
+      "status": "AUTHENTICATED",
+      "provider": "TEST",
+      "authenticatedAt": 1793678840018
+    },
+    "session": {
+      "sessionId": "test-session",
+      "status": "ACTIVE",
+      "createdAt": 1793678840018,
+      "lastActiveAt": 1793678840018
+    },
+    "authorization": {
+      "capabilities": [
+        "EVIDENCE_READ"
+      ]
+    },
+    "evidence": {
+      "verificationId": "test-verification",
+      "evidenceIds": []
+    },
+    "status": "VALID",
+    "createdAt": 1793678840018,
+    "updatedAt": 1793678840018
+  }
+}
+
+[90mstderr[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== AUTONOMOUS EVIDENCE AUTHORITY GATE === {
+  "bundleIsNull": false,
+  "acquisitionAvailable": true,
+  "authorityAuthoritative": true,
+  "authority": {
+    "state": "AUTHORITATIVE",
+    "authoritative": true,
+    "complete": true,
+    "available": true,
+    "reasons": [
+      "BICANH_EVIDENCE_AUTHORITATIVE"
+    ]
+  }
+}
+=== AUTONOMOUS EVIDENCE FAILURE DIAGNOSTIC === {
+  "hasBundle": true,
+  "acquisitionAvailable": true,
+  "responseAccepted": true,
+  "responseAvailable": true,
+  "responseBundle": true,
+  "authority": {
+    "state": "AUTHORITATIVE",
+    "authoritative": true,
+    "complete": true,
+    "available": true,
+    "reasons": [
+      "BICANH_EVIDENCE_AUTHORITATIVE"
+    ]
+  },
+  "manifest": {
+    "kind": "COUNCIL_BICANH_EVIDENCE_MANIFEST",
+    "checkpoint": "PHASE4-RECOVERY-SUCCESS",
+    "capturedAt": "2026-11-03T04:07:47.405Z",
+    "sources": [
+      "BICANH_CONTENT",
+      "BICANH_RUNTIME",
+      "BICANH_FILE_EVIDENCE"
+    ],
+    "capabilities": [
+      "GET_CONTENT",
+      "GET_RUNTIME",
+      "GET_FILE_EVIDENCE"
+    ],
+    "complete": true
+  },
+  "resource": "http://localhost:5173/evidence/MCK-UI-REALITY-REFINEMENT-001-search.txt",
+  "checkpoint": "PHASE4-RECOVERY-SUCCESS",
+  "workId": "COUNCIL-PHASE4-RECOVERY-SUCCESS-001/inspect-reality"
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m=== REALITY ASSESSMENT GATE DIAGNOSTIC === {
+  "bundleWasProvided": true,
+  "resourceMatchesBundle": true,
+  "findingAssessment": "OBSERVED",
+  "proofPresent": true,
+  "proofVerified": true,
+  "proofTargetUrlValid": true,
+  "proofIntegrityValid": true,
+  "proofValid": true,
+  "signatureMarkerPresent": true,
+  "fingerprintMatches": true,
+  "inspectionPassed": true,
+  "evidence": {
+    "content": true,
+    "runtime": true,
+    "manifest": true,
+    "file": true
+  },
+  "runtimeRendering": true,
+  "runtimeOnline": true,
+  "runtimeHealthErrors": [],
+  "runtimeHealthWarnings": [],
+  "finalAssessment": "OBSERVED"
+}
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m[TRACE ACTIVATION] WORK LOOP RESULT { workId: [32m'COUNCIL-PHASE4-RECOVERY-SUCCESS-001'[39m, status: [32m'COMPLETED'[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m[TRACE COUNCIL RUNTIME] ACTIVATE NEXT RESULT {
+  activated: [33mtrue[39m,
+  reason: [32m'Council autonomous work activated from intent'[39m,
+  status: [32m'COMPLETED'[39m,
+  workId: [32m'COUNCIL-PHASE4-RECOVERY-SUCCESS-001'[39m
+}
+[TRACE COUNCIL RUNTIME] HANDLE RESULT {
+  activated: [33mtrue[39m,
+  status: [32m'COMPLETED'[39m,
+  workId: [32m'COUNCIL-PHASE4-RECOVERY-SUCCESS-001'[39m
+}
+[TRACE INTENT QUEUE] SIZE [33m0[39m
+[TRACE COUNCIL RUNTIME] LOOP { running: [33mtrue[39m, queueSize: [33m0[39m }
+[TRACE COUNCIL RUNTIME] LOOP BREAK QUEUE EMPTY
+[TRACE INTENT QUEUE] SIZE [33m0[39m
+[TRACE COUNCIL RUNTIME] PROCESS FINALLY { running: [33mtrue[39m, processing: [33mfalse[39m, queueSize: [33m0[39m }
+[TRACE COUNCIL RUNTIME] PROCESS EXIT
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m[FAILURE-RECOVERY] WAIT COMPLETE stage=SECOND_RECOVERY_ACTIVATION count=2 elapsedMs=25848
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22m[2mrecovers autonomously through a new intent after an honest production-boundary failure
+[22m[39m[TRACE INTENT QUEUE] SIZE [33m0[39m
+[TRACE INTENT QUEUE] SIZE [33m0[39m
+[TRACE COUNCIL RUNTIME] STOP ENTER { running: [33mtrue[39m, processing: [33mfalse[39m, queueSize: [33m0[39m }
+[TRACE INTENT QUEUE] UNSUBSCRIBE { listenerCountBefore: [33m1[39m }
+[TRACE INTENT QUEUE] UNSUBSCRIBE COMPLETE { listenerCountAfter: [33m0[39m }
+[TRACE INTENT QUEUE] SIZE [33m0[39m
+[TRACE COUNCIL RUNTIME] STOP EXIT { running: [33mfalse[39m, processing: [33mfalse[39m, queueSize: [33m0[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E
+[22m[39m=== E2E RUNTIME: RELEASE === { runtimeUsers: [33m0[39m, serverPresent: [33mtrue[39m, browserServerPresent: [33mtrue[39m }
+=== E2E RUNTIME: STOP BEGIN ===
+=== E2E RUNTIME: BEFORE BROWSER SERVER 5174 CLOSE === { listening: [33mtrue[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E
+[22m[39m=== E2E RUNTIME: AFTER BROWSER SERVER 5174 CLOSE === { listening: [33mfalse[39m }
+=== E2E RUNTIME: BEFORE SERVER 5173 CLOSE === { listening: [33mtrue[39m }
+
+[90mstdout[2m | src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22m[2mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E
+[22m[39m=== E2E RUNTIME: AFTER SERVER 5173 CLOSE === { listening: [33mfalse[39m }
+=== E2E RUNTIME: STOP COMPLETE ===
+
+ [32m✓[39m src/core/council/work/__tests__/CouncilWork.failure.recovery.e2e.production.test.ts[2m > [22mMCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E[2m > [22mrecovers autonomously through a new intent after an honest production-boundary failure[33m 27404[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m   Start at [22m 11:07:15
+[2m   Duration [22m 32.47s[2m (transform 593ms, setup 167ms, import 734ms, tests 30.18s, environment 1.10s)[22m
+

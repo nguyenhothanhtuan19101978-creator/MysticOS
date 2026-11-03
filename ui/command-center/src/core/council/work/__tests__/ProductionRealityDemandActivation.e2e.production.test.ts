@@ -72,7 +72,7 @@ class ProductionRealityAwarenessSignal implements StrategicAwarenessSurfaceSigna
 async function waitForActivationResult(
   getResult: () => CouncilAutonomousActivationResult | null,
   getError: () => unknown,
-  timeoutMs = 30000,
+  timeoutMs = 45000,
 ): Promise<CouncilAutonomousActivationResult> {
   const startedAt = Date.now();
 
@@ -250,5 +250,5 @@ describe("MCK-COUNCIL-PRODUCTION-DEMAND-AUTONOMOUS-ACTIVATION-E2E", () => {
       producer.stop();
       contextSpy.mockRestore();
     }
-  }, 30000);
+  }, 60000);
 });
