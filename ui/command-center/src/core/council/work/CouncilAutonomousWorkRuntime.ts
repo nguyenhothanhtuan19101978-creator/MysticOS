@@ -21,9 +21,12 @@ export class CouncilAutonomousWorkRuntime {
 
   private running = false;
   private processing = false;
+  private generation = 0;
+  private processingPromise: Promise<void> | undefined;
+  private checkpointPreparationPromise: Promise<void> | undefined;
+  private drainPromise: Promise<void> | undefined;
   private unsubscribe: (() => void) | undefined;
   private unsubscribeSecurityContext: (() => void) | undefined;
-  private checkpointPreparationInProgress = false;
   private checkpointPreparationRequested = false;
 
   constructor(options: CouncilAutonomousWorkRuntimeOptions = {}) {
@@ -37,263 +40,248 @@ export class CouncilAutonomousWorkRuntime {
   }
 
   start(): void {
-    console.log(
-      "[TRACE COUNCIL RUNTIME] START ENTER",
-      {
-        running: this.running,
-        processing: this.processing,
-        queueSize: this.intentSource.size?.(),
-      },
-    );
+    if (this.running) return;
 
-    if (this.running) {
-      console.log(
-        "[TRACE COUNCIL RUNTIME] START SKIPPED ALREADY RUNNING",
+    if (this.drainPromise) {
+      throw new Error(
+        "CouncilAutonomousWorkRuntime cannot start before the previous lifecycle has drained.",
       );
-      return;
     }
 
+    this.generation += 1;
+    const generation = this.generation;
     this.running = true;
-
-    console.log(
-      "[TRACE COUNCIL RUNTIME] RUNNING TRUE",
-    );
 
     this.unsubscribe =
       this.intentSource.subscribe?.(() => {
-        console.log(
-          "[TRACE COUNCIL RUNTIME] QUEUE NOTIFIED",
-          {
-            running: this.running,
-            processing: this.processing,
-            queueSize: this.intentSource.size?.(),
-          },
-        );
-
-        void this.process();
+        if (this.isCurrentGeneration(generation)) {
+          void this.process();
+        }
       });
-
-    console.log(
-      "[TRACE COUNCIL RUNTIME] SUBSCRIBED",
-      {
-        queueSize: this.intentSource.size?.(),
-      },
-    );
 
     // Authentication can occur after GenesisActivation. Retry pending checkpoint
     // preparation when the in-memory SecurityContext changes; the activation
     // boundary validates it before reading or publishing any checkpoint intent.
-    this.unsubscribeSecurityContext = securityContextManager.subscribe((context) => {
-      if (context !== null) {
-        void this.prepareCheckpointResume();
-      }
-    });
+    this.unsubscribeSecurityContext =
+      securityContextManager.subscribe((context) => {
+        if (
+          context !== null &&
+          this.isCurrentGeneration(generation)
+        ) {
+          void this.prepareCheckpointResume();
+        }
+      });
 
     void this.prepareCheckpointResume();
-
-    console.log(
-      "[TRACE COUNCIL RUNTIME] START EXIT",
-    );
   }
 
+  /**
+   * Compatibility API. Call stopAndDrain() when the caller must know that all
+   * work already entered by this lifecycle has settled.
+   */
   stop(): void {
-    console.log(
-      "[TRACE COUNCIL RUNTIME] STOP ENTER",
-      {
-        running: this.running,
-        processing: this.processing,
-        queueSize: this.intentSource.size?.(),
-      },
-    );
-
-    if (!this.running) {
-      console.log(
-        "[TRACE COUNCIL RUNTIME] STOP SKIPPED NOT RUNNING",
+    void this.stopAndDrain().catch((error) => {
+      console.error(
+        "[CouncilAutonomousWorkRuntime] Runtime drain failed.",
+        error,
       );
-      return;
+    });
+  }
+
+  /**
+   * Stops accepting new work and waits for activation and checkpoint preparation
+   * already in flight. A new lifecycle cannot start until this promise settles.
+   */
+  stopAndDrain(): Promise<void> {
+    if (this.drainPromise) return this.drainPromise;
+
+    if (
+      !this.running &&
+      !this.processingPromise &&
+      !this.checkpointPreparationPromise
+    ) {
+      return Promise.resolve();
     }
 
     this.running = false;
+    this.generation += 1;
+    this.checkpointPreparationRequested = false;
 
-    if (this.unsubscribe) {
-      this.unsubscribe();
-      this.unsubscribe = undefined;
-    }
+    this.unsubscribe?.();
+    this.unsubscribe = undefined;
 
-    if (this.unsubscribeSecurityContext) {
-      this.unsubscribeSecurityContext();
-      this.unsubscribeSecurityContext = undefined;
-    }
+    this.unsubscribeSecurityContext?.();
+    this.unsubscribeSecurityContext = undefined;
 
-    console.log(
-      "[TRACE COUNCIL RUNTIME] STOP EXIT",
-      {
-        running: this.running,
-        processing: this.processing,
-        queueSize: this.intentSource.size?.(),
-      },
-    );
+    const processing = this.processingPromise;
+    const preparation = this.checkpointPreparationPromise;
+
+    let drain: Promise<void>;
+
+    drain = Promise.allSettled([
+      processing ?? Promise.resolve(),
+      preparation ?? Promise.resolve(),
+    ]).then((results) => {
+      if (this.drainPromise === drain) {
+        this.drainPromise = undefined;
+      }
+
+      const failure = results.find(
+        (result): result is PromiseRejectedResult =>
+          result.status === "rejected",
+      );
+
+      if (failure) {
+        throw failure.reason;
+      }
+    });
+
+    this.drainPromise = drain;
+    return drain;
   }
 
   isRunning(): boolean {
     return this.running;
   }
 
-  private async prepareCheckpointResume(): Promise<void> {
-    this.checkpointPreparationRequested = true;
-
-    if (this.checkpointPreparationInProgress) {
-      return;
-    }
-
-    this.checkpointPreparationInProgress = true;
-
-    try {
-      while (this.running && this.checkpointPreparationRequested) {
-        this.checkpointPreparationRequested = false;
-
-        const checkpointActivation = this.activation as typeof this.activation & {
-          enqueuePendingCheckpointIntent?: () => Promise<{
-            queued: boolean;
-            reason: string;
-          }>;
-        };
-
-        const prepareCheckpoint =
-          checkpointActivation.enqueuePendingCheckpointIntent;
-
-        if (typeof prepareCheckpoint !== "function") {
-          break;
-        }
-
-        try {
-          const result = await prepareCheckpoint.call(this.activation);
-          console.log(
-            "[CouncilAutonomousWorkRuntime] Checkpoint resume preparation.",
-            result,
-          );
-        } catch (error) {
-          console.error(
-            "[CouncilAutonomousWorkRuntime] Checkpoint resume preparation failed.",
-            error,
-          );
-        }
-      }
-    } finally {
-      this.checkpointPreparationInProgress = false;
-      void this.process();
-    }
+  private isCurrentGeneration(generation: number): boolean {
+    return this.running && this.generation === generation;
   }
 
-  private async process(): Promise<void> {
-    console.log(
-      "[TRACE COUNCIL RUNTIME] PROCESS ENTER",
-      {
-        running: this.running,
-        processing: this.processing,
-        queueSize: this.intentSource.size?.(),
+  private prepareCheckpointResume(): Promise<void> {
+    if (!this.running) return Promise.resolve();
+
+    this.checkpointPreparationRequested = true;
+
+    if (this.checkpointPreparationPromise) {
+      return this.checkpointPreparationPromise;
+    }
+
+    const generation = this.generation;
+    let preparation: Promise<void>;
+
+    preparation = this.runCheckpointPreparation(generation).finally(() => {
+      if (this.checkpointPreparationPromise === preparation) {
+        this.checkpointPreparationPromise = undefined;
+      }
+    });
+
+    this.checkpointPreparationPromise = preparation;
+
+    // Keep the original preparation promise rejected so stopAndDrain()
+    // can observe failures. This handler only logs the error.
+    void preparation.then(
+      () => {
+        if (this.isCurrentGeneration(generation)) {
+          void this.process();
+        }
+      },
+      (error) => {
+        console.error(
+          "[CouncilAutonomousWorkRuntime] Checkpoint resume preparation failed.",
+          error,
+        );
       },
     );
 
-    if (!this.running) {
-      console.log(
-        "[TRACE COUNCIL RUNTIME] PROCESS SKIPPED NOT RUNNING",
-      );
-      return;
-    }
+    return preparation;
+  }
 
-    if (this.processing) {
-      console.log(
-        "[TRACE COUNCIL RUNTIME] PROCESS SKIPPED ALREADY PROCESSING",
-      );
-      return;
-    }
+  private async runCheckpointPreparation(
+    generation: number,
+  ): Promise<void> {
+    const checkpointActivation = this.activation as
+      typeof this.activation & {
+        enqueuePendingCheckpointIntent?: () => Promise<{
+          queued: boolean;
+          reason: string;
+        }>;
+      };
 
+    const prepareCheckpoint =
+      checkpointActivation.enqueuePendingCheckpointIntent;
+
+    if (typeof prepareCheckpoint !== "function") return;
+
+    while (
+      this.isCurrentGeneration(generation) &&
+      this.checkpointPreparationRequested
+    ) {
+      this.checkpointPreparationRequested = false;
+
+      try {
+        const result = await prepareCheckpoint.call(this.activation);
+
+        if (!this.isCurrentGeneration(generation)) return;
+
+        console.log(
+          "[CouncilAutonomousWorkRuntime] Checkpoint resume preparation.",
+          result,
+        );
+      } catch (error) {
+        if (!this.isCurrentGeneration(generation)) return;
+
+        throw error;
+      }
+    }
+  }
+
+  private process(): Promise<void> {
+    if (!this.running) return Promise.resolve();
+    if (this.processingPromise) return this.processingPromise;
+
+    const generation = this.generation;
     this.processing = true;
 
-    console.log(
-      "[TRACE COUNCIL RUNTIME] PROCESSING TRUE",
-    );
+    let processing: Promise<void>;
 
+    processing = this.runProcess(generation).finally(() => {
+      this.processing = false;
+
+      if (this.processingPromise === processing) {
+        this.processingPromise = undefined;
+      }
+    });
+
+    this.processingPromise = processing;
+
+    // Attach logging without converting the original promise into a
+    // fulfilled promise. stopAndDrain() must still observe its rejection.
+    void processing.catch((error) => {
+      console.error(
+        "[CouncilAutonomousWorkRuntime] Autonomous processing failed.",
+        error,
+      );
+    });
+
+    return processing;
+  }
+
+  private async runProcess(generation: number): Promise<void> {
     try {
-      while (this.running) {
-        const queueSize =
-          this.intentSource.size?.();
+      while (this.isCurrentGeneration(generation)) {
+        const queueSize = this.intentSource.size?.();
 
-        console.log(
-          "[TRACE COUNCIL RUNTIME] LOOP",
-          {
-            running: this.running,
-            queueSize,
-          },
-        );
+        if (queueSize === 0) break;
 
-        if (queueSize === 0) {
-          console.log(
-            "[TRACE COUNCIL RUNTIME] LOOP BREAK QUEUE EMPTY",
-          );
-          break;
-        }
+        const result = await this.activation.activateNext();
 
-        console.log(
-          "[TRACE COUNCIL RUNTIME] ACTIVATE NEXT",
-          {
-            queueSize,
-          },
-        );
+        // The activation may have crossed an await while stop() was requested.
+        // Never let that old lifecycle consume another intent after it resumes.
+        if (!this.isCurrentGeneration(generation)) break;
 
-        const result =
-          await this.activation.activateNext();
-
-        console.log(
-          "[TRACE COUNCIL RUNTIME] ACTIVATE NEXT RESULT",
-          {
-            activated: result.activated,
-            reason: result.reason,
-            status: result.result?.status,
-            workId: result.result?.workId,
-          },
-        );
-
-        if (!result.activated) {
-          console.log(
-            "[TRACE COUNCIL RUNTIME] LOOP BREAK ACTIVATION FAILED",
-          );
-          break;
-        }
+        if (!result.activated) break;
 
         this.handleResult(result);
       }
     } finally {
       this.processing = false;
-
-      console.log(
-        "[TRACE COUNCIL RUNTIME] PROCESS FINALLY",
-        {
-          running: this.running,
-          processing: this.processing,
-          queueSize: this.intentSource.size?.(),
-        },
-      );
     }
-
-    console.log(
-      "[TRACE COUNCIL RUNTIME] PROCESS EXIT",
-    );
   }
 
   private handleResult(
     result: CouncilAutonomousActivationResult,
   ): void {
-    console.log(
-      "[TRACE COUNCIL RUNTIME] HANDLE RESULT",
-      {
-        activated: result.activated,
-        status: result.result?.status,
-        workId: result.result?.workId,
-      },
-    );
-
     if (!result.result) return;
 
     if (result.result.status === "BLOCKED") {

@@ -60,26 +60,25 @@ describe(
       await stopViteE2ERuntime();
     });
 
-    beforeEach(() => {
-      productionStrategicSignalRuntime.clear();
+        beforeEach(async () => {
+      await councilAutonomousWorkRuntime.stopAndDrain();
 
-      councilAutonomousWorkRuntime.stop();
+      productionStrategicSignalRuntime.clear();
 
       while (councilWorkIntentQueue.size() > 0) {
         void councilWorkIntentQueue.getNextIntent();
       }
     });
 
-    afterEach(() => {
-      productionStrategicSignalRuntime.clear();
+    afterEach(async () => {
+      await councilAutonomousWorkRuntime.stopAndDrain();
 
-      councilAutonomousWorkRuntime.stop();
+      productionStrategicSignalRuntime.clear();
 
       while (councilWorkIntentQueue.size() > 0) {
         void councilWorkIntentQueue.getNextIntent();
       }
     });
-
     it(
       "carries a real post-boot production objective through autonomous Council demand",
       async () => {
