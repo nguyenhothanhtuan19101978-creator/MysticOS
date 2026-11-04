@@ -20,7 +20,6 @@ export class CouncilAutonomousWorkRuntime {
   private readonly activation: typeof councilAutonomousActivation;
 
   private running = false;
-  private processing = false;
   private generation = 0;
   private processingPromise: Promise<void> | undefined;
   private checkpointPreparationPromise: Promise<void> | undefined;
@@ -116,9 +115,7 @@ export class CouncilAutonomousWorkRuntime {
     const processing = this.processingPromise;
     const preparation = this.checkpointPreparationPromise;
 
-    let drain: Promise<void>;
-
-    drain = Promise.allSettled([
+    const drain = Promise.allSettled([
       processing ?? Promise.resolve(),
       preparation ?? Promise.resolve(),
     ]).then((results) => {
@@ -158,9 +155,7 @@ export class CouncilAutonomousWorkRuntime {
     }
 
     const generation = this.generation;
-    let preparation: Promise<void>;
-
-    preparation = this.runCheckpointPreparation(generation).finally(() => {
+    const preparation = this.runCheckpointPreparation(generation).finally(() => {
       if (this.checkpointPreparationPromise === preparation) {
         this.checkpointPreparationPromise = undefined;
       }
@@ -231,13 +226,8 @@ export class CouncilAutonomousWorkRuntime {
     if (this.processingPromise) return this.processingPromise;
 
     const generation = this.generation;
-    this.processing = true;
 
-    let processing: Promise<void>;
-
-    processing = this.runProcess(generation).finally(() => {
-      this.processing = false;
-
+    const processing = this.runProcess(generation).finally(() => {
       if (this.processingPromise === processing) {
         this.processingPromise = undefined;
       }
@@ -258,24 +248,20 @@ export class CouncilAutonomousWorkRuntime {
   }
 
   private async runProcess(generation: number): Promise<void> {
-    try {
-      while (this.isCurrentGeneration(generation)) {
-        const queueSize = this.intentSource.size?.();
+    while (this.isCurrentGeneration(generation)) {
+      const queueSize = this.intentSource.size?.();
 
-        if (queueSize === 0) break;
+      if (queueSize === 0) break;
 
-        const result = await this.activation.activateNext();
+      const result = await this.activation.activateNext();
 
-        // The activation may have crossed an await while stop() was requested.
-        // Never let that old lifecycle consume another intent after it resumes.
-        if (!this.isCurrentGeneration(generation)) break;
+      // The activation may have crossed an await while stop() was requested.
+      // Never let that old lifecycle consume another intent after it resumes.
+      if (!this.isCurrentGeneration(generation)) break;
 
-        if (!result.activated) break;
+      if (!result.activated) break;
 
-        this.handleResult(result);
-      }
-    } finally {
-      this.processing = false;
+      this.handleResult(result);
     }
   }
 
