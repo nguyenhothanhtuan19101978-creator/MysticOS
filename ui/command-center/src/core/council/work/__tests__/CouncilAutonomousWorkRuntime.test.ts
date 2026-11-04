@@ -85,7 +85,6 @@ describe("CouncilAutonomousWorkRuntime", () => {
         expect(intentSource.size()).toBe(0);
         expect(runtime.isRunning()).toBe(true);
 
-        runtime.stop();
         await runtime.stopAndDrain();
     });
 
@@ -127,7 +126,6 @@ describe("CouncilAutonomousWorkRuntime", () => {
         expect(activateNext).toHaveBeenCalledTimes(1);
         expect(intentSource.size()).toBe(0);
 
-        runtime.stop();
         await runtime.stopAndDrain();
     });
 
@@ -172,7 +170,6 @@ describe("CouncilAutonomousWorkRuntime", () => {
         expect(workLoop.invoke).toHaveBeenCalledTimes(1);
         expect(intentSource.size()).toBe(0);
 
-        runtime.stop();
         await runtime.stopAndDrain();
     });
 
@@ -206,7 +203,6 @@ describe("CouncilAutonomousWorkRuntime", () => {
         expect(activateNext).toHaveBeenCalledTimes(1);
         expect(intentSource.size()).toBe(1);
 
-        runtime.stop();
         await runtime.stopAndDrain();
     });
 

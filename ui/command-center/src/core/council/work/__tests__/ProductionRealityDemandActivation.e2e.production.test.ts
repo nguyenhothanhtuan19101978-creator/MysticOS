@@ -246,9 +246,15 @@ describe("MCK-COUNCIL-PRODUCTION-DEMAND-AUTONOMOUS-ACTIVATION-E2E", () => {
         completedActivation.result?.finalResponse?.decisionContext,
       ).toBeDefined();
     } finally {
-      runtime.stop();
-      producer.stop();
-      contextSpy.mockRestore();
+      try {
+        producer.stop();
+      } finally {
+        try {
+          await runtime.stopAndDrain();
+        } finally {
+          contextSpy.mockRestore();
+        }
+      }
     }
   }, 60000);
 });
