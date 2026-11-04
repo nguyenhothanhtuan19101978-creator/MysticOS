@@ -12,8 +12,15 @@ import {
 } from "../core/bicanh/evidence/verification/HttpCouncilBicanhRealityProofVerificationProvider.js";
 
 import {
-    GenesisActivation
+    GenesisActivation,
+    GenesisDeactivation
 } from "../core/BootSequence";
+
+import { Kernel } from "../core/kernel/Kernel";
+
+import {
+    createMysticOSApplicationShutdown
+} from "./MysticOSApplicationShutdown";
 
 import {
     registerScenes
@@ -87,6 +94,26 @@ let initializing:
     Promise<void> | null =
     null;
 
+let applicationKernel: Kernel | null = null;
+let applicationShuttingDown = false;
+let applicationShutdownComplete = false;
+let applicationShutdownPromise: Promise<void> | null = null;
+
+const shutdownLifecycle =
+    createMysticOSApplicationShutdown({
+        waitForInitialization: async () => {
+            if (initializing) {
+                await initializing;
+            }
+        },
+        deactivateGenesis: GenesisDeactivation,
+        shutdownKernel: async () => {
+            if (applicationKernel) {
+                await applicationKernel.shutdown();
+            }
+        },
+    });
+
 
 export async function MysticOSApplicationBootstrap():
     Promise<void> {
@@ -95,6 +122,12 @@ export async function MysticOSApplicationBootstrap():
     console.log(
         "[MYSTICOS-BOOT] START",
     );
+
+    if (applicationShuttingDown || applicationShutdownComplete) {
+        throw new Error(
+            "[MYSTICOS-BOOT] Application cannot bootstrap after shutdown has started",
+        );
+    }
 
 
     /*
@@ -474,6 +507,7 @@ console.log(
     Date.now(),
 );
 
+applicationKernel = Kernel.getInstance();
 await bootstrap();
 
 console.log(
@@ -554,4 +588,34 @@ console.log(
 
     }
 
+}
+
+
+export function MysticOSApplicationShutdown(): Promise<void> {
+    if (applicationShutdownComplete) {
+        return Promise.resolve();
+    }
+
+    if (applicationShutdownPromise) {
+        return applicationShutdownPromise;
+    }
+
+    applicationShuttingDown = true;
+
+    applicationShutdownPromise = (async () => {
+        try {
+            await shutdownLifecycle();
+            applicationShutdownComplete = true;
+            initialized = false;
+            initializing = null;
+        } finally {
+            applicationShuttingDown = false;
+
+            if (!applicationShutdownComplete) {
+                applicationShutdownPromise = null;
+            }
+        }
+    })();
+
+    return applicationShutdownPromise;
 }
