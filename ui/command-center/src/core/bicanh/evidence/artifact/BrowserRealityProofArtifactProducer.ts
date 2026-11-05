@@ -48,10 +48,12 @@ export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityPr
         "http://127.0.0.1:5173/",
       headless: options.headless ?? true,
       allowedTargetHosts: options.allowedTargetHosts,
+      diagnosticLabel: "inspection-browser",
     });
 
     this.screenshotProvider = new PlaywrightBrowserScreenshotProvider({
       runtime: this.runtime,
+      diagnosticLabel: "inspection-browser",
     });
   }
 
