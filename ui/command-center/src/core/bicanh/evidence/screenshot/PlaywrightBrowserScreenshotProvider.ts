@@ -325,18 +325,106 @@ const WAIT_FOR_RENDERABLE_SURFACE_SCRIPT = `
 })()
 `;
 
+
 const RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT = `
-(() => ({
-  url: window.location.href,
-  readyState: document.readyState,
-  bodyTextLength: document.body?.innerText.trim().length ?? 0,
-  rootChildCount: document.getElementById("root")?.children.length ?? 0,
-  canvasCount: document.querySelectorAll("canvas").length,
-  realitySurfaceCount: document.querySelectorAll(
-    "[data-reality-3d-surface]",
-  ).length,
-}))()
+(() => {
+  const describeElement = (element) => {
+    if (!element) return null;
+
+    const rect = element.getBoundingClientRect();
+    const style = window.getComputedStyle(element);
+
+    const ancestors = [];
+    let parent = element.parentElement;
+
+    while (parent) {
+      const parentRect = parent.getBoundingClientRect();
+      const parentStyle = window.getComputedStyle(parent);
+
+      ancestors.push({
+        tag: parent.tagName,
+        id: parent.id,
+        className:
+          typeof parent.className === "string"
+            ? parent.className
+            : "",
+        rect: {
+          x: parentRect.x,
+          y: parentRect.y,
+          top: parentRect.top,
+          right: parentRect.right,
+          bottom: parentRect.bottom,
+          width: parentRect.width,
+          height: parentRect.height,
+        },
+        style: {
+          display: parentStyle.display,
+          visibility: parentStyle.visibility,
+          opacity: parentStyle.opacity,
+          position: parentStyle.position,
+          contentVisibility: parentStyle.contentVisibility,
+        },
+      });
+
+      parent = parent.parentElement;
+    }
+
+    return {
+      tag: element.tagName,
+      id: element.id,
+      className:
+        typeof element.className === "string"
+          ? element.className
+          : "",
+      rect: {
+        x: rect.x,
+        y: rect.y,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+        width: rect.width,
+        height: rect.height,
+      },
+      style: {
+        display: style.display,
+        visibility: style.visibility,
+        opacity: style.opacity,
+        position: style.position,
+        contentVisibility: style.contentVisibility,
+      },
+      ancestors,
+    };
+  };
+
+  return {
+    url: window.location.href,
+    readyState: document.readyState,
+    viewport: {
+      width: window.innerWidth,
+      height: window.innerHeight,
+    },
+    bodyTextLength: document.body?.innerText.trim().length ?? 0,
+    rootChildCount:
+      document.getElementById("root")?.children.length ?? 0,
+    canvasCount: document.querySelectorAll("canvas").length,
+    realitySurfaceCount: document.querySelectorAll(
+      "[data-reality-3d-surface]",
+    ).length,
+    documentElement: describeElement(document.documentElement),
+    body: describeElement(document.body),
+    targets: {
+      realityContent: describeElement(
+        document.querySelector("[data-reality-e2e-content]"),
+      ),
+      canvas: describeElement(document.querySelector("canvas")),
+      realitySurface: describeElement(
+        document.querySelector("[data-reality-3d-surface]"),
+      ),
+    },
+  };
+})()
 `;
+
 
 const WAIT_FOR_VISIBLE_CONTENT_SCRIPT = `
 (() => {
@@ -496,10 +584,10 @@ export class PlaywrightBrowserScreenshotProvider {
         RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT,
       );
 
-      console.error(
-        "=== REALITY SCREENSHOT: RENDERABLE PAGE TIMEOUT ===",
-        diagnostic,
-      );
+     console.error(
+  "=== REALITY SCREENSHOT: RENDERABLE PAGE TIMEOUT ===",
+  JSON.stringify(diagnostic, null, 2),
+);
 
       throw new Error("REALITY_PAGE_NOT_RENDERABLE");
     }
