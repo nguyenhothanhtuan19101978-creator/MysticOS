@@ -25,16 +25,16 @@ describe(
 
     it(
       "allows Council to request live runtime evidence through BÃ­ Cáº£nh",
-      () => {
+      async () => {
 
         const executeSpy =
           vi.spyOn(
             queryBus,
-            "execute",
+            "executeAsync",
           );
 
 
-        executeSpy.mockReturnValue({
+        executeSpy.mockResolvedValue({
 
           source: {
 
@@ -110,7 +110,7 @@ describe(
 
 
         const response =
-          invocation.invoke({
+          await invocation.invoke({
             securityContext,
             requester:
               "council.member.01",
@@ -168,16 +168,16 @@ describe(
 
     it(
       "reports unavailable when GET_RUNTIME returns no runtime",
-      () => {
+      async () => {
 
         const executeSpy =
           vi.spyOn(
             queryBus,
-            "execute",
+            "executeAsync",
           );
 
 
-        executeSpy.mockReturnValue(
+        executeSpy.mockResolvedValue(
           null,
         );
 
@@ -188,7 +188,7 @@ describe(
 
 
         const response =
-          invocation.invoke({
+          await invocation.invoke({
             securityContext,
             requester:
               "council.member.02",
