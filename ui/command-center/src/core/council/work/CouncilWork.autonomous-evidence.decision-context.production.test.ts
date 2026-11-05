@@ -212,7 +212,7 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision contex
     expect(result.status).toBe("COMPLETED");
   }, 30000);
 
-  it("fails closed when Reality Inspection passes without a verifier", async () => {
+  it("blocks autonomous evidence work when no Reality Proof verifier is configured", async () => {
     const result = await runCouncilWork();
 
     expect(result.kind).toBe("COUNCIL_WORK");
@@ -222,7 +222,8 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision contex
     expect(result.finalResponse).toBeNull();
     expect(result.iterations).toHaveLength(0);
 
-    // No verifier is injected: successful Reality Inspection alone
-    // must never be assumed or treated as authoritative evidence.
+    // This case fails closed during evidence acquisition, before any
+    // Reality Inspection continuation is executed. It does not claim that
+    // an inspection ran or passed without a verifier.
   }, 30000);
 });
