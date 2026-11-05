@@ -21,6 +21,8 @@ const CONTEXT_TIMEOUT_MS = 15000;
 const PAGE_CREATE_TIMEOUT_MS = 15000;
 const PAGE_CLOSE_TIMEOUT_MS = 1000;
 const BROWSER_CLOSE_TIMEOUT_MS = 15000;
+const MAX_DIAGNOSTIC_MESSAGE_LENGTH = 2000;
+const MAX_DIAGNOSTIC_STACK_LENGTH = 6000;
 
 export class PlaywrightBrowserRuntimeOwner {
   private browser: Browser | null = null;
@@ -70,6 +72,48 @@ export class PlaywrightBrowserRuntimeOwner {
       if (timeout !== undefined) {
         clearTimeout(timeout);
       }
+    }
+  }
+
+  /**
+   * Redacts common credential patterns and URL values before diagnostic
+   * messages are written to logs.
+   *
+   * This is risk reduction, not a guarantee that arbitrary application
+   * secrets can never appear in an error message.
+   */
+  private getSafeDiagnosticText(value: string): string {
+    return value
+      .replace(
+        /(?:https?|wss?):\/\/[^\s"'`]+/gi,
+        "[URL REDACTED]",
+      )
+      .replace(
+        /\b(token|authorization|password|secret|api[_-]?key|cookie)\b\s*[:=]\s*[^\s,;]+/gi,
+        "$1=[REDACTED]",
+      )
+      .slice(0, MAX_DIAGNOSTIC_MESSAGE_LENGTH);
+  }
+
+  /**
+   * Returns a diagnostic location without query parameters or fragments.
+   */
+  private getSafeDiagnosticLocation(locationUrl: string): {
+    host: string;
+    pathname: string;
+  } {
+    try {
+      const url = new URL(locationUrl);
+
+      return {
+        host: url.hostname,
+        pathname: url.pathname,
+      };
+    } catch {
+      return {
+        host: "unknown",
+        pathname: "unknown",
+      };
     }
   }
 
@@ -328,15 +372,35 @@ export class PlaywrightBrowserRuntimeOwner {
           {
             diagnosticLabel: this.diagnosticLabel,
             name: error.name,
-            message: error.message,
+            message: this.getSafeDiagnosticText(error.message),
+            stack: error.stack
+              ? this.getSafeDiagnosticText(
+                  error.stack.slice(0, MAX_DIAGNOSTIC_STACK_LENGTH),
+                )
+              : undefined,
           },
         );
       });
 
       page.on("console", (message: ConsoleMessage) => {
-        // Console text can contain tokens or target-page secrets; log only type.
-        process.stderr.write(
-          `=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === ${message.type()}\n`,
+        const type = message.type();
+
+        if (type !== "warning" && type !== "error") {
+          return;
+        }
+
+        const location = this.getSafeDiagnosticLocation(
+          message.location().url,
+        );
+
+        console.error(
+          "=== PLAYWRIGHT BROWSER CONSOLE DETAIL ===",
+          {
+            diagnosticLabel: this.diagnosticLabel,
+            type,
+            location,
+            text: this.getSafeDiagnosticText(message.text()),
+          },
         );
       });
 
