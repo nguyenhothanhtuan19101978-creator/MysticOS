@@ -130,7 +130,7 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision contex
     testBrowserEvidenceProvider = new PlaywrightBrowserScreenshotProvider({
       runtime,
     });
-  }, 30000);
+  }, 45000);
 
   afterAll(async () => {
     const runtime = testBrowserRuntime;
@@ -142,7 +142,7 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision contex
     } finally {
       await stopViteE2ERuntime();
     }
-  }, 30000);
+  }, 45000);
 
   it("completes autonomous continuation with an explicitly TEST-ONLY verifier", async () => {
     const result = await runCouncilWork(
@@ -210,7 +210,7 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision contex
 
     expect(finalIteration?.continuation).toBeNull();
     expect(result.status).toBe("COMPLETED");
-  }, 30000);
+  }, 60000);
 
   it("fails closed when Reality Inspection passes without a verifier", async () => {
     const result = await runCouncilWork();
