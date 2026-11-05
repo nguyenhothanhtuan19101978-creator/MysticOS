@@ -13,6 +13,8 @@ export interface PlaywrightBrowserRuntimeOwnerOptions {
   readonly headless?: boolean;
   /** Exact hostnames permitted for all browser network requests. */
   readonly allowedTargetHosts?: readonly string[];
+  /** Identifies the browser role in E2E diagnostics without exposing page data. */
+  readonly diagnosticLabel?: string;
 }
 
 const CONTEXT_TIMEOUT_MS = 15000;
@@ -36,9 +38,11 @@ export class PlaywrightBrowserRuntimeOwner {
   private stopRequested = false;
 
   private readonly options: PlaywrightBrowserRuntimeOwnerOptions;
+  private readonly diagnosticLabel: string;
 
   constructor(options: PlaywrightBrowserRuntimeOwnerOptions = {}) {
     this.options = options;
+    this.diagnosticLabel = options.diagnosticLabel ?? "unlabelled-browser";
   }
 
   /**
@@ -260,6 +264,7 @@ export class PlaywrightBrowserRuntimeOwner {
 
     // Do not log the full target URL: it can contain sensitive query parameters.
     console.log("=== PLAYWRIGHT RUNTIME: BEFORE LAUNCH ===", {
+      diagnosticLabel: this.diagnosticLabel,
       targetHost: target.hostname,
       headless,
       elapsedMs: Date.now() - startedAt,
@@ -321,6 +326,7 @@ export class PlaywrightBrowserRuntimeOwner {
         console.error(
           "=== PLAYWRIGHT PAGE ERROR DETAIL ===",
           {
+            diagnosticLabel: this.diagnosticLabel,
             name: error.name,
             message: error.message,
           },
@@ -340,6 +346,7 @@ export class PlaywrightBrowserRuntimeOwner {
         console.error(
           "=== PLAYWRIGHT REQUEST FAILURE DETAIL ===",
           {
+            diagnosticLabel: this.diagnosticLabel,
             method: request.method(),
             ...details,
             errorText: request.failure()?.errorText ?? "unknown",
@@ -351,6 +358,7 @@ export class PlaywrightBrowserRuntimeOwner {
         console.log(
           "=== PLAYWRIGHT REQUEST DETAIL ===",
           {
+            diagnosticLabel: this.diagnosticLabel,
             method: request.method(),
             ...this.getSafeRequestDetails(request),
           },
@@ -364,6 +372,7 @@ export class PlaywrightBrowserRuntimeOwner {
         console.log(
           "=== PLAYWRIGHT RESPONSE DETAIL ===",
           {
+            diagnosticLabel: this.diagnosticLabel,
             status: response.status(),
             method: request.method(),
             ...details,
@@ -372,6 +381,7 @@ export class PlaywrightBrowserRuntimeOwner {
       });
 
       console.log("=== PLAYWRIGHT RUNTIME: BEFORE GOTO ===", {
+        diagnosticLabel: this.diagnosticLabel,
         targetHost: target.hostname,
         elapsedMs: Date.now() - startedAt,
       });
@@ -467,6 +477,7 @@ export class PlaywrightBrowserRuntimeOwner {
       });
 
       console.log("=== PLAYWRIGHT RUNTIME: GOTO COMPLETE ===", {
+        diagnosticLabel: this.diagnosticLabel,
         elapsedMs: Date.now() - startedAt,
       });
 
@@ -496,6 +507,7 @@ export class PlaywrightBrowserRuntimeOwner {
       }
 
       console.log("=== PLAYWRIGHT RUNTIME: POST GOTO DOM ===", {
+        diagnosticLabel: this.diagnosticLabel,
         ...diagnostic,
         elapsedMs: Date.now() - startedAt,
       });
