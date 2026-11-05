@@ -23,6 +23,7 @@ export interface PlaywrightBrowserScreenshotOptions {
   readonly pageIndex?: number;
   readonly targetUrl?: string;
   readonly runtime?: PlaywrightBrowserRuntimeOwner;
+  readonly diagnosticLabel?: string;
 }
 
 /**
@@ -567,8 +568,10 @@ export class PlaywrightBrowserScreenshotProvider {
     const page = this.resolvePage();
     const startedAt = Date.now();
     const timeoutMs = 10000;
+    const diagnosticLabel = this.options.diagnosticLabel ?? "unlabelled-browser";
 
     console.log("=== REALITY SCREENSHOT: WAIT FOR RENDERABLE PAGE ===", {
+      diagnosticLabel,
       timeoutMs,
       currentUrl: page.url(),
     });
@@ -579,20 +582,24 @@ export class PlaywrightBrowserScreenshotProvider {
         undefined,
         { timeout: timeoutMs },
       );
-    } catch {
+    } catch (error) {
       const diagnostic = await page.evaluate(
         RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT,
       );
 
-     console.error(
-  "=== REALITY SCREENSHOT: RENDERABLE PAGE TIMEOUT ===",
-  JSON.stringify(diagnostic, null, 2),
-);
+      console.error("=== REALITY SCREENSHOT: RENDERABLE PAGE TIMEOUT ===", {
+        diagnosticLabel,
+        timeoutMs,
+        elapsedMs: Date.now() - startedAt,
+        failureName: error instanceof Error ? error.name : "UnknownError",
+        diagnostic,
+      });
 
       throw new Error("REALITY_PAGE_NOT_RENDERABLE");
     }
 
     console.log("=== REALITY SCREENSHOT: RENDERABLE PAGE CONFIRMED ===", {
+      diagnosticLabel,
       elapsedMs: Date.now() - startedAt,
       currentUrl: page.url(),
     });
