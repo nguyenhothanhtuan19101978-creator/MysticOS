@@ -132,16 +132,27 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision contex
       targetUrl,
       headless: true,
       allowedTargetHosts,
+      diagnosticLabel: "fixture-browser",
     });
 
     testBrowserRuntime = runtime;
     await runtime.start();
+    const surfaceWaitStartedAt = Date.now();
+    console.log("=== E2E FIXTURE BROWSER: SURFACE WAIT START ===", {
+      diagnosticLabel: "fixture-browser",
+      timeoutMs: 15000,
+    });
     await runtime.page().waitForSelector("[data-reality-3d-surface]", {
       state: "visible",
       timeout: 15000,
     });
+    console.log("=== E2E FIXTURE BROWSER: SURFACE WAIT COMPLETE ===", {
+      diagnosticLabel: "fixture-browser",
+      elapsedMs: Date.now() - surfaceWaitStartedAt,
+    });
     testBrowserEvidenceProvider = new PlaywrightBrowserScreenshotProvider({
       runtime,
+      diagnosticLabel: "fixture-browser",
     });
   }, 45000);
 
