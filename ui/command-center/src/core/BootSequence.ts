@@ -251,10 +251,67 @@ export async function GenesisActivation(): Promise<{ success: boolean }> {
         );
     }
 
-    await councilAutonomousWorkRuntime.start();
-    strategicAwarenessDemandProducer.start();
-    productionCouncilObjectiveActivation.start();
+    let runtimeStartAttempted = false;
+    let producerStartAttempted = false;
 
-    return { success: true };
+    try {
+        runtimeStartAttempted = true;
+        await councilAutonomousWorkRuntime.start();
+
+        producerStartAttempted = true;
+        strategicAwarenessDemandProducer.start();
+
+        productionCouncilObjectiveActivation.start();
+
+        return { success: true };
+    } catch (activationError) {
+        if (producerStartAttempted) {
+            try {
+                strategicAwarenessDemandProducer.stop();
+            } catch (cleanupError) {
+                console.error(
+                    "[GENESIS] Failed to stop Strategic Awareness Demand Producer after activation failure",
+                    cleanupError,
+                );
+            }
+        }
+
+        if (runtimeStartAttempted) {
+            try {
+                await councilAutonomousWorkRuntime.stopAndDrain();
+            } catch (cleanupError) {
+                console.error(
+                    "[GENESIS] Failed to drain Council runtime after activation failure",
+                    cleanupError,
+                );
+            }
+        }
+
+        throw activationError;
+    }
 }
 
+export async function GenesisDeactivation(): Promise<void> {
+    let cleanupFailed = false;
+    let firstCleanupError: unknown;
+
+    try {
+        strategicAwarenessDemandProducer.stop();
+    } catch (error) {
+        cleanupFailed = true;
+        firstCleanupError = error;
+    }
+
+    try {
+        await councilAutonomousWorkRuntime.stopAndDrain();
+    } catch (error) {
+        if (!cleanupFailed) {
+            cleanupFailed = true;
+            firstCleanupError = error;
+        }
+    }
+
+    if (cleanupFailed) {
+        throw firstCleanupError;
+    }
+}

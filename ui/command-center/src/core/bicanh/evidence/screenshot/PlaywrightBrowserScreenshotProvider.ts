@@ -17,12 +17,20 @@ export interface RealBrowserScreenshot {
     readonly height: number;
   };
 }
+/**
+ * Prevents sensitive browser URLs from leaking into diagnostic logs.
+ * Full URLs remain available in evidence artifacts for provenance.
+ */
+function getSafeDiagnosticUrl(): string {
+  return "[URL_REDACTED]";
+}
 
 export interface PlaywrightBrowserScreenshotOptions {
   readonly cdpEndpoint?: string;
   readonly pageIndex?: number;
   readonly targetUrl?: string;
   readonly runtime?: PlaywrightBrowserRuntimeOwner;
+  readonly diagnosticLabel?: string;
 }
 
 /**
@@ -200,18 +208,43 @@ const CAPTURE_RUNTIME_SCRIPT = `
     ),
   );
 
-  const realityCanvas = body?.querySelector(
-    'canvas[data-reality-3d-canvas="true"]',
+  const realitySurfaces = Array.from(
+    body?.querySelectorAll(
+      '[data-reality-3d-surface="true"]',
+    ) ?? [],
   );
 
-  const realityReady = body?.querySelector(
-    '[data-reality-3d-ready="true"]',
+  const canvasPresent = realitySurfaces.some((surface) =>
+    Boolean(
+      surface.querySelector(
+        'canvas[data-reality-3d-canvas="true"]',
+      ),
+    ),
   );
 
-  const livingRealityScene = body?.querySelector(
-    '[data-mystic-living-reality-scene="complete"]',
+  const livingScenePresent = realitySurfaces.some(
+    (surface) =>
+      surface.getAttribute("data-mystic-living-reality-scene") ===
+      "mounted",
   );
 
+  const ready = realitySurfaces.some((surface) => {
+    const canvas = surface.querySelector(
+      'canvas[data-reality-3d-canvas="true"]',
+    );
+
+    return Boolean(
+      canvas &&
+      surface.getAttribute("data-mystic-living-reality-scene") ===
+        "mounted" &&
+      surface.getAttribute("data-reality-3d-context-valid") ===
+        "true" &&
+      surface.getAttribute("data-reality-3d-frame-rendered") ===
+        "true" &&
+      surface.getAttribute("data-reality-3d-ready") ===
+        "true"
+    );
+  });
   return {
     capturedAt: new Date().toISOString(),
 
@@ -236,9 +269,9 @@ const CAPTURE_RUNTIME_SCRIPT = `
       hasRenderableSurface,
 
       reality3D: {
-        canvasPresent: Boolean(realityCanvas),
-        ready: Boolean(realityReady),
-        livingScenePresent: Boolean(livingRealityScene),
+        canvasPresent,
+        ready,
+        livingScenePresent,
       },
     },
 
@@ -325,18 +358,106 @@ const WAIT_FOR_RENDERABLE_SURFACE_SCRIPT = `
 })()
 `;
 
+
 const RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT = `
-(() => ({
-  url: window.location.href,
+(() => {
+  const describeElement = (element) => {
+    if (!element) return null;
+
+    const rect = element.getBoundingClientRect();
+    const style = window.getComputedStyle(element);
+
+    const ancestors = [];
+    let parent = element.parentElement;
+
+    while (parent) {
+      const parentRect = parent.getBoundingClientRect();
+      const parentStyle = window.getComputedStyle(parent);
+
+      ancestors.push({
+        tag: parent.tagName,
+        id: parent.id,
+        className:
+          typeof parent.className === "string"
+            ? parent.className
+            : "",
+        rect: {
+          x: parentRect.x,
+          y: parentRect.y,
+          top: parentRect.top,
+          right: parentRect.right,
+          bottom: parentRect.bottom,
+          width: parentRect.width,
+          height: parentRect.height,
+        },
+        style: {
+          display: parentStyle.display,
+          visibility: parentStyle.visibility,
+          opacity: parentStyle.opacity,
+          position: parentStyle.position,
+          contentVisibility: parentStyle.contentVisibility,
+        },
+      });
+
+      parent = parent.parentElement;
+    }
+
+    return {
+      tag: element.tagName,
+      id: element.id,
+      className:
+        typeof element.className === "string"
+          ? element.className
+          : "",
+      rect: {
+        x: rect.x,
+        y: rect.y,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+        width: rect.width,
+        height: rect.height,
+      },
+      style: {
+        display: style.display,
+        visibility: style.visibility,
+        opacity: style.opacity,
+        position: style.position,
+        contentVisibility: style.contentVisibility,
+      },
+      ancestors,
+    };
+  };
+
+  return {
+  url: "[URL_REDACTED]",
   readyState: document.readyState,
-  bodyTextLength: document.body?.innerText.trim().length ?? 0,
-  rootChildCount: document.getElementById("root")?.children.length ?? 0,
-  canvasCount: document.querySelectorAll("canvas").length,
-  realitySurfaceCount: document.querySelectorAll(
-    "[data-reality-3d-surface]",
-  ).length,
-}))()
+    viewport: {
+      width: window.innerWidth,
+      height: window.innerHeight,
+    },
+    bodyTextLength: document.body?.innerText.trim().length ?? 0,
+    rootChildCount:
+      document.getElementById("root")?.children.length ?? 0,
+    canvasCount: document.querySelectorAll("canvas").length,
+    realitySurfaceCount: document.querySelectorAll(
+      "[data-reality-3d-surface]",
+    ).length,
+    documentElement: describeElement(document.documentElement),
+    body: describeElement(document.body),
+    targets: {
+      realityContent: describeElement(
+        document.querySelector("[data-reality-e2e-content]"),
+      ),
+      canvas: describeElement(document.querySelector("canvas")),
+      realitySurface: describeElement(
+        document.querySelector("[data-reality-3d-surface]"),
+      ),
+    },
+  };
+})()
 `;
+
 
 const WAIT_FOR_VISIBLE_CONTENT_SCRIPT = `
 (() => {
@@ -479,35 +600,44 @@ export class PlaywrightBrowserScreenshotProvider {
     const page = this.resolvePage();
     const startedAt = Date.now();
     const timeoutMs = 10000;
+    const diagnosticLabel = this.options.diagnosticLabel ?? "unlabelled-browser";
 
-    console.log("=== REALITY SCREENSHOT: WAIT FOR RENDERABLE PAGE ===", {
-      timeoutMs,
-      currentUrl: page.url(),
-    });
+  console.log("=== REALITY SCREENSHOT: WAIT FOR RENDERABLE PAGE ===", {
+   diagnosticLabel,
+   timeoutMs,
+   currentUrl: getSafeDiagnosticUrl(),
+  });
 
     try {
-      await page.waitForFunction(
-        WAIT_FOR_RENDERABLE_SURFACE_SCRIPT,
-        undefined,
-        { timeout: timeoutMs },
-      );
-    } catch {
-      const diagnostic = await page.evaluate(
-        RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT,
-      );
 
-      console.error(
-        "=== REALITY SCREENSHOT: RENDERABLE PAGE TIMEOUT ===",
-        diagnostic,
-      );
+    await page.waitForFunction(
+      WAIT_FOR_RENDERABLE_SURFACE_SCRIPT,
+      undefined,
+      { timeout: timeoutMs },
+    );
+  } catch (error) {
+    const diagnostic = await page.evaluate(
+      RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT,
+    );
 
-      throw new Error("REALITY_PAGE_NOT_RENDERABLE");
-    }
+    console.error("=== REALITY SCREENSHOT: RENDERABLE PAGE TIMEOUT ===", {
+      diagnosticLabel,
+      timeoutMs,
+      elapsedMs: Date.now() - startedAt,
+      failureName: error instanceof Error ? error.name : "UnknownError",
+      diagnostic,
+    });
+
+    throw new Error("REALITY_PAGE_NOT_RENDERABLE", {
+      cause: error,
+    });
+  }
 
     console.log("=== REALITY SCREENSHOT: RENDERABLE PAGE CONFIRMED ===", {
-      elapsedMs: Date.now() - startedAt,
-      currentUrl: page.url(),
-    });
+  diagnosticLabel,
+  elapsedMs: Date.now() - startedAt,
+  currentUrl: getSafeDiagnosticUrl(),
+   });
   }
 
   async captureContent(): Promise<EvidenceContentSnapshot> {
@@ -522,9 +652,9 @@ export class PlaywrightBrowserScreenshotProvider {
         { timeout: 5000 },
       );
     } catch {
-      console.error("=== REALITY CONTENT: VISIBLE CONTENT NOT READY ===", {
-        url: page.url(),
-      });
+    console.error("=== REALITY CONTENT: VISIBLE CONTENT NOT READY ===", {
+  url: getSafeDiagnosticUrl(),
+    });
 
       throw new Error("REALITY_CONTENT_NOT_CAPTURED");
     }
@@ -558,13 +688,15 @@ export class PlaywrightBrowserScreenshotProvider {
     const page = this.resolvePage();
 
     console.log("=== REALITY SCREENSHOT: CAPTURE START ===", {
-      currentUrl: page.url(),
-      targetUrl: this.options.targetUrl,
-    });
+  currentUrl: getSafeDiagnosticUrl(),
+  targetUrl: this.options.targetUrl
+    ? getSafeDiagnosticUrl()
+    : "[URL_REDACTED]",
+   });
 
     if (this.options.targetUrl) {
       console.log("=== REALITY SCREENSHOT: BEFORE GOTO ===", {
-        targetUrl: this.options.targetUrl,
+  targetUrl: getSafeDiagnosticUrl(),
       });
 
       await page.goto(this.options.targetUrl, {
@@ -572,7 +704,7 @@ export class PlaywrightBrowserScreenshotProvider {
       });
 
       console.log("=== REALITY SCREENSHOT: AFTER GOTO ===", {
-        url: page.url(),
+  url: getSafeDiagnosticUrl(),
       });
 
       // Navigation invalidates the previous readiness check.
@@ -590,16 +722,31 @@ export class PlaywrightBrowserScreenshotProvider {
         { timeout: 10000 },
       );
 
-      console.log("=== REALITY SCREENSHOT: WAITING 5S FOR 3D ===");
-      await page.waitForTimeout(5000);
 
+      // Allow the browser to complete layout and at least two
+      // animation frames before capturing the screenshot.
+      //
+      // Do not impose a fixed 3D wait here:
+      // Browser Reality Proof also supports HTML-only pages
+      // and standalone canvas screenshots.
       await page.evaluate(
-        "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => resolve());
+            });
+          }),
       );
-      await page.evaluate("document.fonts.ready.then(() => undefined)");
+
+      // Wait for document fonts without introducing an artificial
+      // five-second delay for generic browser screenshots.
+      await page.evaluate(
+        () => document.fonts.ready.then(() => undefined),
+      );
+
     } catch {
       console.error("=== REALITY SCREENSHOT: VISIBLE CONTENT NOT READY ===", {
-        url: page.url(),
+  url: getSafeDiagnosticUrl(),
       });
       throw new Error("REALITY_SCREENSHOT_CONTENT_NOT_READY");
     }
@@ -646,6 +793,10 @@ export class PlaywrightBrowserScreenshotProvider {
         fullPage: false,
         timeout: 15000,
       });
+console.log("=== REALITY SCREENSHOT: PAGE SCREENSHOT COMPLETE ===", {
+  elapsedMs: Date.now() - screenshotStartedAt,
+  bytes: buffer.length,
+});
     } catch (error) {
       const diagnostic =
         error instanceof Error
@@ -665,12 +816,6 @@ export class PlaywrightBrowserScreenshotProvider {
 
       throw error;
     }
-
-    console.log("=== REALITY SCREENSHOT: CAPTURE COMPLETE ===", {
-      bytes: buffer.length,
-      elapsedMs: Date.now() - screenshotStartedAt,
-      url: page.url(),
-    });
 
     const viewport = page.viewportSize();
 
@@ -699,11 +844,10 @@ export class PlaywrightBrowserScreenshotProvider {
     };
 
     console.log("=== REALITY SCREENSHOT: CAPTURE COMPLETE ===", {
-      bytes: buffer.length,
-      url: result.url,
-      title: result.title,
-    });
-
+  bytes: buffer.length,
+  url: getSafeDiagnosticUrl(),
+  title: result.title,
+});
     return result;
   }
 

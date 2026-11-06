@@ -1,9 +1,10 @@
 import { createServer, type Server } from "node:http";
 import { describe, expect, it, vi } from "vitest";
 import { chromium, type Browser } from "playwright";
+import { createHash } from "node:crypto";
 
 import { PlaywrightBrowserRuntimeOwner } from "./PlaywrightBrowserRuntimeOwner.js";
-import { createHash } from "node:crypto";
+
 async function startLocalServer(): Promise<{
   url: string;
   close: () => Promise<void>;
@@ -162,14 +163,18 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
       res.writeHead(302, { location: "http://192.0.2.1/redirect-target" });
       res.end();
     });
+
     await new Promise<void>((resolve, reject) => {
       server.once("error", reject);
       server.listen(0, "127.0.0.1", resolve);
     });
+
     const address = server.address();
+
     if (!address || typeof address === "string") {
       throw new Error("Redirect test server did not bind TCP");
     }
+
     const owner = new PlaywrightBrowserRuntimeOwner({
       targetUrl: `http://127.0.0.1:${address.port}/`,
       allowedTargetHosts: ["127.0.0.1"],
@@ -188,16 +193,20 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
 
   it("blocks same-host requests on a non-target port", async () => {
     let sidePortRequests = 0;
+
     const sideServer: Server = createServer((_req, res) => {
       sidePortRequests += 1;
       res.writeHead(200, { "content-type": "text/plain" });
       res.end("should not be reached");
     });
+
     await new Promise<void>((resolve, reject) => {
       sideServer.once("error", reject);
       sideServer.listen(0, "127.0.0.1", resolve);
     });
+
     const sideAddress = sideServer.address();
+
     if (!sideAddress || typeof sideAddress === "string") {
       throw new Error("Side-port test server did not bind TCP");
     }
@@ -210,11 +219,14 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
         </script></body></html>`,
       );
     });
+
     await new Promise<void>((resolve, reject) => {
       targetServer.once("error", reject);
       targetServer.listen(0, "127.0.0.1", resolve);
     });
+
     const targetAddress = targetServer.address();
+
     if (!targetAddress || typeof targetAddress === "string") {
       throw new Error("Target test server did not bind TCP");
     }
@@ -232,6 +244,7 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
       expect(sidePortRequests).toBe(0);
     } finally {
       await owner.stop();
+
       await Promise.all([
         new Promise<void>((resolve, reject) => {
           targetServer.close((error) => (error ? reject(error) : resolve()));
@@ -337,6 +350,7 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
     let sidePortUpgrades = 0;
 
     const sideServer: Server = createServer();
+
     sideServer.on("upgrade", (_req, socket) => {
       sidePortUpgrades += 1;
       socket.destroy();
@@ -486,6 +500,7 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
       expect(opened).toBe(true);
     } finally {
       await owner.stop();
+
       await new Promise<void>((resolve, reject) => {
         targetServer.close((error) => (error ? reject(error) : resolve()));
       });
@@ -502,7 +517,8 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
       "PLAYWRIGHT_TARGET_HOST_NOT_ALLOWLISTED",
     );
   });
-    it("bounds page cleanup when page.close never settles", async () => {
+
+  it("bounds page cleanup when page.close never settles", async () => {
     const target = await startLocalServer();
 
     const owner = new PlaywrightBrowserRuntimeOwner({
@@ -565,7 +581,8 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
       await target.close();
     }
   }, 15000);
-    it("preserves browser ownership and retries after browser.close fails", async () => {
+
+  it("preserves browser ownership and retries after browser.close fails", async () => {
     const target = await startLocalServer();
 
     const owner = new PlaywrightBrowserRuntimeOwner({
@@ -598,9 +615,7 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
 
       const closeSpy = vi
         .spyOn(browser, "close")
-        .mockRejectedValueOnce(
-          new Error("TEST_BROWSER_CLOSE_FAILURE"),
-        )
+        .mockRejectedValueOnce(new Error("TEST_BROWSER_CLOSE_FAILURE"))
         .mockImplementationOnce(originalClose);
 
       await expect(owner.stop()).rejects.toThrow();
@@ -622,6 +637,110 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
       await target.close();
     }
   }, 15000);
+
+  it("shares a browser.close operation that completes after the 15-second timeout", async () => {
+    const target = await startLocalServer();
+
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: target.url,
+      allowedTargetHosts: ["127.0.0.1"],
+    });
+
+    const originalLaunch = chromium.launch.bind(chromium);
+    let launchedBrowser: Browser | undefined;
+
+    const launchSpy = vi
+      .spyOn(chromium, "launch")
+      .mockImplementation(async (options) => {
+        launchedBrowser = await originalLaunch(options);
+        return launchedBrowser;
+      });
+
+    let releaseBrowserClose!: () => void;
+    let notifyBrowserCloseStarted!: () => void;
+
+    const browserCloseGate = new Promise<void>((resolve) => {
+      releaseBrowserClose = resolve;
+    });
+
+    const browserCloseStarted = new Promise<void>((resolve) => {
+      notifyBrowserCloseStarted = resolve;
+    });
+
+    let firstStop: Promise<void> | undefined;
+    let secondStop: Promise<void> | undefined;
+
+    try {
+      await owner.start();
+
+      const browser = launchedBrowser;
+
+      expect(browser).toBeDefined();
+
+      if (!browser) {
+        throw new Error("TEST_BROWSER_NOT_CAPTURED");
+      }
+
+      const originalClose = browser.close.bind(browser);
+
+      const closeSpy = vi
+        .spyOn(browser, "close")
+        .mockImplementation(async () => {
+          notifyBrowserCloseStarted();
+          await browserCloseGate;
+          await originalClose();
+        });
+
+      // First cleanup starts browser.close(), then its 15-second wait expires.
+      firstStop = owner.stop();
+
+      await browserCloseStarted;
+
+      await expect(firstStop).rejects.toThrow(
+        "PLAYWRIGHT_BROWSER_CLOSE_TIMEOUT_AFTER_15000MS",
+      );
+
+      expect(closeSpy).toHaveBeenCalledTimes(1);
+      expect(browser.isConnected()).toBe(true);
+
+      // A second cleanup must share the still-running close operation.
+      secondStop = owner.stop();
+
+      // Give the second caller an opportunity to enter cleanup.
+      await new Promise<void>((resolve) => setTimeout(resolve, 50));
+
+      expect(closeSpy).toHaveBeenCalledTimes(1);
+      expect(browser.isConnected()).toBe(true);
+
+      // The original browser.close() now completes, after the first timeout.
+      releaseBrowserClose();
+
+      await secondStop;
+
+      expect(closeSpy).toHaveBeenCalledTimes(1);
+      expect(browser.isConnected()).toBe(false);
+    } finally {
+      // Prevent a failed assertion from leaving the mocked close blocked.
+      releaseBrowserClose();
+
+      if (secondStop) {
+        await secondStop.catch(() => undefined);
+      }
+
+      if (firstStop) {
+        await firstStop.catch(() => undefined);
+      }
+
+      launchSpy.mockRestore();
+
+      if (launchedBrowser?.isConnected()) {
+        await launchedBrowser.close().catch(() => undefined);
+      }
+
+      await owner.stop().catch(() => undefined);
+      await target.close();
+    }
+  }, 45000);
 
   it("serializes concurrent start calls into one browser launch", async () => {
     const target = await startLocalServer();

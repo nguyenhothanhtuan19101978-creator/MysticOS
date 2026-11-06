@@ -202,8 +202,11 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
 
       expect(activationSpy).toHaveBeenCalledTimes(2);
     } finally {
-      runtime.stop();
-      contextSpy.mockRestore();
+      try {
+        await runtime.stopAndDrain();
+      } finally {
+        contextSpy.mockRestore();
+      }
     }
   }, 45000);
 });

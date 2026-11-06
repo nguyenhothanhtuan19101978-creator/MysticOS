@@ -236,8 +236,11 @@ describe("MCK-COUNCIL-PRODUCTION-INTENT-BURST-DRAIN-E2E", () => {
 
       expect(runtime.isRunning()).toBe(true);
     } finally {
-      runtime.stop();
-      contextSpy.mockRestore();
+      try {
+        await runtime.stopAndDrain();
+      } finally {
+        contextSpy.mockRestore();
+      }
     }
   }, 180000);
 });

@@ -13,12 +13,16 @@ export interface PlaywrightBrowserRuntimeOwnerOptions {
   readonly headless?: boolean;
   /** Exact hostnames permitted for all browser network requests. */
   readonly allowedTargetHosts?: readonly string[];
+  /** Identifies the browser role in E2E diagnostics without exposing page data. */
+  readonly diagnosticLabel?: string;
 }
 
 const CONTEXT_TIMEOUT_MS = 15000;
 const PAGE_CREATE_TIMEOUT_MS = 15000;
 const PAGE_CLOSE_TIMEOUT_MS = 1000;
-const BROWSER_CLOSE_TIMEOUT_MS = 5000;
+const BROWSER_CLOSE_TIMEOUT_MS = 15000;
+const MAX_DIAGNOSTIC_MESSAGE_LENGTH = 2000;
+const MAX_DIAGNOSTIC_STACK_LENGTH = 6000;
 
 export class PlaywrightBrowserRuntimeOwner {
   private browser: Browser | null = null;
@@ -26,12 +30,21 @@ export class PlaywrightBrowserRuntimeOwner {
 
   private startupPromise: Promise<void> | null = null;
   private stopPromise: Promise<void> | null = null;
+
+  /**
+   * Tracks the underlying browser.close() operation independently
+   * from any caller's bounded wait.
+   */
+  private browserClosePromise: Promise<void> | null = null;
+
   private stopRequested = false;
 
   private readonly options: PlaywrightBrowserRuntimeOwnerOptions;
+  private readonly diagnosticLabel: string;
 
   constructor(options: PlaywrightBrowserRuntimeOwnerOptions = {}) {
     this.options = options;
+    this.diagnosticLabel = options.diagnosticLabel ?? "unlabelled-browser";
   }
 
   /**
@@ -63,21 +76,137 @@ export class PlaywrightBrowserRuntimeOwner {
   }
 
   /**
+   * Redacts common credential patterns and URL values before diagnostic
+   * messages are written to logs.
+   *
+   * This is risk reduction, not a guarantee that arbitrary application
+   * secrets can never appear in an error message.
+   */
+  private getSafeDiagnosticText(value: string): string {
+    return value
+      .replace(
+        /(?:https?|wss?):\/\/[^\s"'`]+/gi,
+        "[URL REDACTED]",
+      )
+      .replace(
+        /\b(token|authorization|password|secret|api[_-]?key|cookie)\b\s*[:=]\s*[^\s,;]+/gi,
+        "$1=[REDACTED]",
+      )
+      .slice(0, MAX_DIAGNOSTIC_MESSAGE_LENGTH);
+  }
+
+  /**
+   * Returns a diagnostic location without query parameters or fragments.
+   */
+  private getSafeDiagnosticLocation(locationUrl: string): {
+    host: string;
+    pathname: string;
+  } {
+    try {
+      const url = new URL(locationUrl);
+
+      return {
+        host: url.hostname,
+        pathname: url.pathname,
+      };
+    } catch {
+      return {
+        host: "unknown",
+        pathname: "unknown",
+      };
+    }
+  }
+
+  /**
+   * Returns a diagnostic URL without query parameters or fragments.
+   * This avoids logging credentials or application data embedded in URLs.
+   */
+  private getSafeRequestDetails(request: Request): {
+    host: string;
+    pathname: string;
+    resourceType: string;
+  } {
+    try {
+      const url = new URL(request.url());
+
+      return {
+        host: url.hostname,
+        pathname: url.pathname,
+        resourceType: request.resourceType(),
+      };
+    } catch {
+      return {
+        host: "invalid-url",
+        pathname: "invalid-path",
+        resourceType: request.resourceType(),
+      };
+    }
+  }
+
+  /**
    * Closes the owned browser.
    *
-   * The ownership reference is cleared only after close succeeds.
-   * On failure or timeout, the reference remains available for retry.
+   * All callers share the same underlying browser.close() operation,
+   * including callers arriving after an earlier caller timed out.
+   *
+   * A caller timeout does not cancel or discard the close operation.
+   * Browser ownership is cleared only after the underlying operation
+   * succeeds. If it fails, a later cleanup can retry.
    */
   private async closeOwnedBrowser(browser: Browser): Promise<void> {
-    await this.withTimeout(
-      browser.close(),
-      BROWSER_CLOSE_TIMEOUT_MS,
-      "PLAYWRIGHT_BROWSER_CLOSE_TIMEOUT_AFTER_5000MS",
-    );
+    let closing = this.browserClosePromise;
 
-    if (this.browser === browser) {
-      this.browser = null;
+    if (!closing) {
+      const closeStartedAt = Date.now();
+
+      console.log(
+        "=== PLAYWRIGHT BROWSER CLOSE OPERATION START ===",
+      );
+
+      const closeOperation = Promise.resolve()
+        .then(() => browser.close())
+        .then(() => {
+          console.log(
+            "=== PLAYWRIGHT BROWSER CLOSE OPERATION COMPLETE ===",
+            {
+              elapsedMs: Date.now() - closeStartedAt,
+            },
+          );
+
+          if (this.browser === browser) {
+            this.browser = null;
+          }
+        })
+        .catch((error: unknown) => {
+          console.error(
+            "=== PLAYWRIGHT BROWSER CLOSE OPERATION REJECTED ===",
+            {
+              elapsedMs: Date.now() - closeStartedAt,
+              message:
+                error instanceof Error
+                  ? error.message
+                  : String(error),
+            },
+          );
+
+          throw error;
+        });
+
+      const trackedCloseOperation = closeOperation.finally(() => {
+        if (this.browserClosePromise === trackedCloseOperation) {
+          this.browserClosePromise = null;
+        }
+      });
+
+      this.browserClosePromise = trackedCloseOperation;
+      closing = trackedCloseOperation;
     }
+
+    await this.withTimeout(
+      closing,
+      BROWSER_CLOSE_TIMEOUT_MS,
+      "PLAYWRIGHT_BROWSER_CLOSE_TIMEOUT_AFTER_15000MS",
+    );
   }
 
   async start(): Promise<void> {
@@ -179,6 +308,7 @@ export class PlaywrightBrowserRuntimeOwner {
 
     // Do not log the full target URL: it can contain sensitive query parameters.
     console.log("=== PLAYWRIGHT RUNTIME: BEFORE LAUNCH ===", {
+      diagnosticLabel: this.diagnosticLabel,
       targetHost: target.hostname,
       headless,
       elapsedMs: Date.now() - startedAt,
@@ -236,59 +366,88 @@ export class PlaywrightBrowserRuntimeOwner {
 
       const page = this.currentPage;
 
-      page.on("pageerror", () => {
-        // Page error messages can include target URLs or application data.
-        console.error("=== PLAYWRIGHT RUNTIME: PAGE ERROR ===");
+      page.on("pageerror", (error: Error) => {
+        console.error(
+          "=== PLAYWRIGHT PAGE ERROR DETAIL ===",
+          {
+            diagnosticLabel: this.diagnosticLabel,
+            name: error.name,
+            message: this.getSafeDiagnosticText(error.message),
+            stack: error.stack
+              ? this.getSafeDiagnosticText(
+                  error.stack.slice(0, MAX_DIAGNOSTIC_STACK_LENGTH),
+                )
+              : undefined,
+          },
+        );
       });
 
       page.on("console", (message: ConsoleMessage) => {
-        // Console text can contain tokens or target-page secrets; log only type.
-        process.stderr.write(
-          `=== PLAYWRIGHT RUNTIME: BROWSER CONSOLE === ${message.type()}\n`,
+        const type = message.type();
+
+        if (type !== "warning" && type !== "error") {
+          return;
+        }
+
+        const location = this.getSafeDiagnosticLocation(
+          message.location().url,
+        );
+
+        console.error(
+          "=== PLAYWRIGHT BROWSER CONSOLE DETAIL ===",
+          {
+            diagnosticLabel: this.diagnosticLabel,
+            type,
+            location,
+            text: this.getSafeDiagnosticText(message.text()),
+          },
         );
       });
 
       page.on("requestfailed", (request: Request) => {
+        const details = this.getSafeRequestDetails(request);
+
         console.error(
-          "=== PLAYWRIGHT RUNTIME: REQUEST FAILED ===",
-          (() => {
-            try {
-              return new URL(request.url()).hostname;
-            } catch {
-              return "invalid-url";
-            }
-          })(),
-          "request-failed",
+          "=== PLAYWRIGHT REQUEST FAILURE DETAIL ===",
+          {
+            diagnosticLabel: this.diagnosticLabel,
+            method: request.method(),
+            ...details,
+            errorText: request.failure()?.errorText ?? "unknown",
+          },
+        );
+      });
+
+      page.on("request", (request: Request) => {
+        console.log(
+          "=== PLAYWRIGHT REQUEST DETAIL ===",
+          {
+            diagnosticLabel: this.diagnosticLabel,
+            method: request.method(),
+            ...this.getSafeRequestDetails(request),
+          },
+        );
+      });
+
+      page.on("response", (response: Response) => {
+        const request = response.request();
+        const details = this.getSafeRequestDetails(request);
+
+        console.log(
+          "=== PLAYWRIGHT RESPONSE DETAIL ===",
+          {
+            diagnosticLabel: this.diagnosticLabel,
+            status: response.status(),
+            method: request.method(),
+            ...details,
+          },
         );
       });
 
       console.log("=== PLAYWRIGHT RUNTIME: BEFORE GOTO ===", {
+        diagnosticLabel: this.diagnosticLabel,
         targetHost: target.hostname,
         elapsedMs: Date.now() - startedAt,
-      });
-
-      page.on("request", (request: Request) => {
-        let host = "invalid-url";
-
-        try {
-          host = new URL(request.url()).hostname;
-        } catch {
-          /* fail-closed route below */
-        }
-
-        console.log("=== PLAYWRIGHT REQUEST ===", request.method(), host);
-      });
-
-      page.on("response", (response: Response) => {
-        let host = "invalid-url";
-
-        try {
-          host = new URL(response.url()).hostname;
-        } catch {
-          /* ignore malformed diagnostic URL */
-        }
-
-        console.log("=== PLAYWRIGHT RESPONSE ===", response.status(), host);
       });
 
       await context.route("**/*", async (route) => {
@@ -382,6 +541,7 @@ export class PlaywrightBrowserRuntimeOwner {
       });
 
       console.log("=== PLAYWRIGHT RUNTIME: GOTO COMPLETE ===", {
+        diagnosticLabel: this.diagnosticLabel,
         elapsedMs: Date.now() - startedAt,
       });
 
@@ -389,27 +549,19 @@ export class PlaywrightBrowserRuntimeOwner {
         readyState: string;
         mainCount: number;
         scriptCount: number;
+        bodyTextLength: number;
+        rootChildCount: number;
+        canvasCount: number;
       }>(`
         (() => {
           return {
-            readyState:
-              document.readyState,
-
-            url:
-              window.location.href,
-
-            body:
-              document.body?.innerHTML ?? null,
-
-            root:
-              document.getElementById("root")?.innerHTML ??
-              null,
-
-            mainCount:
-              document.querySelectorAll("main").length,
-
-            scriptCount:
-              document.scripts.length,
+            readyState: document.readyState,
+            mainCount: document.querySelectorAll("main").length,
+            scriptCount: document.scripts.length,
+            bodyTextLength: document.body?.innerText?.length ?? 0,
+            rootChildCount:
+              document.getElementById("root")?.childElementCount ?? 0,
+            canvasCount: document.querySelectorAll("canvas").length,
           };
         })()
       `);
@@ -419,9 +571,8 @@ export class PlaywrightBrowserRuntimeOwner {
       }
 
       console.log("=== PLAYWRIGHT RUNTIME: POST GOTO DOM ===", {
-        readyState: diagnostic.readyState,
-        mainCount: diagnostic.mainCount,
-        scriptCount: diagnostic.scriptCount,
+        diagnosticLabel: this.diagnosticLabel,
+        ...diagnostic,
         elapsedMs: Date.now() - startedAt,
       });
     } catch (error) {
@@ -502,9 +653,9 @@ export class PlaywrightBrowserRuntimeOwner {
       console.log("=== PLAYWRIGHT RUNTIME: STOP COMPLETE ===");
       return;
     }
+
     console.log("=== PLAYWRIGHT RUNTIME: PRE-CLOSE STATE ===", {
       contexts: browser.contexts().length,
-
       pages: browser
         .contexts()
         .reduce((count, context) => count + context.pages().length, 0),
@@ -549,8 +700,6 @@ export class PlaywrightBrowserRuntimeOwner {
     } catch (error) {
       // Keep this.browser intact so a later stop() can retry.
       console.warn("=== PLAYWRIGHT RUNTIME: BROWSER CLOSE FAILED ===");
-
-      // Do not report STOP COMPLETE when browser cleanup failed.
       throw error;
     }
 

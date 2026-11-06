@@ -33,37 +33,50 @@ function inspectReality3D(): {
   ready: boolean;
   livingScenePresent: boolean;
 } {
-  const canvasPresent =
-    Boolean(document.querySelector("canvas"));
+  const surfaces = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      '[data-reality-3d-surface="true"]',
+    ),
+  );
 
-  const livingScenePresent =
+  const canvasPresent = surfaces.some((surface) =>
     Boolean(
-      document.querySelector(
-        [
-          "[data-mystic-reality]",
-          "[data-mystic-reality-surface]",
-          "[data-reality-surface]",
-          "[data-reality-3d-surface]",
-          "[data-mystic-living-reality]",
-          "[data-living-reality]",
-        ].join(","),
+      surface.querySelector(
+        'canvas[data-reality-3d-canvas="true"]',
       ),
+    ),
+  );
+
+  const livingScenePresent = surfaces.some(
+    (surface) =>
+      surface.getAttribute("data-mystic-living-reality-scene") ===
+      "mounted",
+  );
+
+  const ready = surfaces.some((surface) => {
+    const canvas = surface.querySelector(
+      'canvas[data-reality-3d-canvas="true"]',
     );
 
-  const documentReady =
-    document.readyState === "interactive" ||
-    document.readyState === "complete";
+    return Boolean(
+      canvas &&
+      surface.getAttribute("data-mystic-living-reality-scene") ===
+        "mounted" &&
+      surface.getAttribute("data-reality-3d-context-valid") ===
+        "true" &&
+      surface.getAttribute("data-reality-3d-frame-rendered") ===
+        "true" &&
+      surface.getAttribute("data-reality-3d-ready") ===
+        "true"
+    );
+  });
 
   return {
     canvasPresent,
-    ready:
-      documentReady &&
-      canvasPresent &&
-      livingScenePresent,
+    ready,
     livingScenePresent,
   };
 }
-
 export class BrowserEvidenceRuntimeSource
   implements EvidenceRuntimeSource
 {

@@ -1,3 +1,4 @@
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -84,7 +85,7 @@ describe("CouncilAutonomousWorkRuntime", () => {
         expect(intentSource.size()).toBe(0);
         expect(runtime.isRunning()).toBe(true);
 
-        runtime.stop();
+        await runtime.stopAndDrain();
     });
 
     it("automatically wakes when a new intent is published after runtime starts", async () => {
@@ -125,7 +126,7 @@ describe("CouncilAutonomousWorkRuntime", () => {
         expect(activateNext).toHaveBeenCalledTimes(1);
         expect(intentSource.size()).toBe(0);
 
-        runtime.stop();
+        await runtime.stopAndDrain();
     });
 
     it("retries checkpoint recovery when a fresh SecurityContext is installed after runtime start", async () => {
@@ -169,7 +170,7 @@ describe("CouncilAutonomousWorkRuntime", () => {
         expect(workLoop.invoke).toHaveBeenCalledTimes(1);
         expect(intentSource.size()).toBe(0);
 
-        runtime.stop();
+        await runtime.stopAndDrain();
     });
 
     it("does not consume an intent when activation is denied", async () => {
@@ -202,6 +203,131 @@ describe("CouncilAutonomousWorkRuntime", () => {
         expect(activateNext).toHaveBeenCalledTimes(1);
         expect(intentSource.size()).toBe(1);
 
-        runtime.stop();
+        await runtime.stopAndDrain();
+    });
+
+    it("waits for in-flight activation and fences the stopped generation", async () => {
+        const intentSource = new CouncilWorkIntentQueue();
+
+        intentSource.publish(createIntent("DRAIN-001"));
+        intentSource.publish(createIntent("DRAIN-002"));
+
+        let resolveActivation!: (value: {
+            activated: boolean;
+            reason: string;
+            result: {
+                status: "COMPLETED";
+                workId: string;
+            };
+        }) => void;
+
+        const activationResult = new Promise<{
+            activated: boolean;
+            reason: string;
+            result: {
+                status: "COMPLETED";
+                workId: string;
+            };
+        }>((resolve) => {
+            resolveActivation = resolve;
+        });
+
+        const activateNext = vi.fn(() => activationResult);
+
+        const runtime = new CouncilAutonomousWorkRuntime({
+            intentSource,
+            activation: { activateNext } as never,
+        });
+
+        runtime.start();
+        await flushRuntime();
+
+        expect(activateNext).toHaveBeenCalledTimes(1);
+
+        let drained = false;
+
+        const drain = runtime.stopAndDrain().then(() => {
+            drained = true;
+        });
+
+        await Promise.resolve();
+
+        expect(drained).toBe(false);
+        expect(runtime.isRunning()).toBe(false);
+        expect(() => runtime.start()).toThrow(/drained/);
+
+        resolveActivation({
+            activated: true,
+            reason: "completed",
+            result: {
+                status: "COMPLETED",
+                workId: "DRAIN-001",
+            },
+        });
+
+        await drain;
+
+        expect(drained).toBe(true);
+        expect(activateNext).toHaveBeenCalledTimes(1);
+        expect(intentSource.size()).toBe(2);
+    });
+
+    it("drains checkpoint preparation before allowing a new lifecycle", async () => {
+        const intentSource = new CouncilWorkIntentQueue();
+
+        let resolvePreparation!: (value: {
+            queued: boolean;
+            reason: string;
+        }) => void;
+
+        const preparation = new Promise<{
+            queued: boolean;
+            reason: string;
+        }>((resolve) => {
+            resolvePreparation = resolve;
+        });
+
+        const enqueuePendingCheckpointIntent = vi.fn(
+            () => preparation,
+        );
+
+        const activateNext = vi.fn(async () => ({
+            activated: false,
+            reason: "no intent",
+            result: null,
+        }));
+
+        const runtime = new CouncilAutonomousWorkRuntime({
+            intentSource,
+            activation: {
+                activateNext,
+                enqueuePendingCheckpointIntent,
+            } as never,
+        });
+
+        runtime.start();
+
+        expect(enqueuePendingCheckpointIntent).toHaveBeenCalledTimes(1);
+
+        let drained = false;
+
+        const drain = runtime.stopAndDrain().then(() => {
+            drained = true;
+        });
+
+        await Promise.resolve();
+
+        expect(drained).toBe(false);
+        expect(() => runtime.start()).toThrow(/drained/);
+
+        resolvePreparation({
+            queued: false,
+            reason: "none",
+        });
+
+        await drain;
+
+        expect(drained).toBe(true);
+        expect(activateNext).not.toHaveBeenCalled();
     });
 });

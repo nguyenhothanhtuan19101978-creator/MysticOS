@@ -1,7 +1,9 @@
+
 import { createServer, type Server } from "node:http";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { PlaywrightBrowserRuntimeOwner } from "../runtime/PlaywrightBrowserRuntimeOwner.js";
 import { LiveBrowserRealityProofArtifactProducer } from "./BrowserRealityProofArtifactProducer.js";
 
 let server: Server | undefined;
@@ -47,6 +49,8 @@ afterEach(async () => {
       resolve();
     });
   });
+
+  vi.restoreAllMocks();
 });
 
 describe("LiveBrowserRealityProofArtifactProducer", () => {
@@ -80,5 +84,33 @@ describe("LiveBrowserRealityProofArtifactProducer", () => {
     expect(JSON.stringify(artifact)).toContain(
       "COUNCIL_REAL_BROWSER_EVIDENCE_001",
     );
+  }, 15000);
+
+  it("rejects when browser cleanup fails after artifact production", async () => {
+    const targetUrl = await startEvidenceServer();
+    const cleanupError = new Error("TEST_CLEANUP_FAILURE");
+
+    const originalStop = PlaywrightBrowserRuntimeOwner.prototype.stop;
+
+    const stopSpy = vi
+      .spyOn(PlaywrightBrowserRuntimeOwner.prototype, "stop")
+      .mockImplementation(async function (
+        this: PlaywrightBrowserRuntimeOwner,
+      ) {
+        // Perform real cleanup first to avoid leaking the browser.
+        await originalStop.call(this);
+
+        // Simulate cleanup reporting failure after the browser is closed.
+        throw cleanupError;
+      });
+
+    const producer = new LiveBrowserRealityProofArtifactProducer({
+      targetUrl,
+      allowedTargetHosts: ["127.0.0.1"],
+    });
+
+    await expect(producer.produce()).rejects.toBe(cleanupError);
+
+    expect(stopSpy).toHaveBeenCalledOnce();
   }, 15000);
 });

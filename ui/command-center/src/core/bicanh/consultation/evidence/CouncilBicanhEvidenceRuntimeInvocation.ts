@@ -10,14 +10,14 @@ import type {
 
 export class CouncilBicanhEvidenceRuntimeInvocation {
 
-  invoke(
+  async invoke(
     request:
       CouncilBicanhEvidenceRuntimeRequest,
   ):
-    CouncilBicanhEvidenceRuntimeResponse {
+    Promise<CouncilBicanhEvidenceRuntimeResponse> {
 
     const runtime =
-      queryBus.execute<
+      await queryBus.executeAsync<
         CouncilBicanhEvidenceRuntimeResponse
       >({
         name:

@@ -72,18 +72,21 @@ vi.mock("../../../security", () => ({
     },
 }));
 
-const { runtimeStart } = vi.hoisted(() => ({
+const { runtimeStart, runtimeStopAndDrain } = vi.hoisted(() => ({
     runtimeStart: vi.fn(),
+    runtimeStopAndDrain: vi.fn(),
 }));
 
 vi.mock("../CouncilAutonomousWorkRuntime", () => ({
     councilAutonomousWorkRuntime: {
         start: runtimeStart,
+        stopAndDrain: runtimeStopAndDrain,
     },
 }));
 
-const { producerStart, producerConstruct } = vi.hoisted(() => ({
+const { producerStart, producerStop, producerConstruct } = vi.hoisted(() => ({
     producerStart: vi.fn(),
+    producerStop: vi.fn(),
     producerConstruct: vi.fn(),
 }));
 
@@ -94,6 +97,7 @@ vi.mock("../StrategicAwarenessDemandProducer", () => ({
         }
 
         start = producerStart;
+        stop = producerStop;
     },
 }));
 
@@ -109,6 +113,7 @@ vi.mock("../ProductionCouncilObjectiveActivation", () => ({
 
 import {
     GenesisActivation,
+    GenesisDeactivation,
 } from "../../../BootSequence";
 
 describe("GenesisActivation — Council Autonomous Work", () => {
@@ -130,7 +135,10 @@ describe("GenesisActivation — Council Autonomous Work", () => {
         },
     } as never);
         runtimeStart.mockClear();
+        runtimeStopAndDrain.mockReset();
+        runtimeStopAndDrain.mockResolvedValue(undefined);
         producerStart.mockClear();
+        producerStop.mockClear();
         objectiveActivationStart.mockClear();
     });
 
@@ -168,6 +176,42 @@ describe("GenesisActivation — Council Autonomous Work", () => {
             producerConstruct,
         ).toHaveBeenCalledTimes(1);
     });
-});
+
+    it("drains the Council runtime after stopping the demand producer", async () => {
+        await GenesisDeactivation();
+
+        expect(producerStop).toHaveBeenCalledTimes(1);
+        expect(runtimeStopAndDrain).toHaveBeenCalledTimes(1);
+
+        expect(producerStop.mock.invocationCallOrder[0]).toBeLessThan(
+            runtimeStopAndDrain.mock.invocationCallOrder[0],
+        );
+    });
+
+    it("cleans up after activation failure and preserves the original error", async () => {
+        const activationError = new Error("objective activation failed");
+        const cleanupError = new Error("runtime drain failed");
+
+        objectiveActivationStart.mockImplementationOnce(() => {
+            throw activationError;
+        });
+
+        runtimeStopAndDrain.mockRejectedValueOnce(cleanupError);
+
+        const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+        try {
+            await expect(GenesisActivation()).rejects.toBe(activationError);
+        } finally {
+            consoleErrorSpy.mockRestore();
+        }
+
+        expect(producerStop).toHaveBeenCalledTimes(1);
+        expect(runtimeStopAndDrain).toHaveBeenCalledTimes(1);
+
+        expect(producerStop.mock.invocationCallOrder[0]).toBeLessThan(
+            runtimeStopAndDrain.mock.invocationCallOrder[0],
+        );
+    });});
 
 

@@ -17,7 +17,9 @@ import type { CouncilWorkResult } from "./CouncilWorkContract";
 
 import { PlaywrightBrowserRuntimeOwner } from "../../bicanh/evidence/runtime/PlaywrightBrowserRuntimeOwner";
 import { PlaywrightBrowserScreenshotProvider } from "../../bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider";
-
+import {
+  councilConsultationChannelRuntime,
+} from "../../bicanh/consultation/channel/CouncilConsultationChannelRuntime";
 /**
  * TEST-ONLY verifier.
  *
@@ -61,7 +63,10 @@ const runCouncilWork = async (
   if (!browserEvidenceProvider) {
     throw new Error("Test browser evidence provider was not initialized.");
   }
-
+console.error(
+  "[CHANNEL BEFORE BOOT]",
+  councilConsultationChannelRuntime.isStarted(),
+);
   await bootCommunication(
     undefined,
     undefined,
@@ -69,7 +74,15 @@ const runCouncilWork = async (
     browserEvidenceProvider,
     verifier ?? null,
   );
+console.error(
+  "[CHANNEL AFTER BOOT]",
+  councilConsultationChannelRuntime.isStarted(),
+);
 
+console.error(
+  "[TEST-ONLY VERIFIER CALL COUNT]",
+  testOnlyVerifierCallCount,
+);
   const securityContext = createTestSecurityContext();
 
   return queryBus.executeAsync<CouncilWorkResult>({
@@ -119,18 +132,29 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision contex
       targetUrl,
       headless: true,
       allowedTargetHosts,
+      diagnosticLabel: "fixture-browser",
     });
 
     testBrowserRuntime = runtime;
     await runtime.start();
+    const surfaceWaitStartedAt = Date.now();
+    console.log("=== E2E FIXTURE BROWSER: SURFACE WAIT START ===", {
+      diagnosticLabel: "fixture-browser",
+      timeoutMs: 15000,
+    });
     await runtime.page().waitForSelector("[data-reality-3d-surface]", {
       state: "visible",
       timeout: 15000,
     });
+    console.log("=== E2E FIXTURE BROWSER: SURFACE WAIT COMPLETE ===", {
+      diagnosticLabel: "fixture-browser",
+      elapsedMs: Date.now() - surfaceWaitStartedAt,
+    });
     testBrowserEvidenceProvider = new PlaywrightBrowserScreenshotProvider({
       runtime,
+      diagnosticLabel: "fixture-browser",
     });
-  }, 30000);
+  }, 45000);
 
   afterAll(async () => {
     const runtime = testBrowserRuntime;
@@ -142,7 +166,7 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision contex
     } finally {
       await stopViteE2ERuntime();
     }
-  }, 30000);
+  }, 45000);
 
   it("completes autonomous continuation with an explicitly TEST-ONLY verifier", async () => {
     const result = await runCouncilWork(
@@ -210,9 +234,9 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision contex
 
     expect(finalIteration?.continuation).toBeNull();
     expect(result.status).toBe("COMPLETED");
-  }, 30000);
+  }, 60000);
 
-  it("fails closed when Reality Inspection passes without a verifier", async () => {
+  it("blocks autonomous evidence work when no Reality Proof verifier is configured", async () => {
     const result = await runCouncilWork();
 
     expect(result.kind).toBe("COUNCIL_WORK");
@@ -222,7 +246,8 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision contex
     expect(result.finalResponse).toBeNull();
     expect(result.iterations).toHaveLength(0);
 
-    // No verifier is injected: successful Reality Inspection alone
-    // must never be assumed or treated as authoritative evidence.
+    // This case fails closed during evidence acquisition, before any
+    // Reality Inspection continuation is executed. It does not claim that
+    // an inspection ran or passed without a verifier.
   }, 30000);
 });

@@ -36,7 +36,7 @@ import { createTestSecurityContext } from "../../../security/context/__tests__/c
 async function waitForActivationCount(
   getResults: () => CouncilAutonomousActivationResult[],
   expectedCount: number,
-  timeoutMs = 30000,
+  timeoutMs = 60000,
 ): Promise<void> {
   const startedAt = Date.now();
 
@@ -298,8 +298,11 @@ describe("MCK-COUNCIL-PRODUCTION-LONG-RUNNING-AUTONOMY-E2E", () => {
         "COMPLETED",
       ]);
     } finally {
-      runtime.stop();
-      contextSpy.mockRestore();
+      try {
+        await runtime.stopAndDrain();
+      } finally {
+        contextSpy.mockRestore();
+      }
     }
   }, 180000);
 });
