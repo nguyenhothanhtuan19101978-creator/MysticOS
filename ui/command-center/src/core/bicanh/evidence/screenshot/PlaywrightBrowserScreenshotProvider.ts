@@ -577,26 +577,29 @@ export class PlaywrightBrowserScreenshotProvider {
     });
 
     try {
-      await page.waitForFunction(
-        WAIT_FOR_RENDERABLE_SURFACE_SCRIPT,
-        undefined,
-        { timeout: timeoutMs },
-      );
-    } catch (error) {
-      const diagnostic = await page.evaluate(
-        RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT,
-      );
 
-      console.error("=== REALITY SCREENSHOT: RENDERABLE PAGE TIMEOUT ===", {
-        diagnosticLabel,
-        timeoutMs,
-        elapsedMs: Date.now() - startedAt,
-        failureName: error instanceof Error ? error.name : "UnknownError",
-        diagnostic,
-      });
+    await page.waitForFunction(
+      WAIT_FOR_RENDERABLE_SURFACE_SCRIPT,
+      undefined,
+      { timeout: timeoutMs },
+    );
+  } catch (error) {
+    const diagnostic = await page.evaluate(
+      RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT,
+    );
 
-      throw new Error("REALITY_PAGE_NOT_RENDERABLE");
-    }
+    console.error("=== REALITY SCREENSHOT: RENDERABLE PAGE TIMEOUT ===", {
+      diagnosticLabel,
+      timeoutMs,
+      elapsedMs: Date.now() - startedAt,
+      failureName: error instanceof Error ? error.name : "UnknownError",
+      diagnostic,
+    });
+
+    throw new Error("REALITY_PAGE_NOT_RENDERABLE", {
+      cause: error,
+    });
+  }
 
     console.log("=== REALITY SCREENSHOT: RENDERABLE PAGE CONFIRMED ===", {
       diagnosticLabel,
@@ -685,13 +688,28 @@ export class PlaywrightBrowserScreenshotProvider {
         { timeout: 10000 },
       );
 
-      console.log("=== REALITY SCREENSHOT: WAITING 5S FOR 3D ===");
-      await page.waitForTimeout(5000);
 
+      // Allow the browser to complete layout and at least two
+      // animation frames before capturing the screenshot.
+      //
+      // Do not impose a fixed 3D wait here:
+      // Browser Reality Proof also supports HTML-only pages
+      // and standalone canvas screenshots.
       await page.evaluate(
-        "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => resolve());
+            });
+          }),
       );
-      await page.evaluate("document.fonts.ready.then(() => undefined)");
+
+      // Wait for document fonts without introducing an artificial
+      // five-second delay for generic browser screenshots.
+      await page.evaluate(
+        () => document.fonts.ready.then(() => undefined),
+      );
+
     } catch {
       console.error("=== REALITY SCREENSHOT: VISIBLE CONTENT NOT READY ===", {
         url: page.url(),
