@@ -127,12 +127,10 @@ describe("RealBrowserEvidenceAcquisition", () => {
       );
 
       expect(realityEvidence.runtime.runtime.userAgent).toBeTruthy();
-      
       const interpreter = new BrowserScreenshotRealityInterpreter();
       const observer = new BrowserScreenshotRealityObserver();
       const assembler = new BrowserRealityEvidenceAssembler();
       const consumer = new BrowserRealityEvidenceConsumer();
-
       const interpretation = interpreter.interpret({
         imageData: screenshot.imageData,
         mimeType: screenshot.mimeType,

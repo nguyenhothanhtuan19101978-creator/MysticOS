@@ -17,6 +17,13 @@ export interface RealBrowserScreenshot {
     readonly height: number;
   };
 }
+/**
+ * Prevents sensitive browser URLs from leaking into diagnostic logs.
+ * Full URLs remain available in evidence artifacts for provenance.
+ */
+function getSafeDiagnosticUrl(): string {
+  return "[URL_REDACTED]";
+}
 
 export interface PlaywrightBrowserScreenshotOptions {
   readonly cdpEndpoint?: string;
@@ -423,8 +430,8 @@ const RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT = `
   };
 
   return {
-    url: window.location.href,
-    readyState: document.readyState,
+  url: "[URL_REDACTED]",
+  readyState: document.readyState,
     viewport: {
       width: window.innerWidth,
       height: window.innerHeight,
@@ -595,11 +602,11 @@ export class PlaywrightBrowserScreenshotProvider {
     const timeoutMs = 10000;
     const diagnosticLabel = this.options.diagnosticLabel ?? "unlabelled-browser";
 
-    console.log("=== REALITY SCREENSHOT: WAIT FOR RENDERABLE PAGE ===", {
-      diagnosticLabel,
-      timeoutMs,
-      currentUrl: page.url(),
-    });
+  console.log("=== REALITY SCREENSHOT: WAIT FOR RENDERABLE PAGE ===", {
+   diagnosticLabel,
+   timeoutMs,
+   currentUrl: getSafeDiagnosticUrl(),
+  });
 
     try {
 
@@ -627,10 +634,10 @@ export class PlaywrightBrowserScreenshotProvider {
   }
 
     console.log("=== REALITY SCREENSHOT: RENDERABLE PAGE CONFIRMED ===", {
-      diagnosticLabel,
-      elapsedMs: Date.now() - startedAt,
-      currentUrl: page.url(),
-    });
+  diagnosticLabel,
+  elapsedMs: Date.now() - startedAt,
+  currentUrl: getSafeDiagnosticUrl(),
+   });
   }
 
   async captureContent(): Promise<EvidenceContentSnapshot> {
@@ -645,9 +652,9 @@ export class PlaywrightBrowserScreenshotProvider {
         { timeout: 5000 },
       );
     } catch {
-      console.error("=== REALITY CONTENT: VISIBLE CONTENT NOT READY ===", {
-        url: page.url(),
-      });
+    console.error("=== REALITY CONTENT: VISIBLE CONTENT NOT READY ===", {
+  url: getSafeDiagnosticUrl(),
+    });
 
       throw new Error("REALITY_CONTENT_NOT_CAPTURED");
     }
@@ -681,13 +688,15 @@ export class PlaywrightBrowserScreenshotProvider {
     const page = this.resolvePage();
 
     console.log("=== REALITY SCREENSHOT: CAPTURE START ===", {
-      currentUrl: page.url(),
-      targetUrl: this.options.targetUrl,
-    });
+  currentUrl: getSafeDiagnosticUrl(),
+  targetUrl: this.options.targetUrl
+    ? getSafeDiagnosticUrl()
+    : "[URL_REDACTED]",
+   });
 
     if (this.options.targetUrl) {
       console.log("=== REALITY SCREENSHOT: BEFORE GOTO ===", {
-        targetUrl: this.options.targetUrl,
+  targetUrl: getSafeDiagnosticUrl(),
       });
 
       await page.goto(this.options.targetUrl, {
@@ -695,7 +704,7 @@ export class PlaywrightBrowserScreenshotProvider {
       });
 
       console.log("=== REALITY SCREENSHOT: AFTER GOTO ===", {
-        url: page.url(),
+  url: getSafeDiagnosticUrl(),
       });
 
       // Navigation invalidates the previous readiness check.
@@ -737,7 +746,7 @@ export class PlaywrightBrowserScreenshotProvider {
 
     } catch {
       console.error("=== REALITY SCREENSHOT: VISIBLE CONTENT NOT READY ===", {
-        url: page.url(),
+  url: getSafeDiagnosticUrl(),
       });
       throw new Error("REALITY_SCREENSHOT_CONTENT_NOT_READY");
     }
@@ -784,6 +793,10 @@ export class PlaywrightBrowserScreenshotProvider {
         fullPage: false,
         timeout: 15000,
       });
+console.log("=== REALITY SCREENSHOT: PAGE SCREENSHOT COMPLETE ===", {
+  elapsedMs: Date.now() - screenshotStartedAt,
+  bytes: buffer.length,
+});
     } catch (error) {
       const diagnostic =
         error instanceof Error
@@ -803,12 +816,6 @@ export class PlaywrightBrowserScreenshotProvider {
 
       throw error;
     }
-
-    console.log("=== REALITY SCREENSHOT: CAPTURE COMPLETE ===", {
-      bytes: buffer.length,
-      elapsedMs: Date.now() - screenshotStartedAt,
-      url: page.url(),
-    });
 
     const viewport = page.viewportSize();
 
@@ -837,11 +844,10 @@ export class PlaywrightBrowserScreenshotProvider {
     };
 
     console.log("=== REALITY SCREENSHOT: CAPTURE COMPLETE ===", {
-      bytes: buffer.length,
-      url: result.url,
-      title: result.title,
-    });
-
+  bytes: buffer.length,
+  url: getSafeDiagnosticUrl(),
+  title: result.title,
+});
     return result;
   }
 
