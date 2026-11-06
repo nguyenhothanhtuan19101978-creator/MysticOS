@@ -17,6 +17,7 @@ export default mergeConfig(
         "src/core/council/work/__tests__/CouncilWork.production.test.ts",
         "src/core/council/work/__tests__/CouncilWork.decision-context.test.ts",
         "src/core/council/work/__tests__/CouncilWork.reality-propagation.test.ts",
+        "src/core/bicanh/evidence/runtime/Reality3DLifecycle.e2e.test.ts",
       ],
     },
   }),
