@@ -9,8 +9,13 @@ import { PlaywrightBrowserScreenshotProvider } from "../screenshot/PlaywrightBro
 
 import type { ScreenshotEvidence } from "../screenshot/ScreenshotEvidenceContract.js";
 
+import { BrowserScreenshotRealityInterpreter } from "../interpretation/BrowserScreenshotRealityInterpreter.js";
+import { BrowserScreenshotRealityObserver } from "../observation/BrowserScreenshotRealityObserver.js";
+import { BrowserRealityEvidenceAssembler } from "../assembly/BrowserRealityEvidenceAssembler.js";
+import { BrowserRealityEvidenceConsumer } from "../consumer/BrowserRealityEvidenceConsumer.js";
+
 describe("RealBrowserEvidenceAcquisition", () => {
-  it("captures screenshot, content, and runtime from the real browser through owned runtime", async () => {
+  it("accepts HTML-only browser evidence without Reality 3D readiness", async () => {
     const server = createServer((_request, response) => {
       response.writeHead(200, {
         "content-type": "text/html; charset=utf-8",
@@ -122,6 +127,36 @@ describe("RealBrowserEvidenceAcquisition", () => {
       );
 
       expect(realityEvidence.runtime.runtime.userAgent).toBeTruthy();
+      
+      const interpreter = new BrowserScreenshotRealityInterpreter();
+      const observer = new BrowserScreenshotRealityObserver();
+      const assembler = new BrowserRealityEvidenceAssembler();
+      const consumer = new BrowserRealityEvidenceConsumer();
+
+      const interpretation = interpreter.interpret({
+        imageData: screenshot.imageData,
+        mimeType: screenshot.mimeType,
+        url: screenshot.url,
+        title: screenshot.title,
+        capturedAt: screenshot.capturedAt,
+        viewport: screenshot.viewport,
+      });
+
+      const observation = observer.observe({ interpretation });
+      const assembly = assembler.assemble({
+        interpretation,
+        observation,
+      });
+      const record = consumer.consume(assembly);
+
+      expect(realityEvidence.runtime.rendering.hasRenderableSurface).toBe(true);
+      expect(realityEvidence.runtime.rendering.reality3D.canvasPresent).toBe(false);
+      expect(realityEvidence.runtime.rendering.reality3D.livingScenePresent).toBe(false);
+      expect(realityEvidence.runtime.rendering.reality3D.ready).toBe(false);
+
+      expect(interpretation.valid).toBe(true);
+      expect(assembly.valid).toBe(true);
+      expect(record.accepted).toBe(true);
     } finally {
       try {
         await runtime.stop();
