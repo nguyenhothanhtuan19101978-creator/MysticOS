@@ -1,3 +1,4 @@
+
 import { BrowserScreenshotRealityInterpreter } from "../interpretation/BrowserScreenshotRealityInterpreter.js";
 import { BrowserScreenshotRealityObserver } from "../observation/BrowserScreenshotRealityObserver.js";
 import { BrowserRealityEvidenceAssembler } from "../assembly/BrowserRealityEvidenceAssembler.js";
@@ -30,6 +31,8 @@ export class LiveBrowserRealityProofArtifactProducer
 
   private readonly screenshotProvider: PlaywrightBrowserScreenshotProvider;
 
+  private readonly targetUrl: string;
+
   private readonly onScreenshotCaptured:
     LiveBrowserRealityProofArtifactProducerOptions["onScreenshotCaptured"];
 
@@ -47,11 +50,13 @@ export class LiveBrowserRealityProofArtifactProducer
   constructor(options: LiveBrowserRealityProofArtifactProducerOptions) {
     this.onScreenshotCaptured = options.onScreenshotCaptured;
 
+    this.targetUrl =
+      options.targetUrl ??
+      process.env.MYSTICOS_REALITY_TARGET_URL ??
+      "http://127.0.0.1:5173/";
+
     this.runtime = new PlaywrightBrowserRuntimeOwner({
-      targetUrl:
-        options.targetUrl ??
-        process.env.MYSTICOS_REALITY_TARGET_URL ??
-        "http://127.0.0.1:5173/",
+      targetUrl: this.targetUrl,
       headless: options.headless ?? true,
       allowedTargetHosts: options.allowedTargetHosts,
       diagnosticLabel: "inspection-browser",
@@ -71,10 +76,7 @@ export class LiveBrowserRealityProofArtifactProducer
     console.log("=== REALITY PRODUCER: RUNTIME START ===", {
       targetHost: (() => {
         try {
-          return new URL(
-            process.env.MYSTICOS_REALITY_TARGET_URL ??
-              "http://127.0.0.1:5173/",
-          ).hostname;
+          return new URL(this.targetUrl).hostname;
         } catch {
           return "invalid-url";
         }
