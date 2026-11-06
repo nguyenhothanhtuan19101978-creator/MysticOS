@@ -201,18 +201,43 @@ const CAPTURE_RUNTIME_SCRIPT = `
     ),
   );
 
-  const realityCanvas = body?.querySelector(
-    'canvas[data-reality-3d-canvas="true"]',
+  const realitySurfaces = Array.from(
+    body?.querySelectorAll(
+      '[data-reality-3d-surface="true"]',
+    ) ?? [],
   );
 
-  const realityReady = body?.querySelector(
-    '[data-reality-3d-ready="true"]',
+  const canvasPresent = realitySurfaces.some((surface) =>
+    Boolean(
+      surface.querySelector(
+        'canvas[data-reality-3d-canvas="true"]',
+      ),
+    ),
   );
 
-  const livingRealityScene = body?.querySelector(
-    '[data-mystic-living-reality-scene="complete"]',
+  const livingScenePresent = realitySurfaces.some(
+    (surface) =>
+      surface.getAttribute("data-mystic-living-reality-scene") ===
+      "mounted",
   );
 
+  const ready = realitySurfaces.some((surface) => {
+    const canvas = surface.querySelector(
+      'canvas[data-reality-3d-canvas="true"]',
+    );
+
+    return Boolean(
+      canvas &&
+      surface.getAttribute("data-mystic-living-reality-scene") ===
+        "mounted" &&
+      surface.getAttribute("data-reality-3d-context-valid") ===
+        "true" &&
+      surface.getAttribute("data-reality-3d-frame-rendered") ===
+        "true" &&
+      surface.getAttribute("data-reality-3d-ready") ===
+        "true"
+    );
+  });
   return {
     capturedAt: new Date().toISOString(),
 
@@ -237,9 +262,9 @@ const CAPTURE_RUNTIME_SCRIPT = `
       hasRenderableSurface,
 
       reality3D: {
-        canvasPresent: Boolean(realityCanvas),
-        ready: Boolean(realityReady),
-        livingScenePresent: Boolean(livingRealityScene),
+        canvasPresent,
+        ready,
+        livingScenePresent,
       },
     },
 
