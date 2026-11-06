@@ -9,6 +9,7 @@ import { DefaultBrowserRealityProofArtifactBuilder } from "./BrowserRealityProof
 import type { BrowserRealityProofArtifact } from "./BrowserRealityProofArtifactContract.js";
 import type { ScreenshotEvidence } from "../screenshot/ScreenshotEvidenceContract.js";
 import type { RealityEvidence } from "../RealityEvidenceContract.js";
+
 export interface BrowserRealityProofArtifactProducer {
   produce(): Promise<BrowserRealityProofArtifact>;
 }
@@ -22,9 +23,13 @@ export interface LiveBrowserRealityProofArtifactProducerOptions {
   ) => void | Promise<void>;
 }
 
-export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityProofArtifactProducer {
+export class LiveBrowserRealityProofArtifactProducer
+  implements BrowserRealityProofArtifactProducer
+{
   private readonly runtime: PlaywrightBrowserRuntimeOwner;
+
   private readonly screenshotProvider: PlaywrightBrowserScreenshotProvider;
+
   private readonly onScreenshotCaptured:
     LiveBrowserRealityProofArtifactProducerOptions["onScreenshotCaptured"];
 
@@ -41,6 +46,7 @@ export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityPr
 
   constructor(options: LiveBrowserRealityProofArtifactProducerOptions) {
     this.onScreenshotCaptured = options.onScreenshotCaptured;
+
     this.runtime = new PlaywrightBrowserRuntimeOwner({
       targetUrl:
         options.targetUrl ??
@@ -60,11 +66,14 @@ export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityPr
   async produce(): Promise<BrowserRealityProofArtifact> {
     const startedAt = Date.now();
 
+    let operationFailed = false;
+
     console.log("=== REALITY PRODUCER: RUNTIME START ===", {
       targetHost: (() => {
         try {
           return new URL(
-            process.env.MYSTICOS_REALITY_TARGET_URL ?? "http://127.0.0.1:5173/",
+            process.env.MYSTICOS_REALITY_TARGET_URL ??
+              "http://127.0.0.1:5173/",
           ).hostname;
         } catch {
           return "invalid-url";
@@ -73,13 +82,13 @@ export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityPr
       elapsedMs: Date.now() - startedAt,
     });
 
-    await this.runtime.start();
-
-    console.log("=== REALITY PRODUCER: RUNTIME START COMPLETE ===", {
-      elapsedMs: Date.now() - startedAt,
-    });
-
     try {
+      await this.runtime.start();
+
+      console.log("=== REALITY PRODUCER: RUNTIME START COMPLETE ===", {
+        elapsedMs: Date.now() - startedAt,
+      });
+
       console.log("=== REALITY PRODUCER: SURFACE WAIT START ===", {
         elapsedMs: Date.now() - startedAt,
       });
@@ -95,6 +104,7 @@ export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityPr
       });
 
       const screenshot = await this.screenshotProvider.capture();
+
       await this.onScreenshotCaptured?.(screenshot);
 
       console.log("=== REALITY PRODUCER: SCREENSHOT COMPLETE ===", {
@@ -106,6 +116,7 @@ export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityPr
       });
 
       const content = await this.screenshotProvider.captureContent();
+
       console.log("=== REALITY PRODUCER: RUNTIME EVIDENCE START ===", {
         elapsedMs: Date.now() - startedAt,
       });
@@ -118,62 +129,45 @@ export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityPr
 
       const screenshotEvidence: ScreenshotEvidence = {
         kind: "screenshot",
-
         imageData: screenshot.imageData,
-
         mimeType: screenshot.mimeType,
-
         capturedAt: screenshot.capturedAt,
-
         source: {
           url: screenshot.url,
-
           route: new URL(screenshot.url).pathname,
-
           title: screenshot.title,
         },
-
         viewport: {
           width: screenshot.viewport.width,
-
           height: screenshot.viewport.height,
-
           devicePixelRatio: 1,
         },
       };
 
       const realityEvidence: RealityEvidence = {
         kind: "REALITY_EVIDENCE",
-
         capturedAt: new Date().toISOString(),
-
         screenshot: screenshotEvidence,
-
         content,
-
         runtime: runtimeEvidence,
       };
+
       console.log("=== REALITY PRODUCER: CONTENT COMPLETE ===", {
         elapsedMs: Date.now() - startedAt,
       });
 
       const interpretation = this.interpreter.interpret({
         imageData: realityEvidence.screenshot.imageData,
-
         mimeType: "image/png",
-
         url: realityEvidence.screenshot.source.url,
-
         title: realityEvidence.screenshot.source.title,
-
         capturedAt: realityEvidence.screenshot.capturedAt,
-
         viewport: {
           width: realityEvidence.screenshot.viewport.width,
-
           height: realityEvidence.screenshot.viewport.height,
         },
       });
+
       const observation = this.observer.observe({
         interpretation,
       });
@@ -187,41 +181,46 @@ export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityPr
 
       return this.artifactBuilder.build({
         proofId: `browser-reality-${Date.now()}`,
-
         url: record.url,
-
         title: record.title,
-
         capturedAt: record.capturedAt,
-
         content: {
           visibleText: content.visibleText,
-
           headings: content.headings,
-
           counts: content.counts,
         },
-
         viewport: record.viewport,
-
         signals: observation.signals,
-
         screenshotPresent: interpretation.imagePresent,
-
         pngSignatureValid: interpretation.pngSignatureValid,
-
         viewportValid: interpretation.viewportValid,
-
         browserRealityReachable: interpretation.browserRealityReachable,
-
         evidenceAccepted: record.accepted,
       });
+    } catch (error) {
+      operationFailed = true;
+      throw error;
     } finally {
       console.log("=== REALITY PRODUCER: RUNTIME STOP START ===");
 
-      await this.runtime.stop();
+      try {
+        await this.runtime.stop();
 
-      console.log("=== REALITY PRODUCER: RUNTIME STOP COMPLETE ===");
+        console.log("=== REALITY PRODUCER: RUNTIME STOP COMPLETE ===", {
+          elapsedMs: Date.now() - startedAt,
+        });
+      } catch (cleanupError) {
+        if (operationFailed) {
+          // Preserve the original startup/capture/production error.
+          // RuntimeOwner also records its own cleanup failure.
+          console.error(
+            "REALITY PRODUCER: cleanup failed after operation failure; preserving original error",
+          );
+        } else {
+          // A successful artifact must not be returned if runtime cleanup failed.
+          throw cleanupError;
+        }
+      }
     }
   }
 }
