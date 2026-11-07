@@ -141,16 +141,68 @@ console.log(
   "=== COUNCIL COMMUNICATION BOOTSTRAPPED ===",
 );
 
-await page.addScriptTag({
-  url:
-    "/src/test/browser/bootstrapFounderSecurityContext.ts",
-  type: "module",
-});
+const pendingBrowserRequests = new Set<string>();
 
-console.log(
-  "=== SECURITY CONTEXT BOOTSTRAPPED ===",
-);
-console.time("E2E: Council live file consultation");
+        page.on("request", request => {
+          const url = request.url();
+          if (url.includes("/src/") || url.includes("/node_modules/")) {
+            pendingBrowserRequests.add(url);
+            console.log("=== BROWSER MODULE REQUEST ===", url);
+          }
+        });
+
+        page.on("requestfinished", request => {
+          pendingBrowserRequests.delete(request.url());
+          if (
+            request.url().includes("/src/") ||
+            request.url().includes("/node_modules/")
+          ) {
+            console.log("=== BROWSER MODULE FINISHED ===", request.url());
+          }
+        });
+
+        page.on("requestfailed", request => {
+          pendingBrowserRequests.delete(request.url());
+          console.log(
+            "=== BROWSER MODULE REQUEST FAILED ===",
+            request.url(),
+            request.failure()?.errorText,
+          );
+        });
+
+        console.log("=== SECURITY BOOTSTRAP: BEGIN ===");
+
+        let bootstrapTimeout: ReturnType<typeof setTimeout> | undefined;
+        try {
+          await Promise.race([
+            page.addScriptTag({
+              url: "/src/test/browser/bootstrapFounderSecurityContext.ts",
+              type: "module",
+            }),
+            new Promise<never>((_, reject) => {
+              bootstrapTimeout = setTimeout(() => {
+                reject(
+                  new Error(
+                    [
+                      "Founder SecurityContext bootstrap exceeded 15000ms.",
+                      "Pending browser module requests:",
+                      ...Array.from(pendingBrowserRequests),
+                    ].join("\\n"),
+                  ),
+                );
+              }, 15000);
+            }),
+          ]);
+        } catch (error) {
+          console.error("=== SECURITY BOOTSTRAP: FAILED ===", error);
+          throw error;
+        } finally {
+          if (bootstrapTimeout) clearTimeout(bootstrapTimeout);
+        }
+
+        console.log("=== SECURITY CONTEXT BOOTSTRAPPED ===");
+
+        console.time("E2E: Council live file consultation");
         console.log(
           "=== CHECK WINDOW BEFORE WAIT ===",
 
