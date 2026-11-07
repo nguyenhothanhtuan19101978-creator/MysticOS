@@ -63,10 +63,10 @@ function isIntentRecord(value: unknown): value is PersistedIntentRecord {
     (record.resource === undefined || typeof record.resource === "string") &&
     (record.resumeRootWorkId === undefined || typeof record.resumeRootWorkId === "string") &&
     (record.status === "PENDING" || record.status === "CLAIMED") &&
-    Number.isFinite(record.createdAt) &&
-    Number.isFinite(record.updatedAt) &&
-    Number.isInteger(record.attempt) &&
-    Number(record.attempt) >= 0 &&
+    typeof record.createdAt === "number" && Number.isFinite(record.createdAt) &&
+    typeof record.updatedAt === "number" && Number.isFinite(record.updatedAt) &&
+    typeof record.attempt === "number" && Number.isInteger(record.attempt) &&
+    record.attempt >= 0 &&
     (record.status === "CLAIMED"
       ? (typeof record.leaseOwner === "string" && record.leaseOwner.length > 0 &&
          typeof record.leaseToken === "string" && record.leaseToken.length > 0 &&
