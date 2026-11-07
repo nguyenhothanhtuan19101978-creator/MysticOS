@@ -184,7 +184,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     };
     store.add(record);
     await done;
-    this.notifySubscribers(true);
+    if (notify) this.notifySubscribers(true);
     return true;
   }
 
@@ -278,7 +278,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     if (!Number.isFinite(leaseMs) || leaseMs <= 0) throw new Error("Lease duration must be positive");
     return this.mutateClaim(claim, (store, record) => {
       store.put({ ...record, updatedAt: this.now(), leaseExpiresAt: this.now() + leaseMs });
-    });
+    }, false);
   }
 
   async size(): Promise<number> {
@@ -307,6 +307,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
   private async mutateClaim(
     claim: CouncilWorkIntentClaim,
     mutation: (store: IDBObjectStore, record: PersistedIntentRecord) => IDBRequest | void,
+    notify = true,
   ): Promise<boolean> {
     const database = await this.open();
     const transaction = database.transaction(this.storeName, "readwrite");
