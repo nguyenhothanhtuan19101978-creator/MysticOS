@@ -16,7 +16,7 @@ export interface CouncilAutonomousWorkRuntimeOptions {
 }
 
 export class CouncilAutonomousWorkRuntime {
-  private readonly intentSource: CouncilWorkIntentSource;
+  private intentSource: CouncilWorkIntentSource;
   private readonly activation: typeof councilAutonomousActivation;
 
   private running = false;
@@ -36,6 +36,13 @@ export class CouncilAutonomousWorkRuntime {
     this.activation =
       options.activation ??
       councilAutonomousActivation;
+  }
+
+  setIntentSource(intentSource: CouncilWorkIntentSource): void {
+    if (this.running || this.processingPromise || this.drainPromise) {
+      throw new Error("Cannot replace Council intent source while runtime is active or draining");
+    }
+    this.intentSource = intentSource;
   }
 
   start(): void {
