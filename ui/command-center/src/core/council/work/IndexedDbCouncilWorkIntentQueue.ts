@@ -1,4 +1,10 @@
-import type { CouncilWorkIntent, CouncilWorkIntentClaim, CouncilWorkIntentSource } from "./CouncilWorkIntentSource";
+import type { CouncilWorkIntent } from "./CouncilWorkIntentSource";
+
+export interface CouncilWorkIntentClaim {
+  readonly intent: CouncilWorkIntent;
+  readonly ownerId: string;
+  readonly claimToken: string;
+}
 
 interface PersistedIntentRecord {
   readonly intentId: string;
@@ -24,14 +30,11 @@ export interface IndexedDbCouncilWorkIntentQueueOptions {
   readonly indexedDBFactory?: IDBFactory;
   readonly now?: () => number;
   readonly createToken?: () => string;
-  readonly channelName?: string;
 }
 
 const DEFAULT_DATABASE = "mysticos-council-work";
 const DEFAULT_STORE = "intent-queue";
-const DEFAULT_VERSION = 2;
-const CHECKPOINT_STORE = "work-checkpoints";
-const ACTIVE_CHECKPOINT_KEY = "active";
+const DEFAULT_VERSION = 1;
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -57,25 +60,21 @@ function isIntentRecord(value: unknown): value is PersistedIntentRecord {
     "leaseOwner", "leaseToken", "leaseExpiresAt", "attempt",
   ]);
   if (Object.keys(record).some((key) => !allowed.has(key))) return false;
-  return typeof record.intentId === "string" && record.intentId.trim().length > 0 &&
-    typeof record.requester === "string" && record.requester.trim().length > 0 &&
-    typeof record.objective === "string" && record.objective.trim().length > 0 &&
-    typeof record.question === "string" && record.question.trim().length > 0 &&
-    typeof record.checkpoint === "string" && record.checkpoint.trim().length > 0 &&
+  return typeof record.intentId === "string" &&
+    typeof record.requester === "string" &&
+    typeof record.objective === "string" &&
+    typeof record.question === "string" &&
+    typeof record.checkpoint === "string" &&
     (record.resource === undefined || typeof record.resource === "string") &&
     (record.resumeRootWorkId === undefined || typeof record.resumeRootWorkId === "string") &&
     (record.status === "PENDING" || record.status === "CLAIMED") &&
-    typeof record.createdAt === "number" && Number.isFinite(record.createdAt) &&
-    typeof record.updatedAt === "number" && Number.isFinite(record.updatedAt) &&
-    typeof record.attempt === "number" && Number.isInteger(record.attempt) &&
-    record.attempt >= 0 &&
-    (record.status === "CLAIMED"
-      ? (typeof record.leaseOwner === "string" && record.leaseOwner.length > 0 &&
-         typeof record.leaseToken === "string" && record.leaseToken.length > 0 &&
-         typeof record.leaseExpiresAt === "number" && Number.isFinite(record.leaseExpiresAt))
-      : (record.leaseOwner === undefined &&
-         record.leaseToken === undefined &&
-         record.leaseExpiresAt === undefined));
+    typeof record.createdAt === "number" &&
+    typeof record.updatedAt === "number" &&
+    typeof record.attempt === "number" &&
+    (record.status !== "CLAIMED" ||
+      (typeof record.leaseOwner === "string" &&
+       typeof record.leaseToken === "string" &&
+       typeof record.leaseExpiresAt === "number"));
 }
 
 function toIntent(record: PersistedIntentRecord): CouncilWorkIntent {
@@ -95,16 +94,13 @@ function toIntent(record: PersistedIntentRecord): CouncilWorkIntent {
  * IndexedDB read/write transactions. It intentionally does not implement the
  * legacy destructive getNextIntent() contract; callers must claim and ack.
  */
-export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource {
-  private readonly listeners = new Set<() => void>();
+export class IndexedDbCouncilWorkIntentQueue {
   private readonly databaseName: string;
   private readonly storeName: string;
   private readonly version: number;
   private readonly factory: IDBFactory;
   private readonly now: () => number;
   private readonly createToken: () => string;
-  private readonly channel: BroadcastChannel | undefined;
-  private leaseWakeupTimer: ReturnType<typeof setTimeout> | undefined;
   private databasePromise: Promise<IDBDatabase> | undefined;
 
   constructor(options: IndexedDbCouncilWorkIntentQueueOptions = {}) {
@@ -113,19 +109,12 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     this.factory = factory;
     this.databaseName = options.databaseName ?? DEFAULT_DATABASE;
     this.storeName = options.storeName ?? DEFAULT_STORE;
-    this.version = Math.max(options.version ?? DEFAULT_VERSION, DEFAULT_VERSION);
+    this.version = options.version ?? DEFAULT_VERSION;
     this.now = options.now ?? Date.now;
     this.createToken = options.createToken ?? (() => {
       if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
       throw new Error("A cryptographically secure UUID provider is required for queue claims");
     });
-    const Channel = globalThis.BroadcastChannel;
-    this.channel = Channel
-      ? new Channel(options.channelName ?? `${this.databaseName}:changes`)
-      : undefined;
-    if (this.channel) {
-      this.channel.onmessage = () => this.notifySubscribers();
-    }
   }
 
   private open(): Promise<IDBDatabase> {
@@ -137,9 +126,6 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
         if (!database.objectStoreNames.contains(this.storeName)) {
           const store = database.createObjectStore(this.storeName, { keyPath: "intentId" });
           store.createIndex("createdAt", "createdAt", { unique: false });
-        }
-        if (!database.objectStoreNames.contains(CHECKPOINT_STORE)) {
-          database.createObjectStore(CHECKPOINT_STORE, { keyPath: "key" });
         }
       };
       request.onsuccess = () => {
@@ -172,26 +158,12 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     if (existing !== undefined) {
       if (!isIntentRecord(existing)) {
         transaction.abort();
-        await done.catch(() => undefined);
         throw new Error("Malformed persisted Council intent record");
       }
       await done;
       return false;
     }
-    const latestCursor = await requestResult(
-      store.index("createdAt").openCursor(null, "prev"),
-    );
-    const now = this.now();
-    let timestamp = now;
-    if (latestCursor) {
-      const latestValue: unknown = latestCursor.value;
-      if (!isIntentRecord(latestValue)) {
-        transaction.abort();
-        await done.catch(() => undefined);
-        throw new Error("Malformed persisted Council intent record");
-      }
-      timestamp = Math.max(now, latestValue.createdAt + 1);
-    }
+    const timestamp = this.now();
     const record: PersistedIntentRecord = {
       intentId: intent.intentId,
       requester: intent.requester,
@@ -207,17 +179,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     };
     store.add(record);
     await done;
-    this.notifySubscribers(true);
     return true;
-  }
-
-  async getNextIntent(): Promise<CouncilWorkIntent | null> {
-    throw new Error("Destructive getNextIntent is disabled for the durable queue; use claimNext/acknowledge");
-  }
-
-  subscribe(listener: () => void): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
   }
 
   async claimNext(ownerId: string, leaseMs: number): Promise<CouncilWorkIntentClaim | null> {
@@ -251,13 +213,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
           cursor.continue();
           return;
         }
-        let claimToken: string;
-        try {
-          claimToken = this.createToken();
-        } catch (error) {
-          reject(error);
-          return;
-        }
+        const claimToken = this.createToken();
         const updated: PersistedIntentRecord = {
           ...value,
           status: "CLAIMED",
@@ -268,12 +224,11 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
           attempt: value.attempt + 1,
         };
         cursor.update(updated);
-        claim = { intent: toIntent(updated), ownerId, claimToken, fencingGeneration: updated.attempt };
+        claim = { intent: toIntent(updated), ownerId, claimToken };
         resolve();
       };
-    }).catch(async (error) => {
+    }).catch((error) => {
       try { transaction.abort(); } catch { /* transaction may already be inactive */ }
-      await done.catch(() => undefined);
       throw error;
     });
     await done;
@@ -300,90 +255,14 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
         attempt: record.attempt,
       };
       store.put(pending);
-    }, false, true);
+    });
   }
 
   async renew(claim: CouncilWorkIntentClaim, leaseMs: number): Promise<boolean> {
     if (!Number.isFinite(leaseMs) || leaseMs <= 0) throw new Error("Lease duration must be positive");
     return this.mutateClaim(claim, (store, record) => {
       store.put({ ...record, updatedAt: this.now(), leaseExpiresAt: this.now() + leaseMs });
-    }, false, false);
-  }
-
-  /** Persist checkpoint metadata in the same IndexedDB database as queue claims. */
-  async saveCheckpoint(serialized: string): Promise<void> {
-    const database = await this.open();
-    const transaction = database.transaction(CHECKPOINT_STORE, "readwrite");
-    const done = transactionDone(transaction);
-    transaction.objectStore(CHECKPOINT_STORE).put({
-      key: ACTIVE_CHECKPOINT_KEY,
-      serialized,
     });
-    await done;
-  }
-
-  /**
-   * Validate the current claim and write the checkpoint in one read/write
-   * transaction spanning the intent and checkpoint stores. A reclaim cannot
-   * interleave between validation and the checkpoint put.
-   */
-  async saveCheckpointIfClaimCurrent(
-    claim: CouncilWorkIntentClaim,
-    serialized: string,
-  ): Promise<boolean> {
-    const database = await this.open();
-    const transaction = database.transaction(
-      [this.storeName, CHECKPOINT_STORE],
-      "readwrite",
-    );
-    const done = transactionDone(transaction);
-    const intentStore = transaction.objectStore(this.storeName);
-    const value: unknown = await requestResult(intentStore.get(claim.intent.intentId));
-    if (value === undefined) {
-      await done;
-      return false;
-    }
-    if (!isIntentRecord(value)) {
-      transaction.abort();
-      await done.catch(() => undefined);
-      throw new Error("Malformed persisted Council intent record");
-    }
-    const ownsLease =
-      value.status === "CLAIMED" &&
-      value.leaseOwner === claim.ownerId &&
-      value.leaseToken === claim.claimToken &&
-      value.attempt === claim.fencingGeneration &&
-      (value.leaseExpiresAt ?? 0) > this.now();
-    if (!ownsLease) {
-      await done;
-      return false;
-    }
-    transaction.objectStore(CHECKPOINT_STORE).put({
-      key: ACTIVE_CHECKPOINT_KEY,
-      serialized,
-    });
-    await done;
-    return true;
-  }
-
-  async loadCheckpoint(): Promise<string | null> {
-    const database = await this.open();
-    const transaction = database.transaction(CHECKPOINT_STORE, "readonly");
-    const done = transactionDone(transaction);
-    const value = await requestResult(
-      transaction.objectStore(CHECKPOINT_STORE).get(ACTIVE_CHECKPOINT_KEY),
-    );
-    await done;
-    if (value === undefined) return null;
-    if (
-      value === null ||
-      typeof value !== "object" ||
-      (value as { key?: unknown }).key !== ACTIVE_CHECKPOINT_KEY ||
-      typeof (value as { serialized?: unknown }).serialized !== "string"
-    ) {
-      throw new Error("Malformed persisted Council checkpoint record");
-    }
-    return (value as { serialized: string }).serialized;
   }
 
   async size(): Promise<number> {
@@ -392,50 +271,20 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     const done = transactionDone(transaction);
     const records = await requestResult(transaction.objectStore(this.storeName).getAll());
     await done;
-    const now = this.now();
-    let nextLeaseExpiry = Infinity;
-    let eligibleCount = 0;
-    for (const value of records as unknown[]) {
+    return records.filter((value: unknown) => {
       if (!isIntentRecord(value)) throw new Error("Malformed persisted Council intent record");
-      if (value.status === "PENDING") {
-        eligibleCount += 1;
-      } else if ((value.leaseExpiresAt ?? Infinity) <= now) {
-        eligibleCount += 1;
-      } else {
-        nextLeaseExpiry = Math.min(nextLeaseExpiry, value.leaseExpiresAt ?? Infinity);
-      }
-    }
-    if (this.leaseWakeupTimer !== undefined) clearTimeout(this.leaseWakeupTimer);
-    this.leaseWakeupTimer = undefined;
-    if (Number.isFinite(nextLeaseExpiry)) {
-      this.leaseWakeupTimer = setTimeout(() => {
-        this.leaseWakeupTimer = undefined;
-        this.notifySubscribers(true);
-      }, Math.max(1, nextLeaseExpiry - now + 1));
-    }
-    return eligibleCount;
+      return value.status === "PENDING" || (value.leaseExpiresAt ?? Infinity) <= this.now();
+    }).length;
   }
 
   close(): void {
     void this.databasePromise?.then((database) => database.close());
     this.databasePromise = undefined;
-    if (this.leaseWakeupTimer !== undefined) clearTimeout(this.leaseWakeupTimer);
-    this.leaseWakeupTimer = undefined;
-    this.channel?.close();
-  }
-
-  private notifySubscribers(broadcast = false, local = true): void {
-    if (local) {
-      for (const listener of this.listeners) listener();
-    }
-    if (broadcast) this.channel?.postMessage({ type: "COUNCIL_WORK_INTENT_QUEUE_CHANGED" });
   }
 
   private async mutateClaim(
     claim: CouncilWorkIntentClaim,
     mutation: (store: IDBObjectStore, record: PersistedIntentRecord) => IDBRequest | void,
-    notifyLocal = true,
-    broadcast = true,
   ): Promise<boolean> {
     const database = await this.open();
     const transaction = database.transaction(this.storeName, "readwrite");
@@ -448,37 +297,25 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     }
     if (!isIntentRecord(value)) {
       transaction.abort();
-      await done.catch(() => undefined);
       throw new Error("Malformed persisted Council intent record");
     }
     if (value.status !== "CLAIMED" ||
         value.leaseOwner !== claim.ownerId ||
         value.leaseToken !== claim.claimToken ||
-        value.attempt !== claim.fencingGeneration ||
         (value.leaseExpiresAt ?? 0) <= this.now()) {
       await done;
       return false;
     }
     mutation(store, value);
     await done;
-    this.notifySubscribers(broadcast, notifyLocal);
     return true;
   }
 
   private validateIntent(intent: CouncilWorkIntent): void {
-    const requiredFields: unknown[] = [
-      intent?.intentId,
-      intent?.requester,
-      intent?.objective,
-      intent?.question,
-      intent?.checkpoint,
-    ];
-    if (requiredFields.some((value) => typeof value !== "string" || value.trim().length === 0)) {
-      throw new Error("Council intent identity and required text fields must be non-empty strings");
-    }
-    if ((intent.resource !== undefined && typeof intent.resource !== "string") ||
-        (intent.resumeRootWorkId !== undefined && typeof intent.resumeRootWorkId !== "string")) {
-      throw new Error("Council intent optional fields must be strings");
+    if (!intent.intentId.trim() || !intent.requester.trim() ||
+        !intent.objective.trim() || !intent.question.trim() ||
+        !intent.checkpoint.trim()) {
+      throw new Error("Council intent identity and required text fields must be non-empty");
     }
     // Explicit whitelist: SecurityContext and arbitrary producer fields never enter storage.
     const keys = Object.keys(intent);
