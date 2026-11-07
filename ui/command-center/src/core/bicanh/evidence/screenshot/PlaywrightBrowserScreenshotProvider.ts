@@ -732,17 +732,29 @@ export class PlaywrightBrowserScreenshotProvider {
       await page.evaluate(
         () =>
           new Promise<void>((resolve) => {
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => resolve());
+            const browser = globalThis as unknown as {
+              requestAnimationFrame: (callback: () => void) => number;
+            };
+
+            browser.requestAnimationFrame(() => {
+              browser.requestAnimationFrame(() => resolve());
             });
           }),
       );
 
       // Wait for document fonts without introducing an artificial
       // five-second delay for generic browser screenshots.
-      await page.evaluate(
-        () => document.fonts.ready.then(() => undefined),
-      );
+      await page.evaluate(() => {
+        const browser = globalThis as unknown as {
+          document: {
+            fonts: {
+              ready: Promise<unknown>;
+            };
+          };
+        };
+
+        return browser.document.fonts.ready.then(() => undefined);
+      });
 
     } catch {
       console.error("=== REALITY SCREENSHOT: VISIBLE CONTENT NOT READY ===", {
