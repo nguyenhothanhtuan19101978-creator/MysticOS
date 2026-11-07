@@ -18,7 +18,8 @@ export interface CouncilWorkIntentClaim {
 }
 
 export interface CouncilWorkIntentSource {
-  getNextIntent(): Promise<CouncilWorkIntent | null>;
+  getNextIntent?(): Promise<CouncilWorkIntent | null>;
+  publish?(intent: CouncilWorkIntent): boolean | Promise<boolean>;
   claimNext?(ownerId: string, leaseMs: number): Promise<CouncilWorkIntentClaim | null>;
   acknowledge?(claim: CouncilWorkIntentClaim): Promise<boolean>;
   release?(claim: CouncilWorkIntentClaim): Promise<boolean>;
