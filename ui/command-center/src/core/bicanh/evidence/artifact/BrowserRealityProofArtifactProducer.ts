@@ -72,6 +72,8 @@ export class LiveBrowserRealityProofArtifactProducer
     const startedAt = Date.now();
 
     let operationFailed = false;
+    let operationError: unknown;
+    let artifact: BrowserRealityProofArtifact | undefined;
 
     console.log("=== REALITY PRODUCER: RUNTIME START ===", {
       targetHost: (() => {
@@ -181,7 +183,7 @@ export class LiveBrowserRealityProofArtifactProducer
 
       const record = this.consumer.consume(assembly);
 
-      return this.artifactBuilder.build({
+      artifact = this.artifactBuilder.build({
         proofId: `browser-reality-${Date.now()}`,
         url: record.url,
         title: record.title,
@@ -201,28 +203,39 @@ export class LiveBrowserRealityProofArtifactProducer
       });
     } catch (error) {
       operationFailed = true;
-      throw error;
-    } finally {
-      console.log("=== REALITY PRODUCER: RUNTIME STOP START ===");
+      operationError = error;
+    }
 
-      try {
-        await this.runtime.stop();
+    console.log("=== REALITY PRODUCER: RUNTIME STOP START ===");
 
-        console.log("=== REALITY PRODUCER: RUNTIME STOP COMPLETE ===", {
-          elapsedMs: Date.now() - startedAt,
-        });
-      } catch (cleanupError) {
-        if (operationFailed) {
-          // Preserve the original startup/capture/production error.
-          // RuntimeOwner also records its own cleanup failure.
-          console.error(
-            "REALITY PRODUCER: cleanup failed after operation failure; preserving original error",
-          );
-        } else {
-          // A successful artifact must not be returned if runtime cleanup failed.
-          throw cleanupError;
-        }
+    try {
+      await this.runtime.stop();
+
+      console.log("=== REALITY PRODUCER: RUNTIME STOP COMPLETE ===", {
+        elapsedMs: Date.now() - startedAt,
+      });
+    } catch (cleanupError) {
+      if (operationFailed) {
+        // Preserve the original startup/capture/production error.
+        // RuntimeOwner also records its own cleanup failure.
+        console.error(
+          "REALITY PRODUCER: cleanup failed after operation failure; preserving original error",
+        );
+      } else {
+        // A successful artifact must not be returned if runtime cleanup failed.
+        operationFailed = true;
+        operationError = cleanupError;
       }
     }
+
+    if (operationFailed) {
+      throw operationError;
+    }
+
+    if (!artifact) {
+      throw new Error("REALITY_ARTIFACT_NOT_PRODUCED");
+    }
+
+    return artifact;
   }
 }
