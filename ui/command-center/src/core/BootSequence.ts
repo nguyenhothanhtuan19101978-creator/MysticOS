@@ -8,12 +8,21 @@ import {
 } from "./council/work/CouncilAutonomousWorkRuntime";
 
 import {
+    councilAutonomousActivation
+} from "./council/work/CouncilAutonomousActivation";
+
+import {
     productionCouncilObjectiveActivation
 } from "./council/work/ProductionCouncilObjectiveActivation";
 
 import {
-    councilWorkIntentQueue
+    councilWorkIntentQueue,
+    type CouncilWorkIntent
 } from "./council/work/CouncilWorkIntentSource";
+
+import {
+    IndexedDbCouncilWorkIntentQueue
+} from "./council/work/IndexedDbCouncilWorkIntentQueue";
 
 import {
     ProductionDemandFormationBoundary
@@ -228,11 +237,28 @@ export async function GenesisBoot(){
 
 
 }
+type ProductionIntentQueue =
+    | IndexedDbCouncilWorkIntentQueue
+    | typeof councilWorkIntentQueue;
+
+let productionIntentQueue: ProductionIntentQueue | undefined;
+
+const productionIntentPublisher = {
+    publish(intent: CouncilWorkIntent): void {
+        if (!productionIntentQueue) {
+            throw new Error("[GENESIS] Durable Council intent queue has not been initialized");
+        }
+        void Promise.resolve(productionIntentQueue.publish(intent)).catch((error) => {
+            console.error("[GENESIS] Failed to persist production Council intent.", error);
+        });
+    },
+};
+
 export const strategicAwarenessDemandProducer =
     new StrategicAwarenessDemandProducer(
         strategicAwarenessSurfaceSignal,
         new ProductionDemandFormationBoundary(),
-        councilWorkIntentQueue,
+        productionIntentPublisher,
     );
 
 export async function GenesisActivation(): Promise<{ success: boolean }> {
@@ -255,6 +281,23 @@ export async function GenesisActivation(): Promise<{ success: boolean }> {
     let producerStartAttempted = false;
 
     try {
+        if (!productionIntentQueue) {
+            if (globalThis.indexedDB) {
+                const durableQueue = new IndexedDbCouncilWorkIntentQueue();
+                // Force database open and schema validation before declaring boot successful.
+                await durableQueue.size();
+                productionIntentQueue = durableQueue;
+            } else if (import.meta.env.MODE === "test") {
+                // Test-only adapter; production never silently falls back to volatile storage.
+                productionIntentQueue = councilWorkIntentQueue;
+            } else {
+                throw new Error("IndexedDB is unavailable; production Council Work cannot start without durable intent storage");
+            }
+        }
+
+        councilAutonomousActivation.setIntentSource(productionIntentQueue);
+        councilAutonomousWorkRuntime.setIntentSource(productionIntentQueue);
+
         runtimeStartAttempted = true;
         await councilAutonomousWorkRuntime.start();
 
