@@ -64,6 +64,7 @@ describe("LiveBrowserRealityProofArtifactProducer lifecycle", () => {
     );
 
     expect(cleanupError).not.toBe(startupError);
+  });
 
   it("rejects with the cleanup error when production succeeds but runtime.stop fails", async () => {
     const cleanupError = new Error("TEST_CLEANUP_FAILURE");
@@ -176,6 +177,5 @@ describe("LiveBrowserRealityProofArtifactProducer lifecycle", () => {
     expect(runtimeSpy).toHaveBeenCalledOnce();
     expect(buildSpy).toHaveBeenCalledOnce();
     expect(stopSpy).toHaveBeenCalledOnce();
-  });
   });
 });
