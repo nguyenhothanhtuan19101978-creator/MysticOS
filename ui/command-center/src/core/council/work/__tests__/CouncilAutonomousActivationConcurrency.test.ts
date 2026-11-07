@@ -89,4 +89,48 @@ describe("CouncilAutonomousActivation concurrency", () => {
     expect(maxActiveExecutions).toBe(1);
     expect(intentSource.size()).toBe(0);
   });
+  it("serializes two runtime instances that share the same activation and queue", async () => {
+    const { CouncilAutonomousWorkRuntime } = await import("../CouncilAutonomousWorkRuntime");
+    const intentSource = new CouncilWorkIntentQueue();
+    let releaseWork!: () => void;
+    const workGate = new Promise<void>((resolve) => {
+      releaseWork = resolve;
+    });
+    const invoke = vi.fn(async (request: { workId: string }) => {
+      await workGate;
+      return {
+        kind: "COUNCIL_WORK" as const,
+        workId: request.workId,
+        status: "COMPLETED" as const,
+        iterations: [],
+        finalResponse: null,
+      };
+    });
+    const activation = new CouncilAutonomousActivation(
+      intentSource,
+      new CouncilWorkLifecycleRuntime(),
+      { invoke } as never,
+    );
+    const runtimeA = new CouncilAutonomousWorkRuntime({ intentSource, activation });
+    const runtimeB = new CouncilAutonomousWorkRuntime({ intentSource, activation });
+
+    runtimeA.start();
+    runtimeB.start();
+    intentSource.publish(createIntent("SHARED-RUNTIME-001"));
+
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(intentSource.size()).toBe(0);
+
+    releaseWork();
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.all([runtimeA.stopAndDrain(), runtimeB.stopAndDrain()]);
+
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
 });
