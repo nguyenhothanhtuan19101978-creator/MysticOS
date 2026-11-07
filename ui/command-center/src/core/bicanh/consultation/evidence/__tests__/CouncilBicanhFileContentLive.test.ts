@@ -117,7 +117,7 @@ const page = await activeBrowser.newPage({
         );
 
         await page.goto(
-          "http://127.0.0.1:5174/e2e-reality.html",
+          "http://127.0.0.1:5174/e2e-council.html",
           {
             waitUntil:
               "domcontentloaded",
