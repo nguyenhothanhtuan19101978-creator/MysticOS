@@ -153,6 +153,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     if (existing !== undefined) {
       if (!isIntentRecord(existing)) {
         transaction.abort();
+        await done.catch(() => undefined);
         throw new Error("Malformed persisted Council intent record");
       }
       await done;
@@ -234,6 +235,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
       };
     }).catch((error) => {
       try { transaction.abort(); } catch { /* transaction may already be inactive */ }
+      await done.catch(() => undefined);
       throw error;
     });
     await done;
@@ -302,6 +304,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     }
     if (!isIntentRecord(value)) {
       transaction.abort();
+      await done.catch(() => undefined);
       throw new Error("Malformed persisted Council intent record");
     }
     if (value.status !== "CLAIMED" ||
