@@ -1,4 +1,4 @@
-import type { CouncilWorkRequest } from "./CouncilWorkContract";
+﻿import type { CouncilWorkRequest } from "./CouncilWorkContract";
 
 export interface CouncilWorkIntent {
   readonly intentId: string;
@@ -15,13 +15,10 @@ export interface CouncilWorkIntentClaim {
   readonly intent: CouncilWorkIntent;
   readonly ownerId: string;
   readonly claimToken: string;
-  /** Monotonically increases for each successful claim/reclaim of this intent. */
-  readonly fencingGeneration: number;
 }
 
 export interface CouncilWorkIntentSource {
   getNextIntent(): Promise<CouncilWorkIntent | null>;
-  publish?(intent: CouncilWorkIntent): boolean | Promise<boolean>;
   claimNext?(ownerId: string, leaseMs: number): Promise<CouncilWorkIntentClaim | null>;
   acknowledge?(claim: CouncilWorkIntentClaim): Promise<boolean>;
   release?(claim: CouncilWorkIntentClaim): Promise<boolean>;
@@ -82,10 +79,7 @@ export class CouncilWorkIntentQueue
     ownerId: string;
     claimToken: string;
     leaseExpiresAt: number;
-    fencingGeneration: number;
   }>();
-
-  private readonly claimGenerations = new Map<string, number>();
 
   publish(intent: CouncilWorkIntent): boolean {
     if (this.publishedIntentIds.has(intent.intentId)) {
@@ -149,15 +143,14 @@ export class CouncilWorkIntentQueue
       if (current && current.leaseExpiresAt > now) continue;
       const claimToken = globalThis.crypto?.randomUUID?.();
       if (!claimToken) throw new Error("A cryptographically secure UUID provider is required for queue claims");
-      const fencingGeneration = (this.claimGenerations.get(intent.intentId) ?? 0) + 1;
-      this.claimGenerations.set(intent.intentId, fencingGeneration);
       this.claims.set(intent.intentId, {
         ownerId,
         claimToken,
         leaseExpiresAt: now + leaseMs,
-        fencingGeneration,
       });
-      return { intent, ownerId, claimToken, fencingGeneration };
+      this.intents.splice(index, 1);
+      this.publishedIntentIds.delete(intent.intentId);
+      return { intent, ownerId, claimToken };
     }
     return null;
   }
@@ -169,11 +162,14 @@ export class CouncilWorkIntentQueue
   async release(claim: CouncilWorkIntentClaim): Promise<boolean> {
     const current = this.claims.get(claim.intent.intentId);
     if (!current || current.ownerId !== claim.ownerId ||
-        current.claimToken !== claim.claimToken ||
-        current.fencingGeneration !== claim.fencingGeneration || current.leaseExpiresAt <= Date.now()) {
+        current.claimToken !== claim.claimToken || current.leaseExpiresAt <= Date.now()) {
       return false;
     }
     this.claims.delete(claim.intent.intentId);
+    if (this.publishedIntentIds.has(claim.intent.intentId)) return false;
+    this.intents.unshift(claim.intent);
+    this.publishedIntentIds.add(claim.intent.intentId);
+    for (const listener of this.listeners) listener();
     return true;
   }
 
@@ -181,8 +177,7 @@ export class CouncilWorkIntentQueue
     if (!Number.isFinite(leaseMs) || leaseMs <= 0) throw new Error("Lease duration must be positive");
     const current = this.claims.get(claim.intent.intentId);
     if (!current || current.ownerId !== claim.ownerId ||
-        current.claimToken !== claim.claimToken ||
-        current.fencingGeneration !== claim.fencingGeneration || current.leaseExpiresAt <= Date.now()) {
+        current.claimToken !== claim.claimToken || current.leaseExpiresAt <= Date.now()) {
       return false;
     }
     current.leaseExpiresAt = Date.now() + leaseMs;
@@ -192,14 +187,10 @@ export class CouncilWorkIntentQueue
   private finishClaim(claim: CouncilWorkIntentClaim): boolean {
     const current = this.claims.get(claim.intent.intentId);
     if (!current || current.ownerId !== claim.ownerId ||
-        current.claimToken !== claim.claimToken ||
-        current.fencingGeneration !== claim.fencingGeneration || current.leaseExpiresAt <= Date.now()) {
+        current.claimToken !== claim.claimToken || current.leaseExpiresAt <= Date.now()) {
       return false;
     }
     this.claims.delete(claim.intent.intentId);
-    const index = this.intents.findIndex((intent) => intent.intentId === claim.intent.intentId);
-    if (index >= 0) this.intents.splice(index, 1);
-    this.publishedIntentIds.delete(claim.intent.intentId);
     return true;
   }
 
