@@ -248,7 +248,7 @@ export class CouncilAutonomousActivation {
     }
 
     const publisher = this.intentSource as CouncilWorkIntentSource & {
-      publish?: (value: typeof intent) => boolean | void;
+      publish?: (value: typeof intent) => boolean | void | Promise<boolean>;
     };
 
     if (typeof publisher.publish !== "function") {
@@ -258,7 +258,7 @@ export class CouncilAutonomousActivation {
       };
     }
 
-    const published = publisher.publish(intent);
+    const published = await publisher.publish(intent);
 
     // A rejected duplicate is also considered handled for this runtime session;
     // it must not be republished on every SecurityContext refresh while active.
