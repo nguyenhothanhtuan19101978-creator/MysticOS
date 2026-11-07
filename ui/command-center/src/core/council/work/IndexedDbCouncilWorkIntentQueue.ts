@@ -332,7 +332,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     }
     mutation(store, value);
     await done;
-    this.notifySubscribers(true);
+    if (notify) this.notifySubscribers(true);
     return true;
   }
 
