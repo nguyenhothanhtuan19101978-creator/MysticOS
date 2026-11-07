@@ -148,8 +148,6 @@ export class CouncilWorkIntentQueue
         claimToken,
         leaseExpiresAt: now + leaseMs,
       });
-      this.intents.splice(index, 1);
-      this.publishedIntentIds.delete(intent.intentId);
       return { intent, ownerId, claimToken };
     }
     return null;
@@ -166,9 +164,6 @@ export class CouncilWorkIntentQueue
       return false;
     }
     this.claims.delete(claim.intent.intentId);
-    if (this.publishedIntentIds.has(claim.intent.intentId)) return false;
-    this.intents.unshift(claim.intent);
-    this.publishedIntentIds.add(claim.intent.intentId);
     for (const listener of this.listeners) listener();
     return true;
   }
@@ -191,6 +186,9 @@ export class CouncilWorkIntentQueue
       return false;
     }
     this.claims.delete(claim.intent.intentId);
+    const index = this.intents.findIndex((intent) => intent.intentId === claim.intent.intentId);
+    if (index >= 0) this.intents.splice(index, 1);
+    this.publishedIntentIds.delete(claim.intent.intentId);
     return true;
   }
 
