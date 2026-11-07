@@ -22,7 +22,7 @@ export interface CouncilAutonomousActivationResult {
 }
 
 export class CouncilAutonomousActivation {
-  private readonly intentSource: CouncilWorkIntentSource;
+  private intentSource: CouncilWorkIntentSource;
 
   private readonly lifecycle: CouncilWorkLifecycleRuntime;
 
@@ -46,6 +46,10 @@ export class CouncilAutonomousActivation {
     this.lifecycle = lifecycle;
 
     this.workLoop = workLoop;
+  }
+
+  setIntentSource(intentSource: CouncilWorkIntentSource): void {
+    this.intentSource = intentSource;
   }
 
   private getValidatedSecurityContext() {
