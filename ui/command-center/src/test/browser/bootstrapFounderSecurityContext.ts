@@ -15,14 +15,18 @@ import {
 } from "../../core/security/context/SecurityContextManager";
 
 
+console.log("[LIVE-TEST][SECURITY] BEFORE IDENTITY BOOTSTRAP");
 const identity =
   founderIdentityBootstrap.bootstrap();
+console.log("[LIVE-TEST][SECURITY] AFTER IDENTITY BOOTSTRAP", identity.id);
 
 
+console.log("[LIVE-TEST][SECURITY] BEFORE CREATE CONTEXT");
 const context =
   createSecurityContext(
     identity,
   );
+console.log("[LIVE-TEST][SECURITY] AFTER CREATE CONTEXT", context.contextId);
 
 
 const assertion = {
@@ -35,12 +39,14 @@ const assertion = {
 };
 
 
+console.log("[LIVE-TEST][SECURITY] BEFORE AUTHENTICATION ACTIVATION");
 const result =
   founderAuthenticationActivation
     .activateFromAuthentication(
       context,
       assertion,
     );
+console.log("[LIVE-TEST][SECURITY] AFTER AUTHENTICATION ACTIVATION", result.success, result.reason);
 
 
 if (!result.success) {
@@ -50,11 +56,14 @@ if (!result.success) {
 }
 
 
+console.log("[LIVE-TEST][SECURITY] BEFORE SECURITY CONTEXT PUBLISH");
 securityContextManager.setContext(
   result.context,
 );
+console.log("[LIVE-TEST][SECURITY] AFTER SECURITY CONTEXT PUBLISH");
 
 
+console.log("[LIVE-TEST][SECURITY] BEFORE CONTEXT ASSERTIONS");
 if (
   result.context.status !== "VALID" ||
   result.context.authentication.status !== "AUTHENTICATED" ||
