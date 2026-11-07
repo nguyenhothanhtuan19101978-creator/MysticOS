@@ -249,7 +249,7 @@ export class CouncilAutonomousWorkRuntime {
 
   private async runProcess(generation: number): Promise<void> {
     while (this.isCurrentGeneration(generation)) {
-      const queueSize = this.intentSource.size?.();
+      const queueSize = await this.intentSource.size?.();
 
       if (queueSize === 0) break;
 
