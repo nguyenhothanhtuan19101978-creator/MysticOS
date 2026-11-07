@@ -63,13 +63,17 @@ function isIntentRecord(value: unknown): value is PersistedIntentRecord {
     (record.resource === undefined || typeof record.resource === "string") &&
     (record.resumeRootWorkId === undefined || typeof record.resumeRootWorkId === "string") &&
     (record.status === "PENDING" || record.status === "CLAIMED") &&
-    typeof record.createdAt === "number" &&
-    typeof record.updatedAt === "number" &&
-    typeof record.attempt === "number" &&
-    (record.status !== "CLAIMED" ||
-      (typeof record.leaseOwner === "string" &&
-       typeof record.leaseToken === "string" &&
-       typeof record.leaseExpiresAt === "number"));
+    Number.isFinite(record.createdAt) &&
+    Number.isFinite(record.updatedAt) &&
+    Number.isInteger(record.attempt) &&
+    Number(record.attempt) >= 0 &&
+    (record.status === "CLAIMED"
+      ? (typeof record.leaseOwner === "string" && record.leaseOwner.length > 0 &&
+         typeof record.leaseToken === "string" && record.leaseToken.length > 0 &&
+         typeof record.leaseExpiresAt === "number" && Number.isFinite(record.leaseExpiresAt))
+      : (record.leaseOwner === undefined &&
+         record.leaseToken === undefined &&
+         record.leaseExpiresAt === undefined));
 }
 
 function toIntent(record: PersistedIntentRecord): CouncilWorkIntent {
@@ -341,6 +345,10 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
         !intent.objective.trim() || !intent.question.trim() ||
         !intent.checkpoint.trim()) {
       throw new Error("Council intent identity and required text fields must be non-empty");
+    }
+    if ((intent.resource !== undefined && typeof intent.resource !== "string") ||
+        (intent.resumeRootWorkId !== undefined && typeof intent.resumeRootWorkId !== "string")) {
+      throw new Error("Council intent optional fields must be strings");
     }
     // Explicit whitelist: SecurityContext and arbitrary producer fields never enter storage.
     const keys = Object.keys(intent);
