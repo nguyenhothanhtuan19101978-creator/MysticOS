@@ -97,8 +97,16 @@ export class CouncilAutonomousActivation {
   }
 
   private startLifecycle(workId: string): void {
-    this.lifecycle.create(workId);
+    const existing = this.lifecycle.get(workId);
+    if (existing?.state === "BLOCKED") {
+      this.lifecycle.transition(workId, { type: "REOPEN" });
+      return;
+    }
+    if (existing !== null) {
+      throw new Error(`CouncilWork lifecycle already exists: ${workId}`);
+    }
 
+    this.lifecycle.create(workId);
     this.lifecycle.transition(workId, {
       type: "START",
     });
