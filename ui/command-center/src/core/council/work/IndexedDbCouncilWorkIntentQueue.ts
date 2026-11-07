@@ -24,6 +24,7 @@ export interface IndexedDbCouncilWorkIntentQueueOptions {
   readonly indexedDBFactory?: IDBFactory;
   readonly now?: () => number;
   readonly createToken?: () => string;
+  readonly channelName?: string;
 }
 
 const DEFAULT_DATABASE = "mysticos-council-work";
@@ -96,6 +97,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
   private readonly factory: IDBFactory;
   private readonly now: () => number;
   private readonly createToken: () => string;
+  private readonly channel: BroadcastChannel | undefined;
   private databasePromise: Promise<IDBDatabase> | undefined;
 
   constructor(options: IndexedDbCouncilWorkIntentQueueOptions = {}) {
@@ -110,6 +112,13 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
       if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
       throw new Error("A cryptographically secure UUID provider is required for queue claims");
     });
+    const Channel = globalThis.BroadcastChannel;
+    this.channel = Channel
+      ? new Channel(options.channelName ?? `${this.databaseName}:changes`)
+      : undefined;
+    if (this.channel) {
+      this.channel.onmessage = () => this.notifySubscribers();
+    }
   }
 
   private open(): Promise<IDBDatabase> {
@@ -175,7 +184,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     };
     store.add(record);
     await done;
-    for (const listener of this.listeners) listener();
+    this.notifySubscribers(true);
     return true;
   }
 
@@ -287,6 +296,12 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
   close(): void {
     void this.databasePromise?.then((database) => database.close());
     this.databasePromise = undefined;
+    this.channel?.close();
+  }
+
+  private notifySubscribers(broadcast = false): void {
+    for (const listener of this.listeners) listener();
+    if (broadcast) this.channel?.postMessage({ type: "COUNCIL_WORK_INTENT_QUEUE_CHANGED" });
   }
 
   private async mutateClaim(
@@ -316,6 +331,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     }
     mutation(store, value);
     await done;
+    this.notifySubscribers(true);
     return true;
   }
 
