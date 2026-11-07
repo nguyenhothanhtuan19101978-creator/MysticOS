@@ -1,10 +1,4 @@
-import type { CouncilWorkIntent } from "./CouncilWorkIntentSource";
-
-export interface CouncilWorkIntentClaim {
-  readonly intent: CouncilWorkIntent;
-  readonly ownerId: string;
-  readonly claimToken: string;
-}
+import type { CouncilWorkIntent, CouncilWorkIntentClaim, CouncilWorkIntentSource } from "./CouncilWorkIntentSource";
 
 interface PersistedIntentRecord {
   readonly intentId: string;
@@ -94,7 +88,8 @@ function toIntent(record: PersistedIntentRecord): CouncilWorkIntent {
  * IndexedDB read/write transactions. It intentionally does not implement the
  * legacy destructive getNextIntent() contract; callers must claim and ack.
  */
-export class IndexedDbCouncilWorkIntentQueue {
+export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource {
+  private readonly listeners = new Set<() => void>();
   private readonly databaseName: string;
   private readonly storeName: string;
   private readonly version: number;
@@ -179,7 +174,17 @@ export class IndexedDbCouncilWorkIntentQueue {
     };
     store.add(record);
     await done;
+    for (const listener of this.listeners) listener();
     return true;
+  }
+
+  async getNextIntent(): Promise<CouncilWorkIntent | null> {
+    throw new Error("Destructive getNextIntent is disabled for the durable queue; use claimNext/acknowledge");
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
   }
 
   async claimNext(ownerId: string, leaseMs: number): Promise<CouncilWorkIntentClaim | null> {
