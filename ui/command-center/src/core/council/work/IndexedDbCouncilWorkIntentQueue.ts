@@ -184,7 +184,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     };
     store.add(record);
     await done;
-    if (notify) this.notifySubscribers(true);
+    this.notifySubscribers(true);
     return true;
   }
 
