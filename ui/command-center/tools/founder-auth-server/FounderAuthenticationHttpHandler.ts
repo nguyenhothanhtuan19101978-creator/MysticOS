@@ -137,7 +137,7 @@ export function createFounderAuthenticationHttpServer(
     // Accept only exact origin-form route targets. URL() normalizes dot segments,
     // backslashes, and absolute-form targets, which must not alias an auth route.
     const target = req.url;
-    if (!target || !target.startsWith("/") || target.startsWith("//") || target.includes("\\\\")) {
+    if (!target || !target.startsWith("/") || target.startsWith("//") || target.includes("\\")) {
       sendJson(res, 400, { error: "Invalid request target" });
       return;
     }
