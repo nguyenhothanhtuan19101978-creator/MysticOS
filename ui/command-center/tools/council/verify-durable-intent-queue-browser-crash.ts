@@ -258,6 +258,10 @@ async function main(): Promise<void> {
         ]);
 
       // This harness runs against the standalone Vite dev server, not Vitest.
+      // Imported application modules may have started the singleton runtime as
+      // part of their module graph. Drain that lifecycle before exercising the
+      // explicit GenesisActivation source-injection path.
+      await boot.GenesisDeactivation();
 
       security.securityContextManager.setContext(testContext.createTestSecurityContext());
       await boot.GenesisActivation();
