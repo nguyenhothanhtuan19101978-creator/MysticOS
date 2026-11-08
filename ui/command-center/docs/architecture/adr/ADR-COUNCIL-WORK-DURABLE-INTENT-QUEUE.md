@@ -311,3 +311,16 @@ A pure, read-only recovery decision layer has been added in `CouncilRealityInspe
 
 This is the first recovery-protocol slice: inspect + classify + decision gate. It intentionally does not implement an administrative override, reservation reset, or audit-log mutation. Those require an authenticated operator identity, durable append-only audit storage, and a producer-side way to establish or retrieve the original effect result. Until those exist, an unresolved `IN_PROGRESS` record remains blocked for manual investigation; do not mint a new operation identity merely to bypass it.
 
+
+
+### Reality Inspection authenticated recovery audit boundary (2026-11-08)
+
+The first Phase D slice adds `CouncilRealityInspectionRecoveryAudit.ts` and focused tests:
+
+- Review requires the injected authorizer to confirm `REALITY_OPERATION_RECOVERY_REVIEW` for an operator identity supplied by a trusted server-side authentication boundary. The service does not authenticate a caller or trust a raw request-body identity.
+- The audit event records a hashed operation identity, operator ID, capability, constrained decision, reason, timestamp, event ID, previous-event hash pointer, and SHA-256 event hash. It does not persist the raw operation ID or artifact.
+- Authorization and input validation occur before the audit store append. Unauthorized or malformed requests produce no audit write.
+- The audit-store interface contract requires durable atomic append and prohibits mutation/deletion. The service has no reset, delete, recapture, or reservation mutation API.
+- Tests cover authorized append, unauthorized denial, invalid identities, insufficient reason, invalid previous hash, and absence of reset/recapture methods.
+
+**Important implementation boundary:** this commit supplies the authorization/audit service contract and test doubles, not a production authenticated-session adapter or durable append-only filesystem/database implementation. The event hash includes the supplied previous-event hash pointer, but chain-head selection, concurrent append serialization, durable tamper-evident verification, retention, and key management must be implemented by a concrete store before production use. No recovery decision in this phase authorizes clearing `IN_PROGRESS` or rerunning the producer.
