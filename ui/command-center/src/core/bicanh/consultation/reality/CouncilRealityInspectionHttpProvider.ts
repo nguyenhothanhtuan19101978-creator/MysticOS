@@ -117,17 +117,17 @@ export class CouncilRealityInspectionHttpProvider implements CouncilRealityInspe
         return payload;
       }
 
-      console.warn("=== REALITY HTTP FALLBACK ===", {
-        reason: `HTTP ${response.status}`,
+      console.warn("=== REALITY HTTP REJECTED ===", {
+        status: response.status,
       });
     } catch (error) {
-      console.warn("=== REALITY HTTP UNAVAILABLE FALLBACK ===", {
+      console.warn("=== REALITY HTTP REQUEST FAILED ===", {
         endpoint: this.endpoint,
         message: error instanceof Error ? error.message : String(error),
       });
     }
 
-    if (!this.allowFallback) {
+    if (!this.allowFallback || operationId !== undefined) {
       throw new Error(
         "Council Reality Inspection HTTP provider unavailable and fallback is disabled.",
       );
