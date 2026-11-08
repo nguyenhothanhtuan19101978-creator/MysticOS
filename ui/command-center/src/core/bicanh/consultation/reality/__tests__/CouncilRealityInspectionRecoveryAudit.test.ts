@@ -72,7 +72,7 @@ describe("CouncilRealityInspectionRecoveryAudit", () => {
       reason: "Reviewed operation identity carefully.",
     })).rejects.toThrow("SHA-256");
     await expect(audit.recordDecision({
-      operator: { operatorId: " " },
+      operator: { operatorId: " ", sessionCredential: "s".repeat(48) },
       operationId,
       decision: "CONFIRM_OUTCOME_UNKNOWN",
       reason: "Reviewed operation identity carefully.",
@@ -83,7 +83,7 @@ describe("CouncilRealityInspectionRecoveryAudit", () => {
   it("requires a meaningful reason", async () => {
     const { audit, events } = createHarness();
     await expect(audit.recordDecision({
-      operator: { operatorId: "operator-1" },
+      operator: { operatorId: "operator-1", sessionCredential: "s".repeat(48) },
       operationId,
       decision: "CLOSE_INVESTIGATION_NO_EFFECT",
       reason: "no",
