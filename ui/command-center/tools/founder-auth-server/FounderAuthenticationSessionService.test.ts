@@ -56,7 +56,7 @@ describe("FounderAuthenticationSessionService", () => {
       verifier: (await hashFounderSecret(SECRET)),
       deviceFingerprint: "DEVICE-001",
       createdAt: 1,
-    }).mockResolvedValueOnce(null);
+    }).mockResolvedValueOnce(null as never);
     await expect(service.login(SECRET, "127.0.0.1")).resolves.toBeNull();
     expect(service.activeSessionCount).toBe(0);
   });
