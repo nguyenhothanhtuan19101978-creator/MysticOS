@@ -18,6 +18,15 @@ export class CouncilEvidenceWorkingMemoryStore
       CouncilEvidenceWorkingMemoryEntry,
   ): void {
 
+    const existingIndex = this.entries.findIndex(
+      (current) => current.id === entry.id,
+    );
+
+    if (existingIndex >= 0) {
+      this.entries[existingIndex] = entry;
+      return;
+    }
+
     this.entries.push(entry);
   }
 
