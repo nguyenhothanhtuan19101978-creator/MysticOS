@@ -171,7 +171,7 @@ export function createFounderAuthenticationHttpServer(
         return;
       }
       const token = readCookie(req);
-      const session = token ? options.sessions.resolve(token) : null;
+      const session = token ? await options.sessions.resolve(token) : null;
       if (!session) {
         sendJson(res, 401, { authenticated: false });
         return;
