@@ -8,6 +8,7 @@ import {
 } from "./CouncilRealityInspectionIdempotencyStore.js";
 import type {
   CouncilRealityInspectionIdempotencyStore,
+  CouncilRealityInspectionOperationStatus,
 } from "./CouncilRealityInspectionIdempotencyStore.js";
 
 export { CouncilRealityInspectionIdempotencyError };
@@ -107,6 +108,39 @@ export class CouncilRealityInspectionFileIdempotencyStore implements CouncilReal
 
     await this.replaceAtomically(recordPath, completed);
     return { artifact, replayed: false };
+  }
+
+  async getStatus(
+    operationId: string,
+  ): Promise<CouncilRealityInspectionOperationStatus> {
+    if (!/^[a-f0-9]{64}$/.test(operationId)) {
+      throw new Error("Reality Inspection operation identity must be a SHA-256 hex digest.");
+    }
+
+    await this.ensureDirectory();
+    const recordPath = join(this.directory, `${operationId}.json`);
+    try {
+      await stat(recordPath);
+    } catch (error) {
+      if (this.isCode(error, "ENOENT")) {
+        return { status: "NOT_FOUND" };
+      }
+      throw this.storeError("Unable to inspect Reality Inspection operation.", error);
+    }
+
+    const record = await this.readRecord(recordPath, operationId);
+    if (record.status === "IN_PROGRESS") {
+      return {
+        status: "IN_PROGRESS",
+        createdAt: record.createdAt,
+      };
+    }
+
+    return {
+      status: "COMPLETED",
+      createdAt: record.createdAt,
+      completedAt: record.completedAt!,
+    };
   }
 
   private async ensureDirectory(): Promise<void> {
