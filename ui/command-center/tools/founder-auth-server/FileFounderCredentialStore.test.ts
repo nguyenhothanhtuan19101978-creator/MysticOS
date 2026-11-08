@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, readFile, rm, symlink, writeFile, chmod } from "node:fs
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { hashFounderSecret } from "./FounderSecretVerifier";
+import { hashFounderSecret } from "./FounderSecretVerifier.js";
 import {
   FileFounderCredentialStore,
   type FounderCredentialRecord,
