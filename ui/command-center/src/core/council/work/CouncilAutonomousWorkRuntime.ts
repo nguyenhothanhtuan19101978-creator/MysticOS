@@ -39,6 +39,7 @@ export class CouncilAutonomousWorkRuntime {
   }
 
   setIntentSource(intentSource: CouncilWorkIntentSource): void {
+    if (this.intentSource === intentSource) return;
     if (this.running || this.processingPromise || this.drainPromise) {
       throw new Error("Cannot replace Council intent source while runtime is active or draining");
     }
