@@ -655,3 +655,12 @@ User-reported verification from Windows Machine 2:
 
 D.5.8 host policy, request-body rejection, resource caps, focused Founder auth suite, and TypeScript/Vite build are verified on Machine 2. This is not a production deployment verification: the standalone service was not started, the reverse proxy remains unconfigured/unverified, no real Founder credential was provisioned, and no recovery capability was issued. POSIX-only filesystem permission checks remain unverified on a POSIX host.
 
+### Phase D.5.9 — strict request-target and streaming-body hardening (implementation pending Machine 2 verification)
+
+Implemented on `fix/council-work-durable-intent-queue`:
+
+- The Founder auth handler now accepts only exact origin-form request targets matching one of the three configured routes. Absolute-form targets, authority-form/non-origin targets, network-path targets, and backslash-containing targets fail before route matching; query strings, fragments, encoded aliases, and path-normalization variants cannot resolve to an auth route.
+- The login JSON reader now continues consuming a chunked request after crossing the 2 KiB cap while discarding all buffered chunks. It returns an invalid-body result after the stream ends, keeping retained body memory bounded instead of returning early with a partially consumed request.
+- Added handler regressions for an absolute-form login request target and a chunked login body exceeding the byte limit. Both assert rejection and prove the session/authentication boundary is not invoked.
+
+**Verification pending:** run the focused HTTP handler tests, the complete Founder auth server suite, and `npm run build` on Machine 2. Do not start the service or provision credentials.
