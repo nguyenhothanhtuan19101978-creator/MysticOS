@@ -617,3 +617,15 @@ Implemented on `fix/council-work-durable-intent-queue`:
 - The service is not yet deployed, the external proxy is not configured or verified, and no real Founder credential has been provisioned. The start command must not be run against a public interface. Recovery capability issuance remains absent.
 
 **Verification pending:** run `FounderAuthenticationHttpHandler.test.ts`, the complete Founder auth test set, and `npm run build` on Machine 2. Do not provision a credential or expose the listener publicly.
+
+
+#### Phase D.5.7 Machine 2 verification (2026-11-08)
+
+User-reported verification from Windows Machine 2:
+
+- `FounderAuthenticationHttpHandler.test.ts`: **9/9 passed**. Covered trusted socket peer enforcement, rejection of untrusted peer, ignoring spoofed `X-Forwarded-For`, Secure/HttpOnly/SameSite=Strict host-only cookie attributes, disallowed Origin and cross-site Fetch Metadata, strict login body shape and size/secret bounds, cookie-based session lookup without leaking internal session ID, logout revocation/cookie clearing, and unknown route/wrong method rejection.
+- Complete focused Founder auth suite: **7 files passed; 54 tests passed, 2 skipped** (Vitest duration 11.83s). The 2 skipped tests remain platform-gated POSIX filesystem-permission checks on Windows.
+- `npm run build`: **PASS** — `tsc -b` and Vite production build completed; 1,155 modules transformed; build completed in 811ms.
+- Existing non-fatal Vite chunk-size advisory remains: `extends-GBC1XgHW.js` is 876.88 kB after minification (gzip 232.67 kB), above the 500 kB warning threshold.
+
+D.5.7 is verified for the tested handler behavior and TypeScript/Vite build on Machine 2. This is not a production deployment verification: the standalone service was not started, reverse proxy topology and forwarding behavior remain unverified, no real Founder credential was provisioned, and no recovery capability was issued. The two Windows-skipped POSIX permission tests remain unverified on a POSIX host.
