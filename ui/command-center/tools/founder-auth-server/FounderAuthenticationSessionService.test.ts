@@ -87,7 +87,10 @@ describe("FounderAuthenticationSessionService", () => {
   it("invalidates an issued session when the stored Founder credential is replaced", async () => {
     const { service, store } = await createService();
     const token = await service.login(SECRET, "127.0.0.1");
+    const secondToken = await service.login(SECRET, "127.0.0.1");
     expect(token).not.toBeNull();
+    expect(secondToken).not.toBeNull();
+    expect(service.activeSessionCount).toBe(2);
 
     const replacementVerifier = await hashFounderSecret("replacement credential secret");
     store.load.mockResolvedValue({
@@ -99,6 +102,7 @@ describe("FounderAuthenticationSessionService", () => {
     });
 
     await expect(service.resolve(token!)).resolves.toBeNull();
+    expect(await service.resolve(secondToken!)).toBeNull();
     expect(service.activeSessionCount).toBe(0);
   });
 
@@ -113,8 +117,10 @@ describe("FounderAuthenticationSessionService", () => {
   it("fails closed and revokes the session when credential storage cannot be read", async () => {
     const { service, store } = await createService();
     const token = await service.login(SECRET, "127.0.0.1");
+    const secondToken = await service.login(SECRET, "127.0.0.1");
     store.load.mockRejectedValue(new Error("credential store unavailable"));
     await expect(service.resolve(token!)).resolves.toBeNull();
+    expect(await service.resolve(secondToken!)).toBeNull();
     expect(service.activeSessionCount).toBe(0);
   });
 
