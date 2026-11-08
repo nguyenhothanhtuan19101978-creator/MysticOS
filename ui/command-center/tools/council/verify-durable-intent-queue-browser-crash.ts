@@ -34,12 +34,25 @@ type RunningBrowser = {
 const databaseName = `mysticos-council-crash-verification-${randomUUID()}`;
 const intentId = `claimed-before-hard-kill-${databaseName}`;
 
-function killBrowserTree(child: ChildProcess): void {
+async function killBrowserTree(child: ChildProcess): Promise<void> {
   if (!child.pid || child.exitCode !== null || child.signalCode !== null) return;
   if (process.platform === "win32") {
-    execFileSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    try {
+      execFileSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    } catch (error) {
+      // Windows can report a missing PID if Chromium exits between the state
+      // check and taskkill. Accept that race only after Node observes exit.
+      if (child.exitCode === null && child.signalCode === null) {
+        await waitForExit(child);
+      }
+      if (child.exitCode === null && child.signalCode === null) throw error;
+    }
   } else {
-    process.kill(-child.pid, "SIGKILL");
+    try {
+      process.kill(-child.pid, "SIGKILL");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+    }
   }
 }
 
@@ -96,7 +109,7 @@ async function launchBrowser(profileDir: string, baseUrl: string): Promise<Runni
     await delay(100);
   }
   if (!port) {
-    killBrowserTree(child);
+    await killBrowserTree(child);
     await waitForExit(child);
     throw new Error("Timed out waiting for Chromium DevToolsActivePort");
   }
@@ -132,7 +145,7 @@ async function launchBrowser(profileDir: string, baseUrl: string): Promise<Runni
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 15000 });
   const context = browser.contexts()[0];
   if (!context) {
-    killBrowserTree(child);
+    await killBrowserTree(child);
     await waitForExit(child);
     throw new Error("Chromium did not expose its persistent default browser context");
   }
@@ -146,7 +159,7 @@ async function hardKill(running: RunningBrowser): Promise<void> {
   // Do not call browser.close(): this test must terminate the actual Chromium
   // process tree while the page and IndexedDB connection are still alive.
   running.browser.on("disconnected", () => undefined);
-  killBrowserTree(running.process);
+  await killBrowserTree(running.process);
   await waitForExit(running.process);
 }
 
@@ -382,7 +395,7 @@ async function main(): Promise<void> {
   } finally {
     if (running) {
       try {
-        killBrowserTree(running.process);
+        await killBrowserTree(running.process);
         await waitForExit(running.process);
       } catch {
         // Preserve the primary verification failure while still cleaning up.
