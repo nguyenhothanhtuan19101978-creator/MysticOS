@@ -1,6 +1,6 @@
 # ADR: Durable Council Work Intent Queue
 
-- Status: In progress; IndexedDB queue, production Genesis wiring, browser hard-kill recovery, focused replay regression, and build are verified; durable continuation-effect idempotency and full execution-state persistence remain open
+- Status: In progress; IndexedDB queue, production Genesis wiring, queue and working-memory metadata browser hard-kill recovery, focused replay regression, and build are verified; journal rehydration, durable continuation-effect idempotency, and full execution-state persistence remain open
 - Scope: `ui/command-center/src/core/council/work`
 - Decision owner: MysticOS maintainers
 - Related audit item: CW-03 (durable queue), CW-04 (crash recovery), CW-06 (concurrency)
@@ -92,12 +92,21 @@ Implemented on `fix/council-work-durable-intent-queue`:
 - A separate IndexedDB working-memory metadata journal now records an allowlisted projection of decision-context/evidence-finding outcomes. It stores SHA-256 hashes of work/checkpoint identities plus assessment, severity, decision-ready flag, event type, and timestamp only; raw questions, objectives, URLs, evidence content, screenshots, full decision-context objects, and SecurityContext are excluded.
 - The boot communication path opens and validates this journal before constructing Council working-memory runtimes. Outside Vitest mode, missing IndexedDB fails closed. The decision-context invocation awaits durable metadata writes before returning a remembered result; persistence errors therefore fail the work path rather than reporting volatile success as durable.
 - This journal is a recovery/audit metadata layer, not a serializer for full working memory: it cannot reconstruct evidence or authorize a decision after restart. Existing rich in-memory entries remain volatile.
-- A Chromium hard-kill verification stage has been added to `tools/council/verify-durable-intent-queue-browser-crash.ts`. It writes a decision-context metadata record, inspects the raw object-store schema for allowlisted fields and absence of plaintext identity/request data, kills the Chromium process tree without graceful close, relaunches with the same profile, and verifies the metadata survives. This new stage awaits Machine 2 execution.
+- A Chromium hard-kill verification stage has been added to `tools/council/verify-durable-intent-queue-browser-crash.ts`. It writes a decision-context metadata record, inspects the raw object-store schema for allowlisted fields and absence of plaintext identity/request data, kills the Chromium process tree without graceful close, relaunches with the same profile, and verifies the metadata survives. Machine 2 reported `COUNCIL_WORKING_MEMORY_HARD_KILL_VERIFICATION=PASS`; the persisted schema contained only allowlisted hashed identity and outcome metadata, and plaintext work ID, checkpoint, requester, objective, and question were absent.
 
 - A deterministic continuation crash-window regression test exists at `src/core/council/work/__tests__/CouncilWorkLoopCrashWindow.test.ts`. Machine 2 reported 1/1 PASS: it injects a failure after the continuation executor returns but before the next request checkpoint is written, restarts the work loop against the retained checkpoint, and confirms replay. Its fake effect boundary uses a stable work/action key; this proves the replay window and demonstrates the deduplication contract, but does not prove production continuations already have a durable idempotency ledger.
 
 - A Playwright/Chromium verification harness exercises the adapter against native IndexedDB, including cross-tab claim contention, lease-expiry fencing, and pending-intent persistence across page reload. Machine 2 reported `DURABLE_QUEUE_BROWSER_VERIFICATION=PASS` for all three checks using `npm run test:council:durable-browser`.
 - Machine 2 also reported `DURABLE_QUEUE_HARD_KILL_VERIFICATION=PASS`: Chromium was terminated without graceful context close; the IndexedDB claim survived; after lease expiry a new browser process reclaimed and acknowledged it using the same profile. The harness additionally reported `GENESIS_DURABLE_QUEUE_WIRING_VERIFICATION=PASS`, confirming production-mode `GenesisActivation` selected IndexedDB and activation/runtime shared the same queue instance.
+
+User-reported follow-up verification on Machine 2 (2026-11-08):
+
+- Focused working-memory and boot-observation tests: 2 files / 3 tests passed.
+- `npm run test:council:durable-crash`: `DURABLE_QUEUE_HARD_KILL_VERIFICATION=PASS`; queue claim survived abrupt Chromium process-tree termination and was reclaimed/acknowledged by a new process using the same profile.
+- The same harness reported `COUNCIL_WORKING_MEMORY_HARD_KILL_VERIFICATION=PASS`; allowlisted hashed identity/outcome metadata survived abrupt termination, and plaintext work ID, checkpoint, requester, objective, and question were not persisted.
+- Genesis wiring probe: `GENESIS_DURABLE_QUEUE_WIRING_VERIFICATION=PASS`; activation and runtime used the same IndexedDB queue instance outside test mode.
+- `npm run build` completed successfully (`tsc -b` and `vite build`, 1,154 modules). Vite emitted the existing large-chunk advisory for `extends-...js` (876.88 kB); build succeeded.
+- These checks verify journal persistence across browser hard-kill, not journal read/rehydration into runtime working memory. The latter remains an explicit gap.
 
 User-reported verification on Machine 2 (2026-11-08):
 
