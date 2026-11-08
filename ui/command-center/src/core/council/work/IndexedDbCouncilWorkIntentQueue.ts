@@ -368,10 +368,15 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
   }
 
   private validateIntent(intent: CouncilWorkIntent): void {
-    if (!intent.intentId.trim() || !intent.requester.trim() ||
-        !intent.objective.trim() || !intent.question.trim() ||
-        !intent.checkpoint.trim()) {
-      throw new Error("Council intent identity and required text fields must be non-empty");
+    const requiredFields: unknown[] = [
+      intent?.intentId,
+      intent?.requester,
+      intent?.objective,
+      intent?.question,
+      intent?.checkpoint,
+    ];
+    if (requiredFields.some((value) => typeof value !== "string" || value.trim().length === 0)) {
+      throw new Error("Council intent identity and required text fields must be non-empty strings");
     }
     if ((intent.resource !== undefined && typeof intent.resource !== "string") ||
         (intent.resumeRootWorkId !== undefined && typeof intent.resumeRootWorkId !== "string")) {
