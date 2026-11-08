@@ -2,6 +2,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { CouncilRealityInspectionNodeHandler } from "./src/core/bicanh/consultation/reality/CouncilRealityInspectionNodeHandler.js";
 import { LiveBrowserRealityProofArtifactProducer } from "./src/core/bicanh/evidence/artifact/BrowserRealityProofArtifactProducer.js";
+import { resolve } from "node:path";
+import { CouncilRealityInspectionFileIdempotencyStore } from "./src/core/bicanh/consultation/reality/CouncilRealityInspectionFileIdempotencyStore.js";
 
 function councilRealityInspectionPlugin() {
   return {
@@ -21,12 +23,32 @@ function councilRealityInspectionPlugin() {
         return;
       }
 
+      const idempotencyDirectory =
+        process.env.MYSTICOS_REALITY_IDEMPOTENCY_STORE_DIR;
+      const idempotencyEncryptionKey =
+        process.env.MYSTICOS_REALITY_IDEMPOTENCY_ENCRYPTION_KEY;
+
+      const idempotencyStore =
+        idempotencyDirectory && idempotencyEncryptionKey
+          ? new CouncilRealityInspectionFileIdempotencyStore({
+              directory: resolve(idempotencyDirectory),
+              encryptionKeyHex: idempotencyEncryptionKey,
+            })
+          : undefined;
+
+      if (!idempotencyStore) {
+        console.warn(
+          "[council-reality-inspection] durable idempotency is not configured; operation-key requests will fail closed before capture",
+        );
+      }
+
       const handler = new CouncilRealityInspectionNodeHandler(
         new LiveBrowserRealityProofArtifactProducer({
           targetUrl,
           allowedTargetHosts,
           headless: true,
         }),
+        { idempotencyStore },
       );
 
       server.middlewares.use(
