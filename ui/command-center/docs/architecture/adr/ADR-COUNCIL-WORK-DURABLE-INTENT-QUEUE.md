@@ -735,3 +735,17 @@ No production handler behavior was changed in this phase: the tests lock down th
 **Operational boundary unchanged:** tests and build only. The auth service was not started; no real Founder credential was provisioned; reverse proxy remains unconfigured/unverified; no recovery capability was granted.
 
 **Scope limitation:** no session rotation endpoint, persistent or distributed revocation, multi-worker support, browser automation, or production deployment is introduced. The existing process-local session service and deployment gates remain unchanged.
+
+### Phase D.5.13 — live credential-binding invalidation and resolve/revoke race hardening (implementation pending Machine 2 verification)
+
+Implemented on `fix/council-work-durable-intent-queue`:
+
+- Each process-local session now retains a SHA-256 binding digest over the canonical credential tuple (`schemaVersion`, `founderId`, `verifier`, `deviceFingerprint`, `createdAt`). The password verifier itself is not copied into the session map.
+- Session resolution is now asynchronous and reloads the trusted credential record before returning authenticated identity. Missing, replaced, or unreadable credential state fails closed and clears the entire in-process session table because this deployment model has exactly one provisioned Founder identity.
+- The HTTP session endpoint awaits credential revalidation before returning identity.
+- After the asynchronous credential-store read, resolution checks that the exact same session object remains in the map. If logout/revocation occurred while the read was pending, the in-flight resolution returns unauthenticated and cannot resurrect the session.
+- Added regression tests for post-issuance credential replacement, credential disappearance, credential-store read failure, all-session invalidation, and logout/revoke racing an in-flight resolve.
+
+**Important limits:** the credential store remains create-once; no credential-rotation workflow is added. The binding detects a changed current record when it is observed, but it is not a transactional credential-version protocol and cannot detect a record changed and restored between checks. Each session lookup now performs a credential-store read; this adds I/O to the authentication boundary and should be measured before high-volume deployment. Sessions remain process-local and disappear on restart; no shared revocation, multi-worker consistency, browser automation, reverse-proxy verification, or production deployment is introduced.
+
+**Verification pending:** on Machine 2, run `FounderAuthenticationSessionService.test.ts`, `FounderAuthenticationHttpHandler.test.ts`, the complete `tools/founder-auth-server` suite, and `npm run build`. Do not start the auth service, provision a real Founder credential, configure a reverse proxy, or grant recovery capability.
