@@ -61,6 +61,20 @@ describe("FounderAuthenticationSessionService", () => {
     expect(service.activeSessionCount).toBe(0);
   });
 
+  it("does not issue a session when the credential is replaced after verification", async () => {
+    const { service, store } = await createService();
+    const replacementVerifier = await hashFounderSecret("replacement credential secret");
+    store.load.mockResolvedValueOnce({
+      schemaVersion: 1,
+      founderId: "FOUNDER-002",
+      verifier: replacementVerifier,
+      deviceFingerprint: "DEVICE-002",
+      createdAt: 2,
+    });
+    await expect(service.login(SECRET, "127.0.0.1")).resolves.toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+  });
+
   it("expires an idle session", async () => {
     let now = 1000;
     const { service } = await createService({ now: () => now, maximumIdleMs: 100 });
@@ -90,6 +104,17 @@ describe("FounderAuthenticationSessionService", () => {
     expect(service.resolve("not-a-token")).toBeNull();
     expect(service.revoke(token!)).toBe(true);
     expect(service.resolve(token!)).toBeNull();
+    expect(service.revoke(token!)).toBe(false);
+  });
+
+  it("issues distinct tokens and never revives a revoked token", async () => {
+    const { service } = await createService();
+    const first = await service.login(SECRET, "127.0.0.1");
+    const second = await service.login(SECRET, "127.0.0.1");
+    expect(first).not.toBe(second);
+    expect(service.revoke(first!)).toBe(true);
+    expect(service.resolve(first!)).toBeNull();
+    expect(service.resolve(second!)).not.toBeNull();
   });
 
   it("bounds the number of active sessions and prunes expired entries", async () => {
