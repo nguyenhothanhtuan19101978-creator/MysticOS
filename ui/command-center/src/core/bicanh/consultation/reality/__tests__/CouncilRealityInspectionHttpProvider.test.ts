@@ -117,6 +117,25 @@ describe("Council reality inspection HTTP provider", () => {
     fetchMock.mockRestore();
   });
 
+  it("rejects an at-least-once response for a continuation operation", async () => {
+    const operationId = "d".repeat(64);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response("{}", {
+        status: 200,
+        headers: {
+          "X-Council-Operation-Id": operationId,
+          "X-Council-Operation-Mode": "AT_LEAST_ONCE",
+          "X-Council-Operation-Replayed": "false",
+        },
+      }),
+    );
+
+    const provider = new CouncilRealityInspectionHttpProvider();
+    await expect(provider.inspect(operationId)).rejects.toThrow(
+      "Council Reality Inspection HTTP provider unavailable and fallback is disabled.",
+    );
+  });
+
   it("rejects a mismatched operation identity acknowledgement", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("{}", {
