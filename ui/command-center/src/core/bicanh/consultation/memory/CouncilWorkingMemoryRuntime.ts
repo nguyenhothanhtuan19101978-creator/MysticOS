@@ -66,11 +66,10 @@ export class CouncilWorkingMemoryRuntime {
   async recordFindingDurably(
     finding: CouncilBicanhEvidenceFinding,
   ): Promise<CouncilEvidenceWorkingMemoryEntry> {
-    const entry = this.recordFinding(finding);
     if (this.persistence) {
       await this.persistence.recordEvidenceFinding(finding);
     }
-    return entry;
+    return this.recordFinding(finding);
   }
 
   recall(
