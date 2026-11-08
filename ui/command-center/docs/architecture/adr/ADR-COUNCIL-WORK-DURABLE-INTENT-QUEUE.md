@@ -1,6 +1,6 @@
 # ADR: Durable Council Work Intent Queue
 
-- Status: In progress; IndexedDB queue, production Genesis wiring, queue and working-memory metadata browser hard-kill recovery, malformed-record fail-closed coverage, continuation operation-attempt ledger hard-kill recovery, operation identity propagation to the Reality Inspection HTTP boundary, focused tests, and build are verified on Machine 2. Provider-side durable effect deduplication and full execution-state persistence remain open
+- Status: In progress; IndexedDB queue, production Genesis wiring, queue and working-memory metadata browser hard-kill recovery, malformed-record fail-closed coverage, continuation operation-attempt ledger hard-kill recovery, focused ledger tests, and build are verified on Machine 2. Reality Inspection operation identity propagation is implemented and awaits Machine 2 verification; provider-side durable effect deduplication and full execution-state persistence remain open
 - Scope: `ui/command-center/src/core/council/work`
 - Decision owner: MysticOS maintainers
 - Related audit item: CW-03 (durable queue), CW-04 (crash recovery), CW-06 (concurrency)
