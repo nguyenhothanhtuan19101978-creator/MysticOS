@@ -246,7 +246,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
         claim = { intent: toIntent(updated), ownerId, claimToken };
         resolve();
       };
-    }).catch((error) => {
+    }).catch(async (error) => {
       try { transaction.abort(); } catch { /* transaction may already be inactive */ }
       await done.catch(() => undefined);
       throw error;
