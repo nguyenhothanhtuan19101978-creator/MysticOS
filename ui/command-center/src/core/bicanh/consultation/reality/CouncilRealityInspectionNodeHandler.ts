@@ -7,8 +7,10 @@ import type {
 } from "../../evidence/artifact/BrowserRealityProofArtifactContract.js";
 
 import {
-  CouncilRealityInspectionFileIdempotencyStore,
   CouncilRealityInspectionIdempotencyError,
+} from "./CouncilRealityInspectionFileIdempotencyStore.js";
+import type {
+  CouncilRealityInspectionIdempotencyStore,
 } from "./CouncilRealityInspectionFileIdempotencyStore.js";
 
 interface CouncilRealityInspectionHttpResponse {
@@ -24,11 +26,11 @@ export interface CouncilRealityInspectionArtifactProducer {
 export class CouncilRealityInspectionNodeHandler {
   private readonly producer:
     CouncilRealityInspectionArtifactProducer;
-  private readonly idempotencyStore?: CouncilRealityInspectionFileIdempotencyStore;
+  private readonly idempotencyStore?: CouncilRealityInspectionIdempotencyStore;
 
   constructor(
     producer: CouncilRealityInspectionArtifactProducer,
-    options: { idempotencyStore?: CouncilRealityInspectionFileIdempotencyStore } = {},
+    options: { idempotencyStore?: CouncilRealityInspectionIdempotencyStore } = {},
   ) {
     this.producer = producer;
     this.idempotencyStore = options.idempotencyStore;
