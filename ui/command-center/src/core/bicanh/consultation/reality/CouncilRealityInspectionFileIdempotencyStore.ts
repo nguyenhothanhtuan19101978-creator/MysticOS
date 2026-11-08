@@ -239,9 +239,9 @@ export class CouncilRealityInspectionFileIdempotencyStore implements CouncilReal
       throw new Error("Invalid encrypted envelope parameters.");
     }
 
-    // operationId is authenticated as AAD, but is inside ciphertext. Decode
-    // once without AAD is not possible; store the operation ID in a separate
-    // authenticated envelope field to make lookup deterministic.
+    // The opaque operation hash is repeated outside the ciphertext for
+    // deterministic lookup, authenticated as GCM additional data, and
+    // checked again against the decrypted record below.
     const outer = value as EncryptedEnvelope & { operationId?: string };
     if (typeof outer.operationId !== "string" || !/^[a-f0-9]{64}$/.test(outer.operationId)) {
       throw new Error("Missing operation identity in encrypted envelope.");
