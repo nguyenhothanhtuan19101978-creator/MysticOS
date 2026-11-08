@@ -1,6 +1,6 @@
 # ADR: Durable Council Work Intent Queue
 
-- Status: In progress; IndexedDB queue, production Genesis wiring, queue and working-memory metadata browser hard-kill recovery including validated journal rehydration and malformed-record fail-closed coverage, focused replay regression, and build are verified; durable continuation-effect idempotency and full execution-state persistence remain open
+- Status: In progress; IndexedDB queue, production Genesis wiring, queue and working-memory metadata browser hard-kill recovery including validated journal rehydration and malformed-record fail-closed coverage, focused replay regression, and build are verified. A privacy-minimized continuation operation-attempt ledger is implemented but awaits Machine 2 verification; provider-side effect deduplication and full execution-state persistence remain open
 - Scope: `ui/command-center/src/core/council/work`
 - Decision owner: MysticOS maintainers
 - Related audit item: CW-03 (durable queue), CW-04 (crash recovery), CW-06 (concurrency)
@@ -202,3 +202,18 @@ Implementation constraint / decision:
 3. Introduce explicit provider capabilities for idempotency. A provider may claim deduplication only when it durably binds the operation key to the effect/result and returns the same semantic result for retries. For the Reality Inspection POST boundary, add server-side idempotency storage and request-key validation before enabling automatic retry suppression.
 4. A local IN_PROGRESS / COMPLETED ledger without atomic coupling to the effect provider is an observability/recovery journal only. It must not be described as exactly-once and must not skip a replay whose result cannot be safely reconstructed.
 5. Until each external boundary supports and tests this protocol, retain the queue's at-least-once contract and explicitly classify replayable reads, locally idempotent writes, and non-deduplicated external captures separately.
+
+
+### Continuation operation-attempt ledger implementation (2026-11-08; awaiting Machine 2 verification)
+
+A first durable metadata-only ledger slice has been added:
+
+- `CouncilContinuationOperationLedger` defines a stable operation identity from root work ID, source work ID, source checkpoint, source next-work item ID, action, and a canonical request fingerprint.
+- The identity and every provenance/request field are SHA-256 hashed before persistence. IndexedDB stores only hashes, the allowlisted action, attempt count, and first/last-seen timestamps. Raw requester/objective/question/resource values, evidence, page content, screenshots, and SecurityContext are not written to this ledger.
+- `recordAttempt()` uses a single IndexedDB read/write transaction to increment the attempt count. It validates the persisted schema and rejects a conflicting record whose hashes/action do not match the operation identity.
+- `CouncilWorkLoop` records the operation attempt before dispatch and logs a detected replay. It deliberately does not skip execution, return a cached result, or claim exactly-once behavior. Provider-side durable deduplication is still required before any replay can safely be suppressed.
+- Production `bootCommunication` initializes and injects the IndexedDB ledger. The in-memory adapter is selected only when IndexedDB is absent in the test-mode boot path.
+- Unit coverage asserts stable identity, replay count progression, identity changes when immutable provenance changes, and rejection of incomplete provenance. The existing crash-window test now asserts that the loop records the same operation ID as attempt 1 before the simulated crash and attempt 2 on replay while execution remains enabled.
+- The Chromium hard-kill harness has been extended to record two attempts, terminate Chromium, reopen the same ledger database, and assert that the next attempt is the same operation ID with count 3. It also checks that the raw object-store record contains only the allowlisted hashed metadata fields.
+
+This is a durable replay-observation ledger, not an effect receipt. It closes neither the effect-success/receipt crash window nor the provider idempotency requirement. The queue and continuation execution semantics remain at-least-once.
