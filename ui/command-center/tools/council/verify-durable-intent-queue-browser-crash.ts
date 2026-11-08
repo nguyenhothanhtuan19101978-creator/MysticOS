@@ -303,7 +303,8 @@ async function main(): Promise<void> {
       const persistence = new CouncilWorkingMemoryIndexedDbPersistence({
         databaseName: ${JSON.stringify(memoryDatabaseName)},
       });
-      const records = await persistence.listMetadata();
+      await persistence.initialize();
+      const records = persistence.getRecoveredMetadata();
       persistence.close();
       return records;
     })()`) as Array<Record<string, unknown>>;
