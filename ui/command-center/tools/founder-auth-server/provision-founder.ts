@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 import { FileFounderCredentialStore } from "./FileFounderCredentialStore.js";
@@ -108,7 +109,7 @@ function equalSecretBytes(left: string, right: string): boolean {
   const a = Buffer.from(left, "utf8");
   const b = Buffer.from(right, "utf8");
   const equal =
-    a.length === b.length && a.length > 0 && a.equals(b);
+    a.length === b.length && a.length > 0 && timingSafeEqual(a, b);
   a.fill(0);
   b.fill(0);
   return equal;
@@ -131,9 +132,10 @@ export async function runFounderProvisioning(): Promise<void> {
     deviceFingerprint,
   });
 
-  const secret = await readHiddenSecret("New Founder secret (input hidden): ");
+  let secret = "";
   let confirmation = "";
   try {
+    secret = await readHiddenSecret("New Founder secret (input hidden): ");
     confirmation = await readHiddenSecret("Confirm Founder secret (input hidden): ");
     if (!equalSecretBytes(secret, confirmation)) {
       throw new Error("Founder secret confirmation does not match");
@@ -158,8 +160,8 @@ export async function runFounderProvisioning(): Promise<void> {
   } finally {
     // JavaScript strings cannot be reliably zeroized; keep their lifetime local
     // to this function and never log, serialize, or return them.
-    secret.length;
-    confirmation.length;
+    secret = "";
+    confirmation = "";
   }
 }
 
