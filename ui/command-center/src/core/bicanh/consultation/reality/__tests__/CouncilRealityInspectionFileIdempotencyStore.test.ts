@@ -164,6 +164,76 @@ describe("CouncilRealityInspectionFileIdempotencyStore", () => {
     });
   });
 
+  it("reports NOT_FOUND without creating an operation reservation", async () => {
+    const store = await createStore();
+
+    await expect(store.getStatus(operationId)).resolves.toEqual({
+      status: "NOT_FOUND",
+    });
+    expect(await readdir(temporaryDirectories.at(-1)!)).toEqual([]);
+  });
+
+  it("reports IN_PROGRESS without reclaiming or changing the reservation", async () => {
+    const store = await createStore();
+    let releaseProducer!: () => void;
+    let markStarted!: () => void;
+    const started = new Promise<void>((resolve) => { markStarted = resolve; });
+    const blocked = new Promise<void>((resolve) => { releaseProducer = resolve; });
+
+    const pending = store.execute(operationId, async () => {
+      markStarted();
+      await blocked;
+      return createArtifact();
+    });
+    await started;
+
+    const status = await store.getStatus(operationId);
+    expect(status.status).toBe("IN_PROGRESS");
+    if (status.status === "IN_PROGRESS") {
+      expect(Number.isFinite(Date.parse(status.createdAt))).toBe(true);
+    }
+
+    releaseProducer();
+    await pending;
+    await expect(store.getStatus(operationId)).resolves.toMatchObject({
+      status: "COMPLETED",
+    });
+  });
+
+  it("reports COMPLETED timestamps without exposing the stored artifact", async () => {
+    const store = await createStore();
+    await store.execute(operationId, async () => createArtifact());
+
+    const status = await store.getStatus(operationId);
+    expect(status.status).toBe("COMPLETED");
+    if (status.status === "COMPLETED") {
+      expect(Number.isFinite(Date.parse(status.createdAt))).toBe(true);
+      expect(Number.isFinite(Date.parse(status.completedAt))).toBe(true);
+      expect(status).not.toHaveProperty("artifact");
+      expect(status).not.toHaveProperty("url");
+    }
+  });
+
+  it("rejects status inspection when the encryption key changes", async () => {
+    const store = await createStore();
+    await store.execute(operationId, async () => createArtifact());
+
+    const wrongKeyStore = await createStore(
+      temporaryDirectories.at(-1)!,
+      "c".repeat(64),
+    );
+    await expect(wrongKeyStore.getStatus(operationId)).rejects.toMatchObject({
+      code: "COUNCIL_REALITY_IDEMPOTENCY_STORE_CORRUPT",
+    });
+  });
+
+  it("rejects malformed operation identities during status inspection", async () => {
+    const store = await createStore();
+    await expect(store.getStatus("not-a-hash")).rejects.toThrow(
+      "Reality Inspection operation identity must be a SHA-256 hex digest.",
+    );
+  });
+
   it("rejects malformed operation identities before touching storage", async () => {
     const store = await createStore();
     await expect(
