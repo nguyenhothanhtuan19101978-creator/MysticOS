@@ -148,16 +148,14 @@ export function createFounderAuthenticationHttpServer(
       sendJson(res, 403, { error: "Same-origin request required" });
       return;
     }
-    if (path !== FOUNDER_AUTH_SESSION_PATH || origin !== undefined) {
-      if (!isAllowedOrigin(origin, options.allowedOrigins)) {
-        sendJson(res, 403, { error: "Origin is not allowed" });
-        return;
-      }
+    if (!isAllowedOrigin(origin, options.allowedOrigins)) {
+      sendJson(res, 403, { error: "Origin is not allowed" });
+      return;
     }
 
     if (path === FOUNDER_AUTH_SESSION_PATH) {
-      if (req.method !== "GET") {
-        res.setHeader("Allow", "GET");
+      if (req.method !== "POST") {
+        res.setHeader("Allow", "POST");
         sendJson(res, 405, { error: "Method Not Allowed" });
         return;
       }
@@ -183,7 +181,7 @@ export function createFounderAuthenticationHttpServer(
     }
 
     if (path === FOUNDER_AUTH_LOGIN_PATH) {
-      if (!(req.headers["content-type"] ?? "").toLowerCase().startsWith("application/json")) {
+      if ((req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase() !== "application/json") {
         sendJson(res, 415, { error: "JSON content type required" });
         return;
       }
