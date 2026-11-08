@@ -16,6 +16,7 @@ function createHarness(authorized = true) {
         authorized && capability === COUNCIL_REALITY_RECOVERY_REVIEW_CAPABILITY,
     },
     {
+      getLatestEventHash: async () => events.length ? events[events.length - 1]!.eventHash : null,
       append: async (event) => { events.push(event); },
     },
     () => new Date("2026-11-08T10:00:00.000Z"),
@@ -32,7 +33,6 @@ describe("CouncilRealityInspectionRecoveryAudit", () => {
       operationId,
       decision: "CONFIRM_OUTCOME_UNKNOWN",
       reason: "Reviewed producer boundary; outcome remains uncertain.",
-      previousEventHash: null,
     });
 
     expect(events).toEqual([event]);
@@ -59,7 +59,6 @@ describe("CouncilRealityInspectionRecoveryAudit", () => {
       operationId,
       decision: "CONFIRM_OUTCOME_UNKNOWN",
       reason: "Attempted review without required capability.",
-      previousEventHash: null,
     })).rejects.toThrow("not authorized");
     expect(events).toHaveLength(0);
   });
@@ -71,35 +70,24 @@ describe("CouncilRealityInspectionRecoveryAudit", () => {
       operationId: "not-a-hash",
       decision: "CONFIRM_OUTCOME_UNKNOWN",
       reason: "Reviewed operation identity carefully.",
-      previousEventHash: null,
     })).rejects.toThrow("SHA-256");
     await expect(audit.recordDecision({
       operator: { operatorId: " " },
       operationId,
       decision: "CONFIRM_OUTCOME_UNKNOWN",
       reason: "Reviewed operation identity carefully.",
-      previousEventHash: null,
     })).rejects.toThrow("operator identity");
     expect(events).toHaveLength(0);
   });
 
-  it("requires a meaningful reason and a valid previous event hash", async () => {
+  it("requires a meaningful reason", async () => {
     const { audit, events } = createHarness();
-    const base = {
+    await expect(audit.recordDecision({
       operator: { operatorId: "operator-1" },
       operationId,
-      decision: "CLOSE_INVESTIGATION_NO_EFFECT" as const,
-    };
-    await expect(audit.recordDecision({
-      ...base,
+      decision: "CLOSE_INVESTIGATION_NO_EFFECT",
       reason: "no",
-      previousEventHash: null,
     })).rejects.toThrow("reason");
-    await expect(audit.recordDecision({
-      ...base,
-      reason: "Reviewed evidence and confirmed no producer effect.",
-      previousEventHash: "invalid",
-    })).rejects.toThrow("Previous recovery audit event hash");
     expect(events).toHaveLength(0);
   });
 
