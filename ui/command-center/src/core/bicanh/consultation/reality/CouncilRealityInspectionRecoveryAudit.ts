@@ -82,7 +82,7 @@ export class CouncilRealityInspectionRecoveryAudit {
     if (typeof input.operator.sessionCredential !== "string" ||
         input.operator.sessionCredential.length < 32 ||
         input.operator.sessionCredential.length > 512 ||
-        /\\s/.test(input.operator.sessionCredential)) {
+        /\s/.test(input.operator.sessionCredential)) {
       throw new Error("Recovery audit session credential is invalid.");
     }
     const reason = input.reason.trim();
