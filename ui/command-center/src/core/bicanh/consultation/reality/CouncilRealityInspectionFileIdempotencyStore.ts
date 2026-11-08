@@ -155,15 +155,15 @@ export class CouncilRealityInspectionFileIdempotencyStore implements CouncilReal
       this.directory,
       `.${record.operationId}.${randomBytes(12).toString("hex")}.tmp`,
     );
-    const handle = await open(temporaryPath, "wx", 0o600);
     try {
-      await handle.writeFile(JSON.stringify(this.encrypt(record)), "utf8");
-      await handle.sync();
-    } finally {
-      await handle.close();
-    }
+      const handle = await open(temporaryPath, "wx", 0o600);
+      try {
+        await handle.writeFile(JSON.stringify(this.encrypt(record)), "utf8");
+        await handle.sync();
+      } finally {
+        await handle.close();
+      }
 
-    try {
       await rename(temporaryPath, filePath);
       await this.syncDirectory();
     } finally {
