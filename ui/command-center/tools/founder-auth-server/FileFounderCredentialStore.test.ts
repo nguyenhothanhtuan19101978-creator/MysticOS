@@ -9,7 +9,7 @@ import {
 } from "./FileFounderCredentialStore.js";
 
 const SECRET = "a-strong-founder-secret";
-let verifier: string;
+let verifier = "";
 let temporaryRoots: string[] = [];
 
 function makeRecord(
