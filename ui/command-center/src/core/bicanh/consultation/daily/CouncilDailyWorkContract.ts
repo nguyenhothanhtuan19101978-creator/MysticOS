@@ -154,6 +154,9 @@ export interface CouncilDailyWorkRequest {
   readonly realityInspection?:
     RealityInspectionReport;
 
+  /** Prevents a stale Council worker from advancing to another side effect. */
+  readonly assertExecutionLease?: () => void;
+
 }
 
 
