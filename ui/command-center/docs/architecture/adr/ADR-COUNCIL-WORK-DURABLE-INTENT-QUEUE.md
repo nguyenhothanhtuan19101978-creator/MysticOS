@@ -254,7 +254,7 @@ Vite development-server configuration:
 
 Verification and limits:
 
-- Focused tests cover completed-result replay using a newly constructed store instance, encrypted-at-rest content, concurrent duplicate rejection while IN_PROGRESS, refusal to recapture after producer failure, wrong-key rejection, and malformed operation IDs.
+- Focused tests cover completed-result replay using a newly constructed store instance over the same directory, encrypted-at-rest content, concurrent duplicate rejection while IN_PROGRESS, refusal to recapture after producer failure, wrong-key rejection, and malformed operation IDs. The Vite E2E runtime provisions an isolated temporary encrypted store/key, and the HTTP E2E exercises two identical operation-key requests and asserts the second response returns the exact same committed artifact.
 - These tests and the Machine 2 build/crash harness still require user execution after pull. Do not claim provider idempotency is verified until they pass on Machine 2.
 - This is single-host filesystem durability across Node/Vite process restarts when the same directory and key remain available. It is not a distributed lock or multi-host transactional store. Windows directory fsync support is not consistently available; file contents are fsynced, but power-loss durability of directory metadata requires platform-specific validation.
 - IN_PROGRESS records are deliberately retained indefinitely. No automatic TTL, garbage collection, or manual recovery/reset command is provided. An operator must investigate an unresolved operation before deciding whether a new operation identity is safe.
