@@ -676,3 +676,17 @@ User-reported Windows Machine 2 evidence:
 - Two platform-gated POSIX filesystem-permission tests remain skipped on Windows and have not been verified on a POSIX host.
 
 D.5.9 strict request-target rejection, chunked-body byte-limit rejection, full Founder auth server tests, and TypeScript/Vite build are verified on Machine 2. This does not constitute production deployment verification. The standalone service was not started; no reverse proxy was configured or verified; no real Founder credential was provisioned; and no recovery capability was issued.
+
+### Phase D.5.10 — session lifecycle and concurrency hardening (implementation pending Machine 2 verification)
+
+Implemented on `fix/council-work-durable-intent-queue`:
+
+- Session time reads now fail closed when the injected clock throws or returns a non-finite/negative value. Login does not issue a token under an invalid clock; session resolution returns unauthenticated rather than extending a session.
+- Idle and absolute lifetime limits now expire at the exact configured boundary (`elapsed >= limit`), avoiding an extra clock tick of validity.
+- Expiry evaluation is centralized so resolution and capacity-pruning use the same rollback, idle-expiry, and absolute-expiry rules.
+- The active-session capacity check and insertion are explicitly kept in one synchronous, no-`await` critical section after asynchronous credential verification and record reload. In the single-process Node event loop this prevents concurrent login continuations from exceeding the configured in-memory capacity.
+- Added tests for exact idle expiry, exact absolute lifetime expiry despite activity, invalid-clock fail-closed behavior and recovery, and concurrent login issuance at a two-session capacity.
+
+**Verification pending:** run `FounderAuthenticationSessionService.test.ts`, the complete Founder auth server suite, and `npm run build` on Machine 2. Do not start the service or provision credentials.
+
+**Scope limitation:** this hardening is for the existing single-process in-memory session service. It does not provide cross-process locking, shared session state, durable revocation, session rotation, or production deployment guarantees. No reverse proxy or production route is enabled; no real Founder credential is provisioned; no recovery capability is issued.
