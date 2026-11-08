@@ -63,14 +63,23 @@ describe("FounderAuthenticationSessionService", () => {
 
   it("does not issue a session when the credential is replaced after verification", async () => {
     const { service, store } = await createService();
+    const originalVerifier = await hashFounderSecret(SECRET);
     const replacementVerifier = await hashFounderSecret("replacement credential secret");
-    store.load.mockResolvedValueOnce({
-      schemaVersion: 1,
-      founderId: "FOUNDER-002",
-      verifier: replacementVerifier,
-      deviceFingerprint: "DEVICE-002",
-      createdAt: 2,
-    });
+    store.load
+      .mockResolvedValueOnce({
+        schemaVersion: 1,
+        founderId: "FOUNDER-001",
+        verifier: originalVerifier,
+        deviceFingerprint: "DEVICE-001",
+        createdAt: 1,
+      })
+      .mockResolvedValueOnce({
+        schemaVersion: 1,
+        founderId: "FOUNDER-002",
+        verifier: replacementVerifier,
+        deviceFingerprint: "DEVICE-002",
+        createdAt: 2,
+      });
     await expect(service.login(SECRET, "127.0.0.1")).resolves.toBeNull();
     expect(service.activeSessionCount).toBe(0);
   });
