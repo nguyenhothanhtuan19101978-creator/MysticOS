@@ -1,6 +1,6 @@
 # ADR: Durable Council Work Intent Queue
 
-- Status: In progress; IndexedDB queue, production Genesis wiring, queue and working-memory metadata browser hard-kill recovery, malformed-record fail-closed coverage, continuation operation-attempt ledger hard-kill recovery, focused ledger tests, build, and Reality Inspection operation identity propagation are verified on Machine 2 (user-reported 2026-11-08). An encrypted single-host Reality Inspection result store and fail-closed handler integration are implemented and await Machine 2 verification; cross-host storage and full execution-state persistence remain open
+- Status: In progress; IndexedDB queue, production Genesis wiring, queue and working-memory metadata browser hard-kill recovery, malformed-record fail-closed coverage, continuation operation-attempt ledger hard-kill recovery, focused ledger tests, production build, and Reality Inspection durable idempotent replay are verified on Machine 2 (user-reported 2026-11-08). The Reality Inspection HTTP E2E passed 2/2 tests, including repeated operation identity returning the exact same committed artifact and proofId with durable replay headers. Cross-host storage and full execution-state persistence remain open
 - Scope: `ui/command-center/src/core/council/work`
 - Decision owner: MysticOS maintainers
 - Related audit item: CW-03 (durable queue), CW-04 (crash recovery), CW-06 (concurrency)
@@ -256,7 +256,15 @@ Vite development-server configuration:
 Verification and limits:
 
 - Focused tests cover completed-result replay using a newly constructed store instance over the same directory, encrypted-at-rest content, concurrent duplicate rejection while IN_PROGRESS, refusal to recapture after producer failure, wrong-key rejection, and malformed operation IDs. The Vite E2E runtime provisions an isolated temporary encrypted store/key, and the HTTP E2E exercises two identical operation-key requests and asserts the second response returns the exact same committed artifact.
-- These tests and the Machine 2 build/crash harness still require user execution after pull. Do not claim provider idempotency is verified until they pass on Machine 2.
+- Machine 2 verification is now complete for the local Vite HTTP boundary as recorded below. The store remains single-host filesystem persistence; this does not establish cross-host or distributed idempotency.
 - This is single-host filesystem durability across Node/Vite process restarts when the same directory and key remain available. It is not a distributed lock or multi-host transactional store. Windows directory fsync support is not consistently available; file contents are fsynced, but power-loss durability of directory metadata requires platform-specific validation.
 - IN_PROGRESS records are deliberately retained indefinitely. No automatic TTL, garbage collection, or manual recovery/reset command is provided. An operator must investigate an unresolved operation before deciding whether a new operation identity is safe.
 - The store persists the artifact contract, not raw screenshot bytes or the full RealityEvidence object. It does persist visible page text and target URL inside the encrypted record.
+
+
+User-reported Machine 2 verification (2026-11-08, durable Reality Inspection replay):
+- After fast-forwarding Machine 2 to `2eebf409`, `npx vitest run src/core/bicanh/consultation/reality/CouncilRealityInspectionHttpProvider.e2e.test.ts --reporter=verbose` passed 1 test file / 2 tests.
+- The repeated-operation test passed (4,969 ms): the first request committed the artifact; the second request with the same 64-character operation identity returned HTTP 200, declared `DURABLE_IDEMPOTENT`, marked the response as replayed, and returned an artifact equal to the first response with the same `proofId`.
+- E2E runtime cleanup completed; the 5173 server was confirmed not listening after shutdown. Earlier output from the same runtime test also confirmed the 5174 browser server closed.
+- Machine 2 also reported `npm run build` passing (`tsc -b` and Vite build) and `npm run test:council:durable-crash` passing queue hard-kill recovery, working-memory metadata recovery, continuation operation-ledger recovery, malformed metadata rejection, and Genesis durable queue wiring.
+- The Vite build emitted only the existing non-fatal chunk-size warning for `extends-C6WZBGcf.js` (876.88 kB).
