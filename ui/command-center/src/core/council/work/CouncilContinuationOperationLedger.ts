@@ -209,16 +209,6 @@ export class IndexedDbCouncilContinuationOperationLedger
       if (previous !== undefined && !isPersistedOperationRecord(previous)) {
         throw new Error("Malformed or non-allowlisted Council continuation operation record found");
       }
-      if (previous !== undefined && (
-        previous.rootWorkIdHash !== rootWorkIdHash ||
-        previous.sourceWorkIdHash !== sourceWorkIdHash ||
-        previous.checkpointHash !== checkpointHash ||
-        previous.sourceNextWorkIdHash !== sourceNextWorkIdHash ||
-        previous.action !== input.action ||
-        previous.requestFingerprintHash !== requestFingerprintHash
-      )) {
-        throw new Error("Council continuation operation identity collision or record corruption detected");
-      }
       const now = new Date().toISOString();
       const attemptCount = (previous?.attemptCount ?? 0) + 1;
       const record: PersistedOperationRecord = {
