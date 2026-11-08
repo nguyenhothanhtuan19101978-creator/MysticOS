@@ -14,7 +14,7 @@ export function validateFounderProvisioningMetadata(
     founderId.length === 0 ||
     founderId.length > 128 ||
     founderId.trim() !== founderId ||
-    /[\\u0000-\\u001f\\u007f]/.test(founderId)
+    /[\x00-\x1f\x7f]/.test(founderId)
   ) {
     throw new Error("Founder ID must be 1–128 printable characters with no surrounding whitespace");
   }
