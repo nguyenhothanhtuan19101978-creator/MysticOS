@@ -61,15 +61,25 @@ export class FounderAuthenticationSessionService {
   }
 
   async login(secret: string, trustedSourceKey: string): Promise<string | null> {
-    if (!await this.authenticator.authenticate(secret, trustedSourceKey)) {
-      return null;
-    }
+    const authenticatedCredential = await this.authenticator.authenticateWithCredential(
+      secret,
+      trustedSourceKey,
+    );
+    if (!authenticatedCredential) return null;
 
-    const credential = await this.store.load();
+    // Bind the new session to the same credential version that was actually
+    // verified. A replacement between scrypt verification and this read fails
+    // closed rather than issuing a session for a different Founder record.
+    const currentCredential = await this.store.load();
     if (
-      !credential ||
-      typeof credential.founderId !== "string" ||
-      credential.founderId.length === 0
+      !currentCredential ||
+      currentCredential.schemaVersion !== authenticatedCredential.schemaVersion ||
+      currentCredential.founderId !== authenticatedCredential.founderId ||
+      currentCredential.verifier !== authenticatedCredential.verifier ||
+      currentCredential.deviceFingerprint !== authenticatedCredential.deviceFingerprint ||
+      currentCredential.createdAt !== authenticatedCredential.createdAt ||
+      typeof currentCredential.founderId !== "string" ||
+      currentCredential.founderId.length === 0
     ) return null;
 
     const now = this.readClock();
