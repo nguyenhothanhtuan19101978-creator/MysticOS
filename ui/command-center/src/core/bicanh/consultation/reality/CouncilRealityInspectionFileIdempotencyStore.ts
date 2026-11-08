@@ -117,7 +117,18 @@ export class CouncilRealityInspectionFileIdempotencyStore implements CouncilReal
       throw new Error("Reality Inspection operation identity must be a SHA-256 hex digest.");
     }
 
-    await this.ensureDirectory();
+    try {
+      const directoryInfo = await stat(this.directory);
+      if (!directoryInfo.isDirectory()) {
+        throw new Error("Configured Reality Inspection storage path is not a directory.");
+      }
+    } catch (error) {
+      if (this.isCode(error, "ENOENT")) {
+        return { status: "NOT_FOUND" };
+      }
+      throw this.storeError("Unable to inspect Reality Inspection operation storage.", error);
+    }
+
     const recordPath = join(this.directory, `${operationId}.json`);
     try {
       await stat(recordPath);
