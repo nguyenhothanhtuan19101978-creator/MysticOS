@@ -24,13 +24,6 @@ type BrowserClaim = {
   claimToken: string;
 };
 
-type BrowserQueue = {
-  publish(intent: BrowserClaim["intent"]): Promise<boolean>;
-  claimNext(ownerId: string, leaseMs: number): Promise<BrowserClaim | null>;
-  acknowledge(claim: BrowserClaim): Promise<boolean>;
-  close(): void;
-};
-
 type RunningBrowser = {
   process: ChildProcess;
   browser: Browser;
