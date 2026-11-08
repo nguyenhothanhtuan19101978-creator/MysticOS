@@ -55,6 +55,8 @@ export interface CouncilBicanhAutonomousEvidenceWorkRequest {
 
   readonly securityContext:
     SecurityContext;
+
+  readonly assertExecutionLease?: () => void;
 }
 
 
