@@ -643,3 +643,15 @@ Implemented on `fix/council-work-durable-intent-queue`:
 - The standalone Node server now bounds headers timeout (10s), request timeout (15s), keep-alive timeout (5s), header count (64), and concurrent connections (64).
 
 **Verification pending:** run `FounderAuthenticationHostPolicy.test.ts`, `FounderAuthenticationHttpHandler.test.ts`, the complete Founder auth suite, and `npm run build` on Machine 2. Do not start the service or provision credentials.
+
+#### Phase D.5.8 Machine 2 verification (2026-11-08)
+
+User-reported verification from Windows Machine 2:
+
+- Focused host-policy and HTTP-handler tests: **2 files passed; 44 tests passed** (`FounderAuthenticationHostPolicy.test.ts`: 34; `FounderAuthenticationHttpHandler.test.ts`: 10).
+- Complete Founder auth server suite: **8 files passed; 89 tests passed, 2 skipped** (Vitest duration 13.27s). The two skipped tests remain platform-gated POSIX filesystem-permission checks and were not exercised on Windows.
+- `npm run build`: **PASS** — `tsc -b` and Vite production build completed; 1,155 modules transformed; build completed in 773ms.
+- Existing non-fatal Vite chunk-size advisory remains: `extends-GBC1XgHW.js` is 876.88 kB after minification (gzip 232.67 kB), above the 500 kB warning threshold.
+
+D.5.8 host policy, request-body rejection, resource caps, focused Founder auth suite, and TypeScript/Vite build are verified on Machine 2. This is not a production deployment verification: the standalone service was not started, the reverse proxy remains unconfigured/unverified, no real Founder credential was provisioned, and no recovery capability was issued. POSIX-only filesystem permission checks remain unverified on a POSIX host.
+
