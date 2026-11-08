@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -171,6 +171,21 @@ describe("CouncilRealityInspectionFileIdempotencyStore", () => {
       status: "NOT_FOUND",
     });
     expect(await readdir(temporaryDirectories.at(-1)!)).toEqual([]);
+  });
+
+  it("does not create a missing storage directory during status inspection", async () => {
+    const parent = await mkdtemp(join(tmpdir(), "mysticos-reality-status-"));
+    temporaryDirectories.push(parent);
+    const missingDirectory = join(parent, "not-created");
+    const store = new CouncilRealityInspectionFileIdempotencyStore({
+      directory: missingDirectory,
+      encryptionKeyHex,
+    });
+
+    await expect(store.getStatus(operationId)).resolves.toEqual({
+      status: "NOT_FOUND",
+    });
+    await expect(stat(missingDirectory)).rejects.toMatchObject({ code: "ENOENT" });
   });
 
   it("reports IN_PROGRESS without reclaiming or changing the reservation", async () => {
