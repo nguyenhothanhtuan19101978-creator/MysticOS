@@ -45,6 +45,9 @@ export interface CouncilWorkRequest {
   readonly maxIterations?:
     number;
 
+  /** Throws when the durable queue lease is no longer owned by this worker. */
+  readonly assertExecutionLease?: () => void;
+
 }
 
 
