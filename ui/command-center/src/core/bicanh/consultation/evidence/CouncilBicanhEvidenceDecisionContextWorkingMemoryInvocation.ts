@@ -233,6 +233,9 @@ realityProofVerificationProvider,
         checkpoint:
           bundle.checkpoint,
 
+        workId:
+          request.workId ?? context.workId,
+
 
 
         assessment:
