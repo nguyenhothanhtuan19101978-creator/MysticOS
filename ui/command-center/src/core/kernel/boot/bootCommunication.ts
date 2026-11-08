@@ -42,6 +42,7 @@ import { CouncilDailyWorkInvocation } from "../../bicanh/consultation/daily/Coun
 
 import { CouncilWorkContinuationExecutor } from "../../council/work/CouncilWorkContinuationExecutor";
 import { CouncilWorkLoop } from "../../council/work/CouncilWorkLoop";
+import { IndexedDbCouncilContinuationOperationLedger, InMemoryCouncilContinuationOperationLedger } from "../../council/work/CouncilContinuationOperationLedger";
 
 import { CouncilDecisionHandoffConsumer } from "../../council/work/CouncilDecisionHandoffConsumer";
 
@@ -143,6 +144,13 @@ export async function bootCommunication(
 
   await councilWorkingMemoryPersistence?.initialize();
 
+  const councilContinuationOperationLedger =
+    typeof indexedDB === "undefined"
+      ? new InMemoryCouncilContinuationOperationLedger()
+      : new IndexedDbCouncilContinuationOperationLedger();
+
+  await councilContinuationOperationLedger.initialize?.();
+
   const councilEvidenceWorkingMemory = new CouncilEvidenceWorkingMemoryStore();
 
   const councilWorkingMemory = new CouncilWorkingMemoryRuntime(
@@ -232,6 +240,8 @@ export async function bootCommunication(
     new CouncilWorkContinuationExecutor(
       councilBicanhRealityInspectionInvocation,
     ),
+    undefined,
+    councilContinuationOperationLedger,
   );
 
   /*
