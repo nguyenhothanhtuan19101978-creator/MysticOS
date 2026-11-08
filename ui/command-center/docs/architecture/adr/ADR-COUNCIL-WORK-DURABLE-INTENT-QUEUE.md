@@ -182,3 +182,23 @@ User-reported verification on Machine 2 (2026-11-08, malformed-record fail-close
 - The negative test injected a structurally plausible metadata record with an additional `unexpectedSensitiveField` containing plaintext. A fresh persistence instance called `initialize()` and rejected the journal with the expected malformed/non-allowlisted error. This verifies unknown-field rejection at the real IndexedDB read/rehydration boundary.
 - `npm run build` completed successfully (`tsc -b && vite build`, 1,154 modules, 775 ms). Vite retained the existing advisory that `extends-...js` is 876.88 kB; no build failure was reported.
 - Combined with the prior hard-kill/recovery result, the browser harness now covers queue lease recovery, metadata write + hard-kill + validated rehydration, rejection of an unexpected sensitive field, and production Genesis queue-instance sharing.
+
+
+### Continuation idempotency boundary audit (2026-11-08)
+
+The first continuation idempotency implementation must not be a generic started/completed flag around the executor. Source inspection found a crash window in which an effect can succeed but the process can die before a completion marker is committed; replaying an IN_PROGRESS operation is still at-least-once unless the effect provider itself accepts and durably deduplicates a stable operation key.
+
+Observed boundaries:
+
+- ACQUIRE-EVIDENCE / VERIFY-EVIDENCE-AUTHORITY call GET_BICANH_AUTONOMOUS_EVIDENCE_WORK. The invocation performs evidence discovery/acquisition, evaluates authority, then remembers decision context and evidence findings. The rich memory writes are upserts within their current in-memory stores, while the separate metadata journal uses deterministic event/work/checkpoint hashes. That protects repeated metadata writes for the same identity, but does not create a durable continuation receipt or restore rich results.
+- INSPECT-REALITY calls CouncilRealityInspectionHttpProvider.inspect(), which issues an HTTP POST to /__mysticos/council/reality-inspection. The request currently carries an empty JSON body and no idempotency key. The Vite handler invokes a browser artifact producer; a retry may capture a new artifact with a new proof identity. CouncilRealityInspectionMemoryIntegration stores by proofId, so separate captures are not guaranteed to deduplicate.
+- COMPLETE-DECISION-CONTEXT invokes GET_BICANH_EVIDENCE_DECISION_CONTEXT. The path may perform resource discovery, reality assessment, and dashboard snapshot retrieval. It does not currently accept or propagate an operation idempotency key.
+- CouncilWorkLoop executes a continuation before it persists the next request/checkpoint. A crash after the executor returns but before the next checkpoint is saved can replay that continuation. The existing crash-window regression proves the replay window; its fake effect boundary demonstrates a contract, not production deduplication.
+
+Implementation constraint / decision:
+
+1. Derive a stable operation identity from immutable continuation provenance (rootWorkId, source work/checkpoint, source next-work item ID, action, and a canonical request fingerprint). Do not use a timestamp, random ID, or the current claim owner as the idempotency identity.
+2. Persist only privacy-reviewed operation metadata and hashes in IndexedDB. Never persist SecurityContext, credentials, raw evidence, screenshot/page content, or unfiltered provider responses as an idempotency receipt.
+3. Introduce explicit provider capabilities for idempotency. A provider may claim deduplication only when it durably binds the operation key to the effect/result and returns the same semantic result for retries. For the Reality Inspection POST boundary, add server-side idempotency storage and request-key validation before enabling automatic retry suppression.
+4. A local IN_PROGRESS / COMPLETED ledger without atomic coupling to the effect provider is an observability/recovery journal only. It must not be described as exactly-once and must not skip a replay whose result cannot be safely reconstructed.
+5. Until each external boundary supports and tests this protocol, retain the queue's at-least-once contract and explicitly classify replayable reads, locally idempotent writes, and non-deduplicated external captures separately.
