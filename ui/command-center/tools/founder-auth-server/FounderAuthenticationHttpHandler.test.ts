@@ -197,6 +197,34 @@ describe("FounderAuthenticationHttpHandler", () => {
     expect(response.body).not.toContain("session-internal");
   });
 
+  it("rejects request bodies on session lookup and logout", async () => {
+    const harness = createHarness();
+    active.push(harness.server);
+    const base = await listen(harness.server);
+    const session = await send(base, FOUNDER_AUTH_SESSION_PATH, {
+      method: "POST",
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: `${FOUNDER_AUTH_COOKIE}=${TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ unexpected: true }),
+    });
+    const logout = await send(base, FOUNDER_AUTH_LOGOUT_PATH, {
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: `${FOUNDER_AUTH_COOKIE}=${TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ unexpected: true }),
+    });
+    expect(session.status).toBe(400);
+    expect(logout.status).toBe(400);
+    expect(harness.calls).toHaveLength(0);
+  });
+
   it("revokes the cookie session and clears the cookie on logout", async () => {
     const harness = createHarness();
     active.push(harness.server);
