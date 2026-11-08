@@ -15,6 +15,7 @@ interface CouncilRealityInspectionStoredRecord {
 
 interface EncryptedEnvelope {
   readonly schemaVersion: 1;
+  readonly operationId: string;
   readonly algorithm: "aes-256-gcm";
   readonly iv: string;
   readonly authTag: string;
@@ -196,6 +197,7 @@ export class CouncilRealityInspectionFileIdempotencyStore {
     ]);
     return {
       schemaVersion: 1,
+      operationId: record.operationId,
       algorithm: "aes-256-gcm",
       iv: iv.toString("hex"),
       authTag: cipher.getAuthTag().toString("hex"),
