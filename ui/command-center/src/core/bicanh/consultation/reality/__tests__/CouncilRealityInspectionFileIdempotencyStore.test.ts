@@ -14,11 +14,15 @@ const encryptionKeyHex = "a".repeat(64);
 const operationId = "b".repeat(64);
 const temporaryDirectories: string[] = [];
 
-async function createStore(key = encryptionKeyHex) {
-  const directory = await mkdtemp(join(tmpdir(), "mysticos-reality-idempotency-"));
-  temporaryDirectories.push(directory);
+async function createStore(
+  directory?: string,
+  key = encryptionKeyHex,
+) {
+  const storageDirectory = directory ??
+    await mkdtemp(join(tmpdir(), "mysticos-reality-idempotency-"));
+  if (!directory) temporaryDirectories.push(storageDirectory);
   return new CouncilRealityInspectionFileIdempotencyStore({
-    directory,
+    directory: storageDirectory,
     encryptionKeyHex: key,
   });
 }
@@ -69,7 +73,7 @@ describe("CouncilRealityInspectionFileIdempotencyStore", () => {
     const first = await firstStore.execute(operationId, firstProducer);
     expect(first).toEqual({ artifact, replayed: false });
 
-    const restartedStore = await createStore();
+    const restartedStore = await createStore(temporaryDirectories.at(-1)!);
     const producerAfterRestart = async () => {
       throw new Error("A committed operation must never capture again.");
     };
@@ -148,7 +152,10 @@ describe("CouncilRealityInspectionFileIdempotencyStore", () => {
     const store = await createStore();
     await store.execute(operationId, async () => createArtifact());
 
-    const wrongKeyStore = await createStore("c".repeat(64));
+    const wrongKeyStore = await createStore(
+      temporaryDirectories.at(-1)!,
+      "c".repeat(64),
+    );
     await expect(
       wrongKeyStore.execute(operationId, async () => createArtifact()),
     ).rejects.toMatchObject({
