@@ -276,3 +276,26 @@ The following comparisons were made directly against `main` at `385c7dc686418528
 4. For D5.14, review only the ADR commit delta above the durable-intent base; keep runtime persistence implementation as a separate future work item.
 5. For old Reality Proof and Founder Auth branches, use PR patches and patch-equivalence to salvage specific changes. Do not merge their divergent branch tips.
 6. Re-run all comparisons after any PR merge or main update; this section is a dated snapshot, not a live dashboard.
+
+
+## 12. Execution log after initial snapshot
+
+### 2026-11-09 — governance and first focused code-review PRs
+
+| Item | Result | Evidence / limits |
+|---|---|---|
+| Governance PR | [PR #19](https://github.com/nguyenhothanhtuan19101978-creator/MysticOS/pull/19), Draft, targets main | Branch `governance/mainline-integration-control-20261109`; latest head `67d5b0e84415a3db7a3b35bb20fe34a2535f1529`; one documentation file |
+| Focused concurrency PR | [PR #20](https://github.com/nguyenhothanhtuan19101978-creator/MysticOS/pull/20), Draft, targets main | Source `fix/council-work-crash-concurrency-regression`; head `f01fe454ac21b6424ddb9d6bc492d2357a061b49`; 3 commits, 2 files |
+| PR #19 current mergeability | GitHub reports mergeable | Draft remains open; mergeability is not approval and not permission to merge |
+| PR #19 checks | Two checks were in progress at last observation | Command Center tests/lint/build and Python tests/lint; no passing result claimed |
+| PR #20 checks | Not verified after creation | Require current-head CI and review; no tests run by this audit |
+| Main branch protection | GitHub branch metadata reports `protected: false` and protection disabled | Treat as a critical governance gap; enable through repository Settings if available. No settings write was performed |
+| Rulesets visibility | API returned 403 | Cannot verify ruleset state through this connection |
+
+### 12.1 PR #20 review boundary
+
+The proposed lock in `CouncilAutonomousActivation` shares one in-flight activation promise for callers using the same activation object. The tests cover concurrent callers and two runtimes sharing that same object. It does not establish cross-instance fencing when separate activation objects share one queue, and it does not replace durable queue claims, leases, or provider-side idempotency. Keep PR #20 Draft until those boundaries and CI are reviewed.
+
+### 12.2 Immediate maintainer action
+
+The repository currently reports `main` as unprotected. A maintainer with repository administration rights should configure PR-required merges, required CI checks, no force-push, and no branch deletion for `main`. This connection did not expose a write action for branch protection, so no protection setting was changed here. Re-check the setting after a maintainer applies it.
