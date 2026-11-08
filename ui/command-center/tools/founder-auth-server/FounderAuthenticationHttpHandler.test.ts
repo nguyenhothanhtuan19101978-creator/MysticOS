@@ -21,7 +21,11 @@ function createHarness(overrides: {
   const sessions = {
     async login(secret: string, source: string) {
       calls.push({ kind: "login", values: [secret, source] });
-      return secret === "correct horse battery" ? token : null;
+      if (secret !== "correct horse battery") return null;
+      // A successful login always creates a new opaque token; it never adopts
+      // a caller-supplied pre-authentication cookie.
+      token = "b".repeat(64);
+      return token;
     },
     resolve(value: string) {
       calls.push({ kind: "resolve", values: [value] });
@@ -156,7 +160,7 @@ describe("FounderAuthenticationHttpHandler", () => {
     expect(response.status).toBe(200);
     expect(response.body).toBe(JSON.stringify({ authenticated: true }));
     const cookie = response.headers["set-cookie"]?.[0] ?? "";
-    expect(cookie).toContain(`${FOUNDER_AUTH_COOKIE}=${TOKEN}`);
+    expect(cookie).toContain(`${FOUNDER_AUTH_COOKIE}=${"b".repeat(64)}`);
     expect(cookie).toContain("Path=/");
     expect(cookie).toContain("HttpOnly");
     expect(cookie).toContain("Secure");
@@ -291,6 +295,72 @@ describe("FounderAuthenticationHttpHandler", () => {
     expect(response.status).toBe(400);
     expect(harness.calls).toHaveLength(0);
   });
+  it("does not adopt a caller-supplied pre-authentication cookie during login", async () => {
+    const harness = createHarness();
+    active.push(harness.server);
+    const base = await listen(harness.server);
+    const response = await send(base, FOUNDER_AUTH_LOGIN_PATH, {
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        "Content-Type": "application/json",
+        Cookie: `${FOUNDER_AUTH_COOKIE}=${TOKEN}`,
+      },
+      body: JSON.stringify({ secret: "correct horse battery" }),
+    });
+    const issuedCookie = response.headers["set-cookie"]?.[0] ?? "";
+    expect(response.status).toBe(200);
+    expect(issuedCookie).toContain(`${FOUNDER_AUTH_COOKIE}=${"b".repeat(64)}`);
+    expect(issuedCookie).not.toContain(TOKEN);
+    expect(harness.calls.some((call) => call.kind === "login")).toBe(true);
+  });
+
+  it("rejects replay of the same cookie after HTTP logout", async () => {
+    const harness = createHarness();
+    active.push(harness.server);
+    const base = await listen(harness.server);
+    const logout = await send(base, FOUNDER_AUTH_LOGOUT_PATH, {
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: `${FOUNDER_AUTH_COOKIE}=${TOKEN}`,
+      },
+    });
+    const replay = await send(base, FOUNDER_AUTH_SESSION_PATH, {
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: `${FOUNDER_AUTH_COOKIE}=${TOKEN}`,
+      },
+    });
+    expect(logout.status).toBe(200);
+    expect(replay.status).toBe(401);
+    expect(JSON.parse(replay.body)).toEqual({ authenticated: false });
+    expect(harness.calls.some((call) => call.kind === "revoke" && call.values[0] === TOKEN)).toBe(true);
+    expect(harness.calls.some((call) => call.kind === "resolve" && call.values[0] === TOKEN)).toBe(true);
+  });
+
+  it("handles concurrent logout requests idempotently and rejects later replay", async () => {
+    const harness = createHarness();
+    active.push(harness.server);
+    const base = await listen(harness.server);
+    const headers = {
+      Origin: ORIGIN,
+      "Sec-Fetch-Site": "same-origin",
+      Cookie: `${FOUNDER_AUTH_COOKIE}=${TOKEN}`,
+    };
+    const [first, second] = await Promise.all([
+      send(base, FOUNDER_AUTH_LOGOUT_PATH, { headers }),
+      send(base, FOUNDER_AUTH_LOGOUT_PATH, { headers }),
+    ]);
+    const replay = await send(base, FOUNDER_AUTH_SESSION_PATH, { headers });
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(first.headers["set-cookie"]?.[0]).toContain("Max-Age=0");
+    expect(second.headers["set-cookie"]?.[0]).toContain("Max-Age=0");
+    expect(replay.status).toBe(401);
+  });
+
   it("rejects unknown routes and wrong methods", async () => {
     const harness = createHarness();
     active.push(harness.server);
