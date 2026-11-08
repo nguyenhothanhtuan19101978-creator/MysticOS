@@ -184,8 +184,8 @@ describe("FounderAuthenticationHttpHandler", () => {
     active.push(harness.server);
     const base = await listen(harness.server);
     const response = await send(base, FOUNDER_AUTH_SESSION_PATH, {
-      method: "GET",
-      headers: { Cookie: `${FOUNDER_AUTH_COOKIE}=${TOKEN}`, "Sec-Fetch-Site": "same-origin" },
+      method: "POST",
+      headers: { Origin: ORIGIN, Cookie: `${FOUNDER_AUTH_COOKIE}=${TOKEN}`, "Sec-Fetch-Site": "same-origin" },
     });
     expect(response.status).toBe(200);
     expect(JSON.parse(response.body)).toEqual({
