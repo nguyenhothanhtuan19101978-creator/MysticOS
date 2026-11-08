@@ -258,7 +258,6 @@ async function main(): Promise<void> {
         ]);
 
       // This harness runs against the standalone Vite dev server, not Vitest.
-      // page.evaluate executes a classic utility script, so import.meta is not available here.
 
       security.securityContextManager.setContext(testContext.createTestSecurityContext());
       await boot.GenesisActivation();
@@ -276,7 +275,6 @@ async function main(): Promise<void> {
       }
 
       return {
-        mode: import.meta.env.MODE,
         activationUsesIndexedDb,
         runtimeUsesSameIndexedDbQueue,
       };
