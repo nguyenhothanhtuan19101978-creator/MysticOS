@@ -155,7 +155,7 @@ export async function runFounderProvisioning(): Promise<void> {
       throw new Error("Provisioned credential could not be reloaded and verified");
     }
     process.stdout.write(
-      `Founder credential provisioned once for ${metadata.founderId}. No login session or recovery capability was issued.\\n`,
+      `Founder credential provisioned once for ${metadata.founderId}. No login session or recovery capability was issued.\n`,
     );
   } finally {
     // JavaScript strings cannot be reliably zeroized; keep their lifetime local
@@ -170,7 +170,7 @@ if (invokedPath && import.meta.url === pathToFileURL(invokedPath).href) {
   runFounderProvisioning().catch((error: unknown) => {
     const message =
       error instanceof Error ? error.message : "Unknown provisioning failure";
-    process.stderr.write(`Founder provisioning failed: ${message}\\n`);
+    process.stderr.write(`Founder provisioning failed: ${message}\n`);
     process.exitCode = 1;
   });
 }
