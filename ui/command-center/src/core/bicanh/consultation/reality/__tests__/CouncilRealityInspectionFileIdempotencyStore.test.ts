@@ -100,6 +100,7 @@ describe("CouncilRealityInspectionFileIdempotencyStore", () => {
 
   it("does not run a second producer while the same operation is in progress", async () => {
     const store = await createStore();
+    const competingStore = await createStore(temporaryDirectories.at(-1)!);
     const artifact = createArtifact();
     let releaseProducer!: () => void;
     let markStarted!: () => void;
@@ -116,13 +117,13 @@ describe("CouncilRealityInspectionFileIdempotencyStore", () => {
     const duplicateProducer = async () => {
       throw new Error("Duplicate producer must not run.");
     };
-    await expect(store.execute(operationId, duplicateProducer)).rejects.toMatchObject({
+    await expect(competingStore.execute(operationId, duplicateProducer)).rejects.toMatchObject({
       code: "COUNCIL_REALITY_OPERATION_OUTCOME_UNKNOWN",
     });
 
     releaseProducer();
     await expect(first).resolves.toMatchObject({ artifact, replayed: false });
-    await expect(store.execute(operationId, duplicateProducer)).resolves.toMatchObject({
+    await expect(competingStore.execute(operationId, duplicateProducer)).resolves.toMatchObject({
       artifact,
       replayed: true,
     });
