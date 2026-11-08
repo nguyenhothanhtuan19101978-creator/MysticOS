@@ -173,7 +173,20 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
       await done;
       return false;
     }
-    const timestamp = this.now();
+    const latestCursor = await requestResult(
+      store.index("createdAt").openCursor(null, "prev"),
+    );
+    const now = this.now();
+    let timestamp = now;
+    if (latestCursor) {
+      const latestValue: unknown = latestCursor.value;
+      if (!isIntentRecord(latestValue)) {
+        transaction.abort();
+        await done.catch(() => undefined);
+        throw new Error("Malformed persisted Council intent record");
+      }
+      timestamp = Math.max(now, latestValue.createdAt + 1);
+    }
     const record: PersistedIntentRecord = {
       intentId: intent.intentId,
       requester: intent.requester,
