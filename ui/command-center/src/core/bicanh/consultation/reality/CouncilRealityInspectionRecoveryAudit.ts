@@ -85,6 +85,13 @@ export class CouncilRealityInspectionRecoveryAudit {
         /\s/.test(input.operator.sessionCredential)) {
       throw new Error("Recovery audit session credential is invalid.");
     }
+    if (
+      input.decision !== "CONFIRM_OUTCOME_UNKNOWN" &&
+      input.decision !== "CONFIRM_COMMITTED_RESULT" &&
+      input.decision !== "CLOSE_INVESTIGATION_NO_EFFECT"
+    ) {
+      throw new Error("Recovery audit decision is invalid.");
+    }
     const reason = input.reason.trim();
     if (reason.length < 8 || reason.length > 1000) {
       throw new Error("Recovery audit reason must contain 8 to 1000 characters.");
