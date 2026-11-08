@@ -6,7 +6,7 @@ import { hashFounderSecret } from "./FounderSecretVerifier.js";
 import {
   FileFounderCredentialStore,
   type FounderCredentialRecord,
-} from "./FileFounderCredentialStore";
+} from "./FileFounderCredentialStore.js";
 
 const SECRET = "a-strong-founder-secret";
 let verifier: string;
