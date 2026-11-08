@@ -58,25 +58,27 @@ async function main(): Promise<void> {
     await Promise.all([pageA.goto(baseUrl), pageB.goto(baseUrl)]);
 
     const setup = async (page: typeof pageA, owner: string) =>
-      page.evaluate(`async ({ modulePath, databaseName, owner }) => {
-        const { IndexedDbCouncilWorkIntentQueue } = await import(modulePath);
+      page.evaluate(`(async () => {
+        const { IndexedDbCouncilWorkIntentQueue } = await import(${JSON.stringify(modulePath)});
         let clock = 1000;
         let tokenSequence = 0;
+        const ownerId = ${JSON.stringify(owner)};
+        const dbName = ${JSON.stringify(databaseName)};
         const queue = new IndexedDbCouncilWorkIntentQueue({
-          databaseName,
-          channelName: databaseName + ":verification",
+          databaseName: dbName,
+          channelName: dbName + ":verification",
           now: () => clock,
-          createToken: () => owner + "-token-" + (++tokenSequence),
+          createToken: () => ownerId + "-token-" + (++tokenSequence),
         });
         window.__councilQueue = queue;
         window.__councilClock = { set: (value) => { clock = value; } };
         return { ready: true };
-      }`, { modulePath, databaseName, owner });
+      })()`);
 
     await setup(pageA, "tab-a");
     await setup(pageB, "tab-b");
 
-    const initialSize = await pageA.evaluate("() => window.__councilQueue.size()");
+    const initialSize = await pageA.evaluate("window.__councilQueue.size()");
     const publishResult = await pageA.evaluate(`window.__councilQueue.publish({
       intentId: ${JSON.stringify(raceIntentId)},
       requester: "BROWSER-VERIFICATION",
@@ -85,7 +87,7 @@ async function main(): Promise<void> {
       checkpoint: "BROWSER-CLAIM-RACE",
     })`);
     if (!publishResult) {
-      const sizeAfterPublish = await pageA.evaluate("() => window.__councilQueue.size()");
+      const sizeAfterPublish = await pageA.evaluate("window.__councilQueue.size()");
       throw new Error(
         `Initial durable publish returned false; database=${databaseName}; initialSize=${initialSize}; sizeAfterPublish=${sizeAfterPublish}; intentId=${raceIntentId}`,
       );
