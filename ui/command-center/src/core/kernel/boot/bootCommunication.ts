@@ -85,6 +85,8 @@ import { CouncilRealityInspectionMemoryIntegration } from "../../bicanh/consulta
 
 import { CouncilEvidenceWorkingMemoryStore } from "../../bicanh/consultation/memory/CouncilEvidenceWorkingMemoryStore";
 
+import { CouncilWorkingMemoryIndexedDbPersistence } from "../../bicanh/consultation/memory/CouncilWorkingMemoryIndexedDbPersistence";
+
 import { FounderCouncilRuntime } from "../../founder/council/FounderCouncilRuntime";
 
 import { FounderCouncilContextInvocation } from "../../founder/council/FounderCouncilContextInvocation";
@@ -133,16 +135,33 @@ export async function bootCommunication(
    * ============================================================
    */
 
+  if (typeof indexedDB === "undefined" && import.meta.env.MODE !== "test") {
+    throw new Error(
+      "IndexedDB is unavailable; Council working memory cannot start without durable metadata storage",
+    );
+  }
+
+  const councilWorkingMemoryPersistence =
+    typeof indexedDB === "undefined"
+      ? undefined
+      : new CouncilWorkingMemoryIndexedDbPersistence();
+
+  await councilWorkingMemoryPersistence?.initialize();
+
   const councilEvidenceWorkingMemory = new CouncilEvidenceWorkingMemoryStore();
 
   const councilWorkingMemory = new CouncilWorkingMemoryRuntime(
     councilEvidenceWorkingMemory,
+    councilWorkingMemoryPersistence,
   );
 
   new CouncilDecisionHandoffConsumer();
 
   const councilDecisionContextWorkingMemory =
-    new CouncilDecisionContextWorkingMemoryRuntime();
+    new CouncilDecisionContextWorkingMemoryRuntime(
+      undefined,
+      councilWorkingMemoryPersistence,
+    );
 
   const evidenceRetrievalService = new CouncilBicanhEvidenceRetrievalService(
     evidenceFileProvider,
