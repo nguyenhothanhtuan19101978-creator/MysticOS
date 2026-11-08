@@ -18,6 +18,7 @@ describe("Council reality inspection Node handler", () => {
         artifact: await produce(),
         replayed: false,
       })),
+      getStatus: vi.fn().mockResolvedValue({ status: "NOT_FOUND" as const }),
     };
     const handler = new CouncilRealityInspectionNodeHandler(producer, { idempotencyStore });
     const headers = new Map<string, string>();
