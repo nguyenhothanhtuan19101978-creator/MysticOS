@@ -61,6 +61,17 @@ export class CouncilRealityInspectionHttpProvider implements CouncilRealityInspe
       });
 
       if (response.ok) {
+        if (operationId) {
+          const echoedOperationId = response.headers.get("X-Council-Operation-Id");
+          if (echoedOperationId !== operationId) {
+            throw new Error("Council Reality Inspection operation identity acknowledgement mismatch.");
+          }
+          const deliveryMode = response.headers.get("X-Council-Operation-Mode");
+          if (deliveryMode !== "AT_LEAST_ONCE") {
+            throw new Error("Council Reality Inspection returned an unknown operation delivery mode.");
+          }
+        }
+
         const payload: unknown = await response.json();
 
         if (!this.isArtifactShape(payload)) {
