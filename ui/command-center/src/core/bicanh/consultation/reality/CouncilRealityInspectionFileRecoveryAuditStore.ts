@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { chmod, mkdir, open, readFile, rm, stat } from "node:fs/promises";
+import type { FileHandle } from "node:fs/promises";
 import { join } from "node:path";
 
 import type {
@@ -98,7 +99,7 @@ implements CouncilRealityRecoveryAuditStore {
     }
 
     await this.ensureDirectory();
-    let lock;
+    let lock: FileHandle | undefined;
     try {
       lock = await open(this.lockPath, "wx", 0o600);
       await lock.writeFile(JSON.stringify({
