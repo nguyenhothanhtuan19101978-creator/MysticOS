@@ -64,7 +64,7 @@ describe("Council reality inspection HTTP provider", () => {
 
     fetchMock.mockRestore();
   });
-  it("forwards and verifies the durable operation identity without claiming deduplication", async () => {
+  it("forwards operation identity and accepts the durable idempotency acknowledgement", async () => {
     const operationId = "a".repeat(64);
     const artifact: BrowserRealityProofArtifact = {
       kind: "BROWSER_REALITY_PROOF_ARTIFACT",
@@ -98,7 +98,8 @@ describe("Council reality inspection HTTP provider", () => {
         headers: {
           "Content-Type": "application/json",
           "X-Council-Operation-Id": operationId,
-          "X-Council-Operation-Mode": "AT_LEAST_ONCE",
+          "X-Council-Operation-Mode": "DURABLE_IDEMPOTENT",
+          "X-Council-Operation-Replayed": "true",
         },
       }),
     );
