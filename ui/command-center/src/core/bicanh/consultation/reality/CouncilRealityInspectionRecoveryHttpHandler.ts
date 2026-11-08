@@ -168,11 +168,16 @@ export class CouncilRealityInspectionRecoveryHttpHandler {
 
     const chunks: Uint8Array[] = [];
     let total = 0;
+    let oversized = false;
     for await (const chunk of req) {
       total += chunk.byteLength;
-      if (total > MAX_BODY_BYTES) return null;
-      chunks.push(chunk);
+      if (total > MAX_BODY_BYTES) {
+        oversized = true;
+        continue;
+      }
+      if (!oversized) chunks.push(chunk);
     }
+    if (oversized) return null;
     const raw = Buffer.concat(chunks).toString("utf8");
     let parsed: unknown;
     try {
