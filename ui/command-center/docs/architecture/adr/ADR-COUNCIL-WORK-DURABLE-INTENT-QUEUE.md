@@ -1,6 +1,6 @@
 # ADR: Durable Council Work Intent Queue
 
-- Status: In progress; implementation, production wiring, selected unit tests, build, and native IndexedDB adapter verification are present; production-boot and crash-window verification remain pending
+- Status: In progress; IndexedDB queue, production Genesis wiring, browser hard-kill recovery, focused replay regression, and build are verified; durable continuation-effect idempotency and full execution-state persistence remain open
 - Scope: `ui/command-center/src/core/council/work`
 - Decision owner: MysticOS maintainers
 - Related audit item: CW-03 (durable queue), CW-04 (crash recovery), CW-06 (concurrency)
@@ -90,19 +90,20 @@ Implemented on `fix/council-work-durable-intent-queue`:
 - Production demand formation now awaits persistence and does not mark a candidate formed when persistence fails.
 - In-memory claim-contract and activation retry tests have been added.
 
-- A deterministic continuation crash-window regression test has been added at `src/core/council/work/__tests__/CouncilWorkLoopCrashWindow.test.ts`. It injects a failure after the continuation executor returns but before the next request checkpoint is written, restarts the work loop against the retained checkpoint, and asserts that the continuation is delivered again. Its fake effect boundary uses a stable work/action key to demonstrate the required deduplication contract. This test is newly committed and still requires execution on Machine 2; it is not evidence that production continuations already have a durable idempotency ledger.
+- A deterministic continuation crash-window regression test exists at `src/core/council/work/__tests__/CouncilWorkLoopCrashWindow.test.ts`. Machine 2 reported 1/1 PASS: it injects a failure after the continuation executor returns but before the next request checkpoint is written, restarts the work loop against the retained checkpoint, and confirms replay. Its fake effect boundary uses a stable work/action key; this proves the replay window and demonstrates the deduplication contract, but does not prove production continuations already have a durable idempotency ledger.
 
 - A Playwright/Chromium verification harness exercises the adapter against native IndexedDB, including cross-tab claim contention, lease-expiry fencing, and pending-intent persistence across page reload. Machine 2 reported `DURABLE_QUEUE_BROWSER_VERIFICATION=PASS` for all three checks using `npm run test:council:durable-browser`.
+- Machine 2 also reported `DURABLE_QUEUE_HARD_KILL_VERIFICATION=PASS`: Chromium was terminated without graceful context close; the IndexedDB claim survived; after lease expiry a new browser process reclaimed and acknowledged it using the same profile. The harness additionally reported `GENESIS_DURABLE_QUEUE_WIRING_VERIFICATION=PASS`, confirming production-mode `GenesisActivation` selected IndexedDB and activation/runtime shared the same queue instance.
 
-User-reported verification on Machine 2:
+User-reported verification on Machine 2 (2026-11-08):
 
-- 4 Vitest files passed, 15 tests passed, including the production civilization-director demand path.
-- `npm run build` completed successfully (`tsc -b` and `vite build`); Vite emitted only the existing large-chunk advisory.
+- `CouncilWorkLoopCrashWindow.test.ts`: 1 file / 1 test passed.
+- Related Council activation/checkpoint/working-memory suites: 4 files / 24 tests passed.
+- `npm run build` completed successfully (`tsc -b` and `vite build`, 1,153 modules); Vite emitted a large-chunk advisory for `extends-...js` (876.88 kB), not a build failure.
 
 Not yet verified:
 
-- Production Genesis boot wiring has not yet been exercised in a real browser profile to prove the runtime consumes the IndexedDB adapter rather than only testing adapter construction directly.
-- Abrupt tab termination and browser-process restart have not been tested; the current browser harness verifies page reload and lease expiry, not process death.
+- Production Genesis wiring and abrupt browser-process termination have now been exercised by the hard-kill harness; this is a Vite/browser harness, not a deployed production-build browser test.
 - The full crash-window matrix (before claim, after claim/before work, during work, after side effect/before ack, and after ack) remains outstanding.
 - Delivery remains at-least-once; external side-effect idempotency is not yet proven.
 
@@ -138,3 +139,16 @@ Not yet verified:
 - Clearing site data, browser profile loss, or storage eviction can still remove the database. If MysticOS later needs multi-device/multi-host workers, move the queue behind a server-side transactional service.
 - Browser tabs may be suspended. Lease expiry and renewal policy must account for throttling; stale owners are fenced by claim tokens.
 - At-least-once replay can repeat external side effects unless those boundaries are independently idempotent.
+
+
+### Continuation effect-boundary audit (2026-11-08)
+
+The current production continuation path has been traced through `CouncilWorkContinuationExecutor`, `bootCommunication`, and the Bí Cảnh invocations:
+
+- `ACQUIRE-EVIDENCE` / `VERIFY-EVIDENCE-AUTHORITY` call `GET_BICANH_AUTONOMOUS_EVIDENCE_WORK`. The registered handler invokes `CouncilBicanhAutonomousEvidenceWorkInvocation`, which acquires an evidence bundle and invokes the decision-context working-memory path.
+- `CouncilBicanhEvidenceDecisionContextWorkingMemoryInvocation` remembers decision context and records evidence findings. `CouncilWorkingMemoryRuntime` derives a stable entry ID from work ID + checkpoint, so a replay can replace an existing entry in the same store instance.
+- That deduplication is not durable: `CouncilEvidenceWorkingMemoryStore` stores entries in a private in-memory array. `bootCommunication` constructs a fresh store/runtime during boot. `CouncilDecisionContextWorkingMemoryRuntime` likewise defaults to an in-memory store.
+- `INSPECT-REALITY` calls `CouncilBicanhRealityInspectionInvocation`. A successful artifact is written through `CouncilRealityInspectionMemoryIntegration` to the same in-memory evidence store, keyed by `proofId`. This is deduplicated only while that store instance survives.
+- `COMPLETE-DECISION-CONTEXT` queries the decision-context handler. No separate durable effect ledger was found in the traced path.
+
+Conclusion: the known memory writes have useful stable identities/upsert behavior within one runtime, but they do not survive a browser/process restart. The queue's IndexedDB durability does not make evidence/decision working memory or the continuation checkpoint/continuity state durable. No production code change is made by this audit. Before adding an idempotency ledger or persistent memory adapter, define which data is permitted to persist (the queue ADR explicitly excludes raw evidence, page content, screenshots, credentials, and SecurityContext) and identify the smallest durable effect boundary. External POST providers must also be classified by their server-side semantics before assuming they are read-only or safely repeatable.
