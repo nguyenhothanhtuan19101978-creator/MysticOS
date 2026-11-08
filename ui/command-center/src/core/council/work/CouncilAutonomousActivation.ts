@@ -361,7 +361,12 @@ export class CouncilAutonomousActivation {
         claim.intent,
         currentSecurity.context,
       );
-      this.startLifecycle(request.workId);
+      try {
+        this.startLifecycle(request.workId);
+      } catch (lifecycleError) {
+        await release.call(this.intentSource, claim);
+        throw lifecycleError;
+      }
 
       const renewalTimer = this.intentSource.renew
         ? setInterval(() => {
