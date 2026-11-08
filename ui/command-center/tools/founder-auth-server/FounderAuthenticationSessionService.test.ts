@@ -108,6 +108,54 @@ describe("FounderAuthenticationSessionService", () => {
     expect(service.activeSessionCount).toBe(1);
   });
 
+  it("expires an idle session exactly at the configured boundary", async () => {
+    let now = 1000;
+    const { service } = await createService({ now: () => now, maximumIdleMs: 100 });
+    const token = await service.login(SECRET, "127.0.0.1");
+    now += 100;
+    expect(service.resolve(token!)).toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+  });
+
+  it("expires an active session exactly at its absolute lifetime boundary", async () => {
+    let now = 1000;
+    const { service } = await createService({
+      now: () => now,
+      maximumIdleMs: 150,
+      maximumLifetimeMs: 200,
+    });
+    const token = await service.login(SECRET, "127.0.0.1");
+    now += 100;
+    expect(service.resolve(token!)).not.toBeNull();
+    now += 100;
+    expect(service.resolve(token!)).toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+  });
+
+  it("fails closed when the session clock is invalid and resumes when it recovers", async () => {
+    let now = 1000;
+    const { service } = await createService({ now: () => now });
+    const token = await service.login(SECRET, "127.0.0.1");
+    now = Number.NaN;
+    expect(service.resolve(token!)).toBeNull();
+    expect(service.activeSessionCount).toBe(1);
+    now = 1001;
+    expect(service.resolve(token!)).not.toBeNull();
+
+    const invalidClock = await createService({ now: () => Number.POSITIVE_INFINITY });
+    await expect(invalidClock.service.login(SECRET, "127.0.0.1")).resolves.toBeNull();
+    expect(invalidClock.service.activeSessionCount).toBe(0);
+  });
+
+  it("keeps concurrent login issuance within the active-session capacity", async () => {
+    const { service } = await createService({ maximumSessions: 2 });
+    const tokens = await Promise.all(
+      Array.from({ length: 4 }, () => service.login(SECRET, "127.0.0.1")),
+    );
+    expect(tokens.filter((token) => token !== null)).toHaveLength(2);
+    expect(service.activeSessionCount).toBe(2);
+  });
+
   it("rejects invalid session limit configuration", async () => {
     const verifier = await hashFounderSecret(SECRET);
     const store = { load: vi.fn().mockResolvedValue({
