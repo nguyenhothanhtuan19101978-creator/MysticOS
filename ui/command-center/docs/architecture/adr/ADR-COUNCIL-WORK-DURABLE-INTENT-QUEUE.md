@@ -385,3 +385,17 @@ Machine 2 reported the following verification for the trusted-session authorizat
 - Existing non-fatal Vite warning remains: `extends-GBC1XgHW.js` is 876.88 kB, above the 500 kB chunk warning threshold (gzip 232.67 kB).
 
 This verifies the capability type, session-authorizer logic, audit service fixtures, and existing file audit store tests. It does **not** verify a concrete server-side session resolver, real cookie/session binding, an HTTP recovery endpoint, or production capability issuance. Those remain Phase D.4 prerequisites.
+
+
+### Phase D.4 — server-side recovery session primitives and HTTP review handler (2026-11-08)
+
+Implemented the next server-side boundary without pretending the browser session manager is a server authentication system:
+
+- Repository inspection confirmed `SessionManager` is a process-local in-memory map used by `AuthenticationSessionBinding`; it does not issue an HTTP bearer cookie and is not a trusted server-side resolver for incoming requests.
+- Added `CouncilRealityInspectionRecoveryServerSessionRegistry`. It issues random 256-bit opaque credentials only from a caller-supplied trusted server-authenticated context that is already VALID, verified Founder, AUTHENTICATED, ACTIVE, recently active, and explicitly carries `REALITY_OPERATION_RECOVERY_REVIEW`. It stores only SHA-256 credential digests, supports idle expiry and explicit revocation, returns cloned context snapshots, and never accepts identity claims from request JSON.
+- Added `CouncilRealityInspectionRecoveryHttpHandler`. It requires POST, an exact configured origin, same-origin Fetch Metadata when supplied, a single `__Host-mysticos_recovery_session` cookie containing a 256-bit hex credential, JSON content type, and a body capped at 8 KiB. The body schema allows only `operationId`, `decision`, and `reason`; unknown fields such as `operatorId` are rejected. Operator identity is derived from the server-side session. Responses are no-store and never return the credential.
+- The handler only appends an audit decision. It does not read or mutate the idempotency operation state and cannot reset, replay, delete, or recapture an operation.
+- Added tests for credential issuance, capability gating, revocation, idle expiry, defensive context copies, same-origin HTTP review, missing/revoked session, cross-origin requests, caller-supplied identity rejection, non-POST and cross-site metadata.
+- Fixed the audit store read/write race: `getLatestEventHash()` now takes the same exclusive lock as append and verifies a consistent log snapshot. Append still uses chain-head compare-and-swap, so a competing review based on a stale head fails closed and must be retried.
+
+**Deployment boundary remains intentionally closed:** the new registry is process-local and invalidates all sessions on process restart. It is not wired to Vite or any HTTP route. The existing Founder authentication runtime is client-side and its current activation policy grants only `EVIDENCE_READ`; there is no server-side Founder authentication assertion/session issuer in the inspected paths. Consequently no code currently calls `issueFromTrustedAuthentication` in production, no recovery cookie is minted, and the HTTP handler is not mounted. A trusted server authentication issuer and an explicit capability-grant policy must be integrated before exposing this endpoint. Multi-process deployment requires a shared/durable server-side session registry. Do not use the browser `SessionManager` or `SecurityContextManager` as a substitute.
