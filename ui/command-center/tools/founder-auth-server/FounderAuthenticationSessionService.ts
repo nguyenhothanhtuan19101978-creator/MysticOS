@@ -72,8 +72,11 @@ export class FounderAuthenticationSessionService {
       credential.founderId.length === 0
     ) return null;
 
-    const now = this.now();
+    const now = this.readClock();
+    if (now === null) return null;
     this.pruneExpired(now);
+    // No await is allowed between the capacity check and insertion: this synchronous
+    // section is atomic with respect to other login continuations on this process.
     if (this.sessions.size >= this.maximumSessions) return null;
 
     const token = randomBytes(32).toString("hex");
@@ -93,13 +96,9 @@ export class FounderAuthenticationSessionService {
     const session = this.sessions.get(key);
     if (!session) return null;
 
-    const now = this.now();
-    if (
-      now < session.lastActiveAt ||
-      now - session.lastActiveAt > this.maximumIdleMs ||
-      now < session.authenticatedAt ||
-      now - session.authenticatedAt > this.maximumLifetimeMs
-    ) {
+    const now = this.readClock();
+    if (now === null) return null;
+    if (this.isExpired(session, now)) {
       this.sessions.delete(key);
       return null;
     }
@@ -122,14 +121,26 @@ export class FounderAuthenticationSessionService {
     return this.sessions.size;
   }
 
+  private readClock(): number | null {
+    try {
+      const value = this.now();
+      return Number.isFinite(value) && value >= 0 ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private isExpired(session: StoredSession, now: number): boolean {
+    // Expire at the boundary, not one clock tick after the configured limit.
+    return now < session.lastActiveAt ||
+      now - session.lastActiveAt >= this.maximumIdleMs ||
+      now < session.authenticatedAt ||
+      now - session.authenticatedAt >= this.maximumLifetimeMs;
+  }
+
   private pruneExpired(now: number): void {
     for (const [key, session] of this.sessions) {
-      if (
-        now < session.lastActiveAt ||
-        now - session.lastActiveAt > this.maximumIdleMs ||
-        now < session.authenticatedAt ||
-        now - session.authenticatedAt > this.maximumLifetimeMs
-      ) this.sessions.delete(key);
+      if (this.isExpired(session, now)) this.sessions.delete(key);
     }
   }
 
