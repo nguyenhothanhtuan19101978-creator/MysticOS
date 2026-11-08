@@ -19,9 +19,10 @@ export interface FounderAuthenticationRateLimiterOptions {
 
 /**
  * Process-local abuse control for a single-host authentication service.
+ * consumeAttempt() reserves an attempt synchronously before expensive scrypt
+ * work, so concurrent requests cannot all pass a check-then-record race.
  *
- * Keys must be derived by the trusted server transport (for example, a
- * normalized remote address), never copied from an untrusted request body.
+ * Keys must come from trusted server transport metadata, never request JSON.
  * This limiter is not distributed and resets when the process restarts.
  */
 export class FounderAuthenticationRateLimiter {
@@ -53,48 +54,41 @@ export class FounderAuthenticationRateLimiter {
     }
   }
 
-  check(key: string): FounderRateLimitDecision {
-    this.validateKey(key);
-    const now = this.now();
-    const existing = this.buckets.get(key);
-    if (existing?.blockedUntil && existing.blockedUntil > now) {
-      return { allowed: false, retryAfterMs: existing.blockedUntil - now };
-    }
-
-    if (existing && now - existing.windowStartedAt < this.windowMs) {
-      return { allowed: true, retryAfterMs: 0 };
-    }
-
-    this.buckets.delete(key);
-    this.pruneExpired(now);
-    if (this.buckets.size >= this.maxTrackedKeys) {
-      // Fail closed instead of evicting an active attacker's bucket.
-      return { allowed: false, retryAfterMs: this.blockMs };
-    }
-
-    this.buckets.set(key, { attempts: 0, windowStartedAt: now, blockedUntil: 0 });
-    return { allowed: true, retryAfterMs: 0 };
-  }
-
-  recordFailure(key: string): FounderRateLimitDecision {
+  consumeAttempt(key: string): FounderRateLimitDecision {
     this.validateKey(key);
     const now = this.now();
     let bucket = this.buckets.get(key);
-    if (!bucket || now - bucket.windowStartedAt >= this.windowMs) {
+
+    if (bucket?.blockedUntil > now) {
+      return { allowed: false, retryAfterMs: bucket.blockedUntil - now };
+    }
+
+    if (
+      bucket &&
+      (now - bucket.windowStartedAt >= this.windowMs ||
+        (bucket.blockedUntil > 0 && bucket.blockedUntil <= now))
+    ) {
       this.buckets.delete(key);
-      this.pruneExpired(now);
+      bucket = undefined;
+    }
+
+    this.pruneExpired(now);
+    if (!bucket) {
       if (this.buckets.size >= this.maxTrackedKeys) {
+        // Fail closed rather than evicting an active attacker's bucket.
         return { allowed: false, retryAfterMs: this.blockMs };
       }
       bucket = { attempts: 0, windowStartedAt: now, blockedUntil: 0 };
       this.buckets.set(key, bucket);
     }
 
-    bucket.attempts += 1;
     if (bucket.attempts >= this.maxAttempts) {
       bucket.blockedUntil = now + this.blockMs;
       return { allowed: false, retryAfterMs: this.blockMs };
     }
+
+    // Reserve synchronously before the caller performs asynchronous scrypt.
+    bucket.attempts += 1;
     return { allowed: true, retryAfterMs: 0 };
   }
 
