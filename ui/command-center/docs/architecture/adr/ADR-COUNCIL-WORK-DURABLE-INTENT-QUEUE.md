@@ -371,3 +371,17 @@ Implemented the first security integration slice:
 - Added tests for successful authorization, missing/malformed credentials, missing session, identity mismatch, unverified identity, expired/inactive context, missing capability, and stale/future activity.
 
 **Not yet production-wired:** the repository's current Founder authentication runtime does not issue or persist this recovery capability, and no server-side session resolver implementation or HTTP cookie-to-session adapter has been connected. The new authorizer is fail-closed until a trusted server session store is supplied and the capability is explicitly granted through an approved authorization policy. Do not accept operator identity or session credential from request JSON. No recovery endpoint or operation reset/recapture behavior is enabled by this phase.
+
+
+#### Phase D.3 Machine 2 verification (2026-11-08)
+
+Machine 2 reported the following verification for the trusted-session authorization slice:
+
+- `CouncilRealityInspectionRecoverySessionAuthorizer.test.ts`: 4 tests passed.
+- `CouncilRealityInspectionFileRecoveryAuditStore.test.ts`: 4 tests passed.
+- `CouncilRealityInspectionRecoveryAudit.test.ts`: 5 tests passed.
+- Total: 3 test files, 13 tests passed (4.22s).
+- `npm run build`: TypeScript project build and Vite production build passed; 1,155 modules transformed; build completed in 862ms.
+- Existing non-fatal Vite warning remains: `extends-GBC1XgHW.js` is 876.88 kB, above the 500 kB chunk warning threshold (gzip 232.67 kB).
+
+This verifies the capability type, session-authorizer logic, audit service fixtures, and existing file audit store tests. It does **not** verify a concrete server-side session resolver, real cookie/session binding, an HTTP recovery endpoint, or production capability issuance. Those remain Phase D.4 prerequisites.
