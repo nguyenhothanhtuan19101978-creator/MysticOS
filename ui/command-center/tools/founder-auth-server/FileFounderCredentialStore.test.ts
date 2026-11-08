@@ -117,13 +117,13 @@ describe("FileFounderCredentialStore", () => {
     await expect(store.load()).rejects.toThrow("malformed");
   });
 
-  it("rejects unknown schema fields and unsupported legacy verifiers", async () => {
+  it("rejects unknown schema fields", async () => {
     const { filePath, store } = await createStore();
     await mkdir(join(filePath, ".."), { recursive: true });
     await writeFile(
       filePath,
       JSON.stringify({
-        ...makeRecord({ verifier: "739064462" }),
+        ...makeRecord(),
         legacySecretHash: "739064462",
       }),
       { mode: 0o600 },
@@ -132,7 +132,20 @@ describe("FileFounderCredentialStore", () => {
     await expect(store.load()).rejects.toThrow("schema validation");
   });
 
-  it("rejects a credential path that resolves to a symbolic link", async () => {
+
+  it("rejects a legacy 32-bit hash even when the record schema is otherwise valid", async () => {
+    const { filePath, store } = await createStore();
+    await mkdir(join(filePath, ".."), { recursive: true });
+    await writeFile(
+      filePath,
+      JSON.stringify(makeRecord({ verifier: "739064462" })),
+      { mode: 0o600 },
+    );
+
+    await expect(store.load()).rejects.toThrow("schema validation");
+  });
+
+  it.runIf(process.platform !== "win32")("rejects a credential path that resolves to a symbolic link", async () => {
     const { root, filePath, store } = await createStore();
     const directory = join(filePath, "..");
     await mkdir(directory, { recursive: true });
