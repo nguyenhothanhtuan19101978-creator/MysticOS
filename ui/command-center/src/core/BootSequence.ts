@@ -244,12 +244,13 @@ type ProductionIntentQueue =
 let productionIntentQueue: ProductionIntentQueue | undefined;
 
 const productionIntentPublisher = {
-    publish(intent: CouncilWorkIntent): void {
+    publish(intent: CouncilWorkIntent): Promise<boolean> {
         if (!productionIntentQueue) {
-            throw new Error("[GENESIS] Durable Council intent queue has not been initialized");
+            return Promise.reject(new Error("[GENESIS] Durable Council intent queue has not been initialized"));
         }
-        void Promise.resolve(productionIntentQueue.publish(intent)).catch((error) => {
+        return Promise.resolve(productionIntentQueue.publish(intent)).catch((error) => {
             console.error("[GENESIS] Failed to persist production Council intent.", error);
+            throw error;
         });
     },
 };
