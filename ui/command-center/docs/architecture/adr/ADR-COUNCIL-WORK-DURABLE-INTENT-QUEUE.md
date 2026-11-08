@@ -543,6 +543,31 @@ This confirms the D.5.4 authentication primitive and its focused test suite comp
 D.5.4 remains a process-local authentication primitive only. Production login still requires a reviewed server host/transport, trusted proxy policy, durable/shared rate limiting or enforced single-process deployment, request and logging controls, session issuance/rotation/revocation, and a separately reviewed authorization policy for recovery capability issuance.
 
 
+
+### Phase D.5.6 — production host boundary investigation (2026-11-08)
+
+**Finding: no general-purpose production HTTP host is currently defined for Command Center.**
+
+Repository inspection on `fix/council-work-durable-intent-queue` found:
+
+- `package.json` defines Vite development and preview scripts, but no production Node application-server start script or Express/Fastify dependency.
+- `vite.config.ts` registers the Council Reality Inspection handler through `configureServer`; this is a Vite development-server integration and is not a production host.
+- The existing Reality Proof Council bridge demonstrates the repository's established standalone Node-process pattern: a dedicated `tools/.../start.ts` process binds to loopback and an external application reverse proxy forwards an exact path to it.
+- Its deployment document explicitly requires the external reverse proxy to enforce authenticated session/founder authorization; Origin allowlisting alone is not authentication.
+
+**Decision for Founder authentication integration:**
+
+1. Do not attach Founder login routes to Vite `configureServer`, `vite preview`, or browser application code.
+2. Reuse the standalone Node service pattern for a dedicated Founder-auth HTTP process, bound to loopback by default. The service must fail startup if required security configuration is absent or invalid.
+3. Expose only narrowly defined login, session-resolution, and logout operations through an external reverse proxy. The proxy must route exact paths, enforce TLS, and be the only network path to the loopback listener.
+4. The host must validate exact allowed Origin and Fetch Metadata for browser mutations, enforce strict request/body limits, reject unexpected fields and methods, return no-store responses, and never log secrets or bearer credentials.
+5. Issue the session credential only in a `Secure; HttpOnly; SameSite=Strict; Path=/` cookie with no Domain attribute. Do not return the bearer token in JSON, URL, or logs. Login and logout must have explicit CSRF/origin protections.
+6. Derive rate-limit source keys only from the direct peer address or from forwarding metadata supplied by a specifically trusted reverse proxy. Never trust arbitrary `X-Forwarded-For` or client-supplied source identifiers. Deployment must document the proxy trust boundary.
+7. Keep the service single-process until the limiter and session store are replaced by shared atomic/durable implementations. Process restart intentionally invalidates sessions; multiple workers are not supported by the current in-memory services.
+8. Successful Founder authentication grants an authenticated Founder session only. It must not mint `REALITY_OPERATION_RECOVERY_REVIEW`; that capability remains a separate, explicit authorization workflow.
+
+**Current status:** architecture investigation only. No production host, proxy, endpoint, cookie, or credential has been provisioned. No route is mounted. Before implementation, the deployment owner must confirm the reverse-proxy product/topology, trusted proxy address(es), public application origin(s), TLS termination, and single-process service lifecycle. The host implementation will then be built and tested against those explicit deployment inputs rather than guessed infrastructure.
+
 ### Phase D.5.5 — server-side Founder authentication session primitive (implementation pending Machine 2 verification)
 
 Implemented on `fix/council-work-durable-intent-queue`:
