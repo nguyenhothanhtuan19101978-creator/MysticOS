@@ -361,6 +361,16 @@ export class CouncilAutonomousActivation {
         claim.intent,
         currentSecurity.context,
       );
+      if (this.lifecycle.get(request.workId)?.state === "COMPLETED") {
+        const acknowledged = await acknowledge.call(this.intentSource, claim);
+        return {
+          activated: false,
+          reason: acknowledged
+            ? "Intent was already completed in this runtime and has been acknowledged"
+            : "Intent was already completed locally; durable claim acknowledgement is pending recovery",
+          result: null,
+        };
+      }
       try {
         this.startLifecycle(request.workId);
       } catch (lifecycleError) {
