@@ -89,8 +89,8 @@ async function main(): Promise<void> {
     if (!publishResult) throw new Error("Initial durable publish unexpectedly reported a duplicate");
 
     const [claimA, claimB] = await Promise.all([
-      pageA.evaluate(() => (window as VerificationWindow).__councilQueue.claimNext("tab-a", 100)),
-      pageB.evaluate(() => (window as VerificationWindow).__councilQueue.claimNext("tab-b", 100)),
+      pageA.evaluate(() => (window as VerificationWindow).__councilQueue!.claimNext("tab-a", 100)),
+      pageB.evaluate(() => (window as VerificationWindow).__councilQueue!.claimNext("tab-b", 100)),
     ]);
     const liveClaims = [claimA, claimB].filter(Boolean);
     if (liveClaims.length !== 1) {
@@ -98,13 +98,13 @@ async function main(): Promise<void> {
     }
 
     await Promise.all([
-      pageA.evaluate(() => (window as VerificationWindow).__councilClock.set(1_101)),
-      pageB.evaluate(() => (window as VerificationWindow).__councilClock.set(1_101)),
+      pageA.evaluate(() => (window as VerificationWindow).__councilClock!.set(1_101)),
+      pageB.evaluate(() => (window as VerificationWindow).__councilClock!.set(1_101)),
     ]);
     const reclaimPage = claimA ? pageB : pageA;
     const staleClaim = (claimA ?? claimB) as BrowserClaim;
     const reclaimed = await reclaimPage.evaluate(() =>
-      (window as VerificationWindow).__councilQueue.claimNext("recovery-tab", 100),
+      (window as VerificationWindow).__councilQueue!.claimNext("recovery-tab", 100),
     );
     if (!reclaimed) throw new Error("Expired lease was not reclaimable");
 
@@ -115,21 +115,21 @@ async function main(): Promise<void> {
     if (staleAck !== false) throw new Error("Expired owner was able to acknowledge a reclaimed intent");
 
     const freshAck = await reclaimPage.evaluate(
-      (claim) => (window as VerificationWindow).__councilQueue.acknowledge(claim),
+      (claim: BrowserClaim) => (window as VerificationWindow).__councilQueue!.acknowledge(claim),
       reclaimed,
     );
     if (freshAck !== true) throw new Error("Current owner could not acknowledge its claim");
 
     await pageA.evaluate(async () => {
-      const queue = (window as VerificationWindow).__councilQueue;
-      await queue.publish({
+      const queue = (window as VerificationWindow).__councilQueue!;
+      await queue!.publish({
         intentId: "browser-restart-persistence",
         requester: "BROWSER-VERIFICATION",
         objective: "Verify durable intent survives page reload",
         question: "Does IndexedDB retain pending work after reload?",
         checkpoint: "BROWSER-RESTART-PERSISTENCE",
       });
-      queue.close();
+      queue!.close();
     });
     await pageB.evaluate(() => (window as VerificationWindow).__councilQueue.close());
 
