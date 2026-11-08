@@ -233,7 +233,13 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
           cursor.continue();
           return;
         }
-        const claimToken = this.createToken();
+        let claimToken: string;
+        try {
+          claimToken = this.createToken();
+        } catch (error) {
+          reject(error);
+          return;
+        }
         const updated: PersistedIntentRecord = {
           ...value,
           status: "CLAIMED",
