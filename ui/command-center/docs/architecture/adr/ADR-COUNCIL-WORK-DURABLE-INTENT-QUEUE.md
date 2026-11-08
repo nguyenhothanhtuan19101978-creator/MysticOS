@@ -89,6 +89,9 @@ Implemented on `fix/council-work-durable-intent-queue`:
 - Production Genesis boot injects IndexedDB explicitly and fails closed when unavailable; the volatile in-memory adapter is permitted only under Vitest's `MODE === "test"`.
 - Production demand formation now awaits persistence and does not mark a candidate formed when persistence fails.
 - In-memory claim-contract and activation retry tests have been added.
+
+- A deterministic continuation crash-window regression test has been added at `src/core/council/work/__tests__/CouncilWorkLoopCrashWindow.test.ts`. It injects a failure after the continuation executor returns but before the next request checkpoint is written, restarts the work loop against the retained checkpoint, and asserts that the continuation is delivered again. Its fake effect boundary uses a stable work/action key to demonstrate the required deduplication contract. This test is newly committed and still requires execution on Machine 2; it is not evidence that production continuations already have a durable idempotency ledger.
+
 - A Playwright/Chromium verification harness exercises the adapter against native IndexedDB, including cross-tab claim contention, lease-expiry fencing, and pending-intent persistence across page reload. Machine 2 reported `DURABLE_QUEUE_BROWSER_VERIFICATION=PASS` for all three checks using `npm run test:council:durable-browser`.
 
 User-reported verification on Machine 2:
