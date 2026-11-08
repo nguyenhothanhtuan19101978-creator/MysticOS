@@ -62,6 +62,24 @@ describe("CouncilRealityInspectionRecoveryServerSessionRegistry", () => {
     expect(resolved?.session.lastActiveAt).toBe(now);
   });
 
+  it("builds host-only HttpOnly Secure SameSite=Strict cookies and rejects invalid tokens", () => {
+    const registry = new CouncilRealityInspectionRecoveryServerSessionRegistry({
+      now: () => now,
+      maximumIdleMs: 5 * 60 * 1000,
+    });
+    const credential = registry.issueFromTrustedAuthentication(createContext());
+    const setCookie = registry.createSetCookieHeader(credential);
+    expect(setCookie).toContain("__Host-mysticos_recovery_session=");
+    expect(setCookie).toContain("Path=/");
+    expect(setCookie).toContain("HttpOnly");
+    expect(setCookie).toContain("Secure");
+    expect(setCookie).toContain("SameSite=Strict");
+    expect(setCookie).toContain("Max-Age=300");
+    expect(setCookie).not.toContain("Domain=");
+    expect(registry.createClearCookieHeader()).toContain("Max-Age=0");
+    expect(() => registry.createSetCookieHeader("invalid")).toThrow("invalid");
+  });
+
   it("rejects contexts without explicit recovery capability or trusted active identity", () => {
     const registry = new CouncilRealityInspectionRecoveryServerSessionRegistry({
       now: () => now,
