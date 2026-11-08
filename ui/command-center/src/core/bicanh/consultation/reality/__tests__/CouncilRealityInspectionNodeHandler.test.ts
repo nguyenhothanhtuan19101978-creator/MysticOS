@@ -9,7 +9,7 @@ import {
 } from "../CouncilRealityInspectionNodeHandler";
 
 describe("Council reality inspection Node handler", () => {
-  it("validates and forwards operation identity while declaring at-least-once delivery", async () => {
+  it("validates operation identity and declares durable idempotent delivery", async () => {
     const operationId = "a".repeat(64);
     const artifact = { proofId: "OPERATION-BOUNDARY-TEST" } as BrowserRealityProofArtifact;
     const producer = { produce: vi.fn().mockResolvedValue(artifact) };
