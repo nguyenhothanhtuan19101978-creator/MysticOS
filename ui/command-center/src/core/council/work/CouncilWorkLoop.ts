@@ -39,6 +39,10 @@ import { BrowserLocalStorageCouncilWorkCheckpointStore } from "./BrowserLocalSto
 
 import { CouncilWorkCheckpointIntentInterpreter } from "./CouncilWorkCheckpointIntentInterpreter";
 
+import { InMemoryCouncilContinuationOperationLedger } from "./CouncilContinuationOperationLedger";
+
+import type { CouncilContinuationOperationLedger } from "./CouncilContinuationOperationLedger";
+
 import type { CouncilWorkIntent } from "./CouncilWorkIntentSource";
 
 function createDefaultCheckpointStore(): CouncilWorkCheckpointStore {
@@ -99,6 +103,8 @@ export class CouncilWorkLoop {
 
   private readonly checkpointStore: CouncilWorkCheckpointStore;
 
+  private readonly continuationOperationLedger: CouncilContinuationOperationLedger;
+
   private readonly checkpointIntentInterpreter =
     new CouncilWorkCheckpointIntentInterpreter();
 
@@ -107,11 +113,14 @@ export class CouncilWorkLoop {
     continuityStore: CouncilWorkContinuityStore = new InMemoryCouncilWorkContinuityStore(),
     continuationExecutor: CouncilWorkContinuationExecutor = councilWorkContinuationExecutor,
     checkpointStore: CouncilWorkCheckpointStore = createDefaultCheckpointStore(),
+    continuationOperationLedger: CouncilContinuationOperationLedger =
+      new InMemoryCouncilContinuationOperationLedger(),
   ) {
     this.dailyWork = dailyWork;
     this.continuityStore = continuityStore;
     this.continuationExecutor = continuationExecutor;
     this.checkpointStore = checkpointStore;
+    this.continuationOperationLedger = continuationOperationLedger;
   }
 
   private async persistCheckpoint(
@@ -454,7 +463,37 @@ export class CouncilWorkLoop {
 
       seenContinuations.add(continuationKey);
 
-      const execution = await this.continuationExecutor.execute(continuation);
+      // Record a privacy-minimized operation attempt before dispatch. This ledger
+      // detects replay but deliberately never suppresses execution: the provider
+      // must own durable effect deduplication before a retry can be skipped.
+      const operationAttempt = await this.continuationOperationLedger.recordAttempt({
+        rootWorkId,
+        sourceWorkId: continuation.sourceWorkId,
+        checkpoint: currentRequest.checkpoint,
+        sourceNextWorkId: continuation.sourceNextWorkId,
+        action: continuation.action,
+        requestFingerprint: JSON.stringify([
+          continuation.request.workId,
+          continuation.request.checkpoint,
+          continuation.request.objective,
+          continuation.request.question,
+          continuation.request.resource ?? null,
+        ]),
+      });
+      if (operationAttempt.replayDetected) {
+        console.warn(
+          "[CouncilWorkLoop] continuation replay observed; execution remains enabled",
+          {
+            operationId: operationAttempt.operationId,
+            attemptCount: operationAttempt.attemptCount,
+          },
+        );
+      }
+
+      const execution = await this.continuationExecutor.execute(
+        continuation,
+        operationAttempt.operationId,
+      );
 
       if (continuation.action === "INSPECT-REALITY" && !execution.executed) {
         await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", verifiedSnapshot);

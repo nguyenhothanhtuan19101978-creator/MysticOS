@@ -42,6 +42,8 @@ import { CouncilDailyWorkInvocation } from "../../bicanh/consultation/daily/Coun
 
 import { CouncilWorkContinuationExecutor } from "../../council/work/CouncilWorkContinuationExecutor";
 import { CouncilWorkLoop } from "../../council/work/CouncilWorkLoop";
+import { IndexedDbCouncilContinuationOperationLedger, InMemoryCouncilContinuationOperationLedger } from "../../council/work/CouncilContinuationOperationLedger";
+import type { CouncilContinuationOperationLedger } from "../../council/work/CouncilContinuationOperationLedger";
 
 import { CouncilDecisionHandoffConsumer } from "../../council/work/CouncilDecisionHandoffConsumer";
 
@@ -79,6 +81,8 @@ import { CouncilDecisionExecution } from "../../council/decision/CouncilDecision
 import { CouncilRealityInspectionMemoryIntegration } from "../../bicanh/consultation/reality/CouncilRealityInspectionMemoryIntegration";
 
 import { CouncilEvidenceWorkingMemoryStore } from "../../bicanh/consultation/memory/CouncilEvidenceWorkingMemoryStore";
+
+import { CouncilWorkingMemoryIndexedDbPersistence } from "../../bicanh/consultation/memory/CouncilWorkingMemoryIndexedDbPersistence";
 
 import { FounderCouncilRuntime } from "../../founder/council/FounderCouncilRuntime";
 
@@ -128,16 +132,40 @@ export async function bootCommunication(
    * ============================================================
    */
 
+  if (typeof indexedDB === "undefined" && import.meta.env.MODE !== "test") {
+    throw new Error(
+      "IndexedDB is unavailable; Council working memory cannot start without durable metadata storage",
+    );
+  }
+
+  const councilWorkingMemoryPersistence =
+    typeof indexedDB === "undefined"
+      ? undefined
+      : new CouncilWorkingMemoryIndexedDbPersistence();
+
+  await councilWorkingMemoryPersistence?.initialize();
+
+  const councilContinuationOperationLedger: CouncilContinuationOperationLedger =
+    typeof indexedDB === "undefined"
+      ? new InMemoryCouncilContinuationOperationLedger()
+      : new IndexedDbCouncilContinuationOperationLedger();
+
+  await councilContinuationOperationLedger.initialize?.();
+
   const councilEvidenceWorkingMemory = new CouncilEvidenceWorkingMemoryStore();
 
   const councilWorkingMemory = new CouncilWorkingMemoryRuntime(
     councilEvidenceWorkingMemory,
+    councilWorkingMemoryPersistence,
   );
 
   new CouncilDecisionHandoffConsumer();
 
   const councilDecisionContextWorkingMemory =
-    new CouncilDecisionContextWorkingMemoryRuntime();
+    new CouncilDecisionContextWorkingMemoryRuntime(
+      undefined,
+      councilWorkingMemoryPersistence,
+    );
 
   const evidenceRetrievalService = new CouncilBicanhEvidenceRetrievalService(
     evidenceFileProvider,
@@ -213,6 +241,8 @@ export async function bootCommunication(
     new CouncilWorkContinuationExecutor(
       councilBicanhRealityInspectionInvocation,
     ),
+    undefined,
+    councilContinuationOperationLedger,
   );
 
   /*

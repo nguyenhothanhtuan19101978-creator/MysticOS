@@ -1,0 +1,226 @@
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { isIP } from "node:net";
+import type { FounderAuthenticationSessionService } from "./FounderAuthenticationSessionService.js";
+
+export const FOUNDER_AUTH_LOGIN_PATH = "/__mysticos/founder-auth/login";
+export const FOUNDER_AUTH_SESSION_PATH = "/__mysticos/founder-auth/session";
+export const FOUNDER_AUTH_LOGOUT_PATH = "/__mysticos/founder-auth/logout";
+export const FOUNDER_AUTH_COOKIE = "__Host-mysticos_founder_session";
+export const MAX_FOUNDER_AUTH_REQUEST_BYTES = 2 * 1024;
+
+export interface FounderAuthenticationHttpHandlerOptions {
+  readonly sessions: Pick<FounderAuthenticationSessionService, "login" | "resolve" | "revoke">;
+  readonly allowedOrigins: ReadonlySet<string>;
+  /** Exact socket peer addresses of the reverse proxy. Never populated from forwarded headers. */
+  readonly trustedProxyAddresses: ReadonlySet<string>;
+}
+
+function sendJson(res: ServerResponse, status: number, body: unknown): void {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.end(JSON.stringify(body));
+}
+
+function normalizeAddress(address: string | undefined): string | null {
+  if (!address) return null;
+  const normalized = address.startsWith("::ffff:") ? address.slice(7) : address;
+  return isIP(normalized) ? normalized : null;
+}
+
+function isAllowedOrigin(value: string | undefined, allowed: ReadonlySet<string>): boolean {
+  if (!value) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.origin === value && parsed.pathname === "/" &&
+      !parsed.search && !parsed.hash && !parsed.username && !parsed.password &&
+      allowed.has(parsed.origin);
+  } catch {
+    return false;
+  }
+}
+
+function readCookie(req: IncomingMessage): string | null {
+  const header = req.headers.cookie;
+  if (!header) return null;
+  const matches = header.split(";").map((part) => part.trim())
+    .filter((part) => part.startsWith(`${FOUNDER_AUTH_COOKIE}=`));
+  if (matches.length !== 1) return null;
+  const value = matches[0].slice(FOUNDER_AUTH_COOKIE.length + 1);
+  return /^[a-f0-9]{64}$/.test(value) ? value : null;
+}
+
+async function readJson(req: IncomingMessage): Promise<unknown | null> {
+  const declared = req.headers["content-length"];
+  if (declared !== undefined) {
+    const length = Number(declared);
+    if (!Number.isSafeInteger(length) || length < 0 || length > MAX_FOUNDER_AUTH_REQUEST_BYTES) {
+      req.resume();
+      return null;
+    }
+  }
+  const chunks: Buffer[] = [];
+  let size = 0;
+  let oversized = false;
+  for await (const chunk of req) {
+    const part = Buffer.from(chunk);
+    size += part.byteLength;
+    if (size > MAX_FOUNDER_AUTH_REQUEST_BYTES) {
+      oversized = true;
+      chunks.length = 0;
+      // Keep consuming without retaining bytes so the request can be rejected
+      // cleanly while memory use stays bounded for chunked transfer bodies.
+      continue;
+    }
+    if (!oversized) chunks.push(part);
+  }
+  if (oversized || size === 0) return null;
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function hasUnexpectedBody(req: IncomingMessage): boolean {
+  if (req.headers["transfer-encoding"] !== undefined) return true;
+  const length = req.headers["content-length"];
+  return length !== undefined && Number(length) !== 0;
+}
+
+function setSessionCookie(res: ServerResponse, token: string): void {
+  res.setHeader("Set-Cookie",
+    `${FOUNDER_AUTH_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict`);
+}
+
+function clearSessionCookie(res: ServerResponse): void {
+  res.setHeader("Set-Cookie",
+    `${FOUNDER_AUTH_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`);
+}
+
+/**
+ * Node-only handler. The server must bind to loopback and the trusted proxy
+ * allowlist must contain exact socket peer IPs. Forwarded headers are ignored.
+ * This handler issues authenticated Founder identity only, never recovery authority.
+ */
+export function createFounderAuthenticationHttpServer(
+  options: FounderAuthenticationHttpHandlerOptions,
+) {
+  if (options.allowedOrigins.size === 0 || options.trustedProxyAddresses.size === 0) {
+    throw new Error("Founder auth requires allowed origins and trusted proxy addresses");
+  }
+  for (const address of options.trustedProxyAddresses) {
+    if (normalizeAddress(address) !== address) {
+      throw new Error("Trusted proxy addresses must be normalized IP literals");
+    }
+  }
+
+  return createServer(async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Vary", "Origin, Cookie");
+
+    const peer = normalizeAddress(req.socket.remoteAddress);
+    if (!peer || !options.trustedProxyAddresses.has(peer)) {
+      sendJson(res, 403, { error: "Trusted reverse proxy required" });
+      return;
+    }
+
+    // Accept only exact origin-form route targets. URL() normalizes dot segments,
+    // backslashes, and absolute-form targets, which must not alias an auth route.
+    const target = req.url;
+    if (!target || !target.startsWith("/") || target.startsWith("//") || target.includes("\\")) {
+      sendJson(res, 400, { error: "Invalid request target" });
+      return;
+    }
+    if (![FOUNDER_AUTH_LOGIN_PATH, FOUNDER_AUTH_SESSION_PATH, FOUNDER_AUTH_LOGOUT_PATH].includes(target)) {
+      sendJson(res, 404, { error: "Not Found" });
+      return;
+    }
+
+    const path = target;
+
+    const origin = req.headers.origin;
+    const fetchSite = req.headers["sec-fetch-site"];
+    if (fetchSite !== undefined && fetchSite !== "same-origin") {
+      sendJson(res, 403, { error: "Same-origin request required" });
+      return;
+    }
+    if (!isAllowedOrigin(origin, options.allowedOrigins)) {
+      sendJson(res, 403, { error: "Origin is not allowed" });
+      return;
+    }
+
+    if (path === FOUNDER_AUTH_SESSION_PATH) {
+      if (req.method !== "POST") {
+        res.setHeader("Allow", "POST");
+        sendJson(res, 405, { error: "Method Not Allowed" });
+        return;
+      }
+      if (hasUnexpectedBody(req)) {
+        req.resume();
+        sendJson(res, 400, { error: "Request body is not allowed" });
+        return;
+      }
+      const token = readCookie(req);
+      const session = token ? await options.sessions.resolve(token) : null;
+      if (!session) {
+        sendJson(res, 401, { authenticated: false });
+        return;
+      }
+      sendJson(res, 200, {
+        authenticated: true,
+        founderId: session.founderId,
+        authenticatedAt: session.authenticatedAt,
+        lastActiveAt: session.lastActiveAt,
+      });
+      return;
+    }
+
+    if (req.method !== "POST") {
+      res.setHeader("Allow", "POST");
+      sendJson(res, 405, { error: "Method Not Allowed" });
+      return;
+    }
+
+    if (path === FOUNDER_AUTH_LOGIN_PATH) {
+      if ((req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase() !== "application/json") {
+        sendJson(res, 415, { error: "JSON content type required" });
+        return;
+      }
+      const body = await readJson(req);
+      if (!isRecord(body) || Object.keys(body).length !== 1 ||
+          typeof body.secret !== "string" || Buffer.byteLength(body.secret, "utf8") < 12 ||
+          Buffer.byteLength(body.secret, "utf8") > 1024) {
+        sendJson(res, 400, { error: "Invalid login request" });
+        return;
+      }
+      const token = await options.sessions.login(body.secret, peer);
+      if (!token) {
+        sendJson(res, 401, { error: "Authentication failed" });
+        return;
+      }
+      setSessionCookie(res, token);
+      sendJson(res, 200, { authenticated: true });
+      return;
+    }
+
+    if (hasUnexpectedBody(req)) {
+      req.resume();
+      sendJson(res, 400, { error: "Request body is not allowed" });
+      return;
+    }
+    const token = readCookie(req);
+    if (token) options.sessions.revoke(token);
+    clearSessionCookie(res);
+    sendJson(res, 200, { authenticated: false });
+  });
+}

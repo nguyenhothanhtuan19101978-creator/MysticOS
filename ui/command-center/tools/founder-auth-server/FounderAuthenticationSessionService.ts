@@ -1,0 +1,195 @@
+import { createHash, randomBytes } from "node:crypto";
+
+import { FounderCredentialAuthenticator } from "./FounderCredentialAuthenticator.js";
+import { FileFounderCredentialStore } from "./FileFounderCredentialStore.js";
+
+export interface FounderAuthenticatedSession {
+  readonly founderId: string;
+  readonly sessionId: string;
+  readonly authenticatedAt: number;
+  readonly lastActiveAt: number;
+}
+
+interface StoredSession {
+  readonly founderId: string;
+  readonly sessionId: string;
+  readonly credentialBinding: string;
+  readonly authenticatedAt: number;
+  lastActiveAt: number;
+}
+
+export interface FounderAuthenticationSessionServiceOptions {
+  authenticator: FounderCredentialAuthenticator;
+  store: Pick<FileFounderCredentialStore, "load">;
+  now?: () => number;
+  maximumIdleMs?: number;
+  maximumLifetimeMs?: number;
+  maximumSessions?: number;
+}
+
+/**
+ * Process-local Founder login/session boundary.
+ *
+ * A session is issued only after credential authentication succeeds and the
+ * provisioned Founder record is reloaded from the trusted server-side store.
+ * The session contains identity metadata only: it grants no SecurityCapability,
+ * performs no recovery authorization, and is invalidated by process restart.
+ */
+export class FounderAuthenticationSessionService {
+  private readonly authenticator: FounderCredentialAuthenticator;
+  private readonly store: Pick<FileFounderCredentialStore, "load">;
+  private readonly now: () => number;
+  private readonly maximumIdleMs: number;
+  private readonly maximumLifetimeMs: number;
+  private readonly maximumSessions: number;
+  private readonly sessions = new Map<string, StoredSession>();
+
+  constructor(options: FounderAuthenticationSessionServiceOptions) {
+    this.authenticator = options.authenticator;
+    this.store = options.store;
+    this.now = options.now ?? Date.now;
+    this.maximumIdleMs = options.maximumIdleMs ?? 15 * 60 * 1000;
+    this.maximumLifetimeMs = options.maximumLifetimeMs ?? 8 * 60 * 60 * 1000;
+    this.maximumSessions = options.maximumSessions ?? 128;
+    if (
+      !Number.isFinite(this.maximumIdleMs) || this.maximumIdleMs <= 0 ||
+      !Number.isFinite(this.maximumLifetimeMs) ||
+      this.maximumLifetimeMs < this.maximumIdleMs ||
+      !Number.isInteger(this.maximumSessions) || this.maximumSessions < 1
+    ) {
+      throw new Error("Invalid Founder session limits.");
+    }
+  }
+
+  async login(secret: string, trustedSourceKey: string): Promise<string | null> {
+    const authenticatedCredential = await this.authenticator.authenticateWithCredential(
+      secret,
+      trustedSourceKey,
+    );
+    if (!authenticatedCredential) return null;
+
+    // Bind the new session to the same credential version that was actually
+    // verified. A replacement between scrypt verification and this read fails
+    // closed rather than issuing a session for a different Founder record.
+    const currentCredential = await this.store.load();
+    if (
+      !currentCredential ||
+      currentCredential.schemaVersion !== authenticatedCredential.schemaVersion ||
+      currentCredential.founderId !== authenticatedCredential.founderId ||
+      currentCredential.verifier !== authenticatedCredential.verifier ||
+      currentCredential.deviceFingerprint !== authenticatedCredential.deviceFingerprint ||
+      currentCredential.createdAt !== authenticatedCredential.createdAt ||
+      typeof currentCredential.founderId !== "string" ||
+      currentCredential.founderId.length === 0
+    ) return null;
+
+    const now = this.readClock();
+    if (now === null) return null;
+    this.pruneExpired(now);
+    // No await is allowed between the capacity check and insertion: this synchronous
+    // section is atomic with respect to other login continuations on this process.
+    if (this.sessions.size >= this.maximumSessions) return null;
+
+    const token = randomBytes(32).toString("hex");
+    const session: StoredSession = {
+      founderId: currentCredential.founderId,
+      sessionId: randomBytes(16).toString("hex"),
+      credentialBinding: this.credentialBinding(currentCredential),
+      authenticatedAt: now,
+      lastActiveAt: now,
+    };
+    this.sessions.set(this.digest(token), session);
+    return token;
+  }
+
+  async resolve(token: string): Promise<FounderAuthenticatedSession | null> {
+    if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return null;
+    const key = this.digest(token);
+    const session = this.sessions.get(key);
+    if (!session) return null;
+
+    // Revalidate the credential binding on every resolution. A credential
+    // replacement/removal invalidates all sessions bound to the old snapshot.
+    let currentCredential: Awaited<ReturnType<FileFounderCredentialStore["load"]>>;
+    try {
+      currentCredential = await this.store.load();
+    } catch {
+      this.sessions.clear();
+      return null;
+    }
+    if (!currentCredential ||
+        this.credentialBinding(currentCredential) !== session.credentialBinding) {
+      // There is one provisioned Founder identity; a changed/unreadable source
+      // invalidates every process-local session, not just the presented token.
+      this.sessions.clear();
+      return null;
+    }
+
+    // A logout may have revoked this token while the store read was pending.
+    // Re-check object identity after the await so resolution cannot resurrect it.
+    if (this.sessions.get(key) !== session) return null;
+
+    const now = this.readClock();
+    if (now === null) return null;
+    if (this.isExpired(session, now)) {
+      this.sessions.delete(key);
+      return null;
+    }
+
+    session.lastActiveAt = now;
+    return {
+      founderId: session.founderId,
+      sessionId: session.sessionId,
+      authenticatedAt: session.authenticatedAt,
+      lastActiveAt: session.lastActiveAt,
+    };
+  }
+
+  revoke(token: string): boolean {
+    if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return false;
+    return this.sessions.delete(this.digest(token));
+  }
+
+  get activeSessionCount(): number {
+    return this.sessions.size;
+  }
+
+  private readClock(): number | null {
+    try {
+      const value = this.now();
+      return Number.isFinite(value) && value >= 0 ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private isExpired(session: StoredSession, now: number): boolean {
+    // Expire at the boundary, not one clock tick after the configured limit.
+    return now < session.lastActiveAt ||
+      now - session.lastActiveAt >= this.maximumIdleMs ||
+      now < session.authenticatedAt ||
+      now - session.authenticatedAt >= this.maximumLifetimeMs;
+  }
+
+  private pruneExpired(now: number): void {
+    for (const [key, session] of this.sessions) {
+      if (this.isExpired(session, now)) this.sessions.delete(key);
+    }
+  }
+
+  private credentialBinding(credential: NonNullable<Awaited<ReturnType<FileFounderCredentialStore["load"]>>>): string {
+    // Hash a canonical tuple; never retain the password verifier in session state.
+    const tuple = JSON.stringify([
+      credential.schemaVersion,
+      credential.founderId,
+      credential.verifier,
+      credential.deviceFingerprint,
+      credential.createdAt,
+    ]);
+    return createHash("sha256").update(tuple, "utf8").digest("hex");
+  }
+
+  private digest(token: string): string {
+    return createHash("sha256").update(token, "utf8").digest("hex");
+  }
+}

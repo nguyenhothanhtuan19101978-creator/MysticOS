@@ -1,0 +1,272 @@
+import { describe, expect, it, vi } from "vitest";
+import { hashFounderSecret } from "./FounderSecretVerifier.js";
+import { FounderCredentialAuthenticator } from "./FounderCredentialAuthenticator.js";
+import { FounderAuthenticationSessionService } from "./FounderAuthenticationSessionService.js";
+
+const SECRET = "correct horse battery staple";
+
+async function createService(options: {
+  now?: () => number;
+  maximumIdleMs?: number;
+  maximumLifetimeMs?: number;
+  maximumSessions?: number;
+} = {}) {
+  const verifier = await hashFounderSecret(SECRET);
+  const record = {
+    schemaVersion: 1 as const,
+    founderId: "FOUNDER-001",
+    verifier,
+    deviceFingerprint: "DEVICE-001",
+    createdAt: 1,
+  };
+  const store = { load: vi.fn().mockResolvedValue(record) };
+  const authenticator = new FounderCredentialAuthenticator({ store });
+  const service = new FounderAuthenticationSessionService({
+    authenticator,
+    store,
+    ...options,
+  });
+  return { service, store };
+}
+
+describe("FounderAuthenticationSessionService", () => {
+  it("issues a random opaque session only after successful credential verification", async () => {
+    const { service } = await createService();
+    await expect(service.login("incorrect horse battery staple", "127.0.0.1"))
+      .resolves.toBeNull();
+    const token = await service.login(SECRET, "127.0.0.1");
+    expect(token).toMatch(/^[a-f0-9]{64}$/);
+    expect(await service.resolve(token!)).toMatchObject({ founderId: "FOUNDER-001" });
+  });
+
+  it("stores only a token digest and exposes no authorization capabilities", async () => {
+    const { service } = await createService();
+    const token = await service.login(SECRET, "127.0.0.1");
+    const resolved = await service.resolve(token!);
+    expect(JSON.stringify(service)).not.toContain(token);
+    expect(resolved).not.toHaveProperty("capabilities");
+    expect(resolved).not.toHaveProperty("authorization");
+  });
+
+  it("does not issue a session when the credential disappears after authentication", async () => {
+    const { service, store } = await createService();
+    store.load.mockResolvedValueOnce({
+      schemaVersion: 1,
+      founderId: "FOUNDER-001",
+      verifier: (await hashFounderSecret(SECRET)),
+      deviceFingerprint: "DEVICE-001",
+      createdAt: 1,
+    }).mockResolvedValueOnce(null as never);
+    await expect(service.login(SECRET, "127.0.0.1")).resolves.toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+  });
+
+  it("does not issue a session when the credential is replaced after verification", async () => {
+    const { service, store } = await createService();
+    const originalVerifier = await hashFounderSecret(SECRET);
+    const replacementVerifier = await hashFounderSecret("replacement credential secret");
+    store.load
+      .mockResolvedValueOnce({
+        schemaVersion: 1,
+        founderId: "FOUNDER-001",
+        verifier: originalVerifier,
+        deviceFingerprint: "DEVICE-001",
+        createdAt: 1,
+      })
+      .mockResolvedValueOnce({
+        schemaVersion: 1,
+        founderId: "FOUNDER-002",
+        verifier: replacementVerifier,
+        deviceFingerprint: "DEVICE-002",
+        createdAt: 2,
+      });
+    await expect(service.login(SECRET, "127.0.0.1")).resolves.toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+  });
+
+  it("invalidates an issued session when the stored Founder credential is replaced", async () => {
+    const { service, store } = await createService();
+    const token = await service.login(SECRET, "127.0.0.1");
+    const secondToken = await service.login(SECRET, "127.0.0.1");
+    expect(token).not.toBeNull();
+    expect(secondToken).not.toBeNull();
+    expect(service.activeSessionCount).toBe(2);
+
+    const replacementVerifier = await hashFounderSecret("replacement credential secret");
+    store.load.mockResolvedValue({
+      schemaVersion: 1,
+      founderId: "FOUNDER-002",
+      verifier: replacementVerifier,
+      deviceFingerprint: "DEVICE-002",
+      createdAt: 2,
+    });
+
+    await expect(service.resolve(token!)).resolves.toBeNull();
+    expect(await service.resolve(secondToken!)).toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+  });
+
+  it("invalidates an issued session when the credential disappears", async () => {
+    const { service, store } = await createService();
+    const token = await service.login(SECRET, "127.0.0.1");
+    store.load.mockResolvedValue(null as never);
+    await expect(service.resolve(token!)).resolves.toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+  });
+
+  it("fails closed and revokes the session when credential storage cannot be read", async () => {
+    const { service, store } = await createService();
+    const token = await service.login(SECRET, "127.0.0.1");
+    const secondToken = await service.login(SECRET, "127.0.0.1");
+    store.load.mockRejectedValue(new Error("credential store unavailable"));
+    await expect(service.resolve(token!)).resolves.toBeNull();
+    expect(await service.resolve(secondToken!)).toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+  });
+
+  it("does not return a session if logout revokes it during credential revalidation", async () => {
+    const { service, store } = await createService();
+    const token = await service.login(SECRET, "127.0.0.1");
+    let releaseRead!: (value: {
+      schemaVersion: 1;
+      founderId: string;
+      verifier: string;
+      deviceFingerprint: string;
+      createdAt: number;
+    }) => void;
+    store.load.mockImplementationOnce(() => new Promise((resolve) => {
+      releaseRead = resolve;
+    }) as never);
+
+    const resolving = service.resolve(token!);
+    expect(service.revoke(token!)).toBe(true);
+    releaseRead({
+      schemaVersion: 1,
+      founderId: "FOUNDER-001",
+      verifier: await hashFounderSecret(SECRET),
+      deviceFingerprint: "DEVICE-001",
+      createdAt: 1,
+    });
+    await expect(resolving).resolves.toBeNull();
+    expect(await service.resolve(token!)).toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+  });
+
+  it("expires an idle session", async () => {
+    let now = 1000;
+    const { service } = await createService({ now: () => now, maximumIdleMs: 100 });
+    const token = await service.login(SECRET, "127.0.0.1");
+    now += 101;
+    expect(await service.resolve(token!)).toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+  });
+
+  it("enforces an absolute session lifetime despite activity", async () => {
+    let now = 1000;
+    const { service } = await createService({
+      now: () => now,
+      maximumIdleMs: 100,
+      maximumLifetimeMs: 200,
+    });
+    const token = await service.login(SECRET, "127.0.0.1");
+    now += 90;
+    expect(await service.resolve(token!)).not.toBeNull();
+    now += 111;
+    expect(await service.resolve(token!)).toBeNull();
+  });
+
+  it("revokes a session and rejects malformed tokens", async () => {
+    const { service } = await createService();
+    const token = await service.login(SECRET, "127.0.0.1");
+    expect(await service.resolve("not-a-token")).toBeNull();
+    expect(service.revoke(token!)).toBe(true);
+    expect(await service.resolve(token!)).toBeNull();
+    expect(service.revoke(token!)).toBe(false);
+  });
+
+  it("issues distinct tokens and never revives a revoked token", async () => {
+    const { service } = await createService();
+    const first = await service.login(SECRET, "127.0.0.1");
+    const second = await service.login(SECRET, "127.0.0.1");
+    expect(first).not.toBe(second);
+    expect(service.revoke(first!)).toBe(true);
+    expect(await service.resolve(first!)).toBeNull();
+    expect(await service.resolve(second!)).not.toBeNull();
+  });
+
+  it("bounds the number of active sessions and prunes expired entries", async () => {
+    let now = 1000;
+    const { service } = await createService({
+      now: () => now,
+      maximumIdleMs: 100,
+      maximumSessions: 1,
+    });
+    const first = await service.login(SECRET, "127.0.0.1");
+    expect(first).not.toBeNull();
+    await expect(service.login(SECRET, "127.0.0.1")).resolves.toBeNull();
+    now += 101;
+    const second = await service.login(SECRET, "127.0.0.1");
+    expect(second).not.toBeNull();
+    expect(service.activeSessionCount).toBe(1);
+  });
+
+  it("expires an idle session exactly at the configured boundary", async () => {
+    let now = 1000;
+    const { service } = await createService({ now: () => now, maximumIdleMs: 100 });
+    const token = await service.login(SECRET, "127.0.0.1");
+    now += 100;
+    expect(await service.resolve(token!)).toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+  });
+
+  it("expires an active session exactly at its absolute lifetime boundary", async () => {
+    let now = 1000;
+    const { service } = await createService({
+      now: () => now,
+      maximumIdleMs: 150,
+      maximumLifetimeMs: 200,
+    });
+    const token = await service.login(SECRET, "127.0.0.1");
+    now += 100;
+    expect(await service.resolve(token!)).not.toBeNull();
+    now += 100;
+    expect(await service.resolve(token!)).toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+  });
+
+  it("fails closed when the session clock is invalid and resumes when it recovers", async () => {
+    let now = 1000;
+    const { service } = await createService({ now: () => now });
+    const token = await service.login(SECRET, "127.0.0.1");
+    now = Number.NaN;
+    expect(await service.resolve(token!)).toBeNull();
+    expect(service.activeSessionCount).toBe(1);
+    now = 1001;
+    expect(await service.resolve(token!)).not.toBeNull();
+
+    const invalidClock = await createService({ now: () => Number.POSITIVE_INFINITY });
+    await expect(invalidClock.service.login(SECRET, "127.0.0.1")).resolves.toBeNull();
+    expect(invalidClock.service.activeSessionCount).toBe(0);
+  });
+
+  it("keeps concurrent login issuance within the active-session capacity", async () => {
+    const { service } = await createService({ maximumSessions: 2 });
+    const tokens = await Promise.all(
+      Array.from({ length: 4 }, () => service.login(SECRET, "127.0.0.1")),
+    );
+    expect(tokens.filter((token) => token !== null)).toHaveLength(2);
+    expect(service.activeSessionCount).toBe(2);
+  });
+
+  it("rejects invalid session limit configuration", async () => {
+    const verifier = await hashFounderSecret(SECRET);
+    const store = { load: vi.fn().mockResolvedValue({
+      schemaVersion: 1 as const, founderId: "FOUNDER-001", verifier,
+      deviceFingerprint: "DEVICE-001", createdAt: 1,
+    }) };
+    const authenticator = new FounderCredentialAuthenticator({ store });
+    expect(() => new FounderAuthenticationSessionService({
+      authenticator, store, maximumIdleMs: 500, maximumLifetimeMs: 100,
+    })).toThrow();
+  });
+});

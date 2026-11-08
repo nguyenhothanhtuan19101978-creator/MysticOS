@@ -35,7 +35,10 @@ export class CouncilRealityInspectionHttpProvider implements CouncilRealityInspe
     this.endpoint = `${baseUrl!.replace(/\/$/, "")}/__mysticos/council/reality-inspection`;
   }
 
-  async inspect(): Promise<BrowserRealityProofArtifact> {
+  async inspect(operationId?: string): Promise<BrowserRealityProofArtifact> {
+    if (operationId !== undefined && !/^[a-f0-9]{64}$/.test(operationId)) {
+      throw new Error("Council Reality Inspection operation identity must be a SHA-256 hex digest.");
+    }
     const startedAt = Date.now();
 
     console.log("=== REALITY HTTP FETCH START ===", {
@@ -47,6 +50,7 @@ export class CouncilRealityInspectionHttpProvider implements CouncilRealityInspe
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          ...(operationId ? { "X-Council-Operation-Id": operationId } : {}),
         },
         body: JSON.stringify({}),
       });
@@ -57,6 +61,21 @@ export class CouncilRealityInspectionHttpProvider implements CouncilRealityInspe
       });
 
       if (response.ok) {
+        if (operationId) {
+          const echoedOperationId = response.headers.get("X-Council-Operation-Id");
+          if (echoedOperationId !== operationId) {
+            throw new Error("Council Reality Inspection operation identity acknowledgement mismatch.");
+          }
+          const deliveryMode = response.headers.get("X-Council-Operation-Mode");
+          if (deliveryMode !== "DURABLE_IDEMPOTENT") {
+            throw new Error("Council Reality Inspection did not confirm durable idempotency for this operation.");
+          }
+          const replayed = response.headers.get("X-Council-Operation-Replayed");
+          if (replayed !== "true" && replayed !== "false") {
+            throw new Error("Council Reality Inspection returned an invalid replay acknowledgement.");
+          }
+        }
+
         const payload: unknown = await response.json();
 
         if (!this.isArtifactShape(payload)) {
@@ -98,17 +117,17 @@ export class CouncilRealityInspectionHttpProvider implements CouncilRealityInspe
         return payload;
       }
 
-      console.warn("=== REALITY HTTP FALLBACK ===", {
-        reason: `HTTP ${response.status}`,
+      console.warn("=== REALITY HTTP REJECTED ===", {
+        status: response.status,
       });
     } catch (error) {
-      console.warn("=== REALITY HTTP UNAVAILABLE FALLBACK ===", {
+      console.warn("=== REALITY HTTP REQUEST FAILED ===", {
         endpoint: this.endpoint,
         message: error instanceof Error ? error.message : String(error),
       });
     }
 
-    if (!this.allowFallback) {
+    if (!this.allowFallback || operationId !== undefined) {
       throw new Error(
         "Council Reality Inspection HTTP provider unavailable and fallback is disabled.",
       );

@@ -22,11 +22,14 @@ export interface CouncilAutonomousActivationResult {
 }
 
 export class CouncilAutonomousActivation {
-  private readonly intentSource: CouncilWorkIntentSource;
+  private intentSource: CouncilWorkIntentSource;
 
   private readonly lifecycle: CouncilWorkLifecycleRuntime;
 
   private readonly workLoop: CouncilWorkLoop;
+
+  private readonly claimOwnerId = globalThis.crypto?.randomUUID?.();
+  private readonly claimLeaseMs = 10 * 60 * 1000;
 
   /** A specific resumable continuation is queued at most once per runtime instance. */
   private checkpointResumeKey: string | null = null;
@@ -43,6 +46,11 @@ export class CouncilAutonomousActivation {
     this.lifecycle = lifecycle;
 
     this.workLoop = workLoop;
+  }
+
+  setIntentSource(intentSource: CouncilWorkIntentSource): void {
+    if (this.intentSource === intentSource) return;
+    this.intentSource = intentSource;
   }
 
   private getValidatedSecurityContext() {
@@ -94,8 +102,16 @@ export class CouncilAutonomousActivation {
   }
 
   private startLifecycle(workId: string): void {
-    this.lifecycle.create(workId);
+    const existing = this.lifecycle.get(workId);
+    if (existing?.state === "BLOCKED") {
+      this.lifecycle.transition(workId, { type: "REOPEN" });
+      return;
+    }
+    if (existing !== null) {
+      throw new Error(`CouncilWork lifecycle already exists: ${workId}`);
+    }
 
+    this.lifecycle.create(workId);
     this.lifecycle.transition(workId, {
       type: "START",
     });
@@ -245,7 +261,7 @@ export class CouncilAutonomousActivation {
     }
 
     const publisher = this.intentSource as CouncilWorkIntentSource & {
-      publish?: (value: typeof intent) => boolean | void;
+      publish?: (value: typeof intent) => boolean | void | Promise<boolean>;
     };
 
     if (typeof publisher.publish !== "function") {
@@ -255,7 +271,7 @@ export class CouncilAutonomousActivation {
       };
     }
 
-    const published = publisher.publish(intent);
+    const published = await publisher.publish(intent);
 
     // A rejected duplicate is also considered handled for this runtime session;
     // it must not be republished on every SecurityContext refresh while active.
@@ -306,9 +322,119 @@ export class CouncilAutonomousActivation {
       };
     }
 
+    const claimNext = this.intentSource.claimNext;
+    const acknowledge = this.intentSource.acknowledge;
+    const release = this.intentSource.release;
+
+    if (claimNext && acknowledge && release) {
+      if (!this.claimOwnerId) {
+        throw new Error("Secure UUID support is required for durable Council intent claims");
+      }
+
+      const claim = await claimNext.call(
+        this.intentSource,
+        this.claimOwnerId,
+        this.claimLeaseMs,
+      );
+
+      if (claim === null) {
+        return {
+          activated: false,
+          reason: "No autonomous Council work intent available",
+          result: null,
+        };
+      }
+
+      // Claim acquisition is asynchronous. Revalidate the current authority
+      // before constructing the request or entering the work loop.
+      const currentSecurity = this.getValidatedSecurityContext();
+      if (currentSecurity.context === null) {
+        await release.call(this.intentSource, claim);
+        return {
+          activated: false,
+          reason: currentSecurity.reason,
+          result: null,
+        };
+      }
+
+      const request = councilWorkIntentToRequest(
+        claim.intent,
+        currentSecurity.context,
+      );
+      if (this.lifecycle.get(request.workId)?.state === "COMPLETED") {
+        const acknowledged = await acknowledge.call(this.intentSource, claim);
+        return {
+          activated: false,
+          reason: acknowledged
+            ? "Intent was already completed in this runtime and has been acknowledged"
+            : "Intent was already completed locally; durable claim acknowledgement is pending recovery",
+          result: null,
+        };
+      }
+      try {
+        this.startLifecycle(request.workId);
+      } catch (lifecycleError) {
+        await release.call(this.intentSource, claim);
+        throw lifecycleError;
+      }
+
+      const renewalTimer = this.intentSource.renew
+        ? setInterval(() => {
+            void this.intentSource.renew?.(claim, this.claimLeaseMs).then((renewed) => {
+              if (!renewed) {
+                console.warn("[CouncilAutonomousActivation] Durable intent lease renewal was rejected.", {
+                  workId: claim.intent.intentId,
+                });
+              }
+            }).catch((error) => {
+              console.error("[CouncilAutonomousActivation] Durable intent lease renewal failed.", error);
+            });
+          }, Math.floor(this.claimLeaseMs / 3))
+        : undefined;
+
+      try {
+        const result = await this.workLoop.invoke(request);
+        this.transitionLifecycle(request, result);
+        const acknowledged = await acknowledge.call(this.intentSource, claim);
+        if (!acknowledged) {
+          console.error("[CouncilAutonomousActivation] Work finished but its durable claim could not be acknowledged; replay may occur.", {
+            workId: request.workId,
+          });
+        }
+        return {
+          activated: true,
+          reason: "Council autonomous work activated from durable intent",
+          result,
+        };
+      } catch (error) {
+        this.blockLifecycleOnError(request.workId, error);
+        try {
+          const released = await release.call(this.intentSource, claim);
+          if (!released) {
+            console.warn("[CouncilAutonomousActivation] Failed work claim could not be released; lease expiry is required for recovery.", {
+              workId: request.workId,
+            });
+          }
+        } catch (releaseError) {
+          console.error("[CouncilAutonomousActivation] Failed to release durable intent claim.", releaseError);
+        }
+        throw error;
+      } finally {
+        if (renewalTimer !== undefined) clearInterval(renewalTimer);
+      }
+    }
+
     console.log("[TRACE ACTIVATION] BEFORE GET NEXT INTENT", {
       queueSize: this.intentSource.size?.(),
     });
+
+    if (!this.intentSource.getNextIntent) {
+      return {
+        activated: false,
+        reason: "Council intent source does not implement claim-based consumption",
+        result: null,
+      };
+    }
 
     const intent = await this.intentSource.getNextIntent();
 

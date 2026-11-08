@@ -37,4 +37,36 @@ describe("Council Reality Inspection HTTP isolation", () => {
     },
     30000,
   );
+
+  it(
+    "returns the same committed artifact for a repeated operation identity",
+    async () => {
+      const operationId = "e".repeat(64);
+      const endpoint = "http://127.0.0.1:5173/__mysticos/council/reality-inspection";
+      const request = () => fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Council-Operation-Id": operationId,
+        },
+        body: JSON.stringify({}),
+      });
+
+      const firstResponse = await request();
+      expect(firstResponse.status).toBe(200);
+      expect(firstResponse.headers.get("X-Council-Operation-Mode")).toBe("DURABLE_IDEMPOTENT");
+      expect(firstResponse.headers.get("X-Council-Operation-Replayed")).toBe("false");
+      const firstArtifact = await firstResponse.json();
+
+      const replayResponse = await request();
+      expect(replayResponse.status).toBe(200);
+      expect(replayResponse.headers.get("X-Council-Operation-Mode")).toBe("DURABLE_IDEMPOTENT");
+      expect(replayResponse.headers.get("X-Council-Operation-Replayed")).toBe("true");
+      const replayArtifact = await replayResponse.json();
+
+      expect(replayArtifact).toEqual(firstArtifact);
+      expect(replayArtifact.proofId).toBe(firstArtifact.proofId);
+    },
+    30000,
+  );
 });

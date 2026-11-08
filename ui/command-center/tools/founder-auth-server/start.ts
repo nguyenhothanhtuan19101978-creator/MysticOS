@@ -1,0 +1,70 @@
+import { FileFounderCredentialStore } from "./FileFounderCredentialStore.js";
+import { FounderAuthenticationRateLimiter } from "./FounderAuthenticationRateLimiter.js";
+import { FounderCredentialAuthenticator } from "./FounderCredentialAuthenticator.js";
+import { FounderAuthenticationSessionService } from "./FounderAuthenticationSessionService.js";
+import { createFounderAuthenticationHttpServer } from "./FounderAuthenticationHttpHandler.js";
+import {
+  FOUNDER_AUTH_BIND_HOST,
+  parseFounderAuthAllowedOrigins,
+  parseFounderAuthPort,
+  parseFounderAuthTrustedProxyAddresses,
+} from "./FounderAuthenticationHostPolicy.js";
+import { resolveFounderCredentialFilePath } from "./FounderProvisioningPolicy.js";
+
+const host = FOUNDER_AUTH_BIND_HOST;
+const port = parseFounderAuthPort(process.env.MYSTICOS_FOUNDER_AUTH_PORT);
+const allowedOrigins = parseFounderAuthAllowedOrigins(
+  process.env.MYSTICOS_FOUNDER_AUTH_ALLOWED_ORIGINS,
+);
+const trustedProxyAddresses = parseFounderAuthTrustedProxyAddresses(
+  process.env.MYSTICOS_FOUNDER_AUTH_TRUSTED_PROXY_ADDRESSES,
+);
+const store = new FileFounderCredentialStore({
+  filePath: resolveFounderCredentialFilePath(
+    process.env.MYSTICOS_FOUNDER_CREDENTIAL_FILE,
+  ),
+});
+const authenticator = new FounderCredentialAuthenticator({
+  store,
+  rateLimiter: new FounderAuthenticationRateLimiter(),
+});
+const sessions = new FounderAuthenticationSessionService({ authenticator, store });
+const server = createFounderAuthenticationHttpServer({
+  sessions,
+  allowedOrigins,
+  trustedProxyAddresses,
+});
+
+// The service is reachable only through the configured loopback proxy.
+// Bound slow headers, request bodies, keep-alive, and concurrent sockets.
+server.headersTimeout = 10_000;
+server.requestTimeout = 15_000;
+server.keepAliveTimeout = 5_000;
+server.maxHeadersCount = 64;
+server.maxConnections = 64;
+
+server.listen(port, host, () => {
+  console.info("Founder authentication service listening", {
+    host,
+    port,
+    allowedOriginCount: allowedOrigins.size,
+    trustedProxyCount: trustedProxyAddresses.size,
+  });
+});
+
+let shuttingDown = false;
+function shutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  server.close((error) => {
+    if (error) {
+      console.error("Founder authentication service shutdown failed");
+      process.exitCode = 1;
+    }
+  });
+  setTimeout(() => {
+    server.closeAllConnections();
+  }, 5_000).unref();
+}
+process.once("SIGINT", shutdown);
+process.once("SIGTERM", shutdown);

@@ -17,6 +17,17 @@ export class CouncilDecisionContextWorkingMemoryStore
       CouncilDecisionContextWorkingMemoryEntry,
   ): void {
 
+    const existingIndex = this.entries.findIndex(
+      (current) =>
+        current.workId === entry.workId &&
+        current.checkpoint === entry.checkpoint,
+    );
+
+    if (existingIndex >= 0) {
+      this.entries[existingIndex] = entry;
+      return;
+    }
+
     this.entries.push(entry);
 
   }

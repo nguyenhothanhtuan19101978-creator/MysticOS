@@ -206,12 +206,9 @@ realityProofVerificationProvider,
 
 
     const entry =
-      this.workingMemory.remember(
-
+      await this.workingMemory.rememberDurably(
         request.requester,
-
         context,
-
       );
 
 
@@ -223,7 +220,7 @@ realityProofVerificationProvider,
 
 
 
-      this.evidenceMemory.recordFinding({
+      await this.evidenceMemory.recordFindingDurably({
 
         kind:
           "COUNCIL_BICANH_EVIDENCE_FINDING",
@@ -232,6 +229,9 @@ realityProofVerificationProvider,
 
         checkpoint:
           bundle.checkpoint,
+
+        workId:
+          request.workId ?? context.workId,
 
 
 
