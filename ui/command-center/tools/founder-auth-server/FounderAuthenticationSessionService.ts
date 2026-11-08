@@ -91,7 +91,7 @@ export class FounderAuthenticationSessionService {
 
     const token = randomBytes(32).toString("hex");
     const session: StoredSession = {
-      founderId: credential.founderId,
+      founderId: currentCredential.founderId,
       sessionId: randomBytes(16).toString("hex"),
       authenticatedAt: now,
       lastActiveAt: now,
