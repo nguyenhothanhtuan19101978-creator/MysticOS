@@ -29,7 +29,7 @@ describe("CouncilRealityInspectionRecoveryAudit", () => {
   it("authorizes before appending a hash-linked, data-minimized review event", async () => {
     const { audit, events } = createHarness();
     const event = await audit.recordDecision({
-      operator: { operatorId: "founder.operator-01" },
+      operator: { operatorId: "founder.operator-01", sessionCredential: "s".repeat(48) },
       operationId,
       decision: "CONFIRM_OUTCOME_UNKNOWN",
       reason: "Reviewed producer boundary; outcome remains uncertain.",
@@ -55,7 +55,7 @@ describe("CouncilRealityInspectionRecoveryAudit", () => {
   it("rejects unauthorized operators without writing an audit event", async () => {
     const { audit, events } = createHarness(false);
     await expect(audit.recordDecision({
-      operator: { operatorId: "untrusted.user" },
+      operator: { operatorId: "untrusted.user", sessionCredential: "s".repeat(48) },
       operationId,
       decision: "CONFIRM_OUTCOME_UNKNOWN",
       reason: "Attempted review without required capability.",
@@ -66,7 +66,7 @@ describe("CouncilRealityInspectionRecoveryAudit", () => {
   it("rejects malformed operation identity and invalid operator identity", async () => {
     const { audit, events } = createHarness();
     await expect(audit.recordDecision({
-      operator: { operatorId: "operator-1" },
+      operator: { operatorId: "operator-1", sessionCredential: "s".repeat(48) },
       operationId: "not-a-hash",
       decision: "CONFIRM_OUTCOME_UNKNOWN",
       reason: "Reviewed operation identity carefully.",
