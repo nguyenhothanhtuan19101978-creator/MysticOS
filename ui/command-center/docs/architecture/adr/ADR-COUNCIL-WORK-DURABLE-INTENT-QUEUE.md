@@ -513,3 +513,20 @@ User-reported Machine 2 verification:
 D.5.3 policy/store/verifier tests and type/build verification have passed on the user's Windows Machine 2. The CLI's interactive TTY behavior has **not** yet been exercised end-to-end; no real Founder credential has been provisioned. The two POSIX-only store tests were skipped on Windows.
 
 The provisioning CLI remains an offline operator tool, not production login. Host account access, filesystem ACLs, executable/repository integrity, and the configured parent path remain operator-controlled trust assumptions. A later server-side login/session integration must independently authenticate the stored Founder credential, apply rate limiting, and issue narrowly scoped sessions; recovery-review capability issuance remains a separate explicit authorization decision. A later server-side login/session integration must independently authenticate the stored Founder credential, apply rate limiting, and issue narrowly scoped sessions; recovery-review capability issuance remains a separate explicit authorization decision.
+
+
+### Phase D.5.4 — server-side Founder credential authentication primitive (2026-11-08)
+
+Implemented on `fix/council-work-durable-intent-queue`:
+
+- `FounderCredentialAuthenticator.ts` loads the single provisioned credential and verifies the supplied secret with the existing async scrypt verifier.
+- If no credential exists, it performs dummy scrypt verification and returns the same boolean failure result rather than exposing an immediate empty-store distinction.
+- `FounderAuthenticationRateLimiter.ts` applies a bounded process-local attempt budget (default: five attempts per 15-minute window, followed by a 15-minute block; at most 1,024 tracked source keys).
+- Attempt capacity is reserved synchronously before asynchronous scrypt work, preventing concurrent requests from passing a check-then-record race.
+- Source keys must be bounded trusted transport identifiers. The authenticator does not accept a Founder ID, remote address, or authorization claims from request JSON.
+- Successful authentication clears that source key's bucket.
+- The authenticator returns only a boolean. It does not issue sessions, cookies, identity contexts, or `REALITY_OPERATION_RECOVERY_REVIEW`.
+
+**Explicit limitations:** the limiter is process-local, resets on process restart, and is not suitable as a distributed or multi-worker control. The future HTTP host must derive source keys from trusted transport metadata, correctly handle reverse-proxy trust, impose request/body limits, and avoid logging secrets. A production deployment with multiple workers requires a shared atomic limiter or a single-process enforced host. No production login route is mounted by this phase.
+
+**Verification pending:** run the new authenticator/rate-limiter tests, all existing Founder auth tests, and `npm run build` on Machine 2. No credential should be provisioned or login endpoint exposed as part of this test.
