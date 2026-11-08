@@ -234,6 +234,14 @@ export class CouncilAutonomousWorkRuntime {
     }
   }
 
+  private scheduleRetry(): void {
+    if (!this.running || this.retryTimer !== undefined) return;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = undefined;
+      if (this.running) void this.process();
+    }, 5_000);
+  }
+
   private process(): Promise<void> {
     if (!this.running) return Promise.resolve();
     if (this.retryTimer !== undefined) {
@@ -265,12 +273,7 @@ export class CouncilAutonomousWorkRuntime {
         "[CouncilAutonomousWorkRuntime] Autonomous processing failed.",
         error,
       );
-      if (this.running && this.retryTimer === undefined) {
-        this.retryTimer = setTimeout(() => {
-          this.retryTimer = undefined;
-          if (this.running) void this.process();
-        }, 5_000);
-      }
+      this.scheduleRetry();
     });
 
     return processing;
@@ -288,7 +291,12 @@ export class CouncilAutonomousWorkRuntime {
       // Never let that old lifecycle consume another intent after it resumes.
       if (!this.isCurrentGeneration(generation)) break;
 
-      if (!result.activated) break;
+      if (!result.activated) {
+        if (typeof queueSize === "number" && queueSize > 0) {
+          this.scheduleRetry();
+        }
+        break;
+      }
 
       this.handleResult(result);
     }
