@@ -181,7 +181,7 @@ export class CouncilRealityInspectionNodeHandler {
       res.end(JSON.stringify({
         error: idempotencyError?.code ?? "COUNCIL_REALITY_INSPECTION_FAILED",
         message: error instanceof Error ? error.message : "Reality inspection failed",
-        retryable: false,
+        retryable: idempotencyError?.code === "COUNCIL_REALITY_OPERATION_OUTCOME_UNKNOWN",
       }));
 
       console.log(
