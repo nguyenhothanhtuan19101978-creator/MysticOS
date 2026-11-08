@@ -18,7 +18,7 @@ import { randomBytes } from "node:crypto";
 import type { FileHandle } from "node:fs/promises";
 import {
   isSupportedFounderSecretVerifier,
-} from "./FounderSecretVerifier";
+} from "./FounderSecretVerifier.js";
 
 const SCHEMA_VERSION = 1;
 const DIRECTORY_MODE = 0o700;
