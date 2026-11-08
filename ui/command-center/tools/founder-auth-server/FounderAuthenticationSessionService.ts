@@ -114,12 +114,14 @@ export class FounderAuthenticationSessionService {
     try {
       currentCredential = await this.store.load();
     } catch {
-      this.sessions.delete(key);
+      this.sessions.clear();
       return null;
     }
     if (!currentCredential ||
         this.credentialBinding(currentCredential) !== session.credentialBinding) {
-      this.sessions.delete(key);
+      // There is one provisioned Founder identity; a changed/unreadable source
+      // invalidates every process-local session, not just the presented token.
+      this.sessions.clear();
       return null;
     }
 
