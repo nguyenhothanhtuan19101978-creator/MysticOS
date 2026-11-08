@@ -490,7 +490,10 @@ export class CouncilWorkLoop {
         );
       }
 
-      const execution = await this.continuationExecutor.execute(continuation);
+      const execution = await this.continuationExecutor.execute(
+        continuation,
+        operationAttempt.operationId,
+      );
 
       if (continuation.action === "INSPECT-REALITY" && !execution.executed) {
         await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", verifiedSnapshot);
