@@ -241,7 +241,8 @@ type ProductionIntentQueue =
     | IndexedDbCouncilWorkIntentQueue
     | typeof councilWorkIntentQueue;
 
-let productionIntentQueue: ProductionIntentQueue | undefined;
+let productionIntentQueue: ProductionIntentQueue | undefined =
+    import.meta.env.MODE === "test" ? councilWorkIntentQueue : undefined;
 
 const productionIntentPublisher = {
     publish(intent: CouncilWorkIntent): Promise<boolean> {
