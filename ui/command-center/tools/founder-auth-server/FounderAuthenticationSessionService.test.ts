@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { hashFounderSecret } from "./FounderSecretVerifier.js";
 import { FounderCredentialAuthenticator } from "./FounderCredentialAuthenticator.js";
-import { FounderAuthenticationRateLimiter } from "./FounderAuthenticationRateLimiter.js";
 import { FounderAuthenticationSessionService } from "./FounderAuthenticationSessionService.js";
 
 const SECRET = "correct horse battery staple";
