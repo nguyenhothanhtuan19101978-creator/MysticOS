@@ -71,6 +71,27 @@ describe("FounderCredentialAuthenticator", () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it("returns a defensive snapshot of the exact credential whose verifier matched", async () => {
+    const verifier = await hashFounderSecret("correct horse battery staple");
+    const record = {
+      schemaVersion: 1 as const,
+      founderId: "FOUNDER-001",
+      verifier,
+      deviceFingerprint: "DEVICE-001",
+      createdAt: 123,
+    };
+    const authenticator = new FounderCredentialAuthenticator({
+      store: { load: vi.fn().mockResolvedValue(record) },
+    });
+
+    const snapshot = await authenticator.authenticateWithCredential(
+      "correct horse battery staple",
+      "127.0.0.1",
+    );
+    expect(snapshot).toEqual(record);
+    expect(snapshot).not.toBe(record);
+  });
+
   it("fails closed when no Founder credential exists", async () => {
     const authenticator = new FounderCredentialAuthenticator({
       store: { load: vi.fn().mockResolvedValue(null) },
