@@ -529,4 +529,15 @@ Implemented on `fix/council-work-durable-intent-queue`:
 
 **Explicit limitations:** the limiter is process-local, resets on process restart, and is not suitable as a distributed or multi-worker control. The future HTTP host must derive source keys from trusted transport metadata, correctly handle reverse-proxy trust, impose request/body limits, and avoid logging secrets. A production deployment with multiple workers requires a shared atomic limiter or a single-process enforced host. No production login route is mounted by this phase.
 
-**Verification pending:** run the new authenticator/rate-limiter tests, all existing Founder auth tests, and `npm run build` on Machine 2. No credential should be provisioned or login endpoint exposed as part of this test.
+#### Phase D.5.4 Machine 2 verification (2026-11-08)
+
+User-reported Machine 2 verification:
+
+- Five Founder auth test files passed: `FounderCredentialAuthenticator.test.ts` (5), `FounderAuthenticationRateLimiter.test.ts` (5), `FounderSecretVerifier.test.ts` (11), `FounderProvisioningPolicy.test.ts` (7), and `FileFounderCredentialStore.test.ts` (11 with 2 platform-gated skips).
+- Total: **5 test files passed; 37 tests passed, 2 skipped** (Vitest duration 8.53s). The skipped tests are POSIX-only store checks and were not exercised on Windows.
+- `npm run build`: **PASS** — `tsc -b` and Vite production build completed; 1,155 modules transformed; build completed in 768ms.
+- Existing non-fatal Vite chunk-size advisory remains: `extends-GBC1XgHW.js` is 876.88 kB after minification (gzip 232.67 kB), above the 500 kB warning threshold.
+
+This confirms the D.5.4 authentication primitive and its focused test suite compile and pass on the user's Windows Machine 2. It does not validate production transport/source-key derivation, process restart behavior, multiple workers, or a production login route. No credential was provisioned and no login endpoint was exposed.
+
+D.5.4 remains a process-local authentication primitive only. Production login still requires a reviewed server host/transport, trusted proxy policy, durable/shared rate limiting or enforced single-process deployment, request and logging controls, session issuance/rotation/revocation, and a separately reviewed authorization policy for recovery capability issuance.
