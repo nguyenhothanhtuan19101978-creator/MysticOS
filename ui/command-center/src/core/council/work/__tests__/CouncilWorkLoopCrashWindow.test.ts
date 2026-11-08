@@ -7,6 +7,7 @@ import type {
 } from "../CouncilWorkContinuityContract";
 import type { CouncilWorkCheckpoint } from "../CouncilWorkCheckpointContract";
 import type { CouncilWorkContinuation } from "../CouncilWorkContract";
+import { InMemoryCouncilContinuationOperationLedger } from "../CouncilContinuationOperationLedger";
 
 class CrashOnceContinuityStore implements CouncilWorkContinuityStore {
   private saveCount = 0;
@@ -89,6 +90,15 @@ describe("CouncilWorkLoop continuation crash window", () => {
     let executorInvocations = 0;
     let committedEffects = 0;
     const committedEffectKeys = new Set<string>();
+    const operationLedger = new InMemoryCouncilContinuationOperationLedger();
+    const operationAttempts: Array<{ operationId: string; attemptCount: number; replayDetected: boolean }> = [];
+    const observedOperationLedger = {
+      recordAttempt: async (input: Parameters<typeof operationLedger.recordAttempt>[0]) => {
+        const result = await operationLedger.recordAttempt(input);
+        operationAttempts.push(result);
+        return result;
+      },
+    };
     const executor = {
       execute: async (continuation: CouncilWorkContinuation) => {
         executorInvocations += 1;
@@ -130,6 +140,7 @@ describe("CouncilWorkLoop continuation crash window", () => {
       continuityStore,
       executor as never,
       checkpointStore,
+      observedOperationLedger,
     );
 
     await expect(firstLoop.invoke(request)).rejects.toThrow(
@@ -140,6 +151,8 @@ describe("CouncilWorkLoop continuation crash window", () => {
     expect(interrupted?.phase).toBe("CONTINUATION_PENDING");
     expect(executorInvocations).toBe(1);
     expect(committedEffects).toBe(1);
+    expect(operationAttempts).toHaveLength(1);
+    expect(operationAttempts[0]).toMatchObject({ attemptCount: 1, replayDetected: false });
 
     // A new loop instance represents a restarted runtime. The checkpoint
     // still points at the request that produced the continuation.
@@ -149,6 +162,7 @@ describe("CouncilWorkLoop continuation crash window", () => {
       continuityStore,
       executor as never,
       checkpointStore,
+      observedOperationLedger,
     );
 
     const pending = await restartedLoop.getPendingCheckpointIntent();
@@ -164,6 +178,9 @@ describe("CouncilWorkLoop continuation crash window", () => {
 
     expect(replayResult.status).toBe("COMPLETED");
     expect(executorInvocations).toBe(2);
+    expect(operationAttempts).toHaveLength(2);
+    expect(operationAttempts[1].operationId).toBe(operationAttempts[0].operationId);
+    expect(operationAttempts[1]).toMatchObject({ attemptCount: 2, replayDetected: true });
     // The executor was delivered twice, but its idempotent effect boundary
     // committed only once for the stable work/action identity.
     expect(committedEffects).toBe(1);
