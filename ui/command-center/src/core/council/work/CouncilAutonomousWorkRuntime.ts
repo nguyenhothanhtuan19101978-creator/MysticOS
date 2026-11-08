@@ -28,6 +28,7 @@ export class CouncilAutonomousWorkRuntime {
   private unsubscribeSecurityContext: (() => void) | undefined;
   private checkpointPreparationRequested = false;
   private processRequested = false;
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(options: CouncilAutonomousWorkRuntimeOptions = {}) {
     this.intentSource =
@@ -115,6 +116,8 @@ export class CouncilAutonomousWorkRuntime {
     this.generation += 1;
     this.checkpointPreparationRequested = false;
     this.processRequested = false;
+    if (this.retryTimer !== undefined) clearTimeout(this.retryTimer);
+    this.retryTimer = undefined;
 
     this.unsubscribe?.();
     this.unsubscribe = undefined;
@@ -233,6 +236,10 @@ export class CouncilAutonomousWorkRuntime {
 
   private process(): Promise<void> {
     if (!this.running) return Promise.resolve();
+    if (this.retryTimer !== undefined) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = undefined;
+    }
     if (this.processingPromise) {
       this.processRequested = true;
       return this.processingPromise;
@@ -258,6 +265,12 @@ export class CouncilAutonomousWorkRuntime {
         "[CouncilAutonomousWorkRuntime] Autonomous processing failed.",
         error,
       );
+      if (this.running && this.retryTimer === undefined) {
+        this.retryTimer = setTimeout(() => {
+          this.retryTimer = undefined;
+          if (this.running) void this.process();
+        }, 5_000);
+      }
     });
 
     return processing;
