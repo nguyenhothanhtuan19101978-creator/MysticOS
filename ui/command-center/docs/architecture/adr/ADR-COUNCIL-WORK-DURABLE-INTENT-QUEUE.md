@@ -298,3 +298,16 @@ A read-only operational status capability has been added to the shared idempoten
 - Tests cover missing, in-progress, completed, wrong-key/corrupt, and malformed-identity inspection paths. Machine 2 verification completed (user-reported 2026-11-08): 3 test files / 18 tests passed; `npm run build` passed (`tsc -b` and Vite production build, 1,155 modules, 781 ms). Vite emitted the existing non-fatal large-chunk advisory for `extends-GBC1XgHW.js` (876.88 kB).
 
 This is an operator visibility primitive, not a recovery or administrative reset mechanism. The adapter remains single-host filesystem storage; cross-host coordination still requires a shared transactional store.
+
+### Reality Inspection conservative recovery assessment (2026-11-08)
+
+A pure, read-only recovery decision layer has been added in `CouncilRealityInspectionRecoveryProtocol.ts`:
+
+- `NOT_FOUND` is classified as `NO_PRIOR_OPERATION`; the same stable operation identity may be started. The storage adapter's atomic exclusive reservation remains the authority.
+- `COMPLETED` is classified as `COMMITTED_RESULT_AVAILABLE`; callers should replay the committed result through the idempotency store, never invoke the producer directly.
+- `IN_PROGRESS` is classified as `UNKNOWN_EFFECT_OUTCOME`; the only permitted action is `STOP_AND_INVESTIGATE`, with human review required. Age, timeout, process liveness, and operator assertion do not authorize reset or recapture.
+- The assessment contains status guidance only. It is not an authorization token, does not mutate storage, does not expose the artifact, and provides no reset/delete/recapture operation.
+- Focused unit tests cover all three states and assert the uncertain state remains fail-closed.
+
+This is the first recovery-protocol slice: inspect + classify + decision gate. It intentionally does not implement an administrative override, reservation reset, or audit-log mutation. Those require an authenticated operator identity, durable append-only audit storage, and a producer-side way to establish or retrieve the original effect result. Until those exist, an unresolved `IN_PROGRESS` record remains blocked for manual investigation; do not mint a new operation identity merely to bypass it.
+
