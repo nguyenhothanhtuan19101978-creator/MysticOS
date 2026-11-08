@@ -13,7 +13,7 @@ interface CouncilRealityInspectionHttpResponse {
 }
 
 export interface CouncilRealityInspectionArtifactProducer {
-  produce(): Promise<BrowserRealityProofArtifact>;
+  produce(operationId?: string): Promise<BrowserRealityProofArtifact>;
 }
 
 export class CouncilRealityInspectionNodeHandler {
@@ -27,14 +27,14 @@ export class CouncilRealityInspectionNodeHandler {
     this.producer = producer;
   }
 
-  async handle():
+  async handle(operationId?: string):
     Promise<BrowserRealityProofArtifact> {
     console.log(
       "=== REALITY NODE HANDLER HANDLE START ===",
     );
 
     const artifact =
-      await this.producer.produce();
+      await this.producer.produce(operationId);
 
     console.log(
       "=== REALITY NODE HANDLER HANDLE COMPLETE ===",
@@ -48,7 +48,7 @@ export class CouncilRealityInspectionNodeHandler {
   }
 
   async handleHttp(
-    req: Pick<IncomingMessage, "method">,
+    req: Pick<IncomingMessage, "method"> & { headers?: IncomingMessage["headers"] },
     res: CouncilRealityInspectionHttpResponse,
   ): Promise<void> {
     console.log(
@@ -79,13 +79,25 @@ export class CouncilRealityInspectionNodeHandler {
       return;
     }
 
+    const operationHeader = req.headers?.["x-council-operation-id"];
+    const operationId = Array.isArray(operationHeader) ? undefined : operationHeader;
+    if (operationHeader !== undefined && (
+      typeof operationId !== "string" || !/^[a-f0-9]{64}$/.test(operationId)
+    )) {
+      res.statusCode = 400;
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ error: "Invalid Council operation identity" }));
+      return;
+    }
+
     try {
       console.log(
         "=== REALITY NODE HANDLER HANDLE START ===",
+        { operationId: operationId ?? null, delivery: "AT_LEAST_ONCE" },
       );
 
       const artifact =
-        await this.handle();
+        await this.handle(operationId);
 
       console.log(
         "=== REALITY NODE HANDLER HANDLE COMPLETE ===",
@@ -100,6 +112,10 @@ export class CouncilRealityInspectionNodeHandler {
         "Content-Type",
         "application/json",
       );
+      res.setHeader("X-Council-Operation-Mode", "AT_LEAST_ONCE");
+      if (operationId) {
+        res.setHeader("X-Council-Operation-Id", operationId);
+      }
       res.end(
         JSON.stringify(artifact),
       );
