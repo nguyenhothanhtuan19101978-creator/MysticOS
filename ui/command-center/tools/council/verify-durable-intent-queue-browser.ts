@@ -3,6 +3,32 @@ import { createServer } from "vite";
 import { randomUUID } from "node:crypto";
 
 const HOST = "127.0.0.1";
+type BrowserIntent = {
+  intentId: string;
+  requester: string;
+  objective: string;
+  question: string;
+  checkpoint: string;
+};
+
+type BrowserClaim = {
+  intent: BrowserIntent;
+  ownerId: string;
+  claimToken: string;
+};
+
+type BrowserQueue = {
+  publish(intent: BrowserIntent): Promise<boolean>;
+  claimNext(ownerId: string, leaseMs: number): Promise<BrowserClaim | null>;
+  acknowledge(claim: BrowserClaim): Promise<boolean>;
+  close(): void;
+};
+
+type VerificationWindow = Window & {
+  __councilQueue?: BrowserQueue;
+  __councilClock?: { set(value: number): void };
+};
+
 const databaseName = `mysticos-council-work-verification-${randomUUID()}`;
 const modulePath = "/src/core/council/work/IndexedDbCouncilWorkIntentQueue.ts";
 
@@ -40,7 +66,7 @@ async function main(): Promise<void> {
           now: () => clock,
           createToken: () => `${owner}-token-${++tokenSequence}`,
         });
-        (window as any).__councilQueue = queue;
+        (window as VerificationWindow).__councilQueue = queue;
         (window as any).__councilClock = {
           set: (value: number) => { clock = value; },
         };
@@ -52,7 +78,7 @@ async function main(): Promise<void> {
 
     const publishResult = await pageA.evaluate(async () => {
       const queue = (window as any).__councilQueue;
-      return queue.publish({
+      return queue!.publish({
         intentId: "browser-claim-race",
         requester: "BROWSER-VERIFICATION",
         objective: "Verify cross-tab claim ownership",
@@ -76,7 +102,7 @@ async function main(): Promise<void> {
       pageB.evaluate(() => (window as any).__councilClock.set(1_101)),
     ]);
     const reclaimPage = claimA ? pageB : pageA;
-    const staleClaim = claimA ?? claimB;
+    const staleClaim = (claimA ?? claimB) as BrowserClaim;
     const reclaimed = await reclaimPage.evaluate(() =>
       (window as any).__councilQueue.claimNext("recovery-tab", 100),
     );
