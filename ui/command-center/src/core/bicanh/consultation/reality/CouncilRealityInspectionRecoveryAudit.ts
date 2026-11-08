@@ -46,12 +46,22 @@ export interface CouncilRealityRecoveryAuthorizer {
  * untrusted request body.
  */
 export class CouncilRealityInspectionRecoveryAudit {
+  private readonly authorizer: CouncilRealityRecoveryAuthorizer;
+  private readonly store: CouncilRealityRecoveryAuditStore;
+  private readonly now: () => Date;
+  private readonly createEventId: () => string;
+
   constructor(
-    private readonly authorizer: CouncilRealityRecoveryAuthorizer,
-    private readonly store: CouncilRealityRecoveryAuditStore,
-    private readonly now: () => Date = () => new Date(),
-    private readonly createEventId: () => string = () => crypto.randomUUID(),
-  ) {}
+    authorizer: CouncilRealityRecoveryAuthorizer,
+    store: CouncilRealityRecoveryAuditStore,
+    now: () => Date = () => new Date(),
+    createEventId: () => string = () => crypto.randomUUID(),
+  ) {
+    this.authorizer = authorizer;
+    this.store = store;
+    this.now = now;
+    this.createEventId = createEventId;
+  }
 
   async recordDecision(input: {
     readonly operator: CouncilRealityRecoveryOperator;
