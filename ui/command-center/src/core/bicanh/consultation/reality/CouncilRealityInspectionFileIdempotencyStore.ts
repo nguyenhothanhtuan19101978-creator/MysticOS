@@ -10,12 +10,8 @@ import type {
   CouncilRealityInspectionIdempotencyStore,
 } from "./CouncilRealityInspectionIdempotencyStore.js";
 
-export {
-  CouncilRealityInspectionIdempotencyError,
-} from "./CouncilRealityInspectionIdempotencyStore.js";
-export type {
-  CouncilRealityInspectionIdempotencyStore,
-} from "./CouncilRealityInspectionIdempotencyStore.js";
+export { CouncilRealityInspectionIdempotencyError };
+export type { CouncilRealityInspectionIdempotencyStore };
 
 interface CouncilRealityInspectionStoredRecord {
   readonly schemaVersion: 1;
