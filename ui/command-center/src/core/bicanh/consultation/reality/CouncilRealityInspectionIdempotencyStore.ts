@@ -7,11 +7,29 @@ import type { BrowserRealityProofArtifact } from "../../evidence/artifact/Browse
  * the producer for an existing identity, and return only a committed result.
  * Implementations must fail closed when the previous outcome is uncertain.
  */
+export type CouncilRealityInspectionOperationStatus =
+  | { readonly status: "NOT_FOUND" }
+  | {
+      readonly status: "IN_PROGRESS";
+      readonly createdAt: string;
+    }
+  | {
+      readonly status: "COMPLETED";
+      readonly createdAt: string;
+      readonly completedAt: string;
+    };
+
 export interface CouncilRealityInspectionIdempotencyStore {
   execute(
     operationId: string,
     produce: () => Promise<BrowserRealityProofArtifact>,
   ): Promise<{ artifact: BrowserRealityProofArtifact; replayed: boolean }>;
+
+  /**
+   * Read-only operational inspection. Must not mutate, reclaim, or delete
+   * reservations and must never return the stored artifact payload.
+   */
+  getStatus(operationId: string): Promise<CouncilRealityInspectionOperationStatus>;
 }
 
 export type CouncilRealityInspectionIdempotencyErrorCode =
