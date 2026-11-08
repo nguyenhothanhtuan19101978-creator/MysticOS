@@ -132,7 +132,7 @@ export class FileFounderCredentialStore {
     });
     await this.assertPrivateDirectory();
 
-    let lockHandle: FileHandle | undefined;
+    let lockHandle: FileHandle;
     try {
       lockHandle = await open(this.lockPath, "wx", FILE_MODE);
     } catch (error) {
@@ -176,8 +176,8 @@ export class FileFounderCredentialStore {
       // link() is atomic and fails with EEXIST instead of replacing a record
       // created by a non-cooperating process after the earlier existence check.
       await link(temporaryPath, this.filePath);
-      await unlink(temporaryPath);
       temporaryCreated = false;
+      await unlink(temporaryPath).catch(() => undefined);
       await this.syncDirectory();
     } finally {
       if (temporaryHandle) {
