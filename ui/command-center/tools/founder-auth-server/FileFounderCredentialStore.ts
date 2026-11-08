@@ -3,10 +3,9 @@ import {
 } from "node:fs";
 import {
   lstat,
+  link,
   mkdir,
   open,
-  readFile,
-  rename,
   unlink,
 } from "node:fs/promises";
 import {
@@ -16,6 +15,7 @@ import {
   join,
 } from "node:path";
 import { randomBytes } from "node:crypto";
+import type { FileHandle } from "node:fs/promises";
 import {
   isSupportedFounderSecretVerifier,
 } from "./FounderSecretVerifier";
@@ -132,7 +132,7 @@ export class FileFounderCredentialStore {
     });
     await this.assertPrivateDirectory();
 
-    let lockHandle;
+    let lockHandle: FileHandle | undefined;
     try {
       lockHandle = await open(this.lockPath, "wx", FILE_MODE);
     } catch (error) {
@@ -153,7 +153,7 @@ export class FileFounderCredentialStore {
       this.directoryPath,
       `.${basename(this.filePath)}.${randomBytes(16).toString("hex")}.tmp`,
     );
-    let temporaryHandle;
+    let temporaryHandle: FileHandle | undefined;
     let temporaryCreated = false;
 
     try {
@@ -173,7 +173,10 @@ export class FileFounderCredentialStore {
       await temporaryHandle.close();
       temporaryHandle = undefined;
 
-      await rename(temporaryPath, this.filePath);
+      // link() is atomic and fails with EEXIST instead of replacing a record
+      // created by a non-cooperating process after the earlier existence check.
+      await link(temporaryPath, this.filePath);
+      await unlink(temporaryPath);
       temporaryCreated = false;
       await this.syncDirectory();
     } finally {
@@ -189,11 +192,18 @@ export class FileFounderCredentialStore {
   }
 
   async load(): Promise<FounderCredentialRecord | null> {
+    if (!(await pathExists(this.directoryPath))) {
+      return null;
+    }
     await this.assertPrivateDirectory();
 
-    let fileInfo;
+    let credentialHandle: FileHandle;
     try {
-      fileInfo = await lstat(this.filePath);
+      const noFollow = constants.O_NOFOLLOW ?? 0;
+      credentialHandle = await open(
+        this.filePath,
+        constants.O_RDONLY | noFollow,
+      );
     } catch (error) {
       if (
         typeof error === "object" &&
@@ -206,24 +216,29 @@ export class FileFounderCredentialStore {
       throw error;
     }
 
-    if (!fileInfo.isFile() || fileInfo.isSymbolicLink()) {
-      throw new Error("Founder credential path must be a regular file");
-    }
-    this.assertPrivateMode(fileInfo.mode, "credential file");
-
-    const raw = await readFile(this.filePath, "utf8");
-    let parsed: unknown;
     try {
-      parsed = JSON.parse(raw);
-    } catch {
-      throw new Error("Founder credential record is malformed");
-    }
+      const fileInfo = await credentialHandle.stat();
+      if (!fileInfo.isFile()) {
+        throw new Error("Founder credential path must be a regular file");
+      }
+      this.assertPrivateMode(fileInfo.mode, "credential file");
 
-    if (!isRecord(parsed)) {
-      throw new Error("Founder credential record failed schema validation");
-    }
+      const raw = await credentialHandle.readFile("utf8");
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        throw new Error("Founder credential record is malformed");
+      }
 
-    return { ...parsed };
+      if (!isRecord(parsed)) {
+        throw new Error("Founder credential record failed schema validation");
+      }
+
+      return { ...parsed };
+    } finally {
+      await credentialHandle.close();
+    }
   }
 
   private async assertPrivateDirectory(): Promise<void> {
