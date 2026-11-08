@@ -48,6 +48,29 @@ describe("FounderCredentialAuthenticator", () => {
     ).resolves.toBe(false);
   });
 
+  it("reserves rate-limit capacity before concurrent scrypt verification", async () => {
+    const verifier = await hashFounderSecret("correct horse battery staple");
+    const load = vi.fn().mockResolvedValue({
+      schemaVersion: 1 as const,
+      founderId: "FOUNDER-001",
+      verifier,
+      deviceFingerprint: "DEVICE-001",
+      createdAt: Date.now(),
+    });
+    const authenticator = new FounderCredentialAuthenticator({
+      store: { load },
+      rateLimiter: new FounderAuthenticationRateLimiter({ maxAttempts: 2 }),
+    });
+
+    const results = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        authenticator.authenticate("incorrect horse battery staple", "127.0.0.1"),
+      ),
+    );
+    expect(results.filter(Boolean)).toHaveLength(0);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
   it("fails closed when no Founder credential exists", async () => {
     const authenticator = new FounderCredentialAuthenticator({
       store: { load: vi.fn().mockResolvedValue(null) },
