@@ -131,7 +131,7 @@ async function main(): Promise<void> {
       });
       queue!.close();
     });
-    await pageB.evaluate(() => (window as VerificationWindow).__councilQueue.close());
+    await pageB.evaluate(() => (window as VerificationWindow).__councilQueue!.close());
 
     await pageA.reload();
     const persistence = await pageA.evaluate(async ({ modulePath, databaseName }) => {
