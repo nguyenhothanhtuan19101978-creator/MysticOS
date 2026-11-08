@@ -27,7 +27,7 @@ function createHarness(overrides: {
       token = "b".repeat(64);
       return token;
     },
-    resolve(value: string) {
+    async resolve(value: string) {
       calls.push({ kind: "resolve", values: [value] });
       return value === token ? {
         founderId: "founder-1",
