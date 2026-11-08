@@ -56,41 +56,38 @@ async function main(): Promise<void> {
     await Promise.all([pageA.goto(baseUrl), pageB.goto(baseUrl)]);
 
     const setup = async (page: typeof pageA, owner: string) =>
-      page.evaluate(async function setupInBrowser({ modulePath, databaseName, owner }) {
+      page.evaluate(`async ({ modulePath, databaseName, owner }) => {
         const { IndexedDbCouncilWorkIntentQueue } = await import(modulePath);
-        let clock = 1_000;
+        let clock = 1000;
         let tokenSequence = 0;
         const queue = new IndexedDbCouncilWorkIntentQueue({
           databaseName,
-          channelName: `${databaseName}:verification`,
+          channelName: databaseName + ":verification",
           now: () => clock,
-          createToken: () => `${owner}-token-${++tokenSequence}`,
+          createToken: () => owner + "-token-" + (++tokenSequence),
         });
-        (window as VerificationWindow).__councilQueue = queue;
-        (window as VerificationWindow).__councilClock = {
-          set: (value: number) => { clock = value; },
-        };
+        window.__councilQueue = queue;
+        window.__councilClock = { set: (value) => { clock = value; } };
         return { ready: true };
-      }, { modulePath, databaseName, owner });
+      }`, { modulePath, databaseName, owner });
 
     await setup(pageA, "tab-a");
     await setup(pageB, "tab-b");
 
-    const publishResult = await pageA.evaluate(async function publishRaceIntentInBrowser() {
-      const queue = (window as VerificationWindow).__councilQueue!;
-      return queue!.publish({
+    const publishResult = await pageA.evaluate(`async () => {
+      return window.__councilQueue.publish({
         intentId: "browser-claim-race",
         requester: "BROWSER-VERIFICATION",
         objective: "Verify cross-tab claim ownership",
         question: "Can two tabs claim the same intent?",
         checkpoint: "BROWSER-CLAIM-RACE",
       });
-    });
+    }`);
     if (!publishResult) throw new Error("Initial durable publish unexpectedly reported a duplicate");
 
     const [claimA, claimB] = await Promise.all([
-      pageA.evaluate(async function claimFromTabA() { return (window as VerificationWindow).__councilQueue!.claimNext("tab-a", 100); }),
-      pageB.evaluate(async function claimFromTabB() { return (window as VerificationWindow).__councilQueue!.claimNext("tab-b", 100); }),
+      pageA.evaluate("() => window.__councilQueue.claimNext('tab-a', 100)"),
+      pageB.evaluate("() => window.__councilQueue.claimNext('tab-b', 100)"),
     ]);
     const liveClaims = [claimA, claimB].filter(Boolean);
     if (liveClaims.length !== 1) {
@@ -98,59 +95,53 @@ async function main(): Promise<void> {
     }
 
     await Promise.all([
-      pageA.evaluate(function expireTabAClock() { (window as VerificationWindow).__councilClock!.set(1_101); }),
-      pageB.evaluate(function expireTabBClock() { (window as VerificationWindow).__councilClock!.set(1_101); }),
+      pageA.evaluate("() => window.__councilClock.set(1101)"),
+      pageB.evaluate("() => window.__councilClock.set(1101)"),
     ]);
     const reclaimPage = claimA ? pageB : pageA;
     const staleClaim = (claimA ?? claimB) as BrowserClaim;
-    const reclaimed = await reclaimPage.evaluate(async function reclaimExpiredIntent() {
-      return (window as VerificationWindow).__councilQueue!.claimNext("recovery-tab", 100);
-    });
+    const reclaimed = await reclaimPage.evaluate("() => window.__councilQueue.claimNext('recovery-tab', 100)");
     if (!reclaimed) throw new Error("Expired lease was not reclaimable");
 
     const staleAck = await (claimA ? pageA : pageB).evaluate(
-      async function acknowledgeStaleClaim(claim: BrowserClaim) {
-        return (window as VerificationWindow).__councilQueue!.acknowledge(claim);
-      },
+      "(claim) => window.__councilQueue.acknowledge(claim)",
       staleClaim,
     );
     if (staleAck !== false) throw new Error("Expired owner was able to acknowledge a reclaimed intent");
 
     const freshAck = await reclaimPage.evaluate(
-      async function acknowledgeFreshClaim(claim: BrowserClaim) {
-        return (window as VerificationWindow).__councilQueue!.acknowledge(claim);
-      },
+      "(claim) => window.__councilQueue.acknowledge(claim)",
       reclaimed,
     );
     if (freshAck !== true) throw new Error("Current owner could not acknowledge its claim");
 
-    await pageA.evaluate(async function publishBeforeReload() {
-      const queue = (window as VerificationWindow).__councilQueue!;
-      await queue!.publish({
+    await pageA.evaluate(`async () => {
+      const queue = window.__councilQueue;
+      await queue.publish({
         intentId: "browser-restart-persistence",
         requester: "BROWSER-VERIFICATION",
         objective: "Verify durable intent survives page reload",
         question: "Does IndexedDB retain pending work after reload?",
         checkpoint: "BROWSER-RESTART-PERSISTENCE",
       });
-      queue!.close();
-    });
-    await pageB.evaluate(function closeSecondQueue() { (window as VerificationWindow).__councilQueue!.close(); });
+      queue.close();
+    }`);
+    await pageB.evaluate("() => window.__councilQueue.close()");
 
     await pageA.reload();
-    const persistence = await pageA.evaluate(async function verifyReloadPersistence({ modulePath, databaseName }) {
+    const persistence = await pageA.evaluate(`async ({ modulePath, databaseName }) => {
       const { IndexedDbCouncilWorkIntentQueue } = await import(modulePath);
       const queue = new IndexedDbCouncilWorkIntentQueue({
         databaseName,
-        channelName: `${databaseName}:verification`,
+        channelName: databaseName + ":verification",
         createToken: () => "restart-verification-token",
       });
       const size = await queue.size();
-      const claim = await queue.claimNext("restarted-tab", 1_000);
+      const claim = await queue.claimNext("restarted-tab", 1000);
       const acknowledged = claim ? await queue.acknowledge(claim) : false;
       queue.close();
-      return { size, intentId: claim?.intent.intentId ?? null, acknowledged };
-    }, { modulePath, databaseName });
+      return { size, intentId: claim ? claim.intent.intentId : null, acknowledged };
+    }`, { modulePath, databaseName });
 
     if (persistence.size !== 1 ||
         persistence.intentId !== "browser-restart-persistence" ||
