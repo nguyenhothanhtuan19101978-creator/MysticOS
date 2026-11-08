@@ -56,7 +56,7 @@ async function main(): Promise<void> {
     await Promise.all([pageA.goto(baseUrl), pageB.goto(baseUrl)]);
 
     const setup = async (page: typeof pageA, owner: string) =>
-      page.evaluate(async ({ modulePath, databaseName, owner }) => {
+      page.evaluate(async function setupInBrowser({ modulePath, databaseName, owner }) {
         const { IndexedDbCouncilWorkIntentQueue } = await import(modulePath);
         let clock = 1_000;
         let tokenSequence = 0;
@@ -76,7 +76,7 @@ async function main(): Promise<void> {
     await setup(pageA, "tab-a");
     await setup(pageB, "tab-b");
 
-    const publishResult = await pageA.evaluate(async () => {
+    const publishResult = await pageA.evaluate(async function publishRaceIntentInBrowser() {
       const queue = (window as VerificationWindow).__councilQueue!;
       return queue!.publish({
         intentId: "browser-claim-race",
@@ -89,8 +89,8 @@ async function main(): Promise<void> {
     if (!publishResult) throw new Error("Initial durable publish unexpectedly reported a duplicate");
 
     const [claimA, claimB] = await Promise.all([
-      pageA.evaluate(() => (window as VerificationWindow).__councilQueue!.claimNext("tab-a", 100)),
-      pageB.evaluate(() => (window as VerificationWindow).__councilQueue!.claimNext("tab-b", 100)),
+      pageA.evaluate(async function claimFromTabA() { return (window as VerificationWindow).__councilQueue!.claimNext("tab-a", 100); }),
+      pageB.evaluate(async function claimFromTabB() { return (window as VerificationWindow).__councilQueue!.claimNext("tab-b", 100); }),
     ]);
     const liveClaims = [claimA, claimB].filter(Boolean);
     if (liveClaims.length !== 1) {
@@ -98,29 +98,33 @@ async function main(): Promise<void> {
     }
 
     await Promise.all([
-      pageA.evaluate(() => (window as VerificationWindow).__councilClock!.set(1_101)),
-      pageB.evaluate(() => (window as VerificationWindow).__councilClock!.set(1_101)),
+      pageA.evaluate(function expireTabAClock() { (window as VerificationWindow).__councilClock!.set(1_101); }),
+      pageB.evaluate(function expireTabBClock() { (window as VerificationWindow).__councilClock!.set(1_101); }),
     ]);
     const reclaimPage = claimA ? pageB : pageA;
     const staleClaim = (claimA ?? claimB) as BrowserClaim;
-    const reclaimed = await reclaimPage.evaluate(() =>
-      (window as VerificationWindow).__councilQueue!.claimNext("recovery-tab", 100),
-    );
+    const reclaimed = await reclaimPage.evaluate(async function reclaimExpiredIntent() {
+      return (window as VerificationWindow).__councilQueue!.claimNext("recovery-tab", 100);
+    });
     if (!reclaimed) throw new Error("Expired lease was not reclaimable");
 
     const staleAck = await (claimA ? pageA : pageB).evaluate(
-      (claim: BrowserClaim) => (window as VerificationWindow).__councilQueue!.acknowledge(claim),
+      async function acknowledgeStaleClaim(claim: BrowserClaim) {
+        return (window as VerificationWindow).__councilQueue!.acknowledge(claim);
+      },
       staleClaim,
     );
     if (staleAck !== false) throw new Error("Expired owner was able to acknowledge a reclaimed intent");
 
     const freshAck = await reclaimPage.evaluate(
-      (claim: BrowserClaim) => (window as VerificationWindow).__councilQueue!.acknowledge(claim),
+      async function acknowledgeFreshClaim(claim: BrowserClaim) {
+        return (window as VerificationWindow).__councilQueue!.acknowledge(claim);
+      },
       reclaimed,
     );
     if (freshAck !== true) throw new Error("Current owner could not acknowledge its claim");
 
-    await pageA.evaluate(async () => {
+    await pageA.evaluate(async function publishBeforeReload() {
       const queue = (window as VerificationWindow).__councilQueue!;
       await queue!.publish({
         intentId: "browser-restart-persistence",
@@ -131,10 +135,10 @@ async function main(): Promise<void> {
       });
       queue!.close();
     });
-    await pageB.evaluate(() => (window as VerificationWindow).__councilQueue!.close());
+    await pageB.evaluate(function closeSecondQueue() { (window as VerificationWindow).__councilQueue!.close(); });
 
     await pageA.reload();
-    const persistence = await pageA.evaluate(async ({ modulePath, databaseName }) => {
+    const persistence = await pageA.evaluate(async function verifyReloadPersistence({ modulePath, databaseName }) {
       const { IndexedDbCouncilWorkIntentQueue } = await import(modulePath);
       const queue = new IndexedDbCouncilWorkIntentQueue({
         databaseName,
