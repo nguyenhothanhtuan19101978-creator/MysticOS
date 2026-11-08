@@ -25,8 +25,9 @@ export interface CouncilRealityRecoveryAuditEvent {
   readonly eventHash: string;
 }
 
-/** The implementation must durably append atomically and reject mutation/deletion. */
+/** Implementations must serialize writers and verify the full chain on every append. */
 export interface CouncilRealityRecoveryAuditStore {
+  getLatestEventHash(): Promise<string | null>;
   append(event: CouncilRealityRecoveryAuditEvent): Promise<void>;
 }
 
@@ -68,7 +69,6 @@ export class CouncilRealityInspectionRecoveryAudit {
     readonly operationId: string;
     readonly decision: CouncilRealityRecoveryDecision;
     readonly reason: string;
-    readonly previousEventHash: string | null;
   }): Promise<CouncilRealityRecoveryAuditEvent> {
     if (!/^[a-f0-9]{64}$/.test(input.operationId)) {
       throw new Error("Recovery audit operation identity must be a SHA-256 hex digest.");
@@ -80,10 +80,6 @@ export class CouncilRealityInspectionRecoveryAudit {
     if (reason.length < 8 || reason.length > 1000) {
       throw new Error("Recovery audit reason must contain 8 to 1000 characters.");
     }
-    if (input.previousEventHash !== null && !/^[a-f0-9]{64}$/.test(input.previousEventHash)) {
-      throw new Error("Previous recovery audit event hash is invalid.");
-    }
-
     const authorized = await this.authorizer.hasCapability(
       input.operator,
       COUNCIL_REALITY_RECOVERY_REVIEW_CAPABILITY,
@@ -92,6 +88,7 @@ export class CouncilRealityInspectionRecoveryAudit {
       throw new Error("Operator is not authorized to review Reality Inspection recovery.");
     }
 
+    const previousEventHash = await this.store.getLatestEventHash();
     const payload = {
       schemaVersion: 1 as const,
       eventId: this.createEventId(),
@@ -101,7 +98,7 @@ export class CouncilRealityInspectionRecoveryAudit {
       decision: input.decision,
       reason,
       recordedAt: this.now().toISOString(),
-      previousEventHash: input.previousEventHash,
+      previousEventHash,
     };
     const eventHash = createHash("sha256")
       .update(JSON.stringify(payload), "utf8")
