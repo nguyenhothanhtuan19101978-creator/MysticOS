@@ -43,7 +43,8 @@
     "reality-proof:capture-local-baseline": "tsx tools/reality-proof-verifier/capture-local-baseline.ts",
     "reality-proof:fingerprint-target": "tsx tools/reality-proof-verifier/fingerprint-target.ts",
     "reality-proof:verify": "tsx tools/reality-proof-verifier/verify.ts",
-    "test:council:durable-crash": "tsx tools/council/verify-durable-intent-queue-browser-crash.ts"
+    "test:council:durable-crash": "tsx tools/council/verify-durable-intent-queue-browser-crash.ts",
+    "founder:provision": "tsx tools/founder-auth-server/provision-founder.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
