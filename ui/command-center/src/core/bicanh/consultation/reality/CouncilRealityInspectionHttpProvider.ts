@@ -67,12 +67,8 @@ export class CouncilRealityInspectionHttpProvider implements CouncilRealityInspe
             throw new Error("Council Reality Inspection operation identity acknowledgement mismatch.");
           }
           const deliveryMode = response.headers.get("X-Council-Operation-Mode");
-          if (deliveryMode !== "DURABLE_IDEMPOTENT") {
-            throw new Error("Council Reality Inspection did not confirm durable idempotency for this operation.");
-          }
-          const replayed = response.headers.get("X-Council-Operation-Replayed");
-          if (replayed !== "true" && replayed !== "false") {
-            throw new Error("Council Reality Inspection returned an invalid replay acknowledgement.");
+          if (deliveryMode !== "AT_LEAST_ONCE") {
+            throw new Error("Council Reality Inspection returned an unknown operation delivery mode.");
           }
         }
 
@@ -117,17 +113,17 @@ export class CouncilRealityInspectionHttpProvider implements CouncilRealityInspe
         return payload;
       }
 
-      console.warn("=== REALITY HTTP REJECTED ===", {
-        status: response.status,
+      console.warn("=== REALITY HTTP FALLBACK ===", {
+        reason: `HTTP ${response.status}`,
       });
     } catch (error) {
-      console.warn("=== REALITY HTTP REQUEST FAILED ===", {
+      console.warn("=== REALITY HTTP UNAVAILABLE FALLBACK ===", {
         endpoint: this.endpoint,
         message: error instanceof Error ? error.message : String(error),
       });
     }
 
-    if (!this.allowFallback || operationId !== undefined) {
+    if (!this.allowFallback) {
       throw new Error(
         "Council Reality Inspection HTTP provider unavailable and fallback is disabled.",
       );
