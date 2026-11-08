@@ -53,6 +53,31 @@ async function listen(server: ReturnType<typeof createFounderAuthenticationHttpS
   return `http://127.0.0.1:${address.port}`;
 }
 
+async function sendChunked(base: string, path: string, chunks: string[], headers: Record<string, string>) {
+  return new Promise<{ status: number; headers: import("node:http").IncomingHttpHeaders; body: string }>((resolve, reject) => {
+    const req = request(new URL(path, base), { method: "POST", headers }, (res) => {
+      const received: Buffer[] = [];
+      res.on("data", (chunk: Buffer) => received.push(chunk));
+      res.on("end", () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(received).toString("utf8") }));
+    });
+    req.on("error", reject);
+    for (const chunk of chunks) req.write(chunk);
+    req.end();
+  });
+}
+
+async function sendRawTarget(base: string, target: string, headers: Record<string, string>) {
+  const parsed = new URL(base);
+  return new Promise<{ status: number; headers: import("node:http").IncomingHttpHeaders; body: string }>((resolve, reject) => {
+    const req = request({ hostname: parsed.hostname, port: Number(parsed.port), path: target, method: "POST", headers }, (res) => {
+      const received: Buffer[] = [];
+      res.on("data", (chunk: Buffer) => received.push(chunk));
+      res.on("end", () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(received).toString("utf8") }));
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
 async function send(base: string, path: string, options: {
   method?: string;
   headers?: Record<string, string>;
@@ -241,6 +266,30 @@ describe("FounderAuthenticationHttpHandler", () => {
     expect(response.headers["set-cookie"]?.[0]).toContain("Max-Age=0");
   });
 
+  it("rejects absolute-form request targets before route matching", async () => {
+    const harness = createHarness();
+    active.push(harness.server);
+    const base = await listen(harness.server);
+    const absoluteTarget = "https://command.example.test" + FOUNDER_AUTH_LOGIN_PATH;
+    const response = await sendRawTarget(base, absoluteTarget, {
+      Host: "command.example.test",
+      Origin: ORIGIN,
+      "Content-Type": "application/json",
+    });
+    expect(response.status).toBe(400);
+    expect(harness.calls).toHaveLength(0);
+  });
+
+  it("rejects chunked login bodies above the byte limit without authenticating", async () => {
+    const harness = createHarness();
+    active.push(harness.server);
+    const base = await listen(harness.server);
+    const response = await sendChunked(base, FOUNDER_AUTH_LOGIN_PATH,
+      ["x".repeat(1024), "x".repeat(1024), "x".repeat(1024)],
+      { Origin: ORIGIN, "Content-Type": "application/json" });
+    expect(response.status).toBe(400);
+    expect(harness.calls).toHaveLength(0);
+  });
   it("rejects unknown routes and wrong methods", async () => {
     const harness = createHarness();
     active.push(harness.server);
