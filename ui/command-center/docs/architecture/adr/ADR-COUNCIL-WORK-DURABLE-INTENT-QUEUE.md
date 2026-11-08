@@ -358,3 +358,16 @@ Added `CouncilRealityInspectionFileRecoveryAuditStore.ts`:
 - Existing non-fatal chunk warning remains: `extends-GBC1XgHW.js` is 876.88 kB after minification (gzip 232.67 kB).
 
 This verification records the user's Machine 2 output. It confirms the current Reality test suite and production build, but does not by itself establish multi-process crash-lock recovery, authenticated operator integration, or production endpoint wiring for the recovery audit store.
+
+
+### Phase D.3 — trusted-session recovery review authorization boundary (2026-11-08)
+
+Implemented the first security integration slice:
+
+- Added `REALITY_OPERATION_RECOVERY_REVIEW` to the central `SecurityCapability` type. This is a type-level capability only; Founder authentication activation continues to grant only its existing `EVIDENCE_READ` capability. Successful login does **not** imply recovery-review authorization.
+- Recovery audit operator input now carries an opaque session credential alongside the operator ID. The credential is validated for shape, passed only to the authorizer, and never written into the audit event.
+- Added `CouncilRealityInspectionRecoverySessionAuthorizer`, which resolves the opaque credential through an injected trusted server-side session resolver and requires: VALID context, verified FOUNDER identity matching the operator ID, AUTHENTICATED state, ACTIVE session, recent non-future last activity (default 15-minute idle limit), and explicit `REALITY_OPERATION_RECOVERY_REVIEW` capability.
+- The adapter deliberately does not use the process-global `SecurityContextManager`; that singleton is not proof of ownership of a server-side HTTP session.
+- Added tests for successful authorization, missing/malformed credentials, missing session, identity mismatch, unverified identity, expired/inactive context, missing capability, and stale/future activity.
+
+**Not yet production-wired:** the repository's current Founder authentication runtime does not issue or persist this recovery capability, and no server-side session resolver implementation or HTTP cookie-to-session adapter has been connected. The new authorizer is fail-closed until a trusted server session store is supplied and the capability is explicitly granted through an approved authorization policy. Do not accept operator identity or session credential from request JSON. No recovery endpoint or operation reset/recapture behavior is enabled by this phase.
