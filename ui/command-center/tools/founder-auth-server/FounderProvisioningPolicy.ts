@@ -23,7 +23,7 @@ export function validateFounderProvisioningMetadata(
     deviceFingerprint.length === 0 ||
     deviceFingerprint.length > 256 ||
     deviceFingerprint.trim() !== deviceFingerprint ||
-    /[\\u0000-\\u001f\\u007f]/.test(deviceFingerprint)
+    /[\x00-\x1f\x7f]/.test(deviceFingerprint)
   ) {
     throw new Error("Device fingerprint must be 1–256 printable characters with no surrounding whitespace");
   }
