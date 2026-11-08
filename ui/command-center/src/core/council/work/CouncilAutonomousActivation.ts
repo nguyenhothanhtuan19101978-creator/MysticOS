@@ -49,6 +49,7 @@ export class CouncilAutonomousActivation {
   }
 
   setIntentSource(intentSource: CouncilWorkIntentSource): void {
+    if (this.intentSource === intentSource) return;
     this.intentSource = intentSource;
   }
 
