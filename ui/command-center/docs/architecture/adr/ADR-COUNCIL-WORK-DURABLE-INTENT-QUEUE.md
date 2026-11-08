@@ -447,3 +447,30 @@ Added `FounderSecretVerifier.test.ts` for correct/incorrect secret, per-record s
 **Critical integration boundary:** this is only a server-side cryptographic primitive, not a complete authentication service. It is not wired to credential provisioning, a durable credential repository, an HTTP login route, rate limiting/lockout, device binding, MFA, or recovery session issuance. The current legacy `FounderCredential.secretHash` format is incompatible and must not be silently interpreted as a scrypt verifier. The existing client bootstrap still uses the local development authentication source. Do not issue recovery cookies or grant `REALITY_OPERATION_RECOVERY_REVIEW` based on this primitive alone.
 
 The new test file and verifier have been committed but have **not yet been run on Machine 2**. Build/test evidence is pending.
+
+#### Phase D.5 Machine 2 verification (2026-11-08)
+
+User-reported Machine 2 verification for the server-only secret verifier:
+
+- `tools/founder-auth-server/FounderSecretVerifier.test.ts`: **1 test file, 11 tests passed** (test duration 651ms; Vitest total 2.25s).
+- `npm run build`: **PASS** — `tsc -b` and Vite production build completed; 1,155 modules transformed; build completed in 937ms.
+- Existing non-fatal Vite chunk warning remains: `extends-GBC1XgHW.js` is 876.88 kB after minification (gzip 232.67 kB).
+
+This verifies only the D.5.1 verifier primitive. The D.5.2 file-backed credential store below was added after this verification and is not covered by that test/build evidence.
+
+### Phase D.5.2 — create-once server-side Founder credential store (2026-11-08)
+
+Added `tools/founder-auth-server/FileFounderCredentialStore.ts` and focused tests:
+
+- Uses a configured absolute path outside `src/`; creates a private directory (0700) and credential file (0600) where POSIX permission semantics are available. Existing directories/files with broader permissions fail closed.
+- Persists a versioned, exact-schema record containing Founder ID, device fingerprint, creation timestamp, and a validated scrypt verifier. Unknown fields, malformed JSON, unsupported/legacy verifier formats, and non-regular credential files are rejected.
+- Provisioning is create-once. It obtains an exclusive `wx` lock, writes and fsyncs a unique temporary file, then uses an atomic hard-link create so an existing target cannot be replaced. The containing directory is fsynced on non-Windows hosts.
+- A pre-existing lock fails closed. There is deliberately no stale-lock auto-recovery; an operator must inspect the host and confirm no writer is active before resolving one.
+- Reads use a no-follow open flag where supported and validate the opened file and record before returning a defensive copy.
+- The store has no update, delete, credential rotation, login, session issuance, or recovery-capability grant method.
+
+**Security and deployment limits:** this is a single-host filesystem primitive, not a distributed credential database. The configured parent path remains an operator-controlled trust boundary. Windows does not provide the same POSIX mode-bit guarantees, and this implementation skips directory fsync there; production deployments requiring strict permission and durability guarantees should use a supported POSIX host or a separately reviewed secret-manager adapter. The store does not decide who is allowed to provision a Founder credential; a trusted out-of-band provisioning authority remains required. It is not wired into `FounderCredentialAuthenticationAuthority`, browser bootstrap, Vite middleware, or the recovery session registry. The legacy `FounderCredential.secretHash` remains unchanged and is never migrated implicitly.
+
+Added tests for absent records, persistence without plaintext, create-only behavior, concurrent provisioning, stale-lock denial, malformed JSON/schema, legacy hash rejection, symlink denial where supported, private directory permissions, and absolute-path validation.
+
+**Verification pending:** the D.5.2 store and its tests have been committed to the feature branch but have not yet been executed on Machine 2. Do not treat this phase as production-ready until focused tests/build pass and an approved provisioning policy is defined.
