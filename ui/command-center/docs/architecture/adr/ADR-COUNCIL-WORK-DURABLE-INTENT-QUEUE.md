@@ -295,6 +295,6 @@ A read-only operational status capability has been added to the shared idempoten
 - The filesystem adapter validates the SHA-256 operation identity, authenticates/decrypts an existing record, and returns only the status metadata. It never returns the stored artifact, URL, title, visible page text, or proof payload.
 - A missing operation is reported as `NOT_FOUND`; malformed identities and corrupt/wrong-key records fail closed.
 - Status inspection is read-only. It does not delete, reclaim, reset, or retry an `IN_PROGRESS` reservation. An uncertain capture outcome still requires operator investigation and an independently justified recovery decision.
-- Tests cover missing, in-progress, completed, wrong-key/corrupt, and malformed-identity inspection paths. Machine 2 build and test verification is pending.
+- Tests cover missing, in-progress, completed, wrong-key/corrupt, and malformed-identity inspection paths. Machine 2 verification completed (user-reported 2026-11-08): 3 test files / 18 tests passed; `npm run build` passed (`tsc -b` and Vite production build, 1,155 modules, 781 ms). Vite emitted the existing non-fatal large-chunk advisory for `extends-GBC1XgHW.js` (876.88 kB).
 
 This is an operator visibility primitive, not a recovery or administrative reset mechanism. The adapter remains single-host filesystem storage; cross-host coordination still requires a shared transactional store.
