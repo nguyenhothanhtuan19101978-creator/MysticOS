@@ -18,7 +18,7 @@ describe("CouncilWorkIntentQueue claim contract", () => {
     vi.unstubAllGlobals();
   });
 
-  it("allows only one live claim for a single intent across queue instances", async () => {
+  it("allows only one live claim for a single intent across claim owners", async () => {
     vi.stubGlobal("crypto", {
       randomUUID: vi.fn()
         .mockReturnValueOnce("claim-token-a")
