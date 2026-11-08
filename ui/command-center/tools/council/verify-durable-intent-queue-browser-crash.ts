@@ -243,6 +243,84 @@ async function main(): Promise<void> {
     console.log("Recovered claim: acknowledged successfully");
     console.log(`Database: ${databaseName}`);
 
+    const memoryDatabaseName = `mysticos-council-working-memory-hard-kill-${randomUUID()}`;
+    const memoryModulePath = "/src/core/bicanh/consultation/memory/CouncilWorkingMemoryIndexedDbPersistence.ts";
+    console.log("[crash-harness] writing privacy-minimized Council working-memory metadata");
+    const memoryWrite = await running.page.evaluate(`(async () => {
+      const { CouncilWorkingMemoryIndexedDbPersistence } = await import(${JSON.stringify(memoryModulePath)});
+      const persistence = new CouncilWorkingMemoryIndexedDbPersistence({
+        databaseName: ${JSON.stringify(memoryDatabaseName)},
+      });
+      await persistence.initialize();
+      await persistence.recordDecisionContext({
+        workId: "SECRET-WORK-ID-DO-NOT-PERSIST",
+        checkpoint: "SECRET-CHECKPOINT-DO-NOT-PERSIST",
+        assessment: "OBSERVED",
+        severity: "INFO",
+        decisionReady: true,
+        createdAt: new Date().toISOString(),
+        requester: "SECRET-REQUESTER",
+        objective: "SECRET-OBJECTIVE-DO-NOT-PERSIST",
+        question: "SECRET-QUESTION-DO-NOT-PERSIST",
+      });
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open(${JSON.stringify(memoryDatabaseName)});
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const rows = await new Promise((resolve, reject) => {
+        const transaction = db.transaction("decision-metadata", "readonly");
+        const request = transaction.objectStore("decision-metadata").getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      persistence.close();
+      return rows;
+    })()`) as Array<Record<string, unknown>>;
+
+    const allowedMetadataKeys = [
+      "schemaVersion", "recordId", "eventType", "workIdHash", "checkpointHash",
+      "assessment", "severity", "decisionReady", "recordedAt",
+    ];
+    if (memoryWrite.length !== 1 ||
+        Object.keys(memoryWrite[0]).sort().join("|") !== [...allowedMetadataKeys].sort().join("|") ||
+        JSON.stringify(memoryWrite).includes("SECRET-")) {
+      throw new Error(`Working-memory journal wrote unexpected or sensitive fields: ${JSON.stringify(memoryWrite)}`);
+    }
+
+    console.log("[crash-harness] forcibly terminating Chromium with working-memory journal committed");
+    await hardKill(running);
+    running = undefined;
+    await delay(250);
+
+    console.log("[crash-harness] reopening the same profile and working-memory database");
+    running = await launchBrowser(profileDir, baseUrl);
+    const memoryRecovery = await running.page.evaluate(`(async () => {
+      const { CouncilWorkingMemoryIndexedDbPersistence } = await import(${JSON.stringify(memoryModulePath)});
+      const persistence = new CouncilWorkingMemoryIndexedDbPersistence({
+        databaseName: ${JSON.stringify(memoryDatabaseName)},
+      });
+      const records = await persistence.listMetadata();
+      persistence.close();
+      return records;
+    })()`) as Array<Record<string, unknown>>;
+
+    if (memoryRecovery.length !== 1 ||
+        memoryRecovery[0].eventType !== "DECISION_CONTEXT" ||
+        memoryRecovery[0].assessment !== "OBSERVED" ||
+        memoryRecovery[0].decisionReady !== true ||
+        typeof memoryRecovery[0].workIdHash !== "string" ||
+        typeof memoryRecovery[0].checkpointHash !== "string" ||
+        JSON.stringify(memoryRecovery).includes("SECRET-")) {
+      throw new Error(`Working-memory metadata hard-kill recovery failed: ${JSON.stringify(memoryRecovery)}`);
+    }
+
+    console.log("COUNCIL_WORKING_MEMORY_HARD_KILL_VERIFICATION=PASS");
+    console.log("IndexedDB metadata survived abrupt Chromium process termination");
+    console.log("Persisted schema contains only allowlisted hashed identity and outcome metadata");
+    console.log("Raw work ID, checkpoint, requester, objective, and question were not persisted");
+
     // Exercise the real GenesisActivation composition in a non-test browser
     // environment, then inspect the actual singleton sources injected by boot.
     console.log("[crash-harness] verifying production Genesis queue wiring");
