@@ -677,7 +677,7 @@ User-reported Windows Machine 2 evidence:
 
 D.5.9 strict request-target rejection, chunked-body byte-limit rejection, full Founder auth server tests, and TypeScript/Vite build are verified on Machine 2. This does not constitute production deployment verification. The standalone service was not started; no reverse proxy was configured or verified; no real Founder credential was provisioned; and no recovery capability was issued.
 
-### Phase D.5.10 — session lifecycle and concurrency hardening (implementation pending Machine 2 verification)
+### Phase D.5.10 — session lifecycle and concurrency hardening (verified on Machine 2, 2026-11-08)
 
 Implemented on `fix/council-work-durable-intent-queue`:
 
@@ -690,3 +690,16 @@ Implemented on `fix/council-work-durable-intent-queue`:
 **Verification pending:** run `FounderAuthenticationSessionService.test.ts`, the complete Founder auth server suite, and `npm run build` on Machine 2. Do not start the service or provision credentials.
 
 **Scope limitation:** this hardening is for the existing single-process in-memory session service. It does not provide cross-process locking, shared session state, durable revocation, session rotation, or production deployment guarantees. No reverse proxy or production route is enabled; no real Founder credential is provisioned; no recovery capability is issued.
+
+
+#### Phase D.5.10 Machine 2 verification (2026-11-08)
+
+User-reported Windows Machine 2 evidence:
+
+- Focused `FounderAuthenticationSessionService.test.ts`: **12/12 passed**.
+- Complete Founder auth server suite: **8 files passed; 95 passed, 2 skipped** (97 total).
+- `npm run build`: **PASS** — `tsc -b` and Vite production build completed; 1,155 modules transformed; Vite reported `built in 836ms`.
+- Existing non-fatal Vite chunk-size advisory remains: `extends-GBC1XgHW.js` is 876.88 kB minified (gzip 232.67 kB), above the 500 kB warning threshold. PowerShell surfaced the stderr warning as `NativeCommandError`, but the build output explicitly reports success.
+- Two platform-gated POSIX filesystem-permission tests remain skipped on Windows and have not been verified on a POSIX host.
+
+D.5.10 session clock fail-closed behavior, exact idle/absolute expiry boundaries, shared expiry/pruning rules, concurrent issuance capacity bound, complete Founder auth suite, and TypeScript/Vite build are verified on Machine 2. This is not a production deployment verification. The standalone service was not started; no reverse proxy was configured or verified; no real Founder credential was provisioned; and no recovery capability was issued.
