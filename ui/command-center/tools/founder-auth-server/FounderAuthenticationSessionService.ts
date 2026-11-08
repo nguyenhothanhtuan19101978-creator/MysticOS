@@ -1,0 +1,139 @@
+import { createHash, randomBytes } from "node:crypto";
+
+import { FounderCredentialAuthenticator } from "./FounderCredentialAuthenticator.js";
+import { FileFounderCredentialStore } from "./FileFounderCredentialStore.js";
+
+export interface FounderAuthenticatedSession {
+  readonly founderId: string;
+  readonly sessionId: string;
+  readonly authenticatedAt: number;
+  readonly lastActiveAt: number;
+}
+
+interface StoredSession {
+  readonly founderId: string;
+  readonly sessionId: string;
+  readonly authenticatedAt: number;
+  lastActiveAt: number;
+}
+
+export interface FounderAuthenticationSessionServiceOptions {
+  authenticator: FounderCredentialAuthenticator;
+  store: Pick<FileFounderCredentialStore, "load">;
+  now?: () => number;
+  maximumIdleMs?: number;
+  maximumLifetimeMs?: number;
+  maximumSessions?: number;
+}
+
+/**
+ * Process-local Founder login/session boundary.
+ *
+ * A session is issued only after credential authentication succeeds and the
+ * provisioned Founder record is reloaded from the trusted server-side store.
+ * The session contains identity metadata only: it grants no SecurityCapability,
+ * performs no recovery authorization, and is invalidated by process restart.
+ */
+export class FounderAuthenticationSessionService {
+  private readonly authenticator: FounderCredentialAuthenticator;
+  private readonly store: Pick<FileFounderCredentialStore, "load">;
+  private readonly now: () => number;
+  private readonly maximumIdleMs: number;
+  private readonly maximumLifetimeMs: number;
+  private readonly maximumSessions: number;
+  private readonly sessions = new Map<string, StoredSession>();
+
+  constructor(options: FounderAuthenticationSessionServiceOptions) {
+    this.authenticator = options.authenticator;
+    this.store = options.store;
+    this.now = options.now ?? Date.now;
+    this.maximumIdleMs = options.maximumIdleMs ?? 15 * 60 * 1000;
+    this.maximumLifetimeMs = options.maximumLifetimeMs ?? 8 * 60 * 60 * 1000;
+    this.maximumSessions = options.maximumSessions ?? 128;
+    if (
+      !Number.isFinite(this.maximumIdleMs) || this.maximumIdleMs <= 0 ||
+      !Number.isFinite(this.maximumLifetimeMs) ||
+      this.maximumLifetimeMs < this.maximumIdleMs ||
+      !Number.isInteger(this.maximumSessions) || this.maximumSessions < 1
+    ) {
+      throw new Error("Invalid Founder session limits.");
+    }
+  }
+
+  async login(secret: string, trustedSourceKey: string): Promise<string | null> {
+    if (!await this.authenticator.authenticate(secret, trustedSourceKey)) {
+      return null;
+    }
+
+    const credential = await this.store.load();
+    if (
+      !credential ||
+      typeof credential.founderId !== "string" ||
+      credential.founderId.length === 0
+    ) return null;
+
+    const now = this.now();
+    this.pruneExpired(now);
+    if (this.sessions.size >= this.maximumSessions) return null;
+
+    const token = randomBytes(32).toString("hex");
+    const session: StoredSession = {
+      founderId: credential.founderId,
+      sessionId: randomBytes(16).toString("hex"),
+      authenticatedAt: now,
+      lastActiveAt: now,
+    };
+    this.sessions.set(this.digest(token), session);
+    return token;
+  }
+
+  resolve(token: string): FounderAuthenticatedSession | null {
+    if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return null;
+    const key = this.digest(token);
+    const session = this.sessions.get(key);
+    if (!session) return null;
+
+    const now = this.now();
+    if (
+      now < session.lastActiveAt ||
+      now - session.lastActiveAt > this.maximumIdleMs ||
+      now < session.authenticatedAt ||
+      now - session.authenticatedAt > this.maximumLifetimeMs
+    ) {
+      this.sessions.delete(key);
+      return null;
+    }
+
+    session.lastActiveAt = now;
+    return {
+      founderId: session.founderId,
+      sessionId: session.sessionId,
+      authenticatedAt: session.authenticatedAt,
+      lastActiveAt: session.lastActiveAt,
+    };
+  }
+
+  revoke(token: string): boolean {
+    if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return false;
+    return this.sessions.delete(this.digest(token));
+  }
+
+  get activeSessionCount(): number {
+    return this.sessions.size;
+  }
+
+  private pruneExpired(now: number): void {
+    for (const [key, session] of this.sessions) {
+      if (
+        now < session.lastActiveAt ||
+        now - session.lastActiveAt > this.maximumIdleMs ||
+        now < session.authenticatedAt ||
+        now - session.authenticatedAt > this.maximumLifetimeMs
+      ) this.sessions.delete(key);
+    }
+  }
+
+  private digest(token: string): string {
+    return createHash("sha256").update(token, "utf8").digest("hex");
+  }
+}
