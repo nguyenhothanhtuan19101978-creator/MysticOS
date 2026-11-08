@@ -208,7 +208,17 @@ export class CouncilWorkingMemoryIndexedDbPersistence
     const database = await this.open();
     const transaction = database.transaction(this.storeName, "readwrite");
     const done = transactionDone(transaction);
-    transaction.objectStore(this.storeName).put(record);
+    try {
+      transaction.objectStore(this.storeName).put(record);
+    } catch (error) {
+      try {
+        transaction.abort();
+      } catch {
+        // The transaction may already be inactive.
+      }
+      await done.catch(() => undefined);
+      throw error;
+    }
     await done;
   }
 
