@@ -335,3 +335,16 @@ User-reported verification on Machine 2:
 - Existing non-fatal Vite chunk-size warning remains: `extends-GBC1XgHW.js` is 876.88 kB after minification.
 
 This verifies the current Phase D authorization/audit service contract and the tested Reality Inspection boundary. It does **not** verify a production durable audit store, authenticated-session adapter, cross-process chain-head serialization, or tamper-evident recovery after restart; those remain open.
+
+
+### Phase D.2 — single-host durable recovery audit log (2026-11-08)
+
+Added `CouncilRealityInspectionFileRecoveryAuditStore.ts`:
+
+- Stores newline-delimited JSON events in `recovery-audit.jsonl` under a configured directory with owner-only directory/file modes where supported.
+- Each append obtains an exclusive `wx` lock file, verifies the complete existing log and current chain head, rejects stale/concurrent event heads and duplicate event IDs, appends one complete line, and fsyncs the log before releasing the lock.
+- Every read/append validates event schema, previous-event linkage, unique event IDs, and SHA-256 over the canonical event payload. A malformed line, incomplete tail, broken link, or hash mismatch fails closed; no truncation or repair is attempted.
+- The audit service now asks the store for its latest chain head rather than trusting a caller-provided previous hash. A writer that races after reading the head is rejected by the store and must retry as a new review attempt.
+- Tests cover restart persistence, tamper detection, concurrent writers/stale heads, and incomplete trailing records.
+
+**Operational limits:** this is a single-host filesystem adapter, not distributed storage. A process crash can leave the exclusive lock file behind; writes then remain blocked until an operator inspects the host and resolves the stale lock out-of-band. The SHA-256 chain is tamper-evident, not tamper-proof: an actor able to rewrite the entire log can recompute it. Protect the directory and export independent checkpoints for stronger assurance. The adapter is not yet wired to Vite/production or an authenticated-session source; no production recovery review is enabled by these commits.
