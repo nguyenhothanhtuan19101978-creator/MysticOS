@@ -105,6 +105,7 @@ export class CouncilWorkingMemoryIndexedDbPersistence
   private readonly databaseName: string;
   private readonly storeName: string;
   private databasePromise: Promise<IDBDatabase> | undefined;
+  private recoveredMetadata: readonly CouncilWorkingMemoryMetadataRecord[] | undefined;
 
   constructor(options: CouncilWorkingMemoryIndexedDbPersistenceOptions = {}) {
     const factory = options.indexedDBFactory ?? globalThis.indexedDB;
@@ -121,12 +122,29 @@ export class CouncilWorkingMemoryIndexedDbPersistence
     this.storeName = options.storeName ?? DEFAULT_STORE;
   }
 
+  /**
+   * Opens the journal and validates every persisted record before the runtime
+   * is allowed to consume its recovery metadata. No domain working-memory
+   * entries are reconstructed from hashes.
+   */
   async initialize(): Promise<void> {
-    const database = await this.open();
-    const transaction = database.transaction(this.storeName, "readonly");
-    const done = transactionDone(transaction);
-    await requestResult(transaction.objectStore(this.storeName).count());
-    await done;
+    this.recoveredMetadata = undefined;
+    const metadata = await this.listMetadata();
+    this.recoveredMetadata = Object.freeze([...metadata]);
+  }
+
+  /**
+   * Returns the validated, privacy-minimized journal snapshot loaded by
+   * initialize(). The snapshot is informational only: hashes cannot recreate
+   * evidence, decision context, requester identity, or decision authority.
+   */
+  getRecoveredMetadata(): readonly CouncilWorkingMemoryMetadataRecord[] {
+    if (!this.recoveredMetadata) {
+      throw new Error(
+        "Council working-memory metadata must be initialized and validated before recovery access",
+      );
+    }
+    return this.recoveredMetadata;
   }
 
   async recordDecisionContext(
@@ -174,6 +192,7 @@ export class CouncilWorkingMemoryIndexedDbPersistence
   close(): void {
     void this.databasePromise?.then((database) => database.close());
     this.databasePromise = undefined;
+    this.recoveredMetadata = undefined;
   }
 
   private async writeMetadata(input: {
