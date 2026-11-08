@@ -484,3 +484,22 @@ User-reported Machine 2 verification:
 This verifies the D.5.2 store and verifier tests/build on the user's Windows Machine 2 environment. It does not verify POSIX symlink or permission enforcement, nor does it establish a trusted provisioning authority, login/session issuance, rate limiting, or recovery-capability grant. D.5.2 remains a single-host storage primitive and is not production authentication.
 
 **Next gate:** define and review a trusted out-of-band Founder provisioning authority before any endpoint or runtime path can call `provision()`. Do not expose provisioning over unauthenticated HTTP and do not grant `REALITY_OPERATION_RECOVERY_REVIEW` as a side effect of credential creation.
+
+
+### Phase D.5.3 — offline Founder credential provisioning boundary (2026-11-08)
+
+The provisioning trust decision is to rely on controlled operating-system access to the single host that holds the credential store. Provisioning is an offline operator action, not an HTTP capability.
+
+Implemented on `fix/council-work-durable-intent-queue`:
+
+- Added `tools/founder-auth-server/provision-founder.ts` and the `npm run founder:provision` command.
+- The CLI requires an interactive TTY, accepts no command-line arguments, and reads the Founder secret twice in raw terminal mode without echo. It rejects non-TTY input, cancellation, invalid UTF-8, oversized secrets, and mismatched confirmation.
+- The secret is not accepted through argv or environment variables. It is passed to the scrypt verifier only after confirmation; the persisted record contains only the verifier.
+- The credential file path must be explicitly configured through `MYSTICOS_FOUNDER_CREDENTIAL_FILE` as an absolute path. There is no implicit default path.
+- Founder ID and device fingerprint are entered interactively and validated. The create-once store remains the final authority against replacement and concurrent provisioning.
+- After writing, the CLI reloads the record and checks that the expected Founder ID is present. It does not print the verifier or secret.
+- Provisioning does not issue a login session, mint a cookie, grant `REALITY_OPERATION_RECOVERY_REVIEW`, or mount an HTTP endpoint.
+
+**Trust assumption and operational control:** anyone who can execute the CLI under the authorized OS account and write to the configured credential directory can attempt the one-time provisioning. Host account access, filesystem ACLs, executable/repository integrity, and the configured parent path must therefore be controlled by the operator. This is not remote identity proof and does not protect against compromise of that OS account or host. The current file store's documented Windows permission limitations still apply.
+
+**Verification pending:** run the policy tests, verifier/store tests, and `npm run build` on Machine 2. Until those pass, the CLI is committed but not verified on the target environment. A later server-side login/session integration must independently authenticate the stored Founder credential, apply rate limiting, and issue narrowly scoped sessions; recovery-review capability issuance remains a separate explicit authorization decision.
