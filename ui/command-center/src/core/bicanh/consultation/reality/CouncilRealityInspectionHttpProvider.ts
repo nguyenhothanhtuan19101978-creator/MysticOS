@@ -35,7 +35,10 @@ export class CouncilRealityInspectionHttpProvider implements CouncilRealityInspe
     this.endpoint = `${baseUrl!.replace(/\/$/, "")}/__mysticos/council/reality-inspection`;
   }
 
-  async inspect(): Promise<BrowserRealityProofArtifact> {
+  async inspect(operationId?: string): Promise<BrowserRealityProofArtifact> {
+    if (operationId !== undefined && !/^[a-f0-9]{64}$/.test(operationId)) {
+      throw new Error("Council Reality Inspection operation identity must be a SHA-256 hex digest.");
+    }
     const startedAt = Date.now();
 
     console.log("=== REALITY HTTP FETCH START ===", {
@@ -47,6 +50,7 @@ export class CouncilRealityInspectionHttpProvider implements CouncilRealityInspe
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          ...(operationId ? { "X-Council-Operation-Id": operationId } : {}),
         },
         body: JSON.stringify({}),
       });
