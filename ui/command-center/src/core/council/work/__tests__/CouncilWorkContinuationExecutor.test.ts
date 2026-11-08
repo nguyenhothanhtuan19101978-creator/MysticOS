@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   startViteE2ERuntime,
@@ -70,12 +70,15 @@ describe("CouncilWorkContinuationExecutor", () => {
       },
     };
 
+    const provider = createTestCouncilRealityInspectionProvider();
+    const inspectSpy = vi.spyOn(provider, "inspect");
     const executor = new CouncilWorkContinuationExecutor(
-      new CouncilBicanhRealityInspectionInvocation(
-        createTestCouncilRealityInspectionProvider(),
-      ),
+      new CouncilBicanhRealityInspectionInvocation(provider),
     );
-    const result = await executor.execute(continuation);
+    const operationId = "c".repeat(64);
+    const result = await executor.execute(continuation, operationId);
+
+    expect(inspectSpy).toHaveBeenCalledWith(operationId);
 
     expect(result.action).toBe("INSPECT-REALITY");
 
