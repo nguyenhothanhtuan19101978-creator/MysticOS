@@ -324,3 +324,14 @@ The first Phase D slice adds `CouncilRealityInspectionRecoveryAudit.ts` and focu
 - Tests cover authorized append, unauthorized denial, invalid identities, insufficient reason, invalid previous hash, and absence of reset/recapture methods.
 
 **Important implementation boundary:** this commit supplies the authorization/audit service contract and test doubles, not a production authenticated-session adapter or durable append-only filesystem/database implementation. The event hash includes the supplied previous-event hash pointer, but chain-head selection, concurrent append serialization, durable tamper-evident verification, retention, and key management must be implemented by a concrete store before production use. No recovery decision in this phase authorizes clearing `IN_PROGRESS` or rerunning the producer.
+
+
+#### Machine 2 verification — authenticated recovery audit boundary (2026-11-08)
+
+User-reported verification on Machine 2:
+
+- Reality Inspection focused test run: **5 test files passed, 27 tests passed** (Vitest duration 33.60s).
+- `npm run build`: **passed** — TypeScript project build and Vite production build completed; 1,155 modules transformed (856ms).
+- Existing non-fatal Vite chunk-size warning remains: `extends-GBC1XgHW.js` is 876.88 kB after minification.
+
+This verifies the current Phase D authorization/audit service contract and the tested Reality Inspection boundary. It does **not** verify a production durable audit store, authenticated-session adapter, cross-process chain-head serialization, or tamper-evident recovery after restart; those remain open.
