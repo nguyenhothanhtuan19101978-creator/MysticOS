@@ -502,4 +502,14 @@ Implemented on `fix/council-work-durable-intent-queue`:
 
 **Trust assumption and operational control:** anyone who can execute the CLI under the authorized OS account and write to the configured credential directory can attempt the one-time provisioning. Host account access, filesystem ACLs, executable/repository integrity, and the configured parent path must therefore be controlled by the operator. This is not remote identity proof and does not protect against compromise of that OS account or host. The current file store's documented Windows permission limitations still apply.
 
-**Verification pending:** run the policy tests, verifier/store tests, and `npm run build` on Machine 2. Until those pass, the CLI is committed but not verified on the target environment. A later server-side login/session integration must independently authenticate the stored Founder credential, apply rate limiting, and issue narrowly scoped sessions; recovery-review capability issuance remains a separate explicit authorization decision.
+#### Phase D.5.3 Machine 2 verification (2026-11-08)
+
+User-reported Machine 2 verification:
+
+- `FounderProvisioningPolicy.test.ts`, `FounderSecretVerifier.test.ts`, and `FileFounderCredentialStore.test.ts`: **3 test files passed; 27 tests passed, 2 skipped** (Vitest duration 4.77s). The two skipped tests remain platform-gated POSIX checks and were not exercised on Windows.
+- `npm run build`: **PASS** — `tsc -b` and Vite production build completed; 1,155 modules transformed; build completed in 868ms.
+- Existing non-fatal Vite chunk-size advisory remains: `extends-GBC1XgHW.js` is 876.88 kB after minification (gzip 232.67 kB), above the 500 kB warning threshold.
+
+D.5.3 policy/store/verifier tests and type/build verification have passed on the user's Windows Machine 2. The CLI's interactive TTY behavior has **not** yet been exercised end-to-end; no real Founder credential has been provisioned. The two POSIX-only store tests were skipped on Windows.
+
+The provisioning CLI remains an offline operator tool, not production login. Host account access, filesystem ACLs, executable/repository integrity, and the configured parent path remain operator-controlled trust assumptions. A later server-side login/session integration must independently authenticate the stored Founder credential, apply rate limiting, and issue narrowly scoped sessions; recovery-review capability issuance remains a separate explicit authorization decision. A later server-side login/session integration must independently authenticate the stored Founder credential, apply rate limiting, and issue narrowly scoped sessions; recovery-review capability issuance remains a separate explicit authorization decision.
