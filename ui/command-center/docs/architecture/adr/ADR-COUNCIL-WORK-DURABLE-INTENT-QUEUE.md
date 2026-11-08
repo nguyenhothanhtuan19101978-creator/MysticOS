@@ -427,3 +427,23 @@ User-reported verification on Machine 2:
 - Existing non-fatal Vite chunk-size warning remains: `extends-GBC1XgHW.js` is 876.88 kB after minification (gzip 232.67 kB), above the 500 kB warning threshold.
 
 This is user-reported Machine 2 evidence for the five focused test files and the production build. It does **not** change the Phase D.4 deployment boundary: the registry remains process-local, no recovery route is mounted, no production cookie is issued, and no server-side Founder verifier or explicit recovery-capability issuance policy is integrated. Production activation remains blocked on those prerequisites.
+
+
+### Phase D.5 — server-only Founder secret verifier primitive (2026-11-08)
+
+Repository inspection confirmed that the current application bootstrap uses `LocalFounderAuthenticationSource`, while `FounderCredentialProvisioning` is instance-scoped and in-memory. The legacy `FounderCredentialAuthenticationAuthority` uses a custom 32-bit rolling hash and is not suitable for privileged server authentication. The browser application has no server-side credential repository or production Founder session issuer.
+
+Added a standalone Node-only primitive at `tools/founder-auth-server/FounderSecretVerifier.ts`:
+
+- Uses asynchronous Node `scrypt` with fixed, versioned parameters (N=32768, r=8, p=1), a fresh 16-byte random salt, and a 64-byte derived key.
+- Encodes the algorithm and parameters in the verifier string so unsupported/legacy formats fail closed.
+- Compares equal-length derived keys with `timingSafeEqual`.
+- Enforces 12–1024 UTF-8 byte secret length and rejects malformed verifier encodings.
+- Does not persist or log plaintext secrets.
+- Located outside `src/`; it must never be imported by browser code or a Vite client entry point.
+
+Added `FounderSecretVerifier.test.ts` for correct/incorrect secret, per-record salt uniqueness, malformed/legacy verifier rejection, length bounds, and plaintext non-disclosure.
+
+**Critical integration boundary:** this is only a server-side cryptographic primitive, not a complete authentication service. It is not wired to credential provisioning, a durable credential repository, an HTTP login route, rate limiting/lockout, device binding, MFA, or recovery session issuance. The current legacy `FounderCredential.secretHash` format is incompatible and must not be silently interpreted as a scrypt verifier. The existing client bootstrap still uses the local development authentication source. Do not issue recovery cookies or grant `REALITY_OPERATION_RECOVERY_REVIEW` based on this primitive alone.
+
+The new test file and verifier have been committed but have **not yet been run on Machine 2**. Build/test evidence is pending.
