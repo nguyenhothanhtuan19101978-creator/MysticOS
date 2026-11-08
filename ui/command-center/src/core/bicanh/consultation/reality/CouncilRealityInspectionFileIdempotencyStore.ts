@@ -3,6 +3,19 @@ import { chmod, mkdir, open, readFile, rename, rm, stat } from "node:fs/promises
 import { join } from "node:path";
 
 import type { BrowserRealityProofArtifact } from "../../evidence/artifact/BrowserRealityProofArtifactContract.js";
+import {
+  CouncilRealityInspectionIdempotencyError,
+} from "./CouncilRealityInspectionIdempotencyStore.js";
+import type {
+  CouncilRealityInspectionIdempotencyStore,
+} from "./CouncilRealityInspectionIdempotencyStore.js";
+
+export {
+  CouncilRealityInspectionIdempotencyError,
+} from "./CouncilRealityInspectionIdempotencyStore.js";
+export type {
+  CouncilRealityInspectionIdempotencyStore,
+} from "./CouncilRealityInspectionIdempotencyStore.js";
 
 interface CouncilRealityInspectionStoredRecord {
   readonly schemaVersion: 1;
@@ -20,26 +33,6 @@ interface EncryptedEnvelope {
   readonly iv: string;
   readonly authTag: string;
   readonly ciphertext: string;
-}
-
-export interface CouncilRealityInspectionIdempotencyStore {
-  execute(
-    operationId: string,
-    produce: () => Promise<BrowserRealityProofArtifact>,
-  ): Promise<{ artifact: BrowserRealityProofArtifact; replayed: boolean }>;
-}
-
-export class CouncilRealityInspectionIdempotencyError extends Error {
-  constructor(
-    readonly code:
-      | "COUNCIL_REALITY_OPERATION_OUTCOME_UNKNOWN"
-      | "COUNCIL_REALITY_IDEMPOTENCY_STORE_UNAVAILABLE"
-      | "COUNCIL_REALITY_IDEMPOTENCY_STORE_CORRUPT",
-    message: string,
-  ) {
-    super(message);
-    this.name = "CouncilRealityInspectionIdempotencyError";
-  }
 }
 
 /**
