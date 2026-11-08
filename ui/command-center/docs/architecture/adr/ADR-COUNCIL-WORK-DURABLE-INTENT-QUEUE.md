@@ -1,6 +1,6 @@
 # ADR: Durable Council Work Intent Queue
 
-- Status: Proposed for implementation
+- Status: In progress; implementation and production wiring are on the feature branch, verification remains pending
 - Scope: `ui/command-center/src/core/council/work`
 - Decision owner: MysticOS maintainers
 - Related audit item: CW-03 (durable queue), CW-04 (crash recovery), CW-06 (concurrency)
@@ -75,6 +75,28 @@ Do not claim effectively-once or exactly-once behavior until every side-effectin
 Production boot must inject the IndexedDB-backed source explicitly. IndexedDB open/upgrade failures, quota errors, transaction aborts, and unavailable browser storage must fail closed and surface an operational error. There must be no silent ephemeral fallback in production.
 
 The queue database should use a versioned schema and an explicit upgrade path. Database name/object-store names/indexes are constants. Keep a documented retention policy for terminal records/tombstones and a bounded cleanup operation; cleanup must never remove PENDING or unexpired CLAIMED records.
+
+
+## Implementation progress (2026-11-08)
+
+Implemented on `fix/council-work-durable-intent-queue`:
+
+- IndexedDB adapter with atomic publish, claim, acknowledge, release, and lease renewal.
+- Claim-token fencing and strict persisted-record field validation.
+- BroadcastChannel notifications for cross-tab queue changes.
+- Lease-expiry wakeups for idle consumers.
+- Claim/ack/release activation path, fresh SecurityContext revalidation after claim, and lease renewal during execution.
+- Production Genesis boot injects IndexedDB explicitly and fails closed when unavailable; the volatile in-memory adapter is permitted only under Vitest's `MODE === "test"`.
+- Production demand formation now awaits persistence and does not mark a candidate formed when persistence fails.
+- In-memory claim-contract and activation retry tests have been added.
+
+Not yet verified:
+
+- No local Vitest/build run has been performed by the user for this branch.
+- IndexedDB adapter has not yet been exercised against a real IndexedDB implementation in automated tests.
+- Production boot wiring has not yet been exercised in a real browser profile.
+- Multi-tab claim/restart and crash-window E2E evidence remains outstanding.
+- Delivery remains at-least-once; external side-effect idempotency is not yet proven.
 
 ## Required verification
 
