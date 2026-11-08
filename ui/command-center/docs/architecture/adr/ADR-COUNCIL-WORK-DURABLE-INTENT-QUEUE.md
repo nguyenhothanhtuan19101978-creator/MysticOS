@@ -704,7 +704,7 @@ User-reported Windows Machine 2 evidence:
 
 D.5.10 session clock fail-closed behavior, exact idle/absolute expiry boundaries, shared expiry/pruning rules, concurrent issuance capacity bound, complete Founder auth suite, and TypeScript/Vite build are verified on Machine 2. This is not a production deployment verification. The standalone service was not started; no reverse proxy was configured or verified; no real Founder credential was provisioned; and no recovery capability was issued.
 
-### Phase D.5.11 — credential-snapshot session binding and token lifecycle hardening (implementation pending Machine 2 verification)
+### Phase D.5.11 — credential-snapshot session binding and token lifecycle hardening (verified on Machine 2)
 
 Implemented on `fix/council-work-durable-intent-queue`:
 
@@ -715,4 +715,6 @@ Implemented on `fix/council-work-durable-intent-queue`:
 
 **Scope and limitations:** the current credential store is create-once and does not implement credential rotation. The new comparison is a fail-closed defense for a credential record changing between the two reads; it is not a cross-process transaction or a durable credential-version protocol. Session state and revocation remain process-local and are lost on restart. There is no token refresh/rotation endpoint, no multi-worker support, and no production deployment authorization.
 
-**Verification pending:** on Machine 2, run `FounderAuthenticationSessionService.test.ts`, `FounderCredentialAuthenticator.test.ts`, the complete `tools/founder-auth-server` suite, and `npm run build`. Do not start the service, provision a real credential, configure a reverse proxy, or grant recovery capability.
+**Machine 2 verification (2026-11-08):** `FounderAuthenticationSessionService.test.ts` passed 14/14; `FounderCredentialAuthenticator.test.ts` passed 6/6; complete `tools/founder-auth-server` suite passed 8 files, 98 tests passed and 2 skipped (POSIX permission checks skipped on Windows); `npm run build` passed (`tsc -b` and Vite production build, 1155 modules). The existing non-fatal Vite chunk-size warning remains for `extends-GBC1XgHW.js` (876.88 kB minified; 232.67 kB gzip). Machine 2 pull and rerun included the follow-up fix for the stale `credential` identifier in session issuance.
+
+**Operational boundary unchanged:** tests and build only. The auth service was not started; no real Founder credential was provisioned; reverse proxy remains unconfigured/unverified; no recovery capability was granted.
