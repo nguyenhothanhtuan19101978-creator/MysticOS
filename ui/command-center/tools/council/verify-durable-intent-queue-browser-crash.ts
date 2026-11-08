@@ -1,0 +1,229 @@
+import { spawn, execFileSync, type ChildProcess } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { randomUUID } from "node:crypto";
+import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+import { createServer } from "vite";
+
+const HOST = "127.0.0.1";
+const LEASE_MS = 1500;
+const PROFILE_PREFIX = "mysticos-council-crash-profile-";
+const MODULE_PATH = "/src/core/council/work/IndexedDbCouncilWorkIntentQueue.ts";
+
+type BrowserClaim = {
+  intent: {
+    intentId: string;
+    requester: string;
+    objective: string;
+    question: string;
+    checkpoint: string;
+  };
+  ownerId: string;
+  claimToken: string;
+};
+
+type BrowserQueue = {
+  publish(intent: BrowserClaim["intent"]): Promise<boolean>;
+  claimNext(ownerId: string, leaseMs: number): Promise<BrowserClaim | null>;
+  acknowledge(claim: BrowserClaim): Promise<boolean>;
+  close(): void;
+};
+
+type RunningBrowser = {
+  process: ChildProcess;
+  browser: Browser;
+  context: BrowserContext;
+  page: Page;
+};
+
+const databaseName = `mysticos-council-crash-verification-${randomUUID()}`;
+const intentId = `claimed-before-hard-kill-${databaseName}`;
+
+function killBrowserTree(child: ChildProcess): void {
+  if (!child.pid || child.exitCode !== null || child.signalCode !== null) return;
+  if (process.platform === "win32") {
+    execFileSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+  } else {
+    process.kill(-child.pid, "SIGKILL");
+  }
+}
+
+async function waitForExit(child: ChildProcess): Promise<void> {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  await new Promise<void>((resolve, reject) => {
+    const onExit = () => {
+      child.off("error", onError);
+      resolve();
+    };
+    const onError = (error: Error) => {
+      child.off("exit", onExit);
+      reject(error);
+    };
+    child.once("exit", onExit);
+    child.once("error", onError);
+  });
+}
+
+async function launchBrowser(profileDir: string, baseUrl: string): Promise<RunningBrowser> {
+  const child = spawn(chromium.executablePath(), [
+    "--headless=new",
+    "--no-sandbox",
+    "--disable-gpu",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--remote-debugging-address=127.0.0.1",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${profileDir}`,
+    "about:blank",
+  ], {
+    stdio: "ignore",
+    detached: process.platform !== "win32",
+    windowsHide: true,
+  });
+
+  child.once("error", () => undefined);
+  const activePortPath = join(profileDir, "DevToolsActivePort");
+  let port: string | undefined;
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      throw new Error("Chromium exited before exposing its DevTools endpoint");
+    }
+    try {
+      port = (await readFile(activePortPath, "utf8")).split(/\r?\n/, 1)[0]?.trim();
+      if (port) break;
+    } catch {
+      // Chromium has not written DevToolsActivePort yet.
+    }
+    await delay(100);
+  }
+  if (!port) {
+    killBrowserTree(child);
+    await waitForExit(child);
+    throw new Error("Timed out waiting for Chromium DevToolsActivePort");
+  }
+
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+  const context = browser.contexts()[0];
+  if (!context) {
+    killBrowserTree(child);
+    await waitForExit(child);
+    throw new Error("Chromium did not expose its persistent default browser context");
+  }
+  const page = await context.newPage();
+  await page.goto(baseUrl);
+  return { process: child, browser, context, page };
+}
+
+async function hardKill(running: RunningBrowser): Promise<void> {
+  // Do not call browser.close(): this test must terminate the actual Chromium
+  // process tree while the page and IndexedDB connection are still alive.
+  running.browser.on("disconnected", () => undefined);
+  killBrowserTree(running.process);
+  await waitForExit(running.process);
+}
+
+async function main(): Promise<void> {
+  const server = await createServer({
+    configFile: "vite.config.ts",
+    logLevel: "error",
+    server: { host: HOST, port: 0, strictPort: false, hmr: false },
+  });
+  const profileDir = await mkdtemp(join(tmpdir(), PROFILE_PREFIX));
+  let running: RunningBrowser | undefined;
+
+  try {
+    await server.listen();
+    const address = server.httpServer?.address();
+    if (!address || typeof address === "string") {
+      throw new Error("Vite did not expose a TCP address for crash verification");
+    }
+    const baseUrl = `http://${HOST}:${address.port}`;
+
+    running = await launchBrowser(profileDir, baseUrl);
+    const publishAndClaim = await running.page.evaluate(`(async () => {
+      const { IndexedDbCouncilWorkIntentQueue } = await import(${JSON.stringify(MODULE_PATH)});
+      const queue = new IndexedDbCouncilWorkIntentQueue({
+        databaseName: ${JSON.stringify(databaseName)},
+        channelName: ${JSON.stringify(databaseName + ":crash-verification")},
+      });
+      const published = await queue.publish({
+        intentId: ${JSON.stringify(intentId)},
+        requester: "BROWSER-CRASH-VERIFICATION",
+        objective: "Recover an intent after abrupt browser process termination",
+        question: "Can an expired in-flight claim be recovered after Chromium is killed?",
+        checkpoint: "BROWSER-HARD-KILL-CLAIMED",
+      });
+      if (!published) throw new Error("Could not publish crash-verification intent");
+      const claim = await queue.claimNext("process-that-will-be-killed", ${LEASE_MS});
+      if (!claim) throw new Error("Could not claim crash-verification intent");
+      return { claim, published };
+    })()`) as { claim: BrowserClaim; published: boolean };
+
+    if (!publishAndClaim.published || publishAndClaim.claim.intent.intentId !== intentId) {
+      throw new Error("Pre-crash publish/claim did not return the expected intent");
+    }
+
+    // Kill the real Chromium process tree without closing the page, queue,
+    // IndexedDB connection, or claim. The lease must expire before recovery.
+    await hardKill(running);
+    running = undefined;
+    await delay(LEASE_MS + 500);
+
+    running = await launchBrowser(profileDir, baseUrl);
+    const recovered = await running.page.evaluate(`(async () => {
+      const { IndexedDbCouncilWorkIntentQueue } = await import(${JSON.stringify(MODULE_PATH)});
+      const queue = new IndexedDbCouncilWorkIntentQueue({
+        databaseName: ${JSON.stringify(databaseName)},
+        channelName: ${JSON.stringify(databaseName + ":crash-verification")},
+      });
+      const size = await queue.size();
+      const claim = await queue.claimNext("restarted-after-hard-kill", 5000);
+      const acknowledged = claim ? await queue.acknowledge(claim) : false;
+      queue.close();
+      return {
+        size,
+        intentId: claim ? claim.intent.intentId : null,
+        ownerId: claim ? claim.ownerId : null,
+        acknowledged,
+      };
+    })()`) as {
+      size: number;
+      intentId: string | null;
+      ownerId: string | null;
+      acknowledged: boolean;
+    };
+
+    if (recovered.size !== 1 ||
+        recovered.intentId !== intentId ||
+        recovered.ownerId !== "restarted-after-hard-kill" ||
+        recovered.acknowledged !== true) {
+      throw new Error(`Hard-kill recovery failed: ${JSON.stringify(recovered)}`);
+    }
+
+    console.log("DURABLE_QUEUE_HARD_KILL_VERIFICATION=PASS");
+    console.log("Chromium process tree: terminated without graceful context close");
+    console.log("Claim at termination: remained persisted in IndexedDB");
+    console.log("Expired lease after restart: reclaimed by new browser process");
+    console.log("Recovered claim: acknowledged successfully");
+    console.log(`Database: ${databaseName}`);
+  } finally {
+    if (running) {
+      try {
+        killBrowserTree(running.process);
+        await waitForExit(running.process);
+      } catch {
+        // Preserve the primary verification failure while still cleaning up.
+      }
+    }
+    await server.close();
+    await rm(profileDir, { recursive: true, force: true });
+  }
+}
+
+main().catch((error) => {
+  console.error("DURABLE_QUEUE_HARD_KILL_VERIFICATION=FAIL");
+  console.error(error);
+  process.exitCode = 1;
+});
