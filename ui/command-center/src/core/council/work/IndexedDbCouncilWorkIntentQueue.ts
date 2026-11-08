@@ -102,6 +102,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
   private readonly now: () => number;
   private readonly createToken: () => string;
   private readonly channel: BroadcastChannel | undefined;
+  private leaseWakeupTimer: ReturnType<typeof setTimeout> | undefined;
   private databasePromise: Promise<IDBDatabase> | undefined;
 
   constructor(options: IndexedDbCouncilWorkIntentQueueOptions = {}) {
@@ -291,15 +292,35 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     const done = transactionDone(transaction);
     const records = await requestResult(transaction.objectStore(this.storeName).getAll());
     await done;
-    return records.filter((value: unknown) => {
+    const now = this.now();
+    let nextLeaseExpiry = Infinity;
+    let eligibleCount = 0;
+    for (const value of records as unknown[]) {
       if (!isIntentRecord(value)) throw new Error("Malformed persisted Council intent record");
-      return value.status === "PENDING" || (value.leaseExpiresAt ?? Infinity) <= this.now();
-    }).length;
+      if (value.status === "PENDING") {
+        eligibleCount += 1;
+      } else if ((value.leaseExpiresAt ?? Infinity) <= now) {
+        eligibleCount += 1;
+      } else {
+        nextLeaseExpiry = Math.min(nextLeaseExpiry, value.leaseExpiresAt ?? Infinity);
+      }
+    }
+    if (this.leaseWakeupTimer !== undefined) clearTimeout(this.leaseWakeupTimer);
+    this.leaseWakeupTimer = undefined;
+    if (Number.isFinite(nextLeaseExpiry)) {
+      this.leaseWakeupTimer = setTimeout(() => {
+        this.leaseWakeupTimer = undefined;
+        this.notifySubscribers(true);
+      }, Math.max(1, nextLeaseExpiry - now + 1));
+    }
+    return eligibleCount;
   }
 
   close(): void {
     void this.databasePromise?.then((database) => database.close());
     this.databasePromise = undefined;
+    if (this.leaseWakeupTimer !== undefined) clearTimeout(this.leaseWakeupTimer);
+    this.leaseWakeupTimer = undefined;
     this.channel?.close();
   }
 
