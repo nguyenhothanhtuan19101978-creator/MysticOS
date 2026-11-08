@@ -211,7 +211,20 @@ async function main(): Promise<void> {
       }
     }
     await server.close();
-    await rm(profileDir, { recursive: true, force: true });
+    // Windows may release Chromium child-process file handles shortly after
+    // taskkill returns. Retry recursive removal instead of allowing a transient
+    // ENOTEMPTY to mask the actual crash/recovery assertion result.
+    try {
+      await rm(profileDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 10,
+        retryDelay: 300,
+      });
+    } catch (cleanupError) {
+      console.warn("CRASH_HARNESS_PROFILE_CLEANUP_WARNING", cleanupError);
+      console.warn(`Temporary profile left for manual cleanup: ${profileDir}`);
+    }
   }
 }
 
