@@ -42,11 +42,7 @@ import { CouncilDailyWorkInvocation } from "../../bicanh/consultation/daily/Coun
 
 import { CouncilWorkContinuationExecutor } from "../../council/work/CouncilWorkContinuationExecutor";
 import { CouncilWorkLoop } from "../../council/work/CouncilWorkLoop";
-import {
-  IndexedDbCouncilContinuationOperationLedger,
-  InMemoryCouncilContinuationOperationLedger,
-} from "../../council/work/CouncilContinuationOperationLedger";
-import type { CouncilContinuationOperationLedger } from "../../council/work/CouncilContinuationOperationLedger";
+import { IndexedDbCouncilContinuationOperationLedger, InMemoryCouncilContinuationOperationLedger } from "../../council/work/CouncilContinuationOperationLedger";
 
 import { CouncilDecisionHandoffConsumer } from "../../council/work/CouncilDecisionHandoffConsumer";
 
@@ -148,6 +144,13 @@ export async function bootCommunication(
 
   await councilWorkingMemoryPersistence?.initialize();
 
+  const councilContinuationOperationLedger =
+    typeof indexedDB === "undefined"
+      ? new InMemoryCouncilContinuationOperationLedger()
+      : new IndexedDbCouncilContinuationOperationLedger();
+
+  await councilContinuationOperationLedger.initialize?.();
+
   const councilEvidenceWorkingMemory = new CouncilEvidenceWorkingMemoryStore();
 
   const councilWorkingMemory = new CouncilWorkingMemoryRuntime(
@@ -230,23 +233,6 @@ export async function bootCommunication(
       realityInspectionProvider,
       councilRealityInspectionMemoryIntegration,
     );
-
-  const runtimeMode =
-    import.meta.env?.MODE ??
-    (typeof process !== "undefined" ? process.env?.NODE_ENV : undefined);
-
-  if (typeof indexedDB === "undefined" && runtimeMode !== "test") {
-    throw new Error(
-      "IndexedDB is unavailable; Council continuation operation ledger cannot start",
-    );
-  }
-
-  const councilContinuationOperationLedger: CouncilContinuationOperationLedger =
-    typeof indexedDB === "undefined"
-      ? new InMemoryCouncilContinuationOperationLedger()
-      : new IndexedDbCouncilContinuationOperationLedger();
-
-  await councilContinuationOperationLedger.initialize?.();
 
   const councilWorkLoop = new CouncilWorkLoop(
     councilDailyWorkInvocation,
