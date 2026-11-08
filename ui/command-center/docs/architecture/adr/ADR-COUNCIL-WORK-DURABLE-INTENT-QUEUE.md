@@ -1,6 +1,6 @@
 # ADR: Durable Council Work Intent Queue
 
-- Status: In progress; IndexedDB queue, production Genesis wiring, queue and working-memory metadata browser hard-kill recovery including validated journal rehydration and malformed-record fail-closed coverage, focused replay regression, and build are verified. A privacy-minimized continuation operation-attempt ledger is implemented but awaits Machine 2 verification; provider-side effect deduplication and full execution-state persistence remain open
+- Status: In progress; IndexedDB queue, production Genesis wiring, queue and working-memory metadata browser hard-kill recovery, malformed-record fail-closed coverage, continuation operation-attempt ledger hard-kill recovery, operation identity propagation to the Reality Inspection HTTP boundary, focused tests, and build are verified on Machine 2. Provider-side durable effect deduplication and full execution-state persistence remain open
 - Scope: `ui/command-center/src/core/council/work`
 - Decision owner: MysticOS maintainers
 - Related audit item: CW-03 (durable queue), CW-04 (crash recovery), CW-06 (concurrency)
@@ -217,3 +217,15 @@ A first durable metadata-only ledger slice has been added:
 - The Chromium hard-kill harness has been extended to record two attempts, terminate Chromium, reopen the same ledger database, and assert that the next attempt is the same operation ID with count 3. It also checks that the raw object-store record contains only the allowlisted hashed metadata fields.
 
 This is a durable replay-observation ledger, not an effect receipt. It closes neither the effect-success/receipt crash window nor the provider idempotency requirement. The queue and continuation execution semantics remain at-least-once.
+
+### Reality Inspection operation identity propagation (2026-11-08)
+
+The continuation operation ID is now propagated from the durable operation-attempt ledger through the execution path:
+
+- CouncilWorkLoop passes the SHA-256 operation ID returned by recordAttempt() into CouncilWorkContinuationExecutor.execute().
+- CouncilWorkContinuationExecutor forwards the identity to CouncilBicanhRealityInspectionInvocation.
+- CouncilBicanhRealityInspectionInvocation passes it to the provider; CouncilRealityInspectionHttpProvider validates the 64-character lowercase SHA-256 form and sends it as X-Council-Operation-Id.
+- CouncilRealityInspectionNodeHandler validates the incoming header before starting browser capture, forwards it to the producer boundary, and echoes it in the response. The response explicitly declares X-Council-Operation-Mode: AT_LEAST_ONCE; the HTTP provider verifies both the echoed identity and this delivery mode.
+- Tests cover identity propagation through the continuation executor, HTTP request/response correlation, mismatched acknowledgement rejection, malformed header rejection before capture, and explicit at-least-once declaration.
+
+This change establishes end-to-end operation correlation and input validation only. The Node handler still invokes a new browser capture for every accepted request. No durable server-side result store, provider-side deduplication, or same-result replay is implemented. The endpoint therefore remains at-least-once, and no replay is suppressed. Do not interpret the operation header as an idempotency guarantee.
