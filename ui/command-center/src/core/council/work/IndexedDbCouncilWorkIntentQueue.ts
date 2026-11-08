@@ -282,14 +282,14 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
         attempt: record.attempt,
       };
       store.put(pending);
-    });
+    }, false, true);
   }
 
   async renew(claim: CouncilWorkIntentClaim, leaseMs: number): Promise<boolean> {
     if (!Number.isFinite(leaseMs) || leaseMs <= 0) throw new Error("Lease duration must be positive");
     return this.mutateClaim(claim, (store, record) => {
       store.put({ ...record, updatedAt: this.now(), leaseExpiresAt: this.now() + leaseMs });
-    }, false);
+    }, false, false);
   }
 
   async size(): Promise<number> {
@@ -330,15 +330,18 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     this.channel?.close();
   }
 
-  private notifySubscribers(broadcast = false): void {
-    for (const listener of this.listeners) listener();
+  private notifySubscribers(broadcast = false, local = true): void {
+    if (local) {
+      for (const listener of this.listeners) listener();
+    }
     if (broadcast) this.channel?.postMessage({ type: "COUNCIL_WORK_INTENT_QUEUE_CHANGED" });
   }
 
   private async mutateClaim(
     claim: CouncilWorkIntentClaim,
     mutation: (store: IDBObjectStore, record: PersistedIntentRecord) => IDBRequest | void,
-    notify = true,
+    notifyLocal = true,
+    broadcast = true,
   ): Promise<boolean> {
     const database = await this.open();
     const transaction = database.transaction(this.storeName, "readwrite");
@@ -363,7 +366,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     }
     mutation(store, value);
     await done;
-    if (notify) this.notifySubscribers(true);
+    this.notifySubscribers(broadcast, notifyLocal);
     return true;
   }
 
