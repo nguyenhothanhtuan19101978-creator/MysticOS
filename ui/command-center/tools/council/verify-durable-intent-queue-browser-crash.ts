@@ -61,6 +61,10 @@ async function waitForExit(child: ChildProcess): Promise<void> {
 
 async function launchBrowser(profileDir: string, baseUrl: string): Promise<RunningBrowser> {
   console.log("[crash-harness] launching Chromium");
+  const activePortPath = join(profileDir, "DevToolsActivePort");
+  // A hard-killed Chromium may leave its last endpoint file in the profile.
+  // Never let a relaunch connect to that stale port.
+  await rm(activePortPath, { force: true });
   const child = spawn(chromium.executablePath(), [
     "--headless=new",
     "--no-sandbox",
@@ -78,7 +82,6 @@ async function launchBrowser(profileDir: string, baseUrl: string): Promise<Runni
   });
 
   child.once("error", () => undefined);
-  const activePortPath = join(profileDir, "DevToolsActivePort");
   let port: string | undefined;
   for (let attempt = 0; attempt < 100; attempt += 1) {
     if (child.exitCode !== null || child.signalCode !== null) {
@@ -98,7 +101,34 @@ async function launchBrowser(profileDir: string, baseUrl: string): Promise<Runni
     throw new Error("Timed out waiting for Chromium DevToolsActivePort");
   }
 
-  console.log("[crash-harness] DevTools endpoint ready; connecting CDP");
+  // Reading DevToolsActivePort is not enough: verify that the newly launched
+  // process is actually serving the endpoint before asking Playwright to attach.
+  let endpointReady = false;
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      throw new Error("Chromium exited while its DevTools endpoint was starting");
+    }
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}/json/version`, {
+        signal: AbortSignal.timeout(1000),
+      });
+      if (response.ok) {
+        const version = await response.json() as { webSocketDebuggerUrl?: string };
+        if (version.webSocketDebuggerUrl?.includes(`:${port}/`)) {
+          endpointReady = true;
+          break;
+        }
+      }
+    } catch {
+      // The newly started DevTools server may need another moment.
+    }
+    await delay(200);
+  }
+  if (!endpointReady) {
+    throw new Error(`Chromium did not serve a fresh DevTools endpoint on port ${port}`);
+  }
+
+  console.log("[crash-harness] fresh DevTools endpoint verified; connecting CDP");
   const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 15000 });
   const context = browser.contexts()[0];
   if (!context) {
