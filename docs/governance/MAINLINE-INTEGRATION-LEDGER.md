@@ -299,3 +299,55 @@ The proposed lock in `CouncilAutonomousActivation` shares one in-flight activati
 ### 12.2 Immediate maintainer action
 
 The repository currently reports `main` as unprotected. A maintainer with repository administration rights should configure PR-required merges, required CI checks, no force-push, and no branch deletion for `main`. This connection did not expose a write action for branch protection, so no protection setting was changed here. Re-check the setting after a maintainer applies it.
+
+
+## 13. Priority override — Council durable intent queue and D.5.14 (2026-11-09)
+
+The maintainer explicitly prioritized these two source branches. They supersede the earlier suggestion to work on smaller unrelated branches first.
+
+### 13.1 Parent integration review
+
+- Parent source: `fix/council-work-durable-intent-queue`
+- Draft umbrella PR: [#21](https://github.com/nguyenhothanhtuan19101978-creator/MysticOS/pull/21), base `main`
+- Base SHA: `385c7dc68641852838409a8a2182dec9d9c018e0`
+- Head SHA: `908e8bd1c19a3eed7d419d2df8afc1dea019e7cd`
+- Compare: 299 ahead, 0 behind; 76 files; 8,719 additions and 383 deletions.
+- PR #21 is an umbrella review surface only. It is Draft and explicitly not merge-ready.
+
+The 76 changed paths are grouped as follows:
+
+| Group | Files | Additions | Deletions |
+|---|---:|---:|---:|
+| Council queue / activation / continuation | 20 | 3,058 | 24 |
+| Reality inspection idempotency / recovery | 22 | 2,508 | 29 |
+| Founder authentication D.5.1–D.5.13 | 18 | 2,579 | 0 |
+| Working memory persistence/runtime | 7 | 440 | 323 |
+| Boot / kernel / E2E / build wiring | 6 | 127 | 5 |
+| Other contracts | 3 | 7 | 2 |
+
+### 13.2 Child D.5.14 review
+
+- Source: `feat/d5-14-founder-auth-session-persistence`
+- Draft dependent PR: [#22](https://github.com/nguyenhothanhtuan19101978-creator/MysticOS/pull/22)
+- Base: `fix/council-work-durable-intent-queue` at `908e8bd1c19a3eed7d419d2df8afc1dea019e7cd`
+- Head: `b1871545cd78028317a76af6c7b9c86d671b7b2d`
+- Compare: exactly 1 commit ahead, 0 behind; 1 ADR file; 61 additions.
+- The ADR is a proposal only. It contains no SQLite implementation, session-store wiring, or process-level A-to-B proof.
+
+### 13.3 Required sequence
+
+1. Review the parent branch by bounded workstream, not as one 299-commit merge.
+2. Validate the Council queue/activation and boot path first, including transaction semantics, claim leases, recovery, and stale-worker fencing.
+3. Validate Reality idempotency separately from Reality recovery authorization/audit.
+4. Validate continuation ledger production injection and prove that it prevents duplicate side effects; an audit ledger alone is not exactly-once execution.
+5. Validate Working Memory persistence and all boot/build/E2E integration.
+6. Review Founder Auth D.5.1–D.5.13 as a security-sensitive independent workstream.
+7. Only after parent integration reaches main, retarget child PR #22 to main and review D.5.14 against the actual merged session-service contract.
+8. Implement D.5.14 only after ADR approval; require process restart and cross-process tests before production use.
+
+### 13.4 Current disposition
+
+- PR #21: `DRAFT / AUDIT ONLY / NOT APPROVED TO MERGE`.
+- PR #22: `DRAFT / DEPENDENT ON PR #21 / ADR ONLY`.
+- No source branch has been merged, retargeted, rewritten, or deleted.
+- No tests are claimed to have run in this execution.
