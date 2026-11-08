@@ -35,6 +35,14 @@ const server = createFounderAuthenticationHttpServer({
   trustedProxyAddresses,
 });
 
+// The service is reachable only through the configured loopback proxy.
+// Bound slow headers, request bodies, keep-alive, and concurrent sockets.
+server.headersTimeout = 10_000;
+server.requestTimeout = 15_000;
+server.keepAliveTimeout = 5_000;
+server.maxHeadersCount = 64;
+server.maxConnections = 64;
+
 server.listen(port, host, () => {
   console.info("Founder authentication service listening", {
     host,
