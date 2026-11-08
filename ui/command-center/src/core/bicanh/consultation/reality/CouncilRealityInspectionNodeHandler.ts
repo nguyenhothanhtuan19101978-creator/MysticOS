@@ -6,13 +6,6 @@ import type {
   BrowserRealityProofArtifact,
 } from "../../evidence/artifact/BrowserRealityProofArtifactContract.js";
 
-import {
-  CouncilRealityInspectionIdempotencyError,
-} from "./CouncilRealityInspectionIdempotencyStore.js";
-import type {
-  CouncilRealityInspectionIdempotencyStore,
-} from "./CouncilRealityInspectionIdempotencyStore.js";
-
 interface CouncilRealityInspectionHttpResponse {
   statusCode: number;
   setHeader(name: string, value: string): void;
@@ -26,14 +19,12 @@ export interface CouncilRealityInspectionArtifactProducer {
 export class CouncilRealityInspectionNodeHandler {
   private readonly producer:
     CouncilRealityInspectionArtifactProducer;
-  private readonly idempotencyStore?: CouncilRealityInspectionIdempotencyStore;
 
   constructor(
-    producer: CouncilRealityInspectionArtifactProducer,
-    options: { idempotencyStore?: CouncilRealityInspectionIdempotencyStore } = {},
+    producer:
+      CouncilRealityInspectionArtifactProducer,
   ) {
     this.producer = producer;
-    this.idempotencyStore = options.idempotencyStore;
   }
 
   async handle(operationId?: string):
@@ -102,39 +93,17 @@ export class CouncilRealityInspectionNodeHandler {
     try {
       console.log(
         "=== REALITY NODE HANDLER HANDLE START ===",
-        { operationId: operationId ?? null },
+        { operationId: operationId ?? null, delivery: "AT_LEAST_ONCE" },
       );
 
-      let artifact: BrowserRealityProofArtifact;
-      let deliveryMode: "AT_LEAST_ONCE" | "DURABLE_IDEMPOTENT";
-      let replayed = false;
-
-      if (operationId) {
-        if (!this.idempotencyStore) {
-          throw new CouncilRealityInspectionIdempotencyError(
-            "COUNCIL_REALITY_IDEMPOTENCY_STORE_UNAVAILABLE",
-            "Durable Reality Inspection idempotency storage is not configured; capture was not started.",
-          );
-        }
-        const result = await this.idempotencyStore.execute(
-          operationId,
-          () => this.handle(operationId),
-        );
-        artifact = result.artifact;
-        replayed = result.replayed;
-        deliveryMode = "DURABLE_IDEMPOTENT";
-      } else {
-        artifact = await this.handle();
-        deliveryMode = "AT_LEAST_ONCE";
-      }
+      const artifact =
+        await this.handle(operationId);
 
       console.log(
         "=== REALITY NODE HANDLER HANDLE COMPLETE ===",
         {
           valid: artifact.valid,
           url: artifact.url,
-          replayed,
-          deliveryMode,
         },
       );
 
@@ -143,8 +112,7 @@ export class CouncilRealityInspectionNodeHandler {
         "Content-Type",
         "application/json",
       );
-      res.setHeader("X-Council-Operation-Mode", deliveryMode);
-      res.setHeader("X-Council-Operation-Replayed", String(replayed));
+      res.setHeader("X-Council-Operation-Mode", "AT_LEAST_ONCE");
       if (operationId) {
         res.setHeader("X-Council-Operation-Id", operationId);
       }
@@ -169,25 +137,24 @@ export class CouncilRealityInspectionNodeHandler {
         },
       );
 
-      const idempotencyError =
-        error instanceof CouncilRealityInspectionIdempotencyError ? error : undefined;
-      res.statusCode = idempotencyError?.code === "COUNCIL_REALITY_OPERATION_OUTCOME_UNKNOWN"
-        ? 409
-        : idempotencyError ? 503 : 500;
-      res.setHeader("Content-Type", "application/json");
-      if (operationId) {
-        res.setHeader("X-Council-Operation-Id", operationId);
-      }
-      res.end(JSON.stringify({
-        error: idempotencyError?.code ?? "COUNCIL_REALITY_INSPECTION_FAILED",
-        message: error instanceof Error ? error.message : "Reality inspection failed",
-        retryable: idempotencyError?.code === "COUNCIL_REALITY_OPERATION_OUTCOME_UNKNOWN",
-      }));
+      res.statusCode = 500;
+      res.setHeader(
+        "Content-Type",
+        "application/json",
+      );
+      res.end(
+        JSON.stringify({
+          error:
+            error instanceof Error
+              ? error.message
+              : "Reality inspection failed",
+        }),
+      );
 
       console.log(
         "=== REALITY NODE HANDLER HTTP COMPLETE ===",
         {
-          statusCode: res.statusCode,
+          statusCode: 500,
         },
       );
     }
