@@ -17,7 +17,7 @@ describe("Founder provisioning policy", () => {
     });
   });
 
-  it.each(["", " FOUNDER-001", "FOUNDER-001 ", "bad\\nvalue"])(
+  it.each(["", " FOUNDER-001", "FOUNDER-001 ", "bad\nvalue"])(
     "rejects invalid Founder ID %j",
     (founderId) => {
       expect(() =>
