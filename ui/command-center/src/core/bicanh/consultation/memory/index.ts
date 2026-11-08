@@ -6,3 +6,4 @@ export * from "./CouncilDecisionContextWorkingMemoryStore";
 export * from "./CouncilDecisionContextWorkingMemoryRuntime";
 export * from "./CouncilChallengeDecisionMemoryIntegration";
 export * from "./CouncilDecisionMemoryRuntime";
+export * from "./CouncilWorkingMemoryIndexedDbPersistence";
