@@ -231,3 +231,48 @@ Do not claim these settings are active until a maintainer confirms them in GitHu
 - No automatic retargeting or closing of existing PRs.
 
 This PR establishes the control process and an initial snapshot. It does not itself certify the code backlog.
+
+
+## 11. Second-pass ancestry comparison (2026-11-09)
+
+The following comparisons were made directly against `main` at `385c7dc68641852838409a8a2182dec9d9c018e0`. Ahead/behind counts are commit-graph results. For comparisons returning 300 file entries, the API response is capped/truncated; do not treat the returned file list as a complete changed-file inventory.
+
+| Branch | Ahead | Behind | Compare status | Initial disposition |
+|---|---:|---:|---|---|
+| `fix/council-work-durable-intent-queue` | 299 | 0 | ahead | Keep as source archive; decompose into INT-001/002/003; no bulk merge |
+| `feat/d5-14-founder-auth-session-persistence` | 300 | 0 | ahead | Contains the 299-commit Council base plus ADR; isolate ADR change from inherited base |
+| `security/d5-14-auth-session-persistence` | 299 | 0 | ahead | Same observed SHA as the durable-intent base at snapshot; not an independent D5.14 implementation |
+| `security/founder-credential-auth` | 1992 | 86 | diverged | Freeze integration; extract only verified auth-specific commits after ancestry and patch-equivalence analysis |
+| `fix/reality-proof-attestation-integration` | 2477 | 86 | diverged | Do not merge branch wholesale; inspect PR #10 and isolate net-new commits |
+| `fix/reality-proof-assessment-contract` | 2381 | 86 | diverged | Do not merge branch wholesale; inspect PR #9 and isolate net-new commits |
+| `fix/council-reality-propagation-test` | 2385 | 86 | diverged | Parent-chain candidate; reconstruct parent PR chain before any retarget |
+| `fix/council-reality-test-provider-injection` | 2380 | 86 | diverged | PR #7 merged to feature parent, not main; compare its patch against parent and main |
+| `fix/council-reality-ci-target-push` | 2376 | 86 | diverged | PR #8 merged to feature parent, not main; do not equate closed PR with mainline integration |
+| `fix/recommendation-reality-proof-wiring` | 2408 | 86 | diverged | PR #5 is parent-based; isolate required code and rebase plan only after dependency review |
+| `automation/reality-evidence-ci` | 2365 | 86 | diverged | PR #3 is parent-based; inspect workflow scope and current CI before extraction |
+| `feat/reality-evidence-contract` | 2354 | 86 | diverged | PR #2 is parent-based; review contract against current main architecture |
+| `docs/council-field-manual` | 2155 | 86 | diverged | PR #1 is parent-based; extract documentation only after current-main reconciliation |
+| `recovery/restore-infrastructure-20261024` | 6 | 72 | diverged | PR #13 requires careful recovery review; never merge the old branch wholesale |
+| `fix/council-runtime-drain-cancellation` | 4 | 3 | diverged | Small candidate; inspect exact 13-file diff and resolve 3-commit divergence |
+| `fix/council-runtime-drain-followup` | 1 | 3 | diverged | Dependent follow-up; compare against cancellation branch and main before integration |
+| `fix/council-work-crash-concurrency-regression` | 3 | 0 | ahead | Best small candidate for focused review; still require tests and semantic overlap checks |
+| `fix/bicanh-runtime-invocation-async` | 3 | 3 | diverged | Small candidate; reconcile 3-commit divergence and inspect exact tests |
+| `fix/council-decision-context-e2e-timeout` | 13 | 3 | diverged | Related to runtime lifecycle work; compare against drain branches to avoid duplicate/conflicting changes |
+| `fix/restore-missing-command-tools-20261027` | 0 | 27 | behind | Already represented by merged PR #14; retain as historical reference, not an integration source |
+
+### 11.1 What the comparison proves — and does not prove
+
+- The durable-intent branch is a clean descendant of the current main baseline by commit ancestry, but it is still a 299-commit integration unit with 76 changed files in the compare response. Clean ancestry does not establish that a bulk merge is safe.
+- The D5.14 feature branch is one commit beyond the durable-intent base at this snapshot, but comparing it directly with main yields the entire inherited 300-commit history. Review its one-commit delta separately; do not treat the branch as a 300-commit D5.14 feature.
+- The old Reality Proof / Founder Auth branches have substantial divergence. Their PRs may contain useful patches, but their branch tips are not safe integration units.
+- PRs #7 and #8 being merged means they were merged into their feature base, not necessarily into `main`. Integration status must be determined by ancestry/patch-equivalence against main, not PR state alone.
+- Small branches are candidates for focused review, not automatic approvals.
+
+### 11.2 Next extraction sequence
+
+1. Inspect the 3-commit `fix/council-work-crash-concurrency-regression` patch and tests against current main; decide whether to open a narrow PR.
+2. Compare the 4-ahead/3-behind drain-cancellation branch with the 1-ahead/3-behind follow-up and 13-ahead/3-behind decision-context timeout branch; identify shared commits and conflicting edits.
+3. For the durable-intent branch, generate a commit-by-commit and path-by-path matrix; split the 76-file scope into independent units and trace production wiring.
+4. For D5.14, review only the ADR commit delta above the durable-intent base; keep runtime persistence implementation as a separate future work item.
+5. For old Reality Proof and Founder Auth branches, use PR patches and patch-equivalence to salvage specific changes. Do not merge their divergent branch tips.
+6. Re-run all comparisons after any PR merge or main update; this section is a dated snapshot, not a live dashboard.
