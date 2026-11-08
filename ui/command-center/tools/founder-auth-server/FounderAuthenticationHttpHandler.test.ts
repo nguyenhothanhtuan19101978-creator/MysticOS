@@ -277,6 +277,7 @@ describe("FounderAuthenticationHttpHandler", () => {
       "Content-Type": "application/json",
     });
     expect(response.status).toBe(400);
+    expect(response.body).toContain("Invalid request target");
     expect(harness.calls).toHaveLength(0);
   });
 
