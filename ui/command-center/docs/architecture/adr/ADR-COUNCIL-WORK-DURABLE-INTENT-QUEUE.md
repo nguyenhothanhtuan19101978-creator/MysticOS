@@ -348,3 +348,13 @@ Added `CouncilRealityInspectionFileRecoveryAuditStore.ts`:
 - Tests cover restart persistence, tamper detection, concurrent writers/stale heads, and incomplete trailing records.
 
 **Operational limits:** this is a single-host filesystem adapter, not distributed storage. A process crash can leave the exclusive lock file behind; writes then remain blocked until an operator inspects the host and resolves the stale lock out-of-band. The SHA-256 chain is tamper-evident, not tamper-proof: an actor able to rewrite the entire log can recompute it. Protect the directory and export independent checkpoints for stronger assurance. The adapter is not yet wired to Vite/production or an authenticated-session source; no production recovery review is enabled by these commits.
+
+
+#### Machine 2 verification — user-reported (2026-11-08)
+
+- Reality test suite: **13 test files passed, 46 tests passed**; duration 43.22s.
+- HTTP boundary reported `statusCode: 200`.
+- `npm run build`: **PASS**; TypeScript project build and Vite production build completed, 1155 modules transformed, 869ms.
+- Existing non-fatal chunk warning remains: `extends-GBC1XgHW.js` is 876.88 kB after minification (gzip 232.67 kB).
+
+This verification records the user's Machine 2 output. It confirms the current Reality test suite and production build, but does not by itself establish multi-process crash-lock recovery, authenticated operator integration, or production endpoint wiring for the recovery audit store.
