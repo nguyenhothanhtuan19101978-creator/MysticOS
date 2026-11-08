@@ -268,3 +268,21 @@ User-reported Machine 2 verification (2026-11-08, durable Reality Inspection rep
 - E2E runtime cleanup completed; the 5173 server was confirmed not listening after shutdown. Earlier output from the same runtime test also confirmed the 5174 browser server closed.
 - Machine 2 also reported `npm run build` passing (`tsc -b` and Vite build) and `npm run test:council:durable-crash` passing queue hard-kill recovery, working-memory metadata recovery, continuation operation-ledger recovery, malformed metadata rejection, and Genesis durable queue wiring.
 - The Vite build emitted only the existing non-fatal chunk-size warning for `extends-C6WZBGcf.js` (876.88 kB).
+
+### Reality Inspection storage portability boundary (2026-11-08)
+
+The Reality Inspection idempotency storage contract is now separated from its filesystem implementation:
+
+- `CouncilRealityInspectionIdempotencyStore.ts` owns the adapter contract and shared typed failure codes.
+- `CouncilRealityInspectionFileIdempotencyStore` remains the configured Vite E2E/local implementation and is explicitly single-host. Its exclusive file reservation is not a distributed lock and must not be placed on an arbitrary network filesystem and described as cross-host safe.
+- `CouncilRealityInspectionNodeHandler` depends only on the storage contract, not on the filesystem implementation. A future transactional adapter can therefore be injected without changing HTTP delivery semantics.
+- No PostgreSQL/shared transactional database is currently provisioned. Cross-host idempotency is **not implemented or verified**; the current `DURABLE_IDEMPOTENT` response describes the configured store's guarantee within its supported deployment boundary only.
+
+Before enabling multiple hosts, provision a shared transactional database and implement/test an adapter with:
+1. A unique constraint on operation identity and atomic reservation.
+2. Durable encrypted result storage committed before returning success.
+3. Concurrent multi-instance tests proving one producer invocation and identical committed replay.
+4. Explicit handling for abandoned `IN_PROGRESS` records; do not automatically recapture an uncertain browser effect.
+5. Secret-managed encryption keys and a documented key-rotation/recovery procedure.
+
+The browser capture and database commit are not one atomic transaction. A crash after capture but before result commit remains an unknown-outcome state and must fail closed unless the producer itself gains an idempotent result-retrieval protocol.
