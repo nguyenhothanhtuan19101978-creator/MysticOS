@@ -14,6 +14,40 @@ function validateSecret(secret: string): boolean {
   return byteLength >= MIN_SECRET_BYTES && byteLength <= MAX_SECRET_BYTES;
 }
 
+/**
+ * Checks the supported serialized format without performing an expensive
+ * derivation. This is format validation only, not proof that a secret matches.
+ */
+export function isSupportedFounderSecretVerifier(
+  encodedVerifier: string,
+): boolean {
+  if (typeof encodedVerifier !== "string") {
+    return false;
+  }
+
+  const parts = encodedVerifier.split("$");
+  if (
+    parts.length !== 6 ||
+    parts[0] !== "scrypt" ||
+    parts[1] !== String(SCRYPT_N) ||
+    parts[2] !== String(SCRYPT_R) ||
+    parts[3] !== String(SCRYPT_P) ||
+    !/^[A-Za-z0-9_-]{22}$/.test(parts[4]) ||
+    !/^[A-Za-z0-9_-]{86}$/.test(parts[5])
+  ) {
+    return false;
+  }
+
+  const salt = Buffer.from(parts[4], "base64url");
+  const expectedKey = Buffer.from(parts[5], "base64url");
+  return (
+    salt.byteLength === SALT_LENGTH &&
+    expectedKey.byteLength === KEY_LENGTH &&
+    salt.toString("base64url") === parts[4] &&
+    expectedKey.toString("base64url") === parts[5]
+  );
+}
+
 function deriveKey(secret: string, salt: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     scrypt(
@@ -73,34 +107,14 @@ export async function verifyFounderSecret(
   if (
     typeof secret !== "string" ||
     !validateSecret(secret) ||
-    typeof encodedVerifier !== "string"
+    !isSupportedFounderSecretVerifier(encodedVerifier)
   ) {
     return false;
   }
 
   const parts = encodedVerifier.split("$");
-  if (
-    parts.length !== 6 ||
-    parts[0] !== "scrypt" ||
-    parts[1] !== String(SCRYPT_N) ||
-    parts[2] !== String(SCRYPT_R) ||
-    parts[3] !== String(SCRYPT_P) ||
-    !/^[A-Za-z0-9_-]{22}$/.test(parts[4]) ||
-    !/^[A-Za-z0-9_-]{86}$/.test(parts[5])
-  ) {
-    return false;
-  }
-
   const salt = Buffer.from(parts[4], "base64url");
   const expectedKey = Buffer.from(parts[5], "base64url");
-  if (
-    salt.byteLength !== SALT_LENGTH ||
-    expectedKey.byteLength !== KEY_LENGTH ||
-    salt.toString("base64url") !== parts[4] ||
-    expectedKey.toString("base64url") !== parts[5]
-  ) {
-    return false;
-  }
 
   try {
     const actualKey = await deriveKey(secret, salt);
