@@ -339,6 +339,59 @@ async function main(): Promise<void> {
     console.log("Persisted schema contains only allowlisted hashed identity and outcome metadata");
     console.log("Raw work ID, checkpoint, requester, objective, and question were not persisted");
 
+    // Inject a structurally plausible row with an unexpected sensitive field.
+    // A fresh persistence instance must reject the entire journal on initialize.
+    console.log("[crash-harness] injecting malformed working-memory metadata");
+    const malformedMetadataCheck = await running.page.evaluate(`(async () => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open(${JSON.stringify(memoryDatabaseName)});
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction("decision-metadata", "readwrite");
+        transaction.objectStore("decision-metadata").put({
+          schemaVersion: 1,
+          recordId: "f".repeat(64),
+          eventType: "DECISION_CONTEXT",
+          workIdHash: "a".repeat(64),
+          checkpointHash: "b".repeat(64),
+          assessment: "OBSERVED",
+          severity: "INFO",
+          decisionReady: true,
+          recordedAt: new Date().toISOString(),
+          unexpectedSensitiveField: "MUST-REJECT-THIS-PLAINTEXT",
+        });
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
+      });
+      db.close();
+
+      const { CouncilWorkingMemoryIndexedDbPersistence } = await import(${JSON.stringify(memoryModulePath)});
+      const persistence = new CouncilWorkingMemoryIndexedDbPersistence({
+        databaseName: ${JSON.stringify(memoryDatabaseName)},
+      });
+      let rejected = false;
+      let rejectionMessage = "";
+      try {
+        await persistence.initialize();
+      } catch (error) {
+        rejected = true;
+        rejectionMessage = error instanceof Error ? error.message : String(error);
+      } finally {
+        persistence.close();
+      }
+      return { rejected, rejectionMessage };
+    })()`) as { rejected: boolean; rejectionMessage: string };
+
+    if (!malformedMetadataCheck.rejected ||
+        !malformedMetadataCheck.rejectionMessage.includes("Malformed or non-allowlisted")) {
+      throw new Error(`Malformed working-memory metadata was not rejected: ${JSON.stringify(malformedMetadataCheck)}`);
+    }
+    console.log("COUNCIL_WORKING_MEMORY_MALFORMED_RECORD_REJECTION=PASS");
+    console.log("Unknown sensitive fields cause initialize() to reject the journal");
+
     // Exercise the real GenesisActivation composition in a non-test browser
     // environment, then inspect the actual singleton sources injected by boot.
     console.log("[crash-harness] verifying production Genesis queue wiring");
