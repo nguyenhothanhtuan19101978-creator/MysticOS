@@ -125,6 +125,9 @@ export class FileFounderCredentialStore {
     if (!isRecord(record)) {
       throw new Error("Invalid Founder credential record");
     }
+    // Snapshot caller-owned data before the first await to prevent mutation
+    // while provisioning waits for the filesystem lock.
+    const serializedRecord = `${JSON.stringify(record)}\n`;
 
     await mkdir(this.directoryPath, {
       recursive: true,
@@ -165,10 +168,7 @@ export class FileFounderCredentialStore {
 
       temporaryHandle = await open(temporaryPath, "wx", FILE_MODE);
       temporaryCreated = true;
-      await temporaryHandle.writeFile(
-        `${JSON.stringify(record)}\n`,
-        "utf8",
-      );
+      await temporaryHandle.writeFile(serializedRecord, "utf8");
       await temporaryHandle.sync();
       await temporaryHandle.close();
       temporaryHandle = undefined;
@@ -222,6 +222,9 @@ export class FileFounderCredentialStore {
         throw new Error("Founder credential path must be a regular file");
       }
       this.assertPrivateMode(fileInfo.mode, "credential file");
+      if (fileInfo.size > 16 * 1024) {
+        throw new Error("Founder credential record exceeds the size limit");
+      }
 
       const raw = await credentialHandle.readFile("utf8");
       let parsed: unknown;
