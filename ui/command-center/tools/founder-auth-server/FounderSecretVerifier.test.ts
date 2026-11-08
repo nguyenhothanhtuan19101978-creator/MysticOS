@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   hashFounderSecret,
   verifyFounderSecret,
-} from "./FounderSecretVerifier";
+} from "./FounderSecretVerifier.js";
 
 describe("server-only Founder secret verifier", () => {
   it("verifies the correct secret using a salted scrypt verifier", async () => {
