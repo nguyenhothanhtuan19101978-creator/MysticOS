@@ -85,9 +85,10 @@ implements CouncilRealityRecoveryAuditStore {
   }
 
   async getLatestEventHash(): Promise<string | null> {
-    await this.ensureDirectory();
-    const events = await this.readAndVerify();
-    return events.length === 0 ? ZERO_HASH : events[events.length - 1]!.eventHash;
+    return this.withExclusiveLock(async () => {
+      const events = await this.readAndVerify();
+      return events.length === 0 ? ZERO_HASH : events[events.length - 1]!.eventHash;
+    });
   }
 
   async append(event: CouncilRealityRecoveryAuditEvent): Promise<void> {
@@ -98,16 +99,7 @@ implements CouncilRealityRecoveryAuditStore {
       throw new Error("Recovery audit event hash does not match its canonical payload.");
     }
 
-    await this.ensureDirectory();
-    let lock: FileHandle | undefined;
-    try {
-      lock = await open(this.lockPath, "wx", 0o600);
-      await lock.writeFile(JSON.stringify({
-        pid: process.pid,
-        acquiredAt: new Date().toISOString(),
-      }), "utf8");
-      await lock.sync();
-
+    await this.withExclusiveLock(async () => {
       const events = await this.readAndVerify();
       const currentHead = events.length === 0 ? ZERO_HASH : events[events.length - 1]!.eventHash;
       if (event.previousEventHash !== currentHead) {
@@ -125,16 +117,33 @@ implements CouncilRealityRecoveryAuditStore {
         await handle.close();
       }
       await this.syncDirectory();
+    });
+  }
+
+  private async withExclusiveLock<T>(operation: () => Promise<T>): Promise<T> {
+    await this.ensureDirectory();
+    let lock: FileHandle | undefined;
+    try {
+      lock = await open(this.lockPath, "wx", 0o600);
+      await lock.writeFile(JSON.stringify({
+        pid: process.pid,
+        acquiredAt: new Date().toISOString(),
+      }), "utf8");
+      await lock.sync();
+      return await operation();
     } catch (error) {
       if (this.isCode(error, "EEXIST")) {
-        throw new Error("Recovery audit store is locked; refusing concurrent or stale-lock append.");
+        throw new Error("Recovery audit store is locked; refusing concurrent or stale-lock access.");
       }
       throw error;
     } finally {
-      await lock?.close();
       if (lock) {
-        // The lock is removed only by the process that successfully created it.
-        await rm(this.lockPath, { force: true });
+        try {
+          await lock.close();
+        } finally {
+          // Only the process that created the exclusive lock may remove it.
+          await rm(this.lockPath, { force: true });
+        }
       }
     }
   }
