@@ -165,7 +165,6 @@ export class CouncilWorkIntentQueue
       return false;
     }
     this.claims.delete(claim.intent.intentId);
-    for (const listener of this.listeners) listener();
     return true;
   }
 
