@@ -594,3 +594,26 @@ User-reported Machine 2 verification:
 
 This confirms the D.5.5 session primitive and focused Founder auth suite compile and pass on the user's Windows Machine 2. It does not validate HTTP transport, cookie security, CSRF/origin handling, persistent or distributed sessions, multi-worker consistency, or production host wiring. No real credential was provisioned and no login endpoint was exposed.
 
+
+
+### Phase D.5.7 — reverse-proxy-bound Founder authentication HTTP service (implementation pending Machine 2 verification)
+
+Implemented on `fix/council-work-durable-intent-queue`:
+
+- `FounderAuthenticationHttpHandler.ts` defines exact login, session lookup, and logout routes. All operations require an exact allowlisted Origin; browser Fetch Metadata, when present, must say `same-origin`.
+- The handler authorizes the direct TCP socket peer against an explicit trusted-proxy IP allowlist. It ignores `X-Forwarded-For` and every other forwarded identity header. The trusted source key passed to the authenticator is the normalized direct peer IP.
+- Login accepts only a JSON object containing exactly one `secret` field, with a 2 KiB request limit and bounded secret length. Authentication failure does not disclose whether a credential exists.
+- Session lookup is POST (not GET), requires the same Origin policy, and resolves the opaque token only from the cookie. The response excludes the internal session ID and bearer token.
+- Login sets a host-only `__Host-` cookie with `Path=/; HttpOnly; Secure; SameSite=Strict`. Logout revokes the session and clears the cookie. Responses are no-store and include nosniff/referrer protections.
+- `start.ts` composes the existing file credential store, authenticator, process-local rate limiter, session service, and handler. It binds only to `127.0.0.1`; the public listener must be an independently configured reverse proxy. Startup requires an absolute credential path, exact HTTPS origin allowlist, and explicit normalized trusted proxy IP addresses.
+- Added `npm run founder:auth-server` as an explicit operator start command. It is not wired into Vite, application boot, or production deployment automation.
+- Added handler tests covering trusted peer enforcement, forwarded-header spoofing resistance, cookie attributes, Origin/Fetch Metadata rejection, strict body shape, invalid secret bounds, session lookup, logout revocation, route/method handling, and required configuration.
+
+**Known limitations and deployment gates:**
+
+- The rate limiter sees the direct proxy peer address, not end-user addresses. With one reverse proxy, all clients share one source bucket; this is intentionally conservative and may cause shared throttling. Do not change this to trust forwarded addresses until the exact proxy product/configuration is reviewed and it is proven to strip client-supplied forwarding headers and write its own.
+- Sessions and rate-limit state are process-local and disappear on restart. Multiple workers or replicas are unsupported.
+- The handler requires exact Origin on session lookup as well as login/logout. Browser clients must call the session route with same-origin POST and credentials included.
+- The service is not yet deployed, the external proxy is not configured or verified, and no real Founder credential has been provisioned. The start command must not be run against a public interface. Recovery capability issuance remains absent.
+
+**Verification pending:** run `FounderAuthenticationHttpHandler.test.ts`, the complete Founder auth test set, and `npm run build` on Machine 2. Do not provision a credential or expose the listener publicly.
