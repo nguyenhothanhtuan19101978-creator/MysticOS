@@ -64,7 +64,7 @@ describe("Council reality inspection HTTP provider", () => {
 
     fetchMock.mockRestore();
   });
-  it("forwards operation identity and accepts the durable idempotency acknowledgement", async () => {
+  it("forwards and verifies the durable operation identity without claiming deduplication", async () => {
     const operationId = "a".repeat(64);
     const artifact: BrowserRealityProofArtifact = {
       kind: "BROWSER_REALITY_PROOF_ARTIFACT",
@@ -98,8 +98,7 @@ describe("Council reality inspection HTTP provider", () => {
         headers: {
           "Content-Type": "application/json",
           "X-Council-Operation-Id": operationId,
-          "X-Council-Operation-Mode": "DURABLE_IDEMPOTENT",
-          "X-Council-Operation-Replayed": "true",
+          "X-Council-Operation-Mode": "AT_LEAST_ONCE",
         },
       }),
     );
@@ -115,25 +114,6 @@ describe("Council reality inspection HTTP provider", () => {
       }),
     );
     fetchMock.mockRestore();
-  });
-
-  it("rejects an at-least-once response for a continuation operation", async () => {
-    const operationId = "d".repeat(64);
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response("{}", {
-        status: 200,
-        headers: {
-          "X-Council-Operation-Id": operationId,
-          "X-Council-Operation-Mode": "AT_LEAST_ONCE",
-          "X-Council-Operation-Replayed": "false",
-        },
-      }),
-    );
-
-    const provider = new CouncilRealityInspectionHttpProvider();
-    await expect(provider.inspect(operationId)).rejects.toThrow(
-      "Council Reality Inspection HTTP provider unavailable and fallback is disabled.",
-    );
   });
 
   it("rejects a mismatched operation identity acknowledgement", async () => {
