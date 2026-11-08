@@ -138,6 +138,8 @@ export class CouncilRealityInspectionRecoveryHttpHandler {
       const message = error instanceof Error ? error.message : "";
       if (message.includes("not authorized")) {
         this.respond(res, 403, { error: "RECOVERY_REVIEW_FORBIDDEN" });
+      } else if (message.includes("chain head changed")) {
+        this.respond(res, 409, { error: "AUDIT_CHAIN_CONFLICT_RETRY_REVIEW" });
       } else if (
         message.includes("must be a SHA-256") ||
         message.includes("operator identity") ||
