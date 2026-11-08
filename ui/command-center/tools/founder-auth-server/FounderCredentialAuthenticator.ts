@@ -33,7 +33,7 @@ export class FounderCredentialAuthenticator {
   }
 
   async authenticate(secret: string, sourceKey: string): Promise<boolean> {
-    const rateLimit = this.rateLimiter.check(sourceKey);
+    const rateLimit = this.rateLimiter.consumeAttempt(sourceKey);
     if (!rateLimit.allowed) return false;
 
     const credential = await this.store.load();
@@ -45,7 +45,6 @@ export class FounderCredentialAuthenticator {
       );
       const dummyVerifier = await this.dummyVerifierPromise;
       await verifyFounderSecret(secret, dummyVerifier);
-      this.rateLimiter.recordFailure(sourceKey);
       return false;
     }
 
@@ -55,7 +54,6 @@ export class FounderCredentialAuthenticator {
       return true;
     }
 
-    this.rateLimiter.recordFailure(sourceKey);
     return false;
   }
 }
