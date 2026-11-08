@@ -67,7 +67,7 @@ async function main(): Promise<void> {
           createToken: () => `${owner}-token-${++tokenSequence}`,
         });
         (window as VerificationWindow).__councilQueue = queue;
-        (window as any).__councilClock = {
+        (window as VerificationWindow).__councilClock = {
           set: (value: number) => { clock = value; },
         };
         return { ready: true };
@@ -77,7 +77,7 @@ async function main(): Promise<void> {
     await setup(pageB, "tab-b");
 
     const publishResult = await pageA.evaluate(async () => {
-      const queue = (window as any).__councilQueue;
+      const queue = (window as VerificationWindow).__councilQueue!;
       return queue!.publish({
         intentId: "browser-claim-race",
         requester: "BROWSER-VERIFICATION",
@@ -89,8 +89,8 @@ async function main(): Promise<void> {
     if (!publishResult) throw new Error("Initial durable publish unexpectedly reported a duplicate");
 
     const [claimA, claimB] = await Promise.all([
-      pageA.evaluate(() => (window as any).__councilQueue.claimNext("tab-a", 100)),
-      pageB.evaluate(() => (window as any).__councilQueue.claimNext("tab-b", 100)),
+      pageA.evaluate(() => (window as VerificationWindow).__councilQueue.claimNext("tab-a", 100)),
+      pageB.evaluate(() => (window as VerificationWindow).__councilQueue.claimNext("tab-b", 100)),
     ]);
     const liveClaims = [claimA, claimB].filter(Boolean);
     if (liveClaims.length !== 1) {
@@ -98,30 +98,30 @@ async function main(): Promise<void> {
     }
 
     await Promise.all([
-      pageA.evaluate(() => (window as any).__councilClock.set(1_101)),
-      pageB.evaluate(() => (window as any).__councilClock.set(1_101)),
+      pageA.evaluate(() => (window as VerificationWindow).__councilClock.set(1_101)),
+      pageB.evaluate(() => (window as VerificationWindow).__councilClock.set(1_101)),
     ]);
     const reclaimPage = claimA ? pageB : pageA;
     const staleClaim = (claimA ?? claimB) as BrowserClaim;
     const reclaimed = await reclaimPage.evaluate(() =>
-      (window as any).__councilQueue.claimNext("recovery-tab", 100),
+      (window as VerificationWindow).__councilQueue.claimNext("recovery-tab", 100),
     );
     if (!reclaimed) throw new Error("Expired lease was not reclaimable");
 
     const staleAck = await (claimA ? pageA : pageB).evaluate(
-      (claim) => (window as any).__councilQueue.acknowledge(claim),
+      (claim: BrowserClaim) => (window as VerificationWindow).__councilQueue!.acknowledge(claim),
       staleClaim,
     );
     if (staleAck !== false) throw new Error("Expired owner was able to acknowledge a reclaimed intent");
 
     const freshAck = await reclaimPage.evaluate(
-      (claim) => (window as any).__councilQueue.acknowledge(claim),
+      (claim) => (window as VerificationWindow).__councilQueue.acknowledge(claim),
       reclaimed,
     );
     if (freshAck !== true) throw new Error("Current owner could not acknowledge its claim");
 
     await pageA.evaluate(async () => {
-      const queue = (window as any).__councilQueue;
+      const queue = (window as VerificationWindow).__councilQueue;
       await queue.publish({
         intentId: "browser-restart-persistence",
         requester: "BROWSER-VERIFICATION",
@@ -131,7 +131,7 @@ async function main(): Promise<void> {
       });
       queue.close();
     });
-    await pageB.evaluate(() => (window as any).__councilQueue.close());
+    await pageB.evaluate(() => (window as VerificationWindow).__councilQueue.close());
 
     await pageA.reload();
     const persistence = await pageA.evaluate(async ({ modulePath, databaseName }) => {
