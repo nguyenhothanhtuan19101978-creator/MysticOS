@@ -411,3 +411,7 @@ Implemented the next server-side boundary without pretending the browser session
   - `CouncilRealityInspectionRecoveryHttpHandler.test.ts`
 
 These are implementation artifacts only. No route has been mounted and no cookie is issued until a real server-side authentication verifier is integrated. The registry's `issueFromTrustedAuthentication` method is an internal trust boundary: callers must pass a context created by server-side verification, not a browser-supplied or request-deserialized object.
+
+#### Additional authentication-source audit
+
+Further inspection found `ProductionFounderAuthenticationSource` and `FounderCredentialAuthenticationAuthority`. These are authentication-source contracts used by the application runtime, but they do not provide a server-side HTTP session issuer or resolver. The inspected `FounderCredentialAuthenticationAuthority` compares a custom 32-bit rolling string hash rather than a password-hashing/KDF construction; it must not be repurposed as the verifier for a privileged recovery HTTP endpoint. The local bootstrap source is explicitly development authentication. A separate server-side verifier with an appropriate credential-verification design is required before session issuance can be wired.
