@@ -1,6 +1,6 @@
 # ADR: Durable Council Work Intent Queue
 
-- Status: In progress; IndexedDB queue, production Genesis wiring, queue and working-memory metadata browser hard-kill recovery, malformed-record fail-closed coverage, continuation operation-attempt ledger hard-kill recovery, focused ledger tests, and build are verified on Machine 2. Reality Inspection operation identity propagation is implemented and awaits Machine 2 verification; provider-side durable effect deduplication and full execution-state persistence remain open
+- Status: In progress; IndexedDB queue, production Genesis wiring, queue and working-memory metadata browser hard-kill recovery, malformed-record fail-closed coverage, continuation operation-attempt ledger hard-kill recovery, focused ledger tests, build, and Reality Inspection operation identity propagation are verified on Machine 2 (user-reported 2026-11-08). An encrypted single-host Reality Inspection result store and fail-closed handler integration are implemented and await Machine 2 verification; cross-host storage and full execution-state persistence remain open
 - Scope: `ui/command-center/src/core/council/work`
 - Decision owner: MysticOS maintainers
 - Related audit item: CW-03 (durable queue), CW-04 (crash recovery), CW-06 (concurrency)
@@ -229,3 +229,33 @@ The continuation operation ID is now propagated from the durable operation-attem
 - Tests cover identity propagation through the continuation executor, HTTP request/response correlation, mismatched acknowledgement rejection, malformed header rejection before capture, and explicit at-least-once declaration.
 
 This change establishes end-to-end operation correlation and input validation only. The Node handler still invokes a new browser capture for every accepted request. No durable server-side result store, provider-side deduplication, or same-result replay is implemented. The endpoint therefore remains at-least-once, and no replay is suppressed. Do not interpret the operation header as an idempotency guarantee.
+
+
+### Reality Inspection encrypted durable idempotency store (2026-11-08)
+
+A server-side result store has been implemented for the Vite Node Reality Inspection boundary.
+
+Storage contract:
+
+- The stable SHA-256 continuation operation ID is the unique file key. Reservation uses exclusive file creation, so two requests on the same host cannot both become the producer for the same operation.
+- The initial IN_PROGRESS reservation is fsynced before browser capture starts. A successful artifact is encrypted and written to a temporary file, fsynced, then atomically renamed over the reservation before the HTTP response is sent.
+- Artifact payloads include target URL, title, visible text, headings, and proof metadata. These are sensitive observations, so the complete artifact record is encrypted at rest with AES-256-GCM. The 32-byte key is supplied through MYSTICOS_REALITY_IDEMPOTENCY_ENCRYPTION_KEY and is not written to the store. Only the opaque operation hash remains visible in the filename/envelope.
+- The store directory is created with owner-only permissions (0700), record files with owner-only permissions (0600), and the directory permissions are tightened on initialization.
+- A completed operation returns the same stored artifact on replay and sets X-Council-Operation-Mode: DURABLE_IDEMPOTENT plus X-Council-Operation-Replayed: true.
+- If the operation is already IN_PROGRESS, the record is corrupt, the encryption key changed, or storage is unavailable, the handler refuses to start another capture. An unresolved operation returns HTTP 409; unavailable/corrupt storage returns HTTP 503.
+- If the producer throws after reservation, the reservation intentionally remains IN_PROGRESS. The system cannot know whether capture/effect work occurred before the failure; it must not automatically repeat that effect under the same operation ID.
+- Requests without an operation ID retain the explicitly weaker AT_LEAST_ONCE path. Council continuations send an operation ID, so they require the durable store to be configured; otherwise the handler fails closed before capture.
+
+Vite development-server configuration:
+
+- MYSTICOS_REALITY_IDEMPOTENCY_STORE_DIR must point to a persistent local directory outside disposable build output.
+- MYSTICOS_REALITY_IDEMPOTENCY_ENCRYPTION_KEY must be a stable 64-character lowercase hex encoding of 32 random bytes. Keep it outside source control and do not rotate it without a planned migration; a key mismatch makes existing records unreadable and causes fail-closed behavior.
+- Both settings are required to enable durable idempotency. The Vite middleware remains a development-server integration, not a deployed multi-host production service.
+
+Verification and limits:
+
+- Focused tests cover completed-result replay using a newly constructed store instance, encrypted-at-rest content, concurrent duplicate rejection while IN_PROGRESS, refusal to recapture after producer failure, wrong-key rejection, and malformed operation IDs.
+- These tests and the Machine 2 build/crash harness still require user execution after pull. Do not claim provider idempotency is verified until they pass on Machine 2.
+- This is single-host filesystem durability across Node/Vite process restarts when the same directory and key remain available. It is not a distributed lock or multi-host transactional store. Windows directory fsync support is not consistently available; file contents are fsynced, but power-loss durability of directory metadata requires platform-specific validation.
+- IN_PROGRESS records are deliberately retained indefinitely. No automatic TTL, garbage collection, or manual recovery/reset command is provided. An operator must investigate an unresolved operation before deciding whether a new operation identity is safe.
+- The store persists the artifact contract, not raw screenshot bytes or the full RealityEvidence object. It does persist visible page text and target URL inside the encrypted record.
