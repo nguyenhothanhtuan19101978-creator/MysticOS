@@ -557,3 +557,15 @@ Implemented on `fix/council-work-durable-intent-queue`:
 Tests added in `FounderAuthenticationSessionService.test.ts` cover successful/failed login, no capability leakage, credential disappearance before issuance, idle and absolute expiry, revocation, malformed tokens, bounded capacity/pruning, and invalid configuration.
 
 **Limitations:** this is a process-local primitive, not a production session deployment. It does not provide CSRF/origin protection, cookie transport, session rotation, distributed revocation, or multi-worker consistency. The caller must supply a source key derived from trusted server transport metadata. Production integration remains blocked until a real server host and its deployment topology are selected and reviewed. D.5.5 Machine 2 verification is pending.
+
+#### Phase D.5.5 Machine 2 verification (2026-11-08)
+
+User-reported Machine 2 verification:
+
+- Six Founder auth test files passed, including `FounderAuthenticationSessionService.test.ts` (8 tests), `FounderCredentialAuthenticator.test.ts` (5), `FounderAuthenticationRateLimiter.test.ts` (5), `FounderSecretVerifier.test.ts` (11), `FounderProvisioningPolicy.test.ts` (7), and `FileFounderCredentialStore.test.ts` (11 with 2 platform-gated skips).
+- Total: **6 test files passed; 45 tests passed, 2 skipped** (Vitest duration 11.22s). The skipped tests are POSIX-only store checks and were not exercised on Windows.
+- `npm run build`: **PASS** — `tsc -b` and Vite production build completed; 1,155 modules transformed; build completed in 768ms.
+- Existing non-fatal Vite chunk-size advisory remains: `extends-GBC1XgHW.js` is 876.88 kB after minification (gzip 232.67 kB), above the 500 kB warning threshold.
+
+This confirms the D.5.5 session primitive and focused Founder auth suite compile and pass on the user's Windows Machine 2. It does not validate HTTP transport, cookie security, CSRF/origin handling, persistent or distributed sessions, multi-worker consistency, or production host wiring. No real credential was provisioned and no login endpoint was exposed.
+
