@@ -106,6 +106,18 @@ implements CouncilRealityRecoverySessionResolver {
     return this.cloneContext(stored.context);
   }
 
+  createSetCookieHeader(sessionCredential: string): string {
+    if (!/^[a-f0-9]{64}$/.test(sessionCredential)) {
+      throw new Error("Recovery session credential is invalid.");
+    }
+    const maxAgeSeconds = Math.max(1, Math.floor(this.maximumIdleMs / 1000));
+    return `__Host-mysticos_recovery_session=${sessionCredential}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAgeSeconds}`;
+  }
+
+  createClearCookieHeader(): string {
+    return "__Host-mysticos_recovery_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0";
+  }
+
   revokeSession(sessionCredential: string): boolean {
     if (!/^[a-f0-9]{64}$/.test(sessionCredential)) return false;
     return this.sessions.delete(this.digest(sessionCredential));
