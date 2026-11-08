@@ -719,7 +719,7 @@ Implemented on `fix/council-work-durable-intent-queue`:
 
 **Operational boundary unchanged:** tests and build only. The auth service was not started; no real Founder credential was provisioned; reverse proxy remains unconfigured/unverified; no recovery capability was granted.
 
-### Phase D.5.12 — HTTP cookie fixation and logout replay regression coverage (implementation pending Machine 2 verification)
+### Phase D.5.12 — HTTP cookie fixation and logout replay regression coverage (verified on Machine 2, 2026-11-08)
 
 Implemented on `fix/council-work-durable-intent-queue`:
 
@@ -730,6 +730,8 @@ Implemented on `fix/council-work-durable-intent-queue`:
 
 No production handler behavior was changed in this phase: the tests lock down the existing boundary and detect regressions. These are HTTP-handler integration tests using a controlled in-memory session double, not proof of browser cookie-jar behavior or reverse-proxy deployment behavior.
 
-**Verification pending:** on Machine 2, run `FounderAuthenticationHttpHandler.test.ts`, the complete `tools/founder-auth-server` suite, and `npm run build`. Do not start the auth service, provision a real Founder credential, configure a reverse proxy, or grant recovery capability.
+**Machine 2 verification (2026-11-08):** the complete `tools/founder-auth-server` suite passed **8/8 files; 101 tests passed, 2 skipped**. `FounderAuthenticationHttpHandler.test.ts` passed **15/15**, including the new pre-authentication-cookie replacement, logout replay rejection, and concurrent duplicate-logout cases. `npm run build` passed (`tsc -b` and Vite production build; 1,155 modules; built in 846ms). The existing non-fatal Vite chunk-size advisory remains for `extends-GBC1XgHW.js` (876.88 kB minified; 232.67 kB gzip). The two skipped tests are POSIX filesystem-permission checks not exercised on Windows.
+
+**Operational boundary unchanged:** tests and build only. The auth service was not started; no real Founder credential was provisioned; reverse proxy remains unconfigured/unverified; no recovery capability was granted.
 
 **Scope limitation:** no session rotation endpoint, persistent or distributed revocation, multi-worker support, browser automation, or production deployment is introduced. The existing process-local session service and deployment gates remain unchanged.
