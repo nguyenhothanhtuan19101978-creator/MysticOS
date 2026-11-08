@@ -629,3 +629,17 @@ User-reported verification from Windows Machine 2:
 - Existing non-fatal Vite chunk-size advisory remains: `extends-GBC1XgHW.js` is 876.88 kB after minification (gzip 232.67 kB), above the 500 kB warning threshold.
 
 D.5.7 is verified for the tested handler behavior and TypeScript/Vite build on Machine 2. This is not a production deployment verification: the standalone service was not started, reverse proxy topology and forwarding behavior remain unverified, no real Founder credential was provisioned, and no recovery capability was issued. The two Windows-skipped POSIX permission tests remain unverified on a POSIX host.
+
+
+### Phase D.5.8 — host configuration and resource-boundary hardening (implementation pending Machine 2 verification)
+
+Implemented on `fix/council-work-durable-intent-queue`:
+
+- Added pure `FounderAuthenticationHostPolicy.ts` parsers for exact HTTPS Origin allowlists, explicit IP-literal trusted proxy addresses, and decimal TCP port values. Empty entries, paths/query/fragments, non-HTTPS origins, hostnames/CIDRs, IPv4-mapped IPv6 proxy values, malformed ports, and out-of-range ports fail closed.
+- The bind host is a fixed `127.0.0.1` constant; it is not configurable through environment variables.
+- Refactored `start.ts` to consume the policy parsers once before creating/listening on the service. Startup logging uses the validated configuration snapshot.
+- Added policy tests for valid and invalid Origin, proxy address, and port configurations.
+- Session lookup and logout now reject request bodies; only login consumes a bounded JSON body. This avoids silently accepting unused payloads on state/session endpoints.
+- The standalone Node server now bounds headers timeout (10s), request timeout (15s), keep-alive timeout (5s), header count (64), and concurrent connections (64).
+
+**Verification pending:** run `FounderAuthenticationHostPolicy.test.ts`, `FounderAuthenticationHttpHandler.test.ts`, the complete Founder auth suite, and `npm run build` on Machine 2. Do not start the service or provision credentials.
