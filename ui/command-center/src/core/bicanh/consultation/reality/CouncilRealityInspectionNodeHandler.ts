@@ -8,10 +8,10 @@ import type {
 
 import {
   CouncilRealityInspectionIdempotencyError,
-} from "./CouncilRealityInspectionFileIdempotencyStore.js";
+} from "./CouncilRealityInspectionIdempotencyStore.js";
 import type {
   CouncilRealityInspectionIdempotencyStore,
-} from "./CouncilRealityInspectionFileIdempotencyStore.js";
+} from "./CouncilRealityInspectionIdempotencyStore.js";
 
 interface CouncilRealityInspectionHttpResponse {
   statusCode: number;
