@@ -60,6 +60,7 @@ async function waitForExit(child: ChildProcess): Promise<void> {
 }
 
 async function launchBrowser(profileDir: string, baseUrl: string): Promise<RunningBrowser> {
+  console.log("[crash-harness] launching Chromium");
   const child = spawn(chromium.executablePath(), [
     "--headless=new",
     "--no-sandbox",
@@ -97,7 +98,8 @@ async function launchBrowser(profileDir: string, baseUrl: string): Promise<Runni
     throw new Error("Timed out waiting for Chromium DevToolsActivePort");
   }
 
-  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+  console.log("[crash-harness] DevTools endpoint ready; connecting CDP");
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 15000 });
   const context = browser.contexts()[0];
   if (!context) {
     killBrowserTree(child);
@@ -105,7 +107,8 @@ async function launchBrowser(profileDir: string, baseUrl: string): Promise<Runni
     throw new Error("Chromium did not expose its persistent default browser context");
   }
   const page = await context.newPage();
-  await page.goto(baseUrl);
+  console.log("[crash-harness] opening Vite page");
+  await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 20000 });
   return { process: child, browser, context, page };
 }
 
@@ -127,7 +130,9 @@ async function main(): Promise<void> {
   let running: RunningBrowser | undefined;
 
   try {
+    console.log("[crash-harness] starting Vite");
     await server.listen();
+    console.log("[crash-harness] Vite ready");
     const address = server.httpServer?.address();
     if (!address || typeof address === "string") {
       throw new Error("Vite did not expose a TCP address for crash verification");
@@ -135,6 +140,7 @@ async function main(): Promise<void> {
     const baseUrl = `http://${HOST}:${address.port}`;
 
     running = await launchBrowser(profileDir, baseUrl);
+    console.log("[crash-harness] publishing and claiming intent");
     const publishAndClaim = await running.page.evaluate(`(async () => {
       const { IndexedDbCouncilWorkIntentQueue } = await import(${JSON.stringify(MODULE_PATH)});
       const queue = new IndexedDbCouncilWorkIntentQueue({
@@ -160,11 +166,15 @@ async function main(): Promise<void> {
 
     // Kill the real Chromium process tree without closing the page, queue,
     // IndexedDB connection, or claim. The lease must expire before recovery.
+    console.log("[crash-harness] forcibly terminating Chromium process tree");
     await hardKill(running);
     running = undefined;
+    console.log("[crash-harness] Chromium exited; waiting for lease expiry");
     await delay(LEASE_MS + 500);
 
+    console.log("[crash-harness] relaunching Chromium with the same profile");
     running = await launchBrowser(profileDir, baseUrl);
+    console.log("[crash-harness] attempting recovery claim");
     const recovered = await running.page.evaluate(`(async () => {
       const { IndexedDbCouncilWorkIntentQueue } = await import(${JSON.stringify(MODULE_PATH)});
       const queue = new IndexedDbCouncilWorkIntentQueue({
@@ -188,6 +198,7 @@ async function main(): Promise<void> {
       acknowledged: boolean;
     };
 
+    console.log("[crash-harness] recovery result", JSON.stringify(recovered));
     if (recovered.size !== 1 ||
         recovered.intentId !== intentId ||
         recovered.ownerId !== "restarted-after-hard-kill" ||
