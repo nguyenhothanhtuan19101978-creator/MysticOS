@@ -415,3 +415,15 @@ These are implementation artifacts only. No route has been mounted and no cookie
 #### Additional authentication-source audit
 
 Further inspection found `ProductionFounderAuthenticationSource` and `FounderCredentialAuthenticationAuthority`. These are authentication-source contracts used by the application runtime, but they do not provide a server-side HTTP session issuer or resolver. The inspected `FounderCredentialAuthenticationAuthority` compares a custom 32-bit rolling string hash rather than a password-hashing/KDF construction; it must not be repurposed as the verifier for a privileged recovery HTTP endpoint. The local bootstrap source is explicitly development authentication. A separate server-side verifier with an appropriate credential-verification design is required before session issuance can be wired.
+
+
+#### Phase D.4 Machine 2 verification (2026-11-08)
+
+User-reported verification on Machine 2:
+
+- Focused Reality Inspection recovery suite: **5 test files passed, 22 tests passed** (Vitest duration 7.18s).
+- Covered `CouncilRealityInspectionRecoveryHttpHandler`, `CouncilRealityInspectionRecoveryServerSessionRegistry`, `CouncilRealityInspectionFileRecoveryAuditStore`, `CouncilRealityInspectionRecoveryAudit`, and `CouncilRealityInspectionRecoverySessionAuthorizer`.
+- `npm run build`: **PASS** — `tsc -b` and Vite production build completed; 1,155 modules transformed; build completed in 781ms.
+- Existing non-fatal Vite chunk-size warning remains: `extends-GBC1XgHW.js` is 876.88 kB after minification (gzip 232.67 kB), above the 500 kB warning threshold.
+
+This is user-reported Machine 2 evidence for the five focused test files and the production build. It does **not** change the Phase D.4 deployment boundary: the registry remains process-local, no recovery route is mounted, no production cookie is issued, and no server-side Founder verifier or explicit recovery-capability issuance policy is integrated. Production activation remains blocked on those prerequisites.
