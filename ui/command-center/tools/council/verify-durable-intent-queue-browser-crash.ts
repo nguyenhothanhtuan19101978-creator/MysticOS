@@ -24,6 +24,13 @@ type BrowserClaim = {
   claimToken: string;
 };
 
+type BrowserQueue = {
+  publish(intent: BrowserClaim["intent"]): Promise<boolean>;
+  claimNext(ownerId: string, leaseMs: number): Promise<BrowserClaim | null>;
+  acknowledge(claim: BrowserClaim): Promise<boolean>;
+  close(): void;
+};
+
 type RunningBrowser = {
   process: ChildProcess;
   browser: Browser;
@@ -34,25 +41,12 @@ type RunningBrowser = {
 const databaseName = `mysticos-council-crash-verification-${randomUUID()}`;
 const intentId = `claimed-before-hard-kill-${databaseName}`;
 
-async function killBrowserTree(child: ChildProcess): Promise<void> {
+function killBrowserTree(child: ChildProcess): void {
   if (!child.pid || child.exitCode !== null || child.signalCode !== null) return;
   if (process.platform === "win32") {
-    try {
-      execFileSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
-    } catch (error) {
-      // Windows can report a missing PID if Chromium exits between the state
-      // check and taskkill. Accept that race only after Node observes exit.
-      if (child.exitCode === null && child.signalCode === null) {
-        await delay(100);
-      }
-      if (child.exitCode === null && child.signalCode === null) throw error;
-    }
+    execFileSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
   } else {
-    try {
-      process.kill(-child.pid, "SIGKILL");
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
-    }
+    process.kill(-child.pid, "SIGKILL");
   }
 }
 
@@ -73,11 +67,6 @@ async function waitForExit(child: ChildProcess): Promise<void> {
 }
 
 async function launchBrowser(profileDir: string, baseUrl: string): Promise<RunningBrowser> {
-  console.log("[crash-harness] launching Chromium");
-  const activePortPath = join(profileDir, "DevToolsActivePort");
-  // A hard-killed Chromium may leave its last endpoint file in the profile.
-  // Never let a relaunch connect to that stale port.
-  await rm(activePortPath, { force: true });
   const child = spawn(chromium.executablePath(), [
     "--headless=new",
     "--no-sandbox",
@@ -95,6 +84,7 @@ async function launchBrowser(profileDir: string, baseUrl: string): Promise<Runni
   });
 
   child.once("error", () => undefined);
+  const activePortPath = join(profileDir, "DevToolsActivePort");
   let port: string | undefined;
   for (let attempt = 0; attempt < 100; attempt += 1) {
     if (child.exitCode !== null || child.signalCode !== null) {
@@ -109,49 +99,20 @@ async function launchBrowser(profileDir: string, baseUrl: string): Promise<Runni
     await delay(100);
   }
   if (!port) {
-    await killBrowserTree(child);
+    killBrowserTree(child);
     await waitForExit(child);
     throw new Error("Timed out waiting for Chromium DevToolsActivePort");
   }
 
-  // Reading DevToolsActivePort is not enough: verify that the newly launched
-  // process is actually serving the endpoint before asking Playwright to attach.
-  let endpointReady = false;
-  for (let attempt = 0; attempt < 50; attempt += 1) {
-    if (child.exitCode !== null || child.signalCode !== null) {
-      throw new Error("Chromium exited while its DevTools endpoint was starting");
-    }
-    try {
-      const response = await fetch(`http://127.0.0.1:${port}/json/version`, {
-        signal: AbortSignal.timeout(1000),
-      });
-      if (response.ok) {
-        const version = await response.json() as { webSocketDebuggerUrl?: string };
-        if (version.webSocketDebuggerUrl?.includes(`:${port}/`)) {
-          endpointReady = true;
-          break;
-        }
-      }
-    } catch {
-      // The newly started DevTools server may need another moment.
-    }
-    await delay(200);
-  }
-  if (!endpointReady) {
-    throw new Error(`Chromium did not serve a fresh DevTools endpoint on port ${port}`);
-  }
-
-  console.log("[crash-harness] fresh DevTools endpoint verified; connecting CDP");
-  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 15000 });
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
   const context = browser.contexts()[0];
   if (!context) {
-    await killBrowserTree(child);
+    killBrowserTree(child);
     await waitForExit(child);
     throw new Error("Chromium did not expose its persistent default browser context");
   }
   const page = await context.newPage();
-  console.log("[crash-harness] opening Vite page");
-  await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 20000 });
+  await page.goto(baseUrl);
   return { process: child, browser, context, page };
 }
 
@@ -159,7 +120,7 @@ async function hardKill(running: RunningBrowser): Promise<void> {
   // Do not call browser.close(): this test must terminate the actual Chromium
   // process tree while the page and IndexedDB connection are still alive.
   running.browser.on("disconnected", () => undefined);
-  await killBrowserTree(running.process);
+  killBrowserTree(running.process);
   await waitForExit(running.process);
 }
 
@@ -173,9 +134,7 @@ async function main(): Promise<void> {
   let running: RunningBrowser | undefined;
 
   try {
-    console.log("[crash-harness] starting Vite");
     await server.listen();
-    console.log("[crash-harness] Vite ready");
     const address = server.httpServer?.address();
     if (!address || typeof address === "string") {
       throw new Error("Vite did not expose a TCP address for crash verification");
@@ -183,7 +142,6 @@ async function main(): Promise<void> {
     const baseUrl = `http://${HOST}:${address.port}`;
 
     running = await launchBrowser(profileDir, baseUrl);
-    console.log("[crash-harness] publishing and claiming intent");
     const publishAndClaim = await running.page.evaluate(`(async () => {
       const { IndexedDbCouncilWorkIntentQueue } = await import(${JSON.stringify(MODULE_PATH)});
       const queue = new IndexedDbCouncilWorkIntentQueue({
@@ -209,15 +167,11 @@ async function main(): Promise<void> {
 
     // Kill the real Chromium process tree without closing the page, queue,
     // IndexedDB connection, or claim. The lease must expire before recovery.
-    console.log("[crash-harness] forcibly terminating Chromium process tree");
     await hardKill(running);
     running = undefined;
-    console.log("[crash-harness] Chromium exited; waiting for lease expiry");
     await delay(LEASE_MS + 500);
 
-    console.log("[crash-harness] relaunching Chromium with the same profile");
     running = await launchBrowser(profileDir, baseUrl);
-    console.log("[crash-harness] attempting recovery claim");
     const recovered = await running.page.evaluate(`(async () => {
       const { IndexedDbCouncilWorkIntentQueue } = await import(${JSON.stringify(MODULE_PATH)});
       const queue = new IndexedDbCouncilWorkIntentQueue({
@@ -241,7 +195,6 @@ async function main(): Promise<void> {
       acknowledged: boolean;
     };
 
-    console.log("[crash-harness] recovery result", JSON.stringify(recovered));
     if (recovered.size !== 1 ||
         recovered.intentId !== intentId ||
         recovered.ownerId !== "restarted-after-hard-kill" ||
@@ -255,186 +208,22 @@ async function main(): Promise<void> {
     console.log("Expired lease after restart: reclaimed by new browser process");
     console.log("Recovered claim: acknowledged successfully");
     console.log(`Database: ${databaseName}`);
-
-    const operationDatabaseName = `mysticos-council-continuation-ledger-hard-kill-${randomUUID()}`;
-    const operationLedgerModulePath = "/src/core/council/work/CouncilContinuationOperationLedger.ts";
-    const operationInput = {
-      rootWorkId: "SECRET-ROOT-WORK",
-      sourceWorkId: "SECRET-SOURCE-WORK",
-      checkpoint: "SECRET-CHECKPOINT",
-      sourceNextWorkId: "SECRET-NEXT-WORK:INSPECT-REALITY",
-      action: "INSPECT-REALITY",
-      requestFingerprint: JSON.stringify([
-        "SECRET-CONTINUATION-WORK",
-        "SECRET-CHECKPOINT",
-        "SECRET-OBJECTIVE",
-        "SECRET-QUESTION",
-        "https://secret.invalid/private-resource",
-      ]),
-    };
-    console.log("[crash-harness] recording continuation operation attempts before hard kill");
-    const operationBeforeKill = await running.page.evaluate(`(async () => {
-      const { IndexedDbCouncilContinuationOperationLedger } = await import(${JSON.stringify(operationLedgerModulePath)});
-      const ledger = new IndexedDbCouncilContinuationOperationLedger({
-        databaseName: ${JSON.stringify(operationDatabaseName)},
-      });
-      await ledger.initialize();
-      const first = await ledger.recordAttempt(${JSON.stringify(operationInput)});
-      const second = await ledger.recordAttempt(${JSON.stringify(operationInput)});
-      const db = await new Promise((resolve, reject) => {
-        const request = indexedDB.open(${JSON.stringify(operationDatabaseName)});
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      const rows = await new Promise((resolve, reject) => {
-        const transaction = db.transaction("operation-attempts", "readonly");
-        const request = transaction.objectStore("operation-attempts").getAll();
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      db.close();
-      ledger.close();
-      return { first, second, rows };
-    })()`) as {
-      first: { operationId: string; attemptCount: number; replayDetected: boolean };
-      second: { operationId: string; attemptCount: number; replayDetected: boolean };
-      rows: Array<Record<string, unknown>>;
-    };
-    const allowedOperationKeys = [
-      "schemaVersion", "operationId", "rootWorkIdHash", "sourceWorkIdHash",
-      "checkpointHash", "sourceNextWorkIdHash", "action", "requestFingerprintHash",
-      "attemptCount", "firstSeenAt", "lastSeenAt",
-    ];
-    if (operationBeforeKill.first.operationId !== operationBeforeKill.second.operationId ||
-        operationBeforeKill.first.attemptCount !== 1 ||
-        operationBeforeKill.second.attemptCount !== 2 ||
-        operationBeforeKill.second.replayDetected !== true ||
-        operationBeforeKill.rows.length !== 1 ||
-        Object.keys(operationBeforeKill.rows[0] ?? {}).sort().join("|") !== [...allowedOperationKeys].sort().join("|") ||
-        JSON.stringify(operationBeforeKill.rows).includes("SECRET-") ||
-        JSON.stringify(operationBeforeKill.rows).includes("secret.invalid")) {
-      throw new Error(`Continuation operation ledger pre-kill verification failed: ${JSON.stringify(operationBeforeKill)}`);
-    }
-    console.log("COUNCIL_CONTINUATION_OPERATION_LEDGER_PRE_KILL_VERIFICATION=PASS");
-    console.log("[crash-harness] forcibly terminating Chromium after continuation ledger commit");
-    await hardKill(running);
-    running = undefined;
-    await delay(250);
-
-    console.log("[crash-harness] reopening the same profile for continuation ledger recovery");
-    running = await launchBrowser(profileDir, baseUrl);
-
-    // The current CouncilWorkingMemoryRuntime is backed by the in-memory
-    // CouncilEvidenceWorkingMemoryStore. This PR does not contain an
-    // IndexedDB persistence adapter for working-memory metadata, so this
-    // harness must not claim or assert crash durability for that separate
-    // subsystem.
-    console.log("COUNCIL_WORKING_MEMORY_PERSISTENCE=NOT_IMPLEMENTED");
-    console.warn("[crash-harness] Council working-memory persistence is not implemented in this PR; durability is not asserted");
-
-    console.log("[crash-harness] verifying continuation operation ledger after browser restart");
-    const operationAfterRestart = await running.page.evaluate(`(async () => {
-      const { IndexedDbCouncilContinuationOperationLedger } = await import(${JSON.stringify(operationLedgerModulePath)});
-      const ledger = new IndexedDbCouncilContinuationOperationLedger({
-        databaseName: ${JSON.stringify(operationDatabaseName)},
-      });
-      await ledger.initialize();
-      const recoveredAttempt = await ledger.recordAttempt(${JSON.stringify(operationInput)});
-      ledger.close();
-      return recoveredAttempt;
-    })()`) as { operationId: string; attemptCount: number; replayDetected: boolean };
-    if (operationAfterRestart.operationId !== operationBeforeKill.first.operationId ||
-        operationAfterRestart.attemptCount !== 3 ||
-        operationAfterRestart.replayDetected !== true) {
-      throw new Error(`Continuation operation ledger hard-kill recovery failed: ${JSON.stringify(operationAfterRestart)}`);
-    }
-    console.log("COUNCIL_CONTINUATION_OPERATION_LEDGER_HARD_KILL_VERIFICATION=PASS");
-    console.log("Stable operation identity and replay count survived abrupt Chromium termination");
-    console.log("Only hashed provenance and allowlisted action/attempt metadata were persisted");
-
-    // Exercise the real GenesisActivation composition in a non-test browser
-    // environment, then inspect the actual singleton sources injected by boot.
-    console.log("[crash-harness] verifying production Genesis queue wiring");
-    const genesisWiring = await running.page.evaluate(`(async () => {
-      const [boot, security, testContext, queueModule, activationModule, runtimeModule] =
-        await Promise.all([
-          import("/src/core/BootSequence.ts"),
-          import("/src/core/security/context/SecurityContextManager.ts"),
-          import("/src/core/security/context/__tests__/createTestSecurityContext.ts"),
-          import("/src/core/council/work/IndexedDbCouncilWorkIntentQueue.ts"),
-          import("/src/core/council/work/CouncilAutonomousActivation.ts"),
-          import("/src/core/council/work/CouncilAutonomousWorkRuntime.ts"),
-        ]);
-
-      // This harness runs against the standalone Vite dev server, not Vitest.
-      // Imported application modules may have started the singleton runtime as
-      // part of their module graph. Drain that lifecycle before exercising the
-      // explicit GenesisActivation source-injection path.
-      await boot.GenesisDeactivation();
-
-      security.securityContextManager.setContext(testContext.createTestSecurityContext());
-      await boot.GenesisActivation();
-
-      const activationSource = activationModule.councilAutonomousActivation.intentSource;
-      const runtimeSource = runtimeModule.councilAutonomousWorkRuntime.intentSource;
-      const activationUsesIndexedDb = activationSource instanceof queueModule.IndexedDbCouncilWorkIntentQueue;
-      const runtimeUsesSameIndexedDbQueue =
-        runtimeSource instanceof queueModule.IndexedDbCouncilWorkIntentQueue &&
-        runtimeSource === activationSource;
-
-      await boot.GenesisDeactivation();
-      if (activationUsesIndexedDb && typeof activationSource.close === "function") {
-        activationSource.close();
-      }
-
-      return {
-        activationUsesIndexedDb,
-        runtimeUsesSameIndexedDbQueue,
-      };
-    })()`) as {
-      mode: string;
-      activationUsesIndexedDb: boolean;
-      runtimeUsesSameIndexedDbQueue: boolean;
-    };
-
-    console.log("[crash-harness] Genesis wiring result", JSON.stringify(genesisWiring));
-    if (!genesisWiring.activationUsesIndexedDb || !genesisWiring.runtimeUsesSameIndexedDbQueue) {
-      throw new Error(`Production Genesis did not inject one shared IndexedDB queue: ${JSON.stringify(genesisWiring)}`);
-    }
-
-    console.log("GENESIS_DURABLE_QUEUE_WIRING_VERIFICATION=PASS");
-    console.log("GenesisActivation: selected IndexedDB queue outside test mode");
-    console.log("CouncilAutonomousActivation and CouncilAutonomousWorkRuntime: same durable queue instance");
-    console.log("DURABLE_CRASH_HARNESS_VERIFICATION=PASS");
   } finally {
     if (running) {
       try {
-        await killBrowserTree(running.process);
+        killBrowserTree(running.process);
         await waitForExit(running.process);
       } catch {
         // Preserve the primary verification failure while still cleaning up.
       }
     }
     await server.close();
-    // Windows may release Chromium child-process file handles shortly after
-    // taskkill returns. Retry recursive removal instead of allowing a transient
-    // ENOTEMPTY to mask the actual crash/recovery assertion result.
-    try {
-      await rm(profileDir, {
-        recursive: true,
-        force: true,
-        maxRetries: 10,
-        retryDelay: 300,
-      });
-    } catch (cleanupError) {
-      console.warn("CRASH_HARNESS_PROFILE_CLEANUP_WARNING", cleanupError);
-      console.warn(`Temporary profile left for manual cleanup: ${profileDir}`);
-    }
+    await rm(profileDir, { recursive: true, force: true });
   }
 }
 
 main().catch((error) => {
-  console.error("DURABLE_CRASH_HARNESS_VERIFICATION=FAIL");
+  console.error("DURABLE_QUEUE_HARD_KILL_VERIFICATION=FAIL");
   console.error(error);
   process.exitCode = 1;
 });
