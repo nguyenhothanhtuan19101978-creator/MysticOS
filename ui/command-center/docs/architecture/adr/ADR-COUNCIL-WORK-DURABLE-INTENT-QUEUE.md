@@ -541,3 +541,19 @@ User-reported Machine 2 verification:
 This confirms the D.5.4 authentication primitive and its focused test suite compile and pass on the user's Windows Machine 2. It does not validate production transport/source-key derivation, process restart behavior, multiple workers, or a production login route. No credential was provisioned and no login endpoint was exposed.
 
 D.5.4 remains a process-local authentication primitive only. Production login still requires a reviewed server host/transport, trusted proxy policy, durable/shared rate limiting or enforced single-process deployment, request and logging controls, session issuance/rotation/revocation, and a separately reviewed authorization policy for recovery capability issuance.
+
+
+### Phase D.5.5 — server-side Founder authentication session primitive (implementation pending Machine 2 verification)
+
+Implemented on `fix/council-work-durable-intent-queue`:
+
+- `FounderAuthenticationSessionService.ts` composes the existing credential authenticator with the trusted file credential store. It issues a session only after password verification succeeds and a second server-side credential-store read returns a valid Founder ID.
+- Session credentials are 256-bit random bearer tokens. The process stores only SHA-256 digests, not raw bearer tokens.
+- Session metadata contains Founder ID, random session ID, authentication time, and last-active time. It deliberately contains no `SecurityContext`, authorization capability, or recovery-review grant.
+- Idle expiry defaults to 15 minutes; absolute lifetime defaults to 8 hours. Both are enforced on resolution. The active session table is bounded (default 128); expired sessions are pruned before issuance.
+- Explicit revocation is supported. Process restart invalidates all sessions.
+- No HTTP endpoint, cookie, browser integration, durable session storage, recovery capability, or production host wiring is added.
+
+Tests added in `FounderAuthenticationSessionService.test.ts` cover successful/failed login, no capability leakage, credential disappearance before issuance, idle and absolute expiry, revocation, malformed tokens, bounded capacity/pruning, and invalid configuration.
+
+**Limitations:** this is a process-local primitive, not a production session deployment. It does not provide CSRF/origin protection, cookie transport, session rotation, distributed revocation, or multi-worker consistency. The caller must supply a source key derived from trusted server transport metadata. Production integration remains blocked until a real server host and its deployment topology are selected and reviewed. D.5.5 Machine 2 verification is pending.
