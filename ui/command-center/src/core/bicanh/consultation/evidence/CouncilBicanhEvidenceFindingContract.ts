@@ -19,6 +19,9 @@ export interface CouncilBicanhEvidenceFinding {
   readonly checkpoint:
     string;
 
+  /** Stable Council work identity used to deduplicate replayed findings. */
+  readonly workId?: string;
+
 
   readonly assessment:
     CouncilBicanhEvidenceAssessment;
