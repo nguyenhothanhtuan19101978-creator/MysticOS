@@ -68,7 +68,9 @@ export class CouncilWorkingMemoryRuntime {
 
 
       id:
-        crypto.randomUUID(),
+        finding.workId
+          ? `council-evidence:${finding.workId}:${finding.checkpoint}`
+          : crypto.randomUUID(),
 
 
 
