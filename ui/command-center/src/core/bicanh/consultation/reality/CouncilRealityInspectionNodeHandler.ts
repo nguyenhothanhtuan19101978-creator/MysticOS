@@ -102,7 +102,7 @@ export class CouncilRealityInspectionNodeHandler {
     try {
       console.log(
         "=== REALITY NODE HANDLER HANDLE START ===",
-        { operationId: operationId ?? null, delivery: "AT_LEAST_ONCE" },
+        { operationId: operationId ?? null },
       );
 
       let artifact: BrowserRealityProofArtifact;
@@ -187,7 +187,7 @@ export class CouncilRealityInspectionNodeHandler {
       console.log(
         "=== REALITY NODE HANDLER HTTP COMPLETE ===",
         {
-          statusCode: 500,
+          statusCode: res.statusCode,
         },
       );
     }
