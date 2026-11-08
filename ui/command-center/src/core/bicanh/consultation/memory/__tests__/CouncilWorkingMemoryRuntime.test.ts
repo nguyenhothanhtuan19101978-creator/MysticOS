@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { CouncilWorkingMemoryRuntime } from "../CouncilWorkingMemoryRuntime";
+import { CouncilDecisionContextWorkingMemoryStore } from "../CouncilDecisionContextWorkingMemoryStore";
 
 describe("CouncilWorkingMemoryRuntime", () => {
+  it("upserts replayed decision context by work identity and checkpoint", () => {
+    const store = new CouncilDecisionContextWorkingMemoryStore();
+    const first = { workId: "WORK-REPLAY-001", checkpoint: "CP-REPLAY-001", rememberedAt: "first" } as never;
+    const replay = { workId: "WORK-REPLAY-001", checkpoint: "CP-REPLAY-001", rememberedAt: "replayed" } as never;
+
+    store.remember(first);
+    store.remember(replay);
+
+    expect(store.size()).toBe(1);
+    expect(store.recall("CP-REPLAY-001")).toEqual([replay]);
+  });
   it("deduplicates a replayed finding for the same work identity", () => {
     const runtime = new CouncilWorkingMemoryRuntime();
     const finding = {
