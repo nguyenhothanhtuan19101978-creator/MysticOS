@@ -56,11 +56,10 @@ export class CouncilDecisionContextWorkingMemoryRuntime {
     requester: string,
     context: CouncilBicanhEvidenceDecisionContext,
   ): Promise<CouncilDecisionContextWorkingMemoryEntry> {
-    const entry = this.remember(requester, context);
     if (this.persistence) {
       await this.persistence.recordDecisionContext(context);
     }
-    return entry;
+    return this.remember(requester, context);
   }
 
   recall(checkpoint?: string) {
