@@ -1,6 +1,6 @@
 # ADR: Durable Council Work Intent Queue
 
-- Status: In progress; IndexedDB queue, production Genesis wiring, queue and working-memory metadata browser hard-kill recovery including validated journal rehydration, focused replay regression, and build are verified; malformed-record rejection coverage, durable continuation-effect idempotency, and full execution-state persistence remain open
+- Status: In progress; IndexedDB queue, production Genesis wiring, queue and working-memory metadata browser hard-kill recovery including validated journal rehydration and malformed-record fail-closed coverage, focused replay regression, and build are verified; durable continuation-effect idempotency and full execution-state persistence remain open
 - Scope: `ui/command-center/src/core/council/work`
 - Decision owner: MysticOS maintainers
 - Related audit item: CW-03 (durable queue), CW-04 (crash recovery), CW-06 (concurrency)
@@ -173,4 +173,12 @@ User-reported follow-up verification on Machine 2 (2026-11-08, after journal reh
 - The working-memory stage now terminates Chromium with the metadata journal committed, relaunches Chromium with the same profile, constructs a fresh persistence instance, calls `initialize()`, and reads the validated snapshot through `getRecoveredMetadata()`. Exactly one expected metadata record was recovered; the harness also verified the persisted record contained only allowlisted hashed identity/outcome metadata and no plaintext work ID, checkpoint, requester, objective, or question.
 - This establishes browser hard-kill persistence plus the persistence adapter's validated metadata snapshot rehydration path. It does not reconstruct rich evidence/context objects, feed them into the volatile working-memory stores, or grant decision authority.
 - The same run re-confirmed queue lease recovery and production Genesis queue-instance sharing. No build was run in this follow-up turn; the immediately preceding user-reported build had succeeded with only the existing large-chunk advisory.
-- Malformed-record rejection is implemented in the persistence validator but still lacks a dedicated negative test that injects an unknown/sensitive field and asserts that `initialize()` rejects it.
+- A dedicated Chromium/IndexedDB negative test now injects an otherwise plausible metadata row containing `unexpectedSensitiveField` with plaintext and asserts a fresh persistence instance rejects `initialize()` with the malformed/non-allowlisted journal error. Machine 2 reported `COUNCIL_WORKING_MEMORY_MALFORMED_RECORD_REJECTION=PASS`.
+
+
+User-reported verification on Machine 2 (2026-11-08, malformed-record fail-closed extension):
+
+- `npm run test:council:durable-crash` passed all four verification stages: `DURABLE_QUEUE_HARD_KILL_VERIFICATION=PASS`, `COUNCIL_WORKING_MEMORY_HARD_KILL_VERIFICATION=PASS`, `COUNCIL_WORKING_MEMORY_MALFORMED_RECORD_REJECTION=PASS`, and `GENESIS_DURABLE_QUEUE_WIRING_VERIFICATION=PASS`.
+- The negative test injected a structurally plausible metadata record with an additional `unexpectedSensitiveField` containing plaintext. A fresh persistence instance called `initialize()` and rejected the journal with the expected malformed/non-allowlisted error. This verifies unknown-field rejection at the real IndexedDB read/rehydration boundary.
+- `npm run build` completed successfully (`tsc -b && vite build`, 1,154 modules, 775 ms). Vite retained the existing advisory that `extends-...js` is 876.88 kB; no build failure was reported.
+- Combined with the prior hard-kill/recovery result, the browser harness now covers queue lease recovery, metadata write + hard-kill + validated rehydration, rejection of an unexpected sensitive field, and production Genesis queue-instance sharing.
