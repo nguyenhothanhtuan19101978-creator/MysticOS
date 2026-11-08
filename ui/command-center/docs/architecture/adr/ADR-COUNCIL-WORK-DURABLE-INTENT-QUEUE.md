@@ -473,4 +473,14 @@ Added `tools/founder-auth-server/FileFounderCredentialStore.ts` and focused test
 
 Added tests for absent records, persistence without plaintext, create-only behavior, concurrent provisioning, stale-lock denial, malformed JSON/schema, legacy hash rejection, symlink denial where supported, private directory permissions, and absolute-path validation.
 
-**Verification pending:** the D.5.2 store and its tests have been committed to the feature branch but have not yet been executed on Machine 2. Do not treat this phase as production-ready until focused tests/build pass and an approved provisioning policy is defined.
+#### Phase D.5.2 Machine 2 verification (2026-11-08)
+
+User-reported Machine 2 verification:
+
+- `FounderSecretVerifier.test.ts` and `FileFounderCredentialStore.test.ts`: **2 test files passed; 20 tests passed, 2 skipped** (Vitest duration 4.20s). The two skipped tests are platform-gated POSIX symlink/permission checks and were not exercised on Windows.
+- `npm run build`: **PASS** — `tsc -b` and Vite production build completed; 1,155 modules transformed; build completed in 786ms.
+- Existing non-fatal Vite chunk-size advisory remains: `extends-GBC1XgHW.js` is 876.88 kB after minification (gzip 232.67 kB), above the 500 kB warning threshold.
+
+This verifies the D.5.2 store and verifier tests/build on the user's Windows Machine 2 environment. It does not verify POSIX symlink or permission enforcement, nor does it establish a trusted provisioning authority, login/session issuance, rate limiting, or recovery-capability grant. D.5.2 remains a single-host storage primitive and is not production authentication.
+
+**Next gate:** define and review a trusted out-of-band Founder provisioning authority before any endpoint or runtime path can call `provision()`. Do not expose provisioning over unauthenticated HTTP and do not grant `REALITY_OPERATION_RECOVERY_REVIEW` as a side effect of credential creation.
