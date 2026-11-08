@@ -257,9 +257,8 @@ async function main(): Promise<void> {
           import("/src/core/council/work/CouncilAutonomousWorkRuntime.ts"),
         ]);
 
-      if (import.meta.env.MODE === "test") {
-        throw new Error("Genesis wiring verification must not run in Vitest test mode");
-      }
+      // This harness runs against the standalone Vite dev server, not Vitest.
+      // page.evaluate executes a classic utility script, so import.meta is not available here.
 
       security.securityContextManager.setContext(testContext.createTestSecurityContext());
       await boot.GenesisActivation();
