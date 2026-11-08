@@ -64,16 +64,20 @@ async function readJson(req: IncomingMessage): Promise<unknown | null> {
   }
   const chunks: Buffer[] = [];
   let size = 0;
+  let oversized = false;
   for await (const chunk of req) {
     const part = Buffer.from(chunk);
     size += part.byteLength;
     if (size > MAX_FOUNDER_AUTH_REQUEST_BYTES) {
-      req.resume();
-      return null;
+      oversized = true;
+      chunks.length = 0;
+      // Keep consuming without retaining bytes so the request can be rejected
+      // cleanly while memory use stays bounded for chunked transfer bodies.
+      continue;
     }
-    chunks.push(part);
+    if (!oversized) chunks.push(part);
   }
-  if (size === 0) return null;
+  if (oversized || size === 0) return null;
   try {
     return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
   } catch {
@@ -130,23 +134,19 @@ export function createFounderAuthenticationHttpServer(
       return;
     }
 
-    let url: URL;
-    try {
-      url = new URL(req.url ?? "/", "http://localhost");
-    } catch {
-      sendJson(res, 400, { error: "Invalid request URL" });
+    // Accept only exact origin-form route targets. URL() normalizes dot segments,
+    // backslashes, and absolute-form targets, which must not alias an auth route.
+    const target = req.url;
+    if (!target || !target.startsWith("/") || target.startsWith("//") || target.includes("\\\\")) {
+      sendJson(res, 400, { error: "Invalid request target" });
       return;
     }
-    if (url.search || url.hash) {
+    if (![FOUNDER_AUTH_LOGIN_PATH, FOUNDER_AUTH_SESSION_PATH, FOUNDER_AUTH_LOGOUT_PATH].includes(target)) {
       sendJson(res, 404, { error: "Not Found" });
       return;
     }
 
-    const path = url.pathname;
-    if (![FOUNDER_AUTH_LOGIN_PATH, FOUNDER_AUTH_SESSION_PATH, FOUNDER_AUTH_LOGOUT_PATH].includes(path)) {
-      sendJson(res, 404, { error: "Not Found" });
-      return;
-    }
+    const path = target;
 
     const origin = req.headers.origin;
     const fetchSite = req.headers["sec-fetch-site"];
