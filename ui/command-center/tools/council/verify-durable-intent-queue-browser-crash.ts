@@ -242,6 +242,59 @@ async function main(): Promise<void> {
     console.log("Expired lease after restart: reclaimed by new browser process");
     console.log("Recovered claim: acknowledged successfully");
     console.log(`Database: ${databaseName}`);
+
+    // Exercise the real GenesisActivation composition in a non-test browser
+    // environment, then inspect the actual singleton sources injected by boot.
+    console.log("[crash-harness] verifying production Genesis queue wiring");
+    const genesisWiring = await running.page.evaluate(`(async () => {
+      const [boot, security, testContext, queueModule, activationModule, runtimeModule] =
+        await Promise.all([
+          import("/src/core/BootSequence.ts"),
+          import("/src/core/security/context/SecurityContextManager.ts"),
+          import("/src/core/security/context/__tests__/createTestSecurityContext.ts"),
+          import("/src/core/council/work/IndexedDbCouncilWorkIntentQueue.ts"),
+          import("/src/core/council/work/CouncilAutonomousActivation.ts"),
+          import("/src/core/council/work/CouncilAutonomousWorkRuntime.ts"),
+        ]);
+
+      if (import.meta.env.MODE === "test") {
+        throw new Error("Genesis wiring verification must not run in Vitest test mode");
+      }
+
+      security.securityContextManager.setContext(testContext.createTestSecurityContext());
+      await boot.GenesisActivation();
+
+      const activationSource = activationModule.councilAutonomousActivation.intentSource;
+      const runtimeSource = runtimeModule.councilAutonomousWorkRuntime.intentSource;
+      const activationUsesIndexedDb = activationSource instanceof queueModule.IndexedDbCouncilWorkIntentQueue;
+      const runtimeUsesSameIndexedDbQueue =
+        runtimeSource instanceof queueModule.IndexedDbCouncilWorkIntentQueue &&
+        runtimeSource === activationSource;
+
+      await boot.GenesisDeactivation();
+      if (activationUsesIndexedDb && typeof activationSource.close === "function") {
+        activationSource.close();
+      }
+
+      return {
+        mode: import.meta.env.MODE,
+        activationUsesIndexedDb,
+        runtimeUsesSameIndexedDbQueue,
+      };
+    })()`) as {
+      mode: string;
+      activationUsesIndexedDb: boolean;
+      runtimeUsesSameIndexedDbQueue: boolean;
+    };
+
+    console.log("[crash-harness] Genesis wiring result", JSON.stringify(genesisWiring));
+    if (!genesisWiring.activationUsesIndexedDb || !genesisWiring.runtimeUsesSameIndexedDbQueue) {
+      throw new Error(`Production Genesis did not inject one shared IndexedDB queue: ${JSON.stringify(genesisWiring)}`);
+    }
+
+    console.log("GENESIS_DURABLE_QUEUE_WIRING_VERIFICATION=PASS");
+    console.log("GenesisActivation: selected IndexedDB queue outside test mode");
+    console.log("CouncilAutonomousActivation and CouncilAutonomousWorkRuntime: same durable queue instance");
   } finally {
     if (running) {
       try {
