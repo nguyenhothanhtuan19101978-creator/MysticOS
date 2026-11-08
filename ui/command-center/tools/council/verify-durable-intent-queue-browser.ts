@@ -77,15 +77,13 @@ async function main(): Promise<void> {
     await setup(pageB, "tab-b");
 
     const initialSize = await pageA.evaluate("() => window.__councilQueue.size()");
-    const publishResult = await pageA.evaluate(`async (intentId) => {
-      return window.__councilQueue.publish({
-        intentId,
-        requester: "BROWSER-VERIFICATION",
-        objective: "Verify cross-tab claim ownership",
-        question: "Can two tabs claim the same intent?",
-        checkpoint: "BROWSER-CLAIM-RACE",
-      });
-    }`, raceIntentId);
+    const publishResult = await pageA.evaluate(`window.__councilQueue.publish({
+      intentId: ${JSON.stringify(raceIntentId)},
+      requester: "BROWSER-VERIFICATION",
+      objective: "Verify cross-tab claim ownership",
+      question: "Can two tabs claim the same intent?",
+      checkpoint: "BROWSER-CLAIM-RACE",
+    })`);
     if (!publishResult) {
       const sizeAfterPublish = await pageA.evaluate("() => window.__councilQueue.size()");
       throw new Error(
@@ -94,8 +92,8 @@ async function main(): Promise<void> {
     }
 
     const [claimA, claimB] = await Promise.all([
-      pageA.evaluate("() => window.__councilQueue.claimNext('tab-a', 100)"),
-      pageB.evaluate("() => window.__councilQueue.claimNext('tab-b', 100)"),
+      pageA.evaluate("window.__councilQueue.claimNext('tab-a', 100)"),
+      pageB.evaluate("window.__councilQueue.claimNext('tab-b', 100)"),
     ]);
     const liveClaims = [claimA, claimB].filter(Boolean);
     if (liveClaims.length !== 1) {
@@ -103,27 +101,25 @@ async function main(): Promise<void> {
     }
 
     await Promise.all([
-      pageA.evaluate("() => window.__councilClock.set(1101)"),
-      pageB.evaluate("() => window.__councilClock.set(1101)"),
+      pageA.evaluate("window.__councilClock.set(1101)"),
+      pageB.evaluate("window.__councilClock.set(1101)"),
     ]);
     const reclaimPage = claimA ? pageB : pageA;
     const staleClaim = (claimA ?? claimB) as BrowserClaim;
-    const reclaimed = await reclaimPage.evaluate("() => window.__councilQueue.claimNext('recovery-tab', 100)");
+    const reclaimed = await reclaimPage.evaluate("window.__councilQueue.claimNext('recovery-tab', 100)");
     if (!reclaimed) throw new Error("Expired lease was not reclaimable");
 
     const staleAck = await (claimA ? pageA : pageB).evaluate(
-      "(claim) => window.__councilQueue.acknowledge(claim)",
-      staleClaim,
+      `window.__councilQueue.acknowledge(${JSON.stringify(staleClaim)})`,
     );
     if (staleAck !== false) throw new Error("Expired owner was able to acknowledge a reclaimed intent");
 
     const freshAck = await reclaimPage.evaluate(
-      "(claim) => window.__councilQueue.acknowledge(claim)",
-      reclaimed,
+      `window.__councilQueue.acknowledge(${JSON.stringify(reclaimed)})`,
     );
     if (freshAck !== true) throw new Error("Current owner could not acknowledge its claim");
 
-    await pageA.evaluate(`async () => {
+    await pageA.evaluate(`(async () => {
       const queue = window.__councilQueue;
       await queue.publish({
         intentId: ${JSON.stringify(persistenceIntentId)},
@@ -133,23 +129,23 @@ async function main(): Promise<void> {
         checkpoint: "BROWSER-RESTART-PERSISTENCE",
       });
       queue.close();
-    }`);
-    await pageB.evaluate("() => window.__councilQueue.close()");
+    })()`);
+    await pageB.evaluate("window.__councilQueue.close()");
 
     await pageA.reload();
-    const persistence = await pageA.evaluate(`async ({ modulePath, databaseName }) => {
-      const { IndexedDbCouncilWorkIntentQueue } = await import(modulePath);
+    const persistence = await pageA.evaluate(`(async () => {
+      const { IndexedDbCouncilWorkIntentQueue } = await import(${JSON.stringify(modulePath)});
       const queue = new IndexedDbCouncilWorkIntentQueue({
-        databaseName,
-        channelName: databaseName + ":verification",
-        createToken: () => "restart-verification-token",
+        databaseName: ${JSON.stringify(databaseName)},
+        channelName: ${JSON.stringify(databaseName + ":verification")},
+        createToken: function restartVerificationToken() { return "restart-verification-token"; },
       });
       const size = await queue.size();
       const claim = await queue.claimNext("restarted-tab", 1000);
       const acknowledged = claim ? await queue.acknowledge(claim) : false;
       queue.close();
       return { size, intentId: claim ? claim.intent.intentId : null, acknowledged };
-    }`, { modulePath, databaseName });
+    })()`);
 
     if (persistence.size !== 1 ||
         persistence.intentId !== persistenceIntentId ||
