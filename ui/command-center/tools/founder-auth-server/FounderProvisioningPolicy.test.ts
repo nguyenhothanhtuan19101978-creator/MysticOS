@@ -48,7 +48,7 @@ describe("Founder provisioning policy", () => {
       "absolute",
     );
     expect(resolveFounderCredentialFilePath(String.raw`T:\private\founder.json`)).toBe(
-      "T:\\\\private\\\\founder.json",
+      String.raw`T:\private\founder.json`,
     );
   });
 });
