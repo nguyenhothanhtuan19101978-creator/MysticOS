@@ -351,3 +351,45 @@ The 76 changed paths are grouped as follows:
 - PR #22: `DRAFT / DEPENDENT ON PR #21 / ADR ONLY`.
 - No source branch has been merged, retargeted, rewritten, or deleted.
 - No tests are claimed to have run in this execution.
+
+
+## 14. Source-level blockers found in the priority branches (2026-11-09)
+
+These are review findings from source inspection, not test failures. They block promotion of PR #21 from Draft until resolved or explicitly accepted with evidence.
+
+### INT-001 — Durable queue / activation
+
+| Finding | Source evidence | Required action |
+|---|---|---|
+| Claim token and lease expiry protect queue state transitions, but do not fence an old worker's external side effects after its lease expires and another worker reclaims the intent. | `IndexedDbCouncilWorkIntentQueue.mutateClaim()` rejects stale owner/token/expired lease; `CouncilAutonomousActivation.activateNext()` only logs a failed/errored lease renewal and continues the active work loop. | Introduce a cancellation/fencing contract at the execution boundary; a worker that loses its lease must stop before further side effects. Test lease expiry during a blocked provider call and competing reclaim. |
+| Work completion and queue acknowledgement share one try/catch. An acknowledgement exception enters the work-failure path and attempts release, although work may already have completed. | `CouncilAutonomousActivation.activateNext()` wraps `workLoop.invoke`, lifecycle transition, and `acknowledge` in one try/catch. | Separate execution failure from post-completion acknowledgement failure. Preserve completed result/checkpoint; do not release a completed intent merely because ack failed. Test ack rejection after successful work and restart recovery. |
+| The queue is IndexedDB/browser-origin scoped, not a cross-device/server database. | `IndexedDbCouncilWorkIntentQueue` uses browser IndexedDB and BroadcastChannel. | Document same-origin/profile durability only. Do not describe this as multi-machine or server-side shared persistence. |
+
+### INT-002 / INT-003 — Reality idempotency and continuation ledger
+
+| Finding | Source evidence | Required action |
+|---|---|---|
+| The continuation ledger defaults to in-memory in the production work-loop constructor. | `CouncilWorkLoop` default parameter constructs `InMemoryCouncilContinuationOperationLedger`; no IndexedDB ledger is wired in `BootSequence`. | Add explicit production composition/injection and boot-time initialize/close lifecycle; fail closed if durable ledger is required but unavailable. Prove the actual singleton used by production. |
+| The ledger explicitly detects replay but does not suppress execution. | `CouncilWorkLoop` comment says replay is observed and execution remains enabled; `CouncilWorkContinuationExecutor.execute()` still dispatches the action. | Do not claim exactly-once execution. Add provider-side idempotency for every side-effecting action or redesign the action protocol around durable effect acknowledgement. |
+| Lease fencing is not passed to continuation providers. | Executor accepts operationId, but no lease owner/token/fencing epoch is passed to queryBus actions; Reality Inspection receives operationId only. | Bind effect execution to current claim/fencing token and verify it at the side-effect boundary. |
+| Reality idempotency store is process-restart durable but single-host file storage. IN_PROGRESS is intentionally not auto-reclaimed. | `CouncilRealityInspectionFileIdempotencyStore` uses exclusive file reservation, AES-256-GCM and atomic rename; unresolved reservation returns outcome-unknown. | Keep single-host limitation explicit; define an operator recovery protocol for unknown outcomes; test disk-full, permission, process-kill and key-rotation behavior. |
+| Operation IDs are opaque hashes, but the canonical identity must be reviewed for principal/requester scope. | The operation identity is derived from continuation identity and a request fingerprint; the fingerprint currently includes workId/checkpoint/objective/question/resource but not an explicit authenticated principal. | Prove root/work IDs are unforgeable and principal-bound, or add a principal/tenant scope to the canonical identity and authorization check before returning a stored artifact. |
+| Invocation currently converts provider errors to a generic unavailable response; a null provider artifact has a synthetic sentinel-success path. | `CouncilBicanhRealityInspectionInvocation.invoke()` catches provider errors and returns `available:false`; it also synthesizes a Council evidence sentinel when the provider returns null. | Preserve typed store/unknown-outcome/authorization failures to the caller. Prohibit synthetic success for keyed/durable operations; test all error classes end-to-end. |
+
+### INT-004 — Founder Auth D.5.1–D.5.13
+
+| Finding | Source evidence | Required action |
+|---|---|---|
+| The async HTTP server callback has no request-level error boundary around session-store/authentication awaits. | `FounderAuthenticationHttpHandler.ts` passes an async callback to `createServer`; calls to `sessions.resolve()` and `sessions.login()` are not enclosed by a top-level try/catch. | Add a request-scoped exception boundary, avoid writing after headers/end, log redacted diagnostics, and test authenticator/store rejection without unhandled rejection. |
+| Session state is process-local and intentionally disappears on restart. | `FounderAuthenticationSessionService.ts` stores SHA-256 token digests in a process-local `Map`. | This is the D.5.14 dependency; do not call sessions durable until PR #22's ADR is implemented and process-boundary tests pass. |
+| Rate limiting is also process-local. | `FounderAuthenticationRateLimiter` is a bounded in-memory limiter. | Keep this limitation explicit; D.5.14 session persistence does not make rate limiting distributed. |
+
+### 14.1 Current technical disposition
+
+- INT-001: `BLOCKED — lease fencing and ack failure separation`.
+- INT-002: `BLOCKED — outcome propagation and principal scope proof`.
+- INT-003: `BLOCKED — durable ledger production wiring and side-effect deduplication`.
+- INT-004: `BLOCKED — HTTP exception boundary and security test evidence`.
+- INT-005: `PLANNED — ADR-only; no implementation`.
+
+No source changes were made to resolve these findings in this audit. Each must become a bounded code PR with regression tests and exact-head CI evidence.
