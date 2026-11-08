@@ -1,6 +1,6 @@
 # ADR: Durable Council Work Intent Queue
 
-- Status: In progress; implementation, production wiring, selected unit tests, and build are present; real-browser verification remains pending
+- Status: In progress; implementation, production wiring, selected unit tests, build, and native IndexedDB adapter verification are present; production-boot and crash-window verification remain pending
 - Scope: `ui/command-center/src/core/council/work`
 - Decision owner: MysticOS maintainers
 - Related audit item: CW-03 (durable queue), CW-04 (crash recovery), CW-06 (concurrency)
@@ -89,7 +89,7 @@ Implemented on `fix/council-work-durable-intent-queue`:
 - Production Genesis boot injects IndexedDB explicitly and fails closed when unavailable; the volatile in-memory adapter is permitted only under Vitest's `MODE === "test"`.
 - Production demand formation now awaits persistence and does not mark a candidate formed when persistence fails.
 - In-memory claim-contract and activation retry tests have been added.
-- A Playwright/Chromium verification harness now exercises the adapter against the browser's native IndexedDB, including cross-tab claim contention, lease-expiry fencing, and pending-intent persistence across page reload. It is invoked with `npm run test:council:durable-browser`.
+- A Playwright/Chromium verification harness exercises the adapter against native IndexedDB, including cross-tab claim contention, lease-expiry fencing, and pending-intent persistence across page reload. Machine 2 reported `DURABLE_QUEUE_BROWSER_VERIFICATION=PASS` for all three checks using `npm run test:council:durable-browser`.
 
 User-reported verification on Machine 2:
 
@@ -98,11 +98,9 @@ User-reported verification on Machine 2:
 
 Not yet verified:
 
-- The new Playwright/Chromium harness has not yet been run; browser availability on Machine 2 is not confirmed.
-- Production boot wiring has not yet been exercised in a real browser profile.
-- Crash-window E2E evidence beyond page reload and lease expiry remains outstanding.
-- Production boot wiring has not yet been exercised in a real browser profile.
-- Multi-tab claim/restart and crash-window E2E evidence remains outstanding.
+- Production Genesis boot wiring has not yet been exercised in a real browser profile to prove the runtime consumes the IndexedDB adapter rather than only testing adapter construction directly.
+- Abrupt tab termination and browser-process restart have not been tested; the current browser harness verifies page reload and lease expiry, not process death.
+- The full crash-window matrix (before claim, after claim/before work, during work, after side effect/before ack, and after ack) remains outstanding.
 - Delivery remains at-least-once; external side-effect idempotency is not yet proven.
 
 ## Required verification
@@ -127,7 +125,7 @@ Not yet verified:
 3. Add a shared in-memory adapter contract suite.
 4. Refactor activation to claim/ack/release without changing decision authority semantics.
 5. Wire IndexedDB explicitly in production boot; fail closed when unavailable.
-6. Run `npm run test:council:durable-browser` on Machine 2 to exercise native IndexedDB in Chromium; then add production-boot and abrupt-tab-termination crash-window coverage.
+6. Native IndexedDB Chromium verification is now passing on Machine 2 for cross-tab claim contention, stale-token fencing after lease expiry, and page-reload persistence. Add production-boot and abrupt-tab-termination crash-window coverage.
 7. Run focused Vitest files, command-center build, then the relevant production E2E tests on Machine 2.
 8. Keep this work in its own PR. Do not merge or modify `main` until the evidence is reviewed.
 
