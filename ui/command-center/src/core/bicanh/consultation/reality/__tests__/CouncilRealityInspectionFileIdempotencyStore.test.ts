@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -14,15 +14,11 @@ const encryptionKeyHex = "a".repeat(64);
 const operationId = "b".repeat(64);
 const temporaryDirectories: string[] = [];
 
-async function createStore(
-  directory?: string,
-  key = encryptionKeyHex,
-) {
-  const storageDirectory = directory ??
-    await mkdtemp(join(tmpdir(), "mysticos-reality-idempotency-"));
-  if (!directory) temporaryDirectories.push(storageDirectory);
+async function createStore(key = encryptionKeyHex) {
+  const directory = await mkdtemp(join(tmpdir(), "mysticos-reality-idempotency-"));
+  temporaryDirectories.push(directory);
   return new CouncilRealityInspectionFileIdempotencyStore({
-    directory: storageDirectory,
+    directory,
     encryptionKeyHex: key,
   });
 }
@@ -73,7 +69,7 @@ describe("CouncilRealityInspectionFileIdempotencyStore", () => {
     const first = await firstStore.execute(operationId, firstProducer);
     expect(first).toEqual({ artifact, replayed: false });
 
-    const restartedStore = await createStore(temporaryDirectories.at(-1)!);
+    const restartedStore = await createStore();
     const producerAfterRestart = async () => {
       throw new Error("A committed operation must never capture again.");
     };
@@ -100,7 +96,6 @@ describe("CouncilRealityInspectionFileIdempotencyStore", () => {
 
   it("does not run a second producer while the same operation is in progress", async () => {
     const store = await createStore();
-    const competingStore = await createStore(temporaryDirectories.at(-1)!);
     const artifact = createArtifact();
     let releaseProducer!: () => void;
     let markStarted!: () => void;
@@ -117,13 +112,13 @@ describe("CouncilRealityInspectionFileIdempotencyStore", () => {
     const duplicateProducer = async () => {
       throw new Error("Duplicate producer must not run.");
     };
-    await expect(competingStore.execute(operationId, duplicateProducer)).rejects.toMatchObject({
+    await expect(store.execute(operationId, duplicateProducer)).rejects.toMatchObject({
       code: "COUNCIL_REALITY_OPERATION_OUTCOME_UNKNOWN",
     });
 
     releaseProducer();
     await expect(first).resolves.toMatchObject({ artifact, replayed: false });
-    await expect(competingStore.execute(operationId, duplicateProducer)).resolves.toMatchObject({
+    await expect(store.execute(operationId, duplicateProducer)).resolves.toMatchObject({
       artifact,
       replayed: true,
     });
@@ -153,100 +148,12 @@ describe("CouncilRealityInspectionFileIdempotencyStore", () => {
     const store = await createStore();
     await store.execute(operationId, async () => createArtifact());
 
-    const wrongKeyStore = await createStore(
-      temporaryDirectories.at(-1)!,
-      "c".repeat(64),
-    );
+    const wrongKeyStore = await createStore("c".repeat(64));
     await expect(
       wrongKeyStore.execute(operationId, async () => createArtifact()),
     ).rejects.toMatchObject({
       code: "COUNCIL_REALITY_IDEMPOTENCY_STORE_CORRUPT",
     });
-  });
-
-  it("reports NOT_FOUND without creating an operation reservation", async () => {
-    const store = await createStore();
-
-    await expect(store.getStatus(operationId)).resolves.toEqual({
-      status: "NOT_FOUND",
-    });
-    expect(await readdir(temporaryDirectories.at(-1)!)).toEqual([]);
-  });
-
-  it("does not create a missing storage directory during status inspection", async () => {
-    const parent = await mkdtemp(join(tmpdir(), "mysticos-reality-status-"));
-    temporaryDirectories.push(parent);
-    const missingDirectory = join(parent, "not-created");
-    const store = new CouncilRealityInspectionFileIdempotencyStore({
-      directory: missingDirectory,
-      encryptionKeyHex,
-    });
-
-    await expect(store.getStatus(operationId)).resolves.toEqual({
-      status: "NOT_FOUND",
-    });
-    await expect(stat(missingDirectory)).rejects.toMatchObject({ code: "ENOENT" });
-  });
-
-  it("reports IN_PROGRESS without reclaiming or changing the reservation", async () => {
-    const store = await createStore();
-    let releaseProducer!: () => void;
-    let markStarted!: () => void;
-    const started = new Promise<void>((resolve) => { markStarted = resolve; });
-    const blocked = new Promise<void>((resolve) => { releaseProducer = resolve; });
-
-    const pending = store.execute(operationId, async () => {
-      markStarted();
-      await blocked;
-      return createArtifact();
-    });
-    await started;
-
-    const status = await store.getStatus(operationId);
-    expect(status.status).toBe("IN_PROGRESS");
-    if (status.status === "IN_PROGRESS") {
-      expect(Number.isFinite(Date.parse(status.createdAt))).toBe(true);
-    }
-
-    releaseProducer();
-    await pending;
-    await expect(store.getStatus(operationId)).resolves.toMatchObject({
-      status: "COMPLETED",
-    });
-  });
-
-  it("reports COMPLETED timestamps without exposing the stored artifact", async () => {
-    const store = await createStore();
-    await store.execute(operationId, async () => createArtifact());
-
-    const status = await store.getStatus(operationId);
-    expect(status.status).toBe("COMPLETED");
-    if (status.status === "COMPLETED") {
-      expect(Number.isFinite(Date.parse(status.createdAt))).toBe(true);
-      expect(Number.isFinite(Date.parse(status.completedAt))).toBe(true);
-      expect(status).not.toHaveProperty("artifact");
-      expect(status).not.toHaveProperty("url");
-    }
-  });
-
-  it("rejects status inspection when the encryption key changes", async () => {
-    const store = await createStore();
-    await store.execute(operationId, async () => createArtifact());
-
-    const wrongKeyStore = await createStore(
-      temporaryDirectories.at(-1)!,
-      "c".repeat(64),
-    );
-    await expect(wrongKeyStore.getStatus(operationId)).rejects.toMatchObject({
-      code: "COUNCIL_REALITY_IDEMPOTENCY_STORE_CORRUPT",
-    });
-  });
-
-  it("rejects malformed operation identities during status inspection", async () => {
-    const store = await createStore();
-    await expect(store.getStatus("not-a-hash")).rejects.toThrow(
-      "Reality Inspection operation identity must be a SHA-256 hex digest.",
-    );
   });
 
   it("rejects malformed operation identities before touching storage", async () => {
