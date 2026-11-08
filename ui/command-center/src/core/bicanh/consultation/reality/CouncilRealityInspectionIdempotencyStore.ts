@@ -20,11 +20,14 @@ export type CouncilRealityInspectionIdempotencyErrorCode =
   | "COUNCIL_REALITY_IDEMPOTENCY_STORE_CORRUPT";
 
 export class CouncilRealityInspectionIdempotencyError extends Error {
+  readonly code: CouncilRealityInspectionIdempotencyErrorCode;
+
   constructor(
-    readonly code: CouncilRealityInspectionIdempotencyErrorCode,
+    code: CouncilRealityInspectionIdempotencyErrorCode,
     message: string,
   ) {
     super(message);
     this.name = "CouncilRealityInspectionIdempotencyError";
+    this.code = code;
   }
 }
