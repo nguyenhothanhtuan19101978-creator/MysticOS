@@ -1,3 +1,6 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { randomUUID } from "node:crypto";
@@ -32,7 +35,7 @@ type VerificationWindow = Window & {
 const databaseName = `mysticos-council-work-verification-${randomUUID()}`;
 const modulePath = "/src/core/council/work/IndexedDbCouncilWorkIntentQueue.ts";
 const raceIntentId = `browser-claim-race-${databaseName}`;
-const persistenceIntentId = `browser-restart-persistence-${databaseName}`;
+const persistenceIntentId = `browser-process-restart-${databaseName}`;
 
 async function main(): Promise<void> {
   const server = await createServer({
@@ -40,7 +43,8 @@ async function main(): Promise<void> {
     logLevel: "error",
     server: { host: HOST, port: 0, strictPort: false, hmr: false },
   });
-  let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+  const profileDir = await mkdtemp(join(tmpdir(), "mysticos-council-work-profile-"));
+  let context: Awaited<ReturnType<typeof chromium.launchPersistentContext>> | undefined;
 
   try {
     await server.listen();
@@ -49,11 +53,10 @@ async function main(): Promise<void> {
       throw new Error("Vite did not expose a TCP address for the browser verification server");
     }
 
-    browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext();
+    const baseUrl = `http://${HOST}:${address.port}`;
+    context = await chromium.launchPersistentContext(profileDir, { headless: true });
     const pageA = await context.newPage();
     const pageB = await context.newPage();
-    const baseUrl = `http://${HOST}:${address.port}`;
 
     await Promise.all([pageA.goto(baseUrl), pageB.goto(baseUrl)]);
 
@@ -123,19 +126,28 @@ async function main(): Promise<void> {
 
     await pageA.evaluate(`(async () => {
       const queue = window.__councilQueue;
-      await queue.publish({
+      const published = await queue.publish({
         intentId: ${JSON.stringify(persistenceIntentId)},
         requester: "BROWSER-VERIFICATION",
-        objective: "Verify durable intent survives page reload",
-        question: "Does IndexedDB retain pending work after reload?",
-        checkpoint: "BROWSER-RESTART-PERSISTENCE",
+        objective: "Verify durable intent survives browser process restart",
+        question: "Does IndexedDB retain pending work after the browser process exits?",
+        checkpoint: "BROWSER-PROCESS-RESTART",
       });
+      if (!published) throw new Error("Could not publish process-restart persistence intent");
       queue.close();
     })()`);
     await pageB.evaluate("window.__councilQueue.close()");
 
-    await pageA.reload();
-    const persistence = await pageA.evaluate(`(async () => {
+    // Closing a persistent context exits its Chromium process. Reopening the
+    // same user-data directory verifies storage across a real process boundary,
+    // not merely a page reload or a new incognito context.
+    await context.close();
+    context = undefined;
+
+    context = await chromium.launchPersistentContext(profileDir, { headless: true });
+    const restartedPage = await context.newPage();
+    await restartedPage.goto(baseUrl);
+    const persistence = await restartedPage.evaluate(`(async () => {
       const { IndexedDbCouncilWorkIntentQueue } = await import(${JSON.stringify(modulePath)});
       const queue = new IndexedDbCouncilWorkIntentQueue({
         databaseName: ${JSON.stringify(databaseName)},
@@ -143,7 +155,7 @@ async function main(): Promise<void> {
         createToken: function restartVerificationToken() { return "restart-verification-token"; },
       });
       const size = await queue.size();
-      const claim = await queue.claimNext("restarted-tab", 1000);
+      const claim = await queue.claimNext("restarted-browser-process", 1000);
       const acknowledged = claim ? await queue.acknowledge(claim) : false;
       queue.close();
       return { size, intentId: claim ? claim.intent.intentId : null, acknowledged };
@@ -152,18 +164,19 @@ async function main(): Promise<void> {
     if (persistence.size !== 1 ||
         persistence.intentId !== persistenceIntentId ||
         persistence.acknowledged !== true) {
-      throw new Error(`Reload persistence verification failed: ${JSON.stringify(persistence)}`);
+      throw new Error(`Browser process restart persistence verification failed: ${JSON.stringify(persistence)}`);
     }
 
     console.log("DURABLE_QUEUE_BROWSER_VERIFICATION=PASS");
     console.log("Cross-tab claim race: exactly one owner");
     console.log("Expired lease: reclaimed; stale owner fenced");
-    console.log("Page reload: pending intent persisted and acknowledged");
+    console.log("Browser process restart: pending intent persisted and acknowledged");
+    console.log("Restart used the same Chromium persistent profile");
     console.log(`Database: ${databaseName}`);
-    await context.close();
   } finally {
-    await browser?.close();
+    if (context) await context.close();
     await server.close();
+    await rm(profileDir, { recursive: true, force: true });
   }
 }
 
