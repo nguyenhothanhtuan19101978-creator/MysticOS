@@ -67,8 +67,19 @@ export class CouncilRealityInspectionHttpProvider implements CouncilRealityInspe
             throw new Error("Council Reality Inspection operation identity acknowledgement mismatch.");
           }
           const deliveryMode = response.headers.get("X-Council-Operation-Mode");
-          if (deliveryMode !== "AT_LEAST_ONCE") {
+          if (
+            deliveryMode !== "AT_LEAST_ONCE" &&
+            deliveryMode !== "DURABLE_IDEMPOTENT"
+          ) {
             throw new Error("Council Reality Inspection returned an unknown operation delivery mode.");
+          }
+          const replayed = response.headers.get("X-Council-Operation-Replayed");
+          if (
+            deliveryMode === "DURABLE_IDEMPOTENT" &&
+            replayed !== "true" &&
+            replayed !== "false"
+          ) {
+            throw new Error("Council Reality Inspection returned an invalid replay acknowledgement.");
           }
         }
 
