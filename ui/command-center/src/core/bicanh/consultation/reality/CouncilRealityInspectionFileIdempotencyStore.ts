@@ -1,18 +1,8 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { chmod, mkdir, open, readFile, rename, rm, stat } from "node:fs/promises";
+import { mkdir, open, readFile, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { BrowserRealityProofArtifact } from "../../evidence/artifact/BrowserRealityProofArtifactContract.js";
-import {
-  CouncilRealityInspectionIdempotencyError,
-} from "./CouncilRealityInspectionIdempotencyStore.js";
-import type {
-  CouncilRealityInspectionIdempotencyStore,
-  CouncilRealityInspectionOperationStatus,
-} from "./CouncilRealityInspectionIdempotencyStore.js";
-
-export { CouncilRealityInspectionIdempotencyError };
-export type { CouncilRealityInspectionIdempotencyStore };
 
 interface CouncilRealityInspectionStoredRecord {
   readonly schemaVersion: 1;
@@ -25,11 +15,23 @@ interface CouncilRealityInspectionStoredRecord {
 
 interface EncryptedEnvelope {
   readonly schemaVersion: 1;
-  readonly operationId: string;
   readonly algorithm: "aes-256-gcm";
   readonly iv: string;
   readonly authTag: string;
   readonly ciphertext: string;
+}
+
+export class CouncilRealityInspectionIdempotencyError extends Error {
+  constructor(
+    readonly code:
+      | "COUNCIL_REALITY_OPERATION_OUTCOME_UNKNOWN"
+      | "COUNCIL_REALITY_IDEMPOTENCY_STORE_UNAVAILABLE"
+      | "COUNCIL_REALITY_IDEMPOTENCY_STORE_CORRUPT",
+    message: string,
+  ) {
+    super(message);
+    this.name = "CouncilRealityInspectionIdempotencyError";
+  }
 }
 
 /**
@@ -41,7 +43,7 @@ interface EncryptedEnvelope {
  * automatically reclaimed: after a crash its effect outcome is unknowable,
  * so retries fail closed rather than capturing a second artifact.
  */
-export class CouncilRealityInspectionFileIdempotencyStore implements CouncilRealityInspectionIdempotencyStore {
+export class CouncilRealityInspectionFileIdempotencyStore {
   private readonly directory: string;
   private readonly key: Buffer;
 
@@ -94,9 +96,6 @@ export class CouncilRealityInspectionFileIdempotencyStore implements CouncilReal
     // Do not remove the reservation if production fails. The capture may
     // have had an effect before the failure became observable.
     const artifact = await produce();
-    if (!this.isArtifact(artifact)) {
-      throw new Error("Reality Inspection producer returned an invalid artifact; reservation remains fail-closed.");
-    }
     const completed: CouncilRealityInspectionStoredRecord = {
       schemaVersion: 1,
       operationId,
@@ -110,58 +109,10 @@ export class CouncilRealityInspectionFileIdempotencyStore implements CouncilReal
     return { artifact, replayed: false };
   }
 
-  async getStatus(
-    operationId: string,
-  ): Promise<CouncilRealityInspectionOperationStatus> {
-    if (!/^[a-f0-9]{64}$/.test(operationId)) {
-      throw new Error("Reality Inspection operation identity must be a SHA-256 hex digest.");
-    }
-
-    try {
-      const directoryInfo = await stat(this.directory);
-      if (!directoryInfo.isDirectory()) {
-        throw new Error("Configured Reality Inspection storage path is not a directory.");
-      }
-    } catch (error) {
-      if (this.isCode(error, "ENOENT")) {
-        return { status: "NOT_FOUND" };
-      }
-      throw this.storeError("Unable to inspect Reality Inspection operation storage.", error);
-    }
-
-    const recordPath = join(this.directory, `${operationId}.json`);
-    try {
-      await stat(recordPath);
-    } catch (error) {
-      if (this.isCode(error, "ENOENT")) {
-        return { status: "NOT_FOUND" };
-      }
-      throw this.storeError("Unable to inspect Reality Inspection operation.", error);
-    }
-
-    const record = await this.readRecord(recordPath, operationId);
-    if (record.status === "IN_PROGRESS") {
-      return {
-        status: "IN_PROGRESS",
-        createdAt: record.createdAt,
-      };
-    }
-
-    return {
-      status: "COMPLETED",
-      createdAt: record.createdAt,
-      completedAt: record.completedAt!,
-    };
-  }
-
   private async ensureDirectory(): Promise<void> {
     try {
       await mkdir(this.directory, { recursive: true, mode: 0o700 });
-      const directoryInfo = await stat(this.directory);
-      if (!directoryInfo.isDirectory()) {
-        throw new Error("Configured Reality Inspection storage path is not a directory.");
-      }
-      await chmod(this.directory, 0o700);
+      await stat(this.directory);
     } catch (error) {
       throw this.storeError("Reality Inspection idempotency storage is unavailable.", error);
     }
@@ -189,15 +140,15 @@ export class CouncilRealityInspectionFileIdempotencyStore implements CouncilReal
       this.directory,
       `.${record.operationId}.${randomBytes(12).toString("hex")}.tmp`,
     );
+    const handle = await open(temporaryPath, "wx", 0o600);
     try {
-      const handle = await open(temporaryPath, "wx", 0o600);
-      try {
-        await handle.writeFile(JSON.stringify(this.encrypt(record)), "utf8");
-        await handle.sync();
-      } finally {
-        await handle.close();
-      }
+      await handle.writeFile(JSON.stringify(this.encrypt(record)), "utf8");
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
 
+    try {
       await rename(temporaryPath, filePath);
       await this.syncDirectory();
     } finally {
@@ -245,7 +196,6 @@ export class CouncilRealityInspectionFileIdempotencyStore implements CouncilReal
     ]);
     return {
       schemaVersion: 1,
-      operationId: record.operationId,
       algorithm: "aes-256-gcm",
       iv: iv.toString("hex"),
       authTag: cipher.getAuthTag().toString("hex"),
@@ -273,9 +223,9 @@ export class CouncilRealityInspectionFileIdempotencyStore implements CouncilReal
       throw new Error("Invalid encrypted envelope parameters.");
     }
 
-    // The opaque operation hash is repeated outside the ciphertext for
-    // deterministic lookup, authenticated as GCM additional data, and
-    // checked again against the decrypted record below.
+    // operationId is authenticated as AAD, but is inside ciphertext. Decode
+    // once without AAD is not possible; store the operation ID in a separate
+    // authenticated envelope field to make lookup deterministic.
     const outer = value as EncryptedEnvelope & { operationId?: string };
     if (typeof outer.operationId !== "string" || !/^[a-f0-9]{64}$/.test(outer.operationId)) {
       throw new Error("Missing operation identity in encrypted envelope.");
@@ -304,29 +254,15 @@ export class CouncilRealityInspectionFileIdempotencyStore implements CouncilReal
     return candidate.kind === "BROWSER_REALITY_PROOF_ARTIFACT" &&
       candidate.version === "1.0" &&
       typeof candidate.proofId === "string" &&
-      candidate.proofId.length > 0 &&
-      candidate.source === "REAL_BROWSER_SCREENSHOT" &&
       typeof candidate.url === "string" &&
       typeof candidate.title === "string" &&
       typeof candidate.capturedAt === "string" &&
       Number.isFinite(Date.parse(candidate.capturedAt)) &&
       typeof candidate.valid === "boolean" &&
-      candidate.realityState === "OBSERVED" &&
-      candidate.confidence === "HIGH" &&
-      Array.isArray(candidate.signals) &&
-      candidate.signals.every((signal) => typeof signal === "string") &&
       typeof candidate.content?.visibleText === "string" &&
       Array.isArray(candidate.content?.headings) &&
-      candidate.content.headings.every((heading) => typeof heading === "string") &&
-      typeof candidate.content?.counts?.headings === "number" &&
-      typeof candidate.content?.counts?.interactive === "number" &&
-      typeof candidate.content?.counts?.totalElements === "number" &&
       typeof candidate.viewport?.width === "number" &&
       typeof candidate.viewport?.height === "number" &&
-      typeof candidate.proof?.screenshotPresent === "boolean" &&
-      typeof candidate.proof?.pngSignatureValid === "boolean" &&
-      typeof candidate.proof?.viewportValid === "boolean" &&
-      typeof candidate.proof?.browserRealityReachable === "boolean" &&
       typeof candidate.proof?.evidenceAccepted === "boolean";
   }
 
