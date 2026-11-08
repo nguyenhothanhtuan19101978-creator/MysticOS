@@ -85,6 +85,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function hasUnexpectedBody(req: IncomingMessage): boolean {
+  if (req.headers["transfer-encoding"] !== undefined) return true;
+  const length = req.headers["content-length"];
+  return length !== undefined && Number(length) !== 0;
+}
+
 function setSessionCookie(res: ServerResponse, token: string): void {
   res.setHeader("Set-Cookie",
     `${FOUNDER_AUTH_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict`);
@@ -159,6 +165,11 @@ export function createFounderAuthenticationHttpServer(
         sendJson(res, 405, { error: "Method Not Allowed" });
         return;
       }
+      if (hasUnexpectedBody(req)) {
+        req.resume();
+        sendJson(res, 400, { error: "Request body is not allowed" });
+        return;
+      }
       const token = readCookie(req);
       const session = token ? options.sessions.resolve(token) : null;
       if (!session) {
@@ -202,6 +213,11 @@ export function createFounderAuthenticationHttpServer(
       return;
     }
 
+    if (hasUnexpectedBody(req)) {
+      req.resume();
+      sendJson(res, 400, { error: "Request body is not allowed" });
+      return;
+    }
     const token = readCookie(req);
     if (token) options.sessions.revoke(token);
     clearSessionCookie(res);
