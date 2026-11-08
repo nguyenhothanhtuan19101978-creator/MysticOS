@@ -718,3 +718,18 @@ Implemented on `fix/council-work-durable-intent-queue`:
 **Machine 2 verification (2026-11-08):** `FounderAuthenticationSessionService.test.ts` passed 14/14; `FounderCredentialAuthenticator.test.ts` passed 6/6; complete `tools/founder-auth-server` suite passed 8 files, 98 tests passed and 2 skipped (POSIX permission checks skipped on Windows); `npm run build` passed (`tsc -b` and Vite production build, 1155 modules). The existing non-fatal Vite chunk-size warning remains for `extends-GBC1XgHW.js` (876.88 kB minified; 232.67 kB gzip). Machine 2 pull and rerun included the follow-up fix for the stale `credential` identifier in session issuance.
 
 **Operational boundary unchanged:** tests and build only. The auth service was not started; no real Founder credential was provisioned; reverse proxy remains unconfigured/unverified; no recovery capability was granted.
+
+### Phase D.5.12 — HTTP cookie fixation and logout replay regression coverage (implementation pending Machine 2 verification)
+
+Implemented on `fix/council-work-durable-intent-queue`:
+
+- Extended the HTTP-handler test harness so a successful login issues a new opaque token instead of adopting an existing cookie value.
+- Added a regression test that submits a caller-supplied pre-authentication session cookie during login and verifies the response replaces it with the newly issued token. The bearer token remains confined to the Set-Cookie header.
+- Added an end-to-end handler test for logout followed by replay of the exact same cookie. Logout revokes the token; the subsequent session lookup must return `401` with `authenticated: false`.
+- Added concurrent duplicate-logout coverage. Both requests clear the cookie and return the idempotent unauthenticated response; subsequent replay must remain rejected.
+
+No production handler behavior was changed in this phase: the tests lock down the existing boundary and detect regressions. These are HTTP-handler integration tests using a controlled in-memory session double, not proof of browser cookie-jar behavior or reverse-proxy deployment behavior.
+
+**Verification pending:** on Machine 2, run `FounderAuthenticationHttpHandler.test.ts`, the complete `tools/founder-auth-server` suite, and `npm run build`. Do not start the auth service, provision a real Founder credential, configure a reverse proxy, or grant recovery capability.
+
+**Scope limitation:** no session rotation endpoint, persistent or distributed revocation, multi-worker support, browser automation, or production deployment is introduced. The existing process-local session service and deployment gates remain unchanged.
