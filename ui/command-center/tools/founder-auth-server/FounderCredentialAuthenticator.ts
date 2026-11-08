@@ -33,8 +33,20 @@ export class FounderCredentialAuthenticator {
   }
 
   async authenticate(secret: string, sourceKey: string): Promise<boolean> {
+    return (await this.authenticateWithCredential(secret, sourceKey)) !== null;
+  }
+
+  /**
+   * Returns the exact credential snapshot whose verifier matched the secret.
+   * Callers issuing sessions must compare this snapshot with a fresh store read
+   * before binding the authenticated identity to a new session.
+   */
+  async authenticateWithCredential(
+    secret: string,
+    sourceKey: string,
+  ): Promise<Awaited<ReturnType<FileFounderCredentialStore["load"]>>> {
     const rateLimit = this.rateLimiter.consumeAttempt(sourceKey);
-    if (!rateLimit.allowed) return false;
+    if (!rateLimit.allowed) return null;
 
     const credential = await this.store.load();
     if (!credential) {
@@ -45,15 +57,13 @@ export class FounderCredentialAuthenticator {
       );
       const dummyVerifier = await this.dummyVerifierPromise;
       await verifyFounderSecret(secret, dummyVerifier);
-      return false;
+      return null;
     }
 
     const valid = await verifyFounderSecret(secret, credential.verifier);
-    if (valid) {
-      this.rateLimiter.recordSuccess(sourceKey);
-      return true;
-    }
+    if (!valid) return null;
 
-    return false;
+    this.rateLimiter.recordSuccess(sourceKey);
+    return { ...credential };
   }
 }
