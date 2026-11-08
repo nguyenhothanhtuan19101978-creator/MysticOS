@@ -258,6 +258,65 @@ async function main(): Promise<void> {
 
     const memoryDatabaseName = `mysticos-council-working-memory-hard-kill-${randomUUID()}`;
     const memoryModulePath = "/src/core/bicanh/consultation/memory/CouncilWorkingMemoryIndexedDbPersistence.ts";
+    const operationDatabaseName = `mysticos-council-continuation-ledger-hard-kill-${randomUUID()}`;
+    const operationLedgerModulePath = "/src/core/council/work/CouncilContinuationOperationLedger.ts";
+    const operationInput = {
+      rootWorkId: "SECRET-ROOT-WORK",
+      sourceWorkId: "SECRET-SOURCE-WORK",
+      checkpoint: "SECRET-CHECKPOINT",
+      sourceNextWorkId: "SECRET-NEXT-WORK:INSPECT-REALITY",
+      action: "INSPECT-REALITY",
+      requestFingerprint: JSON.stringify([
+        "SECRET-CONTINUATION-WORK",
+        "SECRET-CHECKPOINT",
+        "SECRET-OBJECTIVE",
+        "SECRET-QUESTION",
+        "https://secret.invalid/private-resource",
+      ]),
+    };
+    console.log("[crash-harness] recording continuation operation attempts before hard kill");
+    const operationBeforeKill = await running.page.evaluate(`(async () => {
+      const { IndexedDbCouncilContinuationOperationLedger } = await import(${JSON.stringify(operationLedgerModulePath)});
+      const ledger = new IndexedDbCouncilContinuationOperationLedger({
+        databaseName: ${JSON.stringify(operationDatabaseName)},
+      });
+      await ledger.initialize();
+      const first = await ledger.recordAttempt(${JSON.stringify(operationInput)});
+      const second = await ledger.recordAttempt(${JSON.stringify(operationInput)});
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open(${JSON.stringify(operationDatabaseName)});
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const rows = await new Promise((resolve, reject) => {
+        const transaction = db.transaction("operation-attempts", "readonly");
+        const request = transaction.objectStore("operation-attempts").getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      ledger.close();
+      return { first, second, rows };
+    })()`) as {
+      first: { operationId: string; attemptCount: number; replayDetected: boolean };
+      second: { operationId: string; attemptCount: number; replayDetected: boolean };
+      rows: Array<Record<string, unknown>>;
+    };
+    const allowedOperationKeys = [
+      "schemaVersion", "operationId", "rootWorkIdHash", "sourceWorkIdHash",
+      "checkpointHash", "sourceNextWorkIdHash", "action", "requestFingerprintHash",
+      "attemptCount", "firstSeenAt", "lastSeenAt",
+    ];
+    if (operationBeforeKill.first.operationId !== operationBeforeKill.second.operationId ||
+        operationBeforeKill.first.attemptCount !== 1 ||
+        operationBeforeKill.second.attemptCount !== 2 ||
+        operationBeforeKill.second.replayDetected !== true ||
+        operationBeforeKill.rows.length !== 1 ||
+        Object.keys(operationBeforeKill.rows[0] ?? {}).sort().join("|") !== [...allowedOperationKeys].sort().join("|") ||
+        JSON.stringify(operationBeforeKill.rows).includes("SECRET-") ||
+        JSON.stringify(operationBeforeKill.rows).includes("secret.invalid")) {
+      throw new Error(`Continuation operation ledger pre-kill verification failed: ${JSON.stringify(operationBeforeKill)}`);
+    }
     console.log("[crash-harness] writing privacy-minimized Council working-memory metadata");
     const memoryWrite = await running.page.evaluate(`(async () => {
       const { CouncilWorkingMemoryIndexedDbPersistence } = await import(${JSON.stringify(memoryModulePath)});
@@ -338,6 +397,26 @@ async function main(): Promise<void> {
     console.log("IndexedDB metadata survived abrupt Chromium process termination");
     console.log("Persisted schema contains only allowlisted hashed identity and outcome metadata");
     console.log("Raw work ID, checkpoint, requester, objective, and question were not persisted");
+
+    console.log("[crash-harness] verifying continuation operation ledger after browser restart");
+    const operationAfterRestart = await running.page.evaluate(`(async () => {
+      const { IndexedDbCouncilContinuationOperationLedger } = await import(${JSON.stringify(operationLedgerModulePath)});
+      const ledger = new IndexedDbCouncilContinuationOperationLedger({
+        databaseName: ${JSON.stringify(operationDatabaseName)},
+      });
+      await ledger.initialize();
+      const recoveredAttempt = await ledger.recordAttempt(${JSON.stringify(operationInput)});
+      ledger.close();
+      return recoveredAttempt;
+    })()`) as { operationId: string; attemptCount: number; replayDetected: boolean };
+    if (operationAfterRestart.operationId !== operationBeforeKill.first.operationId ||
+        operationAfterRestart.attemptCount !== 3 ||
+        operationAfterRestart.replayDetected !== true) {
+      throw new Error(`Continuation operation ledger hard-kill recovery failed: ${JSON.stringify(operationAfterRestart)}`);
+    }
+    console.log("COUNCIL_CONTINUATION_OPERATION_LEDGER_HARD_KILL_VERIFICATION=PASS");
+    console.log("Stable operation identity and replay count survived abrupt Chromium termination");
+    console.log("Only hashed provenance and allowlisted action/attempt metadata were persisted");
 
     // Inject a structurally plausible row with an unexpected sensitive field.
     // A fresh persistence instance must reject the entire journal on initialize.
