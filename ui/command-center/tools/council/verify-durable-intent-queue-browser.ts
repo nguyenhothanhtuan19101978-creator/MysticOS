@@ -31,6 +31,8 @@ type VerificationWindow = Window & {
 
 const databaseName = `mysticos-council-work-verification-${randomUUID()}`;
 const modulePath = "/src/core/council/work/IndexedDbCouncilWorkIntentQueue.ts";
+const raceIntentId = `browser-claim-race-${databaseName}`;
+const persistenceIntentId = `browser-restart-persistence-${databaseName}`;
 
 async function main(): Promise<void> {
   const server = await createServer({
@@ -74,16 +76,22 @@ async function main(): Promise<void> {
     await setup(pageA, "tab-a");
     await setup(pageB, "tab-b");
 
-    const publishResult = await pageA.evaluate(`async () => {
+    const initialSize = await pageA.evaluate("() => window.__councilQueue.size()");
+    const publishResult = await pageA.evaluate(`async (intentId) => {
       return window.__councilQueue.publish({
-        intentId: "browser-claim-race",
+        intentId,
         requester: "BROWSER-VERIFICATION",
         objective: "Verify cross-tab claim ownership",
         question: "Can two tabs claim the same intent?",
         checkpoint: "BROWSER-CLAIM-RACE",
       });
-    }`);
-    if (!publishResult) throw new Error("Initial durable publish unexpectedly reported a duplicate");
+    }`, raceIntentId);
+    if (!publishResult) {
+      const sizeAfterPublish = await pageA.evaluate("() => window.__councilQueue.size()");
+      throw new Error(
+        `Initial durable publish returned false; database=${databaseName}; initialSize=${initialSize}; sizeAfterPublish=${sizeAfterPublish}; intentId=${raceIntentId}`,
+      );
+    }
 
     const [claimA, claimB] = await Promise.all([
       pageA.evaluate("() => window.__councilQueue.claimNext('tab-a', 100)"),
@@ -118,7 +126,7 @@ async function main(): Promise<void> {
     await pageA.evaluate(`async () => {
       const queue = window.__councilQueue;
       await queue.publish({
-        intentId: "browser-restart-persistence",
+        intentId: ${JSON.stringify(persistenceIntentId)},
         requester: "BROWSER-VERIFICATION",
         objective: "Verify durable intent survives page reload",
         question: "Does IndexedDB retain pending work after reload?",
@@ -144,7 +152,7 @@ async function main(): Promise<void> {
     }`, { modulePath, databaseName });
 
     if (persistence.size !== 1 ||
-        persistence.intentId !== "browser-restart-persistence" ||
+        persistence.intentId !== persistenceIntentId ||
         persistence.acknowledged !== true) {
       throw new Error(`Reload persistence verification failed: ${JSON.stringify(persistence)}`);
     }
