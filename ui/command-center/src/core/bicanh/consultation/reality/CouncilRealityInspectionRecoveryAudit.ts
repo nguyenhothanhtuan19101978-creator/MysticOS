@@ -9,7 +9,10 @@ export type CouncilRealityRecoveryDecision =
   | "CLOSE_INVESTIGATION_NO_EFFECT";
 
 export interface CouncilRealityRecoveryOperator {
+  /** Resolved from a trusted server-side session, never from request JSON. */
   readonly operatorId: string;
+  /** Opaque session credential; passed only to the trusted authorizer and never persisted. */
+  readonly sessionCredential: string;
 }
 
 export interface CouncilRealityRecoveryAuditEvent {
@@ -75,6 +78,12 @@ export class CouncilRealityInspectionRecoveryAudit {
     }
     if (!/^[a-zA-Z0-9._:-]{1,128}$/.test(input.operator.operatorId)) {
       throw new Error("Recovery audit operator identity is invalid.");
+    }
+    if (typeof input.operator.sessionCredential !== "string" ||
+        input.operator.sessionCredential.length < 32 ||
+        input.operator.sessionCredential.length > 512 ||
+        /\\s/.test(input.operator.sessionCredential)) {
+      throw new Error("Recovery audit session credential is invalid.");
     }
     const reason = input.reason.trim();
     if (reason.length < 8 || reason.length > 1000) {
