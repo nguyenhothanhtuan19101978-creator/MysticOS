@@ -283,8 +283,10 @@ async function main(): Promise<void> {
       "schemaVersion", "recordId", "eventType", "workIdHash", "checkpointHash",
       "assessment", "severity", "decisionReady", "recordedAt",
     ];
+    const writtenMetadataRecord = memoryWrite[0];
     if (memoryWrite.length !== 1 ||
-        Object.keys(memoryWrite[0]).sort().join("|") !== [...allowedMetadataKeys].sort().join("|") ||
+        !writtenMetadataRecord ||
+        Object.keys(writtenMetadataRecord).sort().join("|") !== [...allowedMetadataKeys].sort().join("|") ||
         JSON.stringify(memoryWrite).includes("SECRET-")) {
       throw new Error(`Working-memory journal wrote unexpected or sensitive fields: ${JSON.stringify(memoryWrite)}`);
     }
@@ -306,12 +308,14 @@ async function main(): Promise<void> {
       return records;
     })()`) as Array<Record<string, unknown>>;
 
+    const recoveredMetadataRecord = memoryRecovery[0];
     if (memoryRecovery.length !== 1 ||
-        memoryRecovery[0].eventType !== "DECISION_CONTEXT" ||
-        memoryRecovery[0].assessment !== "OBSERVED" ||
-        memoryRecovery[0].decisionReady !== true ||
-        typeof memoryRecovery[0].workIdHash !== "string" ||
-        typeof memoryRecovery[0].checkpointHash !== "string" ||
+        !recoveredMetadataRecord ||
+        recoveredMetadataRecord.eventType !== "DECISION_CONTEXT" ||
+        recoveredMetadataRecord.assessment !== "OBSERVED" ||
+        recoveredMetadataRecord.decisionReady !== true ||
+        typeof recoveredMetadataRecord.workIdHash !== "string" ||
+        typeof recoveredMetadataRecord.checkpointHash !== "string" ||
         JSON.stringify(memoryRecovery).includes("SECRET-")) {
       throw new Error(`Working-memory metadata hard-kill recovery failed: ${JSON.stringify(memoryRecovery)}`);
     }
