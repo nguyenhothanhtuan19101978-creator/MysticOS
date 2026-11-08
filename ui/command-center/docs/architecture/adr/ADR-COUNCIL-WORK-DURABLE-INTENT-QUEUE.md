@@ -399,3 +399,15 @@ Implemented the next server-side boundary without pretending the browser session
 - Fixed the audit store read/write race: `getLatestEventHash()` now takes the same exclusive lock as append and verifies a consistent log snapshot. Append still uses chain-head compare-and-swap, so a competing review based on a stale head fails closed and must be retried.
 
 **Deployment boundary remains intentionally closed:** the new registry is process-local and invalidates all sessions on process restart. It is not wired to Vite or any HTTP route. The existing Founder authentication runtime is client-side and its current activation policy grants only `EVIDENCE_READ`; there is no server-side Founder authentication assertion/session issuer in the inspected paths. Consequently no code currently calls `issueFromTrustedAuthentication` in production, no recovery cookie is minted, and the HTTP handler is not mounted. A trusted server authentication issuer and an explicit capability-grant policy must be integrated before exposing this endpoint. Multi-process deployment requires a shared/durable server-side session registry. Do not use the browser `SessionManager` or `SecurityContextManager` as a substitute.
+
+#### Phase D.4 implementation notes
+
+- Added cookie-header helpers for the `__Host-mysticos_recovery_session` cookie: `Path=/; HttpOnly; Secure; SameSite=Strict`, no Domain attribute, and Max-Age aligned to the configured idle window; also added a matching clear-cookie header.
+- Oversized HTTP request bodies are fully drained before rejection so an unconsumed request stream is not left on the connection.
+- New files:
+  - `CouncilRealityInspectionRecoveryServerSessionRegistry.ts`
+  - `CouncilRealityInspectionRecoveryHttpHandler.ts`
+  - `CouncilRealityInspectionRecoveryServerSessionRegistry.test.ts`
+  - `CouncilRealityInspectionRecoveryHttpHandler.test.ts`
+
+These are implementation artifacts only. No route has been mounted and no cookie is issued until a real server-side authentication verifier is integrated. The registry's `issueFromTrustedAuthentication` method is an internal trust boundary: callers must pass a context created by server-side verification, not a browser-supplied or request-deserialized object.
