@@ -24,7 +24,8 @@ export type SecurityCapability =
     | "KNOWLEDGE_READ"
     | "COMMAND_EXECUTE"
     | "MACHINE_INTERVENTION"
-    | "ADVISORY_INVOKE";
+    | "ADVISORY_INVOKE"
+    | "REALITY_OPERATION_RECOVERY_REVIEW";
 
 
 export interface SecurityAuthenticationState {
