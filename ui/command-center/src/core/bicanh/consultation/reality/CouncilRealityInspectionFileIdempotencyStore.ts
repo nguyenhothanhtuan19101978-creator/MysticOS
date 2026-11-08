@@ -22,6 +22,13 @@ interface EncryptedEnvelope {
   readonly ciphertext: string;
 }
 
+export interface CouncilRealityInspectionIdempotencyStore {
+  execute(
+    operationId: string,
+    produce: () => Promise<BrowserRealityProofArtifact>,
+  ): Promise<{ artifact: BrowserRealityProofArtifact; replayed: boolean }>;
+}
+
 export class CouncilRealityInspectionIdempotencyError extends Error {
   constructor(
     readonly code:
@@ -44,7 +51,7 @@ export class CouncilRealityInspectionIdempotencyError extends Error {
  * automatically reclaimed: after a crash its effect outcome is unknowable,
  * so retries fail closed rather than capturing a second artifact.
  */
-export class CouncilRealityInspectionFileIdempotencyStore {
+export class CouncilRealityInspectionFileIdempotencyStore implements CouncilRealityInspectionIdempotencyStore {
   private readonly directory: string;
   private readonly key: Buffer;
 
