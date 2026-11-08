@@ -703,3 +703,16 @@ User-reported Windows Machine 2 evidence:
 - Two platform-gated POSIX filesystem-permission tests remain skipped on Windows and have not been verified on a POSIX host.
 
 D.5.10 session clock fail-closed behavior, exact idle/absolute expiry boundaries, shared expiry/pruning rules, concurrent issuance capacity bound, complete Founder auth suite, and TypeScript/Vite build are verified on Machine 2. This is not a production deployment verification. The standalone service was not started; no reverse proxy was configured or verified; no real Founder credential was provisioned; and no recovery capability was issued.
+
+### Phase D.5.11 — credential-snapshot session binding and token lifecycle hardening (implementation pending Machine 2 verification)
+
+Implemented on `fix/council-work-durable-intent-queue`:
+
+- `FounderCredentialAuthenticator.authenticateWithCredential()` now returns a defensive copy of the exact credential record whose scrypt verifier matched. The existing boolean `authenticate()` API remains available and delegates to this operation.
+- Session login performs a second trusted-store read and compares the complete credential identity/version tuple (`schemaVersion`, `founderId`, `verifier`, `deviceFingerprint`, and `createdAt`) against the verified snapshot. If the credential disappears or is replaced during authentication, no session is issued.
+- Added regression coverage for credential replacement between verification and session issuance, defensive snapshot semantics, unique independent bearer tokens, and irrevocable rejection of a token after revocation.
+- Session tokens remain 256-bit random opaque values; only SHA-256 digests are retained in the process-local session map. Revoke deletes the digest entry, so the same token cannot resolve again in this process.
+
+**Scope and limitations:** the current credential store is create-once and does not implement credential rotation. The new comparison is a fail-closed defense for a credential record changing between the two reads; it is not a cross-process transaction or a durable credential-version protocol. Session state and revocation remain process-local and are lost on restart. There is no token refresh/rotation endpoint, no multi-worker support, and no production deployment authorization.
+
+**Verification pending:** on Machine 2, run `FounderAuthenticationSessionService.test.ts`, `FounderCredentialAuthenticator.test.ts`, the complete `tools/founder-auth-server` suite, and `npm run build`. Do not start the service, provision a real credential, configure a reverse proxy, or grant recovery capability.
