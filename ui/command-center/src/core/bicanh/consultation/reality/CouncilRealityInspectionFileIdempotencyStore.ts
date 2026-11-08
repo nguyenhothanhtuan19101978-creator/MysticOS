@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { mkdir, open, readFile, rename, rm, stat } from "node:fs/promises";
+import { chmod, mkdir, open, readFile, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { BrowserRealityProofArtifact } from "../../evidence/artifact/BrowserRealityProofArtifactContract.js";
@@ -104,6 +104,9 @@ export class CouncilRealityInspectionFileIdempotencyStore implements CouncilReal
     // Do not remove the reservation if production fails. The capture may
     // have had an effect before the failure became observable.
     const artifact = await produce();
+    if (!this.isArtifact(artifact)) {
+      throw new Error("Reality Inspection producer returned an invalid artifact; reservation remains fail-closed.");
+    }
     const completed: CouncilRealityInspectionStoredRecord = {
       schemaVersion: 1,
       operationId,
@@ -120,7 +123,11 @@ export class CouncilRealityInspectionFileIdempotencyStore implements CouncilReal
   private async ensureDirectory(): Promise<void> {
     try {
       await mkdir(this.directory, { recursive: true, mode: 0o700 });
-      await stat(this.directory);
+      const directoryInfo = await stat(this.directory);
+      if (!directoryInfo.isDirectory()) {
+        throw new Error("Configured Reality Inspection storage path is not a directory.");
+      }
+      await chmod(this.directory, 0o700);
     } catch (error) {
       throw this.storeError("Reality Inspection idempotency storage is unavailable.", error);
     }
@@ -263,15 +270,29 @@ export class CouncilRealityInspectionFileIdempotencyStore implements CouncilReal
     return candidate.kind === "BROWSER_REALITY_PROOF_ARTIFACT" &&
       candidate.version === "1.0" &&
       typeof candidate.proofId === "string" &&
+      candidate.proofId.length > 0 &&
+      candidate.source === "REAL_BROWSER_SCREENSHOT" &&
       typeof candidate.url === "string" &&
       typeof candidate.title === "string" &&
       typeof candidate.capturedAt === "string" &&
       Number.isFinite(Date.parse(candidate.capturedAt)) &&
       typeof candidate.valid === "boolean" &&
+      candidate.realityState === "OBSERVED" &&
+      candidate.confidence === "HIGH" &&
+      Array.isArray(candidate.signals) &&
+      candidate.signals.every((signal) => typeof signal === "string") &&
       typeof candidate.content?.visibleText === "string" &&
       Array.isArray(candidate.content?.headings) &&
+      candidate.content.headings.every((heading) => typeof heading === "string") &&
+      typeof candidate.content?.counts?.headings === "number" &&
+      typeof candidate.content?.counts?.interactive === "number" &&
+      typeof candidate.content?.counts?.totalElements === "number" &&
       typeof candidate.viewport?.width === "number" &&
       typeof candidate.viewport?.height === "number" &&
+      typeof candidate.proof?.screenshotPresent === "boolean" &&
+      typeof candidate.proof?.pngSignatureValid === "boolean" &&
+      typeof candidate.proof?.viewportValid === "boolean" &&
+      typeof candidate.proof?.browserRealityReachable === "boolean" &&
       typeof candidate.proof?.evidenceAccepted === "boolean";
   }
 
