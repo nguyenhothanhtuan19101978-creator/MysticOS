@@ -55,11 +55,11 @@ function isIntentRecord(value: unknown): value is PersistedIntentRecord {
     "leaseOwner", "leaseToken", "leaseExpiresAt", "attempt",
   ]);
   if (Object.keys(record).some((key) => !allowed.has(key))) return false;
-  return typeof record.intentId === "string" &&
-    typeof record.requester === "string" &&
-    typeof record.objective === "string" &&
-    typeof record.question === "string" &&
-    typeof record.checkpoint === "string" &&
+  return typeof record.intentId === "string" && record.intentId.trim().length > 0 &&
+    typeof record.requester === "string" && record.requester.trim().length > 0 &&
+    typeof record.objective === "string" && record.objective.trim().length > 0 &&
+    typeof record.question === "string" && record.question.trim().length > 0 &&
+    typeof record.checkpoint === "string" && record.checkpoint.trim().length > 0 &&
     (record.resource === undefined || typeof record.resource === "string") &&
     (record.resumeRootWorkId === undefined || typeof record.resumeRootWorkId === "string") &&
     (record.status === "PENDING" || record.status === "CLAIMED") &&
