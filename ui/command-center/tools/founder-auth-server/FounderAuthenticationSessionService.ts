@@ -13,6 +13,7 @@ export interface FounderAuthenticatedSession {
 interface StoredSession {
   readonly founderId: string;
   readonly sessionId: string;
+  readonly credentialBinding: string;
   readonly authenticatedAt: number;
   lastActiveAt: number;
 }
@@ -93,6 +94,7 @@ export class FounderAuthenticationSessionService {
     const session: StoredSession = {
       founderId: currentCredential.founderId,
       sessionId: randomBytes(16).toString("hex"),
+      credentialBinding: this.credentialBinding(currentCredential),
       authenticatedAt: now,
       lastActiveAt: now,
     };
@@ -100,11 +102,30 @@ export class FounderAuthenticationSessionService {
     return token;
   }
 
-  resolve(token: string): FounderAuthenticatedSession | null {
+  async resolve(token: string): Promise<FounderAuthenticatedSession | null> {
     if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return null;
     const key = this.digest(token);
     const session = this.sessions.get(key);
     if (!session) return null;
+
+    // Revalidate the credential binding on every resolution. A credential
+    // replacement/removal invalidates all sessions bound to the old snapshot.
+    let currentCredential: Awaited<ReturnType<FileFounderCredentialStore["load"]>>;
+    try {
+      currentCredential = await this.store.load();
+    } catch {
+      this.sessions.delete(key);
+      return null;
+    }
+    if (!currentCredential ||
+        this.credentialBinding(currentCredential) !== session.credentialBinding) {
+      this.sessions.delete(key);
+      return null;
+    }
+
+    // A logout may have revoked this token while the store read was pending.
+    // Re-check object identity after the await so resolution cannot resurrect it.
+    if (this.sessions.get(key) !== session) return null;
 
     const now = this.readClock();
     if (now === null) return null;
@@ -152,6 +173,18 @@ export class FounderAuthenticationSessionService {
     for (const [key, session] of this.sessions) {
       if (this.isExpired(session, now)) this.sessions.delete(key);
     }
+  }
+
+  private credentialBinding(credential: NonNullable<Awaited<ReturnType<FileFounderCredentialStore["load"]>>>): string {
+    // Hash a canonical tuple; never retain the password verifier in session state.
+    const tuple = JSON.stringify([
+      credential.schemaVersion,
+      credential.founderId,
+      credential.verifier,
+      credential.deviceFingerprint,
+      credential.createdAt,
+    ]);
+    return createHash("sha256").update(tuple, "utf8").digest("hex");
   }
 
   private digest(token: string): string {
