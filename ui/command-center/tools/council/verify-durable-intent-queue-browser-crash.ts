@@ -43,7 +43,7 @@ async function killBrowserTree(child: ChildProcess): Promise<void> {
       // Windows can report a missing PID if Chromium exits between the state
       // check and taskkill. Accept that race only after Node observes exit.
       if (child.exitCode === null && child.signalCode === null) {
-        await waitForExit(child);
+        await delay(100);
       }
       if (child.exitCode === null && child.signalCode === null) throw error;
     }
