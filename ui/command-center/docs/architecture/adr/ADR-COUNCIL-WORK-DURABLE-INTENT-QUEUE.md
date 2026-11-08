@@ -664,3 +664,15 @@ Implemented on `fix/council-work-durable-intent-queue`:
 - Added handler regressions for an absolute-form login request target and a chunked login body exceeding the byte limit. Both assert rejection and prove the session/authentication boundary is not invoked.
 
 **Verification pending:** run the focused HTTP handler tests, the complete Founder auth server suite, and `npm run build` on Machine 2. Do not start the service or provision credentials.
+
+#### Phase D.5.9 Machine 2 verification (2026-11-08)
+
+User-reported Windows Machine 2 evidence:
+
+- Focused `FounderAuthenticationHttpHandler.test.ts`: **12/12 passed**.
+- Complete Founder auth server suite: **8 files passed; 91 passed, 2 skipped** (93 total).
+- `npm run build`: **PASS** — `tsc -b` and Vite production build completed; 1,155 modules transformed; Vite reported `built in 863ms`.
+- The existing non-fatal Vite chunk-size warning remains: `extends-GBC1XgHW.js` is 876.88 kB minified (gzip 232.67 kB), above the 500 kB advisory threshold. PowerShell surfaced stderr as `NativeCommandError` for the warning, but the build output explicitly reports success.
+- Two platform-gated POSIX filesystem-permission tests remain skipped on Windows and have not been verified on a POSIX host.
+
+D.5.9 strict request-target rejection, chunked-body byte-limit rejection, full Founder auth server tests, and TypeScript/Vite build are verified on Machine 2. This does not constitute production deployment verification. The standalone service was not started; no reverse proxy was configured or verified; no real Founder credential was provisioned; and no recovery capability was issued.
