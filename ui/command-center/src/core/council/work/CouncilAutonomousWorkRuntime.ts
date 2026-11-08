@@ -27,6 +27,7 @@ export class CouncilAutonomousWorkRuntime {
   private unsubscribe: (() => void) | undefined;
   private unsubscribeSecurityContext: (() => void) | undefined;
   private checkpointPreparationRequested = false;
+  private processRequested = false;
 
   constructor(options: CouncilAutonomousWorkRuntimeOptions = {}) {
     this.intentSource =
@@ -113,6 +114,7 @@ export class CouncilAutonomousWorkRuntime {
     this.running = false;
     this.generation += 1;
     this.checkpointPreparationRequested = false;
+    this.processRequested = false;
 
     this.unsubscribe?.();
     this.unsubscribe = undefined;
@@ -231,13 +233,19 @@ export class CouncilAutonomousWorkRuntime {
 
   private process(): Promise<void> {
     if (!this.running) return Promise.resolve();
-    if (this.processingPromise) return this.processingPromise;
+    if (this.processingPromise) {
+      this.processRequested = true;
+      return this.processingPromise;
+    }
 
     const generation = this.generation;
 
     const processing = this.runProcess(generation).finally(() => {
       if (this.processingPromise === processing) {
         this.processingPromise = undefined;
+        const shouldRestart = this.processRequested && this.running;
+        this.processRequested = false;
+        if (shouldRestart) void this.process();
       }
     });
 
