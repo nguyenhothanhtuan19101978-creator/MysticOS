@@ -521,6 +521,7 @@ describe(
       };
       const source = {
         claimNext: vi.fn(async () => claim),
+        renew: vi.fn(async () => true),
         acknowledge: vi.fn(async () => { throw new Error("IndexedDB acknowledgement failed"); }),
         release: vi.fn(async () => true),
       };
