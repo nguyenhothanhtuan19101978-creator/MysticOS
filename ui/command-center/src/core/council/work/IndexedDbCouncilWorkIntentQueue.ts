@@ -29,7 +29,9 @@ export interface IndexedDbCouncilWorkIntentQueueOptions {
 
 const DEFAULT_DATABASE = "mysticos-council-work";
 const DEFAULT_STORE = "intent-queue";
-const DEFAULT_VERSION = 1;
+const DEFAULT_VERSION = 2;
+const CHECKPOINT_STORE = "work-checkpoints";
+const ACTIVE_CHECKPOINT_KEY = "active";
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -111,7 +113,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     this.factory = factory;
     this.databaseName = options.databaseName ?? DEFAULT_DATABASE;
     this.storeName = options.storeName ?? DEFAULT_STORE;
-    this.version = options.version ?? DEFAULT_VERSION;
+    this.version = Math.max(options.version ?? DEFAULT_VERSION, DEFAULT_VERSION);
     this.now = options.now ?? Date.now;
     this.createToken = options.createToken ?? (() => {
       if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
@@ -135,6 +137,9 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
         if (!database.objectStoreNames.contains(this.storeName)) {
           const store = database.createObjectStore(this.storeName, { keyPath: "intentId" });
           store.createIndex("createdAt", "createdAt", { unique: false });
+        }
+        if (!database.objectStoreNames.contains(CHECKPOINT_STORE)) {
+          database.createObjectStore(CHECKPOINT_STORE, { keyPath: "key" });
         }
       };
       request.onsuccess = () => {
@@ -303,6 +308,82 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     return this.mutateClaim(claim, (store, record) => {
       store.put({ ...record, updatedAt: this.now(), leaseExpiresAt: this.now() + leaseMs });
     }, false, false);
+  }
+
+  /** Persist checkpoint metadata in the same IndexedDB database as queue claims. */
+  async saveCheckpoint(serialized: string): Promise<void> {
+    const database = await this.open();
+    const transaction = database.transaction(CHECKPOINT_STORE, "readwrite");
+    const done = transactionDone(transaction);
+    transaction.objectStore(CHECKPOINT_STORE).put({
+      key: ACTIVE_CHECKPOINT_KEY,
+      serialized,
+    });
+    await done;
+  }
+
+  /**
+   * Validate the current claim and write the checkpoint in one read/write
+   * transaction spanning the intent and checkpoint stores. A reclaim cannot
+   * interleave between validation and the checkpoint put.
+   */
+  async saveCheckpointIfClaimCurrent(
+    claim: CouncilWorkIntentClaim,
+    serialized: string,
+  ): Promise<boolean> {
+    const database = await this.open();
+    const transaction = database.transaction(
+      [this.storeName, CHECKPOINT_STORE],
+      "readwrite",
+    );
+    const done = transactionDone(transaction);
+    const intentStore = transaction.objectStore(this.storeName);
+    const value: unknown = await requestResult(intentStore.get(claim.intent.intentId));
+    if (value === undefined) {
+      await done;
+      return false;
+    }
+    if (!isIntentRecord(value)) {
+      transaction.abort();
+      await done.catch(() => undefined);
+      throw new Error("Malformed persisted Council intent record");
+    }
+    const ownsLease =
+      value.status === "CLAIMED" &&
+      value.leaseOwner === claim.ownerId &&
+      value.leaseToken === claim.claimToken &&
+      value.attempt === claim.fencingGeneration &&
+      (value.leaseExpiresAt ?? 0) > this.now();
+    if (!ownsLease) {
+      await done;
+      return false;
+    }
+    transaction.objectStore(CHECKPOINT_STORE).put({
+      key: ACTIVE_CHECKPOINT_KEY,
+      serialized,
+    });
+    await done;
+    return true;
+  }
+
+  async loadCheckpoint(): Promise<string | null> {
+    const database = await this.open();
+    const transaction = database.transaction(CHECKPOINT_STORE, "readonly");
+    const done = transactionDone(transaction);
+    const value = await requestResult(
+      transaction.objectStore(CHECKPOINT_STORE).get(ACTIVE_CHECKPOINT_KEY),
+    );
+    await done;
+    if (value === undefined) return null;
+    if (
+      value === null ||
+      typeof value !== "object" ||
+      (value as { key?: unknown }).key !== ACTIVE_CHECKPOINT_KEY ||
+      typeof (value as { serialized?: unknown }).serialized !== "string"
+    ) {
+      throw new Error("Malformed persisted Council checkpoint record");
+    }
+    return (value as { serialized: string }).serialized;
   }
 
   async size(): Promise<number> {
