@@ -349,6 +349,10 @@ export class CouncilAutonomousActivation {
           result: null,
         };
       }
+      if (!this.intentSource.renew) {
+        await release.call(this.intentSource, claim);
+        throw new Error("Durable Council intent sources must support lease renewal before execution");
+      }
 
       // Claim acquisition is asynchronous. Revalidate the current authority
       // before constructing the request or entering the work loop.
