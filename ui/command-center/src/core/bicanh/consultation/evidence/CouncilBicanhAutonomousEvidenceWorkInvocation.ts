@@ -179,6 +179,7 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
         realityInspection: request.realityInspection ?? null,
 
         securityContext: request.securityContext,
+        assertExecutionLease: request.assertExecutionLease,
       });
       request.assertExecutionLease?.();
 
