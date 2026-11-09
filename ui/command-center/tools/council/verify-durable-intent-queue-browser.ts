@@ -21,15 +21,6 @@ type BrowserClaim = {
   fencingGeneration: number;
 };
 
-type BrowserQueue = {
-  publish(intent: BrowserIntent): Promise<boolean>;
-  claimNext(ownerId: string, leaseMs: number): Promise<BrowserClaim | null>;
-  acknowledge(claim: BrowserClaim): Promise<boolean>;
-  saveCheckpointIfClaimCurrent(claim: BrowserClaim, serialized: string): Promise<boolean>;
-  loadCheckpoint(): Promise<string | null>;
-  close(): void;
-};
-
 const databaseName = `mysticos-council-work-verification-${randomUUID()}`;
 const modulePath = "/src/core/council/work/IndexedDbCouncilWorkIntentQueue.ts";
 const raceIntentId = `browser-claim-race-${databaseName}`;
