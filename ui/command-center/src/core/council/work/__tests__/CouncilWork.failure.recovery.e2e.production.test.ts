@@ -20,7 +20,8 @@ import {
   type CouncilAutonomousActivationResult,
 } from "../CouncilAutonomousActivation";
 
-import { councilWorkIntentQueue } from "../CouncilWorkIntentSource";
+import { IndexedDbCouncilWorkIntentQueue } from "../IndexedDbCouncilWorkIntentQueue";
+import { IndexedDbCouncilWorkCheckpointStore } from "../IndexedDbCouncilWorkCheckpointStore";
 
 import { securityContextManager } from "../../../security/context/SecurityContextManager";
 
@@ -54,6 +55,8 @@ async function waitForActivationCount(
 }
 
 let testCouncilWorkLoop: CouncilWorkLoop;
+let testIntentQueue!: IndexedDbCouncilWorkIntentQueue;
+let testDatabaseName!: string;
 
 describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
   beforeAll(async () => {
@@ -66,18 +69,42 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
       undefined,
       createTestRealityProofVerificationProvider(),
     );
+
+    testDatabaseName = `mysticos-council-failure-recovery-e2e-${globalThis.crypto.randomUUID()}`;
+    testIntentQueue = new IndexedDbCouncilWorkIntentQueue({
+      databaseName: testDatabaseName,
+      channelName: `${testDatabaseName}:changes`,
+    });
+    await testIntentQueue.size();
+    testCouncilWorkLoop.setCheckpointStore(
+      new IndexedDbCouncilWorkCheckpointStore(testIntentQueue),
+    );
   });
 
   afterAll(async () => {
-    await stopViteE2ERuntime();
+    try {
+      await stopViteE2ERuntime();
+    } finally {
+      testIntentQueue?.close();
+      const databaseName = testDatabaseName;
+      if (databaseName) {
+        await new Promise<void>((resolve, reject) => {
+          const request = globalThis.indexedDB.deleteDatabase(databaseName);
+          request.onsuccess = () => resolve();
+          request.onerror = () => reject(
+            request.error ?? new Error("Unable to delete Council recovery E2E database"),
+          );
+          request.onblocked = () => reject(
+            new Error("Council recovery E2E database deletion was blocked"),
+          );
+        });
+      }
+    }
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.restoreAllMocks();
-
-    while (councilWorkIntentQueue.size() > 0) {
-      void councilWorkIntentQueue.getNextIntent();
-    }
+    expect(await testIntentQueue.size()).toBe(0);
   });
 
   it("recovers autonomously through a new intent after an honest production-boundary failure", async () => {
@@ -88,7 +115,7 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
       .mockReturnValue(securityContext);
 
     const activation = new CouncilAutonomousActivation(
-      councilWorkIntentQueue,
+      testIntentQueue,
       undefined,
       testCouncilWorkLoop,
     );
@@ -118,7 +145,7 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
        * First intent intentionally points to
        * unavailable authoritative evidence.
        */
-      councilWorkIntentQueue.publish({
+      await testIntentQueue.publish({
         intentId: "COUNCIL-PHASE4-RECOVERY-FAILURE-001",
 
         requester: "COUNCIL-PHASE4-RECOVERY-E2E",
@@ -152,13 +179,13 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
        * Failure must not leave the first
        * intent pending.
        */
-      expect(councilWorkIntentQueue.size()).toBe(0);
+      expect(await testIntentQueue.size()).toBe(0);
 
       /*
        * Second intent represents a new autonomous
        * demand after the failure.
        */
-      councilWorkIntentQueue.publish({
+      await testIntentQueue.publish({
         intentId: "COUNCIL-PHASE4-RECOVERY-SUCCESS-001",
 
         requester: "COUNCIL-PHASE4-RECOVERY-E2E",
@@ -198,7 +225,7 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
         recoveredActivation.result?.finalResponse?.decisionContext,
       ).toBeDefined();
 
-      expect(councilWorkIntentQueue.size()).toBe(0);
+      expect(await testIntentQueue.size()).toBe(0);
 
       expect(activationSpy).toHaveBeenCalledTimes(2);
     } finally {
