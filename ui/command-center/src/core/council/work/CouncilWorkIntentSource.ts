@@ -15,6 +15,8 @@ export interface CouncilWorkIntentClaim {
   readonly intent: CouncilWorkIntent;
   readonly ownerId: string;
   readonly claimToken: string;
+  /** Monotonically increases for each successful claim/reclaim of this intent. */
+  readonly fencingGeneration: number;
 }
 
 export interface CouncilWorkIntentSource {
@@ -80,7 +82,10 @@ export class CouncilWorkIntentQueue
     ownerId: string;
     claimToken: string;
     leaseExpiresAt: number;
+    fencingGeneration: number;
   }>();
+
+  private readonly claimGenerations = new Map<string, number>();
 
   publish(intent: CouncilWorkIntent): boolean {
     if (this.publishedIntentIds.has(intent.intentId)) {
@@ -144,12 +149,15 @@ export class CouncilWorkIntentQueue
       if (current && current.leaseExpiresAt > now) continue;
       const claimToken = globalThis.crypto?.randomUUID?.();
       if (!claimToken) throw new Error("A cryptographically secure UUID provider is required for queue claims");
+      const fencingGeneration = (this.claimGenerations.get(intent.intentId) ?? 0) + 1;
+      this.claimGenerations.set(intent.intentId, fencingGeneration);
       this.claims.set(intent.intentId, {
         ownerId,
         claimToken,
         leaseExpiresAt: now + leaseMs,
+        fencingGeneration,
       });
-      return { intent, ownerId, claimToken };
+      return { intent, ownerId, claimToken, fencingGeneration };
     }
     return null;
   }
@@ -161,7 +169,8 @@ export class CouncilWorkIntentQueue
   async release(claim: CouncilWorkIntentClaim): Promise<boolean> {
     const current = this.claims.get(claim.intent.intentId);
     if (!current || current.ownerId !== claim.ownerId ||
-        current.claimToken !== claim.claimToken || current.leaseExpiresAt <= Date.now()) {
+        current.claimToken !== claim.claimToken ||
+        current.fencingGeneration !== claim.fencingGeneration || current.leaseExpiresAt <= Date.now()) {
       return false;
     }
     this.claims.delete(claim.intent.intentId);
@@ -172,7 +181,8 @@ export class CouncilWorkIntentQueue
     if (!Number.isFinite(leaseMs) || leaseMs <= 0) throw new Error("Lease duration must be positive");
     const current = this.claims.get(claim.intent.intentId);
     if (!current || current.ownerId !== claim.ownerId ||
-        current.claimToken !== claim.claimToken || current.leaseExpiresAt <= Date.now()) {
+        current.claimToken !== claim.claimToken ||
+        current.fencingGeneration !== claim.fencingGeneration || current.leaseExpiresAt <= Date.now()) {
       return false;
     }
     current.leaseExpiresAt = Date.now() + leaseMs;
@@ -182,7 +192,8 @@ export class CouncilWorkIntentQueue
   private finishClaim(claim: CouncilWorkIntentClaim): boolean {
     const current = this.claims.get(claim.intent.intentId);
     if (!current || current.ownerId !== claim.ownerId ||
-        current.claimToken !== claim.claimToken || current.leaseExpiresAt <= Date.now()) {
+        current.claimToken !== claim.claimToken ||
+        current.fencingGeneration !== claim.fencingGeneration || current.leaseExpiresAt <= Date.now()) {
       return false;
     }
     this.claims.delete(claim.intent.intentId);
