@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { CouncilAutonomousActivation } from "./CouncilAutonomousActivation";
 
 import { CouncilWorkIntentQueue } from "./CouncilWorkIntentSource";
+import { InMemoryFencedCouncilWorkCheckpointStore } from "./__tests__/InMemoryFencedCouncilWorkCheckpointStore";
 
 import { securityContextManager } from "../../security/context/SecurityContextManager";
 
@@ -45,6 +46,9 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-ACTIVATION-E2E", () => {
     const securityContext = createTestSecurityContext();
 
     const queue = new CouncilWorkIntentQueue();
+    testCouncilWorkLoop.setCheckpointStore(
+      new InMemoryFencedCouncilWorkCheckpointStore(queue),
+    );
 
     queue.publish({
       intentId: "MCK-BI-CANH-AUTONOMOUS-EVIDENCE-ACTIVATION-E2E-001",
