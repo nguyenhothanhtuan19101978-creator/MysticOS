@@ -27,6 +27,7 @@ import {
 } from "./council/work/IndexedDbCouncilWorkIntentQueue";
 
 import { IndexedDbCouncilWorkCheckpointStore } from "./council/work/IndexedDbCouncilWorkCheckpointStore";
+import { BrowserLocalStorageCouncilWorkCheckpointStore } from "./council/work/BrowserLocalStorageCouncilWorkCheckpointStore";
 
 import {
     ProductionDemandFormationBoundary
@@ -303,7 +304,14 @@ export async function GenesisActivation(): Promise<{ success: boolean }> {
 
         if (productionIntentQueue instanceof IndexedDbCouncilWorkIntentQueue) {
             councilWorkLoop.setCheckpointStore(
-                new IndexedDbCouncilWorkCheckpointStore(productionIntentQueue),
+                new IndexedDbCouncilWorkCheckpointStore(
+                    productionIntentQueue,
+                    undefined,
+                    new BrowserLocalStorageCouncilWorkCheckpointStore({
+                        getItem: (key) => window.localStorage.getItem(key),
+                        setItem: (key, value) => window.localStorage.setItem(key, value),
+                    }),
+                ),
             );
         }
 

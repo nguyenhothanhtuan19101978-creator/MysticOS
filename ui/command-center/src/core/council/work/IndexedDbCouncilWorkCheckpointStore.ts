@@ -4,6 +4,7 @@ import type {
 } from "./CouncilWorkCheckpointContract";
 import type { CouncilWorkIntentClaim } from "./CouncilWorkIntentSource";
 import { IndexedDbCouncilWorkIntentQueue } from "./IndexedDbCouncilWorkIntentQueue";
+import { BrowserLocalStorageCouncilWorkCheckpointStore } from "./BrowserLocalStorageCouncilWorkCheckpointStore";
 import {
   JsonCouncilWorkCheckpointSerializer,
   type CouncilWorkCheckpointSerializer,
@@ -15,13 +16,16 @@ export class IndexedDbCouncilWorkCheckpointStore
 {
   private readonly queue: IndexedDbCouncilWorkIntentQueue;
   private readonly serializer: CouncilWorkCheckpointSerializer;
+  private readonly legacyStore?: BrowserLocalStorageCouncilWorkCheckpointStore;
 
   constructor(
     queue: IndexedDbCouncilWorkIntentQueue,
     serializer: CouncilWorkCheckpointSerializer = new JsonCouncilWorkCheckpointSerializer(),
+    legacyStore?: BrowserLocalStorageCouncilWorkCheckpointStore,
   ) {
     this.queue = queue;
     this.serializer = serializer;
+    this.legacyStore = legacyStore;
   }
 
   async save(checkpoint: CouncilWorkCheckpoint): Promise<void> {
@@ -38,6 +42,13 @@ export class IndexedDbCouncilWorkCheckpointStore
 
   async loadActive(): Promise<CouncilWorkCheckpoint | null> {
     const serialized = await this.queue.loadCheckpoint();
-    return serialized === null ? null : this.serializer.deserialize(serialized);
+    if (serialized !== null) return this.serializer.deserialize(serialized);
+
+    // One-time migration preserves an interrupted checkpoint from the previous
+    // localStorage-backed production store without persisting credentials.
+    const legacy = await this.legacyStore?.loadActive();
+    if (legacy === null || legacy === undefined) return null;
+    await this.queue.saveCheckpoint(this.serializer.serialize(legacy));
+    return legacy;
   }
 }
