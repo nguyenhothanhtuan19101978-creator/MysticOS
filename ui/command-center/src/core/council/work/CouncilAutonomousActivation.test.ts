@@ -98,10 +98,21 @@ describe(
         const lifecycle =
           new CouncilWorkLifecycleRuntime();
 
+        const workLoop = {
+          invoke: vi.fn(async (request: { workId: string; securityContext: unknown }) => ({
+            kind: "COUNCIL_WORK" as const,
+            workId: request.workId,
+            status: "COMPLETED" as const,
+            iterations: [],
+            finalResponse: null,
+          })),
+        };
+
         const activation =
           new CouncilAutonomousActivation(
             undefined,
             lifecycle,
+            workLoop as never,
           );
 
         const workId =
@@ -129,6 +140,18 @@ describe(
             maxIterations:
               1,
           });
+
+        expect(workLoop.invoke).toHaveBeenCalledTimes(1);
+        expect(workLoop.invoke).toHaveBeenCalledWith(expect.objectContaining({
+          workId,
+          securityContext: context,
+        }));
+
+        expect(workLoop.invoke).toHaveBeenCalledTimes(1);
+        expect(workLoop.invoke).toHaveBeenCalledWith(expect.objectContaining({
+          workId,
+          securityContext: context,
+        }));
 
         expect(
           result.activated,
@@ -190,10 +213,21 @@ describe(
         const lifecycle =
           new CouncilWorkLifecycleRuntime();
 
+        const workLoop = {
+          invoke: vi.fn(async (request: { workId: string }) => ({
+            kind: "COUNCIL_WORK" as const,
+            workId: request.workId,
+            status: "COMPLETED" as const,
+            iterations: [],
+            finalResponse: null,
+          })),
+        };
+
         const activation =
           new CouncilAutonomousActivation(
             intentQueue,
             lifecycle,
+            workLoop as never,
           );
 
         const workId =
