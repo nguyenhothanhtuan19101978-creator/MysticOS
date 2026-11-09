@@ -35,6 +35,7 @@ describe("CouncilWorkIntentQueue claim contract", () => {
       intent: intent("intent-one"),
       ownerId: "worker-a",
       claimToken: "claim-token-a",
+      fencingGeneration: 1,
     });
     expect(second).toBeNull();
     expect(queue.size()).toBe(1);
