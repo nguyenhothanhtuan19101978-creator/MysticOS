@@ -44,6 +44,7 @@ import { InMemoryCouncilContinuationOperationLedger } from "./CouncilContinuatio
 import type { CouncilContinuationOperationLedger } from "./CouncilContinuationOperationLedger";
 
 import type { CouncilWorkIntent } from "./CouncilWorkIntentSource";
+import { isCouncilWorkLeaseLostError } from "./CouncilWorkLeaseLostError";
 
 function createDefaultCheckpointStore(): CouncilWorkCheckpointStore {
   const isVitest =
@@ -243,6 +244,7 @@ export class CouncilWorkLoop {
       realityInspection: request.realityInspection,
 
       securityContext: request.securityContext,
+      assertExecutionLease: request.assertExecutionLease,
     };
 
     const iterations: CouncilWorkIteration[] = [];
@@ -250,6 +252,7 @@ export class CouncilWorkLoop {
     const rootWorkId = request.rootWorkId ?? request.workId;
     const seenContinuations = new Set<string>();
 
+    request.assertExecutionLease?.();
     await this.persistCheckpoint(rootWorkId, currentRequest, "RUNNING", null);
 
     await this.continuityStore.save({
@@ -274,8 +277,11 @@ export class CouncilWorkLoop {
        * Instead Council Work terminates honestly as BLOCKED.
        */
       try {
+        request.assertExecutionLease?.();
         response = await this.dailyWork.invoke(currentRequest);
+        request.assertExecutionLease?.();
       } catch (error) {
+        if (isCouncilWorkLeaseLostError(error)) throw error;
         await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", null);
 
         console.error(
@@ -490,10 +496,12 @@ export class CouncilWorkLoop {
         );
       }
 
+      request.assertExecutionLease?.();
       const execution = await this.continuationExecutor.execute(
         continuation,
         operationAttempt.operationId,
       );
+      request.assertExecutionLease?.();
 
       if (continuation.action === "INSPECT-REALITY" && !execution.executed) {
         await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", verifiedSnapshot);
