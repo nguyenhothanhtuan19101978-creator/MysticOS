@@ -126,10 +126,10 @@ describe(
             workId,
 
             objective:
-              "Prove autonomous Council activation reaches the Council Work loop.",
+              "Prove autonomous Council activation delegates to the Council Work loop.",
 
             question:
-              "Can autonomous Council activation enter the production Council Work loop?",
+              "Does autonomous Council activation delegate the validated request to Council Work?",
 
             checkpoint:
               workId,
@@ -140,12 +140,6 @@ describe(
             maxIterations:
               1,
           });
-
-        expect(workLoop.invoke).toHaveBeenCalledTimes(1);
-        expect(workLoop.invoke).toHaveBeenCalledWith(expect.objectContaining({
-          workId,
-          securityContext: context,
-        }));
 
         expect(workLoop.invoke).toHaveBeenCalledTimes(1);
         expect(workLoop.invoke).toHaveBeenCalledWith(expect.objectContaining({
@@ -252,6 +246,12 @@ describe(
 
         const result =
           await activation.activateNext();
+
+        expect(workLoop.invoke).toHaveBeenCalledTimes(1);
+        expect(workLoop.invoke).toHaveBeenCalledWith(expect.objectContaining({
+          workId,
+          securityContext: context,
+        }));
 
         expect(
           result.activated,
