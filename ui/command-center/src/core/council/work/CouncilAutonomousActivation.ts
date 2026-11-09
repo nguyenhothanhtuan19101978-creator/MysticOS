@@ -53,6 +53,10 @@ export class CouncilAutonomousActivation {
     this.renewalIntervalMs = options.renewalIntervalMs ?? Math.floor(this.claimLeaseMs / 3);
   }
 
+  setCheckpointStore(store: import("./CouncilWorkCheckpointContract").CouncilWorkCheckpointStore): void {
+    this.workLoop.setCheckpointStore(store);
+  }
+
   setIntentSource(intentSource: CouncilWorkIntentSource): void {
     if (this.intentSource === intentSource) return;
     this.intentSource = intentSource;
@@ -418,6 +422,7 @@ export class CouncilAutonomousActivation {
         : undefined;
       const leasedRequest: CouncilWorkRequest = {
         ...request,
+        intentClaim: claim,
         assertExecutionLease,
       };
 

@@ -11,6 +11,8 @@ import type {
   RealityInspectionReport,
 } from "../../ui/mystic-eyes/reality-inspection/report/RealityInspectionReport";
 
+import type { CouncilWorkIntentClaim } from "./CouncilWorkIntentSource";
+
 
 
 export interface CouncilWorkRequest {
@@ -47,6 +49,9 @@ export interface CouncilWorkRequest {
 
   /** Throws when the durable queue lease is no longer owned by this worker. */
   readonly assertExecutionLease?: () => void;
+
+  /** Durable identity of the queue claim authorizing this execution. */
+  readonly intentClaim?: CouncilWorkIntentClaim;
 
 }
 
