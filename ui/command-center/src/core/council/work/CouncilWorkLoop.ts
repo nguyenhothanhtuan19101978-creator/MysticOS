@@ -608,6 +608,7 @@ export class CouncilWorkLoop {
         nextRequest,
         "RUNNING",
         verifiedSnapshot,
+        request.intentClaim,
       );
       if (index + 1 >= maxIterations) {
         return {
