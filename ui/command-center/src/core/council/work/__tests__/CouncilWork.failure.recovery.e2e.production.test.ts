@@ -20,7 +20,14 @@ import {
   type CouncilAutonomousActivationResult,
 } from "../CouncilAutonomousActivation";
 
-import { councilWorkIntentQueue } from "../CouncilWorkIntentSource";
+import {
+  CouncilWorkIntentQueue,
+  type CouncilWorkIntentClaim,
+} from "../CouncilWorkIntentSource";
+import type {
+  CouncilWorkCheckpoint,
+  CouncilWorkCheckpointStore,
+} from "../CouncilWorkCheckpointContract";
 
 import { securityContextManager } from "../../../security/context/SecurityContextManager";
 
@@ -54,6 +61,35 @@ async function waitForActivationCount(
 }
 
 let testCouncilWorkLoop: CouncilWorkLoop;
+let testIntentQueue: CouncilWorkIntentQueue;
+
+class InMemoryFencedCouncilWorkCheckpointStore
+  implements CouncilWorkCheckpointStore
+{
+  private active: CouncilWorkCheckpoint | null = null;
+
+  constructor(private readonly intentSource: CouncilWorkIntentQueue) {}
+
+  async save(checkpoint: CouncilWorkCheckpoint): Promise<void> {
+    this.active = checkpoint;
+  }
+
+  async saveFenced(
+    checkpoint: CouncilWorkCheckpoint,
+    claim: CouncilWorkIntentClaim,
+  ): Promise<boolean> {
+    // Test-only ownership guard. Atomic IndexedDB fencing is covered by the
+    // dedicated durable-browser verification, not this jsdom orchestration E2E.
+    const ownsClaim = await this.intentSource.renew(claim, 60_000);
+    if (!ownsClaim) return false;
+    this.active = checkpoint;
+    return true;
+  }
+
+  async loadActive(): Promise<CouncilWorkCheckpoint | null> {
+    return this.active;
+  }
+}
 
 describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
   beforeAll(async () => {
@@ -66,6 +102,10 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
       undefined,
       createTestRealityProofVerificationProvider(),
     );
+    testIntentQueue = new CouncilWorkIntentQueue();
+    testCouncilWorkLoop.setCheckpointStore(
+      new InMemoryFencedCouncilWorkCheckpointStore(testIntentQueue),
+    );
   });
 
   afterAll(async () => {
@@ -74,10 +114,7 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
-
-    while (councilWorkIntentQueue.size() > 0) {
-      void councilWorkIntentQueue.getNextIntent();
-    }
+    expect(testIntentQueue.size()).toBe(0);
   });
 
   it("recovers autonomously through a new intent after an honest production-boundary failure", async () => {
@@ -88,7 +125,7 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
       .mockReturnValue(securityContext);
 
     const activation = new CouncilAutonomousActivation(
-      councilWorkIntentQueue,
+      testIntentQueue,
       undefined,
       testCouncilWorkLoop,
     );
@@ -118,7 +155,7 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
        * First intent intentionally points to
        * unavailable authoritative evidence.
        */
-      councilWorkIntentQueue.publish({
+      testIntentQueue.publish({
         intentId: "COUNCIL-PHASE4-RECOVERY-FAILURE-001",
 
         requester: "COUNCIL-PHASE4-RECOVERY-E2E",
@@ -152,13 +189,13 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
        * Failure must not leave the first
        * intent pending.
        */
-      expect(councilWorkIntentQueue.size()).toBe(0);
+      expect(testIntentQueue.size()).toBe(0);
 
       /*
        * Second intent represents a new autonomous
        * demand after the failure.
        */
-      councilWorkIntentQueue.publish({
+      testIntentQueue.publish({
         intentId: "COUNCIL-PHASE4-RECOVERY-SUCCESS-001",
 
         requester: "COUNCIL-PHASE4-RECOVERY-E2E",
@@ -198,7 +235,7 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
         recoveredActivation.result?.finalResponse?.decisionContext,
       ).toBeDefined();
 
-      expect(councilWorkIntentQueue.size()).toBe(0);
+      expect(testIntentQueue.size()).toBe(0);
 
       expect(activationSpy).toHaveBeenCalledTimes(2);
     } finally {
