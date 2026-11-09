@@ -263,7 +263,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
           attempt: value.attempt + 1,
         };
         cursor.update(updated);
-        claim = { intent: toIntent(updated), ownerId, claimToken };
+        claim = { intent: toIntent(updated), ownerId, claimToken, fencingGeneration: updated.attempt };
         resolve();
       };
     }).catch(async (error) => {
@@ -373,6 +373,7 @@ export class IndexedDbCouncilWorkIntentQueue implements CouncilWorkIntentSource 
     if (value.status !== "CLAIMED" ||
         value.leaseOwner !== claim.ownerId ||
         value.leaseToken !== claim.claimToken ||
+        value.attempt !== claim.fencingGeneration ||
         (value.leaseExpiresAt ?? 0) <= this.now()) {
       await done;
       return false;
