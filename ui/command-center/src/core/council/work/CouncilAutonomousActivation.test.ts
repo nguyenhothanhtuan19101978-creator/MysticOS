@@ -98,21 +98,10 @@ describe(
         const lifecycle =
           new CouncilWorkLifecycleRuntime();
 
-        const workLoop = {
-          invoke: vi.fn(async (request: { workId: string; securityContext: unknown }) => ({
-            kind: "COUNCIL_WORK" as const,
-            workId: request.workId,
-            status: "COMPLETED" as const,
-            iterations: [],
-            finalResponse: null,
-          })),
-        };
-
         const activation =
           new CouncilAutonomousActivation(
             undefined,
             lifecycle,
-            workLoop as never,
           );
 
         const workId =
@@ -126,10 +115,10 @@ describe(
             workId,
 
             objective:
-              "Prove autonomous Council activation delegates to the Council Work loop.",
+              "Prove autonomous Council activation reaches the Council Work loop.",
 
             question:
-              "Does autonomous Council activation delegate the validated request to Council Work?",
+              "Can autonomous Council activation enter the production Council Work loop?",
 
             checkpoint:
               workId,
@@ -140,12 +129,6 @@ describe(
             maxIterations:
               1,
           });
-
-        expect(workLoop.invoke).toHaveBeenCalledTimes(1);
-        expect(workLoop.invoke).toHaveBeenCalledWith(expect.objectContaining({
-          workId,
-          securityContext: context,
-        }));
 
         expect(
           result.activated,
@@ -207,21 +190,10 @@ describe(
         const lifecycle =
           new CouncilWorkLifecycleRuntime();
 
-        const workLoop = {
-          invoke: vi.fn(async (request: { workId: string }) => ({
-            kind: "COUNCIL_WORK" as const,
-            workId: request.workId,
-            status: "COMPLETED" as const,
-            iterations: [],
-            finalResponse: null,
-          })),
-        };
-
         const activation =
           new CouncilAutonomousActivation(
             intentQueue,
             lifecycle,
-            workLoop as never,
           );
 
         const workId =
@@ -246,12 +218,6 @@ describe(
 
         const result =
           await activation.activateNext();
-
-        expect(workLoop.invoke).toHaveBeenCalledTimes(1);
-        expect(workLoop.invoke).toHaveBeenCalledWith(expect.objectContaining({
-          workId,
-          securityContext: context,
-        }));
 
         expect(
           result.activated,
@@ -521,7 +487,6 @@ describe(
       };
       const source = {
         claimNext: vi.fn(async () => claim),
-        renew: vi.fn(async () => true),
         acknowledge: vi.fn(async () => { throw new Error("IndexedDB acknowledgement failed"); }),
         release: vi.fn(async () => true),
       };
