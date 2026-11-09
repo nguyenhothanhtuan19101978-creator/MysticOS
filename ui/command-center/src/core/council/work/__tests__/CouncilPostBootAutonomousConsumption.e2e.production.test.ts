@@ -38,6 +38,14 @@ import {
 } from "../CouncilAutonomousWorkRuntime";
 
 import {
+  councilAutonomousActivation,
+} from "../CouncilAutonomousActivation";
+
+import {
+  InMemoryFencedCouncilWorkCheckpointStore,
+} from "./InMemoryFencedCouncilWorkCheckpointStore";
+
+import {
   securityContextManager,
 } from "../../../security/context/SecurityContextManager";
 
@@ -103,6 +111,11 @@ const authenticationResult =
 expect(authenticationResult.success).toBe(true);
 
 await bootstrap();
+
+councilAutonomousActivation.setCheckpointStore(
+  new InMemoryFencedCouncilWorkCheckpointStore(councilWorkIntentQueue),
+);
+
 await GenesisActivation();
         
         console.log(
