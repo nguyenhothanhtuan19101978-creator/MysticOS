@@ -18,6 +18,7 @@ type BrowserClaim = {
   intent: BrowserIntent;
   ownerId: string;
   claimToken: string;
+  fencingGeneration: number;
 };
 
 type BrowserQueue = {
@@ -119,6 +120,24 @@ async function main(): Promise<void> {
     );
     if (staleAck !== false) throw new Error("Expired owner was able to acknowledge a reclaimed intent");
 
+    const staleCheckpointWrite = await (claimA ? pageA : pageB).evaluate(
+      `window.__councilQueue.saveCheckpointIfClaimCurrent(${JSON.stringify(staleClaim)}, "stale-worker-checkpoint")`,
+    );
+    if (staleCheckpointWrite !== false) {
+      throw new Error("Expired owner was able to overwrite the checkpoint after reclaim");
+    }
+
+    const freshCheckpointWrite = await reclaimPage.evaluate(
+      `window.__councilQueue.saveCheckpointIfClaimCurrent(${JSON.stringify(reclaimed)}, "fresh-worker-checkpoint")`,
+    );
+    if (freshCheckpointWrite !== true) {
+      throw new Error("Current owner could not persist its fenced checkpoint");
+    }
+    const checkpointValue = await reclaimPage.evaluate("window.__councilQueue.loadCheckpoint()");
+    if (checkpointValue !== "fresh-worker-checkpoint") {
+      throw new Error(`Fenced checkpoint value mismatch: ${checkpointValue}`);
+    }
+
     const freshAck = await reclaimPage.evaluate(
       `window.__councilQueue.acknowledge(${JSON.stringify(reclaimed)})`,
     );
@@ -170,6 +189,7 @@ async function main(): Promise<void> {
     console.log("DURABLE_QUEUE_BROWSER_VERIFICATION=PASS");
     console.log("Cross-tab claim race: exactly one owner");
     console.log("Expired lease: reclaimed; stale owner fenced");
+    console.log("Checkpoint write: stale generation rejected atomically; current generation persisted");
     console.log("Browser process restart: pending intent persisted and acknowledged");
     console.log("Restart used the same Chromium persistent profile");
     console.log(`Database: ${databaseName}`);
