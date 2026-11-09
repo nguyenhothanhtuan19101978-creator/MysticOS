@@ -30,11 +30,6 @@ type BrowserQueue = {
   close(): void;
 };
 
-type VerificationWindow = Window & {
-  __councilQueue?: BrowserQueue;
-  __councilClock?: { set(value: number): void };
-};
-
 const databaseName = `mysticos-council-work-verification-${randomUUID()}`;
 const modulePath = "/src/core/council/work/IndexedDbCouncilWorkIntentQueue.ts";
 const raceIntentId = `browser-claim-race-${databaseName}`;
