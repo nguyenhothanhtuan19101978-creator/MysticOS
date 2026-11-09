@@ -145,6 +145,7 @@ describe("MCK-COUNCIL-PRODUCTION-FAILURE-RECOVERY-E2E", () => {
       });
 
     const runtime = new CouncilAutonomousWorkRuntime({
+      intentSource: testIntentQueue,
       activation,
     });
 
