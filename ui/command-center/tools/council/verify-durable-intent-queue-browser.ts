@@ -25,6 +25,8 @@ type BrowserQueue = {
   publish(intent: BrowserIntent): Promise<boolean>;
   claimNext(ownerId: string, leaseMs: number): Promise<BrowserClaim | null>;
   acknowledge(claim: BrowserClaim): Promise<boolean>;
+  saveCheckpointIfClaimCurrent(claim: BrowserClaim, serialized: string): Promise<boolean>;
+  loadCheckpoint(): Promise<string | null>;
   close(): void;
 };
 
