@@ -16,7 +16,11 @@ export class InMemoryFencedCouncilWorkCheckpointStore
 {
   private active: CouncilWorkCheckpoint | null = null;
 
-  constructor(private readonly intentSource: CouncilWorkIntentSource) {}
+  private readonly intentSource: CouncilWorkIntentSource;
+
+  constructor(intentSource: CouncilWorkIntentSource) {
+    this.intentSource = intentSource;
+  }
 
   async save(checkpoint: CouncilWorkCheckpoint): Promise<void> {
     this.active = checkpoint;
