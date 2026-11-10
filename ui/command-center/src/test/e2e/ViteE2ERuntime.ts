@@ -1,3 +1,8 @@
+import { randomBytes } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { createServer, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -11,6 +16,7 @@ let server: ViteDevServer | null = null;
 let browserServer: ViteDevServer | null = null;
 
 let runtimeUsers = 0;
+let idempotencyStoreDirectory: string | null = null;
 let startPromise: Promise<void> | null = null;
 let stopPromise: Promise<void> | null = null;
 
@@ -36,6 +42,12 @@ export async function startViteE2ERuntime(): Promise<void> {
   startPromise = (async () => {
     process.env.MYSTICOS_REALITY_TARGET_URL = E2E_BROWSER_TARGET_URL;
     process.env.MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS = E2E_HOST;
+    idempotencyStoreDirectory = await mkdtemp(
+      join(tmpdir(), "mysticos-council-reality-e2e-"),
+    );
+    process.env.MYSTICOS_REALITY_IDEMPOTENCY_STORE_DIR = idempotencyStoreDirectory;
+    process.env.MYSTICOS_REALITY_IDEMPOTENCY_ENCRYPTION_KEY =
+      randomBytes(32).toString("hex");
 
     console.log("=== E2E RUNTIME: BEFORE VITE CONFIG IMPORT ===");
 
@@ -154,6 +166,10 @@ export async function startViteE2ERuntime(): Promise<void> {
     }
 
     runtimeUsers = Math.max(0, runtimeUsers - 1);
+    if (idempotencyStoreDirectory) {
+      await rm(idempotencyStoreDirectory, { recursive: true, force: true });
+      idempotencyStoreDirectory = null;
+    }
     throw error;
   } finally {
     startPromise = null;
@@ -217,6 +233,11 @@ export async function stopViteE2ERuntime(): Promise<void> {
       console.log("=== E2E RUNTIME: AFTER SERVER 5173 CLOSE ===", {
         listening: currentServer.httpServer?.listening,
       });
+    }
+
+    if (idempotencyStoreDirectory) {
+      await rm(idempotencyStoreDirectory, { recursive: true, force: true });
+      idempotencyStoreDirectory = null;
     }
 
     console.log("=== E2E RUNTIME: STOP COMPLETE ===");
