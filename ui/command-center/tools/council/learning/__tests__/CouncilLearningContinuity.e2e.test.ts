@@ -18,6 +18,8 @@ import { CouncilAutonomousActivation } from "../../../../src/core/council/work/C
 
 import { CouncilWorkIntentQueue } from "../../../../src/core/council/work/CouncilWorkIntentSource";
 
+import { InMemoryFencedCouncilWorkCheckpointStore } from "../../../../src/core/council/work/__tests__/InMemoryFencedCouncilWorkCheckpointStore";
+
 import { securityContextManager } from "../../../../src/core/security/context/SecurityContextManager";
 
 import { bootCommunication } from "../../../../src/core/kernel/boot/bootCommunication";
@@ -131,6 +133,10 @@ describe("Family A â€” Council Learning Continuity E2E", () => {
     const storage = new ProposalStorage(tempDirectory);
 
     const queue = new CouncilWorkIntentQueue();
+
+    testCouncilWorkLoop.setCheckpointStore(
+      new InMemoryFencedCouncilWorkCheckpointStore(queue),
+    );
 
     const session = "MXA-AUTO-001.A.4";
 
