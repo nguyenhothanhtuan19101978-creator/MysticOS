@@ -1,0 +1,30 @@
+﻿{
+    "schemaVersion":  1,
+    "runId":  "20261110-120745-847-872c1e55",
+    "suiteRequested":  "reality-proof",
+    "fileRequested":  null,
+    "executionMode":  "SUITE",
+    "selectedSuites":  "reality-proof",
+    "branch":  "main",
+    "commit":  "872c1e5522cbed7e9d1411bc1dd5dbe66fc33a54",
+    "workingTree":  "DIRTY",
+    "gitStatus":  "M scripts/format-changed.mjs\r\n?? reports/test-runs/\r\n?? scripts/test/",
+    "startedAt":  "2026-11-10T12:07:45.8872997+07:00",
+    "endedAt":  "2026-11-10T12:08:44.4562448+07:00",
+    "durationSeconds":  58.57,
+    "status":  "PASS",
+    "results":  [
+                    {
+                        "suite":  "reality-proof",
+                        "command":  "npm run test:reality-proof",
+                        "file":  null,
+                        "log":  "reality-proof-01.log",
+                        "startedAt":  "2026-11-10T12:07:45.9031376+07:00",
+                        "endedAt":  "2026-11-10T12:08:44.4492469+07:00",
+                        "durationSeconds":  58.55,
+                        "exitCode":  0,
+                        "status":  "PASS",
+                        "error":  null
+                    }
+                ]
+}

@@ -1,0 +1,66 @@
+﻿{
+    "schemaVersion":  1,
+    "runId":  "20261110-120347-308-872c1e55",
+    "suiteRequested":  "static",
+    "fileRequested":  null,
+    "executionMode":  "SUITE",
+    "selectedSuites":  "static",
+    "branch":  "main",
+    "commit":  "872c1e5522cbed7e9d1411bc1dd5dbe66fc33a54",
+    "workingTree":  "DIRTY",
+    "gitStatus":  "M scripts/format-changed.mjs\r\n?? reports/test-runs/\r\n?? scripts/test/",
+    "startedAt":  "2026-11-10T12:03:47.3468648+07:00",
+    "endedAt":  "2026-11-10T12:05:02.7911380+07:00",
+    "durationSeconds":  75.44,
+    "status":  "PASS",
+    "results":  [
+                    {
+                        "suite":  "static",
+                        "command":  "git diff --check",
+                        "file":  null,
+                        "log":  "static-01.log",
+                        "startedAt":  "2026-11-10T12:03:47.3607030+07:00",
+                        "endedAt":  "2026-11-10T12:03:47.4664435+07:00",
+                        "durationSeconds":  0.11,
+                        "exitCode":  0,
+                        "status":  "PASS",
+                        "error":  null
+                    },
+                    {
+                        "suite":  "static",
+                        "command":  "npm run format:check",
+                        "file":  null,
+                        "log":  "static-02.log",
+                        "startedAt":  "2026-11-10T12:03:47.4664435+07:00",
+                        "endedAt":  "2026-11-10T12:03:48.4132531+07:00",
+                        "durationSeconds":  0.95,
+                        "exitCode":  0,
+                        "status":  "PASS",
+                        "error":  null
+                    },
+                    {
+                        "suite":  "static",
+                        "command":  "npm run lint",
+                        "file":  null,
+                        "log":  "static-03.log",
+                        "startedAt":  "2026-11-10T12:03:48.4170076+07:00",
+                        "endedAt":  "2026-11-10T12:04:44.7113053+07:00",
+                        "durationSeconds":  56.29,
+                        "exitCode":  0,
+                        "status":  "PASS",
+                        "error":  null
+                    },
+                    {
+                        "suite":  "static",
+                        "command":  "npm run build",
+                        "file":  null,
+                        "log":  "static-04.log",
+                        "startedAt":  "2026-11-10T12:04:44.7113053+07:00",
+                        "endedAt":  "2026-11-10T12:05:02.7829648+07:00",
+                        "durationSeconds":  18.07,
+                        "exitCode":  0,
+                        "status":  "PASS",
+                        "error":  null
+                    }
+                ]
+}

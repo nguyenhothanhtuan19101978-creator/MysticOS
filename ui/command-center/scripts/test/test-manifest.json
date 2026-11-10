@@ -1,0 +1,34 @@
+﻿{
+  "version": 1,
+  "suites": {
+    "static": {
+      "description": "Whitespace, formatting, lint and production build",
+      "commands": [
+        "git diff --check",
+        "npm run format:check",
+        "npm run lint",
+        "npm run build"
+      ]
+    },
+    "unit": {
+      "description": "Default Vitest suite",
+      "commands": ["npm test"]
+    },
+    "e2e": {
+      "description": "Dedicated Vitest E2E configuration",
+      "commands": ["npx vitest run --config vitest.e2e.config.ts"]
+    },
+    "reality-proof": {
+      "description": "Existing Reality Proof test suite",
+      "commands": ["npm run test:reality-proof"]
+    },
+    "durable-browser": {
+      "description": "Durable queue browser verification",
+      "commands": ["npm run test:council:durable-browser"]
+    },
+    "durable-crash": {
+      "description": "Durable queue crash and recovery verification",
+      "commands": ["npm run test:council:durable-crash"]
+    }
+  }
+}

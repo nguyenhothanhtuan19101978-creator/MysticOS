@@ -1,0 +1,30 @@
+﻿{
+    "schemaVersion":  1,
+    "runId":  "20261110-120647-726-872c1e55",
+    "suiteRequested":  "durable-browser",
+    "fileRequested":  null,
+    "executionMode":  "SUITE",
+    "selectedSuites":  "durable-browser",
+    "branch":  "main",
+    "commit":  "872c1e5522cbed7e9d1411bc1dd5dbe66fc33a54",
+    "workingTree":  "DIRTY",
+    "gitStatus":  "M scripts/format-changed.mjs\r\n?? reports/test-runs/\r\n?? scripts/test/",
+    "startedAt":  "2026-11-10T12:06:47.7804825+07:00",
+    "endedAt":  "2026-11-10T12:06:59.7674089+07:00",
+    "durationSeconds":  11.99,
+    "status":  "PASS",
+    "results":  [
+                    {
+                        "suite":  "durable-browser",
+                        "command":  "npm run test:council:durable-browser",
+                        "file":  null,
+                        "log":  "durable-browser-01.log",
+                        "startedAt":  "2026-11-10T12:06:47.8080826+07:00",
+                        "endedAt":  "2026-11-10T12:06:59.7646617+07:00",
+                        "durationSeconds":  11.96,
+                        "exitCode":  0,
+                        "status":  "PASS",
+                        "error":  null
+                    }
+                ]
+}

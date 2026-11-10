@@ -1,0 +1,30 @@
+﻿{
+    "schemaVersion":  1,
+    "runId":  "20261110-120701-714-872c1e55",
+    "suiteRequested":  "durable-crash",
+    "fileRequested":  null,
+    "executionMode":  "SUITE",
+    "selectedSuites":  "durable-crash",
+    "branch":  "main",
+    "commit":  "872c1e5522cbed7e9d1411bc1dd5dbe66fc33a54",
+    "workingTree":  "DIRTY",
+    "gitStatus":  "M scripts/format-changed.mjs\r\n?? reports/test-runs/\r\n?? scripts/test/",
+    "startedAt":  "2026-11-10T12:07:01.7534713+07:00",
+    "endedAt":  "2026-11-10T12:07:17.3469447+07:00",
+    "durationSeconds":  15.59,
+    "status":  "PASS",
+    "results":  [
+                    {
+                        "suite":  "durable-crash",
+                        "command":  "npm run test:council:durable-crash",
+                        "file":  null,
+                        "log":  "durable-crash-01.log",
+                        "startedAt":  "2026-11-10T12:07:01.7534713+07:00",
+                        "endedAt":  "2026-11-10T12:07:17.3429315+07:00",
+                        "durationSeconds":  15.59,
+                        "exitCode":  0,
+                        "status":  "PASS",
+                        "error":  null
+                    }
+                ]
+}
