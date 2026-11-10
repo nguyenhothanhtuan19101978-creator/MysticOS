@@ -130,8 +130,12 @@ export class ArchitectureIntelligenceRunner {
                     report.summary.cycles,
 
 
+                // Governance affects current health scoring only after it has
+                // been evaluated. Legacy callers retain their historical behavior.
                 violations:
-                    report.summary.violations,
+                    report.governance.evaluated
+                        ? report.effectiveLayerViolations.length
+                        : report.summary.violations,
 
 
                 hotspots:
@@ -176,8 +180,12 @@ export class ArchitectureIntelligenceRunner {
                     report.cycles,
 
 
+                // Keep raw violations in the report for audit, but do not classify
+                // explicitly approved edges as active architecture risks.
                 violations:
-                    report.layerViolations,
+                    report.governance.evaluated
+                        ? report.effectiveLayerViolations
+                        : report.layerViolations,
 
 
                 hotspots:
