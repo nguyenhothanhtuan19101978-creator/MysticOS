@@ -256,8 +256,6 @@ async function main(): Promise<void> {
     console.log("Recovered claim: acknowledged successfully");
     console.log(`Database: ${databaseName}`);
 
-    const memoryDatabaseName = `mysticos-council-working-memory-hard-kill-${randomUUID()}`;
-    const memoryModulePath = "/src/core/bicanh/consultation/memory/CouncilWorkingMemoryIndexedDbPersistence.ts";
     const operationDatabaseName = `mysticos-council-continuation-ledger-hard-kill-${randomUUID()}`;
     const operationLedgerModulePath = "/src/core/council/work/CouncilContinuationOperationLedger.ts";
     const operationInput = {
@@ -317,86 +315,22 @@ async function main(): Promise<void> {
         JSON.stringify(operationBeforeKill.rows).includes("secret.invalid")) {
       throw new Error(`Continuation operation ledger pre-kill verification failed: ${JSON.stringify(operationBeforeKill)}`);
     }
-    console.log("[crash-harness] writing privacy-minimized Council working-memory metadata");
-    const memoryWrite = await running.page.evaluate(`(async () => {
-      const { CouncilWorkingMemoryIndexedDbPersistence } = await import(${JSON.stringify(memoryModulePath)});
-      const persistence = new CouncilWorkingMemoryIndexedDbPersistence({
-        databaseName: ${JSON.stringify(memoryDatabaseName)},
-      });
-      await persistence.initialize();
-      await persistence.recordDecisionContext({
-        workId: "SECRET-WORK-ID-DO-NOT-PERSIST",
-        checkpoint: "SECRET-CHECKPOINT-DO-NOT-PERSIST",
-        assessment: "OBSERVED",
-        severity: "INFO",
-        decisionReady: true,
-        createdAt: new Date().toISOString(),
-        requester: "SECRET-REQUESTER",
-        objective: "SECRET-OBJECTIVE-DO-NOT-PERSIST",
-        question: "SECRET-QUESTION-DO-NOT-PERSIST",
-      });
-      const db = await new Promise((resolve, reject) => {
-        const request = indexedDB.open(${JSON.stringify(memoryDatabaseName)});
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      const rows = await new Promise((resolve, reject) => {
-        const transaction = db.transaction("decision-metadata", "readonly");
-        const request = transaction.objectStore("decision-metadata").getAll();
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      db.close();
-      persistence.close();
-      return rows;
-    })()`) as Array<Record<string, unknown>>;
-
-    const allowedMetadataKeys = [
-      "schemaVersion", "recordId", "eventType", "workIdHash", "checkpointHash",
-      "assessment", "severity", "decisionReady", "recordedAt",
-    ];
-    const writtenMetadataRecord = memoryWrite[0];
-    if (memoryWrite.length !== 1 ||
-        !writtenMetadataRecord ||
-        Object.keys(writtenMetadataRecord).sort().join("|") !== [...allowedMetadataKeys].sort().join("|") ||
-        JSON.stringify(memoryWrite).includes("SECRET-")) {
-      throw new Error(`Working-memory journal wrote unexpected or sensitive fields: ${JSON.stringify(memoryWrite)}`);
-    }
-
-    console.log("[crash-harness] forcibly terminating Chromium with working-memory journal committed");
+    console.log("COUNCIL_CONTINUATION_OPERATION_LEDGER_PRE_KILL_VERIFICATION=PASS");
+    console.log("[crash-harness] forcibly terminating Chromium after continuation ledger commit");
     await hardKill(running);
     running = undefined;
     await delay(250);
 
-    console.log("[crash-harness] reopening the same profile and working-memory database");
+    console.log("[crash-harness] reopening the same profile for continuation ledger recovery");
     running = await launchBrowser(profileDir, baseUrl);
-    const memoryRecovery = await running.page.evaluate(`(async () => {
-      const { CouncilWorkingMemoryIndexedDbPersistence } = await import(${JSON.stringify(memoryModulePath)});
-      const persistence = new CouncilWorkingMemoryIndexedDbPersistence({
-        databaseName: ${JSON.stringify(memoryDatabaseName)},
-      });
-      await persistence.initialize();
-      const records = persistence.getRecoveredMetadata();
-      persistence.close();
-      return records;
-    })()`) as Array<Record<string, unknown>>;
 
-    const recoveredMetadataRecord = memoryRecovery[0];
-    if (memoryRecovery.length !== 1 ||
-        !recoveredMetadataRecord ||
-        recoveredMetadataRecord.eventType !== "DECISION_CONTEXT" ||
-        recoveredMetadataRecord.assessment !== "OBSERVED" ||
-        recoveredMetadataRecord.decisionReady !== true ||
-        typeof recoveredMetadataRecord.workIdHash !== "string" ||
-        typeof recoveredMetadataRecord.checkpointHash !== "string" ||
-        JSON.stringify(memoryRecovery).includes("SECRET-")) {
-      throw new Error(`Working-memory metadata hard-kill recovery failed: ${JSON.stringify(memoryRecovery)}`);
-    }
-
-    console.log("COUNCIL_WORKING_MEMORY_HARD_KILL_VERIFICATION=PASS");
-    console.log("IndexedDB metadata survived abrupt Chromium process termination");
-    console.log("Persisted schema contains only allowlisted hashed identity and outcome metadata");
-    console.log("Raw work ID, checkpoint, requester, objective, and question were not persisted");
+    // The current CouncilWorkingMemoryRuntime is backed by the in-memory
+    // CouncilEvidenceWorkingMemoryStore. This PR does not contain an
+    // IndexedDB persistence adapter for working-memory metadata, so this
+    // harness must not claim or assert crash durability for that separate
+    // subsystem.
+    console.log("COUNCIL_WORKING_MEMORY_PERSISTENCE=NOT_IMPLEMENTED");
+    console.warn("[crash-harness] Council working-memory persistence is not implemented in this PR; durability is not asserted");
 
     console.log("[crash-harness] verifying continuation operation ledger after browser restart");
     const operationAfterRestart = await running.page.evaluate(`(async () => {
@@ -417,59 +351,6 @@ async function main(): Promise<void> {
     console.log("COUNCIL_CONTINUATION_OPERATION_LEDGER_HARD_KILL_VERIFICATION=PASS");
     console.log("Stable operation identity and replay count survived abrupt Chromium termination");
     console.log("Only hashed provenance and allowlisted action/attempt metadata were persisted");
-
-    // Inject a structurally plausible row with an unexpected sensitive field.
-    // A fresh persistence instance must reject the entire journal on initialize.
-    console.log("[crash-harness] injecting malformed working-memory metadata");
-    const malformedMetadataCheck = await running.page.evaluate(`(async () => {
-      const db = await new Promise((resolve, reject) => {
-        const request = indexedDB.open(${JSON.stringify(memoryDatabaseName)});
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-      await new Promise((resolve, reject) => {
-        const transaction = db.transaction("decision-metadata", "readwrite");
-        transaction.objectStore("decision-metadata").put({
-          schemaVersion: 1,
-          recordId: "f".repeat(64),
-          eventType: "DECISION_CONTEXT",
-          workIdHash: "a".repeat(64),
-          checkpointHash: "b".repeat(64),
-          assessment: "OBSERVED",
-          severity: "INFO",
-          decisionReady: true,
-          recordedAt: new Date().toISOString(),
-          unexpectedSensitiveField: "MUST-REJECT-THIS-PLAINTEXT",
-        });
-        transaction.oncomplete = () => resolve();
-        transaction.onabort = () => reject(transaction.error);
-        transaction.onerror = () => reject(transaction.error);
-      });
-      db.close();
-
-      const { CouncilWorkingMemoryIndexedDbPersistence } = await import(${JSON.stringify(memoryModulePath)});
-      const persistence = new CouncilWorkingMemoryIndexedDbPersistence({
-        databaseName: ${JSON.stringify(memoryDatabaseName)},
-      });
-      let rejected = false;
-      let rejectionMessage = "";
-      try {
-        await persistence.initialize();
-      } catch (error) {
-        rejected = true;
-        rejectionMessage = error instanceof Error ? error.message : String(error);
-      } finally {
-        persistence.close();
-      }
-      return { rejected, rejectionMessage };
-    })()`) as { rejected: boolean; rejectionMessage: string };
-
-    if (!malformedMetadataCheck.rejected ||
-        !malformedMetadataCheck.rejectionMessage.includes("Malformed or non-allowlisted")) {
-      throw new Error(`Malformed working-memory metadata was not rejected: ${JSON.stringify(malformedMetadataCheck)}`);
-    }
-    console.log("COUNCIL_WORKING_MEMORY_MALFORMED_RECORD_REJECTION=PASS");
-    console.log("Unknown sensitive fields cause initialize() to reject the journal");
 
     // Exercise the real GenesisActivation composition in a non-test browser
     // environment, then inspect the actual singleton sources injected by boot.
@@ -524,6 +405,7 @@ async function main(): Promise<void> {
     console.log("GENESIS_DURABLE_QUEUE_WIRING_VERIFICATION=PASS");
     console.log("GenesisActivation: selected IndexedDB queue outside test mode");
     console.log("CouncilAutonomousActivation and CouncilAutonomousWorkRuntime: same durable queue instance");
+    console.log("DURABLE_CRASH_HARNESS_VERIFICATION=PASS");
   } finally {
     if (running) {
       try {
@@ -552,7 +434,7 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  console.error("DURABLE_QUEUE_HARD_KILL_VERIFICATION=FAIL");
+  console.error("DURABLE_CRASH_HARNESS_VERIFICATION=FAIL");
   console.error(error);
   process.exitCode = 1;
 });
