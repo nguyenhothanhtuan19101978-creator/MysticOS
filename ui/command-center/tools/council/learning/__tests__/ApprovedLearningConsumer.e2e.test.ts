@@ -8,6 +8,7 @@ import { ApprovedLearningConsumer } from "../ApprovedLearningConsumer";
 import { ProposalStorage } from "../ProposalStorage";
 import { CouncilAutonomousActivation } from "../../../../src/core/council/work/CouncilAutonomousActivation";
 import { CouncilWorkIntentQueue } from "../../../../src/core/council/work/CouncilWorkIntentSource";
+import { InMemoryFencedCouncilWorkCheckpointStore } from "../../../../src/core/council/work/__tests__/InMemoryFencedCouncilWorkCheckpointStore";
 import { securityContextManager } from "../../../../src/core/security/context/SecurityContextManager";
 import { bootCommunication } from "../../../../src/core/kernel/boot/bootCommunication";
 import type { CouncilRealityInspectionProvider } from "../../../../src/core/bicanh/consultation/reality/CouncilRealityInspectionProvider";
@@ -110,6 +111,9 @@ describe("Family A.1 — Approved Learning E2E", () => {
       );
       const storage = new ProposalStorage(tempDirectory);
       const queue = new CouncilWorkIntentQueue();
+      workLoop.setCheckpointStore(
+        new InMemoryFencedCouncilWorkCheckpointStore(queue),
+      );
       const approvedId = "TEST-FAMILY-A1-" + Date.now();
 
       try {
