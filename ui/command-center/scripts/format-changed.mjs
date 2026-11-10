@@ -120,6 +120,7 @@ const files = [...new Set(candidatePaths)]
       !["package-lock.json", "pnpm-lock.yaml"].includes(path.basename(file)),
   )
   .filter((file) => existsSync(path.resolve(workspaceRoot, file)))
+  .filter((file) => !file.startsWith("reports/test-runs/"))
   .filter(
     (file) => !checkChanged || file !== "docs/architecture/TECHNICAL-MAP.md",
   )
