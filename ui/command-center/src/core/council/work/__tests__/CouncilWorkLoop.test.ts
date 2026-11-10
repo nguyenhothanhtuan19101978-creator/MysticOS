@@ -34,6 +34,14 @@ import {
 } from "../CouncilWorkContinuationExecutor";
 
 import type {
+  CouncilWorkContinuationExecutor,
+} from "../CouncilWorkContinuationExecutor";
+
+import type {
+  CouncilContinuationOperationLedger,
+} from "../CouncilContinuationOperationLedger";
+
+import type {
   CouncilWorkContinuityRecord,
   CouncilWorkContinuityStore,
 } from "../CouncilWorkContinuityContract";
@@ -1370,6 +1378,83 @@ it("does not persist raw Reality inspection in the continuation continuity recor
 
       },
     );
+
+
+  it("records a continuation operation attempt and forwards its stable operation ID", async () => {
+    const continuityStore = new RecordingContinuityStore();
+    const dailyWork = new CouncilDailyWorkInvocation();
+
+    vi.spyOn(dailyWork, "invoke")
+      .mockResolvedValueOnce(
+        createResponse(
+          [
+            {
+              id: "CHECKPOINT-OP-ID:INSPECT-REALITY",
+              title: "Inspect Reality",
+              reason: "Reality inspection is required.",
+              priority: "HIGH",
+              evidenceBasis: [],
+              decisionRequired: true,
+            },
+          ],
+          undefined,
+          "CHECKPOINT-OP-ID",
+        ),
+      )
+      .mockResolvedValueOnce(
+        createResponse([], undefined, "CHECKPOINT-OP-ID"),
+      );
+
+    const operationId = "a".repeat(64);
+    const execute = vi.fn().mockResolvedValue({
+      executed: true,
+      action: "INSPECT-REALITY",
+      realityInspection: null,
+      realityInspectionReport: null,
+      evidenceWork: null,
+      decisionContext: null,
+    });
+    const recordAttempt = vi.fn().mockResolvedValue({
+      operationId,
+      attemptCount: 1,
+      replayDetected: false,
+    });
+
+    const continuationExecutor = {
+      execute,
+    } as unknown as CouncilWorkContinuationExecutor;
+    const operationLedger = {
+      recordAttempt,
+    } as unknown as CouncilContinuationOperationLedger;
+
+    const loop = new CouncilWorkLoop(
+      dailyWork,
+      continuityStore,
+      continuationExecutor,
+      undefined,
+      operationLedger,
+    );
+
+    await loop.invoke({
+      requester: "test",
+      workId: "WORK-OPERATION-ID-001",
+      objective: "Verify continuation operation identity",
+      question: "Does the loop forward the durable operation ID?",
+      checkpoint: "CHECKPOINT-OP-ID",
+      securityContext: {} as never,
+      maxIterations: 2,
+    });
+
+    expect(recordAttempt).toHaveBeenCalledTimes(1);
+    expect(recordAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rootWorkId: "WORK-OPERATION-ID-001",
+        action: "INSPECT-REALITY",
+      }),
+    );
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(execute.mock.calls[0][1]).toBe(operationId);
+  });
 
   },
 );
