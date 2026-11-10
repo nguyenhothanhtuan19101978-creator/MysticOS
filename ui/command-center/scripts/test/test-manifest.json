@@ -29,6 +29,12 @@
     "durable-crash": {
       "description": "Durable queue crash and recovery verification",
       "commands": ["npm run test:council:durable-crash"]
+    },
+    "architecture-governance": {
+      "description": "MysticOS Architecture Governance: raw evidence, approved identities, effective violations, intelligence scoring and risk integration",
+      "commands": [
+        "npx vitest run tools/architecture/governance/__tests__/ArchitectureReport.test.ts tools/architecture/governance/__tests__/GovernanceResolver.test.ts tools/architecture/__tests__/ArchitectureIntelligenceRunner.test.ts --reporter=verbose"
+      ]
     }
   }
 }
