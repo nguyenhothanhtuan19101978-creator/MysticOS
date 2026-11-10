@@ -38,6 +38,7 @@ export class CouncilWorkContinuationExecutor {
 
   async execute(
     continuation: CouncilWorkContinuation,
+    operationId?: string,
   ): Promise<CouncilWorkContinuationExecution> {
     switch (continuation.action) {
       case "ACQUIRE-EVIDENCE":
@@ -105,7 +106,7 @@ export class CouncilWorkContinuationExecutor {
           question: continuation.request.question,
 
           securityContext: continuation.request.securityContext,
-        });
+        }, operationId);
 
         console.log(
           "=== INSPECT REALITY INVOCATION RESULT ===",

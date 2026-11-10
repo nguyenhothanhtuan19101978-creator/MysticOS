@@ -39,6 +39,10 @@ import { BrowserLocalStorageCouncilWorkCheckpointStore } from "./BrowserLocalSto
 
 import { CouncilWorkCheckpointIntentInterpreter } from "./CouncilWorkCheckpointIntentInterpreter";
 
+import { InMemoryCouncilContinuationOperationLedger } from "./CouncilContinuationOperationLedger";
+
+import type { CouncilContinuationOperationLedger } from "./CouncilContinuationOperationLedger";
+
 import type { CouncilWorkIntent, CouncilWorkIntentClaim } from "./CouncilWorkIntentSource";
 import { CouncilWorkLeaseLostError, isCouncilWorkLeaseLostError } from "./CouncilWorkLeaseLostError";
 
@@ -100,6 +104,8 @@ export class CouncilWorkLoop {
 
   private checkpointStore: CouncilWorkCheckpointStore;
 
+  private readonly continuationOperationLedger: CouncilContinuationOperationLedger;
+
   private readonly checkpointIntentInterpreter =
     new CouncilWorkCheckpointIntentInterpreter();
 
@@ -108,11 +114,14 @@ export class CouncilWorkLoop {
     continuityStore: CouncilWorkContinuityStore = new InMemoryCouncilWorkContinuityStore(),
     continuationExecutor: CouncilWorkContinuationExecutor = councilWorkContinuationExecutor,
     checkpointStore: CouncilWorkCheckpointStore = createDefaultCheckpointStore(),
+    continuationOperationLedger: CouncilContinuationOperationLedger =
+      new InMemoryCouncilContinuationOperationLedger(),
   ) {
     this.dailyWork = dailyWork;
     this.continuityStore = continuityStore;
     this.continuationExecutor = continuationExecutor;
     this.checkpointStore = checkpointStore;
+    this.continuationOperationLedger = continuationOperationLedger;
   }
 
   setCheckpointStore(checkpointStore: CouncilWorkCheckpointStore): void {
@@ -473,8 +482,41 @@ export class CouncilWorkLoop {
       }
 
       seenContinuations.add(continuationKey);
+
+      // Record a privacy-minimized operation attempt before dispatch. The ledger
+      // detects replay but never suppresses execution; the provider must own
+      // durable effect deduplication before a retry can be skipped.
+      const operationAttempt = await this.continuationOperationLedger.recordAttempt({
+        rootWorkId,
+        sourceWorkId: continuation.sourceWorkId,
+        checkpoint: currentRequest.checkpoint,
+        sourceNextWorkId: continuation.sourceNextWorkId,
+        action: continuation.action,
+        requestFingerprint: JSON.stringify([
+          continuation.request.workId,
+          continuation.request.checkpoint,
+          continuation.request.objective,
+          continuation.request.question,
+          continuation.request.resource ?? null,
+        ]),
+      });
+      if (operationAttempt.replayDetected) {
+        console.warn(
+          "[CouncilWorkLoop] continuation replay observed; execution remains enabled",
+          {
+            operationId: operationAttempt.operationId,
+            attemptCount: operationAttempt.attemptCount,
+          },
+        );
+      }
+
+      // Re-check fencing after the asynchronous ledger write and immediately
+      // before dispatch so an expired claim cannot start a continuation.
       request.assertExecutionLease?.();
-      const execution = await this.continuationExecutor.execute(continuation);
+      const execution = await this.continuationExecutor.execute(
+        continuation,
+        operationAttempt.operationId,
+      );
       request.assertExecutionLease?.();
 
       if (continuation.action === "INSPECT-REALITY" && !execution.executed) {
