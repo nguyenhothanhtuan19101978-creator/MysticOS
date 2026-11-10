@@ -1,4 +1,4 @@
-﻿import {
+import {
   afterAll,
   afterEach,
   beforeAll,
@@ -36,6 +36,14 @@ import {
 import {
   councilAutonomousWorkRuntime,
 } from "../CouncilAutonomousWorkRuntime";
+
+import {
+  councilAutonomousActivation,
+} from "../CouncilAutonomousActivation";
+
+import {
+  InMemoryFencedCouncilWorkCheckpointStore,
+} from "./InMemoryFencedCouncilWorkCheckpointStore";
 
 import {
   securityContextManager,
@@ -103,8 +111,13 @@ const authenticationResult =
 expect(authenticationResult.success).toBe(true);
 
 await bootstrap();
+
+councilAutonomousActivation.setCheckpointStore(
+  new InMemoryFencedCouncilWorkCheckpointStore(councilWorkIntentQueue),
+);
+
 await GenesisActivation();
-        
+
         console.log(
           "[TRACE TEST SECURITY]",
           securityContextManager.getContext(),

@@ -8,12 +8,26 @@ import {
 } from "./council/work/CouncilAutonomousWorkRuntime";
 
 import {
+    councilAutonomousActivation
+} from "./council/work/CouncilAutonomousActivation";
+
+import { councilWorkLoop } from "./council/work/CouncilWorkLoop";
+
+import {
     productionCouncilObjectiveActivation
 } from "./council/work/ProductionCouncilObjectiveActivation";
 
 import {
-    councilWorkIntentQueue
+    councilWorkIntentQueue,
+    type CouncilWorkIntent
 } from "./council/work/CouncilWorkIntentSource";
+
+import {
+    IndexedDbCouncilWorkIntentQueue
+} from "./council/work/IndexedDbCouncilWorkIntentQueue";
+
+import { IndexedDbCouncilWorkCheckpointStore } from "./council/work/IndexedDbCouncilWorkCheckpointStore";
+import { BrowserLocalStorageCouncilWorkCheckpointStore } from "./council/work/BrowserLocalStorageCouncilWorkCheckpointStore";
 
 import {
     ProductionDemandFormationBoundary
@@ -228,11 +242,30 @@ export async function GenesisBoot(){
 
 
 }
+type ProductionIntentQueue =
+    | IndexedDbCouncilWorkIntentQueue
+    | typeof councilWorkIntentQueue;
+
+let productionIntentQueue: ProductionIntentQueue | undefined =
+    import.meta.env.MODE === "test" ? councilWorkIntentQueue : undefined;
+
+const productionIntentPublisher = {
+    publish(intent: CouncilWorkIntent): Promise<boolean> {
+        if (!productionIntentQueue) {
+            return Promise.reject(new Error("[GENESIS] Durable Council intent queue has not been initialized"));
+        }
+        return Promise.resolve(productionIntentQueue.publish(intent)).catch((error) => {
+            console.error("[GENESIS] Failed to persist production Council intent.", error);
+            throw error;
+        });
+    },
+};
+
 export const strategicAwarenessDemandProducer =
     new StrategicAwarenessDemandProducer(
         strategicAwarenessSurfaceSignal,
         new ProductionDemandFormationBoundary(),
-        councilWorkIntentQueue,
+        productionIntentPublisher,
     );
 
 export async function GenesisActivation(): Promise<{ success: boolean }> {
@@ -255,6 +288,36 @@ export async function GenesisActivation(): Promise<{ success: boolean }> {
     let producerStartAttempted = false;
 
     try {
+        if (!productionIntentQueue) {
+            if (globalThis.indexedDB) {
+                const durableQueue = new IndexedDbCouncilWorkIntentQueue();
+                // Force database open and schema validation before declaring boot successful.
+                await durableQueue.size();
+                productionIntentQueue = durableQueue;
+            } else if (import.meta.env.MODE === "test") {
+                // Test-only adapter; production never silently falls back to volatile storage.
+                productionIntentQueue = councilWorkIntentQueue;
+            } else {
+                throw new Error("IndexedDB is unavailable; production Council Work cannot start without durable intent storage");
+            }
+        }
+
+        if (productionIntentQueue instanceof IndexedDbCouncilWorkIntentQueue) {
+            councilWorkLoop.setCheckpointStore(
+                new IndexedDbCouncilWorkCheckpointStore(
+                    productionIntentQueue,
+                    undefined,
+                    new BrowserLocalStorageCouncilWorkCheckpointStore({
+                        getItem: (key) => window.localStorage.getItem(key),
+                        setItem: (key, value) => window.localStorage.setItem(key, value),
+                    }),
+                ),
+            );
+        }
+
+        councilAutonomousActivation.setIntentSource(productionIntentQueue);
+        councilAutonomousWorkRuntime.setIntentSource(productionIntentQueue);
+
         runtimeStartAttempted = true;
         await councilAutonomousWorkRuntime.start();
 

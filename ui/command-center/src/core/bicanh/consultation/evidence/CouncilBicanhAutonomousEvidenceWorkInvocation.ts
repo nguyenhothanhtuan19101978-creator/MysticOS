@@ -62,6 +62,7 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
   async invoke(
     request: CouncilBicanhAutonomousEvidenceWorkRequest,
   ): Promise<CouncilBicanhAutonomousEvidenceWorkResponse> {
+    request.assertExecutionLease?.();
     const createdAt = new Date().toISOString();
 
     let lifecycle: CouncilBicanhAutonomousEvidenceWorkLifecycle = {
@@ -96,7 +97,9 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
         resource: request.resource,
 
         securityContext: request.securityContext,
+        assertExecutionLease: request.assertExecutionLease,
       });
+      request.assertExecutionLease?.();
       const authority = councilEvidenceAuthorityEvaluator.evaluate(
         acquisition.bundle,
       );
@@ -159,6 +162,7 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
 
       const evidenceContent = acquisition.bundle.content;
 
+      request.assertExecutionLease?.();
       const result = await this.workingMemory.invoke({
         requester: request.requester,
 
@@ -175,7 +179,9 @@ export class CouncilBicanhAutonomousEvidenceWorkInvocation {
         realityInspection: request.realityInspection ?? null,
 
         securityContext: request.securityContext,
+        assertExecutionLease: request.assertExecutionLease,
       });
+      request.assertExecutionLease?.();
 
       const context = result.entry.context;
 

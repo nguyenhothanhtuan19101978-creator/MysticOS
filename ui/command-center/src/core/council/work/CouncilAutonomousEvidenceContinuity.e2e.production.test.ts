@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { CouncilAutonomousActivation } from "./CouncilAutonomousActivation";
 
 import { CouncilWorkIntentQueue } from "./CouncilWorkIntentSource";
+import { InMemoryFencedCouncilWorkCheckpointStore } from "./__tests__/InMemoryFencedCouncilWorkCheckpointStore";
 
 import { securityContextManager } from "../../security/context/SecurityContextManager";
 
@@ -43,6 +44,9 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-CONTINUITY-E2E", () => {
     const securityContext = createTestSecurityContext();
 
     const queue = new CouncilWorkIntentQueue();
+    testCouncilWorkLoop.setCheckpointStore(
+      new InMemoryFencedCouncilWorkCheckpointStore(queue),
+    );
 
     const contextSpy = vi
       .spyOn(securityContextManager, "getContext")

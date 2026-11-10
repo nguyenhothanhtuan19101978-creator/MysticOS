@@ -78,6 +78,8 @@ export interface CouncilBicanhEvidenceDecisionContextWorkingMemoryRequest {
   readonly securityContext:
     SecurityContext;
 
+  readonly assertExecutionLease?: () => void;
+
 }
 
 
@@ -163,6 +165,7 @@ realityProofVerificationProvider,
     > {
 
 
+    request.assertExecutionLease?.();
     const context =
       await this.contextInvocation.invoke({
 
@@ -202,28 +205,29 @@ realityProofVerificationProvider,
           request.securityContext,
 
       });
+    request.assertExecutionLease?.();
 
 
 
+    request.assertExecutionLease?.();
     const entry =
-      this.workingMemory.remember(
-
+      await this.workingMemory.rememberDurably(
         request.requester,
-
         context,
-
       );
+    request.assertExecutionLease?.();
 
 
 
     if (request.evidenceBundle) {
 
+      request.assertExecutionLease?.();
       const bundle =
         request.evidenceBundle;
 
 
 
-      this.evidenceMemory.recordFinding({
+      await this.evidenceMemory.recordFindingDurably({
 
         kind:
           "COUNCIL_BICANH_EVIDENCE_FINDING",
@@ -232,6 +236,9 @@ realityProofVerificationProvider,
 
         checkpoint:
           bundle.checkpoint,
+
+        workId:
+          request.workId ?? context.workId,
 
 
 
@@ -315,6 +322,7 @@ realityProofVerificationProvider,
             : "Collect more evidence",
 
       });
+      request.assertExecutionLease?.();
 
     }
 

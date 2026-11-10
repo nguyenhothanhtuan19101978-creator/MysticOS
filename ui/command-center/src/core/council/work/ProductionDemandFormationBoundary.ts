@@ -18,7 +18,7 @@ export type ProductionDemandFormationResult =
     };
 
 interface CouncilWorkIntentPublisher {
-  publish(intent: CouncilWorkIntent): void;
+  publish(intent: CouncilWorkIntent): void | boolean | Promise<void | boolean>;
 }
 
 type DemandFields = {
@@ -33,6 +33,7 @@ type DemandFields = {
 
 export class ProductionDemandFormationBoundary {
   private readonly formedCandidateIds = new Set<string>();
+  private readonly inFlightCandidateIds = new Set<string>();
 
   form(
     surface: StrategicAwarenessSurface,
@@ -115,6 +116,31 @@ export class ProductionDemandFormationBoundary {
     queue.publish(result.intent);
 
     return result;
+  }
+
+  async submitCandidateAsync(
+    candidate: DemandCandidate,
+    queue: CouncilWorkIntentPublisher,
+  ): Promise<ProductionDemandFormationResult> {
+    const result = qualifyDemandCandidate(candidate);
+    if (result.status !== "FORM") return result;
+
+    if (this.formedCandidateIds.has(candidate.candidateId) ||
+        this.inFlightCandidateIds.has(candidate.candidateId)) {
+      return {
+        status: "WAIT",
+        reason: "DUPLICATE_DEMAND",
+      };
+    }
+
+    this.inFlightCandidateIds.add(candidate.candidateId);
+    try {
+      await queue.publish(result.intent);
+      this.formedCandidateIds.add(candidate.candidateId);
+      return result;
+    } finally {
+      this.inFlightCandidateIds.delete(candidate.candidateId);
+    }
   }
 
   private parseDemandFields(

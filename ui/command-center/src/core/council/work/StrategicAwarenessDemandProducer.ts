@@ -20,7 +20,7 @@ import type {
 } from "./CouncilWorkIntentSource";
 
 export interface CouncilWorkIntentPublisher {
-  publish(intent: CouncilWorkIntent): void;
+  publish(intent: CouncilWorkIntent): void | boolean | Promise<void | boolean>;
 }
 
 export class StrategicAwarenessDemandProducer {
@@ -76,7 +76,9 @@ constructor(
         ),
       },
     );
-          this.consume(surface);
+          void this.consume(surface).catch((error) => {
+            console.error("[StrategicAwarenessDemandProducer] Failed to persist Council demand.", error);
+          });
         },
       );
   }
@@ -92,9 +94,9 @@ constructor(
     this.unsubscribe = undefined;
   }
 
-  private consume(
+  private async consume(
     surface: StrategicAwarenessSurface,
-  ): void {
+  ): Promise<void> {
     console.log("[TRACE DEMAND PRODUCER] CONSUME");
 
     const candidate =
@@ -107,7 +109,7 @@ console.log(
   "[TRACE DEMAND PRODUCER] SUBMIT CANDIDATE",
   candidate,
 );
-    this.demandBoundary.submitCandidate(
+    await this.demandBoundary.submitCandidateAsync(
       candidate,
       this.intentQueue,
     );
