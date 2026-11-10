@@ -212,7 +212,11 @@ export async function bootCommunication(
       councilRealityInspectionMemoryIntegration,
     );
 
-  if (typeof indexedDB === "undefined" && import.meta.env.MODE !== "test") {
+  const runtimeMode =
+    import.meta.env?.MODE ??
+    (typeof process !== "undefined" ? process.env?.NODE_ENV : undefined);
+
+  if (typeof indexedDB === "undefined" && runtimeMode !== "test") {
     throw new Error(
       "IndexedDB is unavailable; Council continuation operation ledger cannot start",
     );
