@@ -1,4 +1,4 @@
-﻿import type { CouncilWorkRequest } from "./CouncilWorkContract";
+import type { CouncilWorkRequest } from "./CouncilWorkContract";
 
 export interface CouncilWorkIntent {
   readonly intentId: string;
@@ -11,8 +11,21 @@ export interface CouncilWorkIntent {
   readonly resumeRootWorkId?: string;
 }
 
+export interface CouncilWorkIntentClaim {
+  readonly intent: CouncilWorkIntent;
+  readonly ownerId: string;
+  readonly claimToken: string;
+  /** Monotonically increases for each successful claim/reclaim of this intent. */
+  readonly fencingGeneration: number;
+}
+
 export interface CouncilWorkIntentSource {
   getNextIntent(): Promise<CouncilWorkIntent | null>;
+  publish?(intent: CouncilWorkIntent): boolean | Promise<boolean>;
+  claimNext?(ownerId: string, leaseMs: number): Promise<CouncilWorkIntentClaim | null>;
+  acknowledge?(claim: CouncilWorkIntentClaim): Promise<boolean>;
+  release?(claim: CouncilWorkIntentClaim): Promise<boolean>;
+  renew?(claim: CouncilWorkIntentClaim, leaseMs: number): Promise<boolean>;
 
   /**
    * Optional lifecycle notification.
@@ -26,7 +39,7 @@ export interface CouncilWorkIntentSource {
    * Optional queue inspection used by the autonomous runtime
    * to determine whether more work is pending.
    */
-  size?(): number;
+  size?(): number | Promise<number>;
 }
 
 export function councilWorkIntentToRequest(
@@ -64,6 +77,15 @@ export class CouncilWorkIntentQueue
 
   private readonly listeners =
     new Set<() => void>();
+
+  private readonly claims = new Map<string, {
+    ownerId: string;
+    claimToken: string;
+    leaseExpiresAt: number;
+    fencingGeneration: number;
+  }>();
+
+  private readonly claimGenerations = new Map<string, number>();
 
   publish(intent: CouncilWorkIntent): boolean {
     if (this.publishedIntentIds.has(intent.intentId)) {
@@ -113,6 +135,71 @@ export class CouncilWorkIntentQueue
         size: this.intents.length,
       },
     );
+    return true;
+  }
+
+  async claimNext(ownerId: string, leaseMs: number): Promise<CouncilWorkIntentClaim | null> {
+    if (!ownerId.trim() || !Number.isFinite(leaseMs) || leaseMs <= 0) {
+      throw new Error("A non-empty ownerId and positive lease duration are required");
+    }
+    const now = Date.now();
+    for (let index = 0; index < this.intents.length; index += 1) {
+      const intent = this.intents[index];
+      const current = this.claims.get(intent.intentId);
+      if (current && current.leaseExpiresAt > now) continue;
+      const claimToken = globalThis.crypto?.randomUUID?.();
+      if (!claimToken) throw new Error("A cryptographically secure UUID provider is required for queue claims");
+      const fencingGeneration = (this.claimGenerations.get(intent.intentId) ?? 0) + 1;
+      this.claimGenerations.set(intent.intentId, fencingGeneration);
+      this.claims.set(intent.intentId, {
+        ownerId,
+        claimToken,
+        leaseExpiresAt: now + leaseMs,
+        fencingGeneration,
+      });
+      return { intent, ownerId, claimToken, fencingGeneration };
+    }
+    return null;
+  }
+
+  async acknowledge(claim: CouncilWorkIntentClaim): Promise<boolean> {
+    return this.finishClaim(claim);
+  }
+
+  async release(claim: CouncilWorkIntentClaim): Promise<boolean> {
+    const current = this.claims.get(claim.intent.intentId);
+    if (!current || current.ownerId !== claim.ownerId ||
+        current.claimToken !== claim.claimToken ||
+        current.fencingGeneration !== claim.fencingGeneration || current.leaseExpiresAt <= Date.now()) {
+      return false;
+    }
+    this.claims.delete(claim.intent.intentId);
+    return true;
+  }
+
+  async renew(claim: CouncilWorkIntentClaim, leaseMs: number): Promise<boolean> {
+    if (!Number.isFinite(leaseMs) || leaseMs <= 0) throw new Error("Lease duration must be positive");
+    const current = this.claims.get(claim.intent.intentId);
+    if (!current || current.ownerId !== claim.ownerId ||
+        current.claimToken !== claim.claimToken ||
+        current.fencingGeneration !== claim.fencingGeneration || current.leaseExpiresAt <= Date.now()) {
+      return false;
+    }
+    current.leaseExpiresAt = Date.now() + leaseMs;
+    return true;
+  }
+
+  private finishClaim(claim: CouncilWorkIntentClaim): boolean {
+    const current = this.claims.get(claim.intent.intentId);
+    if (!current || current.ownerId !== claim.ownerId ||
+        current.claimToken !== claim.claimToken ||
+        current.fencingGeneration !== claim.fencingGeneration || current.leaseExpiresAt <= Date.now()) {
+      return false;
+    }
+    this.claims.delete(claim.intent.intentId);
+    const index = this.intents.findIndex((intent) => intent.intentId === claim.intent.intentId);
+    if (index >= 0) this.intents.splice(index, 1);
+    this.publishedIntentIds.delete(claim.intent.intentId);
     return true;
   }
 

@@ -200,6 +200,8 @@ export class CouncilBicanhRealityInspectionInvocation {
     request:
       CouncilBicanhRealityInspectionRequest,
 
+    operationId?: string,
+
   ):
     Promise<CouncilBicanhRealityInspectionResponse> {
 
@@ -261,7 +263,7 @@ export class CouncilBicanhRealityInspectionInvocation {
     try {
 
       const artifact =
-        await this.provider.inspect();
+        await this.provider.inspect(operationId);
 
 
       if (!artifact) {

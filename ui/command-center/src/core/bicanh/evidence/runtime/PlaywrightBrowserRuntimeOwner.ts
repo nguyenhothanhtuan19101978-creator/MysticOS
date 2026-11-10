@@ -2,6 +2,7 @@
 import {
   chromium,
   type Browser,
+  type BrowserContext,
   type Page,
   type ConsoleMessage,
   type Request,
@@ -20,12 +21,14 @@ export interface PlaywrightBrowserRuntimeOwnerOptions {
 const CONTEXT_TIMEOUT_MS = 15000;
 const PAGE_CREATE_TIMEOUT_MS = 15000;
 const PAGE_CLOSE_TIMEOUT_MS = 1000;
+const CONTEXT_CLOSE_TIMEOUT_MS = 5000;
 const BROWSER_CLOSE_TIMEOUT_MS = 15000;
 const MAX_DIAGNOSTIC_MESSAGE_LENGTH = 2000;
 const MAX_DIAGNOSTIC_STACK_LENGTH = 6000;
 
 export class PlaywrightBrowserRuntimeOwner {
   private browser: Browser | null = null;
+  private currentContext: BrowserContext | null = null;
   private currentPage: Page | null = null;
 
   private startupPromise: Promise<void> | null = null;
@@ -36,6 +39,7 @@ export class PlaywrightBrowserRuntimeOwner {
    * from any caller's bounded wait.
    */
   private browserClosePromise: Promise<void> | null = null;
+  private contextClosePromise: Promise<void> | null = null;
 
   private stopRequested = false;
 
@@ -144,6 +148,55 @@ export class PlaywrightBrowserRuntimeOwner {
   }
 
   /**
+   * Closes the owned BrowserContext before browser shutdown so Playwright can
+   * flush context-scoped artifacts and terminate pages/workers gracefully.
+   * All callers share the underlying close operation; a bounded caller wait
+   * does not cancel it or discard ownership.
+   */
+  private async closeOwnedContext(context: BrowserContext): Promise<void> {
+    let closing = this.contextClosePromise;
+
+    if (!closing) {
+      const closeStartedAt = Date.now();
+      console.log("=== PLAYWRIGHT CONTEXT CLOSE OPERATION START ===", {
+        diagnosticLabel: this.diagnosticLabel,
+      });
+
+      const closeOperation = Promise.resolve()
+        .then(() => context.close())
+        .then(() => {
+          console.log("=== PLAYWRIGHT CONTEXT CLOSE OPERATION COMPLETE ===", {
+            diagnosticLabel: this.diagnosticLabel,
+            elapsedMs: Date.now() - closeStartedAt,
+          });
+          if (this.currentContext === context) this.currentContext = null;
+        })
+        .catch((error: unknown) => {
+          console.error("=== PLAYWRIGHT CONTEXT CLOSE OPERATION REJECTED ===", {
+            diagnosticLabel: this.diagnosticLabel,
+            elapsedMs: Date.now() - closeStartedAt,
+            message: error instanceof Error ? error.message : String(error),
+          });
+          throw error;
+        });
+
+      const trackedCloseOperation = closeOperation.finally(() => {
+        if (this.contextClosePromise === trackedCloseOperation) {
+          this.contextClosePromise = null;
+        }
+      });
+      this.contextClosePromise = trackedCloseOperation;
+      closing = trackedCloseOperation;
+    }
+
+    await this.withTimeout(
+      closing,
+      CONTEXT_CLOSE_TIMEOUT_MS,
+      "PLAYWRIGHT_CONTEXT_CLOSE_TIMEOUT_AFTER_5000MS",
+    );
+  }
+
+  /**
    * Closes the owned browser.
    *
    * All callers share the same underlying browser.close() operation,
@@ -175,6 +228,7 @@ export class PlaywrightBrowserRuntimeOwner {
 
           if (this.browser === browser) {
             this.browser = null;
+            this.currentContext = null;
           }
         })
         .catch((error: unknown) => {
@@ -341,6 +395,7 @@ export class PlaywrightBrowserRuntimeOwner {
         CONTEXT_TIMEOUT_MS,
         "PLAYWRIGHT_NEW_CONTEXT_TIMEOUT_AFTER_15000MS",
       );
+      this.currentContext = context;
 
       if (this.stopRequested) {
         throw new Error("PLAYWRIGHT_START_CANCELLED");
@@ -577,8 +632,19 @@ export class PlaywrightBrowserRuntimeOwner {
       });
     } catch (error) {
       const browser = this.browser;
+      const context = this.currentContext;
 
       this.currentPage = null;
+
+      if (context) {
+        try {
+          await this.closeOwnedContext(context);
+        } catch {
+          console.warn(
+            "=== PLAYWRIGHT RUNTIME: STARTUP CONTEXT CLEANUP FAILED ===",
+          );
+        }
+      }
 
       // Do not clear browser ownership before close succeeds.
       // If cleanup fails, stop() can retry using the retained reference.
@@ -644,9 +710,10 @@ export class PlaywrightBrowserRuntimeOwner {
     });
 
     const browser = this.browser;
+    const context = this.currentContext;
     const page = this.currentPage;
 
-    // Invalidate page access immediately, but retain browser ownership.
+    // Invalidate page access immediately, but retain browser/context ownership.
     this.currentPage = null;
 
     if (!browser) {
@@ -688,6 +755,23 @@ export class PlaywrightBrowserRuntimeOwner {
         console.warn(
           "=== PLAYWRIGHT RUNTIME: PAGE CLOSE FAILED OR TIMED OUT ===",
         );
+      }
+    }
+
+    if (context) {
+      console.log("=== PLAYWRIGHT RUNTIME: BEFORE CONTEXT CLOSE ===", {
+        diagnosticLabel: this.diagnosticLabel,
+        pages: context.pages().length,
+      });
+      try {
+        await this.closeOwnedContext(context);
+      } catch (error) {
+        // Browser close remains the final cleanup boundary if context close
+        // fails or exceeds its bounded wait.
+        console.warn("=== PLAYWRIGHT RUNTIME: CONTEXT CLOSE FAILED OR TIMED OUT ===", {
+          diagnosticLabel: this.diagnosticLabel,
+          message: error instanceof Error ? error.message : String(error),
+        });
       }
     }
 

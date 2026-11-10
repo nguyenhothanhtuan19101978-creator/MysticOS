@@ -65,5 +65,10 @@ export interface CouncilWorkCheckpoint {
 
 export interface CouncilWorkCheckpointStore {
   save(checkpoint: CouncilWorkCheckpoint): Promise<void>;
+  /** Atomic queue-claim validation + checkpoint write for durable workers. */
+  saveFenced?(
+    checkpoint: CouncilWorkCheckpoint,
+    claim: import("./CouncilWorkIntentSource").CouncilWorkIntentClaim,
+  ): Promise<boolean>;
   loadActive(): Promise<CouncilWorkCheckpoint | null>;
 }

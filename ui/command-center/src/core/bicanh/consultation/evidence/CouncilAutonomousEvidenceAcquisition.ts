@@ -81,6 +81,7 @@ export class CouncilAutonomousEvidenceAcquisition {
   private async resolveResource(
     input: CouncilAutonomousEvidenceAcquisitionInput,
   ): Promise<string | undefined> {
+    input.assertExecutionLease?.();
     /*
      * An explicitly supplied resource remains authoritative for
      * the current request. Discovery is only required when the
@@ -101,6 +102,7 @@ export class CouncilAutonomousEvidenceAcquisition {
 
       checkpoint: input.checkpoint,
     });
+    input.assertExecutionLease?.();
     console.log("=== AUTONOMOUS EVIDENCE DISCOVERY ===");
     console.log(
       JSON.stringify(
@@ -238,7 +240,9 @@ export class CouncilAutonomousEvidenceAcquisition {
      * Council requests authoritative evidence through the
      * Council <-> Bicanh Consultation Channel.
      */
+    input.assertExecutionLease?.();
     const response = await this.requestEvidence(request);
+    input.assertExecutionLease?.();
 
     console.log(
       "=== AUTONOMOUS EVIDENCE RESPONSE DIAGNOSTIC ===",

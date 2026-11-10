@@ -16,7 +16,7 @@ export interface CouncilAutonomousWorkRuntimeOptions {
 }
 
 export class CouncilAutonomousWorkRuntime {
-  private readonly intentSource: CouncilWorkIntentSource;
+  private intentSource: CouncilWorkIntentSource;
   private readonly activation: typeof councilAutonomousActivation;
 
   private running = false;
@@ -27,6 +27,8 @@ export class CouncilAutonomousWorkRuntime {
   private unsubscribe: (() => void) | undefined;
   private unsubscribeSecurityContext: (() => void) | undefined;
   private checkpointPreparationRequested = false;
+  private processRequested = false;
+  private retryTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(options: CouncilAutonomousWorkRuntimeOptions = {}) {
     this.intentSource =
@@ -36,6 +38,14 @@ export class CouncilAutonomousWorkRuntime {
     this.activation =
       options.activation ??
       councilAutonomousActivation;
+  }
+
+  setIntentSource(intentSource: CouncilWorkIntentSource): void {
+    if (this.intentSource === intentSource) return;
+    if (this.running || this.processingPromise || this.drainPromise) {
+      throw new Error("Cannot replace Council intent source while runtime is active or draining");
+    }
+    this.intentSource = intentSource;
   }
 
   start(): void {
@@ -105,6 +115,9 @@ export class CouncilAutonomousWorkRuntime {
     this.running = false;
     this.generation += 1;
     this.checkpointPreparationRequested = false;
+    this.processRequested = false;
+    if (this.retryTimer !== undefined) clearTimeout(this.retryTimer);
+    this.retryTimer = undefined;
 
     this.unsubscribe?.();
     this.unsubscribe = undefined;
@@ -221,15 +234,33 @@ export class CouncilAutonomousWorkRuntime {
     }
   }
 
+  private scheduleRetry(): void {
+    if (!this.running || this.retryTimer !== undefined) return;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = undefined;
+      if (this.running) void this.process();
+    }, 5_000);
+  }
+
   private process(): Promise<void> {
     if (!this.running) return Promise.resolve();
-    if (this.processingPromise) return this.processingPromise;
+    if (this.retryTimer !== undefined) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = undefined;
+    }
+    if (this.processingPromise) {
+      this.processRequested = true;
+      return this.processingPromise;
+    }
 
     const generation = this.generation;
 
     const processing = this.runProcess(generation).finally(() => {
       if (this.processingPromise === processing) {
         this.processingPromise = undefined;
+        const shouldRestart = this.processRequested && this.running;
+        this.processRequested = false;
+        if (shouldRestart) void this.process();
       }
     });
 
@@ -242,6 +273,7 @@ export class CouncilAutonomousWorkRuntime {
         "[CouncilAutonomousWorkRuntime] Autonomous processing failed.",
         error,
       );
+      this.scheduleRetry();
     });
 
     return processing;
@@ -249,7 +281,7 @@ export class CouncilAutonomousWorkRuntime {
 
   private async runProcess(generation: number): Promise<void> {
     while (this.isCurrentGeneration(generation)) {
-      const queueSize = this.intentSource.size?.();
+      const queueSize = await this.intentSource.size?.();
 
       if (queueSize === 0) break;
 
@@ -259,7 +291,12 @@ export class CouncilAutonomousWorkRuntime {
       // Never let that old lifecycle consume another intent after it resumes.
       if (!this.isCurrentGeneration(generation)) break;
 
-      if (!result.activated) break;
+      if (!result.activated) {
+        if (typeof queueSize === "number" && queueSize > 0) {
+          this.scheduleRetry();
+        }
+        break;
+      }
 
       this.handleResult(result);
     }

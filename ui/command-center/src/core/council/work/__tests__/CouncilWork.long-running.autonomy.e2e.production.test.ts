@@ -33,6 +33,8 @@ import {
 
 import { createTestSecurityContext } from "../../../security/context/__tests__/createTestSecurityContext";
 
+import { InMemoryFencedCouncilWorkCheckpointStore } from "./InMemoryFencedCouncilWorkCheckpointStore";
+
 async function waitForActivationCount(
   getResults: () => CouncilAutonomousActivationResult[],
   expectedCount: number,
@@ -91,6 +93,10 @@ describe("MCK-COUNCIL-PRODUCTION-LONG-RUNNING-AUTONOMY-E2E", () => {
       councilWorkIntentQueue,
       undefined,
       testCouncilWorkLoop,
+    );
+
+    activation.setCheckpointStore(
+      new InMemoryFencedCouncilWorkCheckpointStore(councilWorkIntentQueue),
     );
 
     const originalActivateNext = activation.activateNext.bind(activation);

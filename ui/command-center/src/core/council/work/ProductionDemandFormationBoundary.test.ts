@@ -19,8 +19,9 @@ class RecordingIntentQueue
 {
   readonly published: CouncilWorkIntent[] = [];
 
-  publish(intent: CouncilWorkIntent): void {
+  publish(intent: CouncilWorkIntent): boolean {
     this.published.push(intent);
+    return true;
   }
 
   async getNextIntent(): Promise<CouncilWorkIntent | null> {

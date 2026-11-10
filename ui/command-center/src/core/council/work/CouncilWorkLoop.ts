@@ -39,7 +39,12 @@ import { BrowserLocalStorageCouncilWorkCheckpointStore } from "./BrowserLocalSto
 
 import { CouncilWorkCheckpointIntentInterpreter } from "./CouncilWorkCheckpointIntentInterpreter";
 
-import type { CouncilWorkIntent } from "./CouncilWorkIntentSource";
+import { InMemoryCouncilContinuationOperationLedger } from "./CouncilContinuationOperationLedger";
+
+import type { CouncilContinuationOperationLedger } from "./CouncilContinuationOperationLedger";
+
+import type { CouncilWorkIntent, CouncilWorkIntentClaim } from "./CouncilWorkIntentSource";
+import { CouncilWorkLeaseLostError, isCouncilWorkLeaseLostError } from "./CouncilWorkLeaseLostError";
 
 function createDefaultCheckpointStore(): CouncilWorkCheckpointStore {
   const isVitest =
@@ -97,7 +102,9 @@ export class CouncilWorkLoop {
 
   private readonly continuationExecutor: CouncilWorkContinuationExecutor;
 
-  private readonly checkpointStore: CouncilWorkCheckpointStore;
+  private checkpointStore: CouncilWorkCheckpointStore;
+
+  private readonly continuationOperationLedger: CouncilContinuationOperationLedger;
 
   private readonly checkpointIntentInterpreter =
     new CouncilWorkCheckpointIntentInterpreter();
@@ -107,10 +114,17 @@ export class CouncilWorkLoop {
     continuityStore: CouncilWorkContinuityStore = new InMemoryCouncilWorkContinuityStore(),
     continuationExecutor: CouncilWorkContinuationExecutor = councilWorkContinuationExecutor,
     checkpointStore: CouncilWorkCheckpointStore = createDefaultCheckpointStore(),
+    continuationOperationLedger: CouncilContinuationOperationLedger =
+      new InMemoryCouncilContinuationOperationLedger(),
   ) {
     this.dailyWork = dailyWork;
     this.continuityStore = continuityStore;
     this.continuationExecutor = continuationExecutor;
+    this.checkpointStore = checkpointStore;
+    this.continuationOperationLedger = continuationOperationLedger;
+  }
+
+  setCheckpointStore(checkpointStore: CouncilWorkCheckpointStore): void {
     this.checkpointStore = checkpointStore;
   }
 
@@ -119,6 +133,7 @@ export class CouncilWorkLoop {
     request: CouncilDailyWorkRequest,
     phase: CouncilWorkCheckpointPhase,
     result: CouncilWorkCheckpointResult | null,
+    claim?: CouncilWorkIntentClaim,
   ): Promise<void> {
     const checkpoint: CouncilWorkCheckpoint = {
       schemaVersion: 1,
@@ -130,6 +145,14 @@ export class CouncilWorkLoop {
       updatedAt: new Date().toISOString(),
     };
 
+    if (claim) {
+      if (!this.checkpointStore.saveFenced) {
+        throw new Error("Fenced Council checkpoint store is required for durable claim execution");
+      }
+      const saved = await this.checkpointStore.saveFenced(checkpoint, claim);
+      if (!saved) throw new CouncilWorkLeaseLostError();
+      return;
+    }
     await this.checkpointStore.save(checkpoint);
   }
 
@@ -234,6 +257,7 @@ export class CouncilWorkLoop {
       realityInspection: request.realityInspection,
 
       securityContext: request.securityContext,
+      assertExecutionLease: request.assertExecutionLease,
     };
 
     const iterations: CouncilWorkIteration[] = [];
@@ -241,7 +265,8 @@ export class CouncilWorkLoop {
     const rootWorkId = request.rootWorkId ?? request.workId;
     const seenContinuations = new Set<string>();
 
-    await this.persistCheckpoint(rootWorkId, currentRequest, "RUNNING", null);
+    request.assertExecutionLease?.();
+    await this.persistCheckpoint(rootWorkId, currentRequest, "RUNNING", null, request.intentClaim);
 
     await this.continuityStore.save({
       workId: currentRequest.workId,
@@ -265,9 +290,12 @@ export class CouncilWorkLoop {
        * Instead Council Work terminates honestly as BLOCKED.
        */
       try {
+        request.assertExecutionLease?.();
         response = await this.dailyWork.invoke(currentRequest);
+        request.assertExecutionLease?.();
       } catch (error) {
-        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", null);
+        if (isCouncilWorkLeaseLostError(error)) throw error;
+        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", null, request.intentClaim);
 
         console.error(
           "=== COUNCIL WORK DAILY WORK FAILED ===",
@@ -317,7 +345,7 @@ export class CouncilWorkLoop {
       );
 
       if (verifiedSnapshot === null) {
-        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", null);
+        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", null, request.intentClaim);
 
         return {
           kind: "COUNCIL_WORK",
@@ -338,6 +366,7 @@ export class CouncilWorkLoop {
         currentRequest,
         response.nextWork.length === 0 ? "COMPLETED" : "CONTINUATION_PENDING",
         verifiedSnapshot,
+        request.intentClaim,
       );
 
       if (response.nextWork.length === 0) {
@@ -395,7 +424,7 @@ export class CouncilWorkLoop {
       );
 
       if (continuation === null) {
-        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", verifiedSnapshot);
+        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", verifiedSnapshot, request.intentClaim);
 
         iterations.push({
           index,
@@ -427,7 +456,7 @@ export class CouncilWorkLoop {
       ].join(":");
 
       if (seenContinuations.has(continuationKey)) {
-        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", verifiedSnapshot);
+        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", verifiedSnapshot, request.intentClaim);
 
         iterations.push({
           index,
@@ -454,10 +483,44 @@ export class CouncilWorkLoop {
 
       seenContinuations.add(continuationKey);
 
-      const execution = await this.continuationExecutor.execute(continuation);
+      // Record a privacy-minimized operation attempt before dispatch. The ledger
+      // detects replay but never suppresses execution; the provider must own
+      // durable effect deduplication before a retry can be skipped.
+      const operationAttempt = await this.continuationOperationLedger.recordAttempt({
+        rootWorkId,
+        sourceWorkId: continuation.sourceWorkId,
+        checkpoint: currentRequest.checkpoint,
+        sourceNextWorkId: continuation.sourceNextWorkId,
+        action: continuation.action,
+        requestFingerprint: JSON.stringify([
+          continuation.request.workId,
+          continuation.request.checkpoint,
+          continuation.request.objective,
+          continuation.request.question,
+          continuation.request.resource ?? null,
+        ]),
+      });
+      if (operationAttempt.replayDetected) {
+        console.warn(
+          "[CouncilWorkLoop] continuation replay observed; execution remains enabled",
+          {
+            operationId: operationAttempt.operationId,
+            attemptCount: operationAttempt.attemptCount,
+          },
+        );
+      }
+
+      // Re-check fencing after the asynchronous ledger write and immediately
+      // before dispatch so an expired claim cannot start a continuation.
+      request.assertExecutionLease?.();
+      const execution = await this.continuationExecutor.execute(
+        continuation,
+        operationAttempt.operationId,
+      );
+      request.assertExecutionLease?.();
 
       if (continuation.action === "INSPECT-REALITY" && !execution.executed) {
-        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", verifiedSnapshot);
+        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", verifiedSnapshot, request.intentClaim);
 
         iterations.push({
           index,
@@ -487,7 +550,7 @@ export class CouncilWorkLoop {
           continuation.action === "COMPLETE-DECISION-CONTEXT") &&
         !execution.executed
       ) {
-        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", verifiedSnapshot);
+        await this.persistCheckpoint(rootWorkId, currentRequest, "BLOCKED", verifiedSnapshot, request.intentClaim);
 
         iterations.push({
           index,
@@ -547,6 +610,7 @@ export class CouncilWorkLoop {
         nextRequest,
         "RUNNING",
         verifiedSnapshot,
+        request.intentClaim,
       );
       if (index + 1 >= maxIterations) {
         return {

@@ -582,6 +582,40 @@ describe("PlaywrightBrowserRuntimeOwner", () => {
     }
   }, 15000);
 
+  it("closes the owned BrowserContext before closing the browser", async () => {
+    const target = await startLocalServer();
+    const owner = new PlaywrightBrowserRuntimeOwner({
+      targetUrl: target.url,
+      allowedTargetHosts: ["127.0.0.1"],
+    });
+    const closeOrder: string[] = [];
+    try {
+      await owner.start();
+      const page = owner.page();
+      const context = page.context();
+      const browser = context.browser();
+      if (!browser) throw new Error("TEST_BROWSER_NOT_CAPTURED");
+
+      const originalContextClose = context.close.bind(context);
+      const originalBrowserClose = browser.close.bind(browser);
+      vi.spyOn(context, "close").mockImplementation(async () => {
+        closeOrder.push("context");
+        await originalContextClose();
+      });
+      vi.spyOn(browser, "close").mockImplementation(async () => {
+        closeOrder.push("browser");
+        await originalBrowserClose();
+      });
+
+      await owner.stop();
+      expect(closeOrder).toEqual(["context", "browser"]);
+      expect(browser.isConnected()).toBe(false);
+    } finally {
+      await owner.stop().catch(() => undefined);
+      await target.close();
+    }
+  }, 15000);
+
   it("preserves browser ownership and retries after browser.close fails", async () => {
     const target = await startLocalServer();
 

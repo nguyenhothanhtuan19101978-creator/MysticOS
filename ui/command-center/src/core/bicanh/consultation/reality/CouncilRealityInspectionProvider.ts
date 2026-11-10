@@ -3,5 +3,5 @@ import type {
 } from "../../evidence/artifact/BrowserRealityProofArtifactContract";
 
 export interface CouncilRealityInspectionProvider {
-  inspect(): Promise<BrowserRealityProofArtifact>;
+  inspect(operationId?: string): Promise<BrowserRealityProofArtifact>;
 }

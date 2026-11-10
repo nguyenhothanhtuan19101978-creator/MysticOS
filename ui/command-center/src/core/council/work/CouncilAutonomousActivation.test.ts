@@ -98,10 +98,21 @@ describe(
         const lifecycle =
           new CouncilWorkLifecycleRuntime();
 
+        const workLoop = {
+          invoke: vi.fn(async (request: { workId: string; securityContext: unknown }) => ({
+            kind: "COUNCIL_WORK" as const,
+            workId: request.workId,
+            status: "COMPLETED" as const,
+            iterations: [],
+            finalResponse: null,
+          })),
+        };
+
         const activation =
           new CouncilAutonomousActivation(
             undefined,
             lifecycle,
+            workLoop as never,
           );
 
         const workId =
@@ -115,10 +126,10 @@ describe(
             workId,
 
             objective:
-              "Prove autonomous Council activation reaches the Council Work loop.",
+              "Prove autonomous Council activation delegates to the Council Work loop.",
 
             question:
-              "Can autonomous Council activation enter the production Council Work loop?",
+              "Does autonomous Council activation delegate the validated request to Council Work?",
 
             checkpoint:
               workId,
@@ -129,6 +140,12 @@ describe(
             maxIterations:
               1,
           });
+
+        expect(workLoop.invoke).toHaveBeenCalledTimes(1);
+        expect(workLoop.invoke).toHaveBeenCalledWith(expect.objectContaining({
+          workId,
+          securityContext: context,
+        }));
 
         expect(
           result.activated,
@@ -190,10 +207,21 @@ describe(
         const lifecycle =
           new CouncilWorkLifecycleRuntime();
 
+        const workLoop = {
+          invoke: vi.fn(async (request: { workId: string }) => ({
+            kind: "COUNCIL_WORK" as const,
+            workId: request.workId,
+            status: "COMPLETED" as const,
+            iterations: [],
+            finalResponse: null,
+          })),
+        };
+
         const activation =
           new CouncilAutonomousActivation(
             intentQueue,
             lifecycle,
+            workLoop as never,
           );
 
         const workId =
@@ -218,6 +246,12 @@ describe(
 
         const result =
           await activation.activateNext();
+
+        expect(workLoop.invoke).toHaveBeenCalledTimes(1);
+        expect(workLoop.invoke).toHaveBeenCalledWith(expect.objectContaining({
+          workId,
+          securityContext: context,
+        }));
 
         expect(
           result.activated,
@@ -414,5 +448,104 @@ describe(
         expect(intentQueue.size()).toBe(0);
       },
     );
+
+    it("fences a stale worker after a blocked provider call when lease renewal is rejected", async () => {
+      securityContextManager.setContext(createTestSecurityContext());
+      let reclaimed = false;
+      let releaseProvider!: () => void;
+      const providerBlocked = new Promise<void>((resolve) => { releaseProvider = resolve; });
+      const claim = {
+        intent: {
+          intentId: "LEASE-FENCE-INTENT-001",
+          requester: "COUNCIL-LEASE-FENCE-TEST",
+          objective: "Exercise stale worker fencing",
+          question: "Can a worker continue after losing its lease?",
+          checkpoint: "LEASE-FENCE-001",
+        },
+        ownerId: "worker-a",
+        claimToken: "claim-a",
+      };
+      const competingClaim = { ...claim, ownerId: "worker-b", claimToken: "claim-b" };
+      const source = {
+        claimNext: vi.fn(async () => reclaimed ? competingClaim : claim),
+        renew: vi.fn(async () => { reclaimed = true; return false; }),
+        acknowledge: vi.fn(async () => true),
+        release: vi.fn(async () => true),
+      };
+      const workLoop = {
+        invoke: vi.fn(async (request: { assertExecutionLease?: () => void }) => {
+          await providerBlocked;
+          request.assertExecutionLease?.();
+          return {
+            kind: "COUNCIL_WORK",
+            workId: claim.intent.intentId,
+            status: "COMPLETED",
+            iterations: [],
+            finalResponse: null,
+          };
+        }),
+      };
+      const activation = new CouncilAutonomousActivation(
+        source as never,
+        new CouncilWorkLifecycleRuntime(),
+        workLoop as never,
+        { claimLeaseMs: 30, renewalIntervalMs: 5 },
+      );
+
+      const activationPromise = activation.activateNext();
+      await vi.waitFor(() => expect(workLoop.invoke).toHaveBeenCalledTimes(1));
+      await new Promise((resolve) => setTimeout(resolve, 15));
+
+      await expect(source.claimNext()).resolves.toEqual(competingClaim);
+      releaseProvider();
+
+      await expect(activationPromise).rejects.toMatchObject({
+        name: "CouncilWorkLeaseLostError",
+      });
+      expect(source.acknowledge).not.toHaveBeenCalled();
+      expect(source.release).not.toHaveBeenCalled();
+    });
+
+    it("preserves completed work when durable acknowledgement throws", async () => {
+      securityContextManager.setContext(createTestSecurityContext());
+      const claim = {
+        intent: {
+          intentId: "ACK-FAIL-INTENT-001",
+          requester: "COUNCIL-ACK-FAIL-TEST",
+          objective: "Complete work before ack failure",
+          question: "Does ack failure release completed work?",
+          checkpoint: "ACK-FAIL-001",
+        },
+        ownerId: "worker-a",
+        claimToken: "claim-ack-fail",
+      };
+      const source = {
+        claimNext: vi.fn(async () => claim),
+        renew: vi.fn(async () => true),
+        acknowledge: vi.fn(async () => { throw new Error("IndexedDB acknowledgement failed"); }),
+        release: vi.fn(async () => true),
+      };
+      const completed = {
+        kind: "COUNCIL_WORK" as const,
+        workId: claim.intent.intentId,
+        status: "COMPLETED" as const,
+        iterations: [],
+        finalResponse: null,
+      };
+      const workLoop = { invoke: vi.fn(async () => completed) };
+      const activation = new CouncilAutonomousActivation(
+        source as never,
+        new CouncilWorkLifecycleRuntime(),
+        workLoop as never,
+      );
+
+      const result = await activation.activateNext();
+
+      expect(result.activated).toBe(true);
+      expect(result.result).toEqual(completed);
+      expect(result.reason).toContain("acknowledgement is pending recovery");
+      expect(source.acknowledge).toHaveBeenCalledTimes(1);
+      expect(source.release).not.toHaveBeenCalled();
+    });
   },
 );

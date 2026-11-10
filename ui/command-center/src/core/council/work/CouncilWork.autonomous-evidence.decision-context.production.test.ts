@@ -13,6 +13,13 @@ import { createTestSecurityContext } from "../../security/context/__tests__/crea
 
 import type { CouncilBicanhRealityProofVerificationProvider } from "../../bicanh/evidence/verification/CouncilBicanhRealityProofVerificationProvider";
 
+import type { CouncilRealityInspectionProvider } from "../../bicanh/consultation/reality/CouncilRealityInspectionProvider";
+import { BrowserScreenshotRealityInterpreter } from "../../bicanh/evidence/interpretation/BrowserScreenshotRealityInterpreter";
+import { BrowserScreenshotRealityObserver } from "../../bicanh/evidence/observation/BrowserScreenshotRealityObserver";
+import { BrowserRealityEvidenceAssembler } from "../../bicanh/evidence/assembly/BrowserRealityEvidenceAssembler";
+import { BrowserRealityEvidenceConsumer } from "../../bicanh/evidence/consumer/BrowserRealityEvidenceConsumer";
+import { DefaultBrowserRealityProofArtifactBuilder } from "../../bicanh/evidence/artifact/BrowserRealityProofArtifactBuilder";
+
 import type { CouncilWorkResult } from "./CouncilWorkContract";
 
 import { PlaywrightBrowserRuntimeOwner } from "../../bicanh/evidence/runtime/PlaywrightBrowserRuntimeOwner";
@@ -56,6 +63,66 @@ const testOnlyRealityProofVerificationProvider: CouncilBicanhRealityProofVerific
     },
   };
 
+/**
+ * TEST-ONLY inspection provider.
+ *
+ * It inspects the already-owned fixture browser rather than asking the Vite
+ * HTTP endpoint to launch a second browser. Screenshot bytes and visible page
+ * content are captured from Playwright and passed through the real
+ * interpretation/observation/acceptance pipeline. This is orchestration-test
+ * evidence only; it is not a production Reality Proof attestation.
+ */
+const testOnlyRealityInspectionProvider: CouncilRealityInspectionProvider = {
+  inspect: async () => {
+    const browserEvidenceProvider = testBrowserEvidenceProvider;
+    if (!browserEvidenceProvider) {
+      throw new Error("Test browser evidence provider was not initialized.");
+    }
+
+    await browserEvidenceProvider.waitForRenderableSurface();
+    const screenshot = await browserEvidenceProvider.capture();
+    const content = await browserEvidenceProvider.captureContent();
+
+    const interpretation = new BrowserScreenshotRealityInterpreter().interpret({
+      imageData: screenshot.imageData,
+      mimeType: screenshot.mimeType,
+      url: screenshot.url,
+      title: screenshot.title,
+      capturedAt: screenshot.capturedAt,
+      viewport: screenshot.viewport,
+    });
+    const observation = new BrowserScreenshotRealityObserver().observe({
+      interpretation,
+    });
+    const assembly = new BrowserRealityEvidenceAssembler().assemble({
+      interpretation,
+      observation,
+    });
+    const evidenceRecord = new BrowserRealityEvidenceConsumer().consume(
+      assembly,
+    );
+
+    return new DefaultBrowserRealityProofArtifactBuilder().build({
+      proofId: `test-only-browser-reality-${Date.now()}`,
+      url: screenshot.url,
+      title: screenshot.title,
+      capturedAt: screenshot.capturedAt,
+      content: {
+        visibleText: content.visibleText,
+        headings: content.headings,
+        counts: content.counts,
+      },
+      viewport: screenshot.viewport,
+      signals: observation.signals,
+      screenshotPresent: interpretation.imagePresent,
+      pngSignatureValid: interpretation.pngSignatureValid,
+      viewportValid: interpretation.viewportValid,
+      browserRealityReachable: interpretation.browserRealityReachable,
+      evidenceAccepted: evidenceRecord.accepted,
+    });
+  },
+};
+
 const runCouncilWork = async (
   verifier?: CouncilBicanhRealityProofVerificationProvider,
 ): Promise<CouncilWorkResult> => {
@@ -70,7 +137,7 @@ console.error(
   await bootCommunication(
     undefined,
     undefined,
-    undefined,
+    testOnlyRealityInspectionProvider,
     browserEvidenceProvider,
     verifier ?? null,
   );

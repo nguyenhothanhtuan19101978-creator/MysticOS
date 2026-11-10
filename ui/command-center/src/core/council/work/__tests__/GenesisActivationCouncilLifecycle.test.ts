@@ -1,4 +1,4 @@
-﻿import {
+import {
     beforeEach,
     describe,
     expect,
@@ -72,13 +72,15 @@ vi.mock("../../../security", () => ({
     },
 }));
 
-const { runtimeStart, runtimeStopAndDrain } = vi.hoisted(() => ({
+const { runtimeSetIntentSource, runtimeStart, runtimeStopAndDrain } = vi.hoisted(() => ({
+    runtimeSetIntentSource: vi.fn(),
     runtimeStart: vi.fn(),
     runtimeStopAndDrain: vi.fn(),
 }));
 
 vi.mock("../CouncilAutonomousWorkRuntime", () => ({
     councilAutonomousWorkRuntime: {
+        setIntentSource: runtimeSetIntentSource,
         start: runtimeStart,
         stopAndDrain: runtimeStopAndDrain,
     },
@@ -134,6 +136,7 @@ describe("GenesisActivation — Council Autonomous Work", () => {
             capabilities: ["EVIDENCE_READ"],
         },
     } as never);
+        runtimeSetIntentSource.mockClear();
         runtimeStart.mockClear();
         runtimeStopAndDrain.mockReset();
         runtimeStopAndDrain.mockResolvedValue(undefined);
@@ -146,6 +149,8 @@ describe("GenesisActivation — Council Autonomous Work", () => {
         const result = await GenesisActivation();
 
         expect(result.success).toBe(true);
+
+        expect(runtimeSetIntentSource).toHaveBeenCalledTimes(1);
 
         expect(
             runtimeStart,
