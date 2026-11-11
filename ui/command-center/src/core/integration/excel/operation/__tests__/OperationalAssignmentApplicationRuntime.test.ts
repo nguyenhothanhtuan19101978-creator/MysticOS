@@ -10,11 +10,11 @@ import { OperationalAssignmentRealityRegistry } from "../reality/OperationalAssi
 import { OperationalAssignmentRealitySyncEngine } from "../reality/OperationalAssignmentRealitySyncEngine";
 import { OperationalAssignmentSyncEngine } from "../OperationalAssignmentSyncEngine";
 
-function workbookBytes(status = "RUNNING") {
+function workbookBytes(status = "RUNNING", assignmentId = "OA-RUNTIME-1") {
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet("Assignments");
     sheet.addRow(["id", "journey", "objective", "owner", "domain", "resource", "status"]);
-    sheet.addRow(["OA-RUNTIME-1", "Journey", "Import through app runtime", "Founder", "DATA_EXCHANGE", "Excel", status]);
+    sheet.addRow([assignmentId, "Journey", `Import ${assignmentId}`, "Founder", "DATA_EXCHANGE", "Excel", status]);
     return new ExcelEngine().write(workbook);
 }
 
@@ -35,7 +35,7 @@ function createRuntime() {
         realityRegistry,
         realitySyncEngine
     );
-    return { runtime: new OperationalAssignmentApplicationRuntime(syncEngine), syncEngine };
+    return { runtime: new OperationalAssignmentApplicationRuntime(syncEngine), syncEngine, evidenceStore, realityRegistry, realitySyncEngine };
 }
 
 describe("OperationalAssignmentApplicationRuntime", () => {
@@ -128,6 +128,107 @@ describe("OperationalAssignmentApplicationRuntime", () => {
 
         expect(runtime.getRevision()).toBe(2);
         expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    it("replaces stale Reality state when a new workbook removes an assignment", async () => {
+        const { runtime } = createRuntime();
+
+        const first = await runtime.importWorkbook({
+            source: "first.xlsx",
+            workbook: await workbookBytes("RUNNING", "OA-OLD")
+        });
+        expect(first.success).toBe(true);
+        expect(runtime.getRealityState("OA-OLD")).toBeDefined();
+
+        const second = await runtime.importWorkbook({
+            source: "second.xlsx",
+            workbook: await workbookBytes("RUNNING", "OA-NEW")
+        });
+
+        expect(second.success).toBe(true);
+        expect(runtime.getAssignments().map(item => item.id)).toEqual(["OA-NEW"]);
+        expect(runtime.getRealityState("OA-OLD")).toBeUndefined();
+        expect(runtime.getRealityState("OA-NEW")).toBeDefined();
+        // Evidence is an audit history, not a current-state projection.
+        expect(runtime.getEvidence("OA-OLD")).toHaveLength(2);
+    });
+
+    it("restores assignment, evidence, and reality snapshots after a post-mutation pipeline failure", async () => {
+        const { runtime, realitySyncEngine } = createRuntime();
+        const initial = await runtime.importWorkbook({
+            source: "initial.xlsx",
+            workbook: await workbookBytes("RUNNING", "OA-BASELINE")
+        });
+        expect(initial.success).toBe(true);
+
+        vi.spyOn(realitySyncEngine, "sync").mockRejectedValueOnce(
+            new Error("forced reality pipeline failure")
+        );
+
+        const failed = await runtime.importWorkbook({
+            source: "failing.xlsx",
+            workbook: await workbookBytes("RUNNING", "OA-FAILED")
+        });
+
+        expect(failed.success).toBe(false);
+        expect(failed.errors.join(" ")).toContain("rolled back");
+        expect(runtime.getAssignments().map(item => item.id)).toEqual(["OA-BASELINE"]);
+        expect(runtime.getRealityState("OA-BASELINE")).toBeDefined();
+        expect(runtime.getRealityState("OA-FAILED")).toBeUndefined();
+        expect(runtime.getAllEvidence().every(item => item.assignmentId === "OA-BASELINE")).toBe(true);
+    });
+
+    it("serializes concurrent workbook imports without overlapping synchronization", async () => {
+        const { runtime, syncEngine } = createRuntime();
+        const originalSynchronize = syncEngine.synchronize.bind(syncEngine);
+        let active = 0;
+        let maximumActive = 0;
+
+        vi.spyOn(syncEngine, "synchronize").mockImplementation(async assignments => {
+            active += 1;
+            maximumActive = Math.max(maximumActive, active);
+            try {
+                await new Promise(resolve => setTimeout(resolve, 5));
+                return await originalSynchronize(assignments);
+            } finally {
+                active -= 1;
+            }
+        });
+
+        const [first, second] = await Promise.all([
+            runtime.importWorkbook({
+                source: "first.xlsx",
+                workbook: await workbookBytes("RUNNING", "OA-FIRST")
+            }),
+            runtime.importWorkbook({
+                source: "second.xlsx",
+                workbook: await workbookBytes("RUNNING", "OA-SECOND")
+            })
+        ]);
+
+        expect(first.success).toBe(true);
+        expect(second.success).toBe(true);
+        expect(maximumActive).toBe(1);
+        expect(runtime.getAssignments().map(item => item.id)).toEqual(["OA-SECOND"]);
+    });
+
+    it("keeps a committed import successful when a subscriber throws", async () => {
+        const { runtime } = createRuntime();
+        const healthySubscriber = vi.fn();
+        runtime.subscribe(() => {
+            throw new Error("subscriber failure");
+        });
+        runtime.subscribe(healthySubscriber);
+
+        const result = await runtime.importWorkbook({
+            source: "assignments.xlsx",
+            workbook: await workbookBytes()
+        });
+
+        expect(result.success).toBe(true);
+        expect(runtime.getRevision()).toBe(1);
+        expect(runtime.getAssignment("OA-RUNTIME-1")).toBeDefined();
+        expect(healthySubscriber).toHaveBeenCalledTimes(1);
     });
 
 });
