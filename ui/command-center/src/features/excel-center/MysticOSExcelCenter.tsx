@@ -255,19 +255,19 @@ const panelStyle: CSSProperties = {
     background: "rgba(20, 29, 51, .76)"
 };
 
-const headingStyle: React.CSSProperties = {
+const headingStyle: CSSProperties = {
     margin: "0 0 8px",
     fontSize: 17,
     fontWeight: 650
 };
 
-const mutedStyle: React.CSSProperties = {
+const mutedStyle: CSSProperties = {
     color: "#aab5cc",
     fontSize: 13,
     lineHeight: 1.55
 };
 
-const buttonStyle: React.CSSProperties = {
+const buttonStyle: CSSProperties = {
     border: "1px solid rgba(148, 163, 184, .35)",
     borderRadius: 8,
     padding: "9px 13px",
@@ -276,7 +276,7 @@ const buttonStyle: React.CSSProperties = {
     cursor: "pointer"
 };
 
-const primaryButtonStyle: React.CSSProperties = {
+const primaryButtonStyle: CSSProperties = {
     ...buttonStyle,
     color: "#07111f",
     background: "#b8d5ff",
@@ -284,7 +284,7 @@ const primaryButtonStyle: React.CSSProperties = {
     fontWeight: 650
 };
 
-const tableStyle: React.CSSProperties = {
+const tableStyle: CSSProperties = {
     width: "100%",
     borderCollapse: "collapse",
     marginTop: 10,
@@ -292,7 +292,7 @@ const tableStyle: React.CSSProperties = {
     textAlign: "left"
 };
 
-const cellStyle: React.CSSProperties = {
+const cellStyle: CSSProperties = {
     padding: "9px 10px",
     borderBottom: "1px solid rgba(148, 163, 184, .16)",
     verticalAlign: "top",
