@@ -92,6 +92,18 @@ export class OperationalAssignmentSyncEngine {
         this.realityMapper = realityMapper;
         this.realityRegistry = realityRegistry;
         this.realitySyncEngine = realitySyncEngine;
+
+        // Rollback snapshots are authoritative only when the Reality pipeline
+        // mutates these exact same in-memory stores and builder.
+        if (
+            realitySyncEngine.getRegistry() !== realityRegistry ||
+            realitySyncEngine.getEvidenceBuilder() !== evidenceBuilder ||
+            realitySyncEngine.getEvidenceStore() !== evidenceStore
+        ) {
+            throw new Error(
+                "OperationalAssignmentSyncEngine dependencies must share the same Reality registry, Evidence builder, and Evidence store"
+            );
+        }
     }
 
     /**
