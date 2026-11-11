@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ExcelEngine } from "../../ExcelEngine";
 import { OperationalAssignmentExcelExporter } from "../OperationalAssignmentExcelExporter";
 import { OperationalAssignmentExcelImporter } from "../OperationalAssignmentExcelImporter";
-import { OperationalAssignmentSyncEngine } from "../OperationalAssignmentSyncEngine";
+import { OperationalAssignmentApplicationRuntime } from "../OperationalAssignmentApplicationRuntime";
 import { OperationalAssignmentExcelMapper } from "../OperationalAssignmentExcelMapper";
 
 import type {
@@ -291,7 +291,7 @@ describe("OperationalAssignment Excel binary integration", () => {
     });
 
 
-    it("synchronizes a workbook only after all workbook validation succeeds", async () => {
+    it("commits a workbook through the application Runtime only after validation succeeds", async () => {
         const source = new ExcelJS.Workbook();
         const sheet = source.addWorksheet("Assignments");
 
@@ -316,9 +316,9 @@ describe("OperationalAssignment Excel binary integration", () => {
         ]);
 
         const bytes = await new ExcelEngine().write(source);
-        const engine = new OperationalAssignmentSyncEngine();
+        const runtime = new OperationalAssignmentApplicationRuntime();
 
-        const result = await engine.syncWorkbook({
+        const result = await runtime.importWorkbook({
             source: "assignments.xlsx",
             workbook: bytes
         });
@@ -326,7 +326,7 @@ describe("OperationalAssignment Excel binary integration", () => {
         expect(result.success).toBe(true);
         expect(result.count).toBe(1);
 
-        expect(engine.getAssignment("OA-005")).toMatchObject({
+        expect(runtime.getAssignment("OA-005")).toMatchObject({
             id: "OA-005",
             status: "RUNNING",
             source: "EXCEL"
@@ -336,7 +336,7 @@ describe("OperationalAssignment Excel binary integration", () => {
 
         const invalidBytes = await new ExcelEngine().write(source);
 
-        const rejected = await engine.syncWorkbook({
+        const rejected = await runtime.importWorkbook({
             source: "invalid.xlsx",
             workbook: invalidBytes
         });
@@ -346,7 +346,7 @@ describe("OperationalAssignment Excel binary integration", () => {
 
         // Existing valid assignment must remain unchanged after invalid import.
         expect(engine.getAssignment("OA-005")).toBeDefined();
-        expect(engine.getAssignment("OA-005")?.status).toBe("RUNNING");
+        expect(runtime.getAssignment("OA-005")?.status).toBe("RUNNING");
     });
 
 });
