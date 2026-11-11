@@ -1,49 +1,28 @@
-import { AssignmentBoard
- } from "./components/AssignmentBoard";
+import { useSyncExternalStore } from "react";
 
-import { AssignmentEditor
- } from "./components/AssignmentEditor";
+import { operationalAssignmentRuntime } from "../../core/integration/excel/operation/OperationalAssignmentApplicationRuntime";
+import { AssignmentBoard } from "./components/AssignmentBoard";
+import { AssignmentEditor } from "./components/AssignmentEditor";
+import { ResourceAllocationPanel } from "./components/ResourceAllocationPanel";
+import { JourneyTimeline } from "./components/JourneyTimeline";
+import { AssignmentEvidencePanel } from "./components/AssignmentEvidencePanel";
 
-import { ResourceAllocationPanel
- } from "./components/ResourceAllocationPanel";
+export function OperationalAssignmentCommandSurface() {
+    useSyncExternalStore(
+        operationalAssignmentRuntime.subscribe,
+        operationalAssignmentRuntime.getRevision,
+        operationalAssignmentRuntime.getRevision
+    );
 
-import { JourneyTimeline
- } from "./components/JourneyTimeline";
+    const assignments = operationalAssignmentRuntime.getAssignments();
 
-import { AssignmentEvidencePanel
- } from "./components/AssignmentEvidencePanel";
-
-
-export function OperationalAssignmentCommandSurface(){
-
- const assignments = [];
-
-
- return (
-
-  <main>
-
-   <AssignmentBoard
-    assignments={assignments}
-   />
-
-
-   <AssignmentEditor />
-
-
-   <ResourceAllocationPanel />
-
-
-   <JourneyTimeline />
-
-
-   <AssignmentEvidencePanel />
-
-
-  </main>
-
- );
-
+    return (
+        <main>
+            <AssignmentBoard assignments={assignments} />
+            <AssignmentEditor />
+            <ResourceAllocationPanel />
+            <JourneyTimeline />
+            <AssignmentEvidencePanel />
+        </main>
+    );
 }
-
-
