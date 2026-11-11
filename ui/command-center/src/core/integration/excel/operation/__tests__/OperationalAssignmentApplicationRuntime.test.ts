@@ -104,6 +104,22 @@ describe("OperationalAssignmentApplicationRuntime", () => {
         expect(runtime.getRealityState("OA-DUPLICATE")).toBeUndefined();
     });
 
+    it("normalizes assignment IDs before committing them to the canonical store", async () => {
+        const { runtime } = createRuntime();
+        const workbook = new ExcelJS.Workbook();
+        const sheet = workbook.addWorksheet("Assignments");
+        sheet.addRow(["id", "journey", "objective", "owner", "domain", "resource", "status"]);
+        sheet.addRow(["  OA-TRIMMED  ", "Journey", "Trimmed ID", "Founder", "DATA_EXCHANGE", "", "RUNNING"]);
+
+        const result = await runtime.importWorkbook({
+            source: "trimmed-id.xlsx",
+            workbook: await new ExcelEngine().write(workbook)
+        });
+
+        expect(result.success).toBe(true);
+        expect(runtime.getAssignments().map(assignment => assignment.id)).toEqual(["OA-TRIMMED"]);
+    });
+
     it("serves export from the same canonical assignment snapshot", async () => {
         const { runtime } = createRuntime();
         const bytes = await workbookBytes();
