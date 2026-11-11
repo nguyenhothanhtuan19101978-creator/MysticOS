@@ -1,24 +1,9 @@
-import {
-  constants,
-} from "node:fs";
-import {
-  lstat,
-  link,
-  mkdir,
-  open,
-  unlink,
-} from "node:fs/promises";
-import {
-  basename,
-  dirname,
-  isAbsolute,
-  join,
-} from "node:path";
+import { constants } from "node:fs";
+import { lstat, link, mkdir, open, unlink } from "node:fs/promises";
+import { basename, dirname, isAbsolute, join } from "node:path";
 import { randomBytes } from "node:crypto";
 import type { FileHandle } from "node:fs/promises";
-import {
-  isSupportedFounderSecretVerifier,
-} from "./FounderSecretVerifier.js";
+import { isSupportedFounderSecretVerifier } from "./FounderSecretVerifier.js";
 
 const SCHEMA_VERSION = 1;
 const DIRECTORY_MODE = 0o700;
@@ -147,6 +132,7 @@ export class FileFounderCredentialStore {
       ) {
         throw new Error(
           "Founder credential store is locked; inspect the lock before recovery",
+          { cause: error },
         );
       }
       throw error;
@@ -263,10 +249,7 @@ export class FileFounderCredentialStore {
     if (process.platform === "win32") {
       return;
     }
-    const directoryHandle = await open(
-      this.directoryPath,
-      constants.O_RDONLY,
-    );
+    const directoryHandle = await open(this.directoryPath, constants.O_RDONLY);
     try {
       await directoryHandle.sync();
     } finally {
