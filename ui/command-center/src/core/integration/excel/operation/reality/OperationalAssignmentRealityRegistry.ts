@@ -1,51 +1,31 @@
-﻿import type {
- OperationalAssignmentRealityState
-}
-from "./contracts/OperationalAssignmentRealityContract";
-
+import type {
+    OperationalAssignmentRealityState
+} from "./contracts/OperationalAssignmentRealityContract";
 
 export class OperationalAssignmentRealityRegistry {
+    private states: OperationalAssignmentRealityState[] = [];
 
+    synchronize(state: OperationalAssignmentRealityState): void {
+        const index = this.states.findIndex(
+            item => item.assignmentId === state.assignmentId
+        );
 
- private states:
- OperationalAssignmentRealityState[]=[];
+        if (index >= 0) {
+            this.states[index] = state;
+        } else {
+            this.states.push(state);
+        }
+    }
 
+    getAll(): OperationalAssignmentRealityState[] {
+        return [...this.states];
+    }
 
- synchronize(
-  state:OperationalAssignmentRealityState
- ){
+    replaceAll(states: OperationalAssignmentRealityState[]): void {
+        this.states = [...states];
+    }
 
-  const index =
-   this.states.findIndex(
-    item =>
-     item.assignmentId === state.assignmentId
-   );
-
-
-  if(index >=0){
-
-    this.states[index]=state;
-
-  }
-  else{
-
-    this.states.push(state);
-
-  }
-
- }
-
-
- getRealityState(
-  assignmentId:string
- ){
-
-  return this.states.find(
-   item =>
-    item.assignmentId===assignmentId
-  );
-
- }
-
-
+    getRealityState(assignmentId: string): OperationalAssignmentRealityState | undefined {
+        return this.states.find(item => item.assignmentId === assignmentId);
+    }
 }
