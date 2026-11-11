@@ -35,24 +35,23 @@ Provide evidence that workbook bytes, worksheet structure, mapping, and data sur
 | Engine read | Blob, ArrayBuffer, Uint8Array load into workbook |
 | Engine write | Workbook serializes to non-empty Uint8Array |
 | Import selection | Named sheet, first sheet, custom header row |
-| Import validation | Missing sheet, invalid header, empty/duplicate headers |
+| Import validation | Missing sheet, invalid header, empty/duplicate/missing headers |
 | Cell fidelity | Sparse cells, empty values, 0, false, dates, formula cached values, rich text |
 | Domain mapping | Valid mapping, invalid status, missing/invalid required fields |
 | Export structure | Sheet name, ordered headers, row count, cell values |
 | Export validation | Invalid data, duplicate columns, serialization failures |
 | Round trip | Export bytes, re-import bytes, compare normalized records |
-| Failure safety | No persistence/evidence side effects on rejected input |
+| Failure safety | Invalid workbook leaves existing assignment snapshot unchanged |
 | Browser download | XLSX MIME type, safe filename, object URL lifecycle |
 
 ## Round-trip procedure
 
 1. Create a representative domain fixture with sparse/optional values and boundary values.
 2. Map it to the stable export row contract.
-3. Export through the real `ExcelExporter` to `Uint8Array`.
-4. Read those bytes through `ExcelImporter` (or the real upload adapter).
-5. Map imported rows back to domain shape.
-6. Compare normalized values, headers, worksheet name, and row count. Ignore only fields that are intentionally regenerated (for example import timestamps), and document those exclusions.
-7. Verify rejected input leaves stores and evidence unchanged.
+3. Export through `OperationalAssignmentExcelExporter` to `Uint8Array`.
+4. Read those bytes through `OperationalAssignmentExcelImporter.importWorkbook`.
+5. Compare normalized row values, headers, worksheet name, and row count.
+6. Verify invalid input returns no rows and does not replace the existing assignment snapshot.
 
 ## Evidence record
 
@@ -80,6 +79,5 @@ Do not record historical output as current evidence. Do not call a test PASS if 
 ## Known gaps to track
 
 - The generic importer/exporter currently cover a basic single-worksheet/header-row path; do not assume advanced formatting, multi-sheet workflows, CSV, or macro support.
-- The Operational Assignment exporter currently returns a placeholder `{ file, rows }`, not XLSX bytes.
-- The Operational Assignment importer accepts already parsed typed rows; a byte-to-domain adapter still needs to connect generic `ExcelImporter` to the domain mapper.
-- Repository code search has not confirmed production callers for the Operational Assignment exporter/mapper or SnapshotExporter. Re-check call sites locally before treating them as active production flows.
+- The Operational Assignment path now has a binary workbook importer, a real XLSX exporter, and a validated `syncWorkbook` entry point. The UI download action and any production callers still need local call-site review.
+- Repository code search has not confirmed production callers for SnapshotExporter. Re-check call sites locally before treating it as an active production flow.

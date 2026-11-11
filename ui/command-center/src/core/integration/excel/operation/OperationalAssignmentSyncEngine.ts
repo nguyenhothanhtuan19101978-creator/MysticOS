@@ -6,6 +6,10 @@ import {
     OperationalAssignmentStore
 } from "../../../operation/assignment/OperationalAssignmentStore";
 
+import type {
+    ExcelImportRequest
+} from "../contracts/ExcelImportContract";
+
 import {
     OperationalAssignmentExcelImporter
 } from "./OperationalAssignmentExcelImporter";
@@ -41,6 +45,14 @@ export interface OperationalAssignmentSyncResult {
 
     count: number;
 
+}
+
+
+export interface OperationalAssignmentWorkbookSyncResult {
+    success: boolean;
+    imported: OperationalAssignment[];
+    count: number;
+    errors: string[];
 }
 
 
@@ -171,6 +183,46 @@ export class OperationalAssignmentSyncEngine {
 
         };
 
+    }
+
+
+    /**
+     * Binary XLSX import boundary. Parsing and all row validation complete
+     * before the existing store is replaced.
+     */
+    async syncWorkbook(
+        request: ExcelImportRequest
+    ): Promise<OperationalAssignmentWorkbookSyncResult> {
+        const parsed = await this.importer.importWorkbook(request);
+
+        if (!parsed.success) {
+            return {
+                success: false,
+                imported: [],
+                count: 0,
+                errors: parsed.errors
+            };
+        }
+
+        try {
+            const synchronized = this.sync(parsed.rows);
+
+            return {
+                success: true,
+                imported: synchronized.imported,
+                count: synchronized.count,
+                errors: []
+            };
+        } catch (error) {
+            return {
+                success: false,
+                imported: [],
+                count: 0,
+                errors: [
+                    `Unable to synchronize Operational Assignment workbook: ${error instanceof Error ? error.message : String(error)}`
+                ]
+            };
+        }
     }
 
 
