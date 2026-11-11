@@ -51,13 +51,16 @@ export function readHiddenSecret(prompt: string): Promise<string> {
       settled = true;
       restore();
       process.stderr.write("\n");
+
       if (error) {
         bytes.fill(0);
         reject(error);
         return;
       }
+
       const buffer = Buffer.from(bytes);
       bytes.fill(0);
+
       try {
         const secret = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
         buffer.fill(0);
@@ -69,30 +72,39 @@ export function readHiddenSecret(prompt: string): Promise<string> {
     };
 
     const onError = (error: Error) => finish(error);
+
     const onData = (chunk: Buffer | string) => {
       const incoming = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+
       for (const byte of incoming) {
         if (byte === 0x03) {
           finish(new Error("Provisioning cancelled"));
           return;
         }
+
         if (byte === 0x0d || byte === 0x0a) {
           finish();
           return;
         }
+
         if (byte === 0x08 || byte === 0x7f) {
           if (bytes.length > 0) {
             let index = bytes.length - 1;
-            while (index > 0 && (bytes[index] & 0xc0) === 0x80) index--;
+            while (index > 0 && (bytes[index] & 0xc0) === 0x80) {
+              index--;
+            }
             bytes.splice(index);
           }
           continue;
         }
+
         if (byte < 0x20 || byte === 0x7f) continue;
+
         if (bytes.length >= 1024) {
           finish(new Error("Founder secret exceeds 1024 UTF-8 bytes"));
           return;
         }
+
         bytes.push(byte);
       }
     };
@@ -108,11 +120,49 @@ export function readHiddenSecret(prompt: string): Promise<string> {
 function equalSecretBytes(left: string, right: string): boolean {
   const a = Buffer.from(left, "utf8");
   const b = Buffer.from(right, "utf8");
-  const equal =
-    a.length === b.length && a.length > 0 && timingSafeEqual(a, b);
+
+  const equal = a.length === b.length && a.length > 0 && timingSafeEqual(a, b);
+
   a.fill(0);
   b.fill(0);
+
   return equal;
+}
+
+async function provisionFounderCredential(
+  filePath: string,
+  founderId: string,
+  deviceFingerprint: string,
+): Promise<void> {
+  // JavaScript strings cannot be reliably zeroized. Keep both values scoped
+  // to this operation and never log, serialize, or return them.
+  const secret = await readHiddenSecret("New Founder secret (input hidden): ");
+  const confirmation = await readHiddenSecret(
+    "Confirm Founder secret (input hidden): ",
+  );
+
+  if (!equalSecretBytes(secret, confirmation)) {
+    throw new Error("Founder secret confirmation does not match");
+  }
+
+  const verifier = await hashFounderSecret(secret);
+  const store = new FileFounderCredentialStore({ filePath });
+
+  await store.provision({
+    schemaVersion: 1,
+    founderId,
+    verifier,
+    deviceFingerprint,
+    createdAt: Date.now(),
+  });
+
+  const persisted = await store.load();
+
+  if (!persisted || persisted.founderId !== founderId) {
+    throw new Error(
+      "Provisioned credential could not be reloaded and verified",
+    );
+  }
 }
 
 export async function runFounderProvisioning(): Promise<void> {
@@ -125,51 +175,33 @@ export async function runFounderProvisioning(): Promise<void> {
   const filePath = resolveFounderCredentialFilePath(
     process.env.MYSTICOS_FOUNDER_CREDENTIAL_FILE,
   );
+
   const founderId = await readLine("Founder ID: ");
   const deviceFingerprint = await readLine("Device fingerprint: ");
+
   const metadata = validateFounderProvisioningMetadata({
     founderId,
     deviceFingerprint,
   });
 
-  let secret = "";
-  let confirmation = "";
-  try {
-    secret = await readHiddenSecret("New Founder secret (input hidden): ");
-    confirmation = await readHiddenSecret("Confirm Founder secret (input hidden): ");
-    if (!equalSecretBytes(secret, confirmation)) {
-      throw new Error("Founder secret confirmation does not match");
-    }
-    const verifier = await hashFounderSecret(secret);
-    const store = new FileFounderCredentialStore({ filePath });
-    await store.provision({
-      schemaVersion: 1,
-      founderId: metadata.founderId,
-      verifier,
-      deviceFingerprint: metadata.deviceFingerprint,
-      createdAt: Date.now(),
-    });
+  await provisionFounderCredential(
+    filePath,
+    metadata.founderId,
+    metadata.deviceFingerprint,
+  );
 
-    const persisted = await store.load();
-    if (!persisted || persisted.founderId !== metadata.founderId) {
-      throw new Error("Provisioned credential could not be reloaded and verified");
-    }
-    process.stdout.write(
-      `Founder credential provisioned once for ${metadata.founderId}. No login session or recovery capability was issued.\n`,
-    );
-  } finally {
-    // JavaScript strings cannot be reliably zeroized; keep their lifetime local
-    // to this function and never log, serialize, or return them.
-    secret = "";
-    confirmation = "";
-  }
+  process.stdout.write(
+    `Founder credential provisioned once for ${metadata.founderId}. No login session or recovery capability was issued.\n`,
+  );
 }
 
 const invokedPath = process.argv[1];
+
 if (invokedPath && import.meta.url === pathToFileURL(invokedPath).href) {
   runFounderProvisioning().catch((error: unknown) => {
     const message =
       error instanceof Error ? error.message : "Unknown provisioning failure";
+
     process.stderr.write(`Founder provisioning failed: ${message}\n`);
     process.exitCode = 1;
   });

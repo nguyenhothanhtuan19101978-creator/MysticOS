@@ -16,7 +16,15 @@ export interface FounderAuthenticationRateLimiterOptions {
   maxTrackedKeys?: number;
   now?: () => number;
 }
-
+function containsControlCharacters(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
 /**
  * Process-local abuse control for a single-host authentication service.
  * consumeAttempt() reserves an attempt synchronously before expensive scrypt
@@ -50,7 +58,9 @@ export class FounderAuthenticationRateLimiter {
       !Number.isInteger(this.maxTrackedKeys) ||
       this.maxTrackedKeys < 1
     ) {
-      throw new Error("Invalid Founder authentication rate-limit configuration");
+      throw new Error(
+        "Invalid Founder authentication rate-limit configuration",
+      );
     }
   }
 
@@ -114,9 +124,11 @@ export class FounderAuthenticationRateLimiter {
       key.length === 0 ||
       key.length > 128 ||
       key.trim() !== key ||
-      /[\x00-\x1f\x7f]/.test(key)
+      containsControlCharacters(key)
     ) {
-      throw new Error("Founder rate-limit key must be a bounded trusted identifier");
+      throw new Error(
+        "Founder rate-limit key must be a bounded trusted identifier",
+      );
     }
   }
 }
