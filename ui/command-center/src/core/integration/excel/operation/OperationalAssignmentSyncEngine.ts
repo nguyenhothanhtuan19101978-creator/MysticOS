@@ -71,6 +71,7 @@ export class OperationalAssignmentSyncEngine {
     private readonly realityMapper: OperationalAssignmentRealityMapper;
     private readonly realityRegistry: OperationalAssignmentRealityRegistry;
     private readonly realitySyncEngine: OperationalAssignmentRealitySyncEngine;
+    private synchronizationQueue: Promise<void> = Promise.resolve();
 
     constructor(
         evidenceStore: OperationalAssignmentEvidenceStore = new OperationalAssignmentEvidenceStore(),
@@ -141,7 +142,19 @@ export class OperationalAssignmentSyncEngine {
      * Application synchronization pipeline with in-memory rollback.
      * All domain/reality mapping is preflighted before state is mutated.
      */
-    async synchronize(
+    synchronize(
+        assignments: OperationalAssignment[]
+    ): Promise<OperationalAssignmentSynchronizationResult> {
+        // The lock belongs to the shared engine, not a Runtime facade, so every facade
+        // using this canonical store observes one serialized mutation stream.
+        const queued = this.synchronizationQueue.then(
+            () => this.synchronizeExclusive(assignments)
+        );
+        this.synchronizationQueue = queued.then(() => undefined, () => undefined);
+        return queued;
+    }
+
+    private async synchronizeExclusive(
         assignments: OperationalAssignment[]
     ): Promise<OperationalAssignmentSynchronizationResult> {
         const validationPassed = Array.isArray(assignments) && assignments.every(
