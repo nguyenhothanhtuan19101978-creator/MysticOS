@@ -1,11 +1,14 @@
 export interface ExcelExportRequest<T = unknown> {
   source: string;
   data: T[];
+  worksheetName?: string;
+  columns?: string[];
 }
 
 export interface ExcelExportResult {
   success: boolean;
-  output: unknown;
+  /** XLSX file bytes when successful; null when export fails. */
+  output: Uint8Array | null;
   errors: string[];
 }
 
