@@ -24,6 +24,20 @@ export class OperationalAssignmentApplicationRuntime {
     private readonly syncEngine: OperationalAssignmentSyncEngine;
     private readonly importer: OperationalAssignmentExcelImporter;
     private readonly exporter: OperationalAssignmentExcelExporter;
+    private readonly listeners = new Set<() => void>();
+    private revision = 0;
+
+    subscribe = (listener: () => void): (() => void) => {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
+    };
+
+    getRevision = (): number => this.revision;
+
+    private publishChange(): void {
+        this.revision += 1;
+        this.listeners.forEach(listener => listener());
+    }
 
     constructor(
         syncEngine: OperationalAssignmentSyncEngine = new OperationalAssignmentSyncEngine(),
@@ -82,6 +96,7 @@ export class OperationalAssignmentApplicationRuntime {
                 };
             }
 
+            this.publishChange();
             return {
                 success: true,
                 imported: this.getAssignments(),
