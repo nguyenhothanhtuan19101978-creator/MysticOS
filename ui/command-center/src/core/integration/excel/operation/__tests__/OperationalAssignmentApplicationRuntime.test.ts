@@ -64,7 +64,7 @@ describe("OperationalAssignmentApplicationRuntime", () => {
     });
 
     it("keeps the previous canonical snapshot when workbook validation fails", async () => {
-        const runtime = createRuntime();
+        const { runtime } = createRuntime();
         const validBytes = await workbookBytes();
         const committed = await runtime.importWorkbook({
             source: "valid.xlsx",
@@ -85,7 +85,7 @@ describe("OperationalAssignmentApplicationRuntime", () => {
     });
 
     it("serves export from the same canonical assignment snapshot", async () => {
-        const runtime = createRuntime();
+        const { runtime } = createRuntime();
         const bytes = await workbookBytes();
         await runtime.importWorkbook({ source: "assignments.xlsx", workbook: bytes });
 
