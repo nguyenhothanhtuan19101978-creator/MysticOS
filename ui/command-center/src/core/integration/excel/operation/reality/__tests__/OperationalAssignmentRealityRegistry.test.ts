@@ -70,4 +70,25 @@ describe("OperationalAssignmentRealityRegistry", () => {
 
     });
 
+    it("isolates registry state from input and returned object mutations", () => {
+        const registry = new OperationalAssignmentRealityRegistry();
+        const input = {
+            assignmentId: "A-ISOLATED",
+            realityNode: "LOGISTICS",
+            operationalState: "PLANNED" as const,
+            progress: 10,
+            updatedAt: "2026-08-27T00:00:00.000Z"
+        };
+
+        registry.synchronize(input);
+        input.progress = 99;
+
+        const returned = registry.getRealityState("A-ISOLATED")!;
+        returned.progress = 75;
+        const listed = registry.getAll()[0];
+        listed.progress = 50;
+
+        expect(registry.getRealityState("A-ISOLATED")?.progress).toBe(10);
+    });
+
 });
