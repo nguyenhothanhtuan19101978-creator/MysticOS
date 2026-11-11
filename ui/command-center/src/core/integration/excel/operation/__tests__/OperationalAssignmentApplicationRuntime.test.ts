@@ -84,6 +84,26 @@ describe("OperationalAssignmentApplicationRuntime", () => {
         expect(runtime.getEvidence("OA-RUNTIME-1")).toHaveLength(2);
     });
 
+    it("rejects duplicate assignment IDs atomically before changing canonical state", async () => {
+        const { runtime } = createRuntime();
+        const workbook = new ExcelJS.Workbook();
+        const sheet = workbook.addWorksheet("Assignments");
+        sheet.addRow(["id", "journey", "objective", "owner", "domain", "resource", "status"]);
+        sheet.addRow(["OA-DUPLICATE", "Journey A", "First objective", "Founder", "DATA_EXCHANGE", "Excel", "RUNNING"]);
+        sheet.addRow(["OA-DUPLICATE", "Journey B", "Second objective", "Founder", "DATA_EXCHANGE", "Excel", "RUNNING"]);
+
+        const result = await runtime.importWorkbook({
+            source: "duplicate-assignments.xlsx",
+            workbook: await new ExcelEngine().write(workbook)
+        });
+
+        expect(result.success).toBe(false);
+        expect(result.errors.join(" ")).toContain("duplicates Operational Assignment id: OA-DUPLICATE");
+        expect(runtime.getAssignments()).toHaveLength(0);
+        expect(runtime.getAllEvidence()).toHaveLength(0);
+        expect(runtime.getRealityState("OA-DUPLICATE")).toBeUndefined();
+    });
+
     it("serves export from the same canonical assignment snapshot", async () => {
         const { runtime } = createRuntime();
         const bytes = await workbookBytes();
