@@ -242,6 +242,7 @@ export class OperationalAssignmentExcelImporter {
             }
 
             const normalizedId = row.id.trim();
+            row.id = normalizedId;
             if (seenAssignmentIds.has(normalizedId)) {
                 errors.push(
                     `Record ${index + 1} duplicates Operational Assignment id: ${normalizedId}`
