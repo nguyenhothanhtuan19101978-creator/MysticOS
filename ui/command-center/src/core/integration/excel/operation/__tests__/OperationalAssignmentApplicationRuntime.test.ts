@@ -266,4 +266,46 @@ describe("OperationalAssignmentApplicationRuntime", () => {
         expect(["OA-FACADE-1", "OA-FACADE-2"]).toContain(syncEngine.getAssignments()[0].id);
     });
 
+
+    it("rejects a Reality pipeline wired to different rollback-managed dependencies", () => {
+        const evidenceStore = new OperationalAssignmentEvidenceStore();
+        const evidenceBuilder = new OperationalAssignmentEvidenceBuilder();
+        const realityRegistry = new OperationalAssignmentRealityRegistry();
+        const foreignRegistry = new OperationalAssignmentRealityRegistry();
+        const realitySyncEngine = new OperationalAssignmentRealitySyncEngine(
+            foreignRegistry,
+            evidenceBuilder,
+            evidenceStore
+        );
+
+        expect(() => new OperationalAssignmentSyncEngine(
+            evidenceStore,
+            evidenceBuilder,
+            new OperationalAssignmentRealityMapper(),
+            realityRegistry,
+            realitySyncEngine
+        )).toThrow(/must share the same Reality registry/);
+    });
+
+    it("rejects a Reality pipeline writing to a different Evidence store", () => {
+        const evidenceStore = new OperationalAssignmentEvidenceStore();
+        const foreignEvidenceStore = new OperationalAssignmentEvidenceStore();
+        const evidenceBuilder = new OperationalAssignmentEvidenceBuilder();
+        const realityRegistry = new OperationalAssignmentRealityRegistry();
+        const realitySyncEngine = new OperationalAssignmentRealitySyncEngine(
+            realityRegistry,
+            evidenceBuilder,
+            foreignEvidenceStore
+        );
+
+        expect(() => new OperationalAssignmentSyncEngine(
+            evidenceStore,
+            evidenceBuilder,
+            new OperationalAssignmentRealityMapper(),
+            realityRegistry,
+            realitySyncEngine
+        )).toThrow(/must share the same Reality registry/);
+    });
+
+
 });
