@@ -165,6 +165,14 @@ export class OperationalAssignmentExcelImporter {
             };
         }
 
+        if (imported.records.length === 0) {
+            return {
+                success: false,
+                rows: [],
+                errors: ["Worksheet contains no Operational Assignment data rows"]
+            };
+        }
+
         const rows: OperationalAssignmentExcelRow[] = [];
         const errors: string[] = [];
 

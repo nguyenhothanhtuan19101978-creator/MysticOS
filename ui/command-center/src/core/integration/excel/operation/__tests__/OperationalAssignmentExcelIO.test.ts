@@ -129,6 +129,25 @@ describe("OperationalAssignment Excel binary integration", () => {
         expect(result.errors[0]).toContain("objective");
     });
 
+    it("rejects a header-only workbook to prevent accidental snapshot clearing", async () => {
+        const workbook = new ExcelJS.Workbook();
+        const worksheet = workbook.addWorksheet("Assignments");
+        worksheet.addRow([
+            "id", "journey", "objective", "owner", "domain", "resource", "status"
+        ]);
+
+        const result = await new OperationalAssignmentExcelImporter().importWorkbook({
+            source: "empty-assignments.xlsx",
+            workbook
+        });
+
+        expect(result.success).toBe(false);
+        expect(result.rows).toEqual([]);
+        expect(result.errors).toContain(
+            "Worksheet contains no Operational Assignment data rows"
+        );
+    });
+
     it("rejects invalid status and non-text required values atomically", async () => {
         const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet("Assignments");
