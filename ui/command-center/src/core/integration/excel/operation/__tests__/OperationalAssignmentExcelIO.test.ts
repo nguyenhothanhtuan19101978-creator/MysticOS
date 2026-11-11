@@ -345,7 +345,7 @@ describe("OperationalAssignment Excel binary integration", () => {
         expect(rejected.count).toBe(0);
 
         // Existing valid assignment must remain unchanged after invalid import.
-        expect(engine.getAssignment("OA-005")).toBeDefined();
+        expect(runtime.getAssignment("OA-005")).toBeDefined();
         expect(runtime.getAssignment("OA-005")?.status).toBe("RUNNING");
     });
 
