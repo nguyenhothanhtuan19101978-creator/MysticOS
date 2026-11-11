@@ -201,5 +201,21 @@ describe(
             }
         );
 
+
+        it("exposes read-only store views instead of mutation APIs", () => {
+            const engine = new OperationalAssignmentSyncEngine();
+            const assignmentView = engine.getStore();
+            const evidenceView = engine.getEvidenceStore();
+            const realityView = engine.getRealityRegistry();
+
+            expect("replaceAll" in assignmentView).toBe(false);
+            expect("upsert" in assignmentView).toBe(false);
+            expect("append" in evidenceView).toBe(false);
+            expect("replaceAll" in evidenceView).toBe(false);
+            expect("synchronize" in realityView).toBe(false);
+            expect("replaceAll" in realityView).toBe(false);
+        });
+
+
     }
 );
