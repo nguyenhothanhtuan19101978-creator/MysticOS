@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 
 import type { ExcelImportRequest } from "../../core/integration/excel/contracts/ExcelImportContract";
 import type { OperationalAssignmentExcelRow } from "../../core/integration/excel/operation/contracts/OperationalAssignmentExcelContract";
@@ -25,13 +26,6 @@ export function MysticOSExcelCenter({ onClose }: Props) {
         ).slice(0, 12),
         [evidence]
     );
-
-    function makeRequest(selected: File): ExcelImportRequest {
-        return {
-            source: selected.name,
-            workbook: new Uint8Array()
-        };
-    }
 
     async function handlePreview() {
         if (!file) {
@@ -105,7 +99,11 @@ export function MysticOSExcelCenter({ onClose }: Props) {
                 return;
             }
 
-            const blob = new Blob([result.output], {
+            const bytes = result.output.buffer.slice(
+                result.output.byteOffset,
+                result.output.byteOffset + result.output.byteLength
+            ) as ArrayBuffer;
+            const blob = new Blob([bytes], {
                 type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             });
             const url = URL.createObjectURL(blob);
@@ -250,7 +248,7 @@ function Metric({ label, value }: { label: string; value: string | number }) {
     );
 }
 
-const panelStyle: React.CSSProperties = {
+const panelStyle: CSSProperties = {
     border: "1px solid rgba(148, 163, 184, .2)",
     borderRadius: 14,
     padding: 18,
