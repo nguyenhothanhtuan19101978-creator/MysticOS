@@ -1,35 +1,23 @@
-﻿import type {
- OperationalAssignmentEvidence
-}
-from "./contracts/OperationalAssignmentEvidenceContract";
-
+import type {
+    OperationalAssignmentEvidence
+} from "./contracts/OperationalAssignmentEvidenceContract";
 
 export class OperationalAssignmentEvidenceStore {
+    private records: OperationalAssignmentEvidence[] = [];
 
+    append(evidence: OperationalAssignmentEvidence): void {
+        this.records.push(evidence);
+    }
 
- private records:
- OperationalAssignmentEvidence[] = [];
+    getAll(): OperationalAssignmentEvidence[] {
+        return [...this.records];
+    }
 
+    replaceAll(records: OperationalAssignmentEvidence[]): void {
+        this.records = [...records];
+    }
 
- append(
-  evidence: OperationalAssignmentEvidence
- ){
-
-  this.records.push(evidence);
-
- }
-
-
- getByAssignment(
-  assignmentId:string
- ){
-
-  return this.records.filter(
-   item =>
-    item.assignmentId === assignmentId
-  );
-
- }
-
-
+    getByAssignment(assignmentId: string): OperationalAssignmentEvidence[] {
+        return this.records.filter(item => item.assignmentId === assignmentId);
+    }
 }
