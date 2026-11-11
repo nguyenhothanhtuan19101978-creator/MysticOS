@@ -106,4 +106,28 @@ describe("OperationalAssignmentApplicationRuntime", () => {
             "Import through app runtime"
         );
     });
+    it("publishes a revision after successful import and stops after unsubscribe", async () => {
+        const { runtime } = createRuntime();
+        const listener = vi.fn();
+        const unsubscribe = runtime.subscribe(listener);
+        const bytes = await workbookBytes();
+
+        await runtime.importWorkbook({
+            source: "assignments.xlsx",
+            workbook: bytes
+        });
+
+        expect(runtime.getRevision()).toBe(1);
+        expect(listener).toHaveBeenCalledTimes(1);
+
+        unsubscribe();
+        await runtime.importWorkbook({
+            source: "assignments.xlsx",
+            workbook: bytes
+        });
+
+        expect(runtime.getRevision()).toBe(2);
+        expect(listener).toHaveBeenCalledTimes(1);
+    });
+
 });
