@@ -287,20 +287,34 @@ export class OperationalAssignmentSyncEngine {
         );
     }
 
-    getStore(): OperationalAssignmentStoreContract {
-        return this.store;
+    /**
+     * Read-only view. Mutation methods remain private to the synchronization engine.
+     */
+    getStore(): Pick<OperationalAssignmentStoreContract, "getAll" | "getById"> {
+        return {
+            getAll: () => this.store.getAll(),
+            getById: id => this.store.getById(id)
+        };
     }
 
     getAssignments(): OperationalAssignment[] {
         return this.store.getAll();
     }
 
-    getEvidenceStore(): OperationalAssignmentEvidenceStore {
-        return this.evidenceStore;
+    /** Read-only evidence view; append/replace remain engine-owned. */
+    getEvidenceStore(): Pick<OperationalAssignmentEvidenceStore, "getAll" | "getByAssignment"> {
+        return {
+            getAll: () => this.evidenceStore.getAll(),
+            getByAssignment: assignmentId => this.evidenceStore.getByAssignment(assignmentId)
+        };
     }
 
-    getRealityRegistry(): OperationalAssignmentRealityRegistry {
-        return this.realityRegistry;
+    /** Read-only Reality view; synchronize/replace remain engine-owned. */
+    getRealityRegistry(): Pick<OperationalAssignmentRealityRegistry, "getAll" | "getRealityState"> {
+        return {
+            getAll: () => this.realityRegistry.getAll(),
+            getRealityState: assignmentId => this.realityRegistry.getRealityState(assignmentId)
+        };
     }
 
     getAssignment(id: string): OperationalAssignment | undefined {
