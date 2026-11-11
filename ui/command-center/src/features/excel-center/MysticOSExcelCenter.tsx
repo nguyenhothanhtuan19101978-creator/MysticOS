@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 
 import type { ExcelImportRequest } from "../../core/integration/excel/contracts/ExcelImportContract";
@@ -16,6 +16,12 @@ export function MysticOSExcelCenter({ onClose }: Props) {
     const [status, setStatus] = useState<string>("");
     const [busy, setBusy] = useState(false);
     const [validated, setValidated] = useState(false);
+
+    useSyncExternalStore(
+        operationalAssignmentRuntime.subscribe,
+        operationalAssignmentRuntime.getRevision,
+        operationalAssignmentRuntime.getRevision
+    );
 
     const assignments = operationalAssignmentRuntime.getAssignments();
     const evidence = operationalAssignmentRuntime.getAllEvidence();
