@@ -2,7 +2,6 @@ import type { ExcelImportRequest } from "../contracts/ExcelImportContract";
 import type { OperationalAssignment } from "../../../operation/assignment/OperationalAssignment";
 import { OperationalAssignmentExcelExporter } from "./OperationalAssignmentExcelExporter";
 import { OperationalAssignmentExcelImporter } from "./OperationalAssignmentExcelImporter";
-import { OperationalAssignmentExcelMapper } from "./OperationalAssignmentExcelMapper";
 import {
     OperationalAssignmentSyncEngine
 } from "./OperationalAssignmentSyncEngine";
@@ -24,18 +23,15 @@ export interface OperationalAssignmentImportResult {
 export class OperationalAssignmentApplicationRuntime {
     private readonly syncEngine: OperationalAssignmentSyncEngine;
     private readonly importer: OperationalAssignmentExcelImporter;
-    private readonly mapper: OperationalAssignmentExcelMapper;
     private readonly exporter: OperationalAssignmentExcelExporter;
 
     constructor(
         syncEngine: OperationalAssignmentSyncEngine = new OperationalAssignmentSyncEngine(),
         importer: OperationalAssignmentExcelImporter = new OperationalAssignmentExcelImporter(),
-        mapper: OperationalAssignmentExcelMapper = new OperationalAssignmentExcelMapper(),
         exporter: OperationalAssignmentExcelExporter = new OperationalAssignmentExcelExporter()
     ) {
         this.syncEngine = syncEngine;
         this.importer = importer;
-        this.mapper = mapper;
         this.exporter = exporter;
     }
 
