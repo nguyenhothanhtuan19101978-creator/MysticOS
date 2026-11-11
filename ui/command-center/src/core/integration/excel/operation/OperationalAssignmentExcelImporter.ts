@@ -1,3 +1,4 @@
+
 import ExcelJS from "exceljs";
 
 import type {
@@ -122,6 +123,7 @@ export class OperationalAssignmentExcelImporter {
         }
 
         const headerRowNumber = request.headerRow ?? 1;
+
         if (!Number.isInteger(headerRowNumber) || headerRowNumber < 1) {
             return {
                 success: false,
@@ -134,8 +136,13 @@ export class OperationalAssignmentExcelImporter {
         const headers = new Set<string>();
 
         for (let column = 1; column <= headerRow.cellCount; column += 1) {
-            const header = String(headerRow.getCell(column).text ?? "").trim();
-            if (header) headers.add(header);
+            const header = String(
+                headerRow.getCell(column).text ?? ""
+            ).trim();
+
+            if (header) {
+                headers.add(header);
+            }
         }
 
         const missingHeaders = OPERATIONAL_ASSIGNMENT_COLUMNS.filter(
@@ -169,7 +176,9 @@ export class OperationalAssignmentExcelImporter {
             return {
                 success: false,
                 rows: [],
-                errors: ["Worksheet contains no Operational Assignment data rows"]
+                errors: [
+                    "Worksheet contains no Operational Assignment data rows"
+                ]
             };
         }
 
@@ -177,8 +186,13 @@ export class OperationalAssignmentExcelImporter {
         const errors: string[] = [];
 
         imported.records.forEach((record, index) => {
+
+            // All columns except resource must contain text.
+            // An empty resource cell is valid and represents [] in the domain model.
             const invalidFields = OPERATIONAL_ASSIGNMENT_COLUMNS.filter(
-                column => typeof record[column] !== "string"
+                column =>
+                    column !== "resource" &&
+                    typeof record[column] !== "string"
             );
 
             if (invalidFields.length > 0) {
@@ -188,7 +202,28 @@ export class OperationalAssignmentExcelImporter {
                 return;
             }
 
-            const row = record as unknown as OperationalAssignmentExcelRow;
+            // Resource may be blank, but non-empty values must be text.
+            const rawResource = record.resource;
+
+            if (
+                rawResource !== null &&
+                rawResource !== undefined &&
+                typeof rawResource !== "string"
+            ) {
+                errors.push(
+                    `Record ${index + 1} has missing or non-text values for: resource`
+                );
+                return;
+            }
+
+            // Normalize blank Excel cells to an empty string.
+            const row = {
+                ...record,
+                resource: typeof rawResource === "string"
+                    ? rawResource
+                    : ""
+            } as unknown as OperationalAssignmentExcelRow;
+
             const requiredValues = [
                 row.id,
                 row.journey,
@@ -216,6 +251,7 @@ export class OperationalAssignmentExcelImporter {
             }
         });
 
+        // Atomic validation: never return partial rows.
         if (errors.length > 0) {
             return {
                 success: false,

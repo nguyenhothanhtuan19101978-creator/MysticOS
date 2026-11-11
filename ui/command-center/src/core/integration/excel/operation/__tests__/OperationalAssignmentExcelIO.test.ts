@@ -1,3 +1,4 @@
+
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 
@@ -5,7 +6,11 @@ import { ExcelEngine } from "../../ExcelEngine";
 import { OperationalAssignmentExcelExporter } from "../OperationalAssignmentExcelExporter";
 import { OperationalAssignmentExcelImporter } from "../OperationalAssignmentExcelImporter";
 import { OperationalAssignmentSyncEngine } from "../OperationalAssignmentSyncEngine";
-import type { OperationalAssignment } from "../../../../operation/assignment/OperationalAssignment";
+import { OperationalAssignmentExcelMapper } from "../OperationalAssignmentExcelMapper";
+
+import type {
+    OperationalAssignment
+} from "../../../../operation/assignment/OperationalAssignment";
 
 
 function createAssignment(
@@ -29,6 +34,7 @@ function createAssignment(
 
 
 describe("OperationalAssignment Excel binary integration", () => {
+
     it("exports real XLSX bytes and imports them back without losing mapped fields", async () => {
         const assignment = createAssignment();
 
@@ -45,10 +51,13 @@ describe("OperationalAssignment Excel binary integration", () => {
         const bytes = exported.output as Uint8Array;
         const loadableBytes =
             bytes as unknown as Parameters<typeof workbook.xlsx.load>[0];
+
         await workbook.xlsx.load(loadableBytes);
 
         const worksheet = workbook.getWorksheet("Operational Assignments");
+
         expect(worksheet).toBeDefined();
+
         expect(worksheet?.getRow(1).values).toEqual([
             undefined,
             "id",
@@ -59,6 +68,7 @@ describe("OperationalAssignment Excel binary integration", () => {
             "resource",
             "status"
         ]);
+
         expect(worksheet?.getRow(2).getCell(1).value).toBe("OA-001");
 
         const imported = await new OperationalAssignmentExcelImporter().importWorkbook({
@@ -81,19 +91,74 @@ describe("OperationalAssignment Excel binary integration", () => {
         });
     });
 
+
+    it("round-trips assignments with an empty resource list", async () => {
+        const assignment = createAssignment({
+            resource: []
+        });
+
+        const exported = await new OperationalAssignmentExcelExporter().export([
+            assignment
+        ]);
+
+        expect(exported.success).toBe(true);
+        expect(exported.output).toBeInstanceOf(Uint8Array);
+
+        const imported = await new OperationalAssignmentExcelImporter().importWorkbook({
+            source: exported.file,
+            workbook: exported.output as Uint8Array
+        });
+
+        expect(imported.success).toBe(true);
+        expect(imported.errors).toEqual([]);
+        expect(imported.rows).toHaveLength(1);
+
+        expect(imported.rows[0]).toMatchObject({
+            id: "OA-001",
+            journey: "Founder Journey",
+            objective: "Validate XLSX round trip",
+            owner: "Founder",
+            domain: "DATA_EXCHANGE",
+            resource: "",
+            status: "PLANNING"
+        });
+
+        const restored = new OperationalAssignmentExcelMapper()
+            .mapFromRow(imported.rows[0]);
+
+        expect(restored.resource).toEqual([]);
+    });
+
+
     it("imports browser Blob and ArrayBuffer sources", async () => {
         const source = new ExcelJS.Workbook();
         const sheet = source.addWorksheet("Assignments");
+
         sheet.addRow([
-            "id", "journey", "objective", "owner", "domain", "resource", "status"
+            "id",
+            "journey",
+            "objective",
+            "owner",
+            "domain",
+            "resource",
+            "status"
         ]);
+
         sheet.addRow([
-            "OA-002", "Journey", "Objective", "Operator", "Logistics", "Vehicle A", "ASSIGNED"
+            "OA-002",
+            "Journey",
+            "Objective",
+            "Operator",
+            "Logistics",
+            "Vehicle A",
+            "ASSIGNED"
         ]);
 
         const bytes = await new ExcelEngine().write(source);
+
         const blobBytes = new ArrayBuffer(bytes.byteLength);
         new Uint8Array(blobBytes).set(bytes);
+
         const arrayBuffer = new ArrayBuffer(bytes.byteLength);
         new Uint8Array(arrayBuffer).set(bytes);
 
@@ -101,6 +166,7 @@ describe("OperationalAssignment Excel binary integration", () => {
             source: "blob.xlsx",
             workbook: new Blob([blobBytes])
         });
+
         const arrayBufferResult = await new OperationalAssignmentExcelImporter().importWorkbook({
             source: "buffer.xlsx",
             workbook: arrayBuffer
@@ -108,15 +174,27 @@ describe("OperationalAssignment Excel binary integration", () => {
 
         expect(blobResult.success).toBe(true);
         expect(blobResult.rows[0].id).toBe("OA-002");
+
         expect(arrayBufferResult.success).toBe(true);
         expect(arrayBufferResult.rows[0].status).toBe("ASSIGNED");
     });
 
+
     it("rejects missing required headers before returning importable rows", async () => {
         const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet("Assignments");
-        worksheet.addRow(["id", "journey", "status"]);
-        worksheet.addRow(["OA-003", "Journey", "PLANNING"]);
+
+        worksheet.addRow([
+            "id",
+            "journey",
+            "status"
+        ]);
+
+        worksheet.addRow([
+            "OA-003",
+            "Journey",
+            "PLANNING"
+        ]);
 
         const result = await new OperationalAssignmentExcelImporter().importWorkbook({
             source: "incomplete.xlsx",
@@ -125,15 +203,27 @@ describe("OperationalAssignment Excel binary integration", () => {
 
         expect(result.success).toBe(false);
         expect(result.rows).toEqual([]);
-        expect(result.errors[0]).toContain("Missing required Operational Assignment columns");
+
+        expect(result.errors[0]).toContain(
+            "Missing required Operational Assignment columns"
+        );
+
         expect(result.errors[0]).toContain("objective");
     });
+
 
     it("rejects a header-only workbook to prevent accidental snapshot clearing", async () => {
         const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet("Assignments");
+
         worksheet.addRow([
-            "id", "journey", "objective", "owner", "domain", "resource", "status"
+            "id",
+            "journey",
+            "objective",
+            "owner",
+            "domain",
+            "resource",
+            "status"
         ]);
 
         const result = await new OperationalAssignmentExcelImporter().importWorkbook({
@@ -143,19 +233,35 @@ describe("OperationalAssignment Excel binary integration", () => {
 
         expect(result.success).toBe(false);
         expect(result.rows).toEqual([]);
+
         expect(result.errors).toContain(
             "Worksheet contains no Operational Assignment data rows"
         );
     });
 
+
     it("rejects invalid status and non-text required values atomically", async () => {
         const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet("Assignments");
+
         worksheet.addRow([
-            "id", "journey", "objective", "owner", "domain", "resource", "status"
+            "id",
+            "journey",
+            "objective",
+            "owner",
+            "domain",
+            "resource",
+            "status"
         ]);
+
         worksheet.addRow([
-            "OA-004", "Journey", "Objective", "Operator", "Logistics", "Vehicle A", "UNKNOWN"
+            "OA-004",
+            "Journey",
+            "Objective",
+            "Operator",
+            "Logistics",
+            "Vehicle A",
+            "UNKNOWN"
         ]);
 
         const invalidStatus = await new OperationalAssignmentExcelImporter().importWorkbook({
@@ -165,7 +271,10 @@ describe("OperationalAssignment Excel binary integration", () => {
 
         expect(invalidStatus.success).toBe(false);
         expect(invalidStatus.rows).toEqual([]);
-        expect(invalidStatus.errors[0]).toContain("Invalid operational assignment status");
+
+        expect(invalidStatus.errors[0]).toContain(
+            "Invalid operational assignment status"
+        );
 
         worksheet.getRow(2).getCell(7).value = "PLANNING";
         worksheet.getRow(2).getCell(1).value = 4;
@@ -177,21 +286,38 @@ describe("OperationalAssignment Excel binary integration", () => {
 
         expect(invalidType.success).toBe(false);
         expect(invalidType.rows).toEqual([]);
+
         expect(invalidType.errors[0]).toContain("non-text values");
     });
+
 
     it("synchronizes a workbook only after all workbook validation succeeds", async () => {
         const source = new ExcelJS.Workbook();
         const sheet = source.addWorksheet("Assignments");
+
         sheet.addRow([
-            "id", "journey", "objective", "owner", "domain", "resource", "status"
+            "id",
+            "journey",
+            "objective",
+            "owner",
+            "domain",
+            "resource",
+            "status"
         ]);
+
         sheet.addRow([
-            "OA-005", "Journey", "Objective", "Operator", "Logistics", "Vehicle B", "RUNNING"
+            "OA-005",
+            "Journey",
+            "Objective",
+            "Operator",
+            "Logistics",
+            "Vehicle B",
+            "RUNNING"
         ]);
 
         const bytes = await new ExcelEngine().write(source);
         const engine = new OperationalAssignmentSyncEngine();
+
         const result = await engine.syncWorkbook({
             source: "assignments.xlsx",
             workbook: bytes
@@ -199,6 +325,7 @@ describe("OperationalAssignment Excel binary integration", () => {
 
         expect(result.success).toBe(true);
         expect(result.count).toBe(1);
+
         expect(engine.getAssignment("OA-005")).toMatchObject({
             id: "OA-005",
             status: "RUNNING",
@@ -206,7 +333,9 @@ describe("OperationalAssignment Excel binary integration", () => {
         });
 
         sheet.getRow(2).getCell(7).value = "NOT_A_STATUS";
+
         const invalidBytes = await new ExcelEngine().write(source);
+
         const rejected = await engine.syncWorkbook({
             source: "invalid.xlsx",
             workbook: invalidBytes
@@ -214,6 +343,10 @@ describe("OperationalAssignment Excel binary integration", () => {
 
         expect(rejected.success).toBe(false);
         expect(rejected.count).toBe(0);
+
+        // Existing valid assignment must remain unchanged after invalid import.
         expect(engine.getAssignment("OA-005")).toBeDefined();
+        expect(engine.getAssignment("OA-005")?.status).toBe("RUNNING");
     });
+
 });
