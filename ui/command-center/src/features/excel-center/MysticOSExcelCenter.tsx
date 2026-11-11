@@ -99,10 +99,8 @@ export function MysticOSExcelCenter({ onClose }: Props) {
                 return;
             }
 
-            const bytes = result.output.buffer.slice(
-                result.output.byteOffset,
-                result.output.byteOffset + result.output.byteLength
-            ) as ArrayBuffer;
+            const bytes = new ArrayBuffer(result.output.byteLength);
+            new Uint8Array(bytes).set(result.output);
             const blob = new Blob([bytes], {
                 type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             });
