@@ -2,6 +2,8 @@
     bootstrap
 } from "../core/kernel/Bootstrap";
 
+import { operationalAssignmentRuntime } from "../core/integration/excel/operation/OperationalAssignmentApplicationRuntime";
+
 import {
     bootCommunication
 } from "../core/kernel/boot/bootCommunication";
@@ -188,6 +190,9 @@ export async function MysticOSApplicationBootstrap():
             );
 
             registerScenes();
+
+            // Initialize the single application-scoped Operational Assignment runtime.
+            void operationalAssignmentRuntime;
 
 
             /*
