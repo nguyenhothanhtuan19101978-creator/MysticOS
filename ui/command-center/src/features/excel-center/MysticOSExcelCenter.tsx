@@ -117,7 +117,7 @@ export function MysticOSExcelCenter({ onClose }: Props) {
             document.body.appendChild(anchor);
             anchor.click();
             anchor.remove();
-            URL.revokeObjectURL(url);
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
             setStatus(`Export prepared: ${result.file} (${assignments.length} assignment(s)).`);
         } catch (error) {
             setErrors([error instanceof Error ? error.message : String(error)]);
