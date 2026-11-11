@@ -103,7 +103,7 @@ describe("OperationalAssignmentApplicationRuntime", () => {
         await first.importWorkbook({ source: "assignments.xlsx", workbook: bytes });
 
         expect(second.getAssignment("OA-RUNTIME-1")?.objective).toBe(
-            "Import through app runtime"
+            "Import OA-RUNTIME-1"
         );
     });
     it("publishes a revision after successful import and stops after unsubscribe", async () => {
@@ -229,6 +229,41 @@ describe("OperationalAssignmentApplicationRuntime", () => {
         expect(runtime.getRevision()).toBe(1);
         expect(runtime.getAssignment("OA-RUNTIME-1")).toBeDefined();
         expect(healthySubscriber).toHaveBeenCalledTimes(1);
+    });
+
+    it("serializes mutations shared by separate runtime facades", async () => {
+        const { runtime: firstRuntime, syncEngine, realitySyncEngine } = createRuntime();
+        const secondRuntime = new OperationalAssignmentApplicationRuntime(syncEngine);
+        const originalSync = realitySyncEngine.sync.bind(realitySyncEngine);
+        let active = 0;
+        let maximumActive = 0;
+
+        vi.spyOn(realitySyncEngine, "sync").mockImplementation(async assignmentId => {
+            active += 1;
+            maximumActive = Math.max(maximumActive, active);
+            try {
+                await new Promise(resolve => setTimeout(resolve, 5));
+                return await originalSync(assignmentId);
+            } finally {
+                active -= 1;
+            }
+        });
+
+        const results = await Promise.all([
+            firstRuntime.importWorkbook({
+                source: "first.xlsx",
+                workbook: await workbookBytes("RUNNING", "OA-FACADE-1")
+            }),
+            secondRuntime.importWorkbook({
+                source: "second.xlsx",
+                workbook: await workbookBytes("RUNNING", "OA-FACADE-2")
+            })
+        ]);
+
+        expect(results.every(result => result.success)).toBe(true);
+        expect(maximumActive).toBe(1);
+        expect(syncEngine.getAssignments()).toHaveLength(1);
+        expect(["OA-FACADE-1", "OA-FACADE-2"]).toContain(syncEngine.getAssignments()[0].id);
     });
 
 });
