@@ -104,6 +104,25 @@ describe("OperationalAssignmentApplicationRuntime", () => {
         expect(runtime.getRealityState("OA-DUPLICATE")).toBeUndefined();
     });
 
+    it("rejects duplicate IDs passed directly to the shared synchronization engine", async () => {
+        const { runtime, syncEngine } = createRuntime();
+        const seeded = await runtime.importWorkbook({
+            source: "seed.xlsx",
+            workbook: await workbookBytes("RUNNING", "OA-BASE")
+        });
+        expect(seeded.success).toBe(true);
+
+        const existing = runtime.getAssignment("OA-BASE");
+        expect(existing).toBeDefined();
+        const duplicate = { ...existing!, objective: "Conflicting duplicate" };
+        const result = await syncEngine.synchronize([existing!, duplicate]);
+
+        expect(result.validationPassed).toBe(false);
+        expect(runtime.getAssignments().map(item => item.id)).toEqual(["OA-BASE"]);
+        expect(runtime.getAllEvidence()).toHaveLength(2);
+        expect(runtime.getRealityState("OA-BASE")).toBeDefined();
+    });
+
     it("normalizes assignment IDs before committing them to the canonical store", async () => {
         const { runtime } = createRuntime();
         const workbook = new ExcelJS.Workbook();
