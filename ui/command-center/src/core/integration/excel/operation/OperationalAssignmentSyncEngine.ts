@@ -107,8 +107,9 @@ export class OperationalAssignmentSyncEngine {
     }
 
     /**
-     * Low-level snapshot replacement retained for compatibility.
-     * Application imports should use OperationalAssignmentApplicationRuntime.
+     * @deprecated Compatibility-only low-level write API. New application code
+     * must use OperationalAssignmentApplicationRuntime.importWorkbook() so
+     * parsing, synchronization, rollback, and change publication stay coordinated.
      */
     sync(rows: OperationalAssignmentExcelRow[]): OperationalAssignmentSyncResult {
         const assignments = this.importer.import(rows);
@@ -118,8 +119,10 @@ export class OperationalAssignmentSyncEngine {
     }
 
     /**
-     * Low-level workbook snapshot synchronization retained for compatibility.
-     * This method does not create Evidence or synchronize Reality.
+     * @deprecated Compatibility-only low-level write API. It replaces only the
+     * assignment snapshot and deliberately bypasses Evidence, Reality, rollback
+     * coordination, and Runtime change notifications. Use
+     * OperationalAssignmentApplicationRuntime.importWorkbook() instead.
      */
     async syncWorkbook(
         request: ExcelImportRequest
