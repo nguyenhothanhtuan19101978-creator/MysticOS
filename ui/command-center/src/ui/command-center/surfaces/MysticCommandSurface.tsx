@@ -2,6 +2,8 @@ import {
     useState,
 } from "react";
 
+import { MysticOSExcelCenter } from "../../../features/excel-center/MysticOSExcelCenter";
+
 
 import {
     MemoryDashboard,
@@ -128,6 +130,11 @@ export function MysticCommandSurface({
 
         setEvidenceSpaceOpen,
 
+    ] = useState(false);
+
+    const [
+        excelCenterOpen,
+        setExcelCenterOpen,
     ] = useState(false);
 
 
@@ -394,6 +401,23 @@ export function MysticCommandSurface({
 
 
 
+                    {/* Excel Center */}
+                    <button
+                        type="button"
+                        onClick={() => setExcelCenterOpen(true)}
+                        style={{
+                            border: "1px solid rgba(184,213,255,0.28)",
+                            borderRadius: "8px",
+                            padding: "7px 11px",
+                            background: "rgba(184,213,255,0.10)",
+                            color: "rgba(220,235,255,0.92)",
+                            cursor: "pointer",
+                            fontSize: "11px",
+                        }}
+                    >
+                        Excel Center
+                    </button>
+
                     {/* Evidence */}
 
                     <button
@@ -643,6 +667,14 @@ export function MysticCommandSurface({
 
             />
 
+
+
+            {/* ==================================================
+                EXCEL CENTER
+               ================================================== */}
+            {excelCenterOpen && (
+                <MysticOSExcelCenter onClose={() => setExcelCenterOpen(false)} />
+            )}
 
 
             {/* ==================================================
