@@ -1,5 +1,5 @@
 import ExcelJS from "exceljs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ExcelEngine } from "../../ExcelEngine";
 import { OperationalAssignmentApplicationRuntime } from "../OperationalAssignmentApplicationRuntime";
