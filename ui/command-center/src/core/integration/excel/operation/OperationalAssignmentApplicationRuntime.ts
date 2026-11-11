@@ -26,6 +26,7 @@ export class OperationalAssignmentApplicationRuntime {
     private readonly exporter: OperationalAssignmentExcelExporter;
     private readonly listeners = new Set<() => void>();
     private revision = 0;
+    private importQueue: Promise<void> = Promise.resolve();
 
     subscribe = (listener: () => void): (() => void) => {
         this.listeners.add(listener);
@@ -36,7 +37,14 @@ export class OperationalAssignmentApplicationRuntime {
 
     private publishChange(): void {
         this.revision += 1;
-        this.listeners.forEach(listener => listener());
+        // A committed import must not be reported as failed because a UI subscriber throws.
+        for (const listener of this.listeners) {
+            try {
+                listener();
+            } catch {
+                // Subscriber failures are isolated from the committed domain transaction.
+            }
+        }
     }
 
     constructor(
@@ -73,7 +81,14 @@ export class OperationalAssignmentApplicationRuntime {
         return this.importer.importWorkbook(request);
     }
 
-    async importWorkbook(request: ExcelImportRequest): Promise<OperationalAssignmentImportResult> {
+    importWorkbook(request: ExcelImportRequest): Promise<OperationalAssignmentImportResult> {
+        // Serialize the complete parse/commit/publish lifecycle so imports cannot interleave.
+        const queued = this.importQueue.then(() => this.importWorkbookExclusive(request));
+        this.importQueue = queued.then(() => undefined, () => undefined);
+        return queued;
+    }
+
+    private async importWorkbookExclusive(request: ExcelImportRequest): Promise<OperationalAssignmentImportResult> {
         const parsed = await this.importer.importWorkbook(request);
         if (!parsed.success) {
             return {
