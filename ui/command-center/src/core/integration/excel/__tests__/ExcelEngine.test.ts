@@ -18,7 +18,6 @@ describe("ExcelEngine", () => {
     expect(restored.getWorksheet("RoundTrip")?.getCell("A2").value).toBe("OA-001");
     expect(restored.getWorksheet("RoundTrip")?.getCell("B2").value).toBe("Founder");
   });
-  
 it("reads XLSX data from a Blob", async () => {
   const engine = new ExcelEngine();
   const sourceWorkbook = new ExcelJS.Workbook();
