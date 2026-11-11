@@ -169,9 +169,7 @@ export class OperationalAssignmentSyncEngine {
     private async synchronizeExclusive(
         assignments: OperationalAssignment[]
     ): Promise<OperationalAssignmentSynchronizationResult> {
-        const validationPassed = Array.isArray(assignments) && assignments.every(
-            assignment => this.isValidAssignment(assignment)
-        );
+        const validationPassed = this.areValidAssignments(assignments);
 
         if (!validationPassed) {
             return {
@@ -250,6 +248,21 @@ export class OperationalAssignmentSyncEngine {
             this.realityRegistry.replaceAll(previousReality);
             throw error;
         }
+    }
+
+    private areValidAssignments(assignments: unknown): assignments is OperationalAssignment[] {
+        if (!Array.isArray(assignments)) return false;
+
+        const seenIds = new Set<string>();
+        return assignments.every(assignment => {
+            if (!this.isValidAssignment(assignment)) return false;
+
+            const normalizedId = assignment.id.trim();
+            if (assignment.id !== normalizedId || seenIds.has(normalizedId)) return false;
+
+            seenIds.add(normalizedId);
+            return true;
+        });
     }
 
     private isValidAssignment(assignment: OperationalAssignment): boolean {
