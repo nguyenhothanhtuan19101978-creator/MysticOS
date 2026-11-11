@@ -251,6 +251,14 @@ export class OperationalAssignmentSyncEngine {
         return this.store.getAll();
     }
 
+    getEvidenceStore(): OperationalAssignmentEvidenceStore {
+        return this.evidenceStore;
+    }
+
+    getRealityRegistry(): OperationalAssignmentRealityRegistry {
+        return this.realityRegistry;
+    }
+
     getAssignment(id: string): OperationalAssignment | undefined {
         return this.store.getById(id);
     }
