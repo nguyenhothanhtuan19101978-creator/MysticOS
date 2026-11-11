@@ -184,6 +184,7 @@ export class OperationalAssignmentExcelImporter {
 
         const rows: OperationalAssignmentExcelRow[] = [];
         const errors: string[] = [];
+        const seenAssignmentIds = new Set<string>();
 
         imported.records.forEach((record, index) => {
 
@@ -239,6 +240,15 @@ export class OperationalAssignmentExcelImporter {
                 );
                 return;
             }
+
+            const normalizedId = row.id.trim();
+            if (seenAssignmentIds.has(normalizedId)) {
+                errors.push(
+                    `Record ${index + 1} duplicates Operational Assignment id: ${normalizedId}`
+                );
+                return;
+            }
+            seenAssignmentIds.add(normalizedId);
 
             try {
                 // Validate domain enum and mapper assumptions before returning any rows.
