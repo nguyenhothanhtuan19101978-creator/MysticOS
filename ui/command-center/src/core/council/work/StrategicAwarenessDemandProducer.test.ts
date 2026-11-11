@@ -35,13 +35,13 @@ class RecordingDemandBoundary
 
   readonly candidates: DemandCandidate[] = [];
 
-  override submitCandidate(
+  override async submitCandidateAsync(
     candidate: DemandCandidate,
     queue: RecordingIntentQueue,
   ) {
     this.candidates.push(candidate);
 
-    return super.submitCandidate(
+    return super.submitCandidateAsync(
       candidate,
       queue,
     );

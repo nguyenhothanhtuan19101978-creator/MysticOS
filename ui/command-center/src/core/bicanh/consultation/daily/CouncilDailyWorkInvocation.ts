@@ -38,6 +38,8 @@ export class CouncilDailyWorkInvocation {
   ):
     Promise<CouncilDailyWorkResponse> {
 
+    request.assertExecutionLease?.();
+
     const capturedAt =
       new Date().toISOString();
 
@@ -91,7 +93,12 @@ export class CouncilDailyWorkInvocation {
         securityContext:
           request.securityContext,
 
+        assertExecutionLease:
+          request.assertExecutionLease,
+
       });
+
+    request.assertExecutionLease?.();
 
 
     /*

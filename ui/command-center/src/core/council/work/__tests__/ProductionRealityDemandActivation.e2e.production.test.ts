@@ -26,6 +26,7 @@ import { ProductionDemandFormationBoundary } from "../ProductionDemandFormationB
 import { councilWorkIntentQueue } from "../CouncilWorkIntentSource";
 
 import { CouncilAutonomousWorkRuntime } from "../CouncilAutonomousWorkRuntime";
+import { InMemoryFencedCouncilWorkCheckpointStore } from "./InMemoryFencedCouncilWorkCheckpointStore";
 
 import { securityContextManager } from "../../../security/context/SecurityContextManager";
 
@@ -122,6 +123,9 @@ describe("MCK-COUNCIL-PRODUCTION-DEMAND-AUTONOMOUS-ACTIVATION-E2E", () => {
       undefined,
       undefined,
       createTestRealityProofVerificationProvider(),
+    );
+    testCouncilWorkLoop.setCheckpointStore(
+      new InMemoryFencedCouncilWorkCheckpointStore(councilWorkIntentQueue),
     );
 
     const securityContext = createTestSecurityContext();

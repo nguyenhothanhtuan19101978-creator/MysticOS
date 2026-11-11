@@ -17,6 +17,8 @@ function validateSecret(secret: string): boolean {
 /**
  * Checks the supported serialized format without performing an expensive
  * derivation. This is format validation only, not proof that a secret matches.
+ *
+ * Temporary buffers are cleared after validation.
  */
 export function isSupportedFounderSecretVerifier(
   encodedVerifier: string,
@@ -26,6 +28,7 @@ export function isSupportedFounderSecretVerifier(
   }
 
   const parts = encodedVerifier.split("$");
+
   if (
     parts.length !== 6 ||
     parts[0] !== "scrypt" ||
@@ -40,12 +43,18 @@ export function isSupportedFounderSecretVerifier(
 
   const salt = Buffer.from(parts[4], "base64url");
   const expectedKey = Buffer.from(parts[5], "base64url");
-  return (
-    salt.byteLength === SALT_LENGTH &&
-    expectedKey.byteLength === KEY_LENGTH &&
-    salt.toString("base64url") === parts[4] &&
-    expectedKey.toString("base64url") === parts[5]
-  );
+
+  try {
+    return (
+      salt.byteLength === SALT_LENGTH &&
+      expectedKey.byteLength === KEY_LENGTH &&
+      salt.toString("base64url") === parts[4] &&
+      expectedKey.toString("base64url") === parts[5]
+    );
+  } finally {
+    salt.fill(0);
+    expectedKey.fill(0);
+  }
 }
 
 function deriveKey(secret: string, salt: Buffer): Promise<Buffer> {
@@ -65,6 +74,7 @@ function deriveKey(secret: string, salt: Buffer): Promise<Buffer> {
           reject(error);
           return;
         }
+
         resolve(derivedKey);
       },
     );
@@ -77,6 +87,10 @@ function deriveKey(secret: string, salt: Buffer): Promise<Buffer> {
  * Keep this module under tools/founder-auth-server and never import it from
  * src/, Vite client code, or any browser entry point. The serialized verifier
  * contains a random salt and a scrypt-derived key, never the plaintext secret.
+ *
+ * Buffer cleanup is best-effort. It clears application-owned buffers but
+ * cannot guarantee zeroization of internal Node.js/OpenSSL memory or copies
+ * created by the JavaScript runtime.
  */
 export async function hashFounderSecret(secret: string): Promise<string> {
   if (typeof secret !== "string" || !validateSecret(secret)) {
@@ -84,21 +98,31 @@ export async function hashFounderSecret(secret: string): Promise<string> {
   }
 
   const salt = randomBytes(SALT_LENGTH);
-  const derivedKey = await deriveKey(secret, salt);
+  let derivedKey: Buffer | undefined;
 
-  return [
-    "scrypt",
-    String(SCRYPT_N),
-    String(SCRYPT_R),
-    String(SCRYPT_P),
-    salt.toString("base64url"),
-    derivedKey.toString("base64url"),
-  ].join("$");
+  try {
+    derivedKey = await deriveKey(secret, salt);
+
+    return [
+      "scrypt",
+      String(SCRYPT_N),
+      String(SCRYPT_R),
+      String(SCRYPT_P),
+      salt.toString("base64url"),
+      derivedKey.toString("base64url"),
+    ].join("$");
+  } finally {
+    derivedKey?.fill(0);
+    salt.fill(0);
+  }
 }
 
 /**
  * Returns false for malformed, unsupported, or non-matching verifier records.
  * Expensive derivation is asynchronous to avoid blocking the Node event loop.
+ *
+ * Temporary key and salt buffers are cleared whether verification succeeds
+ * or fails.
  */
 export async function verifyFounderSecret(
   secret: string,
@@ -116,10 +140,17 @@ export async function verifyFounderSecret(
   const salt = Buffer.from(parts[4], "base64url");
   const expectedKey = Buffer.from(parts[5], "base64url");
 
+  let actualKey: Buffer | undefined;
+
   try {
-    const actualKey = await deriveKey(secret, salt);
+    actualKey = await deriveKey(secret, salt);
+
     return timingSafeEqual(actualKey, expectedKey);
   } catch {
     return false;
+  } finally {
+    actualKey?.fill(0);
+    salt.fill(0);
+    expectedKey.fill(0);
   }
 }

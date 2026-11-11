@@ -14,6 +14,7 @@ import type {
 } from "./CouncilWorkContract";
 
 import { CouncilWorkLifecycleRuntime } from "./CouncilWorkLifecycleRuntime";
+import { CouncilWorkLeaseLostError, isCouncilWorkLeaseLostError } from "./CouncilWorkLeaseLostError";
 
 export interface CouncilAutonomousActivationResult {
   activated: boolean;
@@ -29,7 +30,8 @@ export class CouncilAutonomousActivation {
   private readonly workLoop: CouncilWorkLoop;
 
   private readonly claimOwnerId = globalThis.crypto?.randomUUID?.();
-  private readonly claimLeaseMs = 10 * 60 * 1000;
+  private readonly claimLeaseMs: number;
+  private readonly renewalIntervalMs: number;
 
   /** A specific resumable continuation is queued at most once per runtime instance. */
   private checkpointResumeKey: string | null = null;
@@ -40,12 +42,19 @@ export class CouncilAutonomousActivation {
     lifecycle: CouncilWorkLifecycleRuntime = new CouncilWorkLifecycleRuntime(),
 
     workLoop: CouncilWorkLoop = councilWorkLoop,
+    options: { claimLeaseMs?: number; renewalIntervalMs?: number } = {},
   ) {
     this.intentSource = intentSource;
 
     this.lifecycle = lifecycle;
 
     this.workLoop = workLoop;
+    this.claimLeaseMs = options.claimLeaseMs ?? 10 * 60 * 1000;
+    this.renewalIntervalMs = options.renewalIntervalMs ?? Math.floor(this.claimLeaseMs / 3);
+  }
+
+  setCheckpointStore(store: import("./CouncilWorkCheckpointContract").CouncilWorkCheckpointStore): void {
+    this.workLoop.setCheckpointStore(store);
   }
 
   setIntentSource(intentSource: CouncilWorkIntentSource): void {
@@ -344,6 +353,10 @@ export class CouncilAutonomousActivation {
           result: null,
         };
       }
+      if (!this.intentSource.renew) {
+        await release.call(this.intentSource, claim);
+        throw new Error("Durable Council intent sources must support lease renewal before execution");
+      }
 
       // Claim acquisition is asynchronous. Revalidate the current authority
       // before constructing the request or entering the work loop.
@@ -378,45 +391,88 @@ export class CouncilAutonomousActivation {
         throw lifecycleError;
       }
 
+      let leaseLost = false;
+      let renewalInFlight: Promise<void> | undefined;
+      const assertExecutionLease = (): void => {
+        if (leaseLost) throw new CouncilWorkLeaseLostError();
+      };
+      const renewLease = async (): Promise<void> => {
+        if (leaseLost || !this.intentSource.renew) return;
+        try {
+          const renewed = await this.intentSource.renew.call(this.intentSource, claim, this.claimLeaseMs);
+          if (!renewed) {
+            leaseLost = true;
+            console.warn("[CouncilAutonomousActivation] Lease ownership was lost; stale execution is fenced.", {
+              workId: claim.intent.intentId,
+            });
+          }
+        } catch (error) {
+          leaseLost = true;
+          console.error("[CouncilAutonomousActivation] Lease renewal failed closed; stale execution is fenced.", error);
+        }
+      };
       const renewalTimer = this.intentSource.renew
         ? setInterval(() => {
-            void this.intentSource.renew?.(claim, this.claimLeaseMs).then((renewed) => {
-              if (!renewed) {
-                console.warn("[CouncilAutonomousActivation] Durable intent lease renewal was rejected.", {
-                  workId: claim.intent.intentId,
-                });
-              }
-            }).catch((error) => {
-              console.error("[CouncilAutonomousActivation] Durable intent lease renewal failed.", error);
-            });
-          }, Math.floor(this.claimLeaseMs / 3))
+            if (!renewalInFlight) {
+              renewalInFlight = renewLease().finally(() => {
+                renewalInFlight = undefined;
+              });
+            }
+          }, this.renewalIntervalMs)
         : undefined;
+      const leasedRequest: CouncilWorkRequest = {
+        ...request,
+        intentClaim: claim,
+        assertExecutionLease,
+      };
 
       try {
-        const result = await this.workLoop.invoke(request);
+        assertExecutionLease();
+        const result = await this.workLoop.invoke(leasedRequest);
+        if (renewalTimer !== undefined) clearInterval(renewalTimer);
+        await renewalInFlight;
+        assertExecutionLease();
         this.transitionLifecycle(request, result);
-        const acknowledged = await acknowledge.call(this.intentSource, claim);
+
+        // A completed work result is durable independently of queue acknowledgement.
+        // Ack failure must never be treated as work failure or trigger release/replay.
+        let acknowledged = false;
+        try {
+          acknowledged = await acknowledge.call(this.intentSource, claim);
+        } catch (acknowledgeError) {
+          console.error("[CouncilAutonomousActivation] Work completed but acknowledgement failed; claim recovery is pending.", {
+            workId: request.workId,
+            error: acknowledgeError,
+          });
+        }
         if (!acknowledged) {
-          console.error("[CouncilAutonomousActivation] Work finished but its durable claim could not be acknowledged; replay may occur.", {
+          console.error("[CouncilAutonomousActivation] Work completed but durable acknowledgement was not confirmed; do not release the completed claim.", {
             workId: request.workId,
           });
         }
         return {
           activated: true,
-          reason: "Council autonomous work activated from durable intent",
+          reason: acknowledged
+            ? "Council autonomous work activated from durable intent"
+            : "Council work completed; durable acknowledgement is pending recovery",
           result,
         };
       } catch (error) {
-        this.blockLifecycleOnError(request.workId, error);
-        try {
-          const released = await release.call(this.intentSource, claim);
-          if (!released) {
-            console.warn("[CouncilAutonomousActivation] Failed work claim could not be released; lease expiry is required for recovery.", {
-              workId: request.workId,
-            });
+        if (renewalTimer !== undefined) clearInterval(renewalTimer);
+        await renewalInFlight;
+        if (isCouncilWorkLeaseLostError(error)) leaseLost = true;
+        if (!leaseLost) {
+          this.blockLifecycleOnError(request.workId, error);
+          try {
+            const released = await release.call(this.intentSource, claim);
+            if (!released) {
+              console.warn("[CouncilAutonomousActivation] Failed work claim could not be released; lease expiry is required for recovery.", {
+                workId: request.workId,
+              });
+            }
+          } catch (releaseError) {
+            console.error("[CouncilAutonomousActivation] Failed to release durable intent claim.", releaseError);
           }
-        } catch (releaseError) {
-          console.error("[CouncilAutonomousActivation] Failed to release durable intent claim.", releaseError);
         }
         throw error;
       } finally {

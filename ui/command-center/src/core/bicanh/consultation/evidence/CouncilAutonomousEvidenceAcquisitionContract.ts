@@ -42,6 +42,8 @@ export interface CouncilAutonomousEvidenceAcquisitionInput {
   readonly securityContext:
     SecurityContext;
 
+  readonly assertExecutionLease?: () => void;
+
   /**
    * Authoritative evidence state already known
    * by the current Council work context.

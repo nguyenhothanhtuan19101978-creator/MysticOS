@@ -11,6 +11,8 @@ import {
     councilAutonomousActivation
 } from "./council/work/CouncilAutonomousActivation";
 
+import { councilWorkLoop } from "./council/work/CouncilWorkLoop";
+
 import {
     productionCouncilObjectiveActivation
 } from "./council/work/ProductionCouncilObjectiveActivation";
@@ -23,6 +25,9 @@ import {
 import {
     IndexedDbCouncilWorkIntentQueue
 } from "./council/work/IndexedDbCouncilWorkIntentQueue";
+
+import { IndexedDbCouncilWorkCheckpointStore } from "./council/work/IndexedDbCouncilWorkCheckpointStore";
+import { BrowserLocalStorageCouncilWorkCheckpointStore } from "./council/work/BrowserLocalStorageCouncilWorkCheckpointStore";
 
 import {
     ProductionDemandFormationBoundary
@@ -295,6 +300,19 @@ export async function GenesisActivation(): Promise<{ success: boolean }> {
             } else {
                 throw new Error("IndexedDB is unavailable; production Council Work cannot start without durable intent storage");
             }
+        }
+
+        if (productionIntentQueue instanceof IndexedDbCouncilWorkIntentQueue) {
+            councilWorkLoop.setCheckpointStore(
+                new IndexedDbCouncilWorkCheckpointStore(
+                    productionIntentQueue,
+                    undefined,
+                    new BrowserLocalStorageCouncilWorkCheckpointStore({
+                        getItem: (key) => window.localStorage.getItem(key),
+                        setItem: (key, value) => window.localStorage.setItem(key, value),
+                    }),
+                ),
+            );
         }
 
         councilAutonomousActivation.setIntentSource(productionIntentQueue);

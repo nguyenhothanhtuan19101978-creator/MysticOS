@@ -8,9 +8,7 @@ import type {
   CouncilRealityRecoveryAuditStore,
   CouncilRealityRecoveryDecision,
 } from "./CouncilRealityInspectionRecoveryAudit.js";
-import {
-  COUNCIL_REALITY_RECOVERY_REVIEW_CAPABILITY,
-} from "./CouncilRealityInspectionRecoveryAudit.js";
+import { COUNCIL_REALITY_RECOVERY_REVIEW_CAPABILITY } from "./CouncilRealityInspectionRecoveryAudit.js";
 
 const ZERO_HASH = null;
 
@@ -35,25 +33,37 @@ function calculateEventHash(event: CouncilRealityRecoveryAuditEvent): string {
 }
 
 function isDecision(value: unknown): value is CouncilRealityRecoveryDecision {
-  return value === "CONFIRM_OUTCOME_UNKNOWN" ||
+  return (
+    value === "CONFIRM_OUTCOME_UNKNOWN" ||
     value === "CONFIRM_COMMITTED_RESULT" ||
-    value === "CLOSE_INVESTIGATION_NO_EFFECT";
+    value === "CLOSE_INVESTIGATION_NO_EFFECT"
+  );
 }
 
 function isEvent(value: unknown): value is CouncilRealityRecoveryAuditEvent {
   if (typeof value !== "object" || value === null) return false;
   const event = value as Partial<CouncilRealityRecoveryAuditEvent>;
-  return event.schemaVersion === 1 &&
-    typeof event.eventId === "string" && /^[a-zA-Z0-9._:-]{1,128}$/.test(event.eventId) &&
-    typeof event.operationIdHash === "string" && /^[a-f0-9]{64}$/.test(event.operationIdHash) &&
-    typeof event.operatorId === "string" && /^[a-zA-Z0-9._:-]{1,128}$/.test(event.operatorId) &&
+  return (
+    event.schemaVersion === 1 &&
+    typeof event.eventId === "string" &&
+    /^[a-zA-Z0-9._:-]{1,128}$/.test(event.eventId) &&
+    typeof event.operationIdHash === "string" &&
+    /^[a-f0-9]{64}$/.test(event.operationIdHash) &&
+    typeof event.operatorId === "string" &&
+    /^[a-zA-Z0-9._:-]{1,128}$/.test(event.operatorId) &&
     event.capability === COUNCIL_REALITY_RECOVERY_REVIEW_CAPABILITY &&
     isDecision(event.decision) &&
-    typeof event.reason === "string" && event.reason.trim().length >= 8 && event.reason.length <= 1000 &&
-    typeof event.recordedAt === "string" && Number.isFinite(Date.parse(event.recordedAt)) &&
+    typeof event.reason === "string" &&
+    event.reason.trim().length >= 8 &&
+    event.reason.length <= 1000 &&
+    typeof event.recordedAt === "string" &&
+    Number.isFinite(Date.parse(event.recordedAt)) &&
     (event.previousEventHash === null ||
-      (typeof event.previousEventHash === "string" && /^[a-f0-9]{64}$/.test(event.previousEventHash))) &&
-    typeof event.eventHash === "string" && /^[a-f0-9]{64}$/.test(event.eventHash);
+      (typeof event.previousEventHash === "string" &&
+        /^[a-f0-9]{64}$/.test(event.previousEventHash))) &&
+    typeof event.eventHash === "string" &&
+    /^[a-f0-9]{64}$/.test(event.eventHash)
+  );
 }
 
 /**
@@ -69,8 +79,7 @@ function isEvent(value: unknown): value is CouncilRealityRecoveryAuditEvent {
  * rewrite the whole file can recompute the chain. Protect the directory with
  * OS permissions and export checkpoints to an independently controlled system.
  */
-export class CouncilRealityInspectionFileRecoveryAuditStore
-implements CouncilRealityRecoveryAuditStore {
+export class CouncilRealityInspectionFileRecoveryAuditStore implements CouncilRealityRecoveryAuditStore {
   private readonly directory: string;
   private readonly logPath: string;
   private readonly lockPath: string;
@@ -87,7 +96,9 @@ implements CouncilRealityRecoveryAuditStore {
   async getLatestEventHash(): Promise<string | null> {
     return this.withExclusiveLock(async () => {
       const events = await this.readAndVerify();
-      return events.length === 0 ? ZERO_HASH : events[events.length - 1]!.eventHash;
+      return events.length === 0
+        ? ZERO_HASH
+        : events[events.length - 1]!.eventHash;
     });
   }
 
@@ -96,14 +107,19 @@ implements CouncilRealityRecoveryAuditStore {
       throw new Error("Recovery audit event schema is invalid.");
     }
     if (calculateEventHash(event) !== event.eventHash) {
-      throw new Error("Recovery audit event hash does not match its canonical payload.");
+      throw new Error(
+        "Recovery audit event hash does not match its canonical payload.",
+      );
     }
 
     await this.withExclusiveLock(async () => {
       const events = await this.readAndVerify();
-      const currentHead = events.length === 0 ? ZERO_HASH : events[events.length - 1]!.eventHash;
+      const currentHead =
+        events.length === 0 ? ZERO_HASH : events[events.length - 1]!.eventHash;
       if (event.previousEventHash !== currentHead) {
-        throw new Error("Recovery audit chain head changed; refusing stale or concurrent append.");
+        throw new Error(
+          "Recovery audit chain head changed; refusing stale or concurrent append.",
+        );
       }
       if (events.some((existing) => existing.eventId === event.eventId)) {
         throw new Error("Recovery audit event ID already exists.");
@@ -125,15 +141,21 @@ implements CouncilRealityRecoveryAuditStore {
     let lock: FileHandle | undefined;
     try {
       lock = await open(this.lockPath, "wx", 0o600);
-      await lock.writeFile(JSON.stringify({
-        pid: process.pid,
-        acquiredAt: new Date().toISOString(),
-      }), "utf8");
+      await lock.writeFile(
+        JSON.stringify({
+          pid: process.pid,
+          acquiredAt: new Date().toISOString(),
+        }),
+        "utf8",
+      );
       await lock.sync();
       return await operation();
     } catch (error) {
       if (this.isCode(error, "EEXIST")) {
-        throw new Error("Recovery audit store is locked; refusing concurrent or stale-lock access.");
+        throw new Error(
+          "Recovery audit store is locked; refusing concurrent or stale-lock access.",
+          { cause: error },
+        );
       }
       throw error;
     } finally {
@@ -167,7 +189,9 @@ implements CouncilRealityRecoveryAuditStore {
     }
     if (raw.length === 0) return [];
     if (!raw.endsWith("\n")) {
-      throw new Error("Recovery audit log has an incomplete trailing record; refusing append.");
+      throw new Error(
+        "Recovery audit log has an incomplete trailing record; refusing append.",
+      );
     }
 
     const lines = raw.slice(0, -1).split("\n");
@@ -180,19 +204,29 @@ implements CouncilRealityRecoveryAuditStore {
       try {
         parsed = JSON.parse(line);
       } catch {
-        throw new Error("Recovery audit log contains malformed JSON; refusing append.");
+        throw new Error(
+          "Recovery audit log contains malformed JSON; refusing append.",
+        );
       }
       if (!isEvent(parsed)) {
-        throw new Error("Recovery audit log contains an invalid event schema; refusing append.");
+        throw new Error(
+          "Recovery audit log contains an invalid event schema; refusing append.",
+        );
       }
       if (parsed.previousEventHash !== previousHash) {
-        throw new Error("Recovery audit hash chain linkage is invalid; refusing append.");
+        throw new Error(
+          "Recovery audit hash chain linkage is invalid; refusing append.",
+        );
       }
       if (calculateEventHash(parsed) !== parsed.eventHash) {
-        throw new Error("Recovery audit event hash verification failed; refusing append.");
+        throw new Error(
+          "Recovery audit event hash verification failed; refusing append.",
+        );
       }
       if (eventIds.has(parsed.eventId)) {
-        throw new Error("Recovery audit log contains a duplicate event ID; refusing append.");
+        throw new Error(
+          "Recovery audit log contains a duplicate event ID; refusing append.",
+        );
       }
       eventIds.add(parsed.eventId);
       events.push(parsed);
@@ -214,7 +248,11 @@ implements CouncilRealityRecoveryAuditStore {
   }
 
   private isCode(error: unknown, code: string): boolean {
-    return typeof error === "object" && error !== null &&
-      "code" in error && (error as { code?: string }).code === code;
+    return (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      (error as { code?: string }).code === code
+    );
   }
 }
