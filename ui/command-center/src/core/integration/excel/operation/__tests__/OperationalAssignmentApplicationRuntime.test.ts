@@ -35,12 +35,12 @@ function createRuntime() {
         realityRegistry,
         realitySyncEngine
     );
-    return new OperationalAssignmentApplicationRuntime(syncEngine);
+    return { runtime: new OperationalAssignmentApplicationRuntime(syncEngine), syncEngine };
 }
 
 describe("OperationalAssignmentApplicationRuntime", () => {
     it("commits a valid workbook into the shared assignment, evidence, and reality stores", async () => {
-        const runtime = createRuntime();
+        const { runtime } = createRuntime();
         const bytes = await workbookBytes();
 
         const result = await runtime.importWorkbook({
@@ -96,10 +96,8 @@ describe("OperationalAssignmentApplicationRuntime", () => {
     });
 
     it("shares one engine snapshot across multiple runtime facades", async () => {
-        const first = createRuntime();
-        const second = new OperationalAssignmentApplicationRuntime(
-            (first as unknown as { syncEngine: OperationalAssignmentSyncEngine }).syncEngine
-        );
+        const { runtime: first, syncEngine } = createRuntime();
+        const second = new OperationalAssignmentApplicationRuntime(syncEngine);
         const bytes = await workbookBytes();
 
         await first.importWorkbook({ source: "assignments.xlsx", workbook: bytes });
