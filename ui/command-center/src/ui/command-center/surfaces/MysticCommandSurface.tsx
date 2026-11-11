@@ -413,6 +413,7 @@ export function MysticCommandSurface({
                             color: "rgba(220,235,255,0.92)",
                             cursor: "pointer",
                             fontSize: "11px",
+                            pointerEvents: "auto",
                         }}
                     >
                         Excel Center
