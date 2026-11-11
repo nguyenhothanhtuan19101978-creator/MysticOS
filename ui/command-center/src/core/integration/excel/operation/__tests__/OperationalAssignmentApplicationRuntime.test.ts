@@ -90,7 +90,7 @@ describe("OperationalAssignmentApplicationRuntime", () => {
         const sheet = workbook.addWorksheet("Assignments");
         sheet.addRow(["id", "journey", "objective", "owner", "domain", "resource", "status"]);
         sheet.addRow(["OA-DUPLICATE", "Journey A", "First objective", "Founder", "DATA_EXCHANGE", "Excel", "RUNNING"]);
-        sheet.addRow(["OA-DUPLICATE", "Journey B", "Second objective", "Founder", "DATA_EXCHANGE", "Excel", "RUNNING"]);
+        sheet.addRow(["  OA-DUPLICATE  ", "Journey B", "Second objective", "Founder", "DATA_EXCHANGE", "Excel", "RUNNING"]);
 
         const result = await runtime.importWorkbook({
             source: "duplicate-assignments.xlsx",
