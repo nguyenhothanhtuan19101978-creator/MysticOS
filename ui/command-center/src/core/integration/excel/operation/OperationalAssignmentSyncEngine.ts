@@ -181,6 +181,9 @@ export class OperationalAssignmentSyncEngine {
 
         try {
             this.store.replaceAll(assignments);
+            // Reality is a current-state projection, so replace it with the same snapshot.
+            // Historical Evidence remains append-only and is intentionally preserved.
+            this.realityRegistry.replaceAll(mappedReality.map(({ state }) => state));
 
             let evidenceCreated = false;
 
