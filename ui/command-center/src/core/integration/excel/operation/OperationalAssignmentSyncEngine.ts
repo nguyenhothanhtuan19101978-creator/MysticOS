@@ -157,7 +157,10 @@ export class OperationalAssignmentSyncEngine {
             };
         }
 
-        let mappedReality;
+        let mappedReality: Array<{
+            assignment: OperationalAssignment;
+            state: ReturnType<OperationalAssignmentRealityMapper["map"]>;
+        }>;
         try {
             mappedReality = assignments.map(assignment => ({
                 assignment,
