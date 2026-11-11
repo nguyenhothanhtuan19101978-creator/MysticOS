@@ -14,14 +14,15 @@ Implement safe, deterministic XLSX ingestion in the MysticOS browser runtime. Re
 - `src/core/integration/excel/ExcelEngine.ts`: reads `Blob`, `ArrayBuffer`, or `Uint8Array` into an ExcelJS workbook.
 - `src/core/integration/excel/ExcelImporter.ts`: imports a selected worksheet into generic records using a header row.
 - `src/core/integration/excel/operation/OperationalAssignmentExcelImporter.ts`: validates the seven Operational Assignment columns and maps workbook records into typed rows.
-- `src/core/integration/excel/operation/OperationalAssignmentSyncEngine.ts`: exposes `syncWorkbook(request)` for validated binary workbook import.
+- `src/core/integration/excel/operation/OperationalAssignmentApplicationRuntime.ts`: canonical application boundary for preview, serialized import/commit, rollback, and change notifications.
+- `src/core/integration/excel/operation/OperationalAssignmentSyncEngine.ts`: internal synchronization pipeline. Its public `sync()` and `syncWorkbook()` methods are deprecated compatibility APIs; do not use them for new application code.
 - `src/core/integration/excel/contracts/ExcelImportContract.ts`: shared request/result contract.
 
 ## Workflow
 
 1. Accept a browser file as `Blob`, `ArrayBuffer`, or `Uint8Array`; do not use Node filesystem APIs in browser code.
 2. For generic tabular data, call `ExcelImporter.import({ source, workbook, worksheetName?, headerRow? })`.
-3. For Operational Assignment, call `OperationalAssignmentExcelImporter.importWorkbook(request)` to parse and validate without mutating stores, or `OperationalAssignmentSyncEngine.syncWorkbook(request)` to validate and then replace the assignment snapshot.
+3. For Operational Assignment, use `OperationalAssignmentApplicationRuntime.previewWorkbook(request)` for non-mutating preview, then `OperationalAssignmentApplicationRuntime.importWorkbook(request)` for the serialized application commit. Obtain the shared application instance from the composition root; do not construct a second canonical runtime in UI code.
 4. If the user selected a worksheet/header row, pass the exact worksheet name and positive 1-based header row.
 5. Check `success` before using rows. On failure, surface the structured `errors`; no partial rows are returned.
 6. Preserve the seven domain columns and map with `OperationalAssignmentExcelMapper`. Keep parsing, validation, persistence, and evidence creation distinct.
@@ -51,6 +52,8 @@ Implement safe, deterministic XLSX ingestion in the MysticOS browser runtime. Re
 - Sparse columns and empty rows.
 - Invalid domain enum, missing required fields, and non-text values.
 - Failed workbook validation does not replace existing store contents.
+- Runtime import publishes exactly one change notification after a successful commit; failure/rollback publishes none.
+- Legacy SyncEngine `sync()`/`syncWorkbook()` compatibility tests remain isolated and must not be copied into application/UI call sites.
 - Round-trip fixture exported to real XLSX bytes and imported back.
 
 ## Constraints

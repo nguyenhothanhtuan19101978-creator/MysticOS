@@ -56,6 +56,18 @@ export class OperationalAssignmentRealitySyncEngine
     }
 
 
+    getRegistry(): OperationalAssignmentRealityRegistry {
+        return this.registry;
+    }
+
+    getEvidenceBuilder(): OperationalAssignmentEvidenceBuilder {
+        return this.evidenceBuilder;
+    }
+
+    getEvidenceStore(): OperationalAssignmentEvidenceStore {
+        return this.evidenceStore;
+    }
+
     async sync(
         assignmentId: string
     ) {

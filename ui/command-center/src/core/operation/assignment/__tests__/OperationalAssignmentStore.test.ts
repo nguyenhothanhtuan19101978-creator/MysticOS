@@ -160,6 +160,27 @@ describe(
                 store.getAll()
             ).toHaveLength(1);
         });
+        it("isolates stored assignments from input and returned object mutations", () => {
+            const store = new OperationalAssignmentStore();
+            const source = createAssignment("OA-ISOLATED");
+
+            store.upsert(source);
+            source.objective = "mutated input";
+            source.resource.push("Injected");
+
+            const returned = store.getById("OA-ISOLATED")!;
+            returned.objective = "mutated output";
+            returned.resource.push("Returned mutation");
+
+            const listed = store.getAll()[0];
+            listed.objective = "mutated list item";
+            listed.resource.push("List mutation");
+
+            expect(store.getById("OA-ISOLATED")).toMatchObject({
+                objective: "Objective OA-ISOLATED",
+                resource: ["Excel", "Repository"]
+            });
+        });
 
     }
 );
