@@ -25,7 +25,7 @@ export function MysticOSExcelCenter({ onClose }: Props) {
 
     const mountedRef = useRef(false);
     const exportResourcesRef = useRef(
-        new Map<string, ReturnType<typeof window.setTimeout>>()
+    new Map<string, number>()
     );
 
     useEffect(() => {
