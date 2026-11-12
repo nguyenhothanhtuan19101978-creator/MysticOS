@@ -56,6 +56,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const [status, setStatus] = useState("Create a workbook or open an .xlsx file to begin.");
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
+    const [dirty, setDirty] = useState(false);
 
     useEffect(() => {
         mountedRef.current = true;
@@ -80,7 +81,12 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         if (nextStatus) setStatus(nextStatus);
     }
 
+    function confirmDiscardChanges(): boolean {
+        return !dirty || window.confirm("This workbook has unexported changes. Discard them?");
+    }
+
     function createWorkbook() {
+        if (!confirmDiscardChanges()) return;
         const next = new ExcelJS.Workbook();
         next.creator = "MysticOS Excel Center";
         next.addWorksheet("Sheet1");
@@ -89,11 +95,12 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         setSheetName("Sheet1");
         setSelectedAddress("A1");
         setError("");
+        setDirty(false);
         refresh("New workbook created.");
     }
 
     async function openWorkbook(file?: File) {
-        if (!file) return;
+        if (!file || !confirmDiscardChanges()) return;
         setBusy(true);
         setError("");
         try {
@@ -108,6 +115,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             setFileName(file.name.toLowerCase().endsWith(".xlsx") ? file.name : file.name + ".xlsx");
             setSheetName(next.worksheets[0].name);
             setSelectedAddress("A1");
+            setDirty(false);
             refresh(`Opened ${file.name} · ${next.worksheets.length} worksheet(s).`);
         } catch (cause) {
             if (mountedRef.current) setError(cause instanceof Error ? cause.message : String(cause));
@@ -129,6 +137,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             cell.value = raw;
         }
         setSelectedAddress(address);
+        setDirty(true);
         refresh("Cell updated in the in-memory workbook. Export to save a file.");
     }
 
@@ -152,6 +161,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             anchor.click();
             anchor.remove();
             window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+            setDirty(false);
             setStatus(`Exported ${anchor.download}.`);
         } catch (cause) {
             if (mountedRef.current) setError(cause instanceof Error ? cause.message : String(cause));
@@ -170,6 +180,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         let name = `Sheet${index}`;
         while (current.getWorksheet(name)) name = `Sheet${++index}`;
         current.addWorksheet(name);
+        setDirty(true);
         setSheetName(name);
         setSelectedAddress("A1");
         refresh(`Added worksheet ${name}.`);
@@ -186,6 +197,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         try {
             const oldName = sheet.name;
             sheet.name = nextName;
+            setDirty(true);
             setSheetName(nextName);
             refresh(`Renamed ${oldName} to ${nextName}.`);
             setError("");
@@ -203,6 +215,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         const current = workbookRef.current;
         const index = current.worksheets.findIndex(item => item.id === sheet.id);
         current.removeWorksheet(sheet.id);
+        setDirty(true);
         const next = current.worksheets[Math.max(0, index - 1)] ?? current.worksheets[0];
         setSheetName(next.name);
         setSelectedAddress("A1");
@@ -219,7 +232,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                         <h1 style={{ margin: "7px 0", fontSize: 26 }}>Excel Center</h1>
                         <div style={mutedStyle}>Edit workbook cells locally, then export an .xlsx file. Operational data is not changed by this editor.</div>
                     </div>
-                    <button type="button" onClick={onClose} style={buttonStyle}>Back</button>
+                    <button type="button" onClick={() => { if (confirmDiscardChanges()) onClose(); }} style={buttonStyle}>Back</button>
                 </header>
 
                 <div style={toolbarStyle}>
@@ -230,13 +243,13 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                     </label>
                     <button type="button" disabled={!workbook || busy} onClick={() => void exportWorkbook()} style={primaryButtonStyle}>Export .xlsx</button>
                     <input aria-label="Workbook file name" value={fileName} onChange={event => setFileName(event.target.value)} style={nameInputStyle} />
-                    <span style={mutedStyle}>{sheet ? `${sheet.rowCount} rows · ${sheet.columnCount} columns` : "No workbook open"}</span>
+                    <span style={mutedStyle}>{sheet ? `${sheet.rowCount} rows · ${sheet.columnCount} columns${dirty ? " · Unsaved changes" : ""}` : "No workbook open"}</span>
                 </div>
 
                 <div style={formulaStyle}>
                     <strong style={{ minWidth: 52 }}>{selectedAddress}</strong>
                     <span style={{ color: "#8ea0bd" }}>fx</span>
-                    <input aria-label="Selected cell value" value={selectedValue} disabled={!sheet} onChange={event => updateCell(selectedAddress, event.target.value)} placeholder="Select a cell and enter a value" style={formulaInputStyle} />
+                    <input aria-label="Selected cell value" value={selectedValue} disabled={!sheet || busy} onChange={event => updateCell(selectedAddress, event.target.value)} placeholder="Select a cell and enter a value" style={formulaInputStyle} />
                 </div>
 
                 <div style={sheetTabsStyle}>
@@ -289,7 +302,7 @@ const toolbarStyle: CSSProperties = { display: "flex", flexWrap: "wrap", alignIt
 const formulaStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 12, marginTop: 10, padding: "8px 12px", border: "1px solid rgba(148,163,184,.2)", borderRadius: 8, background: "#111a2b" };
 const formulaInputStyle: CSSProperties = { flex: 1, minWidth: 0, padding: 7, color: "#eef2ff", background: "#0b1322", border: "1px solid rgba(148,163,184,.25)", borderRadius: 5 };
 const nameInputStyle: CSSProperties = { width: 180, padding: 8, color: "#eef2ff", background: "#0b1322", border: "1px solid rgba(148,163,184,.25)", borderRadius: 6 };
-const buttonStyle: CSSProperties = { display: "inline-flex", alignItems: "center", padding: "8px 12px", color: "#e2e8f0", background: "rgba(255,255,255,.06)", border: "1px solid rgba(148,163,184,.3)", borderRadius: 7, cursor: "pointer", fontSize: 12 };
+const buttonStyle: CSSProperties = { display: "inline-flex", alignItems: "center", padding: "8px 12px", color: "#e2e8f0", background: "rgba(255,255,255,.06)", borderWidth: 1, borderStyle: "solid", borderColor: "rgba(148,163,184,.3)", borderRadius: 7, cursor: "pointer", fontSize: 12 };
 const primaryButtonStyle: CSSProperties = { ...buttonStyle, color: "#07111f", background: "#b8d5ff", borderColor: "#b8d5ff", fontWeight: 700 };
 const sheetTabsStyle: CSSProperties = { display: "flex", flexWrap: "wrap", gap: 5, alignItems: "center", marginTop: 10, padding: 7, background: "#111a2b", borderRadius: 8 };
 const tabStyle: CSSProperties = { ...buttonStyle, padding: "6px 10px", fontSize: 11 };
