@@ -24,6 +24,15 @@ function cellText(value: ExcelJS.CellValue): string {
     return String(value);
 }
 
+function valueAtAddress(values: unknown[][], address: string): string {
+    const match = /^(\\$?)([A-Z]+)(\\$?)(\\d+)$/.exec(address.toUpperCase());
+    if (!match) return "";
+    let column = 0;
+    for (const character of match[2]) column = column * 26 + character.charCodeAt(0) - 64;
+    const row = Number(match[4]);
+    return cellText(values[row]?.[column] as ExcelJS.CellValue);
+}
+
 function columnLabel(column: number): string {
     let value = column;
     let label = "";
@@ -55,12 +64,14 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const sheet = workbook?.getWorksheet(sheetName) ?? workbook?.worksheets[0] ?? null;
     const rowCount = sheet ? Math.max(sheet.rowCount, 20) : 20;
     const columnCount = sheet ? Math.max(sheet.columnCount, 12) : 12;
+    // Read the worksheet snapshot without calling getCell(), which creates empty cells in ExcelJS.
+    const sheetValues = useMemo(() => sheet?.getSheetValues() as unknown[][] ?? [], [sheet, revision]);
     const visibleRows = Math.min(rowCount, MAX_VISIBLE_ROWS);
     const visibleColumns = Math.min(columnCount, MAX_VISIBLE_COLUMNS);
     const selectedValue = useMemo(() => {
         if (!sheet) return "";
-        return cellText(sheet.getCell(selectedAddress).value);
-    }, [sheet, selectedAddress, revision]);
+        return valueAtAddress(sheetValues, selectedAddress);
+    }, [sheet, sheetValues, selectedAddress]);
 
     function refresh(nextStatus?: string) {
         setRevision(value => value + 1);
@@ -243,7 +254,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                                         <th style={rowHeaderStyle}>{rowIndex + 1}</th>
                                         {Array.from({ length: visibleColumns }, (_, columnIndex) => {
                                             const address = `${columnLabel(columnIndex + 1)}${rowIndex + 1}`;
-                                            const value = sheet.getCell(rowIndex + 1, columnIndex + 1).value;
+                                            const value = sheetValues[rowIndex + 1]?.[columnIndex + 1] as ExcelJS.CellValue;
                                             const active = selectedAddress === address;
                                             return <td key={address} style={active ? activeCellStyle : cellStyle}><input aria-label={`Cell ${address}`} value={cellText(value)} onFocus={() => setSelectedAddress(address)} onChange={event => updateCell(address, event.target.value)} style={cellInputStyle} /></td>;
                                         })}
