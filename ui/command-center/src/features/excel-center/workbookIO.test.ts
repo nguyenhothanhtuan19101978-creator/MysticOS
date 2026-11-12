@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 
 import { loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
@@ -205,6 +206,44 @@ describe("Excel Center XLSX round-trip", () => {
         });
 
         expect(restoredVisible?.getImages()).toHaveLength(1);
+    });
+
+
+    it("allows round-trip serialization when the source package has no known unsupported OOXML features", async () => {
+        const source = new ExcelJS.Workbook();
+        source.addWorksheet("Safe");
+        const bytes = await serializeXlsxWorkbook(source);
+        const report = await inspectXlsxPackageSafety(bytes);
+
+        expect(report.safeForExcelJsRoundTrip).toBe(true);
+        expect(report.unsupportedFeatures).toEqual([]);
+    });
+
+    it("detects package parts and extension metadata that must fail closed", async () => {
+        const zip = new JSZip();
+        zip.file("xl/externalLinks/externalLink1.xml", "<externalLink/>");
+        zip.file("xl/ctrlProps/ctrlProp1.xml", "<formControlPr/>");
+        zip.file("xl/worksheets/sheet1.xml", "<worksheet><extLst/></worksheet>");
+        const bytes = await zip.generateAsync({ type: "uint8array" });
+
+        const report = await inspectXlsxPackageSafety(bytes);
+
+        expect(report.safeForExcelJsRoundTrip).toBe(false);
+        expect(report.unsupportedFeatures).toContain("external workbook links");
+        expect(report.unsupportedFeatures).toContain("form controls");
+        expect(report.unsupportedFeatures).toContain("OOXML extension metadata (extLst)");
+    });
+
+    it("blocks ExcelJS serialization when the imported package has unsupported features", async () => {
+        const source = new ExcelJS.Workbook();
+        source.addWorksheet("Edited");
+        const zip = new JSZip();
+        zip.file("xl/externalLinks/externalLink1.xml", "<externalLink/>");
+        const sourceBytes = await zip.generateAsync({ type: "uint8array" });
+
+        await expect(serializeXlsxWorkbook(source, sourceBytes)).rejects.toThrow(
+            "Export blocked to prevent loss of unsupported workbook features: external workbook links"
+        );
     });
 
 });
