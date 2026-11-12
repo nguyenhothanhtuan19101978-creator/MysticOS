@@ -186,7 +186,7 @@ describe("Excel Center XLSX round-trip", () => {
         expect(restoredVisible?.getCell("C3").note).toBe("Synthetic workbook comment");
 
         const restoredConditionalFormatting = (
-            restoredVisible?.model as typeof restoredVisible.model & {
+            restoredVisible!.model as unknown as {
                 conditionalFormattings: Array<{
                     ref: string;
                     rules: Array<{ type: string; formulae?: string[] }>;
