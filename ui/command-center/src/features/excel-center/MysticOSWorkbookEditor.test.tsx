@@ -52,7 +52,7 @@ describe("MysticOSWorkbookEditor", () => {
         fireEvent.click(screen.getByRole("button", { name: "New" }));
 
         fireEvent.paste(screen.getByRole("textbox", { name: "Cell A1" }), {
-            clipboardData: { getData: () => "one\\ttwo\\nthree\\tfour" }
+            clipboardData: { getData: () => "one\ttwo\nthree\tfour" }
         });
 
         expect((screen.getByRole("textbox", { name: "Cell A1" }) as HTMLInputElement).value).toBe("one");
