@@ -337,7 +337,9 @@ function Metric({ label, value }: { label: string; value: string | number }) {
 }
 
 const panelStyle: CSSProperties = {
-    border: "1px solid rgba(148, 163, 184, .2)",
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: "rgba(148, 163, 184, .2)",
     borderRadius: 14,
     padding: 18,
     background: "rgba(20, 29, 51, .76)"
@@ -356,7 +358,9 @@ const mutedStyle: CSSProperties = {
 };
 
 const buttonStyle: CSSProperties = {
-    border: "1px solid rgba(148, 163, 184, .35)",
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: "rgba(148, 163, 184, .35)",
     borderRadius: 8,
     padding: "9px 13px",
     color: "#e2e8f0",
