@@ -103,8 +103,8 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         setSheetName("Sheet1");
         setSelectedAddress("A1");
         setError("");
-        setDirty(false);
-        refresh("New workbook created.");
+        setDirty(true);
+        refresh("New workbook created. Export the workbook to save it.");
     }
 
     async function openWorkbook(file?: File) {
