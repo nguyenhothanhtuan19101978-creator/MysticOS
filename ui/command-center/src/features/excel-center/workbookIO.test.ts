@@ -131,6 +131,7 @@ describe("Excel Center XLSX round-trip", () => {
             errorTitle: "Out of range",
             error: "Enter a whole number from 1 to 10."
         };
+        visible.getCell("C3").value = "Commented cell";
         visible.getCell("C3").note = "Synthetic workbook comment";
 
         visible.addConditionalFormatting({
@@ -185,6 +186,7 @@ describe("Excel Center XLSX round-trip", () => {
             showErrorMessage: true,
             errorTitle: "Out of range"
         });
+        expect(restoredVisible?.getCell("C3").value).toBe("Commented cell");
         expect(restoredVisible?.getCell("C3").note).toBe("Synthetic workbook comment");
 
         const restoredConditionalFormatting = (
