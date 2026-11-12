@@ -285,7 +285,6 @@ export async function GenesisActivation(): Promise<{ success: boolean }> {
     }
 
     let runtimeStartAttempted = false;
-    let producerStartAttempted = false;
 
     try {
         if (!productionIntentQueue) {
@@ -321,22 +320,28 @@ export async function GenesisActivation(): Promise<{ success: boolean }> {
         runtimeStartAttempted = true;
         await councilAutonomousWorkRuntime.start();
 
-        producerStartAttempted = true;
         strategicAwarenessDemandProducer.start();
 
         productionCouncilObjectiveActivation.start();
 
         return { success: true };
     } catch (activationError) {
-        if (producerStartAttempted) {
-            try {
-                strategicAwarenessDemandProducer.stop();
-            } catch (cleanupError) {
-                console.error(
-                    "[GENESIS] Failed to stop Strategic Awareness Demand Producer after activation failure",
-                    cleanupError,
-                );
-            }
+        try {
+            await strategicAwarenessDemandProducer.stopAndDrain();
+        } catch (cleanupError) {
+            console.error(
+                "[GENESIS] Failed to drain Strategic Awareness Demand Producer after activation failure",
+                cleanupError,
+            );
+        }
+
+        try {
+            productionCouncilObjectiveActivation.reset();
+        } catch (cleanupError) {
+            console.error(
+                "[GENESIS] Failed to reset production Council objective after activation failure",
+                cleanupError,
+            );
         }
 
         if (runtimeStartAttempted) {
@@ -359,10 +364,19 @@ export async function GenesisDeactivation(): Promise<void> {
     let firstCleanupError: unknown;
 
     try {
-        strategicAwarenessDemandProducer.stop();
+        await strategicAwarenessDemandProducer.stopAndDrain();
     } catch (error) {
         cleanupFailed = true;
         firstCleanupError = error;
+    }
+
+    try {
+        productionCouncilObjectiveActivation.reset();
+    } catch (error) {
+        if (!cleanupFailed) {
+            cleanupFailed = true;
+            firstCleanupError = error;
+        }
     }
 
     try {

@@ -86,9 +86,9 @@ vi.mock("../CouncilAutonomousWorkRuntime", () => ({
     },
 }));
 
-const { producerStart, producerStop, producerConstruct } = vi.hoisted(() => ({
+const { producerStart, producerStopAndDrain, producerConstruct } = vi.hoisted(() => ({
     producerStart: vi.fn(),
-    producerStop: vi.fn(),
+    producerStopAndDrain: vi.fn(),
     producerConstruct: vi.fn(),
 }));
 
@@ -99,17 +99,19 @@ vi.mock("../StrategicAwarenessDemandProducer", () => ({
         }
 
         start = producerStart;
-        stop = producerStop;
+        stopAndDrain = producerStopAndDrain;
     },
 }));
 
-const { objectiveActivationStart } = vi.hoisted(() => ({
+const { objectiveActivationStart, objectiveActivationReset } = vi.hoisted(() => ({
     objectiveActivationStart: vi.fn(),
+    objectiveActivationReset: vi.fn(),
 }));
 
 vi.mock("../ProductionCouncilObjectiveActivation", () => ({
     productionCouncilObjectiveActivation: {
         start: objectiveActivationStart,
+        reset: objectiveActivationReset,
     },
 }));
 
@@ -141,8 +143,10 @@ describe("GenesisActivation — Council Autonomous Work", () => {
         runtimeStopAndDrain.mockReset();
         runtimeStopAndDrain.mockResolvedValue(undefined);
         producerStart.mockClear();
-        producerStop.mockClear();
+        producerStopAndDrain.mockReset();
+        producerStopAndDrain.mockResolvedValue(undefined);
         objectiveActivationStart.mockClear();
+        objectiveActivationReset.mockClear();
     });
 
     it("starts the Council autonomous work runtime during Genesis", async () => {
@@ -185,10 +189,11 @@ describe("GenesisActivation — Council Autonomous Work", () => {
     it("drains the Council runtime after stopping the demand producer", async () => {
         await GenesisDeactivation();
 
-        expect(producerStop).toHaveBeenCalledTimes(1);
+        expect(producerStopAndDrain).toHaveBeenCalledTimes(1);
+        expect(objectiveActivationReset).toHaveBeenCalledTimes(1);
         expect(runtimeStopAndDrain).toHaveBeenCalledTimes(1);
 
-        expect(producerStop.mock.invocationCallOrder[0]).toBeLessThan(
+        expect(producerStopAndDrain.mock.invocationCallOrder[0]).toBeLessThan(
             runtimeStopAndDrain.mock.invocationCallOrder[0],
         );
     });
@@ -211,10 +216,11 @@ describe("GenesisActivation — Council Autonomous Work", () => {
             consoleErrorSpy.mockRestore();
         }
 
-        expect(producerStop).toHaveBeenCalledTimes(1);
+        expect(producerStopAndDrain).toHaveBeenCalledTimes(1);
+        expect(objectiveActivationReset).toHaveBeenCalledTimes(1);
         expect(runtimeStopAndDrain).toHaveBeenCalledTimes(1);
 
-        expect(producerStop.mock.invocationCallOrder[0]).toBeLessThan(
+        expect(producerStopAndDrain.mock.invocationCallOrder[0]).toBeLessThan(
             runtimeStopAndDrain.mock.invocationCallOrder[0],
         );
     });});

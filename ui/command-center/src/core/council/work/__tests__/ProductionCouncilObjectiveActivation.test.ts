@@ -66,5 +66,20 @@ describe(
         expect(direct).toHaveBeenCalledTimes(2);
       },
     );
+
+    it(
+      "remains retryable when directing throws",
+      () => {
+        direct.mockImplementationOnce(() => {
+          throw new Error("director unavailable");
+        });
+
+        expect(() => activation.start()).toThrow("director unavailable");
+
+        activation.start();
+
+        expect(direct).toHaveBeenCalledTimes(2);
+      },
+    );
   },
 );

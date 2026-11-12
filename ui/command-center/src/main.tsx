@@ -79,11 +79,44 @@ async function start() {
   );
 
 
-  await bootstrapPromise;
+  try {
+    await bootstrapPromise;
+  } catch (bootstrapError) {
+    try {
+      const { MysticOSApplicationShutdown } =
+        await import("./composition/MysticOSApplicationBootstrap");
+      await MysticOSApplicationShutdown();
+    } catch (shutdownError) {
+      console.error(
+        "=== CLEANUP AFTER BOOTSTRAP FAILURE FAILED ===",
+        shutdownError,
+      );
+    }
+
+    throw bootstrapError;
+  }
 
 
   console.log(
     "=== BOOTSTRAP FINISHED ===",
+  );
+
+  const { MysticOSApplicationShutdown } =
+    await import("./composition/MysticOSApplicationBootstrap");
+
+  window.addEventListener(
+    "pagehide",
+    (event) => {
+      // A page entering the back/forward cache is suspended, not terminated.
+      if (event.persisted) return;
+
+      void MysticOSApplicationShutdown().catch((shutdownError) => {
+        console.error(
+          "=== APPLICATION SHUTDOWN FAILED ===",
+          shutdownError,
+        );
+      });
+    },
   );
 
 

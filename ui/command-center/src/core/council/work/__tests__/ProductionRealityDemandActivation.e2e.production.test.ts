@@ -251,7 +251,7 @@ describe("MCK-COUNCIL-PRODUCTION-DEMAND-AUTONOMOUS-ACTIVATION-E2E", () => {
       ).toBeDefined();
     } finally {
       try {
-        producer.stop();
+        await producer.stopAndDrain();
       } finally {
         try {
           await runtime.stopAndDrain();
