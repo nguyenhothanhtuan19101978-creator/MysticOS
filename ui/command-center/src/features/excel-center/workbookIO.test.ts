@@ -107,4 +107,99 @@ describe("Excel Center XLSX round-trip", () => {
         expect(report?.views[0]).toMatchObject({ state: "frozen", xSplit: 1, ySplit: 1 });
     });
 
+
+    it("preserves worksheet visibility, hyperlinks, validations, comments, supported conditional formatting, and embedded images", async () => {
+        const source = new ExcelJS.Workbook();
+        const visible = source.addWorksheet("Visible Report");
+        const hidden = source.addWorksheet("Hidden Data");
+        const veryHidden = source.addWorksheet("Very Hidden Config");
+
+        hidden.state = "hidden";
+        veryHidden.state = "veryHidden";
+
+        visible.getCell("A1").value = {
+            text: "Documentation",
+            hyperlink: "https://example.com/docs",
+            tooltip: "Open documentation"
+        };
+        visible.getCell("B2").dataValidation = {
+            type: "whole",
+            operator: "between",
+            formulae: [1, 10],
+            allowBlank: true,
+            showErrorMessage: true,
+            errorTitle: "Out of range",
+            error: "Enter a whole number from 1 to 10."
+        };
+        visible.getCell("C3").note = "Synthetic workbook comment";
+
+        visible.addConditionalFormatting({
+            ref: "D2:D8",
+            rules: [
+                {
+                    type: "expression",
+                    formulae: ["D2>0"],
+                    style: {
+                        font: { bold: true },
+                        fill: {
+                            type: "pattern",
+                            pattern: "solid",
+                            bgColor: { argb: "FFFFE699" }
+                        }
+                    }
+                }
+            ]
+        });
+
+        const onePixelPng =
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+        const imageId = source.addImage({ base64: onePixelPng, extension: "png" });
+        visible.addImage(imageId, "E2:F4");
+
+        const restored = await loadXlsxWorkbook(await serializeXlsxWorkbook(source));
+        const restoredVisible = restored.getWorksheet("Visible Report");
+        const restoredHidden = restored.getWorksheet("Hidden Data");
+        const restoredVeryHidden = restored.getWorksheet("Very Hidden Config");
+
+        expect(restored.worksheets.map(worksheet => worksheet.name)).toEqual([
+            "Visible Report",
+            "Hidden Data",
+            "Very Hidden Config"
+        ]);
+        expect(restoredVisible?.state).toBe("visible");
+        expect(restoredHidden?.state).toBe("hidden");
+        expect(restoredVeryHidden?.state).toBe("veryHidden");
+
+        expect(restoredVisible?.getCell("A1").value).toMatchObject({
+            text: "Documentation",
+            hyperlink: "https://example.com/docs",
+            tooltip: "Open documentation"
+        });
+        expect(restoredVisible?.getCell("B2").dataValidation).toMatchObject({
+            type: "whole",
+            operator: "between",
+            formulae: [1, 10],
+            allowBlank: true,
+            showErrorMessage: true,
+            errorTitle: "Out of range"
+        });
+        expect(restoredVisible?.getCell("C3").note).toBe("Synthetic workbook comment");
+
+        const restoredConditionalFormatting = (
+            restoredVisible?.model as typeof restoredVisible.model & {
+                conditionalFormattings: Array<{
+                    ref: string;
+                    rules: Array<{ type: string; formulae?: string[] }>;
+                }>;
+            }
+        ).conditionalFormattings;
+        expect(restoredConditionalFormatting).toHaveLength(1);
+        expect(restoredConditionalFormatting[0]).toMatchObject({
+            ref: "D2:D8",
+            rules: [{ type: "expression", formulae: ["D2>0"] }]
+        });
+
+        expect(restoredVisible?.getImages()).toHaveLength(1);
+    });
+
 });
