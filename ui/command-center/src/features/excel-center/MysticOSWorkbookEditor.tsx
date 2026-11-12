@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ClipboardEvent as ReactClipboardEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
 import ExcelJS from "exceljs";
 
 interface Props {
@@ -44,6 +44,14 @@ function columnLabel(column: number): string {
         value = Math.floor((value - 1) / 26);
     }
     return label;
+}
+
+function assignRawCellValue(cell: ExcelJS.Cell, raw: string): void {
+    const value = raw.trim();
+    if (value === "") cell.value = null;
+    else if (value.startsWith("=")) cell.value = { formula: value.slice(1) };
+    else if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(value)) cell.value = Number(value);
+    else cell.value = raw;
 }
 
 export function MysticOSWorkbookEditor({ onClose }: Props) {
@@ -126,19 +134,49 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
 
     function updateCell(address: string, raw: string) {
         if (!sheet) return;
-        const cell = sheet.getCell(address);
-        if (raw.trim() === "") {
-            cell.value = null;
-        } else if (raw.trim().startsWith("=")) {
-            cell.value = { formula: raw.trim().slice(1) };
-        } else if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(raw.trim())) {
-            cell.value = Number(raw);
-        } else {
-            cell.value = raw;
-        }
+        assignRawCellValue(sheet.getCell(address), raw);
         setSelectedAddress(address);
         setDirty(true);
         refresh("Cell updated in the in-memory workbook. Export to save a file.");
+    }
+
+    function handleCellKeyDown(event: ReactKeyboardEvent<HTMLInputElement>, address: string) {
+        const match = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(address);
+        if (!match || !sheet) return;
+        const column = [...match[2]].reduce((value, character) => value * 26 + character.charCodeAt(0) - 64, 0);
+        const row = Number(match[4]);
+        let nextRow = row;
+        let nextColumn = column;
+        if (event.key === "ArrowUp") nextRow--;
+        else if (event.key === "ArrowDown" || event.key === "Enter") nextRow++;
+        else if (event.key === "ArrowLeft") nextColumn--;
+        else if (event.key === "ArrowRight" || event.key === "Tab") nextColumn += event.shiftKey ? -1 : 1;
+        else return;
+        if (nextRow < 1 || nextColumn < 1) return;
+        event.preventDefault();
+        const nextAddress = \`${columnLabel(nextColumn)}${nextRow}\`;
+        setSelectedAddress(nextAddress);
+        document.querySelector<HTMLInputElement>(\`[aria-label="Cell ${nextAddress}"]\`)?.focus();
+    }
+
+    function handleCellPaste(event: ReactClipboardEvent<HTMLInputElement>, address: string) {
+        const text = event.clipboardData.getData("text/plain");
+        if (!sheet || (!text.includes("\t") && !text.includes("\n"))) return;
+        event.preventDefault();
+        const match = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(address);
+        if (!match) return;
+        const startColumn = [...match[2]].reduce((value, character) => value * 26 + character.charCodeAt(0) - 64, 0);
+        const startRow = Number(match[4]);
+        const rows = text.replace(/\r/g, "").split("\n");
+        if (rows.at(-1) === "") rows.pop();
+        rows.forEach((line, rowOffset) => {
+            line.split("\t").forEach((value, columnOffset) => {
+                assignRawCellValue(sheet.getCell(startRow + rowOffset, startColumn + columnOffset), value);
+            });
+        });
+        setSelectedAddress(address);
+        setDirty(true);
+        refresh("Pasted tabular data into the in-memory workbook. Export to save a file.");
     }
 
     async function exportWorkbook() {
@@ -230,7 +268,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                     <div>
                         <div style={eyebrowStyle}>MYSTICOS / WORKBOOK EDITOR</div>
                         <h1 style={{ margin: "7px 0", fontSize: 26 }}>Excel Center</h1>
-                        <div style={mutedStyle}>Edit workbook cells locally, then export an .xlsx file. Operational data is not changed by this editor.</div>
+                        <div style={mutedStyle}>Edit workbook cells locally, then export an .xlsx file. Formula expressions are stored for Excel to calculate when opened. Operational data is not changed by this editor.</div>
                     </div>
                     <button type="button" onClick={() => { if (confirmDiscardChanges()) onClose(); }} style={buttonStyle}>Back</button>
                 </header>
@@ -273,7 +311,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                                             const address = `${columnLabel(columnIndex + 1)}${rowIndex + 1}`;
                                             const value = sheetValues[rowIndex + 1]?.[columnIndex + 1] as ExcelJS.CellValue;
                                             const active = selectedAddress === address;
-                                            return <td key={address} style={active ? activeCellStyle : cellStyle}><input aria-label={`Cell ${address}`} value={cellText(value)} onFocus={() => setSelectedAddress(address)} onChange={event => updateCell(address, event.target.value)} style={cellInputStyle} /></td>;
+                                            return <td key={address} style={active ? activeCellStyle : cellStyle}><input aria-label={`Cell ${address}`} value={cellText(value)} disabled={busy} onFocus={() => setSelectedAddress(address)} onChange={event => updateCell(address, event.target.value)} onKeyDown={event => handleCellKeyDown(event, address)} onPaste={event => handleCellPaste(event, address)} style={cellInputStyle} /></td>;
                                         })}
                                     </tr>
                                 ))}
