@@ -11,13 +11,13 @@ describe("MysticOSWorkbookEditor", () => {
 
         const cellA1 = screen.getByRole("textbox", { name: "Cell A1" });
         fireEvent.change(cellA1, { target: { value: "MysticOS workbook" } });
-        expect(cellA1).toHaveValue("MysticOS workbook");
+        expect((cellA1 as HTMLInputElement).value).toBe("MysticOS workbook");
 
         fireEvent.click(screen.getByRole("button", { name: "＋ Sheet" }));
         expect(screen.getByRole("button", { name: "Sheet2" })).toBeTruthy();
 
         fireEvent.click(screen.getByRole("button", { name: "Sheet1" }));
-        expect(screen.getByRole("textbox", { name: "Cell A1" })).toHaveValue("MysticOS workbook");
+        expect((screen.getByRole("textbox", { name: "Cell A1" }) as HTMLInputElement).value).toBe("MysticOS workbook");
     });
 
     it("keeps at least one worksheet in the workbook", () => {
@@ -26,7 +26,7 @@ describe("MysticOSWorkbookEditor", () => {
         fireEvent.click(screen.getByRole("button", { name: "New" }));
         fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 
-        expect(screen.getByRole("alert")).toHaveTextContent("A workbook must contain at least one worksheet.");
+        expect(screen.getByRole("alert").textContent).toContain("A workbook must contain at least one worksheet.");
         expect(screen.getByRole("button", { name: "Sheet1" })).toBeTruthy();
     });
 
