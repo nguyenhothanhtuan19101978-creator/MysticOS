@@ -13,7 +13,7 @@ class CrashOnceContinuityStore implements CouncilWorkContinuityStore {
   private saveCount = 0;
   crashAfterContinuation = true;
 
-  async save(_record: CouncilWorkContinuityRecord): Promise<void> {
+  async save(): Promise<void> {
     this.saveCount += 1;
     // First save is the initial request. The second occurs after the
     // continuation executor has returned but before RUNNING is checkpointed.
@@ -22,7 +22,7 @@ class CrashOnceContinuityStore implements CouncilWorkContinuityStore {
     }
   }
 
-  async load(_workId: string): Promise<CouncilWorkContinuityRecord | null> {
+  async load(): Promise<CouncilWorkContinuityRecord | null> {
     return null;
   }
 
@@ -30,7 +30,7 @@ class CrashOnceContinuityStore implements CouncilWorkContinuityStore {
     return null;
   }
 
-  async clear(_workId: string): Promise<void> {}
+  async clear(): Promise<void> {}
 }
 
 function dailyWorkResponse(withContinuation: boolean): never {

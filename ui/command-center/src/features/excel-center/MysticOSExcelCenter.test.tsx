@@ -187,26 +187,29 @@ describe("MysticOSExcelCenter", () => {
         const createObjectURL = vi.fn(() => "blob:excel-export");
         const revokeObjectURL = vi.fn();
         const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-        const timeout = vi.spyOn(window, "setTimeout").mockImplementation((handler: TimerHandler) => {
-            if (typeof handler === "function") handler();
-            return 0;
-        });
         vi.stubGlobal("URL", {
             ...URL,
             createObjectURL,
             revokeObjectURL
         });
-        render(<MysticOSExcelCenter onClose={vi.fn()} />);
 
-        fireEvent.click(screen.getByRole("button", { name: "Export OperationalAssignment.xlsx" }));
+        try {
+            render(<MysticOSExcelCenter onClose={vi.fn()} />);
 
-        await waitFor(() => expect(runtimeMock.exportWorkbook).toHaveBeenCalledTimes(1));
-        expect(createObjectURL).toHaveBeenCalledTimes(1);
-        expect(anchorClick).toHaveBeenCalledTimes(1);
-        expect(revokeObjectURL).toHaveBeenCalledWith("blob:excel-export");
-        anchorClick.mockRestore();
-        timeout.mockRestore();
-        vi.unstubAllGlobals();
+            fireEvent.click(screen.getByRole("button", { name: "Export OperationalAssignment.xlsx" }));
+
+            await waitFor(() => expect(runtimeMock.exportWorkbook).toHaveBeenCalledTimes(1));
+            expect(createObjectURL).toHaveBeenCalledTimes(1);
+            expect(anchorClick).toHaveBeenCalledTimes(1);
+
+            // The component intentionally revokes the object URL after one second.
+            // Keep Testing Library's own timers intact and observe the real delay.
+            await new Promise(resolve => window.setTimeout(resolve, 1100));
+            expect(revokeObjectURL).toHaveBeenCalledWith("blob:excel-export");
+        } finally {
+            anchorClick.mockRestore();
+            vi.unstubAllGlobals();
+        }
     });
 
     it("invalidates the previous preview when a different workbook is selected", async () => {
@@ -268,6 +271,7 @@ describe("MysticOSExcelCenter", () => {
 
         const input = screen.getByLabelText(/select an xlsx file/i) as HTMLInputElement;
         expect(input.disabled).toBe(true);
+        await waitFor(() => expect(runtimeMock.previewWorkbook).toHaveBeenCalledTimes(1));
 
         resolvePreview({
             success: true,
