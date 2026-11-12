@@ -72,14 +72,21 @@ process.stdout.write(JSON.stringify({
 try {
     Push-Location $commandCenterRoot
     try {
-        $nodeScriptPath = Join-Path $workDirectory "exceljs-roundtrip.mjs"
-        Set-Content -LiteralPath $nodeScriptPath -Value $nodeCode -Encoding UTF8
+        $nodeScriptPath = Join-Path $commandCenterRoot (".mysticos-exceljs-audit-" + [guid]::NewGuid().ToString("N") + ".mjs")
+        try {
+            Set-Content -LiteralPath $nodeScriptPath -Value $nodeCode -Encoding UTF8
 
-        # Execute a temporary .mjs file instead of passing source through -e.
-        # This avoids PowerShell native-argument quote stripping around ESM imports.
-        $nodeOutput = & $nodeExe $nodeScriptPath $sourceItem.FullName $roundTripPath
-        if ($LASTEXITCODE -ne 0) {
-            throw "ExcelJS round-trip failed with exit code $LASTEXITCODE."
+            # Keep the temporary ESM entrypoint under command-center so Node
+            # resolves exceljs from this project's node_modules directory.
+            $nodeOutput = & $nodeExe $nodeScriptPath $sourceItem.FullName $roundTripPath
+            if ($LASTEXITCODE -ne 0) {
+                throw "ExcelJS round-trip failed with exit code $LASTEXITCODE."
+            }
+        }
+        finally {
+            if (Test-Path -LiteralPath $nodeScriptPath) {
+                Remove-Item -LiteralPath $nodeScriptPath -Force
+            }
         }
     }
     finally {
