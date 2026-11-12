@@ -20,6 +20,33 @@ describe("MysticOSWorkbookEditor", () => {
         expect((screen.getByRole("textbox", { name: "Cell A1" }) as HTMLInputElement).value).toBe("MysticOS workbook");
     });
 
+    it("protects edited cells when starting a new workbook", () => {
+        const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+        render(<MysticOSWorkbookEditor onClose={vi.fn()} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "New" }));
+        fireEvent.change(screen.getByRole("textbox", { name: "Cell A1" }), { target: { value: "Keep this data" } });
+        fireEvent.click(screen.getByRole("button", { name: "New" }));
+
+        expect(confirm).toHaveBeenCalledOnce();
+        expect((screen.getByRole("textbox", { name: "Cell A1" }) as HTMLInputElement).value).toBe("Keep this data");
+        confirm.mockRestore();
+    });
+
+    it("protects edited cells when closing the editor", () => {
+        const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+        const onClose = vi.fn();
+        render(<MysticOSWorkbookEditor onClose={onClose} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "New" }));
+        fireEvent.change(screen.getByRole("textbox", { name: "Cell A1" }), { target: { value: "Unsaved" } });
+        fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+        expect(confirm).toHaveBeenCalledOnce();
+        expect(onClose).not.toHaveBeenCalled();
+        confirm.mockRestore();
+    });
+
     it("keeps at least one worksheet in the workbook", () => {
         render(<MysticOSWorkbookEditor onClose={vi.fn()} />);
 
