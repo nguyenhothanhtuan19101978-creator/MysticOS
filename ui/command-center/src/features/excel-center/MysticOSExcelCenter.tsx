@@ -6,6 +6,7 @@ import {
     useSyncExternalStore
 } from "react";
 import type { CSSProperties } from "react";
+import { MysticOSWorkbookEditor } from "./MysticOSWorkbookEditor";
 
 import type { ExcelImportRequest } from "../../core/integration/excel/contracts/ExcelImportContract";
 import type { OperationalAssignmentExcelRow } from "../../core/integration/excel/operation/contracts/OperationalAssignmentExcelContract";
@@ -22,6 +23,7 @@ export function MysticOSExcelCenter({ onClose }: Props) {
     const [status, setStatus] = useState<string>("");
     const [busy, setBusy] = useState(false);
     const [validated, setValidated] = useState(false);
+    const [workbookEditorOpen, setWorkbookEditorOpen] = useState(false);
 
     const mountedRef = useRef(false);
     const exportResourcesRef = useRef(
@@ -199,6 +201,10 @@ export function MysticOSExcelCenter({ onClose }: Props) {
         }
     }
 
+    if (workbookEditorOpen) {
+        return <MysticOSWorkbookEditor onClose={() => setWorkbookEditorOpen(false)} />;
+    }
+
     return (
         <section
             aria-label="MysticOS Excel Center"
@@ -221,9 +227,12 @@ export function MysticOSExcelCenter({ onClose }: Props) {
                     <div>
                         <div style={{ color: "#91a4c8", fontSize: 11, letterSpacing: "0.18em" }}>MYSTICOS / DATA EXCHANGE</div>
                         <h1 style={{ margin: "8px 0", fontSize: 28 }}>Excel Center</h1>
-                        <p style={{ margin: 0, color: "#aab5cc" }}>Import, validate, preview and export Operational Assignments.</p>
+                        <p style={{ margin: 0, color: "#aab5cc" }}>Edit general .xlsx workbooks or exchange validated Operational Assignments.</p>
                     </div>
-                    <button type="button" onClick={onClose} style={buttonStyle}>Close</button>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                        <button type="button" onClick={() => setWorkbookEditorOpen(true)} style={primaryButtonStyle}>Open Workbook Editor</button>
+                        <button type="button" onClick={onClose} style={buttonStyle}>Close</button>
+                    </div>
                 </header>
 
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12, margin: "24px 0" }}>
@@ -312,7 +321,7 @@ export function MysticOSExcelCenter({ onClose }: Props) {
                     )}
                 </section>
 
-                <p style={{ ...mutedStyle, marginTop: 18 }}>Initial release supports the Operational Assignment XLSX contract only. CSV, XLSM, macros and arbitrary workbook formatting are not supported.</p>
+                <p style={{ ...mutedStyle, marginTop: 18 }}>Workbook Editor and Operational Assignment Exchange are separate workflows. The editor keeps changes in memory until exported; imports into the canonical Runtime still require validation and explicit commit.</p>
             </div>
         </section>
     );
