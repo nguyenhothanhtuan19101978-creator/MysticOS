@@ -117,7 +117,6 @@ async function start() {
         );
       });
     },
-    { once: true },
   );
 
 
