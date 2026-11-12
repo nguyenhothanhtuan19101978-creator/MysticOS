@@ -15,6 +15,8 @@ function cellText(value: ExcelJS.CellValue): string {
     if (value instanceof Date) return value.toISOString();
     if (typeof value === "object") {
         if ("text" in value && typeof value.text === "string") return value.text;
+        if ("formula" in value && typeof value.formula === "string") return `=${value.formula}`;
+        if ("sharedFormula" in value && typeof value.sharedFormula === "string") return `=${value.sharedFormula}`;
         if ("richText" in value && Array.isArray(value.richText)) {
             return value.richText.map(part => part.text).join("");
         }
@@ -119,6 +121,8 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         const cell = sheet.getCell(address);
         if (raw.trim() === "") {
             cell.value = null;
+        } else if (raw.trim().startsWith("=")) {
+            cell.value = { formula: raw.trim().slice(1) };
         } else if (/^-?(?:\\d+\\.?\\d*|\\.\\d+)$/.test(raw.trim())) {
             cell.value = Number(raw);
         } else {
