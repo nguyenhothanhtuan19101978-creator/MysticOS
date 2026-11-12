@@ -72,7 +72,12 @@ process.stdout.write(JSON.stringify({
 try {
     Push-Location $commandCenterRoot
     try {
-        $nodeOutput = & $nodeExe --input-type=module -e $nodeCode $sourceItem.FullName $roundTripPath
+        $nodeScriptPath = Join-Path $workDirectory "exceljs-roundtrip.mjs"
+        Set-Content -LiteralPath $nodeScriptPath -Value $nodeCode -Encoding UTF8
+
+        # Execute a temporary .mjs file instead of passing source through -e.
+        # This avoids PowerShell native-argument quote stripping around ESM imports.
+        $nodeOutput = & $nodeExe $nodeScriptPath $sourceItem.FullName $roundTripPath
         if ($LASTEXITCODE -ne 0) {
             throw "ExcelJS round-trip failed with exit code $LASTEXITCODE."
         }
