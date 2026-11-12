@@ -17,13 +17,8 @@ describe("StrategicAwarenessDemandProducer lifecycle", () => {
   it("unsubscribes and drains in-flight demand persistence", async () => {
     let listener: StrategicAwarenessSurfaceListener | undefined;
     let unsubscribeCount = 0;
-    let releasePublish!: () => void;
-    const publish = vi.fn(
-      () =>
-        new Promise<boolean>((resolve) => {
-          releasePublish = () => resolve(true);
-        }),
-    );
+    let releaseSubmission!: () => void;
+    const publish = vi.fn().mockResolvedValue(true);
 
     const surfaceSignal = {
       subscribe: vi.fn((next: StrategicAwarenessSurfaceListener) => {
@@ -65,18 +60,8 @@ describe("StrategicAwarenessDemandProducer lifecycle", () => {
     const boundary = {
       submitCandidateAsync: vi.fn(
         () =>
-          new Promise((resolve) => {
-            releasePublish = () => resolve({
-              status: "FORM",
-              intent: {
-                intentId: "producer-drain-signal",
-                requester: "producer-drain-test",
-                objective: "inspect runtime",
-                question: "What is the current runtime state?",
-                checkpoint: "runtime-inspection",
-                resource: "test/evidence",
-              },
-            });
+          new Promise<void>((resolve) => {
+            releaseSubmission = resolve;
           }),
       ),
     } as unknown as ProductionDemandFormationBoundary;
@@ -101,7 +86,7 @@ describe("StrategicAwarenessDemandProducer lifecycle", () => {
     expect(drained).toBe(false);
     expect(unsubscribeCount).toBe(1);
 
-    releasePublish();
+    releaseSubmission();
     await drain;
 
     expect(drained).toBe(true);
