@@ -6,6 +6,18 @@ export interface XlsxPackageSafetyReport {
     unsupportedFeatures: string[];
 }
 
+// ExcelJS emits this fixed styles.xml extension block even for a new,
+// otherwise ordinary workbook. It only declares default slicer/timeline
+// styles; actual slicer/timeline package parts remain blocked below.
+const EXCELJS_DEFAULT_STYLES_EXTENSIONS =
+    '<extLst><ext uri="{EB79DEF2-80B8-43e5-95BD-54CBDDF9020C}" xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"><x14:slicerStyles defaultSlicerStyle="SlicerStyleLight1"/></ext><ext uri="{9260A510-F301-46a8-8635-F512D64BE5F5}" xmlns:x15="http://schemas.microsoft.com/office/spreadsheetml/2010/11/main"><x15:timelineStyles defaultTimelineStyle="TimeSlicerStyleLight1"/></ext></extLst>';
+
+function isKnownExcelJsStylesExtension(entryName: string, xml: string): boolean {
+    if (entryName.toLowerCase() !== "xl/styles.xml") return false;
+    const matches = [...xml.matchAll(/<extLst\b[\s\S]*?<\/extLst>/gi)];
+    return matches.length === 1 && matches[0][0] === EXCELJS_DEFAULT_STYLES_EXTENSIONS;
+}
+
 const UNSUPPORTED_PACKAGE_PARTS: Array<{ label: string; pattern: RegExp }> = [
     { label: "external workbook links", pattern: /^xl\/externalLinks\//i },
     { label: "form controls", pattern: /^xl\/ctrlProps\//i },
@@ -48,7 +60,8 @@ export async function inspectXlsxPackageSafety(bytes: Uint8Array): Promise<XlsxP
 
         if (/\.xml$/i.test(entry.name)) {
             const xml = await entry.async("string");
-            if (/<(?:[A-Za-z_][\w.-]*:)?extLst\b/i.test(xml)) {
+            if (/<(?:[A-Za-z_][\w.-]*:)?extLst\b/i.test(xml) &&
+                !isKnownExcelJsStylesExtension(entry.name, xml)) {
                 unsupported.add("OOXML extension metadata (extLst)");
             }
         }
