@@ -139,6 +139,7 @@ describe("Excel Center XLSX round-trip", () => {
             rules: [
                 {
                     type: "expression",
+                    priority: 1,
                     formulae: ["D2>0"],
                     style: {
                         font: { bold: true },
