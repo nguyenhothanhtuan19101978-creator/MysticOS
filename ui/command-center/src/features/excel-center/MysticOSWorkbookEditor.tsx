@@ -190,7 +190,9 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         try {
             const buffer = await serializeXlsxWorkbook(current);
             if (!mountedRef.current) return;
-            const blob = new Blob([buffer], { type: XLSX_MIME });
+            const blobBytes = new ArrayBuffer(buffer.byteLength);
+            new Uint8Array(blobBytes).set(buffer);
+            const blob = new Blob([blobBytes], { type: XLSX_MIME });
             const url = URL.createObjectURL(blob);
             const anchor = document.createElement("a");
             anchor.href = url;
