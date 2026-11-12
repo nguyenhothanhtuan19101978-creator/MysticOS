@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const runtimeMock = vi.hoisted(() => {
@@ -289,6 +289,165 @@ describe("MysticOSExcelCenter", () => {
 
         await screen.findByText("UI import");
         await waitFor(() => expect(input.disabled).toBe(false));
+    });
+
+
+    it("does not update preview state after the component unmounts", async () => {
+        let resolvePreview!: (result: {
+            success: boolean;
+            rows: Array<{
+                id: string;
+                journey: string;
+                objective: string;
+                owner: string;
+                domain: string;
+                resource: string;
+                status: string;
+            }>;
+            errors: string[];
+        }) => void;
+
+        runtimeMock.previewWorkbook.mockImplementation(
+            () => new Promise(resolve => {
+                resolvePreview = resolve;
+            })
+        );
+
+        const { unmount } = render(
+            <MysticOSExcelCenter onClose={vi.fn()} />
+        );
+
+        selectWorkbook();
+
+        fireEvent.click(
+            screen.getByRole("button", { name: "Validate & preview" })
+        );
+
+        await waitFor(() => {
+            expect(runtimeMock.previewWorkbook).toHaveBeenCalledTimes(1);
+        });
+
+        unmount();
+
+        await act(async () => {
+            resolvePreview({
+                success: true,
+                rows: [{
+                    id: "OA-UI-1",
+                    journey: "Journey",
+                    objective: "UI import",
+                    owner: "Founder",
+                    domain: "DATA_EXCHANGE",
+                    resource: "",
+                    status: "RUNNING"
+                }],
+                errors: []
+            });
+        });
+
+        expect(runtimeMock.previewWorkbook).toHaveBeenCalledTimes(1);
+    });
+
+    it("allows an accepted import transaction to finish after unmount", async () => {
+        let resolveImport!: (result: {
+            success: boolean;
+            count: number;
+            imported: never[];
+            errors: string[];
+        }) => void;
+
+        runtimeMock.importWorkbook.mockImplementation(
+            () => new Promise(resolve => {
+                resolveImport = resolve;
+            })
+        );
+
+        const { unmount } = render(
+            <MysticOSExcelCenter onClose={vi.fn()} />
+        );
+
+        selectWorkbook();
+
+        fireEvent.click(
+            screen.getByRole("button", { name: "Validate & preview" })
+        );
+
+        await screen.findByText("UI import");
+
+        fireEvent.click(
+            screen.getByRole("button", { name: "Commit import" })
+        );
+
+        await waitFor(() => {
+            expect(runtimeMock.importWorkbook).toHaveBeenCalledTimes(1);
+        });
+
+        unmount();
+
+        await act(async () => {
+            resolveImport({
+                success: true,
+                count: 1,
+                imported: [],
+                errors: []
+            });
+        });
+
+        expect(runtimeMock.importWorkbook).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not create a download when export resolves after unmount", async () => {
+        let resolveExport!: (result: {
+            success: boolean;
+            file: string;
+            output: Uint8Array;
+            errors: string[];
+        }) => void;
+
+        runtimeMock.exportWorkbook.mockImplementation(
+            () => new Promise(resolve => {
+                resolveExport = resolve;
+            })
+        );
+
+        const createObjectURL = vi.fn(() => "blob:late-export");
+        const revokeObjectURL = vi.fn();
+
+        vi.stubGlobal("URL", {
+            ...URL,
+            createObjectURL,
+            revokeObjectURL
+        });
+
+        const { unmount } = render(
+            <MysticOSExcelCenter onClose={vi.fn()} />
+        );
+
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: "Export OperationalAssignment.xlsx"
+            })
+        );
+
+        await waitFor(() => {
+            expect(runtimeMock.exportWorkbook).toHaveBeenCalledTimes(1);
+        });
+
+        unmount();
+
+        await act(async () => {
+            resolveExport({
+                success: true,
+                file: "OperationalAssignment.xlsx",
+                output: new Uint8Array([1, 2, 3]),
+                errors: []
+            });
+        });
+
+        expect(createObjectURL).not.toHaveBeenCalled();
+        expect(revokeObjectURL).not.toHaveBeenCalled();
+
+        vi.unstubAllGlobals();
     });
 
 });

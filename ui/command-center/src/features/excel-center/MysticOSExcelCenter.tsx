@@ -1,4 +1,10 @@
-import { useMemo, useState, useSyncExternalStore } from "react";
+import {
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    useSyncExternalStore
+} from "react";
 import type { CSSProperties } from "react";
 
 import type { ExcelImportRequest } from "../../core/integration/excel/contracts/ExcelImportContract";
@@ -16,6 +22,26 @@ export function MysticOSExcelCenter({ onClose }: Props) {
     const [status, setStatus] = useState<string>("");
     const [busy, setBusy] = useState(false);
     const [validated, setValidated] = useState(false);
+
+    const mountedRef = useRef(false);
+    const exportResourcesRef = useRef(
+        new Map<string, ReturnType<typeof window.setTimeout>>()
+    );
+
+    useEffect(() => {
+        mountedRef.current = true;
+
+        return () => {
+            mountedRef.current = false;
+
+            for (const [url, timer] of exportResourcesRef.current) {
+                window.clearTimeout(timer);
+                URL.revokeObjectURL(url);
+            }
+
+            exportResourcesRef.current.clear();
+        };
+    }, []);
 
     useSyncExternalStore(
         operationalAssignmentRuntime.subscribe,
@@ -43,25 +69,39 @@ export function MysticOSExcelCenter({ onClose }: Props) {
         setErrors([]);
         setStatus("");
         setValidated(false);
+
         try {
+            const workbook = await file.arrayBuffer();
+
+            if (!mountedRef.current) return;
+
             const request: ExcelImportRequest = {
                 source: file.name,
-                workbook: new Uint8Array(await file.arrayBuffer())
+                workbook: new Uint8Array(workbook)
             };
+
             const result = await operationalAssignmentRuntime.previewWorkbook(request);
+
+            if (!mountedRef.current) return;
+
             if (!result.success) {
                 setPreview([]);
                 setErrors(result.errors);
                 return;
             }
+
             setPreview(result.rows);
             setValidated(true);
             setStatus(`Validation passed: ${result.rows.length} row(s) ready for import.`);
         } catch (error) {
+            if (!mountedRef.current) return;
+
             setPreview([]);
             setErrors([error instanceof Error ? error.message : String(error)]);
         } finally {
-            setBusy(false);
+            if (mountedRef.current) {
+                setBusy(false);
+            }
         }
     }
 
@@ -71,26 +111,42 @@ export function MysticOSExcelCenter({ onClose }: Props) {
         setBusy(true);
         setErrors([]);
         setStatus("");
+
         try {
+            const workbook = await file.arrayBuffer();
+
+            if (!mountedRef.current) return;
+
             const request: ExcelImportRequest = {
                 source: file.name,
-                workbook: new Uint8Array(await file.arrayBuffer())
+                workbook: new Uint8Array(workbook)
             };
+
+            // Once Runtime accepts the import, let the domain transaction finish.
+            // Unmount only prevents subsequent UI updates.
             const result = await operationalAssignmentRuntime.importWorkbook(request);
+
+            if (!mountedRef.current) return;
+
             if (!result.success) {
                 setErrors(result.errors);
                 setStatus("Import was not committed.");
                 return;
             }
+
             setStatus(`Import committed: ${result.count} assignment(s). Evidence and Reality synchronization completed.`);
             setPreview([]);
             setValidated(false);
             setFile(null);
         } catch (error) {
+            if (!mountedRef.current) return;
+
             setErrors([error instanceof Error ? error.message : String(error)]);
             setStatus("Import failed; the runtime did not report a successful commit.");
         } finally {
-            setBusy(false);
+            if (mountedRef.current) {
+                setBusy(false);
+            }
         }
     }
 
@@ -98,8 +154,12 @@ export function MysticOSExcelCenter({ onClose }: Props) {
         setBusy(true);
         setErrors([]);
         setStatus("");
+
         try {
             const result = await operationalAssignmentRuntime.exportWorkbook();
+
+            if (!mountedRef.current) return;
+
             if (!result.success || !result.output) {
                 setErrors(result.errors.length ? result.errors : ["XLSX export returned no file bytes."]);
                 return;
@@ -107,9 +167,11 @@ export function MysticOSExcelCenter({ onClose }: Props) {
 
             const bytes = new ArrayBuffer(result.output.byteLength);
             new Uint8Array(bytes).set(result.output);
+
             const blob = new Blob([bytes], {
                 type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             });
+
             const url = URL.createObjectURL(blob);
             const anchor = document.createElement("a");
             anchor.href = url;
@@ -117,12 +179,23 @@ export function MysticOSExcelCenter({ onClose }: Props) {
             document.body.appendChild(anchor);
             anchor.click();
             anchor.remove();
-            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+            const timer = window.setTimeout(() => {
+                URL.revokeObjectURL(url);
+                exportResourcesRef.current.delete(url);
+            }, 1000);
+
+            exportResourcesRef.current.set(url, timer);
+
             setStatus(`Export prepared: ${result.file} (${assignments.length} assignment(s)).`);
         } catch (error) {
+            if (!mountedRef.current) return;
+
             setErrors([error instanceof Error ? error.message : String(error)]);
         } finally {
-            setBusy(false);
+            if (mountedRef.current) {
+                setBusy(false);
+            }
         }
     }
 
