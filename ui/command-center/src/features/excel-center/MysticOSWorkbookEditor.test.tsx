@@ -47,6 +47,30 @@ describe("MysticOSWorkbookEditor", () => {
         confirm.mockRestore();
     });
 
+    it("pastes tabular clipboard data into a worksheet range", () => {
+        render(<MysticOSWorkbookEditor onClose={vi.fn()} />);
+        fireEvent.click(screen.getByRole("button", { name: "New" }));
+
+        fireEvent.paste(screen.getByRole("textbox", { name: "Cell A1" }), {
+            clipboardData: { getData: () => "one\\ttwo\\nthree\\tfour" }
+        });
+
+        expect((screen.getByRole("textbox", { name: "Cell A1" }) as HTMLInputElement).value).toBe("one");
+        expect((screen.getByRole("textbox", { name: "Cell B1" }) as HTMLInputElement).value).toBe("two");
+        expect((screen.getByRole("textbox", { name: "Cell A2" }) as HTMLInputElement).value).toBe("three");
+        expect((screen.getByRole("textbox", { name: "Cell B2" }) as HTMLInputElement).value).toBe("four");
+    });
+
+    it("moves cell selection with spreadsheet arrow keys", () => {
+        render(<MysticOSWorkbookEditor onClose={vi.fn()} />);
+        fireEvent.click(screen.getByRole("button", { name: "New" }));
+
+        const cellA1 = screen.getByRole("textbox", { name: "Cell A1" });
+        fireEvent.keyDown(cellA1, { key: "ArrowRight" });
+
+        expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Cell B1" }));
+    });
+
     it("keeps at least one worksheet in the workbook", () => {
         render(<MysticOSWorkbookEditor onClose={vi.fn()} />);
 
