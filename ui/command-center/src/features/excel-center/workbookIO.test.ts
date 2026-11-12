@@ -41,4 +41,54 @@ describe("Excel Center XLSX round-trip", () => {
             result: 36
         });
     });
+    it("preserves common XLSX formatting, dates, merged cells, and worksheet layout", async () => {
+        const source = new ExcelJS.Workbook();
+        source.created = new Date("2026-10-01T00:00:00.000Z");
+
+        const sheet = source.addWorksheet("Formatted Report", {
+            views: [{ state: "frozen", xSplit: 1, ySplit: 1 }]
+        });
+        sheet.columns = [
+            { header: "Item", key: "item", width: 24 },
+            { header: "Amount", key: "amount", width: 16 },
+            { header: "Recorded", key: "recorded", width: 22 }
+        ];
+        sheet.mergeCells("A1:C1");
+        sheet.getCell("A1").value = "Monthly Report";
+        sheet.getCell("A1").font = { bold: true, size: 16, color: { argb: "FF1F4E78" } };
+        sheet.getCell("A1").alignment = { horizontal: "center", vertical: "middle" };
+        sheet.getCell("A2").value = "Widget";
+        sheet.getCell("B2").value = 1250.5;
+        sheet.getCell("B2").numFmt = '#,##0.00';
+        sheet.getCell("C2").value = new Date("2026-10-15T12:30:00.000Z");
+        sheet.getCell("A2").fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FFE2F0D9" }
+        };
+
+        const bytes = await serializeXlsxWorkbook(source);
+        expect(bytes[0]).toBe(0x50);
+        expect(bytes[1]).toBe(0x4b);
+
+        const restored = await loadXlsxWorkbook(bytes);
+        const report = restored.getWorksheet("Formatted Report");
+        expect(report).toBeDefined();
+        expect(report?.getCell("A1").value).toBe("Monthly Report");
+        expect(report?.getCell("A1").font).toMatchObject({ bold: true, size: 16 });
+        expect(report?.getCell("A1").alignment).toMatchObject({ horizontal: "center", vertical: "middle" });
+        expect(report?.getCell("A2").fill).toMatchObject({
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FFE2F0D9" }
+        });
+        expect(report?.getCell("B2").value).toBe(1250.5);
+        expect(report?.getCell("B2").numFmt).toBe('#,##0.00');
+        expect(report?.getCell("C2").value).toBeInstanceOf(Date);
+        expect((report?.getCell("C2").value as Date).toISOString()).toBe("2026-10-15T12:30:00.000Z");
+        expect(report?.getCell("A1").isMerged).toBe(true);
+        expect(report?.getColumn(1).width).toBe(24);
+        expect(report?.views[0]).toMatchObject({ state: "frozen", xSplit: 1, ySplit: 1 });
+    });
+
 });
