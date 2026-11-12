@@ -28,6 +28,8 @@ export class StrategicAwarenessDemandProducer {
   private unsubscribe:
     (() => void) | undefined;
 
+  private readonly inFlightConsumptions = new Set<Promise<void>>();
+
   private readonly awarenessSignal:
   StrategicAwarenessSurfaceSignal;
 
@@ -76,22 +78,58 @@ constructor(
         ),
       },
     );
-          void this.consume(surface).catch((error) => {
-            console.error("[StrategicAwarenessDemandProducer] Failed to persist Council demand.", error);
-          });
+          const consumption = this.consume(surface);
+          this.inFlightConsumptions.add(consumption);
+
+          void consumption
+            .catch((error) => {
+              console.error("[StrategicAwarenessDemandProducer] Failed to persist Council demand.", error);
+            })
+            .finally(() => {
+              this.inFlightConsumptions.delete(consumption);
+            });
         },
       );
   }
 
   stop(): void {
-
     if (!this.unsubscribe) {
       return;
     }
 
-    this.unsubscribe();
-
+    const unsubscribe = this.unsubscribe;
     this.unsubscribe = undefined;
+    unsubscribe();
+  }
+
+  /**
+   * Unsubscribes from new surfaces and waits for every consume operation
+   * accepted by this producer lifecycle to settle.
+   */
+  async stopAndDrain(): Promise<void> {
+    let stopError: unknown;
+
+    try {
+      this.stop();
+    } catch (error) {
+      stopError = error;
+    }
+
+    const results = await Promise.allSettled([
+      ...this.inFlightConsumptions,
+    ]);
+    const rejected = results.find(
+      (result): result is PromiseRejectedResult =>
+        result.status === "rejected",
+    );
+
+    if (stopError !== undefined) {
+      throw stopError;
+    }
+
+    if (rejected) {
+      throw rejected.reason;
+    }
   }
 
   private async consume(
