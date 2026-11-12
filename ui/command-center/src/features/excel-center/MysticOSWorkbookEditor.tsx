@@ -27,7 +27,7 @@ function cellText(value: ExcelJS.CellValue): string {
 }
 
 function valueAtAddress(values: unknown[][], address: string): string {
-    const match = /^(\\$?)([A-Z]+)(\\$?)(\\d+)$/.exec(address.toUpperCase());
+    const match = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(address.toUpperCase());
     if (!match) return "";
     let column = 0;
     for (const character of match[2]) column = column * 26 + character.charCodeAt(0) - 64;
@@ -123,7 +123,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             cell.value = null;
         } else if (raw.trim().startsWith("=")) {
             cell.value = { formula: raw.trim().slice(1) };
-        } else if (/^-?(?:\\d+\\.?\\d*|\\.\\d+)$/.test(raw.trim())) {
+        } else if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(raw.trim())) {
             cell.value = Number(raw);
         } else {
             cell.value = raw;
