@@ -136,11 +136,17 @@ foreach ($suiteName in $selectedSuites) {
         Write-Host ""
         Write-Host "[$suiteName $commandIndex] $displayCommand" -ForegroundColor Cyan
 
+
         try {
             if ($File) {
-               $cmdLine = "npx.cmd vitest run `"$relativeTestFile`" --reporter=verbose > `"$logPath`" 2>&1"
-               & $env:ComSpec /d /c $cmdLine
-               $exitCode = $LASTEXITCODE
+                $vitestCmd = Join-Path $repoRoot "node_modules\.bin\vitest.cmd"
+
+                if (-not (Test-Path -LiteralPath $vitestCmd)) {
+                    throw "Local Vitest executable not found: $vitestCmd"
+                }
+
+                & $vitestCmd run $relativeTestFile --reporter=verbose *> $logPath
+                $exitCode = $LASTEXITCODE
             } else {
                 $cmdLine = "$command > `"$logPath`" 2>&1"
                 & $env:ComSpec /d /c $cmdLine
@@ -160,6 +166,7 @@ foreach ($suiteName in $selectedSuites) {
             $status = "INCOMPLETE"
             $errorMessage | Set-Content -Path $logPath -Encoding UTF8
         }
+
 
         $ended = Get-Date
         $duration = [math]::Round(($ended - $started).TotalSeconds, 2)
