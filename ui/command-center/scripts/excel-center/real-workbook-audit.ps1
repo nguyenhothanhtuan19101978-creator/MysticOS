@@ -26,7 +26,7 @@ $nodeCode = @'
 import { readFile, writeFile } from "node:fs/promises";
 import ExcelJS from "exceljs";
 
-const [sourcePath, outputPath] = process.argv.slice(1);
+const [sourcePath, outputPath] = process.argv.slice(2);
 if (!sourcePath || !outputPath) {
   throw new Error("Expected source and output paths.");
 }
@@ -94,6 +94,7 @@ try {
     }
 
     Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
     Add-Type -AssemblyName System.Security
 
     function Get-ZipEntryHashes {
