@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ClipboardEvent as ReactClipboardEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
 import ExcelJS from "exceljs";
+import { loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
 
 interface Props {
     onClose: () => void;
@@ -112,9 +113,8 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         setBusy(true);
         setError("");
         try {
-            const next = new ExcelJS.Workbook();
             const bytes = new Uint8Array(await file.arrayBuffer());
-            await next.xlsx.load(bytes as unknown as Parameters<typeof next.xlsx.load>[0]);
+            const next = await loadXlsxWorkbook(bytes);
             if (!mountedRef.current) return;
             if (next.worksheets.length === 0) {
                 throw new Error("The selected workbook contains no worksheets.");
@@ -188,7 +188,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         setBusy(true);
         setError("");
         try {
-            const buffer = await current.xlsx.writeBuffer();
+            const buffer = await serializeXlsxWorkbook(current);
             if (!mountedRef.current) return;
             const blob = new Blob([buffer], { type: XLSX_MIME });
             const url = URL.createObjectURL(blob);
