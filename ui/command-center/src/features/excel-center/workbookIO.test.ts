@@ -4,6 +4,22 @@ import { describe, expect, it } from "vitest";
 import { loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
 
 describe("Excel Center XLSX round-trip", () => {
+    it("rejects empty input with a clear validation error", async () => {
+        await expect(loadXlsxWorkbook(new Uint8Array())).rejects.toThrow(
+            "The selected file is empty. Choose a valid .xlsx workbook."
+        );
+    });
+
+    it("rejects non-XLSX input before invoking the ZIP parser", async () => {
+        await expect(loadXlsxWorkbook(new TextEncoder().encode("not an Excel workbook"))).rejects.toThrow(
+            "The selected file is not a valid XLSX/ZIP workbook."
+        );
+    });
+
+    it("rejects a ZIP-signature file that is not a valid workbook archive", async () => {
+        await expect(loadXlsxWorkbook(new Uint8Array([0x50, 0x4b, 0x03, 0x04]))).rejects.toThrow();
+    });
+
     it("preserves worksheet order, cell values, formulas, and cached formula results", async () => {
         const source = new ExcelJS.Workbook();
         source.creator = "MysticOS Excel Center";
