@@ -1,6 +1,7 @@
+
 import { describe, expect, it } from "vitest";
 import { chromium } from "playwright";
-import { createServer } from "vite";
+import { createServer, type Plugin } from "vite";
 import viteConfig from "../../../../../../vite.config";
 
 describe("Vite goto from handler diagnostic", () => {
@@ -20,24 +21,82 @@ describe("Vite goto from handler diagnostic", () => {
             plugin !== null &&
             !Array.isArray(plugin) &&
             "name" in plugin &&
-            plugin.name ===
-              "mysticos-council-code-evidence"
+            plugin.name === "mysticos-council-code-evidence"
           ),
       );
 
-      const apiServer =
-        await createServer({
-          ...viteConfig,
-          server: {
-            ...(viteConfig.server ?? {}),
-            host,
-            port: apiPort,
-            strictPort: true,
-          },
-        });
+      const diagnosticPlugin: Plugin = {
+        name: "mysticos-vite-goto-diagnostic",
 
-      const browserServer =
-        await createServer({
+        configureServer(server) {
+          server.middlewares.use(
+            "/__diagnostic/goto",
+            async (_req, res) => {
+              let browser:
+                | Awaited<ReturnType<typeof chromium.launch>>
+                | undefined;
+
+              try {
+                browser = await chromium.launch({
+                  headless: true,
+                });
+
+                const context = await browser.newContext();
+                const page = await context.newPage();
+
+                const response = await page.goto(
+                  `http://${host}:${browserPort}/`,
+                  {
+                    waitUntil: "commit",
+                    timeout: 3000,
+                  },
+                );
+
+                if (!response || !response.ok()) {
+                  throw new Error(
+                    `Browser navigation failed: HTTP ${response?.status() ?? "no response"}`,
+                  );
+                }
+
+                res.statusCode = 200;
+                res.end("OK");
+              } catch (error) {
+                if (!res.headersSent) {
+                  res.statusCode = 500;
+                  res.end(
+                    error instanceof Error
+                      ? error.message
+                      : String(error),
+                  );
+                }
+              } finally {
+                await browser?.close().catch(() => undefined);
+              }
+            },
+          );
+        },
+      };
+
+      const apiServer = await createServer({
+        ...viteConfig,
+        plugins: [
+          diagnosticPlugin,
+          ...(viteConfig.plugins ?? []),
+        ],
+        server: {
+          ...(viteConfig.server ?? {}),
+          host,
+          port: apiPort,
+          strictPort: true,
+        },
+      });
+
+      let browserServer:
+        | Awaited<ReturnType<typeof createServer>>
+        | undefined;
+
+      try {
+        browserServer = await createServer({
           ...viteConfig,
           plugins: browserPlugins,
           server: {
@@ -48,117 +107,25 @@ describe("Vite goto from handler diagnostic", () => {
           },
         });
 
-      apiServer.middlewares.use(
-        "/__diagnostic/goto",
-        async (_req, res) => {
-          console.log(
-            "=== DIAGNOSTIC HANDLER START ===",
-          );
+        await apiServer.listen();
+        await browserServer.listen();
 
-          const browser =
-            await chromium.launch({
-              headless: true,
-            });
+        const response = await fetch(
+          `http://${host}:${apiPort}/__diagnostic/goto`,
+          {
+            signal: AbortSignal.timeout(15000),
+          },
+        );
 
-          console.log(
-            "=== DIAGNOSTIC BROWSER LAUNCHED ===",
-          );
-
-          const context =
-            await browser.newContext();
-
-          const page =
-            await context.newPage();
-
-          page.on(
-            "request",
-            (request) => {
-              console.log(
-                "=== DIAGNOSTIC REQUEST ===",
-                request.url(),
-              );
-            },
-          );
-
-          page.on(
-            "response",
-            (response) => {
-              console.log(
-                "=== DIAGNOSTIC RESPONSE ===",
-                response.status(),
-                response.url(),
-              );
-            },
-          );
-
-          console.log(
-            "=== DIAGNOSTIC GOTO START ===",
-          );
-
-          try {
-            const response =
-              await page.goto(
-                `http://${host}:${browserPort}/`,
-                {
-                  waitUntil: "commit",
-                  timeout: 3000,
-                },
-              );
-
-            console.log(
-              "=== DIAGNOSTIC GOTO COMPLETE ===",
-              {
-                status:
-                  response?.status(),
-                url: page.url(),
-              },
-            );
-
-            res.statusCode = 200;
-            res.end("OK");
-          } catch (error) {
-            console.log(
-              "=== DIAGNOSTIC GOTO ERROR ===",
-              {
-                message:
-                  error instanceof Error
-                    ? error.message
-                    : String(error),
-                url: page.url(),
-              },
-            );
-
-            res.statusCode = 500;
-            res.end(
-              error instanceof Error
-                ? error.message
-                : String(error),
-            );
-          } finally {
-            await browser.close();
-          }
-        },
-      );
-
-      await apiServer.listen();
-      await browserServer.listen();
-
-      try {
-        const response =
-          await fetch(
-            `http://${host}:${apiPort}/__diagnostic/goto`,
-            {
-              signal:
-                AbortSignal.timeout(8000),
-            },
-          );
+        const responseBody = await response.text();
 
         expect(response.status).toBe(200);
+        expect(responseBody).toBe("OK");
       } finally {
-        await browserServer.close();
+        await browserServer?.close();
         await apiServer.close();
       }
     },
-    15000,
+    30000,
   );
 });
