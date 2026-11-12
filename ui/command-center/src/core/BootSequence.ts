@@ -285,7 +285,6 @@ export async function GenesisActivation(): Promise<{ success: boolean }> {
     }
 
     let runtimeStartAttempted = false;
-    let producerStartAttempted = false;
 
     try {
         if (!productionIntentQueue) {
@@ -321,7 +320,6 @@ export async function GenesisActivation(): Promise<{ success: boolean }> {
         runtimeStartAttempted = true;
         await councilAutonomousWorkRuntime.start();
 
-        producerStartAttempted = true;
         strategicAwarenessDemandProducer.start();
 
         productionCouncilObjectiveActivation.start();
