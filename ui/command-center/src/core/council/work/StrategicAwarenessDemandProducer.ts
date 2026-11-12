@@ -107,11 +107,13 @@ constructor(
    * accepted by this producer lifecycle to settle.
    */
   async stopAndDrain(): Promise<void> {
+    let stopFailed = false;
     let stopError: unknown;
 
     try {
       this.stop();
     } catch (error) {
+      stopFailed = true;
       stopError = error;
     }
 
@@ -123,7 +125,7 @@ constructor(
         result.status === "rejected",
     );
 
-    if (stopError !== undefined) {
+    if (stopFailed) {
       throw stopError;
     }
 
