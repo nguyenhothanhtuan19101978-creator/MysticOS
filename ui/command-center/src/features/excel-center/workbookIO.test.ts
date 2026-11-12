@@ -219,6 +219,20 @@ describe("Excel Center XLSX round-trip", () => {
         expect(report.unsupportedFeatures).toEqual([]);
     });
 
+    it("still rejects unknown styles.xml extension metadata", async () => {
+        const zip = new JSZip();
+        zip.file(
+            "xl/styles.xml",
+            '<styleSheet><extLst><ext uri="{UNKNOWN}"><customFeature/></ext></extLst></styleSheet>'
+        );
+        const bytes = await zip.generateAsync({ type: "uint8array" });
+
+        const report = await inspectXlsxPackageSafety(bytes);
+
+        expect(report.safeForExcelJsRoundTrip).toBe(false);
+        expect(report.unsupportedFeatures).toContain("OOXML extension metadata (extLst)");
+    });
+
     it("detects package parts and extension metadata that must fail closed", async () => {
         const zip = new JSZip();
         zip.file("xl/externalLinks/externalLink1.xml", "<externalLink/>");
