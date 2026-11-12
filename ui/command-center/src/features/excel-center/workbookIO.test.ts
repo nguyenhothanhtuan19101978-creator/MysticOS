@@ -2,7 +2,7 @@ import ExcelJS from "exceljs";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 
-import { loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
+import { inspectXlsxPackageSafety, loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
 
 describe("Excel Center XLSX round-trip", () => {
     it("rejects empty input with a clear validation error", async () => {
