@@ -10,11 +10,11 @@ export class ProductionCouncilObjectiveActivation {
       return;
     }
 
-    this.activated = true;
-
     runtimeAutonomousCivilizationDirector.direct(
       "Autonomously inspect current Council runtime",
     );
+
+    this.activated = true;
   }
 
   reset(): void {
