@@ -1,3 +1,4 @@
+
 import {
   afterAll,
   beforeAll,
@@ -24,8 +25,6 @@ describe(
   () => {
     beforeAll(async () => {
       await startViteE2ERuntime();
-       
-
     });
 
     afterAll(async () => {
@@ -35,89 +34,233 @@ describe(
     it(
       "answers a live dashboard question through GET_DASHBOARD_SNAPSHOT",
       async () => {
-        const browser =
-          await chromium.launch({
-            headless: true,
-          });
+        const browser = await chromium.launch({
+          headless: true,
+        });
 
-        const page =
-          await browser.newPage({
-            viewport: {
-              width: 1440,
-              height: 1000,
-            },
-          });
+        const page = await browser.newPage({
+          viewport: {
+            width: 1440,
+            height: 1000,
+          },
+        });
 
         /*
          * ====================================================
          * BROWSER DIAGNOSTICS
          *
-         * Capture browser console and page errors before
-         * navigation so bootstrap failures are visible.
+         * Capture browser console, page errors, and network
+         * requests before navigation.
          * ====================================================
          */
 
-        page.on(
-          "console",
-          (msg) => {
-            console.log(
-              "[BROWSER]",
-              msg.type(),
-              msg.text(),
-            );
-          },
-        );
+        page.on("console", (msg) => {
+          console.log(
+            "[BROWSER]",
+            msg.type(),
+            msg.text(),
+          );
 
-        page.on(
-          "pageerror",
-          (error) => {
+          if (msg.type() === "error") {
             console.log(
-              "[BROWSER PAGE ERROR]",
-              error.message,
+              "[BROWSER ERROR LOCATION]",
+              msg.location(),
             );
-          },
-        );
+          }
+        });
+
+        page.on("pageerror", (error) => {
+          console.log(
+            "[BROWSER PAGE ERROR]",
+            error.message,
+          );
+
+          console.log(
+            "[BROWSER PAGE ERROR STACK]",
+            error.stack ?? "(no stack available)",
+          );
+        });
+
+        /*
+         * Capture requests belonging to React, React DOM,
+         * React Three Fiber, Drei, and the failing renderer.
+         */
+
+        page.on("request", (request) => {
+          const url = request.url();
+
+          if (
+            /react|react-dom|react-three|scheduler|MysticReality3DRenderer/i.test(
+              url,
+            )
+          ) {
+            console.log(
+              "[BICANH PAGE REQUEST]",
+              request.method(),
+              url,
+            );
+          }
+        });
+
+        page.on("response", (response) => {
+          const url = response.url();
+
+          if (
+            /react|react-dom|react-three|scheduler|MysticReality3DRenderer/i.test(
+              url,
+            )
+          ) {
+            console.log(
+              "[BICANH PAGE RESPONSE]",
+              response.status(),
+              url,
+            );
+          }
+        });
+
+        page.on("requestfailed", (request) => {
+          const url = request.url();
+
+          if (
+            /react|react-dom|react-three|scheduler|MysticReality3DRenderer/i.test(
+              url,
+            )
+          ) {
+            console.log(
+              "[BICANH PAGE REQUEST FAILED]",
+              url,
+              request.failure()?.errorText ?? "unknown",
+            );
+          }
+        });
 
         try {
-          await page.goto(
-  "http://127.0.0.1:5173/",
-            {
-              waitUntil:
-                "domcontentloaded",
+          /*
+           * ====================================================
+           * 1. OPEN COMMAND CENTER
+           * ====================================================
+           */
 
-              timeout:
-                15000,
+          await page.goto(
+            "http://127.0.0.1:5173/",
+            {
+              waitUntil: "domcontentloaded",
+              timeout: 15000,
             },
           );
+
+          /*
+           * ====================================================
+           * 2. CAPTURE MODULES LOADED BY THE MAIN PAGE
+           *
+           * This captures resource URLs from this exact
+           * Playwright page, not the secondary Vite server.
+           * ====================================================
+           */
+
+          const modulesAfterNavigation =
+            await page.evaluate(() => {
+              return performance
+                .getEntriesByType("resource")
+                .map((entry) => entry.name)
+                .filter((url) =>
+                  /react|react-dom|react-three|scheduler|MysticReality3DRenderer/i.test(
+                    url,
+                  ),
+                );
+            });
+
+          console.log(
+            "=== BICANH MODULES AFTER NAVIGATION ===",
+          );
+
+          for (const url of modulesAfterNavigation) {
+            console.log(
+              "[BICANH MODULE]",
+              url,
+            );
+          }
+
+          /*
+           * ====================================================
+           * 3. BOOTSTRAP COUNCIL COMMUNICATION
+           * ====================================================
+           */
+
           await page.addScriptTag({
             url: "/src/test/browser/bootstrapCouncilCommunication.ts",
             type: "module",
           });
+
           await page.waitForFunction(
             () =>
               typeof window.__MYSTICOS_COUNCIL_CONSULT__ ===
               "function",
-
             undefined,
-
             {
-              timeout:
-                15000,
+              timeout: 15000,
             },
           );
 
-          await page.addScriptTag({
-            url:
-              "/src/test/browser/bootstrapFounderSecurityContext.ts",
+          /*
+           * ====================================================
+           * 4. BOOTSTRAP FOUNDER SECURITY CONTEXT
+           * ====================================================
+           */
 
-            type:
-              "module",
+          await page.addScriptTag({
+            url: "/src/test/browser/bootstrapFounderSecurityContext.ts",
+            type: "module",
           });
+
+          /*
+           * ====================================================
+           * 5. CAPTURE MODULES AFTER BOTH BOOTSTRAPS
+           * ====================================================
+           */
+
+          const modulesAfterBootstrap =
+            await page.evaluate(() => {
+              return performance
+                .getEntriesByType("resource")
+                .map((entry) => entry.name)
+                .filter((url) =>
+                  /react|react-dom|react-three|scheduler|MysticReality3DRenderer/i.test(
+                    url,
+                  ),
+                );
+            });
+
+          console.log(
+            "=== BICANH MODULES AFTER BOOTSTRAP ===",
+          );
+
+          for (const url of modulesAfterBootstrap) {
+            console.log(
+              "[BICANH MODULE]",
+              url,
+            );
+          }
+
+          /*
+           * ====================================================
+           * 6. WAIT FOR RENDERED PAGE CONTENT
+           * ====================================================
+           */
+
           await page.waitForFunction(
             () => document.body.innerText.trim().length > 0,
             undefined,
-            { timeout: 15000 },
+            {
+              timeout: 15000,
+            },
           );
+
+          /*
+           * ====================================================
+           * 7. COUNCIL LIVE CONSULTATION
+           * ====================================================
+           */
 
           const result =
             await page.evaluate(
@@ -133,13 +276,16 @@ describe(
                   );
                 }
 
-                return await consult(
-                  question,
-                );
+                return await consult(question);
               },
-
               "Bí Cảnh, dashboard hiện tại có nội dung gì?",
             );
+
+          /*
+           * ====================================================
+           * 8. ASSERTIONS
+           * ====================================================
+           */
 
           expect(
             result.source,
@@ -153,9 +299,11 @@ describe(
             "LIVE DASHBOARD",
           );
 
-          expect(result.answer).toContain(
-  "http://127.0.0.1:5173/",
-);
+          expect(
+            result.answer,
+          ).toContain(
+            "http://127.0.0.1:5173/",
+          );
 
           expect(
             result.references,
@@ -169,6 +317,44 @@ describe(
             "Total elements: 0",
           );
 
+          /*
+           * ====================================================
+           * 9. FINAL MODULE SNAPSHOT
+           * ====================================================
+           */
+
+          const finalDiagnostics =
+            await page.evaluate(() => ({
+              pageUrl: window.location.href,
+
+              title: document.title,
+
+              bodyTextLength:
+                document.body.innerText.trim().length,
+
+              resources:
+                performance
+                  .getEntriesByType("resource")
+                  .map((entry) => entry.name)
+                  .filter((url) =>
+                    /react|react-dom|react-three|scheduler|MysticReality3DRenderer/i.test(
+                      url,
+                    ),
+                  ),
+            }));
+
+          console.log(
+            "=== BICANH FINAL BROWSER DIAGNOSTICS ===",
+          );
+
+          console.log(
+            JSON.stringify(
+              finalDiagnostics,
+              null,
+              2,
+            ),
+          );
+
           console.log(
             "=== COUNCIL LIVE DASHBOARD ANSWER ===",
           );
@@ -180,21 +366,27 @@ describe(
           /*
            * Do not await browser.close().
            *
-           * MysticOS starts persistent runtime / rendering loops
-           * inside the browser page. In Vitest this can cause the
-           * Playwright close operation to wait until the test timeout.
-           *
-           * The actual consultation request has already completed
-           * before this point.
+           * Preserve the existing runtime lifecycle behavior.
            */
+
           void browser.close();
         } catch (error) {
+          console.log(
+            "=== BICANH TEST FAILURE ===",
+          );
+
+          if (error instanceof Error) {
+            console.log(error.message);
+            console.log(error.stack ?? "(no stack available)");
+          } else {
+            console.log(error);
+          }
+
           void browser.close();
 
           throw error;
         }
       },
-
       60000,
     );
   },

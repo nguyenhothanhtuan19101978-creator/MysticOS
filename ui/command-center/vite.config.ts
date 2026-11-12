@@ -1,9 +1,108 @@
+
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { resolve } from "node:path";
+
+import { NodeCouncilBicanhCodeEvidenceProvider } from "./src/core/bicanh/evidence/retrieval/NodeCouncilBicanhCodeEvidenceProvider.js";
+
 import { CouncilRealityInspectionNodeHandler } from "./src/core/bicanh/consultation/reality/CouncilRealityInspectionNodeHandler.js";
 import { LiveBrowserRealityProofArtifactProducer } from "./src/core/bicanh/evidence/artifact/BrowserRealityProofArtifactProducer.js";
-import { resolve } from "node:path";
 import { CouncilRealityInspectionFileIdempotencyStore } from "./src/core/bicanh/consultation/reality/CouncilRealityInspectionFileIdempotencyStore.js";
+
+const MAX_CODE_EVIDENCE_REQUEST_BYTES = 8 * 1024;
+
+function councilCodeEvidencePlugin() {
+  return {
+    name: "mysticos-council-code-evidence",
+
+    configureServer(server: import("vite").ViteDevServer) {
+      const provider = new NodeCouncilBicanhCodeEvidenceProvider();
+
+      server.middlewares.use(
+        "/__mysticos/council/code-evidence",
+        async (req, res) => {
+          res.setHeader("Cache-Control", "no-store");
+          res.setHeader("X-Content-Type-Options", "nosniff");
+
+          const sendJson = (status: number, body: unknown) => {
+            res.statusCode = status;
+            res.setHeader(
+              "Content-Type",
+              "application/json; charset=utf-8",
+            );
+            res.end(JSON.stringify(body));
+          };
+
+          if (req.method !== "POST") {
+            res.setHeader("Allow", "POST");
+            sendJson(405, {
+              error: "Method Not Allowed",
+            });
+            return;
+          }
+
+          try {
+            const chunks: Buffer[] = [];
+            let size = 0;
+
+            for await (const chunk of req) {
+              const part = Buffer.from(chunk);
+              size += part.byteLength;
+
+              if (size > MAX_CODE_EVIDENCE_REQUEST_BYTES) {
+                sendJson(413, {
+                  error: "Request body too large",
+                });
+                return;
+              }
+
+              chunks.push(part);
+            }
+
+            let body: unknown;
+
+            try {
+              body = JSON.parse(
+                Buffer.concat(chunks).toString("utf8"),
+              );
+            } catch {
+              sendJson(400, {
+                error: "Invalid JSON body",
+              });
+              return;
+            }
+
+            if (
+              typeof body !== "object" ||
+              body === null ||
+              Array.isArray(body) ||
+              typeof (body as { question?: unknown }).question !==
+                "string" ||
+              !(body as { question: string }).question.trim()
+            ) {
+              sendJson(400, {
+                error: "question is required",
+              });
+              return;
+            }
+
+            const evidence = provider.capture(
+              (body as { question: string }).question,
+            );
+
+            sendJson(200, evidence);
+          } catch {
+            if (!res.writableEnded) {
+              sendJson(500, {
+                error: "Code evidence capture failed",
+              });
+            }
+          }
+        },
+      );
+    },
+  };
+}
 
 function councilRealityInspectionPlugin() {
   return {
@@ -11,6 +110,7 @@ function councilRealityInspectionPlugin() {
 
     configureServer(server: import("vite").ViteDevServer) {
       const targetUrl = process.env.MYSTICOS_REALITY_TARGET_URL;
+
       const allowedTargetHosts = (
         process.env.MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS ?? ""
       )
@@ -25,6 +125,7 @@ function councilRealityInspectionPlugin() {
 
       const idempotencyDirectory =
         process.env.MYSTICOS_REALITY_IDEMPOTENCY_STORE_DIR;
+
       const idempotencyEncryptionKey =
         process.env.MYSTICOS_REALITY_IDEMPOTENCY_ENCRYPTION_KEY;
 
@@ -62,7 +163,12 @@ function councilRealityInspectionPlugin() {
 }
 
 export default defineConfig({
-  plugins: [react(), councilRealityInspectionPlugin()],
+  plugins: [
+    react(),
+    councilCodeEvidencePlugin(),
+    councilRealityInspectionPlugin(),
+  ],
+
   server: {
     proxy: {
       "/__mysticos/council/reality-proof-verification": {
