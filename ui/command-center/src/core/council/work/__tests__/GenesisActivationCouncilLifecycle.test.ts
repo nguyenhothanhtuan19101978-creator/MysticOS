@@ -216,10 +216,11 @@ describe("GenesisActivation — Council Autonomous Work", () => {
             consoleErrorSpy.mockRestore();
         }
 
-        expect(producerStop).toHaveBeenCalledTimes(1);
+        expect(producerStopAndDrain).toHaveBeenCalledTimes(1);
+        expect(objectiveActivationReset).toHaveBeenCalledTimes(1);
         expect(runtimeStopAndDrain).toHaveBeenCalledTimes(1);
 
-        expect(producerStop.mock.invocationCallOrder[0]).toBeLessThan(
+        expect(producerStopAndDrain.mock.invocationCallOrder[0]).toBeLessThan(
             runtimeStopAndDrain.mock.invocationCallOrder[0],
         );
     });});
