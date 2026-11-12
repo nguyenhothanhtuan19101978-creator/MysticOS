@@ -154,9 +154,9 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         else return;
         if (nextRow < 1 || nextColumn < 1) return;
         event.preventDefault();
-        const nextAddress = \`${columnLabel(nextColumn)}${nextRow}\`;
+        const nextAddress = `${columnLabel(nextColumn)}${nextRow}`;
         setSelectedAddress(nextAddress);
-        document.querySelector<HTMLInputElement>(\`[aria-label="Cell ${nextAddress}"]\`)?.focus();
+        document.querySelector<HTMLInputElement>(`[aria-label="Cell ${nextAddress}"]`)?.focus();
     }
 
     function handleCellPaste(event: ReactClipboardEvent<HTMLInputElement>, address: string) {
