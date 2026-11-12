@@ -57,6 +57,7 @@ function assignRawCellValue(cell: ExcelJS.Cell, raw: string): void {
 
 export function MysticOSWorkbookEditor({ onClose }: Props) {
     const workbookRef = useRef<ExcelJS.Workbook | null>(null);
+    const sourceWorkbookBytesRef = useRef<Uint8Array | null>(null);
     const mountedRef = useRef(false);
     const [fileName, setFileName] = useState("Untitled.xlsx");
     const [sheetName, setSheetName] = useState("");
@@ -97,6 +98,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     function createWorkbook() {
         if (!confirmDiscardChanges()) return;
         const next = new ExcelJS.Workbook();
+        sourceWorkbookBytesRef.current = null;
         next.creator = "MysticOS Excel Center";
         next.addWorksheet("Sheet1");
         workbookRef.current = next;
@@ -120,6 +122,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 throw new Error("The selected workbook contains no worksheets.");
             }
             workbookRef.current = next;
+            sourceWorkbookBytesRef.current = bytes;
             setFileName(file.name.toLowerCase().endsWith(".xlsx") ? file.name : file.name + ".xlsx");
             setSheetName(next.worksheets[0].name);
             setSelectedAddress("A1");
@@ -188,7 +191,10 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         setBusy(true);
         setError("");
         try {
-            const buffer = await serializeXlsxWorkbook(current);
+            const originalBytes = sourceWorkbookBytesRef.current;
+            const buffer = originalBytes && !dirty
+                ? originalBytes
+                : await serializeXlsxWorkbook(current, originalBytes ?? undefined);
             if (!mountedRef.current) return;
             const blobBytes = new ArrayBuffer(buffer.byteLength);
             new Uint8Array(blobBytes).set(buffer);
@@ -201,6 +207,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             anchor.click();
             anchor.remove();
             window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+            sourceWorkbookBytesRef.current = buffer;
             setDirty(false);
             setStatus(`Exported ${anchor.download}.`);
         } catch (cause) {
