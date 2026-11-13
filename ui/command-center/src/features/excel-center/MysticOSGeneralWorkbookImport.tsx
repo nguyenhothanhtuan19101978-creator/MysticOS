@@ -212,7 +212,7 @@ export function MysticOSGeneralWorkbookImport({ onClose }: Props) {
     );
 }
 
-const rootStyle: CSSProperties = { position: "absolute", inset: 0, zIndex: 650, overflow: "auto", padding: "clamp(18px, 3vw, 36px)", boxSizing: "border-box", color: "#eef2ff", background: "#080d19" };
+const rootStyle: CSSProperties = { position: "absolute", inset: 0, zIndex: 650, pointerEvents: "auto", overflow: "auto", padding: "clamp(18px, 3vw, 36px)", boxSizing: "border-box", color: "#eef2ff", background: "#080d19" };
 const headerStyle: CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, marginBottom: 18 };
 const eyebrowStyle: CSSProperties = { color: "#91a4c8", fontSize: 10, letterSpacing: ".18em" };
 const mutedStyle: CSSProperties = { color: "#aab5cc", fontSize: 12, lineHeight: 1.5 };
