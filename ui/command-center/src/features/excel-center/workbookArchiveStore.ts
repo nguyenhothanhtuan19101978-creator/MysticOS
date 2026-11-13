@@ -185,7 +185,8 @@ export class IndexedDbWorkbookArchiveStore {
             try { transaction.abort(); } catch { /* transaction may already be inactive */ }
             await done.catch(() => undefined);
             throw new Error(
-                `Workbook archive and worksheet data were not committed: ${error instanceof Error ? error.message : String(error)}`
+                `Workbook archive and worksheet data were not committed: ${error instanceof Error ? error.message : String(error)}`,
+                { cause: error }
             );
         }
 
