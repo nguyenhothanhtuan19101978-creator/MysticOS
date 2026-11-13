@@ -1,8 +1,14 @@
 import {
+    lazy,
+    Suspense,
     useState,
 } from "react";
 
-import { MysticOSExcelCenter } from "../../../features/excel-center/MysticOSExcelCenter";
+const MysticOSExcelCenter = lazy(() =>
+    import("../../../features/excel-center/MysticOSExcelCenter").then(module => ({
+        default: module.MysticOSExcelCenter,
+    }))
+);
 
 
 import {
@@ -674,7 +680,28 @@ export function MysticCommandSurface({
                 EXCEL CENTER
                ================================================== */}
             {excelCenterOpen && (
-                <MysticOSExcelCenter onClose={() => setExcelCenterOpen(false)} />
+                <Suspense
+                    fallback={
+                        <div
+                            role="status"
+                            aria-live="polite"
+                            style={{
+                                position: "absolute",
+                                inset: 0,
+                                zIndex: 500,
+                                display: "grid",
+                                placeItems: "center",
+                                pointerEvents: "auto",
+                                color: "rgba(220,235,255,0.92)",
+                                background: "rgba(7, 10, 22, 0.97)",
+                            }}
+                        >
+                            Loading Excel Center…
+                        </div>
+                    }
+                >
+                    <MysticOSExcelCenter onClose={() => setExcelCenterOpen(false)} />
+                </Suspense>
             )}
 
 
