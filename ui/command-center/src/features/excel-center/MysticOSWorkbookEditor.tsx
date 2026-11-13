@@ -1,10 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ClipboardEvent as ReactClipboardEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
 import ExcelJS from "exceljs";
 import { loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
 
 interface Props {
     onClose: () => void;
+}
+
+interface WorksheetSnapshot {
+    id: number;
+    name: string;
+    rowCount: number;
+    columnCount: number;
+    values: unknown[][];
 }
 
 const MAX_VISIBLE_ROWS = 100;
@@ -61,7 +69,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const mountedRef = useRef(false);
     const [fileName, setFileName] = useState("Untitled.xlsx");
     const [sheetName, setSheetName] = useState("");
-    const [revision, setRevision] = useState(0);
+    const [worksheetViews, setWorksheetViews] = useState<WorksheetSnapshot[]>([]);
     const [selectedAddress, setSelectedAddress] = useState("A1");
     const [status, setStatus] = useState("Create a workbook or open an .xlsx file to begin.");
     const [error, setError] = useState("");
@@ -73,21 +81,26 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         return () => { mountedRef.current = false; };
     }, []);
 
-    const workbook = workbookRef.current;
-    const sheet = workbook?.getWorksheet(sheetName) ?? workbook?.worksheets[0] ?? null;
+    const sheet = worksheetViews.find(item => item.name === sheetName) ?? worksheetViews[0] ?? null;
     const rowCount = sheet ? Math.max(sheet.rowCount, 20) : 20;
     const columnCount = sheet ? Math.max(sheet.columnCount, 12) : 12;
-    // Read the worksheet snapshot without calling getCell(), which creates empty cells in ExcelJS.
-    const sheetValues = useMemo(() => sheet?.getSheetValues() as unknown[][] ?? [], [sheet, revision]);
+    const sheetValues = sheet?.values ?? [];
     const visibleRows = Math.min(rowCount, MAX_VISIBLE_ROWS);
     const visibleColumns = Math.min(columnCount, MAX_VISIBLE_COLUMNS);
-    const selectedValue = useMemo(() => {
-        if (!sheet) return "";
-        return valueAtAddress(sheetValues, selectedAddress);
-    }, [sheet, sheetValues, selectedAddress]);
+    const selectedValue = sheet ? valueAtAddress(sheetValues, selectedAddress) : "";
 
     function refresh(nextStatus?: string) {
-        setRevision(value => value + 1);
+        const current = workbookRef.current;
+        const snapshots: WorksheetSnapshot[] = current
+            ? current.worksheets.map(worksheet => ({
+                id: worksheet.id,
+                name: worksheet.name,
+                rowCount: worksheet.rowCount,
+                columnCount: worksheet.columnCount,
+                values: worksheet.getSheetValues() as unknown[][] ?? [],
+            }))
+            : [];
+        setWorksheetViews(snapshots);
         if (nextStatus) setStatus(nextStatus);
     }
 
@@ -137,7 +150,9 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
 
     function updateCell(address: string, raw: string) {
         if (!sheet) return;
-        assignRawCellValue(sheet.getCell(address), raw);
+        const currentSheet = workbookRef.current?.getWorksheet(sheet.id);
+        if (!currentSheet) return;
+        assignRawCellValue(currentSheet.getCell(address), raw);
         setSelectedAddress(address);
         setDirty(true);
         refresh("Cell updated in the in-memory workbook. Export to save a file.");
@@ -168,13 +183,15 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         event.preventDefault();
         const match = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(address);
         if (!match) return;
+        const currentSheet = workbookRef.current?.getWorksheet(sheet.id);
+        if (!currentSheet) return;
         const startColumn = [...match[2]].reduce((value, character) => value * 26 + character.charCodeAt(0) - 64, 0);
         const startRow = Number(match[4]);
         const rows = text.replace(/\r/g, "").split("\n");
         if (rows.at(-1) === "") rows.pop();
         rows.forEach((line, rowOffset) => {
             line.split("\t").forEach((value, columnOffset) => {
-                assignRawCellValue(sheet.getCell(startRow + rowOffset, startColumn + columnOffset), value);
+                assignRawCellValue(currentSheet.getCell(startRow + rowOffset, startColumn + columnOffset), value);
             });
         });
         setSelectedAddress(address);
@@ -234,16 +251,18 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     }
 
     function renameWorksheet() {
-        if (!workbookRef.current || !sheet) return;
-        const nextName = window.prompt("New worksheet name", sheet.name)?.trim();
-        if (!nextName || nextName === sheet.name) return;
-        if (workbookRef.current.getWorksheet(nextName)) {
+        const current = workbookRef.current;
+        const currentSheet = sheet ? current?.getWorksheet(sheet.id) : undefined;
+        if (!current || !currentSheet) return;
+        const oldName = currentSheet.name;
+        const nextName = window.prompt("New worksheet name", oldName)?.trim();
+        if (!nextName || nextName === oldName) return;
+        if (current.getWorksheet(nextName)) {
             setError(`A worksheet named "${nextName}" already exists.`);
             return;
         }
         try {
-            const oldName = sheet.name;
-            sheet.name = nextName;
+            currentSheet.name = nextName;
             setDirty(true);
             setSheetName(nextName);
             refresh(`Renamed ${oldName} to ${nextName}.`);
@@ -254,20 +273,22 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     }
 
     function deleteWorksheet() {
-        if (!workbookRef.current || !sheet) return;
-        if (workbookRef.current.worksheets.length <= 1) {
+        const current = workbookRef.current;
+        const currentSheet = sheet ? current?.getWorksheet(sheet.id) : undefined;
+        if (!current || !currentSheet) return;
+        if (current.worksheets.length <= 1) {
             setError("A workbook must contain at least one worksheet.");
             return;
         }
-        const current = workbookRef.current;
-        const index = current.worksheets.findIndex(item => item.id === sheet.id);
-        current.removeWorksheet(sheet.id);
+        const deletedName = currentSheet.name;
+        const index = current.worksheets.findIndex(item => item.id === currentSheet.id);
+        current.removeWorksheet(currentSheet.id);
         setDirty(true);
         const next = current.worksheets[Math.max(0, index - 1)] ?? current.worksheets[0];
         setSheetName(next.name);
         setSelectedAddress("A1");
         setError("");
-        refresh(`Deleted worksheet ${sheet.name}.`);
+        refresh(`Deleted worksheet ${deletedName}.`);
     }
 
     return (
@@ -288,7 +309,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                         {busy ? "Working…" : "Open .xlsx"}
                         <input aria-label="Open workbook file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={busy} onChange={event => { void openWorkbook(event.target.files?.[0]); event.currentTarget.value = ""; }} style={{ display: "none" }} />
                     </label>
-                    <button type="button" disabled={!workbook || busy} onClick={() => void exportWorkbook()} style={primaryButtonStyle}>Export .xlsx</button>
+                    <button type="button" disabled={!worksheetViews.length || busy} onClick={() => void exportWorkbook()} style={primaryButtonStyle}>Export .xlsx</button>
                     <input aria-label="Workbook file name" value={fileName} onChange={event => setFileName(event.target.value)} style={nameInputStyle} />
                     <span style={mutedStyle}>{sheet ? `${sheet.rowCount} rows · ${sheet.columnCount} columns${dirty ? " · Unsaved changes" : ""}` : "No workbook open"}</span>
                 </div>
@@ -300,10 +321,10 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 </div>
 
                 <div style={sheetTabsStyle}>
-                    {workbook?.worksheets.map(item => (
+                    {worksheetViews.map(item => (
                         <button key={item.id} type="button" onClick={() => { setSheetName(item.name); setSelectedAddress("A1"); }} style={item.name === sheet?.name ? activeTabStyle : tabStyle}>{item.name}</button>
                     ))}
-                    <button type="button" disabled={!workbook} onClick={addWorksheet} style={tabStyle}>＋ Sheet</button>
+                    <button type="button" disabled={!worksheetViews.length} onClick={addWorksheet} style={tabStyle}>＋ Sheet</button>
                     <button type="button" disabled={!sheet} onClick={renameWorksheet} style={tabStyle}>Rename</button>
                     <button type="button" disabled={!sheet} onClick={deleteWorksheet} style={tabStyle}>Delete</button>
                 </div>
