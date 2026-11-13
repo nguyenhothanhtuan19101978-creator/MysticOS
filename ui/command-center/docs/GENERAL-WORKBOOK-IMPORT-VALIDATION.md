@@ -2,7 +2,7 @@
 
 **Validation date:** 2026-11-13  
 **Target:** MysticOS Command Center → Excel Center → Import General Workbook  
-**Validation types:** Manual browser verification, focused Vitest coverage, and a browser-level regression runner
+**Validation types:** Manual browser verification, focused Vitest coverage, browser-level regression, and production build
 
 ## Manual end-to-end result
 
@@ -37,7 +37,7 @@ Tests are located at:
 
 `src/features/excel-center/MysticOSGeneralWorkbookImport.test.tsx`
 
-The previously recorded focused run passed **1 test file / 5 tests**. Coverage includes:
+Latest focused run on 2026-11-13 passed **1 test file / 5 tests** in 7.21 seconds (`VITEST_EXIT_CODE=0`). Coverage includes:
 
 - Arbitrary worksheet names and column layouts without requiring the Operational Assignment schema.
 - Previewing workbook worksheets before commit.
@@ -69,7 +69,11 @@ npx playwright install chromium
 npx tsx tools/excel-center/verify-general-workbook-import-browser.ts
 ```
 
-**Execution status:** The browser runner is committed but has not yet been executed in this environment. Do not interpret its presence as a passing automated browser test; run it locally and retain its console result as CI/evidence.
+**Execution result (2026-11-13):** Passed locally with `GENERAL_WORKBOOK_BROWSER_E2E=PASS` and `BROWSER_E2E_EXIT_CODE=0`. The run reported `PREVIEW=8 worksheets`, `INDEXEDDB_COMMIT=PASS`, `PAGE_RELOAD_RESTORE=PASS`, and `ORIGINAL_DOWNLOAD_AND_WORKSHEET_VERIFICATION=PASS`. The generated fixture contains 8 worksheets, 16 rows, and 32 cells. Vite reported that port 5173 was occupied and selected another available port; this did not fail the runner.
+
+### Production build
+
+The production build was run on 2026-11-13 with `npm run build` (`tsc -b && vite build`) and completed successfully: **`BUILD_EXIT_CODE=0`**. Vite transformed 1,178 modules and completed the production build. It emitted a non-fatal chunk-size warning for bundles larger than 500 kB; the largest reported chunk was `RuntimeProtocolConstitutionGuard` at approximately 1.43 MB (1,433.80 kB). This is a bundle-optimization follow-up, not a build failure.
 
 ## Storage implementation and scope
 
