@@ -11,7 +11,7 @@ export interface WorkbookWorksheetDataRow {
 
 export interface WorkbookWorksheetDataRecord {
     readonly workbookId: string;
-    readonly worksheetId: number;
+    readonly worksheetId: string;
     readonly name: string;
     readonly position: number;
     readonly rowCount: number;
