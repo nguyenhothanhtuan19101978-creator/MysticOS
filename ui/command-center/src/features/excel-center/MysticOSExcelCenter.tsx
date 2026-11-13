@@ -7,6 +7,7 @@ import {
 } from "react";
 import type { CSSProperties } from "react";
 import { MysticOSWorkbookEditor } from "./MysticOSWorkbookEditor";
+import { MysticOSGeneralWorkbookImport } from "./MysticOSGeneralWorkbookImport";
 
 import type { ExcelImportRequest } from "../../core/integration/excel/contracts/ExcelImportContract";
 import type { OperationalAssignmentExcelRow } from "../../core/integration/excel/operation/contracts/OperationalAssignmentExcelContract";
@@ -24,6 +25,7 @@ export function MysticOSExcelCenter({ onClose }: Props) {
     const [busy, setBusy] = useState(false);
     const [validated, setValidated] = useState(false);
     const [workbookEditorOpen, setWorkbookEditorOpen] = useState(false);
+    const [generalImportOpen, setGeneralImportOpen] = useState(false);
 
     const mountedRef = useRef(false);
     const exportResourcesRef = useRef(
@@ -230,7 +232,7 @@ export function MysticOSExcelCenter({ onClose }: Props) {
                         <p style={{ margin: 0, color: "#aab5cc" }}>Edit general .xlsx workbooks or exchange validated Operational Assignments.</p>
                     </div>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                        <button type="button" onClick={() => setWorkbookEditorOpen(true)} style={primaryButtonStyle}>Open Workbook Editor</button>
+                        <button type="button" onClick={() => setGeneralImportOpen(true)} style={primaryButtonStyle}>Import General Workbook</button>\n                        <button type="button" onClick={() => setWorkbookEditorOpen(true)} style={buttonStyle}>Open Workbook Editor</button>
                         <button type="button" onClick={onClose} style={buttonStyle}>Close</button>
                     </div>
                 </header>
