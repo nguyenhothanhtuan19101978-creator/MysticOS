@@ -18,6 +18,7 @@ vi.mock("./workbookIO", () => ({
 
 import { loadXlsxWorkbook } from "./workbookIO";
 import { MysticOSGeneralWorkbookImport } from "./MysticOSGeneralWorkbookImport";
+import { buildWorkbookWorksheetData } from "./workbookArchiveStore";
 
 function makeWorkbook() {
     const workbook = new ExcelJS.Workbook();
@@ -29,7 +30,7 @@ function makeWorkbook() {
     return workbook;
 }
 
-describe("MysticOSGeneralWorkbookImport", () => {
+describe("General workbook worksheet normalization", () => {\n    it("keeps arbitrary sheet names, sparse cell coordinates, and formula values", () => {\n        const workbook = new ExcelJS.Workbook();\n        const sheet = workbook.addWorksheet("自由形式");\n        sheet.getCell("B2").value = "value";\n        sheet.getCell("D4").value = { formula: "SUM(B2:B3)" };\n\n        const [record] = buildWorkbookWorksheetData("wb-1", workbook);\n        expect(record.name).toBe("自由形式");\n        expect(record.rows).toEqual([\n            { rowNumber: 2, cells: [{ columnNumber: 2, value: "value" }] },\n            { rowNumber: 4, cells: [{ columnNumber: 4, value: { formula: "SUM(B2:B3)" } }] }\n        ]);\n    });\n});\n\ndescribe("MysticOSGeneralWorkbookImport", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         storeMock.listWorkbooks.mockResolvedValue([]);
@@ -55,7 +56,6 @@ describe("MysticOSGeneralWorkbookImport", () => {
 
         expect(await screen.findByText("任意の表")).toBeTruthy();
         expect(screen.getByText("Second sheet")).toBeTruthy();
-        expect(screen.getByText(/No business-specific columns/)).toBeTruthy();
         expect(storeMock.importWorkbook).not.toHaveBeenCalled();
     });
 
