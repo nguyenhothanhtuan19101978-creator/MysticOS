@@ -127,18 +127,14 @@ export function buildWorkbookWorksheetData(
 }
 
 export class IndexedDbWorkbookArchiveStore {
-    private readonly factory: IDBFactory;
+    private readonly factory: IDBFactory | undefined;
     private readonly databaseName: string;
     private readonly createId: () => string;
     private readonly now: () => Date;
     private databasePromise: Promise<IDBDatabase> | undefined;
 
     constructor(options: IndexedDbWorkbookArchiveStoreOptions = {}) {
-        const factory = options.indexedDBFactory ?? globalThis.indexedDB;
-        if (!factory) {
-            throw new Error("IndexedDB is unavailable; general workbook import cannot start.");
-        }
-        this.factory = factory;
+        this.factory = options.indexedDBFactory ?? globalThis.indexedDB;
         this.databaseName = options.databaseName ?? DATABASE_NAME;
         this.createId = options.createId ?? createSecureId;
         this.now = options.now ?? (() => new Date());
@@ -266,6 +262,9 @@ export class IndexedDbWorkbookArchiveStore {
     }
 
     private open(): Promise<IDBDatabase> {
+        if (!this.factory) {
+            return Promise.reject(new Error("IndexedDB is unavailable; general workbook import cannot start."));
+        }
         if (this.databasePromise) return this.databasePromise;
         this.databasePromise = new Promise((resolve, reject) => {
             const request = this.factory.open(this.databaseName, DATABASE_VERSION);
