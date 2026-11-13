@@ -11,7 +11,7 @@ export interface WorkbookWorksheetDataRow {
 
 export interface WorkbookWorksheetDataRecord {
     readonly workbookId: string;
-    readonly worksheetId: string;
+    readonly worksheetId: number;
     readonly name: string;
     readonly position: number;
     readonly rowCount: number;
@@ -103,7 +103,7 @@ export function buildWorkbookWorksheetData(
             row.eachCell({ includeEmpty: false }, cell => {
                 if (cell.value === null || cell.value === undefined) return;
                 cells.push({
-                    columnNumber: cell.col,
+                    columnNumber: Number(cell.col),
                     value: cell.value
                 });
             });
@@ -115,7 +115,7 @@ export function buildWorkbookWorksheetData(
 
         return {
             workbookId,
-            worksheetId: String(worksheet.id),
+            worksheetId: worksheet.id,
             name: worksheet.name,
             position,
             rowCount: worksheet.rowCount,
