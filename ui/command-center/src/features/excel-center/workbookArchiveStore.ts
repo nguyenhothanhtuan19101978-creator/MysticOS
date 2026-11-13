@@ -115,7 +115,7 @@ export function buildWorkbookWorksheetData(
 
         return {
             workbookId,
-            worksheetId: worksheet.id,
+            worksheetId: String(worksheet.id),
             name: worksheet.name,
             position,
             rowCount: worksheet.rowCount,
