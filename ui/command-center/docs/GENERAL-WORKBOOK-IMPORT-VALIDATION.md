@@ -2,7 +2,7 @@
 
 **Validation date:** 2026-11-13  
 **Target:** MysticOS Command Center → Excel Center → Import General Workbook  
-**Validation type:** Manual browser end-to-end verification, supported by focused Vitest coverage
+**Validation types:** Manual browser verification, focused Vitest coverage, and a browser-level regression runner
 
 ## Manual end-to-end result
 
@@ -31,11 +31,13 @@ The operator completed the following workflow in the browser using the workbook 
 
 ## Automated regression coverage
 
-Focused component tests are located at:
+### Focused component tests
+
+Tests are located at:
 
 `src/features/excel-center/MysticOSGeneralWorkbookImport.test.tsx`
 
-The recorded focused run passed **1 test file / 5 tests**. Coverage includes:
+The previously recorded focused run passed **1 test file / 5 tests**. Coverage includes:
 
 - Arbitrary worksheet names and column layouts without requiring the Operational Assignment schema.
 - Previewing workbook worksheets before commit.
@@ -43,21 +45,36 @@ The recorded focused run passed **1 test file / 5 tests**. Coverage includes:
 - Rejecting malformed workbook input without enabling commit.
 - Reporting failed persistence without claiming that data was committed.
 
-The archive implementation is in `src/features/excel-center/workbookArchiveStore.ts`. It parses and normalizes the workbook before opening a read-write IndexedDB transaction, then writes the original workbook archive and worksheet records together.
-
-Run the focused suite from `ui/command-center`:
+Run from `ui/command-center`:
 
 ```powershell
 & ".\node_modules\.bin\vitest.cmd" run "src/features/excel-center/MysticOSGeneralWorkbookImport.test.tsx"
 Write-Host "TEST_EXIT_CODE=$LASTEXITCODE"
 ```
 
-## Scope and limitations
+### Browser-level reload and export runner
 
-- The manual reload check confirms persistence in the tested browser profile and application origin. IndexedDB is browser-origin/profile scoped; it does not imply cross-device synchronization.
+A real-browser regression runner has been added:
+
+- Fixture: `tests/e2e/fixtures/general-workbook-import.html`
+- React fixture: `tests/e2e/fixtures/GeneralWorkbookImportFixture.tsx`
+- Runner: `tools/excel-center/verify-general-workbook-import-browser.ts`
+
+It creates an 8-worksheet XLSX fixture, opens the actual import component in Chromium, previews and commits the workbook to the browser's IndexedDB, reloads the page, verifies the stored metadata is restored, downloads the original workbook, and checks worksheet names, order, and representative cell values.
+
+Prerequisites: install the project dependencies and the Playwright Chromium browser if it is not already installed.
+
+```powershell
+npx playwright install chromium
+npx tsx tools/excel-center/verify-general-workbook-import-browser.ts
+```
+
+**Execution status:** The browser runner is committed but has not yet been executed in this environment. Do not interpret its presence as a passing automated browser test; run it locally and retain its console result as CI/evidence.
+
+## Storage implementation and scope
+
+The archive implementation is in `src/features/excel-center/workbookArchiveStore.ts`. It parses and normalizes the workbook before opening a read-write IndexedDB transaction, then writes the original workbook archive and worksheet records together.
+
+- IndexedDB is scoped to the browser origin/profile; it does not imply cross-device synchronization.
 - The manual comparison covers the tested workbook, not every possible XLSX feature or workbook size.
-- The focused component suite does not itself automate a real browser reload or verify binary equivalence of every possible XLSX workbook. Those are represented here by the operator's manual validation above, not claimed as automated test coverage.
-
-## Follow-up regression opportunity
-
-Consider adding a browser-level test that imports a workbook, reloads the application, reads the IndexedDB archive, and verifies the exported original workbook. Keep that test distinct from the existing component tests so automated and manual evidence remain clearly identified.
+- The browser runner uses a deterministic generated 8-sheet fixture; it complements, but does not replace, the manual check against `Cách rà đề.xlsx`.
