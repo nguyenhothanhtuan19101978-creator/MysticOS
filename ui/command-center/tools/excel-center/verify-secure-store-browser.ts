@@ -126,25 +126,59 @@ async function main(): Promise<void> {
                 }
                 if (!lockedReadRejected) throw new Error("Archive listing succeeded while the vault was locked.");
 
-                let wrongPassphraseRejected = false;
+                // Closing the store simulates an application session ending; a fresh
+                // store instance must not inherit an unlocked key from IndexedDB.
+                secure.close();
+                const reopenedStore = new SecureWorkbookArchiveStore({ databaseName });
                 try {
-                    await secure.unlock(wrongPassphrase);
-                } catch {
-                    wrongPassphraseRejected = true;
-                }
-                if (!wrongPassphraseRejected || secure.isUnlocked) {
-                    throw new Error("An incorrect passphrase unlocked the vault.");
-                }
+                    if (reopenedStore.isUnlocked) {
+                        throw new Error("A fresh store instance unexpectedly inherited an unlocked session.");
+                    }
+                    let freshSessionLocked = false;
+                    try {
+                        await reopenedStore.listWorkbooks();
+                    } catch {
+                        freshSessionLocked = true;
+                    }
+                    if (!freshSessionLocked) throw new Error("A fresh store instance accessed archives without unlocking.");
 
-                await secure.unlock(passphrase);
-                const repeatMigration = await secure.migrateLegacyArchives();
-                if (repeatMigration.migrated !== 0 || repeatMigration.alreadyMigrated !== 1) {
-                    throw new Error(`Unexpected repeat migration result: ${JSON.stringify(repeatMigration)}`);
-                }
-                const reopened = await secure.getWorkbookArchive(legacyReceipt.workbookId);
-                if (!reopened || reopened.byteLength !== bytes.byteLength ||
-                    new Uint8Array(reopened.bytes).some((value, index) => value !== bytes[index])) {
-                    throw new Error("Correct-passphrase unlock could not restore the migrated workbook.");
+                    let wrongPassphraseRejected = false;
+                    try {
+                        await reopenedStore.unlock(wrongPassphrase);
+                    } catch {
+                        wrongPassphraseRejected = true;
+                    }
+                    if (!wrongPassphraseRejected || reopenedStore.isUnlocked) {
+                        throw new Error("An incorrect passphrase unlocked the vault.");
+                    }
+
+                    await reopenedStore.unlock(passphrase);
+                    const repeatMigration = await reopenedStore.migrateLegacyArchives();
+                    if (repeatMigration.migrated !== 0 || repeatMigration.alreadyMigrated !== 1) {
+                        throw new Error(`Unexpected repeat migration result: ${JSON.stringify(repeatMigration)}`);
+                    }
+                    const reopened = await reopenedStore.getWorkbookArchive(legacyReceipt.workbookId);
+                    if (!reopened || reopened.byteLength !== bytes.byteLength ||
+                        new Uint8Array(reopened.bytes).some((value, index) => value !== bytes[index])) {
+                        throw new Error("Correct-passphrase unlock could not restore the migrated workbook.");
+                    }
+
+                    return {
+                        firstMigration,
+                        repeatMigration,
+                        migratedSheetCount: migratedSheets.length,
+                        newImportReadable: true,
+                        encryptedArchiveRecords: (encrypted.archives as unknown[]).length,
+                        encryptedWorksheetRecords: (encrypted.sheets as unknown[]).length,
+                        plaintextLeakDetected: false,
+                        manualLockPassed: true,
+                        freshSessionStartsLocked: true,
+                        wrongPassphraseRejected: true,
+                        correctPassphraseUnlockPassed: true,
+                        legacyCopyRetained: Boolean(retainedLegacy)
+                    };
+                } finally {
+                    reopenedStore.close();
                 }
 
                 return {
