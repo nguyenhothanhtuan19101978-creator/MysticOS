@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto";
 import { chromium } from "playwright";
 
 const baseUrl = process.env.EXCEL_CENTER_TEST_BASE_URL ?? "http://127.0.0.1:5173/";
-const passphrase = "MysticOS Browser Smoke Test Passphrase 2026";
-const wrongPassphrase = "Incorrect Browser Smoke Passphrase";
+const passphrase = `MysticOS Browser Smoke ${randomUUID()} Passphrase`;
+const wrongPassphrase = `Wrong Browser Smoke ${randomUUID()} Passphrase`;
 const marker = "MYSTICOS_PRIVATE_ARCHIVE_SMOKE_SECRET_7F3A";
 const fileName = "private-migration-smoke-fixture.xlsx";
 const databaseName = `mysticos-excel-smoke-${randomUUID()}`;
@@ -56,6 +56,14 @@ async function main(): Promise<void> {
                     throw new Error("Migrated worksheet content did not match the original fixture.");
                 }
 
+                const legacyCheck = new IndexedDbWorkbookArchiveStore({ databaseName });
+                const retainedLegacy = await legacyCheck.getWorkbookArchive(legacyReceipt.workbookId);
+                legacyCheck.close();
+                if (!retainedLegacy || retainedLegacy.byteLength !== bytes.byteLength ||
+                    new Uint8Array(retainedLegacy.bytes).some((value, index) => value !== bytes[index])) {
+                    throw new Error("Migration did not preserve the original plaintext recovery copy.");
+                }
+
                 const newReceipt = await secure.importWorkbook("new-encrypted-import.xlsx", bytes);
                 const newArchive = await secure.getWorkbookArchive(newReceipt.workbookId);
                 if (!newArchive || new Uint8Array(newArchive.bytes).byteLength !== bytes.byteLength) {
@@ -91,7 +99,7 @@ async function main(): Promise<void> {
                 const encrypted = await inspectDatabase();
                 const encryptedText = JSON.stringify(encrypted);
                 if (encryptedText.includes(marker) || encryptedText.includes(fileName) ||
-                    encryptedText.includes(passphrase)) {
+                    encryptedText.includes("new-encrypted-import.xlsx") || encryptedText.includes(passphrase)) {
                     throw new Error("Plaintext workbook content, filename, or passphrase leaked into encrypted stores.");
                 }
 
@@ -121,7 +129,8 @@ async function main(): Promise<void> {
                     throw new Error(`Unexpected repeat migration result: ${JSON.stringify(repeatMigration)}`);
                 }
                 const reopened = await secure.getWorkbookArchive(legacyReceipt.workbookId);
-                if (!reopened || new Uint8Array(reopened.bytes).some((value, index) => value !== bytes[index])) {
+                if (!reopened || reopened.byteLength !== bytes.byteLength ||
+                    new Uint8Array(reopened.bytes).some((value, index) => value !== bytes[index])) {
                     throw new Error("Correct-passphrase unlock could not restore the migrated workbook.");
                 }
 
@@ -136,7 +145,7 @@ async function main(): Promise<void> {
                     manualLockPassed: true,
                     wrongPassphraseRejected: true,
                     correctPassphraseUnlockPassed: true,
-                    legacyCopyRetained: true
+                    legacyCopyRetained: Boolean(retainedLegacy)
                 };
             } finally {
                 secure.close();
