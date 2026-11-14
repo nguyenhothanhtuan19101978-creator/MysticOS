@@ -105,8 +105,11 @@ async function main(): Promise<void> {
                     byteLength: number;
                     bytes: ArrayBuffer;
                 }>).find(record => record.id === legacyReceipt.workbookId);
+                const retainedLegacySheets = (encrypted.legacySheets as Array<{ workbookId: string }>)
+                    .filter(record => record.workbookId === legacyReceipt.workbookId);
                 if (!retainedLegacy || retainedLegacy.byteLength !== bytes.byteLength ||
-                    new Uint8Array(retainedLegacy.bytes).some((value, index) => value !== bytes[index])) {
+                    new Uint8Array(retainedLegacy.bytes).some((value, index) => value !== bytes[index]) ||
+                    retainedLegacySheets.length !== legacyReceipt.sheetCount) {
                     throw new Error("Migration did not preserve the original plaintext recovery copy.");
                 }
 
@@ -152,7 +155,7 @@ async function main(): Promise<void> {
                     manualLockPassed: true,
                     wrongPassphraseRejected: true,
                     correctPassphraseUnlockPassed: true,
-                    legacyCopyRetained: true
+                    legacyCopyRetained: Boolean(retainedLegacy)
                 };
             } finally {
                 secure.close();
