@@ -121,3 +121,18 @@ A future key-management design may replace passphrase derivation with a user-man
 - A verified restore reproduces the original XLSX bytes exactly and preserves normalized data.
 - No secret is present in Git history, build output, logs, or browser persistent storage.
 - Main remains unchanged until a reviewed pull request is approved and merged.
+## Phase A2 implementation — encrypted IndexedDB v2
+
+The SecureWorkbookArchiveStore implementation upgrades the existing database to version 2 while preserving the original v1 object stores:
+
+- Legacy stores `workbook-archives` and `worksheet-data` remain present and are never deleted by the migration.
+- New stores `vault-meta`, `encrypted-workbook-archives`, and `encrypted-worksheet-data` hold vault metadata and authenticated ciphertext.
+- Workbook bytes, filenames, worksheet names, cell values, formulas, and worksheet metadata are encrypted as payloads. Only opaque record identifiers, format/version fields, random salt/nonce material, and ciphertext remain outside the encrypted payload.
+- Vault credentials contain a PBKDF2 salt and an AES-GCM encrypted verifier; they do not contain the passphrase or a persisted key.
+- The application unlocks once per mounted work session and exposes an explicit Lock vault action. Unmounting the import screen locks the in-memory session.
+- Legacy migration is idempotent and per-workbook. It checks source byte length and worksheet count, writes the encrypted archive and its worksheet records in one transaction, reads them back, and verifies the original workbook bytes and worksheet count.
+- Migration failures stop without deleting or modifying legacy records. A failed legacy migration does not prevent access to already-encrypted records after the vault has unlocked.
+
+**Important operational limitation:** migrated v1 plaintext records are intentionally retained as a recovery copy. Therefore migration alone does not mean the browser profile contains no plaintext legacy data. Deletion of those old records is a separate, explicit and backed-up cleanup operation; it is not performed automatically.
+
+The secure store is now the access path used by the General Workbook Import screen. The original v1 store module remains in the codebase for legacy migration and compatibility; new imports through the screen are written to the encrypted v2 stores.
