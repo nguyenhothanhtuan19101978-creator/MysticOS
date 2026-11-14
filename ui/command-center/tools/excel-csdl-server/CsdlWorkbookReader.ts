@@ -63,8 +63,8 @@ function validateRequest(request: CsdlLookupRequest): {
   const endColumn = columnNumber(match[3]);
   const endRow = Number(match[4]);
   if (
-    startRow < 1 || endRow < startRow || endRow - startRow > 20_000 ||
-    startColumn < 1 || endColumn < startColumn || endColumn - startColumn > 255
+    startRow < 1 || endRow < startRow || endRow > 1_048_576 || endRow - startRow > 20_000 ||
+    startColumn < 1 || endColumn < startColumn || endColumn > 16_384 || endColumn - startColumn > 255
   ) throw new Error("Lookup range exceeds allowed bounds");
   if (
     !Number.isInteger(request.columnIndex) ||
