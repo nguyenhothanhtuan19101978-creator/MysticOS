@@ -58,6 +58,7 @@ export function MysticOSGeneralWorkbookImport({ onClose }: Props) {
     const [vaultExists, setVaultExists] = useState(false);
     const [vaultUnlocked, setVaultUnlocked] = useState(false);
     const [passphrase, setPassphrase] = useState("");
+    const [passphraseConfirmation, setPassphraseConfirmation] = useState("");
 
     useEffect(() => {
         mountedRef.current = true;
@@ -83,6 +84,10 @@ export function MysticOSGeneralWorkbookImport({ onClose }: Props) {
 
     async function unlockVault() {
         if (!passphrase) return;
+        if (!vaultExists && passphrase !== passphraseConfirmation) {
+            setError("Passphrases do not match. Confirm the new vault passphrase.");
+            return;
+        }
         setBusy(true);
         setError("");
         try {
@@ -94,6 +99,7 @@ export function MysticOSGeneralWorkbookImport({ onClose }: Props) {
             }
             setVaultUnlocked(true);
             setPassphrase("");
+            setPassphraseConfirmation("");
             try {
                 const migration = await secureWorkbookArchiveStore.migrateLegacyArchives();
                 setStatus(migration.migrated > 0
@@ -228,8 +234,9 @@ export function MysticOSGeneralWorkbookImport({ onClose }: Props) {
                             ? "Enter the vault passphrase. It is used only in memory for this session and is never stored."
                             : "Create a unique passphrase of at least 12 characters. This vault protects workbook contents and worksheet data."}</p>
                         <form onSubmit={event => { event.preventDefault(); void unlockVault(); }} style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                            <input aria-label="Vault passphrase" type="password" autoComplete="current-password" minLength={12} value={passphrase} disabled={busy} onChange={event => setPassphrase(event.target.value)} style={{ minWidth: 260, padding: 10, color: "#eef2ff", background: "#080d19", border: "1px solid rgba(148,163,184,.3)", borderRadius: 7 }} />
-                            <button type="submit" disabled={busy || passphrase.length < 12} style={primaryButtonStyle}>{busy ? "Working…" : vaultExists ? "Unlock vault" : "Create vault and migrate"}</button>
+                            <input aria-label="Vault passphrase" type="password" autoComplete={vaultExists ? "current-password" : "new-password"} minLength={12} value={passphrase} disabled={busy} onChange={event => setPassphrase(event.target.value)} style={{ minWidth: 260, padding: 10, color: "#eef2ff", background: "#080d19", border: "1px solid rgba(148,163,184,.3)", borderRadius: 7 }} />
+                            {!vaultExists && <input aria-label="Confirm vault passphrase" type="password" autoComplete="new-password" minLength={12} value={passphraseConfirmation} disabled={busy} onChange={event => setPassphraseConfirmation(event.target.value)} placeholder="Confirm passphrase" style={{ minWidth: 260, padding: 10, color: "#eef2ff", background: "#080d19", border: "1px solid rgba(148,163,184,.3)", borderRadius: 7 }} />}
+                            <button type="submit" disabled={busy || passphrase.length < 12 || (!vaultExists && passphrase !== passphraseConfirmation)} style={primaryButtonStyle}>{busy ? "Working…" : vaultExists ? "Unlock vault" : "Create vault and migrate"}</button>
                         </form>
                         {error && <p role="alert" style={{ color: "#fca5a5" }}>{error}</p>}
                     </section>
