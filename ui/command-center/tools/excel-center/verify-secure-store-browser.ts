@@ -56,14 +56,6 @@ async function main(): Promise<void> {
                     throw new Error("Migrated worksheet content did not match the original fixture.");
                 }
 
-                const legacyCheck = new IndexedDbWorkbookArchiveStore({ databaseName });
-                const retainedLegacy = await legacyCheck.getWorkbookArchive(legacyReceipt.workbookId);
-                legacyCheck.close();
-                if (!retainedLegacy || retainedLegacy.byteLength !== bytes.byteLength ||
-                    new Uint8Array(retainedLegacy.bytes).some((value, index) => value !== bytes[index])) {
-                    throw new Error("Migration did not preserve the original plaintext recovery copy.");
-                }
-
                 const newReceipt = await secure.importWorkbook("new-encrypted-import.xlsx", bytes);
                 const newArchive = await secure.getWorkbookArchive(newReceipt.workbookId);
                 if (!newArchive || new Uint8Array(newArchive.bytes).byteLength !== bytes.byteLength) {
@@ -78,29 +70,44 @@ async function main(): Promise<void> {
                     });
                     try {
                         const transaction = database.transaction(
-                            ["encrypted-workbook-archives", "encrypted-worksheet-data", "vault-meta"],
+                            ["encrypted-workbook-archives", "encrypted-worksheet-data", "vault-meta", "workbook-archives", "worksheet-data"],
                             "readonly"
                         );
                         const read = (request: IDBRequest) => new Promise<unknown>((resolve, reject) => {
                             request.onsuccess = () => resolve(request.result);
                             request.onerror = () => reject(request.error);
                         });
-                        const [archives, sheets, vaults] = await Promise.all([
+                        const [archives, sheets, vaults, legacyArchives, legacySheets] = await Promise.all([
                             read(transaction.objectStore("encrypted-workbook-archives").getAll()),
                             read(transaction.objectStore("encrypted-worksheet-data").getAll()),
-                            read(transaction.objectStore("vault-meta").getAll())
+                            read(transaction.objectStore("vault-meta").getAll()),
+                            read(transaction.objectStore("workbook-archives").getAll()),
+                            read(transaction.objectStore("worksheet-data").getAll())
                         ]);
-                        return { archives, sheets, vaults };
+                        return { archives, sheets, vaults, legacyArchives, legacySheets };
                     } finally {
                         database.close();
                     }
                 };
 
                 const encrypted = await inspectDatabase();
-                const encryptedText = JSON.stringify(encrypted);
+                const encryptedText = JSON.stringify({
+                    archives: encrypted.archives,
+                    sheets: encrypted.sheets,
+                    vaults: encrypted.vaults
+                });
                 if (encryptedText.includes(marker) || encryptedText.includes(fileName) ||
                     encryptedText.includes("new-encrypted-import.xlsx") || encryptedText.includes(passphrase)) {
                     throw new Error("Plaintext workbook content, filename, or passphrase leaked into encrypted stores.");
+                }
+                const retainedLegacy = (encrypted.legacyArchives as Array<{
+                    id: string;
+                    byteLength: number;
+                    bytes: ArrayBuffer;
+                }>).find(record => record.id === legacyReceipt.workbookId);
+                if (!retainedLegacy || retainedLegacy.byteLength !== bytes.byteLength ||
+                    new Uint8Array(retainedLegacy.bytes).some((value, index) => value !== bytes[index])) {
+                    throw new Error("Migration did not preserve the original plaintext recovery copy.");
                 }
 
                 secure.lock();
@@ -145,7 +152,7 @@ async function main(): Promise<void> {
                     manualLockPassed: true,
                     wrongPassphraseRejected: true,
                     correctPassphraseUnlockPassed: true,
-                    legacyCopyRetained: Boolean(retainedLegacy)
+                    legacyCopyRetained: true
                 };
             } finally {
                 secure.close();
