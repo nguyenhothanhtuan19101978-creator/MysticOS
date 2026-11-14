@@ -5,12 +5,16 @@ import ExcelJS from "exceljs";
 const storeMock = vi.hoisted(() => ({
     importWorkbook: vi.fn(),
     listWorkbooks: vi.fn(),
-    getWorkbookArchive: vi.fn()
+    getWorkbookArchive: vi.fn(),
+    hasVault: vi.fn(),
+    initializeVault: vi.fn(),
+    unlock: vi.fn(),
+    lock: vi.fn(),
+    migrateLegacyArchives: vi.fn()
 }));
 
-vi.mock("./workbookArchiveStore", async importOriginal => ({
-    ...await importOriginal(),
-    workbookArchiveStore: storeMock
+vi.mock("./workbookArchiveSecureStore", () => ({
+    secureWorkbookArchiveStore: storeMock
 }));
 
 vi.mock("./workbookIO", () => ({
@@ -50,6 +54,9 @@ describe("General workbook worksheet normalization", () => {
 describe("MysticOSGeneralWorkbookImport", () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        storeMock.hasVault.mockResolvedValue(true);
+        storeMock.unlock.mockResolvedValue(undefined);
+        storeMock.migrateLegacyArchives.mockResolvedValue({ migrated: 0, alreadyMigrated: 0 });
         storeMock.listWorkbooks.mockResolvedValue([]);
         storeMock.importWorkbook.mockResolvedValue({
             workbookId: "workbook-1",
@@ -64,6 +71,9 @@ describe("MysticOSGeneralWorkbookImport", () => {
 
     it("previews arbitrary worksheet names and columns without Operational Assignment schema", async () => {
         render(<MysticOSGeneralWorkbookImport onClose={vi.fn()} />);
+        fireEvent.change(await screen.findByLabelText("Vault passphrase"), { target: { value: "correct horse battery staple" } });
+        fireEvent.click(screen.getByRole("button", { name: "Unlock vault" }));
+        await screen.findByText("1. Select workbook");
         const file = new File([new Uint8Array([80, 75, 3, 4])], "ordinary.xlsx", {
             type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         });
@@ -78,6 +88,9 @@ describe("MysticOSGeneralWorkbookImport", () => {
 
     it("commits the original bytes and normalized worksheet data through the archive store", async () => {
         render(<MysticOSGeneralWorkbookImport onClose={vi.fn()} />);
+        fireEvent.change(await screen.findByLabelText("Vault passphrase"), { target: { value: "correct horse battery staple" } });
+        fireEvent.click(screen.getByRole("button", { name: "Unlock vault" }));
+        await screen.findByText("1. Select workbook");
         const bytes = new Uint8Array([80, 75, 3, 4]);
         const file = new File([bytes], "ordinary.xlsx", {
             type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -95,6 +108,9 @@ describe("MysticOSGeneralWorkbookImport", () => {
     it("does not enable commit when workbook parsing fails", async () => {
         vi.mocked(loadXlsxWorkbook).mockRejectedValue(new Error("Invalid XLSX"));
         render(<MysticOSGeneralWorkbookImport onClose={vi.fn()} />);
+        fireEvent.change(await screen.findByLabelText("Vault passphrase"), { target: { value: "correct horse battery staple" } });
+        fireEvent.click(screen.getByRole("button", { name: "Unlock vault" }));
+        await screen.findByText("1. Select workbook");
         const file = new File(["invalid"], "broken.xlsx");
         fireEvent.change(screen.getByLabelText("Select general workbook"), {
             target: { files: [file] }
@@ -108,6 +124,9 @@ describe("MysticOSGeneralWorkbookImport", () => {
     it("reports failed atomic persistence without claiming success", async () => {
         storeMock.importWorkbook.mockRejectedValue(new Error("IndexedDB quota exceeded"));
         render(<MysticOSGeneralWorkbookImport onClose={vi.fn()} />);
+        fireEvent.change(await screen.findByLabelText("Vault passphrase"), { target: { value: "correct horse battery staple" } });
+        fireEvent.click(screen.getByRole("button", { name: "Unlock vault" }));
+        await screen.findByText("1. Select workbook");
         const file = new File(["valid"], "ordinary.xlsx");
         fireEvent.change(screen.getByLabelText("Select general workbook"), {
             target: { files: [file] }
