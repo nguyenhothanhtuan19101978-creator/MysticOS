@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { randomUUID } from "node:crypto";
 import { chromium } from "playwright";
 
 const baseUrl = process.env.EXCEL_CENTER_TEST_BASE_URL ?? "http://127.0.0.1:5173/";
@@ -6,7 +7,7 @@ const passphrase = "MysticOS Browser Smoke Test Passphrase 2026";
 const wrongPassphrase = "Incorrect Browser Smoke Passphrase";
 const marker = "MYSTICOS_PRIVATE_ARCHIVE_SMOKE_SECRET_7F3A";
 const fileName = "private-migration-smoke-fixture.xlsx";
-const databaseName = `mysticos-excel-smoke-${globalThis.crypto.randomUUID()}`;
+const databaseName = `mysticos-excel-smoke-${randomUUID()}`;
 
 async function createFixture(): Promise<Uint8Array> {
     const workbook = new ExcelJS.Workbook();
@@ -24,9 +25,11 @@ async function main(): Promise<void> {
         const page = await browser.newPage();
         await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
         const result = await page.evaluate(async ({ databaseName, passphrase, wrongPassphrase, fileName, marker, fixtureBytes }) => {
+            const legacyModulePath = "/src/features/excel-center/workbookArchiveStore.ts";
+            const secureModulePath = "/src/features/excel-center/workbookArchiveSecureStore.ts";
             const [{ IndexedDbWorkbookArchiveStore }, { SecureWorkbookArchiveStore }] = await Promise.all([
-                import("/src/features/excel-center/workbookArchiveStore.ts"),
-                import("/src/features/excel-center/workbookArchiveSecureStore.ts")
+                import(legacyModulePath),
+                import(secureModulePath)
             ]);
             const bytes = new Uint8Array(fixtureBytes);
             const legacy = new IndexedDbWorkbookArchiveStore({ databaseName });
