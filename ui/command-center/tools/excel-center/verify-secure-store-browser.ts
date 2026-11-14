@@ -24,6 +24,9 @@ async function main(): Promise<void> {
     try {
         const page = await browser.newPage();
         await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+        // esbuild's keep-names helper is injected into the serialized callback by tsx.
+        // Define the harmless name-preservation helper in the browser realm before Playwright serializes it.
+        await page.evaluate("globalThis.__name = (target) => target;");
         const result = await page.evaluate(async ({ databaseName, passphrase, wrongPassphrase, fileName, marker, fixtureBytes }) => {
             const legacyModulePath = "/src/features/excel-center/workbookArchiveStore.ts";
             const secureModulePath = "/src/features/excel-center/workbookArchiveSecureStore.ts";
