@@ -1,4 +1,3 @@
-import ExcelJS from "exceljs";
 import { loadXlsxWorkbook } from "./workbookIO";
 import {
     buildWorkbookWorksheetData,
