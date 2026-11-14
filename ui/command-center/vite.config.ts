@@ -10,6 +10,8 @@ import { LiveBrowserRealityProofArtifactProducer } from "./src/core/bicanh/evide
 import { CouncilRealityInspectionFileIdempotencyStore } from "./src/core/bicanh/consultation/reality/CouncilRealityInspectionFileIdempotencyStore.js";
 
 const MAX_CODE_EVIDENCE_REQUEST_BYTES = 8 * 1024;
+const excelCsdlServiceToken = process.env.MYSTICOS_EXCEL_CSDL_SERVICE_TOKEN;
+const excelCsdlServicePort = process.env.MYSTICOS_EXCEL_CSDL_PORT ?? "5177";
 
 function councilCodeEvidencePlugin() {
   return {
@@ -176,6 +178,18 @@ export default defineConfig({
         changeOrigin: false,
         secure: true,
       },
+      ...(excelCsdlServiceToken
+        ? {
+            "/__mysticos/excel-csdl/lookup": {
+              target: `http://127.0.0.1:${excelCsdlServicePort}`,
+              changeOrigin: false,
+              secure: false,
+              headers: {
+                Authorization: `Bearer ${excelCsdlServiceToken}`,
+              },
+            },
+          }
+        : {}),
     },
   },
 });
