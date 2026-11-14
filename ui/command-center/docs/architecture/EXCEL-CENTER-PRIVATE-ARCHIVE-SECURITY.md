@@ -136,3 +136,21 @@ The SecureWorkbookArchiveStore implementation upgrades the existing database to 
 **Important operational limitation:** migrated v1 plaintext records are intentionally retained as a recovery copy. Therefore migration alone does not mean the browser profile contains no plaintext legacy data. Deletion of those old records is a separate, explicit and backed-up cleanup operation; it is not performed automatically.
 
 The secure store is now the access path used by the General Workbook Import screen. The original v1 store module remains in the codebase for legacy migration and compatibility; new imports through the screen are written to the encrypted v2 stores.
+
+### A2 browser smoke verification
+
+A real-browser smoke harness is available at `tools/excel-center/verify-secure-store-browser.ts`. It uses a uniquely named temporary IndexedDB database and a synthetic XLSX fixture; it does not open or modify the default Excel Center database.
+
+Run it from `ui/command-center` with the Vite development server running:
+
+```powershell
+# Terminal 1
+npm run dev -- --host 127.0.0.1 --port 5173
+
+# Terminal 2
+npm run test:excel-center:browser-smoke
+```
+
+If Playwright Chromium is not installed on the machine, install the browser once with `npx playwright install chromium`. To use a different Vite origin, set `EXCEL_CENTER_TEST_BASE_URL`.
+
+The harness verifies v1-to-v2 migration, exact XLSX byte read-back, normalized worksheet read-back, retention of the original plaintext recovery copy, encrypted-store absence of the synthetic content/filename/passphrase, new encrypted imports, manual lock, rejection of a wrong passphrase, successful unlock, and read-back verification on a repeated migration. It deletes only its uniquely named temporary test database after the run. A passing smoke test is still not a substitute for a backup before migrating a real browser profile.
