@@ -316,9 +316,14 @@ export class SecureWorkbookArchiveStore {
         const database = await this.open();
         const read = database.transaction([LEGACY_WORKBOOK_STORE, LEGACY_WORKSHEET_STORE, ENCRYPTED_ARCHIVE_STORE], "readonly");
         const readDone = transactionDone(read);
-        const legacyArchives = await requestResult(read.objectStore(LEGACY_WORKBOOK_STORE).getAll()) as WorkbookArchiveRecord[];
-        const legacySheets = await requestResult(read.objectStore(LEGACY_WORKSHEET_STORE).getAll()) as WorkbookWorksheetDataRecord[];
-        const encryptedIds = await requestResult(read.objectStore(ENCRYPTED_ARCHIVE_STORE).getAllKeys()) as IDBValidKey[];
+        const archiveRequest = read.objectStore(LEGACY_WORKBOOK_STORE).getAll();
+        const worksheetRequest = read.objectStore(LEGACY_WORKSHEET_STORE).getAll();
+        const encryptedKeyRequest = read.objectStore(ENCRYPTED_ARCHIVE_STORE).getAllKeys();
+        const [legacyArchives, legacySheets, encryptedIds] = await Promise.all([
+            requestResult(archiveRequest),
+            requestResult(worksheetRequest),
+            requestResult(encryptedKeyRequest)
+        ]) as [WorkbookArchiveRecord[], WorkbookWorksheetDataRecord[], IDBValidKey[]];
         await readDone;
         const migratedIds = new Set(encryptedIds.filter((key): key is string => typeof key === "string"));
         let migrated = 0;
