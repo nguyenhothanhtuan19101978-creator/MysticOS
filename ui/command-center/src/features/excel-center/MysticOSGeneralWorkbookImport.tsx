@@ -93,10 +93,15 @@ export function MysticOSGeneralWorkbookImport({ onClose }: Props) {
             }
             setVaultUnlocked(true);
             setPassphrase("");
-            const migration = await secureWorkbookArchiveStore.migrateLegacyArchives();
-            setStatus(migration.migrated > 0
-                ? `Vault unlocked. Encrypted and verified ${migration.migrated} legacy workbook(s). Original legacy records were retained.`
-                : "Vault unlocked. No unmigrated legacy workbooks were found.");
+            try {
+                const migration = await secureWorkbookArchiveStore.migrateLegacyArchives();
+                setStatus(migration.migrated > 0
+                    ? `Vault unlocked. Encrypted and verified ${migration.migrated} legacy workbook(s). Original legacy records were retained.`
+                    : "Vault unlocked. No unmigrated legacy workbooks were found.");
+            } catch (migrationCause) {
+                setStatus("Vault unlocked. Legacy migration stopped safely; original records were retained.");
+                setError(migrationCause instanceof Error ? migrationCause.message : String(migrationCause));
+            }
             await refreshArchives();
         } catch (cause) {
             secureWorkbookArchiveStore.lock();
