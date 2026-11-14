@@ -128,6 +128,14 @@ function copyBytes(bytes: Uint8Array): ArrayBuffer {
     return copy.buffer;
 }
 
+function bytesEqual(left: Uint8Array, right: Uint8Array): boolean {
+    if (left.byteLength !== right.byteLength) return false;
+    for (let index = 0; index < left.byteLength; index += 1) {
+        if (left[index] !== right[index]) return false;
+    }
+    return true;
+}
+
 function receiptFromArchive(record: WorkbookArchiveRecord): WorkbookImportReceipt {
     return {
         workbookId: record.id,
@@ -329,16 +337,17 @@ export class SecureWorkbookArchiveStore {
         let alreadyMigrated = 0;
 
         for (const legacy of legacyArchives) {
-            if (migratedIds.has(legacy.id)) {
-                alreadyMigrated += 1;
-                continue;
-            }
             if (!(legacy.bytes instanceof ArrayBuffer) || legacy.bytes.byteLength !== legacy.byteLength) {
                 throw new Error(`Legacy archive ${legacy.id} failed byte-integrity validation; migration stopped.`);
             }
             const worksheets = legacySheets.filter(item => item.workbookId === legacy.id);
             if (worksheets.length !== legacy.sheetCount) {
                 throw new Error(`Legacy archive ${legacy.id} has incomplete worksheet records; migration stopped.`);
+            }
+            if (migratedIds.has(legacy.id)) {
+                await this.verifyMigratedLegacyArchive(legacy, worksheets);
+                alreadyMigrated += 1;
+                continue;
             }
             const payload: ArchivePayload = {
                 kind: "workbook-archive",
@@ -376,15 +385,7 @@ export class SecureWorkbookArchiveStore {
                 throw new Error(`Migration of workbook ${legacy.id} failed; legacy data was retained.`, { cause: error });
             }
 
-            const verified = await this.getWorkbookArchive(legacy.id);
-            if (!verified || verified.byteLength !== legacy.byteLength ||
-                new Uint8Array(verified.bytes).some((byte, index) => byte !== new Uint8Array(legacy.bytes)[index])) {
-                throw new Error(`Migrated workbook ${legacy.id} failed read-back verification; legacy data was retained.`);
-            }
-            const verifiedSheets = await this.getWorksheetData(legacy.id);
-            if (verifiedSheets.length !== worksheets.length) {
-                throw new Error(`Migrated worksheet verification failed for ${legacy.id}; legacy data was retained.`);
-            }
+            await this.verifyMigratedLegacyArchive(legacy, worksheets);
             migrated += 1;
         }
         return { migrated, alreadyMigrated };
@@ -394,6 +395,27 @@ export class SecureWorkbookArchiveStore {
         this.session.lock();
         void this.databasePromise?.then(database => database.close());
         this.databasePromise = undefined;
+    }
+
+    private async verifyMigratedLegacyArchive(
+        legacy: WorkbookArchiveRecord,
+        expectedWorksheets: WorkbookWorksheetDataRecord[]
+    ): Promise<void> {
+        const verified = await this.getWorkbookArchive(legacy.id);
+        const expectedBytes = new Uint8Array(legacy.bytes);
+        const actualBytes = verified ? new Uint8Array(verified.bytes) : new Uint8Array();
+        if (!verified || verified.byteLength !== legacy.byteLength || !bytesEqual(actualBytes, expectedBytes)) {
+            throw new Error(`Migrated workbook ${legacy.id} failed read-back verification; legacy data was retained.`);
+        }
+
+        const verifiedWorksheets = await this.getWorksheetData(legacy.id);
+        const expected = [...expectedWorksheets].sort((left, right) => left.position - right.position);
+        if (verifiedWorksheets.length !== expected.length ||
+            verifiedWorksheets.some((worksheet, index) =>
+                !bytesEqual(serialize(worksheet), serialize(expected[index]))
+            )) {
+            throw new Error(`Migrated worksheet verification failed for ${legacy.id}; legacy data was retained.`);
+        }
     }
 
     private requireUnlocked(): void {
