@@ -120,7 +120,7 @@ export function SpatialTempleShellSurface() {
         style={{
           position: "absolute",
 
-          top: 24,
+          top: 84,
           right: 24,
 
           width: "min(720px, calc(100vw - 48px))",

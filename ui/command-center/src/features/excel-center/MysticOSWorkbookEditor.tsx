@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState } from "react";
-import type { CSSProperties, ClipboardEvent as ReactClipboardEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
+﻿import { useEffect, useRef, useState } from "react";
+import type {
+    CSSProperties,
+    ClipboardEvent as ReactClipboardEvent,
+    KeyboardEvent as ReactKeyboardEvent
+} from "react";
 import ExcelJS from "exceljs";
 import { loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
+import { recalculateWorksheetFormulas } from "./workbookFormulaEngine";
+import { lookupCsdlValue } from "./csdlLookupClient";
 
 interface Props {
     onClose: () => void;
@@ -15,134 +21,560 @@ interface WorksheetSnapshot {
     values: unknown[][];
 }
 
+interface CsdlFormulaMatch {
+    lookupAddress: string;
+    range: string;
+    columnIndex: number;
+}
+
+interface CsdlLookupJob {
+    worksheet: ExcelJS.Worksheet;
+    cell: ExcelJS.Cell;
+    lookupValue: string | number | boolean;
+    range: string;
+    columnIndex: number;
+    formula: string;
+}
+
 const MAX_VISIBLE_ROWS = 100;
 const MAX_VISIBLE_COLUMNS = 26;
-const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+const XLSX_MIME =
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 function cellText(value: ExcelJS.CellValue): string {
     if (value === null || value === undefined) return "";
-    if (value instanceof Date) return value.toISOString();
+
+    if (value instanceof Date) {
+        if (Number.isNaN(value.getTime())) return "";
+        return value.toISOString();
+    }
+
     if (typeof value === "object") {
-        if ("text" in value && typeof value.text === "string") return value.text;
-        if ("formula" in value && typeof value.formula === "string") return `=${value.formula}`;
-        if ("sharedFormula" in value && typeof value.sharedFormula === "string") return `=${value.sharedFormula}`;
+        if ("result" in value) {
+            return cellText(value.result as ExcelJS.CellValue);
+        }
+
+        if ("text" in value && typeof value.text === "string") {
+            return value.text;
+        }
+
         if ("richText" in value && Array.isArray(value.richText)) {
             return value.richText.map(part => part.text).join("");
         }
-        if ("result" in value) return String(value.result ?? "");
+
+        if ("formula" in value || "sharedFormula" in value) {
+            return "";
+        }
+
         return JSON.stringify(value);
     }
+
     return String(value);
 }
 
-function valueAtAddress(values: unknown[][], address: string): string {
-    const match = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(address.toUpperCase());
-    if (!match) return "";
-    let column = 0;
-    for (const character of match[2]) column = column * 26 + character.charCodeAt(0) - 64;
-    const row = Number(match[4]);
-    return cellText(values[row]?.[column] as ExcelJS.CellValue);
+function cellFormulaText(value: ExcelJS.CellValue): string {
+    if (
+        value &&
+        typeof value === "object" &&
+        "formula" in value &&
+        typeof value.formula === "string"
+    ) {
+        return `=${value.formula}`;
+    }
+
+    return cellText(value);
 }
 
 function columnLabel(column: number): string {
     let value = column;
     let label = "";
+
     while (value > 0) {
         const remainder = (value - 1) % 26;
         label = String.fromCharCode(65 + remainder) + label;
         value = Math.floor((value - 1) / 26);
     }
+
     return label;
 }
 
 function assignRawCellValue(cell: ExcelJS.Cell, raw: string): void {
     const value = raw.trim();
-    if (value === "") cell.value = null;
-    else if (value.startsWith("=")) cell.value = { formula: value.slice(1) };
-    else if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(value)) cell.value = Number(value);
-    else cell.value = raw;
+
+    if (value === "") {
+        cell.value = null;
+    } else if (value.startsWith("=")) {
+        cell.value = { formula: value.slice(1) };
+    } else if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(value)) {
+        cell.value = Number(value);
+    } else {
+        cell.value = raw;
+    }
+}
+
+/**
+ * Nháº­n diá»‡n cÃ´ng thá»©c:
+ * =IFERROR(VLOOKUP(L8,CSDL!$C$1:$N$343,3,0),"")
+ *
+ * Chá»‰ xá»­ lÃ½ exact-match VLOOKUP trÃªn sheet CSDL.
+ */
+function parseCsdlVlookupFormula(
+    value: ExcelJS.CellValue
+): CsdlFormulaMatch | null {
+    if (
+        !value ||
+        typeof value !== "object" ||
+        !("formula" in value) ||
+        typeof value.formula !== "string"
+    ) {
+        return null;
+    }
+
+    const match =
+        /^\s*IFERROR\s*\(\s*VLOOKUP\s*\(\s*(\$?[A-Z]{1,3}\$?\d+)\s*,\s*(?:'CSDL'|CSDL)!\s*(\$?[A-Z]{1,3}\$?\d+:\$?[A-Z]{1,3}\$?\d+)\s*,\s*(\d+)\s*,\s*0\s*\)\s*,\s*""\s*\)\s*$/i.exec(
+            value.formula
+        );
+
+    if (!match) return null;
+
+    return {
+        lookupAddress: match[1].replace(/\$/g, "").toUpperCase(),
+        range: match[2],
+        columnIndex: Number(match[3])
+    };
+}
+
+function getFormulaResult(
+    value: ExcelJS.CellValue
+): unknown {
+    if (
+        value &&
+        typeof value === "object" &&
+        "result" in value
+    ) {
+        return value.result;
+    }
+
+    return value;
+}
+
+function formulaSignature(
+    cell: ExcelJS.Cell
+): string | null {
+    const value = cell.value;
+
+    if (
+        !value ||
+        typeof value !== "object" ||
+        !("formula" in value) ||
+        typeof value.formula !== "string"
+    ) {
+        return null;
+    }
+
+    return value.formula;
+}
+
+function setFormulaResult(
+    cell: ExcelJS.Cell,
+    result: unknown
+): void {
+    const value = cell.value;
+
+    if (
+        !value ||
+        typeof value !== "object" ||
+        !("formula" in value) ||
+        typeof value.formula !== "string"
+    ) {
+        return;
+    }
+
+    const safeResult:
+        | string
+        | number
+        | boolean
+        | Date
+        | ExcelJS.CellErrorValue =
+        result instanceof Date ||
+        typeof result === "string" ||
+        typeof result === "number" ||
+        typeof result === "boolean"
+            ? result
+            : "";
+
+    cell.value = {
+        formula: value.formula,
+        result: safeResult
+    };
 }
 
 export function MysticOSWorkbookEditor({ onClose }: Props) {
     const workbookRef = useRef<ExcelJS.Workbook | null>(null);
     const sourceWorkbookBytesRef = useRef<Uint8Array | null>(null);
     const mountedRef = useRef(false);
+
+    const calculationGenerationRef = useRef(0);
+    const calculationAbortRef = useRef<AbortController | null>(null);
+    const pendingCalculationRef = useRef<Promise<void>>(Promise.resolve());
+
     const [fileName, setFileName] = useState("Untitled.xlsx");
     const [sheetName, setSheetName] = useState("");
-    const [worksheetViews, setWorksheetViews] = useState<WorksheetSnapshot[]>([]);
+    const [worksheetViews, setWorksheetViews] =
+        useState<WorksheetSnapshot[]>([]);
     const [selectedAddress, setSelectedAddress] = useState("A1");
-    const [status, setStatus] = useState("Create a workbook or open an .xlsx file to begin.");
+    const [status, setStatus] = useState(
+        "Create a workbook or open an .xlsx file to begin."
+    );
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
     const [dirty, setDirty] = useState(false);
+    const [zoom, setZoom] = useState(100);
+
+    function changeZoom(delta: number) {
+        setZoom(current => Math.min(200, Math.max(50, current + delta)));
+    }
 
     useEffect(() => {
         mountedRef.current = true;
-        return () => { mountedRef.current = false; };
+
+        return () => {
+            mountedRef.current = false;
+            calculationGenerationRef.current++;
+            calculationAbortRef.current?.abort();
+        };
     }, []);
 
-    const sheet = worksheetViews.find(item => item.name === sheetName) ?? worksheetViews[0] ?? null;
+    const sheet =
+        worksheetViews.find(item => item.name === sheetName) ??
+        worksheetViews[0] ??
+        null;
+
     const rowCount = sheet ? Math.max(sheet.rowCount, 20) : 20;
     const columnCount = sheet ? Math.max(sheet.columnCount, 12) : 12;
     const sheetValues = sheet?.values ?? [];
+
     const visibleRows = Math.min(rowCount, MAX_VISIBLE_ROWS);
     const visibleColumns = Math.min(columnCount, MAX_VISIBLE_COLUMNS);
-    const selectedValue = sheet ? valueAtAddress(sheetValues, selectedAddress) : "";
 
-    function refresh(nextStatus?: string) {
+    const selectedValue = sheet
+        ? cellFormulaText(
+            sheetValues[
+                Number(selectedAddress.match(/\d+$/)?.[0] ?? 0)
+            ]?.[
+                (() => {
+                    const letters = selectedAddress
+                        .replace(/[0-9$]/g, "")
+                        .toUpperCase();
+
+                    let column = 0;
+
+                    for (const character of letters) {
+                        column =
+                            column * 26 +
+                            character.charCodeAt(0) - 64;
+                    }
+
+                    return column;
+                })()
+            ] as ExcelJS.CellValue
+        )
+        : "";
+
+    /**
+     * Refresh:
+     * 1. TÃ­nh cÃ´ng thá»©c ná»™i bá»™.
+     * 2. Hiá»ƒn thá»‹ snapshot.
+     * 3. Tra cá»©u CSDL báº¥t Ä‘á»“ng bá»™.
+     * 4. Chá»‰ Ã¡p dá»¥ng káº¿t quáº£ náº¿u váº«n Ä‘Ãºng phiÃªn tÃ­nh toÃ¡n.
+     */
+    function refresh(nextStatus?: string): Promise<void> {
+        const generation = ++calculationGenerationRef.current;
+
+        calculationAbortRef.current?.abort();
+
+        const controller = new AbortController();
+        calculationAbortRef.current = controller;
+
         const current = workbookRef.current;
+
+        current?.worksheets.forEach(worksheet => {
+            recalculateWorksheetFormulas(worksheet);
+        });
+
         const snapshots: WorksheetSnapshot[] = current
             ? current.worksheets.map(worksheet => ({
                 id: worksheet.id,
                 name: worksheet.name,
                 rowCount: worksheet.rowCount,
                 columnCount: worksheet.columnCount,
-                values: worksheet.getSheetValues() as unknown[][] ?? [],
+                values: worksheet.getSheetValues() as unknown[][] ?? []
             }))
             : [];
+
         setWorksheetViews(snapshots);
+
         if (nextStatus) setStatus(nextStatus);
+
+        const task = (async () => {
+            if (!current) return;
+
+            const jobs: CsdlLookupJob[] = [];
+            const requests = new Map<
+                string,
+                Promise<Awaited<ReturnType<typeof lookupCsdlValue>>>
+            >();
+
+            for (const worksheet of current.worksheets) {
+                worksheet.eachRow({ includeEmpty: false }, row => {
+                    row.eachCell({ includeEmpty: false }, cell => {
+                        const parsed = parseCsdlVlookupFormula(cell.value);
+                        if (!parsed) return;
+
+                        const lookupCell = worksheet.getCell(
+                            parsed.lookupAddress
+                        );
+
+                        const rawLookupValue = getFormulaResult(
+                            lookupCell.value
+                        );
+
+                        const lookupValue =
+                            typeof rawLookupValue === "string"
+                                ? rawLookupValue.trim()
+                                : rawLookupValue;
+
+                        if (
+                            typeof lookupValue !== "string" &&
+                            typeof lookupValue !== "number" &&
+                            typeof lookupValue !== "boolean"
+                        ) {
+                            setFormulaResult(cell, "");
+                            return;
+                        }
+
+                        const formula = formulaSignature(cell);
+                        if (!formula) return;
+
+                        const job: CsdlLookupJob = {
+                            worksheet,
+                            cell,
+                            lookupValue,
+                            range: parsed.range,
+                            columnIndex: parsed.columnIndex,
+                            formula
+                        };
+
+                        jobs.push(job);
+
+                        const key = JSON.stringify([
+                            parsed.range,
+                            parsed.columnIndex,
+                            lookupValue
+                        ]);
+
+                        if (!requests.has(key)) {
+                            requests.set(
+                                key,
+                                lookupCsdlValue({
+                                    sheetName: "CSDL",
+                                    range: parsed.range,
+                                    lookupValue,
+                                    columnIndex: parsed.columnIndex
+                                }, controller.signal)
+                            );
+                        }
+                    });
+                });
+            }
+
+            if (requests.size === 0) return;
+
+            const entries = [...requests.entries()];
+
+            const settled = await Promise.allSettled(
+                entries.map(([, request]) => request)
+            );
+
+            if (
+                generation !== calculationGenerationRef.current ||
+                controller.signal.aborted ||
+                workbookRef.current !== current
+            ) {
+                return;
+            }
+
+            const results = new Map<
+                string,
+                Awaited<ReturnType<typeof lookupCsdlValue>>
+            >();
+
+            const failures: string[] = [];
+
+            settled.forEach((result, index) => {
+                const [key] = entries[index];
+
+                if (result.status === "fulfilled") {
+                    results.set(key, result.value);
+                } else if (
+                    !(
+                        result.reason instanceof DOMException &&
+                        result.reason.name === "AbortError"
+                    )
+                ) {
+                    failures.push(
+                        result.reason instanceof Error
+                            ? result.reason.message
+                            : String(result.reason)
+                    );
+                }
+            });
+
+            let changed = false;
+
+            for (const job of jobs) {
+                // KhÃ´ng ghi Ä‘Ã¨ náº¿u cÃ´ng thá»©c Ä‘Ã£ bá»‹ ngÆ°á»i dÃ¹ng sá»­a.
+                if (formulaSignature(job.cell) !== job.formula) continue;
+
+                const key = JSON.stringify([
+                    job.range,
+                    job.columnIndex,
+                    job.lookupValue
+                ]);
+
+                const result = results.get(key);
+
+                if (!result) {
+                    setFormulaResult(job.cell, "#CONNECT!");
+                    changed = true;
+                    continue;
+                }
+
+                setFormulaResult(
+                    job.cell,
+                    result.found ? result.value : ""
+                );
+
+                changed = true;
+            }
+
+            if (changed) {
+                setDirty(true);
+            }
+
+            if (failures.length > 0) {
+                setError(
+                    `CSDL lookup failed: ${[...new Set(failures)].join("; ")}`
+                );
+            }
+
+            if (generation === calculationGenerationRef.current) {
+                const updatedSnapshots: WorksheetSnapshot[] =
+                    current.worksheets.map(worksheet => ({
+                        id: worksheet.id,
+                        name: worksheet.name,
+                        rowCount: worksheet.rowCount,
+                        columnCount: worksheet.columnCount,
+                        values: worksheet.getSheetValues() as unknown[][] ?? []
+                    }));
+
+                setWorksheetViews(updatedSnapshots);
+
+                if (failures.length === 0) {
+                    setError("");
+                }
+
+                if (changed) {
+                    setStatus("CSDL lookup completed.");
+                }
+            }
+        })();
+
+        pendingCalculationRef.current = task;
+        return task;
     }
 
     function confirmDiscardChanges(): boolean {
-        return !dirty || window.confirm("This workbook has unexported changes. Discard them?");
+        return (
+            !dirty ||
+            window.confirm(
+                "This workbook has unexported changes. Discard them?"
+            )
+        );
     }
 
     function createWorkbook() {
         if (!confirmDiscardChanges()) return;
+
+        calculationGenerationRef.current++;
+        calculationAbortRef.current?.abort();
+
         const next = new ExcelJS.Workbook();
+
         sourceWorkbookBytesRef.current = null;
+
         next.creator = "MysticOS Excel Center";
         next.addWorksheet("Sheet1");
+
         workbookRef.current = next;
+
         setFileName("Untitled.xlsx");
         setSheetName("Sheet1");
         setSelectedAddress("A1");
+        setZoom(100);
         setError("");
         setDirty(true);
-        refresh("New workbook created. Export the workbook to save it.");
+
+        void refresh(
+            "New workbook created. Export the workbook to save it."
+        );
     }
 
     async function openWorkbook(file?: File) {
         if (!file || !confirmDiscardChanges()) return;
+
+        calculationGenerationRef.current++;
+        calculationAbortRef.current?.abort();
+
         setBusy(true);
         setError("");
+
         try {
             const bytes = new Uint8Array(await file.arrayBuffer());
             const next = await loadXlsxWorkbook(bytes);
+
             if (!mountedRef.current) return;
+
             if (next.worksheets.length === 0) {
-                throw new Error("The selected workbook contains no worksheets.");
+                throw new Error(
+                    "The selected workbook contains no worksheets."
+                );
             }
+
             workbookRef.current = next;
             sourceWorkbookBytesRef.current = bytes;
-            setFileName(file.name.toLowerCase().endsWith(".xlsx") ? file.name : file.name + ".xlsx");
+
+            setFileName(
+                file.name.toLowerCase().endsWith(".xlsx")
+                    ? file.name
+                    : file.name + ".xlsx"
+            );
+
             setSheetName(next.worksheets[0].name);
             setSelectedAddress("A1");
+            setZoom(100);
             setDirty(false);
-            refresh(`Opened ${file.name} · ${next.worksheets.length} worksheet(s).`);
+
+            await refresh(
+                `Opened ${file.name} Â· ${next.worksheets.length} worksheet(s).`
+            );
         } catch (cause) {
-            if (mountedRef.current) setError(cause instanceof Error ? cause.message : String(cause));
+            if (mountedRef.current) {
+                setError(
+                    cause instanceof Error ? cause.message : String(cause)
+                );
+            }
         } finally {
             if (mountedRef.current) setBusy(false);
         }
@@ -150,85 +582,196 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
 
     function updateCell(address: string, raw: string) {
         if (!sheet) return;
-        const currentSheet = workbookRef.current?.getWorksheet(sheet.id);
+
+        const currentSheet =
+            workbookRef.current?.getWorksheet(sheet.id);
+
         if (!currentSheet) return;
+
         assignRawCellValue(currentSheet.getCell(address), raw);
+
         setSelectedAddress(address);
         setDirty(true);
-        refresh("Cell updated in the in-memory workbook. Export to save a file.");
+
+        void refresh(
+            "Cell updated in the in-memory workbook. Export to save a file."
+        );
     }
 
-    function handleCellKeyDown(event: ReactKeyboardEvent<HTMLInputElement>, address: string) {
+    function handleCellKeyDown(
+        event: ReactKeyboardEvent<HTMLInputElement>,
+        address: string
+    ) {
         const match = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(address);
+
         if (!match || !sheet) return;
-        const column = [...match[2]].reduce((value, character) => value * 26 + character.charCodeAt(0) - 64, 0);
+
+        const column = [...match[2]].reduce(
+            (value, character) =>
+                value * 26 + character.charCodeAt(0) - 64,
+            0
+        );
+
         const row = Number(match[4]);
+
         let nextRow = row;
         let nextColumn = column;
-        if (event.key === "ArrowUp") nextRow--;
-        else if (event.key === "ArrowDown" || event.key === "Enter") nextRow++;
-        else if (event.key === "ArrowLeft") nextColumn--;
-        else if (event.key === "ArrowRight" || event.key === "Tab") nextColumn += event.shiftKey ? -1 : 1;
-        else return;
+
+        if (event.key === "ArrowUp") {
+            nextRow--;
+        } else if (
+            event.key === "ArrowDown" ||
+            event.key === "Enter"
+        ) {
+            nextRow++;
+        } else if (event.key === "ArrowLeft") {
+            nextColumn--;
+        } else if (
+            event.key === "ArrowRight" ||
+            event.key === "Tab"
+        ) {
+            nextColumn += event.shiftKey ? -1 : 1;
+        } else {
+            return;
+        }
+
         if (nextRow < 1 || nextColumn < 1) return;
+
         event.preventDefault();
+
         const nextAddress = `${columnLabel(nextColumn)}${nextRow}`;
+
         setSelectedAddress(nextAddress);
-        document.querySelector<HTMLInputElement>(`[aria-label="Cell ${nextAddress}"]`)?.focus();
+
+        document
+            .querySelector<HTMLInputElement>(
+                `[aria-label="Cell ${nextAddress}"]`
+            )
+            ?.focus();
     }
 
-    function handleCellPaste(event: ReactClipboardEvent<HTMLInputElement>, address: string) {
+    function handleCellPaste(
+        event: ReactClipboardEvent<HTMLInputElement>,
+        address: string
+    ) {
         const text = event.clipboardData.getData("text/plain");
-        if (!sheet || (!text.includes("\t") && !text.includes("\n"))) return;
+
+        if (
+            !sheet ||
+            (!text.includes("\t") && !text.includes("\n"))
+        ) {
+            return;
+        }
+
         event.preventDefault();
+
         const match = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(address);
         if (!match) return;
-        const currentSheet = workbookRef.current?.getWorksheet(sheet.id);
+
+        const currentSheet =
+            workbookRef.current?.getWorksheet(sheet.id);
+
         if (!currentSheet) return;
-        const startColumn = [...match[2]].reduce((value, character) => value * 26 + character.charCodeAt(0) - 64, 0);
+
+        const startColumn = [...match[2]].reduce(
+            (value, character) =>
+                value * 26 + character.charCodeAt(0) - 64,
+            0
+        );
+
         const startRow = Number(match[4]);
+
         const rows = text.replace(/\r/g, "").split("\n");
+
         if (rows.at(-1) === "") rows.pop();
+
         rows.forEach((line, rowOffset) => {
             line.split("\t").forEach((value, columnOffset) => {
-                assignRawCellValue(currentSheet.getCell(startRow + rowOffset, startColumn + columnOffset), value);
+                assignRawCellValue(
+                    currentSheet.getCell(
+                        startRow + rowOffset,
+                        startColumn + columnOffset
+                    ),
+                    value
+                );
             });
         });
+
         setSelectedAddress(address);
         setDirty(true);
-        refresh("Pasted tabular data into the in-memory workbook. Export to save a file.");
+
+        void refresh(
+            "Pasted tabular data into the in-memory workbook. Export to save a file."
+        );
     }
 
     async function exportWorkbook() {
         const current = workbookRef.current;
+
         if (!current) {
             setError("Create or open a workbook before exporting.");
             return;
         }
+
         setBusy(true);
         setError("");
+
         try {
-            const originalBytes = sourceWorkbookBytesRef.current;
-            const buffer = originalBytes && !dirty
-                ? originalBytes
-                : await serializeXlsxWorkbook(current, originalBytes ?? undefined);
+            // Äá»£i chuá»—i tÃ­nh toÃ¡n hiá»‡n táº¡i á»•n Ä‘á»‹nh.
+            while (true) {
+                const pending = pendingCalculationRef.current;
+                await pending;
+
+                if (pending === pendingCalculationRef.current) break;
+            }
+
             if (!mountedRef.current) return;
+
+            const originalBytes = sourceWorkbookBytesRef.current;
+
+            const buffer =
+                originalBytes && !dirty
+                    ? originalBytes
+                    : await serializeXlsxWorkbook(
+                        current,
+                        originalBytes ?? undefined
+                    );
+
+            if (!mountedRef.current) return;
+
             const blobBytes = new ArrayBuffer(buffer.byteLength);
             new Uint8Array(blobBytes).set(buffer);
-            const blob = new Blob([blobBytes], { type: XLSX_MIME });
+
+            const blob = new Blob(
+                [blobBytes],
+                { type: XLSX_MIME }
+            );
+
             const url = URL.createObjectURL(blob);
             const anchor = document.createElement("a");
+
             anchor.href = url;
-            anchor.download = fileName.toLowerCase().endsWith(".xlsx") ? fileName : fileName + ".xlsx";
+            anchor.download =
+                fileName.toLowerCase().endsWith(".xlsx")
+                    ? fileName
+                    : fileName + ".xlsx";
+
             document.body.appendChild(anchor);
             anchor.click();
             anchor.remove();
+
             window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
             sourceWorkbookBytesRef.current = buffer;
+
             setDirty(false);
             setStatus(`Exported ${anchor.download}.`);
         } catch (cause) {
-            if (mountedRef.current) setError(cause instanceof Error ? cause.message : String(cause));
+            if (mountedRef.current) {
+                setError(
+                    cause instanceof Error ? cause.message : String(cause)
+                );
+            }
         } finally {
             if (mountedRef.current) setBusy(false);
         }
@@ -236,151 +779,692 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
 
     function addWorksheet() {
         const current = workbookRef.current;
+
         if (!current) {
             createWorkbook();
             return;
         }
+
         let index = current.worksheets.length + 1;
         let name = `Sheet${index}`;
-        while (current.getWorksheet(name)) name = `Sheet${++index}`;
+
+        while (current.getWorksheet(name)) {
+            name = `Sheet${++index}`;
+        }
+
         current.addWorksheet(name);
+
         setDirty(true);
         setSheetName(name);
         setSelectedAddress("A1");
-        refresh(`Added worksheet ${name}.`);
+
+        void refresh(`Added worksheet ${name}.`);
     }
 
     function renameWorksheet() {
         const current = workbookRef.current;
-        const currentSheet = sheet ? current?.getWorksheet(sheet.id) : undefined;
+
+        const currentSheet = sheet
+            ? current?.getWorksheet(sheet.id)
+            : undefined;
+
         if (!current || !currentSheet) return;
+
         const oldName = currentSheet.name;
-        const nextName = window.prompt("New worksheet name", oldName)?.trim();
+
+        const nextName = window
+            .prompt("New worksheet name", oldName)
+            ?.trim();
+
         if (!nextName || nextName === oldName) return;
+
         if (current.getWorksheet(nextName)) {
-            setError(`A worksheet named "${nextName}" already exists.`);
+            setError(
+                `A worksheet named "${nextName}" already exists.`
+            );
             return;
         }
+
         try {
             currentSheet.name = nextName;
+
             setDirty(true);
             setSheetName(nextName);
-            refresh(`Renamed ${oldName} to ${nextName}.`);
+
+            void refresh(`Renamed ${oldName} to ${nextName}.`);
             setError("");
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : String(cause));
+            setError(
+                cause instanceof Error ? cause.message : String(cause)
+            );
         }
     }
 
     function deleteWorksheet() {
         const current = workbookRef.current;
-        const currentSheet = sheet ? current?.getWorksheet(sheet.id) : undefined;
+
+        const currentSheet = sheet
+            ? current?.getWorksheet(sheet.id)
+            : undefined;
+
         if (!current || !currentSheet) return;
+
         if (current.worksheets.length <= 1) {
-            setError("A workbook must contain at least one worksheet.");
+            setError(
+                "A workbook must contain at least one worksheet."
+            );
             return;
         }
+
         const deletedName = currentSheet.name;
-        const index = current.worksheets.findIndex(item => item.id === currentSheet.id);
+
+        const index = current.worksheets.findIndex(
+            item => item.id === currentSheet.id
+        );
+
         current.removeWorksheet(currentSheet.id);
         setDirty(true);
-        const next = current.worksheets[Math.max(0, index - 1)] ?? current.worksheets[0];
+
+        const next =
+            current.worksheets[Math.max(0, index - 1)] ??
+            current.worksheets[0];
+
         setSheetName(next.name);
         setSelectedAddress("A1");
         setError("");
-        refresh(`Deleted worksheet ${deletedName}.`);
+
+        void refresh(`Deleted worksheet ${deletedName}.`);
     }
 
     return (
-        <section aria-label="MysticOS Workbook Editor" style={rootStyle}>
-            <div style={{ maxWidth: 1500, margin: "0 auto", display: "flex", flexDirection: "column", minHeight: "100%" }}>
+        <section
+            aria-label="MysticOS Workbook Editor"
+            style={rootStyle}
+        >
+            <div style={editorContainerStyle}>
                 <header style={headerStyle}>
                     <div>
-                        <div style={eyebrowStyle}>MYSTICOS / WORKBOOK EDITOR</div>
-                        <h1 style={{ margin: "7px 0", fontSize: 26 }}>Excel Center</h1>
-                        <div style={mutedStyle}>Edit workbook cells locally, then export an .xlsx file. Formula expressions are stored for Excel to calculate when opened. Operational data is not changed by this editor.</div>
+                        <div style={eyebrowStyle}>
+                            MYSTICOS / WORKBOOK EDITOR
+                        </div>
+
+                        <h1 style={headingStyle}>Excel Center</h1>
+
+                        <div style={mutedStyle}>
+                            Edit workbook cells locally, then export an .xlsx file.
+                            Supported formulas are calculated in MysticOS.
+                            Unsupported Excel formulas are preserved for Excel.
+                            Operational data is not changed by this editor.
+                        </div>
                     </div>
-                    <button type="button" onClick={() => { if (confirmDiscardChanges()) onClose(); }} style={buttonStyle}>Back</button>
+
+                    <button
+                        type="button"
+                        onClick={() => {
+                            if (confirmDiscardChanges()) onClose();
+                        }}
+                        style={buttonStyle}
+                    >
+                        Back
+                    </button>
                 </header>
 
                 <div style={toolbarStyle}>
-                    <button type="button" disabled={busy} onClick={createWorkbook} style={buttonStyle}>New</button>
+                    <button
+                        type="button"
+                        disabled={busy}
+                        onClick={createWorkbook}
+                        style={buttonStyle}
+                    >
+                        New
+                    </button>
+
                     <label style={buttonStyle}>
-                        {busy ? "Working…" : "Open .xlsx"}
-                        <input aria-label="Open workbook file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={busy} onChange={event => { void openWorkbook(event.target.files?.[0]); event.currentTarget.value = ""; }} style={{ display: "none" }} />
+                        {busy ? "Workingâ€¦" : "Open .xlsx"}
+
+                        <input
+                            aria-label="Open workbook file"
+                            type="file"
+                            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                            disabled={busy}
+                            onChange={event => {
+                                void openWorkbook(event.target.files?.[0]);
+                                event.currentTarget.value = "";
+                            }}
+                            style={{ display: "none" }}
+                        />
                     </label>
-                    <button type="button" disabled={!worksheetViews.length || busy} onClick={() => void exportWorkbook()} style={primaryButtonStyle}>Export .xlsx</button>
-                    <input aria-label="Workbook file name" value={fileName} onChange={event => setFileName(event.target.value)} style={nameInputStyle} />
-                    <span style={mutedStyle}>{sheet ? `${sheet.rowCount} rows · ${sheet.columnCount} columns${dirty ? " · Unsaved changes" : ""}` : "No workbook open"}</span>
+
+                    <button
+                        type="button"
+                        disabled={!worksheetViews.length || busy}
+                        onClick={() => void exportWorkbook()}
+                        style={primaryButtonStyle}
+                    >
+                        Export .xlsx
+                    </button>
+
+                    <input
+                        aria-label="Workbook file name"
+                        value={fileName}
+                        onChange={event => setFileName(event.target.value)}
+                        style={nameInputStyle}
+                    />
+
+                    <span style={mutedStyle}>
+                        {sheet
+                            ? `${sheet.rowCount} rows Â· ${sheet.columnCount} columns${dirty ? " Â· Unsaved changes" : ""}`
+                            : "No workbook open"}
+                    </span>
                 </div>
 
                 <div style={formulaStyle}>
-                    <strong style={{ minWidth: 52 }}>{selectedAddress}</strong>
+                    <strong style={{ minWidth: 52 }}>
+                        {selectedAddress}
+                    </strong>
+
                     <span style={{ color: "#8ea0bd" }}>fx</span>
-                    <input aria-label="Selected cell value" value={selectedValue} disabled={!sheet || busy} onChange={event => updateCell(selectedAddress, event.target.value)} placeholder="Select a cell and enter a value" style={formulaInputStyle} />
+
+                    <input
+                        aria-label="Selected cell value"
+                        value={selectedValue}
+                        disabled={!sheet || busy}
+                        onChange={event =>
+                            updateCell(selectedAddress, event.target.value)
+                        }
+                        placeholder="Select a cell and enter a value"
+                        style={formulaInputStyle}
+                    />
                 </div>
 
                 <div style={sheetTabsStyle}>
                     {worksheetViews.map(item => (
-                        <button key={item.id} type="button" onClick={() => { setSheetName(item.name); setSelectedAddress("A1"); }} style={item.name === sheet?.name ? activeTabStyle : tabStyle}>{item.name}</button>
+                        <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                                setSheetName(item.name);
+                                setSelectedAddress("A1");
+                            }}
+                            style={
+                                item.name === sheet?.name
+                                    ? activeTabStyle
+                                    : tabStyle
+                            }
+                        >
+                            {item.name}
+                        </button>
                     ))}
-                    <button type="button" disabled={!worksheetViews.length} onClick={addWorksheet} style={tabStyle}>＋ Sheet</button>
-                    <button type="button" disabled={!sheet} onClick={renameWorksheet} style={tabStyle}>Rename</button>
-                    <button type="button" disabled={!sheet} onClick={deleteWorksheet} style={tabStyle}>Delete</button>
+
+                    <button
+                        type="button"
+                        disabled={!worksheetViews.length}
+                        onClick={addWorksheet}
+                        style={tabStyle}
+                    >
+                        ï¼‹ Sheet
+                    </button>
+
+                    <button
+                        type="button"
+                        disabled={!sheet}
+                        onClick={renameWorksheet}
+                        style={tabStyle}
+                    >
+                        Rename
+                    </button>
+
+                    <button
+                        type="button"
+                        disabled={!sheet}
+                        onClick={deleteWorksheet}
+                        style={tabStyle}
+                    >
+                        Delete
+                    </button>
+                </div>
+
+                <div style={zoomToolbarStyle}>
+                    <span style={zoomLabelStyle}>ZOOM</span>
+
+                    <button
+                        type="button"
+                        onClick={() => changeZoom(-10)}
+                        disabled={zoom <= 50}
+                        style={{
+                            ...zoomButtonStyle,
+                            opacity: zoom <= 50 ? 0.4 : 1
+                        }}
+                        aria-label="Zoom out"
+                        title="Zoom out"
+                    >
+                        âˆ’
+                    </button>
+
+                    <span style={zoomValueStyle}>{zoom}%</span>
+
+                    <button
+                        type="button"
+                        onClick={() => changeZoom(10)}
+                        disabled={zoom >= 200}
+                        style={{
+                            ...zoomButtonStyle,
+                            opacity: zoom >= 200 ? 0.4 : 1
+                        }}
+                        aria-label="Zoom in"
+                        title="Zoom in"
+                    >
+                        +
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => setZoom(100)}
+                        style={zoomResetStyle}
+                        title="Reset zoom to 100 percent"
+                    >
+                        100%
+                    </button>
                 </div>
 
                 <div style={gridViewportStyle}>
                     {sheet ? (
-                        <table style={gridStyle}>
-                            <thead><tr><th style={cornerStyle}></th>{Array.from({ length: visibleColumns }, (_, index) => <th key={index} style={columnHeaderStyle}>{columnLabel(index + 1)}</th>)}</tr></thead>
+                        <table
+                            style={{
+                                ...gridStyle,
+                                zoom: zoom / 100
+                            }}
+                        >
+                            <thead>
+                                <tr>
+                                    <th style={cornerStyle}></th>
+
+                                    {Array.from(
+                                        { length: visibleColumns },
+                                        (_, index) => (
+                                            <th
+                                                key={index}
+                                                style={columnHeaderStyle}
+                                            >
+                                                {columnLabel(index + 1)}
+                                            </th>
+                                        )
+                                    )}
+                                </tr>
+                            </thead>
+
                             <tbody>
-                                {Array.from({ length: visibleRows }, (_, rowIndex) => (
-                                    <tr key={rowIndex}>
-                                        <th style={rowHeaderStyle}>{rowIndex + 1}</th>
-                                        {Array.from({ length: visibleColumns }, (_, columnIndex) => {
-                                            const address = `${columnLabel(columnIndex + 1)}${rowIndex + 1}`;
-                                            const value = sheetValues[rowIndex + 1]?.[columnIndex + 1] as ExcelJS.CellValue;
-                                            const active = selectedAddress === address;
-                                            return <td key={address} style={active ? activeCellStyle : cellStyle}><input aria-label={`Cell ${address}`} value={cellText(value)} disabled={busy} onFocus={() => setSelectedAddress(address)} onChange={event => updateCell(address, event.target.value)} onKeyDown={event => handleCellKeyDown(event, address)} onPaste={event => handleCellPaste(event, address)} style={cellInputStyle} /></td>;
-                                        })}
-                                    </tr>
-                                ))}
+                                {Array.from(
+                                    { length: visibleRows },
+                                    (_, rowIndex) => (
+                                        <tr key={rowIndex}>
+                                            <th style={rowHeaderStyle}>
+                                                {rowIndex + 1}
+                                            </th>
+
+                                            {Array.from(
+                                                { length: visibleColumns },
+                                                (_, columnIndex) => {
+                                                    const address =
+                                                        `${columnLabel(columnIndex + 1)}${rowIndex + 1}`;
+
+                                                    const value =
+                                                        sheetValues[rowIndex + 1]?.[
+                                                            columnIndex + 1
+                                                        ] as ExcelJS.CellValue;
+
+                                                    const active =
+                                                        selectedAddress === address;
+
+                                                    return (
+                                                        <td
+                                                            key={address}
+                                                            style={
+                                                                active
+                                                                    ? activeCellStyle
+                                                                    : cellStyle
+                                                            }
+                                                        >
+                                                            <input
+                                                                aria-label={`Cell ${address}`}
+                                                                value={cellText(value)}
+                                                                disabled={busy}
+                                                                onFocus={() =>
+                                                                    setSelectedAddress(address)
+                                                                }
+                                                                onChange={event =>
+                                                                    updateCell(
+                                                                        address,
+                                                                        event.target.value
+                                                                    )
+                                                                }
+                                                                onKeyDown={event =>
+                                                                    handleCellKeyDown(
+                                                                        event,
+                                                                        address
+                                                                    )
+                                                                }
+                                                                onPaste={event =>
+                                                                    handleCellPaste(
+                                                                        event,
+                                                                        address
+                                                                    )
+                                                                }
+                                                                style={cellInputStyle}
+                                                            />
+                                                        </td>
+                                                    );
+                                                }
+                                            )}
+                                        </tr>
+                                    )
+                                )}
                             </tbody>
                         </table>
                     ) : (
-                        <div style={{ padding: 48, textAlign: "center", color: "#aab5cc" }}>Create a workbook or open an existing .xlsx file.</div>
+                        <div style={emptyStateStyle}>
+                            Create a workbook or open an existing .xlsx file.
+                        </div>
                     )}
                 </div>
 
                 <footer style={footerStyle}>
                     <span aria-live="polite">{status}</span>
-                    {error && <span role="alert" style={{ color: "#fca5a5" }}>{error}</span>}
-                    {sheet && (rowCount > MAX_VISIBLE_ROWS || columnCount > MAX_VISIBLE_COLUMNS) && <span>Grid preview limited to {MAX_VISIBLE_ROWS} rows × {MAX_VISIBLE_COLUMNS} columns; workbook data beyond the visible area is preserved on export.</span>}
+
+                    {error && (
+                        <span role="alert" style={errorStyle}>
+                            {error}
+                        </span>
+                    )}
+
+                    {sheet &&
+                        (rowCount > MAX_VISIBLE_ROWS ||
+                            columnCount > MAX_VISIBLE_COLUMNS) && (
+                            <span>
+                                Grid preview limited to {MAX_VISIBLE_ROWS} rows
+                                Ã— {MAX_VISIBLE_COLUMNS} columns; workbook data
+                                beyond the visible area is preserved on export.
+                            </span>
+                        )}
                 </footer>
             </div>
         </section>
     );
 }
 
-const rootStyle: CSSProperties = { position: "absolute", inset: 0, zIndex: 600, overflow: "auto", padding: "clamp(14px, 2vw, 28px)", boxSizing: "border-box", color: "#eef2ff", background: "#080d19" };
-const headerStyle: CSSProperties = { display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, marginBottom: 18 };
-const eyebrowStyle: CSSProperties = { color: "#91a4c8", fontSize: 10, letterSpacing: ".18em" };
-const mutedStyle: CSSProperties = { color: "#aab5cc", fontSize: 12, lineHeight: 1.5 };
-const toolbarStyle: CSSProperties = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: 10, border: "1px solid rgba(148,163,184,.2)", borderRadius: 10, background: "#121c30" };
-const formulaStyle: CSSProperties = { display: "flex", alignItems: "center", gap: 12, marginTop: 10, padding: "8px 12px", border: "1px solid rgba(148,163,184,.2)", borderRadius: 8, background: "#111a2b" };
-const formulaInputStyle: CSSProperties = { flex: 1, minWidth: 0, padding: 7, color: "#eef2ff", background: "#0b1322", border: "1px solid rgba(148,163,184,.25)", borderRadius: 5 };
-const nameInputStyle: CSSProperties = { width: 180, padding: 8, color: "#eef2ff", background: "#0b1322", border: "1px solid rgba(148,163,184,.25)", borderRadius: 6 };
-const buttonStyle: CSSProperties = { display: "inline-flex", alignItems: "center", padding: "8px 12px", color: "#e2e8f0", background: "rgba(255,255,255,.06)", borderWidth: 1, borderStyle: "solid", borderColor: "rgba(148,163,184,.3)", borderRadius: 7, cursor: "pointer", fontSize: 12 };
-const primaryButtonStyle: CSSProperties = { ...buttonStyle, color: "#07111f", background: "#b8d5ff", borderColor: "#b8d5ff", fontWeight: 700 };
-const sheetTabsStyle: CSSProperties = { display: "flex", flexWrap: "wrap", gap: 5, alignItems: "center", marginTop: 10, padding: 7, background: "#111a2b", borderRadius: 8 };
-const tabStyle: CSSProperties = { ...buttonStyle, padding: "6px 10px", fontSize: 11 };
-const activeTabStyle: CSSProperties = { ...tabStyle, color: "#07111f", background: "#b8d5ff", borderColor: "#b8d5ff" };
-const gridViewportStyle: CSSProperties = { flex: 1, minHeight: 320, overflow: "auto", marginTop: 10, border: "1px solid rgba(148,163,184,.25)", borderRadius: 8, background: "#0b1322" };
-const gridStyle: CSSProperties = { borderCollapse: "separate", borderSpacing: 0, tableLayout: "fixed", minWidth: "100%", fontSize: 12 };
-const cornerStyle: CSSProperties = { position: "sticky", top: 0, left: 0, zIndex: 3, width: 42, background: "#263650", borderRight: "1px solid #40516b", borderBottom: "1px solid #40516b" };
-const columnHeaderStyle: CSSProperties = { position: "sticky", top: 0, zIndex: 2, minWidth: 120, padding: 7, color: "#cbd5e1", background: "#263650", borderRight: "1px solid #40516b", borderBottom: "1px solid #40516b", textAlign: "center" };
-const rowHeaderStyle: CSSProperties = { position: "sticky", left: 0, zIndex: 1, minWidth: 42, padding: 5, color: "#aab5cc", background: "#1b2940", borderRight: "1px solid #40516b", borderBottom: "1px solid #263650", textAlign: "center", fontWeight: 500 };
-const cellStyle: CSSProperties = { padding: 0, minWidth: 120, height: 30, borderRight: "1px solid rgba(148,163,184,.14)", borderBottom: "1px solid rgba(148,163,184,.14)" };
-const activeCellStyle: CSSProperties = { ...cellStyle, outline: "2px solid #7fb3ff", outlineOffset: -2 };
-const cellInputStyle: CSSProperties = { width: "100%", height: 30, boxSizing: "border-box", padding: "5px 7px", color: "#e2e8f0", background: "transparent", border: 0, outline: 0, fontSize: 12 };
-const footerStyle: CSSProperties = { display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", padding: "10px 2px", color: "#aab5cc", fontSize: 11 };
+const rootStyle: CSSProperties = {
+    position: "absolute",
+    inset: 0,
+    zIndex: 600,
+    pointerEvents: "auto",
+    overflow: "auto",
+    padding: "clamp(14px, 2vw, 28px)",
+    boxSizing: "border-box",
+    color: "#eef2ff",
+    background: "#080d19"
+};
+
+const editorContainerStyle: CSSProperties = {
+    maxWidth: 1500,
+    margin: "0 auto",
+    display: "flex",
+    flexDirection: "column",
+    minHeight: "100%"
+};
+
+const headerStyle: CSSProperties = {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: 20,
+    marginBottom: 18
+};
+
+const headingStyle: CSSProperties = {
+    margin: "7px 0",
+    fontSize: 26
+};
+
+const eyebrowStyle: CSSProperties = {
+    color: "#91a4c8",
+    fontSize: 10,
+    letterSpacing: ".18em"
+};
+
+const mutedStyle: CSSProperties = {
+    color: "#aab5cc",
+    fontSize: 12,
+    lineHeight: 1.5
+};
+
+const toolbarStyle: CSSProperties = {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+    padding: 10,
+    border: "1px solid rgba(148,163,184,.2)",
+    borderRadius: 10,
+    background: "#121c30"
+};
+
+const formulaStyle: CSSProperties = {
+    display: "flex",
+    alignItems: "center",
+    gap: 12,
+    marginTop: 10,
+    padding: "8px 12px",
+    border: "1px solid rgba(148,163,184,.2)",
+    borderRadius: 8,
+    background: "#111a2b"
+};
+
+const formulaInputStyle: CSSProperties = {
+    flex: 1,
+    minWidth: 0,
+    padding: 7,
+    color: "#eef2ff",
+    background: "#0b1322",
+    border: "1px solid rgba(148,163,184,.25)",
+    borderRadius: 5
+};
+
+const nameInputStyle: CSSProperties = {
+    width: 180,
+    padding: 8,
+    color: "#eef2ff",
+    background: "#0b1322",
+    border: "1px solid rgba(148,163,184,.25)",
+    borderRadius: 6
+};
+
+const buttonStyle: CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+    padding: "8px 12px",
+    color: "#e2e8f0",
+    background: "rgba(255,255,255,.06)",
+    borderWidth: 1,
+    borderStyle: "solid",
+    borderColor: "rgba(148,163,184,.3)",
+    borderRadius: 7,
+    cursor: "pointer",
+    fontSize: 12
+};
+
+const primaryButtonStyle: CSSProperties = {
+    ...buttonStyle,
+    color: "#07111f",
+    background: "#b8d5ff",
+    borderColor: "#b8d5ff",
+    fontWeight: 700
+};
+
+const sheetTabsStyle: CSSProperties = {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: 5,
+    alignItems: "center",
+    marginTop: 10,
+    padding: 7,
+    background: "#111a2b",
+    borderRadius: 8
+};
+
+const tabStyle: CSSProperties = {
+    ...buttonStyle,
+    padding: "6px 10px",
+    fontSize: 11
+};
+
+const activeTabStyle: CSSProperties = {
+    ...tabStyle,
+    color: "#07111f",
+    background: "#b8d5ff",
+    borderColor: "#b8d5ff"
+};
+
+const zoomToolbarStyle: CSSProperties = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: 9,
+    marginTop: 10,
+    padding: "7px 12px",
+    background: "#111a2b",
+    border: "1px solid rgba(148,163,184,.2)",
+    borderRadius: 8
+};
+
+const zoomLabelStyle: CSSProperties = {
+    color: "#91a4c8",
+    fontSize: 10,
+    letterSpacing: ".12em",
+    marginRight: 5
+};
+
+const zoomButtonStyle: CSSProperties = {
+    ...buttonStyle,
+    width: 32,
+    height: 30,
+    justifyContent: "center",
+    padding: 0,
+    fontSize: 18
+};
+
+const zoomValueStyle: CSSProperties = {
+    minWidth: 48,
+    color: "#eef2ff",
+    textAlign: "center",
+    fontSize: 12,
+    fontWeight: 700,
+    fontVariantNumeric: "tabular-nums"
+};
+
+const zoomResetStyle: CSSProperties = {
+    ...buttonStyle,
+    padding: "6px 10px",
+    fontSize: 11
+};
+
+const gridViewportStyle: CSSProperties = {
+    flex: 1,
+    minHeight: 320,
+    overflow: "auto",
+    marginTop: 10,
+    border: "1px solid rgba(148,163,184,.25)",
+    borderRadius: 8,
+    background: "#0b1322"
+};
+
+const gridStyle: CSSProperties = {
+    borderCollapse: "separate",
+    borderSpacing: 0,
+    tableLayout: "fixed",
+    minWidth: "100%",
+    fontSize: 12
+};
+
+const cornerStyle: CSSProperties = {
+    position: "sticky",
+    top: 0,
+    left: 0,
+    zIndex: 3,
+    width: 42,
+    background: "#263650",
+    borderRight: "1px solid #40516b",
+    borderBottom: "1px solid #40516b"
+};
+
+const columnHeaderStyle: CSSProperties = {
+    position: "sticky",
+    top: 0,
+    zIndex: 2,
+    minWidth: 120,
+    padding: 7,
+    color: "#cbd5e1",
+    background: "#263650",
+    borderRight: "1px solid #40516b",
+    borderBottom: "1px solid #40516b",
+    textAlign: "center"
+};
+
+const rowHeaderStyle: CSSProperties = {
+    position: "sticky",
+    left: 0,
+    zIndex: 1,
+    minWidth: 42,
+    padding: 5,
+    color: "#aab5cc",
+    background: "#1b2940",
+    borderRight: "1px solid #40516b",
+    borderBottom: "1px solid #263650",
+    textAlign: "center",
+    fontWeight: 500
+};
+
+const cellStyle: CSSProperties = {
+    padding: 0,
+    minWidth: 120,
+    height: 30,
+    borderRight: "1px solid rgba(148,163,184,.14)",
+    borderBottom: "1px solid rgba(148,163,184,.14)"
+};
+
+const activeCellStyle: CSSProperties = {
+    ...cellStyle,
+    outline: "2px solid #7fb3ff",
+    outlineOffset: -2
+};
+
+const cellInputStyle: CSSProperties = {
+    width: "100%",
+    height: 30,
+    boxSizing: "border-box",
+    padding: "5px 7px",
+    color: "#e2e8f0",
+    background: "transparent",
+    border: 0,
+    outline: 0,
+    fontSize: 12
+};
+
+const emptyStateStyle: CSSProperties = {
+    padding: 48,
+    textAlign: "center",
+    color: "#aab5cc"
+};
+
+const errorStyle: CSSProperties = {
+    color: "#fca5a5"
+};
+
+const footerStyle: CSSProperties = {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: 12,
+    justifyContent: "space-between",
+    padding: "10px 2px",
+    color: "#aab5cc",
+    fontSize: 11
+};

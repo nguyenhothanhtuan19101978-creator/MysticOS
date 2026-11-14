@@ -94,7 +94,16 @@ function fromBase64(value: string): Uint8Array {
 }
 
 function encodeValue(value: unknown): unknown {
-    if (value instanceof Date) return { __mysticosType: "Date", value: value.toISOString() };
+    if (value instanceof Date) {
+    if (!Number.isFinite(value.getTime())) {
+        return { __mysticosType: "InvalidDate" };
+    }
+
+    return {
+        __mysticosType: "Date",
+        value: value.toISOString()
+    };
+}
     if (value instanceof Uint8Array) return { __mysticosType: "Uint8Array", value: toBase64(value) };
     if (Array.isArray(value)) return value.map(encodeValue);
     if (value && typeof value === "object") {
@@ -107,7 +116,13 @@ function decodeValue(value: unknown): unknown {
     if (Array.isArray(value)) return value.map(decodeValue);
     if (value && typeof value === "object") {
         const item = value as Record<string, unknown>;
-        if (item.__mysticosType === "Date" && typeof item.value === "string") return new Date(item.value);
+       if (item.__mysticosType === "InvalidDate") return new Date(Number.NaN);
+
+if (item.__mysticosType === "Date" && typeof item.value === "string") {
+    const date = new Date(item.value);
+    if (!Number.isFinite(date.getTime())) return new Date(Number.NaN);
+    return date;
+}
         if (item.__mysticosType === "Uint8Array" && typeof item.value === "string") return fromBase64(item.value);
         return Object.fromEntries(Object.entries(item).map(([key, child]) => [key, decodeValue(child)]));
     }
