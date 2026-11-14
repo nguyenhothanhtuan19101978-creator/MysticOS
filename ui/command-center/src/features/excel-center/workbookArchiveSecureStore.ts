@@ -23,7 +23,7 @@ const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.s
 
 interface EncryptedRecord {
     readonly id: string;
-    readonly archiveId: string;
+    readonly ownerWorkbookId: string;
     readonly format: "mysticos-excel-session-record";
     readonly version: 1;
     readonly ivBase64: string;
@@ -173,13 +173,11 @@ export class SecureWorkbookArchiveStore {
     }
 
     async initializeVault(passphrase: string): Promise<void> {
+        const credentials = await createWorkbookArchiveVault(passphrase);
         const database = await this.open();
         const transaction = database.transaction(VAULT_STORE, "readwrite");
         const done = transactionDone(transaction);
         try {
-            const existing = await requestResult(transaction.objectStore(VAULT_STORE).get("primary"));
-            if (existing !== undefined) throw new Error("Excel Center vault already exists.");
-            const credentials = await createWorkbookArchiveVault(passphrase);
             transaction.objectStore(VAULT_STORE).add({
                 id: "primary",
                 credentials,
@@ -189,9 +187,9 @@ export class SecureWorkbookArchiveStore {
         } catch (error) {
             try { transaction.abort(); } catch { /* transaction may already be inactive */ }
             await done.catch(() => undefined);
-            throw error;
+            throw new Error("Excel Center vault already exists or could not be initialized.", { cause: error });
         }
-        await this.session.unlock(passphrase, await this.readCredentials());
+        await this.session.unlock(passphrase, credentials);
     }
 
     async unlock(passphrase: string): Promise<void> {
@@ -296,7 +294,7 @@ export class SecureWorkbookArchiveStore {
         const done = transactionDone(transaction);
         const records = await requestResult(transaction.objectStore(ENCRYPTED_WORKSHEET_STORE).getAll()) as EncryptedRecord[];
         await done;
-        const matching = records.filter(record => record.archiveId === workbookId);
+        const matching = records.filter(record => record.ownerWorkbookId === workbookId);
         const values = await Promise.all(matching.map(async record => {
             const payload = deserialize<WorksheetPayload>(await this.session.decrypt(record));
             if (payload.kind !== "worksheet-data" || payload.record.workbookId !== workbookId) {
@@ -399,12 +397,12 @@ export class SecureWorkbookArchiveStore {
 
     private async encryptRecord(id: string, plaintext: Uint8Array): Promise<EncryptedRecord> {
         const encrypted = await this.session.encrypt(id, plaintext);
-        return { id, archiveId: id.split(":sheet:")[0], ...encrypted };
+        return { id, ownerWorkbookId: id.split(":sheet:")[0], ...encrypted };
     }
 
     private async decryptArchive(record: EncryptedRecord): Promise<WorkbookArchiveRecord> {
         const payload = deserialize<ArchivePayload>(await this.session.decrypt(record));
-        if (payload.kind !== "workbook-archive" || payload.record.id !== record.archiveId) {
+        if (payload.kind !== "workbook-archive" || payload.record.id !== record.ownerWorkbookId) {
             throw new Error("Encrypted workbook archive identity validation failed.");
         }
         const bytes = fromBase64(payload.bytesBase64);
