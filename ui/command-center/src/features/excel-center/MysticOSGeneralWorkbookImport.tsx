@@ -90,6 +90,7 @@ export function MysticOSGeneralWorkbookImport({ onClose }: Props) {
                 await secureWorkbookArchiveStore.unlock(passphrase);
             } else {
                 await secureWorkbookArchiveStore.initializeVault(passphrase);
+                setVaultExists(true);
             }
             setVaultUnlocked(true);
             setPassphrase("");
