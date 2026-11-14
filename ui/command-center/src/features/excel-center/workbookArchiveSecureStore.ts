@@ -24,6 +24,7 @@ const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.s
 interface EncryptedRecord {
     readonly id: string;
     readonly ownerWorkbookId: string;
+    readonly archiveId: string;
     readonly format: "mysticos-excel-session-record";
     readonly version: 1;
     readonly ivBase64: string;
