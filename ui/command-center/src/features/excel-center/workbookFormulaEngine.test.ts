@@ -25,7 +25,7 @@ describe("recalculateWorksheetFormulas", () => {
 
         recalculateWorksheetFormulas(summary, workbook);
 
-        const value = summary.getCell("W5").value as ExcelJS.CellFormulaValue;
+        const value = summary.getCell("W5").value as { formula?: string; result?: unknown };
         expect(value.formula).toContain("COUNTIFS");
         expect(value.result).toBe(3);
     });
@@ -42,9 +42,9 @@ describe("recalculateWorksheetFormulas", () => {
 
         recalculateWorksheetFormulas(sheet, workbook);
 
-        expect((sheet.getCell("A5").value as ExcelJS.CellFormulaValue).result).toBe(2);
-        expect((sheet.getCell("C5").value as ExcelJS.CellFormulaValue).result).toBe(4);
-        expect((sheet.getCell("D5").value as ExcelJS.CellFormulaValue).result).toBe(11);
-        expect((sheet.getCell("E5").value as ExcelJS.CellFormulaValue).result).toBe("★");
+        expect((sheet.getCell("A5").value as { formula?: string; result?: unknown }).result).toBe(2);
+        expect((sheet.getCell("C5").value as { formula?: string; result?: unknown }).result).toBe(4);
+        expect((sheet.getCell("D5").value as { formula?: string; result?: unknown }).result).toBe(11);
+        expect((sheet.getCell("E5").value as { formula?: string; result?: unknown }).result).toBe("★");
     });
 });
