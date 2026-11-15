@@ -717,6 +717,12 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         setError("");
 
         try {
+            // Preserve formulas and ask Excel-compatible spreadsheet apps to
+            // recalculate the workbook when the exported file is opened.
+            current.calcProperties.fullCalcOnLoad = true;
+            current.calcProperties.forceFullCalc = true;
+            current.calcProperties.calcMode = "auto";
+
             // Äá»£i chuá»—i tÃ­nh toÃ¡n hiá»‡n táº¡i á»•n Ä‘á»‹nh.
             while (true) {
                 const pending = pendingCalculationRef.current;
