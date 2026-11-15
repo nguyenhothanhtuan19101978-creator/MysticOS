@@ -2,10 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import ExcelJS from "exceljs";
 import { loadXlsxWorkbook } from "./workbookIO";
-import {
-    workbookArchiveStore,
-    type WorkbookImportReceipt
-} from "./workbookArchiveStore";
+import type { WorkbookImportReceipt } from "./workbookArchiveStore";
+import { secureWorkbookArchiveStore } from "./workbookArchiveSecureStore";
 
 interface Props {
     onClose: () => void;
@@ -56,16 +54,85 @@ export function MysticOSGeneralWorkbookImport({ onClose }: Props) {
     const [status, setStatus] = useState("Choose any .xlsx workbook. No business-specific columns are required.");
     const [error, setError] = useState("");
     const [committed, setCommitted] = useState<WorkbookImportReceipt | null>(null);
+    const [vaultReady, setVaultReady] = useState(false);
+    const [vaultExists, setVaultExists] = useState(false);
+    const [vaultUnlocked, setVaultUnlocked] = useState(false);
+    const [passphrase, setPassphrase] = useState("");
+    const [passphraseConfirmation, setPassphraseConfirmation] = useState("");
 
     useEffect(() => {
         mountedRef.current = true;
-        void refreshArchives();
-        return () => { mountedRef.current = false; };
+        void (async () => {
+            try {
+                const exists = await secureWorkbookArchiveStore.hasVault();
+                if (mountedRef.current) {
+                    setVaultExists(exists);
+                    setVaultReady(true);
+                }
+            } catch (cause) {
+                if (mountedRef.current) {
+                    setError(cause instanceof Error ? cause.message : String(cause));
+                    setVaultReady(true);
+                }
+            }
+        })();
+        return () => {
+            mountedRef.current = false;
+            secureWorkbookArchiveStore.lock();
+        };
     }, []);
+
+    async function unlockVault() {
+        if (!passphrase) return;
+        if (!vaultExists && passphrase !== passphraseConfirmation) {
+            setError("Passphrases do not match. Confirm the new vault passphrase.");
+            return;
+        }
+        setBusy(true);
+        setError("");
+        try {
+            if (vaultExists) {
+                await secureWorkbookArchiveStore.unlock(passphrase);
+            } else {
+                await secureWorkbookArchiveStore.initializeVault(passphrase);
+                setVaultExists(true);
+            }
+            setVaultUnlocked(true);
+            setPassphrase("");
+            setPassphraseConfirmation("");
+            try {
+                const migration = await secureWorkbookArchiveStore.migrateLegacyArchives();
+                setStatus(migration.migrated > 0
+                    ? `Vault unlocked. Encrypted and verified ${migration.migrated} legacy workbook(s). Original legacy records were retained.`
+                    : "Vault unlocked. No unmigrated legacy workbooks were found.");
+            } catch (migrationCause) {
+                setStatus("Vault unlocked. Legacy migration stopped safely; original records were retained.");
+                setError(migrationCause instanceof Error ? migrationCause.message : String(migrationCause));
+            }
+            await refreshArchives();
+        } catch (cause) {
+            secureWorkbookArchiveStore.lock();
+            setVaultUnlocked(false);
+            setError(cause instanceof Error ? cause.message : String(cause));
+        } finally {
+            if (mountedRef.current) setBusy(false);
+        }
+    }
+
+    function lockVault() {
+        secureWorkbookArchiveStore.lock();
+        setVaultUnlocked(false);
+        setArchives([]);
+        setFile(null);
+        setBytes(null);
+        setSheets([]);
+        setCommitted(null);
+        setStatus("Vault locked. Encrypted workbook data is inaccessible until the next unlock.");
+    }
 
     async function refreshArchives() {
         try {
-            const result = await workbookArchiveStore.listWorkbooks();
+            const result = await secureWorkbookArchiveStore.listWorkbooks();
             if (mountedRef.current) setArchives(result);
         } catch (cause) {
             if (mountedRef.current) setError(cause instanceof Error ? cause.message : String(cause));
@@ -112,7 +179,7 @@ export function MysticOSGeneralWorkbookImport({ onClose }: Props) {
         setError("");
         setStatus("Committing original workbook and worksheet data in one IndexedDB transaction…");
         try {
-            const receipt = await workbookArchiveStore.importWorkbook(file.name, bytes);
+            const receipt = await secureWorkbookArchiveStore.importWorkbook(file.name, bytes);
             if (!mountedRef.current) return;
             setCommitted(receipt);
             setStatus(`Import committed: ${receipt.sheetCount} worksheet(s), ${receipt.rowCount} row(s), ${receipt.cellCount} populated cell(s). Original workbook archived.`);
@@ -134,7 +201,7 @@ export function MysticOSGeneralWorkbookImport({ onClose }: Props) {
         setBusy(true);
         setError("");
         try {
-            const archive = await workbookArchiveStore.getWorkbookArchive(workbookId);
+            const archive = await secureWorkbookArchiveStore.getWorkbookArchive(workbookId);
             if (!archive) throw new Error("The original workbook archive was not found.");
             const receipt = archives.find(item => item.workbookId === workbookId);
             if (!receipt) throw new Error("Workbook archive metadata is unavailable.");
@@ -156,9 +223,25 @@ export function MysticOSGeneralWorkbookImport({ onClose }: Props) {
                         <h1 style={{ margin: "7px 0", fontSize: 26 }}>Import general workbook</h1>
                         <p style={mutedStyle}>Import arbitrary .xlsx workbooks. Sheet names, column names and header positions are unrestricted. The original file and normalized worksheet data are stored together.</p>
                     </div>
+                    {vaultUnlocked && <button type="button" disabled={busy} onClick={lockVault} style={buttonStyle}>Lock vault</button>}
                     <button type="button" disabled={busy} onClick={onClose} style={buttonStyle}>Back to Excel Center</button>
                 </header>
 
+                {!vaultReady ? <section style={panelStyle}><p style={mutedStyle}>Checking secure vault…</p></section> : !vaultUnlocked ? (
+                    <section style={panelStyle}>
+                        <h2 style={headingStyle}>{vaultExists ? "Unlock Excel Center vault" : "Create Excel Center vault"}</h2>
+                        <p style={mutedStyle}>{vaultExists
+                            ? "Enter the vault passphrase. It is used only in memory for this session and is never stored."
+                            : "Create a unique passphrase of at least 12 characters. This vault protects workbook contents and worksheet data."}</p>
+                        <form onSubmit={event => { event.preventDefault(); void unlockVault(); }} style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+                            <input aria-label="Vault passphrase" type="password" autoComplete={vaultExists ? "current-password" : "new-password"} minLength={12} value={passphrase} disabled={busy} onChange={event => setPassphrase(event.target.value)} style={{ minWidth: 260, padding: 10, color: "#eef2ff", background: "#080d19", border: "1px solid rgba(148,163,184,.3)", borderRadius: 7 }} />
+                            {!vaultExists && <input aria-label="Confirm vault passphrase" type="password" autoComplete="new-password" minLength={12} value={passphraseConfirmation} disabled={busy} onChange={event => setPassphraseConfirmation(event.target.value)} placeholder="Confirm passphrase" style={{ minWidth: 260, padding: 10, color: "#eef2ff", background: "#080d19", border: "1px solid rgba(148,163,184,.3)", borderRadius: 7 }} />}
+                            <button type="submit" disabled={busy || passphrase.length < 12 || (!vaultExists && passphrase !== passphraseConfirmation)} style={primaryButtonStyle}>{busy ? "Working…" : vaultExists ? "Unlock vault" : "Create vault and migrate"}</button>
+                        </form>
+                        {error && <p role="alert" style={{ color: "#fca5a5" }}>{error}</p>}
+                    </section>
+                ) : (
+                <>
                 <section style={panelStyle}>
                     <h2 style={headingStyle}>1. Select workbook</h2>
                     <input aria-label="Select general workbook" type="file" accept={XLSX_ACCEPT} disabled={busy} onChange={event => { void inspectFile(event.target.files?.[0] ?? null); event.currentTarget.value = ""; }} style={{ display: "block", margin: "14px 0", color: "#dbe4f5" }} />
@@ -207,6 +290,8 @@ export function MysticOSGeneralWorkbookImport({ onClose }: Props) {
                         </div>
                     )}
                 </section>
+                </>
+                )}
             </div>
         </section>
     );

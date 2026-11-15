@@ -1,3 +1,4 @@
+
 import ExcelJS from "exceljs";
 import JSZip from "jszip";
 
@@ -12,29 +13,90 @@ export interface XlsxPackageSafetyReport {
 const EXCELJS_DEFAULT_STYLES_EXTENSIONS =
     '<extLst><ext uri="{EB79DEF2-80B8-43e5-95BD-54CBDDF9020C}" xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"><x14:slicerStyles defaultSlicerStyle="SlicerStyleLight1"/></ext><ext uri="{9260A510-F301-46a8-8635-F512D64BE5F5}" xmlns:x15="http://schemas.microsoft.com/office/spreadsheetml/2010/11/main"><x15:timelineStyles defaultTimelineStyle="TimeSlicerStyleLight1"/></ext></extLst>';
 
-function isKnownExcelJsStylesExtension(entryName: string, xml: string): boolean {
-    if (entryName.toLowerCase() !== "xl/styles.xml") return false;
+function isKnownExcelJsStylesExtension(
+    entryName: string,
+    xml: string
+): boolean {
+    if (entryName.toLowerCase() !== "xl/styles.xml") {
+        return false;
+    }
+
     const matches = [...xml.matchAll(/<extLst\b[\s\S]*?<\/extLst>/gi)];
-    return matches.length === 1 && matches[0][0] === EXCELJS_DEFAULT_STYLES_EXTENSIONS;
+
+    return (
+        matches.length === 1 &&
+        matches[0][0] === EXCELJS_DEFAULT_STYLES_EXTENSIONS
+    );
 }
 
-const UNSUPPORTED_PACKAGE_PARTS: Array<{ label: string; pattern: RegExp }> = [
-    { label: "external workbook links", pattern: /^xl\/externalLinks\//i },
-    { label: "form controls", pattern: /^xl\/ctrlProps\//i },
-    { label: "printer settings", pattern: /^xl\/printerSettings\//i },
-    { label: "drawing objects (charts/shapes/complex drawings)", pattern: /^xl\/drawings\//i },
-    { label: "VML drawings and legacy comment controls", pattern: /\.vml$/i },
-    { label: "rich data", pattern: /^xl\/richData\//i },
-    { label: "workbook metadata", pattern: /^xl\/metadata\.xml$/i },
-    { label: "custom document properties", pattern: /^docProps\/custom\.xml$/i },
-    { label: "custom ribbon UI", pattern: /^(?:userCustomization|customUI)\//i },
-    { label: "custom XML data", pattern: /^customXml\//i },
-    { label: "calculation chain", pattern: /^xl\/calcChain\.xml$/i },
-    { label: "pivot tables and caches", pattern: /^xl\/pivot(?:Tables|Cache)\//i },
-    { label: "slicers and timelines", pattern: /^xl\/(?:slicerCaches|slicers|timelines)\//i },
-    { label: "charts", pattern: /^xl\/charts\//i },
-    { label: "external data connections and queries", pattern: /^xl\/(?:connections\.xml|queryTables)\//i },
-    { label: "threaded comments", pattern: /^xl\/(?:threadedComments|persons)\//i }
+const UNSUPPORTED_PACKAGE_PARTS: Array<{
+    label: string;
+    pattern: RegExp;
+}> = [
+    {
+        label: "external workbook links",
+        pattern: /^xl\/externalLinks\//i
+    },
+    {
+        label: "form controls",
+        pattern: /^xl\/ctrlProps\//i
+    },
+    {
+        label: "printer settings",
+        pattern: /^xl\/printerSettings\//i
+    },
+    {
+        label: "drawing objects (charts/shapes/complex drawings)",
+        pattern: /^xl\/drawings\//i
+    },
+    {
+        label: "VML drawings and legacy comment controls",
+        pattern: /\.vml$/i
+    },
+    {
+        label: "rich data",
+        pattern: /^xl\/richData\//i
+    },
+    {
+        label: "workbook metadata",
+        pattern: /^xl\/metadata\.xml$/i
+    },
+    {
+        label: "custom document properties",
+        pattern: /^docProps\/custom\.xml$/i
+    },
+    {
+        label: "custom ribbon UI",
+        pattern: /^(?:userCustomization|customUI)\//i
+    },
+    {
+        label: "custom XML data",
+        pattern: /^customXml\//i
+    },
+    {
+        label: "calculation chain",
+        pattern: /^xl\/calcChain\.xml$/i
+    },
+    {
+        label: "pivot tables and caches",
+        pattern: /^xl\/pivot(?:Tables|Cache)\//i
+    },
+    {
+        label: "slicers and timelines",
+        pattern: /^xl\/(?:slicerCaches|slicers|timelines)\//i
+    },
+    {
+        label: "charts",
+        pattern: /^xl\/charts\//i
+    },
+    {
+        label: "external data connections and queries",
+        pattern: /^xl\/(?:connections\.xml|queryTables)\//i
+    },
+    {
+        label: "threaded comments",
+        pattern: /^xl\/(?:threadedComments|persons)\//i
+    }
 ];
 
 /**
@@ -44,30 +106,51 @@ const UNSUPPORTED_PACKAGE_PARTS: Array<{ label: string; pattern: RegExp }> = [
  * This is deliberately a fail-closed guard, not a claim that all other OOXML
  * constructs are losslessly round-tripped.
  */
-export async function inspectXlsxPackageSafety(bytes: Uint8Array): Promise<XlsxPackageSafetyReport> {
-    if (bytes.byteLength < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
-        throw new Error("The selected file is not a valid XLSX/ZIP workbook.");
+export async function inspectXlsxPackageSafety(
+    bytes: Uint8Array
+): Promise<XlsxPackageSafetyReport> {
+    if (
+        bytes.byteLength < 4 ||
+        bytes[0] !== 0x50 ||
+        bytes[1] !== 0x4b
+    ) {
+        throw new Error(
+            "The selected file is not a valid XLSX/ZIP workbook."
+        );
     }
 
     const archive = await JSZip.loadAsync(bytes);
-    const entries = Object.values(archive.files).filter(entry => !entry.dir);
+    const entries = Object.values(archive.files).filter(
+        entry => !entry.dir
+    );
+
     const unsupported = new Set<string>();
 
     for (const entry of entries) {
         for (const feature of UNSUPPORTED_PACKAGE_PARTS) {
-            if (feature.pattern.test(entry.name)) unsupported.add(feature.label);
+            if (feature.pattern.test(entry.name)) {
+                unsupported.add(feature.label);
+            }
         }
 
         if (/\.xml$/i.test(entry.name)) {
             const xml = await entry.async("string");
-            if (/<(?:[A-Za-z_][\w.-]*:)?extLst\b/i.test(xml) &&
-                !isKnownExcelJsStylesExtension(entry.name, xml)) {
-                unsupported.add("OOXML extension metadata (extLst)");
+
+            if (
+                /<(?:[A-Za-z_][\w.-]*:)?extLst\b/i.test(xml) &&
+                !isKnownExcelJsStylesExtension(entry.name, xml)
+            ) {
+                unsupported.add(
+                    "OOXML extension metadata (extLst)"
+                );
             }
         }
     }
 
-    const unsupportedFeatures = [...unsupported].sort((a, b) => a.localeCompare(b));
+    const unsupportedFeatures = [...unsupported].sort(
+        (a, b) => a.localeCompare(b)
+    );
+
     return {
         safeForExcelJsRoundTrip: unsupportedFeatures.length === 0,
         unsupportedFeatures
@@ -87,6 +170,7 @@ export async function serializeXlsxWorkbook(
 ): Promise<Uint8Array> {
     if (sourceBytes) {
         const report = await inspectXlsxPackageSafety(sourceBytes);
+
         if (!report.safeForExcelJsRoundTrip) {
             throw new Error(
                 "Export blocked to prevent loss of unsupported workbook features: " +
@@ -97,25 +181,96 @@ export async function serializeXlsxWorkbook(
         }
     }
 
-    return new Uint8Array(await workbook.xlsx.writeBuffer());
+    return new Uint8Array(
+        await workbook.xlsx.writeBuffer()
+    );
 }
 
 /**
- * Re-open XLSX bytes into a fresh workbook instance.
- * Reject obvious non-XLSX input before passing bytes to the ZIP parser.
+ * Normalize HTML-style void tags embedded in VML.
+ *
+ * Excel may write <br> inside VML textboxes. Although this is accepted
+ * by Excel, it is not well-formed XML and saxes (used by ExcelJS) rejects it.
+ *
+ * Only VML parts are normalized. The original source bytes are never changed.
  */
-export async function loadXlsxWorkbook(bytes: Uint8Array): Promise<ExcelJS.Workbook> {
-    if (bytes.byteLength === 0) {
-        throw new Error("The selected file is empty. Choose a valid .xlsx workbook.");
+async function normalizeVmlForExcelJs(
+    bytes: Uint8Array
+): Promise<Uint8Array> {
+    const archive = await JSZip.loadAsync(bytes);
+    let changed = false;
+
+    for (const entry of Object.values(archive.files)) {
+        if (entry.dir || !/\.vml$/i.test(entry.name)) {
+            continue;
+        }
+
+        const xml = await entry.async("string");
+
+        // Convert <br> and <br ...> to XML-compatible self-closing tags.
+        // Existing <br/> and <br /> tags are left unchanged.
+        const normalized = xml.replace(
+            /<br\b([^>]*?)(\/?)>/gi,
+            (
+                match: string,
+                attributes: string,
+                slash: string
+            ) => {
+                return slash
+                    ? match
+                    : `<br${attributes}/>`;
+            }
+        );
+
+        if (normalized !== xml) {
+            archive.file(entry.name, normalized);
+            changed = true;
+        }
     }
 
-    // XLSX files are ZIP containers. ExcelJS performs the deeper archive and
-    // workbook validation after this inexpensive signature check.
-    if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
-        throw new Error("The selected file is not a valid XLSX/ZIP workbook.");
+    // Return the original bytes if no VML normalization was necessary.
+    if (!changed) {
+        return bytes;
     }
+
+    return archive.generateAsync({
+        type: "uint8array"
+    });
+}
+
+/**
+ * Load an XLSX workbook into a fresh ExcelJS instance.
+ *
+ * VML compatibility normalization is performed in memory only.
+ * The original source bytes remain unchanged for export safety checks.
+ */
+export async function loadXlsxWorkbook(
+    bytes: Uint8Array
+): Promise<ExcelJS.Workbook> {
+    if (bytes.byteLength === 0) {
+        throw new Error(
+            "The selected file is empty. Choose a valid .xlsx workbook."
+        );
+    }
+
+    if (
+        bytes[0] !== 0x50 ||
+        bytes[1] !== 0x4b
+    ) {
+        throw new Error(
+            "The selected file is not a valid XLSX/ZIP workbook."
+        );
+    }
+
+    const compatibleBytes = await normalizeVmlForExcelJs(bytes);
 
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(bytes as unknown as Parameters<typeof workbook.xlsx.load>[0]);
+
+    await workbook.xlsx.load(
+        compatibleBytes as unknown as Parameters<
+            typeof workbook.xlsx.load
+        >[0]
+    );
+
     return workbook;
 }
