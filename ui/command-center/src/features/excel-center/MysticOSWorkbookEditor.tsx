@@ -21,6 +21,7 @@ interface WorksheetSnapshot {
     visibleRows: number[];
     visibleColumns: number[];
     values: unknown[][];
+    mergedCells: string[];
 }
 
 interface CsdlFormulaMatch {
@@ -83,7 +84,73 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
         values[rowNumber] = rowValues;
     }
 
-    return { visibleRows, visibleColumns, values };
+    return {
+        visibleRows,
+        visibleColumns,
+        values,
+        mergedCells: worksheet.model.merges ?? []
+    };
+}
+
+function buildMergedCellMap(
+    mergedCells: string[],
+    visibleRows: number[],
+    visibleColumns: number[]
+): Map<string, { masterAddress: string; rowSpan: number; colSpan: number }> {
+    const result = new Map<
+        string,
+        { masterAddress: string; rowSpan: number; colSpan: number }
+    >();
+
+    const parseAddress = (address: string) => {
+        const match = /^\$?([A-Z]+)\$?(\d+)$/i.exec(address);
+        if (!match) return null;
+
+        const column = [...match[1].toUpperCase()].reduce(
+            (value, character) => value * 26 + character.charCodeAt(0) - 64,
+            0
+        );
+        return { row: Number(match[2]), column };
+    };
+
+    for (const range of mergedCells) {
+        const [startAddress, endAddress] = range.split(":");
+        const start = parseAddress(startAddress);
+        const end = parseAddress(endAddress);
+        if (!start || !end) continue;
+
+        const minRow = Math.min(start.row, end.row);
+        const maxRow = Math.max(start.row, end.row);
+        const minColumn = Math.min(start.column, end.column);
+        const maxColumn = Math.max(start.column, end.column);
+        const rows = visibleRows.filter(row => row >= minRow && row <= maxRow);
+        const columns = visibleColumns.filter(
+            column => column >= minColumn && column <= maxColumn
+        );
+        const masterAddress = \`\${columnLabel(minColumn)}\${minRow}\`;
+
+        // A merged range is rendered only when its top-left cell is visible.
+        if (
+            !rows.includes(minRow) ||
+            !columns.includes(minColumn) ||
+            rows.length === 0 ||
+            columns.length === 0
+        ) {
+            continue;
+        }
+
+        for (const row of rows) {
+            for (const column of columns) {
+                result.set(\`\${columnLabel(column)}\${row}\`, {
+                    masterAddress,
+                    rowSpan: rows.length,
+                    colSpan: columns.length
+                });
+            }
+        }
+    }
+
+    return result;
 }
 
 function cellText(value: ExcelJS.CellValue): string {
@@ -303,6 +370,11 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         Array.from({ length: Math.min(rowCount, MAX_VISIBLE_ROWS) }, (_, index) => index + 1);
     const visibleColumnNumbers = sheet?.visibleColumns ??
         Array.from({ length: Math.min(columnCount, MAX_VISIBLE_COLUMNS) }, (_, index) => index + 1);
+    const mergedCellMap = buildMergedCellMap(
+        sheet?.mergedCells ?? [],
+        visibleRowNumbers,
+        visibleColumnNumbers
+    );
 
     const selectedValue = sheet
         ? cellFormulaText(
@@ -1177,9 +1249,20 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                                                     const active =
                                                         selectedAddress === address;
 
+                                                    const merged = mergedCellMap.get(address);
+
+                                                    if (
+                                                        merged &&
+                                                        merged.masterAddress !== address
+                                                    ) {
+                                                        return null;
+                                                    }
+
                                                     return (
                                                         <td
                                                             key={address}
+                                                            rowSpan={merged?.rowSpan}
+                                                            colSpan={merged?.colSpan}
                                                             style={
                                                                 active
                                                                     ? activeCellStyle
