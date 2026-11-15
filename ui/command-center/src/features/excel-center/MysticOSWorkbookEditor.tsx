@@ -59,6 +59,58 @@ function getVisibleIndexes(
     return visible;
 }
 
+function getWorksheetMergedRanges(worksheet: ExcelJS.Worksheet): string[] {
+    const ranges = new Set<string>();
+
+    // Prefer ExcelJS's public worksheet model when available.
+    const modelMerges = worksheet.model.merges;
+    if (Array.isArray(modelMerges)) {
+        for (const merge of modelMerges) {
+            if (typeof merge === "string" && merge.includes(":")) {
+                ranges.add(merge);
+            }
+        }
+    }
+
+    // ExcelJS 4.x keeps the authoritative merge registry in _merges.
+    // Reading it as a structural type avoids depending on a private
+    // declaration while still covering workbooks whose model snapshot
+    // does not expose all merge ranges.
+    const internalMerges = (
+        worksheet as ExcelJS.Worksheet & {
+            _merges?: Record<string, {
+                range?: string;
+                top?: number;
+                left?: number;
+                bottom?: number;
+                right?: number;
+            }>;
+        }
+    )._merges;
+
+    if (internalMerges && typeof internalMerges === "object") {
+        for (const merge of Object.values(internalMerges)) {
+            if (typeof merge.range === "string" && merge.range.includes(":")) {
+                ranges.add(merge.range);
+                continue;
+            }
+
+            if (
+                Number.isInteger(merge.top) &&
+                Number.isInteger(merge.left) &&
+                Number.isInteger(merge.bottom) &&
+                Number.isInteger(merge.right)
+            ) {
+                const start = columnLabel(merge.left!) + merge.top;
+                const end = columnLabel(merge.right!) + merge.bottom;
+                ranges.add(start + ":" + end);
+            }
+        }
+    }
+
+    return [...ranges];
+}
+
 function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
     const visibleRows = getVisibleIndexes(
         worksheet.rowCount,
@@ -88,7 +140,7 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
         visibleRows,
         visibleColumns,
         values,
-        mergedCells: worksheet.model.merges ?? []
+        mergedCells: getWorksheetMergedRanges(worksheet)
     };
 }
 
