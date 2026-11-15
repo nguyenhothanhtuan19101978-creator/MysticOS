@@ -127,7 +127,7 @@ function buildMergedCellMap(
         const columns = visibleColumns.filter(
             column => column >= minColumn && column <= maxColumn
         );
-        const masterAddress = \`\${columnLabel(minColumn)}\${minRow}\`;
+        const masterAddress = columnLabel(minColumn) + minRow;
 
         // A merged range is rendered only when its top-left cell is visible.
         if (
@@ -141,7 +141,7 @@ function buildMergedCellMap(
 
         for (const row of rows) {
             for (const column of columns) {
-                result.set(\`\${columnLabel(column)}\${row}\`, {
+                result.set(columnLabel(column) + row, {
                     masterAddress,
                     rowSpan: rows.length,
                     colSpan: columns.length
