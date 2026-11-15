@@ -1139,7 +1139,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                                             </th>
 
                                             {Array.from(
-                                                { length: visibleColumns },
+                                                { length: visibleColumnNumbers.length },
                                                 (_, columnIndex) => {
                                                     const address =
                                                         `${columnLabel(visibleColumnNumbers[columnIndex])}${visibleRowNumbers[rowIndex]}`;
