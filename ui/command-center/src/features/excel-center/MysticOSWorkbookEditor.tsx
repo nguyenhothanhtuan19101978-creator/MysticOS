@@ -300,7 +300,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         const current = workbookRef.current;
 
         current?.worksheets.forEach(worksheet => {
-            recalculateWorksheetFormulas(worksheet);
+            recalculateWorksheetFormulas(worksheet, current);
         });
 
         const snapshots: WorksheetSnapshot[] = current
