@@ -119,16 +119,16 @@ function formatExcelTimeCell(cell: ExcelJS.Cell): string {
     const format = cell.numFmt ?? "";
     // Extract the time portion only; Excel date serials often use 1899-12-30
     // as their base date, which must never be shown for time-only cells.
-    const timeFormat = /(\\[h+\\]|h{1,2})(?:[^a-zA-Z]*m{1,2})?(?:[^a-zA-Z]*s{1,2})?(?:\\s*(?:AM\\/PM|A\\/P))?/i.exec(format)?.[0];
+    const timeFormat = /(h{1,2})(?:[^a-zA-Z]*m{1,2})?(?:[^a-zA-Z]*s{1,2})?(?:\s*(?:AM\/PM|A\/P))?/i.exec(format)?.[0];
     if (!timeFormat) return cell.text ?? "";
 
-    const hasAmPm = /AM\\/PM|A\\/P/i.test(timeFormat);
+    const hasAmPm = /AM\/PM|A\/P/i.test(timeFormat);
     const hours = value.getHours();
     const minutes = value.getMinutes();
     const seconds = value.getSeconds();
     const hourValue = hasAmPm ? (hours % 12 || 12) : hours;
 
-    return timeFormat.replace(/AM\\/PM|A\\/P|h{1,2}|m{1,2}|s{1,2}/gi, token => {
+    return timeFormat.replace(/AM\/PM|A\/P|h{1,2}|m{1,2}|s{1,2}/gi, token => {
         const lower = token.toLowerCase();
         if (lower === "am/pm" || lower === "a/p") {
             const suffix = hours < 12 ? "AM" : "PM";
