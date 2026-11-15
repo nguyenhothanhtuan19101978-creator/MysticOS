@@ -436,7 +436,7 @@ constructor(
     private callFunction(
         name: string,
         args: FormulaValue[]
-    ): Scalar {
+    ): FormulaValue {
         const values = flatten(args);
 
         switch (name) {
@@ -540,7 +540,7 @@ constructor(
                     }
                     counts.push(count);
                 }
-                return hasArrayCriteria ? { __range: true, values: counts } as unknown as Scalar : counts[0] ?? 0;
+                return hasArrayCriteria ? { __range: true, values: counts } : counts[0] ?? 0;
             }
 
             case "ROUND":
