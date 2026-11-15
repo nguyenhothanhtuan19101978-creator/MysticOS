@@ -64,7 +64,7 @@ function tokenize(formula: string): Token[] {
             ["number", /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/],
             ["string", /^"(?:[^"]|"")*"/],
             ["name", /^[A-Za-z_][A-Za-z0-9_.]*/],
-            ["operator", /^(?:<=|>=|<>|[+\-*/^=<>(),;:])/]
+            ["operator", /^(?:<=|>=|<>|[+\-*/^=<>(),;:{}])/]
         ];
 
         let matched = false;
