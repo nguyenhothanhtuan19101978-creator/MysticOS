@@ -5,7 +5,11 @@ type Scalar = string | number | boolean | Date | null;
 interface FormulaRange {
     __range: true;
     values: Scalar[];
+    spillRows?: number;
+    spillColumns?: number;
 }
+
+const sequenceSpills = new WeakMap<ExcelJS.Worksheet, Map<string, Scalar>>();
 
 type FormulaValue = Scalar | FormulaRange;
 
@@ -513,6 +517,29 @@ class FormulaParser {
                 if (args.length > 1) throw new FormulaError("#VALUE!");
                 return this.currentRow;
 
+            case "SEQUENCE":
+            case "_XLFN.SEQUENCE": {
+                if (args.length < 1 || args.length > 4) throw new FormulaError("#VALUE!");
+                const rows = scalarNumber(this.asScalar(args[0]));
+                const columns = args.length >= 2 ? scalarNumber(this.asScalar(args[1])) : 1;
+                const start = args.length >= 3 ? scalarNumber(this.asScalar(args[2])) : 1;
+                const step = args.length >= 4 ? scalarNumber(this.asScalar(args[3])) : 1;
+                if (
+                    !Number.isInteger(rows) || !Number.isInteger(columns) ||
+                    rows < 1 || columns < 1 || rows * columns > 10000
+                ) throw new FormulaError("#VALUE!");
+                const sequence = Array.from(
+                    { length: rows * columns },
+                    (_, index) => start + index * step
+                );
+                return {
+                    __range: true,
+                    values: sequence,
+                    spillRows: rows,
+                    spillColumns: columns
+                };
+            }
+
             case "COUNTIFS": {
                 if (args.length < 2 || args.length % 2 !== 0) throw new FormulaError("#VALUE!");
                 const ranges: Scalar[][] = [];
@@ -616,6 +643,18 @@ export function recalculateWorksheetFormulas(
 ): void {
     const cache = new Map<string, Scalar>();
     const visiting = new Set<string>();
+    const previousSpills = sequenceSpills.get(worksheet) ?? new Map<string, Scalar>();
+
+    // Remove only values written by the previous SEQUENCE calculation.
+    // If a user has edited one of those cells since then, preserve their edit.
+    for (const [address, previousValue] of previousSpills) {
+        const spillCell = worksheet.getCell(address);
+        if (Object.is(spillCell.value, previousValue)) {
+            spillCell.value = null;
+        }
+    }
+    previousSpills.clear();
+    sequenceSpills.set(worksheet, previousSpills);
 
     function evaluateCell(
         row: number,
@@ -655,6 +694,7 @@ export function recalculateWorksheetFormulas(
 
         let result: Scalar;
         let calculationSucceeded = false;
+        let pendingSpill: FormulaRange | null = null;
 
         try {
             const parser = new FormulaParser(
@@ -712,10 +752,19 @@ export function recalculateWorksheetFormulas(
             const calculated = parser.parse();
 
             if (isRange(calculated)) {
-                throw new FormulaError("#VALUE!");
-            }
+                if (
+                    !calculated.spillRows ||
+                    !calculated.spillColumns ||
+                    calculated.values.length !== calculated.spillRows * calculated.spillColumns
+                ) {
+                    throw new FormulaError("#VALUE!");
+                }
 
-            result = calculated ?? "";
+                pendingSpill = calculated;
+                result = calculated.values[0] ?? "";
+            } else {
+                result = calculated ?? "";
+            }
             calculationSucceeded = true;
         } catch (error) {
             // Keep Excel's cached result when this lightweight engine does not
@@ -739,6 +788,46 @@ export function recalculateWorksheetFormulas(
                 ...(value as FormulaCellObject),
                 result
             } as ExcelJS.CellValue;
+        }
+
+        if (pendingSpill) {
+            const spillRows = pendingSpill.spillRows!;
+            const spillColumns = pendingSpill.spillColumns!;
+            let blocked = false;
+
+            for (let rowOffset = 0; rowOffset < spillRows; rowOffset++) {
+                for (let columnOffset = 0; columnOffset < spillColumns; columnOffset++) {
+                    if (rowOffset === 0 && columnOffset === 0) continue;
+                    const target = worksheet.getCell(row + rowOffset, column + columnOffset);
+                    const targetValue = target.value;
+                    if (targetValue !== null && targetValue !== undefined && targetValue !== "") {
+                        blocked = true;
+                        break;
+                    }
+                }
+                if (blocked) break;
+            }
+
+            if (blocked) {
+                result = "#SPILL!";
+                cache.set(key, result);
+                cell.value = {
+                    ...(value as FormulaCellObject),
+                    result
+                } as ExcelJS.CellValue;
+                return result;
+            }
+
+            let index = 0;
+            for (let rowOffset = 0; rowOffset < spillRows; rowOffset++) {
+                for (let columnOffset = 0; columnOffset < spillColumns; columnOffset++) {
+                    const spillValue = pendingSpill.values[index++];
+                    if (rowOffset === 0 && columnOffset === 0) continue;
+                    const target = worksheet.getCell(row + rowOffset, column + columnOffset);
+                    target.value = spillValue;
+                    previousSpills.set(target.address, spillValue);
+                }
+            }
         }
 
         return result;
