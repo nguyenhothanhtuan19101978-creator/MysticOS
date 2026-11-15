@@ -21,6 +21,7 @@ interface WorksheetSnapshot {
     visibleRows: number[];
     visibleColumns: number[];
     values: unknown[][];
+    displayValues: string[][];
     mergedCells: string[];
 }
 
@@ -123,23 +124,28 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
         index => worksheet.getColumn(index).hidden
     );
     const values: unknown[][] = [];
+    const displayValues: string[][] = [];
 
-    // Snapshot only cells that can actually appear in the grid.
-    // getSheetValues() can allocate a huge sparse matrix when formatting
-    // has extended the worksheet dimensions far beyond its real data.
+    // Keep raw values for editing and formula evaluation, but use ExcelJS's
+    // formatted cell.text for the grid. This respects number formats such as
+    // time-only cells, which otherwise appear as 1899-12-30 ISO timestamps.
     for (const rowNumber of visibleRows) {
         const rowValues: unknown[] = [];
+        const rowDisplayValues: string[] = [];
         for (const columnNumber of visibleColumns) {
-            rowValues[columnNumber] =
-                worksheet.getCell(rowNumber, columnNumber).value;
+            const cell = worksheet.getCell(rowNumber, columnNumber);
+            rowValues[columnNumber] = cell.value;
+            rowDisplayValues[columnNumber] = cell.text ?? "";
         }
         values[rowNumber] = rowValues;
+        displayValues[rowNumber] = rowDisplayValues;
     }
 
     return {
         visibleRows,
         visibleColumns,
         values,
+        displayValues,
         mergedCells: getWorksheetMergedRanges(worksheet)
     };
 }
@@ -1297,6 +1303,10 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                                                         sheetValues[visibleRowNumbers[rowIndex]]?.[
                                                             visibleColumnNumbers[columnIndex]
                                                         ] as ExcelJS.CellValue;
+                                                    const displayValue =
+                                                        sheet?.displayValues[visibleRowNumbers[rowIndex]]?.[
+                                                            visibleColumnNumbers[columnIndex]
+                                                        ] ?? cellText(value);
 
                                                     const active =
                                                         selectedAddress === address;
@@ -1323,7 +1333,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                                                         >
                                                             <input
                                                                 aria-label={`Cell ${address}`}
-                                                                value={cellText(value)}
+                                                                value={displayValue}
                                                                 disabled={busy}
                                                                 onFocus={() =>
                                                                     setSelectedAddress(address)
