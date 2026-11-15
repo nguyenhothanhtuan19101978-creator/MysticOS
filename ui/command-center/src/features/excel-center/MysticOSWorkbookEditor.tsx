@@ -116,25 +116,10 @@ function formatExcelTimeCell(cell: ExcelJS.Cell): string {
     const value = cell.value;
     if (!(value instanceof Date) || Number.isNaN(value.getTime())) return "";
 
-    const format = cell.numFmt ?? "";
-    // Only strip the Excel epoch date for cells formatted as time.
-    if (!/[hms]/i.test(format)) return cell.text ?? "";
-
-    // Prefer ExcelJS's formatted output and extract only its time portion.
-    const formattedText = cell.text ?? "";
-    const timeMatch =
-        /(\\d{1,2}:\\d{2}(?::\\d{2})?\\s*(?:AM|PM)?)/i.exec(formattedText);
-    if (timeMatch) return timeMatch[1].trim();
-
-    // Fallback for time formats that ExcelJS exposes as a Date string.
-    const hours = value.getHours();
-    const minutes = value.getMinutes();
-    const seconds = value.getSeconds();
-    return [
-        String(hours).padStart(2, "0"),
-        String(minutes).padStart(2, "0"),
-        String(seconds).padStart(2, "0")
-    ].join(":");
+    // ExcelJS applies the cell's original Excel number format (numFmt) here.
+    // Use it directly so hh:mm, h:mm AM/PM, seconds, and custom formats
+    // remain identical to the source workbook; do not rebuild the time.
+    return cell.text ?? "";
 }
 
 function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
