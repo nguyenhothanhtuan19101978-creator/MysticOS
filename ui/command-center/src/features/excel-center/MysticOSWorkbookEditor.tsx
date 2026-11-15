@@ -59,18 +59,31 @@ function getVisibleIndexes(
 }
 
 function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
-    return {
-        visibleRows: getVisibleIndexes(
-            worksheet.rowCount,
-            MAX_VISIBLE_ROWS,
-            index => worksheet.getRow(index).hidden
-        ),
-        visibleColumns: getVisibleIndexes(
-            worksheet.columnCount,
-            MAX_VISIBLE_COLUMNS,
-            index => worksheet.getColumn(index).hidden
-        )
-    };
+    const visibleRows = getVisibleIndexes(
+        worksheet.rowCount,
+        MAX_VISIBLE_ROWS,
+        index => worksheet.getRow(index).hidden
+    );
+    const visibleColumns = getVisibleIndexes(
+        worksheet.columnCount,
+        MAX_VISIBLE_COLUMNS,
+        index => worksheet.getColumn(index).hidden
+    );
+    const values: unknown[][] = [];
+
+    // Snapshot only cells that can actually appear in the grid.
+    // getSheetValues() can allocate a huge sparse matrix when formatting
+    // has extended the worksheet dimensions far beyond its real data.
+    for (const rowNumber of visibleRows) {
+        const rowValues: unknown[] = [];
+        for (const columnNumber of visibleColumns) {
+            rowValues[columnNumber] =
+                worksheet.getCell(rowNumber, columnNumber).value;
+        }
+        values[rowNumber] = rowValues;
+    }
+
+    return { visibleRows, visibleColumns, values };
 }
 
 function cellText(value: ExcelJS.CellValue): string {
@@ -343,7 +356,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 rowCount: worksheet.rowCount,
                 columnCount: worksheet.columnCount,
                 ...getWorksheetPreview(worksheet),
-                values: worksheet.getSheetValues() as unknown[][] ?? []
+                ...getWorksheetPreview(worksheet)
             }))
             : [];
 
@@ -515,7 +528,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                         rowCount: worksheet.rowCount,
                         columnCount: worksheet.columnCount,
                         ...getWorksheetPreview(worksheet),
-                        values: worksheet.getSheetValues() as unknown[][] ?? []
+                        ...getWorksheetPreview(worksheet)
                     }));
 
                 setWorksheetViews(updatedSnapshots);
