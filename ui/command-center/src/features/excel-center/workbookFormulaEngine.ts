@@ -352,6 +352,21 @@ constructor(
                 .replace(/""/g, '"');
         }
 
+        if (token.text === "{") {
+            const arrayValues: Scalar[] = [];
+            if (!this.accept("}")) {
+                do {
+                    const value = this.parseComparison();
+                    arrayValues.push(...flatten([value]));
+                    if (this.accept("}")) break;
+                    if (!this.accept(",") && !this.accept(";")) {
+                        throw new FormulaError("#VALUE!");
+                    }
+                } while (true);
+            }
+            return { __range: true, values: arrayValues };
+        }
+
         if (token.text === "(") {
             const value = this.parseComparison();
 
@@ -472,14 +487,25 @@ constructor(
             case "COUNTIFS": {
                 if (args.length < 2 || args.length % 2 !== 0) throw new FormulaError("#VALUE!");
                 const ranges: Scalar[][] = [];
-                const criteria: Scalar[] = [];
+                const criteria: Scalar[][] = [];
+                let hasArrayCriteria = false;
                 for (let index = 0; index < args.length; index += 2) {
                     if (!isRange(args[index])) throw new FormulaError("#VALUE!");
                     ranges.push((args[index] as FormulaRange).values);
-                    criteria.push(this.asScalar(args[index + 1]));
+                    const criterion = args[index + 1];
+                    if (isRange(criterion)) {
+                        criteria.push(criterion.values);
+                        hasArrayCriteria = true;
+                    } else {
+                        criteria.push([this.asScalar(criterion)]);
+                    }
                 }
                 const length = ranges[0]?.length ?? 0;
                 if (ranges.some(range => range.length !== length)) throw new FormulaError("#VALUE!");
+                const criteriaCount = Math.max(...criteria.map(items => items.length));
+                if (criteria.some(items => items.length !== 1 && items.length !== criteriaCount)) {
+                    throw new FormulaError("#VALUE!");
+                }
                 const matches = (candidate: Scalar, criterion: Scalar): boolean => {
                     const raw = criterion === null ? "" : String(criterion);
                     const match = /^(<=|>=|<>|=|<|>)(.*)$/.exec(raw);
@@ -502,11 +528,19 @@ constructor(
                         default: return false;
                     }
                 };
-                let count = 0;
-                for (let row = 0; row < length; row++) {
-                    if (ranges.every((range, index) => matches(range[row], criteria[index]))) count++;
+                const counts: Scalar[] = [];
+                for (let criterionIndex = 0; criterionIndex < criteriaCount; criterionIndex++) {
+                    let count = 0;
+                    for (let row = 0; row < length; row++) {
+                        if (ranges.every((range, index) => {
+                            const items = criteria[index];
+                            const criterion = items.length === 1 ? items[0] : items[criterionIndex];
+                            return matches(range[row], criterion);
+                        })) count++;
+                    }
+                    counts.push(count);
                 }
-                return count;
+                return hasArrayCriteria ? { __range: true, values: counts } as unknown as Scalar : counts[0] ?? 0;
             }
 
             case "ROUND":
