@@ -522,6 +522,7 @@ export function recalculateWorksheetFormulas(
         visiting.add(key);
 
         let result: Scalar;
+        let calculationSucceeded = false;
 
         try {
             const parser = new FormulaParser(
@@ -567,22 +568,35 @@ export function recalculateWorksheetFormulas(
 
             const calculated = parser.parse();
 
-            result = isRange(calculated)
-                ? "#VALUE!"
-                : calculated ?? "";
+            if (isRange(calculated)) {
+                throw new FormulaError("#VALUE!");
+            }
+
+            result = calculated ?? "";
+            calculationSucceeded = true;
         } catch (error) {
-            result = error instanceof FormulaError
-                ? error.code
-                : "#VALUE!";
+            // Keep Excel's cached result when this lightweight engine does not
+            // support a formula. Replacing a valid cached value with #VALUE!
+            // would corrupt the workbook merely by opening it in MysticOS.
+            const cachedResult = value.result;
+
+            result =
+                cachedResult === null || cachedResult === undefined
+                    ? error instanceof FormulaError
+                        ? error.code
+                        : "#VALUE!"
+                    : cachedResult as Scalar;
         }
 
         visiting.delete(key);
         cache.set(key, result);
 
-        cell.value = {
-          ...(value as FormulaCellObject),
-          result
-        } as ExcelJS.CellValue;
+        if (calculationSucceeded || value.result === undefined) {
+            cell.value = {
+                ...(value as FormulaCellObject),
+                result
+            } as ExcelJS.CellValue;
+        }
 
         return result;
     }
