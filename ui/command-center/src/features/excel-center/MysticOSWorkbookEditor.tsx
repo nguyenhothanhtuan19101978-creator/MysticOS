@@ -18,6 +18,8 @@ interface WorksheetSnapshot {
     name: string;
     rowCount: number;
     columnCount: number;
+    hiddenRows: number[];
+    hiddenColumns: number[];
     values: unknown[][];
 }
 
@@ -255,8 +257,16 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const columnCount = sheet ? Math.max(sheet.columnCount, 12) : 12;
     const sheetValues = sheet?.values ?? [];
 
-    const visibleRows = Math.min(rowCount, MAX_VISIBLE_ROWS);
-    const visibleColumns = Math.min(columnCount, MAX_VISIBLE_COLUMNS);
+    const visibleRowNumbers = sheet
+        ? Array.from({ length: rowCount }, (_, index) => index + 1)
+            .filter(rowNumber => !sheet.hiddenRows.includes(rowNumber))
+            .slice(0, MAX_VISIBLE_ROWS)
+        : Array.from({ length: Math.min(rowCount, MAX_VISIBLE_ROWS) }, (_, index) => index + 1);
+    const visibleColumnNumbers = sheet
+        ? Array.from({ length: columnCount }, (_, index) => index + 1)
+            .filter(columnNumber => !sheet.hiddenColumns.includes(columnNumber))
+            .slice(0, MAX_VISIBLE_COLUMNS)
+        : Array.from({ length: Math.min(columnCount, MAX_VISIBLE_COLUMNS) }, (_, index) => index + 1);
 
     const selectedValue = sheet
         ? cellFormulaText(
@@ -309,6 +319,14 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 name: worksheet.name,
                 rowCount: worksheet.rowCount,
                 columnCount: worksheet.columnCount,
+                hiddenRows: Array.from(
+                    { length: worksheet.rowCount },
+                    (_, index) => index + 1
+                ).filter(rowNumber => worksheet.getRow(rowNumber).hidden),
+                hiddenColumns: Array.from(
+                    { length: worksheet.columnCount },
+                    (_, index) => index + 1
+                ).filter(columnNumber => worksheet.getColumn(columnNumber).hidden),
                 values: worksheet.getSheetValues() as unknown[][] ?? []
             }))
             : [];
@@ -480,6 +498,14 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                         name: worksheet.name,
                         rowCount: worksheet.rowCount,
                         columnCount: worksheet.columnCount,
+                        hiddenRows: Array.from(
+                            { length: worksheet.rowCount },
+                            (_, index) => index + 1
+                        ).filter(rowNumber => worksheet.getRow(rowNumber).hidden),
+                        hiddenColumns: Array.from(
+                            { length: worksheet.columnCount },
+                            (_, index) => index + 1
+                        ).filter(columnNumber => worksheet.getColumn(columnNumber).hidden),
                         values: worksheet.getSheetValues() as unknown[][] ?? []
                     }));
 
@@ -1090,13 +1116,13 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                                     <th style={cornerStyle}></th>
 
                                     {Array.from(
-                                        { length: visibleColumns },
+                                        { length: visibleColumnNumbers.length },
                                         (_, index) => (
                                             <th
                                                 key={index}
                                                 style={columnHeaderStyle}
                                             >
-                                                {columnLabel(index + 1)}
+                                                {columnLabel(visibleColumnNumbers[index])}
                                             </th>
                                         )
                                     )}
@@ -1105,22 +1131,22 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
 
                             <tbody>
                                 {Array.from(
-                                    { length: visibleRows },
+                                    { length: visibleRowNumbers.length },
                                     (_, rowIndex) => (
                                         <tr key={rowIndex}>
                                             <th style={rowHeaderStyle}>
-                                                {rowIndex + 1}
+                                                {visibleRowNumbers[rowIndex]}
                                             </th>
 
                                             {Array.from(
                                                 { length: visibleColumns },
                                                 (_, columnIndex) => {
                                                     const address =
-                                                        `${columnLabel(columnIndex + 1)}${rowIndex + 1}`;
+                                                        `${columnLabel(visibleColumnNumbers[columnIndex])}${visibleRowNumbers[rowIndex]}`;
 
                                                     const value =
-                                                        sheetValues[rowIndex + 1]?.[
-                                                            columnIndex + 1
+                                                        sheetValues[visibleRowNumbers[rowIndex]]?.[
+                                                            visibleColumnNumbers[columnIndex]
                                                         ] as ExcelJS.CellValue;
 
                                                     const active =
