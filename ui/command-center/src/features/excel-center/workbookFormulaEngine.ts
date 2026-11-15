@@ -60,7 +60,7 @@ function tokenize(formula: string): Token[] {
         }
 
         const patterns: Array<[TokenKind, RegExp]> = [
-            ["cell", /^\$?[A-Za-z]{1,3}\$?\d+/],
+            ["cell", /^(?:(?:\x27[^\x27]+\x27|[A-Za-z0-9_ .]+)!)?\$?[A-Za-z]{1,3}\$?\d+/],
             ["number", /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/],
             ["string", /^"(?:[^"]|"")*"/],
             ["name", /^[A-Za-z_][A-Za-z0-9_.]*/],
@@ -151,13 +151,13 @@ class FormulaParser {
     private tokens: Token[];
     private position = 0;
 
-    private getCell: (address: string) => Scalar;
-private getRange: (start: string, end: string) => Scalar[];
+    private getCell: (address: string, sheetName?: string) => Scalar;
+private getRange: (start: string, end: string, sheetName?: string) => Scalar[];
 
 constructor(
     formula: string,
-    getCell: (address: string) => Scalar,
-    getRange: (start: string, end: string) => Scalar[]
+    getCell: (address: string, sheetName?: string) => Scalar,
+    getRange: (start: string, end: string, sheetName?: string) => Scalar[]
 ) {
     this.tokens = tokenize(formula);
     this.getCell = getCell;
@@ -363,22 +363,26 @@ constructor(
         }
 
         if (token.kind === "cell") {
-            const start = token.text;
-
+            const splitReference = (reference: string) => {
+                const separator = reference.lastIndexOf("!");
+                if (separator < 0) return { sheetName: undefined, address: reference };
+                const rawSheetName = reference.slice(0, separator);
+                const sheetName = rawSheetName.startsWith("'")
+                    ? rawSheetName.slice(1, -1).replace(/''/g, "'")
+                    : rawSheetName;
+                return { sheetName, address: reference.slice(separator + 1) };
+            };
+            const start = splitReference(token.text);
             if (this.accept(":")) {
                 const end = this.take();
-
-                if (end.kind !== "cell") {
-                    throw new FormulaError("#REF!");
-                }
-
+                if (end.kind !== "cell") throw new FormulaError("#REF!");
+                const endReference = splitReference(end.text);
                 return {
                     __range: true,
-                    values: this.getRange(start, end.text)
+                    values: this.getRange(start.address, endReference.address, start.sheetName ?? endReference.sheetName)
                 };
             }
-
-            return this.getCell(start);
+            return this.getCell(start.address, start.sheetName);
         }
 
         if (token.kind === "name") {
@@ -462,6 +466,70 @@ constructor(
                     Number.isFinite(Number(value))
                 ).length;
 
+            case "COUNTA":
+                return values.filter(value => value !== null && value !== "").length;
+
+            case "COUNTIFS": {
+                if (args.length < 2 || args.length % 2 !== 0) throw new FormulaError("#VALUE!");
+                const ranges: Scalar[][] = [];
+                const criteria: Scalar[] = [];
+                for (let index = 0; index < args.length; index += 2) {
+                    if (!isRange(args[index])) throw new FormulaError("#VALUE!");
+                    ranges.push((args[index] as FormulaRange).values);
+                    criteria.push(this.asScalar(args[index + 1]));
+                }
+                const length = ranges[0]?.length ?? 0;
+                if (ranges.some(range => range.length !== length)) throw new FormulaError("#VALUE!");
+                const matches = (candidate: Scalar, criterion: Scalar): boolean => {
+                    const raw = criterion === null ? "" : String(criterion);
+                    const match = /^(<=|>=|<>|=|<|>)(.*)$/.exec(raw);
+                    const operator = match?.[1] ?? "=";
+                    const expected = (match ? match[2] : raw).trim();
+                    const actual = candidate === null ? "" : candidate;
+                    const expectedNumber = expected !== "" ? Number(expected) : NaN;
+                    const actualNumber = typeof actual === "number" ? actual :
+                        (typeof actual === "string" && actual.trim() !== "" ? Number(actual) : NaN);
+                    const comparison = Number.isFinite(expectedNumber) && Number.isFinite(actualNumber)
+                        ? actualNumber - expectedNumber
+                        : String(actual).localeCompare(expected, undefined, { sensitivity: "base" });
+                    switch (operator) {
+                        case "=": return comparison === 0;
+                        case "<>": return comparison !== 0;
+                        case "<": return comparison < 0;
+                        case ">": return comparison > 0;
+                        case "<=": return comparison <= 0;
+                        case ">=": return comparison >= 0;
+                        default: return false;
+                    }
+                };
+                let count = 0;
+                for (let row = 0; row < length; row++) {
+                    if (ranges.every((range, index) => matches(range[row], criteria[index]))) count++;
+                }
+                return count;
+            }
+
+            case "ROUND":
+            case "ROUNDUP": {
+                if (args.length < 1 || args.length > 2) throw new FormulaError("#VALUE!");
+                const number = scalarNumber(this.asScalar(args[0]));
+                const digits = args.length === 2 ? scalarNumber(this.asScalar(args[1])) : 0;
+                const factor = Math.pow(10, digits);
+                if (!Number.isFinite(factor) || factor === 0) throw new FormulaError("#NUM!");
+                const scaled = number * factor;
+                const rounded = name === "ROUNDUP"
+                    ? Math.sign(scaled) * Math.ceil(Math.abs(scaled) - 1e-10)
+                    : Math.sign(scaled) * Math.round(Math.abs(scaled) + 1e-10);
+                return rounded / factor;
+            }
+
+            case "UNICHAR":
+            case "_XLFN.UNICHAR": {
+                const code = scalarNumber(this.asScalar(args[0]));
+                if (code < 1 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) throw new FormulaError("#VALUE!");
+                return String.fromCodePoint(code);
+            }
+
             case "IF":
                 if (args.length < 2 || args.length > 3) {
                     throw new FormulaError("#VALUE!");
@@ -480,7 +548,8 @@ constructor(
 }
 
 export function recalculateWorksheetFormulas(
-    worksheet: ExcelJS.Worksheet
+    worksheet: ExcelJS.Worksheet,
+    workbook?: ExcelJS.Workbook
 ): void {
     const cache = new Map<string, Scalar>();
     const visiting = new Set<string>();
@@ -527,15 +596,19 @@ export function recalculateWorksheetFormulas(
         try {
             const parser = new FormulaParser(
                 value.formula,
-                address => {
+                (address, referencedSheetName) => {
+                    const targetSheet = referencedSheetName ? workbook?.getWorksheet(referencedSheetName) : worksheet;
+                    if (!targetSheet) throw new FormulaError("#REF!");
                     const coordinates = cellCoordinates(address);
-
-                    return evaluateCell(
-                        coordinates.row,
-                        coordinates.column
-                    );
+                    const referencedCell = targetSheet.getCell(coordinates.row, coordinates.column);
+                    const referencedValue = referencedCell.value;
+                    if (targetSheet === worksheet) return evaluateCell(coordinates.row, coordinates.column);
+                    if (isFormulaObject(referencedValue)) return (referencedValue.result ?? "") as Scalar;
+                    return referencedValue as Scalar;
                 },
-                (start, end) => {
+                (start, end, referencedSheetName) => {
+                    const targetSheet = referencedSheetName ? workbook?.getWorksheet(referencedSheetName) : worksheet;
+                    if (!targetSheet) throw new FormulaError("#REF!");
                     const first = cellCoordinates(start);
                     const last = cellCoordinates(end);
 
@@ -558,7 +631,13 @@ export function recalculateWorksheetFormulas(
                             c <= maxColumn;
                             c++
                         ) {
-                            rangeValues.push(evaluateCell(r, c));
+                            const referencedCell = targetSheet.getCell(r, c);
+                            const referencedValue = referencedCell.value;
+                            rangeValues.push(targetSheet === worksheet
+                                ? evaluateCell(r, c)
+                                : isFormulaObject(referencedValue)
+                                    ? (referencedValue.result ?? "") as Scalar
+                                    : referencedValue as Scalar);
                         }
                     }
 
