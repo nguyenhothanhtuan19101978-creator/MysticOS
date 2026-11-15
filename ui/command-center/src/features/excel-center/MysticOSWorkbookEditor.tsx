@@ -443,14 +443,12 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                     job.lookupValue
                 ]);
 
-                const result = results.get(key);
+                // A failed network request is not a lookup miss. Keep the
+                // workbook's existing cached value instead of overwriting a
+                // valid phone number with the synthetic #CONNECT! marker.
+                if (!results.has(key)) continue;
 
-                if (!result) {
-                    setFormulaResult(job.cell, "#CONNECT!");
-                    changed = true;
-                    continue;
-                }
-
+                const result = results.get(key)!;
                 setFormulaResult(
                     job.cell,
                     result.found ? result.value : ""
