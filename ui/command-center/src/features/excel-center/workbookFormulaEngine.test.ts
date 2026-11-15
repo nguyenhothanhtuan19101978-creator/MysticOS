@@ -45,6 +45,7 @@ describe("recalculateWorksheetFormulas", () => {
         sheet.getCell("C5").value = { formula: "ROUNDUP(10.1/3,0)" };
         sheet.getCell("D5").value = { formula: "ROUND(10.5,0)" };
         sheet.getCell("E5").value = { formula: "_xlfn.UNICHAR(9733)" };
+        sheet.getCell("A63").value = { formula: "_xlfn.UNICHAR(ROW()-70+9311)" };
 
         recalculateWorksheetFormulas(sheet, workbook);
 
@@ -52,5 +53,6 @@ describe("recalculateWorksheetFormulas", () => {
         expect((sheet.getCell("C5").value as { formula?: string; result?: unknown }).result).toBe(4);
         expect((sheet.getCell("D5").value as { formula?: string; result?: unknown }).result).toBe(11);
         expect((sheet.getCell("E5").value as { formula?: string; result?: unknown }).result).toBe("★");
+        expect((sheet.getCell("A63").value as { formula?: string; result?: unknown }).result).toBe(String.fromCodePoint(9304));
     });
 });
