@@ -323,20 +323,42 @@ constructor(
         left: FormulaValue,
         right: FormulaValue,
         operator: string
-    ): number {
-        const a = scalarNumber(this.asScalar(left));
-        const b = scalarNumber(this.asScalar(right));
-
-        switch (operator) {
-            case "+": return a + b;
-            case "-": return a - b;
-            case "*": return a * b;
-            case "/":
-                if (b === 0) throw new FormulaError("#DIV/0!");
-                return a / b;
-            case "^": return Math.pow(a, b);
-            default: throw new FormulaError("#VALUE!");
+    ): FormulaValue {
+        const leftValues = isRange(left) ? left.values : [this.asScalar(left)];
+        const rightValues = isRange(right) ? right.values : [this.asScalar(right)];
+        const length = Math.max(leftValues.length, rightValues.length);
+        if (
+            (leftValues.length !== 1 && leftValues.length !== length) ||
+            (rightValues.length !== 1 && rightValues.length !== length)
+        ) {
+            throw new FormulaError("#VALUE!");
         }
+
+        const calculateScalar = (leftValue: Scalar, rightValue: Scalar): number => {
+            const a = scalarNumber(leftValue);
+            const b = scalarNumber(rightValue);
+            switch (operator) {
+                case "+": return a + b;
+                case "-": return a - b;
+                case "*": return a * b;
+                case "/":
+                    if (b === 0) throw new FormulaError("#DIV/0!");
+                    return a / b;
+                case "^": return Math.pow(a, b);
+                default: throw new FormulaError("#VALUE!");
+            }
+        };
+
+        const results = Array.from({ length }, (_, index) =>
+            calculateScalar(
+                leftValues[leftValues.length === 1 ? 0 : index],
+                rightValues[rightValues.length === 1 ? 0 : index]
+            )
+        );
+
+        return isRange(left) || isRange(right)
+            ? { __range: true, values: results }
+            : results[0];
     }
 
     private parsePrimary(): FormulaValue {
