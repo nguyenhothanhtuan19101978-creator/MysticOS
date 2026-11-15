@@ -117,37 +117,24 @@ function formatExcelTimeCell(cell: ExcelJS.Cell): string {
     if (!(value instanceof Date) || Number.isNaN(value.getTime())) return "";
 
     const format = cell.numFmt ?? "";
-    // Extract the time portion only; Excel date serials often use 1899-12-30
-    // as their base date, which must never be shown for time-only cells.
-    const timeFormat = /(h{1,2})(?:[^a-zA-Z]*m{1,2})?(?:[^a-zA-Z]*s{1,2})?(?:\s*(?:AM\/PM|A\/P))?/i.exec(format)?.[0];
-    if (!timeFormat) return cell.text ?? "";
+    // Only strip the Excel epoch date for cells formatted as time.
+    if (!/[hms]/i.test(format)) return cell.text ?? "";
 
-    const hasAmPm = /AM\/PM|A\/P/i.test(timeFormat);
+    // Prefer ExcelJS's formatted output and extract only its time portion.
+    const formattedText = cell.text ?? "";
+    const timeMatch =
+        /(\\d{1,2}:\\d{2}(?::\\d{2})?\\s*(?:AM|PM)?)/i.exec(formattedText);
+    if (timeMatch) return timeMatch[1].trim();
+
+    // Fallback for time formats that ExcelJS exposes as a Date string.
     const hours = value.getHours();
     const minutes = value.getMinutes();
     const seconds = value.getSeconds();
-    const hourValue = hasAmPm ? (hours % 12 || 12) : hours;
-
-    return timeFormat.replace(/AM\/PM|A\/P|h{1,2}|m{1,2}|s{1,2}/gi, token => {
-        const lower = token.toLowerCase();
-        if (lower === "am/pm" || lower === "a/p") {
-            const suffix = hours < 12 ? "AM" : "PM";
-            return token === token.toLowerCase() ? suffix.toLowerCase() : suffix;
-        }
-        if (lower[0] === "h") {
-            return token.length === 2
-                ? String(hourValue).padStart(2, "0")
-                : String(hourValue);
-        }
-        if (lower[0] === "m") {
-            return token.length === 2
-                ? String(minutes).padStart(2, "0")
-                : String(minutes);
-        }
-        return token.length === 2
-            ? String(seconds).padStart(2, "0")
-            : String(seconds);
-    });
+    return [
+        String(hours).padStart(2, "0"),
+        String(minutes).padStart(2, "0"),
+        String(seconds).padStart(2, "0")
+    ].join(":");
 }
 
 function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
