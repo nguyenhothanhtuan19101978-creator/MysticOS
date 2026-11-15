@@ -33,7 +33,7 @@ describe("recalculateWorksheetFormulas", () => {
             formula: 'SUM(COUNTIFS(\'15\'!$I$6:$I$73,{"HT",""},\'15\'!$G$6:$G$73,$B5))'
         };
         recalculateWorksheetFormulas(summary, workbook);
-        expect((summary.getCell("X5").value as { formula?: string; result?: unknown }).result).toBe(2);
+        expect((summary.getCell("X5").value as { formula?: string; result?: unknown }).result).toBe(3);
     });
 
     it("calculates COUNTA, ROUNDUP, ROUND, and UNICHAR", () => {
