@@ -406,6 +406,9 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const [worksheetViews, setWorksheetViews] =
         useState<WorksheetSnapshot[]>([]);
     const [selectedAddress, setSelectedAddress] = useState("A1");
+    const [selectionRange, setSelectionRange] = useState({ start: "A1", end: "A1" });
+    const selectionAnchorRef = useRef<string | null>(null);
+    const selectingRangeRef = useRef(false);
     const [status, setStatus] = useState(
         "Create a workbook or open an .xlsx file to begin."
     );
@@ -796,11 +799,60 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         );
     }
 
+    function parseCellAddress(address: string): { row: number; column: number } | null {
+        const match = /^\\$?([A-Z]+)\\$?(\\d+)$/i.exec(address);
+        if (!match) return null;
+        const column = [...match[1].toUpperCase()].reduce(
+            (value, character) => value * 26 + character.charCodeAt(0) - 64,
+            0
+        );
+        return { row: Number(match[2]), column };
+    }
+
+    function handleGridCopy(
+        event: ReactClipboardEvent<HTMLInputElement>,
+        cut = false
+    ) {
+        if (!sheet) return;
+        const currentSheet = workbookRef.current?.getWorksheet(sheet.id);
+        if (!currentSheet) return;
+        const first = parseCellAddress(selectionRange.start);
+        const last = parseCellAddress(selectionRange.end);
+        if (!first || !last) return;
+        const minRow = Math.min(first.row, last.row);
+        const maxRow = Math.max(first.row, last.row);
+        const minColumn = Math.min(first.column, last.column);
+        const maxColumn = Math.max(first.column, last.column);
+        const lines: string[] = [];
+        for (let row = minRow; row <= maxRow; row++) {
+            const values: string[] = [];
+            for (let column = minColumn; column <= maxColumn; column++) {
+                values.push(cellFormulaText(currentSheet.getCell(row, column).value));
+            }
+            lines.push(values.join("\\t"));
+        }
+        event.clipboardData.setData("text/plain", lines.join("\\n"));
+        event.preventDefault();
+        if (cut) {
+            for (let row = minRow; row <= maxRow; row++) {
+                for (let column = minColumn; column <= maxColumn; column++) {
+                    currentSheet.getCell(row, column).value = null;
+                }
+            }
+            setDirty(true);
+            void refresh("Cut selected cells. Export to save the workbook.");
+        } else {
+            setStatus("Copied " + (maxRow - minRow + 1) + " row(s) × " + (maxColumn - minColumn + 1) + " column(s).");
+        }
+    }
+
     function handleCellKeyDown(
         event: ReactKeyboardEvent<HTMLInputElement>,
         address: string
     ) {
         const match = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(address);
+
+        if ((event.ctrlKey || event.metaKey) && ["c", "x"].includes(event.key.toLowerCase())) return;
 
         if (!match || !sheet) return;
 
@@ -1271,7 +1323,11 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                     </button>
                 </div>
 
-                <div style={gridViewportStyle}>
+                <div
+                    style={gridViewportStyle}
+                    onMouseUp={() => { selectingRangeRef.current = false; selectionAnchorRef.current = null; }}
+                    onMouseLeave={() => { selectingRangeRef.current = false; selectionAnchorRef.current = null; }}
+                >
                     {sheet ? (
                         <table
                             style={{
@@ -1319,6 +1375,16 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
 
                                                     const active =
                                                         selectedAddress === address;
+                                                    const rangeStart = parseCellAddress(selectionRange.start);
+                                                    const rangeEnd = parseCellAddress(selectionRange.end);
+                                                    const currentPosition = parseCellAddress(address);
+                                                    const inSelection = Boolean(
+                                                        rangeStart && rangeEnd && currentPosition &&
+                                                        currentPosition.row >= Math.min(rangeStart.row, rangeEnd.row) &&
+                                                        currentPosition.row <= Math.max(rangeStart.row, rangeEnd.row) &&
+                                                        currentPosition.column >= Math.min(rangeStart.column, rangeEnd.column) &&
+                                                        currentPosition.column <= Math.max(rangeStart.column, rangeEnd.column)
+                                                    );
 
                                                     const merged = mergedCellMap.get(address);
 
@@ -1337,16 +1403,34 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                                                             style={
                                                                 active
                                                                     ? activeCellStyle
-                                                                    : cellStyle
+                                                                    : inSelection
+                                                                        ? selectedRangeCellStyle
+                                                                        : cellStyle
                                                             }
                                                         >
                                                             <input
                                                                 aria-label={`Cell ${address}`}
                                                                 value={sheet?.formattedDates[address] ?? cellText(value)}
                                                                 disabled={busy}
-                                                                onFocus={() =>
-                                                                    setSelectedAddress(address)
-                                                                }
+                                                                onFocus={() => {
+                                                                    setSelectedAddress(address);
+                                                                    if (!selectingRangeRef.current) setSelectionRange({ start: address, end: address });
+                                                                }}
+                                                                onMouseDown={event => {
+                                                                    if (event.button !== 0) return;
+                                                                    event.preventDefault();
+                                                                    selectingRangeRef.current = true;
+                                                                    selectionAnchorRef.current = address;
+                                                                    setSelectedAddress(address);
+                                                                    setSelectionRange({ start: address, end: address });
+                                                                }}
+                                                                onMouseEnter={() => {
+                                                                    if (selectingRangeRef.current && selectionAnchorRef.current) {
+                                                                        setSelectionRange({ start: selectionAnchorRef.current, end: address });
+                                                                    }
+                                                                }}
+                                                                onCopy={event => handleGridCopy(event)}
+                                                                onCut={event => handleGridCopy(event, true)}
                                                                 onChange={event =>
                                                                     updateCell(
                                                                         address,
@@ -1650,6 +1734,13 @@ const activeCellStyle: CSSProperties = {
     ...cellStyle,
     outline: "2px solid #7fb3ff",
     outlineOffset: -2
+};
+
+const selectedRangeCellStyle: CSSProperties = {
+    ...cellStyle,
+    background: "rgba(83, 145, 235, .28)",
+    outline: "1px solid rgba(127, 179, 255, .7)",
+    outlineOffset: -1
 };
 
 const cellInputStyle: CSSProperties = {
