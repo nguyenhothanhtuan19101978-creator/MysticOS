@@ -460,6 +460,12 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             }
 
             if (changed) {
+                // CSDL lookup results feed the daily sheets, which in turn
+                // feed COUNTIFS totals on the attendance summary sheet.
+                // Recalculate once more after all lookup values are applied.
+                current.worksheets.forEach(worksheet => {
+                    recalculateWorksheetFormulas(worksheet, current);
+                });
                 setDirty(true);
             }
 
