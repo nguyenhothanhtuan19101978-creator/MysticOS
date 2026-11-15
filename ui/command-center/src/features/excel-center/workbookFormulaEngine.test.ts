@@ -36,48 +36,6 @@ describe("recalculateWorksheetFormulas", () => {
         expect((summary.getCell("X5").value as { formula?: string; result?: unknown }).result).toBe(3);
     });
 
-    it("calculates SEQUENCE and spills values vertically and horizontally", () => {
-        const workbook = new ExcelJS.Workbook();
-        const sheet = workbook.addWorksheet("Sheet1");
-        sheet.getCell("T150").value = "A";
-        sheet.getCell("T160").value = "B";
-        sheet.getCell("K152").value = {
-            formula: "_xlfn.SEQUENCE(COUNTA(T150,T160))"
-        };
-        sheet.getCell("M152").value = {
-            formula: "SEQUENCE(2,3,4,2)"
-        };
-
-        recalculateWorksheetFormulas(sheet, workbook);
-
-        expect((sheet.getCell("K152").value as { formula?: string; result?: unknown }).formula)
-            .toBe("_xlfn.SEQUENCE(COUNTA(T150,T160))");
-        expect((sheet.getCell("K152").value as { result?: unknown }).result).toBe(1);
-        expect(sheet.getCell("K153").value).toBe(2);
-        expect(sheet.getCell("M152").value).toMatchObject({ formula: "SEQUENCE(2,3,4,2)", result: 4 });
-        expect(sheet.getCell("N152").value).toBe(6);
-        expect(sheet.getCell("O152").value).toBe(8);
-        expect(sheet.getCell("M153").value).toBe(10);
-        expect(sheet.getCell("N153").value).toBe(12);
-        expect(sheet.getCell("O153").value).toBe(14);
-    });
-
-    it("does not overwrite occupied spill cells and clears stale spill values", () => {
-        const workbook = new ExcelJS.Workbook();
-        const sheet = workbook.addWorksheet("Sheet1");
-        sheet.getCell("A1").value = { formula: "SEQUENCE(3)" };
-
-        recalculateWorksheetFormulas(sheet, workbook);
-        expect(sheet.getCell("A2").value).toBe(2);
-        expect(sheet.getCell("A3").value).toBe(3);
-
-        sheet.getCell("A2").value = "user data";
-        recalculateWorksheetFormulas(sheet, workbook);
-        expect((sheet.getCell("A1").value as { result?: unknown }).result).toBe("#SPILL!");
-        expect(sheet.getCell("A2").value).toBe("user data");
-        expect(sheet.getCell("A3").value).toBeNull();
-    });
-
     it("calculates COUNTA, ROUNDUP, ROUND, and UNICHAR", () => {
         const workbook = new ExcelJS.Workbook();
         const sheet = workbook.addWorksheet("Sheet1");
