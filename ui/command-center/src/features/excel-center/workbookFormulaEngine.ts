@@ -152,17 +152,20 @@ class FormulaParser {
     private position = 0;
 
     private getCell: (address: string, sheetName?: string) => Scalar;
-private getRange: (start: string, end: string, sheetName?: string) => Scalar[];
+    private getRange: (start: string, end: string, sheetName?: string) => Scalar[];
+    private currentRow: number;
 
-constructor(
-    formula: string,
-    getCell: (address: string, sheetName?: string) => Scalar,
-    getRange: (start: string, end: string, sheetName?: string) => Scalar[]
-) {
-    this.tokens = tokenize(formula);
-    this.getCell = getCell;
-    this.getRange = getRange;
-}
+    constructor(
+        formula: string,
+        getCell: (address: string, sheetName?: string) => Scalar,
+        getRange: (start: string, end: string, sheetName?: string) => Scalar[],
+        currentRow: number
+    ) {
+        this.tokens = tokenize(formula);
+        this.getCell = getCell;
+        this.getRange = getRange;
+        this.currentRow = currentRow;
+    }
 
     private peek(): Token | undefined {
         return this.tokens[this.position];
@@ -506,6 +509,10 @@ constructor(
             case "COUNTA":
                 return values.filter(value => value !== null && value !== "").length;
 
+            case "ROW":
+                if (args.length > 1) throw new FormulaError("#VALUE!");
+                return this.currentRow;
+
             case "COUNTIFS": {
                 if (args.length < 2 || args.length % 2 !== 0) throw new FormulaError("#VALUE!");
                 const ranges: Scalar[][] = [];
@@ -698,7 +705,8 @@ export function recalculateWorksheetFormulas(
                     }
 
                     return rangeValues;
-                }
+                },
+                row
             );
 
             const calculated = parser.parse();
