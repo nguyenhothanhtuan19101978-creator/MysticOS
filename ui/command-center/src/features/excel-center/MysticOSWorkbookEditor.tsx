@@ -21,6 +21,7 @@ interface WorksheetSnapshot {
     visibleRows: number[];
     visibleColumns: number[];
     values: unknown[][];
+    formattedDates: Record<string, string>;
     mergedCells: string[];
 }
 
@@ -123,15 +124,22 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
         index => worksheet.getColumn(index).hidden
     );
     const values: unknown[][] = [];
+    const formattedDates: Record<string, string> = {};
 
-    // Snapshot only cells that can actually appear in the grid.
-    // getSheetValues() can allocate a huge sparse matrix when formatting
-    // has extended the worksheet dimensions far beyond its real data.
+    // Snapshot only visible cells. Preserve raw values for editing/formulas,
+    // but cache ExcelJS's number-format-aware text only for Date cells.
+    // This avoids rendering Excel time serials as 1899-12-30 ISO timestamps
+    // without invoking formatted text conversion for every cell.
     for (const rowNumber of visibleRows) {
         const rowValues: unknown[] = [];
         for (const columnNumber of visibleColumns) {
-            rowValues[columnNumber] =
-                worksheet.getCell(rowNumber, columnNumber).value;
+            const cell = worksheet.getCell(rowNumber, columnNumber);
+            rowValues[columnNumber] = cell.value;
+
+            if (cell.value instanceof Date && !Number.isNaN(cell.value.getTime())) {
+                formattedDates[columnLabel(columnNumber) + rowNumber] =
+                    cell.text ?? "";
+            }
         }
         values[rowNumber] = rowValues;
     }
@@ -140,6 +148,7 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
         visibleRows,
         visibleColumns,
         values,
+        formattedDates,
         mergedCells: getWorksheetMergedRanges(worksheet)
     };
 }
@@ -1323,7 +1332,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                                                         >
                                                             <input
                                                                 aria-label={`Cell ${address}`}
-                                                                value={cellText(value)}
+                                                                value={sheet?.formattedDates[address] ?? cellText(value)}
                                                                 disabled={busy}
                                                                 onFocus={() =>
                                                                     setSelectedAddress(address)
