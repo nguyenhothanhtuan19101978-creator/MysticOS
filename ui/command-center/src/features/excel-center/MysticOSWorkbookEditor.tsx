@@ -335,7 +335,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
      * 3. Tra cá»©u CSDL báº¥t Ä‘á»“ng bá»™.
      * 4. Chá»‰ Ã¡p dá»¥ng káº¿t quáº£ náº¿u váº«n Ä‘Ãºng phiÃªn tÃ­nh toÃ¡n.
      */
-    function refresh(nextStatus?: string): Promise<void> {
+    function refresh(nextStatus?: string, calculate = true): Promise<void> {
         const generation = ++calculationGenerationRef.current;
 
         calculationAbortRef.current?.abort();
@@ -345,9 +345,13 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
 
         const current = workbookRef.current;
 
-        current?.worksheets.forEach(worksheet => {
-            recalculateWorksheetFormulas(worksheet, current);
-        });
+        // Render cached Excel results first; defer expensive full-workbook
+        // calculation until a subsequent edit or workbook operation.
+        if (calculate) {
+            current?.worksheets.forEach(worksheet => {
+                recalculateWorksheetFormulas(worksheet, current);
+            });
+        }
 
         const snapshots: WorksheetSnapshot[] = current
             ? current.worksheets.map(worksheet => ({
@@ -355,7 +359,6 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 name: worksheet.name,
                 rowCount: worksheet.rowCount,
                 columnCount: worksheet.columnCount,
-                ...getWorksheetPreview(worksheet),
                 ...getWorksheetPreview(worksheet)
             }))
             : [];
@@ -365,7 +368,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         if (nextStatus) setStatus(nextStatus);
 
         const task = (async () => {
-            if (!current) return;
+            if (!current || !calculate) return;
 
             const jobs: CsdlLookupJob[] = [];
             const requests = new Map<
@@ -527,7 +530,6 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                         name: worksheet.name,
                         rowCount: worksheet.rowCount,
                         columnCount: worksheet.columnCount,
-                        ...getWorksheetPreview(worksheet),
                         ...getWorksheetPreview(worksheet)
                     }));
 
@@ -619,7 +621,8 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             setDirty(false);
 
             await refresh(
-                `Opened ${file.name} Â· ${next.worksheets.length} worksheet(s).`
+                `Opened ${file.name} Â· ${next.worksheets.length} worksheet(s). Cached Excel results are shown; recalculation is deferred.`,
+                false
             );
         } catch (cause) {
             if (mountedRef.current) {
