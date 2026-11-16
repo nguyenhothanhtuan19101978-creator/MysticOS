@@ -2027,11 +2027,10 @@ function handleCellKeyDown(
                                                 key={index}
                                                 style={{
                                                     ...columnHeaderStyle,
+                                                    position: "relative",
                                                     width: (sheet?.columnWidths[visibleColumnNumbers[index]] ?? 14) * 7,
                                                     minWidth: (sheet?.columnWidths[visibleColumnNumbers[index]] ?? 14) * 7
                                                 }}
-                                                position: "relative"
-                                            }}
                                             >
                                                 {columnLabel(visibleColumnNumbers[index])}
                                                 <span
