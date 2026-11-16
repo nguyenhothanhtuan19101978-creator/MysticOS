@@ -537,13 +537,14 @@ function cellText(value: ExcelJS.CellValue): string {
 }
 
 function cellFormulaText(value: ExcelJS.CellValue): string {
-    if (
-        value &&
-        typeof value === "object" &&
-        "formula" in value &&
-        typeof value.formula === "string"
-    ) {
+    if (!value || typeof value !== "object") return cellText(value);
+
+    if ("formula" in value && typeof value.formula === "string") {
         return `=${value.formula}`;
+    }
+
+    if ("sharedFormula" in value && typeof value.sharedFormula === "string") {
+        return `=${value.sharedFormula}`;
     }
 
     return cellText(value);
@@ -774,6 +775,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const [worksheetViews, setWorksheetViews] =
         useState<WorksheetSnapshot[]>([]);
     const [selectedAddress, setSelectedAddress] = useState("A1");
+    const [addressInput, setAddressInput] = useState("A1");
     const [selectionRange, setSelectionRange] = useState({ start: "A1", end: "A1" });
     const selectionAnchorRef = useRef<string | null>(null);
     const selectingRangeRef = useRef(false);
@@ -787,6 +789,9 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const [dirty, setDirty] = useState(false);
     const [zoom, setZoom] = useState(100);
     const [columnWindowStart, setColumnWindowStart] = useState(1);
+    useEffect(() => {
+        setAddressInput(selectedAddress);
+    }, [selectedAddress]);
     const resizeDragRef = useRef<ResizeDrag | null>(null);
 
     useEffect(() => {
@@ -2616,9 +2621,30 @@ function handleCellKeyDown(
                 </div>
 
                 <div style={isFullscreen ? { ...formulaStyle, marginTop: 2, padding: "3px 8px", gap: 8, borderRadius: 5 } : formulaStyle}>
-                    <strong style={{ minWidth: 52 }}>
-                        {selectedAddress}
-                    </strong>
+                    <input
+                        aria-label="Cell address"
+                        title="Nhập địa chỉ ô, ví dụ A1 hoặc C25, rồi nhấn Enter"
+                        value={addressInput}
+                        onChange={event => setAddressInput(event.target.value.toUpperCase())}
+                        onBlur={() => setAddressInput(selectedAddress)}
+                        onKeyDown={event => {
+                            if (event.key !== "Enter") return;
+                            const parsed = parseCellAddress(addressInput.trim());
+                            if (!parsed || !sheet) {
+                                setAddressInput(selectedAddress);
+                                return;
+                            }
+                            const address = columnLabel(parsed.column) + parsed.row;
+                            setSelectedAddress(address);
+                            setSelectionRange({ start: address, end: address });
+                            setAddressInput(address);
+                            if (parsed.column < columnWindowStart || parsed.column >= columnWindowStart + MAX_VISIBLE_COLUMNS) {
+                                setColumnWindowStart(Math.max(1, parsed.column - MAX_VISIBLE_COLUMNS + 1));
+                            }
+                            gridViewportRef.current?.focus();
+                        }}
+                        style={{ ...formulaInputStyle, flex: "0 0 76px", width: 76, textAlign: "center", fontWeight: 700 }}
+                    />
 
                     <span style={{ color: "#8ea0bd" }}>fx</span>
 
