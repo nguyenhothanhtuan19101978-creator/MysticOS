@@ -3,7 +3,8 @@ import type {
     CSSProperties,
     ClipboardEvent as ReactClipboardEvent,
     KeyboardEvent as ReactKeyboardEvent,
-    UIEvent as ReactUIEvent
+    UIEvent as ReactUIEvent,
+    PointerEvent as ReactPointerEvent
 } from "react";
 import ExcelJS from "exceljs";
 import { loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
@@ -55,6 +56,14 @@ interface CellHistoryChange {
 interface CellHistoryAction {
     sheetId: number;
     changes: CellHistoryChange[];
+}
+
+interface ResizeDrag {
+    axis: "column" | "row";
+    sheetId: number;
+    index: number;
+    startCoordinate: number;
+    startSize: number;
 }
 
 function cloneUnknownValue(value: unknown): unknown {
@@ -698,10 +707,77 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const [dirty, setDirty] = useState(false);
     const [zoom, setZoom] = useState(100);
     const [columnWindowStart, setColumnWindowStart] = useState(1);
+    const resizeDragRef = useRef<ResizeDrag | null>(null);
 
     function changeZoom(delta: number) {
         setZoom(current => Math.min(200, Math.max(50, current + delta)));
     }
+
+    function beginResize(
+        event: ReactPointerEvent<HTMLSpanElement>,
+        axis: "column" | "row",
+        index: number
+    ) {
+        if (!sheet || busy || event.button !== 0) return;
+        const currentSheet = workbookRef.current?.getWorksheet(sheet.id);
+        if (!currentSheet) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        resizeDragRef.current = {
+            axis,
+            sheetId: sheet.id,
+            index,
+            startCoordinate: axis === "column" ? event.clientX : event.clientY,
+            startSize: axis === "column"
+                ? currentSheet.getColumn(index).width ?? 14
+                : currentSheet.getRow(index).height ?? 30
+        };
+    }
+
+    useEffect(() => {
+        const handlePointerMove = (event: PointerEvent) => {
+            const drag = resizeDragRef.current;
+            if (!drag) return;
+            const currentSheet = workbookRef.current?.getWorksheet(drag.sheetId);
+            if (!currentSheet) return;
+
+            const coordinate = drag.axis === "column" ? event.clientX : event.clientY;
+            const delta = coordinate - drag.startCoordinate;
+            const nextSize = drag.axis === "column"
+                ? Math.max(4, Math.min(80, drag.startSize + delta * 100 / zoom / 7))
+                : Math.max(16, Math.min(300, drag.startSize + delta * 100 / zoom));
+
+            if (drag.axis === "column") {
+                currentSheet.getColumn(drag.index).width = nextSize;
+            } else {
+                currentSheet.getRow(drag.index).height = nextSize;
+            }
+
+            setWorksheetViews(previous => previous.map(item => {
+                if (item.id !== drag.sheetId) return item;
+                return drag.axis === "column"
+                    ? { ...item, columnWidths: { ...item.columnWidths, [drag.index]: nextSize } }
+                    : { ...item, rowHeights: { ...item.rowHeights, [drag.index]: nextSize } };
+            }));
+        };
+
+        const handlePointerUp = () => {
+            if (!resizeDragRef.current) return;
+            resizeDragRef.current = null;
+            setDirty(true);
+            setStatus("Row or column size changed. Export to save the workbook.");
+        };
+
+        window.addEventListener("pointermove", handlePointerMove);
+        window.addEventListener("pointerup", handlePointerUp);
+        window.addEventListener("pointercancel", handlePointerUp);
+        return () => {
+            window.removeEventListener("pointermove", handlePointerMove);
+            window.removeEventListener("pointerup", handlePointerUp);
+            window.removeEventListener("pointercancel", handlePointerUp);
+        };
+    }, [zoom]);
 
     function syncHistoryState() {
         setHistoryState({
@@ -1954,8 +2030,16 @@ function handleCellKeyDown(
                                                     width: (sheet?.columnWidths[visibleColumnNumbers[index]] ?? 14) * 7,
                                                     minWidth: (sheet?.columnWidths[visibleColumnNumbers[index]] ?? 14) * 7
                                                 }}
+                                                position: "relative"
+                                            }}
                                             >
                                                 {columnLabel(visibleColumnNumbers[index])}
+                                                <span
+                                                    role="separator"
+                                                    aria-label={`Resize column ${columnLabel(visibleColumnNumbers[index])}`}
+                                                    onPointerDown={event => beginResize(event, "column", visibleColumnNumbers[index])}
+                                                    style={columnResizeHandleStyle}
+                                                />
                                             </th>
                                         )
                                     )}
@@ -1968,8 +2052,14 @@ function handleCellKeyDown(
                                     { length: visibleRowNumbers.length },
                                     (_, rowIndex) => (
                                         <tr key={rowIndex} style={{ height: sheet?.rowHeights[visibleRowNumbers[rowIndex]] ?? 30 }}>
-                                            <th style={rowHeaderStyle}>
+                                            <th style={{ ...rowHeaderStyle, position: "relative" }}>
                                                 {visibleRowNumbers[rowIndex]}
+                                                <span
+                                                    role="separator"
+                                                    aria-label={`Resize row ${visibleRowNumbers[rowIndex]}`}
+                                                    onPointerDown={event => beginResize(event, "row", visibleRowNumbers[rowIndex])}
+                                                    style={rowResizeHandleStyle}
+                                                />
                                             </th>
                                             <td aria-hidden="true" style={{ width: sheet.leftColumnSpacerWidth, minWidth: sheet.leftColumnSpacerWidth, padding: 0, border: 0 }} />
 
@@ -2362,6 +2452,28 @@ const rowHeaderStyle: CSSProperties = {
     borderBottom: "1px solid #263650",
     textAlign: "center",
     fontWeight: 500
+};
+
+const columnResizeHandleStyle: CSSProperties = {
+    position: "absolute",
+    top: 0,
+    right: -3,
+    bottom: 0,
+    width: 8,
+    cursor: "col-resize",
+    touchAction: "none",
+    zIndex: 5
+};
+
+const rowResizeHandleStyle: CSSProperties = {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: -3,
+    height: 8,
+    cursor: "row-resize",
+    touchAction: "none",
+    zIndex: 5
 };
 
 const cellStyle: CSSProperties = {
