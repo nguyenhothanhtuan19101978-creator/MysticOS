@@ -151,7 +151,9 @@ function formatExcelTimeCell(cell: ExcelJS.Cell): string {
     if (!(value instanceof Date) || Number.isNaN(value.getTime())) return "";
 
     const excelFormat = typeof cell.numFmt === "string" ? cell.numFmt : "";
-    const cleanFormat = excelFormat.replace(/"[^"]*"|\\.|_.|\*./g, "");
+    const cleanFormat = excelFormat
+        .replace(/"[^"]*"|\\.|_.|\*./g, "")
+        .replace(/\[(?!h+\]|m+\]|s+\])[^\]]*\]/gi, "");
     const hasDateTokens = /[yd]/i.test(cleanFormat);
     const hasTimeTokens = /h|s|am\/pm|a\/p/i.test(cleanFormat);
     const isExcelEpochDate =
