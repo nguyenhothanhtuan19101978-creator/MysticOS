@@ -575,6 +575,29 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const workbookRef = useRef<ExcelJS.Workbook | null>(null);
     const sourceWorkbookBytesRef = useRef<Uint8Array | null>(null);
     const mountedRef = useRef(false);
+    const editorRootRef = useRef<HTMLElement | null>(null);
+    const [isFullscreen, setIsFullscreen] = useState(false);
+
+    useEffect(() => {
+        const syncFullscreenState = () => {
+            setIsFullscreen(document.fullscreenElement === editorRootRef.current);
+        };
+
+        document.addEventListener("fullscreenchange", syncFullscreenState);
+        return () => document.removeEventListener("fullscreenchange", syncFullscreenState);
+    }, []);
+
+    async function toggleFullscreen() {
+        try {
+            if (document.fullscreenElement === editorRootRef.current) {
+                await document.exitFullscreen();
+            } else {
+                await editorRootRef.current?.requestFullscreen();
+            }
+        } catch {
+            setError("Không thể bật chế độ toàn màn hình trên trình duyệt này.");
+        }
+    }
 
     const calculationGenerationRef = useRef(0);
     const calculationAbortRef = useRef<AbortController | null>(null);
@@ -1576,6 +1599,7 @@ function handleCellKeyDown(
 
     return (
         <section
+            ref={editorRootRef}
             aria-label="MysticOS Workbook Editor"
             style={rootStyle}
         >
@@ -1596,15 +1620,25 @@ function handleCellKeyDown(
                         </div>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={() => {
-                            if (confirmDiscardChanges()) onClose();
-                        }}
-                        style={buttonStyle}
-                    >
-                        Back
-                    </button>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                        <button
+                            type="button"
+                            onClick={() => void toggleFullscreen()}
+                            style={buttonStyle}
+                            title={isFullscreen ? "Exit fullscreen (Esc)" : "Enter fullscreen"}
+                        >
+                            {isFullscreen ? "Thu nhỏ" : "⛶ Toàn màn hình"}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                if (confirmDiscardChanges()) onClose();
+                            }}
+                            style={buttonStyle}
+                        >
+                            Back
+                        </button>
+                    </div>
                 </header>
 
                 <div style={toolbarStyle}>
