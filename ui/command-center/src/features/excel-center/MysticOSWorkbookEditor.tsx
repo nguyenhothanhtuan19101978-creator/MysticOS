@@ -1235,7 +1235,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         setError("");
 
         try {
-            let bytes = new Uint8Array(await file.arrayBuffer());
+            let bytes: Uint8Array<ArrayBufferLike> = new Uint8Array(await file.arrayBuffer());
             if (isOfficeEncryptedContainer(bytes)) {
                 const password = await requestPassword("open");
                 if (password === null) {
