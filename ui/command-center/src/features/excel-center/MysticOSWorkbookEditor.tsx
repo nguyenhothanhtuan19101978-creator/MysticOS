@@ -1431,11 +1431,6 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 .replace(/"/g, "&quot;")
                 .replace(/'/g, "&#39;");
 
-        const escapeTsv = (value: string) =>
-            /[\\t\\r\\n"]/.test(value)
-                ? `"${value.replace(/"/g, '""')}"`
-                : value;
-
         // Keep merged cells in the HTML clipboard representation when the
         // complete merged range is included in the copied selection.
         const mergedClipboardMap = new Map<
