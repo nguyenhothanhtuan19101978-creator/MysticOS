@@ -26,6 +26,8 @@ interface WorksheetSnapshot {
     rowHeights: Record<number, number>;
     cellBorders: Record<string, CSSProperties>;
     mergedCells: string[];
+    leftColumnSpacerWidth: number;
+    rightColumnSpacerWidth: number;
 }
 
 interface CsdlFormulaMatch {
@@ -86,15 +88,41 @@ const XLSX_MIME =
 function getVisibleIndexes(
     total: number,
     limit: number,
-    isHidden: (index: number) => boolean
+    isHidden: (index: number) => boolean,
+    startIndex = 1
 ): number[] {
     const visible: number[] = [];
 
-    for (let index = 1; index <= total && visible.length < limit; index++) {
+    for (let index = Math.max(1, startIndex); index <= total && visible.length < limit; index++) {
         if (!isHidden(index)) visible.push(index);
     }
 
     return visible;
+}
+
+function getColumnWindowStart(
+    worksheet: ExcelJS.Worksheet,
+    scrollLeft: number
+): number {
+    if (scrollLeft <= 0) return 1;
+
+    let accumulatedWidth = 0;
+    let firstVisibleColumn = 1;
+
+    for (let index = 1; index <= worksheet.columnCount; index++) {
+        const column = worksheet.getColumn(index);
+        if (column.hidden) continue;
+
+        const width = (column.width ?? 14) * 7;
+        if (accumulatedWidth + width >= scrollLeft) {
+            firstVisibleColumn = index;
+            break;
+        }
+        accumulatedWidth += width;
+        firstVisibleColumn = index + 1;
+    }
+
+    return Math.max(1, firstVisibleColumn - 3);
 }
 
 function getWorksheetMergedRanges(worksheet: ExcelJS.Worksheet): string[] {
@@ -266,7 +294,7 @@ function getCellBorderStyle(cell: ExcelJS.Cell): CSSProperties {
     return result;
 }
 
-function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
+function getWorksheetPreview(worksheet: ExcelJS.Worksheet, columnStart = 1) {
     const visibleRows = getVisibleIndexes(
         worksheet.rowCount,
         MAX_VISIBLE_ROWS,
@@ -275,7 +303,8 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
     const visibleColumns = getVisibleIndexes(
         worksheet.columnCount,
         MAX_VISIBLE_COLUMNS,
-        index => worksheet.getColumn(index).hidden
+        index => worksheet.getColumn(index).hidden,
+        columnStart
     );
     const values: unknown[][] = [];
     const formattedDates: Record<string, string> = {};
@@ -284,6 +313,19 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
     const cellBorders: Record<string, CSSProperties> = {};
     for (const columnNumber of visibleColumns) columnWidths[columnNumber] = worksheet.getColumn(columnNumber).width ?? 14;
     for (const rowNumber of visibleRows) rowHeights[rowNumber] = worksheet.getRow(rowNumber).height ?? 30;
+
+    const firstVisibleColumn = visibleColumns[0] ?? 1;
+    const lastVisibleColumn = visibleColumns[visibleColumns.length - 1] ?? 0;
+    let leftColumnSpacerWidth = 0;
+    let rightColumnSpacerWidth = 0;
+    for (let columnNumber = 1; columnNumber < firstVisibleColumn; columnNumber++) {
+        const column = worksheet.getColumn(columnNumber);
+        if (!column.hidden) leftColumnSpacerWidth += (column.width ?? 14) * 7;
+    }
+    for (let columnNumber = lastVisibleColumn + 1; columnNumber <= worksheet.columnCount; columnNumber++) {
+        const column = worksheet.getColumn(columnNumber);
+        if (!column.hidden) rightColumnSpacerWidth += (column.width ?? 14) * 7;
+    }
 
     // Snapshot only visible cells. Preserve raw values for editing/formulas,
     // but cache ExcelJS's number-format-aware text only for Date cells.
@@ -315,7 +357,9 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
         columnWidths,
         rowHeights,
         cellBorders,
-        mergedCells: getWorksheetMergedRanges(worksheet)
+        mergedCells: getWorksheetMergedRanges(worksheet),
+        leftColumnSpacerWidth,
+        rightColumnSpacerWidth
     };
 }
 
@@ -592,6 +636,34 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         setIsFullscreen(current => !current);
     }
 
+    function handleGridScroll(event: React.UIEvent<HTMLDivElement>) {
+        const currentSheet = sheet
+            ? workbookRef.current?.getWorksheet(sheet.id)
+            : undefined;
+        if (!currentSheet) return;
+
+        const nextStart = getColumnWindowStart(
+            currentSheet,
+            event.currentTarget.scrollLeft
+        );
+        if (nextStart === columnWindowStart) return;
+
+        setColumnWindowStart(nextStart);
+        const snapshots: WorksheetSnapshot[] = currentSheet
+            ? workbookRef.current!.worksheets.map(worksheet => ({
+                id: worksheet.id,
+                name: worksheet.name,
+                rowCount: worksheet.rowCount,
+                columnCount: worksheet.columnCount,
+                ...getWorksheetPreview(
+                    worksheet,
+                    worksheet.id === currentSheet.id ? nextStart : 1
+                )
+            }))
+            : [];
+        setWorksheetViews(snapshots);
+    }
+
     const calculationGenerationRef = useRef(0);
     const calculationAbortRef = useRef<AbortController | null>(null);
     const pendingCalculationRef = useRef<Promise<void>>(Promise.resolve());
@@ -618,6 +690,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const [busy, setBusy] = useState(false);
     const [dirty, setDirty] = useState(false);
     const [zoom, setZoom] = useState(100);
+    const [columnWindowStart, setColumnWindowStart] = useState(1);
 
     function changeZoom(delta: number) {
         setZoom(current => Math.min(200, Math.max(50, current + delta)));
@@ -763,7 +836,11 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
      * 3. Tra cá»©u CSDL báº¥t Ä‘á»“ng bá»™.
      * 4. Chá»‰ Ã¡p dá»¥ng káº¿t quáº£ náº¿u váº«n Ä‘Ãºng phiÃªn tÃ­nh toÃ¡n.
      */
-    function refresh(nextStatus?: string, calculate = true): Promise<void> {
+    function refresh(
+        nextStatus?: string,
+        calculate = true,
+        visibleColumnStart = columnWindowStart
+    ): Promise<void> {
         const generation = ++calculationGenerationRef.current;
 
         calculationAbortRef.current?.abort();
@@ -787,7 +864,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 name: worksheet.name,
                 rowCount: worksheet.rowCount,
                 columnCount: worksheet.columnCount,
-                ...getWorksheetPreview(worksheet)
+                ...getWorksheetPreview(worksheet, visibleColumnStart)
             }))
             : [];
 
@@ -958,7 +1035,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                         name: worksheet.name,
                         rowCount: worksheet.rowCount,
                         columnCount: worksheet.columnCount,
-                        ...getWorksheetPreview(worksheet)
+                        ...getWorksheetPreview(worksheet, visibleColumnStart)
                     }));
 
                 setWorksheetViews(updatedSnapshots);
@@ -1005,6 +1082,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         setFileName("Untitled.xlsx");
         setSheetName("Sheet1");
         setSelectedAddress("A1");
+        setColumnWindowStart(1);
         setZoom(100);
         setError("");
         setDirty(true);
@@ -1047,6 +1125,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
 
             setSheetName(next.worksheets[0].name);
             setSelectedAddress("A1");
+            setColumnWindowStart(1);
             setZoom(100);
             setDirty(false);
 
@@ -1841,6 +1920,7 @@ function handleCellKeyDown(
                     style={isFullscreen
                         ? { ...gridViewportStyle, flex: "1 1 0", minHeight: 0, marginTop: 4 }
                         : gridViewportStyle}
+                    onScroll={handleGridScroll}
                     onMouseUp={() => { selectingRangeRef.current = false; selectionAnchorRef.current = null; }}
                     onMouseLeave={() => { selectingRangeRef.current = false; selectionAnchorRef.current = null; }}
                 >
@@ -1855,6 +1935,7 @@ function handleCellKeyDown(
                                 <tr>
                                     <th style={cornerStyle}></th>
 
+                                    <th aria-hidden="true" style={{ width: sheet.leftColumnSpacerWidth, minWidth: sheet.leftColumnSpacerWidth, padding: 0, border: 0 }} />
                                     {Array.from(
                                         { length: visibleColumnNumbers.length },
                                         (_, index) => (
@@ -1870,6 +1951,7 @@ function handleCellKeyDown(
                                             </th>
                                         )
                                     )}
+                                    <th aria-hidden="true" style={{ width: sheet.rightColumnSpacerWidth, minWidth: sheet.rightColumnSpacerWidth, padding: 0, border: 0 }} />
                                 </tr>
                             </thead>
 
@@ -1881,6 +1963,7 @@ function handleCellKeyDown(
                                             <th style={rowHeaderStyle}>
                                                 {visibleRowNumbers[rowIndex]}
                                             </th>
+                                            <td aria-hidden="true" style={{ width: sheet.leftColumnSpacerWidth, minWidth: sheet.leftColumnSpacerWidth, padding: 0, border: 0 }} />
 
                                             {Array.from(
                                                 { length: visibleColumnNumbers.length },
@@ -1974,6 +2057,7 @@ function handleCellKeyDown(
                                                     );
                                                 }
                                             )}
+                                            <td aria-hidden="true" style={{ width: sheet.rightColumnSpacerWidth, minWidth: sheet.rightColumnSpacerWidth, padding: 0, border: 0 }} />
                                         </tr>
                                     )
                                 )}
