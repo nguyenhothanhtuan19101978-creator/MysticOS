@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
     CSSProperties,
     ClipboardEvent as ReactClipboardEvent,
@@ -38,6 +38,39 @@ interface CsdlLookupJob {
     range: string;
     columnIndex: number;
     formula: string;
+}
+
+interface CellHistoryChange {
+    address: string;
+    before: ExcelJS.CellValue;
+    after: ExcelJS.CellValue;
+}
+
+interface CellHistoryAction {
+    sheetId: number;
+    changes: CellHistoryChange[];
+}
+
+function cloneCellValue(value: ExcelJS.CellValue): ExcelJS.CellValue {
+    if (value instanceof Date) return new Date(value.getTime());
+    if (Array.isArray(value)) return value.map(item => cloneCellValue(item as ExcelJS.CellValue)) as ExcelJS.CellValue;
+    if (value && typeof value === "object") {
+        return Object.fromEntries(
+            Object.entries(value).map(([key, item]) => [
+                key,
+                item instanceof Date
+                    ? new Date(item.getTime())
+                    : Array.isArray(item)
+                        ? item.map(part => part && typeof part === "object"
+                            ? cloneCellValue(part as ExcelJS.CellValue)
+                            : part)
+                        : item && typeof item === "object"
+                            ? cloneCellValue(item as ExcelJS.CellValue)
+                            : item
+            ])
+        ) as ExcelJS.CellValue;
+    }
+    return value;
 }
 
 const MAX_VISIBLE_ROWS = 100;
@@ -400,6 +433,13 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const calculationGenerationRef = useRef(0);
     const calculationAbortRef = useRef<AbortController | null>(null);
     const pendingCalculationRef = useRef<Promise<void>>(Promise.resolve());
+    const undoStackRef = useRef<CellHistoryAction[]>([]);
+    const redoStackRef = useRef<CellHistoryAction[]>([]);
+
+    const [historyState, setHistoryState] = useState({
+        canUndo: false,
+        canRedo: false
+    });
 
     const [fileName, setFileName] = useState("Untitled.xlsx");
     const [sheetName, setSheetName] = useState("");
@@ -419,6 +459,85 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
 
     function changeZoom(delta: number) {
         setZoom(current => Math.min(200, Math.max(50, current + delta)));
+    }
+
+    function syncHistoryState() {
+        setHistoryState({
+            canUndo: undoStackRef.current.length > 0,
+            canRedo: redoStackRef.current.length > 0
+        });
+    }
+
+    function clearHistory() {
+        undoStackRef.current = [];
+        redoStackRef.current = [];
+        syncHistoryState();
+    }
+
+    function recordCellHistory(sheetId: number, changes: CellHistoryChange[]) {
+        if (changes.length === 0) return;
+
+        undoStackRef.current.push({
+            sheetId,
+            changes: changes.map(change => ({
+                address: change.address,
+                before: cloneCellValue(change.before),
+                after: cloneCellValue(change.after)
+            }))
+        });
+
+        if (undoStackRef.current.length > 100) {
+            undoStackRef.current.shift();
+        }
+
+        redoStackRef.current = [];
+        syncHistoryState();
+    }
+
+    function applyHistoryAction(action: CellHistoryAction, direction: "undo" | "redo") {
+        const current = workbookRef.current;
+        const currentSheet = current?.getWorksheet(action.sheetId);
+        if (!currentSheet) return false;
+
+        for (const change of action.changes) {
+            currentSheet.getCell(change.address).value = cloneCellValue(
+                direction === "undo" ? change.before : change.after
+            );
+        }
+
+        setDirty(true);
+        void refresh(
+            direction === "undo"
+                ? "Undo completed. Export to save the workbook."
+                : "Redo completed. Export to save the workbook."
+        );
+        return true;
+    }
+
+    function undo() {
+        const action = undoStackRef.current.pop();
+        if (!action) return;
+
+        if (!applyHistoryAction(action, "undo")) {
+            undoStackRef.current.push(action);
+            return;
+        }
+
+        redoStackRef.current.push(action);
+        syncHistoryState();
+    }
+
+    function redo() {
+        const action = redoStackRef.current.pop();
+        if (!action) return;
+
+        if (!applyHistoryAction(action, "redo")) {
+            redoStackRef.current.push(action);
+            return;
+        }
+
+        undoStackRef.current.push(action);
+        syncHistoryState();
     }
 
     useEffect(() => {
@@ -712,6 +831,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
 
         const next = new ExcelJS.Workbook();
 
+        clearHistory();
         sourceWorkbookBytesRef.current = null;
 
         next.creator = "MysticOS Excel Center";
@@ -753,6 +873,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             }
 
             workbookRef.current = next;
+            clearHistory();
             sourceWorkbookBytesRef.current = bytes;
 
             setFileName(
@@ -789,7 +910,14 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
 
         if (!currentSheet) return;
 
-        assignRawCellValue(currentSheet.getCell(address), raw);
+        const cell = currentSheet.getCell(address);
+        const before = cloneCellValue(cell.value);
+        assignRawCellValue(cell, raw);
+        recordCellHistory(sheet.id, [{
+            address,
+            before,
+            after: cloneCellValue(cell.value)
+        }]);
 
         setSelectedAddress(address);
         setDirty(true);
@@ -834,11 +962,19 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         event.clipboardData.setData("text/plain", lines.join("\n"));
         event.preventDefault();
         if (cut) {
+            const changes: CellHistoryChange[] = [];
             for (let row = minRow; row <= maxRow; row++) {
                 for (let column = minColumn; column <= maxColumn; column++) {
-                    currentSheet.getCell(row, column).value = null;
+                    const cell = currentSheet.getCell(row, column);
+                    changes.push({
+                        address: cell.address,
+                        before: cloneCellValue(cell.value),
+                        after: null
+                    });
+                    cell.value = null;
                 }
             }
+            recordCellHistory(sheet.id, changes);
             setDirty(true);
             void refresh("Cut selected cells. Export to save the workbook.");
         } else {
@@ -852,6 +988,22 @@ function handleCellKeyDown(
     address: string
 ) {
     const match = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(address);
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+        return;
+    }
+
+    if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key.toLowerCase() === "y"
+    ) {
+        event.preventDefault();
+        redo();
+        return;
+    }
 
     if (
         (event.ctrlKey || event.metaKey) &&
@@ -876,12 +1028,20 @@ function handleCellKeyDown(
         const minColumn = Math.min(first.column, last.column);
         const maxColumn = Math.max(first.column, last.column);
 
+        const changes: CellHistoryChange[] = [];
         for (let row = minRow; row <= maxRow; row++) {
             for (let column = minColumn; column <= maxColumn; column++) {
-                currentSheet.getCell(row, column).value = null;
+                const cell = currentSheet.getCell(row, column);
+                changes.push({
+                    address: cell.address,
+                    before: cloneCellValue(cell.value),
+                    after: null
+                });
+                cell.value = null;
             }
         }
 
+        recordCellHistory(sheet.id, changes);
         setDirty(true);
         void refresh("Cleared selected cell contents. Export to save a file.");
         return;
@@ -969,18 +1129,24 @@ function handleCellKeyDown(
 
         if (rows.at(-1) === "") rows.pop();
 
+        const changes: CellHistoryChange[] = [];
         rows.forEach((line, rowOffset) => {
             line.split("\t").forEach((value, columnOffset) => {
-                assignRawCellValue(
-                    currentSheet.getCell(
-                        startRow + rowOffset,
-                        startColumn + columnOffset
-                    ),
-                    value
+                const cell = currentSheet.getCell(
+                    startRow + rowOffset,
+                    startColumn + columnOffset
                 );
+                const before = cloneCellValue(cell.value);
+                assignRawCellValue(cell, value);
+                changes.push({
+                    address: cell.address,
+                    before,
+                    after: cloneCellValue(cell.value)
+                });
             });
         });
 
+        recordCellHistory(sheet.id, changes);
         setSelectedAddress(address);
         setDirty(true);
 
@@ -1198,6 +1364,32 @@ function handleCellKeyDown(
                 </header>
 
                 <div style={toolbarStyle}>
+                    <button
+                        type="button"
+                        disabled={busy || !historyState.canUndo}
+                        onClick={undo}
+                        style={{
+                            ...buttonStyle,
+                            opacity: historyState.canUndo ? 1 : 0.45
+                        }}
+                        title="Undo (Ctrl+Z)"
+                    >
+                        ↶ Undo
+                    </button>
+
+                    <button
+                        type="button"
+                        disabled={busy || !historyState.canRedo}
+                        onClick={redo}
+                        style={{
+                            ...buttonStyle,
+                            opacity: historyState.canRedo ? 1 : 0.45
+                        }}
+                        title="Redo (Ctrl+Y)"
+                    >
+                        ↷ Redo
+                    </button>
+
                     <button
                         type="button"
                         disabled={busy}
