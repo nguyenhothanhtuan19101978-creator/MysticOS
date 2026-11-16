@@ -575,28 +575,21 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const workbookRef = useRef<ExcelJS.Workbook | null>(null);
     const sourceWorkbookBytesRef = useRef<Uint8Array | null>(null);
     const mountedRef = useRef(false);
-    const editorRootRef = useRef<HTMLElement | null>(null);
     const [isFullscreen, setIsFullscreen] = useState(false);
 
     useEffect(() => {
-        const syncFullscreenState = () => {
-            setIsFullscreen(document.fullscreenElement === editorRootRef.current);
+        if (!isFullscreen) return;
+
+        const handleEscape = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setIsFullscreen(false);
         };
 
-        document.addEventListener("fullscreenchange", syncFullscreenState);
-        return () => document.removeEventListener("fullscreenchange", syncFullscreenState);
-    }, []);
+        window.addEventListener("keydown", handleEscape);
+        return () => window.removeEventListener("keydown", handleEscape);
+    }, [isFullscreen]);
 
-    async function toggleFullscreen() {
-        try {
-            if (document.fullscreenElement === editorRootRef.current) {
-                await document.exitFullscreen();
-            } else {
-                await editorRootRef.current?.requestFullscreen();
-            }
-        } catch {
-            setError("Không thể bật chế độ toàn màn hình trên trình duyệt này.");
-        }
+    function toggleFullscreen() {
+        setIsFullscreen(current => !current);
     }
 
     const calculationGenerationRef = useRef(0);
@@ -1599,9 +1592,8 @@ function handleCellKeyDown(
 
     return (
         <section
-            ref={editorRootRef}
             aria-label="MysticOS Workbook Editor"
-            style={rootStyle}
+            style={isFullscreen ? { ...rootStyle, ...fullscreenRootStyle } : rootStyle}
         >
             <div style={editorContainerStyle}>
                 <header style={headerStyle}>
@@ -2016,6 +2008,19 @@ const rootStyle: CSSProperties = {
     padding: "clamp(14px, 2vw, 28px)",
     boxSizing: "border-box",
     color: "#eef2ff",
+    background: "#080d19"
+};
+
+const fullscreenRootStyle: CSSProperties = {
+    position: "fixed",
+    inset: 0,
+    width: "100vw",
+    height: "100vh",
+    minHeight: 0,
+    zIndex: 2147483647,
+    overflowX: "hidden",
+    overflowY: "auto",
+    padding: "clamp(14px, 2vw, 28px)",
     background: "#080d19"
 };
 
