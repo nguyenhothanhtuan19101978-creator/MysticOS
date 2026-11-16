@@ -610,155 +610,109 @@ class FormulaParser {
     }
 }
 
-export function recalculateWorksheetFormulas(
-    worksheet: ExcelJS.Worksheet,
-    workbook?: ExcelJS.Workbook
+function recalculateFormulaSheets(
+    worksheets: ExcelJS.Worksheet[],
+    getWorksheet: (name: string) => ExcelJS.Worksheet | undefined
 ): void {
     const cache = new Map<string, Scalar>();
     const visiting = new Set<string>();
 
-    function evaluateCell(
-        row: number,
-        column: number
-    ): Scalar {
+    function evaluateCell(worksheet: ExcelJS.Worksheet, row: number, column: number): Scalar {
         const cell = worksheet.getCell(row, column);
-        const key = `${row}:${column}`;
+        const key = `${worksheet.id}:${row}:${column}`;
         const value = cell.value;
-
-        if (cache.has(key)) {
-            return cache.get(key)!;
-        }
+        if (cache.has(key)) return cache.get(key)!;
 
         if (!isFormulaObject(value)) {
-            const plainValue = value as Scalar;
-
-            if (
-                value &&
-                typeof value === "object" &&
-                "result" in value
-            ) {
-                return (value.result ?? "") as Scalar;
-            }
-
+            const plainValue = value && typeof value === "object" && "result" in value
+                ? (value.result ?? "") as Scalar
+                : value as Scalar;
+            cache.set(key, plainValue);
             return plainValue;
         }
 
         if (typeof value.formula !== "string") {
-            return (value.result ?? "") as Scalar;
+            const cached = (value.result ?? "") as Scalar;
+            cache.set(key, cached);
+            return cached;
         }
-
-        if (visiting.has(key)) {
-            return "#CYCLE!";
-        }
+        if (visiting.has(key)) throw new FormulaError("#CYCLE!");
 
         visiting.add(key);
-
         let result: Scalar;
         let calculationSucceeded = false;
-
         try {
             const parser = new FormulaParser(
                 value.formula,
                 (address, referencedSheetName) => {
-                    const targetSheet = referencedSheetName ? workbook?.getWorksheet(referencedSheetName) : worksheet;
+                    const targetSheet = referencedSheetName ? getWorksheet(referencedSheetName) : worksheet;
                     if (!targetSheet) throw new FormulaError("#REF!");
                     const coordinates = cellCoordinates(address);
-                    const referencedCell = targetSheet.getCell(coordinates.row, coordinates.column);
-                    const referencedValue = referencedCell.value;
-                    if (targetSheet === worksheet) return evaluateCell(coordinates.row, coordinates.column);
-                    if (isFormulaObject(referencedValue)) return (referencedValue.result ?? "") as Scalar;
-                    return referencedValue as Scalar;
+                    return evaluateCell(targetSheet, coordinates.row, coordinates.column);
                 },
                 (start, end, referencedSheetName) => {
-                    const targetSheet = referencedSheetName ? workbook?.getWorksheet(referencedSheetName) : worksheet;
+                    const targetSheet = referencedSheetName ? getWorksheet(referencedSheetName) : worksheet;
                     if (!targetSheet) throw new FormulaError("#REF!");
                     const first = cellCoordinates(start);
                     const last = cellCoordinates(end);
-
-                    const minRow = Math.min(first.row, last.row);
-                    const maxRow = Math.max(first.row, last.row);
-                    const minColumn = Math.min(
-                        first.column,
-                        last.column
-                    );
-                    const maxColumn = Math.max(
-                        first.column,
-                        last.column
-                    );
-
                     const rangeValues: Scalar[] = [];
-
-                    for (let r = minRow; r <= maxRow; r++) {
-                        for (
-                            let c = minColumn;
-                            c <= maxColumn;
-                            c++
-                        ) {
-                            const referencedCell = targetSheet.getCell(r, c);
-                            const referencedValue = referencedCell.value;
-                            rangeValues.push(targetSheet === worksheet
-                                ? evaluateCell(r, c)
-                                : isFormulaObject(referencedValue)
-                                    ? (referencedValue.result ?? "") as Scalar
-                                    : referencedValue as Scalar);
+                    for (let r = Math.min(first.row, last.row); r <= Math.max(first.row, last.row); r++) {
+                        for (let c = Math.min(first.column, last.column); c <= Math.max(first.column, last.column); c++) {
+                            rangeValues.push(evaluateCell(targetSheet, r, c));
                         }
                     }
-
                     return rangeValues;
                 },
                 row
             );
-
             const calculated = parser.parse();
-
-            if (isRange(calculated)) {
-                throw new FormulaError("#VALUE!");
-            }
-
+            if (isRange(calculated)) throw new FormulaError("#VALUE!");
             result = calculated ?? "";
             calculationSucceeded = true;
         } catch (error) {
-            // Keep Excel's cached result when this lightweight engine does not
-            // support a formula. Replacing a valid cached value with #VALUE!
-            // would corrupt the workbook merely by opening it in MysticOS.
+            // Keep Excel's cached result when this lightweight engine cannot
+            // calculate a formula; opening a workbook must not corrupt it.
             const cachedResult = value.result;
-
-            result =
-                cachedResult === null || cachedResult === undefined
-                    ? error instanceof FormulaError
-                        ? error.code
-                        : "#VALUE!"
-                    : cachedResult as Scalar;
+            result = cachedResult === null || cachedResult === undefined
+                ? error instanceof FormulaError ? error.code : "#VALUE!"
+                : cachedResult as Scalar;
+        } finally {
+            visiting.delete(key);
         }
 
-        visiting.delete(key);
         cache.set(key, result);
-
         if (calculationSucceeded || value.result === undefined) {
-            cell.value = {
-                ...(value as FormulaCellObject),
-                result
-            } as ExcelJS.CellValue;
+            cell.value = { ...(value as FormulaCellObject), result } as ExcelJS.CellValue;
         }
-
         return result;
     }
 
-    worksheet.eachRow({ includeEmpty: false }, row => {
-        row.eachCell({ includeEmpty: false }, cell => {
-            const value = cell.value;
-
-            if (
-                isFormulaObject(value) &&
-                typeof value.formula === "string"
-            ) {
+    for (const worksheet of worksheets) {
+        worksheet.eachRow({ includeEmpty: false }, row => {
+            row.eachCell({ includeEmpty: false }, cell => {
+                const value = cell.value;
+                if (!isFormulaObject(value) || typeof value.formula !== "string") return;
                 const coordinates = cellCoordinates(cell.address);
-
-evaluateCell(
-    coordinates.row,
-    coordinates.column
-);
-            }
+                evaluateCell(worksheet, coordinates.row, coordinates.column);
+            });
         });
-    });
+    }
+}
+
+export function recalculateWorkbookFormulas(workbook: ExcelJS.Workbook): void {
+    recalculateFormulaSheets(
+        workbook.worksheets,
+        name => workbook.getWorksheet(name)
+    );
+}
+
+export function recalculateWorksheetFormulas(
+    worksheet: ExcelJS.Worksheet,
+    workbook?: ExcelJS.Workbook
+): void {
+    if (workbook) {
+        recalculateWorkbookFormulas(workbook);
+        return;
+    }
+    recalculateFormulaSheets([worksheet], name => name === worksheet.name ? worksheet : undefined);
 }
