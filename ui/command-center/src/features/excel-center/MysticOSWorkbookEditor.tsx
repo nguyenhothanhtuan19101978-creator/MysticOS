@@ -229,11 +229,12 @@ function formatExcelTimeCell(cell: ExcelJS.Cell): string {
 
 function getCellBorderStyle(cell: ExcelJS.Cell): CSSProperties {
     const result: CSSProperties = {};
+    const border = cell.border;
     const sides = [
-        ["top", cell.border.top],
-        ["right", cell.border.right],
-        ["bottom", cell.border.bottom],
-        ["left", cell.border.left]
+        ["top", border?.top],
+        ["right", border?.right],
+        ["bottom", border?.bottom],
+        ["left", border?.left]
     ] as const;
 
     for (const [sideName, side] of sides) {
