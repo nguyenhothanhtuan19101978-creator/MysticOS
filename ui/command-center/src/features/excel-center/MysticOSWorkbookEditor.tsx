@@ -350,13 +350,17 @@ function getCellBorderStyle(cell: ExcelJS.Cell): CSSProperties {
 }
 
 function getWorksheetPreview(worksheet: ExcelJS.Worksheet, columnStart = 1) {
+    // A newly created ExcelJS worksheet has rowCount/columnCount = 0
+    // until cells contain values. Keep an editable starter grid visible
+    // without writing placeholder cells into the workbook or inflating its
+    // used range when the user saves an otherwise empty workbook.
     const visibleRows = getVisibleIndexes(
-        worksheet.rowCount,
+        Math.max(worksheet.rowCount, 20),
         MAX_VISIBLE_ROWS,
         index => worksheet.getRow(index).hidden
     );
     const visibleColumns = getVisibleIndexes(
-        worksheet.columnCount,
+        Math.max(worksheet.columnCount, 12),
         MAX_VISIBLE_COLUMNS,
         index => worksheet.getColumn(index).hidden,
         columnStart
