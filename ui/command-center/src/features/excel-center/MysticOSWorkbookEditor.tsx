@@ -2097,8 +2097,8 @@ const cellStyle: CSSProperties = {
     padding: 0,
     minWidth: 120,
     height: 30,
-    borderRight: "1px solid rgba(148,163,184,.14)",
-    borderBottom: "1px solid rgba(148,163,184,.14)"
+    borderRight: "1px solid #52627a",
+    borderBottom: "1px solid #52627a"
 };
 
 const activeCellStyle: CSSProperties = {
