@@ -91,7 +91,8 @@ try {
   if (stopping) process.exitCode = 1;
   else {
     console.info("[mysticos] Excel password service is ready.");
-    vite = spawn(process.execPath, [viteEntry], {
+    const viteArguments = process.argv[2] === "preview" ? ["preview"] : [];
+    vite = spawn(process.execPath, [viteEntry, ...viteArguments], {
       cwd: process.cwd(),
       env: environment,
       stdio: "inherit",
