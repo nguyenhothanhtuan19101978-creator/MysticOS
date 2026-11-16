@@ -779,6 +779,10 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const [worksheetViews, setWorksheetViews] =
         useState<WorksheetSnapshot[]>([]);
     const [selectedAddress, setSelectedAddress] = useState("A1");
+    // Formula input is kept as a local draft while the user types. Recalculating
+    // the workbook on every keystroke makes large workbooks appear frozen.
+    const [cellFormulaDrafts, setCellFormulaDrafts] = useState<Record<string, string>>({});
+    const [formulaBarDraft, setFormulaBarDraft] = useState<string | null>(null);
     const [addressInput, setAddressInput] = useState("A1");
     const [selectionRange, setSelectionRange] = useState({ start: "A1", end: "A1" });
     const selectionAnchorRef = useRef<string | null>(null);
@@ -2651,11 +2655,27 @@ function handleCellKeyDown(
 
                     <input
                         aria-label="Selected cell value"
-                        value={selectedValue}
+                        value={formulaBarDraft ?? selectedValue}
                         disabled={!sheet || busy}
-                        onChange={event =>
-                            updateCell(selectedAddress, event.target.value)
-                        }
+                        onFocus={() => setFormulaBarDraft(selectedValue)}
+                        onChange={event => {
+                            const raw = event.target.value;
+                            if (formulaBarDraft !== null || raw.startsWith("=")) {
+                                setFormulaBarDraft(raw);
+                            } else {
+                                updateCell(selectedAddress, raw);
+                            }
+                        }}
+                        onBlur={() => {
+                            if (formulaBarDraft !== null) {
+                                const draft = formulaBarDraft;
+                                setFormulaBarDraft(null);
+                                updateCell(selectedAddress, draft);
+                            }
+                        }}
+                        onKeyDown={event => {
+                            if (event.key === "Enter") event.currentTarget.blur();
+                        }}
                         placeholder="Select a cell and enter a value"
                         style={formulaInputStyle}
                     />
@@ -2872,7 +2892,7 @@ function handleCellKeyDown(
                                                         >
                                                             <textarea
                                                                 aria-label={`Cell ${address}`}
-                                                                value={sheet?.formattedDates[address] ?? cellText(value)}
+                                                                value={cellFormulaDrafts[address] ?? (sheet?.formattedDates[address] ?? cellText(value))}
                                                                 style={{
                                                                     ...cellInputStyle,
                                                                     color: (sheet?.cellStyles[address]?.color as string) ?? "#000000",
@@ -2906,12 +2926,25 @@ function handleCellKeyDown(
                                                                 }}
                                                                 onCopy={event => handleGridCopy(event)}
                                                                 onCut={event => handleGridCopy(event, true)}
-                                                                onChange={event =>
-                                                                    updateCell(
-                                                                        address,
-                                                                        event.target.value
-                                                                    )
-                                                                }
+                                                                onChange={event => {
+                                                                    const raw = event.target.value;
+                                                                    if (Object.prototype.hasOwnProperty.call(cellFormulaDrafts, address) || raw.startsWith("=")) {
+                                                                        setCellFormulaDrafts(current => ({ ...current, [address]: raw }));
+                                                                    } else {
+                                                                        updateCell(address, raw);
+                                                                    }
+                                                                }}
+                                                                onBlur={() => {
+                                                                    if (Object.prototype.hasOwnProperty.call(cellFormulaDrafts, address)) {
+                                                                        const draft = cellFormulaDrafts[address];
+                                                                        setCellFormulaDrafts(current => {
+                                                                            const next = { ...current };
+                                                                            delete next[address];
+                                                                            return next;
+                                                                        });
+                                                                        updateCell(address, draft);
+                                                                    }
+                                                                }}
                                                                 onKeyDown={event =>
                                                                     handleCellKeyDown(
                                                                         event,
