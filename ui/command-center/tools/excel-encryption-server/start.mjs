@@ -174,8 +174,14 @@ const server = createServer(async (req, res) => {
 
       try {
         const decrypted = await officeCrypto.decrypt(bytes, { password });
-        if (!Buffer.isBuffer(decrypted) || decrypted.length === 0) {
-          throw new Error("Decryption failed");
+        if (
+          !Buffer.isBuffer(decrypted) ||
+          decrypted.length < 4 ||
+          decrypted.length > MAX_FILE_BYTES ||
+          decrypted[0] !== 0x50 ||
+          decrypted[1] !== 0x4b
+        ) {
+          throw new Error("Decryption did not produce a valid XLSX package");
         }
         sendJson(res, 200, { data: decrypted.toString("base64") });
       } catch {
