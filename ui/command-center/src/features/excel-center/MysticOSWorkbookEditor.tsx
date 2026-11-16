@@ -2697,7 +2697,7 @@ function handleCellKeyDown(
                         onClick={addWorksheet}
                         style={tabStyle}
                     >
-                        ï¼‹ Sheet
+                        ＋ Sheet
                     </button>
 
                     <button
