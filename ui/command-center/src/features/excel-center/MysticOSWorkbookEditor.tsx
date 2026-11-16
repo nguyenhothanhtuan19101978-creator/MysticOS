@@ -150,10 +150,71 @@ function formatExcelTimeCell(cell: ExcelJS.Cell): string {
     const value = cell.value;
     if (!(value instanceof Date) || Number.isNaN(value.getTime())) return "";
 
-    // ExcelJS applies the cell's original Excel number format (numFmt) here.
-    // Use it directly so hh:mm, h:mm AM/PM, seconds, and custom formats
-    // remain identical to the source workbook; do not rebuild the time.
-    return cell.text ?? "";
+    const excelFormat = typeof cell.numFmt === "string" ? cell.numFmt : "";
+    const cleanFormat = excelFormat.replace(/"[^"]*"|\\.|_.|\*./g, "");
+    const hasDateTokens = /[yd]/i.test(cleanFormat);
+    const hasTimeTokens = /h|s|am\/pm|a\/p/i.test(cleanFormat);
+    const isExcelEpochDate =
+        value.getUTCFullYear() === 1899 &&
+        value.getUTCMonth() === 11 &&
+        value.getUTCDate() === 30;
+
+    // Excel time-only values are often represented by ExcelJS as a Date
+    // anchored at 1899-12-30. Format the UTC clock portion so the local
+    // machine timezone cannot shift the displayed time.
+    if (hasDateTokens || (!hasTimeTokens && !isExcelEpochDate)) {
+        return cell.text || value.toISOString();
+    }
+
+    const format = excelFormat || "hh:mm";
+    const useAmPm = /am\/pm|a\/p/i.test(format);
+    const hour = value.getUTCHours();
+    const minute = value.getUTCMinutes();
+    const second = value.getUTCSeconds();
+    const elapsedHours = Math.floor(
+        (value.getTime() - Date.UTC(1899, 11, 30)) / 3_600_000
+    );
+
+    return format.replace(
+        /"([^"]*)"|\\.|(\[h+\]|\[m+\]|\[s+\]|am\/pm|a\/p|h+|m+|s+)/gi,
+        (match, quoted: string | undefined, token: string | undefined) => {
+            if (quoted !== undefined) return quoted;
+            if (!token) return match.slice(1);
+
+            const lower = token.toLowerCase();
+            if (lower === "am/pm") return hour < 12 ? "AM" : "PM";
+            if (lower === "a/p") return hour < 12 ? "A" : "P";
+
+            if (lower.startsWith("[h")) {
+                return String(elapsedHours).padStart(token.length === 3 ? 2 : 1, "0");
+            }
+            if (lower.startsWith("[m")) {
+                return String(Math.floor((value.getTime() - Date.UTC(1899, 11, 30)) / 60_000));
+            }
+            if (lower.startsWith("[s")) {
+                return String(Math.floor((value.getTime() - Date.UTC(1899, 11, 30)) / 1_000));
+            }
+
+            if (lower[0] === "h") {
+                const displayHour = useAmPm ? (hour % 12 || 12) : hour;
+                return token.length > 1
+                    ? String(displayHour).padStart(2, "0")
+                    : String(displayHour);
+            }
+            if (lower[0] === "m") {
+                return token.length > 1
+                    ? String(minute).padStart(2, "0")
+                    : String(minute);
+            }
+            if (lower[0] === "s") {
+                return token.length > 1
+                    ? String(second).padStart(2, "0")
+                    : String(second);
+            }
+
+            return match;
+        }
+    );
 }
 
 function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
@@ -571,27 +632,28 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     );
 
     const selectedValue = sheet
-        ? cellFormulaText(
-            sheetValues[
-                Number(selectedAddress.match(/\d+$/)?.[0] ?? 0)
-            ]?.[
-                (() => {
-                    const letters = selectedAddress
-                        .replace(/[0-9$]/g, "")
-                        .toUpperCase();
+        ? sheet.formattedDates[selectedAddress] ??
+            cellFormulaText(
+                sheetValues[
+                    Number(selectedAddress.match(/\d+$/)?.[0] ?? 0)
+                ]?.[
+                    (() => {
+                        const letters = selectedAddress
+                            .replace(/[0-9$]/g, "")
+                            .toUpperCase();
 
-                    let column = 0;
+                        let column = 0;
 
-                    for (const character of letters) {
-                        column =
-                            column * 26 +
-                            character.charCodeAt(0) - 64;
-                    }
+                        for (const character of letters) {
+                            column =
+                                column * 26 +
+                                character.charCodeAt(0) - 64;
+                        }
 
-                    return column;
-                })()
-            ] as ExcelJS.CellValue
-        )
+                        return column;
+                    })()
+                ] as ExcelJS.CellValue
+            )
         : "";
 
     /**
