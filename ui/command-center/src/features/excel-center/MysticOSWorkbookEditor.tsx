@@ -1196,7 +1196,7 @@ function handleCellKeyDown(
 }
 
     function handleCellPaste(
-        event: ReactClipboardEvent<HTMLInputElement>,
+        event: ReactClipboardEvent<HTMLTextAreaElement>,
         address: string
     ) {
         const text = event.clipboardData.getData("text/plain");
