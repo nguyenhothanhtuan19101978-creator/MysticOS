@@ -1400,6 +1400,168 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         return { row: Number(match[2]), column };
     }
 
+    async function copySelectionAsImage() {
+        if (!sheet) return;
+        const currentSheet = workbookRef.current?.getWorksheet(sheet.id);
+        if (!currentSheet) return;
+
+        const first = parseCellAddress(selectionRange.start);
+        const last = parseCellAddress(selectionRange.end);
+        if (!first || !last) return;
+
+        const minRow = Math.min(first.row, last.row);
+        const maxRow = Math.max(first.row, last.row);
+        const minColumn = Math.min(first.column, last.column);
+        const maxColumn = Math.max(first.column, last.column);
+        const columnWidths = new Map<number, number>();
+        const rowHeights = new Map<number, number>();
+        for (let column = minColumn; column <= maxColumn; column++) {
+            const item = currentSheet.getColumn(column);
+            columnWidths.set(column, item.hidden ? 0 : Math.max(24, (item.width ?? 14) * 7));
+        }
+        for (let row = minRow; row <= maxRow; row++) {
+            const item = currentSheet.getRow(row);
+            rowHeights.set(row, item.hidden ? 0 : Math.max(16, item.height ?? 30));
+        }
+
+        const xAt = (column: number) => {
+            let x = 0;
+            for (let index = minColumn; index < column; index++) x += columnWidths.get(index) ?? 0;
+            return x;
+        };
+        const yAt = (row: number) => {
+            let y = 0;
+            for (let index = minRow; index < row; index++) y += rowHeights.get(index) ?? 0;
+            return y;
+        };
+        const width = Array.from(columnWidths.values()).reduce((a, b) => a + b, 0);
+        const height = Array.from(rowHeights.values()).reduce((a, b) => a + b, 0);
+        if (!width || !height || width * 2 > 16000 || height * 2 > 16000) {
+            setError("Vùng chọn quá lớn để tạo ảnh. Hãy sao chép một vùng nhỏ hơn.");
+            return;
+        }
+
+        const scale = 2;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(width * scale);
+        canvas.height = Math.ceil(height * scale);
+        const context = canvas.getContext("2d");
+        if (!context) {
+            setError("Trình duyệt không hỗ trợ tạo ảnh từ vùng Excel.");
+            return;
+        }
+        context.scale(scale, scale);
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, width, height);
+
+        const colorOf = (color: ExcelJS.Color | undefined, fallback: string) => {
+            const argb = color?.argb;
+            return typeof argb === "string" && /^[0-9A-F]{8}$/i.test(argb)
+                ? "#" + argb.slice(2)
+                : typeof argb === "string" && /^[0-9A-F]{6}$/i.test(argb)
+                    ? "#" + argb
+                    : fallback;
+        };
+        const merged = new Map<string, { master: string; bottom: number; right: number }>();
+        for (const range of getWorksheetMergedRanges(currentSheet)) {
+            const [startAddress, endAddress] = range.split(":");
+            const start = parseCellAddress(startAddress);
+            const end = parseCellAddress(endAddress);
+            if (!start || !end) continue;
+            const top = Math.min(start.row, end.row);
+            const bottom = Math.max(start.row, end.row);
+            const left = Math.min(start.column, end.column);
+            const right = Math.max(start.column, end.column);
+            if (top < minRow || bottom > maxRow || left < minColumn || right > maxColumn) continue;
+            const master = columnLabel(left) + top;
+            for (let row = top; row <= bottom; row++) {
+                for (let column = left; column <= right; column++) {
+                    merged.set(columnLabel(column) + row, { master, bottom, right });
+                }
+            }
+        }
+
+        for (let row = minRow; row <= maxRow; row++) {
+            for (let column = minColumn; column <= maxColumn; column++) {
+                if ((columnWidths.get(column) ?? 0) === 0 || (rowHeights.get(row) ?? 0) === 0) continue;
+                const address = columnLabel(column) + row;
+                const merge = merged.get(address);
+                if (merge && merge.master !== address) continue;
+
+                const cell = currentSheet.getCell(row, column);
+                const cellMerge = merge;
+                const cellWidth = cellMerge
+                    ? Array.from({ length: cellMerge.right - column + 1 }, (_, offset) => columnWidths.get(column + offset) ?? 0).reduce((a, b) => a + b, 0)
+                    : columnWidths.get(column) ?? 0;
+                const cellHeight = cellMerge
+                    ? Array.from({ length: cellMerge.bottom - row + 1 }, (_, offset) => rowHeights.get(row + offset) ?? 0).reduce((a, b) => a + b, 0)
+                    : rowHeights.get(row) ?? 0;
+                const x = xAt(column);
+                const y = yAt(row);
+
+                const fill = cell.fill;
+                if (fill && fill.type === "pattern" && fill.pattern !== "none") {
+                    context.fillStyle = colorOf(fill.fgColor, "#ffffff");
+                    context.fillRect(x, y, cellWidth, cellHeight);
+                }
+
+                const font = cell.font;
+                const fontSize = Math.max(8, Math.min(48, Number(font?.size ?? 11)));
+                context.font = `${font?.italic ? "italic " : ""}${font?.bold ? "bold " : ""}${fontSize}px ${font?.name ?? "Arial"}`;
+                context.fillStyle = colorOf(font?.color, "#1f2937");
+                context.textBaseline = "middle";
+                const alignment = cell.alignment;
+                context.textAlign = alignment?.horizontal === "center" ? "center" :
+                    alignment?.horizontal === "right" ? "right" : "left";
+                const padding = 5;
+                const textX = context.textAlign === "center" ? x + cellWidth / 2 :
+                    context.textAlign === "right" ? x + cellWidth - padding : x + padding;
+                const rawValue = cell.value && typeof cell.value === "object" && "result" in cell.value
+                    ? cellText(cell.value.result as ExcelJS.CellValue)
+                    : cellText(cell.value);
+                const lines = rawValue.split(/\\r?\\n/);
+                const lineHeight = fontSize * 1.25;
+                const maxLines = Math.max(1, Math.floor((cellHeight - 4) / lineHeight));
+                lines.slice(0, maxLines).forEach((line, index) => {
+                    context.fillText(line, textX, y + Math.min(cellHeight - lineHeight / 2, lineHeight * (index + 0.5) + 2), Math.max(0, cellWidth - padding * 2));
+                });
+
+                const border = cell.border;
+                const drawSide = (side: ExcelJS.Border | undefined, x1: number, y1: number, x2: number, y2: number) => {
+                    if (!side?.style) return;
+                    context.strokeStyle = colorOf(side.color, "#64748b");
+                    context.lineWidth = side.style === "thick" ? 3 : side.style === "medium" ? 2 : 1;
+                    context.setLineDash(side.style.toLowerCase().includes("dash") ? [5, 3] : side.style === "dotted" ? [1, 2] : []);
+                    context.beginPath();
+                    context.moveTo(x1, y1);
+                    context.lineTo(x2, y2);
+                    context.stroke();
+                    context.setLineDash([]);
+                };
+                drawSide(border?.top, x, y, x + cellWidth, y);
+                drawSide(border?.left, x, y, x, y + cellHeight);
+                const rightCell = cellMerge ? currentSheet.getCell(row, cellMerge.right) : cell;
+                const bottomCell = cellMerge ? currentSheet.getCell(cellMerge.bottom, column) : cell;
+                drawSide(rightCell.border?.right, x + cellWidth, y, x + cellWidth, y + cellHeight);
+                drawSide(bottomCell.border?.bottom, x, y + cellHeight, x + cellWidth, y + cellHeight);
+            }
+        }
+
+        try {
+            const blob = await new Promise<Blob>((resolve, reject) => {
+                canvas.toBlob(value => value ? resolve(value) : reject(new Error("Không thể tạo ảnh PNG.")), "image/png");
+            });
+            if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
+                throw new Error("Trình duyệt chưa hỗ trợ sao chép ảnh trực tiếp. Hãy dùng Chrome/Edge trên HTTPS hoặc localhost.");
+            }
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+            setError("");
+            setStatus("Đã sao chép vùng Excel thành ảnh PNG. Bạn có thể dán trực tiếp vào Zalo.");
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : String(cause));
+        }
+    }
+
     function handleGridCopy(
         event: ReactClipboardEvent<HTMLTextAreaElement>,
         cut = false
@@ -2200,6 +2362,16 @@ function handleCellKeyDown(
                         style={primaryButtonStyle}
                     >
                         Lưu file .xlsx
+                    </button>
+
+                    <button
+                        type="button"
+                        disabled={!sheet || busy}
+                        onClick={() => void copySelectionAsImage()}
+                        style={buttonStyle}
+                        title="Copy vùng đang chọn thành ảnh PNG để dán vào Zalo"
+                    >
+                        Copy as Image
                     </button>
 
                     <input
