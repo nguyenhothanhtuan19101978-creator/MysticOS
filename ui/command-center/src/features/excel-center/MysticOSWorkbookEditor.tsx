@@ -1343,7 +1343,7 @@ function handleCellKeyDown(
             for (let rowNumber = 1; rowNumber <= maxRow; rowNumber++) {
                 const cell = currentSheet.getCell(rowNumber, columnNumber);
                 const value = String(cell.text ?? cellText(cell.value) ?? "");
-                for (const line of value.split(/\\r?\\n/)) longest = Math.max(longest, line.length);
+                for (const line of value.split(/\r?\n/)) longest = Math.max(longest, line.length);
             }
             const width = Math.max(10, Math.min(60, longest + 2));
             widths[columnNumber] = width;
@@ -1356,7 +1356,7 @@ function handleCellKeyDown(
                 const cell = currentSheet.getCell(rowNumber, columnNumber);
                 const value = String(cell.text ?? cellText(cell.value) ?? "");
                 const width = Math.max(1, widths[columnNumber] - 2);
-                const lines = value.split(/\\r?\\n/).reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / width)), 0);
+                const lines = value.split(/\r?\n/).reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / width)), 0);
                 linesNeeded = Math.max(linesNeeded, lines);
                 if (value.length > width) cell.alignment = { ...cell.alignment, wrapText: true, vertical: "middle" };
             }
