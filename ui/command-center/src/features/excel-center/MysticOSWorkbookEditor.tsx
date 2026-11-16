@@ -595,8 +595,6 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const [selectionRange, setSelectionRange] = useState({ start: "A1", end: "A1" });
     const selectionAnchorRef = useRef<string | null>(null);
     const selectingRangeRef = useRef(false);
-    const gridViewportRef = useRef<HTMLDivElement | null>(null);
-    const bottomHorizontalScrollRef = useRef<HTMLDivElement | null>(null);
     const [status, setStatus] = useState(
         "Create a workbook or open an .xlsx file to begin."
     );
@@ -1804,14 +1802,7 @@ function handleCellKeyDown(
                 </div>
 
                 <div
-                    ref={gridViewportRef}
                     style={gridViewportStyle}
-                    onScroll={event => {
-                        const bottom = bottomHorizontalScrollRef.current;
-                        if (bottom && bottom.scrollLeft !== event.currentTarget.scrollLeft) {
-                            bottom.scrollLeft = event.currentTarget.scrollLeft;
-                        }
-                    }}
                     onMouseUp={() => { selectingRangeRef.current = false; selectionAnchorRef.current = null; }}
                     onMouseLeave={() => { selectingRangeRef.current = false; selectionAnchorRef.current = null; }}
                 >
@@ -1957,31 +1948,6 @@ function handleCellKeyDown(
                     )}
                 </div>
 
-                <div
-                    ref={bottomHorizontalScrollRef}
-                    style={bottomHorizontalScrollStyle}
-                    aria-label="Horizontal worksheet scrollbar"
-                    onScroll={event => {
-                        const viewport = gridViewportRef.current;
-                        if (viewport && viewport.scrollLeft !== event.currentTarget.scrollLeft) {
-                            viewport.scrollLeft = event.currentTarget.scrollLeft;
-                        }
-                    }}
-                >
-                    <div
-                        style={{
-                            width: sheet
-                                ? 43 + visibleColumnNumbers.reduce(
-                                    (total, columnNumber) =>
-                                        total + (sheet.columnWidths[columnNumber] ?? 14) * 7,
-                                    0
-                                ) * zoom / 100
-                                : "100%",
-                            height: 1
-                        }}
-                    />
-                </div>
-
                 <footer style={footerStyle}>
                     <span aria-live="polite">{status}</span>
 
@@ -2011,7 +1977,7 @@ const rootStyle: CSSProperties = {
     inset: 0,
     zIndex: 600,
     pointerEvents: "auto",
-    overflow: "auto",
+    overflow: "hidden",
     padding: "clamp(14px, 2vw, 28px)",
     boxSizing: "border-box",
     color: "#eef2ff",
@@ -2020,10 +1986,11 @@ const rootStyle: CSSProperties = {
 
 const editorContainerStyle: CSSProperties = {
     maxWidth: 1500,
+    height: "100%",
+    minHeight: 0,
     margin: "0 auto",
     display: "flex",
-    flexDirection: "column",
-    minHeight: "100%"
+    flexDirection: "column"
 };
 
 const headerStyle: CSSProperties = {
@@ -2182,23 +2149,15 @@ const zoomResetStyle: CSSProperties = {
 };
 
 const gridViewportStyle: CSSProperties = {
-    flex: 1,
-    minHeight: 320,
+    flex: "1 1 0",
+    minHeight: 160,
+    minWidth: 0,
     overflow: "auto",
+    overscrollBehavior: "contain",
     marginTop: 10,
     border: "1px solid rgba(148,163,184,.25)",
     borderRadius: 8,
     background: "#0b1322"
-};
-
-const bottomHorizontalScrollStyle: CSSProperties = {
-    height: 18,
-    minHeight: 18,
-    overflowX: "auto",
-    overflowY: "hidden",
-    marginTop: 3,
-    borderRadius: 5,
-    background: "#111a2b"
 };
 
 const gridStyle: CSSProperties = {
