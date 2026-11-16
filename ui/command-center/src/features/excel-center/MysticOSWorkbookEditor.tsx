@@ -326,11 +326,34 @@ function buildMergedCellMap(
     return result;
 }
 
+function formatExcelEpochTimeString(value: string): string | null {
+    const match = /^1899-12-30T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z$/.exec(value);
+    if (!match) return null;
+    return match[1] + ":" + match[2] + (match[3] !== "00" ? ":" + match[3] : "");
+}
 function cellText(value: ExcelJS.CellValue): string {
     if (value === null || value === undefined) return "";
 
+    if (typeof value === "string") {
+        return formatExcelEpochTimeString(value) ?? value;
+    }
+
     if (value instanceof Date) {
         if (Number.isNaN(value.getTime())) return "";
+        const isExcelEpochDate =
+            value.getUTCFullYear() === 1899 &&
+            value.getUTCMonth() === 11 &&
+            value.getUTCDate() === 30;
+        if (isExcelEpochDate) {
+            return (
+                String(value.getUTCHours()).padStart(2, "0") +
+                ":" +
+                String(value.getUTCMinutes()).padStart(2, "0") +
+                (value.getUTCSeconds() !== 0
+                    ? ":" + String(value.getUTCSeconds()).padStart(2, "0")
+                    : "")
+            );
+        }
         return value.toISOString();
     }
 
