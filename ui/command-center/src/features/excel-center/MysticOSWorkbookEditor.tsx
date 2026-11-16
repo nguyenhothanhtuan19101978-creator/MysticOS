@@ -576,6 +576,26 @@ function assignRawCellValue(cell: ExcelJS.Cell, raw: string): void {
     }
 }
 
+/** Translate relative A1 references when a formula is copied to another cell. */
+function translateFormulaReferences(formula: string, rowDelta: number, columnDelta: number): string {
+    const segments = formula.split(/("(?:[^"]|"")*")/g);
+    return segments.map((segment, index) => {
+        if (index % 2 === 1) return segment;
+        return segment.replace(
+            /(^|[^A-Za-z0-9_.])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_])/gi,
+            (match, prefix: string, absoluteColumn: string, letters: string, absoluteRow: string, rowText: string) => {
+                const sourceColumn = [...letters.toUpperCase()].reduce(
+                    (value, character) => value * 26 + character.charCodeAt(0) - 64, 0
+                );
+                const nextColumn = sourceColumn + (absoluteColumn ? 0 : columnDelta);
+                const nextRow = Number(rowText) + (absoluteRow ? 0 : rowDelta);
+                if (nextColumn < 1 || nextRow < 1) return prefix + "#REF!";
+                return prefix + absoluteColumn + columnLabel(nextColumn) + absoluteRow + String(nextRow);
+            }
+        );
+    }).join("");
+}
+
 /**
  * Nháº­n diá»‡n cÃ´ng thá»©c:
  * =IFERROR(VLOOKUP(L8,CSDL!$C$1:$N$343,3,0),"")
@@ -1705,6 +1725,14 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                     absoluteRow,
                     absoluteColumn
                 );
+                const sourceValue = sourceCell.value;
+                const sourceFormula = sourceValue && typeof sourceValue === "object" &&
+                    "formula" in sourceValue && typeof sourceValue.formula === "string"
+                    ? sourceValue.formula
+                    : "";
+                const formulaAttribute = sourceFormula
+                    ? \` data-mysticos-formula="\${escapeHtml(sourceFormula)}"\`
+                    : "";
                 const borderStyles: CSSProperties = {
                     ...getCellBorderStyle(sourceCell)
                 };
@@ -1741,7 +1769,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                     : "";
 
                 cells.push(
-                    `<td${spanAttributes}${styleAttribute}>${escapeHtml(value).replace(/\\r?\\n/g, "<br>")}</td>`
+                    `<td${spanAttributes}${styleAttribute}${formulaAttribute}>${escapeHtml(value).replace(/\\r?\\n/g, "<br>")}</td>`
                 );
             });
             return `<tr>${cells.join("")}</tr>`;
@@ -1906,6 +1934,7 @@ function handleCellKeyDown(
 
         type PastedCell = {
             value: string;
+            formula?: string;
             style?: CSSStyleDeclaration;
             rowSpan: number;
             colSpan: number;
@@ -1943,6 +1972,7 @@ function handleCellKeyDown(
                             .replace(/\r/g, "");
                         row.push({
                             value,
+                            formula: sourceCell.getAttribute("data-mysticos-formula") ?? undefined,
                             style: combined.style,
                             rowSpan,
                             colSpan,
@@ -2012,7 +2042,17 @@ function handleCellKeyDown(
                 const targetColumn = startColumn + item.columnOffset;
                 const cell = currentSheet.getCell(targetRow, targetColumn);
                 const before = cloneCellValue(cell.value);
-                assignRawCellValue(cell, item.value);
+                if (item.formula) {
+                    const formulaOriginRow = startRow + rowOffset;
+                    const formulaOriginColumn = startColumn + item.columnOffset;
+                    const rowDelta = targetRow - formulaOriginRow;
+                    const columnDelta = targetColumn - formulaOriginColumn;
+                    cell.value = {
+                        formula: translateFormulaReferences(item.formula, rowDelta, columnDelta)
+                    };
+                } else {
+                    assignRawCellValue(cell, item.value);
+                }
                 changes.push({
                     address: cell.address,
                     before,
