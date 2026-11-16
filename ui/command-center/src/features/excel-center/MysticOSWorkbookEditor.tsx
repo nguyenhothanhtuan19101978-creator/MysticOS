@@ -1889,23 +1889,18 @@ function handleCellKeyDown(
         address: string
     ) {
         if (!sheet) return;
-
         const text = event.clipboardData.getData("text/plain");
         const html = event.clipboardData.getData("text/html");
-        const hasTableData = text.includes("\\t") || text.includes("\\n");
+        const hasTableData = text.includes("\t") || text.includes("\n");
         if (!text && !html) return;
-
         event.preventDefault();
 
-        const match = /^(\\$?)([A-Z]+)(\\$?)(\\d+)$/.exec(address);
+        const match = /^(\$?)([A-Z]+)(\$?)(\d+)$/i.exec(address);
         if (!match) return;
-
         const currentSheet = workbookRef.current?.getWorksheet(sheet.id);
         if (!currentSheet) return;
-
-        const startColumn = [...match[2]].reduce(
-            (value, character) => value * 26 + character.charCodeAt(0) - 64,
-            0
+        const startColumn = [...match[2].toUpperCase()].reduce(
+            (value, character) => value * 26 + character.charCodeAt(0) - 64, 0
         );
         const startRow = Number(match[4]);
 
@@ -1914,15 +1909,15 @@ function handleCellKeyDown(
             style?: CSSStyleDeclaration;
             rowSpan: number;
             colSpan: number;
+            columnOffset: number;
         };
         let pastedRows: PastedCell[][] = [];
 
-        // Excel places rich cell formatting in the HTML clipboard format.
-        // Prefer it when available; plain TSV remains the fallback.
+        // Excel's HTML clipboard contains rich cell formatting and merged spans.
         if (html && typeof DOMParser !== "undefined") {
             try {
-                const document = new DOMParser().parseFromString(html, "text/html");
-                const table = document.querySelector("table");
+                const parsed = new DOMParser().parseFromString(html, "text/html");
+                const table = parsed.querySelector("table");
                 const htmlRows = table ? Array.from(table.querySelectorAll("tr")) : [];
                 const occupied = new Set<string>();
                 pastedRows = htmlRows.map((tr, rowIndex) => {
@@ -1930,15 +1925,22 @@ function handleCellKeyDown(
                     let columnIndex = 0;
                     for (const element of Array.from(tr.querySelectorAll(":scope > td, :scope > th"))) {
                         while (occupied.has(rowIndex + ":" + columnIndex)) columnIndex++;
-                        const cellElement = element as HTMLTableCellElement;
-                        const rowSpan = Math.max(1, cellElement.rowSpan || 1);
-                        const colSpan = Math.max(1, cellElement.colSpan || 1);
-                        const childStyle = cellElement.querySelector<HTMLElement>("span, div")?.style;
-                        const style = cellElement.style;
-                        const value = (cellElement.innerText || cellElement.textContent || "")
-                            .replace(/\\u00a0/g, " ")
-                            .replace(/\\r/g, "");
-                        row.push({ value, style: style.cssText ? style : childStyle, rowSpan, colSpan });
+                        const sourceCell = element as HTMLTableCellElement;
+                        const rowSpan = Math.max(1, sourceCell.rowSpan || 1);
+                        const colSpan = Math.max(1, sourceCell.colSpan || 1);
+                        const childStyle = sourceCell.querySelector<HTMLElement>("span, div")?.style;
+                        const combined = parsed.createElement("span");
+                        combined.style.cssText = sourceCell.style.cssText + ";" + (childStyle?.cssText ?? "");
+                        const value = (sourceCell.innerText || sourceCell.textContent || "")
+                            .replace(/\u00a0/g, " ")
+                            .replace(/\r/g, "");
+                        row.push({
+                            value,
+                            style: combined.style,
+                            rowSpan,
+                            colSpan,
+                            columnOffset: columnIndex
+                        });
                         for (let r = rowIndex; r < rowIndex + rowSpan; r++) {
                             for (let c = columnIndex; c < columnIndex + colSpan; c++) {
                                 if (r !== rowIndex || c !== columnIndex) occupied.add(r + ":" + c);
@@ -1954,14 +1956,16 @@ function handleCellKeyDown(
         }
 
         if (pastedRows.length === 0 && hasTableData) {
-            const rows = text.replace(/\\r/g, "").split("\\n");
+            const rows = text.replace(/\r/g, "").split("\n");
             if (rows.at(-1) === "") rows.pop();
             pastedRows = rows.map(line =>
-                line.split("\\t").map(value => ({ value, rowSpan: 1, colSpan: 1 }))
+                line.split("\t").map((value, columnOffset) => ({
+                    value, rowSpan: 1, colSpan: 1, columnOffset
+                }))
             );
         }
         if (pastedRows.length === 0) {
-            pastedRows = [[{ value: text, rowSpan: 1, colSpan: 1 }]];
+            pastedRows = [[{ value: text, rowSpan: 1, colSpan: 1, columnOffset: 0 }]];
         }
 
         const parseCssColor = (value: string): string | undefined => {
@@ -1969,19 +1973,19 @@ function handleCellKeyDown(
             if (!color || color === "transparent" || color === "inherit") return undefined;
             if (/^#[0-9a-f]{6}$/i.test(color)) return color.slice(1).toUpperCase();
             if (/^#[0-9a-f]{3}$/i.test(color)) return color.slice(1).split("").map(part => part + part).join("").toUpperCase();
-            const rgb = color.match(/^rgba?\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)/i);
+            const rgb = color.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
             if (rgb) return [rgb[1], rgb[2], rgb[3]].map(part => Number(part).toString(16).padStart(2, "0")).join("").toUpperCase();
             return undefined;
         };
         const cssBorder = (value: string): ExcelJS.Border | undefined => {
             if (!value || value === "none" || value === "0px none") return undefined;
-            const width = value.match(/(thin|medium|thick|\\d+(?:\\.\\d+)?px)/i)?.[0] ?? "thin";
+            const width = value.match(/(thin|medium|thick|\d+(?:\.\d+)?px)/i)?.[0] ?? "thin";
             const style = /double/i.test(value) ? "double" :
                 /dotted/i.test(value) ? "dotted" :
                 /dashed/i.test(value) ? "dashed" :
                 width === "thick" || parseFloat(width) >= 3 ? "thick" :
                 width === "medium" || parseFloat(width) >= 2 ? "medium" : "thin";
-            const colorText = value.match(/(#[0-9a-f]{3,8}|rgba?\\([^)]*\\))/i)?.[0] ?? "";
+            const colorText = value.match(/(#[0-9a-f]{3,8}|rgba?\([^)]*\))/i)?.[0] ?? "";
             const argb = parseCssColor(colorText);
             return { style, ...(argb ? { color: { argb: "FF" + argb } } : {}) } as ExcelJS.Border;
         };
@@ -1989,9 +1993,9 @@ function handleCellKeyDown(
         const changes: CellHistoryChange[] = [];
         const newMerges: string[] = [];
         pastedRows.forEach((row, rowOffset) => {
-            row.forEach((item, columnOffset) => {
+            row.forEach(item => {
                 const targetRow = startRow + rowOffset;
-                const targetColumn = startColumn + columnOffset;
+                const targetColumn = startColumn + item.columnOffset;
                 const cell = currentSheet.getCell(targetRow, targetColumn);
                 const before = cloneCellValue(cell.value);
                 assignRawCellValue(cell, item.value);
@@ -2021,26 +2025,26 @@ function handleCellKeyDown(
                     if (background) {
                         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF" + background } };
                     }
+
                     const horizontal = style.textAlign;
                     const vertical = style.verticalAlign;
                     if (horizontal || vertical || style.whiteSpace) {
                         cell.alignment = {
                             ...cell.alignment,
-                            ...(horizontal === "center" || horizontal === "right" || horizontal === "left"
-                                ? { horizontal } : {}),
-                            ...(vertical === "top" || vertical === "middle" || vertical === "bottom"
-                                ? { vertical } : {}),
+                            ...(horizontal === "center" || horizontal === "right" || horizontal === "left" ? { horizontal } : {}),
+                            ...(vertical === "top" || vertical === "middle" || vertical === "bottom" ? { vertical } : {}),
                             ...(style.whiteSpace ? { wrapText: style.whiteSpace !== "nowrap" } : {})
                         };
                     }
+
                     const border: Partial<ExcelJS.Borders> = { ...cell.border };
                     const borderMap = [
                         ["borderTop", "top"], ["borderRight", "right"],
                         ["borderBottom", "bottom"], ["borderLeft", "left"]
                     ] as const;
                     for (const [cssName, sideName] of borderMap) {
-                        const parsed = cssBorder(style[cssName as keyof CSSStyleDeclaration] as string);
-                        if (parsed) border[sideName] = parsed;
+                        const parsedBorder = cssBorder(style[cssName as keyof CSSStyleDeclaration] as string);
+                        if (parsedBorder) border[sideName] = parsedBorder;
                     }
                     if (Object.keys(border).length) cell.border = border as ExcelJS.Borders;
                 }
@@ -2048,8 +2052,7 @@ function handleCellKeyDown(
                 if (item.rowSpan > 1 || item.colSpan > 1) {
                     const endRow = targetRow + item.rowSpan - 1;
                     const endColumn = targetColumn + item.colSpan - 1;
-                    const range = currentSheet.getCell(targetRow, targetColumn).address + ":" +
-                        currentSheet.getCell(endRow, endColumn).address;
+                    const range = cell.address + ":" + currentSheet.getCell(endRow, endColumn).address;
                     const overlapsExisting = getWorksheetMergedRanges(currentSheet).some(existing => {
                         const [a, b] = existing.split(":");
                         const first = parseCellAddress(a);
@@ -2066,16 +2069,13 @@ function handleCellKeyDown(
         });
 
         for (const range of newMerges) {
-            try { currentSheet.mergeCells(range); } catch { /* Ignore invalid/overlapping clipboard merges. */ }
+            try { currentSheet.mergeCells(range); } catch { /* Ignore invalid clipboard merges. */ }
         }
-
         recordCellHistory(sheet.id, changes);
         setSelectedAddress(address);
         setSelectionRange({ start: address, end: address });
         setDirty(true);
-        void refresh(
-            "Pasted Excel cells with available formatting. Export to save the workbook."
-        );
+        void refresh("Pasted Excel cells with available formatting. Export to save the workbook.");
     }
 
     async function exportWorkbook() {
