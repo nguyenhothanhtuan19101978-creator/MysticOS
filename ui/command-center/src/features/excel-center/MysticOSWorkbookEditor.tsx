@@ -22,6 +22,8 @@ interface WorksheetSnapshot {
     visibleColumns: number[];
     values: unknown[][];
     formattedDates: Record<string, string>;
+    columnWidths: Record<number, number>;
+    rowHeights: Record<number, number>;
     mergedCells: string[];
 }
 
@@ -237,6 +239,10 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
     );
     const values: unknown[][] = [];
     const formattedDates: Record<string, string> = {};
+    const columnWidths: Record<number, number> = {};
+    const rowHeights: Record<number, number> = {};
+    for (const columnNumber of visibleColumns) columnWidths[columnNumber] = worksheet.getColumn(columnNumber).width ?? 14;
+    for (const rowNumber of visibleRows) rowHeights[rowNumber] = worksheet.getRow(rowNumber).height ?? 20;
 
     // Snapshot only visible cells. Preserve raw values for editing/formulas,
     // but cache ExcelJS's number-format-aware text only for Date cells.
@@ -261,6 +267,8 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
         visibleColumns,
         values,
         formattedDates,
+        columnWidths,
+        rowHeights,
         mergedCells: getWorksheetMergedRanges(worksheet)
     };
 }
@@ -1324,6 +1332,40 @@ function handleCellKeyDown(
         }
     }
 
+    function autoFitWorksheet() {
+        const currentSheet = sheet ? workbookRef.current?.getWorksheet(sheet.id) : undefined;
+        if (!currentSheet || busy) return;
+        const maxColumn = Math.min(Math.max(currentSheet.columnCount, 1), MAX_VISIBLE_COLUMNS);
+        const maxRow = Math.min(Math.max(currentSheet.rowCount, 1), MAX_VISIBLE_ROWS);
+        const widths: Record<number, number> = {};
+        for (let columnNumber = 1; columnNumber <= maxColumn; columnNumber++) {
+            let longest = 0;
+            for (let rowNumber = 1; rowNumber <= maxRow; rowNumber++) {
+                const cell = currentSheet.getCell(rowNumber, columnNumber);
+                const value = String(cell.text ?? cellText(cell.value) ?? "");
+                for (const line of value.split(/\\r?\\n/)) longest = Math.max(longest, line.length);
+            }
+            const width = Math.max(10, Math.min(60, longest + 2));
+            widths[columnNumber] = width;
+            currentSheet.getColumn(columnNumber).width = width;
+        }
+        for (let rowNumber = 1; rowNumber <= maxRow; rowNumber++) {
+            const row = currentSheet.getRow(rowNumber);
+            let linesNeeded = 1;
+            for (let columnNumber = 1; columnNumber <= maxColumn; columnNumber++) {
+                const cell = currentSheet.getCell(rowNumber, columnNumber);
+                const value = String(cell.text ?? cellText(cell.value) ?? "");
+                const width = Math.max(1, widths[columnNumber] - 2);
+                const lines = value.split(/\\r?\\n/).reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / width)), 0);
+                linesNeeded = Math.max(linesNeeded, lines);
+                if (value.length > width) cell.alignment = { ...cell.alignment, wrapText: true, vertical: "middle" };
+            }
+            row.height = Math.max(22, linesNeeded * 16 + 6);
+        }
+        setDirty(true);
+        void refresh("AutoFit applied to visible rows and columns.");
+    }
+
     function addWorksheet() {
         const current = workbookRef.current;
 
@@ -1571,6 +1613,16 @@ function handleCellKeyDown(
 
                     <button
                         type="button"
+                        disabled={!sheet || busy}
+                        onClick={autoFitWorksheet}
+                        style={buttonStyle}
+                        title="Automatically fit visible row heights and column widths"
+                    >
+                        AutoFit rows + columns
+                    </button>
+
+                    <button
+                        type="button"
                         disabled={!worksheetViews.length}
                         onClick={addWorksheet}
                         style={tabStyle}
@@ -1661,7 +1713,11 @@ function handleCellKeyDown(
                                         (_, index) => (
                                             <th
                                                 key={index}
-                                                style={columnHeaderStyle}
+                                                style={{
+                                                    ...columnHeaderStyle,
+                                                    width: (sheet?.columnWidths[visibleColumnNumbers[index]] ?? 14) * 7,
+                                                    minWidth: (sheet?.columnWidths[visibleColumnNumbers[index]] ?? 14) * 7
+                                                }}
                                             >
                                                 {columnLabel(visibleColumnNumbers[index])}
                                             </th>
@@ -1674,7 +1730,7 @@ function handleCellKeyDown(
                                 {Array.from(
                                     { length: visibleRowNumbers.length },
                                     (_, rowIndex) => (
-                                        <tr key={rowIndex}>
+                                        <tr key={rowIndex} style={{ height: sheet?.rowHeights[visibleRowNumbers[rowIndex]] ?? 30 }}>
                                             <th style={rowHeaderStyle}>
                                                 {visibleRowNumbers[rowIndex]}
                                             </th>
@@ -1717,16 +1773,15 @@ function handleCellKeyDown(
                                                             key={address}
                                                             rowSpan={merged?.rowSpan}
                                                             colSpan={merged?.colSpan}
-                                                            style={
-                                                                active
-                                                                    ? activeCellStyle
-                                                                    : inSelection
-                                                                        ? selectedRangeCellStyle
-                                                                        : cellStyle
-                                                            }
+                                                            style={{
+                                                                ...(active ? activeCellStyle : inSelection ? selectedRangeCellStyle : cellStyle),
+                                                                width: (sheet?.columnWidths[visibleColumnNumbers[columnIndex]] ?? 14) * 7,
+                                                                minWidth: (sheet?.columnWidths[visibleColumnNumbers[columnIndex]] ?? 14) * 7,
+                                                                height: sheet?.rowHeights[visibleRowNumbers[rowIndex]] ?? 30
+                                                            }}
                                                         >
-                                                            <input
-                                                                aria-label={`Cell ${address}`}
+                                                            <textarea
+                                                                aria-label={`Cell ${address}`
                                                                 value={sheet?.formattedDates[address] ?? cellText(value)}
                                                                 disabled={busy}
                                                                 onFocus={() => {
@@ -1765,7 +1820,7 @@ function handleCellKeyDown(
                                                                         address
                                                                     )
                                                                 }
-                                                                style={cellInputStyle}
+                                                                style={{ ...cellInputStyle, height: "100%", minHeight: sheet?.rowHeights[visibleRowNumbers[rowIndex]] ?? 30, whiteSpace: "pre-wrap", overflow: "hidden", resize: "none" }}
                                                             />
                                                         </td>
                                                     );
@@ -2061,9 +2116,12 @@ const selectedRangeCellStyle: CSSProperties = {
 
 const cellInputStyle: CSSProperties = {
     width: "100%",
-    height: 30,
+    height: "100%",
+    minHeight: 30,
     boxSizing: "border-box",
     padding: "5px 7px",
+    fontFamily: "inherit",
+    whiteSpace: "pre-wrap",
     color: "#e2e8f0",
     background: "transparent",
     border: 0,
