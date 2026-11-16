@@ -8,7 +8,7 @@ import type {
 } from "react";
 import ExcelJS from "exceljs";
 import { loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
-import { recalculateWorksheetFormulas } from "./workbookFormulaEngine";
+import { recalculateWorkbookFormulas } from "./workbookFormulaEngine";
 import { lookupCsdlValue } from "./csdlLookupClient";
 import { decryptWorkbookBytes, encryptWorkbookBytes } from "./passwordProtectionClient";
 
@@ -1123,9 +1123,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         // Render cached Excel results first; defer expensive full-workbook
         // calculation until a subsequent edit or workbook operation.
         if (calculate) {
-            current?.worksheets.forEach(worksheet => {
-                recalculateWorksheetFormulas(worksheet, current);
-            });
+            if (current) recalculateWorkbookFormulas(current);
         }
 
         const snapshots: WorksheetSnapshot[] = current
@@ -1286,9 +1284,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 // CSDL lookup results feed the daily sheets, which in turn
                 // feed COUNTIFS totals on the attendance summary sheet.
                 // Recalculate once more after all lookup values are applied.
-                current.worksheets.forEach(worksheet => {
-                    recalculateWorksheetFormulas(worksheet, current);
-                });
+                recalculateWorkbookFormulas(current);
                 setDirty(true);
             }
 
