@@ -643,6 +643,12 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const [passwordValue, setPasswordValue] = useState("");
     const [passwordConfirmValue, setPasswordConfirmValue] = useState("");
     const passwordDialogResolverRef = useRef<((value: string | null) => void) | null>(null);
+    const [pendingSave, setPendingSave] = useState<{
+        blob: Blob;
+        fileName: string;
+        passwordProtected: boolean;
+        sourceBytes: Uint8Array;
+    } | null>(null);
 
     useEffect(() => {
         if (!isFullscreen) return;
@@ -1550,23 +1556,21 @@ function handleCellKeyDown(
         setBusy(true);
         setError("");
 
-               try {
+        try {
             // Preserve formulas and ask Excel-compatible spreadsheet apps
             // to recalculate the workbook when the exported file is opened.
             current.calcProperties.fullCalcOnLoad = true;
 
-            // Đợi chuỗi tính toán hiện tại ổn định.
+            // Wait until the current calculation queue is stable.
             while (true) {
                 const pending = pendingCalculationRef.current;
                 await pending;
-
                 if (pending === pendingCalculationRef.current) break;
             }
 
             if (!mountedRef.current) return;
 
             const originalBytes = sourceWorkbookBytesRef.current;
-
             const buffer =
                 originalBytes && !dirty
                     ? originalBytes
@@ -1591,15 +1595,40 @@ function handleCellKeyDown(
 
             const blobBytes = new ArrayBuffer(outputBytes.byteLength);
             new Uint8Array(blobBytes).set(outputBytes);
-
-            const blob = new Blob(
-                [blobBytes],
-                { type: XLSX_MIME }
-            );
-
+            const blob = new Blob([blobBytes], { type: XLSX_MIME });
             const downloadName = fileName.toLowerCase().endsWith(".xlsx")
                 ? fileName
                 : fileName + ".xlsx";
+
+            // showSaveFilePicker requires a fresh user activation. Password
+            // entry and encryption are asynchronous, so defer the picker to
+            // a dedicated button click after the file is prepared.
+            setPendingSave({
+                blob,
+                fileName: downloadName,
+                passwordProtected,
+                sourceBytes: buffer
+            });
+            setStatus("File prepared. Choose a location to save it.");
+        } catch (cause) {
+            if (mountedRef.current) {
+                setError(
+                    cause instanceof Error ? cause.message : String(cause)
+                );
+            }
+        } finally {
+            if (mountedRef.current) setBusy(false);
+        }
+    }
+
+    async function savePendingWorkbook() {
+        const pending = pendingSave;
+        if (!pending || busy) return;
+
+        setBusy(true);
+        setError("");
+
+        try {
             const savePicker = (
                 window as Window & {
                     showSaveFilePicker?: (options: {
@@ -1618,40 +1647,46 @@ function handleCellKeyDown(
             ).showSaveFilePicker;
 
             if (savePicker) {
+                // This call is deliberately the first asynchronous operation
+                // in this click handler so the browser accepts the picker.
                 const fileHandle = await savePicker({
-                    suggestedName: downloadName,
+                    suggestedName: pending.fileName,
                     types: [{
                         description: "Excel Workbook",
-                        accept: {
-                            [XLSX_MIME]: [".xlsx"]
-                        }
+                        accept: { [XLSX_MIME]: [".xlsx"] }
                     }]
                 });
                 const writable = await fileHandle.createWritable();
-                await writable.write(blob);
+                await writable.write(pending.blob);
                 await writable.close();
             } else {
-                const url = URL.createObjectURL(blob);
+                // Browser fallback: download to the configured Downloads
+                // folder (or use the browser's own ask-where-to-save setting).
+                const url = URL.createObjectURL(pending.blob);
                 const anchor = document.createElement("a");
                 anchor.href = url;
-                anchor.download = downloadName;
+                anchor.download = pending.fileName;
                 document.body.appendChild(anchor);
                 anchor.click();
                 anchor.remove();
                 window.setTimeout(() => URL.revokeObjectURL(url), 1000);
             }
 
-            sourceWorkbookBytesRef.current = buffer;
-
+            sourceWorkbookBytesRef.current = pending.sourceBytes;
             setDirty(false);
-            setStatus(passwordProtected
-                ? `Saved password-protected workbook ${downloadName}.`
-                : `Saved ${downloadName}.`);
+            setPendingSave(null);
+            setStatus(pending.passwordProtected
+                ? `Saved password-protected workbook ${pending.fileName}.`
+                : `Saved ${pending.fileName}.`);
         } catch (cause) {
             if (mountedRef.current) {
-                setError(
-                    cause instanceof Error ? cause.message : String(cause)
-                );
+                if (cause instanceof DOMException && cause.name === "AbortError") {
+                    setStatus("Save cancelled. Choose a location to try again.");
+                } else {
+                    setError(
+                        cause instanceof Error ? cause.message : String(cause)
+                    );
+                }
             }
         } finally {
             if (mountedRef.current) setBusy(false);
@@ -2346,6 +2381,57 @@ function handleCellKeyDown(
                         </button>
                     </div>
                 </form>
+            </div>
+        )}
+        {pendingSave && (
+            <div
+                role="presentation"
+                style={{
+                    position: "fixed", inset: 0, zIndex: 2147483647,
+                    display: "grid", placeItems: "center", padding: 20,
+                    background: "rgba(2, 6, 23, .78)"
+                }}
+            >
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="excel-save-location-title"
+                    style={{
+                        width: "min(420px, 100%)", padding: 22, borderRadius: 12,
+                        border: "1px solid rgba(148,163,184,.35)", background: "#111c30",
+                        color: "#eef2ff", boxShadow: "0 24px 80px rgba(0,0,0,.5)"
+                    }}
+                >
+                    <h2 id="excel-save-location-title" style={{ margin: "0 0 8px", fontSize: 18 }}>
+                        Choose save location
+                    </h2>
+                    <p style={{ margin: "0 0 16px", color: "#aab5cc", fontSize: 12, lineHeight: 1.5 }}>
+                        {pendingSave.passwordProtected
+                            ? "The password-protected workbook is ready. Choose where to save the .xlsx file."
+                            : "Your workbook is ready. Choose where to save the .xlsx file."}
+                    </p>
+                    <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+                        <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => {
+                                setPendingSave(null);
+                                setStatus("Save cancelled.");
+                            }}
+                            style={buttonStyle}
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void savePendingWorkbook()}
+                            style={primaryButtonStyle}
+                        >
+                            Choose location and save
+                        </button>
+                    </div>
+                </div>
             </div>
         )}
         </section>
