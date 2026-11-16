@@ -1987,8 +1987,8 @@ const rootStyle: CSSProperties = {
 
 const editorContainerStyle: CSSProperties = {
     maxWidth: 1500,
-    height: "100%",
-    minHeight: 0,
+    minHeight: "100%",
+    height: "auto",
     margin: "0 auto",
     display: "flex",
     flexDirection: "column"
@@ -2150,8 +2150,8 @@ const zoomResetStyle: CSSProperties = {
 };
 
 const gridViewportStyle: CSSProperties = {
-    flex: "1 1 0",
-    minHeight: 160,
+    flex: "1 0 55vh",
+    minHeight: 420,
     minWidth: 0,
     overflow: "auto",
     overscrollBehavior: "contain",
