@@ -77,9 +77,6 @@ function cloneCellValue(value: ExcelJS.CellValue): ExcelJS.CellValue {
     return cloneUnknownValue(value) as unknown as ExcelJS.CellValue;
 }
 
-const MAX_VISIBLE_ROWS = 100;
-const MAX_VISIBLE_COLUMNS = 26;
-
 const XLSX_MIME =
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
