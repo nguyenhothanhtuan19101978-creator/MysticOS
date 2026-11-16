@@ -15,7 +15,11 @@ npm install --prefix ./tools/excel-encryption-server
 Generate a private token and use the same value in both terminals:
 
 ```powershell
-$token = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$randomBytes = New-Object byte[] 32
+$rng.GetBytes($randomBytes)
+$rng.Dispose()
+$token = -join ($randomBytes | ForEach-Object { $_.ToString("x2") })
 $env:MYSTICOS_EXCEL_ENCRYPTION_SERVICE_TOKEN = $token
 Write-Host "Service token: $token"
 $env:MYSTICOS_EXCEL_ENCRYPTION_TRUSTED_PROXY_ADDRESSES = "127.0.0.1"
