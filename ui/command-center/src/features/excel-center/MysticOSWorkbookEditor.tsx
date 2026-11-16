@@ -1381,35 +1381,95 @@ function handleCellKeyDown(
     function autoFitWorksheet() {
         const currentSheet = sheet ? workbookRef.current?.getWorksheet(sheet.id) : undefined;
         if (!currentSheet || busy) return;
+
         const maxColumn = Math.min(Math.max(currentSheet.columnCount, 1), MAX_VISIBLE_COLUMNS);
         const maxRow = Math.min(Math.max(currentSheet.rowCount, 1), MAX_VISIBLE_ROWS);
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
         const widths: Record<number, number> = {};
+        const fontForCell = (cell: ExcelJS.Cell) => {
+            const font = cell.font;
+            const size = typeof font?.size === "number" ? font.size : 11;
+            const family = typeof font?.name === "string" ? font.name : "Arial";
+            const weight = font?.bold ? "bold " : "";
+            const italic = font?.italic ? "italic " : "";
+            return { size, css: `${italic}${weight}${size * 4 / 3}px "${family}"` };
+        };
+        const measure = (value: string, cell: ExcelJS.Cell) => {
+            if (!context) return value.length * 7;
+            context.font = fontForCell(cell).css;
+            return context.measureText(value).width;
+        };
+        const wrappedLineCount = (value: string, availableWidth: number, cell: ExcelJS.Cell) => {
+            const explicitLines = value.split(/\r?\n/);
+            if (!cell.alignment?.wrapText) return explicitLines.length;
+            let count = 0;
+            for (const explicitLine of explicitLines) {
+                if (!explicitLine) {
+                    count++;
+                    continue;
+                }
+                const words = explicitLine.split(/\s+/);
+                let line = "";
+                for (const word of words) {
+                    const candidate = line ? `${line} ${word}` : word;
+                    if (line && measure(candidate, cell) > availableWidth) {
+                        count++;
+                        line = word;
+                    } else {
+                        line = candidate;
+                    }
+                    if (measure(line, cell) > availableWidth) {
+                        let fragment = "";
+                        for (const character of line) {
+                            if (fragment && measure(fragment + character, cell) > availableWidth) {
+                                count++;
+                                fragment = character;
+                            } else {
+                                fragment += character;
+                            }
+                        }
+                        line = fragment;
+                    }
+                }
+                count++;
+            }
+            return Math.max(1, count);
+        };
+
+        // Measure rendered text with each cell's actual font instead of character counts.
         for (let columnNumber = 1; columnNumber <= maxColumn; columnNumber++) {
-            let longest = 0;
+            let widestPixels = 0;
             for (let rowNumber = 1; rowNumber <= maxRow; rowNumber++) {
                 const cell = currentSheet.getCell(rowNumber, columnNumber);
                 const value = String(cell.text ?? cellText(cell.value) ?? "");
-                for (const line of value.split(/\r?\n/)) longest = Math.max(longest, line.length);
+                for (const line of value.split(/\r?\n/)) {
+                    widestPixels = Math.max(widestPixels, measure(line, cell));
+                }
             }
-            const width = Math.max(10, Math.min(60, longest + 2));
+            const width = Math.max(10, Math.min(60, (widestPixels + 18 - 5) / 7));
             widths[columnNumber] = width;
             currentSheet.getColumn(columnNumber).width = width;
         }
+
         for (let rowNumber = 1; rowNumber <= maxRow; rowNumber++) {
             const row = currentSheet.getRow(rowNumber);
-            let linesNeeded = 1;
+            let requiredHeight = 22;
             for (let columnNumber = 1; columnNumber <= maxColumn; columnNumber++) {
                 const cell = currentSheet.getCell(rowNumber, columnNumber);
                 const value = String(cell.text ?? cellText(cell.value) ?? "");
-                const width = Math.max(1, widths[columnNumber] - 2);
-                const lines = value.split(/\r?\n/).reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / width)), 0);
-                linesNeeded = Math.max(linesNeeded, lines);
-                if (value.length > width) cell.alignment = { ...cell.alignment, wrapText: true, vertical: "middle" };
+                if (!value) continue;
+                const font = fontForCell(cell);
+                const availableWidth = Math.max(24, widths[columnNumber] * 7 - 18);
+                const lines = wrappedLineCount(value, availableWidth, cell);
+                const cellHeight = lines * font.size * 1.35 + 8;
+                requiredHeight = Math.max(requiredHeight, cellHeight);
             }
-            row.height = Math.max(22, linesNeeded * 16 + 6);
+            row.height = requiredHeight;
         }
+
         setDirty(true);
-        void refresh("AutoFit applied to visible rows and columns.");
+        void refresh("AutoFit applied using measured text widths and wrapped row heights.");
     }
 
     function addWorksheet() {
