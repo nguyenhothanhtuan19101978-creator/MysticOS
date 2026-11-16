@@ -20,6 +20,31 @@ describe("MysticOSWorkbookEditor", () => {
         expect((screen.getByRole("textbox", { name: "Cell A1" }) as HTMLInputElement).value).toBe("MysticOS workbook");
     });
 
+    it("keeps formula drafts responsive in grid cells and the formula bar", () => {
+        render(<MysticOSWorkbookEditor onClose={vi.fn()} />);
+        fireEvent.click(screen.getByRole("button", { name: "New" }));
+
+        const cellA1 = screen.getByRole("textbox", { name: "Cell A1" });
+        fireEvent.change(cellA1, { target: { value: "=" } });
+        expect((cellA1 as HTMLTextAreaElement).value).toBe("=");
+        fireEvent.change(cellA1, { target: { value: "=1+2" } });
+        expect((cellA1 as HTMLTextAreaElement).value).toBe("=1+2");
+        fireEvent.blur(cellA1);
+
+        expect((screen.getByRole("textbox", { name: "Cell A1" }) as HTMLTextAreaElement).value).toBe("3");
+        const formulaBar = screen.getByRole("textbox", { name: "Selected cell value" });
+        expect((formulaBar as HTMLInputElement).value).toBe("=1+2");
+
+        fireEvent.focus(formulaBar);
+        fireEvent.change(formulaBar, { target: { value: "=" } });
+        expect((formulaBar as HTMLInputElement).value).toBe("=");
+        fireEvent.change(formulaBar, { target: { value: "=4+5" } });
+        expect((formulaBar as HTMLInputElement).value).toBe("=4+5");
+        fireEvent.blur(formulaBar);
+
+        expect((screen.getByRole("textbox", { name: "Cell A1" }) as HTMLTextAreaElement).value).toBe("9");
+    });
+
     it("protects edited cells when starting a new workbook", () => {
         const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
         render(<MysticOSWorkbookEditor onClose={vi.fn()} />);
