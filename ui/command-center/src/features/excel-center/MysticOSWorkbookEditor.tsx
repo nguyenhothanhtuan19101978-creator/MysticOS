@@ -1417,8 +1417,48 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 const spanAttributes = merged
                     ? ` rowspan="${merged.rowSpan}" colspan="${merged.colSpan}"`
                     : "";
+
+                const sourceCell = currentSheet.getCell(
+                    absoluteRow,
+                    absoluteColumn
+                );
+                const borderStyles: CSSProperties = {
+                    ...getCellBorderStyle(sourceCell)
+                };
+
+                // Excel may store the bottom/right edges of a merged range
+                // on its perimeter cells rather than on the master cell.
+                if (merged) {
+                    const top = absoluteRow;
+                    const left = absoluteColumn;
+                    const bottom = top + merged.rowSpan - 1;
+                    const right = left + merged.colSpan - 1;
+                    const rightBorder = getCellBorderStyle(
+                        currentSheet.getCell(top, right)
+                    ).borderRight;
+                    const bottomBorder = getCellBorderStyle(
+                        currentSheet.getCell(bottom, left)
+                    ).borderBottom;
+                    if (rightBorder) borderStyles.borderRight = rightBorder;
+                    if (bottomBorder) borderStyles.borderBottom = bottomBorder;
+                }
+
+                const inlineStyle = Object.entries(borderStyles)
+                    .map(([property, border]) => {
+                        const cssProperty = property.replace(
+                            /[A-Z]/g,
+                            letter => `-${letter.toLowerCase()}`
+                        );
+                        return `${cssProperty}:${String(border)}`;
+                    })
+                    .join(";");
+
+                const styleAttribute = inlineStyle
+                    ? ` style="${inlineStyle}"`
+                    : "";
+
                 cells.push(
-                    `<td${spanAttributes}>${escapeHtml(value).replace(/\\r?\\n/g, "<br>")}</td>`
+                    `<td${spanAttributes}${styleAttribute}>${escapeHtml(value).replace(/\\r?\\n/g, "<br>")}</td>`
                 );
             });
             return `<tr>${cells.join("")}</tr>`;
