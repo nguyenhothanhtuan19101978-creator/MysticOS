@@ -28,13 +28,25 @@ async function request(
         ? { data: toBase64(bytes) }
         : { data: toBase64(bytes), password };
 
-    const response = await fetch(`${BASE_PATH}/${operation}`, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify(body)
-    });
+    let response: Response;
+    try {
+        response = await fetch(`${BASE_PATH}/${operation}`, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            cache: "no-store",
+            signal: AbortSignal.timeout(180_000),
+            body: JSON.stringify(body)
+        });
+    } catch (cause) {
+        if (cause instanceof DOMException && cause.name === "TimeoutError") {
+            throw new Error("Xử lý tệp Excel vượt quá thời gian chờ 3 phút. Hãy kiểm tra tệp và thử lại.");
+        }
+        if (cause instanceof TypeError) {
+            throw new Error("Không kết nối được dịch vụ bảo vệ Excel. Hãy khởi động lại MysticOS rồi thử lại.");
+        }
+        throw cause;
+    }
 
     const payload: unknown = await response.json().catch(() => null);
     if (!response.ok) {
