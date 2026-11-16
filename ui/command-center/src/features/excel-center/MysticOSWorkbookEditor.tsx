@@ -1418,7 +1418,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         for (let row = minRow; row <= maxRow; row++) {
             const values: string[] = [];
             for (let column = minColumn; column <= maxColumn; column++) {
-                values.push(cellFormulaText(currentSheet.getCell(row, column).value));
+                values.push(cellText(currentSheet.getCell(row, column).value));
             }
             clipboardRows.push(values);
         }
