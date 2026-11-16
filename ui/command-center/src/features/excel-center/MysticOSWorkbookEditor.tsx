@@ -24,6 +24,7 @@ interface WorksheetSnapshot {
     formattedDates: Record<string, string>;
     columnWidths: Record<number, number>;
     rowHeights: Record<number, number>;
+    cellBorders: Record<string, CSSProperties>;
     mergedCells: string[];
 }
 
@@ -226,6 +227,44 @@ function formatExcelTimeCell(cell: ExcelJS.Cell): string {
     );
 }
 
+function getCellBorderStyle(cell: ExcelJS.Cell): CSSProperties {
+    const result: CSSProperties = {};
+    const sides = [
+        ["top", cell.border.top],
+        ["right", cell.border.right],
+        ["bottom", cell.border.bottom],
+        ["left", cell.border.left]
+    ] as const;
+
+    for (const [sideName, side] of sides) {
+        if (!side?.style) continue;
+
+        const width =
+            side.style === "hair" ? 1 :
+            side.style === "medium" || side.style === "mediumDashed" ||
+            side.style === "mediumDashDot" || side.style === "mediumDashDotDot" ? 2 :
+            side.style === "thick" ? 3 : 1;
+        const lineStyle =
+            side.style === "dotted" ? "dotted" :
+            side.style === "dashed" || side.style === "mediumDashed" ||
+            side.style === "dashDot" || side.style === "dashDotDot" ||
+            side.style === "mediumDashDot" || side.style === "mediumDashDotDot" ? "dashed" :
+            side.style === "double" ? "double" : "solid";
+        const argb = side.color?.argb;
+        const color = typeof argb === "string" && /^[0-9A-F]{8}$/i.test(argb)
+            ? "#" + argb.slice(2)
+            : typeof argb === "string" && /^[0-9A-F]{6}$/i.test(argb)
+                ? "#" + argb
+                : "#64748b";
+
+        result[("border" + sideName[0].toUpperCase() + sideName.slice(1)) as
+            "borderTop" | "borderRight" | "borderBottom" | "borderLeft"] =
+            width + "px " + lineStyle + " " + color;
+    }
+
+    return result;
+}
+
 function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
     const visibleRows = getVisibleIndexes(
         worksheet.rowCount,
@@ -241,6 +280,7 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
     const formattedDates: Record<string, string> = {};
     const columnWidths: Record<number, number> = {};
     const rowHeights: Record<number, number> = {};
+    const cellBorders: Record<string, CSSProperties> = {};
     for (const columnNumber of visibleColumns) columnWidths[columnNumber] = worksheet.getColumn(columnNumber).width ?? 14;
     for (const rowNumber of visibleRows) rowHeights[rowNumber] = worksheet.getRow(rowNumber).height ?? 30;
 
@@ -253,6 +293,10 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
         for (const columnNumber of visibleColumns) {
             const cell = worksheet.getCell(rowNumber, columnNumber);
             rowValues[columnNumber] = cell.value;
+            const borderStyle = getCellBorderStyle(cell);
+            if (Object.keys(borderStyle).length > 0) {
+                cellBorders[cell.address] = borderStyle;
+            }
 
             if (cell.value instanceof Date && !Number.isNaN(cell.value.getTime())) {
                 formattedDates[columnLabel(columnNumber) + rowNumber] =
@@ -269,6 +313,7 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
         formattedDates,
         columnWidths,
         rowHeights,
+        cellBorders,
         mergedCells: getWorksheetMergedRanges(worksheet)
     };
 }
@@ -1775,6 +1820,7 @@ function handleCellKeyDown(
                                                             colSpan={merged?.colSpan}
                                                             style={{
                                                                 ...(active ? activeCellStyle : inSelection ? selectedRangeCellStyle : cellStyle),
+                                                                ...(sheet?.cellBorders[address] ?? {}),
                                                                 width: (sheet?.columnWidths[visibleColumnNumbers[columnIndex]] ?? 14) * 7,
                                                                 minWidth: (sheet?.columnWidths[visibleColumnNumbers[columnIndex]] ?? 14) * 7,
                                                                 height: sheet?.rowHeights[visibleRowNumbers[rowIndex]] ?? 30
@@ -2097,8 +2143,7 @@ const cellStyle: CSSProperties = {
     padding: 0,
     minWidth: 120,
     height: 30,
-    borderRight: "1px solid #52627a",
-    borderBottom: "1px solid #52627a"
+    border: 0
 };
 
 const activeCellStyle: CSSProperties = {
