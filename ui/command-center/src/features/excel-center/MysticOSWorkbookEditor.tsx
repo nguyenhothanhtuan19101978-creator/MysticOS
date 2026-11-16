@@ -1914,16 +1914,23 @@ function handleCellKeyDown(
         let pastedRows: PastedCell[][] = [];
 
         // Excel's HTML clipboard contains rich cell formatting and merged spans.
-        if (html && typeof DOMParser !== "undefined") {
+        const MAX_CLIPBOARD_HTML_CHARS = 1_500_000;
+        const MAX_PASTE_ROWS = 200;
+        const MAX_PASTE_COLUMNS = 100;
+        const MAX_PASTE_CELLS = 5_000;
+        if (html && html.length <= MAX_CLIPBOARD_HTML_CHARS && typeof DOMParser !== "undefined") {
             try {
                 const parsed = new DOMParser().parseFromString(html, "text/html");
                 const table = parsed.querySelector("table");
-                const htmlRows = table ? Array.from(table.querySelectorAll("tr")) : [];
+                const htmlRows = table
+                    ? Array.from(table.querySelectorAll("tr")).slice(0, MAX_PASTE_ROWS)
+                    : [];
                 const occupied = new Set<string>();
                 pastedRows = htmlRows.map((tr, rowIndex) => {
                     const row: PastedCell[] = [];
                     let columnIndex = 0;
-                    for (const element of Array.from(tr.querySelectorAll(":scope > td, :scope > th"))) {
+                    for (const element of Array.from(tr.querySelectorAll(":scope > td, :scope > th")).slice(0, MAX_PASTE_COLUMNS)) {
+                        if (pastedRows.reduce((total, existingRow) => total + existingRow.length, row.length) >= MAX_PASTE_CELLS) break;
                         while (occupied.has(rowIndex + ":" + columnIndex)) columnIndex++;
                         const sourceCell = element as HTMLTableCellElement;
                         const rowSpan = Math.max(1, sourceCell.rowSpan || 1);
@@ -1992,6 +1999,13 @@ function handleCellKeyDown(
 
         const changes: CellHistoryChange[] = [];
         const newMerges: string[] = [];
+        const existingMergedRanges = getWorksheetMergedRanges(currentSheet).map(range => {
+            const [firstAddress, lastAddress] = range.split(":");
+            return {
+                first: parseCellAddress(firstAddress),
+                last: parseCellAddress(lastAddress)
+            };
+        });
         pastedRows.forEach((row, rowOffset) => {
             row.forEach(item => {
                 const targetRow = startRow + rowOffset;
@@ -2053,16 +2067,13 @@ function handleCellKeyDown(
                     const endRow = targetRow + item.rowSpan - 1;
                     const endColumn = targetColumn + item.colSpan - 1;
                     const range = cell.address + ":" + currentSheet.getCell(endRow, endColumn).address;
-                    const overlapsExisting = getWorksheetMergedRanges(currentSheet).some(existing => {
-                        const [a, b] = existing.split(":");
-                        const first = parseCellAddress(a);
-                        const last = parseCellAddress(b);
-                        return !!first && !!last &&
-                            targetRow <= Math.max(first.row, last.row) &&
-                            endRow >= Math.min(first.row, last.row) &&
-                            targetColumn <= Math.max(first.column, last.column) &&
-                            endColumn >= Math.min(first.column, last.column);
-                    });
+                    const overlapsExisting = existingMergedRanges.some(({ first, last }) =>
+                        !!first && !!last &&
+                        targetRow <= Math.max(first.row, last.row) &&
+                        endRow >= Math.min(first.row, last.row) &&
+                        targetColumn <= Math.max(first.column, last.column) &&
+                        endColumn >= Math.min(first.column, last.column)
+                    );
                     if (!overlapsExisting) newMerges.push(range);
                 }
             });
@@ -2075,7 +2086,7 @@ function handleCellKeyDown(
         setSelectedAddress(address);
         setSelectionRange({ start: address, end: address });
         setDirty(true);
-        void refresh("Pasted Excel cells with available formatting. Export to save the workbook.");
+        void refresh("Pasted Excel cells with available formatting. Export to save the workbook.", false);
     }
 
     async function exportWorkbook() {
