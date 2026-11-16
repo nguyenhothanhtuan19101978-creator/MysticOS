@@ -168,7 +168,7 @@ function formatExcelTimeCell(cell: ExcelJS.Cell): string {
         return cell.text || value.toISOString();
     }
 
-    const format = (excelFormat || "hh:mm")
+    const format = (hasTimeTokens ? excelFormat : "hh:mm")
         .replace(/\[\$-[^\]]+\]/g, "")
         .replace(/\[(?!h+\]|m+\]|s+\])[^\]]*\]/gi, "");
     const useAmPm = /am\/pm|a\/p/i.test(format);
