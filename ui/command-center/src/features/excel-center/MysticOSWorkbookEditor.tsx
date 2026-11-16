@@ -269,12 +269,12 @@ function getCellBorderStyle(cell: ExcelJS.Cell): CSSProperties {
 function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
     const visibleRows = getVisibleIndexes(
         worksheet.rowCount,
-        MAX_VISIBLE_ROWS,
+        worksheet.rowCount,
         index => worksheet.getRow(index).hidden
     );
     const visibleColumns = getVisibleIndexes(
         worksheet.columnCount,
-        MAX_VISIBLE_COLUMNS,
+        worksheet.columnCount,
         index => worksheet.getColumn(index).hidden
     );
     const values: unknown[][] = [];
@@ -722,9 +722,9 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const sheetValues = sheet?.values ?? [];
 
     const visibleRowNumbers = sheet?.visibleRows ??
-        Array.from({ length: Math.min(rowCount, MAX_VISIBLE_ROWS) }, (_, index) => index + 1);
+        Array.from({ length: rowCount }, (_, index) => index + 1);
     const visibleColumnNumbers = sheet?.visibleColumns ??
-        Array.from({ length: Math.min(columnCount, MAX_VISIBLE_COLUMNS) }, (_, index) => index + 1);
+        Array.from({ length: columnCount }, (_, index) => index + 1);
     const mergedCellMap = buildMergedCellMap(
         sheet?.mergedCells ?? [],
         visibleRowNumbers,
@@ -1398,8 +1398,8 @@ function handleCellKeyDown(
         const currentSheet = sheet ? workbookRef.current?.getWorksheet(sheet.id) : undefined;
         if (!currentSheet || busy) return;
 
-        const maxColumn = Math.min(Math.max(currentSheet.columnCount, 1), MAX_VISIBLE_COLUMNS);
-        const maxRow = Math.min(Math.max(currentSheet.rowCount, 1), MAX_VISIBLE_ROWS);
+        const maxColumn = Math.max(currentSheet.columnCount, 1);
+        const maxRow = Math.max(currentSheet.rowCount, 1);
         const canvas = document.createElement("canvas");
         const context = canvas.getContext("2d");
         const widths: Record<number, number> = {};
@@ -1995,15 +1995,7 @@ function handleCellKeyDown(
                         </span>
                     )}
 
-                    {sheet &&
-                        (rowCount > MAX_VISIBLE_ROWS ||
-                            columnCount > MAX_VISIBLE_COLUMNS) && (
-                            <span>
-                                Grid preview limited to {MAX_VISIBLE_ROWS} rows
-                                Ã— {MAX_VISIBLE_COLUMNS} columns; workbook data
-                                beyond the visible area is preserved on export.
-                            </span>
-                        )}
+
                 </footer>
             </div>
         </section>
