@@ -12,6 +12,8 @@ import { CouncilRealityInspectionFileIdempotencyStore } from "./src/core/bicanh/
 const MAX_CODE_EVIDENCE_REQUEST_BYTES = 8 * 1024;
 const excelCsdlServiceToken = process.env.MYSTICOS_EXCEL_CSDL_SERVICE_TOKEN;
 const excelCsdlServicePort = process.env.MYSTICOS_EXCEL_CSDL_PORT ?? "5177";
+const excelEncryptionServiceToken = process.env.MYSTICOS_EXCEL_ENCRYPTION_SERVICE_TOKEN;
+const excelEncryptionServicePort = process.env.MYSTICOS_EXCEL_ENCRYPTION_PORT ?? "5178";
 
 function councilCodeEvidencePlugin() {
   return {
@@ -178,6 +180,18 @@ export default defineConfig({
         changeOrigin: false,
         secure: true,
       },
+      ...(excelEncryptionServiceToken
+        ? {
+            "/__mysticos/excel-encryption": {
+              target: `http://127.0.0.1:${excelEncryptionServicePort}`,
+              changeOrigin: false,
+              secure: false,
+              headers: {
+                Authorization: `Bearer ${excelEncryptionServiceToken}`,
+              },
+            },
+          }
+        : {}),
       ...(excelCsdlServiceToken
         ? {
             "/__mysticos/excel-csdl/lookup": {
