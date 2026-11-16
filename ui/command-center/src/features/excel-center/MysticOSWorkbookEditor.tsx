@@ -101,7 +101,7 @@ function getVisibleIndexes(
     return visible;
 }
 
-function getColumnWindowStart(
+function getFirstVisibleColumn(
     worksheet: ExcelJS.Worksheet,
     scrollLeft: number
 ): number {
@@ -123,7 +123,7 @@ function getColumnWindowStart(
         firstVisibleColumn = index + 1;
     }
 
-    return Math.max(1, firstVisibleColumn - 3);
+    return firstVisibleColumn;
 }
 
 function getWorksheetMergedRanges(worksheet: ExcelJS.Worksheet): string[] {
@@ -643,10 +643,16 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             : undefined;
         if (!currentSheet) return;
 
-        const nextStart = getColumnWindowStart(
+        const firstVisibleColumn = getFirstVisibleColumn(
             currentSheet,
             event.currentTarget.scrollLeft
         );
+        const nearRightEdge =
+            firstVisibleColumn >= columnWindowStart + MAX_VISIBLE_COLUMNS - 5;
+        const nearLeftEdge = firstVisibleColumn < columnWindowStart + 3;
+        if (!nearRightEdge && !nearLeftEdge) return;
+
+        const nextStart = Math.max(1, firstVisibleColumn - 3);
         if (nextStart === columnWindowStart) return;
 
         setColumnWindowStart(nextStart);
