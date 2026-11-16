@@ -718,6 +718,8 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const [selectionRange, setSelectionRange] = useState({ start: "A1", end: "A1" });
     const selectionAnchorRef = useRef<string | null>(null);
     const selectingRangeRef = useRef(false);
+    const gridViewportRef = useRef<HTMLDivElement | null>(null);
+    const selectionPointerRef = useRef({ x: 0, y: 0 });
     const [status, setStatus] = useState(
         "Create a workbook or open an .xlsx file to begin."
     );
@@ -727,6 +729,77 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const [zoom, setZoom] = useState(100);
     const [columnWindowStart, setColumnWindowStart] = useState(1);
     const resizeDragRef = useRef<ResizeDrag | null>(null);
+
+    useEffect(() => {
+        let animationFrame = 0;
+
+        const updateSelectionAtPointer = () => {
+            if (!selectingRangeRef.current) {
+                animationFrame = 0;
+                return;
+            }
+
+            const viewport = gridViewportRef.current;
+            const anchor = selectionAnchorRef.current;
+            if (viewport && anchor) {
+                const rect = viewport.getBoundingClientRect();
+                const pointer = selectionPointerRef.current;
+                const edgeSize = 56;
+                let scrollDelta = 0;
+
+                if (pointer.y > rect.bottom - edgeSize) {
+                    const distance = pointer.y - (rect.bottom - edgeSize);
+                    scrollDelta = Math.min(28, Math.max(2, distance * 0.35));
+                } else if (pointer.y < rect.top + edgeSize) {
+                    const distance = (rect.top + edgeSize) - pointer.y;
+                    scrollDelta = -Math.min(28, Math.max(2, distance * 0.35));
+                }
+
+                if (scrollDelta !== 0) {
+                    viewport.scrollTop += scrollDelta;
+                }
+
+                const x = Math.max(rect.left + 2, Math.min(rect.right - 2, pointer.x));
+                const y = Math.max(rect.top + 2, Math.min(rect.bottom - 2, pointer.y));
+                const target = document.elementFromPoint(x, y)?.closest<HTMLTextAreaElement>(
+                    'textarea[aria-label^="Cell "]'
+                );
+                const address = target?.getAttribute("aria-label")?.replace(/^Cell\\s+/, "");
+                if (address && parseCellAddress(address)) {
+                    setSelectionRange({ start: anchor, end: address });
+                    setSelectedAddress(address);
+                }
+            }
+
+            animationFrame = window.requestAnimationFrame(updateSelectionAtPointer);
+        };
+
+        const handlePointerMove = (event: PointerEvent) => {
+            selectionPointerRef.current = { x: event.clientX, y: event.clientY };
+            if (selectingRangeRef.current && !animationFrame) {
+                animationFrame = window.requestAnimationFrame(updateSelectionAtPointer);
+            }
+        };
+
+        const handlePointerUp = () => {
+            selectingRangeRef.current = false;
+            selectionAnchorRef.current = null;
+            if (animationFrame) {
+                window.cancelAnimationFrame(animationFrame);
+                animationFrame = 0;
+            }
+        };
+
+        window.addEventListener("pointermove", handlePointerMove);
+        window.addEventListener("pointerup", handlePointerUp);
+        window.addEventListener("pointercancel", handlePointerUp);
+        return () => {
+            window.removeEventListener("pointermove", handlePointerMove);
+            window.removeEventListener("pointerup", handlePointerUp);
+            window.removeEventListener("pointercancel", handlePointerUp);
+            if (animationFrame) window.cancelAnimationFrame(animationFrame);
+        };
+    }, []);
 
     function requestPassword(mode: PasswordDialogMode): Promise<string | null> {
         setPasswordValue("");
@@ -2255,12 +2328,11 @@ function handleCellKeyDown(
                 </div>
 
                 <div
+                    ref={gridViewportRef}
                     style={isFullscreen
                         ? { ...gridViewportStyle, flex: "1 1 0", minHeight: 0, marginTop: 4 }
                         : gridViewportStyle}
                     onScroll={handleGridScroll}
-                    onMouseUp={() => { selectingRangeRef.current = false; selectionAnchorRef.current = null; }}
-                    onMouseLeave={() => { selectingRangeRef.current = false; selectionAnchorRef.current = null; }}
                 >
                     {sheet ? (
                         <table
