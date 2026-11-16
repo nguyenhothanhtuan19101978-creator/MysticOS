@@ -1731,7 +1731,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                     ? sourceValue.formula
                     : "";
                 const formulaAttribute = sourceFormula
-                    ? \` data-mysticos-formula="\${escapeHtml(sourceFormula)}"\`
+                    ? \` data-mysticos-formula="\${escapeHtml(sourceFormula)}" data-mysticos-row="\${absoluteRow}" data-mysticos-column="\${absoluteColumn}"\`
                     : "";
                 const borderStyles: CSSProperties = {
                     ...getCellBorderStyle(sourceCell)
@@ -1935,6 +1935,8 @@ function handleCellKeyDown(
         type PastedCell = {
             value: string;
             formula?: string;
+            sourceRow?: number;
+            sourceColumn?: number;
             style?: CSSStyleDeclaration;
             rowSpan: number;
             colSpan: number;
@@ -1973,6 +1975,8 @@ function handleCellKeyDown(
                         row.push({
                             value,
                             formula: sourceCell.getAttribute("data-mysticos-formula") ?? undefined,
+                            sourceRow: Number(sourceCell.getAttribute("data-mysticos-row")) || undefined,
+                            sourceColumn: Number(sourceCell.getAttribute("data-mysticos-column")) || undefined,
                             style: combined.style,
                             rowSpan,
                             colSpan,
@@ -2043,8 +2047,8 @@ function handleCellKeyDown(
                 const cell = currentSheet.getCell(targetRow, targetColumn);
                 const before = cloneCellValue(cell.value);
                 if (item.formula) {
-                    const formulaOriginRow = startRow + rowOffset;
-                    const formulaOriginColumn = startColumn + item.columnOffset;
+                    const formulaOriginRow = item.sourceRow ?? (startRow + rowOffset);
+                    const formulaOriginColumn = item.sourceColumn ?? (startColumn + item.columnOffset);
                     const rowDelta = targetRow - formulaOriginRow;
                     const columnDelta = targetColumn - formulaOriginColumn;
                     cell.value = {
