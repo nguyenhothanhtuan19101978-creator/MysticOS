@@ -595,6 +595,8 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const [selectionRange, setSelectionRange] = useState({ start: "A1", end: "A1" });
     const selectionAnchorRef = useRef<string | null>(null);
     const selectingRangeRef = useRef(false);
+    const gridViewportRef = useRef<HTMLDivElement | null>(null);
+    const bottomHorizontalScrollRef = useRef<HTMLDivElement | null>(null);
     const [status, setStatus] = useState(
         "Create a workbook or open an .xlsx file to begin."
     );
@@ -1802,7 +1804,14 @@ function handleCellKeyDown(
                 </div>
 
                 <div
+                    ref={gridViewportRef}
                     style={gridViewportStyle}
+                    onScroll={event => {
+                        const bottom = bottomHorizontalScrollRef.current;
+                        if (bottom && bottom.scrollLeft !== event.currentTarget.scrollLeft) {
+                            bottom.scrollLeft = event.currentTarget.scrollLeft;
+                        }
+                    }}
                     onMouseUp={() => { selectingRangeRef.current = false; selectionAnchorRef.current = null; }}
                     onMouseLeave={() => { selectingRangeRef.current = false; selectionAnchorRef.current = null; }}
                 >
@@ -1946,6 +1955,31 @@ function handleCellKeyDown(
                             Create a workbook or open an existing .xlsx file.
                         </div>
                     )}
+                </div>
+
+                <div
+                    ref={bottomHorizontalScrollRef}
+                    style={bottomHorizontalScrollStyle}
+                    aria-label="Horizontal worksheet scrollbar"
+                    onScroll={event => {
+                        const viewport = gridViewportRef.current;
+                        if (viewport && viewport.scrollLeft !== event.currentTarget.scrollLeft) {
+                            viewport.scrollLeft = event.currentTarget.scrollLeft;
+                        }
+                    }}
+                >
+                    <div
+                        style={{
+                            width: sheet
+                                ? 43 + visibleColumnNumbers.reduce(
+                                    (total, columnNumber) =>
+                                        total + (sheet.columnWidths[columnNumber] ?? 14) * 7,
+                                    0
+                                ) * zoom / 100
+                                : "100%",
+                            height: 1
+                        }}
+                    />
                 </div>
 
                 <footer style={footerStyle}>
@@ -2155,6 +2189,16 @@ const gridViewportStyle: CSSProperties = {
     border: "1px solid rgba(148,163,184,.25)",
     borderRadius: 8,
     background: "#0b1322"
+};
+
+const bottomHorizontalScrollStyle: CSSProperties = {
+    height: 18,
+    minHeight: 18,
+    overflowX: "auto",
+    overflowY: "hidden",
+    marginTop: 3,
+    borderRadius: 5,
+    background: "#111a2b"
 };
 
 const gridStyle: CSSProperties = {
