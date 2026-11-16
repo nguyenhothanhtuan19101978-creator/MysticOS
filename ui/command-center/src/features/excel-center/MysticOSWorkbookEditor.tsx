@@ -275,7 +275,7 @@ function formatExcelTimeCell(cell: ExcelJS.Cell): string {
     );
 }
 
-function getExcelColor(color: ExcelJS.Color | undefined, fallback: string): string {
+function getExcelColor(color: Partial<ExcelJS.Color> | undefined, fallback: string): string {
     const argb = color?.argb;
     if (typeof argb === "string" && /^[0-9A-F]{8}$/i.test(argb)) {
         return "#" + argb.slice(2);
@@ -1493,7 +1493,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         context.fillStyle = "#ffffff";
         context.fillRect(0, 0, width, height);
 
-        const colorOf = (color: ExcelJS.Color | undefined, fallback: string) => {
+        const colorOf = (color: Partial<ExcelJS.Color> | undefined, fallback: string) => {
             const argb = color?.argb;
             return typeof argb === "string" && /^[0-9A-F]{8}$/i.test(argb)
                 ? "#" + argb.slice(2)
@@ -1566,7 +1566,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 });
 
                 const border = cell.border;
-                const drawSide = (side: ExcelJS.Border | undefined, x1: number, y1: number, x2: number, y2: number) => {
+                const drawSide = (side: Partial<ExcelJS.Border> | undefined, x1: number, y1: number, x2: number, y2: number) => {
                     if (!side?.style) return;
                     context.strokeStyle = colorOf(side.color, "#64748b");
                     context.lineWidth = side.style === "thick" ? 3 : side.style === "medium" ? 2 : 1;
@@ -2665,7 +2665,12 @@ function handleCellKeyDown(
                                                                     fontStyle: (sheet?.cellStyles[address]?.fontStyle as CSSProperties["fontStyle"]) ?? "normal",
                                                                     fontSize: (sheet?.cellStyles[address]?.fontSize as number) ?? 12,
                                                                     textAlign: (sheet?.cellStyles[address]?.textAlign as CSSProperties["textAlign"]) ?? "left",
-                                                                    background: "transparent"
+                                                                    background: "transparent",
+                                                                    height: "100%",
+                                                                    minHeight: sheet?.rowHeights[visibleRowNumbers[rowIndex]] ?? 30,
+                                                                    whiteSpace: "pre-wrap",
+                                                                    overflow: "hidden",
+                                                                    resize: "none"
                                                                 }}
                                                                 disabled={busy}
                                                                 onFocus={() => {
@@ -2704,7 +2709,6 @@ function handleCellKeyDown(
                                                                         address
                                                                     )
                                                                 }
-                                                                style={{ ...cellInputStyle, height: "100%", minHeight: sheet?.rowHeights[visibleRowNumbers[rowIndex]] ?? 30, whiteSpace: "pre-wrap", overflow: "hidden", resize: "none" }}
                                                             />
                                                         </td>
                                                     );
