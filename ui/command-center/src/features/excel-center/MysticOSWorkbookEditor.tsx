@@ -582,7 +582,7 @@ function translateFormulaReferences(formula: string, rowDelta: number, columnDel
     return segments.map((segment, index) => {
         if (index % 2 === 1) return segment;
         return segment.replace(
-            /(^|[^A-Za-z0-9_.])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_])/gi,
+            /(^|[^A-Za-z0-9_.])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_]|\s*\()/gi,
             (match, prefix: string, absoluteColumn: string, letters: string, absoluteRow: string, rowText: string) => {
                 const sourceColumn = [...letters.toUpperCase()].reduce(
                     (value, character) => value * 26 + character.charCodeAt(0) - 64, 0
