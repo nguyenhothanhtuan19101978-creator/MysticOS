@@ -10,10 +10,13 @@ import ExcelJS from "exceljs";
 import { loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
 import { recalculateWorksheetFormulas } from "./workbookFormulaEngine";
 import { lookupCsdlValue } from "./csdlLookupClient";
+import { decryptWorkbookBytes, encryptWorkbookBytes } from "./passwordProtectionClient";
 
 interface Props {
     onClose: () => void;
 }
+
+type PasswordDialogMode = "open" | "save";
 
 interface WorksheetSnapshot {
     id: number;
@@ -94,6 +97,12 @@ const MAX_VISIBLE_COLUMNS = 26;
 
 const XLSX_MIME =
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+function isOfficeEncryptedContainer(bytes: Uint8Array): boolean {
+    const signature = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
+    return bytes.length >= signature.length &&
+        signature.every((value, index) => bytes[index] === value);
+}
 
 function getVisibleIndexes(
     total: number,
@@ -630,6 +639,10 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const sourceWorkbookBytesRef = useRef<Uint8Array | null>(null);
     const mountedRef = useRef(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const [passwordDialogMode, setPasswordDialogMode] = useState<PasswordDialogMode | null>(null);
+    const [passwordValue, setPasswordValue] = useState("");
+    const [passwordConfirmValue, setPasswordConfirmValue] = useState("");
+    const passwordDialogResolverRef = useRef<((value: string | null) => void) | null>(null);
 
     useEffect(() => {
         if (!isFullscreen) return;
@@ -708,6 +721,37 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const [zoom, setZoom] = useState(100);
     const [columnWindowStart, setColumnWindowStart] = useState(1);
     const resizeDragRef = useRef<ResizeDrag | null>(null);
+
+    function requestPassword(mode: PasswordDialogMode): Promise<string | null> {
+        setPasswordValue("");
+        setPasswordConfirmValue("");
+        setPasswordDialogMode(mode);
+        return new Promise(resolve => {
+            passwordDialogResolverRef.current = resolve;
+        });
+    }
+
+    function finishPasswordDialog(value: string | null) {
+        const resolve = passwordDialogResolverRef.current;
+        passwordDialogResolverRef.current = null;
+        setPasswordDialogMode(null);
+        setPasswordValue("");
+        setPasswordConfirmValue("");
+        resolve?.(value);
+    }
+
+    function submitPasswordDialog() {
+        if (!passwordValue || passwordValue.length > 255) {
+            setError("Password must contain between 1 and 255 characters.");
+            return;
+        }
+        if (passwordDialogMode === "save" && passwordValue !== passwordConfirmValue) {
+            setError("Password confirmation does not match.");
+            return;
+        }
+        setError("");
+        finishPasswordDialog(passwordValue);
+    }
 
     function changeZoom(delta: number) {
         setZoom(current => Math.min(200, Math.max(50, current + delta)));
@@ -1185,7 +1229,15 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         setError("");
 
         try {
-            const bytes = new Uint8Array(await file.arrayBuffer());
+            let bytes = new Uint8Array(await file.arrayBuffer());
+            if (isOfficeEncryptedContainer(bytes)) {
+                const password = await requestPassword("open");
+                if (password === null) {
+                    setStatus("Open cancelled.");
+                    return;
+                }
+                bytes = await decryptWorkbookBytes(bytes, password);
+            }
             const next = await loadXlsxWorkbook(bytes);
 
             if (!mountedRef.current) return;
@@ -1525,8 +1577,20 @@ function handleCellKeyDown(
 
             if (!mountedRef.current) return;
 
-            const blobBytes = new ArrayBuffer(buffer.byteLength);
-            new Uint8Array(blobBytes).set(buffer);
+            let outputBytes = buffer;
+            let passwordProtected = false;
+            if (window.confirm("Protect this workbook with a password required to open it?")) {
+                const password = await requestPassword("save");
+                if (password === null) {
+                    setStatus("Save cancelled.");
+                    return;
+                }
+                outputBytes = await encryptWorkbookBytes(buffer, password);
+                passwordProtected = true;
+            }
+
+            const blobBytes = new ArrayBuffer(outputBytes.byteLength);
+            new Uint8Array(blobBytes).set(outputBytes);
 
             const blob = new Blob(
                 [blobBytes],
@@ -1580,7 +1644,9 @@ function handleCellKeyDown(
             sourceWorkbookBytesRef.current = buffer;
 
             setDirty(false);
-            setStatus(`Saved ${downloadName}.`);
+            setStatus(passwordProtected
+                ? `Saved password-protected workbook ${downloadName}.`
+                : `Saved ${downloadName}.`);
         } catch (cause) {
             if (mountedRef.current) {
                 setError(
@@ -2215,6 +2281,73 @@ function handleCellKeyDown(
 
                 </footer>
             </div>
+        {passwordDialogMode && (
+            <div
+                role="presentation"
+                onMouseDown={event => {
+                    if (event.target === event.currentTarget) finishPasswordDialog(null);
+                }}
+                style={{
+                    position: "fixed", inset: 0, zIndex: 2147483647,
+                    display: "grid", placeItems: "center", padding: 20,
+                    background: "rgba(2, 6, 23, .78)"
+                }}
+            >
+                <form
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="excel-password-title"
+                    onSubmit={event => { event.preventDefault(); submitPasswordDialog(); }}
+                    style={{
+                        width: "min(420px, 100%)", padding: 22, borderRadius: 12,
+                        border: "1px solid rgba(148,163,184,.35)", background: "#111c30",
+                        color: "#eef2ff", boxShadow: "0 24px 80px rgba(0,0,0,.5)"
+                    }}
+                >
+                    <h2 id="excel-password-title" style={{ margin: "0 0 8px", fontSize: 18 }}>
+                        {passwordDialogMode === "open" ? "Unlock Excel workbook" : "Set workbook password"}
+                    </h2>
+                    <p style={{ margin: "0 0 16px", color: "#aab5cc", fontSize: 12, lineHeight: 1.5 }}>
+                        {passwordDialogMode === "open"
+                            ? "Enter the password to decrypt and open this workbook."
+                            : "This password will be required to open the saved .xlsx file. MysticOS will not store it."}
+                    </p>
+                    <label htmlFor="excel-open-password" style={{ display: "block", marginBottom: 6, fontSize: 12 }}>
+                        Password
+                    </label>
+                    <input
+                        id="excel-open-password"
+                        type="password"
+                        autoComplete="new-password"
+                        autoFocus
+                        value={passwordValue}
+                        onChange={event => setPasswordValue(event.target.value)}
+                        style={{ width: "100%", boxSizing: "border-box", padding: 10, borderRadius: 6, border: "1px solid #52627b", color: "#eef2ff", background: "#0b1322" }}
+                    />
+                    {passwordDialogMode === "save" && (
+                        <>
+                            <label htmlFor="excel-confirm-password" style={{ display: "block", margin: "12px 0 6px", fontSize: 12 }}>
+                                Confirm password
+                            </label>
+                            <input
+                                id="excel-confirm-password"
+                                type="password"
+                                autoComplete="new-password"
+                                value={passwordConfirmValue}
+                                onChange={event => setPasswordConfirmValue(event.target.value)}
+                                style={{ width: "100%", boxSizing: "border-box", padding: 10, borderRadius: 6, border: "1px solid #52627b", color: "#eef2ff", background: "#0b1322" }}
+                            />
+                        </>
+                    )}
+                    <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 18 }}>
+                        <button type="button" onClick={() => finishPasswordDialog(null)} style={buttonStyle}>Cancel</button>
+                        <button type="submit" style={primaryButtonStyle}>
+                            {passwordDialogMode === "open" ? "Open workbook" : "Encrypt and save"}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        )}
         </section>
     );
 }
