@@ -157,9 +157,16 @@ const server = createServer(async (req, res) => {
       const password = validatePassword(body.password);
 
       if (operation.endsWith("/encrypt")) {
+        if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) {
+          throw new Error("Only valid XLSX package bytes can be encrypted");
+        }
         const encrypted = officeCrypto.encrypt(bytes, { password });
-        if (!Buffer.isBuffer(encrypted) || encrypted.length === 0) {
+        if (!Buffer.isBuffer(encrypted) || encrypted.length === 0 || !officeCrypto.isEncrypted(encrypted)) {
           throw new Error("Encryption failed");
+        }
+        const verification = await officeCrypto.decrypt(encrypted, { password });
+        if (!Buffer.isBuffer(verification) || !verification.equals(bytes)) {
+          throw new Error("Encrypted workbook verification failed");
         }
         sendJson(res, 200, { data: encrypted.toString("base64") });
         return;
