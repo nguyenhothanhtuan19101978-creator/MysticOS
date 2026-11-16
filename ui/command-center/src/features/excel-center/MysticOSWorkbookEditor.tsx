@@ -51,26 +51,27 @@ interface CellHistoryAction {
     changes: CellHistoryChange[];
 }
 
-function cloneCellValue(value: ExcelJS.CellValue): ExcelJS.CellValue {
+function cloneUnknownValue(value: unknown): unknown {
     if (value instanceof Date) return new Date(value.getTime());
-    if (Array.isArray(value)) return value.map(item => cloneCellValue(item as ExcelJS.CellValue)) as ExcelJS.CellValue;
+
+    if (Array.isArray(value)) {
+        return value.map(item => cloneUnknownValue(item));
+    }
+
     if (value && typeof value === "object") {
         return Object.fromEntries(
             Object.entries(value).map(([key, item]) => [
                 key,
-                item instanceof Date
-                    ? new Date(item.getTime())
-                    : Array.isArray(item)
-                        ? item.map(part => part && typeof part === "object"
-                            ? cloneCellValue(part as ExcelJS.CellValue)
-                            : part)
-                        : item && typeof item === "object"
-                            ? cloneCellValue(item as ExcelJS.CellValue)
-                            : item
+                cloneUnknownValue(item)
             ])
-        ) as ExcelJS.CellValue;
+        );
     }
+
     return value;
+}
+
+function cloneCellValue(value: ExcelJS.CellValue): ExcelJS.CellValue {
+    return cloneUnknownValue(value) as unknown as ExcelJS.CellValue;
 }
 
 const MAX_VISIBLE_ROWS = 100;
