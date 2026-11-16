@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type {
     CSSProperties,
     ClipboardEvent as ReactClipboardEvent,
-    KeyboardEvent as ReactKeyboardEvent
+    KeyboardEvent as ReactKeyboardEvent,
+    UIEvent as ReactUIEvent
 } from "react";
 import ExcelJS from "exceljs";
 import { loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
@@ -636,7 +637,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         setIsFullscreen(current => !current);
     }
 
-    function handleGridScroll(event: React.UIEvent<HTMLDivElement>) {
+    function handleGridScroll(event: ReactUIEvent<HTMLDivElement>) {
         const currentSheet = sheet
             ? workbookRef.current?.getWorksheet(sheet.id)
             : undefined;
@@ -649,19 +650,19 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         if (nextStart === columnWindowStart) return;
 
         setColumnWindowStart(nextStart);
-        const snapshots: WorksheetSnapshot[] = currentSheet
-            ? workbookRef.current!.worksheets.map(worksheet => ({
-                id: worksheet.id,
-                name: worksheet.name,
-                rowCount: worksheet.rowCount,
-                columnCount: worksheet.columnCount,
-                ...getWorksheetPreview(
-                    worksheet,
-                    worksheet.id === currentSheet.id ? nextStart : 1
-                )
-            }))
-            : [];
-        setWorksheetViews(snapshots);
+        const nextPreview = getWorksheetPreview(currentSheet, nextStart);
+        setWorksheetViews(previous =>
+            previous.map(item =>
+                item.id === currentSheet.id
+                    ? {
+                        ...item,
+                        rowCount: currentSheet.rowCount,
+                        columnCount: currentSheet.columnCount,
+                        ...nextPreview
+                    }
+                    : item
+            )
+        );
     }
 
     const calculationGenerationRef = useRef(0);
@@ -1824,6 +1825,7 @@ function handleCellKeyDown(
                             onClick={() => {
                                 setSheetName(item.name);
                                 setSelectedAddress("A1");
+                                setColumnWindowStart(1);
                             }}
                             style={
                                 item.name === sheet?.name
