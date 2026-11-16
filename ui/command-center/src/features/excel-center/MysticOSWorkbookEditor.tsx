@@ -1363,15 +1363,67 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 ? `"${value.replace(/"/g, '""')}"`
                 : value;
 
+        // Keep merged cells in the HTML clipboard representation when the
+        // complete merged range is included in the copied selection.
+        const mergedClipboardMap = new Map<
+            string,
+            { masterAddress: string; rowSpan: number; colSpan: number }
+        >();
+        for (const range of getWorksheetMergedRanges(currentSheet)) {
+            const [startAddress, endAddress] = range.split(":");
+            const start = parseCellAddress(startAddress);
+            const end = parseCellAddress(endAddress);
+            if (!start || !end) continue;
+
+            const top = Math.min(start.row, end.row);
+            const bottom = Math.max(start.row, end.row);
+            const left = Math.min(start.column, end.column);
+            const right = Math.max(start.column, end.column);
+
+            // Partial selections are exported as ordinary cells to avoid
+            // producing malformed spans that extend beyond the copied range.
+            if (
+                top < minRow || bottom > maxRow ||
+                left < minColumn || right > maxColumn
+            ) continue;
+
+            const masterAddress = columnLabel(left) + top;
+            for (let row = top; row <= bottom; row++) {
+                for (let column = left; column <= right; column++) {
+                    mergedClipboardMap.set(columnLabel(column) + row, {
+                        masterAddress,
+                        rowSpan: bottom - top + 1,
+                        colSpan: right - left + 1
+                    });
+                }
+            }
+        }
+
         // Windows/Excel expects tab-separated cells with CRLF row endings.
         const plainText = clipboardRows
             .map(row => row.map(escapeTsv).join("\\t"))
             .join("\\r\\n");
 
-        // HTML table gives Excel and rich-text targets an unambiguous cell grid.
-        const htmlTable = `<html><head><meta charset="utf-8"></head><body><table><tbody>${clipboardRows
-            .map(row => `<tr>${row.map(value => `<td>${escapeHtml(value).replace(/\\r?\\n/g, "<br>")}</td>`).join("")}</tr>`)
-            .join("")}</tbody></table></body></html>`;
+        // HTML table preserves merged ranges using rowspan/colspan.
+        const htmlRows = clipboardRows.map((row, rowOffset) => {
+            const absoluteRow = minRow + rowOffset;
+            const cells: string[] = [];
+            row.forEach((value, columnOffset) => {
+                const absoluteColumn = minColumn + columnOffset;
+                const address = columnLabel(absoluteColumn) + absoluteRow;
+                const merged = mergedClipboardMap.get(address);
+                if (merged && merged.masterAddress !== address) return;
+
+                const spanAttributes = merged
+                    ? ` rowspan="${merged.rowSpan}" colspan="${merged.colSpan}"`
+                    : "";
+                cells.push(
+                    `<td${spanAttributes}>${escapeHtml(value).replace(/\\r?\\n/g, "<br>")}</td>`
+                );
+            });
+            return `<tr>${cells.join("")}</tr>`;
+        });
+        const htmlTable = `<html><head><meta charset="utf-8"></head><body><table><tbody>${htmlRows.join("")}</tbody></table></body></html>`;
 
         event.clipboardData.setData("text/plain", plainText);
         event.clipboardData.setData("text/html", htmlTable);
