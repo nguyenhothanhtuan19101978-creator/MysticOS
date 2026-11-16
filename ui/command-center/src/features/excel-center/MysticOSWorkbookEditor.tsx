@@ -1472,9 +1472,23 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             }
         }
 
-        // Windows/Excel expects tab-separated cells with CRLF row endings.
+        // Zalo's composer often treats pasted content as plain text rather
+        // than importing spreadsheet HTML/TSV. Use a readable row format:
+        // keep each spreadsheet row on its own line, separate columns with
+        // visible delimiters, and normalize embedded tabs/newlines so they
+        // cannot split or swallow neighboring cells.
         const plainText = clipboardRows
-            .map(row => row.map(escapeTsv).join("\\t"))
+            .map((row, rowOffset) => row.map((value, columnOffset) => {
+                const address =
+                    columnLabel(minColumn + columnOffset) +
+                    (minRow + rowOffset);
+                const merged = mergedClipboardMap.get(address);
+                if (merged && merged.masterAddress !== address) return "";
+                return value
+                    .replace(/[\\t\\r\\n]+/g, " ")
+                    .replace(/\\s{2,}/g, " ")
+                    .trim();
+            }).join("  |  "))
             .join("\\r\\n");
 
         // HTML table preserves merged ranges using rowspan/colspan.
@@ -1536,7 +1550,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             });
             return `<tr>${cells.join("")}</tr>`;
         });
-        const htmlTable = `<html><head><meta charset="utf-8"></head><body><table><tbody>${htmlRows.join("")}</tbody></table></body></html>`;
+        const htmlTable = `<html><head><meta charset="utf-8"><style>table{border-collapse:collapse;}td{padding:3px 6px;vertical-align:top;white-space:pre-wrap;}</style></head><body><table><tbody>${htmlRows.join("")}</tbody></table></body></html>`;
 
         event.clipboardData.setData("text/plain", plainText);
         event.clipboardData.setData("text/html", htmlTable);
