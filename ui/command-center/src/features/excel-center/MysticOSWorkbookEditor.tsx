@@ -2048,16 +2048,6 @@ const fullscreenHiddenStyle: CSSProperties = {
     display: "none"
 };
 
-const fullscreenExitButtonStyle: CSSProperties = {
-    position: "fixed",
-    top: 10,
-    right: 14,
-    zIndex: 2147483647,
-    ...buttonStyle,
-    background: "#263650",
-    border: "1px solid #64748b"
-};
-
 const editorContainerStyle: CSSProperties = {
     maxWidth: 1500,
     minHeight: "100%",
@@ -2145,6 +2135,16 @@ const buttonStyle: CSSProperties = {
     borderRadius: 7,
     cursor: "pointer",
     fontSize: 12
+};
+
+const fullscreenExitButtonStyle: CSSProperties = {
+    position: "fixed",
+    top: 10,
+    right: 14,
+    zIndex: 2147483647,
+    ...buttonStyle,
+    background: "#263650",
+    border: "1px solid #64748b"
 };
 
 const primaryButtonStyle: CSSProperties = {
