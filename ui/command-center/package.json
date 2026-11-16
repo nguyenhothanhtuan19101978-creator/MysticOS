@@ -47,7 +47,8 @@
     "founder:provision": "tsx tools/founder-auth-server/provision-founder.ts",
     "founder:auth-server": "tsx tools/founder-auth-server/start.ts",
     "test:excel-center:browser-smoke": "tsx tools/excel-center/verify-secure-store-browser.ts",
-    "excel-csdl:start": "tsx tools/excel-csdl-server/start.ts"
+    "excel-csdl:start": "tsx tools/excel-csdl-server/start.ts",
+    "excel-encryption:start": "node tools/excel-encryption-server/start.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
