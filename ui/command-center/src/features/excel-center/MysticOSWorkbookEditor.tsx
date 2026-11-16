@@ -1461,6 +1461,9 @@ function handleCellKeyDown(
                 if (!value) continue;
                 const font = fontForCell(cell);
                 const availableWidth = Math.max(24, widths[columnNumber] * 7 - 18);
+                if (value.split(/\r?\n/).some(line => measure(line, cell) > availableWidth)) {
+                    cell.alignment = { ...cell.alignment, wrapText: true, vertical: "middle" };
+                }
                 const lines = wrappedLineCount(value, availableWidth, cell);
                 const cellHeight = lines * font.size * 1.35 + 8;
                 requiredHeight = Math.max(requiredHeight, cellHeight);
