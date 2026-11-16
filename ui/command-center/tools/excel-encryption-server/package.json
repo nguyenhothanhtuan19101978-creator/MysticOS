@@ -1,0 +1,11 @@
+{
+  "name": "mysticos-excel-encryption-service",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node ./start.mjs"
+  },
+  "dependencies": {
+    "officecrypto-tool": "0.0.19"
+  }
+}
