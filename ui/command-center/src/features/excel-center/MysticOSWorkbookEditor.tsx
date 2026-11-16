@@ -1595,8 +1595,18 @@ function handleCellKeyDown(
             aria-label="MysticOS Workbook Editor"
             style={isFullscreen ? { ...rootStyle, ...fullscreenRootStyle } : rootStyle}
         >
-            <div style={editorContainerStyle}>
-                <header style={headerStyle}>
+            <div style={isFullscreen ? { ...editorContainerStyle, ...fullscreenEditorContainerStyle } : editorContainerStyle}>
+                {isFullscreen && (
+                    <button
+                        type="button"
+                        onClick={toggleFullscreen}
+                        style={fullscreenExitButtonStyle}
+                        title="Exit spreadsheet fullscreen (Esc)"
+                    >
+                        Thu nhỏ ✕
+                    </button>
+                )}
+                <header style={{ ...headerStyle, ...(isFullscreen ? fullscreenHiddenStyle : {}) }}>
                     <div>
                         <div style={eyebrowStyle}>
                             MYSTICOS / WORKBOOK EDITOR
@@ -1633,7 +1643,7 @@ function handleCellKeyDown(
                     </div>
                 </header>
 
-                <div style={toolbarStyle}>
+                <div style={{ ...toolbarStyle, ...(isFullscreen ? fullscreenHiddenStyle : {}) }}>
                     <button
                         type="button"
                         disabled={busy || !historyState.canUndo}
@@ -2018,10 +2028,32 @@ const fullscreenRootStyle: CSSProperties = {
     height: "100vh",
     minHeight: 0,
     zIndex: 2147483647,
-    overflowX: "hidden",
-    overflowY: "auto",
-    padding: "clamp(14px, 2vw, 28px)",
+    overflow: "hidden",
+    padding: 8,
+    boxSizing: "border-box",
     background: "#080d19"
+};
+
+const fullscreenEditorContainerStyle: CSSProperties = {
+    maxWidth: "none",
+    width: "100%",
+    height: "100%",
+    minHeight: 0,
+    margin: 0
+};
+
+const fullscreenHiddenStyle: CSSProperties = {
+    display: "none"
+};
+
+const fullscreenExitButtonStyle: CSSProperties = {
+    position: "fixed",
+    top: 10,
+    right: 14,
+    zIndex: 2147483647,
+    ...buttonStyle,
+    background: "#263650",
+    border: "1px solid #64748b"
 };
 
 const editorContainerStyle: CSSProperties = {
