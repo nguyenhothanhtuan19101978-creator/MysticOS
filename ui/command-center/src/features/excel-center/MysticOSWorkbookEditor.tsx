@@ -2670,7 +2670,9 @@ function handleCellKeyDown(
                             if (formulaBarDraft !== null) {
                                 const draft = formulaBarDraft;
                                 setFormulaBarDraft(null);
-                                updateCell(selectedAddress, draft);
+                                if (draft !== selectedValue) {
+                                    updateCell(selectedAddress, draft);
+                                }
                             }
                         }}
                         onKeyDown={event => {
