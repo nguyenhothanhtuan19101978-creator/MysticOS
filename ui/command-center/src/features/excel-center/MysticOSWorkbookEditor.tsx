@@ -800,7 +800,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     }
 
     function parseCellAddress(address: string): { row: number; column: number } | null {
-        const match = /^\\$?([A-Z]+)\\$?(\\d+)$/i.exec(address);
+        const match = /^\$?([A-Z]+)\$?(\d+)$/i.exec(address);
         if (!match) return null;
         const column = [...match[1].toUpperCase()].reduce(
             (value, character) => value * 26 + character.charCodeAt(0) - 64,
@@ -831,7 +831,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             }
             lines.push(values.join("\\t"));
         }
-        event.clipboardData.setData("text/plain", lines.join("\\n"));
+        event.clipboardData.setData("text/plain", lines.join("\n"));
         event.preventDefault();
         if (cut) {
             for (let row = minRow; row <= maxRow; row++) {
@@ -846,59 +846,93 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         }
     }
 
-    function handleCellKeyDown(
-        event: ReactKeyboardEvent<HTMLInputElement>,
-        address: string
-    ) {
-        const match = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(address);
+    
+function handleCellKeyDown(
+    event: ReactKeyboardEvent<HTMLInputElement>,
+    address: string
+) {
+    const match = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(address);
 
-        if ((event.ctrlKey || event.metaKey) && ["c", "x"].includes(event.key.toLowerCase())) return;
+    if (
+        (event.ctrlKey || event.metaKey) &&
+        ["c", "x"].includes(event.key.toLowerCase())
+    ) return;
 
-        if (!match || !sheet) return;
+    if (!match || !sheet) return;
 
-        const column = [...match[2]].reduce(
-            (value, character) =>
-                value * 26 + character.charCodeAt(0) - 64,
-            0
-        );
-
-        const row = Number(match[4]);
-
-        let nextRow = row;
-        let nextColumn = column;
-
-        if (event.key === "ArrowUp") {
-            nextRow--;
-        } else if (
-            event.key === "ArrowDown" ||
-            event.key === "Enter"
-        ) {
-            nextRow++;
-        } else if (event.key === "ArrowLeft") {
-            nextColumn--;
-        } else if (
-            event.key === "ArrowRight" ||
-            event.key === "Tab"
-        ) {
-            nextColumn += event.shiftKey ? -1 : 1;
-        } else {
-            return;
-        }
-
-        if (nextRow < 1 || nextColumn < 1) return;
-
+    // Delete: xóa nội dung ô hoặc vùng đang chọn.
+    if (event.key === "Delete") {
         event.preventDefault();
 
-        const nextAddress = `${columnLabel(nextColumn)}${nextRow}`;
+        const currentSheet = workbookRef.current?.getWorksheet(sheet.id);
+        if (!currentSheet) return;
 
-        setSelectedAddress(nextAddress);
+        const first = parseCellAddress(selectionRange.start);
+        const last = parseCellAddress(selectionRange.end);
+        if (!first || !last) return;
 
-        document
-            .querySelector<HTMLInputElement>(
-                `[aria-label="Cell ${nextAddress}"]`
-            )
-            ?.focus();
+        const minRow = Math.min(first.row, last.row);
+        const maxRow = Math.max(first.row, last.row);
+        const minColumn = Math.min(first.column, last.column);
+        const maxColumn = Math.max(first.column, last.column);
+
+        for (let row = minRow; row <= maxRow; row++) {
+            for (let column = minColumn; column <= maxColumn; column++) {
+                currentSheet.getCell(row, column).value = null;
+            }
+        }
+
+        setDirty(true);
+        void refresh("Cleared selected cell contents. Export to save a file.");
+        return;
     }
+
+    // Backspace: để input xử lý xóa ký tự như bình thường.
+
+    const column = [...match[2]].reduce(
+        (value, character) =>
+            value * 26 + character.charCodeAt(0) - 64,
+        0
+    );
+
+    const row = Number(match[4]);
+
+    let nextRow = row;
+    let nextColumn = column;
+
+    if (event.key === "ArrowUp") {
+        nextRow--;
+    } else if (
+        event.key === "ArrowDown" ||
+        event.key === "Enter"
+    ) {
+        nextRow++;
+    } else if (event.key === "ArrowLeft") {
+        nextColumn--;
+    } else if (
+        event.key === "ArrowRight" ||
+        event.key === "Tab"
+    ) {
+        nextColumn += event.shiftKey ? -1 : 1;
+    } else {
+        return;
+    }
+
+    if (nextRow < 1 || nextColumn < 1) return;
+
+    event.preventDefault();
+
+    const nextAddress = `${columnLabel(nextColumn)}${nextRow}`;
+
+    setSelectedAddress(nextAddress);
+    setSelectionRange({ start: nextAddress, end: nextAddress });
+
+    document
+        .querySelector<HTMLInputElement>(
+            `[aria-label="Cell ${nextAddress}"]`
+        )
+        ?.focus();
+}
 
     function handleCellPaste(
         event: ReactClipboardEvent<HTMLInputElement>,
@@ -966,14 +1000,12 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         setBusy(true);
         setError("");
 
-        try {
-            // Preserve formulas and ask Excel-compatible spreadsheet apps to
-            // recalculate the workbook when the exported file is opened.
+               try {
+            // Preserve formulas and ask Excel-compatible spreadsheet apps
+            // to recalculate the workbook when the exported file is opened.
             current.calcProperties.fullCalcOnLoad = true;
-            current.calcProperties.forceFullCalc = true;
-            current.calcProperties.calcMode = "auto";
 
-            // Äá»£i chuá»—i tÃ­nh toÃ¡n hiá»‡n táº¡i á»•n Ä‘á»‹nh.
+            // Đợi chuỗi tính toán hiện tại ổn định.
             while (true) {
                 const pending = pendingCalculationRef.current;
                 await pending;
@@ -1417,12 +1449,11 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                                                                     if (!selectingRangeRef.current) setSelectionRange({ start: address, end: address });
                                                                 }}
                                                                 onMouseDown={event => {
-                                                                    if (event.button !== 0) return;
-                                                                    event.preventDefault();
-                                                                    selectingRangeRef.current = true;
-                                                                    selectionAnchorRef.current = address;
-                                                                    setSelectedAddress(address);
-                                                                    setSelectionRange({ start: address, end: address });
+                                                                   if (event.button !== 0) return;
+                                                                   selectingRangeRef.current = true;
+                                                                   selectionAnchorRef.current = address;
+                                                                   setSelectedAddress(address);
+                                                                   setSelectionRange({ start: address, end: address });
                                                                 }}
                                                                 onMouseEnter={() => {
                                                                     if (selectingRangeRef.current && selectionAnchorRef.current) {
