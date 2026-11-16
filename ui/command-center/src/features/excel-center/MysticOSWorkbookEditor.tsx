@@ -764,7 +764,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 const target = document.elementFromPoint(x, y)?.closest<HTMLTextAreaElement>(
                     'textarea[aria-label^="Cell "]'
                 );
-                const address = target?.getAttribute("aria-label")?.replace(/^Cell\\s+/, "");
+                const address = target?.getAttribute("aria-label")?.replace(/^Cell\s+/, "");
                 if (address && parseCellAddress(address)) {
                     setSelectionRange({ start: anchor, end: address });
                     setSelectedAddress(address);
