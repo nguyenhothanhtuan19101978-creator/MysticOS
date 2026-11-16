@@ -1217,7 +1217,14 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 false
             );
         } catch (cause) {
-            if (mountedRef.current) {
+            if (
+                cause instanceof DOMException &&
+                cause.name === "AbortError"
+            ) {
+                if (mountedRef.current) {
+                    setStatus("Save cancelled.");
+                }
+            } else if (mountedRef.current) {
                 setError(
                     cause instanceof Error ? cause.message : String(cause)
                 );
@@ -1526,25 +1533,54 @@ function handleCellKeyDown(
                 { type: XLSX_MIME }
             );
 
-            const url = URL.createObjectURL(blob);
-            const anchor = document.createElement("a");
+            const downloadName = fileName.toLowerCase().endsWith(".xlsx")
+                ? fileName
+                : fileName + ".xlsx";
+            const savePicker = (
+                window as Window & {
+                    showSaveFilePicker?: (options: {
+                        suggestedName: string;
+                        types: Array<{
+                            description: string;
+                            accept: Record<string, string[]>;
+                        }>;
+                    }) => Promise<{
+                        createWritable: () => Promise<{
+                            write: (data: Blob) => Promise<void>;
+                            close: () => Promise<void>;
+                        }>;
+                    }>;
+                }
+            ).showSaveFilePicker;
 
-            anchor.href = url;
-            anchor.download =
-                fileName.toLowerCase().endsWith(".xlsx")
-                    ? fileName
-                    : fileName + ".xlsx";
-
-            document.body.appendChild(anchor);
-            anchor.click();
-            anchor.remove();
-
-            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+            if (savePicker) {
+                const fileHandle = await savePicker({
+                    suggestedName: downloadName,
+                    types: [{
+                        description: "Excel Workbook",
+                        accept: {
+                            [XLSX_MIME]: [".xlsx"]
+                        }
+                    }]
+                });
+                const writable = await fileHandle.createWritable();
+                await writable.write(blob);
+                await writable.close();
+            } else {
+                const url = URL.createObjectURL(blob);
+                const anchor = document.createElement("a");
+                anchor.href = url;
+                anchor.download = downloadName;
+                document.body.appendChild(anchor);
+                anchor.click();
+                anchor.remove();
+                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
 
             sourceWorkbookBytesRef.current = buffer;
 
             setDirty(false);
-            setStatus(`Exported ${anchor.download}.`);
+            setStatus(`Saved ${downloadName}.`);
         } catch (cause) {
             if (mountedRef.current) {
                 setError(
