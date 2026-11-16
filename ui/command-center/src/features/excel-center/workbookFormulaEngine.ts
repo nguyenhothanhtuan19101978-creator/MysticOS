@@ -616,6 +616,8 @@ function recalculateFormulaSheets(
 ): void {
     const cache = new Map<string, Scalar>();
     const visiting = new Set<string>();
+    const evaluationStack: string[] = [];
+    const cycleMembers = new Set<string>();
 
     function evaluateCell(worksheet: ExcelJS.Worksheet, row: number, column: number): Scalar {
         const cell = worksheet.getCell(row, column);
@@ -636,9 +638,17 @@ function recalculateFormulaSheets(
             cache.set(key, cached);
             return cached;
         }
-        if (visiting.has(key)) throw new FormulaError("#CYCLE!");
+        if (visiting.has(key)) {
+            const cycleStart = evaluationStack.indexOf(key);
+            for (const cycleKey of evaluationStack.slice(cycleStart < 0 ? 0 : cycleStart)) {
+                cycleMembers.add(cycleKey);
+            }
+            cycleMembers.add(key);
+            return "#CYCLE!";
+        }
 
         visiting.add(key);
+        evaluationStack.push(key);
         let result: Scalar;
         let calculationSucceeded = false;
         try {
@@ -670,14 +680,22 @@ function recalculateFormulaSheets(
             result = calculated ?? "";
             calculationSucceeded = true;
         } catch (error) {
-            // Keep Excel's cached result when this lightweight engine cannot
-            // calculate a formula; opening a workbook must not corrupt it.
-            const cachedResult = value.result;
-            result = cachedResult === null || cachedResult === undefined
-                ? error instanceof FormulaError ? error.code : "#VALUE!"
-                : cachedResult as Scalar;
+            // A detected cycle must be reported consistently for every cell
+            // participating in that cycle, not downgraded to #VALUE!.
+            if (cycleMembers.has(key)) {
+                result = "#CYCLE!";
+            } else {
+                // Keep Excel's cached result when this lightweight engine cannot
+                // calculate a formula; opening a workbook must not corrupt it.
+                const cachedResult = value.result;
+                result = cachedResult === null || cachedResult === undefined
+                    ? error instanceof FormulaError ? error.code : "#VALUE!"
+                    : cachedResult as Scalar;
+            }
         } finally {
             visiting.delete(key);
+            const stackIndex = evaluationStack.lastIndexOf(key);
+            if (stackIndex >= 0) evaluationStack.splice(stackIndex, 1);
         }
 
         cache.set(key, result);
