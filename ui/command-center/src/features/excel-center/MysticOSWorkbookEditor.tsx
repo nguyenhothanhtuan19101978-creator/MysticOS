@@ -1986,7 +1986,7 @@ function handleCellKeyDown(
                     )}
                 </div>
 
-                <footer style={footerStyle}>
+                <footer style={{ ...footerStyle, ...(isFullscreen ? fullscreenHiddenStyle : {}) }}>
                     <span aria-live="polite">{status}</span>
 
                     {error && (
