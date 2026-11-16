@@ -2639,9 +2639,10 @@ function handleCellKeyDown(
                             setSelectionRange({ start: address, end: address });
                             setAddressInput(address);
                             if (parsed.column < columnWindowStart || parsed.column >= columnWindowStart + MAX_VISIBLE_COLUMNS) {
-                                setColumnWindowStart(Math.max(1, parsed.column - MAX_VISIBLE_COLUMNS + 1));
+                                const nextStart = Math.max(1, parsed.column - MAX_VISIBLE_COLUMNS + 1);
+                                setColumnWindowStart(nextStart);
+                                void refresh(undefined, false, nextStart);
                             }
-                            gridViewportRef.current?.focus();
                         }}
                         style={{ ...formulaInputStyle, flex: "0 0 76px", width: 76, textAlign: "center", fontWeight: 700 }}
                     />
