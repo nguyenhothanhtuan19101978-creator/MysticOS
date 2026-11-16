@@ -169,8 +169,8 @@ function formatExcelTimeCell(cell: ExcelJS.Cell): string {
     }
 
     const format = (excelFormat || "hh:mm")
-        .replace(/\\[\\$-[^\\]]+\\]/g, "")
-        .replace(/\\[(?!h+\\]|m+\\]|s+\\])[^\\]]*\\]/gi, "");
+        .replace(/\[\$-[^\]]+\]/g, "")
+        .replace(/\[(?!h+\]|m+\]|s+\])[^\]]*\]/gi, "");
     const useAmPm = /am\/pm|a\/p/i.test(format);
     const hour = value.getUTCHours();
     const minute = value.getUTCMinutes();
