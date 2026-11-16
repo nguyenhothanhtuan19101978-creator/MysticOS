@@ -1737,7 +1737,7 @@ function handleCellKeyDown(
                     />
                 </div>
 
-                <div style={sheetTabsStyle}>
+                <div style={{ ...sheetTabsStyle, ...(isFullscreen ? fullscreenHiddenStyle : {}) }}>
                     {worksheetViews.map(item => (
                         <button
                             key={item.id}
