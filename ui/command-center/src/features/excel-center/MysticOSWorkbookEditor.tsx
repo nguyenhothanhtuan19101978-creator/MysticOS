@@ -1781,7 +1781,7 @@ function handleCellKeyDown(
                                                             }}
                                                         >
                                                             <textarea
-                                                                aria-label={`Cell ${address}`
+                                                                aria-label={`Cell ${address}`}
                                                                 value={sheet?.formattedDates[address] ?? cellText(value)}
                                                                 disabled={busy}
                                                                 onFocus={() => {
