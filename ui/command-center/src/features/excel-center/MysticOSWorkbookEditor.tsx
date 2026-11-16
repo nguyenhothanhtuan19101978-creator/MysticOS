@@ -30,6 +30,7 @@ interface WorksheetSnapshot {
     columnWidths: Record<number, number>;
     rowHeights: Record<number, number>;
     cellBorders: Record<string, CSSProperties>;
+    cellStyles: Record<string, CSSProperties>;
     mergedCells: string[];
     leftColumnSpacerWidth: number;
     rightColumnSpacerWidth: number;
@@ -274,6 +275,41 @@ function formatExcelTimeCell(cell: ExcelJS.Cell): string {
     );
 }
 
+function getExcelColor(color: ExcelJS.Color | undefined, fallback: string): string {
+    const argb = color?.argb;
+    if (typeof argb === "string" && /^[0-9A-F]{8}$/i.test(argb)) {
+        return "#" + argb.slice(2);
+    }
+    if (typeof argb === "string" && /^[0-9A-F]{6}$/i.test(argb)) {
+        return "#" + argb;
+    }
+    return fallback;
+}
+
+function getCellDisplayStyle(cell: ExcelJS.Cell): CSSProperties {
+    const fill = cell.fill;
+    const font = cell.font;
+    const alignment = cell.alignment;
+    const result: CSSProperties = {
+        backgroundColor: fill?.type === "pattern" && fill.pattern !== "none"
+            ? getExcelColor(fill.fgColor, "#ffffff")
+            : "#ffffff",
+        color: getExcelColor(font?.color, "#000000"),
+        fontWeight: font?.bold ? 700 : 400,
+        fontStyle: font?.italic ? "italic" : "normal",
+        fontSize: typeof font?.size === "number" ? font.size : 12,
+        textAlign: alignment?.horizontal === "center" ? "center" :
+            alignment?.horizontal === "right" ? "right" :
+            alignment?.horizontal === "left" ? "left" : "left",
+        verticalAlign: alignment?.vertical === "top" ? "top" :
+            alignment?.vertical === "bottom" ? "bottom" : "middle",
+        whiteSpace: alignment?.wrapText ? "pre-wrap" : "pre-wrap"
+    };
+    if (font?.underline) result.textDecoration = "underline";
+    if (font?.strike) result.textDecoration = "line-through";
+    return result;
+}
+
 function getCellBorderStyle(cell: ExcelJS.Cell): CSSProperties {
     const result: CSSProperties = {};
     const border = cell.border;
@@ -330,6 +366,7 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet, columnStart = 1) {
     const columnWidths: Record<number, number> = {};
     const rowHeights: Record<number, number> = {};
     const cellBorders: Record<string, CSSProperties> = {};
+    const cellStyles: Record<string, CSSProperties> = {};
     for (const columnNumber of visibleColumns) columnWidths[columnNumber] = worksheet.getColumn(columnNumber).width ?? 14;
     for (const rowNumber of visibleRows) rowHeights[rowNumber] = worksheet.getRow(rowNumber).height ?? 30;
 
@@ -355,6 +392,7 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet, columnStart = 1) {
         for (const columnNumber of visibleColumns) {
             const cell = worksheet.getCell(rowNumber, columnNumber);
             rowValues[columnNumber] = cell.value;
+            cellStyles[cell.address] = getCellDisplayStyle(cell);
             const borderStyle = getCellBorderStyle(cell);
             if (Object.keys(borderStyle).length > 0) {
                 cellBorders[cell.address] = borderStyle;
@@ -376,6 +414,7 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet, columnStart = 1) {
         columnWidths,
         rowHeights,
         cellBorders,
+        cellStyles,
         mergedCells: getWorksheetMergedRanges(worksheet),
         leftColumnSpacerWidth,
         rightColumnSpacerWidth
@@ -2609,6 +2648,7 @@ function handleCellKeyDown(
                                                             colSpan={merged?.colSpan}
                                                             style={{
                                                                 ...(active ? activeCellStyle : inSelection ? selectedRangeCellStyle : cellStyle),
+                                                                ...(sheet?.cellStyles[address] ?? {}),
                                                                 ...(sheet?.cellBorders[address] ?? {}),
                                                                 width: (sheet?.columnWidths[visibleColumnNumbers[columnIndex]] ?? 14) * 7,
                                                                 minWidth: (sheet?.columnWidths[visibleColumnNumbers[columnIndex]] ?? 14) * 7,
@@ -2618,6 +2658,15 @@ function handleCellKeyDown(
                                                             <textarea
                                                                 aria-label={`Cell ${address}`}
                                                                 value={sheet?.formattedDates[address] ?? cellText(value)}
+                                                                style={{
+                                                                    ...cellInputStyle,
+                                                                    color: (sheet?.cellStyles[address]?.color as string) ?? "#000000",
+                                                                    fontWeight: (sheet?.cellStyles[address]?.fontWeight as CSSProperties["fontWeight"]) ?? 400,
+                                                                    fontStyle: (sheet?.cellStyles[address]?.fontStyle as CSSProperties["fontStyle"]) ?? "normal",
+                                                                    fontSize: (sheet?.cellStyles[address]?.fontSize as number) ?? 12,
+                                                                    textAlign: (sheet?.cellStyles[address]?.textAlign as CSSProperties["textAlign"]) ?? "left",
+                                                                    background: "transparent"
+                                                                }}
                                                                 disabled={busy}
                                                                 onFocus={() => {
                                                                     setSelectedAddress(address);
