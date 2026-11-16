@@ -242,7 +242,7 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet) {
     const columnWidths: Record<number, number> = {};
     const rowHeights: Record<number, number> = {};
     for (const columnNumber of visibleColumns) columnWidths[columnNumber] = worksheet.getColumn(columnNumber).width ?? 14;
-    for (const rowNumber of visibleRows) rowHeights[rowNumber] = worksheet.getRow(rowNumber).height ?? 20;
+    for (const rowNumber of visibleRows) rowHeights[rowNumber] = worksheet.getRow(rowNumber).height ?? 30;
 
     // Snapshot only visible cells. Preserve raw values for editing/formulas,
     // but cache ExcelJS's number-format-aware text only for Date cells.
