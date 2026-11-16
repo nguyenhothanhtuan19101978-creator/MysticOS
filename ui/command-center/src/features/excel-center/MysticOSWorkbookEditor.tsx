@@ -1341,15 +1341,40 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         const maxRow = Math.max(first.row, last.row);
         const minColumn = Math.min(first.column, last.column);
         const maxColumn = Math.max(first.column, last.column);
-        const lines: string[] = [];
+        const clipboardRows: string[][] = [];
         for (let row = minRow; row <= maxRow; row++) {
             const values: string[] = [];
             for (let column = minColumn; column <= maxColumn; column++) {
                 values.push(cellFormulaText(currentSheet.getCell(row, column).value));
             }
-            lines.push(values.join("\\t"));
+            clipboardRows.push(values);
         }
-        event.clipboardData.setData("text/plain", lines.join("\n"));
+
+        const escapeHtml = (value: string) =>
+            value
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+
+        const escapeTsv = (value: string) =>
+            /[\\t\\r\\n"]/.test(value)
+                ? `"${value.replace(/"/g, '""')}"`
+                : value;
+
+        // Windows/Excel expects tab-separated cells with CRLF row endings.
+        const plainText = clipboardRows
+            .map(row => row.map(escapeTsv).join("\\t"))
+            .join("\\r\\n");
+
+        // HTML table gives Excel and rich-text targets an unambiguous cell grid.
+        const htmlTable = `<html><head><meta charset="utf-8"></head><body><table><tbody>${clipboardRows
+            .map(row => `<tr>${row.map(value => `<td>${escapeHtml(value).replace(/\\r?\\n/g, "<br>")}</td>`).join("")}</tr>`)
+            .join("")}</tbody></table></body></html>`;
+
+        event.clipboardData.setData("text/plain", plainText);
+        event.clipboardData.setData("text/html", htmlTable);
         event.preventDefault();
         if (cut) {
             const changes: CellHistoryChange[] = [];
