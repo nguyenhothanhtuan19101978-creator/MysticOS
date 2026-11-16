@@ -173,6 +173,21 @@ export default defineConfig({
     councilRealityInspectionPlugin(),
   ],
 
+  preview: {
+    proxy: excelEncryptionServiceToken
+      ? {
+          "/__mysticos/excel-encryption": {
+            target: `http://127.0.0.1:${excelEncryptionServicePort}`,
+            changeOrigin: false,
+            secure: false,
+            headers: {
+              Authorization: `Bearer ${excelEncryptionServiceToken}`,
+            },
+          },
+        }
+      : {},
+  },
+
   server: {
     proxy: {
       "/__mysticos/council/reality-proof-verification": {
