@@ -1838,7 +1838,9 @@ function handleCellKeyDown(
                 </div>
 
                 <div
-                    style={gridViewportStyle}
+                    style={isFullscreen
+                        ? { ...gridViewportStyle, flex: "1 1 0", minHeight: 0, marginTop: 4 }
+                        : gridViewportStyle}
                     onMouseUp={() => { selectingRangeRef.current = false; selectionAnchorRef.current = null; }}
                     onMouseLeave={() => { selectingRangeRef.current = false; selectionAnchorRef.current = null; }}
                 >
