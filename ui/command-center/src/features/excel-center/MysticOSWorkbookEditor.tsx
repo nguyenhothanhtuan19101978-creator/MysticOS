@@ -1039,7 +1039,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     }
 
     function handleGridCopy(
-        event: ReactClipboardEvent<HTMLInputElement>,
+        event: ReactClipboardEvent<HTMLTextAreaElement>,
         cut = false
     ) {
         if (!sheet) return;
@@ -1085,7 +1085,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
 
     
 function handleCellKeyDown(
-    event: ReactKeyboardEvent<HTMLInputElement>,
+    event: ReactKeyboardEvent<HTMLTextAreaElement>,
     address: string
 ) {
     const match = /^(\$?)([A-Z]+)(\$?)(\d+)$/.exec(address);
