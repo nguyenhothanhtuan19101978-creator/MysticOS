@@ -1718,7 +1718,7 @@ function handleCellKeyDown(
                     </span>
                 </div>
 
-                <div style={formulaStyle}>
+                <div style={isFullscreen ? { ...formulaStyle, marginTop: 2, padding: "3px 8px", gap: 8, borderRadius: 5 } : formulaStyle}>
                     <strong style={{ minWidth: 52 }}>
                         {selectedAddress}
                     </strong>
@@ -1794,7 +1794,7 @@ function handleCellKeyDown(
                     </button>
                 </div>
 
-                <div style={zoomToolbarStyle}>
+                <div style={{ ...zoomToolbarStyle, ...(isFullscreen ? fullscreenHiddenStyle : {}) }}>
                     <span style={zoomLabelStyle}>ZOOM</span>
 
                     <button
