@@ -166,7 +166,9 @@ function formatExcelTimeCell(cell: ExcelJS.Cell): string {
         return cell.text || value.toISOString();
     }
 
-    const format = excelFormat || "hh:mm";
+    const format = (excelFormat || "hh:mm")
+        .replace(/\\[\\$-[^\\]]+\\]/g, "")
+        .replace(/\\[(?!h+\\]|m+\\]|s+\\])[^\\]]*\\]/gi, "");
     const useAmPm = /am\/pm|a\/p/i.test(format);
     const hour = value.getUTCHours();
     const minute = value.getUTCMinutes();
@@ -186,7 +188,10 @@ function formatExcelTimeCell(cell: ExcelJS.Cell): string {
             if (lower === "a/p") return hour < 12 ? "A" : "P";
 
             if (lower.startsWith("[h")) {
-                return String(elapsedHours).padStart(token.length === 3 ? 2 : 1, "0");
+                return String(elapsedHours).padStart(
+                    token.replace(/[\\[\\]]/g, "").length > 1 ? 2 : 1,
+                    "0"
+                );
             }
             if (lower.startsWith("[m")) {
                 return String(Math.floor((value.getTime() - Date.UTC(1899, 11, 30)) / 60_000));
