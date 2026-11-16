@@ -55,4 +55,46 @@ describe("recalculateWorksheetFormulas", () => {
         expect((sheet.getCell("E5").value as { formula?: string; result?: unknown }).result).toBe("★");
         expect((sheet.getCell("A63").value as { formula?: string; result?: unknown }).result).toBe(String.fromCodePoint(9304));
     });
+
+    it("recalculates cross-sheet formula dependencies recursively", () => {
+        const workbook = new ExcelJS.Workbook();
+        const source = workbook.addWorksheet("Source");
+        const middle = workbook.addWorksheet("Middle");
+        const summary = workbook.addWorksheet("Summary");
+        source.getCell("A1").value = 4;
+        source.getCell("A2").value = 6;
+        source.getCell("A3").value = { formula: "SUM(A1:A2)" };
+        middle.getCell("B1").value = { formula: "Source!A3*2" };
+        summary.getCell("C1").value = { formula: "Middle!B1+Source!A1" };
+
+        recalculateWorksheetFormulas(summary, workbook);
+
+        expect((source.getCell("A3").value as { result?: unknown }).result).toBe(10);
+        expect((middle.getCell("B1").value as { result?: unknown }).result).toBe(20);
+        expect((summary.getCell("C1").value as { result?: unknown }).result).toBe(24);
+    });
+
+    it("detects circular dependencies across worksheets", () => {
+        const workbook = new ExcelJS.Workbook();
+        const first = workbook.addWorksheet("First");
+        const second = workbook.addWorksheet("Second");
+        first.getCell("A1").value = { formula: "Second!A1+1" };
+        second.getCell("A1").value = { formula: "First!A1+1" };
+
+        recalculateWorksheetFormulas(first, workbook);
+
+        expect((first.getCell("A1").value as { result?: unknown }).result).toBe("#CYCLE!");
+        expect((second.getCell("A1").value as { result?: unknown }).result).toBe("#CYCLE!");
+    });
+
+    it("preserves cached values for formulas unsupported by the lightweight engine", () => {
+        const workbook = new ExcelJS.Workbook();
+        const sheet = workbook.addWorksheet("Sheet1");
+        sheet.getCell("A1").value = { formula: "XLOOKUP(1,A2:A3,B2:B3)", result: "cached" };
+
+        recalculateWorksheetFormulas(sheet, workbook);
+
+        expect((sheet.getCell("A1").value as { result?: unknown }).result).toBe("cached");
+    });
+
 });
