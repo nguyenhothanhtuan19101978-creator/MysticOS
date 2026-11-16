@@ -1731,7 +1731,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                     ? sourceValue.formula
                     : "";
                 const formulaAttribute = sourceFormula
-                    ? \` data-mysticos-formula="\${escapeHtml(sourceFormula)}" data-mysticos-row="\${absoluteRow}" data-mysticos-column="\${absoluteColumn}"\`
+                    ? ` data-mysticos-formula="${escapeHtml(sourceFormula)}" data-mysticos-row="${absoluteRow}" data-mysticos-column="${absoluteColumn}"`
                     : "";
                 const borderStyles: CSSProperties = {
                     ...getCellBorderStyle(sourceCell)
