@@ -139,6 +139,8 @@ describe("MysticOSWorkbookEditor", () => {
             fireEvent.click(screen.getByRole("button", { name: "New" }));
             fireEvent.click(screen.getByRole("button", { name: "Lưu file .xlsx" }));
 
+            expect(await screen.findByRole("dialog", { name: "Password protection" })).toBeTruthy();
+            fireEvent.click(screen.getByRole("button", { name: "Không đặt mật khẩu" }));
             expect(await screen.findByRole("dialog", { name: "Choose save location" })).toBeTruthy();
             fireEvent.click(screen.getByRole("button", { name: "Choose location and save" }));
 
