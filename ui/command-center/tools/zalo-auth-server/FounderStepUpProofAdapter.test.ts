@@ -2,6 +2,8 @@ import { createHmac, randomBytes } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import {
   FounderStepUpProofAdapter,
+  FOUNDER_STEP_UP_AUDIENCE,
+  FOUNDER_STEP_UP_ISSUER,
   FOUNDER_STEP_UP_PURPOSE,
   type FounderStepUpAssertion,
 } from "./FounderStepUpProofAdapter.js";
@@ -13,6 +15,8 @@ const IDENTITY_ID = "FOUNDER-001";
 function signedProof(overrides: Partial<FounderStepUpAssertion> = {}): string {
   const now = 1_800_000_000_000;
   const payload: FounderStepUpAssertion = {
+    issuer: FOUNDER_STEP_UP_ISSUER,
+    audience: FOUNDER_STEP_UP_AUDIENCE,
     purpose: FOUNDER_STEP_UP_PURPOSE,
     identityId: IDENTITY_ID,
     identityType: "FOUNDER",
@@ -57,6 +61,17 @@ describe("FounderStepUpProofAdapter", () => {
   it("rejects a proof bound to a different Zalo session", async () => {
     const { adapter, consumeOnce } = createAdapter();
     await expect(adapter.verify(signedProof(), "b".repeat(64))).resolves.toBeNull();
+    expect(consumeOnce).not.toHaveBeenCalled();
+  });
+
+  it("rejects a proof with the wrong issuer or audience", async () => {
+    const { adapter, consumeOnce } = createAdapter();
+    await expect(adapter.verify(signedProof({
+      issuer: "untrusted-issuer" as typeof FOUNDER_STEP_UP_ISSUER,
+    }), ZALO_DIGEST)).resolves.toBeNull();
+    await expect(adapter.verify(signedProof({
+      audience: "other-service" as typeof FOUNDER_STEP_UP_AUDIENCE,
+    }), ZALO_DIGEST)).resolves.toBeNull();
     expect(consumeOnce).not.toHaveBeenCalled();
   });
 
