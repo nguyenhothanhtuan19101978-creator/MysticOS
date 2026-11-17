@@ -704,6 +704,8 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const mountedRef = useRef(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [passwordDialogMode, setPasswordDialogMode] = useState<PasswordDialogMode | null>(null);
+    const [passwordChoiceDialogOpen, setPasswordChoiceDialogOpen] = useState(false);
+    const passwordChoiceResolverRef = useRef<((value: boolean | null) => void) | null>(null);
     const [passwordValue, setPasswordValue] = useState("");
     const [passwordConfirmValue, setPasswordConfirmValue] = useState("");
     const passwordDialogResolverRef = useRef<((value: string | null) => void) | null>(null);
@@ -872,6 +874,20 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             if (animationFrame) window.cancelAnimationFrame(animationFrame);
         };
     }, []);
+
+    function requestPasswordProtectionChoice(): Promise<boolean | null> {
+        setPasswordChoiceDialogOpen(true);
+        return new Promise(resolve => {
+            passwordChoiceResolverRef.current = resolve;
+        });
+    }
+
+    function finishPasswordProtectionChoice(value: boolean | null) {
+        const resolve = passwordChoiceResolverRef.current;
+        passwordChoiceResolverRef.current = null;
+        setPasswordChoiceDialogOpen(false);
+        resolve?.(value);
+    }
 
     function requestPassword(mode: PasswordDialogMode): Promise<string | null> {
         setPasswordValue("");
@@ -2158,13 +2174,9 @@ function handleCellKeyDown(
             // to recalculate the workbook when the exported file is opened.
             current.calcProperties.fullCalcOnLoad = true;
 
-            // Wait until the current calculation queue is stable.
-            while (true) {
-                const pending = pendingCalculationRef.current;
-                await pending;
-                if (pending === pendingCalculationRef.current) break;
-            }
-
+            // Export must not wait for remote CSDL lookups. Those lookups are
+            // optional enrichments and can stall indefinitely in embedded browsers.
+            // Formula results already available in the workbook are serialized as-is.
             if (!mountedRef.current) return;
 
             const originalBytes = sourceWorkbookBytesRef.current;
@@ -2180,7 +2192,12 @@ function handleCellKeyDown(
 
             let outputBytes = buffer;
             let passwordProtected = false;
-            if (window.confirm("Protect this workbook with a password required to open it?")) {
+            const protectWithPassword = await requestPasswordProtectionChoice();
+            if (protectWithPassword === null) {
+                setStatus("Save cancelled.");
+                return;
+            }
+            if (protectWithPassword) {
                 const password = await requestPassword("save");
                 if (password === null) {
                     setStatus("Save cancelled.");
@@ -3005,6 +3022,23 @@ function handleCellKeyDown(
 
                 </footer>
             </div>
+        {passwordChoiceDialogOpen && (
+            <div
+                role="presentation"
+                style={{ position: "fixed", inset: 0, zIndex: 2147483646, display: "grid", placeItems: "center", padding: 20, background: "rgba(2, 6, 23, .78)" }}
+            >
+                <div role="dialog" aria-modal="true" aria-labelledby="excel-password-choice-title" style={{ width: "min(440px, 100%)", padding: 20, borderRadius: 12, border: "1px solid rgba(148,163,184,.35)", background: "#111c30", color: "#eef2ff", boxShadow: "0 24px 80px rgba(0,0,0,.5)" }}>
+                    <h2 id="excel-password-choice-title" style={{ margin: "0 0 8px", fontSize: 18 }}>Password protection</h2>
+                    <p style={{ margin: "0 0 16px", color: "#aab5cc", fontSize: 13, lineHeight: 1.5 }}>Bạn có muốn đặt mật khẩu để yêu cầu nhập mật khẩu khi mở file Excel không?</p>
+                    <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
+                        <button type="button" onClick={() => finishPasswordProtectionChoice(null)} style={buttonStyle}>Hủy</button>
+                        <button type="button" onClick={() => finishPasswordProtectionChoice(false)} style={buttonStyle}>Không đặt mật khẩu</button>
+                        <button type="button" onClick={() => finishPasswordProtectionChoice(true)} style={primaryButtonStyle}>Đặt mật khẩu</button>
+                    </div>
+                </div>
+            </div>
+        )}
+
         {passwordDialogMode && (
             <div
                 role="presentation"
