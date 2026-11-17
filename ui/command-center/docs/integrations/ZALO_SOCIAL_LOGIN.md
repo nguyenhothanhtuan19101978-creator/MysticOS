@@ -52,6 +52,8 @@ The Zalo callback remains HTTPS and must be reachable by Zalo. A localhost front
 
 Useful commands from `ui/command-center`:
 
+The Zalo auth test suite includes HTTP-level lifecycle coverage against an ephemeral loopback server and a temporary SQLite database. It verifies state-bound login/callback, cookie security attributes and clearing, session lookup/revocation/expiry, replay and PKCE rejection, rate limits, and a controlled `503` when persistent storage becomes unavailable. Provider calls are stubbed; these tests do not require real Zalo credentials or contact Zalo.
+
 ```powershell
 npm run mysticos:bootstrap:check
 npm run test:zalo-auth
