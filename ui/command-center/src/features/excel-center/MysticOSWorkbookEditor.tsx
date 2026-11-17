@@ -2243,26 +2243,42 @@ function handleCellKeyDown(
                 }
             ).showSaveFilePicker;
 
+            let savedWithPicker = false;
+
             if (savePicker) {
-                // This call is deliberately the first asynchronous operation
-                // in this click handler so the browser accepts the picker.
-                const fileHandle = await savePicker({
-                    suggestedName: pending.fileName,
-                    types: [{
-                        description: "Excel Workbook",
-                        accept: { [XLSX_MIME]: [".xlsx"] }
-                    }]
-                });
-                const writable = await fileHandle.createWritable();
-                await writable.write(pending.blob);
-                await writable.close();
-            } else {
-                // Browser fallback: download to the configured Downloads
-                // folder (or use the browser's own ask-where-to-save setting).
+                try {
+                    // This call is deliberately the first asynchronous operation
+                    // in this click handler so the browser accepts the picker.
+                    const fileHandle = await savePicker({
+                        suggestedName: pending.fileName,
+                        types: [{
+                            description: "Excel Workbook",
+                            accept: { [XLSX_MIME]: [".xlsx"] }
+                        }]
+                    });
+                    const writable = await fileHandle.createWritable();
+                    await writable.write(pending.blob);
+                    await writable.close();
+                    savedWithPicker = true;
+                } catch (cause) {
+                    // User cancellation is intentional; keep the prepared file
+                    // available so they can retry. Other picker failures (for
+                    // example, browser/iframe permission restrictions) fall
+                    // back to a normal browser download.
+                    if (cause instanceof DOMException && cause.name === "AbortError") {
+                        throw cause;
+                    }
+                }
+            }
+
+            if (!savedWithPicker) {
+                // Reliable fallback for browsers or embedded surfaces where
+                // showSaveFilePicker is unavailable or blocked.
                 const url = URL.createObjectURL(pending.blob);
                 const anchor = document.createElement("a");
                 anchor.href = url;
                 anchor.download = pending.fileName;
+                anchor.style.display = "none";
                 document.body.appendChild(anchor);
                 anchor.click();
                 anchor.remove();
