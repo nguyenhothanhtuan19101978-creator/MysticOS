@@ -246,6 +246,24 @@ describe("Zalo authentication HTTP handler", () => {
     expect(recovered.status).toBe(302);
   });
 
+
+  it("does not let rejected cross-origin login attempts consume the login quota", async () => {
+    const base = await start();
+    for (let index = 0; index < 60; index += 1) {
+      const rejected = await fetch(base + "/__mysticos/zalo/login", {
+        redirect: "manual",
+        headers: { Origin: "https://attacker.example" },
+      });
+      expect(rejected.status).toBe(403);
+    }
+
+    const legitimate = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin },
+    });
+    expect(legitimate.status).toBe(302);
+  });
+
   it("rate limits callback attempts before state processing", async () => {
     const base = await start();
     for (let index = 0; index < 120; index += 1) {
