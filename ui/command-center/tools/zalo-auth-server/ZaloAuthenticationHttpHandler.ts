@@ -11,7 +11,8 @@ import {
   ZALO_AUTH_LOGOUT_PATH,
   ZALO_AUTH_SESSION_PATH,
 } from "./ZaloAuthenticationHostPolicy.js";
-import { ZaloOAuthService, type ZaloUserProfile } from "./ZaloOAuthService.js";
+import { ZaloOAuthService } from "./ZaloOAuthService.js";
+import type { ZaloAuthenticationStore } from "./ZaloAuthenticationStore.js";
 
 const OAUTH_COOKIE = "__Host-MysticOS-Zalo-OAuth";
 const SESSION_COOKIE = "__Host-MysticOS-Zalo-Session";
@@ -49,22 +50,12 @@ function consumeFixedWindow(
   return null;
 }
 
-interface PendingAuthorization {
-  readonly verifier: string;
-  readonly challenge: string;
-  readonly createdAt: number;
-}
-
-interface SessionRecord {
-  readonly profile: ZaloUserProfile;
-  readonly expiresAt: number;
-}
-
 export interface ZaloAuthenticationHttpHandlerOptions {
   readonly oauth: ZaloOAuthService;
   readonly allowedOrigins: ReadonlySet<string>;
   readonly trustedProxyAddresses: ReadonlySet<string>;
   readonly callbackOrigin: string;
+  readonly store: ZaloAuthenticationStore;
   readonly now?: () => number;
 }
 
@@ -150,8 +141,6 @@ export function createZaloAuthenticationHttpHandler(
     throw new Error("Zalo auth requires allowed origins, a trusted proxy, and an allowed callback origin");
   }
   const now = options.now ?? Date.now;
-  const pending = new Map<string, PendingAuthorization>();
-  const sessions = new Map<string, SessionRecord>();
   // Requests arrive through one trusted reverse proxy, so these are deliberately
   // service-wide safety ceilings, not per-user/IP quotas.
   const loginRate = { windowStartedAt: now(), count: 0 };
@@ -159,12 +148,7 @@ export function createZaloAuthenticationHttpHandler(
 
   function prune(): void {
     const timestamp = now();
-    for (const [state, item] of pending) {
-      if (timestamp - item.createdAt > OAUTH_TTL_MS) pending.delete(state);
-    }
-    for (const [digest, item] of sessions) {
-      if (item.expiresAt <= timestamp) sessions.delete(digest);
-    }
+    options.store.prune(timestamp);
   }
 
   return createServer(async (req, res) => {
@@ -224,14 +208,14 @@ export function createZaloAuthenticationHttpHandler(
     }
 
     if (url.pathname === ZALO_AUTH_LOGIN_PATH && req.method === "GET") {
-      if (pending.size >= MAX_PENDING) {
+      if (options.store.countPending(now()) >= MAX_PENDING) {
         sendJson(res, 503, { error: "Zalo login is temporarily busy" });
         return;
       }
       const state = createOAuthState();
       const verifier = createCodeVerifier();
       const challenge = createCodeChallenge(verifier);
-      pending.set(state, { verifier, challenge, createdAt: now() });
+      options.store.addPending(state, { verifier, challenge, createdAt: now() }, now() + OAUTH_TTL_MS);
       setCookie(res, OAUTH_COOKIE, state, Math.ceil(OAUTH_TTL_MS / 1000));
       res.statusCode = 302;
       res.setHeader("Location", options.oauth.buildAuthorizationUrl(state, challenge));
@@ -249,8 +233,7 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 400, { error: "Zalo login state validation failed" });
         return;
       }
-      const authorization = pending.get(state);
-      pending.delete(state);
+      const authorization = options.store.consumePending(state, now());
       if (!authorization || now() - authorization.createdAt > OAUTH_TTL_MS) {
         sendJson(res, 400, { error: "Zalo login request expired or already used" });
         return;
@@ -272,13 +255,10 @@ export function createZaloAuthenticationHttpHandler(
           authorization.verifier,
         );
         const sessionToken = randomBytes(32).toString("base64url");
-        sessions.set(sha256(sessionToken), {
-          profile: Object.freeze({
-            ...profile,
-            pictureUrl: safePictureUrl(profile.pictureUrl),
-          }),
-          expiresAt: now() + SESSION_TTL_MS,
-        });
+        options.store.createSession(sha256(sessionToken), Object.freeze({
+          ...profile,
+          pictureUrl: safePictureUrl(profile.pictureUrl),
+        }), now() + SESSION_TTL_MS);
         setCookie(res, SESSION_COOKIE, sessionToken, Math.ceil(SESSION_TTL_MS / 1000));
         res.statusCode = 302;
         res.setHeader("Location", options.callbackOrigin + "/");
@@ -291,19 +271,18 @@ export function createZaloAuthenticationHttpHandler(
 
     if (url.pathname === ZALO_AUTH_SESSION_PATH && req.method === "GET") {
       const token = cookieValue(req, SESSION_COOKIE);
-      const record = token ? sessions.get(sha256(token)) : undefined;
-      if (!record || record.expiresAt <= now()) {
-        if (token) sessions.delete(sha256(token));
+      const record = token ? options.store.getSession(sha256(token), now()) : null;
+      if (!record) {
         sendJson(res, 200, { authenticated: false, user: null });
         return;
       }
       sendJson(res, 200, {
         authenticated: true,
         user: {
-          id: record.profile.id,
-          name: record.profile.name,
-          pictureUrl: record.profile.pictureUrl,
-          isSensitive: record.profile.isSensitive,
+          id: record.id,
+          name: record.name,
+          pictureUrl: record.pictureUrl,
+          isSensitive: record.isSensitive,
         },
       });
       return;
@@ -315,7 +294,7 @@ export function createZaloAuthenticationHttpHandler(
         return;
       }
       const token = cookieValue(req, SESSION_COOKIE);
-      if (token) sessions.delete(sha256(token));
+      if (token) options.store.deleteSession(sha256(token));
       clearCookie(res, SESSION_COOKIE);
       sendJson(res, 200, { authenticated: false });
       return;
