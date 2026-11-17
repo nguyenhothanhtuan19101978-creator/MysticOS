@@ -111,7 +111,7 @@ function loadZaloConfig() {
   if (!origins.includes(callback.origin)) fail("MYSTICOS_ZALO_AUTH_ALLOWED_ORIGINS must include the callback origin.");
   for (const value of origins) {
     const origin = new URL(value);
-    const loopbackHttp = origin.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(origin.host);
+    const loopbackHttp = origin.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname);
     if ((!loopbackHttp && origin.protocol !== "https:") || origin.origin !== value || origin.pathname !== "/" || origin.search || origin.hash || origin.username || origin.password) {
       fail("Zalo allowed origins must be exact HTTPS origins (HTTP only for loopback development).");
     }
