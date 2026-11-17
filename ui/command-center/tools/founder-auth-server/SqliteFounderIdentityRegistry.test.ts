@@ -144,6 +144,15 @@ describe("SqliteFounderIdentityRegistry", () => {
 
     const database = new DatabaseSync(path);
     expect(() => database.prepare(`
+      INSERT INTO founder_identity_registry (
+        identity_id, identity_type, status, verified, verified_at_ms,
+        verification_source, provisioned_by, provisioned_at_ms,
+        revoked_at_ms, revocation_reason
+      ) VALUES (?, 'FOUNDER', 'ACTIVE', 1, ?, 'LOCAL_OPERATOR_ATTESTATION',
+                'unreviewed-sql', ?, NULL, NULL)
+    `).run("FOUNDER-002", 1_800_000_000_000, 1_800_000_000_000))
+      .toThrow(/provisioning audit event is required/);
+    expect(() => database.prepare(`
       UPDATE founder_identity_registry
       SET status = 'ACTIVE', revoked_at_ms = NULL, revocation_reason = NULL
       WHERE identity_id = ?
