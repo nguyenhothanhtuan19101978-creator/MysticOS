@@ -234,13 +234,18 @@ function replaceCell(xml: string, address: string, value: OoxmlCellValue): strin
     if (match) {
         const rawTagAttributes = match[1] ?? match[3] ?? "";
         const safeAttributes = rawTagAttributes.replace(/\s+t\s*=\s*("[^"]*"|'[^']*')/i, "");
-        const preservedChildren = (match[2] ?? "").replace(
+        const originalChildren = match[2] ?? "";
+        if (/<(?:extLst|cellMetadata|phoneticPr)\b/i.test(originalChildren)) {
+            throw new Error(`Cell ${address} contains extension or phonetic metadata that cannot be safely rewritten.`);
+        }
+        const formulaTag = /<f\b([^>]*)>/i.exec(originalChildren);
+        if (formulaTag && /\bt\s*=\s*["'](?:shared|array|dataTable)["']/i.test(formulaTag[1])) {
+            throw new Error(`Cell ${address} belongs to a shared, array, or data-table formula and cannot be patched independently.`);
+        }
+        const preservedChildren = originalChildren.replace(
             /<(?:f|v|is)\b[^>]*(?:\/>|>[\s\S]*?<\/(?:f|v|is)\s*>)/gi,
             ""
         );
-        if (/<(?:extLst|cellMetadata|phoneticPr)\b/i.test(preservedChildren)) {
-            throw new Error(`Cell ${address} contains extension data that cannot be safely rewritten.`);
-        }
         const replacement = `<c${safeAttributes}${encoded.type}>${encoded.body}${preservedChildren}</c>`;
         return xml.slice(0, match.index) + replacement + xml.slice(match.index + match[0].length);
     }
@@ -266,7 +271,8 @@ function insertCell(
         const inner = rowMatch[2] ?? "";
         const cells = [...inner.matchAll(/<c\b[^>]*\br=["']([^"']+)["'][^>]*(?:\/>|>[\s\S]*?<\/c\s*>)/gi)];
         const nextCell = cells.find(item => columnNumber(item[1]) > column);
-        const insertionPoint = nextCell?.index ?? inner.length;
+        const rowExtension = /<extLst\b/i.exec(inner);
+        const insertionPoint = nextCell?.index ?? rowExtension?.index ?? inner.length;
         const replacement = `<row${attrs}>${inner.slice(0, insertionPoint)}${cellXml}${inner.slice(insertionPoint)}</row>`;
         return xml.slice(0, rowMatch.index) + replacement + xml.slice(rowMatch.index + rowMatch[0].length);
     }
