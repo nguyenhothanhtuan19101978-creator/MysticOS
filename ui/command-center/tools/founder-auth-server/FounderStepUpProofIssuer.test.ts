@@ -1,4 +1,7 @@
 import { randomBytes } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { FounderCredentialAuthenticator } from "./FounderCredentialAuthenticator.js";
 import { hashFounderSecret } from "./FounderSecretVerifier.js";
@@ -9,6 +12,7 @@ import {
   FounderStepUpProofAdapter,
 } from "../zalo-auth-server/FounderStepUpProofAdapter.js";
 import type { FounderCredentialRecord } from "./FileFounderCredentialStore.js";
+import { SqliteFounderIdentityRegistry } from "./SqliteFounderIdentityRegistry.js";
 
 const SECRET = "correct horse battery staple";
 const FOUNDER_ID = "FOUNDER-001";
@@ -75,6 +79,52 @@ describe("FounderStepUpProofIssuer", () => {
     });
     await expect(verifier.verify(proof!, ZALO_DIGEST)).resolves.toBe(FOUNDER_ID);
     await expect(verifier.verify(proof!, ZALO_DIGEST)).resolves.toBeNull();
+  });
+
+  it("uses the durable Founder identity registry and stops issuing after identity revocation", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mysticos-founder-issuer-registry-"));
+    const registry = new SqliteFounderIdentityRegistry(join(directory, "identity-registry.sqlite"));
+    try {
+      const verifier = await hashFounderSecret(SECRET);
+      const record: FounderCredentialRecord = {
+        schemaVersion: 1,
+        founderId: FOUNDER_ID,
+        verifier,
+        deviceFingerprint: "DEVICE-001",
+        createdAt: 1,
+      };
+      registry.provisionFounder({
+        identityId: FOUNDER_ID,
+        operatorId: "test-operator",
+        reason: "Integration test operator attestation",
+        confirmation: `PROVISION FOUNDER ${FOUNDER_ID}`,
+        now: 1_800_000_000_000,
+      });
+      const store = { load: async () => record };
+      const authenticator = new FounderCredentialAuthenticator({ store });
+      const issuer = new FounderStepUpProofIssuer({
+        authenticator,
+        credentials: store,
+        identities: registry,
+        signingKey: SIGNING_KEY,
+        now: () => 1_800_000_000_000,
+      });
+
+      await expect(issuer.issueForZaloAccountLink(SECRET, "127.0.0.1", ZALO_DIGEST))
+        .resolves.toMatch(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/);
+
+      registry.revokeFounder({
+        identityId: FOUNDER_ID,
+        operatorId: "test-operator",
+        reason: "Integration test revokes Founder identity",
+        now: 1_800_000_001_000,
+      });
+      await expect(issuer.issueForZaloAccountLink(SECRET, "127.0.0.1", ZALO_DIGEST))
+        .resolves.toBeNull();
+    } finally {
+      registry.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   it("does not issue a proof when fresh Founder secret verification fails", async () => {
