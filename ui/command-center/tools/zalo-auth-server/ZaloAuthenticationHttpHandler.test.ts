@@ -219,6 +219,50 @@ describe("Zalo authentication HTTP handler", () => {
     expect(await session.json()).toEqual({ authenticated: false, user: null });
   });
 
+
+  it("rate limits login requests and resets the fixed window", async () => {
+    let timestamp = Date.now();
+    const base = await start({}, () => timestamp);
+    for (let index = 0; index < 60; index += 1) {
+      const response = await fetch(base + "/__mysticos/zalo/login", {
+        redirect: "manual",
+        headers: { Origin: origin },
+      });
+      expect(response.status).toBe(302);
+    }
+
+    const limited = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin },
+    });
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("retry-after")).toBe("60");
+
+    timestamp += 60 * 1000;
+    const recovered = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin },
+    });
+    expect(recovered.status).toBe(302);
+  });
+
+  it("rate limits callback attempts before state processing", async () => {
+    const base = await start();
+    for (let index = 0; index < 120; index += 1) {
+      const response = await fetch(base + "/__mysticos/zalo/callback?state=invalid&code=invalid", {
+        redirect: "manual",
+      });
+      expect(response.status).toBe(400);
+    }
+
+    const limited = await fetch(
+      base + "/__mysticos/zalo/callback?state=invalid&code=invalid",
+      { redirect: "manual" },
+    );
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
+  });
+
   it("rejects logout from an untrusted origin", async () => {
     const base = await start();
     const response = await fetch(base + "/__mysticos/zalo/logout", {
