@@ -791,9 +791,10 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     const [worksheetViews, setWorksheetViews] =
         useState<WorksheetSnapshot[]>([]);
     const [selectedAddress, setSelectedAddress] = useState("A1");
-    // Formula input is kept as a local draft while the user types. Recalculating
-    // the workbook on every keystroke makes large workbooks appear frozen.
-    const [cellFormulaDrafts, setCellFormulaDrafts] = useState<Record<string, string>>({});
+    // Keep cell drafts outside React state: the grid can contain thousands
+    // of controls, so a state update on every keystroke would rerender the
+    // entire spreadsheet and block the browser main thread.
+    const cellFormulaDraftsRef = useRef<Record<string, string>>({});
     const [formulaBarDraft, setFormulaBarDraft] = useState<string | null>(null);
     const [addressInput, setAddressInput] = useState("A1");
     const [selectionRange, setSelectionRange] = useState({ start: "A1", end: "A1" });
@@ -2964,7 +2965,8 @@ function handleCellKeyDown(
                                                         >
                                                             <textarea
                                                                 aria-label={`Cell ${address}`}
-                                                                value={cellFormulaDrafts[address] ?? (sheet?.formattedDates[address] ?? cellText(value))}
+                                                                key={`${address}:${sheet?.formattedDates[address] ?? cellText(value)}`}
+                                                                defaultValue={sheet?.formattedDates[address] ?? cellText(value)}
                                                                 style={{
                                                                     ...cellInputStyle,
                                                                     color: (sheet?.cellStyles[address]?.color as string) ?? "#000000",
@@ -3003,23 +3005,14 @@ function handleCellKeyDown(
                                                                 onCopy={event => handleGridCopy(event)}
                                                                 onCut={event => handleGridCopy(event, true)}
                                                                 onChange={event => {
-                                                                    // Keep every keystroke local to the editor. Committing here would
-                                                                    // recalculate formulas and rebuild every worksheet snapshot for
-                                                                    // each character, blocking the browser's main thread.
-                                                                    const raw = event.target.value;
-                                                                    setCellFormulaDrafts(current => ({
-                                                                        ...current,
-                                                                        [address]: raw
-                                                                    }));
+                                                                    // The textarea is uncontrolled. Typing updates only this DOM
+                                                                    // element and a ref, never the large React spreadsheet tree.
+                                                                    cellFormulaDraftsRef.current[address] = event.currentTarget.value;
                                                                 }}
                                                                 onBlur={() => {
-                                                                    if (Object.prototype.hasOwnProperty.call(cellFormulaDrafts, address)) {
-                                                                        const draft = cellFormulaDrafts[address];
-                                                                        setCellFormulaDrafts(current => {
-                                                                            const next = { ...current };
-                                                                            delete next[address];
-                                                                            return next;
-                                                                        });
+                                                                    if (Object.prototype.hasOwnProperty.call(cellFormulaDraftsRef.current, address)) {
+                                                                        const draft = cellFormulaDraftsRef.current[address];
+                                                                        delete cellFormulaDraftsRef.current[address];
                                                                         updateCell(address, draft);
                                                                     }
                                                                 }}
