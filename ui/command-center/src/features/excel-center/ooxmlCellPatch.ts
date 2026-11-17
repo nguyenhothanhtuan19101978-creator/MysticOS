@@ -143,16 +143,16 @@ function encodeCellValue(value: OoxmlCellValue): { type: string; body: string } 
 }
 
 function markWorkbookForRecalculation(xml: string): string {
-    const calcPr = /<calcPr\\b([^>]*?)(?:\\/>|>([\\s\\S]*?)<\\/calcPr>)/i.exec(xml);
+    const calcPr = /<calcPr\b([^>]*?)(?:\/>|>([\s\S]*?)<\/calcPr>)/i.exec(xml);
     if (calcPr) {
         const attributes = calcPr[1]
-            .replace(/\\s+fullCalcOnLoad\\s*=\\s*(?:"[^"]*"|'[^']*')/i, "")
-            .replace(/\\s+forceFullCalc\\s*=\\s*(?:"[^"]*"|'[^']*')/i, "");
+            .replace(/\s+fullCalcOnLoad\s*=\s*(?:"[^"]*"|'[^']*')/i, "")
+            .replace(/\s+forceFullCalc\s*=\s*(?:"[^"]*"|'[^']*')/i, "");
         const replacement = `<calcPr${attributes} fullCalcOnLoad="1" forceFullCalc="1"/>`;
         return xml.slice(0, calcPr.index) + replacement + xml.slice(calcPr.index + calcPr[0].length);
     }
 
-    const extensionList = /<extLst\\b/i.exec(xml);
+    const extensionList = /<extLst\b/i.exec(xml);
     const insertionPoint = extensionList?.index ?? xml.lastIndexOf("</workbook>");
     if (insertionPoint < 0) throw new Error("Workbook XML has no closing workbook element.");
     return xml.slice(0, insertionPoint) +
@@ -167,7 +167,7 @@ async function invalidateCalculationChain(zip: JSZip): Promise<void> {
         const xml = await relationships.async("string");
         zip.file(
             "xl/_rels/workbook.xml.rels",
-            xml.replace(/<Relationship\\b(?=[^>]*\\bType=["'][^"']*\\/calcChain["'])[^>]*\\/?\\s*>/gi, "")
+            xml.replace(/<Relationship\b(?=[^>]*\bType=["'][^"']*\/calcChain["'])[^>]*\/?\s*>/gi, "")
         );
     }
     const contentTypes = zip.file("[Content_Types].xml");
@@ -175,7 +175,7 @@ async function invalidateCalculationChain(zip: JSZip): Promise<void> {
         const xml = await contentTypes.async("string");
         zip.file(
             "[Content_Types].xml",
-            xml.replace(/<Override\\b(?=[^>]*\\bPartName=["']\\/xl\\/calcChain\\.xml["'])[^>]*\\/?\\s*>/gi, "")
+            xml.replace(/<Override\b(?=[^>]*\bPartName=["']\/xl\/calcChain\.xml["'])[^>]*\/?\s*>/gi, "")
         );
     }
 }
