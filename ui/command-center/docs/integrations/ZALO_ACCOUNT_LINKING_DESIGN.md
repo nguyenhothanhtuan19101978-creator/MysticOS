@@ -199,3 +199,20 @@ npm run build
 
 Do not start services or provision real credentials for these checks.
 
+## 13. Authoritative identity resolver audit (2026-11-18)
+
+A follow-up search of the current identity implementation confirms that no production identity registry suitable for the step-up resolver is available in the inspected repository path:
+
+- `src/core/security/identity/IdentityTypes.ts` defines the in-memory `IdentityContext` shape, but does not provide persistence or a registry API.
+- `src/core/security/IdentityService.ts` is a client-side singleton initialized with a default `FOUNDER-001` record. Its `updateIdentity()` mutates that in-memory object; it is not a server-authoritative registry and provides no durable active/verified record lookup.
+- `FounderIdentityBootstrap.bootstrap()` reads that singleton and unconditionally emits `type: "FOUNDER"` and `verified: true`. This bootstrap result is not independent proof that a credential identifier represents an active, verified production Founder.
+- Repository search found the singleton read in the Founder identity UI and bootstrap, but no production registry implementation or durable server-side resolver to safely inject into `FounderStepUpProofIssuer`.
+
+**Decision:** do not implement an adapter that wraps `IdentityService` or `FounderIdentityBootstrap`. Doing so would convert a client-side bootstrap default into a purported authoritative security decision. The issuer continues to require an injected resolver and fails closed when it cannot prove the identity.
+
+### Required next prerequisite
+
+Create a server-owned authoritative Identity Registry contract and implementation, with durable lookup by immutable identity ID and explicit status/type/verification provenance. The resolver must distinguish missing, inactive, suspended/revoked, unverified, and non-Founder identities. Its write/provisioning path must not be reachable through browser-supplied identity data. Add migration, access-control, audit, backup/restore, and lifecycle tests before wiring it to the step-up issuer.
+
+Until that registry exists, the issuer's unit tests use controlled test resolvers only; they do not demonstrate production identity verification. No endpoint, proof exchange, account mapping, or capability activation is enabled.
+
