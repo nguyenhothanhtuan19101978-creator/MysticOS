@@ -4,6 +4,7 @@ import ExcelJS from "exceljs";
 import { loadXlsxWorkbook } from "./workbookIO";
 import type { WorkbookImportReceipt } from "./workbookArchiveStore";
 import { secureWorkbookArchiveStore } from "./workbookArchiveSecureStore";
+import { saveFile } from "../../core/files/UniversalFileSave";
 
 interface Props {
     onClose: () => void;
@@ -28,20 +29,19 @@ function countCells(worksheet: ExcelJS.Worksheet): number {
     return count;
 }
 
-function downloadArchive(receipt: WorkbookImportReceipt, bytes: ArrayBuffer): void {
+async function downloadArchive(receipt: WorkbookImportReceipt, bytes: ArrayBuffer): Promise<void> {
     const copy = new ArrayBuffer(bytes.byteLength);
     new Uint8Array(copy).set(new Uint8Array(bytes));
     const blob = new Blob([copy], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = receipt.fileName;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    await saveFile({
+        blob,
+        fileName: receipt.fileName,
+        mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        description: "Excel Workbook"
+    });
+
 }
 
 export function MysticOSGeneralWorkbookImport({ onClose }: Props) {
@@ -205,7 +205,7 @@ export function MysticOSGeneralWorkbookImport({ onClose }: Props) {
             if (!archive) throw new Error("The original workbook archive was not found.");
             const receipt = archives.find(item => item.workbookId === workbookId);
             if (!receipt) throw new Error("Workbook archive metadata is unavailable.");
-            downloadArchive(receipt, archive.bytes);
+            await downloadArchive(receipt, archive.bytes);
             setStatus(`Original workbook exported: ${archive.fileName}.`);
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : String(cause));
