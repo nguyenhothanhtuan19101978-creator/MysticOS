@@ -156,7 +156,8 @@ function startNode(args, label) {
   const child = spawn(process.execPath, args, { cwd: root, env: process.env, stdio: "inherit", windowsHide: false });
   children.push(child);
   child.once("exit", (code, signal) => {
-    if (!stopping && label === "Vite/Excel development server") {
+    if (!stopping) {
+      console.error("[mysticos-bootstrap] " + label + " exited unexpectedly.");
       process.exitCode = code ?? (signal ? 1 : 0);
       stopChildren();
     }
