@@ -204,8 +204,9 @@ function insertCell(
 
 /**
  * Patch only worksheet cell XML inside the original ZIP package.
- * Every other package entry is copied from the source archive without parsing
- * or reserializing its XML. This deliberately supports cell values/formulas
+ * Every other package entry keeps its uncompressed content unchanged. JSZip
+ * rebuilds the ZIP container, so compressed byte streams and ZIP metadata may
+ * differ. This deliberately supports cell values/formulas
  * only; callers must reject style, drawing, sheet-layout, and workbook-structure
  * edits until those have dedicated relationship-aware patchers.
  */
