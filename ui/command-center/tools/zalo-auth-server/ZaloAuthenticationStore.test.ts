@@ -17,7 +17,7 @@ describe("SqliteZaloAuthenticationStore", () => {
     directories.push(directory);
     const path = join(directory, "auth.sqlite");
     const first = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
-    const second = new SqliteZaloAuthenticationStore(path);
+    const second = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
     stores.push(first, second);
     return { first, second };
   }
