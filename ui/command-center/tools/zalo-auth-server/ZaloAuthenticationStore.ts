@@ -10,7 +10,7 @@ export interface PendingZaloAuthorization {
 
 export interface ZaloAuthenticationStore {
   countPending(nowMs: number): number;
-  addPending(state: string, authorization: PendingZaloAuthorization, expiresAt: number): void;
+  addPending(state: string, authorization: PendingZaloAuthorization, expiresAt: number): boolean;
   consumePending(state: string, nowMs: number): PendingZaloAuthorization | null;
   createSession(tokenDigest: string, profile: ZaloUserProfile, expiresAt: number): void;
   getSession(tokenDigest: string, nowMs: number): ZaloUserProfile | null;
@@ -24,6 +24,8 @@ export interface ZaloAuthenticationStore {
  * consumption and session revocation consistent across processes sharing
  * this database file on the same host.
  */
+const MAX_PENDING_AUTHORIZATIONS = 1000;
+
 export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
   private readonly database: DatabaseSync;
   private readonly encryptionKey: Buffer;
@@ -86,14 +88,25 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
     return Number(row.count);
   }
 
-  addPending(state: string, authorization: PendingZaloAuthorization, expiresAt: number): void {
+  addPending(state: string, authorization: PendingZaloAuthorization, expiresAt: number): boolean {
+    this.database.exec("BEGIN IMMEDIATE");
     try {
+      const row = this.database.prepare(
+        "SELECT COUNT(*) AS count FROM zalo_pending_authorizations WHERE expires_at_ms > ?",
+      ).get(authorization.createdAt) as { count: number | bigint };
+      if (Number(row.count) >= MAX_PENDING_AUTHORIZATIONS) {
+        this.database.exec("COMMIT");
+        return false;
+      }
       this.database.prepare(`
         INSERT INTO zalo_pending_authorizations
           (state, verifier_encrypted, challenge, created_at_ms, expires_at_ms)
         VALUES (?, ?, ?, ?, ?)
       `).run(state, this.encryptVerifier(authorization.verifier), authorization.challenge, authorization.createdAt, expiresAt);
+      this.database.exec("COMMIT");
+      return true;
     } catch {
+      this.database.exec("ROLLBACK");
       throw new Error("Zalo OAuth state could not be persisted");
     }
   }
