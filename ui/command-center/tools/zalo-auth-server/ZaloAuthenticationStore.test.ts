@@ -74,6 +74,36 @@ describe("SqliteZaloAuthenticationStore", () => {
     });
   });
 
+  it("initializes the current schema over an existing unversioned database", () => {
+    const directory = mkdtempSync(join(tmpdir(), "mysticos-zalo-migrate-"));
+    directories.push(directory);
+    const path = join(directory, "auth.sqlite");
+    const legacy = new DatabaseSync(path);
+    legacy.exec(`
+      CREATE TABLE zalo_pending_authorizations (
+        state TEXT PRIMARY KEY,
+        verifier_encrypted TEXT NOT NULL,
+        challenge TEXT NOT NULL,
+        created_at_ms INTEGER NOT NULL,
+        expires_at_ms INTEGER NOT NULL
+      );
+      CREATE TABLE zalo_sessions (
+        token_digest TEXT PRIMARY KEY,
+        profile_json TEXT NOT NULL,
+        expires_at_ms INTEGER NOT NULL
+      );
+    `);
+    legacy.close();
+
+    const migrated = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
+    stores.push(migrated);
+    const check = new DatabaseSync(path);
+    expect((check.prepare("PRAGMA user_version").get() as { user_version: number }).user_version)
+      .toBe(1);
+    check.close();
+    expect(migrated.countPending(10_000)).toBe(0);
+  });
+
   it("refuses to open a database created by a newer schema version", () => {
     const directory = mkdtempSync(join(tmpdir(), "mysticos-zalo-schema-"));
     directories.push(directory);
