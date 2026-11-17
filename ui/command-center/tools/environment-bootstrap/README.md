@@ -19,7 +19,7 @@ Reality Proof is optional for a local development session but never silently pro
 - If none of the server-side Reality Proof variables are configured, development may start in **fail-closed mode**. Council evidence remains non-authoritative; this is not a successful Reality Proof verification.
 - If any Reality Proof variable is configured, the full configuration is required. Partial configuration blocks startup.
 - When fully configured, the bootstrap validates target/allowlist alignment, the SHA-256 baseline format, token length, public/private key pairing, and exact allowed browser origin. It then starts the verifier (default loopback port 5174), waits for its TCP listener, starts the Council bridge (default loopback port 5175), waits for it, and only then starts the existing Excel/Vite launcher.
-- A port already occupied by an unknown process blocks startup; the bootstrap will not reuse or kill an unrelated listener.
+- A port already occupied by an unknown process blocks startup; the bootstrap will not reuse or kill an unrelated listener. The default Vite development (5173) or preview (4173) port is also checked, and the existing launcher is invoked with Vite strict-port mode to prevent silent fallback to a different origin.
 - The browser-side development bridge flag is enabled only after both trusted services become ready.
 - A validly formatted fingerprint is not proof of an approved baseline. Baseline review and trust-anchor provisioning remain an explicit out-of-band operation.
 
