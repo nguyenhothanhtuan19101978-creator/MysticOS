@@ -9,6 +9,8 @@ export interface PendingZaloAuthorization {
 }
 
 export interface ZaloAuthenticationStore {
+  /** Atomically consumes a short-lived Founder step-up nonce across store instances. */
+  consumeOnce(nonce: string, expiresAt: number, now: number): Promise<boolean>;
   countPending(nowMs: number): number;
   addPending(state: string, authorization: PendingZaloAuthorization, expiresAt: number): boolean;
   consumePending(state: string, nowMs: number): PendingZaloAuthorization | null;
@@ -46,7 +48,7 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
         const versionRow = this.database.prepare("PRAGMA user_version").get() as
           { user_version: number } | undefined;
         const schemaVersion = Number(versionRow?.user_version ?? 0);
-        if (schemaVersion > 1) {
+        if (schemaVersion > 2) {
           throw new Error("Zalo authentication database schema is newer than this application");
         }
         if (schemaVersion === 0) {
@@ -76,6 +78,23 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
           `);
           this.database.exec("PRAGMA user_version = 1");
         }
+
+        const migratedVersionRow = this.database.prepare("PRAGMA user_version").get() as
+          { user_version: number } | undefined;
+        if (Number(migratedVersionRow?.user_version ?? 0) === 1) {
+          this.database.exec(`
+            CREATE TABLE IF NOT EXISTS zalo_founder_step_up_nonces (
+              nonce TEXT PRIMARY KEY,
+              expires_at_ms INTEGER NOT NULL,
+              consumed_at_ms INTEGER NOT NULL
+            )
+          `);
+          this.database.exec(`
+            CREATE INDEX IF NOT EXISTS idx_zalo_founder_step_up_nonce_expiry
+            ON zalo_founder_step_up_nonces(expires_at_ms)
+          `);
+          this.database.exec("PRAGMA user_version = 2");
+        }
         this.database.exec("COMMIT");
       } catch (error) {
         this.database.exec("ROLLBACK");
@@ -100,6 +119,39 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
     const decipher = createDecipheriv("aes-256-gcm", this.encryptionKey, Buffer.from(ivText, "base64"));
     decipher.setAuthTag(Buffer.from(tagText, "base64"));
     return Buffer.concat([decipher.update(Buffer.from(ciphertextText, "base64")), decipher.final()]).toString("utf8");
+  }
+
+  async consumeOnce(nonce: string, expiresAt: number, now: number): Promise<boolean> {
+    if (
+      typeof nonce !== "string" ||
+      !/^[a-f0-9]{64}$/.test(nonce) ||
+      !Number.isSafeInteger(expiresAt) ||
+      !Number.isSafeInteger(now) ||
+      now < 0 ||
+      expiresAt <= now
+    ) {
+      return false;
+    }
+
+    this.database.exec("BEGIN IMMEDIATE");
+    try {
+      // Expired nonces cannot authenticate an assertion, so they may be
+      // removed before inserting. The transaction serializes competing
+      // consumers across processes sharing this SQLite database.
+      this.database.prepare(
+        "DELETE FROM zalo_founder_step_up_nonces WHERE expires_at_ms <= ?",
+      ).run(now);
+      const result = this.database.prepare(`
+        INSERT OR IGNORE INTO zalo_founder_step_up_nonces
+          (nonce, expires_at_ms, consumed_at_ms)
+        VALUES (?, ?, ?)
+      `).run(nonce, expiresAt, now);
+      this.database.exec("COMMIT");
+      return Number(result.changes) === 1;
+    } catch {
+      this.database.exec("ROLLBACK");
+      throw new Error("Founder step-up nonce could not be consumed");
+    }
   }
 
   countPending(nowMs: number): number {
@@ -202,6 +254,7 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
   prune(nowMs: number): void {
     this.database.prepare("DELETE FROM zalo_pending_authorizations WHERE expires_at_ms <= ?").run(nowMs);
     this.database.prepare("DELETE FROM zalo_sessions WHERE expires_at_ms <= ?").run(nowMs);
+    this.database.prepare("DELETE FROM zalo_founder_step_up_nonces WHERE expires_at_ms <= ?").run(nowMs);
   }
 
   close(): void {
