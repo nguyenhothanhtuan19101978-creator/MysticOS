@@ -224,7 +224,7 @@ Added a durable operator-managed registry under `tools/founder-auth-server`:
 - Identity IDs are immutable and unique. Provisioning is create-only. A revoked ID remains reserved and cannot be silently re-provisioned.
 - The resolver returns an identity only when the persisted record is exactly type `FOUNDER`, status `ACTIVE`, and marked verified. Missing, revoked, malformed, closed-database, or audit-integrity-failed lookups return no identity.
 - The persisted verification provenance is explicitly `LOCAL_OPERATOR_ATTESTATION`. It means a local operator attested that the Founder identity was approved for this deployment; it is not a third-party identity-provider check, civil-identity verification, or independent MFA.
-- Provisioning and revocation each update the registry and append an audit event in one `BEGIN IMMEDIATE` transaction. The audit sequence is SHA-256 hash chained; reads and writes verify the chain and fail closed on detected tampering.
+- Provisioning and revocation each update the registry and append an audit event in one `BEGIN IMMEDIATE` transaction. SQLite triggers require an audit event before identity insertion/revocation, block identity deletion/reactivation, and block audit update/deletion. The audit sequence is SHA-256 hash chained; authentication resolver lookups, audit reads, and writes verify the chain and fail closed on detected tampering.
 - The database requires an absolute persistent path and a private, non-symlink directory. POSIX directory/file modes are checked and set to `0700` / `0600`; Windows relies on operator-managed ACLs. The registry is single-host/local-filesystem SQLite, not a multi-host store.
 - `FounderIdentityRegistryOperator.ts` supplies local TTY input and derives the audit actor from the current operating-system account.
 - `npm run founder:identity:provision` requires an explicit identity ID, OS account, approval reference/reason, and exact typed confirmation.
@@ -233,6 +233,14 @@ Added a durable operator-managed registry under `tools/founder-auth-server`:
 ### Operator trust boundary
 
 Only a trusted local OS account with access to the private registry directory should run the provisioning/revocation commands. The actor field records the operating-system username; it is not a cryptographic operator credential. Protect the host account, directory ACLs, SQLite file, backups, and administrative access. A compromised host administrator can alter the database and can also rewrite an unkeyed hash chain; the hash chain is tamper-evident for ordinary application-level changes, not a substitute for external immutable audit storage.
+
+Configure the operator-only database location explicitly before using either command, for example:
+
+```powershell
+$env:MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH = Join-Path $PWD "data\\founder-identity-registry\\identity-registry.sqlite"
+```
+
+Do not use this example to provision an identity until the Founder credential ID and the operator's approval evidence have been independently reconciled.
 
 The registry deliberately does not wrap frontend `IdentityService` or `FounderIdentityBootstrap`. It also does not auto-create `FOUNDER-001`, infer identity from the credential file, expose a remote provisioning endpoint, or grant capabilities.
 
