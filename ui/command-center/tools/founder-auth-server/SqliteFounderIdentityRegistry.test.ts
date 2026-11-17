@@ -132,6 +132,36 @@ describe("SqliteFounderIdentityRegistry", () => {
     expect(registry.getRecord("FOUNDER-001")?.status).toBe("REVOKED");
   });
 
+  it("enforces one-way revocation and immutable audit rows at the SQLite layer", () => {
+    const { path, registry } = createRegistry();
+    provision(registry);
+    registry.revokeFounder({
+      identityId: "FOUNDER-001",
+      operatorId: "security-operator",
+      reason: "Identity retired after operator review",
+      now: 1_800_000_001_000,
+    });
+
+    const database = new DatabaseSync(path);
+    expect(() => database.prepare(`
+      UPDATE founder_identity_registry
+      SET status = 'ACTIVE', revoked_at_ms = NULL, revocation_reason = NULL
+      WHERE identity_id = ?
+    `).run("FOUNDER-001")).toThrow(/one-way revocation/);
+    expect(() => database.prepare(
+      "DELETE FROM founder_identity_registry WHERE identity_id = ?",
+    ).run("FOUNDER-001")).toThrow(/cannot be deleted/);
+    expect(() => database.prepare(
+      "UPDATE founder_identity_audit SET reason = ?",
+    ).run("rewrite")).toThrow(/audit events are immutable/);
+    expect(() => database.prepare(
+      "DELETE FROM founder_identity_audit",
+    ).run()).toThrow(/audit events cannot be deleted/);
+    database.close();
+    expect(registry.getRecord("FOUNDER-001")?.status).toBe("REVOKED");
+    expect(registry.verifyAuditIntegrity()).toBe(true);
+  });
+
   it("persists identity records and audit history across database restart", async () => {
     const { path } = createRegistry();
     const first = registries.pop()!;
@@ -151,6 +181,8 @@ describe("SqliteFounderIdentityRegistry", () => {
     const { path, registry } = createRegistry();
     provision(registry);
     const database = new DatabaseSync(path);
+    // Simulate a database administrator bypassing application-level immutable triggers.
+    database.exec("DROP TRIGGER founder_identity_audit_no_update");
     database.prepare(
       "UPDATE founder_identity_audit SET reason = ? WHERE event_type = ?",
     ).run("tampered audit reason", "IDENTITY_PROVISIONED");
