@@ -2958,7 +2958,11 @@ function handleCellKeyDown(
                                                                     fontStyle: (sheet?.cellStyles[address]?.fontStyle as CSSProperties["fontStyle"]) ?? "normal",
                                                                     fontSize: (sheet?.cellStyles[address]?.fontSize as number) ?? 12,
                                                                     textAlign: (sheet?.cellStyles[address]?.textAlign as CSSProperties["textAlign"]) ?? "left",
-                                                                    background: "transparent",
+                                                                    // Keep the editable control on the same opaque fill as its cell.
+                                                                    // A transparent textarea can expose the browser's dark form-control
+                                                                    // surface when the app is running with color-scheme: light dark.
+                                                                    backgroundColor: (sheet?.cellStyles[address]?.backgroundColor as string) ?? "#ffffff",
+                                                                    colorScheme: "light",
                                                                     height: "100%",
                                                                     minHeight: sheet?.rowHeights[visibleRowNumbers[rowIndex]] ?? 30,
                                                                     whiteSpace: "pre-wrap",
