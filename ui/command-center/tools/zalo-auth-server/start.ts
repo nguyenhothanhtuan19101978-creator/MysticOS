@@ -1,4 +1,7 @@
+import { chmodSync, mkdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { createZaloAuthenticationHttpHandler } from "./ZaloAuthenticationHttpHandler.js";
+import { SqliteZaloAuthenticationStore } from "./ZaloAuthenticationStore.js";
 import {
   parseZaloAllowedOrigins,
   parseZaloAppId,
@@ -29,12 +32,18 @@ if (!allowedOrigins.has(callbackOrigin)) {
   throw new Error("MYSTICOS_ZALO_AUTH_ALLOWED_ORIGINS must include the callback origin");
 }
 
+const databasePath = process.env.MYSTICOS_ZALO_AUTH_DB_PATH?.trim() || resolve(process.cwd(), "data", "zalo-auth", "auth.sqlite");
+if (databasePath === ":memory:") throw new Error("Zalo auth database must be persistent");
+mkdirSync(dirname(databasePath), { recursive: true, mode: 0o700 });
+const store = new SqliteZaloAuthenticationStore(databasePath);
+chmodSync(databasePath, 0o600);
 const oauth = new ZaloOAuthService({ appId, appSecretKey, redirectUri });
 const server = createZaloAuthenticationHttpHandler({
   oauth,
   allowedOrigins,
   trustedProxyAddresses,
   callbackOrigin,
+  store,
 });
 
 server.listen(port, ZALO_AUTH_BIND_HOST, () => {
@@ -52,6 +61,7 @@ function shutdown() {
       console.error("MysticOS Zalo auth server shutdown failed");
       process.exitCode = 1;
     }
+    store.close();
   });
 }
 process.once("SIGINT", shutdown);
