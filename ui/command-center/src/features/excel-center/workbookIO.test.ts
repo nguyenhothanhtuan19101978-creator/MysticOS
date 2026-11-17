@@ -290,4 +290,34 @@ describe("Excel Center XLSX round-trip", () => {
     });
 
 
+    it("round-trips IF formulas together with currency formats, borders, and merged-cell layout", async () => {
+        const source = new ExcelJS.Workbook();
+        const sheet = source.addWorksheet("Compatibility");
+        sheet.getCell("A1").value = "Revenue";
+        sheet.getCell("B1").value = 1250.5;
+        sheet.getCell("B1").numFmt = '"₫"#,##0.00';
+        sheet.getCell("B1").border = {
+            top: { style: "thin", color: { argb: "FF1F4E78" } },
+            bottom: { style: "double", color: { argb: "FF1F4E78" } }
+        };
+        sheet.getCell("C1").value = { formula: 'IF(B1>1000,"High","Low")', result: "High" };
+        sheet.mergeCells("A3:C3");
+        sheet.getCell("A3").value = "Merged note";
+
+        const restored = await loadXlsxWorkbook(await serializeXlsxWorkbook(source));
+        const result = restored.getWorksheet("Compatibility");
+        expect(result?.getCell("B1").value).toBe(1250.5);
+        expect(result?.getCell("B1").numFmt).toBe('"₫"#,##0.00');
+        expect(result?.getCell("B1").border).toMatchObject({
+            top: { style: "thin", color: { argb: "FF1F4E78" } },
+            bottom: { style: "double", color: { argb: "FF1F4E78" } }
+        });
+        expect(result?.getCell("C1").value).toMatchObject({
+            formula: 'IF(B1>1000,"High","Low")',
+            result: "High"
+        });
+        expect(result?.getCell("A3").isMerged).toBe(true);
+        expect(result?.getCell("A3").value).toBe("Merged note");
+    });
+
 });
