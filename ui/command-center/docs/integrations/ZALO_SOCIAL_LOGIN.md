@@ -15,6 +15,12 @@ This integration is for a **personal Zalo account** through Zalo Social API. It 
 
 The App Secret Key and Zalo access token are never exposed to browser code. The current slice intentionally discards provider tokens after profile retrieval because it implements sign-in/profile only, not long-lived Zalo API access.
 
+### Account linking status
+
+The secure account-linking protocol is documented in [ZALO_ACCOUNT_LINKING_DESIGN.md](./ZALO_ACCOUNT_LINKING_DESIGN.md). It is currently design-only and is not enabled. In particular, there is no active Zalo-to-MysticOS identity mapping, no account-link endpoint, and no Zalo-based Founder activation.
+
+The production Founder authority and authoritative identity lookup must be wired and independently tested before a mapping store or link/confirm/unlink endpoints are implemented. Do not use the local development Founder bootstrap as production proof. Keep the Zalo provider deny-by-default until this gate is met.
+
 ### MysticOS identity boundary (important)
 
 A successful Zalo Social API login currently establishes a server-side Zalo browser session and exposes the limited public Zalo profile to the login control. It does **not** yet activate a MysticOS `SecurityContext`, create a Founder session, or grant MysticOS capabilities.
