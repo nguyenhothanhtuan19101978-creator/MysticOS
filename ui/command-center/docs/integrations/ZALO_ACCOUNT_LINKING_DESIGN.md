@@ -1,0 +1,80 @@
+# Zalo Account Linking — Security Design
+
+**Status: DESIGN ONLY — NOT IMPLEMENTED.** Zalo Social Login remains profile sign-in only. No Zalo account is currently linked to a MysticOS identity, and no Zalo login may activate a Founder session or grant capabilities.
+
+## 1. Security objective
+
+Bind one verified Zalo Social API user ID to one already-existing MysticOS identity, without allowing a Zalo profile, browser-supplied identity ID, or possession of an unlinked Zalo account to create or claim a Founder identity.
+
+The link is an identity-association record, not a new identity and not an authorization grant.
+
+## 2. Preconditions (blocking)
+
+Implementation MUST remain disabled until all of these are available:
+
+1. A production `FounderAuthenticationAuthority` is configured on the server and can issue a fresh, independently verified assertion for an existing MysticOS identity. The current `ProductionFounderAuthenticationSource` accepts an authority dependency, but repository search found no production gateway/authority wiring.
+2. The authority can require fresh proof (including the currently supported Founder secret/device proof or a separately reviewed MFA mechanism), enforce rate limits, and return an identity ID that is resolved server-side.
+3. The Zalo auth server can validate the opaque Zalo session cookie against its persistent store. A profile response from the React client is never accepted as proof.
+4. The server can access the authoritative MysticOS identity registry and confirm that the target identity exists, has type `FOUNDER`, and is verified.
+5. The link store, audit trail, backup/restore, revocation, and operational monitoring are deployed and tested.
+
+The local `LocalFounderAuthenticationSource` / `FounderIdentityBootstrap` path is development compatibility only and MUST NOT be used as proof for a production account link.
+
+## 3. Link protocol (required)
+
+1. The user signs in to Zalo. The server validates the opaque HttpOnly session cookie and obtains the Zalo user ID from its own session store.
+2. The user separately completes a fresh MysticOS Founder authentication challenge. The browser does not submit a target identity ID as authority.
+3. The server validates the fresh assertion from the configured production authority, then resolves the identity from the authoritative identity registry. It requires an existing, verified `FOUNDER` identity.
+4. The server creates a short-lived, single-use link intent (recommended lifetime: 5 minutes). Store only a cryptographic hash of a random 256-bit intent token, bind it to the Zalo session digest and verified identity ID, and consume it atomically.
+5. On explicit user confirmation, the server revalidates both proofs and the intent, then inserts the mapping in one database transaction. The mapping table MUST enforce UNIQUE(zalo_user_id) and UNIQUE(mysticos_identity_id). Never accept either mapping endpoint from an untrusted client.
+6. Record a security audit event containing event type, timestamp, outcome, and stable internal correlation ID. Do not log session cookies, OAuth codes, access tokens, secrets, raw intent tokens, or unnecessary profile data.
+
+If any proof, registry lookup, intent, transaction, or audit write fails, do not create the mapping. Return a generic failure that does not reveal whether a Zalo ID or Founder ID is already linked.
+
+## 4. Conflict and recovery rules
+
+- A Zalo ID already linked to a different MysticOS identity: reject; no automatic reassignment.
+- A MysticOS identity already linked to a different Zalo ID: reject; no automatic replacement.
+- Same pair submitted again: report already linked without creating a second record or changing ownership.
+- Expired, consumed, mismatched-session, or mismatched-identity intent: reject and consume/revoke the intent.
+- Relinking after unlink: require fresh Zalo and Founder proofs and an explicit security review/confirmation; do not silently reclaim a prior association.
+- Unlink: require fresh proof of both the linked Zalo account and the same MysticOS identity (or a separately approved recovery procedure), atomically revoke the mapping, revoke relevant Zalo sessions, and audit the action.
+- Suspected compromise: provide an operator-controlled emergency revocation path with an auditable reason and session invalidation.
+
+## 5. Login and authorization after linking
+
+A Zalo login may be resolved to a MysticOS identity only by a server-side lookup of an active mapping after the Zalo session has been validated. The client must never supply the mapping or identity ID.
+
+The resulting trusted authentication assertion must be created server-side and passed through the existing Founder activation boundary. The activation path must still require the active `SecurityContext.identity.id` to exactly match the asserted identity ID. A mismatch fails closed.
+
+Linking itself MUST NOT grant capabilities. Capability assignment remains governed by the existing MysticOS authorization policy and least privilege. Do not infer role, trust level, governance authority, or capabilities from Zalo profile fields, display name, avatar, or Zalo user ID.
+
+The current `ZaloAuthenticationProvider.authenticate()` is synchronous and deny-by-default, while Zalo session validation and link lookup are server-side operations. Do not pass a raw browser cookie or profile ID into that provider and do not change it to return a fabricated success. Introduce a separately reviewed server-side authentication adapter/interface before connecting this flow to `AuthenticationService`.
+
+## 6. Persistence and operational requirements
+
+- Use a versioned SQLite migration with foreign keys where appropriate, uniqueness constraints, and transactional link-intent consumption and mapping changes.
+- Store opaque token digests, never raw browser/session/intent tokens.
+- Add expiry cleanup for pending intents and bounded request limits for begin, confirm, and unlink operations.
+- Use CSRF/origin checks and same-origin browser binding for all state-changing endpoints.
+- Add audit retention, alerting for repeated conflicts/failures, backup/restore tests, and documented operator revocation.
+- Keep single-host/local-filesystem SQLite constraints unless a separately reviewed shared transactional store is introduced.
+- Never store Zalo access/refresh tokens for this linking feature.
+
+## 7. Required test matrix before enabling
+
+- No Zalo session; expired/revoked Zalo session; malformed session cookie.
+- No production Founder authority; failed, stale, or malformed Founder assertion.
+- Unverified, missing, non-Founder, or mismatched MysticOS identity.
+- Client attempts to supply/override Zalo ID or MysticOS identity ID.
+- Expired, replayed, altered, cross-session, and cross-identity link intents.
+- Duplicate Zalo mapping and duplicate MysticOS mapping; concurrent confirmation race.
+- Database failure and audit-write failure leave no partial mapping.
+- Successful explicit confirmation creates exactly one mapping and no capability change.
+- Subsequent Zalo login resolves only the mapped identity and still requires SecurityContext identity match.
+- Unlink, session revocation, relink policy, emergency revocation, and audit events.
+- No test path or development bootstrap can accidentally enable production Founder authentication.
+
+## 8. Current repository decision
+
+The current repository provides a server-side Zalo profile session and a deny-by-default Zalo provider. The existing Founder production source is dependency-injected, but no production authority/gateway wiring was found. Therefore this design is intentionally not wired to authentication, and no mapping table or endpoint is enabled yet. The next implementation gate is to establish and test the production Founder authority adapter and authoritative identity lookup; only then should the transactional linking store and HTTP endpoints be added.
