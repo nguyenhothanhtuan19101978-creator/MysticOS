@@ -97,4 +97,34 @@ describe("recalculateWorksheetFormulas", () => {
         expect((sheet.getCell("A1").value as { result?: unknown }).result).toBe("cached");
     });
 
+
+    it("calculates IF branches and preserves cached results for unsupported VLOOKUP formulas", () => {
+        const workbook = new ExcelJS.Workbook();
+        const sheet = workbook.addWorksheet("Lookup");
+        sheet.getCell("A1").value = 12;
+        sheet.getCell("B1").value = { formula: 'IF(A1>=10,"Pass","Fail")' };
+        sheet.getCell("B2").value = { formula: 'IF(A1<10,"Pass","Fail")' };
+        sheet.getCell("B3").value = {
+            formula: 'VLOOKUP("Widget",A5:B6,2,FALSE)',
+            result: 1250
+        };
+
+        recalculateWorksheetFormulas(sheet, workbook);
+
+        expect(sheet.getCell("B1").value).toMatchObject({
+            formula: 'IF(A1>=10,"Pass","Fail")',
+            result: "Pass"
+        });
+        expect(sheet.getCell("B2").value).toMatchObject({
+            formula: 'IF(A1<10,"Pass","Fail")',
+            result: "Fail"
+        });
+        // VLOOKUP is not implemented by the lightweight in-app formula engine.
+        // Its existing Excel-calculated cached result must remain intact.
+        expect(sheet.getCell("B3").value).toMatchObject({
+            formula: 'VLOOKUP("Widget",A5:B6,2,FALSE)',
+            result: 1250
+        });
+    });
+
 });
