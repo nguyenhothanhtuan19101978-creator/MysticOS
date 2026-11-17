@@ -2871,7 +2871,7 @@ function handleCellKeyDown(
                 <div
                     ref={gridViewportRef}
                     style={isFullscreen
-                        ? { ...gridViewportStyle, flex: "1 1 0", minHeight: 0, marginTop: 4 }
+                        ? { ...gridViewportStyle, flex: "1 1 0", height: "auto", maxHeight: "none", minHeight: 0, marginTop: 4 }
                         : gridViewportStyle}
                     onScroll={handleGridScroll}
                 >
@@ -3450,8 +3450,12 @@ const zoomResetStyle: CSSProperties = {
 };
 
 const gridViewportStyle: CSSProperties = {
-    flex: "1 0 55vh",
-    minHeight: 420,
+    // Keep the grid viewport bounded so its own vertical scrollbar remains
+    // available instead of allowing the worksheet table to expand the page.
+    flex: "0 1 55vh",
+    height: "55vh",
+    minHeight: 260,
+    maxHeight: "calc(100vh - 300px)",
     minWidth: 0,
     overflowX: "auto",
     overflowY: "scroll",
