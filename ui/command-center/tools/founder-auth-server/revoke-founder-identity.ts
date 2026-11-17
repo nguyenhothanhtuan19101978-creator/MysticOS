@@ -1,5 +1,6 @@
 import { pathToFileURL } from "node:url";
 import {
+  getLocalOperatorId,
   openOperatorIdentityRegistry,
   readOperatorInput,
 } from "./FounderIdentityRegistryOperator.js";
@@ -10,8 +11,8 @@ export async function runFounderIdentityRevocation(): Promise<void> {
   }
 
   const identityId = await readOperatorInput("Founder identity ID to revoke: ");
-  const operatorId = await readOperatorInput("Local operator ID: ");
-  const reason = await readOperatorInput("Revocation incident / reason (minimum 8 characters): ");
+  const operatorId = getLocalOperatorId();
+  const reason = await readOperatorInput("Revocation incident / ticket (minimum 8 characters): ");
   process.stdout.write(`Type exactly: REVOKE FOUNDER ${identityId}\n`);
   const confirmation = await readOperatorInput("Confirmation: ");
   if (confirmation !== `REVOKE FOUNDER ${identityId}`) {
