@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, lstatSync, mkdirSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { dirname, isAbsolute } from "node:path";
+import { userInfo } from "node:os";
 import { SqliteFounderIdentityRegistry } from "./SqliteFounderIdentityRegistry.js";
 
 export function readOperatorInput(prompt: string): Promise<string> {
@@ -15,6 +16,20 @@ export function readOperatorInput(prompt: string): Promise<string> {
     });
     terminal.once("error", reject);
   });
+}
+
+export function getLocalOperatorId(): string {
+  const username = userInfo().username;
+  if (
+    typeof username !== "string" ||
+    username.length === 0 ||
+    username.length > 128 ||
+    username.trim() !== username ||
+    /[\\u0000-\\u001f\\u007f]/.test(username)
+  ) {
+    throw new Error("The current operating-system account could not be identified safely");
+  }
+  return username;
 }
 
 export function openOperatorIdentityRegistry(): SqliteFounderIdentityRegistry {
