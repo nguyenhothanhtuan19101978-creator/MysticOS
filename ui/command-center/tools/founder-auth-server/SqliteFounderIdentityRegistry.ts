@@ -217,6 +217,18 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
             ON founder_identity_audit(identity_id, sequence)
           `);
           this.database.exec(`
+            CREATE TRIGGER founder_identity_requires_provision_audit
+            BEFORE INSERT ON founder_identity_registry
+            WHEN NOT EXISTS (
+              SELECT 1 FROM founder_identity_audit
+              WHERE identity_id = NEW.identity_id
+                AND event_type = 'IDENTITY_PROVISIONED'
+            )
+            BEGIN
+              SELECT RAISE(ABORT, 'Founder identity provisioning audit event is required');
+            END
+          `);
+          this.database.exec(`
             CREATE TRIGGER founder_identity_no_delete
             BEFORE DELETE ON founder_identity_registry
             BEGIN
@@ -236,7 +248,13 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
               NEW.provisioned_by = OLD.provisioned_by AND
               NEW.provisioned_at_ms = OLD.provisioned_at_ms AND
               OLD.revoked_at_ms IS NULL AND OLD.revocation_reason IS NULL AND
-              NEW.revoked_at_ms IS NOT NULL AND NEW.revocation_reason IS NOT NULL
+              NEW.revoked_at_ms IS NOT NULL AND NEW.revocation_reason IS NOT NULL AND
+              EXISTS (
+                SELECT 1 FROM founder_identity_audit
+                WHERE identity_id = NEW.identity_id
+                  AND event_type = 'IDENTITY_REVOKED'
+                  AND occurred_at_ms = NEW.revoked_at_ms
+              )
             )
             BEGIN
               SELECT RAISE(ABORT, 'Founder identity updates are immutable except one-way revocation');
@@ -296,6 +314,13 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
     this.database.exec("BEGIN IMMEDIATE");
     try {
       this.assertAuditChain();
+      this.appendAudit({
+        identityId: input.identityId,
+        eventType: "IDENTITY_PROVISIONED",
+        actorId: input.operatorId,
+        reason: input.reason,
+        occurredAt: now,
+      });
       this.database.prepare(`
         INSERT INTO founder_identity_registry (
           identity_id, identity_type, status, verified, verified_at_ms,
@@ -309,13 +334,6 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
         input.operatorId,
         now,
       );
-      this.appendAudit({
-        identityId: input.identityId,
-        eventType: "IDENTITY_PROVISIONED",
-        actorId: input.operatorId,
-        reason: input.reason,
-        occurredAt: now,
-      });
       const row = this.database.prepare(
         "SELECT * FROM founder_identity_registry WHERE identity_id = ?",
       ).get(input.identityId) as IdentityRow | undefined;
@@ -339,12 +357,11 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
     this.database.exec("BEGIN IMMEDIATE");
     try {
       this.assertAuditChain();
-      const result = this.database.prepare(`
-        UPDATE founder_identity_registry
-        SET status = 'REVOKED', revoked_at_ms = ?, revocation_reason = ?
+      const current = this.database.prepare(`
+        SELECT identity_id FROM founder_identity_registry
         WHERE identity_id = ? AND status = 'ACTIVE'
-      `).run(now, input.reason, input.identityId);
-      if (Number(result.changes) !== 1) {
+      `).get(input.identityId);
+      if (!current) {
         this.database.exec("COMMIT");
         return false;
       }
@@ -355,6 +372,14 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
         reason: input.reason,
         occurredAt: now,
       });
+      const result = this.database.prepare(`
+        UPDATE founder_identity_registry
+        SET status = 'REVOKED', revoked_at_ms = ?, revocation_reason = ?
+        WHERE identity_id = ? AND status = 'ACTIVE'
+      `).run(now, input.reason, input.identityId);
+      if (Number(result.changes) !== 1) {
+        throw new Error("Founder identity changed during revocation");
+      }
       this.database.exec("COMMIT");
       return true;
     } catch {
