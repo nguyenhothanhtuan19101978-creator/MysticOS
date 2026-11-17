@@ -176,7 +176,17 @@ export default defineConfig({
   ],
 
   preview: {
-    proxy: excelEncryptionServiceToken
+    proxy: {
+      ...(zaloAuthDevBridge
+        ? {
+            "/__mysticos/zalo": {
+              target: `http://127.0.0.1:${zaloAuthPort}`,
+              changeOrigin: false,
+              secure: false,
+            },
+          }
+        : {}),
+      ...(excelEncryptionServiceToken
       ? {
           "/__mysticos/excel-encryption": {
             target: `http://127.0.0.1:${excelEncryptionServicePort}`,
@@ -187,7 +197,8 @@ export default defineConfig({
             },
           },
         }
-      : {},
+      : {}),
+    },
   },
 
   server: {
