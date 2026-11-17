@@ -18,6 +18,36 @@ const SESSION_COOKIE = "__Host-MysticOS-Zalo-Session";
 const OAUTH_TTL_MS = 10 * 60 * 1000;
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const MAX_PENDING = 1000;
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const LOGIN_REQUESTS_PER_WINDOW = 60;
+const CALLBACK_REQUESTS_PER_WINDOW = 120;
+
+interface FixedWindowCounter {
+  windowStartedAt: number;
+  count: number;
+}
+
+function consumeFixedWindow(
+  counter: FixedWindowCounter,
+  timestamp: number,
+  limit: number,
+): number | null {
+  if (
+    timestamp < counter.windowStartedAt ||
+    timestamp - counter.windowStartedAt >= RATE_LIMIT_WINDOW_MS
+  ) {
+    counter.windowStartedAt = timestamp;
+    counter.count = 0;
+  }
+  if (counter.count >= limit) {
+    return Math.max(
+      1,
+      Math.ceil((counter.windowStartedAt + RATE_LIMIT_WINDOW_MS - timestamp) / 1000),
+    );
+  }
+  counter.count += 1;
+  return null;
+}
 
 interface PendingAuthorization {
   readonly verifier: string;
@@ -122,6 +152,10 @@ export function createZaloAuthenticationHttpHandler(
   const now = options.now ?? Date.now;
   const pending = new Map<string, PendingAuthorization>();
   const sessions = new Map<string, SessionRecord>();
+  // Requests arrive through one trusted reverse proxy, so these are deliberately
+  // service-wide safety ceilings, not per-user/IP quotas.
+  const loginRate = { windowStartedAt: now(), count: 0 };
+  const callbackRate = { windowStartedAt: now(), count: 0 };
 
   function prune(): void {
     const timestamp = now();
@@ -157,6 +191,25 @@ export function createZaloAuthenticationHttpHandler(
     }
 
     prune();
+
+    const rateCounter =
+      url.pathname === ZALO_AUTH_LOGIN_PATH && req.method === "GET"
+        ? loginRate
+        : url.pathname === ZALO_AUTH_CALLBACK_PATH && req.method === "GET"
+          ? callbackRate
+          : null;
+    const rateLimit = rateCounter
+      ? consumeFixedWindow(
+          rateCounter,
+          now(),
+          rateCounter === loginRate ? LOGIN_REQUESTS_PER_WINDOW : CALLBACK_REQUESTS_PER_WINDOW,
+        )
+      : null;
+    if (rateLimit !== null) {
+      res.setHeader("Retry-After", String(rateLimit));
+      sendJson(res, 429, { error: "Too many Zalo authentication requests" });
+      return;
+    }
 
     if (url.pathname === ZALO_AUTH_LOGIN_PATH && req.method === "GET") {
       const requestOrigin = req.headers.origin;
