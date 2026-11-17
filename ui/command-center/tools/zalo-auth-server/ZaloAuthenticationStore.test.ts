@@ -1,4 +1,5 @@
 import { mkdtempSync, rmSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -38,6 +39,51 @@ describe("SqliteZaloAuthenticationStore", () => {
     expect(results.filter(Boolean)).toHaveLength(1);
     expect(results.filter(value => value === null)).toHaveLength(1);
     expect(first.countPending(2_000)).toBe(0);
+  });
+
+  it("restores pending state and sessions after closing and reopening the database", () => {
+    const directory = mkdtempSync(join(tmpdir(), "mysticos-zalo-restart-"));
+    directories.push(directory);
+    const path = join(directory, "auth.sqlite");
+    const first = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
+    first.addPending("restart-state", {
+      verifier: "persisted-verifier",
+      challenge: "persisted-challenge",
+      createdAt: 1_000,
+    }, 601_000);
+    first.createSession("restart-digest", {
+      id: "user-456",
+      name: "Restart User",
+      pictureUrl: null,
+      isSensitive: null,
+    }, 50_000);
+    first.close();
+
+    const reopened = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
+    stores.push(reopened);
+    expect(reopened.consumePending("restart-state", 2_000)).toEqual({
+      verifier: "persisted-verifier",
+      challenge: "persisted-challenge",
+      createdAt: 1_000,
+    });
+    expect(reopened.getSession("restart-digest", 10_000)).toEqual({
+      id: "user-456",
+      name: "Restart User",
+      pictureUrl: null,
+      isSensitive: null,
+    });
+  });
+
+  it("refuses to open a database created by a newer schema version", () => {
+    const directory = mkdtempSync(join(tmpdir(), "mysticos-zalo-schema-"));
+    directories.push(directory);
+    const path = join(directory, "auth.sqlite");
+    const database = new DatabaseSync(path);
+    database.exec("PRAGMA user_version = 99");
+    database.close();
+
+    expect(() => new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7)))
+      .toThrow(/newer than this application/);
   });
 
   it("fails closed when the verifier encryption key is incorrect", () => {
