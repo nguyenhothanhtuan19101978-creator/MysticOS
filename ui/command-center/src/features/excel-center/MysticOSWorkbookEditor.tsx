@@ -1050,10 +1050,14 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         cellPatchOnlyRef.current = false;
         pendingCellPatchesRef.current.clear();
         setDirty(true);
+        // Undo/redo only restores cell values. Keep the operation lightweight:
+        // a full-workbook recalculation can freeze large workbooks, just like
+        // editing or clearing cells. Excel recalculates the exported workbook.
         void refresh(
             direction === "undo"
                 ? "Undo completed. Export to save the workbook."
-                : "Redo completed. Export to save the workbook."
+                : "Redo completed. Export to save the workbook.",
+            false
         );
         return true;
     }
