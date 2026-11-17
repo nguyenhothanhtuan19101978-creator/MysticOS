@@ -157,6 +157,7 @@ describe("SqliteFounderIdentityRegistry", () => {
     database.close();
 
     expect(registry.verifyAuditIntegrity()).toBe(false);
+    await expect(registry.resolve("FOUNDER-001")).resolves.toBeNull();
     expect(() => provision(registry)).toThrow(/audit integrity/);
     expect(registry.getRecord("FOUNDER-001")?.status).toBe("ACTIVE");
   });
@@ -186,6 +187,7 @@ describe("SqliteFounderIdentityRegistry", () => {
   it("fails closed for a closed database when used as an identity resolver", async () => {
     const { registry } = createRegistry();
     provision(registry);
+    registry.close();
     registry.close();
     await expect(registry.resolve("FOUNDER-001")).resolves.toBeNull();
   });
