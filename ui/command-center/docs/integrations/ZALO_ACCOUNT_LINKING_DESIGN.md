@@ -78,3 +78,38 @@ The current `ZaloAuthenticationProvider.authenticate()` is synchronous and deny-
 ## 8. Current repository decision
 
 The current repository provides a server-side Zalo profile session and a deny-by-default Zalo provider. The existing Founder production source is dependency-injected, but no production authority/gateway wiring was found. Therefore this design is intentionally not wired to authentication, and no mapping table or endpoint is enabled yet. The next implementation gate is to establish and test the production Founder authority adapter and authoritative identity lookup; only then should the transactional linking store and HTTP endpoints be added.
+
+## 9. Repository implementation audit (2026-11-18)
+
+A follow-up source audit found that the repository now contains a separate Node-only Founder authentication service under `tools/founder-auth-server`. It is a useful proof component, but it does not by itself satisfy the account-linking preconditions above.
+
+### What exists
+
+- `FounderCredentialAuthenticator` verifies the provisioned Founder secret using the server-only asynchronous scrypt verifier and a rate limiter.
+- `FounderAuthenticationSessionService` issues opaque 256-bit bearer tokens, stores only SHA-256 token digests in process memory, reloads the trusted credential record before issuance, revalidates the credential binding on each resolution, and applies idle/absolute expiry.
+- `FounderAuthenticationHttpHandler` exposes exact-origin, trusted-proxy-gated login/session/logout routes with a Secure, HttpOnly, SameSite=Strict cookie. The session response contains the provisioned `founderId` and authentication timestamps.
+- The service explicitly grants no `SecurityCapability` and no recovery authority. Its sessions and revocation state are process-local and are invalidated by process restart.
+- The credential store validates a private, versioned credential record. Its `founderId` is a provisioned credential identifier; the audited code does not establish that it is resolved against an authoritative MysticOS identity registry or prove that the corresponding identity is currently verified and of type `FOUNDER`.
+
+### Why this is not yet sufficient for Zalo linking
+
+- The Zalo auth server and Founder auth server are separate processes. No reviewed server-to-server assertion contract or trusted adapter currently connects them.
+- The Founder HTTP API has login, session resolution, and logout, but no explicit fresh step-up/re-authentication assertion intended for a link transaction.
+- A currently valid Founder session is not necessarily fresh proof. The link protocol must require a recent, purpose-bound authentication event, not merely accept an old session cookie.
+- The Founder session's process-local storage and restart invalidation are acceptable for the existing bounded service but do not yet provide the durable, auditable, revocable proof lifecycle required by account linking.
+- No authoritative identity registry adapter was found in the inspected production path. A credential-file `founderId` must not be treated as proof that an active verified Founder identity exists.
+- The browser must never forward a Founder bearer token, Zalo session token, raw credential, or caller-selected identity ID to a general-purpose provider. Proof exchange must stay server-side and be bound to the current Zalo session, purpose, and short-lived link intent.
+
+### Next implementation gate
+
+Before creating a Zalo mapping table or link endpoints:
+
+1. Define a narrow server-to-server Founder step-up assertion contract with purpose `ZALO_ACCOUNT_LINK`, issued only after fresh secret/MFA verification by the Founder auth authority.
+2. Bind the assertion to a short expiry, a unique nonce, the intended Zalo session digest, and the verified Founder identity; consume it once on the server.
+3. Add an authoritative identity resolver that confirms the asserted ID exists, is active, is verified, and has type `FOUNDER`. If the authoritative registry is unavailable, linking fails closed.
+4. Make proof issuance and consumption auditable without logging secrets, cookies, raw bearer tokens, or raw intent tokens.
+5. Review durable revocation and restart behavior for both services before allowing a link to survive process restart.
+6. Add integration tests for stale proof, wrong purpose, wrong Zalo session, replay, identity mismatch, unavailable registry, service restart, and concurrent consumption.
+
+Until these gates pass, keep the current Zalo profile-only behavior and the deny-by-default `ZaloAuthenticationProvider`. Do not add a mapping table or activate Founder capabilities from Zalo.
+
