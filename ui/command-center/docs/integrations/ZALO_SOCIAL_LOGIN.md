@@ -60,6 +60,21 @@ npm run test:zalo-auth
 npm run build
 ```
 
+## Pre-deployment security checklist
+
+Run `npm run mysticos:bootstrap:check` after setting the Zalo environment variables. The preflight validates the same core configuration constraints as service startup: numeric App ID, 16–1024 character App Secret Key, canonical HTTPS callback URL, exact allowed origins (with HTTP limited to loopback development), literal normalized proxy IP addresses including the local loopback proxy, persistent SQLite path, and decimal TCP port range. Partial or malformed configuration fails closed before any service is started.
+
+The preflight does not contact Zalo, prove that the callback is reachable from the public Internet, inspect the reverse-proxy configuration, verify TLS certificates, or validate secret correctness with the Zalo Developer Portal. Those checks remain operator responsibilities before enabling real sign-in.
+
+Before enabling real credentials, verify all of the following:
+
+- Store the App ID and App Secret Key in the deployment secret manager or protected process environment; never commit them, place them in frontend `VITE_*` variables, or include them in logs.
+- Register the exact public HTTPS Social API callback URL in Zalo Developers and use the identical value for `MYSTICOS_ZALO_REDIRECT_URI`.
+- Ensure the only trusted proxy entries are literal IP addresses actually observed by the Node socket. Keep the Node listener bound to loopback and do not publish port 5179 directly.
+- Preserve `Set-Cookie` headers and the `/__mysticos/zalo/` path through the HTTPS reverse proxy. Do not cache login, callback, session, or logout responses.
+- Restrict the SQLite directory, database, WAL/SHM files, backups, and App Secret Key to the service operator. Test a restore procedure with the matching App Secret Key before relying on backups.
+- Configure per-client edge rate limits, monitoring, alerting, and process supervision before public production exposure.
+
 ## Production reverse proxy
 
 Vite's development/preview proxy is **not** the production deployment adapter. Run the built MysticOS frontend behind the existing HTTPS application reverse proxy, run the Zalo Node service as a separately supervised process, and forward the exact Zalo path prefix to loopback port 5179. Example Nginx location:
