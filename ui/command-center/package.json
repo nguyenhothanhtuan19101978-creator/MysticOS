@@ -50,7 +50,9 @@
     "excel-csdl:start": "tsx tools/excel-csdl-server/start.ts",
     "excel-encryption:start": "node tools/excel-encryption-server/start.mjs",
     "mysticos:bootstrap": "node tools/environment-bootstrap/bootstrap.mjs",
-    "mysticos:bootstrap:check": "node tools/environment-bootstrap/bootstrap.mjs check"
+    "mysticos:bootstrap:check": "node tools/environment-bootstrap/bootstrap.mjs check",
+    "zalo:auth-server": "tsx tools/zalo-auth-server/start.ts",
+    "test:zalo-auth": "vitest run tools/zalo-auth-server"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",

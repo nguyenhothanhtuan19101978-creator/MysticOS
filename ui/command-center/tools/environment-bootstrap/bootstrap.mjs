@@ -8,6 +8,13 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const packageJson = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 const mode = process.argv[2] ?? "start";
+const zaloVariables = [
+  "MYSTICOS_ZALO_APP_ID",
+  "MYSTICOS_ZALO_APP_SECRET_KEY",
+  "MYSTICOS_ZALO_REDIRECT_URI",
+  "MYSTICOS_ZALO_AUTH_ALLOWED_ORIGINS",
+  "MYSTICOS_ZALO_AUTH_TRUSTED_PROXY_ADDRESSES",
+];
 const proofVariables = [
   "MYSTICOS_REALITY_TARGET_URL",
   "MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS",
@@ -86,6 +93,35 @@ function loadProofConfig() {
   if (verifierPort === bridgePort) fail("Reality Proof verifier and Council bridge must use different ports.");
   return { verifierPort, bridgePort };
 }
+function loadZaloConfig() {
+  const present = zaloVariables.filter((name) => Boolean(process.env[name]?.trim()));
+  if (present.length === 0) {
+    log("Zalo Login is not configured; continuing without the optional Zalo auth service.");
+    return null;
+  }
+  const missing = zaloVariables.filter((name) => !process.env[name]?.trim());
+  if (missing.length) fail("Zalo Login configuration is partial. Missing variables: " + missing.join(", "));
+  if (!/^[0-9]{1,32}$/.test(process.env.MYSTICOS_ZALO_APP_ID)) fail("MYSTICOS_ZALO_APP_ID must be numeric.");
+  if (process.env.MYSTICOS_ZALO_APP_SECRET_KEY.length < 16) fail("MYSTICOS_ZALO_APP_SECRET_KEY is too short.");
+  const callback = new URL(process.env.MYSTICOS_ZALO_REDIRECT_URI);
+  if (callback.protocol !== "https:" || callback.pathname !== "/__mysticos/zalo/callback" || callback.search || callback.hash || callback.username || callback.password) {
+    fail("MYSTICOS_ZALO_REDIRECT_URI must be the exact HTTPS /__mysticos/zalo/callback URL.");
+  }
+  const origins = process.env.MYSTICOS_ZALO_AUTH_ALLOWED_ORIGINS.split(",").map((x) => x.trim()).filter(Boolean);
+  if (!origins.includes(callback.origin)) fail("MYSTICOS_ZALO_AUTH_ALLOWED_ORIGINS must include the callback origin.");
+  for (const value of origins) {
+    const origin = new URL(value);
+    const loopbackHttp = origin.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname);
+    if ((!loopbackHttp && origin.protocol !== "https:") || origin.origin !== value || origin.pathname !== "/" || origin.search || origin.hash || origin.username || origin.password) {
+      fail("Zalo allowed origins must be exact HTTPS origins (HTTP only for loopback development).");
+    }
+  }
+  const proxies = process.env.MYSTICOS_ZALO_AUTH_TRUSTED_PROXY_ADDRESSES.split(",").map((x) => x.trim()).filter(Boolean);
+  if (!proxies.some((x) => ["127.0.0.1", "::1"].includes(x))) fail("Zalo trusted proxy addresses must include the local loopback reverse proxy.");
+  const port = Number(process.env.MYSTICOS_ZALO_AUTH_PORT ?? "5179");
+  if (!Number.isInteger(port) || port < 1 || port > 65535) fail("MYSTICOS_ZALO_AUTH_PORT must be a valid TCP port.");
+  return { port };
+}
 function assertPortAvailable(port, label) {
   return new Promise((resolvePromise, reject) => {
     const server = createServer();
@@ -120,7 +156,8 @@ function startNode(args, label) {
   const child = spawn(process.execPath, args, { cwd: root, env: process.env, stdio: "inherit", windowsHide: false });
   children.push(child);
   child.once("exit", (code, signal) => {
-    if (!stopping && label === "Vite/Excel development server") {
+    if (!stopping) {
+      console.error("[mysticos-bootstrap] " + label + " exited unexpectedly.");
       process.exitCode = code ?? (signal ? 1 : 0);
       stopChildren();
     }
@@ -141,9 +178,19 @@ async function main() {
   if (!["start", "check", "preview"].includes(mode)) fail("Usage: npm run mysticos:bootstrap [-- check|preview]");
   assertRuntime();
   const proof = loadProofConfig();
+  const zalo = loadZaloConfig();
   if (mode === "check") {
     log("Preflight completed. No services were started and no files were changed.");
     return;
+  }
+  if (zalo) {
+    await assertPortAvailable(zalo.port, "Zalo auth server");
+    const tsx = resolve(root, "node_modules/tsx/dist/cli.mjs");
+    if (!existsSync(tsx)) fail("tsx runtime is missing at node_modules/tsx/dist/cli.mjs.");
+    const auth = startNode([tsx, "tools/zalo-auth-server/start.ts"], "Zalo auth server");
+    await waitForPort(zalo.port, auth, "Zalo auth server");
+    process.env.VITE_MYSTICOS_ZALO_AUTH_DEV_BRIDGE = "true";
+    log("Zalo auth server is listening on loopback port " + zalo.port + ".");
   }
   if (proof) {
     await assertPortAvailable(proof.verifierPort, "Reality Proof verifier");
