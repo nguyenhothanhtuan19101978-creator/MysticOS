@@ -60,16 +60,26 @@ function cookieValue(req: IncomingMessage, name: string): string | null {
   return null;
 }
 
+function appendCookie(res: ServerResponse, cookie: string): void {
+  const current = res.getHeader("Set-Cookie");
+  const cookies = Array.isArray(current)
+    ? current.map(String)
+    : typeof current === "string" ? [current] : [];
+  res.setHeader("Set-Cookie", [...cookies, cookie]);
+}
+
 function setCookie(res: ServerResponse, name: string, value: string, maxAge: number): void {
-  res.setHeader("Set-Cookie", [
+  appendCookie(
+    res,
     `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`,
-  ]);
+  );
 }
 
 function clearCookie(res: ServerResponse, name: string): void {
-  res.setHeader("Set-Cookie", [
+  appendCookie(
+    res,
     `${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
-  ]);
+  );
 }
 
 function sha256(value: string): string {
