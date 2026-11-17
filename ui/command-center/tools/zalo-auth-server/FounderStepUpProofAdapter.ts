@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import {
-  FOUNDER_STEP_UP_FOUNDER_STEP_UP_MAX_CLOCK_SKEW_MS,
+  FOUNDER_STEP_UP_MAX_CLOCK_SKEW_MS,
   FOUNDER_STEP_UP_MAX_LIFETIME_MS,
   FOUNDER_STEP_UP_PURPOSE,
   type FounderStepUpAssertion,
@@ -90,7 +90,7 @@ export class FounderStepUpProofAdapter {
 
       const now = this.now();
       if (!Number.isSafeInteger(now) || now < 0 ||
-          assertion.issuedAt > now + MAX_CLOCK_SKEW_MS ||
+          assertion.issuedAt > now + FOUNDER_STEP_UP_MAX_CLOCK_SKEW_MS ||
           assertion.expiresAt <= now ||
           assertion.expiresAt <= assertion.issuedAt ||
           assertion.expiresAt - assertion.issuedAt > FOUNDER_STEP_UP_MAX_LIFETIME_MS) return null;
