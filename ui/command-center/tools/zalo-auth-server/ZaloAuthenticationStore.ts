@@ -1,3 +1,4 @@
+import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import type { ZaloUserProfile } from "./ZaloOAuthService.js";
 
@@ -25,11 +26,14 @@ export interface ZaloAuthenticationStore {
  */
 export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
   private readonly database: DatabaseSync;
+  private readonly encryptionKey: Buffer;
 
-  constructor(databasePath: string) {
+  constructor(databasePath: string, encryptionKey: Uint8Array) {
     if (!databasePath.trim() || databasePath === ":memory:") {
       throw new Error("Zalo authentication requires a persistent SQLite database path");
     }
+    if (encryptionKey.byteLength !== 32) throw new Error("Zalo auth storage encryption key must be 32 bytes");
+    this.encryptionKey = Buffer.from(encryptionKey);
     this.database = new DatabaseSync(databasePath);
     this.database.exec("PRAGMA journal_mode = WAL");
     this.database.exec("PRAGMA busy_timeout = 5000");
@@ -37,7 +41,7 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
     this.database.exec(`
       CREATE TABLE IF NOT EXISTS zalo_pending_authorizations (
         state TEXT PRIMARY KEY,
-        verifier TEXT NOT NULL,
+        verifier_encrypted TEXT NOT NULL,
         challenge TEXT NOT NULL,
         created_at_ms INTEGER NOT NULL,
         expires_at_ms INTEGER NOT NULL
@@ -60,6 +64,21 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
     `);
   }
 
+  private encryptVerifier(verifier: string): string {
+    const iv = randomBytes(12);
+    const cipher = createCipheriv("aes-256-gcm", this.encryptionKey, iv);
+    const ciphertext = Buffer.concat([cipher.update(verifier, "utf8"), cipher.final()]);
+    return [iv.toString("base64"), cipher.getAuthTag().toString("base64"), ciphertext.toString("base64")].join(".");
+  }
+
+  private decryptVerifier(value: string): string {
+    const [ivText, tagText, ciphertextText] = value.split(".");
+    if (!ivText || !tagText || !ciphertextText) throw new Error("Invalid encrypted verifier");
+    const decipher = createDecipheriv("aes-256-gcm", this.encryptionKey, Buffer.from(ivText, "base64"));
+    decipher.setAuthTag(Buffer.from(tagText, "base64"));
+    return Buffer.concat([decipher.update(Buffer.from(ciphertextText, "base64")), decipher.final()]).toString("utf8");
+  }
+
   countPending(nowMs: number): number {
     const row = this.database.prepare(
       "SELECT COUNT(*) AS count FROM zalo_pending_authorizations WHERE expires_at_ms > ?",
@@ -71,9 +90,9 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
     try {
       this.database.prepare(`
         INSERT INTO zalo_pending_authorizations
-          (state, verifier, challenge, created_at_ms, expires_at_ms)
+          (state, verifier_encrypted, challenge, created_at_ms, expires_at_ms)
         VALUES (?, ?, ?, ?, ?)
-      `).run(state, authorization.verifier, authorization.challenge, authorization.createdAt, expiresAt);
+      `).run(state, this.encryptVerifier(authorization.verifier), authorization.challenge, authorization.createdAt, expiresAt);
     } catch {
       throw new Error("Zalo OAuth state could not be persisted");
     }
@@ -83,11 +102,11 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
     this.database.exec("BEGIN IMMEDIATE");
     try {
       const row = this.database.prepare(`
-        SELECT verifier, challenge, created_at_ms
+        SELECT verifier_encrypted, challenge, created_at_ms
         FROM zalo_pending_authorizations
         WHERE state = ? AND expires_at_ms > ?
       `).get(state, nowMs) as {
-        verifier: string;
+        verifier_encrypted: string;
         challenge: string;
         created_at_ms: number;
       } | undefined;
@@ -95,7 +114,7 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
       this.database.exec("COMMIT");
       if (!row) return null;
       return {
-        verifier: row.verifier,
+        verifier: this.decryptVerifier(row.verifier_encrypted),
         challenge: row.challenge,
         createdAt: Number(row.created_at_ms),
       };
