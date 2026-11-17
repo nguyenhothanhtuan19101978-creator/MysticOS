@@ -99,7 +99,7 @@ describe("SqliteZaloAuthenticationStore", () => {
     stores.push(migrated);
     const check = new DatabaseSync(path);
     expect((check.prepare("PRAGMA user_version").get() as { user_version: number }).user_version)
-      .toBe(1);
+      .toBe(2);
     check.close();
     expect(migrated.countPending(10_000)).toBe(0);
   });
@@ -166,6 +166,66 @@ describe("SqliteZaloAuthenticationStore", () => {
     expect(second.getSession("expired-digest", 2_000)).toBeNull();
     first.prune(2_000);
     expect(second.countPending(2_000)).toBe(0);
+  });
+
+  it("atomically consumes a Founder step-up nonce once across store instances", async () => {
+    const { first, second } = createPair();
+    const nonce = "a".repeat(64);
+    const results = await Promise.all([
+      first.consumeOnce(nonce, 10_000, 1_000),
+      second.consumeOnce(nonce, 10_000, 1_000),
+    ]);
+
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(results.filter(value => !value)).toHaveLength(1);
+    await expect(first.consumeOnce(nonce, 10_000, 1_001)).resolves.toBe(false);
+  });
+
+  it("persists consumed Founder nonces across database restart", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mysticos-zalo-nonce-restart-"));
+    directories.push(directory);
+    const path = join(directory, "auth.sqlite");
+    const first = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
+    expect(await first.consumeOnce("b".repeat(64), 20_000, 1_000)).toBe(true);
+    first.close();
+
+    const reopened = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
+    stores.push(reopened);
+    await expect(reopened.consumeOnce("b".repeat(64), 20_000, 1_001)).resolves.toBe(false);
+  });
+
+  it("rejects malformed or expired nonce consumption and prunes expired nonce rows", async () => {
+    const { first, second } = createPair();
+    const nonce = "c".repeat(64);
+    await expect(first.consumeOnce("not-a-nonce", 10_000, 1_000)).resolves.toBe(false);
+    await expect(first.consumeOnce(nonce, 1_000, 1_000)).resolves.toBe(false);
+    expect(await first.consumeOnce(nonce, 2_000, 1_000)).toBe(true);
+
+    first.prune(2_000);
+    await expect(second.consumeOnce(nonce, 3_000, 2_000)).resolves.toBe(true);
+  });
+
+  it("upgrades schema version 1 with the durable Founder nonce ledger", () => {
+    const directory = mkdtempSync(join(tmpdir(), "mysticos-zalo-nonce-migrate-"));
+    directories.push(directory);
+    const path = join(directory, "auth.sqlite");
+    const initial = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
+    initial.close();
+
+    const legacy = new DatabaseSync(path);
+    legacy.exec("PRAGMA user_version = 1");
+    legacy.close();
+
+    const migrated = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
+    stores.push(migrated);
+    const check = new DatabaseSync(path);
+    expect((check.prepare("PRAGMA user_version").get() as { user_version: number }).user_version)
+      .toBe(2);
+    const nonceTable = check.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'zalo_founder_step_up_nonces'",
+    ).get();
+    check.close();
+    expect(nonceTable).toBeDefined();
   });
 
   it("refuses an in-memory database path", () => {
