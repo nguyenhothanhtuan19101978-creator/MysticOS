@@ -9,7 +9,7 @@ This integration is for a **personal Zalo account** through Zalo Social API. It 
 - Exact callback URL and Origin allowlists; reverse-proxy peer allowlisting.
 - Server-side call to `GET https://graph.zalo.me/v2.0/me?fields=id,name,picture`.
 - Opaque HttpOnly/Secure/SameSite=Lax session cookie; only public profile fields reach React.
-- Logout revokes the in-process session.
+- OAuth state and sessions are stored in a persistent SQLite database; state consumption and session revocation are shared atomically by processes on the same host.
 - Optional Vite development/preview proxy and bootstrap-managed local Node process.
 - A small Zalo login/profile control in the MysticOS shell.
 
@@ -36,6 +36,8 @@ MYSTICOS_ZALO_REDIRECT_URI=https://YOUR_PUBLIC_HOST/__mysticos/zalo/callback
 MYSTICOS_ZALO_AUTH_ALLOWED_ORIGINS=https://YOUR_PUBLIC_HOST
 MYSTICOS_ZALO_AUTH_TRUSTED_PROXY_ADDRESSES=127.0.0.1
 MYSTICOS_ZALO_AUTH_PORT=5179
+# Optional; defaults to data/zalo-auth/auth.sqlite
+MYSTICOS_ZALO_AUTH_DB_PATH=C:\\MysticOSData\\zalo-auth\\auth.sqlite
 ```
 
 - `MYSTICOS_ZALO_AUTH_ALLOWED_ORIGINS` is a comma-separated list of exact origins. Include the callback/frontend origin. HTTP is accepted only for loopback development origins.
