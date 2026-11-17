@@ -109,7 +109,7 @@ async function worksheetPaths(zip: JSZip): Promise<Map<string, string>> {
 }
 
 function updateWorksheetDimension(xml: string, addresses: readonly string[]): string {
-    const dimension = /<dimension\\b([^>]*\\bref=["']([^"']+)["'][^>]*)\\/?\\s*>/i.exec(xml);
+    const dimension = /<dimension\b([^>]*\bref=["']([^"']+)["'][^>]*)\/?\s*>/i.exec(xml);
     if (!dimension) return xml;
 
     const existingRange = dimension[2].split(":");
@@ -142,7 +142,7 @@ function updateWorksheetDimension(xml: string, addresses: readonly string[]): st
         ? `${columnName(minColumn)}${minRow}`
         : `${columnName(minColumn)}${minRow}:${columnName(maxColumn)}${maxRow}`;
     const attributes = dimension[1].replace(
-        /\\bref=["'][^"']+["']/i,
+        /\bref=["'][^"']+["']/i,
         `ref="${range}"`
     );
     const replacement = `<dimension${attributes}/>`;
