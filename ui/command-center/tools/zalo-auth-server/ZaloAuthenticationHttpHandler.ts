@@ -135,7 +135,7 @@ export function createZaloAuthenticationHttpHandler(
       sendJson(res, 400, { error: "Invalid request URL" });
       return;
     }
-    if (url.search || url.hash && url.pathname !== ZALO_AUTH_CALLBACK_PATH) {
+    if ((url.search && url.pathname !== ZALO_AUTH_CALLBACK_PATH) || url.hash) {
       sendJson(res, 400, { error: "Unexpected URL parameters" });
       return;
     }
@@ -143,8 +143,13 @@ export function createZaloAuthenticationHttpHandler(
     prune();
 
     if (url.pathname === ZALO_AUTH_LOGIN_PATH && req.method === "GET") {
-      if (!isAllowedOrigin(req.headers.origin, options.allowedOrigins)) {
-        sendJson(res, 403, { error: "Origin is not allowed" });
+      const requestOrigin = req.headers.origin;
+      if (
+        (requestOrigin && !isAllowedOrigin(requestOrigin, options.allowedOrigins)) ||
+        (req.headers["sec-fetch-site"] !== undefined &&
+          req.headers["sec-fetch-site"] !== "same-origin")
+      ) {
+        sendJson(res, 403, { error: "Same-origin login request required" });
         return;
       }
       if (pending.size >= MAX_PENDING) {
