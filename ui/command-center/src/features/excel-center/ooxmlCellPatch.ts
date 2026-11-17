@@ -108,6 +108,48 @@ async function worksheetPaths(zip: JSZip): Promise<Map<string, string>> {
     return result;
 }
 
+function updateWorksheetDimension(xml: string, addresses: readonly string[]): string {
+    const dimension = /<dimension\\b([^>]*\\bref=["']([^"']+)["'][^>]*)\\/?\\s*>/i.exec(xml);
+    if (!dimension) return xml;
+
+    const existingRange = dimension[2].split(":");
+    const first = cellCoordinates(existingRange[0]);
+    const last = cellCoordinates(existingRange[1] ?? existingRange[0]);
+    let minRow = Math.min(first.row, last.row);
+    let maxRow = Math.max(first.row, last.row);
+    let minColumn = Math.min(first.column, last.column);
+    let maxColumn = Math.max(first.column, last.column);
+
+    for (const address of addresses) {
+        const cell = cellCoordinates(address);
+        minRow = Math.min(minRow, cell.row);
+        maxRow = Math.max(maxRow, cell.row);
+        minColumn = Math.min(minColumn, cell.column);
+        maxColumn = Math.max(maxColumn, cell.column);
+    }
+
+    const columnName = (column: number): string => {
+        let current = column;
+        let label = "";
+        while (current > 0) {
+            const remainder = (current - 1) % 26;
+            label = String.fromCharCode(65 + remainder) + label;
+            current = Math.floor((current - 1) / 26);
+        }
+        return label;
+    };
+    const range = minRow === maxRow && minColumn === maxColumn
+        ? `${columnName(minColumn)}${minRow}`
+        : `${columnName(minColumn)}${minRow}:${columnName(maxColumn)}${maxRow}`;
+    const attributes = dimension[1].replace(
+        /\\bref=["'][^"']+["']/i,
+        `ref="${range}"`
+    );
+    const replacement = `<dimension${attributes}/>`;
+    return xml.slice(0, dimension.index) + replacement +
+        xml.slice(dimension.index + dimension[0].length);
+}
+
 function encodeCellValue(value: OoxmlCellValue): { type: string; body: string } {
     if (value === null) return { type: "", body: "" };
 
@@ -280,6 +322,10 @@ export async function patchXlsxCellValues(
             seen.add(address);
             xml = replaceCell(xml, address, patch.value);
         }
+        xml = updateWorksheetDimension(
+            xml,
+            sheetPatches.map(patch => patch.address)
+        );
         zip.file(path, xml);
     }
 
