@@ -143,10 +143,10 @@ function updateWorksheetDimension(xml: string, addresses: readonly string[]): st
         : `${columnName(minColumn)}${minRow}:${columnName(maxColumn)}${maxRow}`;
     const attributes = dimension[1]
         .replace(
-            /\\bref=["'][^"']+["']/i,
-            `ref="${range}"`
+            /\bref=["'][^"']+["']/i,
+            \`ref="\${range}"\`
         )
-        .replace(/\\s*\\/\\s*$/, "");
+        .replace(/\s*\/\s*$/, "");
     const replacement = `<dimension${attributes}/>`;
     return xml.slice(0, dimension.index) + replacement +
         xml.slice(dimension.index + dimension[0].length);
