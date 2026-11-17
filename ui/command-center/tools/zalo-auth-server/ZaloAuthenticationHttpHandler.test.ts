@@ -42,7 +42,7 @@ describe("Zalo authentication HTTP handler", () => {
     } as ZaloOAuthService;
     const directory = mkdtempSync(join(tmpdir(), "mysticos-zalo-auth-"));
     directories.push(directory);
-    const store = new SqliteZaloAuthenticationStore(join(directory, "auth.sqlite"));
+    const store = new SqliteZaloAuthenticationStore(join(directory, "auth.sqlite"), Buffer.alloc(32, 7));
     stores.push(store);
     const server = createZaloAuthenticationHttpHandler({
       oauth,
