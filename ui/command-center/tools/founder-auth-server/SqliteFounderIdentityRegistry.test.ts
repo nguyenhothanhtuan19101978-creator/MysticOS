@@ -147,7 +147,7 @@ describe("SqliteFounderIdentityRegistry", () => {
     expect(reopened.verifyAuditIntegrity()).toBe(true);
   });
 
-  it("detects audit tampering and blocks further writes", () => {
+  it("detects audit tampering and blocks further writes", async () => {
     const { path, registry } = createRegistry();
     provision(registry);
     const database = new DatabaseSync(path);
