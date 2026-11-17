@@ -2198,6 +2198,9 @@ function handleCellKeyDown(
 
             if (!mountedRef.current) return;
 
+            setStatus("Đang tạo dữ liệu file Excel (.xlsx)...");
+            setError("");
+
             const originalBytes = sourceWorkbookBytesRef.current;
             const buffer =
                 originalBytes && !dirty
@@ -2232,12 +2235,13 @@ function handleCellKeyDown(
                 passwordProtected,
                 sourceBytes: buffer
             });
-            setStatus("File prepared. Choose a location to save it.");
+            setStatus("Đã tạo file Excel. Chọn vị trí để lưu.");
         } catch (cause) {
             if (mountedRef.current) {
-                setError(
-                    cause instanceof Error ? cause.message : String(cause)
-                );
+                const message =
+                    cause instanceof Error ? cause.message : String(cause);
+                setError(message);
+                setStatus("Không thể tạo file Excel. Xem thông báo lỗi trên màn hình.");
             }
         } finally {
             if (mountedRef.current) setBusy(false);
@@ -3031,6 +3035,31 @@ function handleCellKeyDown(
 
                 </footer>
             </div>
+        {(busy || error) && (
+            <div
+                role={error ? "alert" : "status"}
+                aria-live="polite"
+                style={{
+                    position: "fixed",
+                    left: 16,
+                    right: 16,
+                    bottom: 16,
+                    zIndex: 2147483645,
+                    maxWidth: 760,
+                    margin: "0 auto",
+                    padding: "12px 16px",
+                    borderRadius: 10,
+                    border: error ? "1px solid #f87171" : "1px solid #60a5fa",
+                    background: error ? "#451a1a" : "#172554",
+                    color: "#fff",
+                    boxShadow: "0 8px 32px rgba(0,0,0,.35)",
+                    whiteSpace: "pre-wrap",
+                    overflowWrap: "anywhere"
+                }}
+            >
+                {error || status || "Đang xử lý..."}
+            </div>
+        )}
         {passwordChoiceDialogOpen && (
             <div
                 role="presentation"
