@@ -113,3 +113,36 @@ Before creating a Zalo mapping table or link endpoints:
 
 Until these gates pass, keep the current Zalo profile-only behavior and the deny-by-default `ZaloAuthenticationProvider`. Do not add a mapping table or activate Founder capabilities from Zalo.
 
+## 10. Step-up proof verifier implementation (2026-11-18)
+
+Added the Node-only Zalo-side verifier contract:
+
+- `tools/zalo-auth-server/FounderStepUpProofAdapter.ts`
+- `tools/zalo-auth-server/FounderStepUpProofAdapter.test.ts`
+
+The verifier accepts a compact server-to-server HMAC-SHA256 assertion and fails closed unless all of the following hold:
+
+- The signature is valid under a dedicated key of at least 256 bits.
+- The payload has the exact supported schema and purpose `ZALO_ACCOUNT_LINK`.
+- The assertion is bound to the SHA-256 digest of the currently validated Zalo session.
+- The proof is within its five-minute maximum lifetime and allowed clock skew.
+- The nonce store atomically accepts the nonce exactly once.
+- The authoritative identity resolver returns the exact same active, verified `FOUNDER` identity.
+
+The nonce is consumed before identity resolution. This intentionally prevents retrying a signed proof after a transient identity-registry failure. Malformed proofs, replay, storage errors, resolver errors, invalid clocks, and identity mismatches all return a generic failure.
+
+### Explicit non-goals / remaining blockers
+
+This commit adds only the Zalo-side verification boundary. It does NOT add a proof issuer, persistent nonce-store implementation, server-to-server transport/authentication, production signing-key provisioning/rotation, authoritative identity-registry adapter, audit persistence, link intents, mappings, HTTP endpoints, or Founder capability activation.
+
+The HMAC key must be a dedicated high-entropy secret shared only by the two trusted server processes and provisioned out-of-band. It must not reuse the Zalo App Secret, Founder login secret, browser configuration, or any client-visible value. Until the issuer, durable atomic nonce store, authenticated transport, and authoritative identity resolver are implemented and reviewed, this verifier is not wired into either running service and Zalo remains profile-only.
+
+Run the focused checks on Machine 2:
+
+```powershell
+npm run test:zalo-auth
+npm run build
+```
+
+Do not start either authentication service or provision real credentials as part of this verification.
+
