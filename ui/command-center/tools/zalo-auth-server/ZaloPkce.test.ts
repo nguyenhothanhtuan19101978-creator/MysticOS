@@ -5,7 +5,7 @@ describe("Zalo PKCE primitives", () => {
   it("creates a 43-character alphanumeric verifier and a URL-safe challenge", () => {
     const verifier = createCodeVerifier();
     expect(verifier).toMatch(/^[A-Za-z0-9]{43}$/);
-    expect(createCodeChallenge(verifier)).toMatch(/^[A-Za-z0-9+/]{43}$/);
+    expect(createCodeChallenge(verifier)).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
 
   it("creates independent high-entropy states", () => {
