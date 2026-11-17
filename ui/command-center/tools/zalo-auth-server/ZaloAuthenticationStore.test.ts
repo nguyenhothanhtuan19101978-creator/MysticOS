@@ -40,6 +40,24 @@ describe("SqliteZaloAuthenticationStore", () => {
     expect(first.countPending(2_000)).toBe(0);
   });
 
+  it("fails closed when the verifier encryption key is incorrect", () => {
+    const directory = mkdtempSync(join(tmpdir(), "mysticos-zalo-key-"));
+    directories.push(directory);
+    const path = join(directory, "auth.sqlite");
+    const owner = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
+    const wrongKey = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 8));
+    stores.push(owner, wrongKey);
+    owner.addPending("encrypted-state", {
+      verifier: "sensitive-pkce-verifier",
+      challenge: "challenge",
+      createdAt: 1_000,
+    }, 601_000);
+
+    expect(() => wrongKey.consumePending("encrypted-state", 2_000)).toThrow();
+    expect(owner.consumePending("encrypted-state", 2_000)?.verifier)
+      .toBe("sensitive-pkce-verifier");
+  });
+
   it("persists sessions across instances and shares revocation", () => {
     const { first, second } = createPair();
     const profile = {
