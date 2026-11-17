@@ -215,7 +215,10 @@ export function createZaloAuthenticationHttpHandler(
       const state = createOAuthState();
       const verifier = createCodeVerifier();
       const challenge = createCodeChallenge(verifier);
-      options.store.addPending(state, { verifier, challenge, createdAt: now() }, now() + OAUTH_TTL_MS);
+      if (!options.store.addPending(state, { verifier, challenge, createdAt: now() }, now() + OAUTH_TTL_MS)) {
+        sendJson(res, 503, { error: "Zalo login is temporarily busy" });
+        return;
+      }
       setCookie(res, OAUTH_COOKIE, state, Math.ceil(OAUTH_TTL_MS / 1000));
       res.statusCode = 302;
       res.setHeader("Location", options.oauth.buildAuthorizationUrl(state, challenge));
