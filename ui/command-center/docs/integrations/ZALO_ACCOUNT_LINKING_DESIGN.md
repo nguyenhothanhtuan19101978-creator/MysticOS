@@ -146,3 +146,27 @@ npm run build
 
 Do not start either authentication service or provision real credentials as part of this verification.
 
+## 11. Durable step-up nonce ledger (2026-11-18)
+
+Added a SQLite-backed implementation of the verifier's `FounderStepUpNonceStore` contract to `SqliteZaloAuthenticationStore`.
+
+- Database schema version 2 adds `zalo_founder_step_up_nonces`, keyed by the 256-bit hexadecimal nonce, with expiry and consumption timestamps.
+- `consumeOnce()` validates nonce/time inputs, rejects already-expired assertions, and uses `BEGIN IMMEDIATE` plus `INSERT OR IGNORE` under a primary-key constraint. Competing Zalo auth processes sharing the same supported local SQLite database cannot both consume the same live nonce successfully.
+- Consumed nonce rows survive process restart. Expired rows are removed by the existing bounded store-prune operation and before a new consume transaction. An expired assertion is rejected by the verifier before nonce consumption, so pruning does not make an expired proof valid again.
+- Existing unversioned databases migrate through schema v1 to v2 in the initialization transaction; schema v1 databases migrate to v2; databases with a future schema version are still refused.
+- The store remains subject to the existing single-host/local-filesystem SQLite constraint. It is not a multi-host or network-filesystem coordination mechanism.
+
+Tests now cover competing store instances, persistence across restart, malformed and expired nonce rejection, expiry pruning, legacy migration, and preservation of the existing schema-version protections.
+
+### Integration status
+
+The SQLite store structurally implements the verifier's nonce-store interface, but the verifier is still not constructed by the running Zalo service. No proof issuer, authenticated server-to-server transport, production signing-key management, authoritative identity resolver, audit persistence, or Founder step-up endpoint has been added. Do not configure a signing key or enable account linking based on this storage change alone. Zalo remains profile-only and the Founder provider remains deny-by-default.
+
+Run on Machine 2:
+
+```powershell
+npm run test:zalo-auth
+npm run mysticos:bootstrap:check
+npm run build
+```
+
