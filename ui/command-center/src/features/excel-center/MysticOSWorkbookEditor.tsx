@@ -1949,7 +1949,10 @@ function handleCellKeyDown(
         cellPatchOnlyRef.current = false;
         pendingCellPatchesRef.current.clear();
         setDirty(true);
-        void refresh("Cleared selected cell contents. Export to save a file.");
+        // Clearing cell contents should stay lightweight. Do not trigger a
+        // full-workbook formula recalculation or CSDL lookup scan on Delete;
+        // the exported workbook is configured to recalculate when opened in Excel.
+        void refresh("Cleared selected cell contents. Export to save a file.", false);
         return;
     }
 
