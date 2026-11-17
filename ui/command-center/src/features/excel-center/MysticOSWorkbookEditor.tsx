@@ -2994,8 +2994,8 @@ function handleCellKeyDown(
                                                         >
                                                             <textarea
                                                                 aria-label={`Cell ${address}`}
-                                                                key={`${address}:${sheet?.formattedDates[address] ?? cellText(value)}`}
-                                                                defaultValue={sheet?.formattedDates[address] ?? cellText(value)}
+                                                                key={`${address}:${sheet?.formattedDates[address] ?? cellFormulaText(value)}`}
+                                                                defaultValue={sheet?.formattedDates[address] ?? cellFormulaText(value)}
                                                                 style={{
                                                                     ...cellInputStyle,
                                                                     color: (sheet?.cellStyles[address]?.color as string) ?? "#000000",
