@@ -78,10 +78,13 @@ function loadProofConfig() {
       fail("Plain HTTP is allowed only for loopback Council bridge origins.");
     }
   }
-  return {
-    verifierPort: Number(process.env.MYSTICOS_REALITY_VERIFIER_PORT ?? "5174"),
-    bridgePort: Number(process.env.MYSTICOS_REALITY_COUNCIL_BRIDGE_PORT ?? "5175"),
-  };
+  const verifierPort = Number(process.env.MYSTICOS_REALITY_VERIFIER_PORT ?? "5174");
+  const bridgePort = Number(process.env.MYSTICOS_REALITY_COUNCIL_BRIDGE_PORT ?? "5175");
+  for (const [label, port] of [["verifier", verifierPort], ["Council bridge", bridgePort]]) {
+    if (!Number.isInteger(port) || port < 1 || port > 65535) fail("Reality Proof " + label + " port must be a valid TCP port.");
+  }
+  if (verifierPort === bridgePort) fail("Reality Proof verifier and Council bridge must use different ports.");
+  return { verifierPort, bridgePort };
 }
 function assertPortAvailable(port, label) {
   return new Promise((resolvePromise, reject) => {
@@ -155,6 +158,7 @@ async function main() {
     log("Reality Proof Council bridge is listening on loopback port " + proof.bridgePort + ".");
     process.env.VITE_MYSTICOS_REALITY_PROOF_DEV_BRIDGE = "true";
   }
+  await assertPortAvailable(mode === "preview" ? 4173 : 5173, mode === "preview" ? "Vite preview" : "Vite development server");
   const viteWrapper = resolve(root, "tools/excel-encryption-server/dev.mjs");
   if (!existsSync(viteWrapper)) fail("Existing Excel/Vite development launcher is missing.");
   log("Starting the existing Excel service and Vite launcher.");
