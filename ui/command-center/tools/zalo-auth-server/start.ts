@@ -34,6 +34,7 @@ const server = createZaloAuthenticationHttpHandler({
   oauth,
   allowedOrigins,
   trustedProxyAddresses,
+  callbackOrigin,
 });
 
 server.listen(port, ZALO_AUTH_BIND_HOST, () => {
