@@ -33,6 +33,7 @@ describe("Zalo authentication HTTP handler", () => {
       oauth,
       allowedOrigins: new Set([origin]),
       trustedProxyAddresses: new Set(["127.0.0.1"]),
+      callbackOrigin: origin,
     });
     servers.push(server);
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
