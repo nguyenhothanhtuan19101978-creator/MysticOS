@@ -1,6 +1,10 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createZaloAuthenticationHttpHandler } from "./ZaloAuthenticationHttpHandler.js";
 import type { ZaloOAuthService, ZaloUserProfile } from "./ZaloOAuthService.js";
+import { SqliteZaloAuthenticationStore } from "./ZaloAuthenticationStore.js";
 
 const origin = "https://mysticos.example.com";
 const profile: ZaloUserProfile = {
@@ -12,10 +16,14 @@ const profile: ZaloUserProfile = {
 
 describe("Zalo authentication HTTP handler", () => {
   const servers: ReturnType<typeof createZaloAuthenticationHttpHandler>[] = [];
+  const stores: SqliteZaloAuthenticationStore[] = [];
+  const directories: string[] = [];
   afterEach(async () => {
     await Promise.all(servers.splice(0).map(server =>
       new Promise<void>(resolve => server.close(() => resolve())),
     ));
+    stores.splice(0).forEach(store => store.close());
+    directories.splice(0).forEach(directory => rmSync(directory, { recursive: true, force: true }));
   });
 
   async function start(
@@ -32,11 +40,16 @@ describe("Zalo authentication HTTP handler", () => {
       exchangeAuthorizationCode: async () => profile,
       ...oauthOverrides,
     } as ZaloOAuthService;
+    const directory = mkdtempSync(join(tmpdir(), "mysticos-zalo-auth-"));
+    directories.push(directory);
+    const store = new SqliteZaloAuthenticationStore(join(directory, "auth.sqlite"));
+    stores.push(store);
     const server = createZaloAuthenticationHttpHandler({
       oauth,
       allowedOrigins: new Set([origin]),
       trustedProxyAddresses: new Set(["127.0.0.1"]),
       callbackOrigin: origin,
+      store,
       now,
     });
     servers.push(server);
