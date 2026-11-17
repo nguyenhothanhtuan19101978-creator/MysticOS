@@ -2179,6 +2179,25 @@ function handleCellKeyDown(
             // Formula results already available in the workbook are serialized as-is.
             if (!mountedRef.current) return;
 
+            // Ask about password protection before the potentially expensive
+            // XLSX inspection/serialization. This keeps the dialog responsive
+            // even when a formula-heavy workbook takes time to export.
+            const protectWithPassword = await requestPasswordProtectionChoice();
+            if (protectWithPassword === null) {
+                setStatus("Save cancelled.");
+                return;
+            }
+
+            const password = protectWithPassword
+                ? await requestPassword("save")
+                : null;
+            if (protectWithPassword && password === null) {
+                setStatus("Save cancelled.");
+                return;
+            }
+
+            if (!mountedRef.current) return;
+
             const originalBytes = sourceWorkbookBytesRef.current;
             const buffer =
                 originalBytes && !dirty
@@ -2192,17 +2211,7 @@ function handleCellKeyDown(
 
             let outputBytes = buffer;
             let passwordProtected = false;
-            const protectWithPassword = await requestPasswordProtectionChoice();
-            if (protectWithPassword === null) {
-                setStatus("Save cancelled.");
-                return;
-            }
-            if (protectWithPassword) {
-                const password = await requestPassword("save");
-                if (password === null) {
-                    setStatus("Save cancelled.");
-                    return;
-                }
+            if (protectWithPassword && password !== null) {
                 outputBytes = await encryptWorkbookBytes(buffer, password);
                 passwordProtected = true;
             }
