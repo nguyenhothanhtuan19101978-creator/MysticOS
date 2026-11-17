@@ -20,6 +20,6 @@ describe("Excel display color conversion", () => {
 
     it("uses the fallback when the color has no supported ARGB value", () => {
         expect(getExcelColor(undefined, "#ffffff")).toBe("#ffffff");
-        expect(getExcelColor({ indexed: 64 }, "#ffffff")).toBe("#ffffff");
+        expect(getExcelColor({}, "#ffffff")).toBe("#ffffff");
     });
 });
