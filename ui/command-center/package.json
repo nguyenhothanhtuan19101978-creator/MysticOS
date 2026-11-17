@@ -12,7 +12,7 @@
     "lint": "node ./node_modules/eslint/bin/eslint.js .",
     "test": "vitest run",
     "test:council:durable-browser": "tsx tools/council/verify-durable-intent-queue-browser.ts",
-    "preview": "node tools/excel-encryption-server/dev.mjs preview",
+    "preview": "npm run mysticos:bootstrap -- preview",
     "architecture:scan": "tsx tools/architecture/run.ts",
     "council:start": "tsx tools/council/start.ts",
     "council:status": "tsx tools/council/status.ts",
