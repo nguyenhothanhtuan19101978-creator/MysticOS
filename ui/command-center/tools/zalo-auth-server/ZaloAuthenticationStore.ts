@@ -37,33 +37,54 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
     if (encryptionKey.byteLength !== 32) throw new Error("Zalo auth storage encryption key must be 32 bytes");
     this.encryptionKey = Buffer.from(encryptionKey);
     this.database = new DatabaseSync(databasePath);
-    this.database.exec("PRAGMA journal_mode = WAL");
-    this.database.exec("PRAGMA busy_timeout = 5000");
-    this.database.exec("PRAGMA foreign_keys = ON");
-    this.database.exec(`
-      CREATE TABLE IF NOT EXISTS zalo_pending_authorizations (
-        state TEXT PRIMARY KEY,
-        verifier_encrypted TEXT NOT NULL,
-        challenge TEXT NOT NULL,
-        created_at_ms INTEGER NOT NULL,
-        expires_at_ms INTEGER NOT NULL
-      )
-    `);
-    this.database.exec(`
-      CREATE INDEX IF NOT EXISTS idx_zalo_pending_expiry
-      ON zalo_pending_authorizations(expires_at_ms)
-    `);
-    this.database.exec(`
-      CREATE TABLE IF NOT EXISTS zalo_sessions (
-        token_digest TEXT PRIMARY KEY,
-        profile_json TEXT NOT NULL,
-        expires_at_ms INTEGER NOT NULL
-      )
-    `);
-    this.database.exec(`
-      CREATE INDEX IF NOT EXISTS idx_zalo_sessions_expiry
-      ON zalo_sessions(expires_at_ms)
-    `);
+    try {
+      this.database.exec("PRAGMA journal_mode = WAL");
+      this.database.exec("PRAGMA busy_timeout = 5000");
+      this.database.exec("PRAGMA foreign_keys = ON");
+      this.database.exec("BEGIN IMMEDIATE");
+      try {
+        const versionRow = this.database.prepare("PRAGMA user_version").get() as
+          { user_version: number } | undefined;
+        const schemaVersion = Number(versionRow?.user_version ?? 0);
+        if (schemaVersion > 1) {
+          throw new Error("Zalo authentication database schema is newer than this application");
+        }
+        if (schemaVersion === 0) {
+          this.database.exec(`
+            CREATE TABLE IF NOT EXISTS zalo_pending_authorizations (
+              state TEXT PRIMARY KEY,
+              verifier_encrypted TEXT NOT NULL,
+              challenge TEXT NOT NULL,
+              created_at_ms INTEGER NOT NULL,
+              expires_at_ms INTEGER NOT NULL
+            )
+          `);
+          this.database.exec(`
+            CREATE INDEX IF NOT EXISTS idx_zalo_pending_expiry
+            ON zalo_pending_authorizations(expires_at_ms)
+          `);
+          this.database.exec(`
+            CREATE TABLE IF NOT EXISTS zalo_sessions (
+              token_digest TEXT PRIMARY KEY,
+              profile_json TEXT NOT NULL,
+              expires_at_ms INTEGER NOT NULL
+            )
+          `);
+          this.database.exec(`
+            CREATE INDEX IF NOT EXISTS idx_zalo_sessions_expiry
+            ON zalo_sessions(expires_at_ms)
+          `);
+          this.database.exec("PRAGMA user_version = 1");
+        }
+        this.database.exec("COMMIT");
+      } catch (error) {
+        this.database.exec("ROLLBACK");
+        throw error;
+      }
+    } catch (error) {
+      this.database.close();
+      throw error;
+    }
   }
 
   private encryptVerifier(verifier: string): string {
@@ -162,7 +183,7 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
       if (
         typeof profile.id !== "string" ||
         typeof profile.name !== "string" ||
-        typeof profile.isSensitive !== "boolean" ||
+        (profile.isSensitive !== null && typeof profile.isSensitive !== "boolean") ||
         (profile.pictureUrl !== null && typeof profile.pictureUrl !== "string")
       ) {
         throw new Error("Invalid stored profile");
