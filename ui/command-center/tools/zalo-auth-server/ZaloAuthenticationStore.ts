@@ -123,14 +123,14 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
         challenge: string;
         created_at_ms: number;
       } | undefined;
-      this.database.prepare("DELETE FROM zalo_pending_authorizations WHERE state = ?").run(state);
-      this.database.exec("COMMIT");
-      if (!row) return null;
-      return {
+      const authorization = row ? {
         verifier: this.decryptVerifier(row.verifier_encrypted),
         challenge: row.challenge,
         createdAt: Number(row.created_at_ms),
-      };
+      } : null;
+      this.database.prepare("DELETE FROM zalo_pending_authorizations WHERE state = ?").run(state);
+      this.database.exec("COMMIT");
+      return authorization;
     } catch {
       this.database.exec("ROLLBACK");
       throw new Error("Zalo OAuth state could not be consumed");
