@@ -21,6 +21,7 @@ const MAX_PENDING = 1000;
 
 interface PendingAuthorization {
   readonly verifier: string;
+  readonly challenge: string;
   readonly createdAt: number;
 }
 
@@ -158,13 +159,11 @@ export function createZaloAuthenticationHttpHandler(
       }
       const state = createOAuthState();
       const verifier = createCodeVerifier();
-      pending.set(state, { verifier, createdAt: now() });
+      const challenge = createCodeChallenge(verifier);
+      pending.set(state, { verifier, challenge, createdAt: now() });
       setCookie(res, OAUTH_COOKIE, state, Math.ceil(OAUTH_TTL_MS / 1000));
       res.statusCode = 302;
-      res.setHeader("Location", options.oauth.buildAuthorizationUrl(
-        state,
-        createCodeChallenge(verifier),
-      ));
+      res.setHeader("Location", options.oauth.buildAuthorizationUrl(state, challenge));
       res.end();
       return;
     }
@@ -185,7 +184,13 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 400, { error: "Zalo login request expired or already used" });
         return;
       }
-      if (!code || code.length > 4096 || url.searchParams.has("error")) {
+      const returnedChallenge = url.searchParams.get("code_challenge");
+      if (
+        !code ||
+        code.length > 4096 ||
+        url.searchParams.has("error") ||
+        (returnedChallenge !== null && returnedChallenge !== authorization.challenge)
+      ) {
         sendJson(res, 400, { error: "Zalo login was not authorized" });
         return;
       }
