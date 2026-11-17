@@ -46,6 +46,8 @@ export function ZaloLoginControl() {
       });
       if (!response.ok) throw new Error("Logout failed");
       setSession({ authenticated: false, user: null });
+    } catch {
+      // Keep the current UI state; the server remains authoritative for the session.
     } finally {
       setBusy(false);
     }
