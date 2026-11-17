@@ -493,6 +493,10 @@ function formatExcelEpochTimeString(value: string): string | null {
     if (!match) return null;
     return match[1] + ":" + match[2] + (match[3] !== "00" ? ":" + match[3] : "");
 }
+function isOoxmlCellPrimitive(value: unknown): value is string | number | boolean | null {
+    return value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+}
+
 function cellText(value: ExcelJS.CellValue): string {
     if (value === null || value === undefined) return "";
 
@@ -1478,12 +1482,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             const value = cell.value;
             let patchValue: OoxmlCellValue | undefined;
 
-            if (
-                value === null ||
-                typeof value === "string" ||
-                typeof value === "number" ||
-                typeof value === "boolean"
-            ) {
+            if (isOoxmlCellPrimitive(value)) {
                 patchValue = value;
             } else if (
                 value &&
@@ -1492,18 +1491,12 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 typeof value.formula === "string"
             ) {
                 const hasResult = "result" in value;
-                const result = hasResult ? value.result : undefined;
                 // Dates and Excel error objects need ExcelJS serialization;
                 // never silently drop their cached formula result.
                 if (!hasResult) {
                     patchValue = { formula: value.formula };
-                } else if (
-                    result === null ||
-                    typeof result === "string" ||
-                    typeof result === "number" ||
-                    typeof result === "boolean"
-                ) {
-                    patchValue = { formula: value.formula, result };
+                } else if (isOoxmlCellPrimitive(value.result)) {
+                    patchValue = { formula: value.formula, result: value.result };
                 }
             }
 
