@@ -16,7 +16,7 @@ describe("SqliteZaloAuthenticationStore", () => {
     const directory = mkdtempSync(join(tmpdir(), "mysticos-zalo-store-"));
     directories.push(directory);
     const path = join(directory, "auth.sqlite");
-    const first = new SqliteZaloAuthenticationStore(path);
+    const first = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
     const second = new SqliteZaloAuthenticationStore(path);
     stores.push(first, second);
     return { first, second };
@@ -75,6 +75,6 @@ describe("SqliteZaloAuthenticationStore", () => {
   });
 
   it("refuses an in-memory database path", () => {
-    expect(() => new SqliteZaloAuthenticationStore(":memory:")).toThrow(/persistent/);
+    expect(() => new SqliteZaloAuthenticationStore(":memory:", Buffer.alloc(32, 7))).toThrow(/persistent/);
   });
 });
