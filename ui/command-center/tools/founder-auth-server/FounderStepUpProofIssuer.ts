@@ -5,6 +5,8 @@ import type {
   FounderCredentialRecord,
 } from "./FileFounderCredentialStore.js";
 import {
+  FOUNDER_STEP_UP_AUDIENCE,
+  FOUNDER_STEP_UP_ISSUER,
   FOUNDER_STEP_UP_MAX_LIFETIME_MS,
   FOUNDER_STEP_UP_PURPOSE,
   type FounderStepUpAssertion,
@@ -98,6 +100,8 @@ export class FounderStepUpProofIssuer {
       if (!Number.isSafeInteger(expiresAt) || expiresAt <= issuedAt) return null;
 
       const assertion: FounderStepUpAssertion = {
+        issuer: FOUNDER_STEP_UP_ISSUER,
+        audience: FOUNDER_STEP_UP_AUDIENCE,
         purpose: FOUNDER_STEP_UP_PURPOSE,
         identityId: identity.id,
         identityType: "FOUNDER",
