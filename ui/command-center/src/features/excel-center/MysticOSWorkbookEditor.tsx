@@ -8,6 +8,7 @@ import type {
 } from "react";
 import ExcelJS from "exceljs";
 import { loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
+import { patchXlsxCellValues, type OoxmlCellPatch, type OoxmlCellValue } from "./ooxmlCellPatch";
 import { recalculateWorkbookFormulas } from "./workbookFormulaEngine";
 import { lookupCsdlValue } from "./csdlLookupClient";
 import { decryptWorkbookBytes, encryptWorkbookBytes } from "./passwordProtectionClient";
@@ -702,6 +703,8 @@ function setFormulaResult(
 export function MysticOSWorkbookEditor({ onClose }: Props) {
     const workbookRef = useRef<ExcelJS.Workbook | null>(null);
     const sourceWorkbookBytesRef = useRef<Uint8Array | null>(null);
+    const cellPatchOnlyRef = useRef(false);
+    const pendingCellPatchesRef = useRef<Map<string, OoxmlCellPatch>>(new Map());
     const mountedRef = useRef(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [passwordDialogMode, setPasswordDialogMode] = useState<PasswordDialogMode | null>(null);
@@ -977,6 +980,8 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         const handlePointerUp = () => {
             if (!resizeDragRef.current) return;
             resizeDragRef.current = null;
+            cellPatchOnlyRef.current = false;
+            pendingCellPatchesRef.current.clear();
             setDirty(true);
             setStatus("Row or column size changed. Export to save the workbook.");
         };
@@ -1035,6 +1040,8 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             );
         }
 
+        cellPatchOnlyRef.current = false;
+        pendingCellPatchesRef.current.clear();
         setDirty(true);
         void refresh(
             direction === "undo"
@@ -1310,6 +1317,8 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 // feed COUNTIFS totals on the attendance summary sheet.
                 // Recalculate once more after all lookup values are applied.
                 recalculateWorkbookFormulas(current);
+                cellPatchOnlyRef.current = false;
+                pendingCellPatchesRef.current.clear();
                 setDirty(true);
             }
 
@@ -1364,6 +1373,8 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
 
         clearHistory();
         sourceWorkbookBytesRef.current = null;
+        cellPatchOnlyRef.current = false;
+        pendingCellPatchesRef.current.clear();
 
         next.creator = "MysticOS Excel Center";
         next.addWorksheet("Sheet1");
@@ -1415,6 +1426,8 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             workbookRef.current = next;
             clearHistory();
             sourceWorkbookBytesRef.current = bytes;
+            cellPatchOnlyRef.current = true;
+            pendingCellPatchesRef.current.clear();
 
             setFileName(
                 file.name.toLowerCase().endsWith(".xlsx")
@@ -1461,6 +1474,28 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         const cell = currentSheet.getCell(address);
         const before = cloneCellValue(cell.value);
         assignRawCellValue(cell, raw);
+        if (cellPatchOnlyRef.current && sourceWorkbookBytesRef.current) {
+            const value = cell.value;
+            let patchValue: OoxmlCellValue | null = null;
+            if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+                patchValue = value;
+            } else if (value && typeof value === "object" && "formula" in value && typeof value.formula === "string") {
+                const result = "result" in value && (value.result === null || typeof value.result === "string" || typeof value.result === "number" || typeof value.result === "boolean")
+                    ? value.result
+                    : undefined;
+                patchValue = result === undefined ? { formula: value.formula } : { formula: value.formula, result };
+            }
+            if (patchValue !== null) {
+                pendingCellPatchesRef.current.set(`${currentSheet.name}!${address.toUpperCase()}`, {
+                    sheetName: currentSheet.name,
+                    address: address.toUpperCase(),
+                    value: patchValue
+                });
+            } else {
+                cellPatchOnlyRef.current = false;
+                pendingCellPatchesRef.current.clear();
+            }
+        }
         recordCellHistory(sheet.id, [{
             address,
             before,
@@ -1819,6 +1854,8 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                 }
             }
             recordCellHistory(sheet.id, changes);
+            cellPatchOnlyRef.current = false;
+            pendingCellPatchesRef.current.clear();
             setDirty(true);
             void refresh("Cut selected cells. Export to save the workbook.");
         } else {
@@ -1886,6 +1923,8 @@ function handleCellKeyDown(
         }
 
         recordCellHistory(sheet.id, changes);
+        cellPatchOnlyRef.current = false;
+        pendingCellPatchesRef.current.clear();
         setDirty(true);
         void refresh("Cleared selected cell contents. Export to save a file.");
         return;
@@ -2153,6 +2192,8 @@ function handleCellKeyDown(
             try { currentSheet.mergeCells(range); } catch { /* Ignore invalid clipboard merges. */ }
         }
         recordCellHistory(sheet.id, changes);
+        cellPatchOnlyRef.current = false;
+        pendingCellPatchesRef.current.clear();
         setSelectedAddress(address);
         setSelectionRange({ start: address, end: address });
         setDirty(true);
@@ -2203,13 +2244,16 @@ function handleCellKeyDown(
             setError("");
 
             const originalBytes = sourceWorkbookBytesRef.current;
+            const cellPatches = [...pendingCellPatchesRef.current.values()];
             const buffer =
                 originalBytes && !dirty
                     ? originalBytes
-                    : await serializeXlsxWorkbook(
-                        current,
-                        originalBytes ?? undefined
-                    );
+                    : originalBytes && cellPatchOnlyRef.current && cellPatches.length > 0
+                        ? await patchXlsxCellValues(originalBytes, cellPatches)
+                        : await serializeXlsxWorkbook(
+                            current,
+                            originalBytes ?? undefined
+                        );
 
             if (!mountedRef.current) return;
 
@@ -2267,6 +2311,8 @@ function handleCellKeyDown(
             });
 
             sourceWorkbookBytesRef.current = pending.sourceBytes;
+            cellPatchOnlyRef.current = true;
+            pendingCellPatchesRef.current.clear();
             setDirty(false);
             setPendingSave(null);
             setStatus(pending.passwordProtected
@@ -2380,6 +2426,8 @@ function handleCellKeyDown(
             row.height = requiredHeight;
         }
 
+        cellPatchOnlyRef.current = false;
+        pendingCellPatchesRef.current.clear();
         setDirty(true);
         void refresh("AutoFit applied using measured text widths and wrapped row heights.");
     }
@@ -2401,6 +2449,8 @@ function handleCellKeyDown(
 
         current.addWorksheet(name);
 
+        cellPatchOnlyRef.current = false;
+        pendingCellPatchesRef.current.clear();
         setDirty(true);
         setSheetName(name);
         setSelectedAddress("A1");
@@ -2435,6 +2485,8 @@ function handleCellKeyDown(
         try {
             currentSheet.name = nextName;
 
+            cellPatchOnlyRef.current = false;
+            pendingCellPatchesRef.current.clear();
             setDirty(true);
             setSheetName(nextName);
 
@@ -2470,6 +2522,8 @@ function handleCellKeyDown(
         );
 
         current.removeWorksheet(currentSheet.id);
+        cellPatchOnlyRef.current = false;
+        pendingCellPatchesRef.current.clear();
         setDirty(true);
 
         const next =
