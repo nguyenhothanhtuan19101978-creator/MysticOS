@@ -216,6 +216,46 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
             CREATE INDEX idx_founder_identity_audit_identity
             ON founder_identity_audit(identity_id, sequence)
           `);
+          this.database.exec(`
+            CREATE TRIGGER founder_identity_no_delete
+            BEFORE DELETE ON founder_identity_registry
+            BEGIN
+              SELECT RAISE(ABORT, 'Founder identity records cannot be deleted');
+            END
+          `);
+          this.database.exec(`
+            CREATE TRIGGER founder_identity_one_way_revocation
+            BEFORE UPDATE ON founder_identity_registry
+            WHEN NOT (
+              OLD.status = 'ACTIVE' AND NEW.status = 'REVOKED' AND
+              NEW.identity_id = OLD.identity_id AND
+              NEW.identity_type = OLD.identity_type AND
+              NEW.verified = OLD.verified AND
+              NEW.verified_at_ms IS OLD.verified_at_ms AND
+              NEW.verification_source = OLD.verification_source AND
+              NEW.provisioned_by = OLD.provisioned_by AND
+              NEW.provisioned_at_ms = OLD.provisioned_at_ms AND
+              OLD.revoked_at_ms IS NULL AND OLD.revocation_reason IS NULL AND
+              NEW.revoked_at_ms IS NOT NULL AND NEW.revocation_reason IS NOT NULL
+            )
+            BEGIN
+              SELECT RAISE(ABORT, 'Founder identity updates are immutable except one-way revocation');
+            END
+          `);
+          this.database.exec(`
+            CREATE TRIGGER founder_identity_audit_no_update
+            BEFORE UPDATE ON founder_identity_audit
+            BEGIN
+              SELECT RAISE(ABORT, 'Founder identity audit events are immutable');
+            END
+          `);
+          this.database.exec(`
+            CREATE TRIGGER founder_identity_audit_no_delete
+            BEFORE DELETE ON founder_identity_audit
+            BEGIN
+              SELECT RAISE(ABORT, 'Founder identity audit events cannot be deleted');
+            END
+          `);
           this.database.exec("PRAGMA user_version = 1");
         }
         this.database.exec("COMMIT");
