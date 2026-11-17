@@ -2755,11 +2755,21 @@ function handleCellKeyDown(
                                 updateCell(selectedAddress, raw);
                             }
                         }}
-                        onBlur={() => {
-                            const draft = formulaBarDraftRef.current;
+                        onBlur={event => {
+                            // Read the committed text from the input itself. This is
+                            // authoritative even if React has not flushed the latest
+                            // controlled-state update before the blur event.
+                            const draft = event.currentTarget.value;
                             formulaBarDraftRef.current = null;
                             setFormulaBarDraft(null);
-                            if (draft !== null && draft !== selectedValue) {
+                            const currentValue = sheet
+                                ? cellText(
+                                    workbookRef.current
+                                        ?.getWorksheet(sheet.id)
+                                        ?.getCell(selectedAddress).value ?? null
+                                )
+                                : "";
+                            if (draft !== currentValue) {
                                 updateCell(selectedAddress, draft);
                             }
                         }}
