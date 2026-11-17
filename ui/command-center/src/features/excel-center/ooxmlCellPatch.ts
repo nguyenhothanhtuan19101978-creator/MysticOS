@@ -144,7 +144,7 @@ function updateWorksheetDimension(xml: string, addresses: readonly string[]): st
     const attributes = dimension[1]
         .replace(
             /\bref=["'][^"']+["']/i,
-            \`ref="\${range}"\`
+            "ref=\"" + range + "\""
         )
         .replace(/\s*\/\s*$/, "");
     const replacement = `<dimension${attributes}/>`;
