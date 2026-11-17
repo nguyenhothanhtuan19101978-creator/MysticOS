@@ -74,6 +74,45 @@ location ^~ /__mysticos/zalo/ {
 
 The service authorizes requests using the actual TCP socket peer address and the browser Origin header; it does not trust `X-Forwarded-For` or `X-Forwarded-Proto`. Keep the reverse proxy on the same host and connect to 127.0.0.1, or configure the exact observed peer IP. Preserve Set-Cookie headers and do not cache OAuth or session responses.
 
+### Rate limiting
+
+The Node handler includes bounded, in-process fallback ceilings of **60 login requests/minute** and **120 callback requests/minute** across the whole service. These are deliberately service-wide because every request normally arrives from the same trusted reverse-proxy address; they are not per-user quotas. Excess requests receive HTTP 429 with a `Retry-After` header. The counters reset when the 60-second fixed window expires and are reset when the process restarts.
+
+For fair per-client limits, also configure the public reverse proxy to rate-limit using the real client address. Add the following zones in Nginx's `http` context:
+
+```nginx
+limit_req_zone $binary_remote_addr zone=mysticos_zalo_login:10m rate=10r/m;
+limit_req_zone $binary_remote_addr zone=mysticos_zalo_callback:10m rate=20r/m;
+```
+
+Use exact-match locations inside the relevant `server` block so login and callback each receive their own limit. These locations must retain the same upstream and forwarding headers as the general Zalo location:
+
+```nginx
+location = /__mysticos/zalo/login {
+    limit_req zone=mysticos_zalo_login burst=10 nodelay;
+    proxy_pass http://127.0.0.1:5179;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header Origin $http_origin;
+    proxy_set_header Cookie $http_cookie;
+}
+
+location = /__mysticos/zalo/callback {
+    limit_req zone=mysticos_zalo_callback burst=20 nodelay;
+    proxy_pass http://127.0.0.1:5179;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header Origin $http_origin;
+    proxy_set_header Cookie $http_cookie;
+}
+```
+
+Keep the existing `location ^~ /__mysticos/zalo/` for the session and logout routes. If Nginx itself is behind a CDN or another proxy, configure the Nginx Real IP module with **only the actual upstream proxy CIDRs** using `set_real_ip_from`, `real_ip_header`, and (where appropriate) `real_ip_recursive on` before relying on `$binary_remote_addr` for client-specific limits. Never trust arbitrary client-supplied `X-Forwarded-For` values or add broad/unverified proxy ranges.
+
 Start the service under the deployment's process supervisor with the environment above, for example:
 
 ```powershell
@@ -91,6 +130,6 @@ The public reverse proxy must forward these routes without stripping the prefix:
 
 - Session and pending OAuth state are currently held in process memory. Restarting the service invalidates sessions and pending login attempts.
 - This implementation is single-process only. Do not run multiple replicas or load-balanced workers without a shared, atomic session/state store and consistent revocation.
-- Rate limiting, operational metrics, alerting, and a persistent session backend are not included in this first slice. Add them before exposing a high-traffic production deployment.
+- The Node handler has service-wide in-process login/callback ceilings, but per-client edge rate limiting, operational metrics, alerting, and a persistent session backend still require deployment configuration or further implementation. Configure the reverse-proxy limits above before exposing a high-traffic production deployment.
 - The service intentionally does not persist or refresh Zalo access/refresh tokens. Features that call other Zalo APIs need a separately reviewed encrypted token store and refresh-token rotation.
 - HTTPS termination, public DNS, firewall policy, process supervision, and the production reverse-proxy route must be configured and verified by the operator. Repository changes alone do not make a public callback reachable.
