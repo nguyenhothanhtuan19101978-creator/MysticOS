@@ -10,12 +10,6 @@ import {
 } from "./ZaloAuthenticationHostPolicy.js";
 import { ZaloOAuthService } from "./ZaloOAuthService.js";
 
-function required(name: string): string {
-  const value = process.env[name]?.trim();
-  if (!value) throw new Error(`Missing required environment variable: ${name}`);
-  return value;
-}
-
 const appId = parseZaloAppId(process.env.MYSTICOS_ZALO_APP_ID);
 const appSecretKey = requireZaloAppSecretKey(process.env.MYSTICOS_ZALO_APP_SECRET_KEY);
 const redirectUri = parseZaloRedirectUri(process.env.MYSTICOS_ZALO_REDIRECT_URI);
