@@ -71,8 +71,12 @@ describe("Zalo authentication HTTP handler", () => {
     const state = authorization.searchParams.get("state")!;
     const challenge = authorization.searchParams.get("code_challenge")!;
     expect(authorization.hostname).toBe("oauth.zaloapp.com");
-    expect(login.headers.getSetCookie()[0]).toContain("HttpOnly");
-    expect(login.headers.getSetCookie()[0]).toContain("SameSite=Lax");
+    const oauthSetCookie = login.headers.getSetCookie()[0];
+    expect(oauthSetCookie).toContain("Path=/");
+    expect(oauthSetCookie).toContain("HttpOnly");
+    expect(oauthSetCookie).toContain("Secure");
+    expect(oauthSetCookie).toContain("SameSite=Lax");
+    expect(oauthSetCookie).toContain("Max-Age=600");
 
     const callback = await fetch(
       base + "/__mysticos/zalo/callback?code=one-time-code&state=" +
@@ -81,9 +85,20 @@ describe("Zalo authentication HTTP handler", () => {
     );
     expect(callback.status).toBe(302);
     expect(callback.headers.get("location")).toBe(origin + "/");
-    const sessionCookie = callback.headers.getSetCookie()
-      .find(value => value.startsWith("__Host-MysticOS-Zalo-Session="))!
-      .split(";")[0];
+    const callbackCookies = callback.headers.getSetCookie();
+    expect(callbackCookies.some(value =>
+      value.startsWith("__Host-MysticOS-Zalo-OAuth=") && value.includes("Max-Age=0"),
+    )).toBe(true);
+    const sessionSetCookie = callbackCookies.find(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Session="),
+    )!;
+    expect(sessionSetCookie).toContain("Path=/");
+    expect(sessionSetCookie).toContain("HttpOnly");
+    expect(sessionSetCookie).toContain("Secure");
+    expect(sessionSetCookie).toContain("SameSite=Lax");
+    expect(sessionSetCookie).toContain("Max-Age=43200");
+    const sessionCookie = sessionSetCookie.split(";")[0];
+    expect(sessionCookie.split("=")[1]).toMatch(/^[A-Za-z0-9_-]{40,}$/);
 
     const session = await fetch(base + "/__mysticos/zalo/session", {
       headers: { Cookie: sessionCookie },
@@ -98,6 +113,9 @@ describe("Zalo authentication HTTP handler", () => {
       headers: { Origin: origin, Cookie: sessionCookie },
     });
     expect(logout.status).toBe(200);
+    expect(logout.headers.getSetCookie().some(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Session=") && value.includes("Max-Age=0"),
+    )).toBe(true);
     const afterLogout = await fetch(base + "/__mysticos/zalo/session", {
       headers: { Cookie: sessionCookie },
     });
@@ -292,6 +310,18 @@ describe("Zalo authentication HTTP handler", () => {
     );
     expect(limited.status).toBe(429);
     expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
+  });
+
+  it("returns a controlled 503 when the persistent store becomes unavailable", async () => {
+    const base = await start();
+    const store = stores.pop()!;
+    store.close();
+
+    const response = await fetch(base + "/__mysticos/zalo/session");
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: "Zalo authentication service is temporarily unavailable",
+    });
   });
 
   it("rejects logout from an untrusted origin", async () => {
