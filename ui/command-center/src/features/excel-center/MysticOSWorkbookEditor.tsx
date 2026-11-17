@@ -1477,14 +1477,37 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         if (cellPatchOnlyRef.current && sourceWorkbookBytesRef.current) {
             const value = cell.value;
             let patchValue: OoxmlCellValue | undefined;
-            if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+
+            if (
+                value === null ||
+                typeof value === "string" ||
+                typeof value === "number" ||
+                typeof value === "boolean"
+            ) {
                 patchValue = value;
-            } else if (value && typeof value === "object" && "formula" in value && typeof value.formula === "string") {
-                const result = "result" in value && (value.result === null || typeof value.result === "string" || typeof value.result === "number" || typeof value.result === "boolean")
-                    ? value.result
-                    : undefined;
-                patchValue = result === undefined ? { formula: value.formula } : { formula: value.formula, result };
+            } else if (
+                value &&
+                typeof value === "object" &&
+                "formula" in value &&
+                typeof value.formula === "string"
+            ) {
+                const hasResult = "result" in value;
+                const result = hasResult ? value.result : undefined;
+                const supportedResult =
+                    result === null ||
+                    typeof result === "string" ||
+                    typeof result === "number" ||
+                    typeof result === "boolean";
+
+                // Dates and Excel error objects need ExcelJS serialization;
+                // never silently drop their cached formula result.
+                if (!hasResult || supportedResult) {
+                    patchValue = hasResult
+                        ? { formula: value.formula, result }
+                        : { formula: value.formula };
+                }
             }
+
             if (patchValue !== undefined) {
                 pendingCellPatchesRef.current.set(`${currentSheet.name}!${address.toUpperCase()}`, {
                     sheetName: currentSheet.name,
