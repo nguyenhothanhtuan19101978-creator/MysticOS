@@ -50,6 +50,9 @@ describe("OOXML cell patch engine", () => {
             { sheetName: "Summary", address: "B2", value: { formula: "Input!C1+1", result: 43 } }
         ]);
         const patchedZip = await JSZip.loadAsync(patchedBytes);
+        const patchedWorkbookXml = await patchedZip.file("xl/workbook.xml")!.async("string");
+        expect(patchedWorkbookXml).toMatch(/<calcPr[^>]*fullCalcOnLoad="1"[^>]*forceFullCalc="1"\\/>/);
+        expect(patchedZip.file("xl/calcChain.xml")).toBeNull();
 
         for (const [name, entry] of Object.entries(patchedZip.files)) {
             if (entry.dir) continue;
@@ -80,6 +83,26 @@ describe("OOXML cell patch engine", () => {
             formula: "Input!B1*2",
             result: 20
         });
+    });
+
+    it("refuses to patch one cell inside a shared formula group", async () => {
+        const workbook = new ExcelJS.Workbook();
+        const sheet = workbook.addWorksheet("Sheet1");
+        sheet.getCell("A1").value = 2;
+        sheet.getCell("B1").value = { formula: "A1*2", result: 4 };
+        const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
+        const zip = await JSZip.loadAsync(bytes);
+        const worksheet = zip.file("xl/worksheets/sheet1.xml")!;
+        const xml = await worksheet.async("string");
+        zip.file(
+            "xl/worksheets/sheet1.xml",
+            xml.replace("<f>A1*2</f>", '<f t="shared" si="0" ref="B1:B2">A1*2</f>')
+        );
+        const sharedFormulaBytes = await zip.generateAsync({ type: "uint8array" });
+
+        await expect(patchXlsxCellValues(sharedFormulaBytes, [
+            { sheetName: "Sheet1", address: "B1", value: { formula: "A1*3" } }
+        ])).rejects.toThrow("belongs to a shared, array, or data-table formula");
     });
 
     it("writes blank cells and rejects duplicate or invalid cell patches", async () => {
