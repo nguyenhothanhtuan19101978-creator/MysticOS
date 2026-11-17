@@ -269,7 +269,6 @@ export async function patchXlsxCellValues(
         grouped.set(path, group);
     }
 
-    let containsFormulaPatch = false;
     for (const [path, sheetPatches] of grouped) {
         const entry = zip.file(path);
         if (!entry) throw new Error(`Worksheet package part is missing: ${path}`);
@@ -279,20 +278,17 @@ export async function patchXlsxCellValues(
             const address = patch.address.toUpperCase();
             if (seen.has(address)) throw new Error(`Duplicate cell patch: ${patch.sheetName}!${address}`);
             seen.add(address);
-            if (typeof patch.value === "object" && patch.value !== null) {
-                containsFormulaPatch = true;
-            }
             xml = replaceCell(xml, address, patch.value);
         }
         zip.file(path, xml);
     }
 
-    if (containsFormulaPatch) {
-        const workbookEntry = zip.file("xl/workbook.xml");
-        if (!workbookEntry) throw new Error("The XLSX package is missing xl/workbook.xml.");
-        zip.file("xl/workbook.xml", markWorkbookForRecalculation(await workbookEntry.async("string")));
-        await invalidateCalculationChain(zip);
-    }
+    // Any edited input may affect formulas elsewhere in the workbook.
+    // Force Excel to recalculate and remove a now-stale calculation chain.
+    const workbookEntry = zip.file("xl/workbook.xml");
+    if (!workbookEntry) throw new Error("The XLSX package is missing xl/workbook.xml.");
+    zip.file("xl/workbook.xml", markWorkbookForRecalculation(await workbookEntry.async("string")));
+    await invalidateCalculationChain(zip);
 
     return zip.generateAsync({
         type: "uint8array",
