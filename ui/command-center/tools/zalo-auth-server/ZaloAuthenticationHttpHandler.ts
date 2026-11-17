@@ -152,7 +152,8 @@ export function createZaloAuthenticationHttpHandler(
   }
 
   return createServer(async (req, res) => {
-    res.setHeader("Cache-Control", "no-store");
+    try {
+      res.setHeader("Cache-Control", "no-store");
     res.setHeader("Pragma", "no-cache");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -313,6 +314,13 @@ export function createZaloAuthenticationHttpHandler(
       return;
     }
 
-    sendJson(res, 404, { error: "Not Found" });
+      sendJson(res, 404, { error: "Not Found" });
+    } catch {
+      if (!res.headersSent) {
+        sendJson(res, 503, { error: "Zalo authentication service is temporarily unavailable" });
+      } else if (!res.writableEnded) {
+        res.destroy();
+      }
+    }
   });
 }
