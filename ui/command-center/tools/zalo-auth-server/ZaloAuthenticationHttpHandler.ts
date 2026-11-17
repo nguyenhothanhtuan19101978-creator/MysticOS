@@ -34,6 +34,7 @@ export interface ZaloAuthenticationHttpHandlerOptions {
   readonly oauth: ZaloOAuthService;
   readonly allowedOrigins: ReadonlySet<string>;
   readonly trustedProxyAddresses: ReadonlySet<string>;
+  readonly callbackOrigin: string;
   readonly now?: () => number;
 }
 
@@ -111,8 +112,12 @@ function safePictureUrl(value: string | null): string | null {
 export function createZaloAuthenticationHttpHandler(
   options: ZaloAuthenticationHttpHandlerOptions,
 ) {
-  if (options.allowedOrigins.size === 0 || options.trustedProxyAddresses.size === 0) {
-    throw new Error("Zalo auth requires allowed origins and trusted proxy addresses");
+  if (
+    options.allowedOrigins.size === 0 ||
+    options.trustedProxyAddresses.size === 0 ||
+    !options.allowedOrigins.has(options.callbackOrigin)
+  ) {
+    throw new Error("Zalo auth requires allowed origins, a trusted proxy, and an allowed callback origin");
   }
   const now = options.now ?? Date.now;
   const pending = new Map<string, PendingAuthorization>();
@@ -220,7 +225,7 @@ export function createZaloAuthenticationHttpHandler(
         });
         setCookie(res, SESSION_COOKIE, sessionToken, Math.ceil(SESSION_TTL_MS / 1000));
         res.statusCode = 302;
-        res.setHeader("Location", [...options.allowedOrigins][0] + "/");
+        res.setHeader("Location", options.callbackOrigin + "/");
         res.end();
       } catch {
         sendJson(res, 502, { error: "Zalo sign-in could not be completed" });
