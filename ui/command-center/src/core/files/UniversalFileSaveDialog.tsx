@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 
 import {
@@ -24,6 +24,10 @@ export function UniversalFileSaveDialog({
     const [busy, setBusy] = useState(false);
     const [status, setStatus] = useState("");
     const [error, setError] = useState("");
+
+    useEffect(() => {
+        setSelected(files.map((_, index) => index));
+    }, [files]);
 
     const selectedFiles = useMemo(
         () => selected
