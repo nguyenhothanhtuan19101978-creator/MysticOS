@@ -51,7 +51,8 @@ describe("OOXML cell patch engine", () => {
         ]);
         const patchedZip = await JSZip.loadAsync(patchedBytes);
         const patchedInputXml = await patchedZip.file(sheetPaths[0])!.async("string");
-        expect(patchedInputXml).toMatch(/<dimension\b[^>]*ref="A1:C3"/);
+        expect(patchedInputXml).toMatch(/<dimension\\b[^>]*ref="A1:C3"\\/>/);
+        expect(patchedInputXml).not.toContain("//>");
         const patchedWorkbookXml = await patchedZip.file("xl/workbook.xml")!.async("string");
         expect(patchedWorkbookXml).toMatch(/<calcPr[^>]*fullCalcOnLoad="1"[^>]*forceFullCalc="1"\/>/);
         expect(patchedZip.file("xl/calcChain.xml")).toBeNull();
@@ -119,7 +120,7 @@ describe("OOXML cell patch engine", () => {
 
         await expect(patchXlsxCellValues(source, [
             { sheetName: "Sheet1", address: "A0", value: "invalid" }
-        ])).rejects.toThrow("Invalid cell address");
+        ])).rejects.toThrow("outside XLSX limits");
 
         const blanked = await patchXlsxCellValues(source, [
             { sheetName: "Sheet1", address: "A1", value: null }
