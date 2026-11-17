@@ -135,7 +135,7 @@ process.once("SIGINT", () => { stopChildren(); });
 process.once("SIGTERM", () => { stopChildren(); });
 
 async function main() {
-  if (!["start", "check"].includes(mode)) fail("Usage: npm run mysticos:bootstrap [-- check]");
+  if (!["start", "check", "preview"].includes(mode)) fail("Usage: npm run mysticos:bootstrap [-- check|preview]");
   assertRuntime();
   const proof = loadProofConfig();
   if (mode === "check") {
@@ -158,7 +158,7 @@ async function main() {
   const viteWrapper = resolve(root, "tools/excel-encryption-server/dev.mjs");
   if (!existsSync(viteWrapper)) fail("Existing Excel/Vite development launcher is missing.");
   log("Starting the existing Excel service and Vite launcher.");
-  startNode([viteWrapper], "Vite/Excel development server");
+  startNode([viteWrapper, ...(mode === "preview" ? ["preview"] : [])], "Vite/Excel development server");
 }
 main().catch((error) => {
   console.error("[mysticos-bootstrap] BLOCKED: " + (error instanceof Error ? error.message : String(error)));
