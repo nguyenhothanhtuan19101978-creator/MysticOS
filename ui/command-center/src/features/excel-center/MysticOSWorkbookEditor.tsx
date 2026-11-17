@@ -99,6 +99,18 @@ function cloneCellValue(value: ExcelJS.CellValue): ExcelJS.CellValue {
 const MAX_VISIBLE_ROWS = 100;
 const MAX_VISIBLE_COLUMNS = 26;
 
+// Excel stores column widths in character units and row heights in points.
+// Convert both to CSS pixels so the grid matches Excel at 100% zoom.
+function excelColumnWidthToPixels(width: number): number {
+    if (!Number.isFinite(width) || width <= 0) return 0;
+    return Math.max(1, Math.floor(width * 7 + 5));
+}
+
+function excelRowHeightToPixels(height: number): number {
+    if (!Number.isFinite(height) || height <= 0) return 0;
+    return Math.max(1, height * 4 / 3);
+}
+
 const XLSX_MIME =
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -136,7 +148,7 @@ function getFirstVisibleColumn(
         const column = worksheet.getColumn(index);
         if (column.hidden) continue;
 
-        const width = (column.width ?? 14) * 7;
+        const width = excelColumnWidthToPixels(column.width ?? 8.43);
         if (accumulatedWidth + width >= scrollLeft) {
             firstVisibleColumn = index;
             break;
@@ -363,8 +375,8 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet, columnStart = 1) {
     const rowHeights: Record<number, number> = {};
     const cellBorders: Record<string, CSSProperties> = {};
     const cellStyles: Record<string, CSSProperties> = {};
-    for (const columnNumber of visibleColumns) columnWidths[columnNumber] = worksheet.getColumn(columnNumber).width ?? 14;
-    for (const rowNumber of visibleRows) rowHeights[rowNumber] = worksheet.getRow(rowNumber).height ?? 30;
+    for (const columnNumber of visibleColumns) columnWidths[columnNumber] = worksheet.getColumn(columnNumber).width ?? worksheet.properties.defaultColWidth ?? 8.43;
+    for (const rowNumber of visibleRows) rowHeights[rowNumber] = worksheet.getRow(rowNumber).height ?? worksheet.properties.defaultRowHeight ?? 15;
 
     const firstVisibleColumn = visibleColumns[0] ?? 1;
     const lastVisibleColumn = visibleColumns[visibleColumns.length - 1] ?? 0;
@@ -372,11 +384,11 @@ function getWorksheetPreview(worksheet: ExcelJS.Worksheet, columnStart = 1) {
     let rightColumnSpacerWidth = 0;
     for (let columnNumber = 1; columnNumber < firstVisibleColumn; columnNumber++) {
         const column = worksheet.getColumn(columnNumber);
-        if (!column.hidden) leftColumnSpacerWidth += (column.width ?? 14) * 7;
+        if (!column.hidden) leftColumnSpacerWidth += excelColumnWidthToPixels(column.width ?? worksheet.properties.defaultColWidth ?? 8.43);
     }
     for (let columnNumber = lastVisibleColumn + 1; columnNumber <= worksheet.columnCount; columnNumber++) {
         const column = worksheet.getColumn(columnNumber);
-        if (!column.hidden) rightColumnSpacerWidth += (column.width ?? 14) * 7;
+        if (!column.hidden) rightColumnSpacerWidth += excelColumnWidthToPixels(column.width ?? worksheet.properties.defaultColWidth ?? 8.43);
     }
 
     // Snapshot only visible cells. Preserve raw values for editing/formulas,
@@ -939,8 +951,8 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             index,
             startCoordinate: axis === "column" ? event.clientX : event.clientY,
             startSize: axis === "column"
-                ? currentSheet.getColumn(index).width ?? 14
-                : currentSheet.getRow(index).height ?? 30
+                ? currentSheet.getColumn(index).width ?? currentSheet.properties.defaultColWidth ?? 8.43
+                : currentSheet.getRow(index).height ?? currentSheet.properties.defaultRowHeight ?? 15
         };
     }
 
@@ -954,8 +966,8 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             const coordinate = drag.axis === "column" ? event.clientX : event.clientY;
             const delta = coordinate - drag.startCoordinate;
             const nextSize = drag.axis === "column"
-                ? Math.max(4, Math.min(80, drag.startSize + delta * 100 / zoom / 7))
-                : Math.max(16, Math.min(300, drag.startSize + delta * 100 / zoom));
+                ? Math.max(1, Math.min(255, drag.startSize + delta * 100 / zoom / 7))
+                : Math.max(1, Math.min(409, drag.startSize + delta * 100 / zoom * 0.75));
 
             if (drag.axis === "column") {
                 currentSheet.getColumn(drag.index).width = nextSize;
@@ -1542,11 +1554,11 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         const rowHeights = new Map<number, number>();
         for (let column = minColumn; column <= maxColumn; column++) {
             const item = currentSheet.getColumn(column);
-            columnWidths.set(column, item.hidden ? 0 : Math.max(24, (item.width ?? 14) * 7));
+            columnWidths.set(column, item.hidden ? 0 : excelColumnWidthToPixels(item.width ?? currentSheet.properties.defaultColWidth ?? 8.43));
         }
         for (let row = minRow; row <= maxRow; row++) {
             const item = currentSheet.getRow(row);
-            rowHeights.set(row, item.hidden ? 0 : Math.max(16, item.height ?? 30));
+            rowHeights.set(row, item.hidden ? 0 : excelRowHeightToPixels(item.height ?? currentSheet.properties.defaultRowHeight ?? 15));
         }
 
         const xAt = (column: number) => {
@@ -2428,7 +2440,7 @@ function handleCellKeyDown(
                 const cellHeight = lines * font.size * 1.35 + 8;
                 requiredHeight = Math.max(requiredHeight, cellHeight);
             }
-            row.height = requiredHeight;
+            row.height = requiredHeight * 0.75;
         }
 
         cellPatchOnlyRef.current = false;
@@ -2867,8 +2879,10 @@ function handleCellKeyDown(
                                                 style={{
                                                     ...columnHeaderStyle,
                                                     position: "relative",
-                                                    width: (sheet?.columnWidths[visibleColumnNumbers[index]] ?? 14) * 7,
-                                                    minWidth: (sheet?.columnWidths[visibleColumnNumbers[index]] ?? 14) * 7
+                                                    width: excelColumnWidthToPixels(sheet?.columnWidths[visibleColumnNumbers[index]] ?? 8.43),
+                                                    minWidth: excelColumnWidthToPixels(sheet?.columnWidths[visibleColumnNumbers[index]] ?? 8.43),
+                                                    boxSizing: "border-box",
+                                                    padding: "2px 3px"
                                                 }}
                                             >
                                                 {columnLabel(visibleColumnNumbers[index])}
@@ -2889,7 +2903,7 @@ function handleCellKeyDown(
                                 {Array.from(
                                     { length: visibleRowNumbers.length },
                                     (_, rowIndex) => (
-                                        <tr key={rowIndex} style={{ height: sheet?.rowHeights[visibleRowNumbers[rowIndex]] ?? 30 }}>
+                                        <tr key={rowIndex} style={{ height: excelRowHeightToPixels(sheet?.rowHeights[visibleRowNumbers[rowIndex]] ?? 15) }}>
                                             <th style={{ ...rowHeaderStyle, position: "relative" }}>
                                                 {visibleRowNumbers[rowIndex]}
                                                 <span
@@ -2943,9 +2957,9 @@ function handleCellKeyDown(
                                                                 ...(active ? activeCellStyle : inSelection ? selectedRangeCellStyle : cellStyle),
                                                                 ...(sheet?.cellStyles[address] ?? {}),
                                                                 ...(sheet?.cellBorders[address] ?? {}),
-                                                                width: (sheet?.columnWidths[visibleColumnNumbers[columnIndex]] ?? 14) * 7,
-                                                                minWidth: (sheet?.columnWidths[visibleColumnNumbers[columnIndex]] ?? 14) * 7,
-                                                                height: sheet?.rowHeights[visibleRowNumbers[rowIndex]] ?? 30
+                                                                width: excelColumnWidthToPixels(sheet?.columnWidths[visibleColumnNumbers[columnIndex]] ?? 8.43),
+                                                                minWidth: excelColumnWidthToPixels(sheet?.columnWidths[visibleColumnNumbers[columnIndex]] ?? 8.43),
+                                                                height: excelRowHeightToPixels(sheet?.rowHeights[visibleRowNumbers[rowIndex]] ?? 15)
                                                             }}
                                                         >
                                                             <textarea
@@ -2964,7 +2978,7 @@ function handleCellKeyDown(
                                                                     backgroundColor: (sheet?.cellStyles[address]?.backgroundColor as string) ?? "#ffffff",
                                                                     colorScheme: "light",
                                                                     height: "100%",
-                                                                    minHeight: sheet?.rowHeights[visibleRowNumbers[rowIndex]] ?? 30,
+                                                                    minHeight: 0,
                                                                     whiteSpace: "pre-wrap",
                                                                     overflow: "hidden",
                                                                     resize: "none"
@@ -3460,8 +3474,9 @@ const columnHeaderStyle: CSSProperties = {
     position: "sticky",
     top: 0,
     zIndex: 2,
-    minWidth: 120,
-    padding: 7,
+    minWidth: 0,
+    boxSizing: "border-box",
+    padding: "2px 3px",
     color: "#cbd5e1",
     background: "#263650",
     borderRight: "1px solid #40516b",
@@ -3474,7 +3489,8 @@ const rowHeaderStyle: CSSProperties = {
     left: 0,
     zIndex: 1,
     minWidth: 42,
-    padding: 5,
+    boxSizing: "border-box",
+    padding: "2px 3px",
     color: "#aab5cc",
     background: "#1b2940",
     borderRight: "1px solid #40516b",
@@ -3507,8 +3523,7 @@ const rowResizeHandleStyle: CSSProperties = {
 
 const cellStyle: CSSProperties = {
     padding: 0,
-    minWidth: 120,
-    height: 30,
+    minWidth: 0,
     border: 0
 };
 
@@ -3528,9 +3543,9 @@ const selectedRangeCellStyle: CSSProperties = {
 const cellInputStyle: CSSProperties = {
     width: "100%",
     height: "100%",
-    minHeight: 30,
+    minHeight: 0,
     boxSizing: "border-box",
-    padding: "5px 7px",
+    padding: "2px 4px",
     fontFamily: "inherit",
     whiteSpace: "pre-wrap",
     color: "#e2e8f0",
