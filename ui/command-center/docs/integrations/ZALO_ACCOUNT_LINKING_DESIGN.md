@@ -237,7 +237,7 @@ Only a trusted local OS account with access to the private registry directory sh
 Configure the operator-only database location explicitly before using either command, for example:
 
 ```powershell
-$env:MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH = Join-Path $PWD "data\\founder-identity-registry\\identity-registry.sqlite"
+$env:MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH = Join-Path $PWD "data\founder-identity-registry\identity-registry.sqlite"
 ```
 
 Do not use this example to provision an identity until the Founder credential ID and the operator's approval evidence have been independently reconciled.
