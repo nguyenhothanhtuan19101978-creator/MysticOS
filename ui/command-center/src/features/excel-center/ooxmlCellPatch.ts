@@ -142,6 +142,44 @@ function encodeCellValue(value: OoxmlCellValue): { type: string; body: string } 
     return { type: "", body: `<v>${String(value)}</v>` };
 }
 
+function markWorkbookForRecalculation(xml: string): string {
+    const calcPr = /<calcPr\\b([^>]*?)(?:\\/>|>([\\s\\S]*?)<\\/calcPr>)/i.exec(xml);
+    if (calcPr) {
+        const attributes = calcPr[1]
+            .replace(/\\s+fullCalcOnLoad\\s*=\\s*(?:"[^"]*"|'[^']*')/i, "")
+            .replace(/\\s+forceFullCalc\\s*=\\s*(?:"[^"]*"|'[^']*')/i, "");
+        const replacement = `<calcPr${attributes} fullCalcOnLoad="1" forceFullCalc="1"/>`;
+        return xml.slice(0, calcPr.index) + replacement + xml.slice(calcPr.index + calcPr[0].length);
+    }
+
+    const extensionList = /<extLst\\b/i.exec(xml);
+    const insertionPoint = extensionList?.index ?? xml.lastIndexOf("</workbook>");
+    if (insertionPoint < 0) throw new Error("Workbook XML has no closing workbook element.");
+    return xml.slice(0, insertionPoint) +
+        '<calcPr fullCalcOnLoad="1" forceFullCalc="1"/>' +
+        xml.slice(insertionPoint);
+}
+
+async function invalidateCalculationChain(zip: JSZip): Promise<void> {
+    zip.remove("xl/calcChain.xml");
+    const relationships = zip.file("xl/_rels/workbook.xml.rels");
+    if (relationships) {
+        const xml = await relationships.async("string");
+        zip.file(
+            "xl/_rels/workbook.xml.rels",
+            xml.replace(/<Relationship\\b(?=[^>]*\\bType=["'][^"']*\\/calcChain["'])[^>]*\\/?\\s*>/gi, "")
+        );
+    }
+    const contentTypes = zip.file("[Content_Types].xml");
+    if (contentTypes) {
+        const xml = await contentTypes.async("string");
+        zip.file(
+            "[Content_Types].xml",
+            xml.replace(/<Override\\b(?=[^>]*\\bPartName=["']\\/xl\\/calcChain\\.xml["'])[^>]*\\/?\\s*>/gi, "")
+        );
+    }
+}
+
 function replaceCell(xml: string, address: string, value: OoxmlCellValue): string {
     const encoded = encodeCellValue(value);
     const escapedAddress = address.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -231,6 +269,7 @@ export async function patchXlsxCellValues(
         grouped.set(path, group);
     }
 
+    let containsFormulaPatch = false;
     for (const [path, sheetPatches] of grouped) {
         const entry = zip.file(path);
         if (!entry) throw new Error(`Worksheet package part is missing: ${path}`);
@@ -240,9 +279,19 @@ export async function patchXlsxCellValues(
             const address = patch.address.toUpperCase();
             if (seen.has(address)) throw new Error(`Duplicate cell patch: ${patch.sheetName}!${address}`);
             seen.add(address);
+            if (typeof patch.value === "object" && patch.value !== null) {
+                containsFormulaPatch = true;
+            }
             xml = replaceCell(xml, address, patch.value);
         }
         zip.file(path, xml);
+    }
+
+    if (containsFormulaPatch) {
+        const workbookEntry = zip.file("xl/workbook.xml");
+        if (!workbookEntry) throw new Error("The XLSX package is missing xl/workbook.xml.");
+        zip.file("xl/workbook.xml", markWorkbookForRecalculation(await workbookEntry.async("string")));
+        await invalidateCalculationChain(zip);
     }
 
     return zip.generateAsync({
