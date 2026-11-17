@@ -796,6 +796,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
     // entire spreadsheet and block the browser main thread.
     const cellFormulaDraftsRef = useRef<Record<string, string>>({});
     const [formulaBarDraft, setFormulaBarDraft] = useState<string | null>(null);
+    const formulaBarDraftRef = useRef<string | null>(null);
     const [addressInput, setAddressInput] = useState("A1");
     const [selectionRange, setSelectionRange] = useState({ start: "A1", end: "A1" });
     const selectionAnchorRef = useRef<string | null>(null);
@@ -2741,22 +2742,25 @@ function handleCellKeyDown(
                         aria-label="Selected cell value"
                         value={formulaBarDraft ?? selectedValue}
                         disabled={!sheet || busy}
-                        onFocus={() => setFormulaBarDraft(selectedValue)}
+                        onFocus={() => {
+                            formulaBarDraftRef.current = selectedValue;
+                            setFormulaBarDraft(selectedValue);
+                        }}
                         onChange={event => {
                             const raw = event.target.value;
-                            if (formulaBarDraft !== null || raw.startsWith("=")) {
+                            if (formulaBarDraftRef.current !== null || raw.startsWith("=")) {
+                                formulaBarDraftRef.current = raw;
                                 setFormulaBarDraft(raw);
                             } else {
                                 updateCell(selectedAddress, raw);
                             }
                         }}
                         onBlur={() => {
-                            if (formulaBarDraft !== null) {
-                                const draft = formulaBarDraft;
-                                setFormulaBarDraft(null);
-                                if (draft !== selectedValue) {
-                                    updateCell(selectedAddress, draft);
-                                }
+                            const draft = formulaBarDraftRef.current;
+                            formulaBarDraftRef.current = null;
+                            setFormulaBarDraft(null);
+                            if (draft !== null && draft !== selectedValue) {
+                                updateCell(selectedAddress, draft);
                             }
                         }}
                         onKeyDown={event => {
@@ -3065,7 +3069,7 @@ function handleCellKeyDown(
                     <span aria-live="polite">{status}</span>
 
                     {error && (
-                        <span role="alert" style={errorStyle}>
+                        <span role="status" aria-live="polite" style={errorStyle}>
                             {error}
                         </span>
                     )}
