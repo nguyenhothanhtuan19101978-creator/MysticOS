@@ -8,6 +8,7 @@ import type {
 } from "react";
 import ExcelJS from "exceljs";
 import { loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
+import { getExcelColor } from "./excelDisplayColor";
 import { patchXlsxCellValues, type OoxmlCellPatch, type OoxmlCellValue } from "./ooxmlCellPatch";
 import { recalculateWorkbookFormulas } from "./workbookFormulaEngine";
 import { lookupCsdlValue } from "./csdlLookupClient";
@@ -275,17 +276,6 @@ function formatExcelTimeCell(cell: ExcelJS.Cell): string {
             return match;
         }
     );
-}
-
-function getExcelColor(color: Partial<ExcelJS.Color> | undefined, fallback: string): string {
-    const argb = color?.argb;
-    if (typeof argb === "string" && /^[0-9A-F]{8}$/i.test(argb)) {
-        return "#" + argb.slice(2);
-    }
-    if (typeof argb === "string" && /^[0-9A-F]{6}$/i.test(argb)) {
-        return "#" + argb;
-    }
-    return fallback;
 }
 
 function getCellDisplayStyle(cell: ExcelJS.Cell): CSSProperties {
