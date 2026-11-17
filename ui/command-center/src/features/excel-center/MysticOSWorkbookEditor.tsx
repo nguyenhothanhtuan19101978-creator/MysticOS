@@ -1476,7 +1476,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         assignRawCellValue(cell, raw);
         if (cellPatchOnlyRef.current && sourceWorkbookBytesRef.current) {
             const value = cell.value;
-            let patchValue: OoxmlCellValue | null = null;
+            let patchValue: OoxmlCellValue | undefined;
             if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
                 patchValue = value;
             } else if (value && typeof value === "object" && "formula" in value && typeof value.formula === "string") {
@@ -1485,7 +1485,7 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
                     : undefined;
                 patchValue = result === undefined ? { formula: value.formula } : { formula: value.formula, result };
             }
-            if (patchValue !== null) {
+            if (patchValue !== undefined) {
                 pendingCellPatchesRef.current.set(`${currentSheet.name}!${address.toUpperCase()}`, {
                     sheetName: currentSheet.name,
                     address: address.toUpperCase(),
