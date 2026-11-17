@@ -2557,7 +2557,10 @@ function handleCellKeyDown(
         setSelectedAddress("A1");
         setError("");
 
-        void refresh(`Deleted worksheet ${deletedName}.`);
+        // Deleting a sheet only needs a fresh UI snapshot. Avoid
+        // recalculating every formula and scanning CSDL lookups here;
+        // Excel will recalculate formulas when the exported workbook opens.
+        void refresh(`Deleted worksheet ${deletedName}.`, false);
     }
 
     return (
