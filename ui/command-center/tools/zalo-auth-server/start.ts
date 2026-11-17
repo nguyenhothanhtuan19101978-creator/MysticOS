@@ -1,3 +1,4 @@
+import { hkdfSync } from "node:crypto";
 import { chmodSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { createZaloAuthenticationHttpHandler } from "./ZaloAuthenticationHttpHandler.js";
@@ -35,7 +36,8 @@ if (!allowedOrigins.has(callbackOrigin)) {
 const databasePath = process.env.MYSTICOS_ZALO_AUTH_DB_PATH?.trim() || resolve(process.cwd(), "data", "zalo-auth", "auth.sqlite");
 if (databasePath === ":memory:") throw new Error("Zalo auth database must be persistent");
 mkdirSync(dirname(databasePath), { recursive: true, mode: 0o700 });
-const store = new SqliteZaloAuthenticationStore(databasePath);
+const storageKey = Buffer.from(hkdfSync("sha256", appSecretKey, "MysticOS Zalo Auth Store v1", "PKCE verifier encryption", 32));
+const store = new SqliteZaloAuthenticationStore(databasePath, storageKey);
 chmodSync(databasePath, 0o600);
 const oauth = new ZaloOAuthService({ appId, appSecretKey, redirectUri });
 const server = createZaloAuthenticationHttpHandler({
