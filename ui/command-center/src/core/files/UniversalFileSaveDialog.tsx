@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 
 import {
     saveFile,
@@ -65,7 +66,7 @@ export function UniversalFileSaveDialog({
         );
     }
 
-    const buttonStyle: React.CSSProperties = {
+    const buttonStyle: CSSProperties = {
         border: "1px solid rgba(148, 163, 184, .35)",
         borderRadius: 8,
         padding: "9px 14px",
