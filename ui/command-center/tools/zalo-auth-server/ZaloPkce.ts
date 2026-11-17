@@ -26,6 +26,8 @@ export function createCodeChallenge(verifier: string): string {
   return createHash("sha256")
     .update(verifier, "ascii")
     .digest("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
     .replace(/=+$/, "");
 }
 
