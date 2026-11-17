@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { isAbsolute } from "node:path";
+import { isAbsolute, dirname } from "node:path";
+import { chmodSync, existsSync, lstatSync } from "node:fs";
 import type { FounderStepUpIdentityResolver } from "../auth-contracts/FounderStepUpProof.js";
 
 export type FounderIdentityRegistryStatus = "ACTIVE" | "REVOKED";
@@ -137,6 +138,24 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
       throw new Error("Founder identity registry requires an absolute persistent SQLite path");
     }
 
+    const directoryInfo = lstatSync(dirname(databasePath));
+    if (!directoryInfo.isDirectory() || directoryInfo.isSymbolicLink()) {
+      throw new Error("Founder identity registry directory must be a real directory");
+    }
+    if (process.platform !== "win32" && (directoryInfo.mode & 0o077) !== 0) {
+      throw new Error("Founder identity registry directory permissions must be private");
+    }
+    if (existsSync(databasePath)) {
+      const fileInfo = lstatSync(databasePath);
+      if (!fileInfo.isFile() || fileInfo.isSymbolicLink()) {
+        throw new Error("Founder identity registry database must be a regular file");
+      }
+      if (process.platform !== "win32" && (fileInfo.mode & 0o077) !== 0) {
+        throw new Error("Founder identity registry database permissions must be private");
+      }
+    }
+
+    const previousUmask = process.umask(0o077);
     this.database = new DatabaseSync(databasePath);
     try {
       this.database.exec("PRAGMA journal_mode = WAL");
@@ -204,7 +223,10 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
     } catch (error) {
       this.database.close();
       throw error;
+    } finally {
+      process.umask(previousUmask);
     }
+    if (process.platform !== "win32") chmodSync(databasePath, 0o600);
   }
 
   provisionFounder(input: ProvisionFounderIdentityInput): FounderIdentityRegistryRecord {
@@ -256,7 +278,7 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
   revokeFounder(input: RevokeFounderIdentityInput): boolean {
     validateText(input.identityId, "Founder identity ID", 128);
     validateText(input.operatorId, "Operator ID", 128);
-    validateText(input.reason, "Revocation reason", 8, 512);
+    validateText(input.reason, "Revocation reason", 512, 8);
     const now = input.now ?? Date.now();
     validateNow(now);
 
