@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "node tools/excel-encryption-server/dev.mjs",
+    "dev": "npm run mysticos:bootstrap",
     "build": "node ./node_modules/typescript/bin/tsc -b && node ./node_modules/vite/bin/vite.js build",
     "verify": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/verify.ps1",
     "checkpoint": "powershell ./scripts/save-checkpoint.ps1",
@@ -48,7 +48,9 @@
     "founder:auth-server": "tsx tools/founder-auth-server/start.ts",
     "test:excel-center:browser-smoke": "tsx tools/excel-center/verify-secure-store-browser.ts",
     "excel-csdl:start": "tsx tools/excel-csdl-server/start.ts",
-    "excel-encryption:start": "node tools/excel-encryption-server/start.mjs"
+    "excel-encryption:start": "node tools/excel-encryption-server/start.mjs",
+    "mysticos:bootstrap": "node tools/environment-bootstrap/bootstrap.mjs",
+    "mysticos:bootstrap:check": "node tools/environment-bootstrap/bootstrap.mjs check"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
