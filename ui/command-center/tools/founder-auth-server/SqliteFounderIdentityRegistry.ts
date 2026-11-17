@@ -127,7 +127,8 @@ function mapIdentity(row: IdentityRow): FounderIdentityRegistryRecord {
  * identity provider or proof of a person's civil identity.
  */
 export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResolver {
-  private readonly database: DatabaseSync;
+  private readonly database!: DatabaseSync;
+  private closed = false;
 
   constructor(databasePath: string) {
     if (
@@ -156,8 +157,10 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
     }
 
     const previousUmask = process.umask(0o077);
-    this.database = new DatabaseSync(databasePath);
+    let openedDatabase: DatabaseSync | undefined;
     try {
+      openedDatabase = new DatabaseSync(databasePath);
+      this.database = openedDatabase;
       this.database.exec("PRAGMA journal_mode = WAL");
       this.database.exec("PRAGMA synchronous = FULL");
       this.database.exec("PRAGMA busy_timeout = 5000");
@@ -221,12 +224,23 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
         throw error;
       }
     } catch (error) {
-      this.database.close();
+      openedDatabase?.close();
       throw error;
     } finally {
       process.umask(previousUmask);
     }
-    if (process.platform !== "win32") chmodSync(databasePath, 0o600);
+    if (process.platform !== "win32") {
+      try {
+        chmodSync(databasePath, 0o600);
+        for (const suffix of ["-wal", "-shm"]) {
+          if (existsSync(databasePath + suffix)) chmodSync(databasePath + suffix, 0o600);
+        }
+      } catch (error) {
+        this.database.close();
+        this.closed = true;
+        throw error;
+      }
+    }
   }
 
   provisionFounder(input: ProvisionFounderIdentityInput): FounderIdentityRegistryRecord {
@@ -317,6 +331,7 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
   } | null> {
     try {
       validateText(identityId, "Founder identity ID", 128);
+      this.assertAuditChain();
       const row = this.database.prepare(`
         SELECT identity_id, identity_type, status, verified
         FROM founder_identity_registry
@@ -381,7 +396,9 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
   }
 
   close(): void {
+    if (this.closed) return;
     this.database.close();
+    this.closed = true;
   }
 
   private appendAudit(input: {
