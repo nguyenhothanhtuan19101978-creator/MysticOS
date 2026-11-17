@@ -204,7 +204,7 @@ export function createZaloAuthenticationHttpHandler(
         !code ||
         code.length > 4096 ||
         url.searchParams.has("error") ||
-        (returnedChallenge !== null && returnedChallenge !== authorization.challenge)
+        returnedChallenge !== authorization.challenge
       ) {
         sendJson(res, 400, { error: "Zalo login was not authorized" });
         return;
