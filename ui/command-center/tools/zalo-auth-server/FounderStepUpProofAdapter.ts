@@ -1,38 +1,25 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export const FOUNDER_STEP_UP_PURPOSE = "ZALO_ACCOUNT_LINK" as const;
-const MAX_PROOF_LIFETIME_MS = 5 * 60 * 1000;
-const MAX_CLOCK_SKEW_MS = 60 * 1000;
+import {
+  FOUNDER_STEP_UP_FOUNDER_STEP_UP_MAX_CLOCK_SKEW_MS,
+  FOUNDER_STEP_UP_MAX_LIFETIME_MS,
+  FOUNDER_STEP_UP_PURPOSE,
+  type FounderStepUpAssertion,
+  type FounderStepUpIdentityResolver,
+} from "../auth-contracts/FounderStepUpProof.js";
 
-export interface FounderStepUpAssertion {
-  readonly purpose: typeof FOUNDER_STEP_UP_PURPOSE;
-  readonly identityId: string;
-  readonly identityType: "FOUNDER";
-  readonly identityVerified: true;
-  readonly zaloSessionDigest: string;
-  readonly issuedAt: number;
-  readonly expiresAt: number;
-  readonly nonce: string;
-}
+export { FOUNDER_STEP_UP_PURPOSE } from "../auth-contracts/FounderStepUpProof.js";
+export type { FounderStepUpAssertion } from "../auth-contracts/FounderStepUpProof.js";
 
 export interface FounderStepUpNonceStore {
   /** Atomically records a nonce if it has never been consumed and is not expired. */
   consumeOnce(nonce: string, expiresAt: number, now: number): Promise<boolean>;
 }
 
-export interface FounderIdentityResolver {
-  resolve(identityId: string): Promise<{
-    readonly id: string;
-    readonly type: string;
-    readonly verified: boolean;
-    readonly active: boolean;
-  } | null>;
-}
-
 export interface FounderStepUpProofAdapterOptions {
   readonly signingKey: Uint8Array;
   readonly nonces: FounderStepUpNonceStore;
-  readonly identities: FounderIdentityResolver;
+  readonly identities: FounderStepUpIdentityResolver;
   readonly now?: () => number;
 }
 
@@ -46,7 +33,7 @@ export interface FounderStepUpProofAdapterOptions {
 export class FounderStepUpProofAdapter {
   private readonly signingKey: Buffer;
   private readonly nonces: FounderStepUpNonceStore;
-  private readonly identities: FounderIdentityResolver;
+  private readonly identities: FounderStepUpIdentityResolver;
   private readonly now: () => number;
 
   constructor(options: FounderStepUpProofAdapterOptions) {
@@ -106,7 +93,7 @@ export class FounderStepUpProofAdapter {
           assertion.issuedAt > now + MAX_CLOCK_SKEW_MS ||
           assertion.expiresAt <= now ||
           assertion.expiresAt <= assertion.issuedAt ||
-          assertion.expiresAt - assertion.issuedAt > MAX_PROOF_LIFETIME_MS) return null;
+          assertion.expiresAt - assertion.issuedAt > FOUNDER_STEP_UP_MAX_LIFETIME_MS) return null;
 
       // Consume before identity lookup: even a temporarily unavailable registry
       // cannot make the same signed proof replayable.
