@@ -1,0 +1,171 @@
+import { spawn, spawnSync } from "node:child_process";
+import { createConnection, createServer } from "node:net";
+import { createPrivateKey, createPublicKey } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const packageJson = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
+const mode = process.argv[2] ?? "start";
+const proofVariables = [
+  "MYSTICOS_REALITY_TARGET_URL",
+  "MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS",
+  "MYSTICOS_REALITY_PRIVATE_KEY_PEM",
+  "MYSTICOS_REALITY_ACCESS_TOKEN",
+  "MYSTICOS_REALITY_NONCE_DB_PATH",
+  "MYSTICOS_REALITY_EXPECTED_FINGERPRINT",
+  "MYSTICOS_REALITY_PUBLIC_KEY_PEM",
+  "MYSTICOS_REALITY_COUNCIL_BRIDGE_ALLOWED_ORIGINS",
+];
+const children = [];
+let stopping = false;
+
+function log(message) {
+  console.log("[mysticos-bootstrap] " + message);
+}
+function fail(message) {
+  throw new Error(message);
+}
+function run(command, args) {
+  const result = spawnSync(command, args, { cwd: root, encoding: "utf8", windowsHide: true, shell: process.platform === "win32" });
+  if (result.error) fail(result.error.message);
+  if (result.status !== 0) fail((result.stderr || result.stdout || command + " failed").trim());
+  return (result.stdout ?? "").trim();
+}
+function assertRuntime() {
+  const node = process.versions.node;
+  if (!/^24\.18\./.test(node)) fail("Node.js 24.18.x is required by package.json; detected " + node);
+  const npm = run(process.platform === "win32" ? "npm.cmd" : "npm", ["--version"]);
+  if (!/^11\.16\./.test(npm)) fail("npm 11.16.x is required by package.json; detected " + npm);
+  if (!existsSync(resolve(root, "node_modules"))) fail("node_modules is missing. Install dependencies with the repository's locked npm version first.");
+  if (packageJson.packageManager !== "npm@11.16.0") fail("package.json packageManager must remain npm@11.16.0.");
+  run("git", ["rev-parse", "--show-toplevel"]);
+  log("Runtime and repository checks passed (Node " + node + ", npm " + npm + ").");
+}
+function loadProofConfig() {
+  const present = proofVariables.filter((name) => Boolean(process.env[name]?.trim()));
+  if (present.length === 0) {
+    if (process.env.VITE_MYSTICOS_REALITY_PROOF_DEV_BRIDGE === "true") {
+      fail("VITE_MYSTICOS_REALITY_PROOF_DEV_BRIDGE is enabled but Reality Proof server configuration is absent.");
+    }
+    log("Reality Proof authority is not configured; continuing in fail-closed development mode. Council evidence must not be treated as authoritative.");
+    return null;
+  }
+  const missing = proofVariables.filter((name) => !process.env[name]?.trim());
+  if (missing.length) fail("Reality Proof configuration is partial. Missing variables: " + missing.join(", "));
+  const target = new URL(process.env.MYSTICOS_REALITY_TARGET_URL);
+  if (!["http:", "https:"].includes(target.protocol) || target.username || target.password || target.hash) {
+    fail("MYSTICOS_REALITY_TARGET_URL must be a valid HTTP(S) URL without credentials or fragment.");
+  }
+  const hosts = process.env.MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (!hosts.includes(target.hostname.toLowerCase())) fail("MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS must include the exact target hostname.");
+  if (!/^[a-f0-9]{64}$/i.test(process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT)) fail("MYSTICOS_REALITY_EXPECTED_FINGERPRINT must be a 64-character SHA-256 hex digest.");
+  if (process.env.MYSTICOS_REALITY_ACCESS_TOKEN.length < 32) fail("MYSTICOS_REALITY_ACCESS_TOKEN must contain at least 32 characters.");
+  const privateKey = createPrivateKey(process.env.MYSTICOS_REALITY_PRIVATE_KEY_PEM.replace(/\\n/g, "\n"));
+  const publicKey = createPublicKey(process.env.MYSTICOS_REALITY_PUBLIC_KEY_PEM.replace(/\\n/g, "\n"));
+  const derived = createPublicKey(privateKey).export({ type: "spki", format: "der" });
+  const supplied = publicKey.export({ type: "spki", format: "der" });
+  if (!derived.equals(supplied)) fail("Reality Proof public key does not match the configured private signing key.");
+  const origins = process.env.MYSTICOS_REALITY_COUNCIL_BRIDGE_ALLOWED_ORIGINS.split(",").map((x) => x.trim()).filter(Boolean);
+  if (!origins.includes(target.origin)) fail("MYSTICOS_REALITY_COUNCIL_BRIDGE_ALLOWED_ORIGINS must include the exact target origin " + target.origin + ".");
+  for (const value of origins) {
+    const origin = new URL(value);
+    if (origin.origin !== value || origin.pathname !== "/" || origin.search || origin.hash || origin.username || origin.password) {
+      fail("Council bridge allowed origins must be exact origin URLs.");
+    }
+    if (origin.protocol === "http:" && !["localhost", "127.0.0.1", "::1"].includes(origin.hostname)) {
+      fail("Plain HTTP is allowed only for loopback Council bridge origins.");
+    }
+  }
+  const verifierPort = Number(process.env.MYSTICOS_REALITY_VERIFIER_PORT ?? "5174");
+  const bridgePort = Number(process.env.MYSTICOS_REALITY_COUNCIL_BRIDGE_PORT ?? "5175");
+  for (const [label, port] of [["verifier", verifierPort], ["Council bridge", bridgePort]]) {
+    if (!Number.isInteger(port) || port < 1 || port > 65535) fail("Reality Proof " + label + " port must be a valid TCP port.");
+  }
+  if (verifierPort === bridgePort) fail("Reality Proof verifier and Council bridge must use different ports.");
+  return { verifierPort, bridgePort };
+}
+function assertPortAvailable(port, label) {
+  return new Promise((resolvePromise, reject) => {
+    const server = createServer();
+    server.once("error", () => reject(new Error(label + " port " + port + " is already occupied. Refusing to attach to an unknown process.")));
+    server.listen(port, "127.0.0.1", () => server.close((error) => error ? reject(error) : resolvePromise()));
+  });
+}
+function waitForPort(port, child, label) {
+  return new Promise((resolvePromise, reject) => {
+    let attempts = 0;
+    const check = () => {
+      if (stopping || child.exitCode !== null || child.signalCode !== null) {
+        reject(new Error(label + " exited before becoming ready."));
+        return;
+      }
+      const socket = createConnection({ host: "127.0.0.1", port });
+      socket.setTimeout(300);
+      socket.once("connect", () => { socket.destroy(); resolvePromise(); });
+      const retry = () => {
+        socket.destroy();
+        attempts += 1;
+        if (attempts >= 100) reject(new Error(label + " did not become ready within 10 seconds."));
+        else setTimeout(check, 100);
+      };
+      socket.once("error", retry);
+      socket.once("timeout", retry);
+    };
+    check();
+  });
+}
+function startNode(args, label) {
+  const child = spawn(process.execPath, args, { cwd: root, env: process.env, stdio: "inherit", windowsHide: false });
+  children.push(child);
+  child.once("exit", (code, signal) => {
+    if (!stopping && label === "Vite/Excel development server") {
+      process.exitCode = code ?? (signal ? 1 : 0);
+      stopChildren();
+    }
+  });
+  return child;
+}
+function stopChildren() {
+  if (stopping) return;
+  stopping = true;
+  for (const child of [...children].reverse()) {
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+  }
+}
+process.once("SIGINT", () => { stopChildren(); });
+process.once("SIGTERM", () => { stopChildren(); });
+
+async function main() {
+  if (!["start", "check", "preview"].includes(mode)) fail("Usage: npm run mysticos:bootstrap [-- check|preview]");
+  assertRuntime();
+  const proof = loadProofConfig();
+  if (mode === "check") {
+    log("Preflight completed. No services were started and no files were changed.");
+    return;
+  }
+  if (proof) {
+    await assertPortAvailable(proof.verifierPort, "Reality Proof verifier");
+    await assertPortAvailable(proof.bridgePort, "Reality Proof Council bridge");
+    const tsx = resolve(root, "node_modules/tsx/dist/cli.mjs");
+    if (!existsSync(tsx)) fail("tsx runtime is missing at node_modules/tsx/dist/cli.mjs.");
+    const verifier = startNode([tsx, "tools/reality-proof-verifier/start.ts"], "Reality Proof verifier");
+    await waitForPort(proof.verifierPort, verifier, "Reality Proof verifier");
+    log("Reality Proof verifier is listening on loopback port " + proof.verifierPort + ".");
+    const bridge = startNode([tsx, "tools/reality-proof-council-bridge/start.ts"], "Reality Proof Council bridge");
+    await waitForPort(proof.bridgePort, bridge, "Reality Proof Council bridge");
+    log("Reality Proof Council bridge is listening on loopback port " + proof.bridgePort + ".");
+    process.env.VITE_MYSTICOS_REALITY_PROOF_DEV_BRIDGE = "true";
+  }
+  await assertPortAvailable(mode === "preview" ? 4173 : 5173, mode === "preview" ? "Vite preview" : "Vite development server");
+  const viteWrapper = resolve(root, "tools/excel-encryption-server/dev.mjs");
+  if (!existsSync(viteWrapper)) fail("Existing Excel/Vite development launcher is missing.");
+  log("Starting the existing Excel service and Vite launcher.");
+  startNode([viteWrapper, ...(mode === "preview" ? ["preview"] : [])], "Vite/Excel development server");
+}
+main().catch((error) => {
+  console.error("[mysticos-bootstrap] BLOCKED: " + (error instanceof Error ? error.message : String(error)));
+  stopChildren();
+  process.exitCode = 1;
+});
