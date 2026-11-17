@@ -35,7 +35,21 @@ function fail(message) {
   throw new Error(message);
 }
 function run(command, args) {
-  const result = spawnSync(command, args, { cwd: root, encoding: "utf8", windowsHide: true, shell: process.platform === "win32" });
+  const npmCli = resolve(dirname(process.execPath), "node_modules/npm/bin/npm-cli.js");
+  const executable = process.platform === "win32" && command === "npm.cmd"
+    ? process.execPath
+    : command;
+  const executableArgs = executable === process.execPath
+    ? [npmCli, ...args]
+    : args;
+
+  const result = spawnSync(executable, executableArgs, {
+    cwd: root,
+    encoding: "utf8",
+    windowsHide: true,
+    shell: false,
+  });
+
   if (result.error) fail(result.error.message);
   if (result.status !== 0) fail((result.stderr || result.stdout || command + " failed").trim());
   return (result.stdout ?? "").trim();
