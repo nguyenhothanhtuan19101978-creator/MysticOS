@@ -1493,18 +1493,17 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
             ) {
                 const hasResult = "result" in value;
                 const result = hasResult ? value.result : undefined;
-                const supportedResult =
+                // Dates and Excel error objects need ExcelJS serialization;
+                // never silently drop their cached formula result.
+                if (!hasResult) {
+                    patchValue = { formula: value.formula };
+                } else if (
                     result === null ||
                     typeof result === "string" ||
                     typeof result === "number" ||
-                    typeof result === "boolean";
-
-                // Dates and Excel error objects need ExcelJS serialization;
-                // never silently drop their cached formula result.
-                if (!hasResult || supportedResult) {
-                    patchValue = hasResult
-                        ? { formula: value.formula, result }
-                        : { formula: value.formula };
+                    typeof result === "boolean"
+                ) {
+                    patchValue = { formula: value.formula, result };
                 }
             }
 
