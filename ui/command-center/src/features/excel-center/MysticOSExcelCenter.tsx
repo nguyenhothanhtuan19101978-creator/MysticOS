@@ -12,6 +12,7 @@ import { MysticOSGeneralWorkbookImport } from "./MysticOSGeneralWorkbookImport";
 import type { ExcelImportRequest } from "../../core/integration/excel/contracts/ExcelImportContract";
 import type { OperationalAssignmentExcelRow } from "../../core/integration/excel/operation/contracts/OperationalAssignmentExcelContract";
 import { operationalAssignmentRuntime } from "../../core/integration/excel/operation/OperationalAssignmentApplicationRuntime";
+import { saveFile } from "../../core/files/UniversalFileSave";
 
 interface Props {
     onClose: () => void;
@@ -28,22 +29,11 @@ export function MysticOSExcelCenter({ onClose }: Props) {
     const [generalImportOpen, setGeneralImportOpen] = useState(false);
 
     const mountedRef = useRef(false);
-    const exportResourcesRef = useRef(
-    new Map<string, number>()
-    );
 
     useEffect(() => {
         mountedRef.current = true;
-
         return () => {
             mountedRef.current = false;
-
-            for (const [url, timer] of exportResourcesRef.current) {
-                window.clearTimeout(timer);
-                URL.revokeObjectURL(url);
-            }
-
-            exportResourcesRef.current.clear();
         };
     }, []);
 
@@ -176,20 +166,12 @@ export function MysticOSExcelCenter({ onClose }: Props) {
                 type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             });
 
-            const url = URL.createObjectURL(blob);
-            const anchor = document.createElement("a");
-            anchor.href = url;
-            anchor.download = result.file;
-            document.body.appendChild(anchor);
-            anchor.click();
-            anchor.remove();
-
-            const timer = window.setTimeout(() => {
-                URL.revokeObjectURL(url);
-                exportResourcesRef.current.delete(url);
-            }, 1000);
-
-            exportResourcesRef.current.set(url, timer);
+            await saveFile({
+                blob,
+                fileName: result.file,
+                mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                description: "Excel Workbook"
+            });
 
             setStatus(`Export prepared: ${result.file} (${assignments.length} assignment(s)).`);
         } catch (error) {
