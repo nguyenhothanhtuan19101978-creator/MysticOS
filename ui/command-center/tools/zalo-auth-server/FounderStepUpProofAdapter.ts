@@ -14,8 +14,8 @@ export {
   FOUNDER_STEP_UP_AUDIENCE,
   FOUNDER_STEP_UP_ISSUER,
   FOUNDER_STEP_UP_PURPOSE,
-} from "../auth-contracts/FounderStepUpProof.js";
-export type { FounderStepUpAssertion } from "../auth-contracts/FounderStepUpProof.js";
+};
+export type { FounderStepUpAssertion };
 
 export interface FounderStepUpNonceStore {
   /** Atomically records a nonce if it has never been consumed and is not expired. */
