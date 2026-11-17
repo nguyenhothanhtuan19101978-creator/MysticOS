@@ -138,7 +138,7 @@ function uniqueArchiveName(fileName: string, usedNames: Set<string>): string {
         .split("/")
         .filter(Boolean)
         .pop()
-        ?.replace(/[<>:"|?*\\x00-\\x1f]/g, "_") || "file";
+        ?.replace(/[<>:"|?*\x00-\x1f]/g, "_") || "file";
     if (!usedNames.has(normalized.toLowerCase())) {
         usedNames.add(normalized.toLowerCase());
         return normalized;
