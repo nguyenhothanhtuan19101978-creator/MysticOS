@@ -3003,12 +3003,14 @@ function handleCellKeyDown(
                                                                 onCopy={event => handleGridCopy(event)}
                                                                 onCut={event => handleGridCopy(event, true)}
                                                                 onChange={event => {
+                                                                    // Keep every keystroke local to the editor. Committing here would
+                                                                    // recalculate formulas and rebuild every worksheet snapshot for
+                                                                    // each character, blocking the browser's main thread.
                                                                     const raw = event.target.value;
-                                                                    if (Object.prototype.hasOwnProperty.call(cellFormulaDrafts, address) || raw.startsWith("=")) {
-                                                                        setCellFormulaDrafts(current => ({ ...current, [address]: raw }));
-                                                                    } else {
-                                                                        updateCell(address, raw);
-                                                                    }
+                                                                    setCellFormulaDrafts(current => ({
+                                                                        ...current,
+                                                                        [address]: raw
+                                                                    }));
                                                                 }}
                                                                 onBlur={() => {
                                                                     if (Object.prototype.hasOwnProperty.call(cellFormulaDrafts, address)) {
