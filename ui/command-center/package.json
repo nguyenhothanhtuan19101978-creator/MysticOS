@@ -46,6 +46,8 @@
     "reality-proof:verify": "tsx tools/reality-proof-verifier/verify.ts",
     "test:council:durable-crash": "tsx tools/council/verify-durable-intent-queue-browser-crash.ts",
     "founder:provision": "tsx tools/founder-auth-server/provision-founder.ts",
+    "founder:identity:provision": "tsx tools/founder-auth-server/provision-founder-identity.ts",
+    "founder:identity:revoke": "tsx tools/founder-auth-server/revoke-founder-identity.ts",
     "founder:auth-server": "tsx tools/founder-auth-server/start.ts",
     "test:excel-center:browser-smoke": "tsx tools/excel-center/verify-secure-store-browser.ts",
     "excel-csdl:start": "tsx tools/excel-csdl-server/start.ts",
