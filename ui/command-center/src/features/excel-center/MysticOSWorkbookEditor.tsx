@@ -1523,8 +1523,13 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
         setSelectedAddress(address);
         setDirty(true);
 
+        // Keep cell commits lightweight: a full refresh recalculates every
+        // formula and scans every worksheet for CSDL lookups, which can
+        // freeze the browser on large workbooks. Preserve cached formula
+        // results while editing; workbook-level operations can recalculate.
         void refresh(
-            "Cell updated in the in-memory workbook. Export to save a file."
+            "Cell updated. Full formula recalculation is deferred until a workbook operation or export.",
+            false
         );
     }
 
