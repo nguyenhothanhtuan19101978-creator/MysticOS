@@ -3,6 +3,7 @@ import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 
 import { inspectXlsxPackageSafety, loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
+import { recalculateWorkbookFormulas } from "./workbookFormulaEngine";
 
 describe("Excel Center XLSX round-trip", () => {
     it("rejects empty input with a clear validation error", async () => {
@@ -259,5 +260,34 @@ describe("Excel Center XLSX round-trip", () => {
             "Export blocked to prevent loss of unsupported workbook features: external workbook links"
         );
     });
+
+
+    it("calculates SUM over a cell range and preserves the formula and cached result after XLSX round-trip", async () => {
+        const source = new ExcelJS.Workbook();
+        const sheet = source.addWorksheet("Calculations");
+        sheet.getCell("A1").value = 10;
+        sheet.getCell("A2").value = 20;
+        sheet.getCell("A3").value = 30;
+        sheet.getCell("B1").value = { formula: "SUM(A1:A3)" };
+
+        recalculateWorkbookFormulas(source);
+
+        expect(sheet.getCell("B1").value).toMatchObject({
+            formula: "SUM(A1:A3)",
+            result: 60
+        });
+
+        const restored = await loadXlsxWorkbook(
+            await serializeXlsxWorkbook(source)
+        );
+        const restoredFormula = restored.getWorksheet("Calculations")?.getCell("B1").value;
+
+        expect(restoredFormula).toMatchObject({
+            formula: "SUM(A1:A3)",
+            result: 60
+        });
+        expect(restored.getWorksheet("Calculations")?.getCell("A3").value).toBe(30);
+    });
+
 
 });
