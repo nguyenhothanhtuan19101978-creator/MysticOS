@@ -49,7 +49,9 @@ async function createIssuer(options: {
 
 describe("FounderStepUpProofIssuer", () => {
   it("issues a fresh proof bound to the resolver-verified Founder and supplied Zalo session digest", async () => {
-    const { issuer, resolve } = await createIssuer();
+    const { issuer, resolve } = await createIssuer({
+      now: () => 1_800_000_000_000,
+    });
     const proof = await issuer.issueForZaloAccountLink(SECRET, "127.0.0.1", ZALO_DIGEST);
 
     expect(proof).toMatch(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/);
