@@ -336,7 +336,7 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
       );
       const row = this.database.prepare(
         "SELECT * FROM founder_identity_registry WHERE identity_id = ?",
-      ).get(input.identityId) as IdentityRow | undefined;
+      ).get(input.identityId) as unknown as IdentityRow | undefined;
       if (!row) throw new Error("Founder identity registry write could not be verified");
       this.database.exec("COMMIT");
       return mapIdentity(row);
@@ -423,7 +423,7 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
     validateText(identityId, "Founder identity ID", 128);
     const row = this.database.prepare(
       "SELECT * FROM founder_identity_registry WHERE identity_id = ?",
-    ).get(identityId) as IdentityRow | undefined;
+    ).get(identityId) as unknown as IdentityRow | undefined;
     return row ? mapIdentity(row) : null;
   }
 
@@ -438,7 +438,7 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
       FROM founder_identity_audit
       ORDER BY sequence DESC
       LIMIT ?
-    `).all(limit) as AuditRow[];
+    `).all(limit) as unknown as AuditRow[];
     return rows.reverse().map(row => ({
       eventId: row.event_id,
       identityId: row.identity_id,
@@ -508,7 +508,7 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
              occurred_at_ms, previous_hash, event_hash
       FROM founder_identity_audit
       ORDER BY sequence ASC
-    `).all() as AuditRow[];
+    `).all() as unknown as AuditRow[];
     let previousHash = GENESIS_HASH;
     for (const row of rows) {
       const event: Omit<FounderIdentityAuditEvent, "eventHash"> = {
