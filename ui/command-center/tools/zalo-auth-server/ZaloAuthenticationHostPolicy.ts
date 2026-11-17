@@ -42,8 +42,10 @@ export function parseZaloAllowedOrigins(value: string | undefined): Set<string> 
     } catch {
       throw new Error("Zalo allowed origins must be exact HTTPS origins");
     }
+    const loopbackHttp = parsed.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(parsed.host);
     if (
-      parsed.protocol !== "https:" ||
+      (!loopbackHttp && parsed.protocol !== "https:") ||
       parsed.origin !== entry ||
       parsed.pathname !== "/" ||
       parsed.search ||
