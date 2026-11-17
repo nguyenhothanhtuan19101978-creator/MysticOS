@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { MysticOSWorkbookEditor } from "./MysticOSWorkbookEditor";
@@ -114,4 +114,47 @@ describe("MysticOSWorkbookEditor", () => {
 
         expect(onClose).toHaveBeenCalledOnce();
     });
+
+    it("falls back to a browser download when the native save picker is blocked", async () => {
+        const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+        const createObjectURL = vi.fn(() => "blob:excel-workbook");
+        const revokeObjectURL = vi.fn();
+        const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+        const savePicker = vi.fn().mockRejectedValue(
+            new DOMException("Save picker is blocked in this browser context.", "NotAllowedError")
+        );
+
+        Object.defineProperty(window, "showSaveFilePicker", {
+            configurable: true,
+            value: savePicker
+        });
+        vi.stubGlobal("URL", {
+            ...URL,
+            createObjectURL,
+            revokeObjectURL
+        });
+
+        try {
+            render(<MysticOSWorkbookEditor onClose={vi.fn()} />);
+            fireEvent.click(screen.getByRole("button", { name: "New" }));
+            fireEvent.click(screen.getByRole("button", { name: "Lưu file .xlsx" }));
+
+            expect(await screen.findByRole("dialog", { name: "Choose save location" })).toBeTruthy();
+            fireEvent.click(screen.getByRole("button", { name: "Choose location and save" }));
+
+            await waitFor(() => {
+                expect(savePicker).toHaveBeenCalledTimes(1);
+                expect(anchorClick).toHaveBeenCalledTimes(1);
+            });
+            expect(createObjectURL).toHaveBeenCalledTimes(1);
+            expect(screen.queryByRole("dialog", { name: "Choose save location" })).toBeNull();
+        } finally {
+            confirm.mockRestore();
+            anchorClick.mockRestore();
+            vi.unstubAllGlobals();
+            delete (window as Window & { showSaveFilePicker?: unknown }).showSaveFilePicker;
+        }
+    });
+
+
 });
