@@ -22,6 +22,7 @@ describe("Zalo auth host policy", () => {
     expect(parseZaloAllowedOrigins("https://mysticos.example.com,http://localhost:5173").size).toBe(2);
     expect(() => parseZaloAllowedOrigins("http://example.com")).toThrow();
     expect(() => parseZaloAllowedOrigins("https://example.com/path")).toThrow();
+    expect(() => parseZaloAllowedOrigins("https://example.com,")).toThrow();
   });
 
   it("validates numeric app id, secret, proxy IPs, and port", () => {
@@ -29,9 +30,13 @@ describe("Zalo auth host policy", () => {
     expect(() => parseZaloAppId("abc")).toThrow();
     expect(requireZaloAppSecretKey("0123456789abcdef")).toBe("0123456789abcdef");
     expect(() => requireZaloAppSecretKey("short")).toThrow();
+    expect(() => requireZaloAppSecretKey("x".repeat(1025))).toThrow();
     expect(parseZaloTrustedProxyAddresses("127.0.0.1,::1").size).toBe(2);
     expect(() => parseZaloTrustedProxyAddresses("localhost")).toThrow();
+    expect(() => parseZaloTrustedProxyAddresses("127.0.0.1,")).toThrow();
+    expect(() => parseZaloTrustedProxyAddresses("::ffff:127.0.0.1")).toThrow();
     expect(parseZaloAuthPort("5180")).toBe(5180);
+    expect(() => parseZaloAuthPort("5180.0")).toThrow();
     expect(() => parseZaloAuthPort("65536")).toThrow();
   });
 });
