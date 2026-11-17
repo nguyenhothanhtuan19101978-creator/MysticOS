@@ -51,13 +51,13 @@ describe("OOXML cell patch engine", () => {
         ]);
         const patchedZip = await JSZip.loadAsync(patchedBytes);
         const patchedWorkbookXml = await patchedZip.file("xl/workbook.xml")!.async("string");
-        expect(patchedWorkbookXml).toMatch(/<calcPr[^>]*fullCalcOnLoad="1"[^>]*forceFullCalc="1"\\/>/);
+        expect(patchedWorkbookXml).toMatch(/<calcPr[^>]*fullCalcOnLoad="1"[^>]*forceFullCalc="1"\/>/);
         expect(patchedZip.file("xl/calcChain.xml")).toBeNull();
 
         for (const [name, entry] of Object.entries(patchedZip.files)) {
             if (entry.dir) continue;
             const after = await entry.async("string");
-            if (sheetPaths.includes(name)) {
+            if (sheetPaths.includes(name) || name === "xl/workbook.xml") {
                 expect(after).not.toBe(beforeEntries.get(name));
             } else {
                 expect(after).toBe(beforeEntries.get(name));
