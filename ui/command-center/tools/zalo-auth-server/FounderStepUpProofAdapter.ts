@@ -1,6 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import {
+  FOUNDER_STEP_UP_AUDIENCE,
+  FOUNDER_STEP_UP_ISSUER,
   FOUNDER_STEP_UP_MAX_CLOCK_SKEW_MS,
   FOUNDER_STEP_UP_MAX_LIFETIME_MS,
   FOUNDER_STEP_UP_PURPOSE,
@@ -73,10 +75,12 @@ export class FounderStepUpProofAdapter {
       if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
       const assertion = value as Record<string, unknown>;
       const expectedKeys = [
-        "expiresAt", "identityId", "identityType", "identityVerified",
-        "issuedAt", "nonce", "purpose", "zaloSessionDigest",
+        "audience", "expiresAt", "identityId", "identityType", "identityVerified",
+        "issuedAt", "issuer", "nonce", "purpose", "zaloSessionDigest",
       ];
       if (Object.keys(assertion).sort().join("|") !== expectedKeys.join("|") ||
+          assertion.issuer !== FOUNDER_STEP_UP_ISSUER ||
+          assertion.audience !== FOUNDER_STEP_UP_AUDIENCE ||
           assertion.purpose !== FOUNDER_STEP_UP_PURPOSE ||
           assertion.identityType !== "FOUNDER" ||
           assertion.identityVerified !== true ||
