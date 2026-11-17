@@ -141,10 +141,12 @@ function updateWorksheetDimension(xml: string, addresses: readonly string[]): st
     const range = minRow === maxRow && minColumn === maxColumn
         ? `${columnName(minColumn)}${minRow}`
         : `${columnName(minColumn)}${minRow}:${columnName(maxColumn)}${maxRow}`;
-    const attributes = dimension[1].replace(
-        /\bref=["'][^"']+["']/i,
-        `ref="${range}"`
-    );
+    const attributes = dimension[1]
+        .replace(
+            /\\bref=["'][^"']+["']/i,
+            `ref="${range}"`
+        )
+        .replace(/\\s*\\/\\s*$/, "");
     const replacement = `<dimension${attributes}/>`;
     return xml.slice(0, dimension.index) + replacement +
         xml.slice(dimension.index + dimension[0].length);
