@@ -170,3 +170,32 @@ npm run mysticos:bootstrap:check
 npm run build
 ```
 
+## 12. Founder-side step-up proof issuer (2026-11-18)
+
+Added a server-only issuer and a shared proof contract:
+
+- `tools/auth-contracts/FounderStepUpProof.ts` defines the exact payload, fixed purpose, issuer, audience, five-minute lifetime, and clock-skew policy.
+- `tools/founder-auth-server/FounderStepUpProofIssuer.ts` issues a proof only after `FounderCredentialAuthenticator.authenticateWithCredential()` succeeds for a fresh secret submission.
+- The issuer uses the authenticated credential's Founder ID only as a lookup key, then requires the injected identity resolver to return the exact same active, verified `FOUNDER` identity.
+- It reloads the trusted credential record before and after the asynchronous identity lookup and rejects a changed or unavailable credential record.
+- The payload binds the fixed issuer `mysticos-founder-auth`, audience `mysticos-zalo-auth`, purpose `ZALO_ACCOUNT_LINK`, verified identity ID, Zalo session SHA-256 digest, issue/expiry times, and a cryptographically random 256-bit nonce.
+- The returned compact proof uses HMAC-SHA256 with a dedicated key of at least 256 bits. The issuer does not accept a caller-selected identity ID or purpose.
+
+The Zalo verifier now validates issuer and audience as well as purpose, time bounds, session digest, signature, nonce, and the authoritative identity record. A shared contract prevents the issuer and verifier payload definitions from drifting. The end-to-end unit test sends an issuer-created proof through the verifier and checks that replay is rejected.
+
+### Important boundary — not yet a connected service flow
+
+The issuer is a server-only primitive; no Founder HTTP endpoint exposes it, no Zalo server-to-server client calls it, and neither running service constructs it. The Zalo server must validate its own session cookie and derive the digest server-side before any trusted orchestration can invoke the issuer. The browser must never receive the raw proof or the HMAC key.
+
+No production identity resolver has been supplied or configured in this repository audit. The injected resolver is deliberately mandatory: a missing, unavailable, inactive, unverified, or non-Founder identity causes issuance to fail closed. The signing key is not provisioned, rotated, or shared by deployment configuration yet. Therefore this code is not production-ready and does not enable account linking or Founder capabilities.
+
+Added the focused test command:
+
+```powershell
+npm run test:founder-auth
+npm run test:zalo-auth
+npm run build
+```
+
+Do not start services or provision real credentials for these checks.
+
