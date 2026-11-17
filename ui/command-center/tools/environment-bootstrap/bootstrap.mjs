@@ -132,6 +132,7 @@ function loadZaloConfig() {
   }
   const proxies = process.env.MYSTICOS_ZALO_AUTH_TRUSTED_PROXY_ADDRESSES.split(",").map((x) => x.trim()).filter(Boolean);
   if (!proxies.some((x) => ["127.0.0.1", "::1"].includes(x))) fail("Zalo trusted proxy addresses must include the local loopback reverse proxy.");
+  if (process.env.MYSTICOS_ZALO_AUTH_DB_PATH?.trim() === ":memory:") fail("MYSTICOS_ZALO_AUTH_DB_PATH must point to persistent storage, not :memory:.");
   const port = Number(process.env.MYSTICOS_ZALO_AUTH_PORT ?? "5179");
   if (!Number.isInteger(port) || port < 1 || port > 65535) fail("MYSTICOS_ZALO_AUTH_PORT must be a valid TCP port.");
   return { port };
