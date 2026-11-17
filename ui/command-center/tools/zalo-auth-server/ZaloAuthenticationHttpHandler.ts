@@ -192,6 +192,18 @@ export function createZaloAuthenticationHttpHandler(
 
     prune();
 
+    if (url.pathname === ZALO_AUTH_LOGIN_PATH && req.method === "GET") {
+      const requestOrigin = req.headers.origin;
+      if (
+        (requestOrigin && !isAllowedOrigin(requestOrigin, options.allowedOrigins)) ||
+        (req.headers["sec-fetch-site"] !== undefined &&
+          req.headers["sec-fetch-site"] !== "same-origin")
+      ) {
+        sendJson(res, 403, { error: "Same-origin login request required" });
+        return;
+      }
+    }
+
     const rateCounter =
       url.pathname === ZALO_AUTH_LOGIN_PATH && req.method === "GET"
         ? loginRate
@@ -212,15 +224,6 @@ export function createZaloAuthenticationHttpHandler(
     }
 
     if (url.pathname === ZALO_AUTH_LOGIN_PATH && req.method === "GET") {
-      const requestOrigin = req.headers.origin;
-      if (
-        (requestOrigin && !isAllowedOrigin(requestOrigin, options.allowedOrigins)) ||
-        (req.headers["sec-fetch-site"] !== undefined &&
-          req.headers["sec-fetch-site"] !== "same-origin")
-      ) {
-        sendJson(res, 403, { error: "Same-origin login request required" });
-        return;
-      }
       if (pending.size >= MAX_PENDING) {
         sendJson(res, 503, { error: "Zalo login is temporarily busy" });
         return;
