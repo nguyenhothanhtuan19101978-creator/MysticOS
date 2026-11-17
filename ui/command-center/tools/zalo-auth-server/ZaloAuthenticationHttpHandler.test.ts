@@ -18,7 +18,10 @@ describe("Zalo authentication HTTP handler", () => {
     ));
   });
 
-  async function start(oauthOverrides: Partial<ZaloOAuthService> = {}) {
+  async function start(
+    oauthOverrides: Partial<ZaloOAuthService> = {},
+    now: () => number = Date.now,
+  ) {
     const oauth = {
       buildAuthorizationUrl: (state: string, challenge: string) => {
         const url = new URL("https://oauth.zaloapp.com/v4/permission");
@@ -34,6 +37,7 @@ describe("Zalo authentication HTTP handler", () => {
       allowedOrigins: new Set([origin]),
       trustedProxyAddresses: new Set(["127.0.0.1"]),
       callbackOrigin: origin,
+      now,
     });
     servers.push(server);
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -110,6 +114,109 @@ describe("Zalo authentication HTTP handler", () => {
     expect(accepted.status).toBe(302);
     const replay = await fetch(callbackUrl, { headers: { Cookie: cookie } });
     expect(replay.status).toBe(400);
+  });
+
+
+  it("rejects a callback with a mismatched PKCE challenge and consumes the pending state", async () => {
+    const base = await start();
+    const login = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin },
+    });
+    const cookie = login.headers.getSetCookie()[0].split(";")[0];
+    const auth = new URL(login.headers.get("location")!);
+    const state = auth.searchParams.get("state")!;
+    const challenge = auth.searchParams.get("code_challenge")!;
+
+    const rejected = await fetch(
+      base + "/__mysticos/zalo/callback?code=code&state=" +
+        encodeURIComponent(state) + "&code_challenge=" + encodeURIComponent("wrong-" + challenge),
+      { redirect: "manual", headers: { Cookie: cookie } },
+    );
+    expect(rejected.status).toBe(400);
+
+    const replay = await fetch(
+      base + "/__mysticos/zalo/callback?code=code&state=" +
+        encodeURIComponent(state) + "&code_challenge=" + encodeURIComponent(challenge),
+      { redirect: "manual", headers: { Cookie: cookie } },
+    );
+    expect(replay.status).toBe(400);
+  });
+
+  it("rejects an expired OAuth state", async () => {
+    let timestamp = Date.now();
+    const base = await start({}, () => timestamp);
+    const login = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin },
+    });
+    const cookie = login.headers.getSetCookie()[0].split(";")[0];
+    const auth = new URL(login.headers.get("location")!);
+    const state = auth.searchParams.get("state")!;
+    const challenge = auth.searchParams.get("code_challenge")!;
+
+    timestamp += 10 * 60 * 1000 + 1;
+    const callback = await fetch(
+      base + "/__mysticos/zalo/callback?code=code&state=" +
+        encodeURIComponent(state) + "&code_challenge=" + encodeURIComponent(challenge),
+      { redirect: "manual", headers: { Cookie: cookie } },
+    );
+    expect(callback.status).toBe(400);
+  });
+
+  it("does not create a session when the provider token exchange fails", async () => {
+    const base = await start({
+      exchangeAuthorizationCode: async () => {
+        throw new Error("provider failure");
+      },
+    });
+    const login = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin },
+    });
+    const cookie = login.headers.getSetCookie()[0].split(";")[0];
+    const auth = new URL(login.headers.get("location")!);
+    const state = auth.searchParams.get("state")!;
+    const challenge = auth.searchParams.get("code_challenge")!;
+
+    const callback = await fetch(
+      base + "/__mysticos/zalo/callback?code=code&state=" +
+        encodeURIComponent(state) + "&code_challenge=" + encodeURIComponent(challenge),
+      { redirect: "manual", headers: { Cookie: cookie } },
+    );
+    expect(callback.status).toBe(502);
+    expect(callback.headers.getSetCookie().some(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Session="),
+    )).toBe(false);
+  });
+
+  it("expires a previously issued session", async () => {
+    let timestamp = Date.now();
+    const base = await start({}, () => timestamp);
+    const login = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin },
+    });
+    const oauthCookie = login.headers.getSetCookie()[0].split(";")[0];
+    const auth = new URL(login.headers.get("location")!);
+    const state = auth.searchParams.get("state")!;
+    const challenge = auth.searchParams.get("code_challenge")!;
+
+    const callback = await fetch(
+      base + "/__mysticos/zalo/callback?code=code&state=" +
+        encodeURIComponent(state) + "&code_challenge=" + encodeURIComponent(challenge),
+      { redirect: "manual", headers: { Cookie: oauthCookie } },
+    );
+    expect(callback.status).toBe(302);
+    const sessionCookie = callback.headers.getSetCookie()
+      .find(value => value.startsWith("__Host-MysticOS-Zalo-Session="))!
+      .split(";")[0];
+
+    timestamp += 12 * 60 * 60 * 1000 + 1;
+    const session = await fetch(base + "/__mysticos/zalo/session", {
+      headers: { Cookie: sessionCookie },
+    });
+    expect(await session.json()).toEqual({ authenticated: false, user: null });
   });
 
   it("rejects logout from an untrusted origin", async () => {
