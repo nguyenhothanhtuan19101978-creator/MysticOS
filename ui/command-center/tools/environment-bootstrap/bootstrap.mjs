@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import { createConnection, createServer } from "node:net";
+import { createConnection, createServer, isIP } from "node:net";
 import { createPrivateKey, createPublicKey } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -116,25 +116,36 @@ function loadZaloConfig() {
   const missing = zaloVariables.filter((name) => !process.env[name]?.trim());
   if (missing.length) fail("Zalo Login configuration is partial. Missing variables: " + missing.join(", "));
   if (!/^[0-9]{1,32}$/.test(process.env.MYSTICOS_ZALO_APP_ID)) fail("MYSTICOS_ZALO_APP_ID must be numeric.");
-  if (process.env.MYSTICOS_ZALO_APP_SECRET_KEY.length < 16) fail("MYSTICOS_ZALO_APP_SECRET_KEY is too short.");
-  const callback = new URL(process.env.MYSTICOS_ZALO_REDIRECT_URI);
-  if (callback.protocol !== "https:" || callback.pathname !== "/__mysticos/zalo/callback" || callback.search || callback.hash || callback.username || callback.password) {
+  const secretLength = process.env.MYSTICOS_ZALO_APP_SECRET_KEY.length;
+  if (secretLength < 16 || secretLength > 1024) fail("MYSTICOS_ZALO_APP_SECRET_KEY must contain 16 to 1024 characters.");
+  const callbackValue = process.env.MYSTICOS_ZALO_REDIRECT_URI;
+  const callback = new URL(callbackValue);
+  if (callback.protocol !== "https:" || callback.origin === "null" ||
+      callback.pathname !== "/__mysticos/zalo/callback" || callback.search || callback.hash ||
+      callback.username || callback.password || callback.href !== callbackValue) {
     fail("MYSTICOS_ZALO_REDIRECT_URI must be the exact HTTPS /__mysticos/zalo/callback URL.");
   }
-  const origins = process.env.MYSTICOS_ZALO_AUTH_ALLOWED_ORIGINS.split(",").map((x) => x.trim()).filter(Boolean);
+  const origins = process.env.MYSTICOS_ZALO_AUTH_ALLOWED_ORIGINS.split(",").map((x) => x.trim());
+  if (origins.some((x) => !x)) fail("Zalo allowed-origin list contains an empty entry.");
   if (!origins.includes(callback.origin)) fail("MYSTICOS_ZALO_AUTH_ALLOWED_ORIGINS must include the callback origin.");
   for (const value of origins) {
     const origin = new URL(value);
     const loopbackHttp = origin.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname);
-    if ((!loopbackHttp && origin.protocol !== "https:") || origin.origin !== value || origin.pathname !== "/" || origin.search || origin.hash || origin.username || origin.password) {
+    if ((!loopbackHttp && origin.protocol !== "https:") || origin.origin !== value ||
+        origin.pathname !== "/" || origin.search || origin.hash || origin.username || origin.password) {
       fail("Zalo allowed origins must be exact HTTPS origins (HTTP only for loopback development).");
     }
   }
-  const proxies = process.env.MYSTICOS_ZALO_AUTH_TRUSTED_PROXY_ADDRESSES.split(",").map((x) => x.trim()).filter(Boolean);
+  const proxies = process.env.MYSTICOS_ZALO_AUTH_TRUSTED_PROXY_ADDRESSES.split(",").map((x) => x.trim());
+  if (proxies.some((x) => !x || isIP(x) === 0 || x.startsWith("::ffff:"))) {
+    fail("Zalo trusted proxies must be normalized IP literals.");
+  }
   if (!proxies.some((x) => ["127.0.0.1", "::1"].includes(x))) fail("Zalo trusted proxy addresses must include the local loopback reverse proxy.");
   if (process.env.MYSTICOS_ZALO_AUTH_DB_PATH?.trim() === ":memory:") fail("MYSTICOS_ZALO_AUTH_DB_PATH must point to persistent storage, not :memory:.");
-  const port = Number(process.env.MYSTICOS_ZALO_AUTH_PORT ?? "5179");
-  if (!Number.isInteger(port) || port < 1 || port > 65535) fail("MYSTICOS_ZALO_AUTH_PORT must be a valid TCP port.");
+  const portValue = process.env.MYSTICOS_ZALO_AUTH_PORT ?? "5179";
+  if (!/^[0-9]+$/.test(portValue)) fail("MYSTICOS_ZALO_AUTH_PORT must be a decimal TCP port.");
+  const port = Number(portValue);
+  if (!Number.isSafeInteger(port) || port < 1 || port > 65535) fail("MYSTICOS_ZALO_AUTH_PORT must be a valid TCP port.");
   return { port };
 }
 function assertPortAvailable(port, label) {
