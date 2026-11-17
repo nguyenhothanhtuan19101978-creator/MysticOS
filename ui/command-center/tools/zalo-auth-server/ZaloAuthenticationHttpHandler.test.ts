@@ -1,0 +1,122 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { createZaloAuthenticationHttpHandler } from "./ZaloAuthenticationHttpHandler.js";
+import type { ZaloOAuthService, ZaloUserProfile } from "./ZaloOAuthService.js";
+
+const origin = "https://mysticos.example.com";
+const profile: ZaloUserProfile = {
+  id: "user-123",
+  name: "Mystic User",
+  pictureUrl: "https://example.com/avatar.png",
+  isSensitive: false,
+};
+
+describe("Zalo authentication HTTP handler", () => {
+  const servers: ReturnType<typeof createZaloAuthenticationHttpHandler>[] = [];
+  afterEach(async () => {
+    await Promise.all(servers.splice(0).map(server =>
+      new Promise<void>(resolve => server.close(() => resolve())),
+    ));
+  });
+
+  async function start(oauthOverrides: Partial<ZaloOAuthService> = {}) {
+    const oauth = {
+      buildAuthorizationUrl: (state: string, challenge: string) => {
+        const url = new URL("https://oauth.zaloapp.com/v4/permission");
+        url.searchParams.set("state", state);
+        url.searchParams.set("code_challenge", challenge);
+        return url.toString();
+      },
+      exchangeAuthorizationCode: async () => profile,
+      ...oauthOverrides,
+    } as ZaloOAuthService;
+    const server = createZaloAuthenticationHttpHandler({
+      oauth,
+      allowedOrigins: new Set([origin]),
+      trustedProxyAddresses: new Set(["127.0.0.1"]),
+    });
+    servers.push(server);
+    await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Missing test server address");
+    return "http://127.0.0.1:" + address.port;
+  }
+
+  it("performs state-bound login, issues an HttpOnly session, and revokes it on logout", async () => {
+    const base = await start();
+    const login = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
+    });
+    expect(login.status).toBe(302);
+    const oauthCookie = login.headers.getSetCookie()[0].split(";")[0];
+    const authorization = new URL(login.headers.get("location")!);
+    const state = authorization.searchParams.get("state")!;
+    const challenge = authorization.searchParams.get("code_challenge")!;
+    expect(authorization.hostname).toBe("oauth.zaloapp.com");
+    expect(login.headers.getSetCookie()[0]).toContain("HttpOnly");
+    expect(login.headers.getSetCookie()[0]).toContain("SameSite=Lax");
+
+    const callback = await fetch(
+      base + "/__mysticos/zalo/callback?code=one-time-code&state=" +
+        encodeURIComponent(state) + "&code_challenge=" + encodeURIComponent(challenge),
+      { redirect: "manual", headers: { Cookie: oauthCookie } },
+    );
+    expect(callback.status).toBe(302);
+    expect(callback.headers.get("location")).toBe(origin + "/");
+    const sessionCookie = callback.headers.getSetCookie()
+      .find(value => value.startsWith("__Host-MysticOS-Zalo-Session="))!
+      .split(";")[0];
+
+    const session = await fetch(base + "/__mysticos/zalo/session", {
+      headers: { Cookie: sessionCookie },
+    });
+    expect(await session.json()).toMatchObject({
+      authenticated: true,
+      user: { id: "user-123", name: "Mystic User" },
+    });
+
+    const logout = await fetch(base + "/__mysticos/zalo/logout", {
+      method: "POST",
+      headers: { Origin: origin, Cookie: sessionCookie },
+    });
+    expect(logout.status).toBe(200);
+    const afterLogout = await fetch(base + "/__mysticos/zalo/session", {
+      headers: { Cookie: sessionCookie },
+    });
+    expect(await afterLogout.json()).toEqual({ authenticated: false, user: null });
+  });
+
+  it("rejects callback state mismatch and consumes a valid state only once", async () => {
+    const base = await start();
+    const login = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin },
+    });
+    const cookie = login.headers.getSetCookie()[0].split(";")[0];
+    const auth = new URL(login.headers.get("location")!);
+    const state = auth.searchParams.get("state")!;
+    const challenge = auth.searchParams.get("code_challenge")!;
+
+    const mismatch = await fetch(
+      base + "/__mysticos/zalo/callback?code=code&state=wrong&code_challenge=" + challenge,
+      { headers: { Cookie: cookie } },
+    );
+    expect(mismatch.status).toBe(400);
+
+    const callbackUrl = base + "/__mysticos/zalo/callback?code=code&state=" +
+      state + "&code_challenge=" + challenge;
+    const accepted = await fetch(callbackUrl, { redirect: "manual", headers: { Cookie: cookie } });
+    expect(accepted.status).toBe(302);
+    const replay = await fetch(callbackUrl, { headers: { Cookie: cookie } });
+    expect(replay.status).toBe(400);
+  });
+
+  it("rejects logout from an untrusted origin", async () => {
+    const base = await start();
+    const response = await fetch(base + "/__mysticos/zalo/logout", {
+      method: "POST",
+      headers: { Origin: "https://attacker.example" },
+    });
+    expect(response.status).toBe(403);
+  });
+});
