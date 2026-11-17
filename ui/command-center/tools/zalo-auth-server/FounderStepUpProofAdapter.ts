@@ -50,7 +50,11 @@ export class FounderStepUpProofAdapter {
   private readonly now: () => number;
 
   constructor(options: FounderStepUpProofAdapterOptions) {
-    if (!(options.signingKey instanceof Uint8Array) || options.signingKey.byteLength < 32) {
+    // Vitest runs in jsdom, where Node Buffer/Uint8Array can originate
+    // from a different realm. Use the intrinsic typed-array tag rather than
+    // instanceof so valid Node buffers remain accepted across realms.
+    if (Object.prototype.toString.call(options.signingKey) !== "[object Uint8Array]" ||
+        options.signingKey.byteLength < 32) {
       throw new Error("Founder step-up signing key must contain at least 32 bytes");
     }
     this.signingKey = Buffer.from(options.signingKey);
