@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, lstatSync, mkdirSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { dirname, isAbsolute } from "node:path";
 import { userInfo } from "node:os";
@@ -58,12 +58,5 @@ export function openOperatorIdentityRegistry(): SqliteFounderIdentityRegistry {
     }
   }
 
-  const previousUmask = process.umask(0o077);
-  try {
-    const registry = new SqliteFounderIdentityRegistry(databasePath);
-    if (process.platform !== "win32") chmodSync(databasePath, 0o600);
-    return registry;
-  } finally {
-    process.umask(previousUmask);
-  }
+  return new SqliteFounderIdentityRegistry(databasePath);
 }
