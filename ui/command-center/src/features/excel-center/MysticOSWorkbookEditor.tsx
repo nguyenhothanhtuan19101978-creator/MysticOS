@@ -11,6 +11,7 @@ import { loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
 import { recalculateWorkbookFormulas } from "./workbookFormulaEngine";
 import { lookupCsdlValue } from "./csdlLookupClient";
 import { decryptWorkbookBytes, encryptWorkbookBytes } from "./passwordProtectionClient";
+import { saveFile } from "../../core/files/UniversalFileSave";
 
 interface Props {
     onClose: () => void;
@@ -2256,64 +2257,14 @@ function handleCellKeyDown(
         setError("");
 
         try {
-            const savePicker = (
-                window as Window & {
-                    showSaveFilePicker?: (options: {
-                        suggestedName: string;
-                        types: Array<{
-                            description: string;
-                            accept: Record<string, string[]>;
-                        }>;
-                    }) => Promise<{
-                        createWritable: () => Promise<{
-                            write: (data: Blob) => Promise<void>;
-                            close: () => Promise<void>;
-                        }>;
-                    }>;
-                }
-            ).showSaveFilePicker;
-
-            let savedWithPicker = false;
-
-            if (savePicker) {
-                try {
-                    // This call is deliberately the first asynchronous operation
-                    // in this click handler so the browser accepts the picker.
-                    const fileHandle = await savePicker({
-                        suggestedName: pending.fileName,
-                        types: [{
-                            description: "Excel Workbook",
-                            accept: { [XLSX_MIME]: [".xlsx"] }
-                        }]
-                    });
-                    const writable = await fileHandle.createWritable();
-                    await writable.write(pending.blob);
-                    await writable.close();
-                    savedWithPicker = true;
-                } catch (cause) {
-                    // User cancellation is intentional; keep the prepared file
-                    // available so they can retry. Other picker failures (for
-                    // example, browser/iframe permission restrictions) fall
-                    // back to a normal browser download.
-                    if (cause instanceof DOMException && cause.name === "AbortError") {
-                        throw cause;
-                    }
-                }
-            }
-
-            if (!savedWithPicker) {
-                // Reliable fallback for browsers or embedded surfaces where
-                // showSaveFilePicker is unavailable or blocked.
-                const url = URL.createObjectURL(pending.blob);
-                const anchor = document.createElement("a");
-                anchor.href = url;
-                anchor.download = pending.fileName;
-                anchor.style.display = "none";
-                document.body.appendChild(anchor);
-                anchor.click();
-                anchor.remove();
-                window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-            }
+            // The shared Save Engine owns destination selection and browser
+            // download fallback. This editor only prepares the XLSX payload.
+            await saveFile({
+                blob: pending.blob,
+                fileName: pending.fileName,
+                mimeType: XLSX_MIME,
+                description: "Excel Workbook"
+            });
 
             sourceWorkbookBytesRef.current = pending.sourceBytes;
             setDirty(false);
