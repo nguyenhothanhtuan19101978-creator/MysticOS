@@ -204,7 +204,7 @@ export function createFounderAuthenticationHttpServer(
         return;
       }
       consumedServiceNonces.set(nonce, timestampMs + 60_000);
-      const proof = await options.stepUpIssuer!.issueForZaloAccountLink(body.secret, peer, body.zaloSessionDigest);
+      const proof = await options.stepUpIssuer!.issueForZaloAccountLink(body.secret, `zalo-step-up:${peer}`, body.zaloSessionDigest);
       if (!proof) {
         sendJson(res, 401, { error: "Founder step-up authentication failed" });
         return;
