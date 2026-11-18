@@ -512,3 +512,47 @@ These decisions do not waive the independent security review or the separate exp
 The synthetic-only Worker adapter now mounts `POST /v1/sync/push` and `GET /v1/sync/pull` behind independent opt-in flags `PUSH_ENDPOINT_ENABLED=true` and `PULL_ENDPOINT_ENABLED=true`; both also require `CHALLENGE_ENDPOINT_ENABLED=true` and `PILOT_MODE=synthetic`. The flags are not configured in `wrangler.toml`; therefore both routes remain disabled by default. Challenge issuance retains its separate gate.
 
 The adapter authenticates the exact request before parsing or processing notes. Push returns the persisted per-operation outcomes. Pull returns `limit` as the effective page size after clamping (maximum 200). This implementation status does not enable deployment, CORS, production abuse controls, pairing, E2EE, or real-data synchronization.
+
+
+### 5.2 Staged full snapshot resync protocol (synthetic Pilot)
+
+A full resync is a recovery path for a client whose incremental Pull cursor cannot be used. It must never clear or overwrite the only local copy of a note.
+
+#### Start
+
+`POST /v1/sync/resync` is a protected, signed request with JSON body:
+
+```json
+{ "schemaVersion": 1, "requestId": "uuid-v4" }
+```
+
+The client generates and durably stores `requestId` before sending. Retries reuse the same ID. The Hub scopes it to the authenticated workspace and device; replay returns the same snapshot session rather than creating a second logical session.
+
+The Hub creates an immutable snapshot of every current note projection in that workspace, including soft-deleted notes/tombstones, and records the Change Log high-water sequence in the same D1 transaction. It returns:
+- `snapshotId`: opaque snapshot session identifier;
+- `snapshotSequence`: Change Log high-water sequence captured with the snapshot;
+- `itemCount`: exact number of note snapshots, including tombstones;
+- `pageCursor`: opaque cursor for the first snapshot page;
+- `resumePullCursor`: normal device-bound Pull cursor at `snapshotSequence`.
+
+Snapshot items include complete note state and server version. Images remain local-only and are not part of the Hub snapshot.
+
+#### Read pages
+
+`GET /v1/sync/resync?cursor=<opaque>&limit=<1..200>` is a protected, signed request with no body. Each cursor is bound to the snapshot, workspace and device. Page order is deterministic by note ID. Repeating a page request returns the same items and next cursor. Snapshot rows and page cursors are immutable and retained for the synthetic Pilot; no automatic expiry or deletion is currently specified.
+
+Each response contains `schemaVersion`, `snapshotId`, `snapshotSequence`, `items`, `nextCursor`, `hasMore`, `itemCount`, and `resumePullCursor`. The last page has `hasMore=false`. The client must verify the received count equals `itemCount`, reject duplicate note IDs or malformed/version-inconsistent snapshots, and not activate a partial snapshot.
+
+#### Client staging and atomic activation
+
+The client stores received items in a separate staging namespace keyed by `snapshotId`; each page's items and next page cursor are committed in one IndexedDB transaction. The existing local `notes` store, image Blobs, Outbox, unresolved conflicts and local-only notes are never cleared by resync.
+
+After all pages pass validation and the exact item count is confirmed, the client atomically changes the active remote-snapshot pointer and sets the incremental Pull cursor to `resumePullCursor` in one IndexedDB transaction. The remote snapshot is a server baseline, not a replacement for the user's editable local-note store. Pending local operations remain intact and are reconciled separately by the Sync Agent. Subsequent incremental Pull starts after `snapshotSequence`, so Hub changes committed during page download are not missed.
+
+An interrupted resync resumes from its last committed page cursor. A failed or abandoned staging snapshot remains inactive; it must not alter the active remote baseline or local notes. Cleanup of abandoned staging data is a separate bounded maintenance operation and may only delete inactive staging namespaces.
+
+#### Failure and security
+
+Unknown, malformed, cross-device or unusable snapshot cursors fail closed with a non-retryable resync error and an instruction to start a new staged snapshot. The client must preserve all local data and Outbox entries. Do not silently reset the ordinary Pull cursor to sequence zero.
+
+The protocol is synthetic-only in this Pilot. It does not imply E2EE, production retention controls, deployment, or permission to synchronize real data. Endpoint activation remains separately gated. Snapshot sessions and items increase D1 storage; retention/cleanup policy must be reviewed before production.
