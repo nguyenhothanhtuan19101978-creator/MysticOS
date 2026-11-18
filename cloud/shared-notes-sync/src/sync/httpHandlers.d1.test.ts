@@ -6,9 +6,19 @@ import {
 } from "../security/challengeStore";
 import { canonicalizeDeviceRequest } from "../security/deviceRequestSignature";
 import { handleProtectedSyncRequest, type SyncHttpDatabase } from "./httpHandlers";
-import type { PushD1Database } from "./pushPersistence";
+interface TestStatement {
+  bind(...values: unknown[]): TestStatement;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  run(): Promise<{ success: boolean; meta?: { changes?: number } }>;
+  all<T = Record<string, unknown>>(): Promise<{ success: boolean; results?: T[] }>;
+}
 
-const rawDb = (env as unknown as { DB: SyncHttpDatabase & PushD1Database }).DB;
+interface TestDatabase {
+  prepare(query: string): TestStatement;
+  batch(statements: TestStatement[]): Promise<Array<{ success: boolean; meta?: { changes?: number } }>>;
+}
+
+const rawDb = (env as unknown as { DB: TestDatabase }).DB;
 const challengeDb = rawDb as unknown as ChallengeD1Database;
 const workspaceId = "123e4567-e89b-42d3-a456-426614174010";
 const deviceId = "123e4567-e89b-42d3-a456-426614174000";
@@ -128,7 +138,7 @@ describe("protected Push/Pull HTTP handlers against local D1 runtime", () => {
     });
     const request = await signedRequest("POST", "/v1/sync/push", body, privateKey);
     const response = await handleProtectedSyncRequest(request, {
-      DB: rawDb,
+      DB: rawDb as unknown as SyncHttpDatabase,
       PILOT_MODE: "synthetic",
     });
 
@@ -211,7 +221,7 @@ describe("protected Push/Pull HTTP handlers against local D1 runtime", () => {
     });
 
     const first = await signedRequest("POST", "/v1/sync/push", makeBody("First"), privateKey);
-    const firstResponse = await handleProtectedSyncRequest(first, { DB: rawDb, PILOT_MODE: "synthetic" });
+    const firstResponse = await handleProtectedSyncRequest(first, { DB: rawDb as unknown as SyncHttpDatabase, PILOT_MODE: "synthetic" });
     expect(firstResponse.status).toBe(200);
 
     const reused = await signedRequest("POST", "/v1/sync/push", makeBody("Different"), privateKey);
