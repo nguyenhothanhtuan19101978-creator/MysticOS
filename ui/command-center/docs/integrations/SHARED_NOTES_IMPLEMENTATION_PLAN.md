@@ -418,3 +418,12 @@ Exit criteria:
 - Reduced-motion mode is usable.
 - Motion remains smooth on the lower-capability of the two target machines.
 - Core note operations remain responsive while transitions are active.
+
+
+## 10. Vietnamese UX/UI specification workstream
+
+Added [SHARED_NOTES_UI_UX_SPEC.md](./SHARED_NOTES_UI_UX_SPEC.md) on `main`. It defines the Vietnamese-first **Ghi Chú Chung** interface, full-screen Temple-shell overlay, desktop three-region workspace, responsive behavior, exact sync-state labels, two-administrator device management, no-recovery disclosure, pairing fingerprint confirmation, mandatory full re-encryption flow, conflicts, soft-delete/restore, accessibility and reduced-motion requirements.
+
+Before implementation, review the UX checklist in that document against the current Temple shell and actual MysticOS theme tokens. Confirm the irreversible no-recovery warning and the two-administrator compromise warning. Validate that full re-encryption can pause/resume safely and that old keys are retained until all in-scope content and encrypted backup pass integrity verification.
+
+This workstream is documentation only. No source files, Cloudflare resources, deployment settings or real data were changed.
