@@ -35,8 +35,8 @@ async function createService(options: {
   const service = new FounderAuthenticationSessionService({
     authenticator,
     store,
-    identities,
     ...options,
+    identities,
   });
   return { service, store, identities };
 }
