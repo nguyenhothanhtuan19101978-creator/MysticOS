@@ -32,10 +32,11 @@ export interface FounderAuthenticationSessionServiceOptions {
 /**
  * Process-local Founder login/session boundary.
  *
- * A session is issued only after credential authentication succeeds and the
- * provisioned Founder record is reloaded from the trusted server-side store.
- * The session contains identity metadata only: it grants no SecurityCapability,
- * performs no recovery authorization, and is invalidated by process restart.
+ * A session is issued only after credential authentication succeeds, the
+ * provisioned credential record is revalidated, and the authoritative identity
+ * registry confirms the same active, verified FOUNDER. The registry is checked
+ * again on every session resolution. Sessions contain identity metadata only;
+ * they grant no SecurityCapability or recovery authority and are process-local.
  */
 export class FounderAuthenticationSessionService {
   private readonly authenticator: FounderCredentialAuthenticator;
