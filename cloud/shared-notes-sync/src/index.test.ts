@@ -190,7 +190,7 @@ describe("Shared Notes Sync Hub scaffold", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: "{}",
-    }), makeEnv({ pushEnabled: true }));
+    }), makeEnv({ pushEnabled: true, challengeEnabled: true }));
     expect(push.status).toBe(401);
     await expect(push.json()).resolves.toMatchObject({
       error: { code: "DEVICE_AUTH_REQUIRED" },
@@ -198,11 +198,25 @@ describe("Shared Notes Sync Hub scaffold", () => {
 
     const pull = await worker.fetch(new Request("https://hub.test/v1/sync/pull", {
       method: "GET",
-    }), makeEnv({ pullEnabled: true }));
+    }), makeEnv({ pullEnabled: true, challengeEnabled: true }));
     expect(pull.status).toBe(401);
     await expect(pull.json()).resolves.toMatchObject({
       error: { code: "DEVICE_AUTH_REQUIRED" },
     });
+  });
+
+
+  it("requires challenge issuance to be explicitly enabled before Push or Pull can open", async () => {
+    const push = await worker.fetch(new Request("https://hub.test/v1/sync/push", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    }), makeEnv({ pushEnabled: true, challengeEnabled: false }));
+    const pull = await worker.fetch(new Request("https://hub.test/v1/sync/pull", {
+      method: "GET",
+    }), makeEnv({ pullEnabled: true, challengeEnabled: false }));
+    expect(push.status).toBe(503);
+    expect(pull.status).toBe(503);
   });
 
   it("does not enable Push/Pull outside synthetic mode even when endpoint flags are set", async () => {
@@ -210,10 +224,10 @@ describe("Shared Notes Sync Hub scaffold", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: "{}",
-    }), makeEnv({ pushEnabled: true, pilotMode: "production" }));
+    }), makeEnv({ pushEnabled: true, challengeEnabled: true, pilotMode: "production" }));
     const pull = await worker.fetch(new Request("https://hub.test/v1/sync/pull", {
       method: "GET",
-    }), makeEnv({ pullEnabled: true, pilotMode: "production" }));
+    }), makeEnv({ pullEnabled: true, challengeEnabled: true, pilotMode: "production" }));
     expect(push.status).toBe(503);
     expect(pull.status).toBe(503);
   });
