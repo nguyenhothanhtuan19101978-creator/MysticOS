@@ -226,3 +226,29 @@ The owner accepts that the Sync Hub can observe operational metadata required fo
 ## 16. Structural wireframes
 
 Added [SHARED_NOTES_WIREFRAMES.md](./SHARED_NOTES_WIREFRAMES.md) with text wireframes for the desktop workspace, Temple launcher relationship, device administration, public-key fingerprint approval, no-recovery acknowledgment, full key rotation, conflict resolution and responsive behavior. These are structural proposals, not pixel-perfect approvals. Launcher anchor, breakpoints, visual palette and runtime layering remain subject to visual review on the actual Temple application.
+
+
+## 11. Runtime screenshot review — launcher placement
+
+A runtime screenshot supplied by the owner was reviewed on 2026-11-18.
+
+Observed composition:
+- The upper-right area already contains **System Memory**, **Excel Center** and **Evidence** controls; do not add another launcher to this cluster.
+- The left side contains the **Living Command Surface** heading and observation content; keep this area unobstructed.
+- The central MysticOS orb and scene interaction area must remain clear.
+- The lower-right corner contains the existing **Activate** control.
+- The lower-left region is the clearest available counterpart and is selected as the proposed launcher zone.
+
+Placement decision:
+- Place the independent **Ghi Chú Chung** launcher as a compact pill in the lower-left corner, visually balancing the **Activate** control in the lower-right.
+- Use a restrained translucent/glass surface, subtle border and legible label.
+- Keep pointer interaction limited to the launcher hitbox. Do not change pointer behavior on the outer Temple shell.
+- When opened, the feature remains a full-screen overlay; closing it must restore interaction with the unchanged MysticOS scene.
+
+Still requires runtime verification on both target machines:
+- Exact pixel offsets, dimensions, safe-area behavior and z-index.
+- Responsive behavior at each machine's actual viewport and browser zoom.
+- Focus return, keyboard interaction and hit testing around the overlay.
+- Contrast and performance on the lower-capability machine.
+
+This is a placement decision based on the supplied screenshot, not approval to implement source code or infrastructure.
