@@ -62,6 +62,9 @@ if (hasStepUpConfig) {
   }
   const stepUpSigningKey = requireStepUpKey("MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY");
   stepUpServiceKey = requireStepUpKey("MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY");
+  if (stepUpSigningKey.equals(stepUpServiceKey)) {
+    throw new Error("Founder step-up signing and service keys must be different secrets");
+  }
   stepUpIssuer = new FounderStepUpProofIssuer({
     authenticator,
     credentials: store,
