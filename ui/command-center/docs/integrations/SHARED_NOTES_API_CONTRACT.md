@@ -355,6 +355,8 @@ Revocation takes effect at the Hub immediately after its transaction commits. Su
 
 ## 8. End-to-end encryption boundary
 
+The normative key lifecycle, device-to-device DEK envelope, recovery, rotation, lost-device response and threat model are specified in [SHARED_NOTES_E2EE_KEY_LIFECYCLE.md](./SHARED_NOTES_E2EE_KEY_LIFECYCLE.md). This section summarizes the minimum content-encryption boundary; the companion document governs key lifecycle details.
+
 The Pilot contract deliberately separates device authentication from content confidentiality.
 
 Before real data:
@@ -363,7 +365,7 @@ Before real data:
 - Bind workspace ID, note ID, schema version and content field as authenticated additional data (AAD).
 - Hub stores opaque ciphertext, nonce, algorithm/version metadata and non-sensitive routing fields only.
 - Workspace DEK never reaches the Hub in plaintext.
-- Wrap DEK for each approved device using an ECDH-derived wrapping key and AES-GCM; include sender/recipient key IDs and protocol version.
+- Wrap DEK for each approved device using ECDH P-256 + HKDF-SHA-256 and AES-256-GCM, with fresh salt/nonce and AAD bound to workspace, sender, recipient, key IDs and key epoch; follow the companion key-lifecycle contract.
 - Define owner-approved key rotation, lost-device recovery and encrypted backup before enabling real data.
 - Use a user-held recovery secret or another reviewed recovery mechanism; do not silently escrow plaintext keys at the Hub.
 - Review metadata leakage: note IDs, sizes, timestamps, device IDs and change frequency may remain visible unless separately minimized.
