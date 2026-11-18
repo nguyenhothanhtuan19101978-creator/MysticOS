@@ -1,3 +1,4 @@
+import { handleProtectedSyncRequest } from "./sync/httpHandlers";
 import {
   DeviceNotApprovedError,
   ChallengeRateLimitError,
@@ -22,6 +23,9 @@ export interface Env {
    * unavailable unless a future, separately reviewed environment opts in.
    */
   CHALLENGE_ENDPOINT_ENABLED?: string;
+  /** These opt-in gates are intentionally absent from wrangler.toml. */
+  PUSH_ENDPOINT_ENABLED?: string;
+  PULL_ENDPOINT_ENABLED?: string;
 }
 
 const MAX_CHALLENGE_BODY_BYTES = 4 * 1024;
@@ -193,6 +197,20 @@ export default {
         return errorResponse("HUB_ENDPOINT_NOT_ENABLED", "Challenge endpoint remains disabled pending edge abuse controls and security review.", 503);
       }
       return handleChallenge(request, env);
+    }
+
+    if (url.pathname === "/v1/sync/push") {
+      if (env.PILOT_MODE !== "synthetic" || env.PUSH_ENDPOINT_ENABLED !== "true") {
+        return errorResponse("HUB_ENDPOINT_NOT_ENABLED", "Push endpoint remains disabled pending edge abuse controls and security review.", 503);
+      }
+      return handleProtectedSyncRequest(request, env);
+    }
+
+    if (url.pathname === "/v1/sync/pull") {
+      if (env.PILOT_MODE !== "synthetic" || env.PULL_ENDPOINT_ENABLED !== "true") {
+        return errorResponse("HUB_ENDPOINT_NOT_ENABLED", "Pull endpoint remains disabled pending edge abuse controls and security review.", 503);
+      }
+      return handleProtectedSyncRequest(request, env);
     }
 
     if (url.pathname.startsWith("/v1/")) {
