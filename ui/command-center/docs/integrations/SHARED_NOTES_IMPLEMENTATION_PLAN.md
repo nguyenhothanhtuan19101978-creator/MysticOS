@@ -1049,3 +1049,18 @@ This test documents and exercises the API rule that HTTP 200 means the batch was
 Commit: `f2e0c6403d1942622e1b3cbfd621321f6fd9d3a0`.
 
 Verification is pending Machine 2 `npm test`. Do not mark this new case passed until the D1 integration suite confirms it. No runtime flags, deployment, credentials or real-data path were changed.
+
+
+### 36a. Machine 2 verification — stable Pull cursors and mixed Push outcomes — 2026-11-19
+
+Owner supplied the complete latest `npm test` output after syncing the new HTTP/D1 mixed-result regression test:
+
+- Unit: 9 files, **67/67 passed**.
+- Local Workers/D1: 6 files, **37/37 passed**.
+- Combined: **104/104 passed**.
+- `pullPersistence.d1.test.ts`: 9/9, including stable initial and continuation cursor retry tests.
+- `httpHandlers.d1.test.ts`: 4/4, including the mixed accepted/conflict Push batch.
+
+The mixed Push test confirms that the first UPDATE is durably accepted at version 2, the subsequent stale UPDATE returns a conflict preserving the version-2 Hub snapshot and submitted candidate, and the final note projection remains at version 2. HTTP 200 is therefore a processed-batch response, not an all-operations-accepted guarantee; clients must inspect each operation result independently.
+
+This is local Machine 2 test evidence only. It does not certify production D1 concurrency, deployed Worker behavior, full snapshot resync, client Inbox atomicity, or cross-device cryptographic interoperability. No endpoint flags were enabled, no deployment occurred, and no real data was used.
