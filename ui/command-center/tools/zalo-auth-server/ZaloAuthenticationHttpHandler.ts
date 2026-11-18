@@ -14,7 +14,7 @@ import {
 import { ZaloOAuthService } from "./ZaloOAuthService.js";
 import type { ZaloAuthenticationStore } from "./ZaloAuthenticationStore.js";
 import type { FounderStepUpProofAdapter } from "./FounderStepUpProofAdapter.js";
-import { FOUNDER_STEP_UP_SERVICE_PATH, signFounderStepUpServiceRequest } from "../auth-contracts/FounderStepUpServiceRequest.js";
+
 
 const OAUTH_COOKIE = "__Host-MysticOS-Zalo-OAuth";
 const SESSION_COOKIE = "__Host-MysticOS-Zalo-Session";
@@ -62,9 +62,7 @@ export interface ZaloAuthenticationHttpHandlerOptions {
   readonly store: ZaloAuthenticationStore;
   readonly stepUp?: {
     readonly adapter: Pick<FounderStepUpProofAdapter, "verify">;
-    readonly signingKey: Uint8Array;
-    readonly serviceKey: Uint8Array;
-    readonly issuerUrl: string;
+    readonly requestProof: (secret: string, zaloSessionDigest: string) => Promise<string | null>;
   };
   readonly now?: () => number;
 }
@@ -185,9 +183,7 @@ export function createZaloAuthenticationHttpHandler(
   const loginRate = { windowStartedAt: now(), count: 0 };
   const callbackRate = { windowStartedAt: now(), count: 0 };
   const stepUpRate = new Map<string, FixedWindowCounter>();
-  if (options.stepUp && (options.stepUp.signingKey.byteLength < 32 || options.stepUp.serviceKey.byteLength < 32)) {
-    throw new Error("Zalo Founder step-up keys must contain at least 32 bytes");
-  }
+
 
   function prune(): void {
     const timestamp = now();
@@ -371,38 +367,13 @@ export function createZaloAuthenticationHttpHandler(
       }
       bucket.count += 1;
       const secret = (body as Record<string, string>).secret;
-      const requestBody = JSON.stringify({ secret, zaloSessionDigest: sessionDigest });
-      const requestTimestamp = now();
-      const requestNonce = randomBytes(32).toString("hex");
-      const signature = signFounderStepUpServiceRequest(
-        options.stepUp.serviceKey, "POST", FOUNDER_STEP_UP_SERVICE_PATH,
-        requestTimestamp, requestNonce, requestBody,
-      );
-      const response = await fetch(options.stepUp.issuerUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Content-Length": String(Buffer.byteLength(requestBody, "utf8")),
-          "X-MysticOS-Step-Up-Timestamp": String(requestTimestamp),
-          "X-MysticOS-Step-Up-Nonce": requestNonce,
-          "X-MysticOS-Step-Up-Signature": signature,
-        },
-        body: requestBody,
-        signal: AbortSignal.timeout(5_000),
-        redirect: "error",
-      });
-      if (!response.ok) {
-        sendJson(res, response.status === 429 ? 429 : 401, { error: "Founder step-up authentication failed" });
-        return;
-      }
-      const issued: unknown = await response.json();
-      if (typeof issued !== "object" || issued === null || Array.isArray(issued) ||
-          typeof (issued as Record<string, unknown>).proof !== "string") {
-        sendJson(res, 503, { error: "Founder step-up issuer response invalid" });
+      const proof = await options.stepUp.requestProof(secret, sessionDigest);
+      if (!proof) {
+        sendJson(res, 401, { error: "Founder step-up authentication failed" });
         return;
       }
       const identityId = await options.stepUp.adapter.verify(
-        (issued as Record<string, string>).proof, sessionDigest,
+        proof, sessionDigest,
       );
       if (!identityId) {
         sendJson(res, 401, { error: "Founder step-up proof rejected" });
