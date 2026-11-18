@@ -328,3 +328,25 @@ npm run build
 ```
 
 Do not start either authentication service, provision a real Founder identity/credential, or enable account linking as part of this verification.
+
+
+## 16. Two-process HTTP integration test
+
+`tools/zalo-auth-server/FounderZaloStepUp.integration.test.ts` runs both real HTTP handlers on ephemeral IPv4 loopback ports in the same test process. It uses temporary SQLite files, a test-only Founder credential verifier, a locally attested test Founder identity, and random in-memory service/proof keys. No real credentials, persistent application data, or production service configuration are used.
+
+The integration test covers:
+
+- A real Zalo step-up request forwarding a signed service request to the Founder HTTP endpoint.
+- Founder service signature verification, fresh secret verification, registry resolution, proof issuance, Zalo proof verification, and durable nonce consumption.
+- Rejection of a repeated signed Founder service request.
+- Rejection of a proof replay after its first successful consumption.
+- Rejection after Founder identity revocation.
+- Rejection of an incorrect Founder secret.
+
+Run it with the Zalo authentication suite:
+
+```powershell
+npm run test:zalo-auth
+```
+
+This is an in-process two-server HTTP integration test, not a test of separately launched operating-system processes, production reverse-proxy TLS termination, secret-manager delivery, or deployment configuration. Those remain deployment-environment verification tasks and must be performed separately before enabling the optional step-up configuration.
