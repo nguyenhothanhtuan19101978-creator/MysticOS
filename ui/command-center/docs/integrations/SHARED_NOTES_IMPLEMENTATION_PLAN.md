@@ -600,3 +600,23 @@ Verification:
 - Prior Machine 2 evidence: 21/21 Worker tests and 9/9 client canonicalization tests passed before this addition.
 - The new Worker test suite has not yet been run by the owner. Expected new Worker count: 26 tests across 5 files; this expectation is not a test result.
 - Next gate: run the Worker suite and client canonicalization suite on Machine 2, then add actual D1 integration coverage for rate-limit atomicity, challenge consume races and device revocation races before exposing even the challenge endpoint.
+
+
+## 19. Phase 3 SQLite integration gate — 2026-11-18
+
+Added a local SQLite integration suite for the challenge lifecycle:
+
+- `cloud/shared-notes-sync/src/security/challengeStore.sqlite.test.ts` loads and applies the actual `0001_initial_schema.sql` migration to an in-memory SQLite database through Node's built-in `node:sqlite`.
+- Exercises real SQL for approved-device challenge issuance and nonce-hash persistence.
+- Exercises the 20-per-device rolling issuance cap against the SQLite database.
+- Runs two competing consume attempts and asserts exactly one succeeds.
+- Revokes a device between challenge issuance and consumption and asserts consumption fails.
+
+Implementation commit:
+- SQLite challenge lifecycle integration tests: `35577d7445d59f585c2b03340436f5dd89cc151a`
+
+Verification and limits:
+- This suite has been authored but has not yet been executed on Machine 2.
+- This is a local SQLite integration test using the repository's actual migration and SQL statements. It is stronger than the prior D1 test double, but it is not a Cloudflare D1 remote/local-runtime certification. D1-specific behavior, deployment migration execution and concurrent request behavior must still be verified with Wrangler/D1 before any endpoint is enabled.
+- The concurrent consume test validates the conditional SQL update under two competing calls in this local process; it is not a distributed multi-isolate load test.
+- All Worker HTTP routes remain disabled except health. No endpoint, Cloudflare resource, credential, deployment or real-data path was enabled.
