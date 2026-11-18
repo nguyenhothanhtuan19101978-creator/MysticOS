@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -94,14 +94,19 @@ async function stopWorker(worker: WorkerHandle): Promise<void> {
   if (worker.child.exitCode !== null || worker.child.signalCode !== null) return;
   const exited = once(worker.child, "exit");
   worker.child.kill("SIGTERM");
-  await Promise.race([
-    exited,
-    new Promise<never>((_, reject) => {
-      setTimeout(() => reject(new Error(
-        `Worker did not stop cleanly: ${worker.stderr()}`,
-      )), 5_000);
-    }),
-  ]);
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      exited,
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(new Error(
+          `Worker did not stop cleanly: ${worker.stderr()}`,
+        )), 5_000);
+      }),
+    ]);
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
 }
 
 describe("Founder ↔ Zalo step-up across separate Node.js processes", () => {
@@ -172,7 +177,7 @@ describe("Founder ↔ Zalo step-up across separate Node.js processes", () => {
 
     const requestBody = JSON.stringify({
       secret: SECRET,
-      zaloSessionDigest: (await import("node:crypto")).createHash("sha256")
+      zaloSessionDigest: createHash("sha256")
         .update(sessionToken).digest("hex"),
     });
     const timestamp = Date.now();
