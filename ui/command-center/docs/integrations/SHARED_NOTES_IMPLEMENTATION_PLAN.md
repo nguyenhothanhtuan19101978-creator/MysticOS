@@ -708,3 +708,39 @@ Fix commits:
 - `16e0827` — assert generated challenge UUID format.
 
 The reported run did not reach the D1 integration suite because the unit suite failed first. Re-run `npm test` in `cloud/shared-notes-sync` and `npm run test:shared-notes-hub` from `ui/command-center` on Machine 2. Do not mark this step verified until the fresh run passes.
+
+
+## 25. Protected-request authentication adapter scaffold — 2026-11-19
+
+Machine 2 confirmed the complete pre-existing Worker + D1 test command:
+- `npm run test:unit`: 36/36 tests passed across 6 files.
+- `npm run test:d1`: 10/10 tests passed across 2 files.
+- Combined baseline: 46/46 tests passed. This is user-supplied Machine 2 execution evidence.
+
+Added a non-mounted protected-request authentication adapter:
+- `cloud/shared-notes-sync/src/security/protectedRequest.ts`
+- Derives method and exact path/query from the actual incoming Request.
+- Accepts only `POST /v1/sync/push` and `GET /v1/sync/pull`.
+- Enforces the contract's 256 KiB maximum using both declared Content-Length and streamed-byte counting.
+- Hashes the actual raw request bytes with SHA-256; it never accepts a client-supplied body hash on the protected request.
+- Requires the v1 device/challenge/timestamp/nonce/signature headers and verifies the canonical ECDSA signature through the existing composed authentication helper.
+- Returns the exact authenticated raw bytes for a future downstream handler to parse; it does not dispatch or process note operations.
+- Challenge consumption remains atomic and is performed only after signature verification by the existing authentication path.
+- Authentication failure is fail-closed; infrastructure errors map to retryable `503 HUB_UNAVAILABLE`.
+
+Added tests:
+- `protectedRequest.test.ts`: signed raw-body acceptance, body tampering, one-time replay rejection, unsupported path/missing headers and body-size limit.
+- `protectedRequest.d1.test.ts`: local Cloudflare D1 runtime tests for actual raw-body authentication, challenge replay, changed-body rejection without consuming the original challenge, and revocation after challenge issuance.
+
+Updated `SHARED_NOTES_API_CONTRACT.md` with the exact v1 protected-request header names, raw-byte hashing rule, Push/Pull body rules and failure semantics.
+
+Verification status:
+- The new unit and D1 tests are authored but have NOT yet been run on Machine 2.
+- The previously confirmed 46/46 baseline does not include these new tests.
+- Do not claim the adapter is verified until Machine 2 runs `npm test` and reports the results.
+
+Safety boundary:
+- The adapter is not mounted in `index.ts`; Push/Pull and challenge routes remain disabled by default.
+- No edge/IP/global abuse control has been added. Challenge issuance remains disabled pending that control and a separate security review.
+- No Cloudflare resource, secret, deployment or real-data path has been enabled.
+- The adapter is an authentication scaffold, not an external security audit or production authorization.
