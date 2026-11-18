@@ -74,6 +74,9 @@ describe("device challenge store", () => {
     expect(statements).toHaveLength(1);
     expect(statements[0].sql).toContain("d.status = 'approved'");
     expect(statements[0].sql).toContain("w.status = 'active'");
+    expect(statements[0].sql).toContain("SELECT COUNT(*)");
+    expect(statements[0].sql).toContain(") < 20");
+    expect(statements[0].values).toHaveLength(10);
     expect(statements[0].values).not.toContain(challenge.nonceBase64Url);
   });
 
