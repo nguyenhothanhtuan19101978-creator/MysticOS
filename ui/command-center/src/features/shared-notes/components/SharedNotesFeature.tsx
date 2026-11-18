@@ -194,7 +194,7 @@ export function SharedNotesFeature() {
                     <label htmlFor="shared-note-content">Nội dung</label>
                     <textarea id="shared-note-content" className="shared-notes-content-input" value={content} onChange={event => setContent(event.target.value)} onBlur={() => void saveSelected()} placeholder="Bắt đầu viết ghi chú…" />
                     <div className="shared-notes-image-toolbar">
-                      <button type="button" className="shared-notes-secondary-button" onClick={() => imageInputRef.current?.click()}>＋ Thêm hình ảnh</button>
+                      <button type="button" className="shared-notes-secondary-button" onMouseDown={event => event.preventDefault()} onClick={() => imageInputRef.current?.click()}>＋ Thêm hình ảnh</button>
                       <span>JPG, PNG, WEBP, GIF · tối đa 8 MB/ảnh · tối đa 8 ảnh</span>
                       <input ref={imageInputRef} className="shared-notes-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple aria-label="Chọn hình ảnh từ máy tính" onChange={event => void addImages(event.target.files)} />
                     </div>
