@@ -57,18 +57,22 @@ Exit criteria:
 
 ### Phase 1 — Finalize design contracts
 
+Status: API/data contract draft created; owner/security review remains open.
+
 Tasks:
-- Replace placeholder operation payload with discriminated schemas for CREATE, UPDATE, DELETE and RESTORE.
-- Define API request/response schemas, per-operation outcomes and stable error codes.
-- Define idempotency behavior, base-version checks, cursor semantics and conflict-resolution operations.
-- Define IndexedDB indexes, migrations and transaction boundaries.
-- Define device challenge/signature canonicalization, replay protection and revocation semantics.
-- Define backup/export/restore format.
+- Review the normative [API and Data Contract](./SHARED_NOTES_API_CONTRACT.md), including discriminated CREATE/UPDATE/DELETE/RESTORE payloads.
+- Confirm Push/Pull schemas, per-operation outcomes, stable error codes, limits, idempotency and partial-batch behavior.
+- Confirm base-version checks, cursor semantics, conflict preservation and resolution flow.
+- Finalize IndexedDB indexes, migrations and transaction boundaries against the atomicity requirements.
+- Review device bootstrap, owner approval, signing/key-agreement algorithms, challenge canonicalization, replay protection and revocation.
+- Finalize backup/export/restore format and E2EE key recovery/rotation policy before any real-data release.
 
 Exit criteria:
-- Technical specification and API Contract have no unresolved implementation-critical ambiguity.
-- Security review confirms the synthetic-data-only boundary and E2EE release gate.
-
+- Technical specification and API/data contract are reviewed and explicitly accepted by the owner.
+- Security/key-lifecycle review confirms the synthetic-data-only boundary and E2EE release gate.
+- UI placement and responsive behavior are reviewed before source changes.
+- No implementation-critical ambiguity remains.
+ 
 ### Phase 2 — Local-first Ghi Chú Chung
 
 Candidate feature boundary (subject to Phase 0):
@@ -223,16 +227,19 @@ Mandatory future gate:
 - Preserve unrelated and untracked files.
 - Record exact test commands and results; never report tests as passing without execution evidence.
 
-## 7. Immediate next action
+## 7. Phase 1 progress and immediate next action
 
-Complete Phase 0 as a read-only investigation and present:
-1. the verified active navigation path;
-2. the recommended exact module registration point;
-3. the final source-file change map;
-4. any integration risks requiring owner approval.
+Completed on `main` as documentation:
+1. Added [SHARED_NOTES_API_CONTRACT.md](./SHARED_NOTES_API_CONTRACT.md) with versioned note/operation contracts, Push/Pull semantics, idempotency, conflict resolution, stable errors, device enrollment/signature flow, E2EE boundary and client transaction rules.
+2. Linked the companion contract from the governing technical specification and expanded its API endpoint summary.
 
-Do not begin implementation until that review is accepted.
+Still requiring owner review before Phase 1 can exit:
+1. Review and accept the API contract and its request/response/error semantics.
+2. Review device bootstrap, signing/key-agreement algorithms, key distribution, recovery and rotation.
+3. Confirm backup/restore behavior and UI placement/responsive behavior.
+4. Record approved changes and update the file-level change map.
 
+Do not begin source implementation or create Hub infrastructure until these reviews are accepted separately.
 
 ## 8. Phase 0 results — verified integration path (read-only)
 
