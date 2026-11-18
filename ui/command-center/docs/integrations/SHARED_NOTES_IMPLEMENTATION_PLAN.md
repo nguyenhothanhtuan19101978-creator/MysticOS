@@ -232,3 +232,141 @@ Complete Phase 0 as a read-only investigation and present:
 4. any integration risks requiring owner approval.
 
 Do not begin implementation until that review is accepted.
+
+
+## 8. Phase 0 results — verified integration path (read-only)
+
+Repository snapshot for this trace: `main` at `afa27ff87914dda07d384509e7e58915393b93f0`.
+
+### 8.1 Active application path
+
+The current application entry path is:
+
+```text
+src/main.tsx
+  -> MysticOSApplicationBootstrap()
+  -> createRoot(...).render(<App />)
+      -> MysticOSSpatialCompositionRoot
+          -> MysticOSWorldComposition
+          -> SpatialTempleShellSurface (when temple placement is visible)
+              -> MysticCommandSurface
+              -> CouncilConsultationSurface
+```
+
+Evidence from source:
+- `src/main.tsx` dynamically imports App and bootstrap, awaits bootstrap, then renders App.
+- `src/App.tsx` renders `MysticOSSpatialCompositionRoot` and `ZaloLoginControl`.
+- `MysticOSSpatialCompositionRoot.tsx` composes the world and lazy-loads `SpatialTempleShellSurface` when the temple placement is visible.
+- `MysticOSWorldComposition.tsx` explicitly documents that it does not own/render a second Temple shell.
+- `SpatialTempleShellSurface.tsx` is the active owner of the command surface and Council consultation overlay.
+
+### 8.2 Navigation conclusion
+
+The legacy typed navigation path exists:
+`NavigationProvider -> useNavigation -> SceneLoader -> sceneRegistry`.
+However, the current `App.tsx` tree does not render `MainLayout`, `Workspace`, `NavigationProvider`, or either Sidebar. The bootstrap registers scenes, but registration alone does not make that navigation path active.
+
+There are two Sidebar implementations:
+- `src/ui/shell/Sidebar.tsx` (workspace-provider based)
+- `src/layout/Sidebar.tsx` (legacy portal menu)
+
+Neither is mounted by the current `App.tsx` composition path inspected. Do not add Shared Notes to either Sidebar or to the legacy SceneRegistry for this Pilot.
+
+### 8.3 Recommended integration point
+
+Recommended:
+- Add a dedicated Shared Notes launch control and lazy-loaded overlay as a sibling layer owned by `SpatialTempleShellSurface`.
+- Keep note domain, persistence, and sync logic entirely inside `src/features/shared-notes/`.
+- Do not put note logic inside `MysticCommandSurface`.
+- Preserve the existing Reality Canvas, pointer ownership, command surface and Council consultation behavior.
+- Ensure the overlay's interactive descendants explicitly opt into pointer events, consistent with the existing shell's pointer-transparent outer layers.
+
+This is the best-supported integration point from the current render tree. Exact placement and responsive behavior should be confirmed with a UI review before coding.
+
+### 8.4 IndexedDB and test conventions observed
+
+- The repository uses native IndexedDB directly in existing modules; no Dexie or `idb` dependency was found in the package manifest.
+- Existing examples include `src/features/excel-center/workbookArchiveStore.ts`, `src/core/council/work/IndexedDbCouncilWorkIntentQueue.ts`, and `src/core/council/work/CouncilContinuationOperationLedger.ts`.
+- Shared Notes should implement its own database name, schema version and stores. Reuse patterns and test techniques only; do not reuse Excel Center or Council Work stores.
+- The package scripts include `build`, `test`, `lint`, and `architecture:scan`. The package declares Node `24.18.x` and npm `11.16.x`.
+- No build or test was run as part of this read-only repository trace.
+
+### 8.5 Proposed file-level change map
+
+All paths below are proposed and subject to final design/API contract review.
+
+Create:
+```text
+src/features/shared-notes/
+  domain/
+    note.ts
+    operations.ts
+    validation.ts
+  local/
+    sharedNotesDatabase.ts
+    sharedNotesRepository.ts
+    outboxRepository.ts
+    inboxRepository.ts
+    conflictRepository.ts
+  sync/
+    sharedNotesApiClient.ts
+    sharedNotesSyncAgent.ts
+    syncContracts.ts
+  components/
+    SharedNotesLauncher.tsx
+    SharedNotesOverlay.tsx
+    SharedNotesList.tsx
+    PlainTextNoteEditor.tsx
+    SharedNotesSyncStatus.tsx
+    SharedNotesConflictResolver.tsx
+  tests/
+    domain/
+    local/
+    sync/
+    components/
+```
+
+Modify:
+- `src/ui/mystic-space/layout/SpatialTempleShellSurface.tsx`: add the independent launch control and lazy overlay integration only.
+- Potentially add a feature-local barrel/export file if required by existing conventions; avoid central registry edits unless Phase 1 proves one is required.
+
+Create separately for the Hub, after infrastructure approval:
+```text
+cloud/shared-notes-sync/
+  src/handlers/
+  src/services/
+  src/repositories/
+  src/security/
+  migrations/
+  tests/
+  wrangler.toml
+```
+
+Do not modify in the initial feature integration:
+- `src/App.tsx`
+- `src/ui/command-center/surfaces/MysticCommandSurface.tsx`
+- `src/core/navigation/NavigationContext.tsx`
+- `src/core/navigation/SceneRegistry.ts`
+- either Sidebar
+- Excel Center, Knowledge, Council Work, Founder Auth or Zalo Auth modules
+
+### 8.6 Integration risks and controls
+
+| Risk | Control |
+|---|---|
+| Temple surface is conditionally mounted | Launcher is available only when the current Temple surface is visible; confirm desired discoverability with owner |
+| Pointer event layering can block interaction | Keep outer shell transparent and explicitly enable pointer events only on launcher/overlay controls |
+| Existing command surface is sensitive to layout changes | Integrate as sibling layer; do not edit command-surface internals |
+| Legacy scene registries can cause duplicate/dead routes | Do not register this feature there |
+| Lazy loading may fail | Provide a visible loading and error fallback; preserve rest of MysticOS |
+| Local database migration risk | Isolated database name, explicit schema version, migration tests |
+| Hub/security scope expands too early | Keep synthetic data only; no real data until E2EE and security gate pass |
+
+### 8.7 Phase 0 exit assessment
+
+- Verified active render path: complete.
+- Verified that legacy Sidebars/navigation are not mounted by current App path: complete for inspected source tree.
+- Recommended integration point: identified.
+- Candidate file-level change map: prepared.
+- UI placement review, final API contracts, and E2EE key lifecycle: remain Phase 1 design gates.
+- Source code, Cloudflare resources and deployment: unchanged.
