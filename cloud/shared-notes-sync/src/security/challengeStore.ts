@@ -98,6 +98,12 @@ export async function issueDeviceChallenge(
       INNER JOIN workspaces w ON w.id = d.workspace_id
       WHERE d.id = ? AND d.status = 'approved' AND w.status = 'active'
     )
+    AND (
+      SELECT COUNT(*)
+      FROM challenges recent
+      WHERE recent.device_id = ?
+        AND recent.created_at > ?
+    ) < 20
     RETURNING id`,
   ).bind(
     challengeId,
@@ -109,6 +115,8 @@ export async function issueDeviceChallenge(
     expiresAt,
     createdAt,
     input.deviceId,
+    input.deviceId,
+    new Date(now.getTime() - 60_000).toISOString(),
   ).first<{ id: string }>();
 
   if (!inserted) throw new DeviceNotApprovedError();
