@@ -243,7 +243,8 @@ describe("Founder ↔ Zalo step-up HTTP integration", () => {
 
     const serviceRequest = pair.getLastServiceRequest();
     expect(serviceRequest).not.toBeNull();
-    const restartedFounderBase = await pair.restartFounder();\n    const replay = await fetch(restartedFounderBase + FOUNDER_STEP_UP_SERVICE_PATH, {
+    const restartedFounderBase = await pair.restartFounder();
+    const replay = await fetch(restartedFounderBase + FOUNDER_STEP_UP_SERVICE_PATH, {
       method: "POST",
       headers: serviceRequest!.headers,
       body: serviceRequest!.body,
