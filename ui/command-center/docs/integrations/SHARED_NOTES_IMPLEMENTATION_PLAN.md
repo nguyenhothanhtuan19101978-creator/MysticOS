@@ -885,3 +885,12 @@ Implemented on `main`; local execution evidence is pending.
 - The Push HTTP endpoint remains disabled. The service is callable only by a future reviewed adapter after request authentication and schema validation.
 - Pull pagination, conflict resolution, endpoint wiring, edge/IP abuse controls, CORS origin policy, device pairing/bootstrap, E2EE and cross-machine synchronization are not implemented.
 - Tests are authored but not yet verified on Machine 2. Do not treat this commit as production-ready or permission to use real data.
+
+
+### 31a. UPDATE JSON mutation correction — 2026-11-19
+
+Machine 2 D1 execution found one defect in the new Push persistence test suite: when a single UPDATE changed both title and content, the content changed but the title remained unchanged. Root cause: the generated SQL emitted two assignments to `synthetic_payload_json`; SQLite evaluates both against the original row value, so the later assignment overwrote the earlier JSON change.
+
+Corrected on `main` in commit `342a4ae1971c57e4840038a1d11b3069ef38e4a3`: collect all requested JSON paths and values and apply them in one `json_set()` expression and one column assignment. The existing D1 integration case already changes both title and content and is the regression test.
+
+Verification status: **pending Machine 2 rerun**. The supplied run had 23/24 D1 tests pass; this correction is not yet verified. Do not mark the Push persistence suite complete until both unit and D1 suites pass.
