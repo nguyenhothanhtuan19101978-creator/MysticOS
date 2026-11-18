@@ -815,3 +815,29 @@ Scope and safety boundary:
 - No remote Cloudflare resource, secret, deployment or real-data path was enabled.
 
 Next gate: review and implement the Push/Pull operation contract and persistence semantics as isolated, testable handlers. Keep routing disabled and do not enable challenge or protected endpoints until edge/IP abuse controls, origin policy and the remaining security review are complete.
+
+
+## 29. Push operation schema validation foundation — 2026-11-19
+
+Added an isolated, side-effect-free Push payload validator under `cloud/shared-notes-sync/src/sync/`:
+
+- Validates the exact v1 batch and operation object shapes; rejects unknown fields and unsupported schema versions.
+- Binds batch and operation workspace/device identifiers to the authenticated request context supplied by the future handler.
+- Supports the four documented discriminated note operations: CREATE, UPDATE, DELETE and RESTORE.
+- Enforces UUIDv4 identifiers, UTC RFC 3339 timestamps with millisecond precision, positive base versions for non-CREATE operations, CREATE's null base version, and matching operation/payload discriminants.
+- Enforces title length by Unicode code points, content size by UTF-8 bytes, 1–50 operations per batch, and unique operation IDs within a batch.
+- Performs no database writes, note mutation, idempotency handling or routing. It is not mounted in the Worker.
+
+Added unit tests for valid operation variants, schema/unknown-field rejection, authenticated workspace/device binding, duplicate IDs, batch bounds, title/content limits, base-version rules and timestamp/payload validation.
+
+Commits:
+- Validator: `2fe0f6a0ef517f63c0f565967d6d8a7d4b9f1c82`
+- Unit tests: `d067690e418a2865c70409a24e82e8a485a5ac21`
+
+Verification status:
+- The validator and its new tests are authored but have NOT yet been run on Machine 2. Run `npm test` in `cloud/shared-notes-sync`; the expected Node unit suite increases by 9 tests. The D1 suite is unchanged.
+- The SQL schema's persistence behavior, transactional idempotency, base-version enforcement, conflict preservation and Change Log writes are not implemented by this validator and remain separate work.
+
+Safety boundary:
+- Push/Pull and challenge routes remain disabled by default; the protected-request adapter remains unmounted.
+- No Cloudflare resource, credential, deployment, or real-data transmission was enabled.
