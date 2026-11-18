@@ -21,6 +21,8 @@ The secure account-linking protocol is documented in [ZALO_ACCOUNT_LINKING_DESIG
 
 The production Founder authority and authoritative identity lookup must be wired and independently tested before a mapping store or link/confirm/unlink endpoints are implemented. Do not use the local development Founder bootstrap as production proof. Keep the Zalo provider deny-by-default until this gate is met.
 
+For the operational requirements of the optional Founder ↔ Zalo step-up exchange (process supervision, secret separation, SQLite protection, reverse proxy, backup/restore, and incident response), see [ZALO_FOUNDER_STEP_UP_OPERATIONS_RUNBOOK.md](./ZALO_FOUNDER_STEP_UP_OPERATIONS_RUNBOOK.md). The runbook is guidance only and does not authorize production enablement.
+
 ### MysticOS identity boundary (important)
 
 A successful Zalo Social API login currently establishes a server-side Zalo browser session and exposes the limited public Zalo profile to the login control. It does **not** yet activate a MysticOS `SecurityContext`, create a Founder session, or grant MysticOS capabilities.
