@@ -396,7 +396,7 @@ Stable initial codes:
 | 400 | `VALIDATION_FAILED` | No | Show safe validation feedback; do not retry unchanged |
 | 401 | `DEVICE_AUTH_REQUIRED` | No | Re-authenticate device / obtain new challenge |
 | 403 | `DEVICE_REVOKED` | No | Stop sync and show revoked state |
-| 403 | `DEVICE_NOT_APPROVED` | No | Wait for owner approval |
+| 403 | `DEVICE_NOT_APPROVED` | No | Wait for workspace administrator approval |
 | 404 | `RESOURCE_NOT_FOUND` | No | Reconcile local state; do not loop |
 | 409 | `IDEMPOTENCY_KEY_REUSE` | No | Treat as client integrity error; preserve local data |
 | 409 | `WORKSPACE_VERSION_CONFLICT` | No | Preserve candidate and enter conflict flow |
@@ -451,7 +451,7 @@ Before implementation, tests must cover:
 - Pull ordering, pagination, repeated page and cursor expiry recovery;
 - atomic cursor + projection commit under simulated crash;
 - challenge expiry, replay, wrong method/path/body hash, invalid signature and clock skew;
-- pending device denied before owner approval;
+- pending device denied before administrator approval;
 - revoked device denied after revocation;
 - key algorithm/version mismatch;
 - E2EE nonce uniqueness and AAD binding test vectors before real-data release;
