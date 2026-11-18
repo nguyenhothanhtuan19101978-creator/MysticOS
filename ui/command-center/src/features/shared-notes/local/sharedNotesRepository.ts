@@ -4,11 +4,15 @@ import {
   updateSharedNote,
   type SharedNote,
   type SharedNoteId,
+  type SharedNoteImage,
 } from "../domain/note";
 
 const DATABASE_NAME = "mysticos-shared-notes";
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 const NOTES_STORE = "notes";
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_IMAGES_PER_NOTE = 8;
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -35,15 +39,19 @@ function createId(): string {
   ).join("");
 }
 
-function isSharedNote(value: unknown): value is SharedNote {
-  if (!value || typeof value !== "object") return false;
+function normalizeNote(value: unknown): SharedNote {
+  if (!value || typeof value !== "object") throw new Error("Dữ liệu ghi chú không hợp lệ.");
   const note = value as Record<string, unknown>;
-  return typeof note.id === "string" &&
-    typeof note.title === "string" &&
-    typeof note.content === "string" &&
-    typeof note.createdAt === "string" &&
-    typeof note.updatedAt === "string" &&
-    (note.deletedAt === null || typeof note.deletedAt === "string");
+  if (
+    typeof note.id !== "string" ||
+    typeof note.title !== "string" ||
+    typeof note.content !== "string" ||
+    typeof note.createdAt !== "string" ||
+    typeof note.updatedAt !== "string" ||
+    !(note.deletedAt === null || typeof note.deletedAt === "string")
+  ) throw new Error("Dữ liệu Ghi Chú Chung trong máy không hợp lệ.");
+  const images = Array.isArray(note.images) ? note.images : [];
+  return { ...note, images } as SharedNote;
 }
 
 export class SharedNotesRepository {
@@ -62,10 +70,8 @@ export class SharedNotesRepository {
     const done = transactionDone(transaction);
     const values = await requestResult(transaction.objectStore(NOTES_STORE).getAll());
     await done;
-    if (!Array.isArray(values) || values.some(value => !isSharedNote(value))) {
-      throw new Error("Dữ liệu Ghi Chú Chung trong máy không hợp lệ.");
-    }
-    return (values as SharedNote[]).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    if (!Array.isArray(values)) throw new Error("Dữ liệu Ghi Chú Chung trong máy không hợp lệ.");
+    return values.map(normalizeNote).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
   async create(): Promise<SharedNote> {
@@ -77,7 +83,50 @@ export class SharedNotesRepository {
   async update(id: SharedNoteId, changes: Pick<SharedNote, "title" | "content">): Promise<SharedNote> {
     const current = await this.get(id);
     if (!current) throw new Error("Không tìm thấy ghi chú cần cập nhật.");
-    const updated = updateSharedNote(current, changes);
+    const updated = updateSharedNote(current, { ...changes, images: current.images });
+    await this.write(updated);
+    return updated;
+  }
+
+  async addImages(id: SharedNoteId, files: File[]): Promise<SharedNote> {
+    const current = await this.get(id);
+    if (!current) throw new Error("Không tìm thấy ghi chú cần cập nhật.");
+    if (current.images.length + files.length > MAX_IMAGES_PER_NOTE) {
+      throw new Error(`Mỗi ghi chú chỉ được đính kèm tối đa ${MAX_IMAGES_PER_NOTE} ảnh.`);
+    }
+    const added: SharedNoteImage[] = files.map(file => {
+      if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+        throw new Error("Chỉ hỗ trợ ảnh JPG, PNG, WEBP hoặc GIF.");
+      }
+      if (file.size === 0 || file.size > MAX_IMAGE_BYTES) {
+        throw new Error("Mỗi ảnh phải có dung lượng từ 1 byte đến 8 MB.");
+      }
+      return {
+        id: createId(),
+        name: file.name.slice(0, 180) || "image",
+        type: file.type as SharedNoteImage["type"],
+        size: file.size,
+        blob: file,
+        createdAt: new Date().toISOString(),
+      };
+    });
+    const updated = updateSharedNote(current, {
+      title: current.title,
+      content: current.content,
+      images: [...current.images, ...added],
+    });
+    await this.write(updated);
+    return updated;
+  }
+
+  async removeImage(id: SharedNoteId, imageId: string): Promise<SharedNote> {
+    const current = await this.get(id);
+    if (!current) throw new Error("Không tìm thấy ghi chú cần cập nhật.");
+    const updated = updateSharedNote(current, {
+      title: current.title,
+      content: current.content,
+      images: current.images.filter(image => image.id !== imageId),
+    });
     await this.write(updated);
     return updated;
   }
@@ -101,9 +150,7 @@ export class SharedNotesRepository {
     const done = transactionDone(transaction);
     const value = await requestResult(transaction.objectStore(NOTES_STORE).get(id));
     await done;
-    if (value === undefined) return null;
-    if (!isSharedNote(value)) throw new Error("Dữ liệu ghi chú không hợp lệ.");
-    return value;
+    return value === undefined ? null : normalizeNote(value);
   }
 
   private async write(note: SharedNote): Promise<void> {
