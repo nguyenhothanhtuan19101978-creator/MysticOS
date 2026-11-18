@@ -216,3 +216,8 @@ Failure states must preserve local notes and pending Outbox operations. Never cl
 - [ ] Visual design uses existing MysticOS tokens; no unreviewed global CSS or shell changes.
 
 This document is a UX proposal. It does not authorize source-code changes, Hub infrastructure creation, deployment or real-data synchronization.
+
+
+## 15. Metadata visibility notice
+
+The owner accepts that the Sync Hub can observe operational metadata required for synchronization: workspace/device/note/operation identifiers, ciphertext sizes, server versions, timestamps, operation types and sync frequency. The UI should expose a concise **Quyền riêng tư và dữ liệu đồng bộ** explanation in workspace/device settings so users understand this boundary. It must state that note titles and contents are encrypted client-side and are not available as plaintext to the Hub. Do not imply that E2EE hides usage patterns or all metadata.
