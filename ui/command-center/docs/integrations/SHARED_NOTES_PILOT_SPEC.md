@@ -325,3 +325,15 @@ Giao diện Ghi Chú Chung should feel native to MysticOS while remaining calm, 
 ## 15. E2EE key lifecycle and threat model
 
 The companion [E2EE Key Lifecycle and Threat Model](./SHARED_NOTES_E2EE_KEY_LIFECYCLE.md) defines the proposed workspace key hierarchy, device enrollment and DEK envelope creation, recovery, rotation, lost-device response, browser storage risks, metadata leakage and real-data release gates. The [API and Data Contract](./SHARED_NOTES_API_CONTRACT.md) defines the wire-level encryption boundary. These documents are design proposals; no real data may be sent to the Hub until the security gates and explicit owner approval are complete.
+
+
+## 16. Approved security decisions (2026-11-18)
+
+The owner approved the following E2EE policy for the design:
+
+- **No recovery secret or recovery envelope.** If all authorized device key stores are lost, encrypted notes are permanently unrecoverable. No Hub escrow or hidden recovery route is allowed.
+- **Both approved Pilot machines are administrators.** Either may approve/revoke devices and initiate key rotation. The first device bootstraps and approves the second; future third devices require a separate policy decision. There is no two-person approval quorum, so compromise of either administrator can change workspace membership.
+- **Device loss triggers mandatory full key rotation and re-encryption** of all active notes and retained versions in scope. This cannot erase plaintext, keys or ciphertext already copied by the lost device.
+- **Operational metadata exposure is accepted:** the Hub may see identifiers, ciphertext sizes, server versions, timestamps, operation types and sync frequency, but not plaintext note titles or content.
+
+See [E2EE Key Lifecycle and Threat Model](./SHARED_NOTES_E2EE_KEY_LIFECYCLE.md) for safeguards, threat consequences and real-data release gates. These choices do not authorize source changes, Hub deployment or real-data synchronization.
