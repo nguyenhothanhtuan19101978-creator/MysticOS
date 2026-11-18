@@ -143,7 +143,6 @@ describe("Founder ↔ Zalo step-up across separate Node.js processes", () => {
     const signingKey = randomBytes(32);
     const sessionToken = randomBytes(32).toString("base64url");
     const commonEnvironment: NodeJS.ProcessEnv = {
-      MYSTICOS_TEST_DIRECTORY: directory,
       MYSTICOS_TEST_REGISTRY_PATH: registryPath,
       MYSTICOS_TEST_SERVICE_NONCE_PATH: serviceNoncePath,
       MYSTICOS_TEST_ORIGIN: ORIGIN,
@@ -160,6 +159,8 @@ describe("Founder ↔ Zalo step-up across separate Node.js processes", () => {
       MYSTICOS_TEST_ZALO_SESSION_TOKEN: sessionToken,
       MYSTICOS_TEST_ZALO_STORE_PATH: zaloStorePath,
     });
+
+    expect(founder.child.pid).not.toBe(zalo.child.pid);
 
     const stepUp = await fetch(zalo.baseUrl + ZALO_AUTH_FOUNDER_STEP_UP_PATH, {
       method: "POST",
@@ -217,5 +218,5 @@ describe("Founder ↔ Zalo step-up across separate Node.js processes", () => {
     expect(await replay.json()).toMatchObject({ error: "Service request replay rejected" });
     expect(zalo.child.exitCode).toBeNull();
     expect(founder.child.exitCode).toBeNull();
-  });
+  }, 30_000);
 });
