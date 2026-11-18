@@ -96,7 +96,6 @@ async function requestFounderStepUp(secret: string, zaloSessionDigest: string): 
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Content-Length": String(Buffer.byteLength(requestBody, "utf8")),
       "X-MysticOS-Step-Up-Timestamp": String(timestamp),
       "X-MysticOS-Step-Up-Nonce": nonce,
       "X-MysticOS-Step-Up-Signature": signature,
