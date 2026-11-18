@@ -136,6 +136,50 @@ describe("device challenge store", () => {
     })).resolves.toBe(false);
   });
 
+  it("rejects an expired challenge", async () => {
+    const { db } = makeDb();
+    const challenge = await issueDeviceChallenge(db, {
+      deviceId,
+      method: "POST",
+      pathAndQuery: "/v1/sync/push",
+      bodySha256Hex,
+      now: fixedNow,
+    });
+
+    await expect(consumeDeviceChallenge(db, {
+      challengeId: challenge.challengeId,
+      deviceId,
+      method: "POST",
+      pathAndQuery: "/v1/sync/push",
+      bodySha256Hex,
+      nonceBase64Url: challenge.nonceBase64Url,
+      now: new Date(fixedNow.getTime() + 60_000),
+    })).resolves.toBe(false);
+  });
+
+  it("rejects a nonce that does not match the issued challenge", async () => {
+    const { db } = makeDb();
+    const challenge = await issueDeviceChallenge(db, {
+      deviceId,
+      method: "POST",
+      pathAndQuery: "/v1/sync/push",
+      bodySha256Hex,
+      now: fixedNow,
+    });
+    const wrongNonce = (challenge.nonceBase64Url.startsWith("A") ? "B" : "A") +
+      challenge.nonceBase64Url.slice(1);
+
+    await expect(consumeDeviceChallenge(db, {
+      challengeId: challenge.challengeId,
+      deviceId,
+      method: "POST",
+      pathAndQuery: "/v1/sync/push",
+      bodySha256Hex,
+      nonceBase64Url: wrongNonce,
+      now: fixedNow,
+    })).resolves.toBe(false);
+  });
+
   it("rejects malformed IDs and nonce without a database write", async () => {
     const { db, statements } = makeDb();
     await expect(consumeDeviceChallenge(db, {
