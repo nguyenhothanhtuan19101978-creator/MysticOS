@@ -57,7 +57,7 @@ Exit criteria:
 
 ### Phase 1 — Finalize design contracts
 
-Status: API/data contract draft created; owner/security review remains open.
+Status: API/data contract and E2EE policy decisions documented; detailed security review and UI review remain open.
 
 Tasks:
 - Review the normative [API and Data Contract](./SHARED_NOTES_API_CONTRACT.md), including discriminated CREATE/UPDATE/DELETE/RESTORE payloads.
@@ -375,7 +375,7 @@ Do not modify in the initial feature integration:
 - Verified that legacy Sidebars/navigation are not mounted by current App path: complete for inspected source tree.
 - Recommended integration point: identified.
 - Candidate file-level change map: prepared.
-- UI placement review, final API contracts, and E2EE key lifecycle: remain Phase 1 design gates.
+- UI placement review, cryptographic interoperability/security review, and full-rotation test design remain Phase 1 gates. The four owner security decisions are recorded; implementation and real-data use are not yet approved.
 - Source code, Cloudflare resources and deployment: unchanged.
 
 
