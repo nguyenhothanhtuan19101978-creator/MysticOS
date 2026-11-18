@@ -1,4 +1,4 @@
-import type { PushBatch, PushOperation } from "./operationContract";
+import { validatePushBatch, type PushBatch, type PushOperation } from "./operationContract";
 import { encodeSyntheticNotePayload } from "./syntheticPayload";
 
 export interface PushD1PreparedStatement {
@@ -33,6 +33,13 @@ export interface PushOperationOutcome {
   changeCursor?: string;
   conflict?: Record<string, unknown>;
   error?: { code: string; message: string };
+}
+
+export class InvalidPushBatchError extends Error {
+  constructor() {
+    super("Push batch failed the server-side operation contract.");
+    this.name = "InvalidPushBatchError";
+  }
 }
 
 export class PushPilotModeDisabledError extends Error {
@@ -298,6 +305,11 @@ export async function persistPushBatch(
   context: PushPersistenceContext,
 ): Promise<PushOperationOutcome[]> {
   if (context.pilotMode !== "synthetic") throw new PushPilotModeDisabledError();
+  const validation = validatePushBatch(batch, {
+    workspaceId: context.workspaceId,
+    deviceId: context.deviceId,
+  });
+  if (!validation.ok) throw new InvalidPushBatchError();
   const outcomes: PushOperationOutcome[] = [];
   for (const operation of batch.operations) {
     outcomes.push(await processOne(db, operation, context));
