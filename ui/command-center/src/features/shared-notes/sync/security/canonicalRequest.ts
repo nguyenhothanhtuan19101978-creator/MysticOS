@@ -36,7 +36,10 @@ export function canonicalizeDeviceRequest(input: CanonicalRequestInput): string 
 
 export async function sha256Hex(value: string | Uint8Array): Promise<string> {
   const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  // Copy into an owned ArrayBuffer so TypeScript and Web Crypto agree on BufferSource.
+  const ownedBytes = new Uint8Array(bytes.byteLength);
+  ownedBytes.set(bytes);
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", ownedBytes.buffer);
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
