@@ -13,9 +13,13 @@ import {
 } from "./ZaloAuthenticationHostPolicy.js";
 import { ZaloOAuthService } from "./ZaloOAuthService.js";
 import type { ZaloAuthenticationStore } from "./ZaloAuthenticationStore.js";
+import type { FounderStepUpProofAdapter } from "./FounderStepUpProofAdapter.js";
+import { FOUNDER_STEP_UP_SERVICE_PATH, signFounderStepUpServiceRequest } from "../auth-contracts/FounderStepUpServiceRequest.js";
 
 const OAUTH_COOKIE = "__Host-MysticOS-Zalo-OAuth";
 const SESSION_COOKIE = "__Host-MysticOS-Zalo-Session";
+export const ZALO_AUTH_FOUNDER_STEP_UP_PATH = "/__mysticos/zalo/founder-step-up";
+const MAX_STEP_UP_REQUEST_BYTES = 2 * 1024;
 const OAUTH_TTL_MS = 10 * 60 * 1000;
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const MAX_PENDING = 1000;
@@ -56,6 +60,12 @@ export interface ZaloAuthenticationHttpHandlerOptions {
   readonly trustedProxyAddresses: ReadonlySet<string>;
   readonly callbackOrigin: string;
   readonly store: ZaloAuthenticationStore;
+  readonly stepUp?: {
+    readonly adapter: Pick<FounderStepUpProofAdapter, "verify">;
+    readonly signingKey: Uint8Array;
+    readonly serviceKey: Uint8Array;
+    readonly issuerUrl: string;
+  };
   readonly now?: () => number;
 }
 
@@ -67,6 +77,14 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
   res.end(JSON.stringify(body));
+}
+
+function uniqueCookieValue(req: IncomingMessage, name: string): string | null {
+  const header = req.headers.cookie;
+  if (!header) return null;
+  const matches = header.split(";").map(part => part.trim()).filter(part => part.startsWith(name + "="));
+  if (matches.length !== 1) return null;
+  return matches[0].slice(name.length + 1);
 }
 
 function cookieValue(req: IncomingMessage, name: string): string | null {
@@ -102,6 +120,27 @@ function clearCookie(res: ServerResponse, name: string): void {
     res,
     `${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
   );
+}
+
+async function readJsonBody(req: IncomingMessage): Promise<unknown | null> {
+  const declared = req.headers["content-length"];
+  if (declared !== undefined) {
+    const length = Number(declared);
+    if (!Number.isSafeInteger(length) || length < 0 || length > MAX_STEP_UP_REQUEST_BYTES) {
+      req.resume();
+      return null;
+    }
+  }
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const part = Buffer.from(chunk);
+    size += part.byteLength;
+    if (size > MAX_STEP_UP_REQUEST_BYTES) return null;
+    chunks.push(part);
+  }
+  if (size === 0) return null;
+  try { return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown; } catch { return null; }
 }
 
 function sha256(value: string): string {
@@ -145,6 +184,10 @@ export function createZaloAuthenticationHttpHandler(
   // service-wide safety ceilings, not per-user/IP quotas.
   const loginRate = { windowStartedAt: now(), count: 0 };
   const callbackRate = { windowStartedAt: now(), count: 0 };
+  const stepUpRate = new Map<string, FixedWindowCounter>();
+  if (options.stepUp && (options.stepUp.signingKey.byteLength < 32 || options.stepUp.serviceKey.byteLength < 32)) {
+    throw new Error("Zalo Founder step-up keys must contain at least 32 bytes");
+  }
 
   function prune(): void {
     const timestamp = now();
@@ -270,6 +313,103 @@ export function createZaloAuthenticationHttpHandler(
       } catch {
         sendJson(res, 502, { error: "Zalo sign-in could not be completed" });
       }
+      return;
+    }
+
+    if (url.pathname === ZALO_AUTH_FOUNDER_STEP_UP_PATH) {
+      if (!options.stepUp) {
+        sendJson(res, 404, { error: "Not Found" });
+        return;
+      }
+      if (req.method !== "POST") {
+        res.setHeader("Allow", "POST");
+        sendJson(res, 405, { error: "Method Not Allowed" });
+        return;
+      }
+      if (!isAllowedOrigin(req.headers.origin, options.allowedOrigins) ||
+          (req.headers["sec-fetch-site"] !== undefined && req.headers["sec-fetch-site"] !== "same-origin")) {
+        sendJson(res, 403, { error: "Same-origin request required" });
+        return;
+      }
+      if ((req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase() !== "application/json") {
+        sendJson(res, 415, { error: "JSON content type required" });
+        return;
+      }
+      const body = await readJsonBody(req);
+      if (typeof body !== "object" || body === null || Array.isArray(body) ||
+          Object.keys(body).join("|") !== "secret" ||
+          typeof (body as Record<string, unknown>).secret !== "string" ||
+          Buffer.byteLength((body as Record<string, string>).secret, "utf8") < 12 ||
+          Buffer.byteLength((body as Record<string, string>).secret, "utf8") > 1024) {
+        sendJson(res, 400, { error: "Invalid step-up request" });
+        return;
+      }
+      const sessionToken = uniqueCookieValue(req, SESSION_COOKIE);
+      if (!sessionToken || !/^[A-Za-z0-9_-]{40,}$/.test(sessionToken)) {
+        sendJson(res, 401, { error: "Zalo session required" });
+        return;
+      }
+      const sessionDigest = sha256(sessionToken);
+      if (!options.store.getSession(sessionDigest, now())) {
+        sendJson(res, 401, { error: "Zalo session required" });
+        return;
+      }
+      const timestamp = now();
+      let bucket = stepUpRate.get(sessionDigest);
+      if (!bucket || timestamp < bucket.windowStartedAt || timestamp - bucket.windowStartedAt >= 15 * 60 * 1000) {
+        if (!bucket && stepUpRate.size >= 2048) {
+          sendJson(res, 429, { error: "Step-up temporarily rate limited" });
+          return;
+        }
+        bucket = { windowStartedAt: timestamp, count: 0 };
+        stepUpRate.set(sessionDigest, bucket);
+      }
+      if (bucket.count >= 5) {
+        res.setHeader("Retry-After", String(Math.max(1, Math.ceil((bucket.windowStartedAt + 15 * 60 * 1000 - timestamp) / 1000))));
+        sendJson(res, 429, { error: "Too many Founder step-up attempts" });
+        return;
+      }
+      bucket.count += 1;
+      const secret = (body as Record<string, string>).secret;
+      const requestBody = JSON.stringify({ secret, zaloSessionDigest: sessionDigest });
+      const requestTimestamp = now();
+      const requestNonce = randomBytes(32).toString("hex");
+      const signature = signFounderStepUpServiceRequest(
+        options.stepUp.serviceKey, "POST", FOUNDER_STEP_UP_SERVICE_PATH,
+        requestTimestamp, requestNonce, requestBody,
+      );
+      const response = await fetch(options.stepUp.issuerUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Content-Length": String(Buffer.byteLength(requestBody, "utf8")),
+          "X-MysticOS-Step-Up-Timestamp": String(requestTimestamp),
+          "X-MysticOS-Step-Up-Nonce": requestNonce,
+          "X-MysticOS-Step-Up-Signature": signature,
+        },
+        body: requestBody,
+        signal: AbortSignal.timeout(5_000),
+        redirect: "error",
+      });
+      if (!response.ok) {
+        sendJson(res, response.status === 429 ? 429 : 401, { error: "Founder step-up authentication failed" });
+        return;
+      }
+      const issued: unknown = await response.json();
+      if (typeof issued !== "object" || issued === null || Array.isArray(issued) ||
+          typeof (issued as Record<string, unknown>).proof !== "string") {
+        sendJson(res, 503, { error: "Founder step-up issuer response invalid" });
+        return;
+      }
+      const identityId = await options.stepUp.adapter.verify(
+        (issued as Record<string, string>).proof, sessionDigest,
+      );
+      if (!identityId) {
+        sendJson(res, 401, { error: "Founder step-up proof rejected" });
+        return;
+      }
+      stepUpRate.delete(sessionDigest);
+      sendJson(res, 200, { stepUpVerified: true });
       return;
     }
 
