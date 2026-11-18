@@ -16,7 +16,13 @@ import {
 import { ZaloOAuthService } from "./ZaloOAuthService.js";
 import { FounderStepUpProofAdapter } from "./FounderStepUpProofAdapter.js";
 import { SqliteFounderIdentityRegistry } from "../founder-auth-server/SqliteFounderIdentityRegistry.js";
-import { FOUNDER_STEP_UP_SERVICE_PATH, signFounderStepUpServiceRequest } from "../auth-contracts/FounderStepUpServiceRequest.js";
+import {
+  FOUNDER_STEP_UP_SERVICE_PATH,
+  FOUNDER_STEP_UP_SERVICE_TIMESTAMP_HEADER,
+  FOUNDER_STEP_UP_SERVICE_NONCE_HEADER,
+  FOUNDER_STEP_UP_SERVICE_SIGNATURE_HEADER,
+  signFounderStepUpServiceRequest,
+} from "../auth-contracts/FounderStepUpServiceRequest.js";
 
 const appId = parseZaloAppId(process.env.MYSTICOS_ZALO_APP_ID);
 const appSecretKey = requireZaloAppSecretKey(process.env.MYSTICOS_ZALO_APP_SECRET_KEY);
@@ -110,9 +116,9 @@ if (hasStepUpConfig) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-MysticOS-Step-Up-Timestamp": String(timestamp),
-        "X-MysticOS-Step-Up-Nonce": nonce,
-        "X-MysticOS-Step-Up-Signature": signature,
+        [FOUNDER_STEP_UP_SERVICE_TIMESTAMP_HEADER]: String(timestamp),
+        [FOUNDER_STEP_UP_SERVICE_NONCE_HEADER]: nonce,
+        [FOUNDER_STEP_UP_SERVICE_SIGNATURE_HEADER]: signature,
       },
       body: requestBody,
       signal: AbortSignal.timeout(5_000),
