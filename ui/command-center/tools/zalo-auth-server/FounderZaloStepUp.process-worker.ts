@@ -26,7 +26,6 @@ function required(name: string): string {
 }
 
 const mode = process.argv[2];
-const directory = required("MYSTICOS_TEST_DIRECTORY");
 const registryPath = required("MYSTICOS_TEST_REGISTRY_PATH");
 const serviceNoncePath = required("MYSTICOS_TEST_SERVICE_NONCE_PATH");
 const origin = required("MYSTICOS_TEST_ORIGIN");
