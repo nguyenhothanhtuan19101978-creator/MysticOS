@@ -662,3 +662,15 @@ Fix commit:
 - `864b330a95ccb758ca1f7be7bf00ea209f3e6d43`
 
 The D1 suite has not yet been rerun after this correction. The 30 Node and 9 client results remain confirmed; the six D1 tests remain pending. No D1 endpoint or cloud resource has been enabled.
+
+## 22. Local Cloudflare D1 runtime verification — 2026-11-18
+
+Machine 2 reran the D1 suite after the import compatibility fix:
+
+- `npm run test:d1`: 1 test file passed, 6/6 tests passed in the local Cloudflare Workers runtime.
+- Previously reported in the same verification cycle: Node Worker suite 30/30 passed; client canonical request suite 9/9 passed.
+- Combined confirmed result: 45/45 tests across Node, local D1 runtime and client canonicalization.
+
+The six D1 cases exercised migration-backed challenge issuance and nonce-hash persistence, concurrent issuance rate limiting, competing one-time consumes, post-revocation rejection, body-binding mismatch and expiry.
+
+This is local Workers-runtime/D1 test evidence only. It is not a distributed multi-isolate production load test, external security audit or authorization to enable endpoints. All non-health HTTP routes remain disabled; no remote Cloudflare resource, deployment or real-data path was enabled.
