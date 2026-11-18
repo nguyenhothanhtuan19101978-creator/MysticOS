@@ -49,13 +49,13 @@ describe("Shared Notes Sync Hub scaffold", () => {
     }
   });
 
-  it("answers preflight without reflecting an arbitrary origin", async () => {
+  it("does not enable cross-origin access before the client origin is reviewed", async () => {
     const response = await worker.fetch(new Request("https://hub.test/v1/health", {
       method: "OPTIONS",
       headers: { origin: "https://untrusted.example" },
     }), makeEnv());
     expect(response.status).toBe(204);
-    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+    expect(response.headers.get("access-control-allow-origin")).toBeNull();
   });
 
   it("returns a stable 404 outside the versioned API", async () => {
