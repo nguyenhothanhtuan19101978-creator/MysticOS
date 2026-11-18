@@ -4,6 +4,7 @@ import type { FounderAuthenticationSessionService } from "./FounderAuthenticatio
 import type { FounderStepUpProofIssuer } from "./FounderStepUpProofIssuer.js";
 import {
   FOUNDER_STEP_UP_SERVICE_PATH,
+  FOUNDER_STEP_UP_SERVICE_MAX_SKEW_MS,
   FOUNDER_STEP_UP_SERVICE_TIMESTAMP_HEADER,
   FOUNDER_STEP_UP_SERVICE_NONCE_HEADER,
   FOUNDER_STEP_UP_SERVICE_SIGNATURE_HEADER,
@@ -209,7 +210,7 @@ export function createFounderAuthenticationHttpServer(
         sendJson(res, 401, { error: "Service request replay rejected" });
         return;
       }
-      consumedServiceNonces.set(nonce, timestampMs + 60_000);
+      consumedServiceNonces.set(nonce, timestampMs + FOUNDER_STEP_UP_SERVICE_MAX_SKEW_MS);
       const proof = await options.stepUpIssuer!.issueForZaloAccountLink(body.secret, `zalo-step-up:${peer}`, body.zaloSessionDigest);
       if (!proof) {
         sendJson(res, 401, { error: "Founder step-up authentication failed" });
