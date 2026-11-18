@@ -5,5 +5,6 @@ export default {
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
+    exclude: ["src/**/*.d1.test.ts"],
   },
 };
