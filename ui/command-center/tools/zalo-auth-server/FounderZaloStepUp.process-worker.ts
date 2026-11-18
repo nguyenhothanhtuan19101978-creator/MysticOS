@@ -178,7 +178,7 @@ async function main(): Promise<void> {
   process.once("SIGINT", shutdown);
   process.stdin.setEncoding("utf8");
   process.stdin.on("data", (chunk: string) => {
-    if (chunk.split(/\\r?\\n/).includes("shutdown")) shutdown();
+    if (chunk.split(/\r?\n/).includes("shutdown")) shutdown();
   });
 }
 
