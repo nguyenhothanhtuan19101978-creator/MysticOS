@@ -952,3 +952,17 @@ Owner supplied the matching Machine 2 unit-suite output:
 - Combined current suite: **94/94 passed**.
 
 This is the full current automated unit + local Workers/D1 test evidence. It does not certify deployed Worker behavior, production D1 concurrency, abuse controls, endpoint activation, E2EE, or cross-machine sync.
+
+
+### 33. Protected Push/Pull HTTP adapter scaffold — 2026-11-19
+
+Implemented a thin HTTP adapter in `cloud/shared-notes-sync/src/sync/httpHandlers.ts` and mounted it from the Worker:
+
+- Both handlers call the existing protected-request guard first. The guard hashes exact raw bytes, validates the actual method/path/query and consumes the one-time challenge only after signature verification.
+- Push parses only the authenticated raw byte array, resolves the active approved device workspace, validates the v1 batch, then invokes synthetic-only Push persistence. It returns per-operation outcomes and maps idempotency reuse to HTTP 409.
+- Pull accepts only the documented `cursor` and `limit` query parameters, rejects duplicates/unknown parameters, resolves the approved device workspace, then invokes the cursor-bound Pull persistence. The response now includes the effective clamped `limit`.
+- Cursor invalid/unavailable maps to 410 `CURSOR_EXPIRED`; auth, validation, approval and retryable infrastructure failures use stable response codes.
+- Push and Pull have separate explicit environment gates `PUSH_ENDPOINT_ENABLED` and `PULL_ENDPOINT_ENABLED`, and each also requires `PILOT_MODE=synthetic`. These flags are intentionally absent from `wrangler.toml`, so routes remain disabled by default. Challenge issuance remains separately gated.
+- Added Worker route-gate tests and a local D1 end-to-end test file exercising signed Push, signed Pull, and idempotency-key reuse through the HTTP adapter.
+
+Security boundaries retained: no CORS allow-origin headers; no edge/IP/global abuse shield yet; no deployment; no real data; no E2EE; no device pairing/bootstrap routes. Local D1 test execution and type/build verification are pending owner run. The new adapter is not a production release.
