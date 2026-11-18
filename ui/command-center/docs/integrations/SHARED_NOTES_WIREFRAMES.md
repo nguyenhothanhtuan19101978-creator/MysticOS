@@ -55,8 +55,9 @@ Khung logic ba vùng, không ấn định pixel:
 
 ## 3. Launcher trong Temple
 
-Vị trí chính xác chưa được chốt do chưa có visual review runtime. Nguyên tắc bố trí:
-- Là một control nhỏ, độc lập, dễ nhận biết, không che command header.
+Visual review từ ảnh runtime MysticOS do chủ sở hữu cung cấp đã xác nhận vùng đặt launcher đề xuất ở góc dưới bên trái, đối xứng với nút `Activate` ở góc dưới bên phải. Đây là quyết định về vùng bố trí, chưa phải tọa độ pixel hoặc breakpoint cuối cùng. Nguyên tắc bố trí:
+- Đặt trong vùng góc dưới bên trái, đối xứng về thị giác với nút `Activate` ở góc dưới bên phải.
+- Là một control nhỏ dạng pill, độc lập, dễ nhận biết; dùng nền kính mờ nhẹ và nhãn **Ghi Chú Chung**.
 - Tránh vùng góc trên bên phải hiện dành cho Council consultation (khoảng top 84px/right 24px tại source đã rà soát).
 - Không thêm launcher bằng cách đổi outer shell thành vùng pointer-interactive.
 - Chỉ vùng hitbox của launcher bật pointer events.
@@ -207,14 +208,14 @@ So sánh plaintext chỉ diễn ra cục bộ. Chọn phương án tạo operati
 
 ## 11. Những điểm cần xác nhận bằng mắt trên runtime
 
-1. Vị trí launcher chính xác, không trùng command header/Council panel.
+1. Xác nhận hitbox và khoảng cách pixel của launcher góc dưới bên trái trên runtime; vị trí vùng đã được xác nhận từ ảnh, nhưng tọa độ cuối cùng còn chờ kiểm tra viewport.
 2. Kích thước tối thiểu cho ba vùng và điểm chuyển responsive.
 3. Màu glass, viền, blur và độ tương phản với Temple scene thực tế.
 4. Layering thực tế và focus behavior khi overlay mở/đóng.
 5. Hiệu năng trên máy cấu hình thấp hơn.
 
-Không thể kết luận các điểm này chỉ từ source review hoặc wireframe ASCII. Cần ảnh chụp runtime do người dùng cung cấp hoặc phiên kiểm tra trực quan được cho phép trước khi chốt pixel-level design.
+Không thể kết luận các điểm này chỉ từ source review hoặc wireframe ASCII. Ảnh runtime đã được cung cấp và đủ để chọn vùng góc dưới bên trái. Cần kiểm tra trực tiếp trên viewport của hai máy trước khi chốt tọa độ pixel, kích thước, breakpoint và z-index.
 
 ## 12. Phạm vi phê duyệt
 
-Wireframe này không phải phê duyệt triển khai. Source code, Hub, Cloudflare, DNS, deployment và real-data sync vẫn chưa được thay đổi. Chỉ bắt đầu code sau khi chủ sở hữu duyệt UI, security gates và phạm vi implementation riêng.
+Wireframe này ghi nhận quyết định vị trí launcher ở cấp độ vùng bố trí, nhưng không phải phê duyệt triển khai. Source code, Hub, Cloudflare, DNS, deployment và real-data sync vẫn chưa được thay đổi. Chỉ bắt đầu code sau khi chủ sở hữu duyệt UI, security gates và phạm vi implementation riêng.
