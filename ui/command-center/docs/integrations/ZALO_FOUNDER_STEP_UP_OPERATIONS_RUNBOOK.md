@@ -130,6 +130,106 @@ For a supervised shutdown, stop accepting new traffic at the reverse proxy, ask 
 
 The existing Zalo Social Login guide contains an Nginx example for the Zalo route. Adapt it to the approved production topology and add a separate Founder route only where browser-facing Founder login/session/logout is intentionally enabled. Do not create a public route for the internal service-to-service step-up endpoint.
 
+### 5.1 Nginx reference configuration (same-host deployment)
+
+The following is a **reference template**, not a production-ready file. It assumes Nginx and both Node services run on the same host, so Node observes the proxy TCP peer as `127.0.0.1`. Replace the example hostname and certificate paths, validate the syntax with the installed Nginx version, and test in staging before loading it. Keep the `limit_req_zone` directives in the Nginx `http` context.
+
+```nginx
+# http {} context
+limit_req_zone $binary_remote_addr zone=mysticos_zalo_auth:10m rate=10r/s;
+limit_req_zone $binary_remote_addr zone=mysticos_founder_auth:10m rate=5r/s;
+
+server {
+    listen 80;
+    server_name auth.example.com;
+    return 308 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name auth.example.com;
+
+    ssl_certificate     /etc/ssl/certs/auth.example.com.fullchain.pem;
+    ssl_certificate_key /etc/ssl/private/auth.example.com.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_tickets off;
+
+    client_max_body_size 4k;
+    client_header_timeout 10s;
+    client_body_timeout 10s;
+    send_timeout 20s;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+
+    # Browser-facing Zalo OAuth, callback, session, logout and step-up routes.
+    location ^~ /__mysticos/zalo/ {
+        limit_req zone=mysticos_zalo_auth burst=20 nodelay;
+        proxy_pass http://127.0.0.1:5179;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 20s;
+        proxy_cache off;
+    }
+
+    # Explicitly block the internal Founder-to-Zalo service endpoint.
+    location = /__mysticos/founder-auth/zalo-step-up {
+        return 404;
+    }
+
+    # Only expose the three browser-facing Founder Auth routes.
+    location = /__mysticos/founder-auth/login {
+        limit_req zone=mysticos_founder_auth burst=10 nodelay;
+        proxy_pass http://127.0.0.1:5176;
+        include /etc/nginx/snippets/mysticos-auth-proxy-headers.conf;
+    }
+    location = /__mysticos/founder-auth/session {
+        limit_req zone=mysticos_founder_auth burst=10 nodelay;
+        proxy_pass http://127.0.0.1:5176;
+        include /etc/nginx/snippets/mysticos-auth-proxy-headers.conf;
+    }
+    location = /__mysticos/founder-auth/logout {
+        limit_req zone=mysticos_founder_auth burst=10 nodelay;
+        proxy_pass http://127.0.0.1:5176;
+        include /etc/nginx/snippets/mysticos-auth-proxy-headers.conf;
+    }
+
+    # No generic Founder location: unknown/internal Founder paths are not routed.
+}
+```
+
+The referenced `mysticos-auth-proxy-headers.conf` snippet should contain:
+
+```nginx
+proxy_http_version 1.1;
+proxy_set_header Host $host;
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header X-Forwarded-Proto $scheme;
+proxy_set_header Connection "";
+proxy_connect_timeout 3s;
+proxy_send_timeout 10s;
+proxy_read_timeout 20s;
+proxy_cache off;
+```
+
+Important deployment notes:
+
+- Do not use a broad `location ^~ /__mysticos/founder-auth/` proxy rule. Only the three exact browser-facing routes above should be public; the internal `zalo-step-up` route must remain inaccessible from the public proxy.
+- The Zalo service-to-service issuer URL remains `http://127.0.0.1:5176/__mysticos/founder-auth/zalo-step-up` on this same-host topology. It must not use the public domain.
+- With Nginx on the same host, configure both Node trusted-proxy lists with the actual socket peer `127.0.0.1`. Founder Auth also needs `127.0.0.1` for the local Zalo process when step-up is enabled. Do not add arbitrary Internet/client IP ranges.
+- Do not assume forwarded headers establish trust. The Node handlers authorize the TCP peer address and ignore forwarded headers as authentication evidence. The example overwrites forwarded-address headers rather than appending untrusted client-supplied values.
+- The sample uses a single hostname for illustration. The browser-facing origin must match the exact HTTPS origin configured in both services; the Zalo redirect URI must match the exact public callback URL registered with Zalo.
+- If the reverse proxy is IIS/ARR, Caddy, a container gateway, or runs on another host, do not copy this Nginx template verbatim. Recalculate the Node-observed TCP peer addresses and use a proxy-specific configuration with the same route allowlist and internal-endpoint denial.
+- Do not enable HSTS `includeSubDomains` or preload until every affected subdomain is confirmed HTTPS-only. Manage certificate renewal and private-key ACLs outside this application.
+
 ## 6. Operational verification checklist
 
 Complete these checks in a controlled staging environment before production approval:
