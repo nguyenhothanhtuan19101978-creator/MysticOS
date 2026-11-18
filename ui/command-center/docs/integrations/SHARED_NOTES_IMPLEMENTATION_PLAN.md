@@ -620,3 +620,34 @@ Verification and limits:
 - This is a local SQLite integration test using the repository's actual migration and SQL statements. It is stronger than the prior D1 test double, but it is not a Cloudflare D1 remote/local-runtime certification. D1-specific behavior, deployment migration execution and concurrent request behavior must still be verified with Wrangler/D1 before any endpoint is enabled.
 - The concurrent consume test validates the conditional SQL update under two competing calls in this local process; it is not a distributed multi-isolate load test.
 - All Worker HTTP routes remain disabled except health. No endpoint, Cloudflare resource, credential, deployment or real-data path was enabled.
+
+## 20. Phase 3 local Cloudflare D1 runtime test harness — 2026-11-18
+
+Added a separate Cloudflare Workers Vitest test project under `cloud/shared-notes-sync/` so the application package and its dependencies remain isolated.
+
+Created:
+- `cloud/shared-notes-sync/package.json` — isolated test scripts and development dependencies for Vitest 4.1+ and the current `@cloudflare/vitest-plugin`.
+- `cloud/shared-notes-sync/vitest.d1.config.ts` — runs only `*.d1.test.ts` files inside the local Workers runtime and reads the actual SQL migration files.
+- `cloud/shared-notes-sync/test/apply-migrations.ts` — applies the repository migrations to the test D1 binding before tests.
+- `cloud/shared-notes-sync/src/security/challengeStore.d1.test.ts` — exercises the challenge store against the D1 binding with six cases: migration-backed issuance and nonce-hash storage; concurrent issuance rate cap; concurrent one-time consume; post-revocation rejection; request-body binding mismatch; and expiry.
+- Updated `vitest.config.ts` to exclude `*.d1.test.ts` from the existing Node test suite so Node-only SQLite tests and Workers-runtime tests execute in their correct environments.
+
+Implementation commits:
+- Isolated D1 test package: `283d9720f16152a24c0ba5a1e49130039604cd46`
+- Workers runtime D1 configuration: `50e5311643647cb3182cc01a8aaa80dfb3cc6f3b`
+- Migration setup: `895ae3a6a7cd53b67112aec7d4cfecb0e483e13d`
+- D1 challenge integration tests: `a42bb77d746dba8c36d83a8a5ed82cbdc0a642ea`
+- Separate Node and D1 test discovery: `0d7943fe02c40ffe34b737e8f2a2bab76985bd67`
+
+Verification status:
+- Harness and tests are authored but have not yet been executed on Machine 2.
+- Expected local suite: 30 Node tests plus 6 Workers-runtime D1 tests. This is an expectation, not a passing test result.
+- The D1 suite uses the local Workers runtime/Miniflare and a local D1 database binding; it does not contact a Cloudflare account or create a remote D1 resource. It is still not a distributed multi-isolate production concurrency certification.
+- Run `npm install` once inside `cloud/shared-notes-sync`, then `npm test` there. This isolated install will create a package lockfile in that directory; retain it as a project dependency artifact.
+- Existing UI client canonicalization tests remain a separate command in `ui/command-center`.
+
+Security boundaries:
+- All non-health Worker HTTP routes remain disabled.
+- The Wrangler D1 ID remains a placeholder.
+- No Cloudflare resource, secret, account configuration, DNS change, deployment or real-data path was created or enabled.
+- Do not expose the challenge endpoint until D1 test results, HTTP request binding, edge abuse controls, full authentication flow and security review are complete.
