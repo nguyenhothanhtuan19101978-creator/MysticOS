@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS workspaces (
   id TEXT PRIMARY KEY,
   schema_version INTEGER NOT NULL CHECK (schema_version = 1),
   status TEXT NOT NULL CHECK (status IN ('active', 'suspended')),
+  data_mode TEXT NOT NULL CHECK (data_mode = 'synthetic-plaintext-v1'),
   created_at TEXT NOT NULL
 );
 
@@ -39,10 +40,10 @@ CREATE TABLE IF NOT EXISTS notes (
   workspace_id TEXT NOT NULL REFERENCES workspaces(id),
   id TEXT NOT NULL,
   version INTEGER NOT NULL CHECK (version > 0),
-  encrypted_payload_json TEXT NOT NULL,
-  key_epoch INTEGER NOT NULL CHECK (key_epoch > 0),
+  synthetic_payload_json TEXT NOT NULL,
   deleted_at TEXT,
   last_modified_by_device_id TEXT NOT NULL REFERENCES devices(id),
+  last_operation_id TEXT NOT NULL,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   PRIMARY KEY (workspace_id, id)
@@ -54,7 +55,8 @@ CREATE TABLE IF NOT EXISTS operations (
   device_id TEXT NOT NULL REFERENCES devices(id),
   entity_id TEXT NOT NULL,
   request_sha256_hex TEXT NOT NULL,
-  outcome_json TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('processing', 'completed')),
+  outcome_json TEXT,
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_operations_workspace_created ON operations(workspace_id, created_at);
@@ -67,7 +69,7 @@ CREATE TABLE IF NOT EXISTS changes (
   entity_id TEXT NOT NULL,
   operation_type TEXT NOT NULL CHECK (operation_type IN ('CREATE', 'UPDATE', 'DELETE', 'RESTORE')),
   server_version INTEGER NOT NULL,
-  encrypted_snapshot_json TEXT NOT NULL,
+  synthetic_snapshot_json TEXT NOT NULL,
   changed_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_changes_workspace_sequence ON changes(workspace_id, sequence);
@@ -79,8 +81,8 @@ CREATE TABLE IF NOT EXISTS conflicts (
   entity_id TEXT NOT NULL,
   expected_version INTEGER NOT NULL,
   actual_version INTEGER NOT NULL,
-  encrypted_hub_snapshot_json TEXT NOT NULL,
-  encrypted_candidate_json TEXT NOT NULL,
+  synthetic_hub_snapshot_json TEXT NOT NULL,
+  synthetic_candidate_json TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('open', 'resolved')),
   created_at TEXT NOT NULL,
   resolved_at TEXT
