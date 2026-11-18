@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync } from "node:fs";
-import { dirname, isAbsolute } from "node:path";
+import { dirname, isAbsolute, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { FileFounderCredentialStore } from "./FileFounderCredentialStore.js";
 import {
@@ -222,6 +223,9 @@ export async function runFounderAuthPreflight(
           add(results, "Founder credential file", "FAIL", "Credential file is missing; preflight will not provision one.");
         } else {
           add(results, "Founder credential file", "PASS", "Credential schema and supported verifier format are valid; contents withheld.");
+          if (process.platform === "win32") {
+            add(results, "Founder credential NTFS ACL", "WARN", "Application cannot verify NTFS ACLs; inspect the credential directory and file ACLs separately.");
+          }
         }
       } catch {
         add(results, "Founder credential file", "FAIL", "Credential file could not be safely read or failed schema/permission checks.");
@@ -326,7 +330,7 @@ async function main(): Promise<void> {
   if (failures > 0) process.exitCode = 1;
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1].replace(/\\\\/g, "/")}`).href) {
+if (process.argv[1] && import.meta.url.startsWith("file:") && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1])) {
   void main().catch(() => {
     console.error("Founder Auth preflight could not complete; no secrets or filesystem paths were emitted.");
     process.exitCode = 1;
