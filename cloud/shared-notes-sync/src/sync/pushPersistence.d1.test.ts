@@ -212,8 +212,9 @@ describe("synthetic Push persistence against local D1 runtime", () => {
     expect(restoredRow?.deleted_at).toBeNull();
   });
 
-  it("rejects CREATE when a note ID already exists, including a retained tombstone", async () => {
+  it("rejects CREATE when a note ID is retained as a tombstone", async () => {
     await push(operation("CREATE"));
+    await push(operation("DELETE", { baseVersion: 1 }));
     const second = operation("CREATE");
     const outcome = await push(second);
     expect(outcome[0]).toMatchObject({
