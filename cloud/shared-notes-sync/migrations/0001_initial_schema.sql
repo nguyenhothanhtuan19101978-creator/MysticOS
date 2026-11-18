@@ -110,3 +110,34 @@ CREATE TABLE IF NOT EXISTS conflicts (
   resolved_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_conflicts_workspace_status ON conflicts(workspace_id, status);
+
+
+CREATE TABLE IF NOT EXISTS resync_snapshots (
+  snapshot_id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+  device_id TEXT NOT NULL REFERENCES devices(id),
+  request_id TEXT NOT NULL,
+  snapshot_sequence INTEGER NOT NULL CHECK (snapshot_sequence >= 0),
+  item_count INTEGER NOT NULL DEFAULT 0 CHECK (item_count >= 0),
+  status TEXT NOT NULL CHECK (status IN ('building', 'completed')),
+  created_at TEXT NOT NULL,
+  UNIQUE (workspace_id, device_id, request_id)
+);
+CREATE INDEX IF NOT EXISTS idx_resync_snapshots_device_created
+  ON resync_snapshots(workspace_id, device_id, created_at);
+
+CREATE TABLE IF NOT EXISTS resync_snapshot_items (
+  snapshot_id TEXT NOT NULL REFERENCES resync_snapshots(snapshot_id),
+  note_id TEXT NOT NULL,
+  server_version INTEGER NOT NULL CHECK (server_version > 0),
+  snapshot_json TEXT NOT NULL CHECK (json_valid(snapshot_json)),
+  PRIMARY KEY (snapshot_id, note_id)
+);
+
+CREATE TABLE IF NOT EXISTS resync_snapshot_cursors (
+  cursor_token TEXT PRIMARY KEY,
+  snapshot_id TEXT NOT NULL REFERENCES resync_snapshots(snapshot_id),
+  after_note_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE (snapshot_id, after_note_id)
+);
