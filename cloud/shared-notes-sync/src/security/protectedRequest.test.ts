@@ -40,7 +40,11 @@ function makeDb(publicJwk: JsonWebKey) {
   return { db, calls };
 }
 
-async function signedRequest(bodyText: string, path = "/v1/sync/push?batch=1") {
+async function signedRequest(
+  bodyText: string,
+  path = "/v1/sync/push?batch=1",
+  method: "POST" | "GET" = "POST",
+) {
   const pair = await crypto.subtle.generateKey(
     { name: "ECDSA", namedCurve: "P-256" },
     true,
@@ -52,7 +56,7 @@ async function signedRequest(bodyText: string, path = "/v1/sync/push?batch=1") {
   const bodySha256Hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
   const timestampUnixSeconds = Math.floor(now.getTime() / 1000);
   const canonical = canonicalizeDeviceRequest({
-    method: "POST",
+    method,
     pathAndQuery: path,
     timestampUnixSeconds,
     challengeId,
@@ -68,7 +72,7 @@ async function signedRequest(bodyText: string, path = "/v1/sync/push?batch=1") {
   for (const byte of new Uint8Array(signature)) binary += String.fromCharCode(byte);
   const signatureBase64Url = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
   const headers = new Headers({
-    "content-type": "application/json",
+    ...(method === "POST" ? { "content-type": "application/json" } : {}),
     [PROTECTED_REQUEST_HEADERS.deviceId]: deviceId,
     [PROTECTED_REQUEST_HEADERS.challengeId]: challengeId,
     [PROTECTED_REQUEST_HEADERS.timestamp]: String(timestampUnixSeconds),
@@ -77,7 +81,11 @@ async function signedRequest(bodyText: string, path = "/v1/sync/push?batch=1") {
   });
   return {
     publicJwk,
-    request: new Request(`https://hub.test${path}`, { method: "POST", headers, body: bodyBytes }),
+    request: new Request(`https://hub.test${path}`, {
+      method,
+      headers,
+      ...(method === "POST" ? { body: bodyBytes } : {}),
+    }),
     bodyBytes,
   };
 }
@@ -156,4 +164,86 @@ describe("protected request authentication adapter", () => {
       .resolves.toMatchObject({ ok: false, status: 413, code: "REQUEST_TOO_LARGE" });
     expect(calls).toHaveLength(0);
   });
+  it("authenticates GET Pull against the exact query string and empty-body hash", async () => {
+    const path = "/v1/sync/pull?cursor=opaque%2Fvalue&limit=25";
+    const signed = await signedRequest("", path, "GET");
+    const { db, calls } = makeDb(signed.publicJwk);
+
+    const result = await authenticateProtectedRequest(signed.request, db, now);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.request.method).toBe("GET");
+      expect(result.request.pathAndQuery).toBe(path);
+      expect(result.request.rawBody).toEqual(new Uint8Array());
+    }
+    expect(calls).toHaveLength(2);
+
+    const alteredQuery = new Request("https://hub.test/v1/sync/pull?cursor=opaque%2Fvalue&limit=26", {
+      method: "GET",
+      headers: signed.request.headers,
+    });
+    const { db: alteredDb, calls: alteredCalls } = makeDb(signed.publicJwk);
+    await expect(authenticateProtectedRequest(alteredQuery, alteredDb, now))
+      .resolves.toMatchObject({ ok: false, status: 401, code: "DEVICE_AUTH_REQUIRED" });
+    expect(alteredCalls).toHaveLength(1);
+  });
+
+  it("rejects malformed and duplicate authentication headers before database access", async () => {
+    const signed = await signedRequest('{"value":1}');
+    const duplicateHeaders = new Headers(signed.request.headers);
+    duplicateHeaders.append(PROTECTED_REQUEST_HEADERS.deviceId, deviceId);
+    const duplicate = new Request(signed.request.url, {
+      method: "POST",
+      headers: duplicateHeaders,
+      body: '{"value":1}',
+    });
+    const { db, calls } = makeDb(signed.publicJwk);
+    await expect(authenticateProtectedRequest(duplicate, db, now))
+      .resolves.toMatchObject({ ok: false, status: 401, code: "DEVICE_AUTH_REQUIRED" });
+    expect(calls).toHaveLength(0);
+
+    const malformedHeaders = new Headers(signed.request.headers);
+    malformedHeaders.set(PROTECTED_REQUEST_HEADERS.timestamp, " 1700000000");
+    const malformed = new Request(signed.request.url, {
+      method: "POST",
+      headers: malformedHeaders,
+      body: '{"value":1}',
+    });
+    await expect(authenticateProtectedRequest(malformed, db, now))
+      .resolves.toMatchObject({ ok: false, status: 401, code: "DEVICE_AUTH_REQUIRED" });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("maps authentication infrastructure errors to retryable HUB_UNAVAILABLE", async () => {
+    const signed = await signedRequest('{"value":1}');
+    const unavailableDb = {
+      prepare() {
+        throw new Error("synthetic database outage");
+      },
+    } as unknown as ChallengeD1Database;
+
+    await expect(authenticateProtectedRequest(signed.request, unavailableDb, now))
+      .resolves.toMatchObject({
+        ok: false,
+        status: 503,
+        code: "HUB_UNAVAILABLE",
+        retryable: true,
+      });
+  });
+
+  it("returns the documented media-type error before reading the request body", async () => {
+    const signed = await signedRequest('{"value":1}');
+    const headers = new Headers(signed.request.headers);
+    headers.set("content-type", "text/plain");
+    const invalid = new Request(signed.request.url, {
+      method: "POST",
+      headers,
+      body: '{"value":1}',
+    });
+    const { db, calls } = makeDb(signed.publicJwk);
+    await expect(authenticateProtectedRequest(invalid, db, now))
+      .resolves.toMatchObject({ ok: false, status: 415, code: "UNSUPPORTED_MEDIA_TYPE" });
+    expect(calls).toHaveLength(0);
+  });
+
 });
