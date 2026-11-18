@@ -153,7 +153,7 @@ export async function authenticateProtectedRequest(
   try {
     bodySha256Hex = await sha256Hex(rawBody);
   } catch {
-    return failure(503, "AUTHENTICATION_UNAVAILABLE", "Device authentication is temporarily unavailable.", true);
+    return failure(503, "HUB_UNAVAILABLE", "Device authentication is temporarily unavailable.", true);
   }
 
   let authenticated: boolean;
@@ -170,7 +170,7 @@ export async function authenticateProtectedRequest(
       now,
     });
   } catch {
-    return failure(503, "AUTHENTICATION_UNAVAILABLE", "Device authentication is temporarily unavailable.", true);
+    return failure(503, "HUB_UNAVAILABLE", "Device authentication is temporarily unavailable.", true);
   }
 
   if (!authenticated) {
