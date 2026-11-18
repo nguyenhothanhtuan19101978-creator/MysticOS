@@ -151,15 +151,6 @@ export class SharedNotesRepository {
     this.databasePromise = undefined;
   }
 
-  private async get(id: SharedNoteId): Promise<SharedNote | null> {
-    const database = await this.open();
-    const transaction = database.transaction(NOTES_STORE, "readonly");
-    const done = transactionDone(transaction);
-    const value = await requestResult(transaction.objectStore(NOTES_STORE).get(id));
-    await done;
-    return value === undefined ? null : normalizeNote(value);
-  }
-
   private async mutate(
     id: SharedNoteId,
     change: (current: SharedNote) => SharedNote,
