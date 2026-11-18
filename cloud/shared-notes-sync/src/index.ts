@@ -22,17 +22,7 @@ function json(body: unknown, status = 200): Response {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (request.method === "OPTIONS") {
-      return new Response(null, {
-        status: 204,
-        headers: {
-          "access-control-allow-origin": "*",
-          "access-control-allow-methods": "GET, POST, OPTIONS",
-          "access-control-allow-headers": "content-type, x-device-id, x-challenge-id, x-request-timestamp, x-request-signature",
-          "access-control-max-age": "600",
-        },
-      });
-    }
+    if (request.method === "OPTIONS") return new Response(null, { status: 204 });
 
     if (url.pathname === "/v1/health" && request.method === "GET") {
       try {
