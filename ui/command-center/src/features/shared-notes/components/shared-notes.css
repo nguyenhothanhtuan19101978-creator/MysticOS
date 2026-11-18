@@ -37,6 +37,10 @@
 .shared-notes-title-input { padding:13px 15px; font-size:19px; font-weight:650; }
 .shared-notes-content-input { flex:1; min-height:140px; resize:vertical; padding:15px; line-height:1.7; }
 .shared-notes-image-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:10px; color:#91a3bf; font-size:11px; }
+.shared-notes-attachments { display:flex; flex-direction:column; gap:10px; min-width:0; padding:12px; border:1px solid rgba(106,240,255,.18); border-radius:12px; background:rgba(106,240,255,.035); }
+.shared-notes-attachments-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#cbd8ea; font-size:12px; }
+.shared-notes-attachments-heading span { color:#6af0ff; font-variant-numeric:tabular-nums; }
+.shared-notes-attachments-empty { margin:0; color:#91a3bf; font-size:11px; line-height:1.5; }
 .shared-notes-file-input { display:none; }
 .shared-notes-image-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:12px; max-height:260px; overflow:auto; }
 .shared-notes-image-card { position:relative; min-width:0; margin:0; padding:7px; border:1px solid rgba(155,176,220,.18); border-radius:12px; background:rgba(255,255,255,.04); }
