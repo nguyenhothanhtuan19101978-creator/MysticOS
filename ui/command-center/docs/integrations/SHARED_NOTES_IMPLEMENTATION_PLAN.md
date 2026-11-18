@@ -598,5 +598,5 @@ Important limits:
 
 Verification:
 - Prior Machine 2 evidence: 21/21 Worker tests and 9/9 client canonicalization tests passed before this addition.
-- The new Worker test suite has not yet been run by the owner. Expected new Worker count: 27 tests across 5 files; this expectation is not a test result.
+- The new Worker test suite has not yet been run by the owner. Expected new Worker count: 26 tests across 5 files; this expectation is not a test result.
 - Next gate: run the Worker suite and client canonicalization suite on Machine 2, then add actual D1 integration coverage for rate-limit atomicity, challenge consume races and device revocation races before exposing even the challenge endpoint.
