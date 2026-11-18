@@ -1186,3 +1186,17 @@ User supplied Machine 2 output for `npm run test:shared-notes-resync:browser`:
 The user also reran the six boundary unit tests: **6/6 passed**, and `npm run build` completed successfully (1,191 modules transformed). Vite reported a large-chunk advisory for bundles above 500 kB; this was a warning, not a build failure.
 
 This verifies the v2→v3 migration and the tested staging/activation transaction behavior in native Chromium IndexedDB against a uniquely named synthetic database. It does not verify interruption/restart recovery, abandon semantics, Sync Agent integration, Hub HTTP resync routes, production deployment, or real-data synchronization. 37c core storage and activation checks are verified; 37d recovery tests remain before integrating Inbox application.
+
+
+## 37d. Resync interruption recovery and abandonment — implementation pending verification
+
+Added `getResumeState(snapshotId)` to the local resync repository. It returns the durable expected page cursor, received/item counts and session status without exposing or mutating staged note data.
+
+Extended the native Chromium IndexedDB harness to simulate:
+- a committed first page followed by closing the original repository instance;
+- constructing a fresh repository instance and recovering the durable next-page cursor;
+- replaying the last committed page after restart without duplicate staging;
+- downloading the remaining page and activating the resumed snapshot;
+- abandoning a separate incomplete session and verifying that both later page staging and activation are rejected.
+
+Machine 2 execution is pending. Do not mark 37d verified until the browser harness and build pass. No Hub requests, Sync Agent, default user database, or real note data are involved.
