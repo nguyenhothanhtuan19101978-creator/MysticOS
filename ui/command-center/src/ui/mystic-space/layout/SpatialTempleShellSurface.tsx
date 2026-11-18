@@ -1,6 +1,7 @@
 ﻿import { MysticCommandSurface } from "../../command-center/surfaces/MysticCommandSurface";
 
 import { CouncilConsultationSurface } from "../consultation/CouncilConsultationSurface";
+import { SharedNotesFeature } from "../../../features/shared-notes/components/SharedNotesFeature";
 
 export function SpatialTempleShellSurface() {
   return (
@@ -138,6 +139,9 @@ export function SpatialTempleShellSurface() {
       >
         <CouncilConsultationSurface />
       </div>
+
+      {/* Ghi Chú Chung opts into pointer input only on its own launcher/overlay. */}
+      <SharedNotesFeature />
     </div>
   );
 }
