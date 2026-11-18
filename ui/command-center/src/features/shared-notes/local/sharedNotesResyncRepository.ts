@@ -319,6 +319,30 @@ export class SharedNotesResyncRepository {
     }
   }
 
+  async getResumeState(snapshotId: string): Promise<{
+    snapshotId: string;
+    pageCursor: string;
+    receivedCount: number;
+    itemCount: number;
+    status: "downloading" | "complete" | "active" | "abandoned";
+  } | null> {
+    const database = await this.open();
+    const transaction = database.transaction(RESYNC_SESSIONS_STORE, "readonly");
+    const done = transactionDone(transaction);
+    const session = await requestResult(
+      transaction.objectStore(RESYNC_SESSIONS_STORE).get(snapshotId) as IDBRequest<ResyncSessionRecord | undefined>,
+    );
+    await done;
+    if (!session) return null;
+    return {
+      snapshotId: session.snapshotId,
+      pageCursor: session.pageCursor,
+      receivedCount: session.receivedCount,
+      itemCount: session.itemCount,
+      status: session.status,
+    };
+  }
+
   async getActiveSnapshot(): Promise<{ snapshotId: string; snapshotSequence: number; pullCursor: string } | null> {
     const database = await this.open();
     const transaction = database.transaction(SYNC_METADATA_STORE, "readonly");
