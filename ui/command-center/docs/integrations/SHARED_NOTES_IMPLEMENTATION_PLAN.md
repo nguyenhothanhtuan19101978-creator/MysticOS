@@ -695,3 +695,16 @@ Tests added:
 - Worker unit coverage for disabled-by-default behavior, synthetic-mode guard, 4 KiB request cap, strict schema/target validation, success response, 403 device rejection and 429 rate limiting.
 - Local Workers-runtime/D1 integration coverage for nonce-hash persistence, real D1 challenge insertion, 20/60-second issuance cap and pending-device rejection.
 - New tests have been authored but have not yet been run by the owner. Record actual Machine 2 results before marking this step verified.
+
+## 24. Follow-up fixes from Machine 2 test run — 2026-11-18
+
+Machine 2 reported 34/36 unit tests passing, with two test expectation defects (not a production-handler failure):
+
+1. `src/index.test.ts` expected a hard-coded challenge UUID, while the implementation correctly generates a fresh cryptographically random UUID. Updated the assertion to validate the UUID v4 format.
+2. `src/security/challengeStore.sqlite.test.ts` still expected the old `DeviceNotApprovedError` for an exhausted issuance quota. Updated it to expect the newly introduced `ChallengeRateLimitError`.
+
+Fix commits:
+- `963d6c9` — correct SQLite rate-limit expectation.
+- `16e0827` — assert generated challenge UUID format.
+
+The reported run did not reach the D1 integration suite because the unit suite failed first. Re-run `npm test` in `cloud/shared-notes-sync` and `npm run test:shared-notes-hub` from `ui/command-center` on Machine 2. Do not mark this step verified until the fresh run passes.
