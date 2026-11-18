@@ -307,6 +307,9 @@ Both services must be configured with the same values, provisioned out-of-band t
 
 Founder Auth also requires `MYSTICOS_FOUNDER_AUTH_TRUSTED_PROXY_ADDRESSES` to include `127.0.0.1` for the local Zalo service caller. The identity registry must already exist and contain the exact active verified Founder matching the provisioned credential ID. No key is generated, stored, or provisioned by this code change.
 
+Step-up is opt-in so existing profile-only Zalo sign-in is not broken by missing step-up secrets. If the Founder step-up signing key, service key, or issuer URL is configured for Zalo, all three plus the shared absolute registry path are required and startup fails closed when any is missing. Founder Auth exposes the internal issuance route only when both of its step-up keys are configured. Setting the registry path alone does not enable the Zalo step-up route.
+
+
 ### Security boundaries and remaining work
 
 - The Founder service request signature has a 60-second freshness window and a bounded process-local replay cache. The actual proof nonce is separately consumed atomically and durably in Zalo SQLite, so a proof cannot be reused after a Zalo process restart.
