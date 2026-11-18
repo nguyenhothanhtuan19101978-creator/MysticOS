@@ -97,19 +97,12 @@ export class SharedNotesRepository {
   }
 
   async update(id: SharedNoteId, changes: Pick<SharedNote, "title" | "content">): Promise<SharedNote> {
-    const current = await this.get(id);
-    if (!current) throw new Error("Không tìm thấy ghi chú cần cập nhật.");
-    const updated = updateSharedNote(current, { ...changes, images: current.images });
-    await this.write(updated);
-    return updated;
+    return this.mutate(id, current =>
+      updateSharedNote(current, { ...changes, images: current.images }),
+    );
   }
 
   async addImages(id: SharedNoteId, files: File[]): Promise<SharedNote> {
-    const current = await this.get(id);
-    if (!current) throw new Error("Không tìm thấy ghi chú cần cập nhật.");
-    if (current.images.length + files.length > MAX_IMAGES_PER_NOTE) {
-      throw new Error(`Mỗi ghi chú chỉ được đính kèm tối đa ${MAX_IMAGES_PER_NOTE} ảnh.`);
-    }
     const added: SharedNoteImage[] = files.map(file => {
       if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
         throw new Error("Chỉ hỗ trợ ảnh JPG, PNG, WEBP hoặc GIF.");
@@ -126,33 +119,31 @@ export class SharedNotesRepository {
         createdAt: new Date().toISOString(),
       };
     });
-    const updated = updateSharedNote(current, {
-      title: current.title,
-      content: current.content,
-      images: [...current.images, ...added],
+
+    return this.mutate(id, current => {
+      if (current.images.length + added.length > MAX_IMAGES_PER_NOTE) {
+        throw new Error(`Mỗi ghi chú chỉ được đính kèm tối đa ${MAX_IMAGES_PER_NOTE} ảnh.`);
+      }
+      return updateSharedNote(current, {
+        title: current.title,
+        content: current.content,
+        images: [...current.images, ...added],
+      });
     });
-    await this.write(updated);
-    return updated;
   }
 
   async removeImage(id: SharedNoteId, imageId: string): Promise<SharedNote> {
-    const current = await this.get(id);
-    if (!current) throw new Error("Không tìm thấy ghi chú cần cập nhật.");
-    const updated = updateSharedNote(current, {
-      title: current.title,
-      content: current.content,
-      images: current.images.filter(image => image.id !== imageId),
-    });
-    await this.write(updated);
-    return updated;
+    return this.mutate(id, current =>
+      updateSharedNote(current, {
+        title: current.title,
+        content: current.content,
+        images: current.images.filter(image => image.id !== imageId),
+      }),
+    );
   }
 
   async setDeleted(id: SharedNoteId, deleted: boolean): Promise<SharedNote> {
-    const current = await this.get(id);
-    if (!current) throw new Error("Không tìm thấy ghi chú cần thay đổi.");
-    const updated = setSharedNoteDeleted(current, deleted);
-    await this.write(updated);
-    return updated;
+    return this.mutate(id, current => setSharedNoteDeleted(current, deleted));
   }
 
   close(): void {
@@ -167,6 +158,34 @@ export class SharedNotesRepository {
     const value = await requestResult(transaction.objectStore(NOTES_STORE).get(id));
     await done;
     return value === undefined ? null : normalizeNote(value);
+  }
+
+  private async mutate(
+    id: SharedNoteId,
+    change: (current: SharedNote) => SharedNote,
+  ): Promise<SharedNote> {
+    const database = await this.open();
+    const transaction = database.transaction(NOTES_STORE, "readwrite");
+    const done = transactionDone(transaction);
+
+    try {
+      const store = transaction.objectStore(NOTES_STORE);
+      const value = await requestResult(store.get(id));
+      if (value === undefined) throw new Error("Không tìm thấy ghi chú cần cập nhật.");
+
+      const updated = change(normalizeNote(value));
+      store.put(updated);
+      await done;
+      return updated;
+    } catch (cause) {
+      try {
+        transaction.abort();
+      } catch {
+        // The transaction may already have completed or aborted.
+      }
+      await done.catch(() => undefined);
+      throw cause;
+    }
   }
 
   private async write(note: SharedNote): Promise<void> {
