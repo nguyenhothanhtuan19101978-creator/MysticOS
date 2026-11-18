@@ -14,6 +14,8 @@ function makeEnv(options: {
   dbFails?: boolean;
   pilotMode?: string;
   challengeEnabled?: boolean;
+  pushEnabled?: boolean;
+  pullEnabled?: boolean;
   challengeInsert?: "success" | "limited" | "unapproved";
 } = {}): Env {
   const statement = {
@@ -45,6 +47,8 @@ function makeEnv(options: {
     },
     PILOT_MODE: options.pilotMode ?? "synthetic",
     CHALLENGE_ENDPOINT_ENABLED: options.challengeEnabled ? "true" : undefined,
+    PUSH_ENDPOINT_ENABLED: options.pushEnabled ? "true" : undefined,
+    PULL_ENDPOINT_ENABLED: options.pullEnabled ? "true" : undefined,
   };
 }
 
@@ -164,6 +168,54 @@ describe("Shared Notes Sync Hub scaffold", () => {
     }), makeEnv());
     expect(response.status).toBe(204);
     expect(response.headers.get("access-control-allow-origin")).toBeNull();
+  });
+
+
+  it("keeps Push and Pull disabled unless each endpoint has its own explicit synthetic opt-in", async () => {
+    const pushDisabled = await worker.fetch(new Request("https://hub.test/v1/sync/push", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    }), makeEnv({ pushEnabled: false, pullEnabled: true }));
+    expect(pushDisabled.status).toBe(503);
+
+    const pullDisabled = await worker.fetch(new Request("https://hub.test/v1/sync/pull", {
+      method: "GET",
+    }), makeEnv({ pushEnabled: true, pullEnabled: false }));
+    expect(pullDisabled.status).toBe(503);
+  });
+
+  it("routes explicitly enabled synthetic Push/Pull through the protected authentication guard", async () => {
+    const push = await worker.fetch(new Request("https://hub.test/v1/sync/push", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    }), makeEnv({ pushEnabled: true }));
+    expect(push.status).toBe(401);
+    await expect(push.json()).resolves.toMatchObject({
+      error: { code: "DEVICE_AUTH_REQUIRED" },
+    });
+
+    const pull = await worker.fetch(new Request("https://hub.test/v1/sync/pull", {
+      method: "GET",
+    }), makeEnv({ pullEnabled: true }));
+    expect(pull.status).toBe(401);
+    await expect(pull.json()).resolves.toMatchObject({
+      error: { code: "DEVICE_AUTH_REQUIRED" },
+    });
+  });
+
+  it("does not enable Push/Pull outside synthetic mode even when endpoint flags are set", async () => {
+    const push = await worker.fetch(new Request("https://hub.test/v1/sync/push", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    }), makeEnv({ pushEnabled: true, pilotMode: "production" }));
+    const pull = await worker.fetch(new Request("https://hub.test/v1/sync/pull", {
+      method: "GET",
+    }), makeEnv({ pullEnabled: true, pilotMode: "production" }));
+    expect(push.status).toBe(503);
+    expect(pull.status).toBe(503);
   });
 
   it("returns a stable 404 outside the versioned API", async () => {
