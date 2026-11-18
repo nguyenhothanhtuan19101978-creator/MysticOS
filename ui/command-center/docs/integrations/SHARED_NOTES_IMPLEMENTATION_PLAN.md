@@ -1150,3 +1150,19 @@ Scope qualification:
 - The six tests exercise pure boundary validation only. They do not yet execute IndexedDB transactions, migration preservation, page-retry idempotency, incomplete-snapshot activation rejection, or atomic active-pointer/Pull-cursor switching.
 - Therefore 37c remains in progress. Add a real IndexedDB-backed repository test harness and verify migration from the existing v2 database before declaring the client staging layer complete.
 - No Hub endpoint or Sync Agent is enabled; no local notes or image Blobs were uploaded or overwritten.
+
+
+### 37c.2. Native IndexedDB browser verification harness — awaiting Machine 2
+
+Added `tools/shared-notes/verify-resync-indexeddb-browser.ts` and npm script `test:shared-notes-resync:browser`. The harness launches Chromium through Playwright and uses a uniquely named temporary database; it does not open the default `mysticos-shared-notes` database.
+
+The harness creates a version-2 database containing a synthetic local note and image Blob, then opens the production repositories to trigger the v3 upgrade. It checks:
+- v2 note and image Blob survive migration;
+- request UUID is persisted and cleared only after the Hub session is recorded;
+- page staging and cursor advancement commit together;
+- identical page retry is idempotent and changed retry content is rejected;
+- incomplete snapshot activation is rejected;
+- final activation exposes the snapshot pointer and Pull watermark together;
+- local note and image Blob remain unchanged after activation.
+
+This harness uses native Chromium IndexedDB rather than an IndexedDB mock. It is an owner-run verification harness and has not yet been executed on Machine 2. Any failure must be fixed before marking 37c complete. No default user database is opened or modified, no network request is sent to the Hub, and no endpoint flag or deployment setting is changed.
