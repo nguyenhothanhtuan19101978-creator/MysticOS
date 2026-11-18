@@ -93,7 +93,7 @@ function normalizeLimit(value: number | undefined): number {
 /**
  * Reads a stable append-only Change Log page. Cursors are random, durable and
  * scoped to both workspace and approved device; clients must treat them opaque.
- * This service is intentionally not wired to an HTTP route.
+ * The HTTP adapter calls this service only after protected-request authentication.
  */
 export async function readPullPage(
   db: PullD1Database,
