@@ -54,7 +54,7 @@ export function SharedNotesFeature() {
       return;
     }
     void refresh();
-    const frame = window.requestAnimationFrame(() => titleInputRef.current?.focus());
+    titleInputRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -63,7 +63,6 @@ export function SharedNotesFeature() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      window.cancelAnimationFrame(frame);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [open, refresh]);
