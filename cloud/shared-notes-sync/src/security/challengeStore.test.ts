@@ -113,6 +113,7 @@ describe("device challenge store", () => {
     expect(update?.sql).toContain("consumed_at IS NULL");
     expect(update?.sql).toContain("expires_at > ?");
     expect(update?.sql).toContain("d.status = 'approved'");
+    expect(update?.sql).toContain("w.status = 'active'");
   });
 
   it("rejects a challenge when any signed request binding differs", async () => {
