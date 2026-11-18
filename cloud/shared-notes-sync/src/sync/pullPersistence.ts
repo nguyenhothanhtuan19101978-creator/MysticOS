@@ -1,4 +1,13 @@
-import type { PushD1Database } from "./pushPersistence";
+export interface PullPreparedStatement {
+  bind(...values: unknown[]): PullPreparedStatement;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<{ results?: T[]; success: boolean }>;
+  run(): Promise<{ success: boolean; meta?: { changes?: number } }>;
+}
+
+export interface PullD1Database {
+  prepare(query: string): PullPreparedStatement;
+}
 
 export const MAX_PULL_CHANGES = 200;
 export const DEFAULT_PULL_CHANGES = 100;
@@ -65,6 +74,7 @@ interface CursorRow { sequence: number }
 interface ChangeRow {
   sequence: number;
   change_id: string;
+  cursor_token: string;
   operation_id: string;
   workspace_id: string;
   entity_id: string;
@@ -85,7 +95,7 @@ function normalizeLimit(value: number | undefined): number {
  * This service is intentionally not wired to an HTTP route.
  */
 export async function readPullPage(
-  db: PushD1Database,
+  db: PullD1Database,
   cursor: string | undefined,
   requestedLimit: number | undefined,
   context: PullPersistenceContext,
@@ -120,7 +130,7 @@ export async function readPullPage(
 
   const limit = normalizeLimit(requestedLimit);
   const rows = await db.prepare(
-    `SELECT sequence, change_id, operation_id, workspace_id, entity_id,
+    `SELECT sequence, change_id, cursor_token, operation_id, workspace_id, entity_id,
        operation_type, server_version, synthetic_snapshot_json, changed_at
      FROM changes
      WHERE workspace_id = ? AND sequence > ?
@@ -177,7 +187,7 @@ export async function readPullPage(
       throw new Error("Stored synthetic snapshot failed integrity validation.");
     }
     return {
-      cursor: String(row.sequence),
+      cursor: row.cursor_token,
       changeId: row.change_id,
       operationId: row.operation_id,
       workspaceId: row.workspace_id,
