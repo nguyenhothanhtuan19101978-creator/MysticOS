@@ -42,85 +42,102 @@ if (databasePath === ":memory:") throw new Error("Zalo auth database must be per
 mkdirSync(dirname(databasePath), { recursive: true, mode: 0o700 });
 const storageKey = Buffer.from(hkdfSync("sha256", appSecretKey, "MysticOS Zalo Auth Store v1", "PKCE verifier encryption", 32));
 const store = new SqliteZaloAuthenticationStore(databasePath, storageKey);
-const identityRegistryPath = process.env.MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH;
-if (typeof identityRegistryPath !== "string" || !isAbsolute(identityRegistryPath)) {
-  throw new Error("MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH must be an absolute path to the provisioned Founder identity registry");
-}
-const identities = new SqliteFounderIdentityRegistry(identityRegistryPath);
-function requireStepUpKey(name: string): Buffer {
-  const encoded = process.env[name];
-  if (!encoded || !/^[A-Za-z0-9_-]+$/.test(encoded)) {
-    throw new Error(`${name} must be configured as base64url-encoded key material`);
-  }
-  const key = Buffer.from(encoded, "base64url");
-  if (key.byteLength < 32 || key.toString("base64url") !== encoded) {
-    throw new Error(`${name} must decode to at least 32 bytes of canonical base64url key material`);
-  }
-  return key;
-}
-const stepUpSigningKey = requireStepUpKey("MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY");
-const stepUpServiceKey = requireStepUpKey("MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY");
-const stepUpIssuerUrl = parseFounderStepUpIssuerUrl(process.env.MYSTICOS_FOUNDER_STEP_UP_ISSUER_URL);
-const stepUpAdapter = new FounderStepUpProofAdapter({
-  signingKey: stepUpSigningKey,
-  nonces: store,
-  identities,
-});
+let identities: SqliteFounderIdentityRegistry | undefined;
+let stepUp: {
+  adapter: FounderStepUpProofAdapter;
+  requestProof: (secret: string, zaloSessionDigest: string) => Promise<string | null>;
+} | undefined;
 
-async function readBoundedResponse(response: Response, maxBytes: number): Promise<string | null> {
-  const reader = response.body?.getReader();
-  if (!reader) return null;
-  const chunks: Buffer[] = [];
-  let size = 0;
-  while (true) {
-    const part = await reader.read();
-    if (part.done) break;
-    size += part.value.byteLength;
-    if (size > maxBytes) {
-      await reader.cancel();
+const hasStepUpConfig = Boolean(
+  process.env.MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY ||
+  process.env.MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY ||
+  process.env.MYSTICOS_FOUNDER_STEP_UP_ISSUER_URL,
+);
+if (hasStepUpConfig) {
+  const identityRegistryPath = process.env.MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH;
+  if (typeof identityRegistryPath !== "string" || !isAbsolute(identityRegistryPath)) {
+    throw new Error("MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH must be an absolute path to the provisioned Founder identity registry");
+  }
+  identities = new SqliteFounderIdentityRegistry(identityRegistryPath);
+
+  function requireStepUpKey(name: string): Buffer {
+    const encoded = process.env[name];
+    if (!encoded || !/^[A-Za-z0-9_-]+$/.test(encoded)) {
+      throw new Error(`${name} must be configured as base64url-encoded key material`);
+    }
+    const key = Buffer.from(encoded, "base64url");
+    if (key.byteLength < 32 || key.toString("base64url") !== encoded) {
+      throw new Error(`${name} must decode to at least 32 bytes of canonical base64url key material`);
+    }
+    return key;
+  }
+
+  const stepUpSigningKey = requireStepUpKey("MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY");
+  const stepUpServiceKey = requireStepUpKey("MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY");
+  const stepUpIssuerUrl = parseFounderStepUpIssuerUrl(process.env.MYSTICOS_FOUNDER_STEP_UP_ISSUER_URL);
+  const stepUpAdapter = new FounderStepUpProofAdapter({
+    signingKey: stepUpSigningKey,
+    nonces: store,
+    identities,
+  });
+
+  async function readBoundedResponse(response: Response, maxBytes: number): Promise<string | null> {
+    const reader = response.body?.getReader();
+    if (!reader) return null;
+    const chunks: Buffer[] = [];
+    let size = 0;
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      size += part.value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(Buffer.from(part.value));
+    }
+    return Buffer.concat(chunks).toString("utf8");
+  }
+
+  async function requestFounderStepUp(secret: string, zaloSessionDigest: string): Promise<string | null> {
+    const requestBody = JSON.stringify({ secret, zaloSessionDigest });
+    const timestamp = Date.now();
+    const nonce = randomBytes(32).toString("hex");
+    const signature = signFounderStepUpServiceRequest(
+      stepUpServiceKey, "POST", FOUNDER_STEP_UP_SERVICE_PATH, timestamp, nonce, requestBody,
+    );
+    const response = await fetch(stepUpIssuerUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-MysticOS-Step-Up-Timestamp": String(timestamp),
+        "X-MysticOS-Step-Up-Nonce": nonce,
+        "X-MysticOS-Step-Up-Signature": signature,
+      },
+      body: requestBody,
+      signal: AbortSignal.timeout(5_000),
+      redirect: "error",
+    });
+    if (!response.ok || (response.headers.get("content-type") ?? "").split(";")[0] !== "application/json") {
       return null;
     }
-    chunks.push(Buffer.from(part.value));
+    const declaredLength = response.headers.get("content-length");
+    if (declaredLength !== null && (!/^[0-9]+$/.test(declaredLength) || Number(declaredLength) > 8192)) return null;
+    const responseText = await readBoundedResponse(response, 8192);
+    if (responseText === null) return null;
+    try {
+      const value: unknown = JSON.parse(responseText);
+      if (typeof value !== "object" || value === null || Array.isArray(value) ||
+          Object.keys(value).join("|") !== "proof" ||
+          typeof (value as Record<string, unknown>).proof !== "string" ||
+          (value as Record<string, string>).proof.length > 4096) return null;
+      return (value as Record<string, string>).proof;
+    } catch {
+      return null;
+    }
   }
-  return Buffer.concat(chunks).toString("utf8");
-}
 
-async function requestFounderStepUp(secret: string, zaloSessionDigest: string): Promise<string | null> {
-  const requestBody = JSON.stringify({ secret, zaloSessionDigest });
-  const timestamp = Date.now();
-  const nonce = randomBytes(32).toString("hex");
-  const signature = signFounderStepUpServiceRequest(
-    stepUpServiceKey, "POST", FOUNDER_STEP_UP_SERVICE_PATH, timestamp, nonce, requestBody,
-  );
-  const response = await fetch(stepUpIssuerUrl, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-MysticOS-Step-Up-Timestamp": String(timestamp),
-      "X-MysticOS-Step-Up-Nonce": nonce,
-      "X-MysticOS-Step-Up-Signature": signature,
-    },
-    body: requestBody,
-    signal: AbortSignal.timeout(5_000),
-    redirect: "error",
-  });
-  if (!response.ok || (response.headers.get("content-type") ?? "").split(";")[0] !== "application/json") {
-    return null;
-  }
-  const declaredLength = response.headers.get("content-length");
-  if (declaredLength !== null && (!/^[0-9]+$/.test(declaredLength) || Number(declaredLength) > 8192)) return null;
-  const responseText = await readBoundedResponse(response, 8192);
-  if (responseText === null) return null;
-  try {
-    const value: unknown = JSON.parse(responseText);
-    if (typeof value !== "object" || value === null || Array.isArray(value) ||
-        Object.keys(value).join("|") !== "proof" ||
-        typeof (value as Record<string, unknown>).proof !== "string" ||
-        (value as Record<string, string>).proof.length > 4096) return null;
-    return (value as Record<string, string>).proof;
-  } catch {
-    return null;
-  }
+  stepUp = { adapter: stepUpAdapter, requestProof: requestFounderStepUp };
 }
 chmodSync(databasePath, 0o600);
 const oauth = new ZaloOAuthService({ appId, appSecretKey, redirectUri });
@@ -130,10 +147,7 @@ const server = createZaloAuthenticationHttpHandler({
   trustedProxyAddresses,
   callbackOrigin,
   store,
-  stepUp: {
-    adapter: stepUpAdapter,
-    requestProof: requestFounderStepUp,
-  },
+  ...(stepUp ? { stepUp } : {}),
 });
 
 server.listen(port, ZALO_AUTH_BIND_HOST, () => {
@@ -152,7 +166,7 @@ function shutdown() {
       process.exitCode = 1;
     }
     store.close();
-    identities.close();
+    identities?.close();
   });
 }
 process.once("SIGINT", shutdown);
