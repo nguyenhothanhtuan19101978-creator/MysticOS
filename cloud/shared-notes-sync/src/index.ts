@@ -200,14 +200,14 @@ export default {
     }
 
     if (url.pathname === "/v1/sync/push") {
-      if (env.PILOT_MODE !== "synthetic" || env.PUSH_ENDPOINT_ENABLED !== "true") {
+      if (env.PILOT_MODE !== "synthetic" || env.CHALLENGE_ENDPOINT_ENABLED !== "true" || env.PUSH_ENDPOINT_ENABLED !== "true") {
         return errorResponse("HUB_ENDPOINT_NOT_ENABLED", "Push endpoint remains disabled pending edge abuse controls and security review.", 503);
       }
       return handleProtectedSyncRequest(request, env);
     }
 
     if (url.pathname === "/v1/sync/pull") {
-      if (env.PILOT_MODE !== "synthetic" || env.PULL_ENDPOINT_ENABLED !== "true") {
+      if (env.PILOT_MODE !== "synthetic" || env.CHALLENGE_ENDPOINT_ENABLED !== "true" || env.PULL_ENDPOINT_ENABLED !== "true") {
         return errorResponse("HUB_ENDPOINT_NOT_ENABLED", "Pull endpoint remains disabled pending edge abuse controls and security review.", 503);
       }
       return handleProtectedSyncRequest(request, env);
