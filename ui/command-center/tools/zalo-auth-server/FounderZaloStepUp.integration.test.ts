@@ -12,6 +12,7 @@ import { FounderStepUpProofIssuer } from "../founder-auth-server/FounderStepUpPr
 import { FounderAuthenticationRateLimiter } from "../founder-auth-server/FounderAuthenticationRateLimiter.js";
 import { hashFounderSecret } from "../founder-auth-server/FounderSecretVerifier.js";
 import { SqliteFounderIdentityRegistry } from "../founder-auth-server/SqliteFounderIdentityRegistry.js";
+import { SqliteFounderStepUpServiceNonceStore } from "../founder-auth-server/SqliteFounderStepUpServiceNonceStore.js";
 import {
   FOUNDER_STEP_UP_SERVICE_PATH,
   FOUNDER_STEP_UP_SERVICE_TIMESTAMP_HEADER,
@@ -49,6 +50,7 @@ describe("Founder ↔ Zalo step-up HTTP integration", () => {
   const servers: Array<ReturnType<typeof createFounderAuthenticationHttpServer> | ReturnType<typeof createZaloAuthenticationHttpHandler>> = [];
   const registries: SqliteFounderIdentityRegistry[] = [];
   const stores: SqliteZaloAuthenticationStore[] = [];
+  const serviceNonceStores: SqliteFounderStepUpServiceNonceStore[] = [];
   const directories: string[] = [];
 
   afterEach(async () => {
@@ -59,6 +61,7 @@ describe("Founder ↔ Zalo step-up HTTP integration", () => {
       }),
     ));
     stores.splice(0).forEach(store => store.close());
+    serviceNonceStores.splice(0).forEach(store => store.close());
     registries.splice(0).forEach(registry => registry.close());
     directories.splice(0).forEach(directory => rmSync(directory, { recursive: true, force: true }));
   });
@@ -102,7 +105,10 @@ describe("Founder ↔ Zalo step-up HTTP integration", () => {
         return issuer.issueForZaloAccountLink(secret, source, digest);
       },
     };
-    const founderServer = createFounderAuthenticationHttpServer({
+    const serviceNoncePath = join(directory, "founder-service-nonces.sqlite");
+    let serviceNonces = new SqliteFounderStepUpServiceNonceStore(serviceNoncePath);
+    serviceNonceStores.push(serviceNonces);
+    const createFounderServer = () => createFounderAuthenticationHttpServer({
       sessions: {
         login: async () => null,
         resolve: async () => null,
@@ -192,6 +198,23 @@ describe("Founder ↔ Zalo step-up HTTP integration", () => {
       getIssuanceCount: () => issuanceCount,
       getLastServiceRequest: () => lastServiceRequest,
       getLastProof: () => lastProof,
+      restartFounder: async () => {
+        await new Promise<void>(resolve => {
+          founderServer.close(() => resolve());
+          founderServer.closeAllConnections();
+        });
+        const oldIndex = servers.indexOf(founderServer);
+        if (oldIndex >= 0) servers.splice(oldIndex, 1);
+        serviceNonces.close();
+        const nonceIndex = serviceNonceStores.indexOf(serviceNonces);
+        if (nonceIndex >= 0) serviceNonceStores.splice(nonceIndex, 1);
+        serviceNonces = new SqliteFounderStepUpServiceNonceStore(serviceNoncePath);
+        serviceNonceStores.push(serviceNonces);
+        founderServer = createFounderServer();
+        servers.push(founderServer);
+        founderBase = await listen(founderServer);
+        return founderBase;
+      },
     };
   }
 
@@ -218,7 +241,7 @@ describe("Founder ↔ Zalo step-up HTTP integration", () => {
 
     const serviceRequest = pair.getLastServiceRequest();
     expect(serviceRequest).not.toBeNull();
-    const replay = await fetch(pair.founderBase + FOUNDER_STEP_UP_SERVICE_PATH, {
+    const restartedFounderBase = await pair.restartFounder();\n    const replay = await fetch(restartedFounderBase + FOUNDER_STEP_UP_SERVICE_PATH, {
       method: "POST",
       headers: serviceRequest!.headers,
       body: serviceRequest!.body,
