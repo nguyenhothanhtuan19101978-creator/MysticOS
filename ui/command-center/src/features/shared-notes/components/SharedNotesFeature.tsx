@@ -80,9 +80,9 @@ export function SharedNotesFeature() {
   async function createNote() {
     try {
       const note = await sharedNotesRepository.create();
+      setFilter("active");
       await refresh(note.id);
       setStatus("Đã lưu trên máy này");
-      setFilter("active");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không thể tạo ghi chú.");
     }
