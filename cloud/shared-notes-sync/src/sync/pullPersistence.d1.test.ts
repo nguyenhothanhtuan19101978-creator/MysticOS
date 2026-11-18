@@ -137,6 +137,36 @@ describe("synthetic Pull persistence against local D1 runtime", () => {
     expect(second.nextCursor).toBe(first.nextCursor);
   });
 
+
+  it("reuses one durable cursor for repeated reads at the same device position", async () => {
+    const first = await readPullPage(db, undefined, undefined, context);
+    const countAfterFirst = await db.prepare(
+      "SELECT COUNT(*) AS count FROM sync_cursors WHERE workspace_id = ? AND device_id = ?",
+    ).bind(workspaceId, deviceId).first<{ count: number }>();
+
+    const retry = await readPullPage(db, undefined, undefined, context);
+    const countAfterRetry = await db.prepare(
+      "SELECT COUNT(*) AS count FROM sync_cursors WHERE workspace_id = ? AND device_id = ?",
+    ).bind(workspaceId, deviceId).first<{ count: number }>();
+
+    expect(retry.nextCursor).toBe(first.nextCursor);
+    expect(Number(countAfterRetry?.count)).toBe(Number(countAfterFirst?.count));
+  });
+
+  it("reuses a continuation cursor when the same page position is retried", async () => {
+    await addChanges(2);
+    const initial = await readPullPage(db, undefined, 1, context);
+    const firstContinuation = await readPullPage(db, initial.nextCursor, 1, context);
+    const retryContinuation = await readPullPage(db, initial.nextCursor, 1, context);
+    expect(retryContinuation.nextCursor).toBe(firstContinuation.nextCursor);
+    expect(retryContinuation.changes.map(change => change.changeId))
+      .toEqual(firstContinuation.changes.map(change => change.changeId));
+    const count = await db.prepare(
+      "SELECT COUNT(*) AS count FROM sync_cursors WHERE workspace_id = ? AND device_id = ?",
+    ).bind(workspaceId, deviceId).first<{ count: number }>();
+    expect(Number(count?.count)).toBe(2);
+  });
+
   it("fails closed when synthetic mode is disabled or workspace/device is unavailable", async () => {
     await expect(readPullPage(db, undefined, 10, {
       ...context,
