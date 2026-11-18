@@ -185,7 +185,7 @@ A device that was offline during revocation may continue to read cached content 
 |---|---|---|
 | Hub/database operator reads note contents | Client-side AES-GCM; Hub receives ciphertext only | Metadata remains visible |
 | Network interception | HTTPS plus signed, challenge-bound requests | Compromised endpoint/certificate trust |
-| Unauthorized device pairing | Single-use pairing code, owner approval, key fingerprint confirmation | Social engineering of owner |
+| Unauthorized device pairing | Single-use pairing code, administrator approval, key fingerprint confirmation | Social engineering of workspace administrator |
 | Replay or request tampering | Challenge nonce, request binding, signature, operation idempotency | Client implementation defects |
 | Lost device | Hub revocation, mandatory full DEK rotation and re-encryption | Previously downloaded plaintext, old keys and ciphertext cannot be erased |
 | Loss of all authorized devices/key stores | Explicit no-recovery warning; no secret or escrow exists | Data is permanently unrecoverable |
