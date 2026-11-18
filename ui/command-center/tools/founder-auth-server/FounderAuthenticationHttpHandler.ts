@@ -1,10 +1,13 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { isIP } from "node:net";
 import type { FounderAuthenticationSessionService } from "./FounderAuthenticationSessionService.js";
+import type { FounderStepUpProofIssuer } from "./FounderStepUpProofIssuer.js";
+import { FOUNDER_STEP_UP_SERVICE_PATH, verifyFounderStepUpServiceRequest } from "../auth-contracts/FounderStepUpServiceRequest.js";
 
 export const FOUNDER_AUTH_LOGIN_PATH = "/__mysticos/founder-auth/login";
 export const FOUNDER_AUTH_SESSION_PATH = "/__mysticos/founder-auth/session";
 export const FOUNDER_AUTH_LOGOUT_PATH = "/__mysticos/founder-auth/logout";
+export const FOUNDER_AUTH_ZALO_STEP_UP_PATH = FOUNDER_STEP_UP_SERVICE_PATH;
 export const FOUNDER_AUTH_COOKIE = "__Host-mysticos_founder_session";
 export const MAX_FOUNDER_AUTH_REQUEST_BYTES = 2 * 1024;
 
@@ -13,6 +16,10 @@ export interface FounderAuthenticationHttpHandlerOptions {
   readonly allowedOrigins: ReadonlySet<string>;
   /** Exact socket peer addresses of the reverse proxy. Never populated from forwarded headers. */
   readonly trustedProxyAddresses: ReadonlySet<string>;
+  /** Enabled only for the authenticated Zalo server-to-server caller. */
+  readonly stepUpIssuer?: Pick<FounderStepUpProofIssuer, "issueForZaloAccountLink">;
+  readonly stepUpServiceKey?: Uint8Array;
+  readonly now?: () => number;
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
@@ -122,6 +129,15 @@ export function createFounderAuthenticationHttpServer(
     }
   }
 
+  if ((options.stepUpIssuer && !options.stepUpServiceKey) || (!options.stepUpIssuer && options.stepUpServiceKey)) {
+    throw new Error("Founder step-up issuer and service key must be configured together");
+  }
+  if (options.stepUpServiceKey && options.stepUpServiceKey.byteLength < 32) {
+    throw new Error("Founder step-up service key must contain at least 32 bytes");
+  }
+  const now = options.now ?? Date.now;
+  const consumedServiceNonces = new Map<string, number>();
+
   return createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -141,12 +157,61 @@ export function createFounderAuthenticationHttpServer(
       sendJson(res, 400, { error: "Invalid request target" });
       return;
     }
-    if (![FOUNDER_AUTH_LOGIN_PATH, FOUNDER_AUTH_SESSION_PATH, FOUNDER_AUTH_LOGOUT_PATH].includes(target)) {
+    const isStepUpServiceRoute = target === FOUNDER_AUTH_ZALO_STEP_UP_PATH;
+    if (![FOUNDER_AUTH_LOGIN_PATH, FOUNDER_AUTH_SESSION_PATH, FOUNDER_AUTH_LOGOUT_PATH].includes(target) &&
+        !(isStepUpServiceRoute && options.stepUpIssuer && options.stepUpServiceKey)) {
       sendJson(res, 404, { error: "Not Found" });
       return;
     }
 
     const path = target;
+    if (isStepUpServiceRoute) {
+      if (req.method !== "POST") {
+        res.setHeader("Allow", "POST");
+        sendJson(res, 405, { error: "Method Not Allowed" });
+        return;
+      }
+      if ((req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase() !== "application/json") {
+        sendJson(res, 415, { error: "JSON content type required" });
+        return;
+      }
+      const body = await readJson(req);
+      if (!isRecord(body) || Object.keys(body).sort().join("|") !== "secret|zaloSessionDigest" ||
+          typeof body.secret !== "string" || Buffer.byteLength(body.secret, "utf8") < 12 ||
+          Buffer.byteLength(body.secret, "utf8") > 1024 ||
+          typeof body.zaloSessionDigest !== "string" || !/^[a-f0-9]{64}$/.test(body.zaloSessionDigest)) {
+        sendJson(res, 400, { error: "Invalid step-up request" });
+        return;
+      }
+      const timestamp = req.headers["x-mysticos-step-up-timestamp"];
+      const nonce = req.headers["x-mysticos-step-up-nonce"];
+      const signature = req.headers["x-mysticos-step-up-signature"];
+      const canonicalBody = JSON.stringify({ secret: body.secret, zaloSessionDigest: body.zaloSessionDigest });
+      if (typeof timestamp !== "string" || typeof nonce !== "string" || typeof signature !== "string" ||
+          !verifyFounderStepUpServiceRequest(
+            options.stepUpServiceKey!, "POST", FOUNDER_AUTH_ZALO_STEP_UP_PATH,
+            timestamp, nonce, signature, canonicalBody, now(),
+          )) {
+        sendJson(res, 401, { error: "Service authentication failed" });
+        return;
+      }
+      const timestampMs = Number(timestamp);
+      for (const [value, expiresAt] of consumedServiceNonces) {
+        if (expiresAt <= now()) consumedServiceNonces.delete(value);
+      }
+      if (consumedServiceNonces.has(nonce) || consumedServiceNonces.size >= 4096) {
+        sendJson(res, 401, { error: "Service request replay rejected" });
+        return;
+      }
+      consumedServiceNonces.set(nonce, timestampMs + 60_000);
+      const proof = await options.stepUpIssuer!.issueForZaloAccountLink(body.secret, peer, body.zaloSessionDigest);
+      if (!proof) {
+        sendJson(res, 401, { error: "Founder step-up authentication failed" });
+        return;
+      }
+      sendJson(res, 200, { proof });
+      return;
+    }
 
     const origin = req.headers.origin;
     const fetchSite = req.headers["sec-fetch-site"];
