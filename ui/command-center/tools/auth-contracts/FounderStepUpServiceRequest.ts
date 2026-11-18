@@ -50,5 +50,6 @@ export function verifyFounderStepUpServiceRequest(
     key, method, path, timestamp, nonce, body,
   ), "base64url");
   const supplied = Buffer.from(signature, "base64url");
-  return supplied.byteLength === expected.byteLength && timingSafeEqual(supplied, expected);
+  return supplied.toString("base64url") === signature &&
+    supplied.byteLength === expected.byteLength && timingSafeEqual(supplied, expected);
 }
