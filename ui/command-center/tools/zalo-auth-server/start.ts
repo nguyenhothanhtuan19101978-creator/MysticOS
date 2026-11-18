@@ -1,7 +1,6 @@
 import { hkdfSync, randomBytes } from "node:crypto";
-import { isAbsolute } from "node:path";
 import { chmodSync, mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, isAbsolute, resolve } from "node:path";
 import { createZaloAuthenticationHttpHandler } from "./ZaloAuthenticationHttpHandler.js";
 import { SqliteZaloAuthenticationStore } from "./ZaloAuthenticationStore.js";
 import {
