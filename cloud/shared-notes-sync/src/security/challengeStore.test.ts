@@ -12,6 +12,7 @@ const fixedNow = new Date("2026-11-18T04:00:00.000Z");
 
 function makeDb(options: { approved?: boolean } = {}) {
   let consumed = false;
+  let issued: { id: string; deviceId: string; method: string; path: string; bodyHash: string; nonceHash: string; expiresAt: string } | null = null;
   const statements: Array<{ sql: string; values: unknown[] }> = [];
   const db: ChallengeD1Database = {
     prepare(sql: string) {
@@ -21,10 +22,28 @@ function makeDb(options: { approved?: boolean } = {}) {
           return {
             async first<T>() {
               if (sql.includes("INSERT INTO challenges")) {
-                return (options.approved === false ? null : { id: values[0] }) as T | null;
+                if (options.approved === false) return null;
+                issued = {
+                  id: String(values[0]),
+                  deviceId: String(values[1]),
+                  method: String(values[2]),
+                  path: String(values[3]),
+                  bodyHash: String(values[4]),
+                  nonceHash: String(values[5]),
+                  expiresAt: String(values[6]),
+                };
+                return { id: values[0] } as T;
               }
               if (sql.includes("UPDATE challenges")) {
-                if (consumed) return null;
+                const matches = issued !== null &&
+                  issued.id === values[1] &&
+                  issued.deviceId === values[2] &&
+                  issued.method === values[3] &&
+                  issued.path === values[4] &&
+                  issued.bodyHash === values[5] &&
+                  issued.nonceHash === values[6] &&
+                  issued.expiresAt > String(values[7]);
+                if (consumed || !matches) return null;
                 consumed = true;
                 return { id: values[1] } as T;
               }
@@ -117,7 +136,7 @@ describe("device challenge store", () => {
     })).resolves.toBe(false);
   });
 
-  it("rejects malformed IDs, nonce and expired challenges without a database write", async () => {
+  it("rejects malformed IDs and nonce without a database write", async () => {
     const { db, statements } = makeDb();
     await expect(consumeDeviceChallenge(db, {
       challengeId: "not-a-uuid",
