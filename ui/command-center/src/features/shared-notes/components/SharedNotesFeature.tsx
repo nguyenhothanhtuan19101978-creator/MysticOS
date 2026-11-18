@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SharedNote } from "../domain/note";
 import { sharedNotesRepository } from "../local/sharedNotesRepository";
 import "./shared-notes.css";
@@ -30,13 +30,14 @@ export function SharedNotesFeature() {
 
   const selectedNote = notes.find(note => note.id === selectedId && (filter === "deleted" ? Boolean(note.deletedAt) : !note.deletedAt));
 
-  async function refresh(preferredId?: string | null) {
+  const refresh = useCallback(async (preferredId?: string | null, filterOverride?: NoteFilter) => {
     try {
       const next = await sharedNotesRepository.list();
+      const activeFilter = filterOverride ?? filter;
       setNotes(next);
       const candidate = preferredId === undefined ? selectedId : preferredId;
-      const match = candidate ? next.find(note => note.id === candidate && (filter === "deleted" ? Boolean(note.deletedAt) : !note.deletedAt)) : undefined;
-      const first = next.find(note => filter === "deleted" ? Boolean(note.deletedAt) : !note.deletedAt);
+      const match = candidate ? next.find(note => note.id === candidate && (activeFilter === "deleted" ? Boolean(note.deletedAt) : !note.deletedAt)) : undefined;
+      const first = next.find(note => activeFilter === "deleted" ? Boolean(note.deletedAt) : !note.deletedAt);
       const chosen = match ?? first ?? null;
       setSelectedId(chosen?.id ?? null);
       setTitle(chosen?.title ?? "");
@@ -45,7 +46,7 @@ export function SharedNotesFeature() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không thể tải ghi chú.");
     }
-  }
+  }, [filter, selectedId]);
 
   useEffect(() => {
     if (!open) {
@@ -65,7 +66,7 @@ export function SharedNotesFeature() {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [open]);
+  }, [open, refresh]);
 
   useEffect(() => {
     if (!selectedNote) {
@@ -75,13 +76,13 @@ export function SharedNotesFeature() {
     }
     setTitle(selectedNote.title);
     setContent(selectedNote.content);
-  }, [selectedId, selectedNote?.updatedAt]);
+  }, [selectedId, selectedNote?.updatedAt, selectedNote?.title, selectedNote?.content]);
 
   async function createNote() {
     try {
       const note = await sharedNotesRepository.create();
       setFilter("active");
-      await refresh(note.id);
+      await refresh(note.id, "active");
       setStatus("Đã lưu trên máy này");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không thể tạo ghi chú.");
