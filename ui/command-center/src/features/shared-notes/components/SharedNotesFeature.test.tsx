@@ -1,11 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SharedNotesFeature } from "./SharedNotesFeature";
 
 const repository = vi.hoisted(() => ({
+  savedNotes: [] as Array<{
+    id: string;
+    title: string;
+    content: string;
+    images: Array<{
+      id: string;
+      name: string;
+      type: "image/png";
+      size: number;
+      blob: Blob;
+      createdAt: string;
+    }>;
+    createdAt: string;
+    updatedAt: string;
+    deletedAt: string | null;
+  }>,
   list: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
+  addImages: vi.fn(),
+  removeImage: vi.fn(),
   setDeleted: vi.fn(),
 }));
 
@@ -13,12 +31,40 @@ vi.mock("../local/sharedNotesRepository", () => ({
   sharedNotesRepository: repository,
 }));
 
+function makeNote(id = "note-1") {
+  const timestamp = "2026-11-18T00:00:00.000Z";
+  const imageBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+  return {
+    id,
+    title: "Ghi chú kiểm tra",
+    content: "Nội dung được lưu",
+    images: [{
+      id: "image-1",
+      name: "kiem-tra.png",
+      type: "image/png" as const,
+      size: imageBytes.byteLength,
+      blob: new Blob([imageBytes], { type: "image/png" }),
+      createdAt: timestamp,
+    }],
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    deletedAt: null,
+  };
+}
+
 describe("SharedNotesFeature", () => {
   beforeEach(() => {
-    repository.list.mockResolvedValue([]);
+    repository.savedNotes = [];
+    repository.list.mockReset().mockImplementation(async () => repository.savedNotes);
     repository.create.mockReset();
     repository.update.mockReset();
-    repository.setDeleted.mockReset();
+    repository.addImages.mockReset();
+    repository.removeImage.mockReset();
+    repository.setDeleted.mockReset().mockImplementation(async (id: string, deleted: boolean) => {
+      repository.savedNotes = repository.savedNotes.map(note =>
+        note.id === id ? { ...note, deletedAt: deleted ? "2026-11-18T01:00:00.000Z" : null } : note,
+      );
+    });
   });
 
   it("opens the full-screen notes dialog from the Temple launcher", async () => {
@@ -40,5 +86,47 @@ describe("SharedNotesFeature", () => {
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("button", { name: "Mở Ghi Chú Chung" })).toBeTruthy();
+  });
+
+  it("restores saved note text and image previews after the feature is reopened", async () => {
+    repository.savedNotes = [makeNote()];
+    const firstMount = render(<SharedNotesFeature />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Mở Ghi Chú Chung" }));
+    expect(await screen.findByDisplayValue("Nội dung được lưu")).toBeTruthy();
+    expect(await screen.findByRole("img", { name: "kiem-tra.png" })).toBeTruthy();
+    expect(screen.getByText("1 ảnh")).toBeTruthy();
+
+    firstMount.unmount();
+    render(<SharedNotesFeature />);
+    fireEvent.click(screen.getByRole("button", { name: "Mở Ghi Chú Chung" }));
+
+    expect(await screen.findByDisplayValue("Nội dung được lưu")).toBeTruthy();
+    expect(await screen.findByRole("img", { name: "kiem-tra.png" })).toBeTruthy();
+    expect(screen.getByText("1 ảnh")).toBeTruthy();
+  });
+
+  it("keeps the attachment panel visible for an empty note", async () => {
+    repository.savedNotes = [{ ...makeNote(), images: [] }];
+    render(<SharedNotesFeature />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Mở Ghi Chú Chung" }));
+
+    expect(await screen.findByText("0 ảnh")).toBeTruthy();
+    expect(screen.getByText(/Chưa có ảnh trong ghi chú này/)).toBeTruthy();
+  });
+
+  it("restores a soft-deleted note without losing its saved image", async () => {
+    repository.savedNotes = [{ ...makeNote(), deletedAt: "2026-11-18T01:00:00.000Z" }];
+    render(<SharedNotesFeature />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Mở Ghi Chú Chung" }));
+    fireEvent.click(screen.getByRole("button", { name: "Đã xóa" }));
+
+    expect(await screen.findByRole("img", { name: "kiem-tra.png" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Khôi phục" }));
+
+    await waitFor(() => expect(repository.savedNotes[0].deletedAt).toBeNull());
+    expect(repository.savedNotes[0].images).toHaveLength(1);
   });
 });
