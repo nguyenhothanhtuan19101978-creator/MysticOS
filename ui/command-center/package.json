@@ -57,7 +57,8 @@
     "zalo:auth-server": "tsx tools/zalo-auth-server/start.ts",
     "test:zalo-auth": "vitest run tools/zalo-auth-server",
     "founder:auth:check": "tsx tools/founder-auth-server/preflight.ts",
-    "test:shared-notes-hub": "vitest run --config ../../cloud/shared-notes-sync/vitest.config.ts"
+    "test:shared-notes-hub": "vitest run --config ../../cloud/shared-notes-sync/vitest.config.ts",
+    "test:shared-notes-resync:browser": "tsx tools/shared-notes/verify-resync-indexeddb-browser.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
