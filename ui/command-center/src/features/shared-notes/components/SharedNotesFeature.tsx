@@ -234,21 +234,29 @@ export function SharedNotesFeature() {
                       <span>JPG, PNG, WEBP, GIF · tối đa 8 MB/ảnh · tối đa 8 ảnh</span>
                       <input ref={imageInputRef} className="shared-notes-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple aria-label="Chọn hình ảnh từ máy tính" onChange={event => void addImages(event.target.files)} />
                     </div>
-                    {selectedNote.images.length > 0 && (
-                      <div className="shared-notes-image-grid" aria-label="Hình ảnh đính kèm">
-                        {selectedNote.images.map(image => (
-                          <figure className="shared-notes-image-card" key={image.id}>
-                            {imageUrls[image.id]
-                              ? <img src={imageUrls[image.id]} alt={image.name} />
-                              : <div className="shared-notes-image-placeholder" role="status">
-                                  {imagePreviewErrors[image.id] ?? "Đang tạo ảnh xem trước…"}
-                                </div>}
-                            <figcaption title={image.name}>{image.name}</figcaption>
-                            <button type="button" aria-label={`Xóa ảnh ${image.name}`} onClick={() => void removeImage(image)}>×</button>
-                          </figure>
-                        ))}
+                    <section className="shared-notes-attachments" aria-label="Khu vực hình ảnh đính kèm">
+                      <div className="shared-notes-attachments-heading">
+                        <strong>Hình ảnh đính kèm</strong>
+                        <span>{selectedNote.images.length} ảnh</span>
                       </div>
-                    )}
+                      {selectedNote.images.length > 0 ? (
+                        <div className="shared-notes-image-grid">
+                          {selectedNote.images.map(image => (
+                            <figure className="shared-notes-image-card" key={image.id}>
+                              {imageUrls[image.id]
+                                ? <img src={imageUrls[image.id]} alt={image.name} />
+                                : <div className="shared-notes-image-placeholder" role="status">
+                                    {imagePreviewErrors[image.id] ?? "Đang tạo ảnh xem trước…"}
+                                  </div>}
+                              <figcaption title={image.name}>{image.name}</figcaption>
+                              <button type="button" aria-label={`Xóa ảnh ${image.name}`} onClick={() => void removeImage(image)}>×</button>
+                            </figure>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="shared-notes-attachments-empty">Chưa có ảnh trong ghi chú này. Chọn “＋ Thêm hình ảnh” để đính kèm.</p>
+                      )}
+                    </section>
                     <label htmlFor="shared-note-content">Nội dung</label>
                     <textarea id="shared-note-content" className="shared-notes-content-input" value={content} onChange={event => setContent(event.target.value)} onBlur={() => void saveSelected()} placeholder="Bắt đầu viết ghi chú…" />
                     <footer className="shared-notes-editor-footer">
