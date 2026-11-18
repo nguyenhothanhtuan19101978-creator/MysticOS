@@ -377,10 +377,14 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 401, { error: "Founder step-up authentication failed" });
         return;
       }
-      const identityId = await options.stepUp.adapter.verify(
-        proof, sessionDigest,
-      );
-      if (!identityId) {
+      // Logout or expiry may race the server-to-server exchange. Revalidate
+      // before consuming the proof and once more after asynchronous verification.
+      if (!options.store.getSession(sessionDigest, now())) {
+        sendJson(res, 401, { error: "Zalo session required" });
+        return;
+      }
+      const identityId = await options.stepUp.adapter.verify(proof, sessionDigest);
+      if (!identityId || !options.store.getSession(sessionDigest, now())) {
         sendJson(res, 401, { error: "Founder step-up proof rejected" });
         return;
       }
