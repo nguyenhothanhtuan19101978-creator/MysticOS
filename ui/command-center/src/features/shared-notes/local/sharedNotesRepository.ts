@@ -10,6 +10,10 @@ import {
 const DATABASE_NAME = "mysticos-shared-notes";
 const DATABASE_VERSION = 3;
 const NOTES_STORE = "notes";
+const SYNC_METADATA_STORE = "syncMetadata";
+const RESYNC_SESSIONS_STORE = "resyncSessions";
+const RESYNC_STAGING_STORE = "resyncStaging";
+const RESYNC_RECEIPTS_STORE = "resyncPageReceipts";
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_IMAGES_PER_NOTE = 8;
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
@@ -197,6 +201,18 @@ export class SharedNotesRepository {
       request.onupgradeneeded = () => {
         if (!request.result.objectStoreNames.contains(NOTES_STORE)) {
           request.result.createObjectStore(NOTES_STORE, { keyPath: "id" });
+        }
+        if (!request.result.objectStoreNames.contains(SYNC_METADATA_STORE)) {
+          request.result.createObjectStore(SYNC_METADATA_STORE, { keyPath: "key" });
+        }
+        if (!request.result.objectStoreNames.contains(RESYNC_SESSIONS_STORE)) {
+          request.result.createObjectStore(RESYNC_SESSIONS_STORE, { keyPath: "snapshotId" });
+        }
+        if (!request.result.objectStoreNames.contains(RESYNC_STAGING_STORE)) {
+          request.result.createObjectStore(RESYNC_STAGING_STORE, { keyPath: ["snapshotId", "noteId"] });
+        }
+        if (!request.result.objectStoreNames.contains(RESYNC_RECEIPTS_STORE)) {
+          request.result.createObjectStore(RESYNC_RECEIPTS_STORE, { keyPath: ["snapshotId", "requestCursor"] });
         }
       };
       request.onsuccess = () => {
