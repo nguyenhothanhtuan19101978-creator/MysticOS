@@ -3,7 +3,7 @@ export const MAX_NOTE_TITLE_CODE_POINTS = 200;
 export const MAX_NOTE_CONTENT_BYTES = 100_000;
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const UTC_ISO_MILLIS = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/;
+const UTC_ISO_MILLIS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 export type NoteOperationKind = "CREATE" | "UPDATE" | "DELETE" | "RESTORE";
 
