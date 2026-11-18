@@ -43,8 +43,8 @@ const profile: ZaloUserProfile = {
 };
 
 let server: ReturnType<typeof createFounderAuthenticationHttpServer> |
-  ReturnType<typeof createZaloAuthenticationHttpHandler>;
-let closeResources: () => void;
+  ReturnType<typeof createZaloAuthenticationHttpHandler> | null = null;
+let closeResources: () => void = () => {};
 
 async function startFounder(): Promise<void> {
   const verifier = await hashFounderSecret(secret);
@@ -151,10 +151,13 @@ async function main(): Promise<void> {
   else if (mode === "zalo") await startZalo();
   else throw new Error("Worker mode must be founder or zalo");
 
+  const activeServer = server;
+  if (!activeServer) throw new Error("Worker server was not initialized");
+
   await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
+    activeServer.once("error", reject);
+    activeServer.listen(0, "127.0.0.1", () => {
+      const address = activeServer.address();
       if (!address || typeof address === "string") {
         reject(new Error("Worker server did not bind to a TCP address"));
         return;
@@ -168,11 +171,11 @@ async function main(): Promise<void> {
   const shutdown = () => {
     if (closing) return;
     closing = true;
-    server.close(() => {
+    activeServer.close(() => {
       closeResources();
       process.exit(0);
     });
-    server.closeAllConnections();
+    activeServer.closeAllConnections();
   };
   process.once("SIGTERM", shutdown);
   process.once("SIGINT", shutdown);
