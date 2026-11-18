@@ -17,6 +17,8 @@ export function SharedNotesFeature() {
   const [error, setError] = useState("");
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
   const [imagePreviewErrors, setImagePreviewErrors] = useState<Record<string, string>>({});
+  const [activeImageId, setActiveImageId] = useState<string | null>(null);
+  const [imageZoom, setImageZoom] = useState(1);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -59,6 +61,24 @@ export function SharedNotesFeature() {
     void refresh();
     titleInputRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
+      if (activeImageId) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          setActiveImageId(null);
+          return;
+        }
+        if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+          event.preventDefault();
+          const images = selectedNote?.images ?? [];
+          const index = images.findIndex(image => image.id === activeImageId);
+          if (images.length > 1 && index >= 0) {
+            const next = (index + (event.key === "ArrowRight" ? 1 : -1) + images.length) % images.length;
+            setActiveImageId(images[next].id);
+            setImageZoom(1);
+          }
+          return;
+        }
+      }
       if (event.key === "Escape") {
         event.preventDefault();
         setOpen(false);
@@ -66,7 +86,7 @@ export function SharedNotesFeature() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, refresh]);
+  }, [activeImageId, open, refresh, selectedNote?.images]);
 
   useEffect(() => {
     if (!selectedNote) {
@@ -244,7 +264,7 @@ export function SharedNotesFeature() {
                           {selectedNote.images.map(image => (
                             <figure className="shared-notes-image-card" key={image.id}>
                               {imageUrls[image.id]
-                                ? <img src={imageUrls[image.id]} alt={image.name} />
+                                ? <button type="button" className="shared-notes-image-open" aria-label={`Xem ảnh ${image.name}`} onClick={() => { setActiveImageId(image.id); setImageZoom(1); }}><img src={imageUrls[image.id]} alt={image.name} /></button>
                                 : <div className="shared-notes-image-placeholder" role="status">
                                     {imagePreviewErrors[image.id] ?? "Đang tạo ảnh xem trước…"}
                                   </div>}
@@ -278,6 +298,35 @@ export function SharedNotesFeature() {
                 <p className="shared-notes-security-note">Bản Pilot hiện chỉ lưu trên trình duyệt này. Ảnh không được tải lên Hub, chưa đồng bộ giữa hai máy và không dùng dữ liệu nhạy cảm.</p>
               </aside>
             </div>
+            {activeImageId && selectedNote && (() => {
+              const images = selectedNote.images;
+              const activeIndex = images.findIndex(image => image.id === activeImageId);
+              const activeImage = images[activeIndex];
+              const src = activeImage ? imageUrls[activeImage.id] : undefined;
+              if (!activeImage) return null;
+              return (
+                <div className="shared-notes-image-viewer" role="dialog" aria-modal="true" aria-label={`Xem ảnh ${activeImage.name}`} onClick={() => setActiveImageId(null)}>
+                  <div className="shared-notes-image-viewer-panel" onClick={event => event.stopPropagation()}>
+                    <header>
+                      <span title={activeImage.name}>{activeImage.name} · {activeIndex + 1}/{images.length}</span>
+                      <button type="button" aria-label="Đóng xem ảnh" onClick={() => setActiveImageId(null)}>×</button>
+                    </header>
+                    <div className="shared-notes-image-stage">
+                      {src ? <img src={src} alt={activeImage.name} style={{ transform: `scale(${imageZoom})` }} /> : <p>Ảnh chưa sẵn sàng để xem.</p>}
+                    </div>
+                    <footer>
+                      <button type="button" aria-label="Thu nhỏ ảnh" onClick={() => setImageZoom(value => Math.max(0.25, Number((value - 0.25).toFixed(2))))}>−</button>
+                      <span>{Math.round(imageZoom * 100)}%</span>
+                      <button type="button" aria-label="Phóng to ảnh" onClick={() => setImageZoom(value => Math.min(4, Number((value + 0.25).toFixed(2))))}>＋</button>
+                      <button type="button" onClick={() => setImageZoom(1)}>Đặt lại</button>
+                      <span className="shared-notes-viewer-spacer" />
+                      <button type="button" aria-label="Ảnh trước" disabled={images.length < 2} onClick={() => { setActiveImageId(images[(activeIndex - 1 + images.length) % images.length].id); setImageZoom(1); }}>‹</button>
+                      <button type="button" aria-label="Ảnh tiếp theo" disabled={images.length < 2} onClick={() => { setActiveImageId(images[(activeIndex + 1) % images.length].id); setImageZoom(1); }}>›</button>
+                    </footer>
+                  </div>
+                </div>
+              );
+            })()}
             {error && <p className="shared-notes-error" role="alert">{error}</p>}
           </section>
         </div>
