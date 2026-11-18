@@ -674,3 +674,24 @@ Machine 2 reran the D1 suite after the import compatibility fix:
 The six D1 cases exercised migration-backed challenge issuance and nonce-hash persistence, concurrent issuance rate limiting, competing one-time consumes, post-revocation rejection, body-binding mismatch and expiry.
 
 This is local Workers-runtime/D1 test evidence only. It is not a distributed multi-isolate production load test, external security audit or authorization to enable endpoints. All non-health HTTP routes remain disabled; no remote Cloudflare resource, deployment or real-data path was enabled.
+
+## 23. Challenge HTTP handler scaffold — 2026-11-18
+
+Added a narrowly scoped HTTP adapter for `POST /v1/devices/challenge`:
+
+- Parses the actual incoming body as bounded UTF-8 JSON (4 KiB maximum), requires `application/json`, rejects malformed JSON, unknown fields and unsupported schema versions.
+- Validates the device UUID, SHA-256 format, exact request target and allowed method/path combinations. Only the documented `POST /v1/sync/push` and `GET /v1/sync/pull` targets are accepted for challenge binding.
+- The client-supplied `bodySha256` represents the intended protected request body; the later protected-request handler MUST hash its own actual raw body bytes and compare that digest before signature verification/consumption. It must never trust a client-supplied digest on the protected request itself.
+- Uses the existing D1 challenge issuer, returns the nonce once, and stores only its hash. Device-not-approved and per-device rate-limit outcomes now map to distinct 403 and 429 responses.
+- The per-device cap remains 20 issuance attempts per rolling minute. It is not an IP/global abuse control.
+
+Safety gate:
+- The handler is behind `PILOT_MODE=synthetic` AND `CHALLENGE_ENDPOINT_ENABLED=true`.
+- The enable flag is intentionally absent from `wrangler.toml`; therefore the deployed configuration remains disabled by default.
+- No edge/IP rate limiting has been configured or verified. Do not set the flag or expose the route until edge abuse controls, request-size platform limits, origin policy and security review are complete.
+- Push, Pull, pairing, bootstrap, approval and revocation routes remain disabled. No Cloudflare resource or deployment was created.
+
+Tests added:
+- Worker unit coverage for disabled-by-default behavior, synthetic-mode guard, 4 KiB request cap, strict schema/target validation, success response, 403 device rejection and 429 rate limiting.
+- Local Workers-runtime/D1 integration coverage for nonce-hash persistence, real D1 challenge insertion, 20/60-second issuance cap and pending-device rejection.
+- New tests have been authored but have not yet been run by the owner. Record actual Machine 2 results before marking this step verified.
