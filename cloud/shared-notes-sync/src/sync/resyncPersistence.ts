@@ -50,22 +50,22 @@ function normalizeLimit(value: number | undefined): number {
   return Math.max(1, Math.min(MAX_RESYNC_PAGE_SIZE, Math.floor(value)));
 }
 function snapshotJsonSql(alias: string): string {
-  return \`json_object(
-    'id', \${alias}.id, 'workspaceId', \${alias}.workspace_id,
-    'title', json_extract(\${alias}.synthetic_payload_json, '$.title'),
-    'content', json_extract(\${alias}.synthetic_payload_json, '$.content'),
-    'version', \${alias}.version, 'createdAt', \${alias}.created_at,
-    'updatedAt', \${alias}.updated_at, 'deletedAt', \${alias}.deleted_at,
-    'lastModifiedByDeviceId', \${alias}.last_modified_by_device_id
-  )\`;
+  return `json_object(
+    'id', ${alias}.id, 'workspaceId', ${alias}.workspace_id,
+    'title', json_extract(${alias}.synthetic_payload_json, '$.title'),
+    'content', json_extract(${alias}.synthetic_payload_json, '$.content'),
+    'version', ${alias}.version, 'createdAt', ${alias}.created_at,
+    'updatedAt', ${alias}.updated_at, 'deletedAt', ${alias}.deleted_at,
+    'lastModifiedByDeviceId', ${alias}.last_modified_by_device_id
+  )`;
 }
 
 async function ensureSnapshotCursor(db: ResyncDatabase, snapshotId: string, afterNoteId: string, now: string): Promise<string> {
   const candidate = crypto.randomUUID();
   const inserted = await db.prepare(
-    \`INSERT OR IGNORE INTO resync_snapshot_cursors (cursor_token, snapshot_id, after_note_id, created_at)
+    `INSERT OR IGNORE INTO resync_snapshot_cursors (cursor_token, snapshot_id, after_note_id, created_at)
      SELECT ?, snapshot_id, ?, ? FROM resync_snapshots
-     WHERE snapshot_id = ? AND status = 'completed'\`,
+     WHERE snapshot_id = ? AND status = 'completed'`,
   ).bind(candidate, afterNoteId, now, snapshotId).run();
   if (!inserted.success) throw new Error("Unable to persist resync page cursor.");
   const stored = await db.prepare(
@@ -78,12 +78,12 @@ async function ensureSnapshotCursor(db: ResyncDatabase, snapshotId: string, afte
 async function ensureResumePullCursor(db: ResyncDatabase, workspaceId: string, deviceId: string, sequence: number, now: string): Promise<string> {
   const candidate = crypto.randomUUID();
   const inserted = await db.prepare(
-    \`INSERT OR IGNORE INTO sync_cursors (cursor_token, workspace_id, device_id, sequence, created_at)
+    `INSERT OR IGNORE INTO sync_cursors (cursor_token, workspace_id, device_id, sequence, created_at)
      SELECT ?, ?, ?, ?, ? WHERE EXISTS (
        SELECT 1 FROM workspaces w JOIN devices d ON d.workspace_id = w.id
        WHERE w.id = ? AND w.status = 'active' AND w.data_mode = 'synthetic-plaintext-v1'
          AND d.id = ? AND d.status = 'approved'
-     )\`,
+     )`,
   ).bind(candidate, workspaceId, deviceId, sequence, now, workspaceId, deviceId).run();
   if (!inserted.success) throw new Error("Unable to persist resync Pull watermark cursor.");
   const stored = await db.prepare(
@@ -114,25 +114,25 @@ export async function createResyncSnapshot(db: ResyncDatabase, requestId: string
   const candidateId = crypto.randomUUID();
   const statements = [
     db.prepare(
-      \`INSERT OR IGNORE INTO resync_snapshots
+      `INSERT OR IGNORE INTO resync_snapshots
        (snapshot_id, workspace_id, device_id, request_id, snapshot_sequence, item_count, status, created_at)
        SELECT ?, ?, ?, ?, COALESCE((SELECT MAX(sequence) FROM changes WHERE workspace_id = ?), 0), 0, 'building', ?
        WHERE EXISTS (
          SELECT 1 FROM workspaces w JOIN devices d ON d.workspace_id = w.id
          WHERE w.id = ? AND w.status = 'active' AND w.data_mode = 'synthetic-plaintext-v1'
            AND d.id = ? AND d.status = 'approved'
-       )\`,
+       )`,
     ).bind(candidateId, context.workspaceId, context.deviceId, requestId, context.workspaceId, context.now, context.workspaceId, context.deviceId),
     db.prepare(
-      \`INSERT OR IGNORE INTO resync_snapshot_items (snapshot_id, note_id, server_version, snapshot_json)
-       SELECT s.snapshot_id, n.id, n.version, \${snapshotJsonSql("n")}
+      `INSERT OR IGNORE INTO resync_snapshot_items (snapshot_id, note_id, server_version, snapshot_json)
+       SELECT s.snapshot_id, n.id, n.version, ${snapshotJsonSql("n")}
        FROM resync_snapshots s JOIN notes n ON n.workspace_id = s.workspace_id
-       WHERE s.snapshot_id = ? AND s.status = 'building'\`,
+       WHERE s.snapshot_id = ? AND s.status = 'building'`,
     ).bind(candidateId),
     db.prepare(
-      \`UPDATE resync_snapshots SET item_count = (
+      `UPDATE resync_snapshots SET item_count = (
          SELECT COUNT(*) FROM resync_snapshot_items i WHERE i.snapshot_id = resync_snapshots.snapshot_id
-       ), status = 'completed' WHERE snapshot_id = ? AND status = 'building'\`,
+       ), status = 'completed' WHERE snapshot_id = ? AND status = 'building'`,
     ).bind(candidateId),
   ];
   const results = await db.batch(statements);
@@ -168,20 +168,20 @@ export async function readResyncSnapshotPage(db: ResyncDatabase, cursor: string,
   if (typeof cursor !== "string" || cursor.length < 20 || cursor.length > 128) throw new ResyncCursorInvalidError();
 
   const position = await db.prepare(
-    \`SELECT c.snapshot_id, c.after_note_id, s.workspace_id, s.device_id, s.snapshot_sequence, s.item_count, s.status
+    `SELECT c.snapshot_id, c.after_note_id, s.workspace_id, s.device_id, s.snapshot_sequence, s.item_count, s.status
      FROM resync_snapshot_cursors c JOIN resync_snapshots s ON s.snapshot_id = c.snapshot_id
      JOIN workspaces w ON w.id = s.workspace_id
      JOIN devices d ON d.id = s.device_id AND d.workspace_id = s.workspace_id
      WHERE c.cursor_token = ? AND s.workspace_id = ? AND s.device_id = ?
        AND s.status = 'completed' AND w.status = 'active'
-       AND w.data_mode = 'synthetic-plaintext-v1' AND d.status = 'approved'\`,
+       AND w.data_mode = 'synthetic-plaintext-v1' AND d.status = 'approved'`,
   ).bind(cursor, context.workspaceId, context.deviceId).first<SnapshotCursorRow>();
   if (!position) throw new ResyncCursorInvalidError();
 
   const limit = normalizeLimit(requestedLimit);
   const rows = await db.prepare(
-    \`SELECT note_id, server_version, snapshot_json FROM resync_snapshot_items
-     WHERE snapshot_id = ? AND note_id > ? ORDER BY note_id ASC LIMIT ?\`,
+    `SELECT note_id, server_version, snapshot_json FROM resync_snapshot_items
+     WHERE snapshot_id = ? AND note_id > ? ORDER BY note_id ASC LIMIT ?`,
   ).bind(position.snapshot_id, position.after_note_id, limit + 1).all<SnapshotItemRow>();
   if (!rows.success) throw new Error("Unable to read resync snapshot page.");
 
