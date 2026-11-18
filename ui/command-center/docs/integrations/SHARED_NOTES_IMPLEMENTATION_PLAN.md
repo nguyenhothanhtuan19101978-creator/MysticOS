@@ -860,3 +860,28 @@ Scope of evidence:
 - No production endpoint was enabled; no Cloudflare resource, secret, deployment or real-data path was enabled.
 
 Next implementation gate: review the current API contract and D1 migration together, then design a transaction-safe Push persistence service covering operation idempotency, version checks, conflict preservation, durable per-operation outcomes and Change Log insertion. Keep it isolated from routing and fail-closed until its D1 integration tests and security gates are complete.
+
+
+## 31. Synthetic-only Push persistence foundation — 2026-11-19
+
+Implemented on `main`; local execution evidence is pending.
+
+### Explicit data boundary
+- D1 workspace rows now require `data_mode = 'synthetic-plaintext-v1'`; the initial schema cannot represent a real-data or E2EE workspace.
+- Replaced misleading encrypted column names with explicit synthetic names: `synthetic_payload_json`, `synthetic_snapshot_json`, `synthetic_hub_snapshot_json`, and `synthetic_candidate_json`.
+- Added a strict synthetic payload codec with discriminator `protection: "synthetic-plaintext-v1"`. It rejects malformed, unknown-field and non-synthetic envelopes.
+- Push persistence independently requires `pilotMode === "synthetic"` and checks the active workspace mode plus approved device in its transactional reservation SQL.
+- The synthetic payload is plaintext and is only for fabricated, non-sensitive fixtures. No E2EE or real-data path exists in this migration.
+
+### Transactional Push service
+- Added isolated `persistPushBatch` service; it is not connected to an HTTP route.
+- Each operation is processed in its own D1 `batch()` transaction: reserve idempotency key, conditionally mutate note projection, write a full synthetic snapshot to Change Log or preserve a stale-version conflict, and persist a terminal per-operation outcome.
+- Operation replay with the same canonical operation hash returns the stored outcome as `duplicate`; same ID with a different hash raises `IdempotencyKeyReuseError`.
+- CREATE, UPDATE, DELETE and RESTORE are represented with version increments; CREATE cannot reuse a tombstoned ID. Stale base versions preserve both Hub snapshot and submitted candidate without mutating the note.
+- Accepted outcomes use a random durable `cursor_token`, not the internal integer sequence.
+- Added local D1 integration coverage for acceptance, replay, key reuse, update, stale conflict, delete/restore, duplicate create, suspended workspace and synthetic-mode fail-closed behavior.
+
+### Safety and current limits
+- The Push HTTP endpoint remains disabled. The service is callable only by a future reviewed adapter after request authentication and schema validation.
+- Pull pagination, conflict resolution, endpoint wiring, edge/IP abuse controls, CORS origin policy, device pairing/bootstrap, E2EE and cross-machine synchronization are not implemented.
+- Tests are authored but not yet verified on Machine 2. Do not treat this commit as production-ready or permission to use real data.
