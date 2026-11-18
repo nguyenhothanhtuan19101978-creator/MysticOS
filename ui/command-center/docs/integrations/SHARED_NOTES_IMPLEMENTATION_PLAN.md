@@ -370,3 +370,38 @@ Do not modify in the initial feature integration:
 - Candidate file-level change map: prepared.
 - UI placement review, final API contracts, and E2EE key lifecycle: remain Phase 1 design gates.
 - Source code, Cloudflare resources and deployment: unchanged.
+
+
+## 9. Visual polish and interaction design workstream
+
+This workstream is part of the UI implementation phase. It does not change the approved plain-text editor, one-workspace model, Local-first behavior or security boundaries.
+
+### Design tasks
+- Inspect MysticOS theme tokens, typography, surface materials, spacing and existing motion conventions before adding new styles.
+- Design Shared Notes as a full-screen overlay launched from the independent Temple-shell control.
+- Use a restrained MysticOS visual treatment: layered surfaces, subtle translucency/depth, fine borders and low-intensity ambient highlights.
+- Keep note navigation, editor and synchronization status visually separate and easy to scan.
+- Ensure the editor remains a quiet, high-contrast writing surface.
+
+### Interaction motion
+- Overlay open/close: short fade and subtle scale/translate.
+- Note selection: brief selection highlight.
+- Local save: unobtrusive status transition.
+- Sync: restrained progress indication and explicit final state.
+- Conflict: calm but unmistakable visual state, supported by text and iconography.
+- Delete/restore: brief transition without hiding undo/restore affordances.
+
+### Accessibility and performance gates
+- Honor `prefers-reduced-motion`.
+- Target approximately 140–220 ms for primary transitions.
+- Prefer opacity/transform; avoid layout-thrashing animation.
+- No continuous ambient animation while the user is writing.
+- No animation on every keystroke or caret movement.
+- Verify keyboard focus, Escape/close behavior, screen-reader announcements and pointer event ownership.
+- Verify animations do not interfere with the Reality Canvas or command-surface interaction.
+
+Exit criteria:
+- Visual review confirms the overlay fits MysticOS.
+- Reduced-motion mode is usable.
+- Motion remains smooth on the lower-capability of the two target machines.
+- Core note operations remain responsive while transitions are active.
