@@ -41,7 +41,7 @@ Each workspace has:
 - A monotonically increasing `keyEpoch` (starts at 1).
 - A random unique 96-bit GCM nonce for each encryption under a given DEK.
 - One DEK envelope for each approved device, encrypted to that device's ECDH public key.
-- Optionally, one recovery envelope encrypted under a user-held recovery key.
+- No recovery envelope or recovery secret is created in the approved policy. Workspace DEKs are recoverable only from an already authorized device that still holds the relevant key material.
 
 The Hub stores ciphertext and envelopes only. It must never store the raw DEK or a plaintext recovery key.
 
@@ -80,7 +80,7 @@ Non-sensitive routing fields such as opaque note ID, workspace ID, operation ID,
 
 ## 5. Device enrollment and DEK envelope creation
 
-### First device (workspace owner)
+### First device (initial administrator)
 1. The owner device creates separate signing and ECDH key pairs using Web Crypto.
 2. Private CryptoKeys are persisted in the device's local IndexedDB where browser structured-clone support is verified. Prefer non-extractable private keys.
 3. The device generates a random 256-bit workspace DEK and sets key epoch 1.
@@ -88,13 +88,13 @@ Non-sensitive routing fields such as opaque note ID, workspace ID, operation ID,
 5. It creates the recovery envelope if the user completes the recovery setup.
 6. The Hub receives only public keys, device metadata and encrypted envelopes.
 
-### Add Machine 2 (or another device)
+### Add Machine 2 (second administrator)
 1. The new device generates its own signing and ECDH key pairs locally.
 2. It requests a short-lived, single-use pairing code. Pairing code alone grants no workspace access.
-3. The owner approves the pending device through the authenticated owner device.
+3. An already approved workspace administrator explicitly approves the pending device. After enrollment, both approved Pilot machines have equal administrator rights.
 4. The new device's ECDH public key is authenticated as part of the approved device record.
-5. The owner device derives a wrapping key for the recipient using ECDH with its private ECDH key and the recipient's public key, then HKDF-SHA-256 with a fresh random salt and context containing protocol version, workspace ID, sender device ID, recipient device ID and key epoch.
-6. The owner encrypts the current DEK using AES-256-GCM with a fresh nonce and AAD binding the same context. The Hub stores the opaque envelope.
+5. The approving administrator device derives a wrapping key for the recipient using ECDH with its private ECDH key and the recipient's public key, then HKDF-SHA-256 with a fresh random salt and context containing protocol version, workspace ID, sender device ID, recipient device ID and key epoch.
+6. The approving administrator encrypts the current DEK using AES-256-GCM with a fresh nonce and AAD binding the same context. The Hub stores the opaque envelope.
 7. The new device downloads the envelope, derives the same wrapping key using its private ECDH key and the owner's public key, authenticates/decrypts it, and verifies the expected key epoch.
 8. The device confirms successful envelope import without sending the DEK or plaintext note content to the Hub.
 
@@ -127,32 +127,34 @@ The KDF info string is canonical and versioned:
 
 AAD binds the envelope version, workspace ID, sender/recipient device IDs, both ECDH key IDs, algorithms and key epoch. Canonical encoding and Web Crypto interoperability test vectors are mandatory before implementation.
 
-## 7. Recovery and backup
+## 7. Recovery policy — deliberately disabled
 
-Recovery is user-controlled:
-- Generate a high-entropy random recovery secret once; display it only on the owner device during setup.
-- Require the user to save it offline (for example, in a trusted password manager or printed secure storage). Do not email or send it to the Hub.
-- Derive a recovery wrapping key using PBKDF2-HMAC-SHA-256 with a unique random salt and a calibrated work factor suitable for both target machines. Record algorithm and work factor in the envelope. A security review must set the final minimum work factor; do not hardcode an unreviewed value in implementation.
-- Encrypt the workspace DEK with AES-256-GCM under the derived recovery wrapping key. Use a fresh random nonce and AAD binding workspace ID, recovery envelope version and key epoch.
-- The Hub stores only the recovery envelope; it never receives the recovery secret or derived key.
-- Recovery is tested on a clean browser profile using synthetic data before the real-data gate.
-- A recovery secret reset requires an already authorized device or successful recovery. Resetting it creates a new recovery envelope; it does not magically recover an old lost secret.
+The owner explicitly chose **no Recovery Secret and no recovery envelope**.
 
-Backup requirements:
-- Local export may contain encrypted note payloads, key envelopes, schema/crypto versions and sync metadata.
+Consequences:
+- No recovery secret, recovery key derivation, recovery envelope or Hub-side key escrow is created.
+- A new device can receive the workspace DEK only from an already authorized administrator device through the authenticated device-to-device envelope flow.
+- If one of the two approved machines is lost or its browser profile/key store is destroyed, the surviving administrator can revoke the lost device, rotate the workspace key and enroll a replacement.
+- If both approved machines are lost, destroyed, reset or lose their non-exportable key material before a replacement has been enrolled, the workspace DEK and encrypted notes are permanently unrecoverable.
+- A backup of ciphertext without a surviving authorized key is not a recovery mechanism. Backups preserve encrypted bytes and sync state only.
+- Do not add a hidden recovery key, support override, plaintext Hub escrow or undocumented recovery route.
+- The UI must clearly disclose this irreversible consequence before a workspace is initialized and again before destructive device/profile removal.
+
+Backup requirements under this no-recovery policy:
+- Local export may contain encrypted note payloads, opaque key envelopes, schema/crypto versions and sync metadata.
 - Backup files must not include plaintext DEKs or signing private keys.
-- A recovery-enabled encrypted backup must be restorable on a fresh device using the recovery secret and a verified device-enrollment process.
-- Test interrupted backup, corrupted backup, wrong recovery secret, older schema and partial Outbox restoration.
-- Keep a separate backup of recovery material; a backup encrypted only by the same lost device key is not a recovery plan.
+- A backup can be restored only when an already authorized surviving device can supply the required workspace key envelope, or after an authorized administrator enrolls a replacement device.
+- Test interrupted backup, corrupted backup, older schema and partial Outbox restoration.
+- A backup must never be described as independently recoverable if it does not contain a usable authorized key path.
 
-If the user loses all authorized devices and the recovery secret, data loss is permanent by design. Explain this before enabling real data.
+The absence of recovery materially increases the risk of permanent data loss. This is an accepted product decision, not a defect to be silently worked around.
 
 ## 8. Rotation, device loss and revocation
 
 ### Routine key rotation
-1. Owner device generates a new random DEK and increments `keyEpoch`.
-2. It creates new envelopes for every currently approved device and the recovery envelope.
-3. Devices receive and verify their new envelope.
+1. Either currently approved administrator generates a new random DEK and increments `keyEpoch`.
+2. It creates new envelopes for every currently approved device. No recovery envelope is created.
+3. Every remaining approved device receives and verifies its new envelope. The initiating administrator must verify the surviving device set and the replacement enrollment state.
 4. New note writes use the new key epoch.
 5. Existing ciphertext remains readable through retained old keys until a controlled re-encryption/migration is complete.
 6. After every approved device confirms receipt and the migration/backup policy is satisfied, mark the old epoch retired. Never delete the only key capable of decrypting retained ciphertext.
@@ -185,8 +187,8 @@ A device that was offline during revocation may continue to read cached content 
 | Network interception | HTTPS plus signed, challenge-bound requests | Compromised endpoint/certificate trust |
 | Unauthorized device pairing | Single-use pairing code, owner approval, key fingerprint confirmation | Social engineering of owner |
 | Replay or request tampering | Challenge nonce, request binding, signature, operation idempotency | Client implementation defects |
-| Lost device | Hub revocation, DEK rotation, new envelopes | Previously downloaded data cannot be erased |
-| Lost recovery secret and all devices | Explicit recovery warning and offline backup | Data is unrecoverable |
+| Lost device | Hub revocation, mandatory full DEK rotation and re-encryption | Previously downloaded plaintext, old keys and ciphertext cannot be erased |
+| Loss of all authorized devices/key stores | Explicit no-recovery warning; no secret or escrow exists | Data is permanently unrecoverable |
 | Malicious script/XSS | CSP, dependency review, output encoding, minimal script surface | Active same-origin compromise can access plaintext |
 | Corrupted/tampered ciphertext | AES-GCM authentication and fail-closed handling | Availability loss; valid old ciphertext replay needs version checks |
 | Hub deletes or withholds data | Local copies and encrypted backups | Hub can deny availability; E2EE does not prevent censorship/deletion |
@@ -203,20 +205,40 @@ A device that was offline during revocation may continue to read cached content 
 ### Real-data enablement — all mandatory
 - Independent security review of protocol, implementation and threat model.
 - Web Crypto test vectors pass across both target machines/browser versions.
-- Key persistence and recovery tested on clean profiles.
+- Key persistence and surviving-device replacement/enrollment tested on clean profiles; no Recovery Secret flow exists.
 - Pairing approval and public-key fingerprint verification tested.
 - E2EE encryption/decryption, nonce uniqueness, AAD binding and tamper rejection tested.
 - Revocation and rotation tested, including an offline formerly authorized device.
-- Encrypted backup/restore and lost-key warning accepted by owner.
+- Encrypted backup/restore tested with the no-recovery limitation; permanent loss when all authorized device keys are lost is disclosed and accepted by owner.
 - Logs, telemetry and error handling verified to contain no plaintext or secrets.
 - No unresolved critical/high security issue.
 - Owner explicitly approves real-data enablement as a separate decision.
 
-## 12. Open decisions for owner review
+## 12. Owner decisions — accepted for the design
 
-1. Is the explicit recovery secret/offline backup model acceptable, including permanent data loss if all keys are lost?
-2. Should the owner device be the only device allowed to approve new devices and rotate workspace keys?
-3. Should a lost-device event trigger mandatory full note re-encryption, or is new-epoch encryption for future edits sufficient while old ciphertext remains under the old epoch?
-4. Is visible metadata (note IDs, ciphertext sizes, timestamps and operation frequency) acceptable for the first real-data release?
+The owner has selected the following policy on 2026-11-18:
 
-Until these decisions and the security review are complete, the E2EE design remains a proposal and real data must not be synchronized to the Hub.
+| Decision | Approved policy | Security consequence |
+|---|---|---|
+| Recovery | No Recovery Secret and no recovery envelope | Loss of every authorized device/key store means permanent data loss |
+| Device administration | Both approved Pilot machines are workspace administrators | Either machine can approve/revoke devices and initiate key rotation; compromise of either admin can compromise workspace membership |
+| Lost-device response | Mandatory full re-encryption | All active notes and retained versions in scope must be re-encrypted under a new DEK before old epoch material is retired |
+| Metadata | Accept visible operational metadata | Hub may see IDs, ciphertext sizes, timestamps, operation types and sync frequency, but not plaintext note content |
+
+### Administrative scope and safeguards
+- The first device bootstraps the workspace as the initial administrator.
+- The first device explicitly approves the second Pilot machine; after approval, both are equal administrators.
+- Either administrator may approve or revoke a device and initiate rotation. No single permanent owner device is required for ongoing administration.
+- Approval must bind the exact ECDH public-key fingerprint shown to the administrator; a pairing code alone is insufficient.
+- Both devices being administrators means there is no two-person approval quorum. A compromised administrator can add an attacker-controlled device or revoke the other machine. This risk is accepted by the selected policy and must be prominent in the UI and audit trail.
+- The Pilot scope is the two approved machines. Any third/future device must be explicitly reviewed; do not automatically grant administrator rights to arbitrary newly paired devices.
+
+### Full rotation limits
+- Full re-encryption protects the Hub's current stored dataset and future synchronization after migration. It cannot erase historical plaintext, old DEKs or ciphertext already copied by a lost/compromised device.
+- A surviving administrator must complete and verify migration of all active notes and retained versions in scope, verify encrypted backup, and only then retire old key envelopes and old epoch material.
+- If the surviving administrator is unavailable or its key store is lost before migration/enrollment is complete, there may be no recovery path.
+
+### Metadata accepted
+The first real-data release may expose workspace/device/note/operation identifiers, ciphertext sizes, server versions, timestamps, operation types and sync frequency to the Hub. Plaintext titles and contents remain encrypted. Any future requirement to hide metadata requires a separate protocol design.
+
+These decisions close the four owner questions, but do not constitute security review or approval to use real data. The E2EE design remains a proposal until implementation, independent review, test gates and a separate explicit real-data approval are complete.
