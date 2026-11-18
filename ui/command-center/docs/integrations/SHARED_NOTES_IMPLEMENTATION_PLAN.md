@@ -1019,3 +1019,16 @@ Commits:
 - API contract: `226e0dc8855a67ad4510e816bec3cb375a244cb2`
 
 Verification is pending Machine 2. Do not claim the new unique-index migration or cursor retry tests pass until `npm test` is run. This remains local synthetic Pilot code; no deployment, endpoint activation or real-data use is authorized.
+
+
+### 35a. Machine 2 verification — 2026-11-19
+
+Owner supplied the complete latest `npm test` output after the stable-cursor changes:
+
+- Unit: 9 files, **67/67 passed**.
+- Local Cloudflare Workers/D1: 6 files, **34/34 passed**.
+- Combined: **101/101 passed**.
+
+This run includes the two new Pull cursor retry cases and executes the updated initial D1 migration with its unique `(workspace_id, device_id, sequence)` index. The cursor stability change is now verified by the local Machine 2 test environment.
+
+Evidence limits remain: local Workers/D1 runtime only; not deployed Worker behavior, production D1 concurrency, external security audit, cross-machine cryptographic interoperability, or a full snapshot-resync implementation. The Pilot deliberately retains cursor and Change Log rows without automatic expiry; storage growth remains an accepted, documented limitation until a separately reviewed compaction protocol exists. No route flags were enabled and no real data was used.
