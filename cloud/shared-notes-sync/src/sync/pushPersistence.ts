@@ -23,6 +23,7 @@ export interface PushPersistenceContext {
   deviceId: string;
   /** Server-generated UTC timestamp; never use the client operation timestamp as version ordering. */
   now: string;
+  pilotMode: string;
 }
 
 export interface PushOperationOutcome {
@@ -32,6 +33,13 @@ export interface PushOperationOutcome {
   changeCursor?: string;
   conflict?: Record<string, unknown>;
   error?: { code: string; message: string };
+}
+
+export class PushPilotModeDisabledError extends Error {
+  constructor() {
+    super("Push persistence is available only when PILOT_MODE is synthetic.");
+    this.name = "PushPilotModeDisabledError";
+  }
 }
 
 export class PushWorkspaceUnavailableError extends Error {
@@ -286,6 +294,7 @@ export async function persistPushBatch(
   batch: PushBatch,
   context: PushPersistenceContext,
 ): Promise<PushOperationOutcome[]> {
+  if (context.pilotMode !== "synthetic") throw new PushPilotModeDisabledError();
   const outcomes: PushOperationOutcome[] = [];
   for (const operation of batch.operations) {
     outcomes.push(await processOne(db, operation, context));
