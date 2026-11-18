@@ -1,4 +1,4 @@
-# MysticOS Shared Notes Pilot — Implementation Plan
+# MysticOS Ghi Chú Chung Pilot — Implementation Plan
 
 - Status: Planning only; no code or infrastructure changes authorized
 - Date: 2026-11-18
@@ -7,7 +7,7 @@
 
 ## 1. Implementation principles
 
-- Build a new, isolated Shared Notes feature; do not extend Excel Center, Knowledge or Council Work.
+- Build a new, isolated Ghi Chú Chung feature; do not extend Excel Center, Knowledge or Council Work.
 - Local-first on Machine 1 and Machine 2; neither machine is the other's server.
 - Hub is an intermediary and must not be required for local operation.
 - No real data in the Pilot; synthetic test data only.
@@ -69,7 +69,7 @@ Exit criteria:
 - Technical specification and API Contract have no unresolved implementation-critical ambiguity.
 - Security review confirms the synthetic-data-only boundary and E2EE release gate.
 
-### Phase 2 — Local-first Shared Notes
+### Phase 2 — Local-first Ghi Chú Chung
 
 Candidate feature boundary (subject to Phase 0):
 ```text
@@ -270,12 +270,12 @@ There are two Sidebar implementations:
 - `src/ui/shell/Sidebar.tsx` (workspace-provider based)
 - `src/layout/Sidebar.tsx` (legacy portal menu)
 
-Neither is mounted by the current `App.tsx` composition path inspected. Do not add Shared Notes to either Sidebar or to the legacy SceneRegistry for this Pilot.
+Neither is mounted by the current `App.tsx` composition path inspected. Do not add Ghi Chú Chung to either Sidebar or to the legacy SceneRegistry for this Pilot.
 
 ### 8.3 Recommended integration point
 
 Recommended:
-- Add a dedicated Shared Notes launch control and lazy-loaded overlay as a sibling layer owned by `SpatialTempleShellSurface`.
+- Add a dedicated Ghi Chú Chung launch control and lazy-loaded overlay as a sibling layer owned by `SpatialTempleShellSurface`.
 - Keep note domain, persistence, and sync logic entirely inside `src/features/shared-notes/`.
 - Do not put note logic inside `MysticCommandSurface`.
 - Preserve the existing Reality Canvas, pointer ownership, command surface and Council consultation behavior.
@@ -287,7 +287,7 @@ This is the best-supported integration point from the current render tree. Exact
 
 - The repository uses native IndexedDB directly in existing modules; no Dexie or `idb` dependency was found in the package manifest.
 - Existing examples include `src/features/excel-center/workbookArchiveStore.ts`, `src/core/council/work/IndexedDbCouncilWorkIntentQueue.ts`, and `src/core/council/work/CouncilContinuationOperationLedger.ts`.
-- Shared Notes should implement its own database name, schema version and stores. Reuse patterns and test techniques only; do not reuse Excel Center or Council Work stores.
+- Ghi Chú Chung should implement its own database name, schema version and stores. Reuse patterns and test techniques only; do not reuse Excel Center or Council Work stores.
 - The package scripts include `build`, `test`, `lint`, and `architecture:scan`. The package declares Node `24.18.x` and npm `11.16.x`.
 - No build or test was run as part of this read-only repository trace.
 
@@ -378,7 +378,7 @@ This workstream is part of the UI implementation phase. It does not change the a
 
 ### Design tasks
 - Inspect MysticOS theme tokens, typography, surface materials, spacing and existing motion conventions before adding new styles.
-- Design Shared Notes as a full-screen overlay launched from the independent Temple-shell control.
+- Design Ghi Chú Chung as a full-screen overlay launched from the independent Temple-shell control.
 - Use a restrained MysticOS visual treatment: layered surfaces, subtle translucency/depth, fine borders and low-intensity ambient highlights.
 - Keep note navigation, editor and synchronization status visually separate and easy to scan.
 - Ensure the editor remains a quiet, high-contrast writing surface.
