@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   consumeDeviceChallenge,
-  DeviceNotApprovedError,
+  ChallengeRateLimitError,
   issueDeviceChallenge,
   type ChallengeD1Database,
 } from "./challengeStore";
@@ -84,7 +84,7 @@ describe("challenge store against local Cloudflare D1 runtime", () => {
     const rejected = results.filter(result => result.status === "rejected");
     expect(rejected).toHaveLength(5);
     expect(rejected.every(result =>
-      result.status === "rejected" && result.reason instanceof DeviceNotApprovedError,
+      result.status === "rejected" && result.reason instanceof ChallengeRateLimitError,
     )).toBe(true);
 
     const row = await db.prepare("SELECT COUNT(*) AS count FROM challenges")
