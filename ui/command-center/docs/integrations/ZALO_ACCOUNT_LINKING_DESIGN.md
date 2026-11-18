@@ -280,3 +280,48 @@ npm run build
 ```
 
 No service startup, identity provisioning, credential provisioning, or deployment is part of this implementation step.
+
+
+## 15. Authenticated Founder step-up HTTP exchange (2026-11-18)
+
+The server-to-server proof exchange is now wired at the HTTP boundary. This is a fresh-authentication primitive only; it does not create a Zalo↔MysticOS mapping, link intent, or authorization grant.
+
+### Request flow
+
+1. The browser sends a same-origin `POST /__mysticos/zalo/founder-step-up` with only the freshly re-entered Founder secret. It does not send a Founder ID, Zalo ID, session digest, proof, or signing key.
+2. Zalo Auth requires the exact allowed `Origin`, rejects cross-site Fetch Metadata, enforces a 2 KiB JSON body limit, and requires exactly one valid `__Host-MysticOS-Zalo-Session` cookie.
+3. Zalo Auth validates that cookie against its own persistent session store and derives the SHA-256 session-token digest on the server. The step-up attempt budget is bounded per Zalo session.
+4. Zalo Auth sends the secret and derived digest to the configured Founder issuer endpoint over HTTPS or loopback HTTP only. The request is authenticated with a dedicated HMAC-SHA256 service key over method, exact path, timestamp, random nonce, and body digest. The service key is distinct from the proof-signing key.
+5. Founder Auth accepts the exact server route only from a configured trusted proxy peer and only with a valid service signature within the 60-second timestamp window. It rejects malformed requests and duplicate in-process request nonces. The Founder issuer then performs fresh scrypt secret verification, reloads the credential around identity resolution, and requires the exact active, verified `FOUNDER` registry record.
+6. Founder Auth returns the short-lived purpose-bound proof only to the Zalo server. Zalo verifies the proof signature, fixed issuer/audience/purpose, expiry, exact current Zalo-session digest, durable SQLite nonce consumption, and current active verified Founder registry identity.
+7. The browser receives only `{ "stepUpVerified": true }`; the Founder ID and raw proof are not returned to it. Any failure is closed and returns a generic error.
+
+### Required server configuration
+
+Both services must be configured with the same values, provisioned out-of-band through a trusted secret manager:
+
+- `MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY`: canonical base64url key material decoding to at least 32 bytes. Used only for the proof HMAC.
+- `MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY`: a different canonical base64url key decoding to at least 32 bytes. Used only to authenticate Zalo→Founder service requests.
+- `MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH`: the same absolute private local SQLite registry path for both services.
+- `MYSTICOS_FOUNDER_STEP_UP_ISSUER_URL` (Zalo service): the exact Founder step-up endpoint URL. HTTPS is accepted; plain HTTP is accepted only for `http://127.0.0.1/...`. For the direct loopback configuration, Founder Auth's trusted proxy allowlist must include `127.0.0.1`.
+
+Founder Auth also requires `MYSTICOS_FOUNDER_AUTH_TRUSTED_PROXY_ADDRESSES` to include `127.0.0.1` for the local Zalo service caller. The identity registry must already exist and contain the exact active verified Founder matching the provisioned credential ID. No key is generated, stored, or provisioned by this code change.
+
+### Security boundaries and remaining work
+
+- The Founder service request signature has a 60-second freshness window and a bounded process-local replay cache. The actual proof nonce is separately consumed atomically and durably in Zalo SQLite, so a proof cannot be reused after a Zalo process restart.
+- The Zalo server opens the same local Founder identity registry read-only through its resolver interface. Both services must run on the same trusted host and local filesystem; this is not a multi-host registry architecture.
+- Step-up attempts are rate-limited per Zalo session and by the Founder credential authenticator. These limits are process-local and are not a substitute for a distributed abuse-control service.
+- Proof issuance/consumption is not yet written to a dedicated durable security-event audit ledger. Do not treat the registry's provisioning/revocation audit chain as an audit of step-up events.
+- This endpoint verifies fresh proof only. There is still no link-intent table, mapping table, explicit link-confirmation transaction, unlink/recovery workflow, or capability activation. The Zalo provider remains deny-by-default and Zalo login remains profile-only.
+- The focused HTTP tests exercise the Founder signed endpoint, replay rejection, the Zalo session/origin boundary, and the verifier contract. They are not a deployment test or a substitute for a two-process integration test with real secret-manager configuration.
+
+Run on Machine 2:
+
+```powershell
+npm run test:founder-auth
+npm run test:zalo-auth
+npm run build
+```
+
+Do not start either authentication service, provision a real Founder identity/credential, or enable account linking as part of this verification.
