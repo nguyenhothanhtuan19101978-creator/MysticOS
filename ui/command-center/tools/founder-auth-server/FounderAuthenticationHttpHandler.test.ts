@@ -49,10 +49,18 @@ function createHarness(overrides: {
     },
   };
   const stepUpCalls: unknown[][] = [];
+  const consumedTestNonces = new Set<string>();
   const server = createFounderAuthenticationHttpServer({
     sessions,
     ...(overrides.stepUp ? {
       stepUpServiceKey: STEP_UP_KEY,
+      stepUpNonces: {
+        consumeOnce: async (nonce: string) => {
+          if (consumedTestNonces.has(nonce)) return false;
+          consumedTestNonces.add(nonce);
+          return true;
+        },
+      },
       stepUpIssuer: { issueForZaloAccountLink: async (...values: [string, string, string]) => {
         stepUpCalls.push(values);
         return "signed-founder-proof";
