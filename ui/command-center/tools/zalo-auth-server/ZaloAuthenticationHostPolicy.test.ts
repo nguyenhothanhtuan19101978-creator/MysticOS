@@ -5,6 +5,7 @@ import {
   parseZaloAuthPort,
   parseZaloRedirectUri,
   parseZaloTrustedProxyAddresses,
+  parseFounderStepUpIssuerUrl,
   requireZaloAppSecretKey,
   ZALO_AUTH_CALLBACK_PATH,
 } from "./ZaloAuthenticationHostPolicy.js";
@@ -23,6 +24,23 @@ describe("Zalo auth host policy", () => {
     expect(() => parseZaloAllowedOrigins("http://example.com")).toThrow();
     expect(() => parseZaloAllowedOrigins("https://example.com/path")).toThrow();
     expect(() => parseZaloAllowedOrigins("https://example.com,")).toThrow();
+  });
+
+  it("accepts only an exact HTTPS or direct loopback Founder step-up endpoint", () => {
+    const endpoint = "http://127.0.0.1:5176/__mysticos/founder-auth/zalo-step-up";
+    expect(parseFounderStepUpIssuerUrl(endpoint)).toBe(endpoint);
+    expect(parseFounderStepUpIssuerUrl(
+      "https://auth.example.com/__mysticos/founder-auth/zalo-step-up",
+    )).toBe("https://auth.example.com/__mysticos/founder-auth/zalo-step-up");
+    expect(() => parseFounderStepUpIssuerUrl(
+      "http://localhost:5176/__mysticos/founder-auth/zalo-step-up",
+    )).toThrow();
+    expect(() => parseFounderStepUpIssuerUrl(
+      "http://example.com/__mysticos/founder-auth/zalo-step-up",
+    )).toThrow();
+    expect(() => parseFounderStepUpIssuerUrl(
+      "https://auth.example.com/__mysticos/founder-auth/zalo-step-up?redirect=1",
+    )).toThrow();
   });
 
   it("validates numeric app id, secret, proxy IPs, and port", () => {
