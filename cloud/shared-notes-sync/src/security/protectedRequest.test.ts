@@ -157,7 +157,14 @@ describe("protected request authentication adapter", () => {
     const { db, calls } = makeDb(publicJwk);
     const oversized = new Request("https://hub.test/v1/sync/push", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        [PROTECTED_REQUEST_HEADERS.deviceId]: deviceId,
+        [PROTECTED_REQUEST_HEADERS.challengeId]: challengeId,
+        [PROTECTED_REQUEST_HEADERS.timestamp]: String(Math.floor(now.getTime() / 1000)),
+        [PROTECTED_REQUEST_HEADERS.nonce]: nonce,
+        [PROTECTED_REQUEST_HEADERS.signature]: "B".repeat(86),
+      },
       body: new Uint8Array(MAX_PROTECTED_REQUEST_BODY_BYTES + 1),
     });
     await expect(authenticateProtectedRequest(oversized, db, now))
