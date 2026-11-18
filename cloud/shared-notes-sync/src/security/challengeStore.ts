@@ -38,6 +38,13 @@ export class DeviceNotApprovedError extends Error {
   }
 }
 
+export class ChallengeRateLimitError extends Error {
+  constructor() {
+    super("Challenge issuance limit reached for this device.");
+    this.name = "ChallengeRateLimitError";
+  }
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 const BASE64URL = /^[A-Za-z0-9_-]{43}$/;
@@ -119,7 +126,16 @@ export async function issueDeviceChallenge(
     new Date(now.getTime() - 60_000).toISOString(),
   ).first<{ id: string }>();
 
-  if (!inserted) throw new DeviceNotApprovedError();
+  if (!inserted) {
+    const approved = await db.prepare(
+      `SELECT d.id
+      FROM devices d
+      INNER JOIN workspaces w ON w.id = d.workspace_id
+      WHERE d.id = ? AND d.status = 'approved' AND w.status = 'active'`,
+    ).bind(input.deviceId).first<{ id: string }>();
+    if (!approved) throw new DeviceNotApprovedError();
+    throw new ChallengeRateLimitError();
+  }
 
   return { challengeId, nonceBase64Url, expiresAt };
 }
