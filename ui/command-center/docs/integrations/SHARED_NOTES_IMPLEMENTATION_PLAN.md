@@ -1,6 +1,6 @@
 # MysticOS Ghi Chú Chung Pilot — Implementation Plan
 
-- Status: Planning only; no code or infrastructure changes authorized
+- Status: Phase 3 security foundation in progress on main; no infrastructure deployment or real-data use authorized
 - Date: 2026-11-18
 - Target branch: `main`
 - Governing specification: [SHARED_NOTES_PILOT_SPEC.md](./SHARED_NOTES_PILOT_SPEC.md)
@@ -567,3 +567,36 @@ Remaining security controls before any protected endpoint:
 - Compose challenge consumption, device key lookup, signature verification and protected operation authorization in a carefully ordered request flow.
 - Add real D1 integration tests for conditional UPDATE/RETURNING, concurrent replay attempts, revocation races and migration execution.
 - Keep every API route disabled until the full pipeline and security review are complete.
+
+
+## 18. Phase 3 composed device authentication and challenge abuse control — 2026-11-18
+
+Added the next isolated security layer; no HTTP route is enabled:
+
+Created:
+- `cloud/shared-notes-sync/src/security/authenticateDeviceRequest.ts` — composes the signed-request flow. It checks the ±300-second timestamp window, loads the signing public JWK from the Hub database for an approved device in an active workspace, verifies the canonical ECDSA P-256/SHA-256 signature, then atomically consumes the exact matching one-time challenge. Invalid signatures do not consume challenges.
+- `cloud/shared-notes-sync/src/security/authenticateDeviceRequest.test.ts` — covers valid authentication, invalid signature without challenge consumption, stale timestamp rejection, non-approved device rejection and replay rejection.
+
+Challenge issuance abuse control:
+- `challengeStore.ts` now enforces an atomic per-device limit of fewer than 20 challenge records created in the preceding 60 seconds as part of the same conditional INSERT.
+- The challenge test asserts the SQL rate-limit predicate and all bound parameters.
+
+Implementation commits:
+- Atomic challenge issuance rate limit: `7717b22b31a03d3627f53099dc943b8452f51190`
+- Rate-limit SQL test: `35f866eb944b09cafb48c96e156fa1096b3d2a49`
+- Composed authentication helper: `8b6fb338b56f2a2b0324df4a46a71c8823b23800`
+- Authentication tests: `ab74c0cf7aed6064529bc42dcf3e5e22bddb275b`
+- Test base64url normalization fix: `f2130bc91ceb4af9f47af00e278be7f50823d820`
+- Rate-limit binding assertion correction: `857ca424745511935125775cdda50a7b1622672b`
+
+Important limits:
+- The rate limit is a per-device issuance cap, not an IP/global abuse shield. A future unauthenticated challenge handler needs additional edge-level/IP abuse controls and request-size/rate controls before exposure.
+- The composed helper receives already-parsed request fields. A future HTTP adapter must derive method/path/query from the actual Request and hash the exact raw body bytes itself; it must never trust a client-supplied body hash or path.
+- D1 fake tests do not establish real D1 concurrency, SQL migration or transaction behavior. Local D1 integration tests remain required.
+- The helper is not wired into Worker routing. All non-health API routes remain disabled.
+- No Cloudflare resource, credential, deployment, E2EE implementation or real-data path was added.
+
+Verification:
+- Prior Machine 2 evidence: 21/21 Worker tests and 9/9 client canonicalization tests passed before this addition.
+- The new Worker test suite has not yet been run by the owner. Expected new Worker count: 27 tests across 5 files; this expectation is not a test result.
+- Next gate: run the Worker suite and client canonicalization suite on Machine 2, then add actual D1 integration coverage for rate-limit atomicity, challenge consume races and device revocation races before exposing even the challenge endpoint.
