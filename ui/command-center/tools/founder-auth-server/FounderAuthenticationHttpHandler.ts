@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { isIP } from "node:net";
 import type { FounderAuthenticationSessionService } from "./FounderAuthenticationSessionService.js";
 import type { FounderStepUpProofIssuer } from "./FounderStepUpProofIssuer.js";
+import type { FounderStepUpServiceNonceStore } from "./SqliteFounderStepUpServiceNonceStore.js";
 import {
   FOUNDER_STEP_UP_SERVICE_PATH,
   FOUNDER_STEP_UP_SERVICE_MAX_SKEW_MS,
@@ -26,6 +27,7 @@ export interface FounderAuthenticationHttpHandlerOptions {
   /** Enabled only for the authenticated Zalo server-to-server caller. */
   readonly stepUpIssuer?: Pick<FounderStepUpProofIssuer, "issueForZaloAccountLink">;
   readonly stepUpServiceKey?: Uint8Array;
+  readonly stepUpNonces?: Pick<FounderStepUpServiceNonceStore, "consumeOnce">;
   readonly now?: () => number;
 }
 
@@ -136,14 +138,14 @@ export function createFounderAuthenticationHttpServer(
     }
   }
 
-  if ((options.stepUpIssuer && !options.stepUpServiceKey) || (!options.stepUpIssuer && options.stepUpServiceKey)) {
+  if ((options.stepUpIssuer && (!options.stepUpServiceKey || !options.stepUpNonces)) ||
+      (!options.stepUpIssuer && (options.stepUpServiceKey || options.stepUpNonces))) {
     throw new Error("Founder step-up issuer and service key must be configured together");
   }
   if (options.stepUpServiceKey && options.stepUpServiceKey.byteLength < 32) {
     throw new Error("Founder step-up service key must contain at least 32 bytes");
   }
   const now = options.now ?? Date.now;
-  const consumedServiceNonces = new Map<string, number>();
 
   return createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
@@ -203,14 +205,19 @@ export function createFounderAuthenticationHttpServer(
         return;
       }
       const timestampMs = Number(timestamp);
-      for (const [value, expiresAt] of consumedServiceNonces) {
-        if (expiresAt <= now()) consumedServiceNonces.delete(value);
+      let nonceAccepted = false;
+      try {
+        nonceAccepted = options.stepUpNonces!.consumeOnce(
+          nonce, timestampMs + FOUNDER_STEP_UP_SERVICE_MAX_SKEW_MS, now(),
+        );
+      } catch {
+        sendJson(res, 503, { error: "Service replay protection unavailable" });
+        return;
       }
-      if (consumedServiceNonces.has(nonce) || consumedServiceNonces.size >= 4096) {
+      if (!nonceAccepted) {
         sendJson(res, 401, { error: "Service request replay rejected" });
         return;
       }
-      consumedServiceNonces.set(nonce, timestampMs + FOUNDER_STEP_UP_SERVICE_MAX_SKEW_MS);
       const proof = await options.stepUpIssuer!.issueForZaloAccountLink(body.secret, `zalo-step-up:${peer}`, body.zaloSessionDigest);
       if (!proof) {
         sendJson(res, 401, { error: "Founder step-up authentication failed" });
