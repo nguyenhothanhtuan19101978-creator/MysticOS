@@ -98,3 +98,25 @@ export function requireZaloAppSecretKey(value: string | undefined): string {
   }
   return value;
 }
+
+/** Exact Founder step-up issuer endpoint; plain HTTP is restricted to loopback. */
+export function parseFounderStepUpIssuerUrl(value: string | undefined): string {
+  if (!value) throw new Error("MYSTICOS_FOUNDER_STEP_UP_ISSUER_URL is required");
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error("Founder step-up issuer URL must be absolute HTTPS or loopback HTTP");
+  }
+  const loopbackHttp = parsed.protocol === "http:" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+  if (
+    (parsed.protocol !== "https:" && !loopbackHttp) ||
+    parsed.username || parsed.password ||
+    parsed.pathname !== "/__mysticos/founder-auth/zalo-step-up" ||
+    parsed.search || parsed.hash || parsed.href !== value
+  ) {
+    throw new Error("Founder step-up issuer URL must be an exact HTTPS endpoint (or loopback HTTP) without query or fragment");
+  }
+  return parsed.href;
+}
