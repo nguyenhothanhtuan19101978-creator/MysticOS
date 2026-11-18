@@ -28,6 +28,7 @@ interface WorkerHandle {
 }
 
 const workers: WorkerHandle[] = [];
+const spawnedChildren: ChildProcess[] = [];
 const directories: string[] = [];
 
 function startWorker(
@@ -47,6 +48,7 @@ function startWorker(
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
     });
+    spawnedChildren.push(child);
     let stdoutBuffer = "";
     let stderrText = "";
     let settled = false;
@@ -124,6 +126,9 @@ describe("Founder ↔ Zalo step-up across separate Node.js processes", () => {
         }
       }),
     ));
+    spawnedChildren.splice(0).forEach(child => {
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+    });
     directories.splice(0).forEach(directory =>
       rmSync(directory, { recursive: true, force: true }),
     );
