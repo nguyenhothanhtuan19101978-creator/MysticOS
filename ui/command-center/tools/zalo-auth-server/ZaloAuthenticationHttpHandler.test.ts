@@ -151,10 +151,11 @@ describe("Zalo authentication HTTP handler", () => {
       body: JSON.stringify({ secret: "correct horse battery staple" }),
     });
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ stepUpVerified: true });
+    const responseBody = await response.json();
+    expect(responseBody).toEqual({ stepUpVerified: true });
     expect(requestProof).toHaveBeenCalledWith("correct horse battery staple", sessionDigest);
     expect(verify).toHaveBeenCalledWith("server-signed-proof", sessionDigest);
-    expect(JSON.stringify(await response.clone().json())).not.toContain("FOUNDER-001");
+    expect(JSON.stringify(responseBody)).not.toContain("FOUNDER-001");
   });
 
   it("rejects a missing Zalo session and cross-origin step-up before contacting Founder Auth", async () => {
