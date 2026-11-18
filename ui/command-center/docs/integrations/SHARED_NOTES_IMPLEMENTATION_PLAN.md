@@ -1064,3 +1064,26 @@ Owner supplied the complete latest `npm test` output after syncing the new HTTP/
 The mixed Push test confirms that the first UPDATE is durably accepted at version 2, the subsequent stale UPDATE returns a conflict preserving the version-2 Hub snapshot and submitted candidate, and the final note projection remains at version 2. HTTP 200 is therefore a processed-batch response, not an all-operations-accepted guarantee; clients must inspect each operation result independently.
 
 This is local Machine 2 test evidence only. It does not certify production D1 concurrency, deployed Worker behavior, full snapshot resync, client Inbox atomicity, or cross-device cryptographic interoperability. No endpoint flags were enabled, no deployment occurred, and no real data was used.
+
+
+## 37. Full Snapshot Resync — protocol design approved for synthetic implementation
+
+Read-only review found that the current local IndexedDB database is version 2 and has only the `notes` object store. It has no durable Outbox, Inbox, sync metadata, remote projection or staging namespace yet. The current note model also keeps local-only image Blobs. Therefore a resync must not replace or clear the existing `notes` store.
+
+The API contract now defines a staged recovery protocol:
+
+1. A signed, idempotent `POST /v1/sync/resync` starts an immutable workspace snapshot using a client-persisted request UUID.
+2. Snapshot captures all note projections, including tombstones, and the Change Log high-water sequence in one D1 transaction.
+3. Signed `GET /v1/sync/resync?cursor=...&limit=...` pages through deterministic immutable snapshot rows with stable opaque cursors.
+4. Start/page responses carry a normal Pull cursor at the snapshot watermark. Incremental Pull after activation therefore receives changes committed during snapshot download.
+5. Client stages remote records separately; each page and its next page cursor are atomic in IndexedDB.
+6. After count/schema/duplicate validation, one IndexedDB transaction flips the active remote-snapshot pointer and installs the watermark Pull cursor.
+7. Existing editable local notes, image Blobs, local-only notes, pending Outbox entries and conflicts remain untouched. The remote snapshot is only the server baseline.
+
+Implementation sequence:
+- 37a: add D1 snapshot session/item/page-cursor schema and synthetic persistence service with local D1 tests.
+- 37b: add protected HTTP routes and request-target/challenge support with signed integration tests; keep route flags absent from Wrangler config.
+- 37c: implement separate client staging/active-snapshot IndexedDB stores and atomic pointer activation; preserve existing `notes` store and local attachments.
+- 37d: add recovery/resume/abandon tests and only then design Inbox application against the active remote baseline.
+
+No snapshot endpoint is enabled or deployed by this design. No real data or E2EE is introduced. D1 snapshot retention is indefinite in this synthetic Pilot until a separate retention/cleanup policy is reviewed.
