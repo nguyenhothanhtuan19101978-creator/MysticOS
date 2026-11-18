@@ -929,3 +929,15 @@ Implemented on `main`; Machine 2 verification is pending.
 - No real data, E2EE, device enrollment or cross-machine sync is enabled.
 
 Verification: pending owner-run `npm run test:unit` and `npm run test:d1` on Machine 2.
+
+
+### 32a. Machine 2 D1 verification — 2026-11-19
+
+Owner supplied the Machine 2 local D1 test output for the Pull pagination foundation:
+
+- D1 suite: 5 files, **31/31 tests passed**.
+- Pull pagination: 7/7 passed, including the 200-row cap case.
+- Push persistence: 11/11 passed.
+- Challenge endpoint: 4/4; challenge store: 6/6; protected request: 3/3.
+
+The earlier estimate of 30 D1 tests was one short; the actual current suite contains 31. The corresponding unit-suite output was not included in this report, so overall combined verification remains pending. This is local Workers/D1 test evidence only, not production deployment or Cloudflare production concurrency certification.
