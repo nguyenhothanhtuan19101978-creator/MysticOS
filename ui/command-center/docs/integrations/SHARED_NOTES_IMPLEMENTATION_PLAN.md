@@ -231,7 +231,7 @@ Mandatory future gate:
 
 Completed on `main` as documentation:
 1. Added [SHARED_NOTES_API_CONTRACT.md](./SHARED_NOTES_API_CONTRACT.md) with versioned note/operation contracts, Push/Pull semantics, idempotency, conflict resolution, stable errors, device enrollment/signature flow, E2EE boundary and client transaction rules.
-2. Linked the companion contract from the governing technical specification and expanded its API endpoint summary.
+2. Linked the companion contract from the governing technical specification and expanded its API endpoint summary.\n3. Added [SHARED_NOTES_E2EE_KEY_LIFECYCLE.md](./SHARED_NOTES_E2EE_KEY_LIFECYCLE.md) covering key hierarchy, device pairing/envelopes, recovery, rotation, revocation, threat model and real-data release gates.
 
 Still requiring owner review before Phase 1 can exit:
 1. Review and accept the API contract and its request/response/error semantics.
