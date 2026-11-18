@@ -63,7 +63,11 @@ CREATE TABLE IF NOT EXISTS operations (
   request_sha256_hex TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('processing', 'completed')),
   outcome_json TEXT CHECK (outcome_json IS NULL OR json_valid(outcome_json)),
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  CHECK (
+    (status = 'processing' AND outcome_json IS NULL)
+    OR (status = 'completed' AND outcome_json IS NOT NULL)
+  )
 );
 CREATE INDEX IF NOT EXISTS idx_operations_workspace_created ON operations(workspace_id, created_at);
 
