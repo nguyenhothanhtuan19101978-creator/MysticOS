@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   consumeDeviceChallenge,
-  DeviceNotApprovedError,
+  ChallengeRateLimitError,
   issueDeviceChallenge,
   type ChallengeD1Database,
   type ChallengeD1Statement,
@@ -96,7 +96,7 @@ describe("challenge store SQLite integration", () => {
       pathAndQuery: "/v1/sync/challenge",
       bodySha256Hex,
       now: fixedNow,
-    })).rejects.toBeInstanceOf(DeviceNotApprovedError);
+    })).rejects.toBeInstanceOf(ChallengeRateLimitError);
 
     const count = db.prepare("SELECT COUNT(*) AS count FROM challenges").get() as { count: number };
     expect(count.count).toBe(20);
