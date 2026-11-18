@@ -79,8 +79,8 @@ async function createSignedInput(): Promise<{
   let binary = "";
   for (const byte of new Uint8Array(signature)) binary += String.fromCharCode(byte);
   input.signatureBase64Url = btoa(binary)
-    .replace(/\\+/g, "-")
-    .replace(/\\//g, "_")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
     .replace(/=+$/g, "");
   return { input, publicJwk };
 }
