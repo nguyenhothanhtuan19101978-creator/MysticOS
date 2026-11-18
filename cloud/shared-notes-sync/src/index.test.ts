@@ -1,18 +1,60 @@
 import { describe, expect, it, vi } from "vitest";
 import worker, { type Env } from "./index";
 
-function makeEnv(options: { dbFails?: boolean; pilotMode?: string } = {}): Env {
+const deviceId = "123e4567-e89b-42d3-a456-426614174000";
+const challengeId = "123e4567-e89b-42d3-a456-426614174001";
+const requestBody = {
+  schemaVersion: 1,
+  deviceId,
+  method: "POST",
+  pathAndQuery: "/v1/sync/push?batch=1",
+  bodySha256: "a".repeat(64),
+};
+
+function makeEnv(options: {
+  dbFails?: boolean;
+  pilotMode?: string;
+  challengeEnabled?: boolean;
+  challengeInsert?: "success" | "limited" | "unapproved";
+} = {}): Env {
   const statement = {
-    bind: vi.fn(() => statement),
+    values: [] as unknown[],
+    bind: vi.fn((...values: unknown[]) => {
+      statement.values = values;
+      return statement;
+    }),
     first: vi.fn(async () => {
       if (options.dbFails) throw new Error("synthetic database failure");
+      if (statementSql.includes("INSERT INTO challenges")) {
+        return options.challengeInsert === "limited" || options.challengeInsert === "unapproved"
+          ? null
+          : { id: challengeId };
+      }
+      if (statementSql.includes("SELECT d.id")) {
+        return options.challengeInsert === "unapproved" ? null : { id: deviceId };
+      }
       return { ok: 1 };
     }),
   };
+  let statementSql = "";
   return {
-    DB: { prepare: vi.fn(() => statement) },
+    DB: {
+      prepare: vi.fn((sql: string) => {
+        statementSql = sql;
+        return statement;
+      }),
+    },
     PILOT_MODE: options.pilotMode ?? "synthetic",
+    CHALLENGE_ENDPOINT_ENABLED: options.challengeEnabled ? "true" : undefined,
   };
+}
+
+function challengeRequest(body: unknown = requestBody): Request {
+  return new Request("https://hub.test/v1/devices/challenge", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
 }
 
 describe("Shared Notes Sync Hub scaffold", () => {
@@ -47,6 +89,75 @@ describe("Shared Notes Sync Hub scaffold", () => {
         error: { code: "HUB_ENDPOINT_NOT_ENABLED", retryable: false },
       });
     }
+  });
+
+  it("does not enable the challenge route outside synthetic pilot mode", async () => {
+    const response = await worker.fetch(challengeRequest(), makeEnv({
+      challengeEnabled: true,
+      pilotMode: "production",
+    }));
+    expect(response.status).toBe(503);
+  });
+
+  it("rejects challenge bodies larger than 4 KiB", async () => {
+    const body = JSON.stringify({ ...requestBody, extra: "x".repeat(5_000) });
+    const response = await worker.fetch(new Request("https://hub.test/v1/devices/challenge", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+    }), makeEnv({ challengeEnabled: true }));
+    expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "REQUEST_TOO_LARGE" },
+    });
+  });
+
+  it("rejects unknown fields and unsupported target paths", async () => {
+    const unknownField = await worker.fetch(challengeRequest({ ...requestBody, extra: true }), makeEnv({
+      challengeEnabled: true,
+    }));
+    expect(unknownField.status).toBe(400);
+
+    const unsupportedTarget = await worker.fetch(challengeRequest({
+      ...requestBody,
+      pathAndQuery: "/v1/devices/pair",
+    }), makeEnv({ challengeEnabled: true }));
+    expect(unsupportedTarget.status).toBe(400);
+  });
+
+  it("issues a challenge bound to the approved device and exact intended request", async () => {
+    const response = await worker.fetch(challengeRequest(), makeEnv({ challengeEnabled: true }));
+    expect(response.status).toBe(200);
+    const body = await response.json() as Record<string, unknown>;
+    expect(body).toMatchObject({
+      schemaVersion: 1,
+      challengeId,
+    });
+    expect(body.nonce).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(body.expiresAt).toEqual(expect.any(String));
+  });
+
+  it("returns a distinct 429 response when the device challenge cap is reached", async () => {
+    const response = await worker.fetch(challengeRequest(), makeEnv({
+      challengeEnabled: true,
+      challengeInsert: "limited",
+    }));
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("60");
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "CHALLENGE_RATE_LIMITED", retryable: true },
+    });
+  });
+
+  it("does not disclose a challenge for a non-approved device", async () => {
+    const response = await worker.fetch(challengeRequest(), makeEnv({
+      challengeEnabled: true,
+      challengeInsert: "unapproved",
+    }));
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "DEVICE_NOT_APPROVED" },
+    });
   });
 
   it("does not enable cross-origin access before the client origin is reviewed", async () => {
