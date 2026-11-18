@@ -320,7 +320,12 @@ Giao diện Ghi Chú Chung should feel native to MysticOS while remaining calm, 
 - All controls must remain keyboard accessible and expose visible focus.
 - Motion must not block pointer interaction, screen-reader status updates, or close/escape behavior.
 - Provide a static fallback if animation support is unavailable.
-\n\n## 14. Detailed API and data contract\n\nThe companion [API and Data Contract](./SHARED_NOTES_API_CONTRACT.md) defines the normative wire payloads, validation, Push/Pull behavior, idempotency, conflict resolution, error codes, device challenge signatures, E2EE boundary and client transaction rules. Where this companion contract is more specific than the summary in this document, implementation must follow the companion contract. Both documents remain design artifacts and do not authorize source-code changes or deployment.\n
+
+
+## 14. Detailed API and data contract
+
+The companion [API and Data Contract](./SHARED_NOTES_API_CONTRACT.md) defines the normative wire payloads, validation, Push/Pull behavior, idempotency, conflict resolution, error codes, device challenge signatures, E2EE boundary and client transaction rules. Where this companion contract is more specific than the summary in this document, implementation must follow the companion contract. Both documents remain design artifacts and do not authorize source-code changes or deployment.
+
 
 ## 15. E2EE key lifecycle and threat model
 
