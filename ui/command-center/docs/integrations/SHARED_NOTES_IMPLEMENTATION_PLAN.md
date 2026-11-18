@@ -432,3 +432,18 @@ This workstream is documentation only. No source files, Cloudflare resources, de
 ## 11. Wireframe review progress
 
 Added [SHARED_NOTES_WIREFRAMES.md](./SHARED_NOTES_WIREFRAMES.md) on `main`. It records structural screens and flows for the three-region workspace, Temple launcher, two-admin device management, pairing fingerprint, irreversible no-recovery acknowledgment, mandatory full re-encryption and conflict resolution. This is a text wireframe only; runtime screenshot review, launcher placement, responsive breakpoints, visual tokens and final owner approval remain open. No source code or infrastructure changes were made.
+
+
+## 12. Runtime visual review update — 2026-11-18
+
+The owner supplied a screenshot of the running MysticOS Temple composition. The screenshot was reviewed and the launcher zone is now selected:
+- Place **Ghi Chú Chung** as a compact, independent pill in the lower-left corner.
+- Keep the upper-right System Memory / Excel Center / Evidence controls untouched.
+- Keep the Living Command Surface content on the left and the central MysticOS orb unobstructed.
+- Balance the existing lower-right **Activate** control without overlapping it.
+- Preserve the Temple outer shell's pointer-transparent behavior; only the launcher hitbox is interactive.
+- Opening the launcher presents the existing planned full-screen overlay; closing returns to the unchanged scene.
+
+The screenshot confirms the placement zone only. Exact pixel offsets, control dimensions, safe-area behavior, responsive breakpoints, z-index and two-machine performance still require runtime verification at the actual viewport sizes.
+
+Phase 1 UI placement subtask: placement zone selected from owner-provided screenshot; pixel-level validation remains open. This is documentation only. No source code, Cloudflare resources, deployment settings or real data were changed. The implementation plan still does not authorize source-code changes.
