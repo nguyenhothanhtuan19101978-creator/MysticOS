@@ -200,6 +200,102 @@ describe("protected Push/Pull HTTP handlers against local D1 runtime", () => {
     });
   });
 
+
+  it("returns durable per-operation outcomes for a mixed accepted/conflict Push batch", async () => {
+    const createdAt = new Date().toISOString();
+    const createOperationId = crypto.randomUUID();
+    const createBody = JSON.stringify({
+      schemaVersion: 1,
+      workspaceId,
+      operations: [{
+        operationId: createOperationId,
+        schemaVersion: 1,
+        workspaceId,
+        deviceId,
+        entityType: "note",
+        entityId: noteId,
+        operation: "CREATE",
+        baseVersion: null,
+        createdAt,
+        payload: {
+          kind: "CREATE",
+          note: { id: noteId, title: "Initial", content: "Synthetic fixture" },
+        },
+      }],
+    });
+    const createRequest = await signedRequest("POST", "/v1/sync/push", createBody, privateKey);
+    const createResponse = await handleProtectedSyncRequest(createRequest, {
+      DB: rawDb as unknown as SyncHttpDatabase,
+      PILOT_MODE: "synthetic",
+    });
+    expect(createResponse.status).toBe(200);
+
+    const acceptedId = crypto.randomUUID();
+    const conflictId = crypto.randomUUID();
+    const batchBody = JSON.stringify({
+      schemaVersion: 1,
+      workspaceId,
+      operations: [
+        {
+          operationId: acceptedId,
+          schemaVersion: 1,
+          workspaceId,
+          deviceId,
+          entityType: "note",
+          entityId: noteId,
+          operation: "UPDATE",
+          baseVersion: 1,
+          createdAt: new Date(Date.now() + 1).toISOString(),
+          payload: { kind: "UPDATE", changes: { title: "Accepted update" } },
+        },
+        {
+          operationId: conflictId,
+          schemaVersion: 1,
+          workspaceId,
+          deviceId,
+          entityType: "note",
+          entityId: noteId,
+          operation: "UPDATE",
+          baseVersion: 1,
+          createdAt: new Date(Date.now() + 2).toISOString(),
+          payload: { kind: "UPDATE", changes: { content: "Stale candidate" } },
+        },
+      ],
+    });
+    const request = await signedRequest("POST", "/v1/sync/push", batchBody, privateKey);
+    const response = await handleProtectedSyncRequest(request, {
+      DB: rawDb as unknown as SyncHttpDatabase,
+      PILOT_MODE: "synthetic",
+    });
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      schemaVersion: 1,
+      results: [
+        { operationId: acceptedId, status: "accepted", serverVersion: 2 },
+        {
+          operationId: conflictId,
+          status: "conflict",
+          conflict: {
+            expectedBaseVersion: 1,
+            actualServerVersion: 2,
+            hubSnapshot: { title: "Accepted update", version: 2 },
+            submittedCandidate: {
+              operation: "UPDATE",
+              payload: { kind: "UPDATE", changes: { content: "Stale candidate" } },
+            },
+          },
+        },
+      ],
+    });
+
+    const stored = await rawDb.prepare(
+      "SELECT version, json_extract(synthetic_payload_json, '$.title') AS title FROM notes WHERE workspace_id = ? AND id = ?",
+    ).bind(workspaceId, noteId).first<{ version: number; title: string }>();
+    expect(Number(stored?.version)).toBe(2);
+    expect(stored?.title).toBe("Accepted update");
+  });
+
   it("rejects an operation ID reused with a different signed payload", async () => {
     const createdAt = new Date().toISOString();
     const operationId = crypto.randomUUID();
