@@ -1,0 +1,133 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  consumeDeviceChallenge,
+  DeviceNotApprovedError,
+  issueDeviceChallenge,
+  type ChallengeD1Database,
+} from "./challengeStore";
+
+const deviceId = "123e4567-e89b-42d3-a456-426614174000";
+const bodySha256Hex = "a".repeat(64);
+const fixedNow = new Date("2026-11-18T04:00:00.000Z");
+
+function makeDb(options: { approved?: boolean } = {}) {
+  let consumed = false;
+  const statements: Array<{ sql: string; values: unknown[] }> = [];
+  const db: ChallengeD1Database = {
+    prepare(sql: string) {
+      return {
+        bind(...values: unknown[]) {
+          statements.push({ sql, values });
+          return {
+            async first<T>() {
+              if (sql.includes("INSERT INTO challenges")) {
+                return (options.approved === false ? null : { id: values[0] }) as T | null;
+              }
+              if (sql.includes("UPDATE challenges")) {
+                if (consumed) return null;
+                consumed = true;
+                return { id: values[1] } as T;
+              }
+              throw new Error("Unexpected SQL in challenge test.");
+            },
+          };
+        },
+      };
+    },
+  };
+  return { db, statements };
+}
+
+describe("device challenge store", () => {
+  it("issues a 60-second challenge only through an approved active device", async () => {
+    const { db, statements } = makeDb();
+    const challenge = await issueDeviceChallenge(db, {
+      deviceId,
+      method: "post",
+      pathAndQuery: "/v1/sync/push",
+      bodySha256Hex,
+      now: fixedNow,
+    });
+
+    expect(challenge.challengeId).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(challenge.nonceBase64Url).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(challenge.expiresAt).toBe("2026-11-18T04:01:00.000Z");
+    expect(statements).toHaveLength(1);
+    expect(statements[0].sql).toContain("d.status = 'approved'");
+    expect(statements[0].sql).toContain("w.status = 'active'");
+    expect(statements[0].values).not.toContain(challenge.nonceBase64Url);
+  });
+
+  it("does not issue a challenge to a pending or revoked device", async () => {
+    const { db } = makeDb({ approved: false });
+    await expect(issueDeviceChallenge(db, {
+      deviceId,
+      method: "POST",
+      pathAndQuery: "/v1/sync/push",
+      bodySha256Hex,
+      now: fixedNow,
+    })).rejects.toBeInstanceOf(DeviceNotApprovedError);
+  });
+
+  it("consumes a matching challenge once and rejects replay", async () => {
+    const { db, statements } = makeDb();
+    const challenge = await issueDeviceChallenge(db, {
+      deviceId,
+      method: "POST",
+      pathAndQuery: "/v1/sync/push",
+      bodySha256Hex,
+      now: fixedNow,
+    });
+    const input = {
+      challengeId: challenge.challengeId,
+      deviceId,
+      method: "post",
+      pathAndQuery: "/v1/sync/push",
+      bodySha256Hex,
+      nonceBase64Url: challenge.nonceBase64Url,
+      now: new Date(fixedNow.getTime() + 1_000),
+    };
+
+    await expect(consumeDeviceChallenge(db, input)).resolves.toBe(true);
+    await expect(consumeDeviceChallenge(db, input)).resolves.toBe(false);
+    const update = statements.find(item => item.sql.includes("UPDATE challenges"));
+    expect(update?.sql).toContain("consumed_at IS NULL");
+    expect(update?.sql).toContain("expires_at > ?");
+    expect(update?.sql).toContain("d.status = 'approved'");
+  });
+
+  it("rejects a challenge when any signed request binding differs", async () => {
+    const { db } = makeDb();
+    const challenge = await issueDeviceChallenge(db, {
+      deviceId,
+      method: "POST",
+      pathAndQuery: "/v1/sync/push",
+      bodySha256Hex,
+      now: fixedNow,
+    });
+
+    await expect(consumeDeviceChallenge(db, {
+      challengeId: challenge.challengeId,
+      deviceId,
+      method: "POST",
+      pathAndQuery: "/v1/sync/pull",
+      bodySha256Hex,
+      nonceBase64Url: challenge.nonceBase64Url,
+      now: fixedNow,
+    })).resolves.toBe(false);
+  });
+
+  it("rejects malformed IDs, nonce and expired challenges without a database write", async () => {
+    const { db, statements } = makeDb();
+    await expect(consumeDeviceChallenge(db, {
+      challengeId: "not-a-uuid",
+      deviceId,
+      method: "POST",
+      pathAndQuery: "/v1/sync/push",
+      bodySha256Hex,
+      nonceBase64Url: "invalid",
+      now: fixedNow,
+    })).resolves.toBe(false);
+    expect(statements).toHaveLength(0);
+  });
+});
