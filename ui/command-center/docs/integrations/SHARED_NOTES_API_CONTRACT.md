@@ -1,6 +1,6 @@
 # MysticOS Ghi Chú Chung — API and Data Contract
 
-- Status: Phase 1 design draft; not implementation authorization
+- Status: normative v1 contract for the synthetic-data Pilot; real-data use and production deployment remain unauthorized
 - Date: 2026-11-18
 - Target branch: `main`
 - Scope: normative client/Hub contract for the synthetic-data Pilot
