@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { SharedNote } from "../domain/note";
+import type { SharedNote, SharedNoteImage } from "../domain/note";
 import { sharedNotesRepository } from "../local/sharedNotesRepository";
 import "./shared-notes.css";
 
@@ -15,8 +15,10 @@ export function SharedNotesFeature() {
   const [content, setContent] = useState("");
   const [status, setStatus] = useState("Chỉ lưu trên máy này");
   const [error, setError] = useState("");
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
   const launcherRef = useRef<HTMLButtonElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   const visibleNotes = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -62,9 +64,7 @@ export function SharedNotesFeature() {
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, refresh]);
 
   useEffect(() => {
@@ -76,6 +76,15 @@ export function SharedNotesFeature() {
     setTitle(selectedNote.title);
     setContent(selectedNote.content);
   }, [selectedId, selectedNote?.updatedAt, selectedNote?.title, selectedNote?.content]);
+
+  useEffect(() => {
+    const urls: Record<string, string> = {};
+    (selectedNote?.images ?? []).forEach(image => {
+      urls[image.id] = URL.createObjectURL(image.blob);
+    });
+    setImageUrls(urls);
+    return () => Object.values(urls).forEach(url => URL.revokeObjectURL(url));
+  }, [selectedNote?.id, selectedNote?.images]);
 
   async function createNote() {
     try {
@@ -100,6 +109,32 @@ export function SharedNotesFeature() {
     }
   }
 
+  async function addImages(files: FileList | null) {
+    if (!files?.length || !selectedId) return;
+    try {
+      const updated = await sharedNotesRepository.addImages(selectedId, Array.from(files));
+      setNotes(current => current.map(note => note.id === updated.id ? updated : note));
+      setStatus("Đã lưu ảnh trên máy này");
+      setError("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không thể thêm hình ảnh.");
+    } finally {
+      if (imageInputRef.current) imageInputRef.current.value = "";
+    }
+  }
+
+  async function removeImage(image: SharedNoteImage) {
+    if (!selectedId) return;
+    try {
+      const updated = await sharedNotesRepository.removeImage(selectedId, image.id);
+      setNotes(current => current.map(note => note.id === updated.id ? updated : note));
+      setStatus("Đã xóa ảnh khỏi ghi chú");
+      setError("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không thể xóa hình ảnh.");
+    }
+  }
+
   async function toggleDeleted(note: SharedNote, deleted: boolean) {
     try {
       await sharedNotesRepository.setDeleted(note.id, deleted);
@@ -112,30 +147,18 @@ export function SharedNotesFeature() {
 
   return (
     <>
-      <button
-        ref={launcherRef}
-        type="button"
-        className="shared-notes-launcher"
-        aria-label="Mở Ghi Chú Chung"
-        onClick={() => setOpen(true)}
-      >
-        <span aria-hidden="true">✎</span>
-        <span>Ghi Chú Chung</span>
+      <button ref={launcherRef} type="button" className="shared-notes-launcher" aria-label="Mở Ghi Chú Chung" onClick={() => setOpen(true)}>
+        <span aria-hidden="true">✎</span><span>Ghi Chú Chung</span>
       </button>
 
       {open && (
         <div className="shared-notes-backdrop" data-shared-notes-overlay="true">
-          <section
-            className="shared-notes-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="shared-notes-heading"
-          >
+          <section className="shared-notes-dialog" role="dialog" aria-modal="true" aria-labelledby="shared-notes-heading">
             <header className="shared-notes-header">
               <div>
                 <p className="shared-notes-eyebrow">MYSTICOS · LOCAL WORKSPACE</p>
                 <h1 id="shared-notes-heading">Ghi Chú Chung</h1>
-                <p className="shared-notes-subtitle">Ghi chú được lưu cục bộ trên thiết bị này.</p>
+                <p className="shared-notes-subtitle">Ghi chú và hình ảnh được lưu cục bộ trên thiết bị này.</p>
               </div>
               <div className="shared-notes-header-actions">
                 <span className="shared-notes-local-state"><i /> {status}</span>
@@ -155,7 +178,7 @@ export function SharedNotesFeature() {
                   {visibleNotes.map(note => (
                     <button type="button" key={note.id} className={note.id === selectedId ? "shared-notes-item is-selected" : "shared-notes-item"} onClick={() => setSelectedId(note.id)}>
                       <strong>{note.title || "Không có tiêu đề"}</strong>
-                      <span>{note.content.trim().slice(0, 72) || "Chưa có nội dung"}</span>
+                      <span>{note.content.trim().slice(0, 72) || (note.images.length ? `${note.images.length} hình ảnh` : "Chưa có nội dung")}</span>
                       <small>{new Date(note.updatedAt).toLocaleString()}</small>
                     </button>
                   ))}
@@ -170,6 +193,22 @@ export function SharedNotesFeature() {
                     <input ref={titleInputRef} id="shared-note-title" className="shared-notes-title-input" value={title} onChange={event => setTitle(event.target.value)} onBlur={() => void saveSelected()} />
                     <label htmlFor="shared-note-content">Nội dung</label>
                     <textarea id="shared-note-content" className="shared-notes-content-input" value={content} onChange={event => setContent(event.target.value)} onBlur={() => void saveSelected()} placeholder="Bắt đầu viết ghi chú…" />
+                    <div className="shared-notes-image-toolbar">
+                      <button type="button" className="shared-notes-secondary-button" onClick={() => imageInputRef.current?.click()}>＋ Thêm hình ảnh</button>
+                      <span>JPG, PNG, WEBP, GIF · tối đa 8 MB/ảnh · tối đa 8 ảnh</span>
+                      <input ref={imageInputRef} className="shared-notes-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple aria-label="Chọn hình ảnh từ máy tính" onChange={event => void addImages(event.target.files)} />
+                    </div>
+                    {selectedNote.images.length > 0 && (
+                      <div className="shared-notes-image-grid" aria-label="Hình ảnh đính kèm">
+                        {selectedNote.images.map(image => (
+                          <figure className="shared-notes-image-card" key={image.id}>
+                            {imageUrls[image.id] && <img src={imageUrls[image.id]} alt={image.name} />}
+                            <figcaption title={image.name}>{image.name}</figcaption>
+                            <button type="button" aria-label={`Xóa ảnh ${image.name}`} onClick={() => void removeImage(image)}>×</button>
+                          </figure>
+                        ))}
+                      </div>
+                    )}
                     <footer className="shared-notes-editor-footer">
                       <span>{status}</span>
                       {filter === "deleted"
@@ -178,11 +217,7 @@ export function SharedNotesFeature() {
                     </footer>
                   </>
                 ) : (
-                  <div className="shared-notes-no-selection">
-                    <span aria-hidden="true">✧</span>
-                    <h2>Không gian ghi chú của bạn</h2>
-                    <p>Tạo ghi chú đầu tiên để bắt đầu.</p>
-                  </div>
+                  <div className="shared-notes-no-selection"><span aria-hidden="true">✧</span><h2>Không gian ghi chú của bạn</h2><p>Tạo ghi chú đầu tiên để bắt đầu.</p></div>
                 )}
               </main>
 
@@ -190,7 +225,7 @@ export function SharedNotesFeature() {
                 <p className="shared-notes-eyebrow">TRẠNG THÁI</p>
                 <div className="shared-notes-sync-indicator"><i /> Lưu cục bộ</div>
                 <p>Hub đồng bộ chưa được kết nối.</p>
-                <p className="shared-notes-security-note">Bản Pilot hiện chỉ lưu trên trình duyệt này. Chưa đồng bộ giữa hai máy và không dùng dữ liệu nhạy cảm.</p>
+                <p className="shared-notes-security-note">Bản Pilot hiện chỉ lưu trên trình duyệt này. Ảnh không được tải lên Hub, chưa đồng bộ giữa hai máy và không dùng dữ liệu nhạy cảm.</p>
               </aside>
             </div>
             {error && <p className="shared-notes-error" role="alert">{error}</p>}
