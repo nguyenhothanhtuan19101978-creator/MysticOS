@@ -120,14 +120,6 @@ export async function authenticateProtectedRequest(
     return failure(415, "UNSUPPORTED_MEDIA_TYPE", "Content-Type must be application/json.");
   }
 
-  const rawBody = await readRawBody(request);
-  if (!rawBody) {
-    return failure(413, "REQUEST_TOO_LARGE", "Protected request body exceeds the 256 KiB limit.");
-  }
-  if (method === "GET" && rawBody.byteLength !== 0) {
-    return failure(400, "INVALID_REQUEST_BODY", "Pull requests must not contain a body.");
-  }
-
   const deviceId = requiredHeader(request.headers, PROTECTED_REQUEST_HEADERS.deviceId);
   const challengeId = requiredHeader(request.headers, PROTECTED_REQUEST_HEADERS.challengeId);
   const timestampText = requiredHeader(request.headers, PROTECTED_REQUEST_HEADERS.timestamp);
@@ -147,6 +139,19 @@ export async function authenticateProtectedRequest(
   const timestampUnixSeconds = Number(timestampText);
   if (!Number.isSafeInteger(timestampUnixSeconds)) {
     return failure(401, "DEVICE_AUTH_REQUIRED", "Valid device authentication headers are required.");
+  }
+
+  let rawBody: Uint8Array | null;
+  try {
+    rawBody = await readRawBody(request);
+  } catch {
+    return failure(400, "INVALID_REQUEST_BODY", "Protected request body could not be read.");
+  }
+  if (!rawBody) {
+    return failure(413, "REQUEST_TOO_LARGE", "Protected request body exceeds the 256 KiB limit.");
+  }
+  if (method === "GET" && rawBody.byteLength !== 0) {
+    return failure(400, "INVALID_REQUEST_BODY", "Pull requests must not contain a body.");
   }
 
   let bodySha256Hex: string;
