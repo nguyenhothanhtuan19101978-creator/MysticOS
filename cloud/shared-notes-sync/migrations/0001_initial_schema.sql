@@ -1,0 +1,88 @@
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS workspaces (
+  id TEXT PRIMARY KEY,
+  schema_version INTEGER NOT NULL CHECK (schema_version = 1),
+  status TEXT NOT NULL CHECK (status IN ('active', 'suspended')),
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS devices (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+  status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'revoked')),
+  role TEXT NOT NULL CHECK (role IN ('admin')),
+  signing_public_jwk TEXT NOT NULL,
+  ecdh_public_jwk TEXT NOT NULL,
+  signing_key_id TEXT NOT NULL,
+  ecdh_key_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  approved_at TEXT,
+  revoked_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_devices_workspace_status ON devices(workspace_id, status);
+
+CREATE TABLE IF NOT EXISTS challenges (
+  id TEXT PRIMARY KEY,
+  device_id TEXT NOT NULL REFERENCES devices(id),
+  method TEXT NOT NULL,
+  path_and_query TEXT NOT NULL,
+  body_sha256_hex TEXT NOT NULL,
+  nonce_hash TEXT NOT NULL UNIQUE,
+  expires_at TEXT NOT NULL,
+  consumed_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_challenges_device_expiry ON challenges(device_id, expires_at);
+
+CREATE TABLE IF NOT EXISTS notes (
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+  id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version > 0),
+  encrypted_payload_json TEXT NOT NULL,
+  key_epoch INTEGER NOT NULL CHECK (key_epoch > 0),
+  deleted_at TEXT,
+  last_modified_by_device_id TEXT NOT NULL REFERENCES devices(id),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (workspace_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS operations (
+  operation_id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+  device_id TEXT NOT NULL REFERENCES devices(id),
+  entity_id TEXT NOT NULL,
+  request_sha256_hex TEXT NOT NULL,
+  outcome_json TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_operations_workspace_created ON operations(workspace_id, created_at);
+
+CREATE TABLE IF NOT EXISTS changes (
+  sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+  change_id TEXT NOT NULL UNIQUE,
+  operation_id TEXT NOT NULL REFERENCES operations(operation_id),
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+  entity_id TEXT NOT NULL,
+  operation_type TEXT NOT NULL CHECK (operation_type IN ('CREATE', 'UPDATE', 'DELETE', 'RESTORE')),
+  server_version INTEGER NOT NULL,
+  encrypted_snapshot_json TEXT NOT NULL,
+  changed_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_changes_workspace_sequence ON changes(workspace_id, sequence);
+
+CREATE TABLE IF NOT EXISTS conflicts (
+  conflict_id TEXT PRIMARY KEY,
+  operation_id TEXT NOT NULL UNIQUE REFERENCES operations(operation_id),
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+  entity_id TEXT NOT NULL,
+  expected_version INTEGER NOT NULL,
+  actual_version INTEGER NOT NULL,
+  encrypted_hub_snapshot_json TEXT NOT NULL,
+  encrypted_candidate_json TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('open', 'resolved')),
+  created_at TEXT NOT NULL,
+  resolved_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_conflicts_workspace_status ON conflicts(workspace_id, status);
