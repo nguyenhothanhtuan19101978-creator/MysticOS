@@ -159,6 +159,12 @@ const server = createZaloAuthenticationHttpHandler({
   ...(stepUp ? { stepUp } : {}),
 });
 
+server.headersTimeout = 10_000;
+server.requestTimeout = 15_000;
+server.keepAliveTimeout = 5_000;
+server.maxHeadersCount = 64;
+server.maxConnections = 64;
+
 server.listen(port, ZALO_AUTH_BIND_HOST, () => {
   console.info("MysticOS Zalo auth server listening", {
     host: ZALO_AUTH_BIND_HOST,
