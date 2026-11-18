@@ -152,8 +152,12 @@ export async function consumeDeviceChallenge(
       AND consumed_at IS NULL
       AND expires_at > ?
       AND EXISTS (
-        SELECT 1 FROM devices d
-        WHERE d.id = challenges.device_id AND d.status = 'approved'
+        SELECT 1
+        FROM devices d
+        INNER JOIN workspaces w ON w.id = d.workspace_id
+        WHERE d.id = challenges.device_id
+          AND d.status = 'approved'
+          AND w.status = 'active'
       )
     RETURNING id`,
   ).bind(
