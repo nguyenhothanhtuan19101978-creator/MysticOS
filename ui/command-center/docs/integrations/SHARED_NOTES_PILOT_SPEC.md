@@ -213,7 +213,7 @@ Conflict resolution is itself a new version-checked operation. Original conflict
 - First device is explicitly approved as workspace owner.
 - Second device pairing uses a short-lived, single-use code.
 - Store only a hash of the pairing code at the Hub.
-- Require owner approval before the second device joins.
+- Require approval by the first workspace administrator before the second device joins; after enrollment, both approved Pilot machines have equal administrator rights.
 - Revoked devices must be denied future sync requests.
 - Revocation cannot erase content already downloaded and decrypted by a previously authorized device.
 
@@ -324,7 +324,7 @@ Giao diện Ghi Chú Chung should feel native to MysticOS while remaining calm, 
 
 ## 15. E2EE key lifecycle and threat model
 
-The companion [E2EE Key Lifecycle and Threat Model](./SHARED_NOTES_E2EE_KEY_LIFECYCLE.md) defines the proposed workspace key hierarchy, device enrollment and DEK envelope creation, recovery, rotation, lost-device response, browser storage risks, metadata leakage and real-data release gates. The [API and Data Contract](./SHARED_NOTES_API_CONTRACT.md) defines the wire-level encryption boundary. These documents are design proposals; no real data may be sent to the Hub until the security gates and explicit owner approval are complete.
+The companion [E2EE Key Lifecycle and Threat Model](./SHARED_NOTES_E2EE_KEY_LIFECYCLE.md) defines the proposed workspace key hierarchy, device enrollment and DEK envelope creation, recovery, rotation, lost-device response, browser storage risks, metadata leakage and real-data release gates. The [API and Data Contract](./SHARED_NOTES_API_CONTRACT.md) defines the wire-level encryption boundary. These documents are design proposals; no real data may be sent to the Hub until the security gates and explicit approval by the workspace administrators are complete.
 
 
 ## 16. Approved security decisions (2026-11-18)
