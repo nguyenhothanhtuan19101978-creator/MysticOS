@@ -1087,3 +1087,19 @@ Implementation sequence:
 - 37d: add recovery/resume/abandon tests and only then design Inbox application against the active remote baseline.
 
 No snapshot endpoint is enabled or deployed by this design. No real data or E2EE is introduced. D1 snapshot retention is indefinite in this synthetic Pilot until a separate retention/cleanup policy is reviewed.
+
+
+### 37a. Synthetic D1 snapshot persistence scaffold — verification pending
+
+Added:
+- D1 tables for idempotent resync sessions, immutable note snapshot rows and stable per-snapshot page cursors.
+- `src/sync/resyncPersistence.ts`:
+  - synthetic-mode and approved-device/workspace enforcement;
+  - UUIDv4 request identity, idempotent replay of the same snapshot session;
+  - captures current note projections including tombstones and the Change Log high-water sequence in one D1 batch;
+  - stable opaque page cursors, deterministic note-ID ordering and 1–200 page limits;
+  - stable normal Pull cursor at the snapshot watermark, so changes committed during download can be pulled afterward;
+  - validates stored snapshot JSON and note/version/workspace binding before returning it.
+- `src/sync/resyncPersistence.d1.test.ts`: nine D1 tests for tombstones/watermark, immutable idempotent replay, retry-stable pages, cross-device/unknown cursor rejection, 200-item clamp, empty snapshot, invalid request ID, synthetic-mode and revoked-device fail-closed behavior.
+
+The new persistence service is not mounted to an HTTP route. No client IndexedDB stores have been changed yet. Existing local notes and image Blobs remain untouched. HTTP challenge/protected-request allowlists and route activation gates remain unchanged. Test execution on Machine 2 is pending; do not mark this scaffold verified until the user supplies the full `npm test` output.
