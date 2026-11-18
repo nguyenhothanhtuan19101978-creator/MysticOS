@@ -1,4 +1,4 @@
-# MysticOS Shared Notes Pilot — Technical Specification
+# MysticOS Ghi Chú Chung Pilot — Technical Specification
 
 - Status: Approved scope / implementation not started
 - Date: 2026-11-18
@@ -7,7 +7,7 @@
 
 ## 1. Purpose and approved decisions
 
-MysticOS Shared Notes is a new, independent Local-first module that gives Machine 1 and Machine 2 access to one shared notes workspace. Each machine remains usable while the other machine or the network is unavailable. Synchronization occurs asynchronously through a cloud intermediary.
+MysticOS Ghi Chú Chung is a new, independent Local-first module that gives Machine 1 and Machine 2 access to one shared notes workspace. Each machine remains usable while the other machine or the network is unavailable. Synchronization occurs asynchronously through a cloud intermediary.
 
 Approved product decisions:
 
@@ -294,7 +294,7 @@ The UI must never display Synced merely because the browser has network access.
 
 ## 13. Visual design and motion requirements
 
-The Shared Notes interface should feel native to MysticOS while remaining calm, readable and efficient for frequent writing.
+Giao diện Ghi Chú Chung should feel native to MysticOS while remaining calm, readable and efficient for frequent writing.
 
 ### 13.1 Visual direction
 - Use MysticOS design tokens and existing theme primitives where available; do not introduce an unrelated visual language.
