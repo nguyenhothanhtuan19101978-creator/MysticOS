@@ -34,6 +34,9 @@ function makeDb(options: { approved?: boolean } = {}) {
                 };
                 return { id: values[0] } as T;
               }
+              if (sql.includes("SELECT d.id")) {
+                return (options.approved === false ? null : { id: deviceId }) as T | null;
+              }
               if (sql.includes("UPDATE challenges")) {
                 const matches = issued !== null &&
                   issued.id === values[1] &&
