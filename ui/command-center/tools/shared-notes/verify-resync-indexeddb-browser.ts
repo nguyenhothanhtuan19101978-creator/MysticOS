@@ -14,6 +14,7 @@ async function main(): Promise<void> {
     appType: "mpa"
   });
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+  let testPage: import("playwright").Page | undefined;
 
   try {
     await server.listen();
@@ -22,6 +23,7 @@ async function main(): Promise<void> {
 
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
+    testPage = page;
     await page.goto(`http://${host}:${address.port}/`, { waitUntil: "domcontentloaded" });
     const result = await page.evaluate(async ({ databaseName }) => {
       const [{ SharedNotesRepository }, { SharedNotesResyncRepository }] = await Promise.all([
@@ -204,14 +206,18 @@ async function main(): Promise<void> {
     console.log("SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS");
     console.log(JSON.stringify(result, null, 2));
   } finally {
+    if (testPage) {
+      await testPage.evaluate(async databaseName => {
+        await new Promise<void>((resolve, reject) => {
+          const request = indexedDB.deleteDatabase(databaseName);
+          request.onsuccess = () => resolve();
+          request.onerror = () => reject(request.error);
+          request.onblocked = () => reject(new Error("Resync browser test database deletion was blocked."));
+        });
+      }, databaseName).catch(() => undefined);
+    }
     await browser?.close();
     await server.close();
-    await new Promise<void>((resolve, reject) => {
-      const request = indexedDB.deleteDatabase(databaseName);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(request.error);
-      request.onblocked = () => reject(new Error("Resync browser test database deletion was blocked."));
-    }).catch(() => undefined);
   }
 }
 
