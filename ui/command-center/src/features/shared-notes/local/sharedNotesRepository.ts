@@ -8,7 +8,7 @@ import {
 } from "../domain/note";
 
 const DATABASE_NAME = "mysticos-shared-notes";
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 const NOTES_STORE = "notes";
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_IMAGES_PER_NOTE = 8;
