@@ -27,7 +27,7 @@ function makeEnv(options: {
       if (statementSql.includes("INSERT INTO challenges")) {
         return options.challengeInsert === "limited" || options.challengeInsert === "unapproved"
           ? null
-          : { id: challengeId };
+          : { id: deviceId };
       }
       if (statementSql.includes("SELECT d.id")) {
         return options.challengeInsert === "unapproved" ? null : { id: deviceId };
