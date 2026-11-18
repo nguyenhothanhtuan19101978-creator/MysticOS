@@ -40,7 +40,13 @@ CREATE TABLE IF NOT EXISTS notes (
   workspace_id TEXT NOT NULL REFERENCES workspaces(id),
   id TEXT NOT NULL,
   version INTEGER NOT NULL CHECK (version > 0),
-  synthetic_payload_json TEXT NOT NULL,
+  synthetic_payload_json TEXT NOT NULL CHECK (
+    json_valid(synthetic_payload_json)
+    AND json_extract(synthetic_payload_json, '$.schemaVersion') = 1
+    AND json_extract(synthetic_payload_json, '$.protection') = 'synthetic-plaintext-v1'
+    AND json_type(synthetic_payload_json, '$.title') = 'text'
+    AND json_type(synthetic_payload_json, '$.content') = 'text'
+  ),
   deleted_at TEXT,
   last_modified_by_device_id TEXT NOT NULL REFERENCES devices(id),
   last_operation_id TEXT NOT NULL,
@@ -56,7 +62,7 @@ CREATE TABLE IF NOT EXISTS operations (
   entity_id TEXT NOT NULL,
   request_sha256_hex TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('processing', 'completed')),
-  outcome_json TEXT,
+  outcome_json TEXT CHECK (outcome_json IS NULL OR json_valid(outcome_json)),
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_operations_workspace_created ON operations(workspace_id, created_at);
@@ -70,7 +76,7 @@ CREATE TABLE IF NOT EXISTS changes (
   entity_id TEXT NOT NULL,
   operation_type TEXT NOT NULL CHECK (operation_type IN ('CREATE', 'UPDATE', 'DELETE', 'RESTORE')),
   server_version INTEGER NOT NULL,
-  synthetic_snapshot_json TEXT NOT NULL,
+  synthetic_snapshot_json TEXT NOT NULL CHECK (json_valid(synthetic_snapshot_json)),
   changed_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_changes_workspace_sequence ON changes(workspace_id, sequence);
@@ -82,8 +88,8 @@ CREATE TABLE IF NOT EXISTS conflicts (
   entity_id TEXT NOT NULL,
   expected_version INTEGER NOT NULL,
   actual_version INTEGER NOT NULL,
-  synthetic_hub_snapshot_json TEXT NOT NULL,
-  synthetic_candidate_json TEXT NOT NULL,
+  synthetic_hub_snapshot_json TEXT NOT NULL CHECK (json_valid(synthetic_hub_snapshot_json)),
+  synthetic_candidate_json TEXT NOT NULL CHECK (json_valid(synthetic_candidate_json)),
   status TEXT NOT NULL CHECK (status IN ('open', 'resolved')),
   created_at TEXT NOT NULL,
   resolved_at TEXT
