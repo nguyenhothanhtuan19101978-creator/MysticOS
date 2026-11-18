@@ -971,3 +971,33 @@ Security boundaries retained: no CORS allow-origin headers; no edge/IP/global ab
 #### 33a. Additional fail-closed gate
 
 A follow-up review tightened the route gates: each Push/Pull endpoint now also requires `CHALLENGE_ENDPOINT_ENABLED=true`, in addition to its own endpoint flag and `PILOT_MODE=synthetic`. This prevents a sync route from being independently opened while challenge issuance remains closed. Added Worker tests for this condition. All three flags remain absent from `wrangler.toml`.
+
+
+### 33b. Machine 2 HTTP adapter verification — 2026-11-19
+
+Owner supplied the complete latest `npm test` output from Machine 2:
+
+- Unit suite: 9 files, **67/67 passed**.
+- Local Cloudflare Workers/D1 suite: 6 files, **34/34 passed**.
+- Combined: **101/101 passed**.
+
+Compared with §32b, the new HTTP adapter coverage adds four unit tests and three D1 runtime tests. The D1 integration tests exercise signed Push, signed Pull, durable persistence, Pull response metadata and idempotency-key reuse through the HTTP adapter.
+
+This is owner-supplied local test evidence. It is not a deployed Worker test, production D1 concurrency certification, cross-machine cryptographic interoperability test, or independent security audit. All challenge/Push/Pull activation flags remain absent from `wrangler.toml`; no deployment or real-data path was enabled.
+
+### 34. HTTP adapter and persistence review — 2026-11-19
+
+Read-only review of the current `httpHandlers.ts`, `pushPersistence.ts`, `pullPersistence.ts`, Worker routing and initial D1 schema identified the following before client integration:
+
+Confirmed from code:
+- Protected Push/Pull handlers authenticate the actual method, path/query and raw body before parsing or persistence.
+- Push revalidates the operation batch at the persistence boundary. Each operation is committed in its own D1 batch transaction, so a multi-operation batch can return durable per-operation outcomes rather than one all-or-nothing batch result.
+- Pull continuation cursors are opaque and bound to workspace + device. The selected page advances only through the last returned sequence; the extra look-ahead row is not skipped.
+- Worker routes require synthetic mode plus challenge and endpoint-specific gates; these gates are not configured in `wrangler.toml`.
+
+Open issue to resolve before Client Sync Agent integration:
+- Cursor retention/expiry and cleanup are not implemented. Repeated Pull requests from the same cursor can create additional continuation cursor rows, and the schema currently has no expiry/last-used field or cleanup policy. The HTTP layer maps an unknown cursor to `CURSOR_EXPIRED`/410 even though the current implementation does not itself expire cursors. Define bounded retention, safe expiry behavior and the client's full-resync recovery protocol before enabling long-running sync.
+- The API/client contract must explicitly treat Push as per-operation partial success; the client must acknowledge/remove only operations with durable accepted/duplicate outcomes and retain/reconcile conflict/rejected outcomes.
+- Client Inbox application and cursor advancement must be one IndexedDB transaction. This remains a client-side Phase 4 requirement and is not proven by the Hub tests.
+
+No code activation, deployment, credentials, CORS policy, edge/IP abuse control, device pairing or real-data use was performed in this review. Keep all endpoints disabled while these open gates are addressed.
