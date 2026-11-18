@@ -47,6 +47,7 @@ export interface PullPage {
   changes: PullChange[];
   nextCursor: string;
   hasMore: boolean;
+  limit: number;
 }
 
 export class PullPilotModeDisabledError extends Error {
@@ -205,5 +206,6 @@ export async function readPullPage(
     changes,
     nextCursor: nextCursor!,
     hasMore,
+    limit,
   };
 }
