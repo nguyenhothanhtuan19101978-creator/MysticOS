@@ -85,7 +85,7 @@ Non-sensitive routing fields such as opaque note ID, workspace ID, operation ID,
 2. Private CryptoKeys are persisted in the device's local IndexedDB where browser structured-clone support is verified. Prefer non-extractable private keys.
 3. The device generates a random 256-bit workspace DEK and sets key epoch 1.
 4. It encrypts the DEK to itself through a self-envelope, so the same envelope format is used for every device.
-5. It creates the recovery envelope if the user completes the recovery setup.
+5. It does not create a recovery envelope. The approved policy explicitly disables every recovery secret, recovery envelope and Hub escrow path.
 6. The Hub receives only public keys, device metadata and encrypted envelopes.
 
 ### Add Machine 2 (second administrator)
@@ -164,7 +164,7 @@ The absence of recovery materially increases the risk of permanent data loss. Th
 2. Mark its membership/key envelope revoked for future distribution.
 3. Assume it may retain all plaintext and keys it previously downloaded.
 4. Rotate the workspace DEK and distribute the new epoch only to remaining approved devices.
-5. Re-encrypt active notes under the new epoch when required by the threat assessment; retain old ciphertext/key material until migration and backup are verified.
+5. Re-encrypt **all active notes and all retained versions in scope** under the new epoch. This full re-encryption is mandatory after device loss under the owner-approved policy; it is not conditional on a later threat assessment. Retain old ciphertext/key material until the resumable migration, integrity checks and encrypted-backup verification are complete.
 6. Review audit metadata for suspicious operations. Do not claim remote wipe.
 
 A device that was offline during revocation may continue to read cached content locally. It must be denied on its next Hub contact. The UI should show a clear revoked/needs re-enrollment state.
