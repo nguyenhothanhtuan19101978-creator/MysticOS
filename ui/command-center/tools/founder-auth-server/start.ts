@@ -22,6 +22,9 @@ const allowedOrigins = parseFounderAuthAllowedOrigins(
 const trustedProxyAddresses = parseFounderAuthTrustedProxyAddresses(
   process.env.MYSTICOS_FOUNDER_AUTH_TRUSTED_PROXY_ADDRESSES,
 );
+if (!trustedProxyAddresses.has("127.0.0.1")) {
+  throw new Error("Founder auth trusted proxy addresses must include 127.0.0.1 for the local Zalo service caller");
+}
 const store = new FileFounderCredentialStore({
   filePath: resolveFounderCredentialFilePath(
     process.env.MYSTICOS_FOUNDER_CREDENTIAL_FILE,
