@@ -42,7 +42,18 @@
 
 Limits are server-enforced and may be lowered by configuration. The client must handle a lower server-advertised limit. Do not silently truncate note content.
 
-### 2.3 Note projection
+### 2.3 Synthetic-only payload boundary
+
+The current D1 schema supports exactly one workspace data mode: `synthetic-plaintext-v1`. This is an intentional temporary pilot boundary, not an encryption format.
+
+- A workspace row must explicitly declare `data_mode = 'synthetic-plaintext-v1'`.
+- The Worker must require `PILOT_MODE === "synthetic"` and verify that workspace mode before processing any note operation.
+- Note payloads are stored in columns named `synthetic_payload_json`, `synthetic_snapshot_json` and `synthetic_candidate_json`; these names deliberately do not imply encryption.
+- The stored note payload has exactly this envelope: `{ "schemaVersion": 1, "protection": "synthetic-plaintext-v1", "title": string, "content": string }`.
+- This mode is permitted only for fabricated, non-sensitive fixtures. It must never be used for real notes, secrets, credentials, personal data or business records.
+- The Hub has no E2EE mode in this migration. A future E2EE release requires a separately reviewed migration and handlers that accept only ciphertext envelopes. Do not broaden the current SQL CHECK constraint in place or infer E2EE from a non-null key field.
+
+### 2.4 Note projection
 
 ```ts
 type UUID = string;
@@ -61,7 +72,7 @@ interface NoteSnapshot {
 }
 ```
 
-The local model additionally tracks `localRevision` and `serverVersion`. Those are client bookkeeping fields and are not accepted as authoritative Hub fields.
+The local model additionally tracks `localRevision` and `serverVersion`. Those are client bookkeeping fields and are not accepted as authoritative Hub fields. In the current synthetic-only D1 mode, the projection is encoded in the explicit synthetic payload envelope above; this is plaintext test data, not ciphertext.
 
 ## 3. Discriminated operation contract
 
@@ -476,7 +487,7 @@ Before implementation, tests must cover:
 - E2EE nonce uniqueness and AAD binding test vectors before real-data release;
 - backup/restore with pending Outbox and cursor state.
 
-Implementation may begin only after the owner reviews this contract, the UI placement is confirmed, and the security/key lifecycle review resolves remaining release-critical questions.
+The synthetic-only persistence implementation may proceed under the explicit synthetic data boundary above. Real-data or E2EE implementation remains blocked until a separate owner approval, reviewed migration, cryptographic implementation and security release gate are complete.
 
 
 ## 13. Approved security-policy decisions
