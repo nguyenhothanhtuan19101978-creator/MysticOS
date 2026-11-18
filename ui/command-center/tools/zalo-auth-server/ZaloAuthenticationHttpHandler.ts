@@ -131,13 +131,18 @@ async function readJsonBody(req: IncomingMessage): Promise<unknown | null> {
   }
   const chunks: Buffer[] = [];
   let size = 0;
+  let oversized = false;
   for await (const chunk of req) {
     const part = Buffer.from(chunk);
     size += part.byteLength;
-    if (size > MAX_STEP_UP_REQUEST_BYTES) return null;
-    chunks.push(part);
+    if (size > MAX_STEP_UP_REQUEST_BYTES) {
+      oversized = true;
+      chunks.length = 0;
+      continue;
+    }
+    if (!oversized) chunks.push(part);
   }
-  if (size === 0) return null;
+  if (oversized || size === 0) return null;
   try { return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown; } catch { return null; }
 }
 
