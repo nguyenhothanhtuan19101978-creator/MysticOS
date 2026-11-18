@@ -118,9 +118,11 @@ describe("Founder ↔ Zalo step-up HTTP integration", () => {
       trustedProxyAddresses: new Set(["127.0.0.1"]),
       stepUpIssuer,
       stepUpServiceKey: SERVICE_KEY,
+      stepUpNonces: serviceNonces,
     } satisfies FounderAuthenticationHttpHandlerOptions);
+    let founderServer = createFounderServer();
     servers.push(founderServer);
-    const founderBase = await listen(founderServer);
+    let founderBase = await listen(founderServer);
 
     const zaloStore = new SqliteZaloAuthenticationStore(
       join(directory, "zalo-auth.sqlite"),
