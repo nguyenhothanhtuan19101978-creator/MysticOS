@@ -50,8 +50,16 @@ function normalizeNote(value: unknown): SharedNote {
     typeof note.updatedAt !== "string" ||
     !(note.deletedAt === null || typeof note.deletedAt === "string")
   ) throw new Error("Dữ liệu Ghi Chú Chung trong máy không hợp lệ.");
-  const images = Array.isArray(note.images) ? note.images : [];
-  return { ...note, images } as SharedNote;
+  const id = note.id;
+  const title = note.title;
+  const content = note.content;
+  const createdAt = note.createdAt;
+  const updatedAt = note.updatedAt;
+  const deletedAt = note.deletedAt;
+  const images: SharedNoteImage[] = Array.isArray(note.images)
+    ? note.images as SharedNoteImage[]
+    : [];
+  return { id, title, content, images, createdAt, updatedAt, deletedAt };
 }
 
 export class SharedNotesRepository {
