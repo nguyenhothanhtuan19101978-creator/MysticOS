@@ -177,14 +177,14 @@ describe("protected Push/Pull HTTP handlers against local D1 runtime", () => {
     };
     const pushRequest = await signedRequest("POST", "/v1/sync/push", JSON.stringify(body), privateKey);
     const pushResponse = await handleProtectedSyncRequest(pushRequest, {
-      DB: rawDb,
+      DB: rawDb as unknown as SyncHttpDatabase,
       PILOT_MODE: "synthetic",
     });
     expect(pushResponse.status).toBe(200);
 
     const pullRequest = await signedRequest("GET", "/v1/sync/pull?limit=10", "", privateKey);
     const pullResponse = await handleProtectedSyncRequest(pullRequest, {
-      DB: rawDb,
+      DB: rawDb as unknown as SyncHttpDatabase,
       PILOT_MODE: "synthetic",
     });
     expect(pullResponse.status).toBe(200);
@@ -225,7 +225,7 @@ describe("protected Push/Pull HTTP handlers against local D1 runtime", () => {
     expect(firstResponse.status).toBe(200);
 
     const reused = await signedRequest("POST", "/v1/sync/push", makeBody("Different"), privateKey);
-    const reusedResponse = await handleProtectedSyncRequest(reused, { DB: rawDb, PILOT_MODE: "synthetic" });
+    const reusedResponse = await handleProtectedSyncRequest(reused, { DB: rawDb as unknown as SyncHttpDatabase, PILOT_MODE: "synthetic" });
     expect(reusedResponse.status).toBe(409);
     await expect(reusedResponse.json()).resolves.toMatchObject({
       error: { code: "IDEMPOTENCY_KEY_REUSE", retryable: false },
