@@ -4,7 +4,6 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { SqliteFounderIdentityRegistry } from "../founder-auth-server/SqliteFounderIdentityRegistry.js";
 import {
@@ -19,7 +18,7 @@ import { ZALO_AUTH_FOUNDER_STEP_UP_PATH } from "./ZaloAuthenticationHttpHandler.
 const ORIGIN = "https://mysticos.process-test.example";
 const SECRET = "process integration test Founder secret";
 const FOUNDER_ID = "FOUNDER-PROCESS-INTEGRATION-001";
-const WORKER_PATH = fileURLToPath(new URL("./FounderZaloStepUp.process-worker.ts", import.meta.url));
+const WORKER_PATH = join(process.cwd(), "tools", "zalo-auth-server", "FounderZaloStepUp.process-worker.ts");
 
 interface WorkerHandle {
   readonly child: ChildProcess;
