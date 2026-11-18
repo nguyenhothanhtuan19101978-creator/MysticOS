@@ -1,7 +1,12 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { hashFounderSecret } from "./FounderSecretVerifier.js";
 import { FounderCredentialAuthenticator } from "./FounderCredentialAuthenticator.js";
 import { FounderAuthenticationSessionService } from "./FounderAuthenticationSessionService.js";
+import { SqliteFounderIdentityRegistry } from "./SqliteFounderIdentityRegistry.js";
+import type { FounderStepUpIdentityResolver } from "../auth-contracts/FounderStepUpProof.js";
 
 const SECRET = "correct horse battery staple";
 
@@ -10,6 +15,7 @@ async function createService(options: {
   maximumIdleMs?: number;
   maximumLifetimeMs?: number;
   maximumSessions?: number;
+  identities?: Pick<FounderStepUpIdentityResolver, "resolve">;
 } = {}) {
   const verifier = await hashFounderSecret(SECRET);
   const record = {
@@ -21,7 +27,7 @@ async function createService(options: {
   };
   const store = { load: vi.fn().mockResolvedValue(record) };
   const authenticator = new FounderCredentialAuthenticator({ store });
-  const identities = {
+  const identities = options.identities ?? {
     resolve: vi.fn().mockResolvedValue({
       id: "FOUNDER-001", type: "FOUNDER", verified: true, active: true,
     }),
@@ -43,6 +49,35 @@ describe("FounderAuthenticationSessionService", () => {
     const token = await service.login(SECRET, "127.0.0.1");
     expect(token).toMatch(/^[a-f0-9]{64}$/);
     expect(await service.resolve(token!)).toMatchObject({ founderId: "FOUNDER-001" });
+  });
+
+  it("uses the real SQLite registry for login and rejects the session after revocation", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mysticos-founder-session-"));
+    const registry = new SqliteFounderIdentityRegistry(join(directory, "identity.sqlite"));
+    try {
+      registry.provisionFounder({
+        identityId: "FOUNDER-001",
+        operatorId: "test-operator",
+        reason: "approved test identity",
+        confirmation: "PROVISION FOUNDER FOUNDER-001",
+        now: 100,
+      });
+      const { service } = await createService({ identities: registry });
+      const token = await service.login(SECRET, "127.0.0.1");
+      expect(token).toMatch(/^[a-f0-9]{64}$/);
+      expect(await service.resolve(token!)).toMatchObject({ founderId: "FOUNDER-001" });
+      expect(registry.revokeFounder({
+        identityId: "FOUNDER-001",
+        operatorId: "test-operator",
+        reason: "test revocation event",
+        now: 101,
+      })).toBe(true);
+      await expect(service.resolve(token!)).resolves.toBeNull();
+      expect(service.activeSessionCount).toBe(0);
+    } finally {
+      registry.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   it("refuses login when the authoritative registry has no active verified Founder", async () => {
