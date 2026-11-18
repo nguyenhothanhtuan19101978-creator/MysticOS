@@ -182,6 +182,58 @@ describe("Zalo authentication HTTP handler", () => {
     expect(verify).not.toHaveBeenCalled();
   });
 
+  it("does not consume a Founder proof if the Zalo session is revoked during the issuer exchange", async () => {
+    let store: SqliteZaloAuthenticationStore | undefined;
+    const requestProof = vi.fn(async (_secret: string, digest: string) => {
+      store!.deleteSession(digest);
+      return "server-signed-proof";
+    });
+    const verify = vi.fn(async () => "FOUNDER-001");
+    const base = await start({}, Date.now, { adapter: { verify }, requestProof });
+    store = stores[stores.length - 1];
+    const sessionToken = randomBytes(32).toString("base64url");
+    const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
+    store.createSession(sessionDigest, profile, Date.now() + 60_000);
+
+    const response = await fetch(base + "/__mysticos/zalo/founder-step-up", {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        "Content-Type": "application/json",
+        Cookie: "__Host-MysticOS-Zalo-Session=" + sessionToken,
+      },
+      body: JSON.stringify({ secret: "correct horse battery staple" }),
+    });
+    expect(response.status).toBe(401);
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it("does not report step-up success if the Zalo session is revoked during proof verification", async () => {
+    let store: SqliteZaloAuthenticationStore | undefined;
+    const requestProof = vi.fn(async () => "server-signed-proof");
+    const verify = vi.fn(async (_proof: string, digest: string) => {
+      store!.deleteSession(digest);
+      return "FOUNDER-001";
+    });
+    const base = await start({}, Date.now, { adapter: { verify }, requestProof });
+    store = stores[stores.length - 1];
+    const sessionToken = randomBytes(32).toString("base64url");
+    const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
+    store.createSession(sessionDigest, profile, Date.now() + 60_000);
+
+    const response = await fetch(base + "/__mysticos/zalo/founder-step-up", {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        "Content-Type": "application/json",
+        Cookie: "__Host-MysticOS-Zalo-Session=" + sessionToken,
+      },
+      body: JSON.stringify({ secret: "correct horse battery staple" }),
+    });
+    expect(response.status).toBe(401);
+    expect(verify).toHaveBeenCalledTimes(1);
+  });
+
   it("rejects callback state mismatch and consumes a valid state only once", async () => {
     const base = await start();
     const login = await fetch(base + "/__mysticos/zalo/login", {
