@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { PushOperation } from "./operationContract";
 import {
   persistPushBatch,
+  PushPilotModeDisabledError,
   type PushD1Database,
 } from "./pushPersistence";
 
@@ -21,7 +22,7 @@ const workspaceId = "123e4567-e89b-42d3-a456-426614174010";
 const deviceId = "123e4567-e89b-42d3-a456-426614174000";
 const noteId = "223e4567-e89b-42d3-a456-426614174020";
 const fixedNow = "2026-11-19T05:00:00.000Z";
-const context = { workspaceId, deviceId, now: fixedNow };
+const context = { workspaceId, deviceId, now: fixedNow, pilotMode: "synthetic" };
 
 function operation(
   kind: PushOperation["operation"],
@@ -218,6 +219,18 @@ describe("synthetic Push persistence against local D1 runtime", () => {
       status: "rejected",
       error: { code: "NOTE_ALREADY_EXISTS" },
     });
+  });
+
+
+  it("fails closed unless the Worker explicitly runs in synthetic mode", async () => {
+    await expect(persistPushBatch(db, {
+      schemaVersion: 1,
+      workspaceId,
+      operations: [operation("CREATE")],
+    }, { ...context, pilotMode: "production" })).rejects.toBeInstanceOf(PushPilotModeDisabledError);
+    const count = await db.prepare("SELECT COUNT(*) AS count FROM operations")
+      .first<{ count: number }>();
+    expect(Number(count?.count)).toBe(0);
   });
 
   it("fails closed for a suspended workspace before creating an idempotency record", async () => {
