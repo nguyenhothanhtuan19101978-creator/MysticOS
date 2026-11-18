@@ -26,7 +26,7 @@ async function seedDevice(publicJwk: JsonWebKey, status: "approved" | "revoked" 
   await db.prepare("DELETE FROM devices").run();
   await db.prepare("DELETE FROM workspaces").run();
   await db.prepare(
-    "INSERT INTO workspaces (id, schema_version, status, created_at) VALUES (?, 1, 'active', ?)",
+    "INSERT INTO workspaces (id, schema_version, status, data_mode, created_at) VALUES (?, 1, 'active', 'synthetic-plaintext-v1', ?)",
   ).bind(workspaceId, fixedNow.toISOString()).run();
   await db.prepare(
     `INSERT INTO devices (
