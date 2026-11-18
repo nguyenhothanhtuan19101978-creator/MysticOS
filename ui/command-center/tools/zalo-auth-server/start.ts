@@ -1,4 +1,4 @@
-import { hkdfSync } from "node:crypto";
+import { hkdfSync, randomBytes } from "node:crypto";
 import { isAbsolute } from "node:path";
 import { chmodSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -17,6 +17,7 @@ import {
 import { ZaloOAuthService } from "./ZaloOAuthService.js";
 import { FounderStepUpProofAdapter } from "./FounderStepUpProofAdapter.js";
 import { SqliteFounderIdentityRegistry } from "../founder-auth-server/SqliteFounderIdentityRegistry.js";
+import { FOUNDER_STEP_UP_SERVICE_PATH, signFounderStepUpServiceRequest } from "../auth-contracts/FounderStepUpServiceRequest.js";
 
 const appId = parseZaloAppId(process.env.MYSTICOS_ZALO_APP_ID);
 const appSecretKey = requireZaloAppSecretKey(process.env.MYSTICOS_ZALO_APP_SECRET_KEY);
@@ -66,6 +67,45 @@ const stepUpAdapter = new FounderStepUpProofAdapter({
   nonces: store,
   identities,
 });
+
+async function requestFounderStepUp(secret: string, zaloSessionDigest: string): Promise<string | null> {
+  const requestBody = JSON.stringify({ secret, zaloSessionDigest });
+  const timestamp = Date.now();
+  const nonce = randomBytes(32).toString("hex");
+  const signature = signFounderStepUpServiceRequest(
+    stepUpServiceKey, "POST", FOUNDER_STEP_UP_SERVICE_PATH, timestamp, nonce, requestBody,
+  );
+  const response = await fetch(stepUpIssuerUrl, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Content-Length": String(Buffer.byteLength(requestBody, "utf8")),
+      "X-MysticOS-Step-Up-Timestamp": String(timestamp),
+      "X-MysticOS-Step-Up-Nonce": nonce,
+      "X-MysticOS-Step-Up-Signature": signature,
+    },
+    body: requestBody,
+    signal: AbortSignal.timeout(5_000),
+    redirect: "error",
+  });
+  if (!response.ok || (response.headers.get("content-type") ?? "").split(";")[0] !== "application/json") {
+    return null;
+  }
+  const declaredLength = Number(response.headers.get("content-length") ?? "0");
+  if (declaredLength > 8192) return null;
+  const responseText = await response.text();
+  if (Buffer.byteLength(responseText, "utf8") > 8192) return null;
+  try {
+    const value: unknown = JSON.parse(responseText);
+    if (typeof value !== "object" || value === null || Array.isArray(value) ||
+        Object.keys(value).join("|") !== "proof" ||
+        typeof (value as Record<string, unknown>).proof !== "string" ||
+        (value as Record<string, string>).proof.length > 4096) return null;
+    return (value as Record<string, string>).proof;
+  } catch {
+    return null;
+  }
+}
 chmodSync(databasePath, 0o600);
 const oauth = new ZaloOAuthService({ appId, appSecretKey, redirectUri });
 const server = createZaloAuthenticationHttpHandler({
@@ -76,9 +116,7 @@ const server = createZaloAuthenticationHttpHandler({
   store,
   stepUp: {
     adapter: stepUpAdapter,
-    signingKey: stepUpSigningKey,
-    serviceKey: stepUpServiceKey,
-    issuerUrl: stepUpIssuerUrl,
+    requestProof: requestFounderStepUp,
   },
 });
 
