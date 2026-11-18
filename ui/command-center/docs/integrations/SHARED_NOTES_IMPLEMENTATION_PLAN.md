@@ -481,3 +481,32 @@ Verification:
 - Tests were authored but have not been executed in the repository runtime in this session.
 - TypeScript build, lint, architecture scan, browser interaction, keyboard focus return and two-machine viewport checks remain outstanding.
 - Do not mark Phase 2 complete or enable real/sensitive data until these checks and the previously documented security gates pass.
+
+## 15. Phase 3 implementation scaffold — 2026-11-18
+
+The owner explicitly authorized beginning Phase 3 implementation on `main`. The first isolated, non-deployed scaffold is now committed:
+
+Created:
+- `cloud/shared-notes-sync/src/index.ts` — minimal Worker entry point. It exposes only a D1-backed health check; all device, Push and Pull routes fail closed with `503 HUB_ENDPOINT_NOT_ENABLED`.
+- `cloud/shared-notes-sync/wrangler.toml` — local Worker/D1 binding template. The D1 ID is an intentionally nonfunctional placeholder; no Cloudflare database or account resource was created.
+- `cloud/shared-notes-sync/migrations/0001_initial_schema.sql` — isolated tables for workspaces, devices, one-time challenges, encrypted note payload storage, idempotency outcomes, durable changes and conflicts.
+- `cloud/shared-notes-sync/src/index.test.ts` — health, database failure, disabled routes, preflight and 404 tests.
+- `src/features/shared-notes/sync/security/canonicalRequest.ts` — strict v1 canonical request-string construction and SHA-256 helper.
+- `src/features/shared-notes/sync/security/canonicalRequest.test.ts` — canonical string, deterministic hash, SHA-256 known-answer and malformed-field tests.
+
+Safety state:
+- No Cloudflare resource, D1 database, account, credential, secret, DNS record or deployment was provisioned.
+- No sync endpoint accepts data. Health reports `syncEnabled: false`; all `/v1/*` operations other than health remain disabled.
+- The Worker contains no note plaintext handling and no unauthenticated write path.
+- Only fabricated test fixtures are permitted. Existing local Ghi Chú Chung data remains local and is not transmitted.
+- The schema stores an opaque encrypted payload field for the future E2EE boundary; this scaffold does not implement or claim E2EE.
+
+Not yet implemented or verified:
+- ECDSA P-256 signature generation/verification and cross-runtime P1363 test vectors.
+- Device bootstrap, pairing, administrator approval, challenge issuance/consumption and revocation handlers.
+- Transactional D1 Push, idempotency replay, base-version conflicts, Change Log pagination and cursor validation.
+- Client Outbox/Inbox, Sync Agent, retry/backoff, and two-machine integration.
+- Cryptographic interoperability review, key-lifecycle review and mandatory full-re-encryption tests.
+- Worker dependency/toolchain installation, local D1 migration execution, build and test execution.
+
+The canonicalization tests are protocol groundwork only; they do not constitute cryptographic verification or a security audit. Do not enable sync routes, deploy the Worker, or use real data until the remaining authentication, E2EE and review gates are complete and separately approved.
