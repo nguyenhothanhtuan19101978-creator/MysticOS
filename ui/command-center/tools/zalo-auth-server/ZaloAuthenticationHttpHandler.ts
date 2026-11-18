@@ -351,6 +351,11 @@ export function createZaloAuthenticationHttpHandler(
         return;
       }
       const timestamp = now();
+      for (const [key, value] of stepUpRate) {
+        if (timestamp < value.windowStartedAt || timestamp - value.windowStartedAt >= 15 * 60 * 1000) {
+          stepUpRate.delete(key);
+        }
+      }
       let bucket = stepUpRate.get(sessionDigest);
       if (!bucket || timestamp < bucket.windowStartedAt || timestamp - bucket.windowStartedAt >= 15 * 60 * 1000) {
         if (!bucket && stepUpRate.size >= 2048) {
