@@ -1,4 +1,6 @@
+import { isAbsolute } from "node:path";
 import { FileFounderCredentialStore } from "./FileFounderCredentialStore.js";
+import { SqliteFounderIdentityRegistry } from "./SqliteFounderIdentityRegistry.js";
 import { FounderAuthenticationRateLimiter } from "./FounderAuthenticationRateLimiter.js";
 import { FounderCredentialAuthenticator } from "./FounderCredentialAuthenticator.js";
 import { FounderAuthenticationSessionService } from "./FounderAuthenticationSessionService.js";
@@ -24,11 +26,18 @@ const store = new FileFounderCredentialStore({
     process.env.MYSTICOS_FOUNDER_CREDENTIAL_FILE,
   ),
 });
+const identityRegistryPath = process.env.MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH;
+if (typeof identityRegistryPath !== "string" || !isAbsolute(identityRegistryPath)) {
+  throw new Error(
+    "MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH must be an absolute path to the provisioned Founder identity registry",
+  );
+}
+const identities = new SqliteFounderIdentityRegistry(identityRegistryPath);
 const authenticator = new FounderCredentialAuthenticator({
   store,
   rateLimiter: new FounderAuthenticationRateLimiter(),
 });
-const sessions = new FounderAuthenticationSessionService({ authenticator, store });
+const sessions = new FounderAuthenticationSessionService({ authenticator, store, identities });
 const server = createFounderAuthenticationHttpServer({
   sessions,
   allowedOrigins,
@@ -57,6 +66,7 @@ function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
   server.close((error) => {
+    identities.close();
     if (error) {
       console.error("Founder authentication service shutdown failed");
       process.exitCode = 1;
