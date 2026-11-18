@@ -175,16 +175,16 @@ async function processOne(
 
   const change = db.prepare(
     `INSERT INTO changes (
-      change_id, operation_id, workspace_id, entity_id, operation_type,
+      change_id, cursor_token, operation_id, workspace_id, entity_id, operation_type,
       server_version, synthetic_snapshot_json, changed_at
     )
-    SELECT ?, ?, n.workspace_id, n.id, ?, n.version, ${snapshotSql("n")}, ?
+    SELECT ?, ?, ?, n.workspace_id, n.id, ?, n.version, ${snapshotSql("n")}, ?
     FROM notes n
     JOIN operations o ON o.operation_id = ?
     WHERE n.workspace_id = ? AND n.id = ? AND n.last_operation_id = ?
       AND o.status = 'processing'`,
   ).bind(
-    crypto.randomUUID(), operation.operationId, operation.operation,
+    crypto.randomUUID(), crypto.randomUUID(), operation.operationId, operation.operation,
     context.now, operation.operationId, operation.workspaceId,
     operation.entityId, operation.operationId,
   );
@@ -227,7 +227,7 @@ async function processOne(
              'operationId', operations.operation_id,
              'status', 'accepted',
              'serverVersion', c.server_version,
-             'changeCursor', CAST(c.sequence AS TEXT)
+             'changeCursor', c.cursor_token
            ) FROM changes c WHERE c.operation_id = operations.operation_id
          )
          WHEN EXISTS (SELECT 1 FROM conflicts cf WHERE cf.operation_id = operations.operation_id)
