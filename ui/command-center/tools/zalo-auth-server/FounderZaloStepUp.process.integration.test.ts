@@ -211,10 +211,12 @@ describe("Founder ↔ Zalo step-up across separate Node.js processes", () => {
         [FOUNDER_STEP_UP_SERVICE_SIGNATURE_HEADER]: signature,
       },
       body: requestBody,
-      signal: AbortSignal.timeout(10_000),
     };
 
-    const firstUse = await fetch(founder.baseUrl + FOUNDER_STEP_UP_SERVICE_PATH, replayableRequest);
+    const firstUse = await fetch(founder.baseUrl + FOUNDER_STEP_UP_SERVICE_PATH, {
+      ...replayableRequest,
+      signal: AbortSignal.timeout(10_000),
+    });
     expect(firstUse.status).toBe(200);
     expect(await firstUse.json()).toHaveProperty("proof");
 
@@ -224,7 +226,10 @@ describe("Founder ↔ Zalo step-up across separate Node.js processes", () => {
     if (oldIndex >= 0) workers.splice(oldIndex, 1);
     founder = await startWorker("founder", commonEnvironment);
 
-    const replay = await fetch(founder.baseUrl + FOUNDER_STEP_UP_SERVICE_PATH, replayableRequest);
+    const replay = await fetch(founder.baseUrl + FOUNDER_STEP_UP_SERVICE_PATH, {
+      ...replayableRequest,
+      signal: AbortSignal.timeout(10_000),
+    });
     expect(replay.status).toBe(401);
     expect(await replay.json()).toMatchObject({ error: "Service request replay rejected" });
     expect(zalo.child.exitCode).toBeNull();
