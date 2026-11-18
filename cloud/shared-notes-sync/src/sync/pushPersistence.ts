@@ -114,13 +114,21 @@ function mutationStatement(
       "last_operation_id = ?",
     ];
     const values: unknown[] = [context.now, operation.deviceId, operation.operationId];
+    const jsonSetArguments: string[] = [];
     if (changes.title !== undefined) {
-      assignments.push("synthetic_payload_json = json_set(synthetic_payload_json, '$.title', ?)");
+      jsonSetArguments.push("'$.title'", "?");
       values.push(changes.title);
     }
     if (changes.content !== undefined) {
-      assignments.push("synthetic_payload_json = json_set(synthetic_payload_json, '$.content', ?)");
+      jsonSetArguments.push("'$.content'", "?");
       values.push(changes.content);
+    }
+    if (jsonSetArguments.length > 0) {
+      // Keep all JSON paths in one SET expression. Separate assignments to
+      // the same column each read the original row value and the last wins.
+      assignments.push(
+        `synthetic_payload_json = json_set(synthetic_payload_json, ${jsonSetArguments.join(", ")})`,
+      );
     }
     values.push(operation.workspaceId, operation.entityId, operation.baseVersion, operation.operationId);
     return db.prepare(
