@@ -906,3 +906,26 @@ Owner supplied successful Machine 2 test output after the UPDATE JSON correction
 - The regression case changing both title and content now passes.
 
 This verifies the current unit and local D1 integration tests only. It does not certify production Cloudflare D1 concurrency, deployability, endpoint activation, real-data security, pairing, Pull, or cross-machine synchronization. Push HTTP remains disabled and the persistence service remains isolated.
+
+
+## 32. Synthetic Pull pagination foundation — 2026-11-19
+
+Implemented on `main`; Machine 2 verification is pending.
+
+### Design
+- Added `sync_cursors` to the initial D1 schema. Each random cursor token is bound to one workspace and one approved device and stores the last consumed server sequence. Clients must treat tokens as opaque.
+- Pull reads the append-only Change Log in strictly increasing server sequence order, returns complete synthetic note snapshots, and caps pages at 200 changes (default 100).
+- Initial Pull without a cursor starts at sequence zero. An empty initial stream receives a durable sequence-zero cursor. An empty subsequent page reuses the supplied cursor.
+- Each change exposes its own opaque Change Log cursor token; `nextCursor` is a separate device-scoped continuation token.
+- Cursor lookup rejects unknown tokens and tokens issued to another device/workspace. Access checks require active synthetic workspace and approved device.
+- The service validates stored snapshot shape and version before returning it.
+- Added local D1 tests for ordered pages, continuation, full snapshots including tombstone state, device-scoped cursor rejection, malformed cursors, 200-row clamp, empty-stream cursor behavior and fail-closed mode/access checks.
+
+### Safety and limits
+- Pull remains an isolated persistence service; no HTTP route is connected or enabled.
+- Cursor retention/expiry cleanup is not implemented; current policy is durable retention.
+- This is local D1 integration coverage, not production Cloudflare concurrency certification.
+- Client IndexedDB page-apply + cursor advancement transaction is not implemented here.
+- No real data, E2EE, device enrollment or cross-machine sync is enabled.
+
+Verification: pending owner-run `npm run test:unit` and `npm run test:d1` on Machine 2.
