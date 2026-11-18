@@ -16,6 +16,7 @@ export function SharedNotesFeature() {
   const [status, setStatus] = useState("Chỉ lưu trên máy này");
   const [error, setError] = useState("");
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+  const [imagePreviewErrors, setImagePreviewErrors] = useState<Record<string, string>>({});
   const launcherRef = useRef<HTMLButtonElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -78,12 +79,49 @@ export function SharedNotesFeature() {
   }, [selectedId, selectedNote?.updatedAt, selectedNote?.title, selectedNote?.content]);
 
   useEffect(() => {
-    const urls: Record<string, string> = {};
+    let cancelled = false;
+    const readers: FileReader[] = [];
+    setImageUrls({});
+    setImagePreviewErrors({});
+
     (selectedNote?.images ?? []).forEach(image => {
-      urls[image.id] = URL.createObjectURL(image.blob);
+      if (!(image.blob instanceof Blob)) {
+        setImagePreviewErrors(current => ({
+          ...current,
+          [image.id]: "Dữ liệu ảnh đã lưu không đọc được.",
+        }));
+        return;
+      }
+
+      const reader = new FileReader();
+      readers.push(reader);
+      reader.onload = () => {
+        if (cancelled) return;
+        if (typeof reader.result === "string") {
+          setImageUrls(current => ({ ...current, [image.id]: reader.result as string }));
+        } else {
+          setImagePreviewErrors(current => ({
+            ...current,
+            [image.id]: "Không tạo được ảnh xem trước.",
+          }));
+        }
+      };
+      reader.onerror = () => {
+        if (cancelled) return;
+        setImagePreviewErrors(current => ({
+          ...current,
+          [image.id]: "Trình duyệt không đọc được dữ liệu ảnh đã lưu.",
+        }));
+      };
+      reader.readAsDataURL(image.blob);
     });
-    setImageUrls(urls);
-    return () => Object.values(urls).forEach(url => URL.revokeObjectURL(url));
+
+    return () => {
+      cancelled = true;
+      readers.forEach(reader => {
+        if (reader.readyState === FileReader.LOADING) reader.abort();
+      });
+    };
   }, [selectedNote?.id, selectedNote?.images]);
 
   async function createNote() {
@@ -202,7 +240,11 @@ export function SharedNotesFeature() {
                       <div className="shared-notes-image-grid" aria-label="Hình ảnh đính kèm">
                         {selectedNote.images.map(image => (
                           <figure className="shared-notes-image-card" key={image.id}>
-                            {imageUrls[image.id] && <img src={imageUrls[image.id]} alt={image.name} />}
+                            {imageUrls[image.id]
+                              ? <img src={imageUrls[image.id]} alt={image.name} />
+                              : <div className="shared-notes-image-placeholder" role="status">
+                                  {imagePreviewErrors[image.id] ?? "Đang tạo ảnh xem trước…"}
+                                </div>}
                             <figcaption title={image.name}>{image.name}</figcaption>
                             <button type="button" aria-label={`Xóa ảnh ${image.name}`} onClick={() => void removeImage(image)}>×</button>
                           </figure>
