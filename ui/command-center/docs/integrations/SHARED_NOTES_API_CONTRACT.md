@@ -303,6 +303,31 @@ Pairing code alone does not authorize a device. Pending device status cannot Pus
 
 ### 7.3 Challenge-bound request signature
 
+Challenge endpoint: `POST /v1/devices/challenge`.
+
+Request body:
+```json
+{
+  "schemaVersion": 1,
+  "deviceId": "uuid",
+  "method": "POST",
+  "pathAndQuery": "/v1/sync/push",
+  "bodySha256": "lowercase-hex-sha256"
+}
+```
+
+Response body:
+```json
+{
+  "schemaVersion": 1,
+  "challengeId": "uuid",
+  "nonce": "base64url-random-nonce",
+  "expiresAt": "2026-11-18T03:05:05.123Z"
+}
+```
+
+The challenge is bound to the registered device, intended method, exact path/query and body hash. The endpoint is rate-limited and does not itself authorize the protected operation.
+
 Protected request flow:
 1. Client requests a short-lived challenge for a registered device and intended HTTP method/path/body hash.
 2. Hub returns a random nonce, challenge ID and expiry.
