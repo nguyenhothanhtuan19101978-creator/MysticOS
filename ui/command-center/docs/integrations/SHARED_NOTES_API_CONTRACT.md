@@ -349,6 +349,25 @@ MYSTICOS-SHARED-NOTES-REQUEST-V1
 
 Use Web Crypto ECDSA P-256/SHA-256. The signature wire encoding is the 64-byte IEEE P1363 `r || s` form produced by Web Crypto, base64url encoded without padding. The Hub rejects reused challenges, mismatched method/path/body hashes and expired challenges. Canonicalization must be covered by cross-client/server test vectors before code is written.
 
+
+### 7.3.1 Protected-request header and byte-binding contract
+
+The protected Push/Pull request carries these required headers (header names are lowercase here; HTTP header names are case-insensitive):
+
+| Header | Value |
+|---|---|
+| `X-MysticOS-Device-Id` | Registered device UUIDv4 |
+| `X-MysticOS-Challenge-Id` | Issued challenge UUIDv4 |
+| `X-MysticOS-Timestamp` | Positive Unix timestamp in whole seconds |
+| `X-MysticOS-Nonce` | Challenge nonce, base64url without padding |
+| `X-MysticOS-Signature` | 64-byte IEEE P1363 ECDSA signature, base64url without padding |
+
+The Hub derives method and path/query from the actual incoming `Request`; it never accepts client-supplied method/path fields on the protected operation. It reads the actual raw request body with a strict 256 KiB maximum and computes SHA-256 over those exact bytes before JSON parsing. The digest must match the challenge binding and canonical signature. A body mismatch, altered query, wrong method, invalid signature, expired/replayed challenge or unapproved/revoked device fails authentication. Downstream handlers must parse the exact authenticated byte array returned by the guard and must not re-read or independently substitute the request body.
+
+Push uses `Content-Type: application/json`. Pull has no request body and is authenticated against the SHA-256 of the empty byte sequence. Authentication failure returns `401 DEVICE_AUTH_REQUIRED`; an oversized body returns `413 REQUEST_TOO_LARGE`. Authentication infrastructure failure returns retryable `503 HUB_UNAVAILABLE`. No note processing may occur before successful authentication.
+
+These header names and limits define the v1 protected-request wire contract. They do not enable any route or authorize deployment.
+
 ### 7.4 Revocation
 
 Revocation takes effect at the Hub immediately after its transaction commits. Subsequent challenge issuance and protected requests for that device are denied. A previously authorized offline device may still possess cached local content; revocation cannot remotely erase content already downloaded or decrypted.
