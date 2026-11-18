@@ -36,10 +36,10 @@ async function seedWorkspace(): Promise<void> {
 
   for (const id of [deviceId, otherDeviceId]) {
     await db.prepare(
-      \`INSERT INTO devices (
+      `INSERT INTO devices (
         id, workspace_id, status, role, signing_public_jwk, ecdh_public_jwk,
         signing_key_id, ecdh_key_id, created_at, approved_at
-      ) VALUES (?, ?, 'approved', 'admin', '{}', '{}', 'signing-key', 'ecdh-key', ?, ?)\`,
+      ) VALUES (?, ?, 'approved', 'admin', '{}', '{}', 'signing-key', 'ecdh-key', ?, ?)`,
     ).bind(id, workspaceId, fixedNow, fixedNow).run();
   }
 }
@@ -47,35 +47,35 @@ async function seedWorkspace(): Promise<void> {
 async function addNote(id: string, title: string, deletedAt: string | null = null): Promise<void> {
   const operationId = crypto.randomUUID();
   await db.prepare(
-    \`INSERT INTO operations (
+    `INSERT INTO operations (
       operation_id, workspace_id, device_id, entity_id, request_sha256_hex,
       status, outcome_json, created_at
-    ) VALUES (?, ?, ?, ?, ?, 'completed', '{}', ?)\`,
+    ) VALUES (?, ?, ?, ?, ?, 'completed', '{}', ?)`,
   ).bind(operationId, workspaceId, deviceId, id, "b".repeat(64), fixedNow).run();
 
   const payload = JSON.stringify({
     schemaVersion: 1,
     protection: "synthetic-plaintext-v1",
     title,
-    content: \`Body for \${title}\`,
+    content: `Body for ${title}`,
   });
   await db.prepare(
-    \`INSERT INTO notes (
+    `INSERT INTO notes (
       workspace_id, id, version, synthetic_payload_json, deleted_at,
       last_modified_by_device_id, last_operation_id, created_at, updated_at
-    ) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)\`,
+    ) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)`,
   ).bind(workspaceId, id, payload, deletedAt, deviceId, operationId, fixedNow, fixedNow).run();
 
   await db.prepare(
-    \`INSERT INTO changes (
+    `INSERT INTO changes (
       change_id, cursor_token, operation_id, workspace_id, entity_id,
       operation_type, server_version, synthetic_snapshot_json, changed_at
-    ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)\`,
+    ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
   ).bind(
     crypto.randomUUID(), crypto.randomUUID(), operationId, workspaceId, id,
     deletedAt ? "DELETE" : "CREATE",
     JSON.stringify({
-      id, workspaceId, title, content: \`Body for \${title}\`, version: 1,
+      id, workspaceId, title, content: `Body for ${title}`, version: 1,
       createdAt: fixedNow, updatedAt: fixedNow, deletedAt,
       lastModifiedByDeviceId: deviceId,
     }),
@@ -163,8 +163,8 @@ describe("synthetic full snapshot resync against local D1 runtime", () => {
 
   it("clamps the page size to 200", async () => {
     for (let index = 1; index <= 205; index += 1) {
-      const id = \`\${String(index).padStart(8, "0")}-e89b-42d3-a456-426614174020\`;
-      await addNote(id, \`Note \${index}\`);
+      const id = `${String(index).padStart(8, "0")}-e89b-42d3-a456-426614174020`;
+      await addNote(id, `Note ${index}`);
     }
     const start = await createResyncSnapshot(db, crypto.randomUUID(), context);
     const page = await readResyncSnapshotPage(db, start.pageCursor, 999, context);
