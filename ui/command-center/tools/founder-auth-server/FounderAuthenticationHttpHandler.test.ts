@@ -55,7 +55,7 @@ function createHarness(overrides: {
     ...(overrides.stepUp ? {
       stepUpServiceKey: STEP_UP_KEY,
       stepUpNonces: {
-        consumeOnce: async (nonce: string) => {
+        consumeOnce: (nonce: string) => {
           if (consumedTestNonces.has(nonce)) return false;
           consumedTestNonces.add(nonce);
           return true;
