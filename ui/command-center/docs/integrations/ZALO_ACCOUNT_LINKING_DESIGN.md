@@ -361,3 +361,26 @@ The Founder step-up HTTP endpoint no longer keeps consumed service-request nonce
 The integration test now restarts the Founder HTTP handler against the same nonce database and replays the previously accepted signed request. The replay must still be rejected after the restart. The focused store tests also cover persistence, expiry, malformed inputs, and future schema versions.
 
 This protects the signed service-request nonce across a process restart. It does not make the separate Founder rate limiter durable, provide an external audit ledger, or make the service safe for multiple hosts sharing a network filesystem.
+
+## 18. Separate-process Founder ↔ Zalo integration test
+
+Added `tools/zalo-auth-server/FounderZaloStepUp.process.integration.test.ts` and its test-only worker `FounderZaloStepUp.process-worker.ts`. The test starts Founder Auth and Zalo Auth as two independent Node.js operating-system processes using ephemeral loopback ports. It does not invoke either production `start.ts`, alter production environment configuration, or provision real credentials or keys.
+
+The parent test creates a temporary private directory and provisions only a synthetic test Founder identity. Each child process independently opens the same local SQLite identity registry. Founder Auth independently opens the durable service-request nonce database; Zalo Auth independently opens its own authentication store. Test-only random keys and a synthetic Founder secret are passed to the child processes for this isolated run.
+
+The test verifies:
+
+- The Zalo HTTP process accepts a same-origin session-authenticated step-up request and obtains a proof through the separate Founder HTTP process.
+- A separately signed service request is accepted by Founder Auth and its nonce is persisted.
+- The Founder operating-system process is stopped and started again against the same SQLite nonce database.
+- Replaying the exact previously accepted signed request against the new Founder process is rejected with HTTP 401.
+- The Zalo process remains alive during the Founder restart and replay check.
+
+Run on Machine 2:
+
+```powershell
+npm run test:zalo-auth
+```
+
+This is a local two-process integration test using test-only credentials, keys, and temporary SQLite data. It does not validate production reverse-proxy TLS, secret-manager delivery, Windows service supervision, multi-host coordination, external audit retention, or production deployment. It does not enable Zalo account linking or grant capabilities.
+
