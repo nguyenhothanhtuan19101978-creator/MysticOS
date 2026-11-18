@@ -64,6 +64,7 @@ CREATE INDEX IF NOT EXISTS idx_operations_workspace_created ON operations(worksp
 CREATE TABLE IF NOT EXISTS changes (
   sequence INTEGER PRIMARY KEY AUTOINCREMENT,
   change_id TEXT NOT NULL UNIQUE,
+  cursor_token TEXT NOT NULL UNIQUE,
   operation_id TEXT NOT NULL REFERENCES operations(operation_id),
   workspace_id TEXT NOT NULL REFERENCES workspaces(id),
   entity_id TEXT NOT NULL,
