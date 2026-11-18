@@ -59,7 +59,15 @@ function normalizeNote(value: unknown): SharedNote {
   const images: SharedNoteImage[] = Array.isArray(note.images)
     ? note.images as SharedNoteImage[]
     : [];
-  return { id, title, content, images, createdAt, updatedAt, deletedAt };
+  return {
+    id: id as string,
+    title: title as string,
+    content: content as string,
+    images,
+    createdAt: createdAt as string,
+    updatedAt: updatedAt as string,
+    deletedAt: deletedAt as string | null,
+  };
 }
 
 export class SharedNotesRepository {
