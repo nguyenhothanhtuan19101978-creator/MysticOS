@@ -21,7 +21,7 @@ function createSqliteD1(): { db: DatabaseSync; adapter: ChallengeD1Database } {
   const db = new DatabaseSync(":memory:");
   db.exec(migrationSql);
   db.prepare(
-    "INSERT INTO workspaces (id, schema_version, status, created_at) VALUES (?, 1, 'active', ?)",
+    "INSERT INTO workspaces (id, schema_version, status, data_mode, created_at) VALUES (?, 1, 'active', 'synthetic-plaintext-v1', ?)",
   ).run(workspaceId, fixedNow.toISOString());
   db.prepare(
     `INSERT INTO devices (
