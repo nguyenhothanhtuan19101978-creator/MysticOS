@@ -170,6 +170,106 @@ async function main(): Promise<void> {
           throw new Error("Activating the remote snapshot changed local notes or image Blobs.");
         }
 
+        // Simulate a tab/process restart after a committed page, then resume from durable state.
+        const interruptedStart = {
+          schemaVersion: 1 as const,
+          snapshotId: "snapshot-browser-interrupted",
+          snapshotSequence: 43,
+          itemCount: 2,
+          pageCursor: "resume-page-1",
+          resumePullCursor: "pull-cursor-43"
+        };
+        await resyncRepository.beginSnapshot(
+          "623e4567-e89b-42d3-a456-426614174060",
+          interruptedStart
+        );
+        const interruptedFirstPage = {
+          ...firstPage,
+          snapshotId: interruptedStart.snapshotId,
+          snapshotSequence: interruptedStart.snapshotSequence,
+          nextCursor: "resume-page-2",
+          resumePullCursor: interruptedStart.resumePullCursor
+        };
+        await resyncRepository.stagePage(
+          workspaceId,
+          interruptedStart.pageCursor,
+          interruptedFirstPage
+        );
+        resyncRepository.close();
+
+        const restartedRepository = new SharedNotesResyncRepository({
+          databaseName,
+          indexedDBFactory: indexedDB
+        });
+        try {
+          const resumeState = await restartedRepository.getResumeState(interruptedStart.snapshotId);
+          if (!resumeState || resumeState.status !== "downloading" ||
+              resumeState.pageCursor !== "resume-page-2" ||
+              resumeState.receivedCount !== 1 || resumeState.itemCount !== 2) {
+            throw new Error("A restarted repository could not recover the durable next-page cursor.");
+          }
+          // Replaying the last committed page after restart must remain a no-op.
+          await restartedRepository.stagePage(
+            workspaceId,
+            interruptedStart.pageCursor,
+            interruptedFirstPage
+          );
+          await restartedRepository.stagePage(workspaceId, "resume-page-2", {
+            ...interruptedFirstPage,
+            items: [secondNote],
+            nextCursor: "resume-page-final",
+            hasMore: false
+          });
+          await restartedRepository.activateSnapshot(interruptedStart.snapshotId, workspaceId);
+          const resumedActive = await restartedRepository.getActiveSnapshot();
+          if (!resumedActive || resumedActive.snapshotId !== interruptedStart.snapshotId ||
+              resumedActive.pullCursor !== interruptedStart.resumePullCursor) {
+            throw new Error("The interrupted snapshot did not resume and activate correctly.");
+          }
+
+          const abandonedStart = {
+            schemaVersion: 1 as const,
+            snapshotId: "snapshot-browser-abandoned",
+            snapshotSequence: 44,
+            itemCount: 1,
+            pageCursor: "abandoned-page-1",
+            resumePullCursor: "pull-cursor-44"
+          };
+          await restartedRepository.beginSnapshot(
+            "723e4567-e89b-42d3-a456-426614174070",
+            abandonedStart
+          );
+          await restartedRepository.abandonSnapshot(abandonedStart.snapshotId);
+          const abandonedState = await restartedRepository.getResumeState(abandonedStart.snapshotId);
+          if (abandonedState?.status !== "abandoned") {
+            throw new Error("The abandoned snapshot state was not persisted.");
+          }
+          const abandonedPageRejected = await restartedRepository.stagePage(
+            workspaceId,
+            abandonedStart.pageCursor,
+            {
+              schemaVersion: 1,
+              snapshotId: abandonedStart.snapshotId,
+              snapshotSequence: abandonedStart.snapshotSequence,
+              items: [firstNote],
+              nextCursor: "abandoned-page-final",
+              hasMore: false,
+              itemCount: 1,
+              resumePullCursor: abandonedStart.resumePullCursor,
+              limit: 1
+            }
+          ).then(() => false, () => true);
+          const abandonedActivationRejected = await restartedRepository.activateSnapshot(
+            abandonedStart.snapshotId,
+            workspaceId
+          ).then(() => false, () => true);
+          if (!abandonedPageRejected || !abandonedActivationRejected) {
+            throw new Error("An abandoned snapshot accepted new data or activation.");
+          }
+        } finally {
+          restartedRepository.close();
+        }
+
         const database = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open(databaseName);
           request.onsuccess = () => resolve(request.result);
@@ -194,7 +294,11 @@ async function main(): Promise<void> {
           changedPageRetryRejected: true,
           incompleteActivationRejected: true,
           activeSnapshotAndPullCursorCommitted: true,
-          localDataUntouchedAfterActivation: true
+          localDataUntouchedAfterActivation: true,
+          restartResumeFromDurableCursor: true,
+          committedPageRetryAfterRestartIdempotent: true,
+          resumedSnapshotActivated: true,
+          abandonedSessionRejectsPagesAndActivation: true
         };
       } finally {
         localRepository.close();
