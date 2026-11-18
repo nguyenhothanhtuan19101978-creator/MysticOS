@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { FounderCredentialAuthenticator } from "./FounderCredentialAuthenticator.js";
 import { FileFounderCredentialStore } from "./FileFounderCredentialStore.js";
+import type { FounderStepUpIdentityResolver } from "../auth-contracts/FounderStepUpProof.js";
 
 export interface FounderAuthenticatedSession {
   readonly founderId: string;
@@ -21,6 +22,7 @@ interface StoredSession {
 export interface FounderAuthenticationSessionServiceOptions {
   authenticator: FounderCredentialAuthenticator;
   store: Pick<FileFounderCredentialStore, "load">;
+  identities: Pick<FounderStepUpIdentityResolver, "resolve">;
   now?: () => number;
   maximumIdleMs?: number;
   maximumLifetimeMs?: number;
@@ -38,6 +40,7 @@ export interface FounderAuthenticationSessionServiceOptions {
 export class FounderAuthenticationSessionService {
   private readonly authenticator: FounderCredentialAuthenticator;
   private readonly store: Pick<FileFounderCredentialStore, "load">;
+  private readonly identities: Pick<FounderStepUpIdentityResolver, "resolve">;
   private readonly now: () => number;
   private readonly maximumIdleMs: number;
   private readonly maximumLifetimeMs: number;
@@ -47,6 +50,7 @@ export class FounderAuthenticationSessionService {
   constructor(options: FounderAuthenticationSessionServiceOptions) {
     this.authenticator = options.authenticator;
     this.store = options.store;
+    this.identities = options.identities;
     this.now = options.now ?? Date.now;
     this.maximumIdleMs = options.maximumIdleMs ?? 15 * 60 * 1000;
     this.maximumLifetimeMs = options.maximumLifetimeMs ?? 8 * 60 * 60 * 1000;
@@ -82,6 +86,19 @@ export class FounderAuthenticationSessionService {
       typeof currentCredential.founderId !== "string" ||
       currentCredential.founderId.length === 0
     ) return null;
+
+    if (!await this.hasActiveFounderIdentity(currentCredential.founderId)) return null;
+
+    // Re-read after the asynchronous registry lookup so a credential replacement
+    // during identity resolution cannot receive a session.
+    let finalCredential: Awaited<ReturnType<FileFounderCredentialStore["load"]>>;
+    try {
+      finalCredential = await this.store.load();
+    } catch {
+      return null;
+    }
+    if (!finalCredential || this.credentialBinding(finalCredential) !==
+        this.credentialBinding(currentCredential)) return null;
 
     const now = this.readClock();
     if (now === null) return null;
@@ -125,8 +142,26 @@ export class FounderAuthenticationSessionService {
       return null;
     }
 
-    // A logout may have revoked this token while the store read was pending.
-    // Re-check object identity after the await so resolution cannot resurrect it.
+    // Re-resolve the identity on every request. Registry revocation or
+    // unavailability invalidates every process-local Founder session.
+    if (!await this.hasActiveFounderIdentity(session.founderId)) {
+      this.sessions.clear();
+      return null;
+    }
+
+    // Re-read credentials after the registry await and re-check session identity
+    // so a concurrent credential replacement or logout cannot be resurrected.
+    let finalCredential: Awaited<ReturnType<FileFounderCredentialStore["load"]>>;
+    try {
+      finalCredential = await this.store.load();
+    } catch {
+      this.sessions.clear();
+      return null;
+    }
+    if (!finalCredential || this.credentialBinding(finalCredential) !== session.credentialBinding) {
+      this.sessions.clear();
+      return null;
+    }
     if (this.sessions.get(key) !== session) return null;
 
     const now = this.readClock();
@@ -152,6 +187,16 @@ export class FounderAuthenticationSessionService {
 
   get activeSessionCount(): number {
     return this.sessions.size;
+  }
+
+  private async hasActiveFounderIdentity(identityId: string): Promise<boolean> {
+    try {
+      const identity = await this.identities.resolve(identityId);
+      return identity !== null && identity.id === identityId &&
+        identity.type === "FOUNDER" && identity.verified === true && identity.active === true;
+    } catch {
+      return false;
+    }
   }
 
   private readClock(): number | null {
