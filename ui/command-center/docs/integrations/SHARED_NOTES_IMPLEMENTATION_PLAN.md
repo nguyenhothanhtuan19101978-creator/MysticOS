@@ -966,3 +966,8 @@ Implemented a thin HTTP adapter in `cloud/shared-notes-sync/src/sync/httpHandler
 - Added Worker route-gate tests and a local D1 end-to-end test file exercising signed Push, signed Pull, and idempotency-key reuse through the HTTP adapter.
 
 Security boundaries retained: no CORS allow-origin headers; no edge/IP/global abuse shield yet; no deployment; no real data; no E2EE; no device pairing/bootstrap routes. Local D1 test execution and type/build verification are pending owner run. The new adapter is not a production release.
+
+
+#### 33a. Additional fail-closed gate
+
+A follow-up review tightened the route gates: each Push/Pull endpoint now also requires `CHALLENGE_ENDPOINT_ENABLED=true`, in addition to its own endpoint flag and `PILOT_MODE=synthetic`. This prevents a sync route from being independently opened while challenge issuance remains closed. Added Worker tests for this condition. All three flags remain absent from `wrangler.toml`.
