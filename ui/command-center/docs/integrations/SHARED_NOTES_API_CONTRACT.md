@@ -250,7 +250,11 @@ The Hub processes each operation with its own atomic transaction. A batch may co
 - A note change includes the complete current note snapshot, including deletion state, not a partial patch. This simplifies idempotent local projection.
 - The client applies all changes in the page and stores `nextCursor` in one IndexedDB transaction.
 - Reapplying an already committed page is safe; a change with a version not newer than the local server version must not regress the projection.
-- If the cursor is invalid or no longer usable, return `410 CURSOR_EXPIRED` with a recovery instruction. Pilot retention policy should avoid expiring cursors/change history; if recovery is nevertheless required, the client performs a full snapshot resync into a staging namespace and swaps it atomically after validation. Do not clear the only local copy first.
+- Pilot cursors and Change Log history do not expire automatically. The Hub must not run time-based cursor deletion or Change Log pruning in this Pilot.
+- A continuation cursor is stable for the tuple (workspace, device, server sequence). Repeating the same Pull page position returns the same cursor token; the Hub enforces this with a unique D1 constraint. This makes request retries idempotent and prevents duplicate cursor rows for the same position.
+- Cursor rows are retained durably for the Pilot. Storage therefore grows with distinct consumed positions per device; this is intentional until a separately reviewed retention/compaction protocol exists.
+- An unknown, malformed or cross-device cursor is rejected; it must never be silently reset to sequence zero. The current API error is `410 CURSOR_EXPIRED` for compatibility, but in this no-expiry Pilot it means the client cursor is unusable, not that the Hub automatically expired it.
+- Full snapshot resync is a future recovery capability, not implemented by the current API. Until a separately reviewed snapshot endpoint and atomic client staging/swap flow exist, the client must preserve its local data and surface a recoverable sync error rather than clearing the local copy or inventing a new cursor.
 
 ## 6. Conflict contract
 
