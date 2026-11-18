@@ -202,14 +202,21 @@ export function createZaloAuthenticationHttpHandler(
       return;
     }
 
+    const requestTarget = req.url;
+    if (!requestTarget || !requestTarget.startsWith("/") ||
+        requestTarget.startsWith("//") || requestTarget.includes("\\")) {
+      sendJson(res, 400, { error: "Invalid request target" });
+      return;
+    }
     let url: URL;
     try {
-      url = new URL(req.url ?? "/", "https://mysticos.invalid");
+      url = new URL(requestTarget, "https://mysticos.invalid");
     } catch {
       sendJson(res, 400, { error: "Invalid request URL" });
       return;
     }
-    if ((url.search && url.pathname !== ZALO_AUTH_CALLBACK_PATH) || url.hash) {
+    if ((url.search && url.pathname !== ZALO_AUTH_CALLBACK_PATH) || url.hash ||
+        (url.pathname === ZALO_AUTH_FOUNDER_STEP_UP_PATH && requestTarget !== ZALO_AUTH_FOUNDER_STEP_UP_PATH)) {
       sendJson(res, 400, { error: "Unexpected URL parameters" });
       return;
     }
