@@ -796,3 +796,22 @@ Expected next unit total: 45 tests (previous 41 plus 4 new tests). The D1 suite 
 Safety boundary unchanged:
 - The protected adapter remains unmounted; no Push/Pull operation handler is enabled.
 - No Worker deployment, Cloudflare resource provisioning, credentials, or real-data transmission.
+
+
+## 28. Protected-request edge-case verification — 2026-11-19
+
+Machine 2 reran the complete `npm test` command after the request-body size test fixture was corrected to include syntactically valid authentication headers. The owner supplied successful results:
+
+- Worker unit suite: **45/45 tests passed** across 7 files.
+- Cloudflare Workers + D1 runtime suite: **13/13 tests passed** across 3 files.
+- Combined: **58/58 tests passed**.
+
+This run verifies the edge cases added in Section 27, including GET Pull empty-body signing and exact query-string binding, malformed/duplicate header rejection, authentication infrastructure error mapping, unsupported media-type handling, and the 256 KiB request-body limit. The D1 suite also passed all existing challenge issuance, replay/consume and protected-request integration cases.
+
+Scope and safety boundary:
+- This is owner-supplied Machine 2 evidence from the local Worker and local D1 test runtimes.
+- It is not a distributed multi-isolate production test, external security audit, or cryptographic interoperability verification between the two physical machines.
+- The protected-request adapter remains unmounted; challenge, Push and Pull endpoints remain disabled by default.
+- No remote Cloudflare resource, secret, deployment or real-data path was enabled.
+
+Next gate: review and implement the Push/Pull operation contract and persistence semantics as isolated, testable handlers. Keep routing disabled and do not enable challenge or protected endpoints until edge/IP abuse controls, origin policy and the remaining security review are complete.
