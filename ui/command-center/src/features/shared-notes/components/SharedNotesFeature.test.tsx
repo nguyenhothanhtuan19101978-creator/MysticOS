@@ -106,6 +106,30 @@ describe("SharedNotesFeature", () => {
     expect(screen.getByText("1 ảnh")).toBeTruthy();
   });
 
+  it("opens the image viewer, zooms, navigates images, and closes back to the note", async () => {
+    const note = makeNote();
+    const secondImage = {
+      ...note.images[0],
+      id: "image-2",
+      name: "anh-thu-hai.png",
+    };
+    repository.savedNotes = [{ ...note, images: [...note.images, secondImage] }];
+    render(<SharedNotesFeature />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Mở Ghi Chú Chung" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Xem ảnh kiem-tra.png" }));
+
+    expect(await screen.findByRole("dialog", { name: "Xem ảnh kiem-tra.png" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Phóng to ảnh" }));
+    expect(screen.getByText("125%")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ảnh tiếp theo" }));
+    expect(await screen.findByRole("dialog", { name: "Xem ảnh anh-thu-hai.png" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Đóng xem ảnh" }));
+    expect(screen.getByRole("dialog", { name: "Ghi Chú Chung" })).toBeTruthy();
+  });
+
   it("keeps the attachment panel visible for an empty note", async () => {
     repository.savedNotes = [{ ...makeNote(), images: [] }];
     render(<SharedNotesFeature />);
