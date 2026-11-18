@@ -894,3 +894,15 @@ Machine 2 D1 execution found one defect in the new Push persistence test suite: 
 Corrected on `main` in commit `342a4ae1971c57e4840038a1d11b3069ef38e4a3`: collect all requested JSON paths and values and apply them in one `json_set()` expression and one column assignment. The existing D1 integration case already changes both title and content and is the regression test.
 
 Verification status: **pending Machine 2 rerun**. The supplied run had 23/24 D1 tests pass; this correction is not yet verified. Do not mark the Push persistence suite complete until both unit and D1 suites pass.
+
+
+### 31b. Machine 2 verification — 2026-11-19
+
+Owner supplied successful Machine 2 test output after the UPDATE JSON correction (`342a4ae1971c57e4840038a1d11b3069ef38e4a3`):
+
+- Node/unit suite: 9 files, **63/63 tests passed**.
+- Local Cloudflare Workers/D1 suite: 4 files, **24/24 tests passed**.
+- Combined: **87/87 tests passed**.
+- The regression case changing both title and content now passes.
+
+This verifies the current unit and local D1 integration tests only. It does not certify production Cloudflare D1 concurrency, deployability, endpoint activation, real-data security, pairing, Pull, or cross-machine synchronization. Push HTTP remains disabled and the persistence service remains isolated.
