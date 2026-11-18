@@ -38,7 +38,7 @@ function startWorker(
     const child = spawn(process.execPath, ["--import", "tsx", WORKER_PATH, mode], {
       cwd: process.cwd(),
       env: { ...process.env, ...environment },
-      stdio: ["ignore", "pipe", "pipe"],
+      stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
     });
     let stdoutBuffer = "";
@@ -93,7 +93,7 @@ function startWorker(
 async function stopWorker(worker: WorkerHandle): Promise<void> {
   if (worker.child.exitCode !== null || worker.child.signalCode !== null) return;
   const exited = once(worker.child, "exit");
-  worker.child.kill("SIGTERM");
+  worker.child.stdin?.write("shutdown\\n");
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
