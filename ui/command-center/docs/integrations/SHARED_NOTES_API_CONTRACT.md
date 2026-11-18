@@ -290,16 +290,16 @@ Each device generates separate key pairs:
 
 Do not reuse one key pair for signing and key agreement. Browser CryptoKey persistence must be verified on both target Windows machines and supported browser versions before implementation.
 
-### 7.2 Initial owner bootstrap and second-device pairing
+### 7.2 Initial administrator bootstrap and second-device pairing
 
 Proposed endpoints:
-- `POST /v1/workspaces/bootstrap`: one-time owner enrollment using an out-of-band bootstrap code; code is single-use, short-lived and stored hashed at the Hub.
-- `POST /v1/devices/pairing-codes`: owner creates a short-lived, single-use pairing code.
+- `POST /v1/workspaces/bootstrap`: one-time initial administrator enrollment using an out-of-band bootstrap code; code is single-use, short-lived and stored hashed at the Hub.
+- `POST /v1/devices/pairing-codes`: an approved administrator creates a short-lived, single-use pairing code.
 - `POST /v1/devices/pair`: new device submits pairing code and its public signing/ECDH keys.
-- `POST /v1/devices/approve`: owner explicitly approves the pending device.
+- `POST /v1/devices/approve`: an existing workspace administrator explicitly approves the pending device.
 - `POST /v1/devices/revoke`: owner revokes a device.
 
-Pairing code alone does not authorize a device. Pending device status cannot Push/Pull until owner approval is committed. Pairing codes and bootstrap codes are never written to logs.
+Pairing code alone does not authorize a device. Pending device status cannot Push/Pull until approval by an already approved workspace administrator is committed. The first device bootstraps as the initial administrator; it approves the second Pilot machine, after which both approved Pilot machines have equal administrator rights. Either administrator may approve/revoke devices and initiate key rotation. The two-device Pilot has no two-person approval quorum; compromise of either administrator can alter workspace membership. Do not automatically grant administrator rights to future devices. Pairing codes and bootstrap codes are never written to logs.
 
 ### 7.3 Challenge-bound request signature
 
@@ -360,14 +360,14 @@ The normative key lifecycle, device-to-device DEK envelope, recovery, rotation, 
 The Pilot contract deliberately separates device authentication from content confidentiality.
 
 Before real data:
-- Encrypt note content and title client-side with AES-256-GCM using a workspace data-encryption key (DEK).
+- Encrypt note content and title client-side with AES-256-GCM using a workspace data-encryption key (DEK). The approved policy creates no Recovery Secret or recovery envelope; a new device can receive the DEK only from a surviving approved administrator.
 - Use a fresh cryptographically random 96-bit nonce for every encryption; never reuse a nonce with the same key.
 - Bind workspace ID, note ID, schema version and content field as authenticated additional data (AAD).
 - Hub stores opaque ciphertext, nonce, algorithm/version metadata and non-sensitive routing fields only.
 - Workspace DEK never reaches the Hub in plaintext.
 - Wrap DEK for each approved device using ECDH P-256 + HKDF-SHA-256 and AES-256-GCM, with fresh salt/nonce and AAD bound to workspace, sender, recipient, key IDs and key epoch; follow the companion key-lifecycle contract.
-- Define owner-approved key rotation, lost-device recovery and encrypted backup before enabling real data.
-- Use a user-held recovery secret or another reviewed recovery mechanism; do not silently escrow plaintext keys at the Hub.
+- Both approved Pilot machines are administrators and either may initiate key rotation. Loss of one device requires revocation plus mandatory full re-encryption of all active notes and retained versions in scope under a new DEK. This cannot erase plaintext, old keys or ciphertext already copied by the lost device.
+- No recovery mechanism or Hub key escrow is permitted by the approved policy. If all authorized device key stores are lost, encrypted data is permanently unrecoverable.
 - Review metadata leakage: note IDs, sizes, timestamps, device IDs and change frequency may remain visible unless separately minimized.
 
 The synthetic-data Pilot may exercise the synchronization flow without E2EE only if all fixtures are fabricated and non-sensitive. This exception does not relax the real-data release gate.
@@ -458,3 +458,15 @@ Before implementation, tests must cover:
 - backup/restore with pending Outbox and cursor state.
 
 Implementation may begin only after the owner reviews this contract, the UI placement is confirmed, and the security/key lifecycle review resolves remaining release-critical questions.
+
+
+## 13. Approved security-policy decisions
+
+The owner approved these decisions on 2026-11-18; the detailed rationale and limitations are in [SHARED_NOTES_E2EE_KEY_LIFECYCLE.md](./SHARED_NOTES_E2EE_KEY_LIFECYCLE.md):
+
+1. **No recovery secret:** no recovery envelope, password-derived recovery key or Hub escrow. Loss of all authorized device key stores is permanent data loss.
+2. **Both Pilot machines are administrators:** either approved machine may approve/revoke devices and initiate key rotation. The first machine bootstraps and approves the second. There is no two-person quorum; compromise of either administrator can alter workspace membership. Future third devices require a separate policy decision.
+3. **Mandatory full rotation after device loss:** revoke the lost device, generate a new DEK, re-encrypt all active notes and retained versions in scope with fresh nonces, verify integrity and encrypted backup, then retire old epoch material. This cannot erase data already copied by the lost device.
+4. **Metadata accepted:** Hub may see identifiers, ciphertext sizes, versions, timestamps, operation types and sync frequency; note title/content remain encrypted.
+
+These decisions do not waive the independent security review or the separate explicit approval required before real-data synchronization.
