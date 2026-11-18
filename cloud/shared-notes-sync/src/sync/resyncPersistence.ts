@@ -139,7 +139,13 @@ export async function createResyncSnapshot(db: ResyncDatabase, requestId: string
   if (results.some(result => !result.success)) throw new Error("Resync snapshot transaction failed.");
 
   const session = await db.prepare(
-    "SELECT snapshot_id, snapshot_sequence, item_count, status FROM resync_snapshots WHERE workspace_id = ? AND device_id = ? AND request_id = ?",
+    `SELECT s.snapshot_id, s.snapshot_sequence, s.item_count, s.status
+     FROM resync_snapshots s
+     JOIN workspaces w ON w.id = s.workspace_id
+     JOIN devices d ON d.id = s.device_id AND d.workspace_id = s.workspace_id
+     WHERE s.workspace_id = ? AND s.device_id = ? AND s.request_id = ?
+       AND w.status = 'active' AND w.data_mode = 'synthetic-plaintext-v1'
+       AND d.status = 'approved'`,
   ).bind(context.workspaceId, context.deviceId, requestId).first<SnapshotSessionRow>();
   if (!session) throw new ResyncWorkspaceUnavailableError();
   if (session.status !== "completed") throw new Error("Resync snapshot was not committed as complete.");
