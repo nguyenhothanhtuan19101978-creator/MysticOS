@@ -62,10 +62,10 @@ export class SharedNotesRepository {
     const done = transactionDone(transaction);
     const values = await requestResult(transaction.objectStore(NOTES_STORE).getAll());
     await done;
-    if (!Array.isArray(values) || !values.some(value => !isSharedNote(value)) === false) {
-      return (values as SharedNote[]).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    if (!Array.isArray(values) || values.some(value => !isSharedNote(value))) {
+      throw new Error("Dữ liệu Ghi Chú Chung trong máy không hợp lệ.");
     }
-    throw new Error("Dữ liệu Ghi Chú Chung trong máy không hợp lệ.");
+    return (values as SharedNote[]).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
   async create(): Promise<SharedNote> {
