@@ -1,0 +1,12 @@
+name = "mysticos-shared-notes-sync"
+main = "src/index.ts"
+compatibility_date = "2026-11-18"
+
+[vars]
+PILOT_MODE = "synthetic"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mysticos-shared-notes-sync"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
