@@ -350,3 +350,14 @@ npm run test:zalo-auth
 ```
 
 This is an in-process two-server HTTP integration test, not a test of separately launched operating-system processes, production reverse-proxy TLS termination, secret-manager delivery, or deployment configuration. Those remain deployment-environment verification tasks and must be performed separately before enabling the optional step-up configuration.
+
+
+## 17. Durable Founder service-request replay protection
+
+The Founder step-up HTTP endpoint no longer keeps consumed service-request nonces in process memory. When step-up is configured, startup also requires `MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH`, an absolute path to a persistent SQLite database in a private, pre-existing directory. The database uses WAL, FULL synchronous mode, a bounded active nonce set, transactional one-time consumption, expiry pruning, and a schema-version guard. The file and SQLite sidecars are restricted to owner-only permissions on POSIX systems.
+
+`SqliteFounderStepUpServiceNonceStore` is closed during graceful Founder service shutdown. A database error fails the service request closed with HTTP 503; duplicate, expired, malformed, or capacity-exceeding nonces are rejected. The store is local-host persistence, not a distributed multi-host replay service.
+
+The integration test now restarts the Founder HTTP handler against the same nonce database and replays the previously accepted signed request. The replay must still be rejected after the restart. The focused store tests also cover persistence, expiry, malformed inputs, and future schema versions.
+
+This protects the signed service-request nonce across a process restart. It does not make the separate Founder rate limiter durable, provide an external audit ledger, or make the service safe for multiple hosts sharing a network filesystem.
