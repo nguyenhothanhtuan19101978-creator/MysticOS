@@ -56,10 +56,15 @@ export function SharedNotesFeature() {
   useEffect(() => {
     if (!open) {
       launcherRef.current?.focus();
+      setActiveImageId(null);
       return;
     }
     void refresh();
     titleInputRef.current?.focus();
+  }, [open, refresh]);
+
+  useEffect(() => {
+    if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (activeImageId) {
         if (event.key === "Escape") {
@@ -86,7 +91,7 @@ export function SharedNotesFeature() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeImageId, open, refresh, selectedNote?.images]);
+  }, [activeImageId, open, selectedNote?.images]);
 
   useEffect(() => {
     if (!selectedNote) {
