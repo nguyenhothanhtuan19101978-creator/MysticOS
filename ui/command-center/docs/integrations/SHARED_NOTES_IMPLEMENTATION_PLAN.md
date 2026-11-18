@@ -1032,3 +1032,20 @@ Owner supplied the complete latest `npm test` output after the stable-cursor cha
 This run includes the two new Pull cursor retry cases and executes the updated initial D1 migration with its unique `(workspace_id, device_id, sequence)` index. The cursor stability change is now verified by the local Machine 2 test environment.
 
 Evidence limits remain: local Workers/D1 runtime only; not deployed Worker behavior, production D1 concurrency, external security audit, cross-machine cryptographic interoperability, or a full snapshot-resync implementation. The Pilot deliberately retains cursor and Change Log rows without automatic expiry; storage growth remains an accepted, documented limitation until a separately reviewed compaction protocol exists. No route flags were enabled and no real data was used.
+
+
+### 36. Mixed-result Push contract regression test — 2026-11-19
+
+Added a local Workers/D1 HTTP integration test in `src/sync/httpHandlers.d1.test.ts`:
+
+- Creates a synthetic note through a signed Push request.
+- Sends one signed batch containing two operations against the same base version.
+- The first UPDATE is accepted and advances the note to server version 2.
+- The second UPDATE uses the now-stale base version and returns a durable conflict preserving both the version-2 Hub snapshot and the submitted candidate.
+- Asserts HTTP 200 with independent ordered per-operation outcomes and verifies the final note projection remains at version 2 with the accepted title.
+
+This test documents and exercises the API rule that HTTP 200 means the batch was processed, not that every operation was accepted. Clients must inspect and persist each result independently. A later operation's conflict does not roll back an earlier committed operation.
+
+Commit: `f2e0c6403d1942622e1b3cbfd621321f6fd9d3a0`.
+
+Verification is pending Machine 2 `npm test`. Do not mark this new case passed until the D1 integration suite confirms it. No runtime flags, deployment, credentials or real-data path were changed.
