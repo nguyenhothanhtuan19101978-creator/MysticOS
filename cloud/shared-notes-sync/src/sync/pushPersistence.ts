@@ -80,11 +80,7 @@ function mutationStatement(
       SELECT ?, ?, 1, ?, NULL, ?, ?, ?, ?
       WHERE EXISTS (SELECT 1 FROM operations WHERE operation_id = ? AND status = 'processing')
         AND NOT EXISTS (SELECT 1 FROM notes WHERE workspace_id = ? AND id = ?)`,
-      [
-        operation.workspaceId, note.id, encodeSyntheticNotePayload(note),
-        operation.deviceId, operation.operationId, context.now, context.now,
-        operation.operationId, operation.workspaceId, note.id,
-      ).bind(
+    ).bind(
         operation.workspaceId, note.id, encodeSyntheticNotePayload(note),
         operation.deviceId, operation.operationId, context.now, context.now,
         operation.operationId, operation.workspaceId, note.id,
@@ -195,7 +191,7 @@ async function processOne(
 
   const conflictId = crypto.randomUUID();
   const conflict = operation.operation === "CREATE"
-    ? db.prepare("SELECT 1").bind()
+    ? db.prepare("SELECT 1")
     : db.prepare(
       `INSERT OR IGNORE INTO conflicts (
         conflict_id, operation_id, workspace_id, entity_id, expected_version,
