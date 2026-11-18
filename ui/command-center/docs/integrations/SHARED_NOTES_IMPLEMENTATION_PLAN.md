@@ -447,3 +447,8 @@ The owner supplied a screenshot of the running MysticOS Temple composition. The 
 The screenshot confirms the placement zone only. Exact pixel offsets, control dimensions, safe-area behavior, responsive breakpoints, z-index and two-machine performance still require runtime verification at the actual viewport sizes.
 
 Phase 1 UI placement subtask: placement zone selected from owner-provided screenshot; pixel-level validation remains open. This is documentation only. No source code, Cloudflare resources, deployment settings or real data were changed. The implementation plan still does not authorize source-code changes.
+
+
+## 13. Machine 2 visual parity confirmation — 2026-11-18
+
+The owner clarified that the Temple composition on Machine 2 is also the same as the supplied screenshot. The current design can therefore use one shared Temple composition reference for both Pilot machines. This confirmation is based on the owner's statement; no separate Machine 2 screenshot or independent runtime inspection was supplied. Keep exact viewport size, browser zoom, safe-area and pixel-level launcher measurements as validation tasks for both devices. No source code or infrastructure changes are authorized by this documentation update.
