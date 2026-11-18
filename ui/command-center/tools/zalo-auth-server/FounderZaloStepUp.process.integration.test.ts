@@ -35,9 +35,15 @@ function startWorker(
   environment: NodeJS.ProcessEnv,
 ): Promise<WorkerHandle> {
   return new Promise((resolve, reject) => {
+    const inheritedEnvironment = Object.fromEntries(
+      Object.entries(process.env).filter(([key, value]) =>
+        value !== undefined &&
+        ["path", "systemroot", "windir", "temp", "tmp"].includes(key.toLowerCase()),
+      ),
+    );
     const child = spawn(process.execPath, ["--import", "tsx", WORKER_PATH, mode], {
       cwd: process.cwd(),
-      env: { ...process.env, ...environment },
+      env: { ...inheritedEnvironment, ...environment },
       stdio: ["pipe", "pipe", "pipe"],
       windowsHide: true,
     });
