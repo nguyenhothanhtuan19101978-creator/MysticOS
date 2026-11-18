@@ -510,3 +510,29 @@ Not yet implemented or verified:
 - Worker dependency/toolchain installation, local D1 migration execution, build and test execution.
 
 The canonicalization tests are protocol groundwork only; they do not constitute cryptographic verification or a security audit. Do not enable sync routes, deploy the Worker, or use real data until the remaining authentication, E2EE and review gates are complete and separately approved.
+
+
+## 16. Phase 3 device-signature verification foundation — 2026-11-18
+
+The isolated Worker now has a first device-request signature verification primitive:
+
+Created:
+- `cloud/shared-notes-sync/src/security/deviceRequestSignature.ts` — Worker-side v1 canonical request construction, strict public-only P-256 JWK validation, strict 64-byte base64url P1363 signature decoding, and Web Crypto ECDSA P-256/SHA-256 verification.
+- `cloud/shared-notes-sync/src/security/deviceRequestSignature.test.ts` — checks client/Worker canonical-string parity, valid signatures, signed-field tampering, signature tampering, invalid signature length and invalid key material.
+
+Implementation commits:
+- Worker verifier: `0881667f496f7f55d7971e330d49c1dec5a570db`
+- Initial tests: `744493419b89119f2c786115047d47d9c05cb1f8`
+- Signature-tamper test hardening: `88a04a26b5d53e6dad4a47a7a8a62c39cdbc2a82`
+
+Verification status:
+- Existing client canonicalization tests: 9/9 passed on Machine 2.
+- Existing Worker scaffold tests: 5/5 passed on Machine 2.
+- The new signature-verification tests have been added but have not yet been executed on Machine 2.
+- No claim of cryptographic interoperability certification or security audit is made.
+
+Boundaries remain unchanged:
+- No device challenge, pairing, approval, revocation, Push or Pull endpoint is enabled.
+- No D1 resource, secret, account configuration or deployment was created.
+- Synthetic fixtures only; no real or sensitive note data may be transmitted.
+- Before protected routes are implemented, add and verify challenge persistence/one-time consumption, timestamp-skew enforcement, device-status checks, request-body binding, rate limiting and atomic authorization/operation behavior. Complete cross-runtime test vectors and independent security review before any real-data gate.
