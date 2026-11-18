@@ -536,3 +536,34 @@ Boundaries remain unchanged:
 - No D1 resource, secret, account configuration or deployment was created.
 - Synthetic fixtures only; no real or sensitive note data may be transmitted.
 - Before protected routes are implemented, add and verify challenge persistence/one-time consumption, timestamp-skew enforcement, device-status checks, request-body binding, rate limiting and atomic authorization/operation behavior. Complete cross-runtime test vectors and independent security review before any real-data gate.
+
+
+## 17. Phase 3 challenge lifecycle foundation — 2026-11-18
+
+Added isolated data-layer primitives; no HTTP handler calls them yet:
+
+Created:
+- `cloud/shared-notes-sync/src/security/challengeStore.ts` — issues 32-byte cryptographically random nonces with a 60-second lifetime; stores only the SHA-256 hash of the nonce; binds each challenge to device, normalized method, exact path/query and body SHA-256; issues only for an approved device in an active workspace.
+- Challenge consumption uses one conditional SQL `UPDATE ... RETURNING` statement. It checks every binding, expiry, unused state and current approved-device status in the same atomic database statement, preventing replay and closing the revoke-vs-consume gap at the database operation.
+- `cloud/shared-notes-sync/src/security/requestTimestamp.ts` — validates signed request timestamps within the contract's ±300-second clock-skew window.
+- Tests cover issuance, non-approved device rejection, one-time consumption/replay, changed request binding, expiry, mismatched nonce, malformed identifiers and timestamp boundaries.
+
+Implementation commits:
+- Challenge store: `bbe6e7d9a9078c562db00b6681094f42b94eb95b`
+- Timestamp validator: `7d2b9f486e4bd138317a81e5db856ec86e0088d8`
+- Challenge tests: `2c9afec20ba46ece6c2bd05713579ab2a6ba3fd9`
+- Timestamp tests: `ab0e044ae27e60ddea4be4556ba964385b374fff`
+- Challenge test fake hardened to model stored bindings/expiry: `7c03278e7d22d88da6cd206b64d26677cc5b7e26`
+- Expiry and nonce mismatch tests: `b74e6872b1bb9f3eab4f6d3b25011bff5d8b8cb7`
+
+Verification:
+- Before this addition, Machine 2 reported 11/11 Worker tests and 9/9 client canonicalization tests.
+- New challenge and timestamp tests are authored but have not yet been executed by the owner.
+- The challenge test uses a deterministic D1 test double; actual Cloudflare D1 migration/SQL behavior still requires a local D1 integration test before endpoint use.
+
+Remaining security controls before any protected endpoint:
+- Add per-device challenge issuance rate limiting with an atomic policy (not yet implemented).
+- Validate the signed timestamp in the protected-request pipeline.
+- Compose challenge consumption, device key lookup, signature verification and protected operation authorization in a carefully ordered request flow.
+- Add real D1 integration tests for conditional UPDATE/RETURNING, concurrent replay attempts, revocation races and migration execution.
+- Keep every API route disabled until the full pipeline and security review are complete.
