@@ -773,3 +773,26 @@ Scope of evidence:
 - No Cloudflare resources, credentials, deployment or real-data transmission were enabled.
 
 Next implementation gate: before adding any Push/Pull data handler, review the API contract and add explicit adapter tests for GET Pull's empty-body signature, exact query-string binding, malformed/duplicate headers, and authentication error mapping. Keep all routes fail-closed and unmounted until separate security review and owner authorization.
+
+
+## 27. Protected-request edge-case coverage — 2026-11-19
+
+Extended the non-mounted adapter and its unit tests before beginning Push/Pull data handling.
+
+Code hardening:
+- Validate required authentication headers before reading the request body, so malformed or unauthenticated requests do not incur unnecessary body-read work.
+- Convert request-body stream read failures into a controlled `400 INVALID_REQUEST_BODY` result rather than allowing an unhandled exception to escape.
+- Preserve the 256 KiB streamed-byte cap and existing fail-closed authentication behavior.
+
+New unit tests authored:
+- GET Pull signs and verifies the SHA-256 hash of the empty body.
+- The exact encoded query string is included in the signature; changing a query parameter fails authentication before challenge consumption.
+- Duplicate and malformed authentication headers are rejected before database access.
+- Authentication database failure maps to retryable `503 HUB_UNAVAILABLE`.
+- Unsupported Push media type maps to `415 UNSUPPORTED_MEDIA_TYPE` before database access.
+
+Expected next unit total: 45 tests (previous 41 plus 4 new tests). The D1 suite remains 13 tests. These additions have been committed but are NOT yet verified on Machine 2. Run `npm test` in `cloud/shared-notes-sync` before marking them verified.
+
+Safety boundary unchanged:
+- The protected adapter remains unmounted; no Push/Pull operation handler is enabled.
+- No Worker deployment, Cloudflare resource provisioning, credentials, or real-data transmission.
