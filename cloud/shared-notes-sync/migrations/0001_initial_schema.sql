@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS sync_cursors (
   sequence INTEGER NOT NULL CHECK (sequence >= 0),
   created_at TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_sync_cursors_scope
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_cursors_scope_sequence
   ON sync_cursors(workspace_id, device_id, sequence);
 
 CREATE TABLE IF NOT EXISTS conflicts (
