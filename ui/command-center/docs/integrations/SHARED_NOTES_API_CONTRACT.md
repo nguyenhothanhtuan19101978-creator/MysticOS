@@ -241,7 +241,8 @@ The Hub processes each operation with its own atomic transaction. A batch may co
     }
   ],
   "nextCursor": "opaque-cursor-101",
-  "hasMore": false
+  "hasMore": false,
+  "limit": 100
 }
 ```
 
@@ -500,3 +501,10 @@ The owner approved these decisions on 2026-11-18; the detailed rationale and lim
 4. **Metadata accepted:** Hub may see identifiers, ciphertext sizes, versions, timestamps, operation types and sync frequency; note title/content remain encrypted.
 
 These decisions do not waive the independent security review or the separate explicit approval required before real-data synchronization.
+
+
+### 5.1 HTTP adapter implementation status
+
+The synthetic-only Worker adapter now mounts `POST /v1/sync/push` and `GET /v1/sync/pull` behind independent opt-in flags `PUSH_ENDPOINT_ENABLED=true` and `PULL_ENDPOINT_ENABLED=true`, and both require `PILOT_MODE=synthetic`. The flags are not configured in `wrangler.toml`; therefore both routes remain disabled by default. Challenge issuance retains its separate gate.
+
+The adapter authenticates the exact request before parsing or processing notes. Push returns the persisted per-operation outcomes. Pull returns `limit` as the effective page size after clamping (maximum 200). This implementation status does not enable deployment, CORS, production abuse controls, pairing, E2EE, or real-data synchronization.
