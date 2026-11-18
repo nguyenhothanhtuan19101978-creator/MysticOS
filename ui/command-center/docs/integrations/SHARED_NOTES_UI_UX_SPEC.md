@@ -221,3 +221,8 @@ This document is a UX proposal. It does not authorize source-code changes, Hub i
 ## 15. Metadata visibility notice
 
 The owner accepts that the Sync Hub can observe operational metadata required for synchronization: workspace/device/note/operation identifiers, ciphertext sizes, server versions, timestamps, operation types and sync frequency. The UI should expose a concise **Quyền riêng tư và dữ liệu đồng bộ** explanation in workspace/device settings so users understand this boundary. It must state that note titles and contents are encrypted client-side and are not available as plaintext to the Hub. Do not imply that E2EE hides usage patterns or all metadata.
+
+
+## 16. Structural wireframes
+
+Added [SHARED_NOTES_WIREFRAMES.md](./SHARED_NOTES_WIREFRAMES.md) with text wireframes for the desktop workspace, Temple launcher relationship, device administration, public-key fingerprint approval, no-recovery acknowledgment, full key rotation, conflict resolution and responsive behavior. These are structural proposals, not pixel-perfect approvals. Launcher anchor, breakpoints, visual palette and runtime layering remain subject to visual review on the actual Temple application.
