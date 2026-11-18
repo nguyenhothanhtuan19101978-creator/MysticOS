@@ -941,3 +941,14 @@ Owner supplied the Machine 2 local D1 test output for the Pull pagination founda
 - Challenge endpoint: 4/4; challenge store: 6/6; protected request: 3/3.
 
 The earlier estimate of 30 D1 tests was one short; the actual current suite contains 31. The corresponding unit-suite output was not included in this report, so overall combined verification remains pending. This is local Workers/D1 test evidence only, not production deployment or Cloudflare production concurrency certification.
+
+
+### 32b. Machine 2 full verification — 2026-11-19
+
+Owner supplied the matching Machine 2 unit-suite output:
+
+- Unit: 9 files, **63/63 passed**.
+- Local D1 integration: 5 files, **31/31 passed** (recorded in §32a).
+- Combined current suite: **94/94 passed**.
+
+This is the full current automated unit + local Workers/D1 test evidence. It does not certify deployed Worker behavior, production D1 concurrency, abuse controls, endpoint activation, E2EE, or cross-machine sync.
