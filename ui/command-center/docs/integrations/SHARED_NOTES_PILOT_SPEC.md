@@ -290,3 +290,33 @@ The UI must never display Synced merely because the browser has network access.
 3. Finalize local backup/export and restore format.
 4. Trace the active MysticOS scene/navigation path before choosing the module entry point.
 5. Define Hub retention, operational monitoring and recovery procedures.
+
+
+## 13. Visual design and motion requirements
+
+The Shared Notes interface should feel native to MysticOS while remaining calm, readable and efficient for frequent writing.
+
+### 13.1 Visual direction
+- Use MysticOS design tokens and existing theme primitives where available; do not introduce an unrelated visual language.
+- Present the module as a full-screen overlay with a refined translucent/depth treatment, subtle borders and restrained ambient lighting.
+- Keep the note list, plain-text editor and sync status visually distinct.
+- Prioritize text contrast, editor readability, clear focus states and compact information hierarchy.
+- Avoid decorative effects behind the editable text that reduce legibility.
+
+### 13.2 Motion
+- Opening: short fade-in combined with a small scale/translate transition.
+- Closing: matching fade/scale transition, without delaying the close action.
+- Note selection: subtle highlight transition.
+- Saving: quiet status transition or small indicator; never interrupt typing.
+- Sync: restrained progress indicator; no flashing, pulsing alarm or distracting continuous animation.
+- Conflict: clear but calm visual emphasis; do not use motion as the only indication of conflict.
+- Deleted/restored notes: short opacity/position transition, with reduced-motion fallback.
+
+### 13.3 Accessibility and performance
+- Respect `prefers-reduced-motion`; replace movement with minimal or no transition.
+- Keep primary transitions short (approximately 140–220 ms); avoid long cinematic sequences.
+- Animate opacity and transform where possible; avoid repeated layout/size animation.
+- Do not animate the text caret, editor content, or every keystroke.
+- All controls must remain keyboard accessible and expose visible focus.
+- Motion must not block pointer interaction, screen-reader status updates, or close/escape behavior.
+- Provide a static fallback if animation support is unavailable.
