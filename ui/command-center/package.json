@@ -56,7 +56,8 @@
     "mysticos:bootstrap:check": "node tools/environment-bootstrap/bootstrap.mjs check",
     "zalo:auth-server": "tsx tools/zalo-auth-server/start.ts",
     "test:zalo-auth": "vitest run tools/zalo-auth-server",
-    "founder:auth:check": "tsx tools/founder-auth-server/preflight.ts"
+    "founder:auth:check": "tsx tools/founder-auth-server/preflight.ts",
+    "test:shared-notes-hub": "vitest run --config ../../cloud/shared-notes-sync/vitest.config.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
