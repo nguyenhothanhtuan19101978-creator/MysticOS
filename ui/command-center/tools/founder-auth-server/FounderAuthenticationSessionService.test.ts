@@ -21,12 +21,18 @@ async function createService(options: {
   };
   const store = { load: vi.fn().mockResolvedValue(record) };
   const authenticator = new FounderCredentialAuthenticator({ store });
+  const identities = {
+    resolve: vi.fn().mockResolvedValue({
+      id: "FOUNDER-001", type: "FOUNDER", verified: true, active: true,
+    }),
+  };
   const service = new FounderAuthenticationSessionService({
     authenticator,
     store,
+    identities,
     ...options,
   });
-  return { service, store };
+  return { service, store, identities };
 }
 
 describe("FounderAuthenticationSessionService", () => {
@@ -37,6 +43,20 @@ describe("FounderAuthenticationSessionService", () => {
     const token = await service.login(SECRET, "127.0.0.1");
     expect(token).toMatch(/^[a-f0-9]{64}$/);
     expect(await service.resolve(token!)).toMatchObject({ founderId: "FOUNDER-001" });
+  });
+
+  it("refuses login when the authoritative registry has no active verified Founder", async () => {
+    const { service, identities } = await createService();
+    identities.resolve.mockResolvedValue(null);
+    await expect(service.login(SECRET, "127.0.0.1")).resolves.toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+  });
+
+  it("fails closed when the identity registry is unavailable during login", async () => {
+    const { service, identities } = await createService();
+    identities.resolve.mockRejectedValue(new Error("registry unavailable"));
+    await expect(service.login(SECRET, "127.0.0.1")).resolves.toBeNull();
+    expect(service.activeSessionCount).toBe(0);
   });
 
   it("stores only a token digest and exposes no authorization capabilities", async () => {
@@ -81,6 +101,27 @@ describe("FounderAuthenticationSessionService", () => {
         createdAt: 2,
       });
     await expect(service.login(SECRET, "127.0.0.1")).resolves.toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+  });
+
+  it("immediately invalidates every session when the Founder identity is revoked", async () => {
+    const { service, identities } = await createService();
+    const token = await service.login(SECRET, "127.0.0.1");
+    const secondToken = await service.login(SECRET, "127.0.0.1");
+    expect(service.activeSessionCount).toBe(2);
+    identities.resolve.mockResolvedValue({
+      id: "FOUNDER-001", type: "FOUNDER", verified: true, active: false,
+    });
+    await expect(service.resolve(token!)).resolves.toBeNull();
+    await expect(service.resolve(secondToken!)).resolves.toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+  });
+
+  it("invalidates sessions when the registry becomes unavailable", async () => {
+    const { service, identities } = await createService();
+    const token = await service.login(SECRET, "127.0.0.1");
+    identities.resolve.mockRejectedValue(new Error("registry unavailable"));
+    await expect(service.resolve(token!)).resolves.toBeNull();
     expect(service.activeSessionCount).toBe(0);
   });
 
@@ -265,8 +306,11 @@ describe("FounderAuthenticationSessionService", () => {
       deviceFingerprint: "DEVICE-001", createdAt: 1,
     }) };
     const authenticator = new FounderCredentialAuthenticator({ store });
+    const identities = { resolve: vi.fn().mockResolvedValue({
+      id: "FOUNDER-001", type: "FOUNDER", verified: true, active: true,
+    }) };
     expect(() => new FounderAuthenticationSessionService({
-      authenticator, store, maximumIdleMs: 500, maximumLifetimeMs: 100,
+      authenticator, store, identities, maximumIdleMs: 500, maximumLifetimeMs: 100,
     })).toThrow();
   });
 });
