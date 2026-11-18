@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import { request } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -7,14 +8,18 @@ import {
   FOUNDER_AUTH_LOGIN_PATH,
   FOUNDER_AUTH_LOGOUT_PATH,
   FOUNDER_AUTH_SESSION_PATH,
+  FOUNDER_AUTH_ZALO_STEP_UP_PATH,
 } from "./FounderAuthenticationHttpHandler.js";
+import { signFounderStepUpServiceRequest } from "../auth-contracts/FounderStepUpServiceRequest.js";
 
 const ORIGIN = "https://command.example.test";
 const TOKEN = "a".repeat(64);
+const STEP_UP_KEY = randomBytes(32);
 
 function createHarness(overrides: {
   trustedProxyAddresses?: ReadonlySet<string>;
   allowedOrigins?: ReadonlySet<string>;
+  stepUp?: boolean;
 } = {}) {
   const calls: Array<{ kind: string; values: unknown[] }> = [];
   let token: string | null = TOKEN;
@@ -43,12 +48,20 @@ function createHarness(overrides: {
       return true;
     },
   };
+  const stepUpCalls: unknown[][] = [];
   const server = createFounderAuthenticationHttpServer({
     sessions,
+    ...(overrides.stepUp ? {
+      stepUpServiceKey: STEP_UP_KEY,
+      stepUpIssuer: { issueForZaloAccountLink: async (...values: [string, string, string]) => {
+        stepUpCalls.push(values);
+        return "signed-founder-proof";
+      } },
+    } : {}),
     allowedOrigins: overrides.allowedOrigins ?? new Set([ORIGIN]),
     trustedProxyAddresses: overrides.trustedProxyAddresses ?? new Set(["127.0.0.1"]),
   });
-  return { server, calls };
+  return { server, calls, stepUpCalls };
 }
 
 async function listen(server: ReturnType<typeof createFounderAuthenticationHttpServer>) {
@@ -359,6 +372,58 @@ describe("FounderAuthenticationHttpHandler", () => {
     expect(first.headers["set-cookie"]?.[0]).toContain("Max-Age=0");
     expect(second.headers["set-cookie"]?.[0]).toContain("Max-Age=0");
     expect(replay.status).toBe(401);
+  });
+
+  it("issues a purpose-bound proof only for a signed server request and rejects request replay", async () => {
+    const harness = createHarness({ stepUp: true });
+    active.push(harness.server);
+    const base = await listen(harness.server);
+    const body = JSON.stringify({
+      secret: "correct horse battery",
+      zaloSessionDigest: "c".repeat(64),
+    });
+    const timestamp = Date.now();
+    const nonce = randomBytes(32).toString("hex");
+    const signature = signFounderStepUpServiceRequest(
+      STEP_UP_KEY, "POST", FOUNDER_AUTH_ZALO_STEP_UP_PATH, timestamp, nonce, body,
+    );
+    const headers = {
+      "Content-Type": "application/json",
+      "X-MysticOS-Step-Up-Timestamp": String(timestamp),
+      "X-MysticOS-Step-Up-Nonce": nonce,
+      "X-MysticOS-Step-Up-Signature": signature,
+    };
+    const accepted = await send(base, FOUNDER_AUTH_ZALO_STEP_UP_PATH, { headers, body });
+    expect(accepted.status).toBe(200);
+    expect(JSON.parse(accepted.body)).toEqual({ proof: "signed-founder-proof" });
+    expect(harness.stepUpCalls).toEqual([[
+      "correct horse battery", "127.0.0.1", "c".repeat(64),
+    ]]);
+
+    const replay = await send(base, FOUNDER_AUTH_ZALO_STEP_UP_PATH, { headers, body });
+    expect(replay.status).toBe(401);
+    expect(harness.stepUpCalls).toHaveLength(1);
+  });
+
+  it("rejects unsigned or altered Founder step-up service requests", async () => {
+    const harness = createHarness({ stepUp: true });
+    active.push(harness.server);
+    const base = await listen(harness.server);
+    const body = JSON.stringify({
+      secret: "correct horse battery",
+      zaloSessionDigest: "d".repeat(64),
+    });
+    const response = await send(base, FOUNDER_AUTH_ZALO_STEP_UP_PATH, {
+      headers: {
+        "Content-Type": "application/json",
+        "X-MysticOS-Step-Up-Timestamp": String(Date.now()),
+        "X-MysticOS-Step-Up-Nonce": randomBytes(32).toString("hex"),
+        "X-MysticOS-Step-Up-Signature": "A".repeat(43),
+      },
+      body,
+    });
+    expect(response.status).toBe(401);
+    expect(harness.stepUpCalls).toHaveLength(0);
   });
 
   it("rejects unknown routes and wrong methods", async () => {
