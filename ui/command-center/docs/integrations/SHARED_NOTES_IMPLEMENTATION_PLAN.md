@@ -1119,3 +1119,21 @@ User supplied the complete `npm test` output from Machine 2 after the template-l
 - Combined: **113/113 passed**.
 
 This confirms the synthetic snapshot persistence tests under the local Workers/D1 test runtime. It is not production D1 certification, endpoint activation, deployment, E2EE validation, or authorization to sync real data.
+
+
+## 37c. Client-side staged snapshot storage — initial implementation, verification pending
+
+The local Shared Notes IndexedDB database is upgraded from version 2 to version 3 without changing or rewriting the existing `notes` store or its image Blobs. Four isolated stores are added:
+- `syncMetadata`: durable pending resync request ID and active remote snapshot/Pull watermark.
+- `resyncSessions`: resumable session state and expected page cursor.
+- `resyncStaging`: remote note snapshots keyed by snapshot ID + note ID.
+- `resyncPageReceipts`: idempotent page receipts keyed by snapshot ID + request cursor.
+
+Added `local/sharedNotesResyncRepository.ts`:
+1. `prepareRequest` persists an idempotency request ID before network I/O and reuses a pending ID after interruption.
+2. `beginSnapshot` durably records the Hub session before page retrieval.
+3. `stagePage` atomically adds all page items, records the receipt and advances the expected cursor in one IndexedDB transaction. A byte-for-byte equivalent logical retry is a no-op; changed replay content is rejected.
+4. `activateSnapshot` verifies completion, exact item count, workspace binding and duplicate IDs, then atomically writes the active remote snapshot pointer and Pull watermark. It never writes to or clears the existing `notes` store.
+5. `abandonSnapshot` marks incomplete staging inactive; cleanup is intentionally not implemented yet.
+
+Added six unit tests for note/start boundary validation. Important limitation: these tests do not yet exercise a real IndexedDB transaction implementation. Machine 2 build/test verification is pending. No HTTP resync route or Sync Agent is enabled; no local note, image, Outbox or conflict data is synchronized or overwritten.
