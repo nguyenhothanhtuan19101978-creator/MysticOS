@@ -744,3 +744,32 @@ Safety boundary:
 - No edge/IP/global abuse control has been added. Challenge issuance remains disabled pending that control and a separate security review.
 - No Cloudflare resource, secret, deployment or real-data path has been enabled.
 - The adapter is an authentication scaffold, not an external security audit or production authorization.
+
+
+## 26. Protected-request adapter verification — 2026-11-19
+
+Machine 2 executed the complete `npm test` command after pulling the protected-request adapter scaffold. The owner supplied the following successful results:
+
+- Worker unit suite: 41/41 tests passed across 7 files.
+- Cloudflare Workers + D1 runtime suite: 13/13 tests passed across 3 files.
+- Combined: **54/54 tests passed**.
+
+New unit coverage passed:
+- Valid signed request hashes and returns the exact raw body bytes.
+- Body tampering is rejected before challenge consumption.
+- One-time challenge replay is rejected.
+- Unsupported paths and missing authentication headers are rejected.
+- The 256 KiB request-body limit is enforced before database access.
+
+New D1 runtime coverage passed:
+- Valid signed raw-body request authenticates and consumes the challenge once.
+- Changed raw body is rejected without consuming the original challenge.
+- A device revoked after challenge issuance is rejected.
+
+Scope of evidence:
+- This verifies the current adapter and its tests in the local Worker/D1 test runtime.
+- It does not certify distributed production concurrency, edge abuse protection, cryptographic interoperability across the actual two machines, or an independent security audit.
+- The adapter remains unmounted. Challenge, Push and Pull routes remain disabled by default.
+- No Cloudflare resources, credentials, deployment or real-data transmission were enabled.
+
+Next implementation gate: before adding any Push/Pull data handler, review the API contract and add explicit adapter tests for GET Pull's empty-body signature, exact query-string binding, malformed/duplicate headers, and authentication error mapping. Keep all routes fail-closed and unmounted until separate security review and owner authorization.
