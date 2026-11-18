@@ -397,7 +397,7 @@ describe("FounderAuthenticationHttpHandler", () => {
     expect(accepted.status).toBe(200);
     expect(JSON.parse(accepted.body)).toEqual({ proof: "signed-founder-proof" });
     expect(harness.stepUpCalls).toEqual([[
-      "correct horse battery", "127.0.0.1", "c".repeat(64),
+      "correct horse battery", "zalo-step-up:127.0.0.1", "c".repeat(64),
     ]]);
 
     const replay = await send(base, FOUNDER_AUTH_ZALO_STEP_UP_PATH, { headers, body });
