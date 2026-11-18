@@ -85,6 +85,17 @@ CREATE TABLE IF NOT EXISTS changes (
 );
 CREATE INDEX IF NOT EXISTS idx_changes_workspace_sequence ON changes(workspace_id, sequence);
 
+
+CREATE TABLE IF NOT EXISTS sync_cursors (
+  cursor_token TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+  device_id TEXT NOT NULL REFERENCES devices(id),
+  sequence INTEGER NOT NULL CHECK (sequence >= 0),
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sync_cursors_scope
+  ON sync_cursors(workspace_id, device_id, sequence);
+
 CREATE TABLE IF NOT EXISTS conflicts (
   conflict_id TEXT PRIMARY KEY,
   operation_id TEXT NOT NULL UNIQUE REFERENCES operations(operation_id),
