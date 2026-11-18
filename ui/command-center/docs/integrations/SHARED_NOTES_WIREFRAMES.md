@@ -219,3 +219,8 @@ Không thể kết luận các điểm này chỉ từ source review hoặc wire
 ## 12. Phạm vi phê duyệt
 
 Wireframe này ghi nhận quyết định vị trí launcher ở cấp độ vùng bố trí, nhưng không phải phê duyệt triển khai. Source code, Hub, Cloudflare, DNS, deployment và real-data sync vẫn chưa được thay đổi. Chỉ bắt đầu code sau khi chủ sở hữu duyệt UI, security gates và phạm vi implementation riêng.
+
+
+## 13. Machine 2 visual parity note
+
+The owner confirmed that the Temple composition on Machine 2 is the same as the supplied runtime screenshot. For the current design stage, use the supplied screenshot as the shared visual reference for both Pilot machines. This is an owner-reported parity confirmation, not an independently inspected second screenshot. Exact viewport dimensions, browser zoom, safe areas and pixel-level launcher placement still need validation on both machines before implementation.
