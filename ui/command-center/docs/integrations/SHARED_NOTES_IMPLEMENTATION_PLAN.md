@@ -1166,3 +1166,23 @@ The harness creates a version-2 database containing a synthetic local note and i
 - local note and image Blob remain unchanged after activation.
 
 This harness uses native Chromium IndexedDB rather than an IndexedDB mock. It is an owner-run verification harness and has not yet been executed on Machine 2. Any failure must be fixed before marking 37c complete. No default user database is opened or modified, no network request is sent to the Hub, and no endpoint flag or deployment setting is changed.
+
+
+### 37c.3. Machine 2 native IndexedDB verification — passed
+
+User supplied Machine 2 output for `npm run test:shared-notes-resync:browser`:
+- `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`
+- `migrationV2ToV3: true`
+- `localNotePreserved: true`
+- `imageBlobPreserved: true`
+- `requestIdDurable: true`
+- `pageAndCursorAtomic: true`
+- `identicalPageRetryIdempotent: true`
+- `changedPageRetryRejected: true`
+- `incompleteActivationRejected: true`
+- `activeSnapshotAndPullCursorCommitted: true`
+- `localDataUntouchedAfterActivation: true`
+
+The user also reran the six boundary unit tests: **6/6 passed**, and `npm run build` completed successfully (1,191 modules transformed). Vite reported a large-chunk advisory for bundles above 500 kB; this was a warning, not a build failure.
+
+This verifies the v2→v3 migration and the tested staging/activation transaction behavior in native Chromium IndexedDB against a uniquely named synthetic database. It does not verify interruption/restart recovery, abandon semantics, Sync Agent integration, Hub HTTP resync routes, production deployment, or real-data synchronization. 37c core storage and activation checks are verified; 37d recovery tests remain before integrating Inbox application.
