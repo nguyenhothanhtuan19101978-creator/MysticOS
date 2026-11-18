@@ -4,6 +4,7 @@ import { SqliteFounderIdentityRegistry } from "./SqliteFounderIdentityRegistry.j
 import { FounderAuthenticationRateLimiter } from "./FounderAuthenticationRateLimiter.js";
 import { FounderCredentialAuthenticator } from "./FounderCredentialAuthenticator.js";
 import { FounderAuthenticationSessionService } from "./FounderAuthenticationSessionService.js";
+import { FounderStepUpProofIssuer } from "./FounderStepUpProofIssuer.js";
 import { createFounderAuthenticationHttpServer } from "./FounderAuthenticationHttpHandler.js";
 import {
   FOUNDER_AUTH_BIND_HOST,
@@ -38,10 +39,31 @@ const authenticator = new FounderCredentialAuthenticator({
   rateLimiter: new FounderAuthenticationRateLimiter(),
 });
 const sessions = new FounderAuthenticationSessionService({ authenticator, store, identities });
+function requireStepUpKey(name: string): Buffer {
+  const encoded = process.env[name];
+  if (!encoded || !/^[A-Za-z0-9_-]+$/.test(encoded)) {
+    throw new Error(`${name} must be configured as base64url-encoded key material`);
+  }
+  const key = Buffer.from(encoded, "base64url");
+  if (key.byteLength < 32 || key.toString("base64url") !== encoded) {
+    throw new Error(`${name} must decode to at least 32 bytes of canonical base64url key material`);
+  }
+  return key;
+}
+const stepUpSigningKey = requireStepUpKey("MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY");
+const stepUpServiceKey = requireStepUpKey("MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY");
+const stepUpIssuer = new FounderStepUpProofIssuer({
+  authenticator,
+  credentials: store,
+  identities,
+  signingKey: stepUpSigningKey,
+});
 const server = createFounderAuthenticationHttpServer({
   sessions,
   allowedOrigins,
   trustedProxyAddresses,
+  stepUpIssuer,
+  stepUpServiceKey,
 });
 
 // The service is reachable only through the configured loopback proxy.
