@@ -1137,3 +1137,16 @@ Added `local/sharedNotesResyncRepository.ts`:
 5. `abandonSnapshot` marks incomplete staging inactive; cleanup is intentionally not implemented yet.
 
 Added six unit tests for note/start boundary validation. Important limitation: these tests do not yet exercise a real IndexedDB transaction implementation. Machine 2 build/test verification is pending. No HTTP resync route or Sync Agent is enabled; no local note, image, Outbox or conflict data is synchronized or overwritten.
+
+
+### 37c.1. Machine 2 verification — boundary tests and build passed
+
+User supplied Machine 2 output:
+- `sharedNotesResyncRepository.test.ts`: **6/6 passed**.
+- `npm run build`: TypeScript build and Vite production bundle completed successfully (1,191 modules transformed).
+- Vite emitted the existing large-chunk advisory (>500 kB); it did not fail the build.
+
+Scope qualification:
+- The six tests exercise pure boundary validation only. They do not yet execute IndexedDB transactions, migration preservation, page-retry idempotency, incomplete-snapshot activation rejection, or atomic active-pointer/Pull-cursor switching.
+- Therefore 37c remains in progress. Add a real IndexedDB-backed repository test harness and verify migration from the existing v2 database before declaring the client staging layer complete.
+- No Hub endpoint or Sync Agent is enabled; no local notes or image Blobs were uploaded or overwritten.
