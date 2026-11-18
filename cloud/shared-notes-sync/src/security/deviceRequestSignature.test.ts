@@ -78,12 +78,12 @@ describe("Worker device request signature verification", () => {
     );
     const publicJwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
     const signatureBase64Url = await makeSignature(pair.privateKey, canonicalizeDeviceRequest(request));
-    const replacement = signatureBase64Url.endsWith("A") ? "B" : "A";
+    const replacement = signatureBase64Url.startsWith("A") ? "B" : "A";
 
     await expect(verifyDeviceRequestSignature({
       request,
       publicJwk,
-      signatureBase64Url: signatureBase64Url.slice(0, -1) + replacement,
+      signatureBase64Url: replacement + signatureBase64Url.slice(1),
     })).resolves.toBe(false);
   });
 
