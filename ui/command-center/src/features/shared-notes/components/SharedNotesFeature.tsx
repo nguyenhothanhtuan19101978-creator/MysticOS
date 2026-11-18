@@ -229,8 +229,6 @@ export function SharedNotesFeature() {
                   <>
                     <label htmlFor="shared-note-title">Tiêu đề</label>
                     <input ref={titleInputRef} id="shared-note-title" className="shared-notes-title-input" value={title} onChange={event => setTitle(event.target.value)} onBlur={() => void saveSelected()} />
-                    <label htmlFor="shared-note-content">Nội dung</label>
-                    <textarea id="shared-note-content" className="shared-notes-content-input" value={content} onChange={event => setContent(event.target.value)} onBlur={() => void saveSelected()} placeholder="Bắt đầu viết ghi chú…" />
                     <div className="shared-notes-image-toolbar">
                       <button type="button" className="shared-notes-secondary-button" onMouseDown={event => event.preventDefault()} onClick={() => imageInputRef.current?.click()}>＋ Thêm hình ảnh</button>
                       <span>JPG, PNG, WEBP, GIF · tối đa 8 MB/ảnh · tối đa 8 ảnh</span>
@@ -251,6 +249,8 @@ export function SharedNotesFeature() {
                         ))}
                       </div>
                     )}
+                    <label htmlFor="shared-note-content">Nội dung</label>
+                    <textarea id="shared-note-content" className="shared-notes-content-input" value={content} onChange={event => setContent(event.target.value)} onBlur={() => void saveSelected()} placeholder="Bắt đầu viết ghi chú…" />
                     <footer className="shared-notes-editor-footer">
                       <span>{status}</span>
                       {filter === "deleted"
