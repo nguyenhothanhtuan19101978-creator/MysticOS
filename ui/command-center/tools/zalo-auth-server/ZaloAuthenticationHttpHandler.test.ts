@@ -1,7 +1,8 @@
+import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createZaloAuthenticationHttpHandler } from "./ZaloAuthenticationHttpHandler.js";
 import type { ZaloOAuthService, ZaloUserProfile } from "./ZaloOAuthService.js";
 import { SqliteZaloAuthenticationStore } from "./ZaloAuthenticationStore.js";
@@ -29,6 +30,7 @@ describe("Zalo authentication HTTP handler", () => {
   async function start(
     oauthOverrides: Partial<ZaloOAuthService> = {},
     now: () => number = Date.now,
+    stepUp?: { adapter: { verify: (proof: string, digest: string) => Promise<string | null> }; requestProof: (secret: string, digest: string) => Promise<string | null> },
   ) {
     const oauth = {
       buildAuthorizationUrl: (state: string, challenge: string) => {
@@ -50,6 +52,7 @@ describe("Zalo authentication HTTP handler", () => {
       trustedProxyAddresses: new Set(["127.0.0.1"]),
       callbackOrigin: origin,
       store,
+      stepUp,
       now,
     });
     servers.push(server);
@@ -120,6 +123,62 @@ describe("Zalo authentication HTTP handler", () => {
       headers: { Cookie: sessionCookie },
     });
     expect(await afterLogout.json()).toEqual({ authenticated: false, user: null });
+  });
+
+  it("requires a live Zalo session, freshly re-enters the Founder secret, and verifies proof without exposing identity", async () => {
+    const verify = vi.fn(async (proof: string, digest: string) =>
+      proof === "server-signed-proof" && /^[a-f0-9]{64}$/.test(digest) ? "FOUNDER-001" : null,
+    );
+    const requestProof = vi.fn(async (secret: string, digest: string) =>
+      secret === "correct horse battery staple" && /^[a-f0-9]{64}$/.test(digest)
+        ? "server-signed-proof"
+        : null,
+    );
+    const base = await start({}, Date.now, { adapter: { verify }, requestProof });
+    const store = stores[stores.length - 1];
+    const sessionToken = randomBytes(32).toString("base64url");
+    const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
+    store.createSession(sessionDigest, profile, Date.now() + 60_000);
+
+    const response = await fetch(base + "/__mysticos/zalo/founder-step-up", {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        "Sec-Fetch-Site": "same-origin",
+        "Content-Type": "application/json",
+        Cookie: "__Host-MysticOS-Zalo-Session=" + sessionToken,
+      },
+      body: JSON.stringify({ secret: "correct horse battery staple" }),
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ stepUpVerified: true });
+    expect(requestProof).toHaveBeenCalledWith("correct horse battery staple", sessionDigest);
+    expect(verify).toHaveBeenCalledWith("server-signed-proof", sessionDigest);
+    expect(JSON.stringify(await response.clone().json())).not.toContain("FOUNDER-001");
+  });
+
+  it("rejects a missing Zalo session and cross-origin step-up before contacting Founder Auth", async () => {
+    const requestProof = vi.fn(async () => "server-signed-proof");
+    const verify = vi.fn(async () => "FOUNDER-001");
+    const base = await start({}, Date.now, { adapter: { verify }, requestProof });
+    const missingSession = await fetch(base + "/__mysticos/zalo/founder-step-up", {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ secret: "correct horse battery staple" }),
+    });
+    const crossOrigin = await fetch(base + "/__mysticos/zalo/founder-step-up", {
+      method: "POST",
+      headers: {
+        Origin: "https://attacker.example",
+        "Content-Type": "application/json",
+        Cookie: "__Host-MysticOS-Zalo-Session=" + randomBytes(32).toString("base64url"),
+      },
+      body: JSON.stringify({ secret: "correct horse battery staple" }),
+    });
+    expect(missingSession.status).toBe(401);
+    expect(crossOrigin.status).toBe(403);
+    expect(requestProof).not.toHaveBeenCalled();
+    expect(verify).not.toHaveBeenCalled();
   });
 
   it("rejects callback state mismatch and consumes a valid state only once", async () => {
