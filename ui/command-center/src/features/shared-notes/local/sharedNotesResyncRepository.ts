@@ -76,7 +76,7 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
     transaction.onerror = () => reject(transaction.error ?? new Error("Giao dịch đồng bộ thất bại."));
   });
 }
-function validateNote(value: unknown, workspaceId: string): RemoteNoteSnapshot {
+export function validateRemoteNoteSnapshot(value: unknown, workspaceId: string): RemoteNoteSnapshot {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("Snapshot chứa ghi chú không hợp lệ.");
   }
@@ -102,7 +102,7 @@ function validateNote(value: unknown, workspaceId: string): RemoteNoteSnapshot {
     lastModifiedByDeviceId: note.lastModifiedByDeviceId,
   };
 }
-function validateStart(start: ResyncStart): void {
+export function validateResyncStart(start: ResyncStart): void {
   if (
     start.schemaVersion !== 1 || !start.snapshotId
     || !Number.isSafeInteger(start.snapshotSequence) || start.snapshotSequence < 0
@@ -146,7 +146,7 @@ export class SharedNotesResyncRepository {
 
   /** Persist the server session before accepting any page. Safe to replay after a lost response. */
   async beginSnapshot(requestId: string, start: ResyncStart): Promise<void> {
-    validateStart(start);
+    validateResyncStart(start);
     const database = await this.open();
     const transaction = database.transaction([RESYNC_SESSIONS_STORE, SYNC_METADATA_STORE], "readwrite");
     const done = transactionDone(transaction);
@@ -198,7 +198,7 @@ export class SharedNotesResyncRepository {
       || page.items.length > page.limit
     ) throw new Error("Trang snapshot không hợp lệ.");
 
-    const notes = page.items.map(item => validateNote(item, workspaceId));
+    const notes = page.items.map(item => validateRemoteNoteSnapshot(item, workspaceId));
     const ids = new Set(notes.map(note => note.id));
     if (ids.size !== notes.length) throw new Error("Trang snapshot chứa ID ghi chú trùng lặp.");
     const fingerprint = JSON.stringify({
@@ -295,7 +295,7 @@ export class SharedNotesResyncRepository {
       }
       const seen = new Set<string>();
       for (const record of staged) {
-        const note = validateNote(record.note, workspaceId);
+        const note = validateRemoteNoteSnapshot(record.note, workspaceId);
         if (note.id !== record.noteId || seen.has(note.id)) {
           throw new Error("Snapshot staging có ID không nhất quán hoặc bị trùng.");
         }
