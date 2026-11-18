@@ -1108,3 +1108,14 @@ The new persistence service is not mounted to an HTTP route. No client IndexedDB
 ### 37a.1. Template literal syntax correction — verification pending
 
 Machine 2's first run could not transform `resyncPersistence.d1.test.ts`: the source contained literal backslashes before TypeScript template-literal delimiters and interpolation markers. The same escaping defect was present in `resyncPersistence.ts`. Both files were corrected on `main` by restoring native backticks and `${...}` interpolation. This was a source-generation escaping error, not a failing D1 assertion. The nine resync D1 tests have not yet executed; rerun the complete `npm test` before recording verification.
+
+
+### 37a.2. Machine 2 verification — passed
+
+User supplied the complete `npm test` output from Machine 2 after the template-literal correction:
+- Node/unit suite: 9 files, **67/67 tests passed**.
+- Cloudflare local D1 suite: 7 files, **46/46 tests passed**.
+- New `resyncPersistence.d1.test.ts`: **9/9 passed**.
+- Combined: **113/113 passed**.
+
+This confirms the synthetic snapshot persistence tests under the local Workers/D1 test runtime. It is not production D1 certification, endpoint activation, deployment, E2EE validation, or authorization to sync real data.
