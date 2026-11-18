@@ -841,3 +841,22 @@ Verification status:
 Safety boundary:
 - Push/Pull and challenge routes remain disabled by default; the protected-request adapter remains unmounted.
 - No Cloudflare resource, credential, deployment, or real-data transmission was enabled.
+
+
+## 30. Push operation schema validator verification — 2026-11-19
+
+Machine 2 reran both suites after correcting the UTC timestamp regular expression in `src/sync/operationContract.ts`. The owner supplied successful output:
+
+- Worker Node unit suite: **54/54 tests passed** across 8 files, including all 9 operation-contract validator tests.
+- Cloudflare Workers + D1 runtime suite: **13/13 tests passed** across 3 files.
+- Combined: **67/67 tests passed**.
+
+The earlier two validator failures were caused by an over-escaped timestamp regular expression that matched literal backslash characters rather than timestamp digits. The regex was corrected; the valid CREATE and four-operation discriminant cases now pass.
+
+Scope of evidence:
+- This is owner-supplied Machine 2 execution evidence for the Node unit suite and local Workers/D1 runtime suite.
+- It verifies schema validation and the existing security/D1 foundations only.
+- It does not verify transactional Push persistence, idempotency, base-version enforcement, conflict persistence, Change Log writes, Pull pagination, or cross-device synchronization. Those behaviors are not implemented yet.
+- No production endpoint was enabled; no Cloudflare resource, secret, deployment or real-data path was enabled.
+
+Next implementation gate: review the current API contract and D1 migration together, then design a transaction-safe Push persistence service covering operation idempotency, version checks, conflict preservation, durable per-operation outcomes and Change Log insertion. Keep it isolated from routing and fail-closed until its D1 integration tests and security gates are complete.
