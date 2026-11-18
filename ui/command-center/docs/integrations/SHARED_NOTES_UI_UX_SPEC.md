@@ -252,3 +252,8 @@ Still requires runtime verification on both target machines:
 - Contrast and performance on the lower-capability machine.
 
 This is a placement decision based on the supplied screenshot, not approval to implement source code or infrastructure.
+
+
+## 12. Machine 2 visual parity note
+
+The owner reports that the Temple interface on Machine 2 looks the same as the supplied screenshot. Treat the screenshot as the shared composition reference for both Pilot machines. Do not infer identical viewport dimensions or browser zoom from visual parity; confirm those runtime measurements on both devices before finalizing responsive rules and pixel offsets.
