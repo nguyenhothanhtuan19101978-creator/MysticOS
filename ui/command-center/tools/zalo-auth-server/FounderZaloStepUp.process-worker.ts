@@ -176,6 +176,10 @@ async function main(): Promise<void> {
   };
   process.once("SIGTERM", shutdown);
   process.once("SIGINT", shutdown);
+  process.stdin.setEncoding("utf8");
+  process.stdin.on("data", (chunk: string) => {
+    if (chunk.split(/\\r?\\n/).includes("shutdown")) shutdown();
+  });
 }
 
 main().catch(error => {
