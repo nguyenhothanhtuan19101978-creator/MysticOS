@@ -2,7 +2,13 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { isIP } from "node:net";
 import type { FounderAuthenticationSessionService } from "./FounderAuthenticationSessionService.js";
 import type { FounderStepUpProofIssuer } from "./FounderStepUpProofIssuer.js";
-import { FOUNDER_STEP_UP_SERVICE_PATH, verifyFounderStepUpServiceRequest } from "../auth-contracts/FounderStepUpServiceRequest.js";
+import {
+  FOUNDER_STEP_UP_SERVICE_PATH,
+  FOUNDER_STEP_UP_SERVICE_TIMESTAMP_HEADER,
+  FOUNDER_STEP_UP_SERVICE_NONCE_HEADER,
+  FOUNDER_STEP_UP_SERVICE_SIGNATURE_HEADER,
+  verifyFounderStepUpServiceRequest,
+} from "../auth-contracts/FounderStepUpServiceRequest.js";
 
 export const FOUNDER_AUTH_LOGIN_PATH = "/__mysticos/founder-auth/login";
 export const FOUNDER_AUTH_SESSION_PATH = "/__mysticos/founder-auth/session";
@@ -183,9 +189,9 @@ export function createFounderAuthenticationHttpServer(
         sendJson(res, 400, { error: "Invalid step-up request" });
         return;
       }
-      const timestamp = req.headers["x-mysticos-step-up-timestamp"];
-      const nonce = req.headers["x-mysticos-step-up-nonce"];
-      const signature = req.headers["x-mysticos-step-up-signature"];
+      const timestamp = req.headers[FOUNDER_STEP_UP_SERVICE_TIMESTAMP_HEADER];
+      const nonce = req.headers[FOUNDER_STEP_UP_SERVICE_NONCE_HEADER];
+      const signature = req.headers[FOUNDER_STEP_UP_SERVICE_SIGNATURE_HEADER];
       const canonicalBody = JSON.stringify({ secret: body.secret, zaloSessionDigest: body.zaloSessionDigest });
       if (typeof timestamp !== "string" || typeof nonce !== "string" || typeof signature !== "string" ||
           !verifyFounderStepUpServiceRequest(
