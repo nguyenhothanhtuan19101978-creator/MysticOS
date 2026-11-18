@@ -1,0 +1,433 @@
+# MysticOS Ghi Chú Chung — API and Data Contract
+
+- Status: Phase 1 design draft; not implementation authorization
+- Date: 2026-11-18
+- Target branch: `main`
+- Scope: normative client/Hub contract for the synthetic-data Pilot
+- Governing documents: [Pilot Technical Specification](./SHARED_NOTES_PILOT_SPEC.md), [Implementation Plan](./SHARED_NOTES_IMPLEMENTATION_PLAN.md)
+
+## 1. Contract principles
+
+1. Local persistence is authoritative for immediate user interaction; the Hub is the shared synchronization authority.
+2. Every logical local mutation receives one stable `operationId`. Retries must reuse it.
+3. Every server-side note mutation is conditional on `baseVersion`; timestamps never select a winner.
+4. The Hub returns a durable, per-operation outcome. A client removes an Outbox item only after receiving and persisting that outcome.
+5. Pull is ordered, cursor-based and replay-safe. Applying a page and advancing its cursor is one IndexedDB transaction.
+6. Device authorization is independent of Founder Auth and Zalo Auth.
+7. The Pilot accepts synthetic test content only. These contracts do not authorize real data or production deployment.
+8. JSON examples below are illustrative wire shapes. Implementations must validate all fields and reject unknown or unsupported schema versions.
+
+## 2. Common conventions
+
+### 2.1 Identifiers and timestamps
+
+- `workspaceId`, `deviceId`, `noteId`, `operationId`, `challengeId`, and `conflictId` are opaque UUIDv4 strings generated with a cryptographically secure random source.
+- All timestamps are UTC RFC 3339 strings with millisecond precision, e.g. `2026-11-18T03:04:05.123Z`.
+- Timestamps are audit/display metadata only. They MUST NOT be used for version ordering or conflict resolution.
+- `schemaVersion` is an integer. Initial wire contract version: `1`.
+- JSON uses UTF-8 and `Content-Type: application/json`.
+
+### 2.2 Limits for the Pilot
+
+| Limit | Initial contract |
+|---|---:|
+| Title | 1–200 Unicode code points after trimming |
+| Content | 0–100,000 UTF-8 bytes |
+| Push batch | 1–50 operations |
+| Pull page | 1–200 changes |
+| Request body | 256 KiB maximum |
+| Pairing code | 32 random bytes, base64url encoded, one use |
+| Challenge lifetime | 60 seconds |
+| Clock skew | ±5 minutes |
+
+Limits are server-enforced and may be lowered by configuration. The client must handle a lower server-advertised limit. Do not silently truncate note content.
+
+### 2.3 Note projection
+
+```ts
+type UUID = string;
+type IsoDateTime = string;
+
+interface NoteSnapshot {
+  id: UUID;
+  workspaceId: UUID;
+  title: string;
+  content: string;
+  version: number;                 // Hub version, starts at 1
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+  deletedAt: IsoDateTime | null;
+  lastModifiedByDeviceId: UUID;
+}
+```
+
+The local model additionally tracks `localRevision` and `serverVersion`. Those are client bookkeeping fields and are not accepted as authoritative Hub fields.
+
+## 3. Discriminated operation contract
+
+### 3.1 Wire types
+
+```ts
+type NoteOperationPayload =
+  | {
+      kind: "CREATE";
+      note: { id: UUID; title: string; content: string };
+    }
+  | {
+      kind: "UPDATE";
+      changes: {
+        title?: string;
+        content?: string;
+      };
+    }
+  | {
+      kind: "DELETE";
+      deletedAt: IsoDateTime;
+    }
+  | {
+      kind: "RESTORE";
+    };
+
+interface SyncOperation {
+  operationId: UUID;
+  schemaVersion: 1;
+  workspaceId: UUID;
+  deviceId: UUID;
+  entityType: "note";
+  entityId: UUID;
+  operation: "CREATE" | "UPDATE" | "DELETE" | "RESTORE";
+  baseVersion: number | null;
+  createdAt: IsoDateTime;
+  payload: NoteOperationPayload;
+}
+```
+
+### 3.2 Validation rules
+
+- `CREATE`: `baseVersion` MUST be null; payload kind MUST be CREATE; `note.id` MUST equal `entityId`; title/content limits apply; note ID must not already exist in the workspace, including a tombstoned ID.
+- `UPDATE`: `baseVersion` MUST be a positive integer; payload kind MUST be UPDATE; at least one of title/content must be present; unknown fields are rejected; an empty title after trimming is rejected.
+- `DELETE`: `baseVersion` MUST be a positive integer; payload kind MUST be DELETE; deletedAt is client audit metadata only and is not used to order versions.
+- `RESTORE`: `baseVersion` MUST be a positive integer; payload kind MUST be RESTORE.
+- The top-level `operation` and `payload.kind` MUST match.
+- A client must not create a new operation ID merely because a request timed out. It creates a new ID only for a new user mutation.
+- Server validation errors do not mutate the note projection or Change Log.
+
+### 3.3 Version behavior
+
+- A successful CREATE creates version 1.
+- A successful UPDATE, DELETE or RESTORE increments the note version by exactly one.
+- A stale `baseVersion` never overwrites the current projection.
+- DELETE is idempotent at the domain level only when the same operation ID is replayed. A separate delete against a changed version follows normal version checks.
+- RESTORE is explicit and version-checked; it cannot implicitly win against a concurrent edit or delete.
+
+## 4. Push contract
+
+### Request
+
+`POST /v1/sync/push`
+
+```json
+{
+  "schemaVersion": 1,
+  "workspaceId": "uuid",
+  "operations": [
+    {
+      "operationId": "uuid",
+      "schemaVersion": 1,
+      "workspaceId": "uuid",
+      "deviceId": "uuid",
+      "entityType": "note",
+      "entityId": "uuid",
+      "operation": "CREATE",
+      "baseVersion": null,
+      "createdAt": "2026-11-18T03:04:05.123Z",
+      "payload": {
+        "kind": "CREATE",
+        "note": {
+          "id": "uuid",
+          "title": "Pilot note",
+          "content": "Synthetic test content only"
+        }
+      }
+    }
+  ]
+}
+```
+
+### Response
+
+HTTP 200 means the batch envelope was processed; it does NOT mean every operation was accepted.
+
+```json
+{
+  "schemaVersion": 1,
+  "results": [
+    {
+      "operationId": "uuid",
+      "status": "accepted",
+      "serverVersion": 1,
+      "changeCursor": "opaque-cursor"
+    }
+  ]
+}
+```
+
+Each result has exactly one status:
+
+- `accepted`: operation was durably committed; includes `serverVersion` and `changeCursor`.
+- `duplicate`: the same operation ID and same canonical request were previously processed; returns the original outcome and version.
+- `conflict`: stale base version; includes a `conflict` object with the current Hub snapshot and preserved submitted candidate.
+- `rejected`: operation is invalid or forbidden; includes a stable `error.code` and safe message. A rejected operation is not retried unchanged.
+
+The Hub processes each operation with its own atomic transaction. A batch may contain a mixture of accepted, conflict, and rejected outcomes. The client must reconcile each result independently. If the response is lost, retry the same operation IDs and identical payloads.
+
+### Idempotency rules
+
+- The Hub stores the canonical request hash and final outcome for each `operationId`.
+- Same ID + same canonical request returns the stored outcome.
+- Same ID + different canonical request returns `409 IDEMPOTENCY_KEY_REUSE` and performs no mutation.
+- The idempotency record and any accepted note projection + Change Log entry are committed atomically.
+- Retention of idempotency records must be at least as long as the maximum supported offline period. For the Pilot, do not expire records automatically.
+
+## 5. Pull contract
+
+### Request
+
+`GET /v1/sync/pull?cursor=<opaque>&limit=100`
+
+- Omit cursor only for the initial full incremental stream position.
+- The server scopes the cursor to the authenticated device and workspace.
+- A cursor is opaque to the client; clients must not parse or synthesize it.
+- `limit` is clamped to the server maximum and returned in response metadata.
+
+### Response
+
+```json
+{
+  "schemaVersion": 1,
+  "changes": [
+    {
+      "cursor": "opaque-cursor-101",
+      "changeId": "uuid",
+      "operationId": "uuid",
+      "workspaceId": "uuid",
+      "entityType": "note",
+      "entityId": "uuid",
+      "operation": "CREATE",
+      "serverVersion": 1,
+      "changedAt": "2026-11-18T03:04:05.123Z",
+      "snapshot": {
+        "id": "uuid",
+        "workspaceId": "uuid",
+        "title": "Pilot note",
+        "content": "Synthetic test content only",
+        "version": 1,
+        "createdAt": "2026-11-18T03:04:05.123Z",
+        "updatedAt": "2026-11-18T03:04:05.123Z",
+        "deletedAt": null,
+        "lastModifiedByDeviceId": "uuid"
+      }
+    }
+  ],
+  "nextCursor": "opaque-cursor-101",
+  "hasMore": false
+}
+```
+
+- Changes are returned in strictly increasing server sequence order.
+- A note change includes the complete current note snapshot, including deletion state, not a partial patch. This simplifies idempotent local projection.
+- The client applies all changes in the page and stores `nextCursor` in one IndexedDB transaction.
+- Reapplying an already committed page is safe; a change with a version not newer than the local server version must not regress the projection.
+- If the cursor is invalid or no longer usable, return `410 CURSOR_EXPIRED` with a recovery instruction. Pilot retention policy should avoid expiring cursors/change history; if recovery is nevertheless required, the client performs a full snapshot resync into a staging namespace and swaps it atomically after validation. Do not clear the only local copy first.
+
+## 6. Conflict contract
+
+A conflict record preserves:
+- conflict ID and operation ID;
+- note/workspace IDs;
+- submitted operation and candidate payload;
+- current Hub snapshot at detection time;
+- expected base version and actual server version;
+- originating device and timestamps.
+
+Push conflict result example:
+
+```json
+{
+  "operationId": "uuid",
+  "status": "conflict",
+  "conflict": {
+    "conflictId": "uuid",
+    "expectedBaseVersion": 5,
+    "actualServerVersion": 6,
+    "hubSnapshot": { "version": 6 },
+    "submittedCandidate": {
+      "operation": "UPDATE",
+      "payload": {
+        "kind": "UPDATE",
+        "changes": { "content": "Machine 2 candidate" }
+      }
+    }
+  }
+}
+```
+
+Resolution is a new mutation, not an update to the old operation:
+- Keep Hub: mark the conflict resolved with choice `KEEP_HUB`; no note mutation is required.
+- Keep local candidate: create a new UPDATE against the current Hub version, using the preserved candidate content.
+- Merge: create a new UPDATE against the current Hub version with user-edited merged content.
+- The original candidate remains retained until resolution is durably recorded.
+- A resolution API call is authenticated and version-checked. The exact endpoint is `POST /v1/sync/conflicts/{conflictId}/resolve`; request includes `choice`, optional `mergedContent`, and `expectedServerVersion`. If the Hub version changed again, return a new conflict and require the user to review again.
+
+## 7. Device enrollment and request authentication
+
+### 7.1 Key separation
+
+Each device generates separate key pairs:
+- Signing: ECDSA P-256 with SHA-256, private CryptoKey non-extractable where supported.
+- Key agreement: ECDH P-256, separate private CryptoKey, used only for future workspace-key wrapping.
+- Hub stores public keys and key algorithm/version metadata only.
+
+Do not reuse one key pair for signing and key agreement. Browser CryptoKey persistence must be verified on both target Windows machines and supported browser versions before implementation.
+
+### 7.2 Initial owner bootstrap and second-device pairing
+
+Proposed endpoints:
+- `POST /v1/workspaces/bootstrap`: one-time owner enrollment using an out-of-band bootstrap code; code is single-use, short-lived and stored hashed at the Hub.
+- `POST /v1/devices/pairing-codes`: owner creates a short-lived, single-use pairing code.
+- `POST /v1/devices/pair`: new device submits pairing code and its public signing/ECDH keys.
+- `POST /v1/devices/approve`: owner explicitly approves the pending device.
+- `POST /v1/devices/revoke`: owner revokes a device.
+
+Pairing code alone does not authorize a device. Pending device status cannot Push/Pull until owner approval is committed. Pairing codes and bootstrap codes are never written to logs.
+
+### 7.3 Challenge-bound request signature
+
+Protected request flow:
+1. Client requests a short-lived challenge for a registered device and intended HTTP method/path/body hash.
+2. Hub returns a random nonce, challenge ID and expiry.
+3. Client signs the canonical request using the device signing private key.
+4. Client sends the protected request with device ID, challenge ID, timestamp and signature.
+5. Hub verifies device status, challenge binding, expiry, timestamp skew, signature and one-time challenge consumption before processing the request.
+
+Canonical signing string (UTF-8, newline separated, no trailing newline):
+
+```text
+MYSTICOS-SHARED-NOTES-REQUEST-V1
+<UPPERCASE_METHOD>
+<PATH_AND_QUERY>
+<TIMESTAMP_UNIX_SECONDS>
+<CHALLENGE_ID>
+<NONCE_BASE64URL>
+<BODY_SHA256_HEX>
+```
+
+Use Web Crypto ECDSA P-256/SHA-256. The signature wire encoding is the 64-byte IEEE P1363 `r || s` form produced by Web Crypto, base64url encoded without padding. The Hub rejects reused challenges, mismatched method/path/body hashes and expired challenges. Canonicalization must be covered by cross-client/server test vectors before code is written.
+
+### 7.4 Revocation
+
+Revocation takes effect at the Hub immediately after its transaction commits. Subsequent challenge issuance and protected requests for that device are denied. A previously authorized offline device may still possess cached local content; revocation cannot remotely erase content already downloaded or decrypted.
+
+## 8. End-to-end encryption boundary
+
+The Pilot contract deliberately separates device authentication from content confidentiality.
+
+Before real data:
+- Encrypt note content and title client-side with AES-256-GCM using a workspace data-encryption key (DEK).
+- Use a fresh cryptographically random 96-bit nonce for every encryption; never reuse a nonce with the same key.
+- Bind workspace ID, note ID, schema version and content field as authenticated additional data (AAD).
+- Hub stores opaque ciphertext, nonce, algorithm/version metadata and non-sensitive routing fields only.
+- Workspace DEK never reaches the Hub in plaintext.
+- Wrap DEK for each approved device using an ECDH-derived wrapping key and AES-GCM; include sender/recipient key IDs and protocol version.
+- Define owner-approved key rotation, lost-device recovery and encrypted backup before enabling real data.
+- Use a user-held recovery secret or another reviewed recovery mechanism; do not silently escrow plaintext keys at the Hub.
+- Review metadata leakage: note IDs, sizes, timestamps, device IDs and change frequency may remain visible unless separately minimized.
+
+The synthetic-data Pilot may exercise the synchronization flow without E2EE only if all fixtures are fabricated and non-sensitive. This exception does not relax the real-data release gate.
+
+## 9. Error model
+
+All error responses use:
+
+```json
+{
+  "schemaVersion": 1,
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "Request validation failed",
+    "retryable": false,
+    "requestId": "uuid",
+    "details": []
+  }
+}
+```
+
+Stable initial codes:
+
+| HTTP | Code | Retryable | Client behavior |
+|---:|---|---|---|
+| 400 | `VALIDATION_FAILED` | No | Show safe validation feedback; do not retry unchanged |
+| 401 | `DEVICE_AUTH_REQUIRED` | No | Re-authenticate device / obtain new challenge |
+| 403 | `DEVICE_REVOKED` | No | Stop sync and show revoked state |
+| 403 | `DEVICE_NOT_APPROVED` | No | Wait for owner approval |
+| 404 | `RESOURCE_NOT_FOUND` | No | Reconcile local state; do not loop |
+| 409 | `IDEMPOTENCY_KEY_REUSE` | No | Treat as client integrity error; preserve local data |
+| 409 | `WORKSPACE_VERSION_CONFLICT` | No | Preserve candidate and enter conflict flow |
+| 410 | `CURSOR_EXPIRED` | No | Perform staged full resync |
+| 413 | `REQUEST_TOO_LARGE` | No | Keep Outbox item; show size issue |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | No | Client contract/configuration error |
+| 429 | `RATE_LIMITED` | Yes | Respect Retry-After and back off |
+| 500 | `INTERNAL_ERROR` | Yes | Retry with same operation IDs |
+| 502/503/504 | `HUB_UNAVAILABLE` | Yes | Keep local operation; retry with backoff |
+
+Error messages must not contain note content, pairing codes, signatures, private keys or other secrets.
+
+## 10. Client persistence and transaction rules
+
+Local IndexedDB stores:
+- `notes`: current local projection and local/server revision metadata.
+- `outbox`: immutable operation envelope, canonical request hash, retry metadata and enqueue order.
+- `inbox`: optional staged page/change records when needed for safe processing.
+- `sync_meta`: per-workspace cursor, last successful sync and server contract version.
+- `conflicts`: preserved Hub snapshot and submitted candidate.
+- `tombstones`: deletion metadata needed to prevent resurrection.
+
+Required atomic transactions:
+1. Local mutation: update note projection + append Outbox operation.
+2. Push acknowledgement: persist per-operation outcome + remove only the matching acknowledged Outbox record + update server version.
+3. Pull page: apply all snapshots + persist next cursor.
+4. Conflict receipt: preserve candidate and Hub snapshot + mark originating operation as conflicted.
+5. Conflict resolution: persist resolution operation + Outbox entry atomically.
+
+Do not hold an IndexedDB transaction open across network requests. Do not remove Outbox entries merely because a request was sent or timed out.
+
+## 11. Retry, ordering and partial failure
+
+- Push operations in enqueue order per note; independent notes may be batched.
+- Do not send a later operation for a note while an earlier operation for that same note has an unresolved outcome.
+- Use bounded exponential backoff with jitter for network, 429 and retryable 5xx errors.
+- Respect `Retry-After`.
+- Persist retry state so app restart does not reset operation identity.
+- A partial Push response reconciles each operation independently.
+- A missing result for a submitted operation is treated as unknown outcome; retain it and retry with the same ID.
+- Pull and Push may run concurrently only if local transactions prevent projection regression. Simpler Pilot default: serialize Push and Pull per workspace.
+
+## 12. Contract test vectors and acceptance gates
+
+Before implementation, tests must cover:
+- valid and invalid discriminated payloads for all four operations;
+- same operation ID/same payload replay;
+- same operation ID/different payload rejection;
+- accepted Push with lost response and retry;
+- partial batch results;
+- stale base version conflict and preservation of candidate;
+- Pull ordering, pagination, repeated page and cursor expiry recovery;
+- atomic cursor + projection commit under simulated crash;
+- challenge expiry, replay, wrong method/path/body hash, invalid signature and clock skew;
+- pending device denied before owner approval;
+- revoked device denied after revocation;
+- key algorithm/version mismatch;
+- E2EE nonce uniqueness and AAD binding test vectors before real-data release;
+- backup/restore with pending Outbox and cursor state.
+
+Implementation may begin only after the owner reviews this contract, the UI placement is confirmed, and the security/key lifecycle review resolves remaining release-critical questions.
