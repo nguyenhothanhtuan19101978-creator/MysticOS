@@ -144,12 +144,14 @@ export async function readPullPage(
   let nextCursor = cursor;
 
   if (selected.length > 0 || nextCursor === undefined) {
-    nextCursor = crypto.randomUUID();
     const nextSequence = selected.length > 0
       ? Number(selected[selected.length - 1]!.sequence)
       : afterSequence;
+    // A cursor is stable for a device/workspace/sequence tuple. Retrying the
+    // same page position therefore reuses its token instead of growing D1.
+    const candidateCursor = crypto.randomUUID();
     const inserted = await db.prepare(
-      `INSERT INTO sync_cursors (cursor_token, workspace_id, device_id, sequence, created_at)
+      `INSERT OR IGNORE INTO sync_cursors (cursor_token, workspace_id, device_id, sequence, created_at)
        SELECT ?, ?, ?, ?, ?
        WHERE EXISTS (
          SELECT 1 FROM workspaces w
@@ -159,12 +161,16 @@ export async function readPullPage(
            AND d.id = ? AND d.status = 'approved'
        )`,
     ).bind(
-      nextCursor, context.workspaceId, context.deviceId, nextSequence, context.now,
+      candidateCursor, context.workspaceId, context.deviceId, nextSequence, context.now,
       context.workspaceId, context.deviceId,
     ).run();
-    if (!inserted.success || inserted.meta?.changes !== 1) {
-      throw new PullWorkspaceUnavailableError();
-    }
+    if (!inserted.success) throw new Error("Unable to persist Pull cursor.");
+    const storedCursor = await db.prepare(
+      `SELECT cursor_token FROM sync_cursors
+       WHERE workspace_id = ? AND device_id = ? AND sequence = ?`,
+    ).bind(context.workspaceId, context.deviceId, nextSequence).first<{ cursor_token: string }>();
+    if (!storedCursor) throw new PullWorkspaceUnavailableError();
+    nextCursor = storedCursor.cursor_token;
   }
 
   const changes = selected.map(row => {
