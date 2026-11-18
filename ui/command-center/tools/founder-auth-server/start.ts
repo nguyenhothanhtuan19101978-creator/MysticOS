@@ -22,9 +22,6 @@ const allowedOrigins = parseFounderAuthAllowedOrigins(
 const trustedProxyAddresses = parseFounderAuthTrustedProxyAddresses(
   process.env.MYSTICOS_FOUNDER_AUTH_TRUSTED_PROXY_ADDRESSES,
 );
-if (!trustedProxyAddresses.has("127.0.0.1")) {
-  throw new Error("Founder auth trusted proxy addresses must include 127.0.0.1 for the local Zalo service caller");
-}
 const store = new FileFounderCredentialStore({
   filePath: resolveFounderCredentialFilePath(
     process.env.MYSTICOS_FOUNDER_CREDENTIAL_FILE,
@@ -53,20 +50,30 @@ function requireStepUpKey(name: string): Buffer {
   }
   return key;
 }
-const stepUpSigningKey = requireStepUpKey("MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY");
-const stepUpServiceKey = requireStepUpKey("MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY");
-const stepUpIssuer = new FounderStepUpProofIssuer({
-  authenticator,
-  credentials: store,
-  identities,
-  signingKey: stepUpSigningKey,
-});
+const hasStepUpConfig = Boolean(
+  process.env.MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY ||
+  process.env.MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY,
+);
+let stepUpIssuer: FounderStepUpProofIssuer | undefined;
+let stepUpServiceKey: Buffer | undefined;
+if (hasStepUpConfig) {
+  if (!trustedProxyAddresses.has("127.0.0.1")) {
+    throw new Error("Founder auth trusted proxy addresses must include 127.0.0.1 for the local Zalo service caller");
+  }
+  const stepUpSigningKey = requireStepUpKey("MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY");
+  stepUpServiceKey = requireStepUpKey("MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY");
+  stepUpIssuer = new FounderStepUpProofIssuer({
+    authenticator,
+    credentials: store,
+    identities,
+    signingKey: stepUpSigningKey,
+  });
+}
 const server = createFounderAuthenticationHttpServer({
   sessions,
   allowedOrigins,
   trustedProxyAddresses,
-  stepUpIssuer,
-  stepUpServiceKey,
+  ...(stepUpIssuer && stepUpServiceKey ? { stepUpIssuer, stepUpServiceKey } : {}),
 });
 
 // The service is reachable only through the configured loopback proxy.
