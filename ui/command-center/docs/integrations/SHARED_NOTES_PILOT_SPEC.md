@@ -342,3 +342,8 @@ The owner approved the following E2EE policy for the design:
 - **Operational metadata exposure is accepted:** the Hub may see identifiers, ciphertext sizes, server versions, timestamps, operation types and sync frequency, but not plaintext note titles or content.
 
 See [E2EE Key Lifecycle and Threat Model](./SHARED_NOTES_E2EE_KEY_LIFECYCLE.md) for safeguards, threat consequences and real-data release gates. These choices do not authorize source changes, Hub deployment or real-data synchronization.
+
+
+## 17. Vietnamese UX/UI specification
+
+The user-facing product name is **Ghi Chú Chung**. The detailed desktop-first overlay, Vietnamese labels, note-list/editor/sync layout, device administration, no-recovery disclosure, pairing fingerprint, mandatory full-re-encryption flow, conflict/deletion/restore states, accessibility and reduced-motion requirements are defined in [SHARED_NOTES_UI_UX_SPEC.md](./SHARED_NOTES_UI_UX_SPEC.md). This is a design proposal only; it does not authorize source changes or real-data use.
