@@ -67,6 +67,24 @@ const stepUpAdapter = new FounderStepUpProofAdapter({
   identities,
 });
 
+async function readBoundedResponse(response: Response, maxBytes: number): Promise<string | null> {
+  const reader = response.body?.getReader();
+  if (!reader) return null;
+  const chunks: Buffer[] = [];
+  let size = 0;
+  while (true) {
+    const part = await reader.read();
+    if (part.done) break;
+    size += part.value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(Buffer.from(part.value));
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 async function requestFounderStepUp(secret: string, zaloSessionDigest: string): Promise<string | null> {
   const requestBody = JSON.stringify({ secret, zaloSessionDigest });
   const timestamp = Date.now();
@@ -90,10 +108,10 @@ async function requestFounderStepUp(secret: string, zaloSessionDigest: string): 
   if (!response.ok || (response.headers.get("content-type") ?? "").split(";")[0] !== "application/json") {
     return null;
   }
-  const declaredLength = Number(response.headers.get("content-length") ?? "0");
-  if (declaredLength > 8192) return null;
-  const responseText = await response.text();
-  if (Buffer.byteLength(responseText, "utf8") > 8192) return null;
+  const declaredLength = response.headers.get("content-length");
+  if (declaredLength !== null && (!/^[0-9]+$/.test(declaredLength) || Number(declaredLength) > 8192)) return null;
+  const responseText = await readBoundedResponse(response, 8192);
+  if (responseText === null) return null;
   try {
     const value: unknown = JSON.parse(responseText);
     if (typeof value !== "object" || value === null || Array.isArray(value) ||
