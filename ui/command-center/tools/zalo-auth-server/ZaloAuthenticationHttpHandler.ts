@@ -353,7 +353,7 @@ export function createZaloAuthenticationHttpHandler(
         return;
       }
       const sessionToken = uniqueCookieValue(req, SESSION_COOKIE);
-      if (!sessionToken || !/^[A-Za-z0-9_-]{40,}$/.test(sessionToken)) {
+      if (!sessionToken || !/^[A-Za-z0-9_-]{43}$/.test(sessionToken)) {
         sendJson(res, 401, { error: "Zalo session required" });
         return;
       }
