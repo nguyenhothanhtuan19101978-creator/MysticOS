@@ -27,7 +27,7 @@ async function createService(options: {
   };
   const store = { load: vi.fn().mockResolvedValue(record) };
   const authenticator = new FounderCredentialAuthenticator({ store });
-  const identities = options.identities ?? {
+  const mockIdentities = {
     resolve: vi.fn().mockResolvedValue({
       id: "FOUNDER-001", type: "FOUNDER", verified: true, active: true,
     }),
@@ -36,9 +36,9 @@ async function createService(options: {
     authenticator,
     store,
     ...options,
-    identities,
+    identities: options.identities ?? mockIdentities,
   });
-  return { service, store, identities };
+  return { service, store, identities: mockIdentities };
 }
 
 describe("FounderAuthenticationSessionService", () => {
