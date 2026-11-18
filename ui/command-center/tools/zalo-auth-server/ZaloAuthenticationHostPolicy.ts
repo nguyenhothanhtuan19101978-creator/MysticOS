@@ -109,7 +109,7 @@ export function parseFounderStepUpIssuerUrl(value: string | undefined): string {
     throw new Error("Founder step-up issuer URL must be absolute HTTPS or loopback HTTP");
   }
   const loopbackHttp = parsed.protocol === "http:" &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+    ["127.0.0.1"].includes(parsed.hostname);
   if (
     (parsed.protocol !== "https:" && !loopbackHttp) ||
     parsed.username || parsed.password ||
