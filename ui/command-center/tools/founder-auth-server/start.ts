@@ -5,6 +5,7 @@ import { FounderAuthenticationRateLimiter } from "./FounderAuthenticationRateLim
 import { FounderCredentialAuthenticator } from "./FounderCredentialAuthenticator.js";
 import { FounderAuthenticationSessionService } from "./FounderAuthenticationSessionService.js";
 import { FounderStepUpProofIssuer } from "./FounderStepUpProofIssuer.js";
+import { SqliteFounderStepUpServiceNonceStore } from "./SqliteFounderStepUpServiceNonceStore.js";
 import { createFounderAuthenticationHttpServer } from "./FounderAuthenticationHttpHandler.js";
 import {
   FOUNDER_AUTH_BIND_HOST,
@@ -56,6 +57,7 @@ const hasStepUpConfig = Boolean(
 );
 let stepUpIssuer: FounderStepUpProofIssuer | undefined;
 let stepUpServiceKey: Buffer | undefined;
+let stepUpNonces: SqliteFounderStepUpServiceNonceStore | undefined;
 if (hasStepUpConfig) {
   if (!trustedProxyAddresses.has("127.0.0.1")) {
     throw new Error("Founder auth trusted proxy addresses must include 127.0.0.1 for the local Zalo service caller");
@@ -65,6 +67,11 @@ if (hasStepUpConfig) {
   if (stepUpSigningKey.equals(stepUpServiceKey)) {
     throw new Error("Founder step-up signing and service keys must be different secrets");
   }
+  const nonceDatabasePath = process.env.MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH;
+  if (!nonceDatabasePath || !isAbsolute(nonceDatabasePath)) {
+    throw new Error("MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH must be an absolute path to a private persistent SQLite file");
+  }
+  stepUpNonces = new SqliteFounderStepUpServiceNonceStore(nonceDatabasePath);
   stepUpIssuer = new FounderStepUpProofIssuer({
     authenticator,
     credentials: store,
@@ -76,7 +83,7 @@ const server = createFounderAuthenticationHttpServer({
   sessions,
   allowedOrigins,
   trustedProxyAddresses,
-  ...(stepUpIssuer && stepUpServiceKey ? { stepUpIssuer, stepUpServiceKey } : {}),
+  ...(stepUpIssuer && stepUpServiceKey && stepUpNonces ? { stepUpIssuer, stepUpServiceKey, stepUpNonces } : {}),
 });
 
 // The service is reachable only through the configured loopback proxy.
@@ -102,6 +109,7 @@ function shutdown() {
   shuttingDown = true;
   server.close((error) => {
     identities.close();
+    stepUpNonces?.close();
     if (error) {
       console.error("Founder authentication service shutdown failed");
       process.exitCode = 1;
