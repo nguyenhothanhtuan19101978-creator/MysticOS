@@ -83,6 +83,22 @@ async function push(op: PushOperation) {
 describe("synthetic Push persistence against local D1 runtime", () => {
   beforeEach(seedWorkspace);
 
+
+  it("enforces the synthetic discriminator at the D1 table boundary", async () => {
+    const e2eeOrUnknownPayload = JSON.stringify({
+      schemaVersion: 1,
+      protection: "e2ee-v1",
+      title: "not accepted",
+      content: "not accepted",
+    });
+    await expect(db.prepare(
+      `INSERT INTO notes (
+        workspace_id, id, version, synthetic_payload_json, deleted_at,
+        last_modified_by_device_id, last_operation_id, created_at, updated_at
+      ) VALUES (?, ?, 1, ?, NULL, ?, 'manual-test', ?, ?)`,
+    ).bind(workspaceId, noteId, e2eeOrUnknownPayload, deviceId, fixedNow, fixedNow).run()).rejects.toBeDefined();
+  });
+
   it("atomically accepts CREATE, stores the synthetic payload, and writes one change", async () => {
     const op = operation("CREATE");
     const [outcome] = await push(op);
