@@ -1103,3 +1103,8 @@ Added:
 - `src/sync/resyncPersistence.d1.test.ts`: nine D1 tests for tombstones/watermark, immutable idempotent replay, retry-stable pages, cross-device/unknown cursor rejection, 200-item clamp, empty snapshot, invalid request ID, synthetic-mode and revoked-device fail-closed behavior.
 
 The new persistence service is not mounted to an HTTP route. No client IndexedDB stores have been changed yet. Existing local notes and image Blobs remain untouched. HTTP challenge/protected-request allowlists and route activation gates remain unchanged. Test execution on Machine 2 is pending; do not mark this scaffold verified until the user supplies the full `npm test` output.
+
+
+### 37a.1. Template literal syntax correction — verification pending
+
+Machine 2's first run could not transform `resyncPersistence.d1.test.ts`: the source contained literal backslashes before TypeScript template-literal delimiters and interpolation markers. The same escaping defect was present in `resyncPersistence.ts`. Both files were corrected on `main` by restoring native backticks and `${...}` interpolation. This was a source-generation escaping error, not a failing D1 assertion. The nine resync D1 tests have not yet executed; rerun the complete `npm test` before recording verification.
