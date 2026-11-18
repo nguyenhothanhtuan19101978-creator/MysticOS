@@ -1001,3 +1001,21 @@ Open issue to resolve before Client Sync Agent integration:
 - Client Inbox application and cursor advancement must be one IndexedDB transaction. This remains a client-side Phase 4 requirement and is not proven by the Hub tests.
 
 No code activation, deployment, credentials, CORS policy, edge/IP abuse control, device pairing or real-data use was performed in this review. Keep all endpoints disabled while these open gates are addressed.
+
+
+### 35. Stable Pull cursor retry behavior — 2026-11-19
+
+Implemented on `main`:
+
+- Added a unique D1 index on `(workspace_id, device_id, sequence)`, enforcing one continuation cursor for each device position.
+- Pull now uses `INSERT OR IGNORE` followed by a scoped lookup, so repeated requests for the same page position reuse the existing opaque cursor token, including the initial empty-stream position.
+- Added D1 tests proving repeated initial reads and repeated continuation-page reads return the same token and do not create duplicate cursor rows.
+- Updated the normative API contract: Pilot cursors and Change Log history do not auto-expire; cursor rows are retained. Storage grows with distinct consumed positions per device. Unknown/malformed/cross-device cursors fail closed and must not cause the client to clear local data or reset to sequence zero. Full snapshot resync is explicitly future work until a snapshot endpoint and atomic client staging/swap are implemented.
+
+Commits:
+- Pull persistence: `7a88a649175cc8206f4e96c4db29595e0b3f859e`
+- Unique cursor index: `5c559e881e4638f94eaf5550461fc657b31cff80`
+- D1 retry tests: `e65673b8e98150bb75046e932a11db48d2f41f09`
+- API contract: `226e0dc8855a67ad4510e816bec3cb375a244cb2`
+
+Verification is pending Machine 2. Do not claim the new unique-index migration or cursor retry tests pass until `npm test` is run. This remains local synthetic Pilot code; no deployment, endpoint activation or real-data use is authorized.
