@@ -93,7 +93,7 @@ function startWorker(
 async function stopWorker(worker: WorkerHandle): Promise<void> {
   if (worker.child.exitCode !== null || worker.child.signalCode !== null) return;
   const exited = once(worker.child, "exit");
-  worker.child.stdin?.write("shutdown\\n");
+  worker.child.stdin?.write("shutdown\n");
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
