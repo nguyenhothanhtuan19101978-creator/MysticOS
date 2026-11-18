@@ -230,6 +230,100 @@ Important deployment notes:
 - If the reverse proxy is IIS/ARR, Caddy, a container gateway, or runs on another host, do not copy this Nginx template verbatim. Recalculate the Node-observed TCP peer addresses and use a proxy-specific configuration with the same route allowlist and internal-endpoint denial.
 - Do not enable HSTS `includeSubDomains` or preload until every affected subdomain is confirmed HTTPS-only. Manage certificate renewal and private-key ACLs outside this application.
 
+### 5.2 IIS + ARR reference configuration (same-host Windows deployment)
+
+This template assumes IIS, ARR, URL Rewrite, and both Node services run on the **same Windows host**. IIS terminates public TLS; ARR forwards to Node over loopback HTTP. The Node handlers authorize the TCP peer address, not forwarded headers. On this topology, configure the Node trusted-proxy allowlists for the actual loopback peer (normally `127.0.0.1`; verify the observed address in staging, including IPv4-mapped IPv6 behavior).
+
+**IIS prerequisites and server settings**
+
+1. Install IIS, URL Rewrite 2.x, and Application Request Routing (ARR) supported by the Windows Server/IIS version in use.
+2. In IIS Manager, select the server node → **Application Request Routing Cache** → **Server Proxy Settings** → enable **Proxy** → Apply.
+3. In the server-level Configuration Editor, inspect `system.webServer/proxy`. Set `preserveHostHeader` to `True` if the deployment requires the original public Host header to reach the backend. The MysticOS handlers do not use Host or forwarded headers as authentication evidence; allowed Origin and the TCP peer allowlist remain authoritative.
+4. Create one dedicated IIS site bound to the exact public hostname on HTTPS 443 with a valid certificate. Add HTTP 80 only if it is used solely to redirect to the fixed HTTPS hostname. Do not expose the Node ports through Windows Firewall.
+5. Set ARR proxy timeout to a bounded value appropriate for the OAuth exchange (for example, 30 seconds); the Node servers themselves enforce request/socket timeouts. Do not enable response caching for these authentication routes.
+
+**Site-root `web.config` reference**
+
+Replace `auth.example.com` with the exact production hostname. The three Founder browser routes are deliberately exact matches. The internal `zalo-step-up` endpoint is explicitly denied before any forwarding rule; no catch-all Founder proxy rule is present.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <system.webServer>
+    <security>
+      <requestFiltering>
+        <requestLimits maxAllowedContentLength="4096"
+                       maxUrl="8192"
+                       maxQueryString="4096" />
+      </requestFiltering>
+    </security>
+    <rewrite>
+      <rules>
+        <rule name="MysticOS HTTPS redirect" stopProcessing="true">
+          <match url="^(.*)$" />
+          <conditions>
+            <add input="{HTTPS}" pattern="off" />
+          </conditions>
+          <action type="Redirect"
+                  url="https://auth.example.com/{R:1}"
+                  appendQueryString="true"
+                  redirectType="Permanent" />
+        </rule>
+
+        <!-- Never publish the internal server-to-server Founder endpoint. -->
+        <rule name="Deny internal Founder step-up endpoint" stopProcessing="true">
+          <match url="^__mysticos/founder-auth/zalo-step-up/?$"
+                 ignoreCase="false" />
+          <action type="CustomResponse"
+                  statusCode="404"
+                  statusReason="Not Found"
+                  statusDescription="Not Found" />
+        </rule>
+
+        <!-- Browser-facing Zalo OAuth, callback, session, logout and step-up. -->
+        <rule name="MysticOS Zalo Auth to loopback" stopProcessing="true">
+          <match url="^__mysticos/zalo/(.*)$" ignoreCase="false" />
+          <action type="Rewrite"
+                  url="http://127.0.0.1:5179/__mysticos/zalo/{R:1}"
+                  appendQueryString="true" />
+        </rule>
+
+        <rule name="MysticOS Founder login to loopback" stopProcessing="true">
+          <match url="^__mysticos/founder-auth/login$" ignoreCase="false" />
+          <action type="Rewrite"
+                  url="http://127.0.0.1:5176/__mysticos/founder-auth/login"
+                  appendQueryString="true" />
+        </rule>
+        <rule name="MysticOS Founder session to loopback" stopProcessing="true">
+          <match url="^__mysticos/founder-auth/session$" ignoreCase="false" />
+          <action type="Rewrite"
+                  url="http://127.0.0.1:5176/__mysticos/founder-auth/session"
+                  appendQueryString="true" />
+        </rule>
+        <rule name="MysticOS Founder logout to loopback" stopProcessing="true">
+          <match url="^__mysticos/founder-auth/logout$" ignoreCase="false" />
+          <action type="Rewrite"
+                  url="http://127.0.0.1:5176/__mysticos/founder-auth/logout"
+                  appendQueryString="true" />
+        </rule>
+      </rules>
+    </rewrite>
+  </system.webServer>
+</configuration>
+```
+
+**Important IIS/ARR notes**
+
+- Install and enable ARR proxying at server scope; URL Rewrite rules alone do not make IIS a reverse proxy. Microsoft documents this setup in the [IIS reverse-proxy walkthrough](https://learn.microsoft.com/en-us/iis/extensions/url-rewrite-module/reverse-proxy-with-url-rewrite-v2-and-application-request-routing).
+- Use the IIS site's HTTPS binding and certificate for the exact hostname. The redirect above intentionally uses a fixed hostname rather than reflecting an arbitrary incoming Host header. If you serve multiple hostnames, create separate explicit bindings and redirect rules.
+- Do not add a generic rule such as `^__mysticos/founder-auth/(.*)`. That would risk exposing internal routes. Unknown Founder paths should remain IIS 404s.
+- ARR may add or preserve `X-Forwarded-For` and related headers. MysticOS currently does **not** use these headers to establish trust or recover the original client IP; the Node service sees IIS as its TCP peer. Configure `MYSTICOS_FOUNDER_AUTH_TRUSTED_PROXY_ADDRESSES` and `MYSTICOS_ZALO_AUTH_TRUSTED_PROXY_ADDRESSES` for that peer only. When step-up is enabled, Founder also requires `127.0.0.1` for the Zalo loopback service caller.
+- Preserve `Origin`, `Cookie`, and `Set-Cookie`; do not rewrite authentication response bodies or cookies. Do not enable IIS/ARR output caching for these paths. Confirm that the Zalo callback query string is forwarded unchanged.
+- The request-filtering limits above are a starting point, not a substitute for testing the actual OAuth callback query length and request payloads in staging. Raise them only to the smallest measured safe value if the real callback requires it.
+- IIS/ARR does not, by itself, provide the full per-client authentication rate-limiting policy required here. Use an approved WAF or edge control for per-client rate limits and connection protections; retain the Node handler's own rate limits.
+- If a firewall, load balancer, CDN, or another proxy sits in front of IIS, Node still sees IIS as its direct peer, but the outer layer must separately restrict ingress to the approved IIS endpoint and enforce client-facing controls. Do not add those outer proxy addresses to Node's allowlist unless they are the actual TCP peer.
+- Validate the installed IIS/ARR version, configuration inheritance, rule ordering, TLS binding, certificate private-key ACL, and behavior in an isolated staging site before applying to production.
+
 ## 6. Operational verification checklist
 
 Complete these checks in a controlled staging environment before production approval:
