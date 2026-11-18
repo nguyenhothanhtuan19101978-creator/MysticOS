@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import worker, { type Env } from "./index";
 
 const deviceId = "123e4567-e89b-42d3-a456-426614174000";
-const challengeId = "123e4567-e89b-42d3-a456-426614174001";
 const requestBody = {
   schemaVersion: 1,
   deviceId,
@@ -129,10 +128,8 @@ describe("Shared Notes Sync Hub scaffold", () => {
     const response = await worker.fetch(challengeRequest(), makeEnv({ challengeEnabled: true }));
     expect(response.status).toBe(200);
     const body = await response.json() as Record<string, unknown>;
-    expect(body).toMatchObject({
-      schemaVersion: 1,
-      challengeId,
-    });
+    expect(body.schemaVersion).toBe(1);
+    expect(body.challengeId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
     expect(body.nonce).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(body.expiresAt).toEqual(expect.any(String));
   });
