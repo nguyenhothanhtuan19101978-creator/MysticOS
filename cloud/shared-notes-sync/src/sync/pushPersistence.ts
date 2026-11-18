@@ -65,19 +65,14 @@ function candidateJson(operation: PushOperation): string {
 }
 
 function mutationStatement(
+  db: PushD1Database,
   operation: PushOperation,
   context: PushPersistenceContext,
 ): PushD1PreparedStatement {
   const payload = operation.payload;
-  const base = [
-    operation.workspaceId,
-    operation.entityId,
-    operation.operationId,
-  ];
-
   if (operation.operation === "CREATE") {
     const note = payload.note as { id: string; title: string; content: string };
-    return dbStatement(
+    return db.prepare(
       `INSERT OR IGNORE INTO notes (
         workspace_id, id, version, synthetic_payload_json, deleted_at,
         last_modified_by_device_id, last_operation_id, created_at, updated_at
@@ -89,8 +84,11 @@ function mutationStatement(
         operation.workspaceId, note.id, encodeSyntheticNotePayload(note),
         operation.deviceId, operation.operationId, context.now, context.now,
         operation.operationId, operation.workspaceId, note.id,
-      ],
-    );
+      ).bind(
+        operation.workspaceId, note.id, encodeSyntheticNotePayload(note),
+        operation.deviceId, operation.operationId, context.now, context.now,
+        operation.operationId, operation.workspaceId, note.id,
+      );
   }
 
   if (operation.operation === "UPDATE") {
@@ -111,40 +109,31 @@ function mutationStatement(
       values.push(changes.content);
     }
     values.push(operation.workspaceId, operation.entityId, operation.baseVersion, operation.operationId);
-    return dbStatement(
+    return db.prepare(
       `UPDATE notes SET ${assignments.join(", ")}
        WHERE workspace_id = ? AND id = ? AND version = ? AND deleted_at IS NULL
          AND EXISTS (SELECT 1 FROM operations WHERE operation_id = ? AND status = 'processing')`,
-      values,
-    );
+    ).bind(...values);
   }
 
   if (operation.operation === "DELETE") {
     const deletedAt = payload.deletedAt as string;
-    return dbStatement(
+    return db.prepare(
       `UPDATE notes SET version = version + 1, deleted_at = ?, updated_at = ?,
         last_modified_by_device_id = ?, last_operation_id = ?
        WHERE workspace_id = ? AND id = ? AND version = ? AND deleted_at IS NULL
          AND EXISTS (SELECT 1 FROM operations WHERE operation_id = ? AND status = 'processing')`,
-      [deletedAt, context.now, operation.deviceId, operation.operationId,
-        operation.workspaceId, operation.entityId, operation.baseVersion, operation.operationId],
-    );
+    ).bind(deletedAt, context.now, operation.deviceId, operation.operationId,
+      operation.workspaceId, operation.entityId, operation.baseVersion, operation.operationId);
   }
 
-  return dbStatement(
+  return db.prepare(
     `UPDATE notes SET version = version + 1, deleted_at = NULL, updated_at = ?,
       last_modified_by_device_id = ?, last_operation_id = ?
      WHERE workspace_id = ? AND id = ? AND version = ? AND deleted_at IS NOT NULL
        AND EXISTS (SELECT 1 FROM operations WHERE operation_id = ? AND status = 'processing')`,
-    [context.now, operation.deviceId, operation.operationId,
-      operation.workspaceId, operation.entityId, operation.baseVersion, operation.operationId],
-  );
-}
-
-function dbStatement(sql: string, values: unknown[]): PushD1PreparedStatement {
-  return (globalThis as unknown as { __pushDb?: PushD1Database }).__pushDb!
-    .prepare(sql)
-    .bind(...values);
+  ).bind(context.now, operation.deviceId, operation.operationId,
+    operation.workspaceId, operation.entityId, operation.baseVersion, operation.operationId);
 }
 
 function snapshotSql(alias: string): string {
@@ -186,7 +175,7 @@ async function processOne(
     operation.workspaceId, operation.deviceId,
   );
 
-  const mutation = mutationStatement(operation, context);
+  const mutation = mutationStatement(db, operation, context);
 
   const change = db.prepare(
     `INSERT INTO changes (
@@ -303,14 +292,7 @@ export async function persistPushBatch(
 ): Promise<PushOperationOutcome[]> {
   const outcomes: PushOperationOutcome[] = [];
   for (const operation of batch.operations) {
-    // The mutation helper receives its DB through this scoped slot so the
-    // statement list can remain assembled as one atomic D1 batch.
-    (globalThis as unknown as { __pushDb?: PushD1Database }).__pushDb = db;
-    try {
-      outcomes.push(await processOne(db, operation, context));
-    } finally {
-      delete (globalThis as unknown as { __pushDb?: PushD1Database }).__pushDb;
-    }
+    outcomes.push(await processOne(db, operation, context));
   }
   return outcomes;
 }
