@@ -42,20 +42,20 @@ function createId(): string {
 function normalizeNote(value: unknown): SharedNote {
   if (!value || typeof value !== "object") throw new Error("Dữ liệu ghi chú không hợp lệ.");
   const note = value as Record<string, unknown>;
-  if (
-    typeof note.id !== "string" ||
-    typeof note.title !== "string" ||
-    typeof note.content !== "string" ||
-    typeof note.createdAt !== "string" ||
-    typeof note.updatedAt !== "string" ||
-    !(note.deletedAt === null || typeof note.deletedAt === "string")
-  ) throw new Error("Dữ liệu Ghi Chú Chung trong máy không hợp lệ.");
   const id = note.id;
   const title = note.title;
   const content = note.content;
   const createdAt = note.createdAt;
   const updatedAt = note.updatedAt;
   const deletedAt = note.deletedAt;
+  if (
+    typeof id !== "string" ||
+    typeof title !== "string" ||
+    typeof content !== "string" ||
+    typeof createdAt !== "string" ||
+    typeof updatedAt !== "string" ||
+    !(deletedAt === null || typeof deletedAt === "string")
+  ) throw new Error("Dữ liệu Ghi Chú Chung trong máy không hợp lệ.");
   const images: SharedNoteImage[] = Array.isArray(note.images)
     ? note.images as SharedNoteImage[]
     : [];
