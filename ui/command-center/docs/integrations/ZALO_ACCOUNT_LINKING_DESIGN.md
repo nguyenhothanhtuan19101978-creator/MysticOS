@@ -95,6 +95,7 @@ A follow-up source audit found that the repository now contains a separate Node-
 
 - The Zalo auth server and Founder auth server are separate processes. No reviewed server-to-server assertion contract or trusted adapter currently connects them.
 - The Founder HTTP API has login, session resolution, and logout, but no explicit fresh step-up/re-authentication assertion intended for a link transaction.
+- The Founder session service now requires the SQLite identity registry to confirm the credential ID is the exact active, verified `FOUNDER` both before session issuance and on every session resolution. A revoked identity or unavailable/tampered registry fails closed and clears process-local sessions.
 - A currently valid Founder session is not necessarily fresh proof. The link protocol must require a recent, purpose-bound authentication event, not merely accept an old session cookie.
 - The Founder session's process-local storage and restart invalidation are acceptable for the existing bounded service but do not yet provide the durable, auditable, revocable proof lifecycle required by account linking.
 - No authoritative identity registry adapter was found in the inspected production path. A credential-file `founderId` must not be treated as proof that an active verified Founder identity exists.
@@ -258,3 +259,24 @@ npm run build
 
 Do not provision an identity or start either service as part of this test run.
 
+## 11. Founder session identity-registry integration (2026-11-18)
+
+The Founder HTTP service now constructs `SqliteFounderIdentityRegistry` from the required absolute-path environment variable `MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH` and injects it into `FounderAuthenticationSessionService`.
+
+- Service startup refuses to proceed if the registry path is absent or not absolute. The registry constructor also enforces its private local-directory/database requirements; it does not create or provision a Founder identity.
+- Login succeeds only when the authenticated credential's `founderId` resolves to the exact same active, verified `FOUNDER` record. The credential is reloaded after the asynchronous registry check to reject a concurrent credential replacement.
+- Every session resolution revalidates both the credential binding and the authoritative registry identity. Revocation, audit-chain tampering, registry I/O failure, or a missing/non-Founder/unverified identity returns unauthenticated and clears process-local Founder sessions.
+- The registry is closed during graceful service shutdown. Session tokens remain process-local and restart-invalidated; this change does not add durable sessions or multi-worker coordination.
+- The existing login/session/logout HTTP contract is unchanged. This integration grants no capabilities, performs no recovery authorization, does not connect the browser runtime's `ProductionFounderAuthenticationSource`, and does not activate Zalo account linking.
+
+Operational prerequisite: create/provision the registry through the local operator CLI before expecting Founder login to succeed. Configure the same absolute registry path for both the operator CLI and Founder auth service. Never copy the registry database to an untrusted host or expose its path/content to browser code.
+
+Focused verification on Machine 2:
+
+```powershell
+npm run test:founder-auth
+npm run test:zalo-auth
+npm run build
+```
+
+No service startup, identity provisioning, credential provisioning, or deployment is part of this implementation step.
