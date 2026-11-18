@@ -651,3 +651,14 @@ Security boundaries:
 - The Wrangler D1 ID remains a placeholder.
 - No Cloudflare resource, secret, account configuration, DNS change, deployment or real-data path was created or enabled.
 - Do not expose the challenge endpoint until D1 test results, HTTP request binding, edge abuse controls, full authentication flow and security review are complete.
+
+## 21. D1 test harness import compatibility fix — 2026-11-18
+
+Machine 2 executed the Node suite successfully (30/30) and the client canonicalization suite successfully (9/9). The D1 test command failed before test discovery because the installed `@cloudflare/vitest-plugin` package did not resolve the `@cloudflare/vitest-plugin/config` subpath.
+
+Corrected `vitest.d1.config.ts` to import both `cloudflareTest` and `readD1Migrations` from the package root, matching Cloudflare's current Workers Vitest configuration examples.
+
+Fix commit:
+- `864b330a95ccb758ca1f7be7bf00ea209f3e6d43`
+
+The D1 suite has not yet been rerun after this correction. The 30 Node and 9 client results remain confirmed; the six D1 tests remain pending. No D1 endpoint or cloud resource has been enabled.
