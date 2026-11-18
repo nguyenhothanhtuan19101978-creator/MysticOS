@@ -57,22 +57,26 @@ Exit criteria:
 
 ### Phase 1 — Finalize design contracts
 
-Status: API/data contract and E2EE policy decisions documented; detailed security review and UI review remain open.
+Status: API/data contract and the four owner-approved E2EE policy decisions are documented; detailed cryptographic/security review and UI review remain open.
 
 Tasks:
-- Review the normative [API and Data Contract](./SHARED_NOTES_API_CONTRACT.md), including discriminated CREATE/UPDATE/DELETE/RESTORE payloads.
-- Confirm Push/Pull schemas, per-operation outcomes, stable error codes, limits, idempotency and partial-batch behavior.
-- Confirm base-version checks, cursor semantics, conflict preservation and resolution flow.
+- Review the normative [API and Data Contract](./SHARED_NOTES_API_CONTRACT.md), including discriminated CREATE/UPDATE/DELETE/RESTORE payloads, Push/Pull, idempotency, conflict and error semantics.
 - Finalize IndexedDB indexes, migrations and transaction boundaries against the atomicity requirements.
-- Review device bootstrap, owner approval, signing/key-agreement algorithms, challenge canonicalization, replay protection and revocation.
-- Finalize backup/export/restore format and E2EE key recovery/rotation policy before any real-data release.
+- Review device bootstrap, administrator approval, signing/key-agreement algorithms, challenge canonicalization, replay protection and revocation.
+- Enforce the approved no-recovery policy: no Recovery Secret, recovery envelope or Hub escrow. Disclose permanent data loss if every authorized device key store is lost.
+- Enforce equal administrator rights for the two approved Pilot machines. Either can approve/revoke devices and initiate rotation; a compromised administrator can alter workspace membership. Future third devices require a separate policy decision.
+- Enforce mandatory full DEK rotation and full re-encryption of all active notes and retained versions in scope after device loss. Verify migration integrity and encrypted backup before retiring old key material. Disclose that previously copied plaintext, keys and ciphertext cannot be remotely erased.
+- Preserve the accepted metadata boundary: Hub may see identifiers, ciphertext sizes, versions, timestamps, operation types and sync frequency; plaintext title/content must remain encrypted.
+- Finalize encrypted backup/export/restore behavior under the no-recovery policy. A ciphertext backup is not independently recoverable without a surviving authorized device key.
 
 Exit criteria:
-- Technical specification and API/data contract are reviewed and explicitly accepted by the owner.
-- Security/key-lifecycle review confirms the synthetic-data-only boundary and E2EE release gate.
+- Technical specification, API contract and E2EE lifecycle documents consistently reflect all four owner-approved decisions.
+- Cryptographic interoperability vectors and independent security/key-lifecycle review are complete.
+- Full-rotation process is resumable, integrity-checked and tested before old key retirement.
+- No-recovery consequences and administrator-compromise risks are visible in the UI.
 - UI placement and responsive behavior are reviewed before source changes.
 - No implementation-critical ambiguity remains.
- 
+
 ### Phase 2 — Local-first Ghi Chú Chung
 
 Candidate feature boundary (subject to Phase 0):
@@ -120,7 +124,7 @@ Tasks:
 - Worker routing and request validation.
 - D1 schema/migrations.
 - Workspace and device records.
-- Pairing, owner approval and revocation.
+- Pairing, administrator approval and revocation.
 - Device challenge/signature verification.
 - Push idempotency and base-version enforcement.
 - Durable Change Log and cursor-based Pull.
@@ -231,15 +235,17 @@ Mandatory future gate:
 
 Completed on `main` as documentation:
 1. Added [SHARED_NOTES_API_CONTRACT.md](./SHARED_NOTES_API_CONTRACT.md) with versioned note/operation contracts, Push/Pull semantics, idempotency, conflict resolution, stable errors, device enrollment/signature flow, E2EE boundary and client transaction rules.
-2. Linked the companion contract from the governing technical specification and expanded its API endpoint summary.\n3. Added [SHARED_NOTES_E2EE_KEY_LIFECYCLE.md](./SHARED_NOTES_E2EE_KEY_LIFECYCLE.md) covering key hierarchy, device pairing/envelopes, recovery, rotation, revocation, threat model and real-data release gates.
+2. Added [SHARED_NOTES_E2EE_KEY_LIFECYCLE.md](./SHARED_NOTES_E2EE_KEY_LIFECYCLE.md) and applied the four owner-approved decisions: no recovery secret; both approved Pilot machines are administrators; mandatory full re-encryption after device loss; operational metadata exposure accepted.
+3. Linked the API and E2EE contracts from the governing Pilot Specification.
 
-Still requiring owner review before Phase 1 can exit:
-1. Review and accept the API contract and its request/response/error semantics.
-2. Review device bootstrap, signing/key-agreement algorithms, key distribution, recovery and rotation.
-3. Confirm backup/restore behavior and UI placement/responsive behavior.
-4. Record approved changes and update the file-level change map.
+Still required before Phase 1 can exit:
+1. Complete detailed review of API semantics and cryptographic interoperability test vectors.
+2. Review the two-administrator model, including the risk that compromise of either administrator can add or revoke devices.
+3. Validate mandatory full re-encryption, resumability, integrity verification and old-key retirement behavior.
+4. Confirm no-recovery backup/restore behavior and permanent-loss warning.
+5. Confirm UI placement/responsive behavior and record the final file-level change map.
 
-Do not begin source implementation or create Hub infrastructure until these reviews are accepted separately.
+Do not begin source implementation or create Hub infrastructure until the Phase 1 exit criteria are met and implementation is separately authorized.
 
 ## 8. Phase 0 results — verified integration path (read-only)
 
