@@ -149,6 +149,14 @@ Complete these checks in a controlled staging environment before production appr
 - [ ] Confirm backup restore is tested in an isolated environment, including matching secrets and all related database files.
 - [ ] Confirm monitoring alerts on repeated 401/403/429/503 responses, process restarts, database errors, and failed audit-integrity checks.
 
+Run the read-only Founder configuration preflight before starting Founder Auth:
+
+```powershell
+npm run founder:auth:check
+```
+
+The preflight validates Founder origins, trusted proxy addresses, port, credential schema, identity-registry schema and audit chain, and (when configured) the step-up key pair and durable service nonce database. SQLite databases are opened read-only; missing databases are reported rather than created. It never prints secret values or credential contents and exits non-zero when any check fails. On Windows it cannot prove NTFS ACL correctness, so those ACLs must be inspected separately. A warning that step-up is not configured is informational and does not enable it. This command does not validate Zalo's App credentials, callback, reverse proxy, TLS, service manager, or production readiness.
+
 Automated local verification commands:
 
 ```powershell
