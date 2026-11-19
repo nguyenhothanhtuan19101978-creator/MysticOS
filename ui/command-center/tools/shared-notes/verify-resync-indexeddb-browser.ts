@@ -635,6 +635,8 @@ async function main(): Promise<void> {
           serverVersion: 1, changeCursor: "push-change-cursor-1"
         };
         const ackCreateApplied = await pushAckRepository.applyAcknowledgements([ackCreateResult]);
+        pushAckRepository.close();
+        const restartedPushAckRepository = new SharedNotesPushAckRepository({ databaseName, indexedDBFactory: indexedDB });
         const ackCreateMetadata = await localRepository.getNoteSyncMetadata(ackNote.id);
         const ackCreateOutbox = await localRepository.listOutbox(ackNote.id);
         if (ackCreateApplied.length !== 1 || ackCreateApplied[0].replayed ||
@@ -645,15 +647,15 @@ async function main(): Promise<void> {
             (await localRepository.list()).find(note => note.id === ackNote.id)?.title !== ackNote.title) {
           throw new Error("CREATE acknowledgement did not atomically advance baseline and retire only its Outbox record.");
         }
-        const ackCreateReplay = await pushAckRepository.applyAcknowledgements([ackCreateResult]);
-        const ackCreateDuplicateReplay = await pushAckRepository.applyAcknowledgements([{
+        const ackCreateReplay = await restartedPushAckRepository.applyAcknowledgements([ackCreateResult]);
+        const ackCreateDuplicateReplay = await restartedPushAckRepository.applyAcknowledgements([{
           ...ackCreateResult, status: "duplicate" as const
         }]);
-        const changedAckReplayRejected = await pushAckRepository.applyAcknowledgements([{
+        const changedAckReplayRejected = await restartedPushAckRepository.applyAcknowledgements([{
           ...ackCreateResult, changeCursor: "different-cursor"
         }]).then(() => false, () => true);
         if (!ackCreateReplay[0]?.replayed || !ackCreateDuplicateReplay[0]?.replayed || !changedAckReplayRejected ||
-            (await pushAckRepository.getReceipt(ackCreateOperation.operationId))?.serverVersion !== 1) {
+            (await restartedPushAckRepository.getReceipt(ackCreateOperation.operationId))?.serverVersion !== 1) {
           throw new Error("Push acknowledgement replay receipt was not durable or accepted a changed replay.");
         }
 
@@ -663,7 +665,7 @@ async function main(): Promise<void> {
           operationId: ackUpdateOperation.operationId, status: "duplicate" as const,
           serverVersion: 2, changeCursor: "push-change-cursor-2"
         };
-        const ackUpdateApplied = await pushAckRepository.applyAcknowledgements([ackUpdateResult]);
+        const ackUpdateApplied = await restartedPushAckRepository.applyAcknowledgements([ackUpdateResult]);
         const ackUpdateMetadata = await localRepository.getNoteSyncMetadata(ackNote.id);
         if (ackUpdateApplied[0]?.replayed || ackUpdateMetadata?.serverVersion !== 2 ||
             ackUpdateMetadata.acknowledgedBaseline?.title !== "Acknowledged update" ||
@@ -674,7 +676,7 @@ async function main(): Promise<void> {
 
         await localRepository.setDeleted(ackNote.id, true);
         const deleteOperation = (await localRepository.listOutbox(ackNote.id))[0];
-        await pushAckRepository.applyAcknowledgements([{
+        await restartedPushAckRepository.applyAcknowledgements([{
           operationId: deleteOperation.operationId, status: "accepted",
           serverVersion: 3, changeCursor: "push-delete-cursor-3"
         }]);
@@ -684,7 +686,7 @@ async function main(): Promise<void> {
         }
         await localRepository.setDeleted(ackNote.id, false);
         const restoreOperation = (await localRepository.listOutbox(ackNote.id))[0];
-        await pushAckRepository.applyAcknowledgements([{
+        await restartedPushAckRepository.applyAcknowledgements([{
           operationId: restoreOperation.operationId, status: "duplicate",
           serverVersion: 4, changeCursor: "push-restore-cursor-4"
         }]);
@@ -697,18 +699,18 @@ async function main(): Promise<void> {
         await localRepository.associateWithWorkspace(orderNote.id, conflictAssociation.workspaceId);
         await localRepository.update(orderNote.id, { title: "Queued second", content: "Must wait for CREATE" });
         const orderedOutbox = await localRepository.listOutbox(orderNote.id);
-        const outOfOrderAckRejected = await pushAckRepository.applyAcknowledgements([{
+        const outOfOrderAckRejected = await restartedPushAckRepository.applyAcknowledgements([{
           operationId: orderedOutbox[1].operationId, status: "accepted",
           serverVersion: 2, changeCursor: "out-of-order-cursor"
         }]).then(() => false, () => true);
         if (!outOfOrderAckRejected || (await localRepository.listOutbox(orderNote.id)).length !== 2) {
           throw new Error("An out-of-order acknowledgement retired a later operation.");
         }
-        await pushAckRepository.applyAcknowledgements([{
+        await restartedPushAckRepository.applyAcknowledgements([{
           operationId: orderedOutbox[0].operationId, status: "accepted",
           serverVersion: 1, changeCursor: "ordered-create-cursor"
         }]);
-        await pushAckRepository.applyAcknowledgements([{
+        await restartedPushAckRepository.applyAcknowledgements([{
           operationId: orderedOutbox[1].operationId, status: "accepted",
           serverVersion: 2, changeCursor: "ordered-update-cursor"
         }]);
@@ -717,12 +719,12 @@ async function main(): Promise<void> {
           throw new Error("Sequential CREATE/UPDATE acknowledgements did not drain in version order.");
         }
 
-        const supersededAckRejected = await pushAckRepository.applyAcknowledgements([{
+        const supersededAckRejected = await restartedPushAckRepository.applyAcknowledgements([{
           operationId: firstConflict.conflict.blockingOperationIds[0],
           status: "accepted", serverVersion: 1, changeCursor: "late-superseded-ack"
         }]).then(() => false, () => true);
         if (!supersededAckRejected) throw new Error("A late acknowledgement for a superseded draft was accepted.");
-        pushAckRepository.close();
+        restartedPushAckRepository.close();
 
         const database = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open(databaseName);
@@ -747,6 +749,7 @@ async function main(): Promise<void> {
           duplicatePushAckAdvancesBaseline: true,
           deleteRestorePushAcksTrackTombstones: true,
           identicalPushAckReplayIsIdempotent: true,
+          ackReceiptSurvivesRepositoryRestart: true,
           acceptedDuplicateReplayEquivalent: true,
           changedPushAckReplayRejected: true,
           outOfOrderPushAckRejected: true,
