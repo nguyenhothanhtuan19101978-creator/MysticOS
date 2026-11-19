@@ -31,15 +31,17 @@ async function main(): Promise<void> {
     await page.addInitScript("globalThis.__name = (fn) => fn;");
     await page.goto(`http://${host}:${address.port}/`, { waitUntil: "domcontentloaded" });
     const result = await page.evaluate(async ({ databaseName }) => {
-      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }, { SharedNotesDeviceKeyRepository }, enrollmentReceipt, hubTrustAnchor] = await Promise.all([
+      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }, { SharedNotesDeviceKeyRepository }, { SharedNotesHubTrustStateRepository }, enrollmentReceipt, hubTrustAnchor, hubTrustAnchorRotation] = await Promise.all([
         import("/src/features/shared-notes/local/sharedNotesRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesResyncRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesInboxRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesConflictRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesPushAckRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesDeviceKeyRepository.ts"),
+        import("/src/features/shared-notes/local/sharedNotesHubTrustStateRepository.ts"),
         import("/src/features/shared-notes/sync/security/enrollmentReceipt.ts"),
-        import("/src/features/shared-notes/sync/security/hubTrustAnchor.ts")
+        import("/src/features/shared-notes/sync/security/hubTrustAnchor.ts"),
+        import("/src/features/shared-notes/sync/security/hubTrustAnchorRotation.ts")
       ]);
       const localNoteId = "223e4567-e89b-42d3-a456-426614174020";
       const imageBlob = new Blob(["synthetic-image-bytes"], { type: "image/png" });
@@ -995,6 +997,91 @@ async function main(): Promise<void> {
             !modifiedTrustAnchorRejected || !copiedTrustAnchorRejected) {
           throw new Error("Hub trust anchor pinning accepted a modified or copied anchor.");
         }
+        // Durable Hub trust lifecycle: initialize, stage, restart, activate, and retain history.
+        const trustStateRepository = new SharedNotesHubTrustStateRepository({
+          databaseName: stateDatabaseName,
+          indexedDBFactory: indexedDB
+        });
+        const initialTrustState = await trustStateRepository.initializeFromReleaseAnchor(verifiedHubTrustAnchor);
+        const nextHubPair = await crypto.subtle.generateKey(
+          { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]
+        );
+        const nextHubJwk = await crypto.subtle.exportKey("jwk", nextHubPair.publicKey);
+        const activateAt = new Date(receiptNow.getTime() + 60_000).toISOString();
+        const retirePreviousAt = new Date(receiptNow.getTime() + 3 * 60_000).toISOString();
+        const nextTrustManifest = {
+          schemaVersion: 1,
+          keyId: crypto.randomUUID(),
+          algorithm: "ECDSA-P256-SHA256",
+          publicJwk: nextHubJwk,
+          notBefore: activateAt,
+          notAfter: new Date(receiptNow.getTime() + 24 * 60 * 60_000).toISOString()
+        };
+        const nextTrustDigest = await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(hubTrustAnchor.canonicalizeHubTrustAnchor(nextTrustManifest))
+        );
+        const nextTrustFingerprint = Array.from(new Uint8Array(nextTrustDigest), byte => byte.toString(16).padStart(2, "0")).join("");
+        const unsignedRotation = {
+          schemaVersion: 1 as const,
+          sequence: 2,
+          previousKeyId: verifiedHubTrustAnchor.keyId,
+          previousFingerprintSha256: verifiedHubTrustAnchor.fingerprintSha256,
+          nextManifest: nextTrustManifest,
+          nextFingerprintSha256: nextTrustFingerprint,
+          issuedAt: receiptNow.toISOString(),
+          activateAt,
+          retirePreviousAt
+        };
+        const rotationSignatureBytes = await crypto.subtle.sign(
+          { name: "ECDSA", hash: "SHA-256" },
+          hubPair.privateKey,
+          new TextEncoder().encode(hubTrustAnchorRotation.canonicalizeHubTrustAnchorRotation(unsignedRotation))
+        );
+        const rotationSignatureBinary = Array.from(new Uint8Array(rotationSignatureBytes), byte => String.fromCharCode(byte)).join("");
+        const rotationSignature = btoa(rotationSignatureBinary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+        const verifiedRotation = await hubTrustAnchorRotation.verifyHubTrustAnchorRotation(
+          { ...unsignedRotation, signature: rotationSignature }, verifiedHubTrustAnchor, 1, receiptNow
+        );
+        const stagedTrustState = await trustStateRepository.stageVerifiedRotation(verifiedRotation);
+        const duplicateStage = await trustStateRepository.stageVerifiedRotation(verifiedRotation);
+        const earlyActivation = await trustStateRepository.activateDueRotation(
+          new Date(receiptNow.getTime() + 30_000)
+        );
+        trustStateRepository.close();
+        const restartedTrustRepository = new SharedNotesHubTrustStateRepository({
+          databaseName: stateDatabaseName,
+          indexedDBFactory: indexedDB
+        });
+        const recoveredTrustState = await restartedTrustRepository.getState();
+        const activatedTrustState = await restartedTrustRepository.activateDueRotation(new Date(activateAt));
+        const historicalOldAnchor = await restartedTrustRepository.getAnchorForHistoricalReceipt(
+          verifiedHubTrustAnchor.keyId,
+          new Date(receiptNow.getTime() + 120_000).toISOString()
+        );
+        const retiredOldReceiptRejected = await restartedTrustRepository.getAnchorForHistoricalReceipt(
+          verifiedHubTrustAnchor.keyId,
+          retirePreviousAt
+        ).then(() => false, () => true);
+        const activeSuccessor = await restartedTrustRepository.getActiveAnchor(new Date(activateAt));
+        const trustStateRestartAndActivationPassed = Boolean(
+          initialTrustState.highestSequence === 1 &&
+          stagedTrustState.highestSequence === 2 && stagedTrustState.active.manifest.keyId === verifiedHubTrustAnchor.keyId &&
+          duplicateStage.stateVersion === stagedTrustState.stateVersion &&
+          earlyActivation.active.manifest.keyId === verifiedHubTrustAnchor.keyId &&
+          recoveredTrustState?.highestSequence === 2 && recoveredTrustState.staged?.sequence === 2 &&
+          activatedTrustState.highestSequence === 2 && activatedTrustState.staged === null &&
+          activatedTrustState.active.manifest.keyId === nextTrustManifest.keyId &&
+          activatedTrustState.history.length === 1 &&
+          historicalOldAnchor.keyId === verifiedHubTrustAnchor.keyId &&
+          retiredOldReceiptRejected &&
+          activeSuccessor.keyId === nextTrustManifest.keyId
+        );
+        if (!trustStateRestartAndActivationPassed) {
+          throw new Error("Durable Hub trust staging, restart recovery, activation, or history check failed.");
+        }
+        restartedTrustRepository.close();
+
         const unsignedReceipt = {
           schemaVersion: 1,
           receiptId: crypto.randomUUID(),
@@ -1241,6 +1328,12 @@ async function main(): Promise<void> {
           hubTrustAnchorPinnedBeforeReceiptVerification: true,
           hubTrustAnchorRejectsModifiedManifest: true,
           hubTrustAnchorCopyRejected: true,
+          hubTrustStateInitializedAndMonotonic: true,
+          hubTrustRotationStagedIdempotently: true,
+          hubTrustRotationSurvivesRestart: true,
+          hubTrustRotationActivatesAtomically: true,
+          hubTrustHistoricalReceiptKeyRetained: true,
+          retiredKeyRejectedForNewReceipts: true,
           revokedIdentityCannotBeReactivated: true,
           enrollmentStatePersistsAcrossRepositoryRestart: true,
           mismatchedIdentityKeyBindingRejected: true,
