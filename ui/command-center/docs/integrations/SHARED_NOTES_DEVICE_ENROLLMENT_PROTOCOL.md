@@ -135,7 +135,7 @@ The proof signature binds the pairing session, pairing nonce, request ID, device
 
 The Hub validates code hash, nonce hash, expiry, session state, public-key structure, fingerprint, proof signature and attempt limits. It atomically consumes the code and creates a `pending` device plus a pending pairing result. The pending device cannot request a protected challenge and cannot Push, Pull, approve, revoke or create pairing codes.
 
-The client persists the pairing request ID before sending. A timeout retries the exact same body and request ID. Same request ID + same request hash returns the same pending device result. Same request ID + different hash is rejected. A consumed session cannot be used for a second device or a different request ID.
+The client persists the pairing request ID before sending. A timeout retries with the same request ID, capability and canonical proof fields. The client may regenerate a different ECDSA signature over the same canonical proof; the stable request hash excludes that randomized signature. Same request ID + same canonical proof hash returns the same pending device result. Same request ID + different canonical proof hash is rejected. A consumed session cannot be used for a second device or a different request ID.
 
 ### 4.3 Administrator approval
 
