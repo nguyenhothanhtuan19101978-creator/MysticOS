@@ -193,3 +193,36 @@ WHEN OLD.status = 'completed'
 BEGIN
   SELECT RAISE(ABORT, 'completed enrollment result is immutable');
 END;
+
+CREATE TRIGGER IF NOT EXISTS trg_devices_identity_immutable
+BEFORE UPDATE OF id, workspace_id, signing_public_jwk, ecdh_public_jwk,
+                 signing_key_id, ecdh_key_id, fingerprint_sha256 ON devices
+WHEN NEW.id IS NOT OLD.id
+  OR NEW.workspace_id IS NOT OLD.workspace_id
+  OR NEW.signing_public_jwk IS NOT OLD.signing_public_jwk
+  OR NEW.ecdh_public_jwk IS NOT OLD.ecdh_public_jwk
+  OR NEW.signing_key_id IS NOT OLD.signing_key_id
+  OR NEW.ecdh_key_id IS NOT OLD.ecdh_key_id
+  OR NEW.fingerprint_sha256 IS NOT OLD.fingerprint_sha256
+BEGIN
+  SELECT RAISE(ABORT, 'device identity and key binding are immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_bootstrap_token_material_immutable
+BEFORE UPDATE OF token_hash, expires_at, created_at ON workspace_bootstrap_tokens
+BEGIN
+  SELECT RAISE(ABORT, 'bootstrap token material is immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_pairing_session_binding_immutable
+BEFORE UPDATE OF session_id, workspace_id, creator_device_id, code_hash,
+                 nonce_hash, expires_at, created_at ON device_pairing_sessions
+BEGIN
+  SELECT RAISE(ABORT, 'pairing session binding is immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_enrollment_request_binding_immutable
+BEFORE UPDATE OF request_id, kind, request_hash, claim_id, created_at ON device_enrollment_requests
+BEGIN
+  SELECT RAISE(ABORT, 'enrollment request binding is immutable');
+END;
