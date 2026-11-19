@@ -1512,3 +1512,16 @@ User supplied Machine 2 verification on 2026-11-19:
 - `git pull --ff-only origin main` fast-forwarded successfully to the implementation and test commits.
 
 Stable local Device Identity (40.3) is verified on Machine 2. It remains a local installation identity only and explicitly unpaired. No Hub-issued device ID, public-key registration, pairing, challenge exchange, HTTP transport, Sync Agent, ECDH/DEK, E2EE, endpoint activation, deployment or real-data synchronization is enabled.
+
+### 40.5 Signed challenge/protected-request builder — implementation pending Machine 2 verification
+
+Implemented on main:
+
+- Added a client-side request builder that creates the exact v1 challenge request payload from a Hub-issued approved `deviceId`, the intended Push/Pull method and path/query, and the exact raw protected-request body bytes.
+- The challenge payload's `bodySha256` is computed from those exact bytes. Push and Pull targets are restricted to the documented endpoints; Pull must have an empty body and the body limit is 256 KiB.
+- Added a protected-request header builder that accepts a previously issued challenge, checks its UUID/nonce/expiry fields, recomputes the raw-body digest, canonicalizes the method/path/query/timestamp/challenge/nonce/body hash, and signs through an injected local signer.
+- The builder requires a 64-byte P1363 signature and emits only the five documented authentication headers. It does not call `fetch`, obtain a challenge, persist a Hub device ID, or transmit data.
+- The input is explicitly a Hub-issued device ID; the local installation identity from 40.3 is not accepted as a substitute. No pairing/enrollment flow is present.
+- Added unit tests for challenge payload construction, empty-body Pull hashing, canonical signing/header output, query binding, invalid local-only IDs/targets, expiry and malformed signature rejection.
+
+Machine 2 verification is pending. This is request construction only: no challenge HTTP request, protected Push/Pull transport, Sync Agent, endpoint activation, deployment, E2EE or real-data synchronization is enabled.
