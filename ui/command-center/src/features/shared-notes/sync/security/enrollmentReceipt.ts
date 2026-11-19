@@ -87,6 +87,24 @@ export function canonicalizeEnrollmentReceipt(receipt: Omit<EnrollmentReceiptV2,
   ].join("\n");
 }
 
+export function canonicalizeEnrollmentReceiptDigest(
+  receipt: Omit<EnrollmentReceiptV2, "signature">
+): string {
+  return [
+    "MYSTICOS-SHARED-NOTES-ENROLLMENT-RECEIPT-DIGEST-V1",
+    String(receipt.schemaVersion),
+    receipt.receiptId,
+    receipt.requestId,
+    receipt.hubKeyId,
+    receipt.deviceId,
+    receipt.workspaceId,
+    receipt.signingKeyId,
+    receipt.ecdhKeyId,
+    receipt.fingerprintSha256,
+    receipt.status
+  ].join("\n");
+}
+
 /**
  * Verifies a Hub-signed approval receipt against an independently trusted Hub
  * public key and the exact pending/approved local identity key binding. This
@@ -170,9 +188,9 @@ export async function verifyEnrollmentReceipt(
   );
   if (!valid) throw new Error("Enrollment receipt signature is invalid.");
 
-  // The signature is verified above but excluded from the durable replay digest:
-  // Web Crypto ECDSA signatures are randomized, while receipt claims are immutable.
-  const digestInput = new TextEncoder().encode(canonicalizeEnrollmentReceipt(unsignedReceipt));
+  // Signature and issuance-window timestamps are excluded from the durable
+  // replay digest. Each response still verifies its full time-bound signature.
+  const digestInput = new TextEncoder().encode(canonicalizeEnrollmentReceiptDigest(unsignedReceipt));
   const digestBytes = await globalThis.crypto.subtle.digest("SHA-256", ownedBuffer(digestInput));
   const receiptDigest = Array.from(new Uint8Array(digestBytes), byte => byte.toString(16).padStart(2, "0")).join("");
   const verified = Object.freeze({
