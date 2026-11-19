@@ -72,7 +72,24 @@ describe("Hub enrollment receipt verification", () => {
     expect(verified.deviceId).toBe(pending.hubDeviceId);
     expect(verified.signingKeyId).toBe(pending.signingKeyId);
     expect(verified.ecdhKeyId).toBe(pending.ecdhKeyId);
-    expect(verified.receiptDigest).toMatch(/^[0-9a-f]{64}$/);
+    const { signature: _signature, ...unsignedReceipt } = receipt;
+    const expectedDigest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(canonicalizeEnrollmentReceipt(unsignedReceipt))
+    );
+    const expectedHex = Array.from(new Uint8Array(expectedDigest), byte => byte.toString(16).padStart(2, "0")).join("");
+    expect(verified.receiptDigest).toBe(expectedHex);
+
+    // A separately generated valid ECDSA signature may differ on retry. The
+    // verified claims digest must remain stable so the durable ledger can replay.
+    const retrySignature = await crypto.subtle.sign(
+      { name: "ECDSA", hash: "SHA-256" },
+      (await fixture()).pair.privateKey,
+      new TextEncoder().encode(canonicalizeEnrollmentReceipt(unsignedReceipt))
+    );
+    const retryReceipt = { ...receipt, signature: base64Url(new Uint8Array(retrySignature)) };
+    const replay = await verifyEnrollmentReceipt(retryReceipt, trustAnchor, pending, now);
+    expect(replay.receiptDigest).toBe(verified.receiptDigest);
     expect(isVerifiedEnrollmentReceipt(verified)).toBe(true);
     expect(isVerifiedEnrollmentReceipt({ ...verified })).toBe(false);
   });
