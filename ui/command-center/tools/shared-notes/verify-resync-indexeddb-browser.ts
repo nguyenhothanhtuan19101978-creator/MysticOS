@@ -31,7 +31,7 @@ async function main(): Promise<void> {
     await page.addInitScript("globalThis.__name = (fn) => fn;");
     await page.goto(`http://${host}:${address.port}/`, { waitUntil: "domcontentloaded" });
     const result = await page.evaluate(async ({ databaseName }) => {
-      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }, { SharedNotesDeviceKeyRepository }, { SharedNotesHubTrustStateRepository }, enrollmentReceipt, hubTrustAnchor, hubTrustAnchorRotation] = await Promise.all([
+      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }, { SharedNotesDeviceKeyRepository }, { SharedNotesHubTrustStateRepository }, enrollmentReceipt, hubTrustAnchor, hubTrustAnchorRotation, { SharedNotesEnrollmentCoordinator }] = await Promise.all([
         import("/src/features/shared-notes/local/sharedNotesRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesResyncRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesInboxRepository.ts"),
@@ -41,7 +41,8 @@ async function main(): Promise<void> {
         import("/src/features/shared-notes/local/sharedNotesHubTrustStateRepository.ts"),
         import("/src/features/shared-notes/sync/security/enrollmentReceipt.ts"),
         import("/src/features/shared-notes/sync/security/hubTrustAnchor.ts"),
-        import("/src/features/shared-notes/sync/security/hubTrustAnchorRotation.ts")
+        import("/src/features/shared-notes/sync/security/hubTrustAnchorRotation.ts"),
+        import("/src/features/shared-notes/sync/security/enrollmentCoordinator.ts")
       ]);
       const localNoteId = "223e4567-e89b-42d3-a456-426614174020";
       const imageBlob = new Blob(["synthetic-image-bytes"], { type: "image/png" });
@@ -1185,7 +1186,8 @@ async function main(): Promise<void> {
           ...verifiedReceipt
         }, receiptTrustGuard).then(() => false, () => true);
         const approvedIdentity = await stateRepository.acceptVerifiedEnrollmentReceipt(verifiedReceipt, receiptTrustGuard);
-        const replayedIdentity = await stateRepository.acceptVerifiedEnrollmentReceipt(verifiedReceipt, receiptTrustGuard);
+        const enrollmentCoordinator = new SharedNotesEnrollmentCoordinator(stateRepository, trustStateRepository);
+        const replayedIdentity = await enrollmentCoordinator.acceptApprovalReceipt(rawReceipt, receiptNow);
         const changedSignedReceipt = {
           ...unsignedReceipt,
           issuedAt: new Date(receiptNow.getTime() - 30_000).toISOString()
@@ -1218,7 +1220,7 @@ async function main(): Promise<void> {
           signature: btoa(reusedRequestSignatureBinary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")
         }, verifiedHubTrustAnchor, pendingBinding, receiptNow);
         const requestIdReplayRejected = await stateRepository.acceptVerifiedEnrollmentReceipt(
-          reusedRequestVerifiedReceipt
+          reusedRequestVerifiedReceipt, receiptTrustGuard
         ).then(() => false, () => true);
         const revokedIdentity = await stateRepository.markEnrollmentRevoked();
         const reactivationRejected = await stateRepository.markEnrollmentPending(
