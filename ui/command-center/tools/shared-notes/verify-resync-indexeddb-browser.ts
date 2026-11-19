@@ -987,6 +987,48 @@ async function main(): Promise<void> {
         const terminalRequestRetryRejected = await enrollmentRequestRepository.assertExactRetry(
           localRequestId, localRequestHash
         ).then(() => false, () => true);
+        const unknownRequestId = crypto.randomUUID();
+        const unknownRequestHash = "c".repeat(64);
+        await enrollmentRequestRepository.prepare({
+          requestId: unknownRequestId, requestHash: unknownRequestHash, kind: "pair"
+        });
+        await enrollmentRequestRepository.markOutcomeUnknown(unknownRequestId, unknownRequestHash);
+        const unknownOutcomeExpired = await enrollmentRequestRepository.recordTerminalStatus(
+          unknownRequestId, unknownRequestHash, "expired"
+        );
+        const identityAfterUnknownExpiry = await stateRepository.getLocalIdentity();
+        const corruptRequestDb = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open(stateDatabaseName);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        await new Promise<void>((resolve, reject) => {
+          const transaction = corruptRequestDb.transaction("deviceKeys", "readwrite");
+          transaction.objectStore("deviceKeys").put({
+            id: "enrollment-request:corrupt",
+            recordKind: "enrollment-request"
+          });
+          transaction.oncomplete = () => resolve();
+          transaction.onabort = () => reject(transaction.error);
+          transaction.onerror = () => reject(transaction.error);
+        });
+        corruptRequestDb.close();
+        const corruptRequestRecordFailsClosed = await enrollmentRequestRepository.prepare({
+          requestId: crypto.randomUUID(), requestHash: "d".repeat(64), kind: "pair"
+        }).then(() => false, () => true);
+        const cleanupCorruptRequestDb = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open(stateDatabaseName);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        await new Promise<void>((resolve, reject) => {
+          const transaction = cleanupCorruptRequestDb.transaction("deviceKeys", "readwrite");
+          transaction.objectStore("deviceKeys").delete("enrollment-request:corrupt");
+          transaction.oncomplete = () => resolve();
+          transaction.onabort = () => reject(transaction.error);
+          transaction.onerror = () => reject(transaction.error);
+        });
+        cleanupCorruptRequestDb.close();
         const directApprovalRejected = await stateRepository.markEnrollmentApproved(
           crypto.randomUUID(),
           crypto.randomUUID()
@@ -1418,6 +1460,8 @@ async function main(): Promise<void> {
           cancellationRequiresHubTerminalStatus: cancellationRequested.state === "cancel-requested",
           terminalCancellationResetsIdentityAtomically: cancelledEnrollmentRequest.state === "cancelled" && identityAfterRequestCancellation?.enrollmentState === "unpaired",
           terminalEnrollmentRequestCannotBeRetried: terminalRequestRetryRejected,
+          unknownOutcomeTerminalStatusReconcilesWithoutHubIdentity: unknownOutcomeExpired.state === "expired" && identityAfterUnknownExpiry?.enrollmentState === "unpaired",
+          corruptEnrollmentRequestRecordFailsClosed: corruptRequestRecordFailsClosed,
           pendingEnrollmentCancellationResetsToUnpaired: true,
           enrollmentPendingToApprovedToRevoked: true,
           directApprovalWhilePendingRejected: true,
