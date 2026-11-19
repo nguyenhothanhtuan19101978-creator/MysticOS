@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { canonicalizeHubTrustAnchor, verifyBundledHubTrustAnchor, type HubTrustAnchorV1 } from "./hubTrustAnchor";
 import {
   canonicalizeEnrollmentReceipt,
+  canonicalizeEnrollmentReceiptDigest,
   verifyEnrollmentReceipt,
   isVerifiedEnrollmentReceipt,
   type EnrollmentReceiptV2,
@@ -77,19 +78,24 @@ describe("Hub enrollment receipt verification", () => {
     ) as Omit<EnrollmentReceiptV2, "signature">;
     const expectedDigest = await crypto.subtle.digest(
       "SHA-256",
-      new TextEncoder().encode(canonicalizeEnrollmentReceipt(unsignedReceipt))
+      new TextEncoder().encode(canonicalizeEnrollmentReceiptDigest(unsignedReceipt))
     );
     const expectedHex = Array.from(new Uint8Array(expectedDigest), byte => byte.toString(16).padStart(2, "0")).join("");
     expect(verified.receiptDigest).toBe(expectedHex);
 
     // A separately generated valid ECDSA signature may differ on retry. The
     // verified claims digest must remain stable so the durable ledger can replay.
+    const retryUnsignedReceipt = {
+      ...unsignedReceipt,
+      issuedAt: "2026-11-19T03:59:30.000Z",
+      expiresAt: "2026-11-19T04:10:30.000Z"
+    };
     const retrySignature = await crypto.subtle.sign(
       { name: "ECDSA", hash: "SHA-256" },
       pair.privateKey,
-      new TextEncoder().encode(canonicalizeEnrollmentReceipt(unsignedReceipt))
+      new TextEncoder().encode(canonicalizeEnrollmentReceipt(retryUnsignedReceipt))
     );
-    const retryReceipt = { ...receipt, signature: base64Url(new Uint8Array(retrySignature)) };
+    const retryReceipt = { ...retryUnsignedReceipt, signature: base64Url(new Uint8Array(retrySignature)) };
     const replay = await verifyEnrollmentReceipt(retryReceipt, trustAnchor, pending, now);
     expect(replay.receiptDigest).toBe(verified.receiptDigest);
     expect(isVerifiedEnrollmentReceipt(verified)).toBe(true);
