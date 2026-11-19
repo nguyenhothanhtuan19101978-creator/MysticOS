@@ -33,7 +33,7 @@ describe("enrollment proof builders", () => {
       return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
     })())).toBe(true);
     expect(canonical).not.toContain(code);
-    expect(canonical).not.toContain("\\\\n");
+    expect(canonical).not.toContain("\\n");
   });
 
   it("canonicalizes pair proof with session, nonce and capability hash", async () => {
