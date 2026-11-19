@@ -1501,3 +1501,14 @@ Implemented on main:
 - `getLocalIdentity()` validates and reads the persisted identity. Browser harness covers stable repeat calls, key binding, unpaired state and persistence across repository restart.
 
 Machine 2 verification is pending. This slice deliberately does not create or assign a Hub device ID, register a public key, pair devices, request challenges, perform HTTP, or start a Sync Agent. Challenge requests require a separately approved Hub device identity; the current Worker challenge endpoint remains disabled by default.
+
+### 40.4 Machine 2 verification evidence for 40.3
+
+User supplied Machine 2 verification on 2026-11-19:
+
+- Native Chromium IndexedDB harness: `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`; all 55 reported result flags true, including stable local identity creation, binding to the persisted signing key, explicit unpaired state and persistence across repository restart, alongside all previously covered signing-key, Push ACK, conflict resolution, Outbox, Inbox, resync, restart and local image-preservation checks.
+- Focused unit run: 3 files passed, 27/27 tests (Reconciliation Planner 15, Inbox repository 6, Resync repository 6).
+- Production build: TypeScript project build and Vite production build completed successfully. Vite emitted chunk-size advisories for bundles over 500 kB; no build failure was reported.
+- `git pull --ff-only origin main` fast-forwarded successfully to the implementation and test commits.
+
+Stable local Device Identity (40.3) is verified on Machine 2. It remains a local installation identity only and explicitly unpaired. No Hub-issued device ID, public-key registration, pairing, challenge exchange, HTTP transport, Sync Agent, ECDH/DEK, E2EE, endpoint activation, deployment or real-data synchronization is enabled.
