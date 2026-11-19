@@ -1626,3 +1626,52 @@ All six ECDH-specific assertions passed:
 The same run also passed the existing IndexedDB v2→v9 migration, signing-key, local identity, Outbox/ACK, conflict, association, Inbox and resync regression assertions. Earlier in this verification cycle, Machine 2 reported 42/42 focused Vitest tests passing and a successful TypeScript/Vite build. The initial browser failure was isolated to the Playwright callback's missing esbuild `__name` helper; after the harness-only fix, the full browser harness passed.
 
 Status: separate local ECDH key persistence and peer ECDH/HKDF interoperability are verified on Machine 2. This does not establish an audited key-wrapping protocol, create or store a workspace DEK, encrypt notes, implement key envelopes or device pairing, enable any Hub endpoint, deploy infrastructure, or authorize real-data synchronization. The local identity remains `unpaired`.
+
+## 40.7 Versioned Local Device Identity and enrollment-state persistence — implementation pending Machine 2 verification
+
+Implemented directly on `main`:
+
+### Identity schema v2 and migration
+- `LocalDeviceIdentity` schema v2 binds one stable local installation UUID to both independent key IDs: `signingKeyId` (ECDSA) and `ecdhKeyId` (ECDH).
+- Adds validated local metadata: `enrollmentState` (`unpaired | pending | approved | revoked`), nullable `hubDeviceId` and `workspaceId`, plus `updatedAt`.
+- Existing schema v1 identity records are migrated in place. The migration preserves `localDeviceId`, `signingKeyId` and `createdAt`; it safely ensures an ECDH key exists, binds its key ID and initializes the state as `unpaired`.
+- No IndexedDB database-version bump or object-store change is required; the migration is a versioned record-shape migration inside the existing `deviceKeys` store.
+- Malformed legacy records, missing/mismatched signing keys, invalid current records, missing ECDH keys and key-ID drift fail closed. Reads and state transitions validate both persisted key references.
+- Concurrent legacy migration is guarded by a readwrite transaction and verifies the same local ID and both key IDs before accepting another tab's completed migration.
+
+### Local state machine
+- Allowed transitions: `unpaired → pending → approved → revoked`; `pending → unpaired` supports cancellation/rejection/expiry. Revoked identity is terminal.
+- Direct `unpaired → approved`, arbitrary transitions and reactivation from `revoked` are rejected.
+- Pending/approved/revoked states require valid Hub device and workspace UUIDs; unpaired requires both to be null.
+- Repository methods persist local state only. They do not verify Hub signatures and are not an authorization boundary. A future enrollment coordinator must verify Hub responses before recording approval; the Worker remains authoritative for all protected requests.
+
+### Browser harness additions
+- Seed and migrate a schema v1 identity; verify stable local ID, signing key ID and creation timestamp survive, ECDH key ID is bound, and state remains unpaired.
+- Verify current identity binds both key IDs and survives repository restart.
+- Verify direct approval is rejected; pending cancellation resets to unpaired; pending→approved→revoked succeeds; revoked cannot be reactivated; state survives restart.
+- Tamper with the stored ECDH key reference and verify identity read fails closed.
+- Existing v2→v9 regression harness remains unchanged at the IndexedDB database-version level.
+
+Machine 2 verification is pending. Run:
+
+```powershell
+git pull --ff-only origin main
+
+npm run test:shared-notes-resync:browser
+
+npx vitest run src/features/shared-notes/sync/security/canonicalRequest.test.ts src/features/shared-notes/sync/security/signedRequestBuilder.test.ts src/features/shared-notes/local/sharedNotesReconciliationPlanner.test.ts src/features/shared-notes/local/sharedNotesInboxRepository.test.ts src/features/shared-notes/local/sharedNotesResyncRepository.test.ts
+
+npm run build
+```
+
+Expected new browser flags, all `true`:
+- `localIdentityBoundToSigningAndEcdhKeys`
+- `legacyIdentityV1MigratesWithoutChangingLocalId`
+- `directApprovalFromUnpairedRejected`
+- `pendingEnrollmentCancellationResetsToUnpaired`
+- `enrollmentPendingToApprovedToRevoked`
+- `revokedIdentityCannotBeReactivated`
+- `enrollmentStatePersistsAcrossRepositoryRestart`
+- `mismatchedIdentityKeyBindingRejected`
+
+This slice does not implement bootstrap, pairing requests, Hub-issued IDs, fingerprint UI, signed enrollment receipts, ECDH key envelopes, workspace DEK, note encryption, Sync Agent, HTTP transport, endpoint activation, deployment or real-data synchronization. Local enrollment status is cached metadata only.
