@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import {
+  canonicalizeEnrollmentReceipt,
+  verifyEnrollmentReceipt,
+  type EnrollmentReceiptV1,
+  type PendingEnrollmentBinding
+} from "./enrollmentReceipt";
+
+const uuid = (n: number) => `123e4567-e89b-4${n.toString(16).padStart(3,"0")}-a456-426614174000`;
+const pending: PendingEnrollmentBinding = {
+  enrollmentState: "pending",
+  hubDeviceId: uuid(1),
+  workspaceId: uuid(2),
+  signingKeyId: uuid(3),
+  ecdhKeyId: uuid(4)
+};
+const now = new Date("2026-11-19T04:00:00.000Z");
+
+function base64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
+}
+
+async function fixture() {
+  const pair = await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" }, true, ["sign","verify"]
+  ) as CryptoKeyPair;
+  const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  const unsigned: Omit<EnrollmentReceiptV1,"signature"> = {
+    schemaVersion: 1,
+    receiptId: uuid(5),
+    requestId: uuid(6),
+    deviceId: pending.hubDeviceId,
+    workspaceId: pending.workspaceId,
+    signingKeyId: pending.signingKeyId,
+    ecdhKeyId: pending.ecdhKeyId,
+    fingerprintSha256: "a".repeat(64),
+    status: "approved",
+    issuedAt: "2026-11-19T03:59:00.000Z",
+    expiresAt: "2026-11-19T04:10:00.000Z"
+  };
+  const signature = await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" },
+    pair.privateKey,
+    new TextEncoder().encode(canonicalizeEnrollmentReceipt(unsigned))
+  );
+  return { jwk, pair, receipt: { ...unsigned, signature: base64Url(new Uint8Array(signature)) } };
+}
+
+describe("Hub enrollment receipt verification", () => {
+  it("accepts a valid Hub signature bound to the pending device and both key IDs", async () => {
+    const { jwk, receipt } = await fixture();
+    const verified = await verifyEnrollmentReceipt(receipt, jwk, pending, now);
+    expect(verified.deviceId).toBe(pending.hubDeviceId);
+    expect(verified.signingKeyId).toBe(pending.signingKeyId);
+    expect(verified.ecdhKeyId).toBe(pending.ecdhKeyId);
+  });
+
+  it("rejects a changed field or invalid signature", async () => {
+    const { jwk, receipt } = await fixture();
+    await expect(verifyEnrollmentReceipt({ ...receipt, workspaceId: uuid(9) }, jwk, pending, now)).rejects.toThrow();
+  });
+
+  it("rejects a receipt signed by an untrusted/different key", async () => {
+    const { receipt } = await fixture();
+    const other = await crypto.subtle.generateKey(
+      { name: "ECDSA", namedCurve: "P-256" }, true, ["sign","verify"]
+    ) as CryptoKeyPair;
+    const otherJwk = await crypto.subtle.exportKey("jwk", other.publicKey);
+    await expect(verifyEnrollmentReceipt(receipt, otherJwk, pending, now)).rejects.toThrow("signature is invalid");
+  });
+
+  it("rejects a receipt for another device or changed key binding", async () => {
+    const { jwk, receipt } = await fixture();
+    await expect(verifyEnrollmentReceipt({ ...receipt, deviceId: uuid(8) }, jwk, pending, now)).rejects.toThrow("does not match");
+    await expect(verifyEnrollmentReceipt({ ...receipt, ecdhKeyId: uuid(7) }, jwk, pending, now)).rejects.toThrow("does not match");
+  });
+
+  it("rejects expired, future-dated and overlong receipts", async () => {
+    const { jwk, receipt } = await fixture();
+    await expect(verifyEnrollmentReceipt({ ...receipt, expiresAt: "2026-11-19T03:59:59.000Z" }, jwk, pending, now)).rejects.toThrow("validity window");
+    await expect(verifyEnrollmentReceipt({ ...receipt, issuedAt: "2026-11-19T05:00:00.000Z" }, jwk, pending, now)).rejects.toThrow("validity window");
+    await expect(verifyEnrollmentReceipt({ ...receipt, expiresAt: "2026-11-19T04:30:00.000Z" }, jwk, pending, now)).rejects.toThrow("validity window");
+  });
+
+  it("rejects unknown fields, malformed JWKs and non-pending identities", async () => {
+    const { jwk, receipt } = await fixture();
+    await expect(verifyEnrollmentReceipt({ ...receipt, extra: true }, jwk, pending, now)).rejects.toThrow("malformed");
+    await expect(verifyEnrollmentReceipt(receipt, { ...jwk, d: "private" }, pending, now)).rejects.toThrow("Trusted Hub");
+    await expect(verifyEnrollmentReceipt(receipt, jwk, { ...pending, enrollmentState: "unpaired" }, now)).rejects.toThrow("pending");
+  });
+});
