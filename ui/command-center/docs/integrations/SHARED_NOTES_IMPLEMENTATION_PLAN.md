@@ -1914,3 +1914,12 @@ npm run build
 ```
 
 Expected focused unit tests: 17/17 (receipt v2: 7, rotation: 5, trust anchor: 5). Chromium harness must report PASS with all new `hubTrustState*` and historical-key flags true. Build must complete; existing large-chunk advisories may remain. Do not mark 40.12 verified until Machine 2 supplies the results.
+
+### 40.12.1 Receipt key identity and trust-state hardening
+
+- Promoted the enrollment approval receipt contract to schema v2 because historical verification cannot safely select a signing key unless the receipt itself signs its Hub key ID. The canonical V2 string includes `hubKeyId`; the verifier rejects V1 and rejects any key ID that differs from the selected branded anchor.
+- The durable repository validates successor records as well as active/history records, requires a contiguous sequence history, checks activation/retirement timestamps against each key's validity window, and re-verifies persisted manifest fingerprints on every state read.
+- `getActiveAnchor(now)` performs due activation before returning a key. If a staged successor cannot be activated, the old key is not silently used after its scheduled retirement cutoff.
+- Historical lookup applies a staged retirement cutoff even before activation has been committed, so the predecessor cannot verify a receipt issued at or after its retirement time.
+- Chromium harness now drives activation through `getActiveAnchor`, simulates repository restart, checks pre-activation behavior, validates historical predecessor selection, rejects post-retirement use, rejects root replacement, and corrupts the persisted sequence to prove fail-closed rollback detection.
+- No caller-controlled key revocation method was added. `revokedAt` remains a fail-closed state field; emergency revocation still requires a separately authenticated application-release authorization flow.
