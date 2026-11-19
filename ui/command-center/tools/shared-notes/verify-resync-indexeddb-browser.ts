@@ -1086,6 +1086,7 @@ async function main(): Promise<void> {
           schemaVersion: 1,
           receiptId: crypto.randomUUID(),
           requestId: crypto.randomUUID(),
+          hubKeyId: verifiedHubTrustAnchor.keyId,
           deviceId: pendingDeviceId,
           workspaceId: pendingWorkspaceId,
           signingKeyId: pendingIdentity.signingKeyId,
