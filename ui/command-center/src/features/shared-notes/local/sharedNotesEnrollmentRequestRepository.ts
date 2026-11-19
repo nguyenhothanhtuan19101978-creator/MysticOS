@@ -154,7 +154,7 @@ export class SharedNotesEnrollmentRequestRepository {
       await done;
       return record;
     } catch (error) {
-      if (tx.readyState !== "done") { try { tx.abort(); } catch { /* already completed */ } }
+      try { tx.abort(); } catch { /* transaction already completed */ }
       await done.catch(() => undefined);
       throw error;
     }
@@ -248,7 +248,7 @@ export class SharedNotesEnrollmentRequestRepository {
       const record = validateRecord(requestValue);
       if (record.requestHash !== requestHash) throw new EnrollmentRequestRepositoryError("Terminal status does not match the original request.");
       if (record.state === status) { await done; return record; }
-      if (!["pending", "cancel-requested", "outcome-unknown"].includes(record.state)) {
+      if (!["pending", "cancel-requested"].includes(record.state)) {
         throw new EnrollmentRequestRepositoryError("Enrollment request cannot enter this terminal state.");
       }
       if (!identityValue || typeof identityValue !== "object") throw new EnrollmentRequestRepositoryError("Local identity is missing.");
