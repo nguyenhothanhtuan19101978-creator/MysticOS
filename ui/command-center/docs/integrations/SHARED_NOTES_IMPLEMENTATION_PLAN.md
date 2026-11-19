@@ -1288,3 +1288,20 @@ Implementation is staged:
 - 38b.3: user verification on Machine 2, then record evidence. Only after this may the reconciliation planner be designed.
 
 The Outbox remains dormant. This slice creates durable local intent only; it does not transmit any note data.
+
+
+### 38b.1. Local association and Outbox repository — implementation pending Machine 2 verification
+
+Implemented on `main`:
+
+- IndexedDB schema v5 adds `noteSyncMetadata` (keyed by local note ID) and `syncOutbox` (keyed by operation ID). A unique compound index `byNoteSequence` prevents two Outbox operations from claiming the same per-note local sequence.
+- All three repositories that can open the shared database (local notes, resync, Inbox) use schema version 5 and create the same stores/index during upgrade.
+- `SharedNotesRepository.associateWithWorkspace(noteId, workspaceId)` is an explicit action. It requires valid UUIDv4 workspace/note IDs, an existing active unassociated note, then atomically writes association metadata and a CREATE operation draft. Existing local notes are not auto-associated.
+- The CREATE draft carries only note title/content; image Blobs are excluded. The local note UUID is the remote note UUID for this explicit association.
+- Text updates and soft-delete/restore mutations on associated notes write the local note, immutable Outbox operation and incremented per-note sequence/base-version metadata in one IndexedDB transaction. Local image add/remove does not enqueue an operation.
+- `getNoteSyncMetadata` and `listOutbox` expose read-only local inspection. No API to send, acknowledge, delete or mutate Outbox records is added.
+- The UUID fallback now produces RFC 4122 UUIDv4 formatting. Deleted notes must be restored before explicit association.
+
+The Chromium harness now exercises v2→v5 migration, legacy local-only isolation, explicit CREATE association, duplicate association rejection, CREATE/UPDATE/DELETE/RESTORE sequence and base-version progression, image exclusion, and transaction rollback when the Outbox unique index rejects an association write.
+
+Machine 2 verification is pending. Run the focused browser harness and production build. Do not enable a sender, Sync Agent, Hub request, endpoint flag, deployment or real-data path.
