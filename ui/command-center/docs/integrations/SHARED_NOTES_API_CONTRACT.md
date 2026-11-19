@@ -607,3 +607,18 @@ Pending operations are ordered per note by a monotonically increasing local sequ
 The Outbox is not deleted when a request is sent or times out. A future result handler must atomically persist the durable per-operation Hub outcome and update the note's server version/association before removing or terminally marking the corresponding Outbox item. Accepted and duplicate results advance the server version; conflict and rejected results remain preserved for user resolution and block later operations.
 
 No Outbox item is sent by this change. No device ID, key, challenge, network adapter, Sync Agent, endpoint activation, Hub deployment or real-data path is added by this contract section.
+
+
+### 5.5 Reconciliation planner safety contract
+
+A future client reconciliation planner MUST be a pure, deterministic decision function over the editable local note, explicit workspace association metadata, acknowledged server baseline, ordered Outbox state, current Inbox projection and unresolved conflict state. It MUST NOT write IndexedDB, send requests, delete data or silently merge candidates.
+
+Before any automatic remote fast-forward is implemented, local sync metadata MUST retain the last acknowledged server title/content baseline as well as its server version. A matching version without a matching baseline is insufficient evidence that local text is clean. Image Blobs remain outside the remote baseline and MUST be preserved by every later fast-forward.
+
+Permitted decisions are LOCAL_ONLY, REMOTE_UNBOUND, NO_CHANGE, FAST_FORWARD, LOCAL_PENDING, CONFLICT_REQUIRED, REMOTE_TOMBSTONE and REMOTE_MISSING. FAST_FORWARD is permitted only when the remote version is newer, local text exactly matches the acknowledged baseline, there are no non-terminal Outbox operations and no unresolved conflict. A local pending operation, divergent local text, version regression, equal-version/different-content state or unresolved conflict MUST preserve both candidates and block later operations for that note.
+
+A remote tombstone or absence from a completed snapshot MUST NOT physically delete the editable local note. A tombstone with local pending/divergent changes requires explicit conflict resolution. An unbound remote projection MUST NOT create or overwrite an editable note automatically.
+
+When implemented, fast-forward application MUST atomically update editable title/content, acknowledged baseline/version and Inbox generation while preserving images. Conflict persistence MUST atomically preserve local candidate, remote candidate, reason and server version. Push acknowledgement handling MUST atomically record accepted/duplicate outcomes, advance the acknowledged baseline/version and retire only the exact terminal Outbox operation; conflict/rejected outcomes remain durable. No Last Write Wins, silent rebase or automatic conflict resolution is allowed.
+
+This section specifies future client behavior only. It does not enable a sender, Sync Agent, endpoint, deployment or real-data synchronization.
