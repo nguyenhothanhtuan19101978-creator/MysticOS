@@ -1054,7 +1054,8 @@ async function main(): Promise<void> {
           indexedDBFactory: indexedDB
         });
         const recoveredTrustState = await restartedTrustRepository.getState();
-        const activatedTrustState = await restartedTrustRepository.activateDueRotation(new Date(activateAt));
+        const activeSuccessor = await restartedTrustRepository.getActiveAnchor(new Date(activateAt));
+        const activatedTrustState = await restartedTrustRepository.getState();
         const historicalOldAnchor = await restartedTrustRepository.getAnchorForHistoricalReceipt(
           verifiedHubTrustAnchor.keyId,
           new Date(receiptNow.getTime() + 120_000).toISOString()
@@ -1063,7 +1064,6 @@ async function main(): Promise<void> {
           verifiedHubTrustAnchor.keyId,
           retirePreviousAt
         ).then(() => false, () => true);
-        const activeSuccessor = await restartedTrustRepository.getActiveAnchor(new Date(activateAt));
         const trustStateReinitializationRejected = await restartedTrustRepository.initializeFromReleaseAnchor(
           verifiedHubTrustAnchor
         ).then(() => false, () => true);
