@@ -92,7 +92,7 @@ describe("enrollment proof builders", () => {
   });
 
   it("rejects Unicode bidirectional controls in device labels", async () => {
-    for (const bidi of ["\\u202e", "\\u2066", "\\u200f", "\\u061c"]) {
+    for (const bidi of ["\u202e", "\u2066", "\u200f", "\u061c"]) {
       await expect(canonicalizeBootstrapProof({
         ...keys, requestId, deviceLabel: `Machine ${bidi}1`, bootstrapCode: code
       })).rejects.toThrow(/safe Unicode/);
