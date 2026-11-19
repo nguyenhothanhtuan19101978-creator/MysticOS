@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildBootstrapEnrollmentRequest,
+  buildPairEnrollmentRequest,
+  canonicalizeBootstrapProof,
+  canonicalizePairProof
+} from "./enrollmentProof";
+
+const requestId = "11111111-1111-4111-8111-111111111111";
+const sessionId = "22222222-2222-4222-8222-222222222222";
+const signingKeyId = "33333333-3333-4333-8333-333333333333";
+const ecdhKeyId = "44444444-4444-4444-8444-444444444444";
+const x = "A".repeat(43);
+const y = "B".repeat(43);
+const code = "C".repeat(43);
+const nonce = "D".repeat(43);
+const signingPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x, y, ext: true, key_ops: ["verify"] };
+const ecdhPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x: "E".repeat(43), y: "F".repeat(43), ext: true, key_ops: [] };
+const keys = { signingKeyId, signingPublicJwk, ecdhKeyId, ecdhPublicJwk };
+
+function signer(byte: number) {
+  return async () => new Uint8Array(64).fill(byte);
+}
+
+describe("enrollment proof builders", () => {
+  it("canonicalizes bootstrap proof with LF separators and capability hash only", async () => {
+    const canonical = await canonicalizeBootstrapProof({
+      ...keys, requestId, deviceLabel: "  Máy 1  ", bootstrapCode: code
+    });
+    expect(canonical.startsWith("MYSTICOS-SHARED-NOTES-BOOTSTRAP-V1\n")).toBe(true);
+    expect(canonical.endsWith(await (async () => {
+      const bytes = Uint8Array.from(atob(code.replaceAll("-", "+").replaceAll("_", "/") + "="), c => c.charCodeAt(0));
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+    })())).toBe(true);
+    expect(canonical).not.toContain(code);
+    expect(canonical).not.toContain("\\\\n");
+  });
+
+  it("canonicalizes pair proof with session, nonce and capability hash", async () => {
+    const canonical = await canonicalizePairProof({
+      ...keys, pairingSessionId: sessionId, pairingNonce: nonce,
+      pairingRequestId: requestId, deviceLabel: "Machine 2", pairingCode: code
+    });
+    expect(canonical.split("\n")).toHaveLength(14);
+    expect(canonical.startsWith("MYSTICOS-SHARED-NOTES-PAIR-V1\n")).toBe(true);
+    expect(canonical).not.toContain(code);
+  });
+
+  it("keeps bootstrap idempotency digest stable when ECDSA signature changes", async () => {
+    const input = { ...keys, requestId, deviceLabel: "Machine 1", bootstrapCode: code };
+    const first = await buildBootstrapEnrollmentRequest({ ...input, sign: signer(1) });
+    const retry = await buildBootstrapEnrollmentRequest({ ...input, sign: signer(2) });
+    expect(first.requestHash).toBe(retry.requestHash);
+    expect(first.body).not.toEqual(retry.body);
+    expect(first.path).toBe("/v1/workspaces/bootstrap");
+  });
+
+  it("keeps pair idempotency digest stable when ECDSA signature changes", async () => {
+    const input = {
+      ...keys, pairingSessionId: sessionId, pairingNonce: nonce,
+      pairingRequestId: requestId, deviceLabel: "Machine 2", pairingCode: code
+    };
+    const first = await buildPairEnrollmentRequest({ ...input, sign: signer(1) });
+    const retry = await buildPairEnrollmentRequest({ ...input, sign: signer(2) });
+    expect(first.requestHash).toBe(retry.requestHash);
+    expect(first.body).not.toEqual(retry.body);
+    expect(first.path).toBe("/v1/devices/pair");
+  });
+
+  it("rejects malformed capability, key JWK members and unsafe labels", async () => {
+    await expect(canonicalizeBootstrapProof({
+      ...keys, requestId, deviceLabel: "Machine 1", bootstrapCode: "short"
+    })).rejects.toThrow();
+    await expect(canonicalizeBootstrapProof({
+      ...keys, signingPublicJwk: { ...signingPublicJwk, d: "private" },
+      requestId, deviceLabel: "Machine 1", bootstrapCode: code
+    })).rejects.toThrow();
+    await expect(canonicalizePairProof({
+      ...keys, pairingSessionId: sessionId, pairingNonce: nonce,
+      pairingRequestId: requestId, deviceLabel: "bad\nlabel", pairingCode: code
+    })).rejects.toThrow();
+  });
+
+  it("rejects duplicate key IDs or identical signing and ECDH public keys", async () => {
+    await expect(canonicalizeBootstrapProof({
+      ...keys, ecdhKeyId: signingKeyId, requestId, deviceLabel: "Machine 1", bootstrapCode: code
+    })).rejects.toThrow();
+    await expect(canonicalizeBootstrapProof({
+      ...keys, ecdhPublicJwk: signingPublicJwk,
+      requestId, deviceLabel: "Machine 1", bootstrapCode: code
+    })).rejects.toThrow();
+  });
+});
