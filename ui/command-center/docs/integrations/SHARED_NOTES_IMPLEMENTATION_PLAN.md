@@ -2266,3 +2266,34 @@ Owner-supplied Machine 2 results after fast-forwarding through `446a821c0`:
 The first Client run exposed an invalid ECDH public-point fixture and failed 8/12 tests at the new curve-point import check. The fixture was corrected without weakening production validation; the rerun above passed. The Worker suite passed both before and after the fixture correction. PowerShell's `NativeCommandError` text in the initial output accompanied the Vitest failure and is not evidence of a separate Worker failure.
 
 This verifies Client-side P-256 point-import validation and the existing Worker regression suite on Machine 2. It does not verify a production build, endpoint handler, D1 enrollment idempotency/transactions, replay protection, browser harness or live Hub behavior. This is defense in depth; Worker-side curve validation remains mandatory. No endpoint, migration, secret binding, feature flag or deployment was added.
+
+
+## 40.17.6 Strict enrollment request parsing and server-side proof recomputation — implemented; Machine 2 verification pending
+
+Added a reusable strict JSON parser and a future enrollment-request validation boundary. This slice deliberately does not add or route an enrollment HTTP endpoint.
+
+Implemented:
+- `cloud/shared-notes-sync/src/security/strictJson.ts` parses JSON while rejecting duplicate object keys at every depth (including escaped-equivalent names), malformed syntax, invalid Unicode surrogate sequences, excessive nesting and excessive node counts. Parsed objects have a null prototype so keys such as `__proto__` remain inert data.
+- `strictJson.test.ts` covers valid JSON, duplicate top-level/nested/escaped keys, malformed JSON, depth/node limits and prototype-like keys.
+- The existing challenge handler now uses `parseStrictJson` after its existing bounded body read and fatal UTF-8 decode, so duplicate JSON keys are rejected there too.
+- `cloud/shared-notes-sync/src/security/enrollmentRequest.ts` defines the exact v1 bootstrap and pair body schemas, enforces POST and `application/json`, caps streamed request bodies at 4 KiB (also validating a declared Content-Length), decodes UTF-8 fatally, rejects unknown top-level and JWK members, and reconstructs minimal public JWK objects before cryptographic validation.
+- The parser independently reconstructs the canonical bootstrap/pair proof, verifies the P-256 ECDSA P1363 signature, recomputes the canonical request SHA-256 and recomputes the device fingerprint. It never accepts a client-supplied `requestHash` field.
+- `enrollmentRequest.test.ts` exercises valid bootstrap/pair requests, unknown fields, private JWK members, duplicate JSON keys, signature tampering, invalid UTF-8, media type, oversized bodies and method rejection.
+
+Files added/changed:
+- `cloud/shared-notes-sync/src/security/strictJson.ts`
+- `cloud/shared-notes-sync/src/security/strictJson.test.ts`
+- `cloud/shared-notes-sync/src/security/enrollmentRequest.ts`
+- `cloud/shared-notes-sync/src/security/enrollmentRequest.test.ts`
+- `cloud/shared-notes-sync/src/index.ts`
+
+Commits on `main`:
+- `f375717fca766fe285243211729006615503738d` — strict JSON parser
+- `ff1d68661fa933e124457893a14ec8992b418a7d` — parser regression tests
+- `7230cb332727596dad40ec9d0eb1d4bb24dc7681` — reject unpaired JSON surrogates
+- `5bc7bd1b1e2bae02b1c51933ec175a3d9a56027b` — apply strict JSON parsing to challenge requests
+- `6ecd74f0384b8ef00aa3086b3dae687a61f5db40` — strict enrollment body validator and server-side proof/hash recomputation
+- `60fbb2f7eaba1dabf03b64f9e5eff172c229c3e4` — enrollment request parser tests
+- `80162363cf8e0db2534c1e5dc3b7dfc9d13f1361` — TypeScript-safe optional JWK key_ops narrowing
+
+**Verification status: pending Machine 2.** Run the new strict JSON and enrollment request tests together with the full Worker regression suite. Do not mark this slice PASS until the actual output is reviewed. No enrollment endpoint, route, D1 migration, idempotency transaction, secret binding, feature flag or deployment was added. The returned request hash is a validated in-memory value only; durable same-ID/same-hash idempotency and race/replay enforcement remain future repository/transaction work.
