@@ -91,6 +91,6 @@ describe("Hub enrollment receipt verification", () => {
     const { jwk, receipt } = await fixture();
     await expect(verifyEnrollmentReceipt({ ...receipt, extra: true }, jwk, pending, now)).rejects.toThrow("malformed");
     await expect(verifyEnrollmentReceipt(receipt, { ...jwk, d: "private" }, pending, now)).rejects.toThrow("Trusted Hub");
-    await expect(verifyEnrollmentReceipt(receipt, jwk, { ...pending, enrollmentState: "unpaired" }, now)).rejects.toThrow("pending");
+    await expect(verifyEnrollmentReceipt(receipt, jwk, { ...pending, enrollmentState: "unpaired" } as unknown as PendingEnrollmentBinding, now)).rejects.toThrow("pending");
   });
 });
