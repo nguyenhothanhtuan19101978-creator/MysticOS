@@ -82,7 +82,6 @@ function validateRecord(value: unknown): EnrollmentRequestRecord {
   return item as EnrollmentRequestRecord;
 }
 
-const TERMINAL = new Set<EnrollmentRequestState>(["cancelled", "rejected", "expired"]);
 const ACTIVE = new Set<EnrollmentRequestState>(["prepared", "outcome-unknown", "pending", "cancel-requested"]);
 
 export class SharedNotesEnrollmentRequestRepository {
@@ -113,7 +112,7 @@ export class SharedNotesEnrollmentRequestRepository {
       ]);
       if (!identityValue || !signingValue || !ecdhValue) throw new EnrollmentRequestRepositoryError("Local identity or device keys are missing.");
       const identity = identityValue as { localDeviceId?: unknown; signingKeyId?: unknown; ecdhKeyId?: unknown; enrollmentState?: unknown };
-      if (identity.enrollmentState !== "unpaired" ||
+      if ((identity.enrollmentState !== "unpaired" && identity.enrollmentState !== "pending") ||
           typeof identity.localDeviceId !== "string" || !UUID_V4.test(identity.localDeviceId) ||
           identity.signingKeyId !== signingValue.keyId || identity.ecdhKeyId !== ecdhValue.keyId ||
           typeof signingValue.keyId !== "string" || typeof ecdhValue.keyId !== "string") {
@@ -129,6 +128,9 @@ export class SharedNotesEnrollmentRequestRepository {
         }
         await done;
         return record;
+      }
+      if (identity.enrollmentState !== "unpaired") {
+        throw new EnrollmentRequestRepositoryError("A new enrollment request requires an unpaired local identity.");
       }
       const requestRecords = allValues
         .filter(value => Boolean(value && typeof value === "object" &&
@@ -252,7 +254,7 @@ export class SharedNotesEnrollmentRequestRepository {
       const record = validateRecord(requestValue);
       if (record.requestHash !== requestHash) throw new EnrollmentRequestRepositoryError("Terminal status does not match the original request.");
       if (record.state === status) { await done; return record; }
-      if (!["pending", "cancel-requested"].includes(record.state)) {
+      if (!["outcome-unknown", "pending", "cancel-requested"].includes(record.state)) {
         throw new EnrollmentRequestRepositoryError("Enrollment request cannot enter this terminal state.");
       }
       if (!identityValue || typeof identityValue !== "object") throw new EnrollmentRequestRepositoryError("Local identity is missing.");
