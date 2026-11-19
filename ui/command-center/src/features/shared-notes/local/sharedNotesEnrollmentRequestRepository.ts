@@ -203,9 +203,11 @@ export class SharedNotesEnrollmentRequestRepository {
     const done = transactionDone(tx);
     const store = tx.objectStore(STORE);
     try {
-      const [requestValue, identityValue] = await Promise.all([
+      const [requestValue, identityValue, signingValue, ecdhValue] = await Promise.all([
         requestResult(store.get(`enrollment-request:${requestId}`) as IDBRequest<unknown>),
-        requestResult(store.get("local-device-identity") as IDBRequest<unknown>)
+        requestResult(store.get("local-device-identity") as IDBRequest<unknown>),
+        requestResult(store.get("device-request-signing") as IDBRequest<{ keyId?: unknown } | undefined>),
+        requestResult(store.get("device-key-agreement") as IDBRequest<{ keyId?: unknown } | undefined>)
       ]);
       const record = validateRecord(requestValue);
       if (record.requestHash !== requestHash || !["prepared", "outcome-unknown", "pending", "cancel-requested"].includes(record.state)) {
@@ -213,7 +215,9 @@ export class SharedNotesEnrollmentRequestRepository {
       }
       if (!identityValue || typeof identityValue !== "object") throw new EnrollmentRequestRepositoryError("Local identity is missing.");
       const identity = identityValue as Record<string, unknown>;
-      if (identity.localDeviceId !== record.localDeviceId ||
+      if (!signingValue || !ecdhValue ||
+          signingValue.keyId !== record.signingKeyId || ecdhValue.keyId !== record.ecdhKeyId ||
+          identity.localDeviceId !== record.localDeviceId ||
           identity.signingKeyId !== record.signingKeyId || identity.ecdhKeyId !== record.ecdhKeyId ||
           (identity.enrollmentState !== "unpaired" && identity.enrollmentState !== "pending") ||
           (identity.enrollmentState === "pending" &&
