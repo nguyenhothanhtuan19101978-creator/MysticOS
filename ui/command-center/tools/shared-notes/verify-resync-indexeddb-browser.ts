@@ -26,9 +26,10 @@ async function main(): Promise<void> {
     testPage = page;
     await page.goto(`http://${host}:${address.port}/`, { waitUntil: "domcontentloaded" });
     const result = await page.evaluate(async ({ databaseName }) => {
-      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }] = await Promise.all([
+      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }] = await Promise.all([
         import("/src/features/shared-notes/local/sharedNotesRepository.ts"),
-        import("/src/features/shared-notes/local/sharedNotesResyncRepository.ts")
+        import("/src/features/shared-notes/local/sharedNotesResyncRepository.ts"),
+        import("/src/features/shared-notes/local/sharedNotesInboxRepository.ts")
       ]);
       const localNoteId = "223e4567-e89b-42d3-a456-426614174020";
       const imageBlob = new Blob(["synthetic-image-bytes"], { type: "image/png" });
@@ -170,6 +171,88 @@ async function main(): Promise<void> {
           throw new Error("Activating the remote snapshot changed local notes or image Blobs.");
         }
 
+        const inboxRepository = new SharedNotesInboxRepository({ databaseName, indexedDBFactory: indexedDB });
+        try {
+          const pullRequestCursor = "pull-cursor-42";
+          const pullNextCursor = "pull-cursor-000000000043";
+          const updatedRemoteNote = {
+            ...firstNote,
+            title: "Remote update after snapshot",
+            content: "Applied to remote projection only.",
+            version: 2,
+            updatedAt: "2026-11-19T05:20:00.000Z"
+          };
+          const pullPage = {
+            schemaVersion: 1 as const,
+            changes: [{
+              cursor: "pull-change-cursor-000000000043",
+              changeId: "change-browser-43",
+              operationId: "operation-browser-43",
+              workspaceId,
+              entityType: "note" as const,
+              entityId: firstNote.id,
+              operation: "UPDATE" as const,
+              serverVersion: 2,
+              changedAt: "2026-11-19T05:20:00.000Z",
+              snapshot: updatedRemoteNote
+            }],
+            nextCursor: pullNextCursor,
+            hasMore: false,
+            limit: 100
+          };
+          const applied = await inboxRepository.applyPullPage(workspaceId, pullRequestCursor, pullPage);
+          if (applied.replayed || applied.appliedChanges !== 1 || applied.nextCursor !== pullNextCursor) {
+            throw new Error("The first Pull page was not applied to the remote projection.");
+          }
+          const remoteAfterPull = await inboxRepository.getRemoteNote(start.snapshotId, firstNote.id);
+          if (!remoteAfterPull || remoteAfterPull.version !== 2 ||
+              remoteAfterPull.title !== updatedRemoteNote.title) {
+            throw new Error("The remote projection did not expose the newer Pull snapshot.");
+          }
+
+          const replay = await inboxRepository.applyPullPage(workspaceId, pullRequestCursor, pullPage);
+          if (!replay.replayed || replay.appliedChanges !== 0) {
+            throw new Error("An identical Pull page replay was not idempotent.");
+          }
+          const changedRetryRejected = await inboxRepository.applyPullPage(
+            workspaceId,
+            pullRequestCursor,
+            { ...pullPage, changes: [{ ...pullPage.changes[0], snapshot: { ...updatedRemoteNote, content: "tampered retry" } }] }
+          ).then(() => false, () => true);
+          if (!changedRetryRejected) throw new Error("A changed Pull page retry was not rejected.");
+
+          const stalePageRejected = await inboxRepository.applyPullPage(
+            workspaceId,
+            pullNextCursor,
+            {
+              ...pullPage,
+              nextCursor: "pull-cursor-000000000044",
+              changes: [{
+                ...pullPage.changes[0],
+                cursor: "pull-change-cursor-000000000044",
+                changeId: "change-browser-44",
+                operationId: "operation-browser-44",
+                serverVersion: 1,
+                snapshot: firstNote
+              }]
+            }
+          ).then(() => false, () => true);
+          if (!stalePageRejected) throw new Error("A stale remote version was accepted.");
+          const activeAfterPull = await resyncRepository.getActiveSnapshot();
+          if (!activeAfterPull || activeAfterPull.pullCursor !== pullNextCursor) {
+            throw new Error("The Pull cursor advanced despite a rejected stale page.");
+          }
+          const localAfterPull = await localRepository.list();
+          if (localAfterPull.length !== 1 || localAfterPull[0].id !== localNoteId ||
+              localAfterPull[0].title !== legacyNote.title ||
+              localAfterPull[0].images.length !== 1 ||
+              localAfterPull[0].images[0].blob.size !== imageBlob.size) {
+            throw new Error("Inbox application overwrote a local-only note or its image Blob.");
+          }
+        } finally {
+          inboxRepository.close();
+        }
+
         // Simulate a tab/process restart after a committed page, then resume from durable state.
         const interruptedStart = {
           schemaVersion: 1 as const,
@@ -277,15 +360,15 @@ async function main(): Promise<void> {
         });
         try {
           const stores = Array.from(database.objectStoreNames);
-          if (!["notes", "syncMetadata", "resyncSessions", "resyncStaging", "resyncPageReceipts"].every(name => stores.includes(name))) {
-            throw new Error("The v3 database is missing one or more required stores.");
+          if (!["notes", "syncMetadata", "resyncSessions", "resyncStaging", "resyncPageReceipts", "remoteProjectionOverrides", "inboxPageReceipts"].every(name => stores.includes(name))) {
+            throw new Error("The v4 database is missing one or more required stores.");
           }
         } finally {
           database.close();
         }
 
         return {
-          migrationV2ToV3: true,
+          migrationV2ToV4: true,
           localNotePreserved: true,
           imageBlobPreserved: true,
           requestIdDurable: true,
@@ -298,7 +381,12 @@ async function main(): Promise<void> {
           restartResumeFromDurableCursor: true,
           committedPageRetryAfterRestartIdempotent: true,
           resumedSnapshotActivated: true,
-          abandonedSessionRejectsPagesAndActivation: true
+          abandonedSessionRejectsPagesAndActivation: true,
+          pullInboxAppliedToRemoteProjection: true,
+          identicalPullPageRetryIdempotent: true,
+          changedPullRetryRejected: true,
+          staleRemoteVersionRejected: true,
+          localNoteAndImageUntouchedByInbox: true
         };
       } finally {
         localRepository.close();
@@ -306,7 +394,7 @@ async function main(): Promise<void> {
       }
     }, { databaseName });
 
-    assert.equal(result.migrationV2ToV3, true);
+    assert.equal(result.migrationV2ToV4, true);
     console.log("SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS");
     console.log(JSON.stringify(result, null, 2));
   } finally {
