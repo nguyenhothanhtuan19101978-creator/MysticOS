@@ -994,6 +994,44 @@ async function main(): Promise<void> {
         const verifiedReceipt = await enrollmentReceipt.verifyEnrollmentReceipt(
           rawReceipt, hubJwk, pendingBinding, receiptNow
         );
+        const collisionDb = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open(stateDatabaseName);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        try {
+          const transaction = collisionDb.transaction("deviceKeys", "readwrite");
+          transaction.objectStore("deviceKeys").add({
+            id: "enrollment-receipt:" + verifiedReceipt.receiptId,
+            recordKind: "synthetic-collision"
+          });
+          await new Promise<void>((resolve, reject) => {
+            transaction.oncomplete = () => resolve();
+            transaction.onabort = () => reject(transaction.error);
+            transaction.onerror = () => reject(transaction.error);
+          });
+        } finally {
+          collisionDb.close();
+        }
+        const atomicRollbackOnReceiptLedgerCollision = await stateRepository
+          .acceptVerifiedEnrollmentReceipt(verifiedReceipt).then(() => false, () => true);
+        const identityAfterRollback = await stateRepository.getLocalIdentity();
+        const cleanupCollisionDb = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open(stateDatabaseName);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        try {
+          const transaction = cleanupCollisionDb.transaction("deviceKeys", "readwrite");
+          transaction.objectStore("deviceKeys").delete("enrollment-receipt:" + verifiedReceipt.receiptId);
+          await new Promise<void>((resolve, reject) => {
+            transaction.oncomplete = () => resolve();
+            transaction.onabort = () => reject(transaction.error);
+            transaction.onerror = () => reject(transaction.error);
+          });
+        } finally {
+          cleanupCollisionDb.close();
+        }
         const plainReceiptRejected = await stateRepository.acceptVerifiedEnrollmentReceipt({
           ...verifiedReceipt
         }).then(() => false, () => true);
@@ -1021,6 +1059,8 @@ async function main(): Promise<void> {
           crypto.randomUUID(), pendingWorkspaceId
         ).then(() => false, () => true);
         if (!directApprovalRejected || !directApprovalWhilePendingRejected ||
+            !atomicRollbackOnReceiptLedgerCollision || !identityAfterRollback ||
+            identityAfterRollback.enrollmentState !== "pending" ||
             !plainReceiptRejected || !changedReplayRejected ||
             stateIdentity.enrollmentState !== "unpaired" ||
             pendingIdentity.enrollmentState !== "pending" ||
@@ -1043,6 +1083,28 @@ async function main(): Promise<void> {
           indexedDBFactory: indexedDB
         });
         const persistedRevokedIdentity = await reopenedStateRepository.getLocalIdentity();
+        const ledgerDb = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open(stateDatabaseName);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        let enrollmentReceiptLedgerPersistsAcrossRestart = false;
+        try {
+          const transaction = ledgerDb.transaction("deviceKeys", "readonly");
+          const ledgerRecord = await new Promise<any>((resolve, reject) => {
+            const request = transaction.objectStore("deviceKeys").get("enrollment-receipt:" + verifiedReceipt.receiptId);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+          enrollmentReceiptLedgerPersistsAcrossRestart = ledgerRecord?.recordKind === "verified-enrollment-receipt" &&
+            ledgerRecord?.receiptDigest === verifiedReceipt.receiptDigest &&
+            ledgerRecord?.requestId === verifiedReceipt.requestId;
+        } finally {
+          ledgerDb.close();
+        }
+        if (!enrollmentReceiptLedgerPersistsAcrossRestart) {
+          throw new Error("Accepted enrollment receipt ledger did not survive repository restart.");
+        }
         if (!persistedRevokedIdentity ||
             persistedRevokedIdentity.enrollmentState !== "revoked" ||
             persistedRevokedIdentity.localDeviceId !== stateIdentity.localDeviceId) {
@@ -1125,6 +1187,14 @@ async function main(): Promise<void> {
           directApprovalFromUnpairedRejected: true,
           pendingEnrollmentCancellationResetsToUnpaired: true,
           enrollmentPendingToApprovedToRevoked: true,
+          directApprovalWhilePendingRejected: true,
+          verifiedReceiptAcceptedAtomically: true,
+          identicalEnrollmentReceiptReplayIdempotent: true,
+          changedEnrollmentReceiptReplayRejected: true,
+          unverifiedReceiptObjectRejected: true,
+          receiptAcceptanceRollbackAtomic: true,
+          enrollmentReceiptLedgerPersistsAcrossRestart: true,
+          deviceFingerprintBoundToPersistedPublicKeys: true,
           revokedIdentityCannotBeReactivated: true,
           enrollmentStatePersistsAcrossRepositoryRestart: true,
           mismatchedIdentityKeyBindingRejected: true,
