@@ -1,6 +1,8 @@
 const DATABASE_NAME = "mysticos-shared-notes";
 const DATABASE_VERSION = 9;
 const DEVICE_KEYS_STORE = "deviceKeys";
+import { isVerifiedEnrollmentReceipt, type PendingEnrollmentBinding, type VerifiedEnrollmentReceipt } from "../sync/security/enrollmentReceipt";
+
 const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface StoredSigningKey {
@@ -35,6 +37,33 @@ export interface StoredEcdhKey {
   readonly privateKey: CryptoKey;
   readonly createdAt: string;
   readonly schemaVersion: 1;
+}
+
+interface StoredEnrollmentReceiptRecord extends VerifiedEnrollmentReceipt {
+  readonly id: string;
+  readonly recordKind: "verified-enrollment-receipt";
+  readonly acceptedAt: string;
+}
+
+function canonicalPublicKeyJwk(value: JsonWebKey): string {
+  if (value.kty !== "EC" || value.crv !== "P-256" ||
+      typeof value.x !== "string" || typeof value.y !== "string") {
+    throw new DeviceKeyRepositoryError("Public device key is malformed; enrollment is blocked.");
+  }
+  return JSON.stringify({ kty: "EC", crv: "P-256", x: value.x, y: value.y });
+}
+
+async function fingerprintFromPublicKeys(signingJwk: JsonWebKey, ecdhJwk: JsonWebKey): Promise<string> {
+  const canonical = [
+    "MYSTICOS-SHARED-NOTES-DEVICE-FINGERPRINT-V1",
+    canonicalPublicKeyJwk(signingJwk),
+    canonicalPublicKeyJwk(ecdhJwk)
+  ].join("\n");
+  const digest = await globalThis.crypto.subtle.digest(
+    "SHA-256",
+    ownedBufferSource(new TextEncoder().encode(canonical))
+  );
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
 export class DeviceKeyRepositoryError extends Error {
@@ -490,12 +519,120 @@ export class SharedNotesDeviceKeyRepository {
     return this.transitionEnrollment("pending", hubDeviceId, workspaceId);
   }
 
-  /**
-   * Records an approval receipt already verified by a future enrollment client.
-   * This method itself does not verify a Hub signature and is not an auth boundary.
-   */
-  async markEnrollmentApproved(hubDeviceId: string, workspaceId: string): Promise<LocalDeviceIdentity> {
-    return this.transitionEnrollment("approved", hubDeviceId, workspaceId);
+  /** Returns the pending identity plus a fingerprint recomputed from persisted public keys. */
+  async getPendingEnrollmentBinding(): Promise<PendingEnrollmentBinding> {
+    const identity = await this.getLocalIdentity();
+    if (!identity || identity.enrollmentState !== "pending" || !identity.hubDeviceId || !identity.workspaceId) {
+      throw new DeviceKeyRepositoryError("Only a pending local identity can verify an approval receipt.");
+    }
+    const [signingKey, ecdhKey] = await Promise.all([this.getSigningKey(), this.getEcdhKey()]);
+    if (!signingKey || !ecdhKey ||
+        signingKey.keyId !== identity.signingKeyId || ecdhKey.keyId !== identity.ecdhKeyId) {
+      throw new DeviceKeyRepositoryError("Pending identity key references are invalid.");
+    }
+    return {
+      enrollmentState: "pending",
+      hubDeviceId: identity.hubDeviceId,
+      workspaceId: identity.workspaceId,
+      signingKeyId: identity.signingKeyId,
+      ecdhKeyId: identity.ecdhKeyId,
+      expectedFingerprintSha256: await fingerprintFromPublicKeys(signingKey.publicJwk, ecdhKey.publicJwk)
+    };
+  }
+
+  /** Atomically records a verifier-produced receipt and changes pending -> approved. */
+  async acceptVerifiedEnrollmentReceipt(receipt: VerifiedEnrollmentReceipt): Promise<LocalDeviceIdentity> {
+    if (!isVerifiedEnrollmentReceipt(receipt) ||
+        !/^[0-9a-f]{64}$/.test(receipt.receiptDigest) ||
+        !UUID_V4_PATTERN.test(receipt.receiptId) || !UUID_V4_PATTERN.test(receipt.requestId)) {
+      throw new DeviceKeyRepositoryError("Enrollment receipt has no in-memory cryptographic verification proof.");
+    }
+    const binding = await this.getPendingEnrollmentBinding();
+    if (receipt.deviceId !== binding.hubDeviceId ||
+        receipt.workspaceId !== binding.workspaceId ||
+        receipt.signingKeyId !== binding.signingKeyId ||
+        receipt.ecdhKeyId !== binding.ecdhKeyId ||
+        receipt.fingerprintSha256 !== binding.expectedFingerprintSha256) {
+      throw new DeviceKeyRepositoryError("Verified receipt no longer matches the pending local identity and keys.");
+    }
+
+    const [initialSigning, initialEcdh] = await Promise.all([this.getSigningKey(), this.getEcdhKey()]);
+    if (!initialSigning || !initialEcdh) throw new DeviceKeyRepositoryError("Device keys are unavailable.");
+    const initialSigningJwk = canonicalPublicKeyJwk(initialSigning.publicJwk);
+    const initialEcdhJwk = canonicalPublicKeyJwk(initialEcdh.publicJwk);
+
+    const database = await this.open();
+    const transaction = database.transaction(DEVICE_KEYS_STORE, "readwrite");
+    const done = transactionDone(transaction);
+    const store = transaction.objectStore(DEVICE_KEYS_STORE);
+    try {
+      const [identityValue, signingValue, ecdhValue, allValues] = await Promise.all([
+        requestResult(store.get("local-device-identity") as IDBRequest<unknown>),
+        requestResult(store.get("device-request-signing") as IDBRequest<StoredSigningKey | undefined>),
+        requestResult(store.get("device-key-agreement") as IDBRequest<StoredEcdhKey | undefined>),
+        requestResult(store.getAll() as IDBRequest<unknown[]>)
+      ]);
+      const current = identityValue ? this.validateLocalIdentity(identityValue) : null;
+      const signingKey = signingValue ? validateStoredKey(signingValue) : null;
+      const ecdhKey = ecdhValue ? this.validateEcdhKey(ecdhValue) : null;
+      if (!current || !signingKey || !ecdhKey ||
+          current.signingKeyId !== signingKey.keyId || current.ecdhKeyId !== ecdhKey.keyId ||
+          canonicalPublicKeyJwk(signingKey.publicJwk) !== initialSigningJwk ||
+          canonicalPublicKeyJwk(ecdhKey.publicJwk) !== initialEcdhJwk) {
+        throw new DeviceKeyRepositoryError("Local identity or key material changed during receipt acceptance.");
+      }
+
+      const ledger = allValues.filter((item): item is StoredEnrollmentReceiptRecord =>
+        Boolean(item && typeof item === "object" &&
+          (item as StoredEnrollmentReceiptRecord).recordKind === "verified-enrollment-receipt"));
+      const sameReceipt = ledger.find(item => item.receiptId === receipt.receiptId);
+      const sameRequest = ledger.find(item => item.requestId === receipt.requestId);
+      if (sameReceipt || sameRequest) {
+        if (sameReceipt && sameRequest === sameReceipt &&
+            sameReceipt.receiptDigest === receipt.receiptDigest &&
+            current.enrollmentState === "approved" &&
+            current.hubDeviceId === receipt.deviceId && current.workspaceId === receipt.workspaceId) {
+          await done;
+          return current;
+        }
+        throw new DeviceKeyRepositoryError("Enrollment receipt ID or request ID was replayed with different content.");
+      }
+
+      if (current.enrollmentState !== "pending" ||
+          current.hubDeviceId !== receipt.deviceId || current.workspaceId !== receipt.workspaceId ||
+          current.signingKeyId !== receipt.signingKeyId || current.ecdhKeyId !== receipt.ecdhKeyId) {
+        throw new DeviceKeyRepositoryError("Local enrollment is no longer pending for this receipt.");
+      }
+      const currentFingerprint = await fingerprintFromPublicKeys(signingKey.publicJwk, ecdhKey.publicJwk);
+      if (currentFingerprint !== receipt.fingerprintSha256) {
+        throw new DeviceKeyRepositoryError("Current device key fingerprint does not match the signed receipt.");
+      }
+
+      const updated: LocalDeviceIdentity = {
+        ...current,
+        enrollmentState: "approved",
+        updatedAt: new Date().toISOString()
+      };
+      const acceptedRecord: StoredEnrollmentReceiptRecord = {
+        ...receipt,
+        id: "enrollment-receipt:" + receipt.receiptId,
+        recordKind: "verified-enrollment-receipt",
+        acceptedAt: new Date().toISOString()
+      };
+      store.add(acceptedRecord);
+      store.put({ ...updated, id: "local-device-identity", recordKind: "local-device-identity" });
+      await done;
+      return updated;
+    } catch (cause) {
+      try { transaction.abort(); } catch { /* transaction may already be inactive */ }
+      await done.catch(() => undefined);
+      throw cause;
+    }
+  }
+
+  /** Direct status promotion is disabled; only a verified receipt can approve. */
+  async markEnrollmentApproved(_hubDeviceId: string, _workspaceId: string): Promise<LocalDeviceIdentity> {
+    throw new DeviceKeyRepositoryError("Direct approval is disabled. Verify a Hub receipt and call acceptVerifiedEnrollmentReceipt().");
   }
 
   async markEnrollmentRevoked(): Promise<LocalDeviceIdentity> {
@@ -556,9 +693,7 @@ export class SharedNotesDeviceKeyRepository {
 
     const allowed =
       (current.enrollmentState === "unpaired" && nextState === "pending") ||
-      (current.enrollmentState === "pending" &&
-        ((nextState === "approved" && current.hubDeviceId === hubDeviceId && current.workspaceId === workspaceId) ||
-         (nextState === "unpaired" && hubDeviceId === null && workspaceId === null))) ||
+      (current.enrollmentState === "pending" && nextState === "unpaired" && hubDeviceId === null && workspaceId === null) ||
       (current.enrollmentState === "approved" && nextState === "revoked" &&
         current.hubDeviceId === hubDeviceId && current.workspaceId === workspaceId) ||
       (current.enrollmentState === nextState &&
