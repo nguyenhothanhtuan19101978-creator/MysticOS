@@ -2245,6 +2245,8 @@ Added defense-in-depth curve-point validation to the Client enrollment proof bui
 
 Updated Client proof fixtures to use valid, independent P-256 points rather than arbitrary 32-byte coordinate strings. Mutation tests now change coordinates to a second valid point, preserving the intent of digest-binding assertions. Added a negative test proving that syntactically valid coordinate bytes that are not a P-256 point are rejected.
 
+Machine 2 verification initially exposed an incorrect ECDH generator-point fixture: its x coordinate was the standard P-256 generator x, but its y coordinate was not on the curve. The signing and 2G fixtures were independently checked and are valid. Corrected the ECDH generator y coordinate to the standard P-256 value in commit `c36cd12f673506cebe4a45894b32263f17667ae8`. The implementation's curve-point validation was not weakened. Machine 2 verification remains pending until the Client proof suite and full Worker regression are rerun against this fixture correction.
+
 Files changed:
 - `ui/command-center/src/features/shared-notes/sync/security/enrollmentProof.ts`
 - `ui/command-center/src/features/shared-notes/sync/security/enrollmentProof.test.ts`
