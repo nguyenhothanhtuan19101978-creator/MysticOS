@@ -45,6 +45,7 @@ async function fixture() {
     schemaVersion: 1,
     receiptId: uuid(5),
     requestId: uuid(6),
+    hubKeyId: trustAnchor.keyId,
     deviceId: pending.hubDeviceId,
     workspaceId: pending.workspaceId,
     signingKeyId: pending.signingKeyId,
@@ -94,6 +95,7 @@ describe("Hub enrollment receipt verification", () => {
 
   it("rejects a receipt for another device or changed key binding", async () => {
     const { trustAnchor, receipt } = await fixture();
+    await expect(verifyEnrollmentReceipt({ ...receipt, hubKeyId: uuid(9) }, trustAnchor, pending, now)).rejects.toThrow("Hub key ID");
     await expect(verifyEnrollmentReceipt({ ...receipt, deviceId: uuid(8) }, trustAnchor, pending, now)).rejects.toThrow("does not match");
     await expect(verifyEnrollmentReceipt({ ...receipt, ecdhKeyId: uuid(7) }, trustAnchor, pending, now)).rejects.toThrow("does not match");
     await expect(verifyEnrollmentReceipt({ ...receipt, fingerprintSha256: "b".repeat(64) }, trustAnchor, pending, now)).rejects.toThrow("does not match");
