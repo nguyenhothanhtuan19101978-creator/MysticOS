@@ -1739,3 +1739,47 @@ Machine 2 pulled commit `bcb3b5847` and supplied successful verification on 2026
 Status: 40.8 signed Hub enrollment receipt verification is verified on Machine 2 as a pure client-side validation primitive. The earlier 4/6 failure was corrected and the rerun is green.
 
 This does not authorize live enrollment. The independently trusted Hub signing-key pin/provisioning process, durable replay ledger, enrollment coordinator, and atomic verified-receipt plus local-approved transition remain outstanding. No enrollment endpoint, pairing transport, endpoint activation, deployment, E2EE, workspace DEK or real-data synchronization is enabled.
+
+
+## 40.9 Durable enrollment receipt replay protection — implementation pending Machine 2 verification
+
+Implemented on `main` using the existing IndexedDB v9 `deviceKeys` store; no database-version bump or new store is required.
+
+### Implementation
+
+- The 40.8 verifier now returns a frozen `VerifiedEnrollmentReceipt` carrying a SHA-256 digest over the canonical unsigned receipt, LF, and exact signature string. A module-private `WeakSet` marks the exact returned object as cryptographically verified; copied/fabricated structural objects do not carry this runtime proof.
+- Added `getPendingEnrollmentBinding()`, which reads the persisted pending identity and both persisted public keys, then independently computes the device fingerprint.
+- Defined Device Fingerprint v1 over the exact canonical signing and ECDH public JWK members (`kty, crv, x, y`), with a versioned LF-delimited input and lowercase SHA-256 hex output. No private key material is included.
+- Added `acceptVerifiedEnrollmentReceipt()`:
+  - Requires the exact in-memory verifier-produced object.
+  - Revalidates local device/workspace/key IDs and independently recomputes the current public-key fingerprint.
+  - Starts one IndexedDB readwrite transaction, rereads identity and key records, and checks their IDs/public JWKs have not changed since the fingerprint was calculated.
+  - Enforces uniqueness of both receipt ID and request ID by scanning the existing ledger inside the serialized readwrite transaction.
+  - Stores a durable immutable receipt record and changes `pending → approved` in the same transaction.
+  - Identical accepted receipt replay returns the already-approved identity without another write; changed receipt content or ID collisions reject.
+- Disabled direct `markEnrollmentApproved()`; it always rejects. A pending identity can only become approved through receipt acceptance.
+- Extended the real Chromium IndexedDB harness with synthetic Hub signing keys/receipts only:
+  - valid receipt acceptance;
+  - direct and structurally forged approval rejection;
+  - same receipt replay idempotency;
+  - changed content under same receipt ID rejection;
+  - forced receipt-ledger key collision proves receipt insertion and identity update roll back together;
+  - durable receipt ledger survives repository restart;
+  - existing cancellation and terminal revocation checks remain.
+- Updated the enrollment protocol with the exact fingerprint canonicalization and replay/atomicity rules.
+
+### Security boundaries
+
+- The runtime proof prevents ordinary callers from fabricating a TypeScript-shaped receipt object inside the same running JS realm; it is not a defense against malicious same-origin script execution or a compromised browser profile.
+- The local receipt ledger is not a substitute for Hub-side state. Worker authorization remains authoritative on every protected request.
+- No Hub signing key was provisioned, no enrollment HTTP endpoint or pairing transport was added, and no endpoint activation, deployment, E2EE, workspace DEK, Sync Agent or real-data sync was enabled.
+- Machine 2 verification is pending. Run:
+
+```powershell
+git pull --ff-only origin main
+npm run test:shared-notes-resync:browser
+npx vitest run src/features/shared-notes/sync/security/enrollmentReceipt.test.ts src/features/shared-notes/sync/security/canonicalRequest.test.ts src/features/shared-notes/sync/security/signedRequestBuilder.test.ts src/features/shared-notes/local/sharedNotesReconciliationPlanner.test.ts src/features/shared-notes/local/sharedNotesInboxRepository.test.ts src/features/shared-notes/local/sharedNotesResyncRepository.test.ts
+npm run build
+```
+
+Expected: browser harness PASS with all new receipt flags true; all focused tests pass; TypeScript and Vite build complete. Vite's existing large-chunk advisory may remain.
