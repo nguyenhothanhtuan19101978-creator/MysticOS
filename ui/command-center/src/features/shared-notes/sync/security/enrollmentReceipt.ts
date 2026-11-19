@@ -170,9 +170,9 @@ export async function verifyEnrollmentReceipt(
   );
   if (!valid) throw new Error("Enrollment receipt signature is invalid.");
 
-  const digestInput = new TextEncoder().encode(
-    [canonicalizeEnrollmentReceipt(unsignedReceipt), signature].join("\n")
-  );
+  // The signature is verified above but excluded from the durable replay digest:
+  // Web Crypto ECDSA signatures are randomized, while receipt claims are immutable.
+  const digestInput = new TextEncoder().encode(canonicalizeEnrollmentReceipt(unsignedReceipt));
   const digestBytes = await globalThis.crypto.subtle.digest("SHA-256", ownedBuffer(digestInput));
   const receiptDigest = Array.from(new Uint8Array(digestBytes), byte => byte.toString(16).padStart(2, "0")).join("");
   const verified = Object.freeze({
