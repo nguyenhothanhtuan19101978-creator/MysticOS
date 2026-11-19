@@ -1290,7 +1290,7 @@ Implementation is staged:
 The Outbox remains dormant. This slice creates durable local intent only; it does not transmit any note data.
 
 
-### 38b.1. Local association and Outbox repository — implementation pending Machine 2 verification
+### 38b.1. Local association and Outbox repository — Machine 2 verification passed
 
 Implemented on `main`:
 
@@ -1304,4 +1304,46 @@ Implemented on `main`:
 
 The Chromium harness now exercises v2→v5 migration, legacy local-only isolation, explicit CREATE association, duplicate association rejection, CREATE/UPDATE/DELETE/RESTORE sequence and base-version progression, image exclusion, and transaction rollback when the Outbox unique index rejects both an association write and a local text mutation (verifying the note and sequence metadata remain unchanged).
 
-Machine 2 verification is pending. Run the focused browser harness and production build. Do not enable a sender, Sync Agent, Hub request, endpoint flag, deployment or real-data path.
+Machine 2 verification supplied by the user: SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS; all 28 result flags were true, including v2→v5 migration, legacy local-only isolation, explicit association, operation ordering/base versions, image exclusion, unique sequence index and both association/mutation rollback checks. The user also confirmed the focused Inbox/Resync unit tests passed 12/12 and the TypeScript/Vite production build completed successfully (large-chunk warning only). The earlier full Vitest run was 609 files / 1,853 tests passed with 2 skipped; the 10 discovered failures were third-party officecrypto-tool Jest tests incorrectly included by Vitest and were excluded by the subsequent test configuration, after which the full suite passed.
+
+38b.1 is complete for the local synthetic IndexedDB boundary only. Do not enable a sender, Sync Agent, Hub request, endpoint flag, deployment or real-data path.
+
+
+## 38c. Reconciliation Planner — design only, implementation not yet started
+
+Purpose: decide whether a local editable note can safely adopt a newer remote note projection, must remain pending, or needs explicit conflict resolution. The planner is a pure decision function; it must not mutate IndexedDB, enqueue network work, discard content or merge images.
+
+Inputs:
+- Local note (title/content plus its local images and deleted state).
+- Explicit local association metadata (workspace ID, remote note ID, acknowledged server version and acknowledged text baseline).
+- Ordered Outbox operations for that note, including terminal/pending status.
+- Current Inbox remote projection (server version, title/content and tombstone).
+- Any unresolved conflict marker for the note.
+
+Required metadata refinement before automatic fast-forward: persist the last acknowledged server title/content baseline alongside its server version. Without this baseline, the client cannot prove that the editable local text still represents the last acknowledged state. The baseline is text-only; images remain local.
+
+Deterministic planner outcomes:
+1. LOCAL_ONLY: no explicit association. Never infer association from IDs or matching content.
+2. REMOTE_UNBOUND: remote projection exists but there is no explicit local note association. Do not create or overwrite an editable local note automatically.
+3. NO_CHANGE: local acknowledged server version and remote version match, text baseline agrees, and no conflict exists.
+4. FAST_FORWARD: association is valid, remote version is newer, local text exactly matches the last acknowledged baseline, there are no pending/non-terminal Outbox operations and no unresolved conflict. Update only title/content and remote sync metadata; preserve local image Blobs and local-only fields.
+5. LOCAL_PENDING: one or more local Outbox operations are not durably terminal. Preserve the editable local note and remote projection separately; do not apply remote text.
+6. CONFLICT_REQUIRED: local text differs from its acknowledged baseline while remote also advanced, server version regressed, equal server versions carry different text, or a prior conflict remains unresolved. Preserve both candidates and block later operations for that note.
+7. REMOTE_TOMBSTONE: remote deletion is a remote state, not permission to erase the local note. If local edits are pending or diverged, require explicit conflict resolution; otherwise surface a remote-deleted state and retain local content until an explicit user decision.
+8. REMOTE_MISSING: a note previously associated with a workspace is absent from a completed snapshot. Absence alone never deletes the local note; surface an integrity/reconciliation issue.
+
+Safety invariants:
+- Never Last Write Wins, automatic rebase, silent merge, or physical deletion.
+- A remote fast-forward is permitted only with a proven clean local baseline and no pending operation/conflict.
+- Every fast-forward later must update editable text, acknowledged baseline/version and Inbox generation in one IndexedDB transaction; preserve image Blobs.
+- Conflict creation must atomically preserve local candidate, remote candidate, reason and server version; it must block subsequent Push for that note.
+- Accepted/duplicate Push acknowledgements must atomically advance acknowledged baseline/version and retire only the exact acknowledged Outbox operation. Conflict/rejected outcomes remain durable.
+- A Pull page cursor/receipt and remote projection update remain one transaction; planner execution must not weaken that boundary.
+- Planner output must be exhaustively tested as a pure function before any application/writer is implemented.
+
+Implementation sequence after design review:
+- 38c.1 add acknowledged baseline metadata and pure planner types/function with table-driven tests only.
+- 38c.2 add durable conflict repository and tests; no automatic merge writer yet.
+- 38c.3 add explicit fast-forward application transaction, only after planner/conflict tests pass.
+- 38d later: durable per-operation Push acknowledgement and Outbox retirement semantics.
+No Sync Agent, HTTP sender, endpoint activation, deployment, real data or Hub credentials are authorized by this plan.
