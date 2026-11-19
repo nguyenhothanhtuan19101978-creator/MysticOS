@@ -55,7 +55,8 @@ function validateTarget(method: string, pathAndQuery: string): void {
 function validateCommon(input: ChallengeRequestInput): void {
   if (!UUID_V4.test(input.deviceId)) throw new Error("A Hub-issued device UUIDv4 is required.");
   validateTarget(input.method, input.pathAndQuery);
-  if (!(input.body instanceof Uint8Array) || input.body.byteLength > MAX_BODY_BYTES) {
+  const isUint8Array = Object.prototype.toString.call(input.body) === "[object Uint8Array]";
+  if (!isUint8Array || input.body.byteLength > MAX_BODY_BYTES) {
     throw new Error("Protected request body is invalid or exceeds 256 KiB.");
   }
   if (input.method === "GET" && input.body.byteLength !== 0) {
