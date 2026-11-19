@@ -2439,3 +2439,12 @@ Pending-device cardinality hardening:
 - Commits: `b01111fe05ed278757760751eb3f527bae7373b8`, `f75a35d12086b86fddc46751f389695890279ada`, `71b6fd1ea2cf092e65c73f9d4ef7ed1cb37536de`, `3765d35a532e36a76381b2372508132a3c5f647c`, `66d1ad35c64f6a2d5a441eac9cb5b3f514b36393`.
 
 The focused D1 enrollment suite now contains 19 cases. Machine 2 verification remains pending.
+
+
+Immutable identity binding follow-up:
+- D1 triggers now prevent changes to a device's ID, workspace, signing/ECDH key IDs, public JWKs or fingerprint after insertion.
+- Bootstrap token material/expiry, pairing session binding fields and enrollment request ID/kind/hash/claim marker are immutable. The existing consumed-token, claimed-session and completed-result state guards remain.
+- D1 tests assert token expiry cannot be rewritten, pairing code binding cannot be changed after claim, and device signing-key identity cannot be changed.
+- Commits: `939dc2b04d7d8be1c60b2d8a84ac5c678e4c2089`, `15df96335a2157c85fbf2d814b4a21ad35da2198`, `8bd033379c60ec12dfe6b1501717394fbe6e7ee1`.
+
+The 40.17.7 D1 test count remains 19; verification is still pending on Machine 2.
