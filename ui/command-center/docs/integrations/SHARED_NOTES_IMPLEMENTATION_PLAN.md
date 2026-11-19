@@ -1726,3 +1726,16 @@ Before Machine 2 verification, tightened the verifier to require canonical UTC R
 #### 40.8.2 Machine 2 first verification failure and correction
 
 Machine 2 reported 4/6 receipt tests failing because the canonical timestamp booleans were referenced before being declared; the TypeScript build also identified the same missing declarations. One negative-state test fixture additionally conflicted with the intentionally narrow `PendingEnrollmentBinding` type at compile time. Fixed on `main` by defining both canonical timestamp checks before use and explicitly casting the deliberately invalid runtime fixture through `unknown` for the rejection test. No verifier acceptance rule was weakened. Awaiting Machine 2 rerun; 40.8 remains unverified.
+
+
+#### 40.8.3 Machine 2 verification passed
+
+Machine 2 pulled commit `bcb3b5847` and supplied successful verification on 2026-11-19:
+
+- `enrollmentReceipt.test.ts`: 1 file passed, 6/6 tests.
+- `npm run build`: TypeScript project build and Vite production build completed successfully (1,193 modules transformed).
+- Vite emitted only the existing advisory for chunks larger than 500 kB; the build completed.
+
+Status: 40.8 signed Hub enrollment receipt verification is verified on Machine 2 as a pure client-side validation primitive. The earlier 4/6 failure was corrected and the rerun is green.
+
+This does not authorize live enrollment. The independently trusted Hub signing-key pin/provisioning process, durable replay ledger, enrollment coordinator, and atomic verified-receipt plus local-approved transition remain outstanding. No enrollment endpoint, pairing transport, endpoint activation, deployment, E2EE, workspace DEK or real-data synchronization is enabled.
