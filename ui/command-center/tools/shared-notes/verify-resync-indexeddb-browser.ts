@@ -1064,6 +1064,29 @@ async function main(): Promise<void> {
           retirePreviousAt
         ).then(() => false, () => true);
         const activeSuccessor = await restartedTrustRepository.getActiveAnchor(new Date(activateAt));
+        const trustStateReinitializationRejected = await restartedTrustRepository.initializeFromReleaseAnchor(
+          verifiedHubTrustAnchor
+        ).then(() => false, () => true);
+        const trustDb = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open(stateDatabaseName);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        await new Promise<void>((resolve, reject) => {
+          const transaction = trustDb.transaction("deviceKeys", "readwrite");
+          const store = transaction.objectStore("deviceKeys");
+          const request = store.get("hub-trust-state");
+          request.onsuccess = () => {
+            const state = request.result;
+            store.put({ ...state, highestSequence: 1, stateVersion: state.stateVersion + 1 });
+          };
+          transaction.oncomplete = () => resolve();
+          transaction.onabort = () => reject(transaction.error);
+          transaction.onerror = () => reject(transaction.error);
+        });
+        trustDb.close();
+        const trustRollbackCorruptionRejected = await restartedTrustRepository.getState()
+          .then(() => false, () => true);
         const trustStateRestartAndActivationPassed = Boolean(
           initialTrustState.highestSequence === 1 &&
           stagedTrustState.highestSequence === 2 && stagedTrustState.active.manifest.keyId === verifiedHubTrustAnchor.keyId &&
@@ -1075,7 +1098,9 @@ async function main(): Promise<void> {
           activatedTrustState.history.length === 1 &&
           historicalOldAnchor.keyId === verifiedHubTrustAnchor.keyId &&
           retiredOldReceiptRejected &&
-          activeSuccessor.keyId === nextTrustManifest.keyId
+          activeSuccessor.keyId === nextTrustManifest.keyId &&
+          trustStateReinitializationRejected &&
+          trustRollbackCorruptionRejected
         );
         if (!trustStateRestartAndActivationPassed) {
           throw new Error("Durable Hub trust staging, restart recovery, activation, or history check failed.");
@@ -1335,6 +1360,8 @@ async function main(): Promise<void> {
           hubTrustRotationActivatesAtomically: activatedTrustState.highestSequence === 2 && activatedTrustState.staged === null && activatedTrustState.active.manifest.keyId === nextTrustManifest.keyId,
           hubTrustHistoricalReceiptKeyRetained: historicalOldAnchor.keyId === verifiedHubTrustAnchor.keyId,
           retiredKeyRejectedForNewReceipts: retiredOldReceiptRejected,
+          trustRootCannotBeSilentlyReplaced: trustStateReinitializationRejected,
+          trustSequenceRollbackFailsClosed: trustRollbackCorruptionRejected,
           revokedIdentityCannotBeReactivated: true,
           enrollmentStatePersistsAcrossRepositoryRestart: true,
           mismatchedIdentityKeyBindingRejected: true,
