@@ -2167,3 +2167,25 @@ Reviewed current main at the Client and Worker enrollment proof modules, their t
 ### 40.17.1 assessment
 
 Canonical proof, request hash, fingerprint and signature algorithm definitions are aligned across the inspected Client and Worker source. No canonicalization mismatch was found. The above hardening items are implementation gates for a future Hub handler and its tests; they are not evidence of a currently exploitable live endpoint because enrollment routes remain absent. Phase 1 remains open. Do not implement or enable enrollment HTTP routes until the independent security review and the remaining Phase 1 exit criteria are explicitly closed.
+
+
+## 40.17.2 Enrollment proof hardening — source changes committed; local verification pending
+
+Implemented on main after the 40.17.1 review:
+
+- Client and Worker UUIDv4 validators now require canonical lowercase UUID text. Uppercase aliases are rejected before they can enter canonical proof bytes or request-id idempotency keys. This applies to bootstrap request IDs, pairing session/request IDs and signing/ECDH key IDs through the shared key validator.
+- Client and Worker device-label validators now reject Unicode bidi formatting controls U+061C, U+200E, U+200F, U+202A–U+202E and U+2066–U+2069 in addition to C0/C1 controls. This reduces visual spoofing risk in approval interfaces; labels remain untrusted metadata and must never replace fingerprint confirmation.
+- Client tests cover uppercase UUID alias rejection and bidi-control rejection.
+- Worker tests cover uppercase UUID alias rejection and bidi-control rejection, and now exercise a real generated P-256 pair-proof signature through the Worker P1363 verifier, including tampered-message rejection.
+
+Files changed:
+
+- ui/command-center/src/features/shared-notes/sync/security/enrollmentProof.ts
+- ui/command-center/src/features/shared-notes/sync/security/enrollmentProof.test.ts
+- cloud/shared-notes-sync/src/security/enrollmentProof.ts
+- cloud/shared-notes-sync/src/security/enrollmentProof.test.ts
+
+Verification status: GitHub source was re-fetched after the edits and the expected validators and tests were confirmed present on main. No local Vitest, D1, browser harness or production build was run as part of this GitHub-only change. Machine 2 must run the focused Client and Worker tests plus the full Worker regression suite and production build before this slice can be marked PASS. Do not treat commit success as test success.
+
+Remaining items: a deterministic published P1363 fixture/cross-runtime vector; strict endpoint JSON/body parsing and server-side recomputation of request hashes; negative tests for changed capability/nonce/session/key/label under a reused request ID; client-side Web Crypto curve validation as defense in depth. No enrollment endpoint, migration, secret binding or deployment was added.
+
