@@ -2081,17 +2081,13 @@ Implemented directly on `main` as a pure Worker security layer:
 - Added fixed bootstrap/pair canonicalization and SHA-256 vectors, client/Worker parity tests, fingerprint parity and generated-key signature verification in `enrollmentProof.test.ts`.
 - Reconciled protocol §2.3 with §11.4. Fingerprint v1 hashes exactly two canonical public JWK lines; key IDs are separately bound by the enrollment proof and signed receipt, not included in the fingerprint.
 
-Verification on Machine 1 is pending. From `cloud/shared-notes-sync`, run:
+Verification on Machine 1 is pending. From the current command-center PowerShell prompt, run:
 
 ```powershell
-npm run test:unit -- --run src/security/enrollmentProof.test.ts src/security/deviceRequestSignature.test.ts
+cd "D:\\MysticOs-Máy 1\\cloud\\shared-notes-sync"
+npm run test:unit
 npm run test:d1
-```
-
-Also run the command-center production build:
-
-```powershell
-cd ..\\ui\\command-center
+cd "D:\\MysticOs-Máy 1\\ui\\command-center"
 npm run build
 ```
 
