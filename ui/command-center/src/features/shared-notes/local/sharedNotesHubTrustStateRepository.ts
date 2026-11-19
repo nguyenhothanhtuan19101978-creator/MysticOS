@@ -128,8 +128,13 @@ function validateKeyRecord(value: unknown): HubTrustKeyRecord {
       (value.revokedAt !== null && !canonicalTimestamp(value.revokedAt))) {
     throw new HubTrustStateRepositoryError("Persisted Hub trust key record is malformed; trust is blocked.");
   }
-  if (Date.parse(value.manifest.notAfter) <= Date.parse(value.manifest.notBefore) ||
-      (value.retiredAt !== null && Date.parse(value.retiredAt) <= Date.parse(value.activatedAt))) {
+  const notBefore = Date.parse(value.manifest.notBefore);
+  const notAfter = Date.parse(value.manifest.notAfter);
+  const activatedAt = Date.parse(value.activatedAt);
+  if (notAfter <= notBefore || activatedAt < notBefore || activatedAt >= notAfter ||
+      (value.retiredAt !== null &&
+        (Date.parse(value.retiredAt) <= activatedAt || Date.parse(value.retiredAt) > notAfter)) ||
+      (value.revokedAt !== null && Date.parse(value.revokedAt) < activatedAt)) {
     throw new HubTrustStateRepositoryError("Persisted Hub trust key validity is inconsistent; trust is blocked.");
   }
   return value as unknown as HubTrustKeyRecord;
