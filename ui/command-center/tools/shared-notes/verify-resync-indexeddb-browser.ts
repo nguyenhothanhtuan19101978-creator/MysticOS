@@ -1015,10 +1015,13 @@ async function main(): Promise<void> {
         } finally {
           tamperDb.close();
         }
-        const mismatchedKeyBindingRejected = await new SharedNotesDeviceKeyRepository({
+        const tamperedIdentityRepository = new SharedNotesDeviceKeyRepository({
           databaseName: stateDatabaseName,
           indexedDBFactory: indexedDB
-        }).getLocalIdentity().then(() => false, () => true);
+        });
+        const mismatchedKeyBindingRejected = await tamperedIdentityRepository
+          .getLocalIdentity().then(() => false, () => true);
+        tamperedIdentityRepository.close();
         if (!mismatchedKeyBindingRejected) {
           throw new Error("Local identity accepted a mismatched ECDH key reference.");
         }
