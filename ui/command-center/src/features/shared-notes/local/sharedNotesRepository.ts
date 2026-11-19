@@ -8,12 +8,14 @@ import {
 } from "../domain/note";
 
 const DATABASE_NAME = "mysticos-shared-notes";
-const DATABASE_VERSION = 4;
+const DATABASE_VERSION = 5;
 const NOTES_STORE = "notes";
 const SYNC_METADATA_STORE = "syncMetadata";
 const RESYNC_SESSIONS_STORE = "resyncSessions";
 const RESYNC_STAGING_STORE = "resyncStaging";
 const RESYNC_RECEIPTS_STORE = "resyncPageReceipts";
+const NOTE_SYNC_METADATA_STORE = "noteSyncMetadata";
+const OUTBOX_STORE = "syncOutbox";
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_IMAGES_PER_NOTE = 8;
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
@@ -41,6 +43,72 @@ function createId(): string {
   return Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), byte =>
     byte.toString(16).padStart(2, "0"),
   ).join("");
+}
+
+export type LocalOutboxOperation = "CREATE" | "UPDATE" | "DELETE" | "RESTORE";
+
+export interface LocalNoteSyncMetadata {
+  readonly noteId: string;
+  readonly workspaceId: string;
+  readonly remoteNoteId: string;
+  readonly serverVersion: number | null;
+  readonly nextBaseVersion: number;
+  readonly nextLocalSequence: number;
+}
+
+export interface LocalOutboxRecord {
+  readonly operationId: string;
+  readonly schemaVersion: 1;
+  readonly workspaceId: string;
+  readonly entityType: "note";
+  readonly entityId: string;
+  readonly operation: LocalOutboxOperation;
+  readonly baseVersion: number | null;
+  readonly createdAt: string;
+  readonly localSequence: number;
+  readonly payload:
+    | { readonly kind: "CREATE"; readonly note: { readonly id: string; readonly title: string; readonly content: string } }
+    | { readonly kind: "UPDATE"; readonly changes: { readonly title?: string; readonly content?: string } }
+    | { readonly kind: "DELETE"; readonly deletedAt: string }
+    | { readonly kind: "RESTORE" };
+  readonly state: "pending";
+}
+
+function makeOutboxRecord(
+  note: SharedNote,
+  metadata: LocalNoteSyncMetadata,
+  operation: LocalOutboxOperation,
+  now: string,
+): LocalOutboxRecord {
+  let payload: LocalOutboxRecord["payload"];
+  if (operation === "CREATE") {
+    payload = { kind: "CREATE", note: { id: note.id, title: note.title, content: note.content } };
+  } else if (operation === "DELETE") {
+    payload = { kind: "DELETE", deletedAt: note.deletedAt ?? now };
+  } else if (operation === "RESTORE") {
+    payload = { kind: "RESTORE" };
+  } else {
+    const previousTitle = (note as SharedNote & { __previousTitle?: string }).__previousTitle;
+    const previousContent = (note as SharedNote & { __previousContent?: string }).__previousContent;
+    const changes: { title?: string; content?: string } = {};
+    if (previousTitle !== undefined && previousTitle !== note.title) changes.title = note.title;
+    if (previousContent !== undefined && previousContent !== note.content) changes.content = note.content;
+    if (Object.keys(changes).length === 0) throw new Error("Không có thay đổi văn bản để đưa vào Outbox.");
+    payload = { kind: "UPDATE", changes };
+  }
+  return {
+    operationId: createId(),
+    schemaVersion: 1,
+    workspaceId: metadata.workspaceId,
+    entityType: "note",
+    entityId: metadata.remoteNoteId,
+    operation,
+    baseVersion: operation === "CREATE" ? null : metadata.nextBaseVersion,
+    createdAt: now,
+    localSequence: metadata.nextLocalSequence,
+    payload,
+    state: "pending",
+  };
 }
 
 function normalizeNote(value: unknown): SharedNote {
@@ -106,6 +174,72 @@ export class SharedNotesRepository {
     );
   }
 
+  /** Explicitly links a local note to a workspace and queues its first CREATE atomically. */
+  async associateWithWorkspace(noteId: SharedNoteId, workspaceId: string): Promise<LocalNoteSyncMetadata> {
+    if (!workspaceId) throw new Error("Thiếu workspace cần liên kết.");
+    const database = await this.open();
+    const transaction = database.transaction([NOTES_STORE, NOTE_SYNC_METADATA_STORE, OUTBOX_STORE], "readwrite");
+    const done = transactionDone(transaction);
+    try {
+      const notes = transaction.objectStore(NOTES_STORE);
+      const noteValue = await requestResult(notes.get(noteId));
+      if (noteValue === undefined) throw new Error("Không tìm thấy ghi chú cần liên kết.");
+      const note = normalizeNote(noteValue);
+      const metadataStore = transaction.objectStore(NOTE_SYNC_METADATA_STORE);
+      const existing = await requestResult(metadataStore.get(noteId) as IDBRequest<LocalNoteSyncMetadata | undefined>);
+      if (existing) throw new Error("Ghi chú này đã được liên kết với một workspace.");
+      const now = new Date().toISOString();
+      const metadata: LocalNoteSyncMetadata = {
+        noteId,
+        workspaceId,
+        remoteNoteId: note.id,
+        serverVersion: null,
+        nextBaseVersion: 1,
+        nextLocalSequence: 2,
+      };
+      const operation: LocalOutboxRecord = {
+        operationId: createId(),
+        schemaVersion: 1,
+        workspaceId,
+        entityType: "note",
+        entityId: note.id,
+        operation: "CREATE",
+        baseVersion: null,
+        createdAt: now,
+        localSequence: 1,
+        payload: { kind: "CREATE", note: { id: note.id, title: note.title, content: note.content } },
+        state: "pending",
+      };
+      metadataStore.add(metadata);
+      transaction.objectStore(OUTBOX_STORE).add(operation);
+      await done;
+      return metadata;
+    } catch (cause) {
+      try { transaction.abort(); } catch { /* transaction may already be inactive */ }
+      await done.catch(() => undefined);
+      throw cause;
+    }
+  }
+
+  async getNoteSyncMetadata(noteId: SharedNoteId): Promise<LocalNoteSyncMetadata | null> {
+    const database = await this.open();
+    const transaction = database.transaction(NOTE_SYNC_METADATA_STORE, "readonly");
+    const done = transactionDone(transaction);
+    const value = await requestResult(transaction.objectStore(NOTE_SYNC_METADATA_STORE).get(noteId) as IDBRequest<LocalNoteSyncMetadata | undefined>);
+    await done;
+    return value ?? null;
+  }
+
+  async listOutbox(noteId?: SharedNoteId): Promise<LocalOutboxRecord[]> {
+    const database = await this.open();
+    const transaction = database.transaction(OUTBOX_STORE, "readonly");
+    const done = transactionDone(transaction);
+    const values = await requestResult(transaction.objectStore(OUTBOX_STORE).getAll() as IDBRequest<LocalOutboxRecord[]>);
+    await done;
+    return values.filter(item => !noteId || item.entityId === noteId)
+      .sort((a, b) => a.entityId.localeCompare(b.entityId) || a.localSequence - b.localSequence);
+  }
+
   async addImages(id: SharedNoteId, files: File[]): Promise<SharedNote> {
     const added: SharedNoteImage[] = files.map(file => {
       if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
@@ -160,7 +294,7 @@ export class SharedNotesRepository {
     change: (current: SharedNote) => SharedNote,
   ): Promise<SharedNote> {
     const database = await this.open();
-    const transaction = database.transaction(NOTES_STORE, "readwrite");
+    const transaction = database.transaction([NOTES_STORE, NOTE_SYNC_METADATA_STORE, OUTBOX_STORE], "readwrite");
     const done = transactionDone(transaction);
 
     try {
@@ -168,8 +302,47 @@ export class SharedNotesRepository {
       const value = await requestResult(store.get(id));
       if (value === undefined) throw new Error("Không tìm thấy ghi chú cần cập nhật.");
 
-      const updated = change(normalizeNote(value));
+      const current = normalizeNote(value);
+      const updated = change(current);
       store.put(updated);
+      const metadataStore = transaction.objectStore(NOTE_SYNC_METADATA_STORE);
+      const metadata = await requestResult(metadataStore.get(id) as IDBRequest<LocalNoteSyncMetadata | undefined>);
+      if (metadata) {
+        let operation: LocalOutboxOperation | null = null;
+        if (current.deletedAt === null && updated.deletedAt !== null) operation = "DELETE";
+        else if (current.deletedAt !== null && updated.deletedAt === null) operation = "RESTORE";
+        else if (current.title !== updated.title || current.content !== updated.content) operation = "UPDATE";
+        if (operation) {
+          const now = updated.updatedAt;
+          const operationRecord: LocalOutboxRecord = operation === "UPDATE"
+            ? {
+                operationId: createId(), schemaVersion: 1, workspaceId: metadata.workspaceId,
+                entityType: "note", entityId: metadata.remoteNoteId, operation,
+                baseVersion: metadata.nextBaseVersion, createdAt: now,
+                localSequence: metadata.nextLocalSequence,
+                payload: { kind: "UPDATE", changes: {
+                  ...(current.title !== updated.title ? { title: updated.title } : {}),
+                  ...(current.content !== updated.content ? { content: updated.content } : {}),
+                } }, state: "pending",
+              }
+            : {
+                operationId: createId(), schemaVersion: 1, workspaceId: metadata.workspaceId,
+                entityType: "note", entityId: metadata.remoteNoteId, operation,
+                baseVersion: metadata.nextBaseVersion, createdAt: now,
+                localSequence: metadata.nextLocalSequence,
+                payload: operation === "DELETE"
+                  ? { kind: "DELETE", deletedAt: updated.deletedAt ?? now }
+                  : { kind: "RESTORE" },
+                state: "pending",
+              };
+          transaction.objectStore(OUTBOX_STORE).add(operationRecord);
+          metadataStore.put({
+            ...metadata,
+            nextBaseVersion: metadata.nextBaseVersion + 1,
+            nextLocalSequence: metadata.nextLocalSequence + 1,
+          } satisfies LocalNoteSyncMetadata);
+        }
+      }
       await done;
       return updated;
     } catch (cause) {
@@ -219,6 +392,12 @@ export class SharedNotesRepository {
         }
         if (!request.result.objectStoreNames.contains("inboxPageReceipts")) {
           request.result.createObjectStore("inboxPageReceipts", { keyPath: ["snapshotId", "requestCursor"] });
+        }
+        if (!request.result.objectStoreNames.contains(NOTE_SYNC_METADATA_STORE)) {
+          request.result.createObjectStore(NOTE_SYNC_METADATA_STORE, { keyPath: "noteId" });
+        }
+        if (!request.result.objectStoreNames.contains(OUTBOX_STORE)) {
+          request.result.createObjectStore(OUTBOX_STORE, { keyPath: "operationId" });
         }
       };
       request.onsuccess = () => {
