@@ -164,6 +164,17 @@ describe("Worker enrollment proof primitives", () => {
     })).rejects.toThrow(/safe Unicode/);
   });
 
+  it("rejects P-256 coordinates that are not points on the curve", async () => {
+    await expect(canonicalizeBootstrapEnrollmentProof({
+      ...keys,
+      ecdhPublicJwk: {
+        kty: "EC", crv: "P-256",
+        x: "A".repeat(43), y: "B".repeat(43), key_ops: [],
+      },
+      requestId, deviceLabel: "Machine 1", bootstrapCode: code,
+    })).rejects.toThrow();
+  });
+
   it("rejects reused key IDs, identical key material and malformed P1363 signatures", async () => {
     await expect(canonicalizeBootstrapEnrollmentProof({
       ...keys, ecdhKeyId: signingKeyId, requestId, deviceLabel: "Machine 1", bootstrapCode: code,
