@@ -1,0 +1,349 @@
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  commitBootstrapEnrollment,
+  commitPairEnrollment,
+  EnrollmentCapabilityRejectedError,
+  EnrollmentIdempotencyConflictError,
+  type BootstrapEnrollmentCommitInput,
+  type EnrollmentD1Database,
+  type EnrollmentD1Statement,
+  type EnrollmentDeviceInput,
+  type PairEnrollmentCommitInput,
+} from "./enrollmentStore";
+
+interface TestStatement extends EnrollmentD1Statement {
+  run(): Promise<{ success: boolean; meta?: { changes?: number } }>;
+}
+interface TestDatabase extends EnrollmentD1Database {
+  prepare(query: string): TestStatement;
+  batch(statements: EnrollmentD1Statement[]): Promise<unknown[]>;
+}
+
+const db = (env as unknown as { DB: TestDatabase }).DB;
+const workspaceId = "123e4567-e89b-42d3-a456-426614174010";
+const adminDeviceId = "123e4567-e89b-42d3-a456-426614174000";
+const fixedNow = "2026-11-20T06:00:00.000Z";
+const tokenHash = "a".repeat(64);
+const pairingCodeHash = "b".repeat(64);
+const pairingNonceHash = "c".repeat(64);
+
+function hex(bytes: ArrayBuffer): string {
+  return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function makeDevice(deviceId = crypto.randomUUID()): Promise<EnrollmentDeviceInput> {
+  const signing = await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"],
+  ) as CryptoKeyPair;
+  const ecdh = await crypto.subtle.generateKey(
+    { name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"],
+  ) as CryptoKeyPair;
+  const signingExport = await crypto.subtle.exportKey("jwk", signing.publicKey);
+  const ecdhExport = await crypto.subtle.exportKey("jwk", ecdh.publicKey);
+  const signingPublicJwk = {
+    kty: "EC" as const, crv: "P-256" as const, x: signingExport.x!, y: signingExport.y!,
+  };
+  const ecdhPublicJwk = {
+    kty: "EC" as const, crv: "P-256" as const, x: ecdhExport.x!, y: ecdhExport.y!,
+  };
+  const fingerprint = hex(await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(JSON.stringify([signingPublicJwk, ecdhPublicJwk])),
+  ));
+  return {
+    deviceId,
+    deviceLabel: "  Machine 2  ",
+    signingKeyId: crypto.randomUUID(),
+    signingPublicJwk,
+    ecdhKeyId: crypto.randomUUID(),
+    ecdhPublicJwk,
+    fingerprintSha256: fingerprint,
+  };
+}
+
+function responsePayload(
+  kind: "bootstrap" | "pair",
+  requestId: string,
+  requestHash: string,
+  targetWorkspaceId: string,
+  device: EnrollmentDeviceInput,
+): Record<string, unknown> {
+  return {
+    schemaVersion: 1,
+    requestId,
+    requestHash,
+    hubKeyId: "55555555-5555-4555-8555-555555555555",
+    status: kind === "bootstrap" ? "approved" : "pending",
+    deviceId: device.deviceId,
+    workspaceId: targetWorkspaceId,
+    signingKeyId: device.signingKeyId,
+    ecdhKeyId: device.ecdhKeyId,
+    fingerprintSha256: device.fingerprintSha256,
+    issuedAt: fixedNow,
+  };
+}
+
+async function seedBase(): Promise<void> {
+  await db.prepare("DELETE FROM device_pairing_sessions").run();
+  await db.prepare("DELETE FROM workspace_bootstrap_tokens").run();
+  await db.prepare("DELETE FROM device_enrollment_requests").run();
+  await db.prepare("DELETE FROM challenges").run();
+  await db.prepare("DELETE FROM conflicts").run();
+  await db.prepare("DELETE FROM changes").run();
+  await db.prepare("DELETE FROM operations").run();
+  await db.prepare("DELETE FROM notes").run();
+  await db.prepare("DELETE FROM devices").run();
+  await db.prepare("DELETE FROM workspaces").run();
+
+  await db.prepare(
+    "INSERT INTO workspaces (id, schema_version, status, data_mode, created_at) VALUES (?, 1, 'active', 'synthetic-plaintext-v1', ?)",
+  ).bind(workspaceId, fixedNow).run();
+  await db.prepare(
+    `INSERT INTO devices (
+      id, workspace_id, status, role, signing_public_jwk, ecdh_public_jwk,
+      signing_key_id, ecdh_key_id, created_at, approved_at
+    ) VALUES (?, ?, 'approved', 'admin', '{}', '{}', ?, ?, ?, ?)`,
+  ).bind(
+    adminDeviceId, workspaceId, crypto.randomUUID(), crypto.randomUUID(), fixedNow, fixedNow,
+  ).run();
+}
+
+async function seedBootstrapToken(expiresAt = "2026-11-20T06:15:00.000Z"): Promise<void> {
+  await db.prepare(
+    "INSERT INTO workspace_bootstrap_tokens (token_hash, expires_at, created_at) VALUES (?, ?, ?)",
+  ).bind(tokenHash, expiresAt, fixedNow).run();
+}
+
+async function seedPairingSession(sessionId = crypto.randomUUID(), expiresAt = "2026-11-20T06:10:00.000Z"): Promise<string> {
+  await db.prepare(
+    `INSERT INTO device_pairing_sessions (
+      session_id, workspace_id, creator_device_id, code_hash, nonce_hash,
+      status, expires_at, created_at
+    ) VALUES (?, ?, ?, ?, ?, 'open', ?, ?)`,
+  ).bind(
+    sessionId, workspaceId, adminDeviceId, pairingCodeHash, pairingNonceHash, expiresAt, fixedNow,
+  ).run();
+  return sessionId;
+}
+
+async function bootstrapInput(overrides: Partial<BootstrapEnrollmentCommitInput> = {}): Promise<BootstrapEnrollmentCommitInput> {
+  const device = overrides.device ?? await makeDevice();
+  const requestId = overrides.requestId ?? crypto.randomUUID();
+  const requestHash = overrides.requestHash ?? "d".repeat(64);
+  const targetWorkspaceId = overrides.workspaceId ?? crypto.randomUUID();
+  return {
+    requestId,
+    requestHash,
+    tokenHash,
+    workspaceId: targetWorkspaceId,
+    device,
+    responsePayload: responsePayload("bootstrap", requestId, requestHash, targetWorkspaceId, device),
+    now: fixedNow,
+    ...overrides,
+  };
+}
+
+async function pairInput(
+  pairingSessionId: string,
+  overrides: Partial<PairEnrollmentCommitInput> = {},
+): Promise<PairEnrollmentCommitInput> {
+  const device = overrides.device ?? await makeDevice();
+  const requestId = overrides.requestId ?? crypto.randomUUID();
+  const requestHash = overrides.requestHash ?? "e".repeat(64);
+  return {
+    requestId,
+    requestHash,
+    pairingSessionId,
+    pairingCodeHash,
+    pairingNonceHash,
+    workspaceId,
+    device,
+    responsePayload: responsePayload("pair", requestId, requestHash, workspaceId, device),
+    now: fixedNow,
+    ...overrides,
+  };
+}
+
+describe("durable enrollment idempotency against local D1 runtime", () => {
+  beforeEach(seedBase);
+
+  it("consumes a bootstrap token and creates one approved workspace/device atomically", async () => {
+    await seedBootstrapToken();
+    const input = await bootstrapInput();
+    const first = await commitBootstrapEnrollment(db, input);
+    const replay = await commitBootstrapEnrollment(db, input);
+
+    expect(first).toMatchObject({
+      kind: "bootstrap", requestId: input.requestId, requestHash: input.requestHash,
+      workspaceId: input.workspaceId, deviceId: input.device.deviceId, replayed: false,
+    });
+    expect(replay).toMatchObject({ ...first, replayed: true });
+    expect(replay.responsePayload).toEqual(first.responsePayload);
+
+    const counts = await db.prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM workspaces WHERE id = ?) AS workspaces,
+        (SELECT COUNT(*) FROM devices WHERE id = ?) AS devices,
+        (SELECT COUNT(*) FROM device_enrollment_requests WHERE request_id = ?) AS requests,
+        (SELECT COUNT(*) FROM workspace_bootstrap_tokens WHERE token_hash = ? AND consumed_at IS NOT NULL) AS consumed`,
+    ).bind(input.workspaceId, input.device.deviceId, input.requestId, tokenHash)
+      .first<{ workspaces: number; devices: number; requests: number; consumed: number }>();
+    expect(Number(counts?.workspaces)).toBe(1);
+    expect(Number(counts?.devices)).toBe(1);
+    expect(Number(counts?.requests)).toBe(1);
+    expect(Number(counts?.consumed)).toBe(1);
+
+    const storedDevice = await db.prepare(
+      "SELECT status, device_label, fingerprint_sha256 FROM devices WHERE id = ?",
+    ).bind(input.device.deviceId).first<{ status: string; device_label: string; fingerprint_sha256: string }>();
+    expect(storedDevice).toMatchObject({
+      status: "approved", device_label: "Machine 2", fingerprint_sha256: input.device.fingerprintSha256,
+    });
+  });
+
+  it("rejects a changed canonical hash for an existing bootstrap request ID", async () => {
+    await seedBootstrapToken();
+    const original = await bootstrapInput();
+    await commitBootstrapEnrollment(db, original);
+    const changedHash = "f".repeat(64);
+    const changed = await bootstrapInput({
+      ...original,
+      requestHash: changedHash,
+      responsePayload: responsePayload("bootstrap", original.requestId, changedHash, original.workspaceId, original.device),
+    });
+    await expect(commitBootstrapEnrollment(db, changed))
+      .rejects.toBeInstanceOf(EnrollmentIdempotencyConflictError);
+  });
+
+  it("does not let a second request consume an already-used bootstrap token", async () => {
+    await seedBootstrapToken();
+    const first = await bootstrapInput();
+    await commitBootstrapEnrollment(db, first);
+    const second = await bootstrapInput();
+    await expect(commitBootstrapEnrollment(db, second))
+      .rejects.toBeInstanceOf(EnrollmentCapabilityRejectedError);
+
+    const count = await db.prepare("SELECT COUNT(*) AS count FROM workspaces")
+      .first<{ count: number }>();
+    expect(Number(count?.count)).toBe(1);
+  });
+
+  it("rolls back the token claim and request row when device insertion fails", async () => {
+    await seedBootstrapToken();
+    const input = await bootstrapInput({ device: await makeDevice(adminDeviceId) });
+    await expect(commitBootstrapEnrollment(db, input)).rejects.toBeDefined();
+
+    const state = await db.prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM workspace_bootstrap_tokens WHERE token_hash = ? AND consumed_at IS NOT NULL) AS consumed,
+        (SELECT COUNT(*) FROM device_enrollment_requests WHERE request_id = ?) AS requests,
+        (SELECT COUNT(*) FROM workspaces WHERE id = ?) AS workspaces`,
+    ).bind(tokenHash, input.requestId, input.workspaceId)
+      .first<{ consumed: number; requests: number; workspaces: number }>();
+    expect(Number(state?.consumed)).toBe(0);
+    expect(Number(state?.requests)).toBe(0);
+    expect(Number(state?.workspaces)).toBe(0);
+  });
+
+  it("rejects persistence of raw capabilities or signatures in the response payload", async () => {
+    await seedBootstrapToken();
+    const input = await bootstrapInput({
+      responsePayload: {
+        schemaVersion: 1,
+        requestId: "11111111-1111-4111-8111-111111111111",
+        requestHash: "d".repeat(64),
+        workspaceId: crypto.randomUUID(),
+        deviceId: crypto.randomUUID(),
+        status: "approved",
+        signature: "must-not-persist",
+      },
+    });
+    await expect(commitBootstrapEnrollment(db, input)).rejects.toThrow(/must not persist/);
+    const count = await db.prepare("SELECT COUNT(*) AS count FROM workspace_bootstrap_tokens WHERE consumed_at IS NOT NULL")
+      .first<{ count: number }>();
+    expect(Number(count?.count)).toBe(0);
+  });
+
+  it("claims one pairing session and creates a pending device, then replays the stored claims", async () => {
+    const sessionId = await seedPairingSession();
+    const input = await pairInput(sessionId);
+    const first = await commitPairEnrollment(db, input);
+    const replay = await commitPairEnrollment(db, input);
+
+    expect(first).toMatchObject({
+      kind: "pair", requestId: input.requestId, requestHash: input.requestHash,
+      workspaceId, deviceId: input.device.deviceId, replayed: false,
+    });
+    expect(replay).toMatchObject({ ...first, replayed: true });
+
+    const session = await db.prepare(
+      "SELECT status, claimed_device_id, request_id, fingerprint_sha256 FROM device_pairing_sessions WHERE session_id = ?",
+    ).bind(sessionId).first<{
+      status: string; claimed_device_id: string; request_id: string; fingerprint_sha256: string;
+    }>();
+    expect(session).toMatchObject({
+      status: "claimed",
+      claimed_device_id: input.device.deviceId,
+      request_id: input.requestId,
+      fingerprint_sha256: input.device.fingerprintSha256,
+    });
+    const pending = await db.prepare("SELECT status FROM devices WHERE id = ?")
+      .bind(input.device.deviceId).first<{ status: string }>();
+    expect(pending?.status).toBe("pending");
+  });
+
+  it("allows only one of two concurrent request IDs to claim the same pairing session", async () => {
+    const sessionId = await seedPairingSession();
+    const first = await pairInput(sessionId);
+    const second = await pairInput(sessionId);
+    const results = await Promise.allSettled([
+      commitPairEnrollment(db, first),
+      commitPairEnrollment(db, second),
+    ]);
+
+    expect(results.filter(result => result.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.find(result => result.status === "rejected");
+    expect(rejected).toMatchObject({
+      status: "rejected",
+      reason: expect.any(EnrollmentCapabilityRejectedError),
+    });
+    const counts = await db.prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM device_pairing_sessions WHERE session_id = ? AND status = 'claimed') AS claimed,
+        (SELECT COUNT(*) FROM devices WHERE workspace_id = ? AND status = 'pending') AS pending,
+        (SELECT COUNT(*) FROM device_enrollment_requests WHERE kind = 'pair') AS requests`,
+    ).bind(sessionId, workspaceId).first<{ claimed: number; pending: number; requests: number }>();
+    expect(Number(counts?.claimed)).toBe(1);
+    expect(Number(counts?.pending)).toBe(1);
+    expect(Number(counts?.requests)).toBe(1);
+  });
+
+  it("rejects a changed canonical hash for an existing pairing request ID", async () => {
+    const sessionId = await seedPairingSession();
+    const original = await pairInput(sessionId);
+    await commitPairEnrollment(db, original);
+    const changedHash = "9".repeat(64);
+    const changed = await pairInput(sessionId, {
+      ...original,
+      requestHash: changedHash,
+      responsePayload: responsePayload("pair", original.requestId, changedHash, workspaceId, original.device),
+    });
+    await expect(commitPairEnrollment(db, changed))
+      .rejects.toBeInstanceOf(EnrollmentIdempotencyConflictError);
+  });
+
+  it("rejects an expired pairing session without inserting a request or device", async () => {
+    const sessionId = await seedPairingSession(
+      crypto.randomUUID(),
+      "2026-11-20T05:59:59.999Z",
+    );
+    const input = await pairInput(sessionId);
+    await expect(commitPairEnrollment(db, input))
+      .rejects.toBeInstanceOf(EnrollmentCapabilityRejectedError);
+    const count = await db.prepare(
+      "SELECT COUNT(*) AS count FROM devices WHERE workspace_id = ? AND status = 'pending'",
+    ).bind(workspaceId).first<{ count: number }>();
+    expect(Number(count?.count)).toBe(0);
+  });
+});
