@@ -180,7 +180,7 @@ describe("Worker enrollment proof primitives", () => {
       ...keys, ecdhKeyId: signingKeyId, requestId, deviceLabel: "Machine 1", bootstrapCode: code,
     })).rejects.toThrow(/invalid or reused/);
     await expect(canonicalizeBootstrapEnrollmentProof({
-      ...keys, ecdhPublicJwk: signingPublicJwk,
+      ...keys, ecdhPublicJwk: { ...signingPublicJwk, key_ops: [] },
       requestId, deviceLabel: "Machine 1", bootstrapCode: code,
     })).rejects.toThrow(/independent/);
     await expect(verifyEnrollmentProofSignature("message", signingPublicJwk, "short"))
