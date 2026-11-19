@@ -113,7 +113,7 @@ function validateVerifiedResponse(
 
 async function readBoundedJson(response: Response): Promise<unknown> {
   const contentType = response.headers.get("content-type") ?? "";
-  if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) {
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
     throw new EnrollmentTransportError("Hub enrollment response is not JSON.", response.status);
   }
   const length = response.headers.get("content-length");
