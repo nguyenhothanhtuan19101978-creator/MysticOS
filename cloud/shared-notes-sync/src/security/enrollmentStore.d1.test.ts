@@ -123,14 +123,19 @@ async function seedBootstrapToken(expiresAt = "2026-11-20T06:15:00.000Z"): Promi
   ).bind(tokenHash, expiresAt, fixedNow).run();
 }
 
-async function seedPairingSession(sessionId = crypto.randomUUID(), expiresAt = "2026-11-20T06:10:00.000Z"): Promise<string> {
+async function seedPairingSession(
+  sessionId = crypto.randomUUID(),
+  expiresAt = "2026-11-20T06:10:00.000Z",
+  codeHash = pairingCodeHash,
+  nonceHash = pairingNonceHash,
+): Promise<string> {
   await db.prepare(
     `INSERT INTO device_pairing_sessions (
       session_id, workspace_id, creator_device_id, code_hash, nonce_hash,
       status, expires_at, created_at
     ) VALUES (?, ?, ?, ?, ?, 'open', ?, ?)`,
   ).bind(
-    sessionId, workspaceId, adminDeviceId, pairingCodeHash, pairingNonceHash, expiresAt, fixedNow,
+    sessionId, workspaceId, adminDeviceId, codeHash, nonceHash, expiresAt, fixedNow,
   ).run();
   return sessionId;
 }
@@ -224,6 +229,23 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
     });
     await expect(commitBootstrapEnrollment(db, changed))
       .rejects.toBeInstanceOf(EnrollmentIdempotencyConflictError);
+  });
+
+  it("does not bootstrap a second workspace even with a fresh capability", async () => {
+    const replacementTokenHash = "f".repeat(64);
+    await db.prepare(
+      "INSERT INTO workspace_bootstrap_tokens (token_hash, expires_at, created_at) VALUES (?, ?, ?)",
+    ).bind(replacementTokenHash, "2026-11-20T06:15:00.000Z", fixedNow).run();
+    const input = await bootstrapInput({ tokenHash: replacementTokenHash });
+    await expect(commitBootstrapEnrollment(db, input))
+      .rejects.toBeInstanceOf(EnrollmentCapabilityRejectedError);
+    const state = await db.prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM workspaces) AS workspaces,
+        (SELECT COUNT(*) FROM workspace_bootstrap_tokens WHERE token_hash = ? AND consumed_at IS NOT NULL) AS consumed`,
+    ).bind(replacementTokenHash).first<{ workspaces: number; consumed: number }>();
+    expect(Number(state?.workspaces)).toBe(1);
+    expect(Number(state?.consumed)).toBe(0);
   });
 
   it("does not let a second request consume an already-used bootstrap token", async () => {
@@ -334,7 +356,12 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
 
   it("permits only one open pairing session for the Pilot workspace", async () => {
     await seedPairingSession();
-    await expect(seedPairingSession()).rejects.toBeDefined();
+    await expect(seedPairingSession(
+      crypto.randomUUID(),
+      "2026-11-20T06:10:00.000Z",
+      "d".repeat(64),
+      "e".repeat(64),
+    )).rejects.toBeDefined();
   });
 
   it("allows only one of two concurrent request IDs to claim the same pairing session", async () => {
