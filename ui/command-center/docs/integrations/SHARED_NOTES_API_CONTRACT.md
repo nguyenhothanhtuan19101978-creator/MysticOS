@@ -681,7 +681,7 @@ Key contract points:
 - The approving administrator manually compares the full device fingerprint shown on both machines, then submits an authenticated approval bound to the exact fingerprint. Pair-code possession never auto-approves a device.
 - Pairing codes are 32-byte random values generated locally by the approving admin, sent only over TLS, and stored at the Hub as SHA-256 hashes. A pairing session has a 10-minute lifetime and is single-use. The Hub-generated pairing nonce and request ID bind the proof-of-possession message.
 - The Pilot permits at most two simultaneously approved devices. Both are equal admins after second-device approval; third-device enrollment is blocked until a separate owner policy decision.
-- Enrollment retries reuse the same request ID and exact body. Same ID with changed content is rejected. Revoked device IDs are terminal and are never reactivated.
+- Enrollment retries reuse the same request ID and canonical proof digest. ECDSA signatures may differ across retries; same ID plus same canonical digest returns the original result, while changed canonical fields or capability hash are rejected. Revoked device IDs are terminal and are never reactivated.
 - Bootstrap/pairing codes, signatures, private keys and plaintext note content must never enter logs.
 
 The protocol remains design-only until the ECDH key repository, canonical proof test vectors, local identity state migration, numbered D1 migration, D1 concurrency tests, edge/IP abuse controls, fingerprint UI and focused security review are complete. No enrollment endpoint is enabled by this contract. The existing Worker challenge and Push/Pull flags remain disabled; synthetic-only restrictions remain in force.
