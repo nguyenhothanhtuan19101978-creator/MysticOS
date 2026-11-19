@@ -958,6 +958,8 @@ async function main(): Promise<void> {
         const pendingDeviceId = crypto.randomUUID();
         const pendingWorkspaceId = crypto.randomUUID();
         const pendingIdentity = await stateRepository.markEnrollmentPending(pendingDeviceId, pendingWorkspaceId);
+        const cancelledIdentity = await stateRepository.cancelPendingEnrollment();
+        const retriedPendingIdentity = await stateRepository.markEnrollmentPending(pendingDeviceId, pendingWorkspaceId);
         const approvedIdentity = await stateRepository.markEnrollmentApproved(pendingDeviceId, pendingWorkspaceId);
         const revokedIdentity = await stateRepository.markEnrollmentRevoked();
         const reactivationRejected = await stateRepository.markEnrollmentPending(
@@ -967,6 +969,10 @@ async function main(): Promise<void> {
         if (!directApprovalRejected ||
             stateIdentity.enrollmentState !== "unpaired" ||
             pendingIdentity.enrollmentState !== "pending" ||
+            cancelledIdentity.enrollmentState !== "unpaired" ||
+            cancelledIdentity.hubDeviceId !== null ||
+            cancelledIdentity.workspaceId !== null ||
+            retriedPendingIdentity.enrollmentState !== "pending" ||
             approvedIdentity.enrollmentState !== "approved" ||
             revokedIdentity.enrollmentState !== "revoked" ||
             !reactivationRejected ||
@@ -987,6 +993,35 @@ async function main(): Promise<void> {
           throw new Error("Local enrollment state did not persist across repository restart.");
         }
         reopenedStateRepository.close();
+        const tamperDb = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open(stateDatabaseName);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        try {
+          const transaction = tamperDb.transaction("deviceKeys", "readwrite");
+          const store = transaction.objectStore("deviceKeys");
+          const current = await new Promise<any>((resolve, reject) => {
+            const request = store.get("local-device-identity");
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+          store.put({ ...current, ecdhKeyId: crypto.randomUUID() });
+          await new Promise<void>((resolve, reject) => {
+            transaction.oncomplete = () => resolve();
+            transaction.onabort = () => reject(transaction.error);
+            transaction.onerror = () => reject(transaction.error);
+          });
+        } finally {
+          tamperDb.close();
+        }
+        const mismatchedKeyBindingRejected = await new SharedNotesDeviceKeyRepository({
+          databaseName: stateDatabaseName,
+          indexedDBFactory: indexedDB
+        }).getLocalIdentity().then(() => false, () => true);
+        if (!mismatchedKeyBindingRejected) {
+          throw new Error("Local identity accepted a mismatched ECDH key reference.");
+        }
         await new Promise<void>((resolve, reject) => {
           const request = indexedDB.deleteDatabase(stateDatabaseName);
           request.onsuccess = () => resolve();
@@ -1029,9 +1064,11 @@ async function main(): Promise<void> {
           localIdentityRemainsUnpaired: true,
           localIdentityPersistsAcrossRepositoryRestart: true,
           directApprovalFromUnpairedRejected: true,
+          pendingEnrollmentCancellationResetsToUnpaired: true,
           enrollmentPendingToApprovedToRevoked: true,
           revokedIdentityCannotBeReactivated: true,
           enrollmentStatePersistsAcrossRepositoryRestart: true,
+          mismatchedIdentityKeyBindingRejected: true,
           acceptedPushAckIsAtomic: true,
           duplicatePushAckAdvancesBaseline: true,
           deleteRestorePushAcksTrackTombstones: true,
