@@ -2053,6 +2053,6 @@ Files:
 - `sync/security/enrollmentTransportClient.ts`
 - `sync/security/enrollmentTransportClient.test.ts`
 
-Machine 2 verification pending. Expected focused tests: enrollment proof 6/6, transport response 5/5, transport client 7/7 (18/18 total), plus browser IndexedDB harness and production build.
+Machine 2 verification pending. Expected focused tests: enrollment proof 6/6, transport response 5/5, transport client 9/9 (20/20 total), plus browser IndexedDB harness and production build.
 
 **Important deployment gate:** This is a client adapter only. It is not wired to the UI and does not make requests unless explicitly invoked by a caller. No production Hub origin or trust pin exists; `BUNDLED_HUB_TRUST_ANCHOR` remains null. No Worker enrollment route, D1 migration/handler, bootstrap secret, pairing code, edge/IP abuse control, deployment, E2EE/DEK, Sync Agent or real-data sync is enabled. The Hub must implement and pass interoperability tests for the canonical proof digest and signed response envelope before any live request is attempted.
