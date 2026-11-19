@@ -672,6 +672,27 @@ async function main(): Promise<void> {
           throw new Error("Duplicate UPDATE acknowledgement did not advance the baseline correctly.");
         }
 
+        await localRepository.setDeleted(ackNote.id, true);
+        const deleteOperation = (await localRepository.listOutbox(ackNote.id))[0];
+        await pushAckRepository.applyAcknowledgements([{
+          operationId: deleteOperation.operationId, status: "accepted",
+          serverVersion: 3, changeCursor: "push-delete-cursor-3"
+        }]);
+        const deletedBaseline = await localRepository.getNoteSyncMetadata(ackNote.id);
+        if (deletedBaseline?.serverVersion !== 3 || !deletedBaseline.acknowledgedBaseline?.deletedAt) {
+          throw new Error("DELETE acknowledgement did not persist the tombstone baseline.");
+        }
+        await localRepository.setDeleted(ackNote.id, false);
+        const restoreOperation = (await localRepository.listOutbox(ackNote.id))[0];
+        await pushAckRepository.applyAcknowledgements([{
+          operationId: restoreOperation.operationId, status: "duplicate",
+          serverVersion: 4, changeCursor: "push-restore-cursor-4"
+        }]);
+        const restoredBaseline = await localRepository.getNoteSyncMetadata(ackNote.id);
+        if (restoredBaseline?.serverVersion !== 4 || restoredBaseline.acknowledgedBaseline?.deletedAt !== null) {
+          throw new Error("RESTORE acknowledgement did not clear the acknowledged tombstone.");
+        }
+
         const orderNote = await localRepository.create();
         await localRepository.associateWithWorkspace(orderNote.id, conflictAssociation.workspaceId);
         await localRepository.update(orderNote.id, { title: "Queued second", content: "Must wait for CREATE" });
@@ -724,6 +745,7 @@ async function main(): Promise<void> {
           migrationV2ToV8: true,
           acceptedPushAckIsAtomic: true,
           duplicatePushAckAdvancesBaseline: true,
+          deleteRestorePushAcksTrackTombstones: true,
           identicalPushAckReplayIsIdempotent: true,
           acceptedDuplicateReplayEquivalent: true,
           changedPushAckReplayRejected: true,
