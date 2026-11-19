@@ -75,7 +75,7 @@ describe("Hub enrollment receipt verification", () => {
   });
 
   it("rejects a changed field or invalid signature", async () => {
-    const { jwk, receipt } = await fixture();
+    const { trustAnchor, receipt } = await fixture();
     await expect(verifyEnrollmentReceipt({ ...receipt, workspaceId: uuid(9) }, trustAnchor, pending, now)).rejects.toThrow();
   });
 
@@ -85,7 +85,11 @@ describe("Hub enrollment receipt verification", () => {
       { name: "ECDSA", namedCurve: "P-256" }, true, ["sign","verify"]
     ) as CryptoKeyPair;
     const otherJwk = await crypto.subtle.exportKey("jwk", other.publicKey);
-    await expect(verifyEnrollmentReceipt(receipt, otherJwk, pending, now)).rejects.toThrow("signature is invalid");
+    const otherManifest: HubTrustAnchorV1 = { schemaVersion: 1, keyId: uuid(8), algorithm: "ECDSA-P256-SHA256", publicJwk: otherJwk, notBefore: "2026-11-19T03:00:00.000Z", notAfter: "2026-11-20T04:00:00.000Z" };
+    const otherDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalizeHubTrustAnchor(otherManifest)));
+    const otherPin = Array.from(new Uint8Array(otherDigest), byte => byte.toString(16).padStart(2, "0")).join("");
+    const otherAnchor = await verifyBundledHubTrustAnchor(otherManifest, otherPin, now);
+    await expect(verifyEnrollmentReceipt(receipt, otherAnchor, pending, now)).rejects.toThrow("signature is invalid");
   });
 
   it("rejects a receipt for another device or changed key binding", async () => {
@@ -106,7 +110,7 @@ describe("Hub enrollment receipt verification", () => {
   it("rejects unknown fields, malformed JWKs and non-pending identities", async () => {
     const { jwk, receipt } = await fixture();
     await expect(verifyEnrollmentReceipt({ ...receipt, extra: true }, trustAnchor, pending, now)).rejects.toThrow("malformed");
-    await expect(verifyEnrollmentReceipt(receipt, { publicJwk: { ...trustAnchor.publicJwk, d: "private" } } as never, pending, now)).rejects.toThrow("Trusted Hub");
-    await expect(verifyEnrollmentReceipt(receipt, jwk, { ...pending, enrollmentState: "unpaired" } as unknown as PendingEnrollmentBinding, now)).rejects.toThrow("pending");
+    await expect(verifyEnrollmentReceipt(receipt, { ...trustAnchor, publicJwk: { ...trustAnchor.publicJwk, d: "private" } } as never, pending, now)).rejects.toThrow("Trusted Hub");
+    await expect(verifyEnrollmentReceipt(receipt, trustAnchor, { ...pending, enrollmentState: "unpaired" } as unknown as PendingEnrollmentBinding, now)).rejects.toThrow("pending");
   });
 });
