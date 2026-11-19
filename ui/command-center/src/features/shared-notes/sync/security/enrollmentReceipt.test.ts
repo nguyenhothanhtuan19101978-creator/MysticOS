@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canonicalizeEnrollmentReceipt,
   verifyEnrollmentReceipt,
+  isVerifiedEnrollmentReceipt,
   type EnrollmentReceiptV1,
   type PendingEnrollmentBinding
 } from "./enrollmentReceipt";
@@ -56,6 +57,9 @@ describe("Hub enrollment receipt verification", () => {
     expect(verified.deviceId).toBe(pending.hubDeviceId);
     expect(verified.signingKeyId).toBe(pending.signingKeyId);
     expect(verified.ecdhKeyId).toBe(pending.ecdhKeyId);
+    expect(verified.receiptDigest).toMatch(/^[0-9a-f]{64}$/);
+    expect(isVerifiedEnrollmentReceipt(verified)).toBe(true);
+    expect(isVerifiedEnrollmentReceipt({ ...verified })).toBe(false);
   });
 
   it("rejects a changed field or invalid signature", async () => {
