@@ -26,11 +26,12 @@ async function main(): Promise<void> {
     testPage = page;
     await page.goto(`http://${host}:${address.port}/`, { waitUntil: "domcontentloaded" });
     const result = await page.evaluate(async ({ databaseName }) => {
-      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }] = await Promise.all([
+      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }] = await Promise.all([
         import("/src/features/shared-notes/local/sharedNotesRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesResyncRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesInboxRepository.ts"),
-        import("/src/features/shared-notes/local/sharedNotesConflictRepository.ts")
+        import("/src/features/shared-notes/local/sharedNotesConflictRepository.ts"),
+        import("/src/features/shared-notes/local/sharedNotesPushAckRepository.ts")
       ]);
       const localNoteId = "223e4567-e89b-42d3-a456-426614174020";
       const imageBlob = new Blob(["synthetic-image-bytes"], { type: "image/png" });
@@ -624,6 +625,81 @@ async function main(): Promise<void> {
         }
         conflictRepository.close();
 
+        // Durable accepted/duplicate Push acknowledgement: receipt, baseline/version and exact Outbox deletion are atomic.
+        const pushAckRepository = new SharedNotesPushAckRepository({ databaseName, indexedDBFactory: indexedDB });
+        const ackNote = await localRepository.create();
+        await localRepository.associateWithWorkspace(ackNote.id, conflictAssociation.workspaceId);
+        const ackCreateOperation = (await localRepository.listOutbox(ackNote.id))[0];
+        const ackCreateResult = {
+          operationId: ackCreateOperation.operationId, status: "accepted" as const,
+          serverVersion: 1, changeCursor: "push-change-cursor-1"
+        };
+        const ackCreateApplied = await pushAckRepository.applyAcknowledgements([ackCreateResult]);
+        const ackCreateMetadata = await localRepository.getNoteSyncMetadata(ackNote.id);
+        const ackCreateOutbox = await localRepository.listOutbox(ackNote.id);
+        if (ackCreateApplied.length !== 1 || ackCreateApplied[0].replayed ||
+            ackCreateMetadata?.serverVersion !== 1 ||
+            ackCreateMetadata.acknowledgedBaseline?.title !== ackNote.title ||
+            ackCreateMetadata.acknowledgedBaseline?.content !== ackNote.content ||
+            ackCreateOutbox.length !== 0 ||
+            (await localRepository.list()).find(note => note.id === ackNote.id)?.title !== ackNote.title) {
+          throw new Error("CREATE acknowledgement did not atomically advance baseline and retire only its Outbox record.");
+        }
+        const ackCreateReplay = await pushAckRepository.applyAcknowledgements([ackCreateResult]);
+        const changedAckReplayRejected = await pushAckRepository.applyAcknowledgements([{
+          ...ackCreateResult, changeCursor: "different-cursor"
+        }]).then(() => false, () => true);
+        if (!ackCreateReplay[0]?.replayed || !changedAckReplayRejected ||
+            (await pushAckRepository.getReceipt(ackCreateOperation.operationId))?.serverVersion !== 1) {
+          throw new Error("Push acknowledgement replay receipt was not durable or accepted a changed replay.");
+        }
+
+        await localRepository.update(ackNote.id, { title: "Acknowledged update", content: "Second durable version" });
+        const ackUpdateOperation = (await localRepository.listOutbox(ackNote.id))[0];
+        const ackUpdateResult = {
+          operationId: ackUpdateOperation.operationId, status: "duplicate" as const,
+          serverVersion: 2, changeCursor: "push-change-cursor-2"
+        };
+        const ackUpdateApplied = await pushAckRepository.applyAcknowledgements([ackUpdateResult]);
+        const ackUpdateMetadata = await localRepository.getNoteSyncMetadata(ackNote.id);
+        if (ackUpdateApplied[0]?.replayed || ackUpdateMetadata?.serverVersion !== 2 ||
+            ackUpdateMetadata.acknowledgedBaseline?.title !== "Acknowledged update" ||
+            ackUpdateMetadata.acknowledgedBaseline?.content !== "Second durable version" ||
+            (await localRepository.listOutbox(ackNote.id)).length !== 0) {
+          throw new Error("Duplicate UPDATE acknowledgement did not advance the baseline correctly.");
+        }
+
+        const orderNote = await localRepository.create();
+        await localRepository.associateWithWorkspace(orderNote.id, conflictAssociation.workspaceId);
+        await localRepository.update(orderNote.id, { title: "Queued second", content: "Must wait for CREATE" });
+        const orderedOutbox = await localRepository.listOutbox(orderNote.id);
+        const outOfOrderAckRejected = await pushAckRepository.applyAcknowledgements([{
+          operationId: orderedOutbox[1].operationId, status: "accepted",
+          serverVersion: 2, changeCursor: "out-of-order-cursor"
+        }]).then(() => false, () => true);
+        if (!outOfOrderAckRejected || (await localRepository.listOutbox(orderNote.id)).length !== 2) {
+          throw new Error("An out-of-order acknowledgement retired a later operation.");
+        }
+        await pushAckRepository.applyAcknowledgements([{
+          operationId: orderedOutbox[0].operationId, status: "accepted",
+          serverVersion: 1, changeCursor: "ordered-create-cursor"
+        }]);
+        await pushAckRepository.applyAcknowledgements([{
+          operationId: orderedOutbox[1].operationId, status: "accepted",
+          serverVersion: 2, changeCursor: "ordered-update-cursor"
+        }]);
+        if ((await localRepository.listOutbox(orderNote.id)).length !== 0 ||
+            (await localRepository.getNoteSyncMetadata(orderNote.id))?.serverVersion !== 2) {
+          throw new Error("Sequential CREATE/UPDATE acknowledgements did not drain in version order.");
+        }
+
+        const supersededAckRejected = await pushAckRepository.applyAcknowledgements([{
+          operationId: firstConflict.conflict.blockingOperationIds[0],
+          status: "accepted", serverVersion: 1, changeCursor: "late-superseded-ack"
+        }]).then(() => false, () => true);
+        if (!supersededAckRejected) throw new Error("A late acknowledgement for a superseded draft was accepted.");
+        pushAckRepository.close();
+
         const database = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open(databaseName);
           request.onsuccess = () => resolve(request.result);
@@ -631,8 +707,8 @@ async function main(): Promise<void> {
         });
         try {
           const stores = Array.from(database.objectStoreNames);
-          if (!["notes", "syncMetadata", "resyncSessions", "resyncStaging", "resyncPageReceipts", "remoteProjectionOverrides", "inboxPageReceipts", "noteSyncMetadata", "syncOutbox", "syncConflicts", "syncOutboxSupersessions"].every(name => stores.includes(name))) {
-            throw new Error("The v7 database is missing one or more required stores.");
+          if (!["notes", "syncMetadata", "resyncSessions", "resyncStaging", "resyncPageReceipts", "remoteProjectionOverrides", "inboxPageReceipts", "noteSyncMetadata", "syncOutbox", "syncConflicts", "syncOutboxSupersessions", "syncPushReceipts"].every(name => stores.includes(name))) {
+            throw new Error("The v8 database is missing one or more required stores.");
           }
           if (!database.transaction("syncOutbox", "readonly").objectStore("syncOutbox").indexNames.contains("byNoteSequence")) {
             throw new Error("The Outbox per-note sequence uniqueness index is missing.");
@@ -642,7 +718,13 @@ async function main(): Promise<void> {
         }
 
         return {
-          migrationV2ToV7: true,
+          migrationV2ToV8: true,
+          acceptedPushAckIsAtomic: true,
+          duplicatePushAckAdvancesBaseline: true,
+          identicalPushAckReplayIsIdempotent: true,
+          changedPushAckReplayRejected: true,
+          outOfOrderPushAckRejected: true,
+          supersededPushAckRejected: true,
           unresolvedConflictBlocksTextEditsAndSend: true,
           keepLocalResolutionRebasesFreshOperation: true,
           acceptRemoteResolutionPreservesImages: true,
@@ -688,7 +770,7 @@ async function main(): Promise<void> {
       }
     }, { databaseName });
 
-    assert.equal(result.migrationV2ToV7, true);
+    assert.equal(result.migrationV2ToV8, true);
     console.log("SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS");
     console.log(JSON.stringify(result, null, 2));
   } finally {
