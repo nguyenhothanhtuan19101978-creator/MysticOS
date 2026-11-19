@@ -333,6 +333,89 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
       .rejects.toBeInstanceOf(EnrollmentIdempotencyConflictError);
   });
 
+  it("allows only one concurrent bootstrap request to consume the one-time token", async () => {
+    await seedBootstrapToken();
+    const first = await bootstrapInput();
+    const second = await bootstrapInput();
+    const results = await Promise.allSettled([
+      commitBootstrapEnrollment(db, first),
+      commitBootstrapEnrollment(db, second),
+    ]);
+
+    expect(results.filter(result => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter(result => result.status === "rejected")).toHaveLength(1);
+    const counts = await db.prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM workspaces) AS workspaces,
+        (SELECT COUNT(*) FROM devices WHERE status = 'approved') AS approved,
+        (SELECT COUNT(*) FROM device_enrollment_requests) AS requests`,
+    ).first<{ workspaces: number; approved: number; requests: number }>();
+    expect(Number(counts?.workspaces)).toBe(1);
+    expect(Number(counts?.approved)).toBe(2);
+    expect(Number(counts?.requests)).toBe(1);
+  });
+
+  it("enforces the two-approved-device ceiling under concurrent approval updates", async () => {
+    const first = await makeDevice();
+    const second = await makeDevice();
+    for (const device of [first, second]) {
+      await db.prepare(
+        `INSERT INTO devices (
+          id, workspace_id, status, role, signing_public_jwk, ecdh_public_jwk,
+          signing_key_id, ecdh_key_id, created_at, device_label, fingerprint_sha256
+        ) VALUES (?, ?, 'pending', 'admin', ?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(
+        device.deviceId,
+        workspaceId,
+        JSON.stringify(device.signingPublicJwk),
+        JSON.stringify(device.ecdhPublicJwk),
+        device.signingKeyId,
+        device.ecdhKeyId,
+        fixedNow,
+        device.deviceLabel.trim(),
+        device.fingerprintSha256,
+      ).run();
+    }
+
+    const results = await Promise.allSettled([
+      db.prepare("UPDATE devices SET status = 'approved', approved_at = ? WHERE id = ? AND status = 'pending'")
+        .bind(fixedNow, first.deviceId).run(),
+      db.prepare("UPDATE devices SET status = 'approved', approved_at = ? WHERE id = ? AND status = 'pending'")
+        .bind(fixedNow, second.deviceId).run(),
+    ]);
+    expect(results.filter(result => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter(result => result.status === "rejected")).toHaveLength(1);
+
+    const count = await db.prepare(
+      "SELECT COUNT(*) AS count FROM devices WHERE workspace_id = ? AND status = 'approved'",
+    ).bind(workspaceId).first<{ count: number }>();
+    expect(Number(count?.count)).toBe(2);
+  });
+
+  it("rejects reuse of one public key across signing and ECDH identities", async () => {
+    const first = await makeDevice();
+    await db.prepare(
+      `INSERT INTO devices (
+        id, workspace_id, status, role, signing_public_jwk, ecdh_public_jwk,
+        signing_key_id, ecdh_key_id, created_at
+      ) VALUES (?, ?, 'pending', 'admin', ?, ?, ?, ?, ?)`,
+    ).bind(
+      first.deviceId, workspaceId, JSON.stringify(first.signingPublicJwk),
+      JSON.stringify(first.ecdhPublicJwk), first.signingKeyId, first.ecdhKeyId, fixedNow,
+    ).run();
+
+    const second = await makeDevice();
+    await expect(db.prepare(
+      `INSERT INTO devices (
+        id, workspace_id, status, role, signing_public_jwk, ecdh_public_jwk,
+        signing_key_id, ecdh_key_id, created_at
+      ) VALUES (?, ?, 'pending', 'admin', ?, ?, ?, ?, ?)`,
+    ).bind(
+      second.deviceId, workspaceId, JSON.stringify(first.signingPublicJwk),
+      JSON.stringify(second.ecdhPublicJwk), second.signingKeyId, second.ecdhKeyId, fixedNow,
+    ).run()).rejects.toBeDefined();
+  });
+
   it("rejects an expired pairing session without inserting a request or device", async () => {
     const sessionId = await seedPairingSession(
       crypto.randomUUID(),
