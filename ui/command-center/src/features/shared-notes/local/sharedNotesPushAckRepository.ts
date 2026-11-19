@@ -54,7 +54,7 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
 function fingerprint(value: PushAcknowledgement): string {
   return JSON.stringify({
     operationId: value.operationId,
-    status: value.status,
+    // accepted and duplicate are two delivery labels for the same durable Hub outcome.
     serverVersion: value.serverVersion,
     changeCursor: value.changeCursor
   });
@@ -156,6 +156,10 @@ export class SharedNotesPushAckRepository {
           receipts.get(acknowledgement.operationId) as IDBRequest<PushAcknowledgementReceipt | undefined>
         );
         if (priorReceipt) {
+          if (noteIds.has(priorReceipt.noteId)) {
+            throw new PushAcknowledgementError("Mỗi batch chỉ được acknowledge tối đa một operation trên mỗi ghi chú.");
+          }
+          noteIds.add(priorReceipt.noteId);
           if (priorReceipt.fingerprint !== ackFingerprint) {
             throw new PushAcknowledgementError("Acknowledgement replay có nội dung khác receipt đã lưu.");
           }
