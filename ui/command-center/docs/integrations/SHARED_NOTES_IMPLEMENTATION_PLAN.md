@@ -1246,3 +1246,25 @@ Implementation sequence before any Sync Agent activation:
 - Only after those foundations are proven should the client merge eligible remote state into editable notes while preserving images.
 
 No source code, endpoint flag, Hub deployment or real-data path was changed in this design step. The next coding slice is the isolated remote-projection/Inbox repository and its IndexedDB/browser tests; it must not modify the current `notes` records.
+
+
+### 38a. Isolated remote Inbox repository — implementation pending Machine 2 verification
+
+Implemented on `main`:
+
+- Added `local/sharedNotesInboxRepository.ts`. It validates Pull page schema, workspace binding, change IDs/cursors, note IDs, server versions, operation/tombstone consistency and the final change cursor.
+- `applyPullPage()` writes only to remote projection overrides, Inbox page receipts and active snapshot cursor metadata. It does not open or write the editable `notes` store.
+- Remote overrides are scoped to the active snapshot generation. Effective remote reads prefer the override and otherwise read the immutable staged snapshot item. Tombstones remain remote records.
+- Each Pull page's remote overrides, idempotency receipt and next cursor commit in one IndexedDB transaction. Identical replay is a no-op; changed replay, out-of-position cursor, version regression and equal-version/different-content fail closed.
+- Added IndexedDB v4 stores `remoteProjectionOverrides` and `inboxPageReceipts`. Both the local-note and resync repositories open the same v4 schema; the migration leaves existing note records and image Blobs unchanged.
+- Added six unit tests for Pull boundary validation.
+- Extended the native Chromium harness to exercise v2→v4 migration, remote snapshot tombstone visibility, incremental Pull projection, identical and changed replay, stale-version rejection, cursor rollback on rejected input, and preservation of the local note/image Blob.
+
+Files changed:
+- `src/features/shared-notes/local/sharedNotesInboxRepository.ts` (new)
+- `src/features/shared-notes/local/sharedNotesInboxRepository.test.ts` (new)
+- `src/features/shared-notes/local/sharedNotesRepository.ts` (v4 migration)
+- `src/features/shared-notes/local/sharedNotesResyncRepository.ts` (v4 migration)
+- `tools/shared-notes/verify-resync-indexeddb-browser.ts` (native browser coverage)
+
+Verification is pending Machine 2. Run the focused Inbox unit test, the native IndexedDB browser harness and the production build before marking this slice complete. The repository intentionally does not reconcile remote projections into editable notes, does not add Outbox or conflict stores, and does not activate a Sync Agent. No Hub request, endpoint flag, deployment or real-data path is involved.
