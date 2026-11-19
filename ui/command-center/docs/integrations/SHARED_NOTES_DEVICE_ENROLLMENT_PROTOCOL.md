@@ -378,3 +378,36 @@ The pure verifier returns a verified receipt value; it does not write IndexedDB,
 The enrollment coordinator must persist a verified `receiptId`/ `requestId` acceptance record atomically with the approved identity transition before treating enrollment as complete. An identical replay may be recognized as an idempotent already-accepted receipt; a changed receipt under the same ID must fail. This durable receipt ledger and coordinator are not included in 40.8 and must be implemented before live enrollment transport.
 
 A valid signature proves that the holder of the pinned Hub signing key signed the canonical receipt. It does not prove that the Hub's approval policy was correctly enforced, that the device remains approved now, or that the device can still use protected endpoints. The Hub remains authoritative and must check current device/workspace state on every protected request.
+
+
+### 11.4 Device fingerprint v1 and durable acceptance (40.9)
+
+The client computes the expected fingerprint from the two public keys currently persisted beside the local identity. It does not accept a fingerprint supplied by the Hub as its own baseline.
+
+Canonical fingerprint input is UTF-8 with LF separators and no trailing newline:
+
+```text
+MYSTICOS-SHARED-NOTES-DEVICE-FINGERPRINT-V1
+{"kty":"EC","crv":"P-256","x":"<signing-public-x>","y":"<signing-public-y>"}
+{"kty":"EC","crv":"P-256","x":"<ecdh-public-x>","y":"<ecdh-public-y>"}
+```
+
+Each JWK is reconstructed with exactly the four members shown and in the order `kty, crv, x, y`; no private member or optional metadata enters the fingerprint. SHA-256 is lowercase hexadecimal. The verifier's pending binding must use this locally computed value.
+
+After `verifyEnrollmentReceipt` succeeds, the caller must pass that exact in-memory verified result to `acceptVerifiedEnrollmentReceipt`. The verifier marks its frozen result with a module-private runtime proof; a structurally copied or fabricated object is rejected by the repository method. This proof is intentionally not serializable: a process restart requires the receipt to be obtained and verified again before a first acceptance. Once accepted, the durable receipt ledger handles retries.
+
+The repository uses the existing `deviceKeys` IndexedDB object store (no database-version bump). In one readwrite transaction it:
+- Re-reads the local identity and both key records and verifies the IDs and public-key material have not changed since fingerprint calculation.
+- Scans existing receipt records to enforce uniqueness of both `receiptId` and `requestId`.
+- Adds the immutable accepted receipt record, including a SHA-256 digest over canonical receipt text, LF, and the exact signature string.
+- Changes the local identity from `pending` to `approved`.
+
+The identity transition and receipt record therefore commit or abort together. Direct `markEnrollmentApproved` is disabled and always rejects; only the verified-receipt acceptance method can promote a pending identity.
+
+Replay rules:
+- Same receipt ID, request ID and digest, with the identity already approved for that device/workspace: idempotently return the existing identity without another write.
+- Same receipt ID with a different digest, same request ID with a different receipt, or any mismatched ID pairing: reject.
+- A new receipt cannot approve an identity that is no longer pending.
+- Revocation remains terminal; replay must never reactivate a revoked identity.
+
+This is local durable replay protection, not Hub authorization. The Worker must still validate current approval/revocation state on every protected request.
