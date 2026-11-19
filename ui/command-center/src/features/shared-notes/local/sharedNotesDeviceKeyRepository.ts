@@ -304,8 +304,19 @@ export class SharedNotesDeviceKeyRepository {
     if (!value) return null;
 
     const record = value as { schemaVersion?: number };
-    if (record.schemaVersion === 1) return this.migrateLegacyIdentity(value);
-    return this.validateLocalIdentity(value);
+    const identity = record.schemaVersion === 1
+      ? await this.migrateLegacyIdentity(value)
+      : this.validateLocalIdentity(value);
+    const [signingKey, ecdhKey] = await Promise.all([
+      this.getSigningKey(),
+      this.getEcdhKey()
+    ]);
+    if (!signingKey || !ecdhKey ||
+        identity.signingKeyId !== signingKey.keyId ||
+        identity.ecdhKeyId !== ecdhKey.keyId) {
+      throw new DeviceKeyRepositoryError("Local identity key references are missing or mismatched; enrollment is blocked.");
+    }
+    return identity;
   }
 
   async getOrCreateLocalIdentity(): Promise<LocalDeviceIdentity> {
@@ -422,7 +433,12 @@ export class SharedNotesDeviceKeyRepository {
     if (!current || currentRecord?.schemaVersion !== 1) {
       transaction.abort();
       await done.catch(() => undefined);
-      if (current) return this.validateLocalIdentity(current);
+      if (current) {
+        const migratedElsewhere = this.validateLocalIdentity(current);
+        if (migratedElsewhere.localDeviceId === legacy.localDeviceId &&
+            migratedElsewhere.signingKeyId === signingKey.keyId &&
+            migratedElsewhere.ecdhKeyId === ecdhKey.keyId) return migratedElsewhere;
+      }
       throw new DeviceKeyRepositoryError("Legacy identity changed during migration.");
     }
     const latestLegacy = this.validateLegacyLocalIdentity(current);
@@ -521,6 +537,21 @@ export class SharedNotesDeviceKeyRepository {
       transaction.abort();
       await done.catch(() => undefined);
       throw new DeviceKeyRepositoryError("Local device identity does not exist.");
+    }
+    const signingValue = await requestResult(
+      store.get("device-request-signing") as IDBRequest<StoredSigningKey | undefined>
+    );
+    const ecdhValue = await requestResult(
+      store.get("device-key-agreement") as IDBRequest<StoredEcdhKey | undefined>
+    );
+    const signingKey = signingValue ? validateStoredKey(signingValue) : null;
+    const ecdhKey = ecdhValue ? this.validateEcdhKey(ecdhValue) : null;
+    if (!signingKey || !ecdhKey ||
+        current.signingKeyId !== signingKey.keyId ||
+        current.ecdhKeyId !== ecdhKey.keyId) {
+      transaction.abort();
+      await done.catch(() => undefined);
+      throw new DeviceKeyRepositoryError("Local identity key references are missing or mismatched.");
     }
 
     const allowed =
