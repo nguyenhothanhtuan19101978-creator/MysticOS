@@ -1975,4 +1975,4 @@ npm run test:shared-notes-resync:browser
 npm run build
 ```
 
-Expected focused unit count: 5 coordinator + 7 receipt + 5 rotation + 5 trust-anchor = **22/22**. The browser harness must report `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`, including `receiptAcceptanceRejectsStaleTrustState: true` and the coordinator replay checks. Build must complete; the known large-chunk advisory may remain. Do not mark 40.13 verified until Machine 2 supplies all three results.
+Expected focused unit count: 5 coordinator + 7 receipt + 5 rotation + 5 trust-anchor = **22/22**. The browser harness must report `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`, including `receiptAcceptanceRejectsStaleTrustState: true`, `enrollmentCoordinatorReplaysDurableReceipt: true`, and `expiredEnrollmentReceiptReplayIdempotent: true`. Build must complete; the known large-chunk advisory may remain. Do not mark 40.13 verified until Machine 2 supplies all three results.
