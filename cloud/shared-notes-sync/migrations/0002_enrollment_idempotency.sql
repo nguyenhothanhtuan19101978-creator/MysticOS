@@ -110,9 +110,6 @@ CREATE INDEX IF NOT EXISTS idx_device_pairing_expiry
 -- The synthetic Pilot has one workspace and at most two approved devices.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_workspaces_singleton
   ON workspaces ((1));
-CREATE UNIQUE INDEX IF NOT EXISTS idx_workspace_bootstrap_one_unused
-  ON workspace_bootstrap_tokens ((1)) WHERE consumed_at IS NULL;
-
 CREATE TRIGGER IF NOT EXISTS trg_devices_public_key_unique_insert
 BEFORE INSERT ON devices
 WHEN EXISTS (
