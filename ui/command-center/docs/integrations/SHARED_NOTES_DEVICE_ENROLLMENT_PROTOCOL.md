@@ -103,15 +103,11 @@ An already-approved administrator calls the protected endpoint:
 
 The request includes `schemaVersion: 1`, a client-generated `requestId`, and a display label for the intended recipient. The Hub verifies that the caller is an approved admin and that fewer than two devices are currently approved and no other live pairing session is open for the same workspace.
 
-The Hub generates:
-- a random 32-byte pairing code, base64url without padding;
-- a random 32-byte pairing nonce, base64url without padding;
-- a UUIDv4 `pairingSessionId`;
-- an expiry exactly 10 minutes after issuance.
+The approving admin client generates a random 32-byte pairing code locally using Web Crypto before sending the create request. The code is base64url without padding and is persisted only in short-lived local UI state until it is copied or the session expires. The request includes the code; the Hub stores only its SHA-256 hash and never stores or returns the raw code. The Hub generates a random 32-byte pairing nonce, a UUIDv4 `pairingSessionId`, and an expiry exactly 10 minutes after issuance.
 
-The Hub stores only the code hash, nonce hash, workspace ID, creator device ID, creation time, expiry, status and request-idempotency hash. The raw code is returned once to the approving admin and must be shown with a copy action and expiry countdown. The code is transferred manually to the joining machine over a private channel. It must not be placed in chat history, source control, URLs or telemetry. The pairing nonce is public session data and is not a substitute for the secret code.
+The Hub stores the code hash, nonce hash, workspace ID, creator device ID, creation time, expiry, status and request-idempotency hash. The admin UI shows the locally generated code once with a copy action and expiry countdown. The code is transferred manually to the joining machine over a private channel. It must not be placed in chat history, source control, URLs or telemetry. The pairing nonce is public session data and is not a substitute for the secret code.
 
-A repeated create request with the same request ID and same body returns the same still-valid code only if the server can safely reproduce it; because only a hash is stored, the normative behavior is instead to return the existing session metadata but not the raw code. The client must preserve the original displayed code locally until expiry. A new request ID creates a new session only after the previous session is explicitly cancelled or expired.
+The admin client persists the exact create request ID and body until the outcome is known. A retry with the same request ID and identical body returns the same session metadata; because the same body contains the client-generated code, the admin can continue displaying/copying that same code without the Hub ever storing it. Reuse of the request ID with a changed body is rejected. A new request ID creates a new session only after the previous session is explicitly cancelled or expired.
 
 ### 4.2 Join request
 
