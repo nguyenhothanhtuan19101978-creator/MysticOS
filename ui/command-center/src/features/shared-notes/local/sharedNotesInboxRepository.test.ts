@@ -36,6 +36,7 @@ const page: RemotePullPage = {
   hasMore: false,
   limit: 100,
 };
+const change = page.changes[0]!;
 
 describe("remote Inbox Pull boundary validation", () => {
   it("accepts a valid complete Pull page", () => {
