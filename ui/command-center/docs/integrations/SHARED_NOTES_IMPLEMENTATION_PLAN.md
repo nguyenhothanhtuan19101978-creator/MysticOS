@@ -2023,4 +2023,11 @@ Commits:
 - `9ee9a85` — revalidate both persisted device-key IDs in the pending-response transaction
 - `f69b2f3` — bind idempotent prepare replay to the original signing/ECDH key IDs
 
-Machine 2 verification is pending. This slice does not activate enrollment endpoints, create bootstrap/pairing secrets, add network calls, provision production trust, deploy, or enable real-data synchronization.
+**Machine 2 verification: VERIFIED (2026-11-19).**
+
+User-provided evidence after fast-forward to `885e75bf5`:
+- Chromium IndexedDB harness: `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`; all emitted checks true, including durable prepare, identical replay, changed request-ID reuse rejection, exact retry after unknown outcome, atomic pending identity association, cancellation intent, terminal cancellation reset, terminal retry rejection, unknown-outcome terminal reconciliation, and corrupt-record fail-closed.
+- Focused security tests: 4 files passed, 22/22 tests (Enrollment Coordinator 5, Enrollment Receipt 7, Hub Trust Rotation 5, Hub Trust Anchor 5).
+- `npm run build`: TypeScript project build and Vite production build completed successfully. Vite emitted the existing advisory that some chunks exceed 500 kB; no build failure was reported.
+
+40.14 is verified for the local IndexedDB repository and browser-tested state transitions only. This slice does not activate enrollment endpoints, create bootstrap/pairing secrets, add network calls, provision production trust, deploy, or enable real-data synchronization. Hub status authenticity must be supplied by a future authenticated adapter before terminal reconciliation is called.
