@@ -1268,3 +1268,23 @@ Files changed:
 - `tools/shared-notes/verify-resync-indexeddb-browser.ts` (native browser coverage)
 
 Verification is pending Machine 2. Run the focused Inbox unit test, the native IndexedDB browser harness and the production build before marking this slice complete. The repository intentionally does not reconcile remote projections into editable notes, does not add Outbox or conflict stores, and does not activate a Sync Agent. No Hub request, endpoint flag, deployment or real-data path is involved.
+
+
+## 38b. Explicit local-note association and Outbox — implementation slice
+
+Design and implementation boundary:
+
+1. Existing notes remain local-only after the v5 IndexedDB migration. No workspace association is inferred from note IDs, timestamps, title/content similarity or the active remote snapshot.
+2. A dedicated explicit association action links one local note to one workspace. It creates a CREATE operation draft using the existing note UUID as the remote note UUID; only title and text content are included. Images remain local-only.
+3. For an associated note, every logical text mutation and soft-delete/restore mutation writes the updated note and its Outbox draft in one IndexedDB readwrite transaction spanning `notes`, `noteSyncMetadata` and `syncOutbox`.
+4. Image add/remove operations do not create remote operations because image Blobs are local-only and are not part of the wire note contract.
+5. Outbox operation IDs and payloads are immutable. Per-note local sequence preserves order; later operations are based on the expected version after preceding queued operations. A future sender must stop at the first non-terminal operation and never send later operations past a conflict/rejection.
+6. The local draft does not contain a device ID. A future authenticated Push adapter binds the approved device ID when building the wire request.
+7. No Push sender, Sync Agent, Hub request, endpoint flag, deployment, device credential, E2EE implementation or real-data support is introduced.
+
+Implementation is staged:
+- 38b.1: versioned stores and repository-level explicit association/atomic mutation/outbox operations.
+- 38b.2: native Chromium IndexedDB tests for migration preservation, local-only isolation, atomic rollback, operation order/base versions, image exclusion and replay-safe immutable IDs.
+- 38b.3: user verification on Machine 2, then record evidence. Only after this may the reconciliation planner be designed.
+
+The Outbox remains dormant. This slice creates durable local intent only; it does not transmit any note data.
