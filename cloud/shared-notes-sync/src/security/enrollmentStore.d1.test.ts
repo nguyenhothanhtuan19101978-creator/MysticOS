@@ -80,7 +80,8 @@ function responsePayload(
     signingKeyId: device.signingKeyId,
     ecdhKeyId: device.ecdhKeyId,
     fingerprintSha256: device.fingerprintSha256,
-    issuedAt: fixedNow,
+    committedAt: fixedNow,
+    ...(kind === "bootstrap" ? { approvalReceiptId: crypto.randomUUID() } : {}),
   };
 }
 
