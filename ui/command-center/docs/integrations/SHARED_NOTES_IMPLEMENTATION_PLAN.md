@@ -1675,3 +1675,14 @@ Expected new browser flags, all `true`:
 - `mismatchedIdentityKeyBindingRejected`
 
 This slice does not implement bootstrap, pairing requests, Hub-issued IDs, fingerprint UI, signed enrollment receipts, ECDH key envelopes, workspace DEK, note encryption, Sync Agent, HTTP transport, endpoint activation, deployment or real-data synchronization. Local enrollment status is cached metadata only.
+
+
+#### 40.7.1 Machine 2 verification passed
+
+Machine 2 pulled the 40.7 implementation and supplied successful verification on 2026-11-19:
+
+- Native Chromium IndexedDB harness: `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`. All reported flags were true, including schema v1 identity migration without changing the local ID, binding to both signing and ECDH key IDs, the enrollment-state transition rules, cancellation, terminal revocation, restart persistence and rejection of mismatched key bindings. Existing signing/ECDH, Push ACK, conflict, Outbox, Inbox, resync and local-data-preservation assertions also remained green.
+- Focused Vitest run: 5 files passed, 42/42 tests (signed request builder 6, canonical request 9, resync repository 6, reconciliation planner 15, Inbox repository 6).
+- TypeScript project build and Vite production build completed successfully. Vite emitted the existing advisory for chunks larger than 500 kB; no build failure was reported.
+
+Status: 40.7 versioned Local Device Identity and local enrollment-state persistence are verified on Machine 2. This is client-side persisted metadata, not proof of Hub enrollment or authorization. No bootstrap, pairing HTTP, Hub-issued identity, fingerprint UI, signed enrollment receipt, key envelope, workspace DEK, note encryption, Sync Agent, endpoint activation, deployment or real-data synchronization is enabled. The identity remains unpaired unless a future verified enrollment coordinator records a Hub-validated state.
