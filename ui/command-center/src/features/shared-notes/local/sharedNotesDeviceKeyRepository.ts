@@ -612,7 +612,9 @@ export class SharedNotesDeviceKeyRepository {
       if (!trustState || trustState.recordKind !== "hub-trust-state" ||
           trustState.schemaVersion !== 1 ||
           trustState.stateVersion !== trustGuard.expectedStateVersion ||
-          !Array.isArray(trustState.history) || !trustState.active || typeof trustState.active !== "object") {
+          !Number.isSafeInteger(trustState.highestSequence) ||
+          !Array.isArray(trustState.history) || !trustState.active || typeof trustState.active !== "object" ||
+          (trustState.staged !== null && typeof trustState.staged !== "object")) {
         throw new DeviceKeyRepositoryError("Hub trust state changed or is unavailable; receipt acceptance must be retried.");
       }
       const trustRecords = [
@@ -625,8 +627,9 @@ export class SharedNotesDeviceKeyRepository {
       const staged = trustState.staged && typeof trustState.staged === "object"
         ? trustState.staged as Record<string, unknown>
         : null;
-      const stagedRetirement = staged?.previousKeyId === trustGuard.hubKeyId &&
-        typeof staged.retirePreviousAt === "string" ? staged.retirePreviousAt : null;
+      const stagedRetirement = staged?.previousKeyId === trustGuard.hubKeyId
+        ? staged.retirePreviousAt
+        : null;
       const receiptIssuedAt = Date.parse(receipt.issuedAt);
       if (!trustedRecord || trustedRecord.revokedAt !== null ||
           typeof trustedRecord.activatedAt !== "string" ||
@@ -634,14 +637,32 @@ export class SharedNotesDeviceKeyRepository {
         throw new DeviceKeyRepositoryError("Receipt signing key is not present in the current trusted Hub history.");
       }
       const trustedManifest = trustedRecord.manifest as Record<string, unknown>;
-      const activatedAt = Date.parse(trustedRecord.activatedAt);
-      const notBefore = Date.parse(String(trustedManifest.notBefore));
-      const notAfter = Date.parse(String(trustedManifest.notAfter));
-      const retiredAt = trustedRecord.retiredAt === null ? Number.POSITIVE_INFINITY : Date.parse(String(trustedRecord.retiredAt));
+      const activatedAtText = trustedRecord.activatedAt;
+      const notBeforeText = trustedManifest.notBefore;
+      const notAfterText = trustedManifest.notAfter;
+      const retiredAtText = trustedRecord.retiredAt;
+      const canonicalTime = (value: unknown): value is string => {
+        if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(value)) return false;
+        const parsed = Date.parse(value);
+        return Number.isFinite(parsed) && new Date(parsed).toISOString() === value;
+      };
+      if (!canonicalTime(activatedAtText) || !canonicalTime(notBeforeText) ||
+          !canonicalTime(notAfterText) ||
+          !(retiredAtText === null || canonicalTime(retiredAtText)) ||
+          !(stagedRetirement === null || canonicalTime(stagedRetirement)) ||
+          (staged !== null && staged.previousKeyId === trustGuard.hubKeyId && stagedRetirement === null)) {
+        throw new DeviceKeyRepositoryError("Persisted Hub key validity is malformed; receipt acceptance is blocked.");
+      }
+      const activatedAt = Date.parse(activatedAtText);
+      const notBefore = Date.parse(notBeforeText);
+      const notAfter = Date.parse(notAfterText);
+      const retiredAt = retiredAtText === null ? Number.POSITIVE_INFINITY : Date.parse(retiredAtText);
       const stagedCutoff = stagedRetirement === null ? Number.POSITIVE_INFINITY : Date.parse(stagedRetirement);
-      if (!Number.isFinite(receiptIssuedAt) || receiptIssuedAt < activatedAt ||
-          receiptIssuedAt < notBefore || receiptIssuedAt >= notAfter ||
-          receiptIssuedAt >= retiredAt || receiptIssuedAt >= stagedCutoff) {
+      if (!Number.isFinite(receiptIssuedAt) || notAfter <= notBefore ||
+          activatedAt < notBefore || activatedAt >= notAfter ||
+          receiptIssuedAt < activatedAt || receiptIssuedAt < notBefore ||
+          receiptIssuedAt >= notAfter || receiptIssuedAt >= retiredAt ||
+          receiptIssuedAt >= stagedCutoff) {
         throw new DeviceKeyRepositoryError("Receipt was not issued while its Hub signing key was trusted.");
       }
 
