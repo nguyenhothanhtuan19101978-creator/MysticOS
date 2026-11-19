@@ -617,3 +617,75 @@ The repository is metadata-only. It does not decide whether a Hub status respons
 ### 16.3 Explicit non-scope
 
 No bootstrap/pairing code is persisted here. No request body containing a secret is persisted, no endpoint is activated, and no Hub state is inferred from a timeout. The production trust root remains unprovisioned; no deployment or real-data enrollment is enabled.
+
+
+## 17. Enrollment transport client and signed Hub response (40.15)
+
+The browser client has an explicit HTTPS transport adapter for the two unauthenticated capability/proof endpoints only:
+- `POST /v1/workspaces/bootstrap`
+- `POST /v1/devices/pair`
+
+The adapter requires an explicit HTTPS origin, disables redirects, credentials, caching and referrer forwarding, applies a bounded timeout and limits response bodies to 16 KiB. It is not mounted in the application UI and performs no request until an explicit caller invokes a method. No Hub origin or secret is configured in the repository.
+
+### 17.1 Canonical request proof and stable idempotency
+
+The client constructs the exact canonical proof strings in §5 and signs with the persisted non-extractable ECDSA P-256 key. The JSON body is UTF-8 and uses the v1 field order shown in §3.2 and §4.2.
+
+Because Web Crypto ECDSA signatures are randomized, the signature may differ when the same request is reconstructed after restart. Therefore the durable `requestHash` is SHA-256 of the canonical proof string, excluding `proofSignature`; the one-time capability appears only as its SHA-256 digest in that canonical string. The Hub must independently reconstruct the canonical proof, verify the signature, and use this stable digest for request-ID idempotency. It must not hash the raw serialized JSON body for this endpoint's idempotency key. Same request ID plus same canonical digest returns the original result; any changed canonical field or capability hash is rejected.
+
+### 17.2 Signed transport response
+
+Every successful enrollment response is a strict signed envelope:
+
+```json
+{
+  "schemaVersion": 1,
+  "requestId": "<uuid-v4>",
+  "requestHash": "<canonical-proof-sha256>",
+  "hubKeyId": "<active-trusted-hub-key-uuid-v4>",
+  "status": "pending",
+  "deviceId": "<hub-device-uuid-v4>",
+  "workspaceId": "<workspace-uuid-v4>",
+  "signingKeyId": "<local-signing-key-uuid-v4>",
+  "ecdhKeyId": "<local-ecdh-key-uuid-v4>",
+  "fingerprintSha256": "<64-lowercase-hex>",
+  "issuedAt": "<UTC RFC3339 millisecond timestamp>",
+  "signature": "<64-byte P1363 ECDSA signature, base64url>"
+}
+```
+
+Bootstrap uses `status: "approved"` and additionally includes `approvalReceipt`, the separately signed Enrollment Receipt v2 from §11. Pair uses `status: "pending"` and MUST NOT include `approvalReceipt`.
+
+The outer signature canonical string is UTF-8, LF-separated, no trailing newline, in this exact order:
+
+```text
+MYSTICOS-SHARED-NOTES-ENROLLMENT-TRANSPORT-RECEIPT-V1
+1
+<requestId>
+<requestHash>
+<hubKeyId>
+<status>
+<deviceId>
+<workspaceId>
+<signingKeyId>
+<ecdhKeyId>
+<fingerprintSha256>
+<issuedAt>
+<approvalReceiptDigest-or-hyphen>
+```
+
+For bootstrap, `approvalReceiptDigest` is SHA-256 of the Enrollment Receipt v2 canonical string, LF, and its exact signature string. For pairing it is a single hyphen. The Hub signs the outer canonical string with the currently active pinned ECDSA P-256 key. The client verifies the active anchor, exact request ID/hash, expected status, key IDs, local public-key fingerprint, timestamp (±5 minutes), outer signature and—on bootstrap—the embedded approval receipt before accepting the response.
+
+### 17.3 Local transition and uncertain outcomes
+
+- A request record is durably prepared before the first fetch.
+- A network error, timeout, 5xx, malformed response or failed signature verification leaves local authorization unchanged and records `outcome-unknown` when the request has not already reached pending. Retry reuses request ID, canonical digest and original capability; ECDSA proof may be freshly signed.
+- A 4xx response does not directly create a local terminal state. Only a separately authenticated Hub terminal status may do that.
+- A verified pair response atomically records the pending request and local Hub device/workspace IDs; it does not approve the device.
+- A verified bootstrap response first records the Hub identity as pending, then passes the embedded signed approval receipt through the 40.13 coordinator. Only that coordinator can commit `approved`.
+- If receipt acceptance fails after a verified bootstrap response, the local identity remains pending; retrying the same canonical request can retrieve the idempotent Hub result and retry receipt acceptance.
+- The transport accepts an injected response verifier; the production composition must use `createEnrollmentTransportResponseVerifier` backed by the durable pinned Hub trust repository and local public keys. A raw JSON response is never trusted.
+
+### 17.4 Explicit non-scope
+
+The client is not wired to the UI or invoked automatically. There is no production Hub origin, no bundled trust pin, no bootstrap capability, no pairing code, no endpoint activation, no D1 enrollment handler/migration, no edge/IP abuse control, no deployment and no real-data enrollment. The Hub-side implementation must match the canonical proof digest and signed response contract before any live request is attempted.
