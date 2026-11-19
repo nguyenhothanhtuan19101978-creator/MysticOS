@@ -622,3 +622,12 @@ A remote tombstone or absence from a completed snapshot MUST NOT physically dele
 When implemented, fast-forward application MUST atomically update editable title/content, acknowledged baseline/version and Inbox generation while preserving images. Conflict persistence MUST atomically preserve local candidate, remote candidate, reason and server version. Push acknowledgement handling MUST atomically record accepted/duplicate outcomes, advance the acknowledged baseline/version and retire only the exact terminal Outbox operation; conflict/rejected outcomes remain durable. No Last Write Wins, silent rebase or automatic conflict resolution is allowed.
 
 This section specifies future client behavior only. It does not enable a sender, Sync Agent, endpoint, deployment or real-data synchronization.
+
+
+### 5.6 Local conflict persistence boundary
+
+The client IndexedDB conflict repository is local-only. Each unresolved conflict preserves the local text/deleted-state candidate and remote note snapshot separately, plus workspace/note identity, reason, acknowledged and remote server versions, local sequence, blocking operation IDs and a deterministic retry fingerprint. Local image Blobs remain solely in the editable local note and MUST NOT be copied into conflict payloads.
+
+Conflict creation and the associated `noteSyncMetadata.unresolvedConflictId` marker MUST commit in one IndexedDB transaction. An identical retry is idempotent. A retry with changed candidates MUST fail without overwriting the existing unresolved record. At most one unresolved conflict may exist per workspace/note; resolved historical records may be retained.
+
+While the unresolved marker exists, the planner MUST block fast-forward and future Push for that note. This phase exposes no resolution action, merge writer, Outbox retirement or network transmission. Conflict resolution requires a later explicit workflow and must not be inferred from the presence of a record.
