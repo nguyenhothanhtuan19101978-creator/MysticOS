@@ -220,4 +220,60 @@ describe("Worker enrollment proof primitives", () => {
     await expect(verifyEnrollmentProofSignature("message", signingPublicJwk, "short"))
       .rejects.toThrow(/64-byte P1363/);
   });
+
+  it("changes bootstrap and pair request hashes when signed fields change", async () => {
+    const alternateSigningPair = await makeSigningKeys();
+    const alternateEcdhPair = await makeEcdhKeys();
+    const alternateSigningJwk = await crypto.subtle.exportKey("jwk", alternateSigningPair.publicKey);
+    const alternateEcdhJwk = await crypto.subtle.exportKey("jwk", alternateEcdhPair.publicKey);
+    const alternateCode = "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM";
+    const alternateNonce = "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ";
+
+    const bootstrap = {
+      ...keys, requestId, deviceLabel: "Machine 1", bootstrapCode: code,
+    };
+    const bootstrapBase = await enrollmentRequestHash(
+      await canonicalizeBootstrapEnrollmentProof(bootstrap),
+    );
+    const bootstrapVariants = [
+      { ...bootstrap, requestId: "77777777-7777-4777-8777-777777777777" },
+      { ...bootstrap, deviceLabel: "Machine 2" },
+      { ...bootstrap, bootstrapCode: alternateCode },
+      { ...bootstrap, signingKeyId: "55555555-5555-4555-8555-555555555555" },
+      { ...bootstrap, signingPublicJwk: alternateSigningJwk },
+      { ...bootstrap, ecdhKeyId: "66666666-6666-4666-8666-666666666666" },
+      { ...bootstrap, ecdhPublicJwk: alternateEcdhJwk },
+    ];
+    for (const variant of bootstrapVariants) {
+      const digest = await enrollmentRequestHash(
+        await canonicalizeBootstrapEnrollmentProof(variant),
+      );
+      expect(digest).not.toBe(bootstrapBase);
+    }
+
+    const pair = {
+      ...keys, pairingSessionId: sessionId, pairingNonce: nonce,
+      pairingRequestId: requestId, deviceLabel: "Machine 2", pairingCode: code,
+    };
+    const pairBase = await enrollmentRequestHash(
+      await canonicalizePairEnrollmentProof(pair),
+    );
+    const pairVariants = [
+      { ...pair, pairingSessionId: "77777777-7777-4777-8777-777777777777" },
+      { ...pair, pairingNonce: alternateNonce },
+      { ...pair, pairingRequestId: "88888888-8888-4888-8888-888888888888" },
+      { ...pair, deviceLabel: "Machine 3" },
+      { ...pair, pairingCode: alternateCode },
+      { ...pair, signingKeyId: "55555555-5555-4555-8555-555555555555" },
+      { ...pair, signingPublicJwk: alternateSigningJwk },
+      { ...pair, ecdhKeyId: "66666666-6666-4666-8666-666666666666" },
+      { ...pair, ecdhPublicJwk: alternateEcdhJwk },
+    ];
+    for (const variant of pairVariants) {
+      const digest = await enrollmentRequestHash(
+        await canonicalizePairEnrollmentProof(variant),
+      );
+      expect(digest).not.toBe(pairBase);
+    }
+  });
 });
