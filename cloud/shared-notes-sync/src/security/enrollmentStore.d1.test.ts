@@ -460,6 +460,9 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
       "UPDATE workspace_bootstrap_tokens SET consumed_at = NULL, request_id = NULL, request_hash = NULL WHERE token_hash = ?",
     ).bind(tokenHash).run()).rejects.toBeDefined();
     await expect(db.prepare(
+      "UPDATE workspace_bootstrap_tokens SET expires_at = ? WHERE token_hash = ?",
+    ).bind("2026-11-20T07:00:00.000Z", tokenHash).run()).rejects.toBeDefined();
+    await expect(db.prepare(
       "UPDATE device_enrollment_requests SET request_hash = ? WHERE request_id = ?",
     ).bind("f".repeat(64), bootstrap.requestId).run()).rejects.toBeDefined();
   });
@@ -474,6 +477,12 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
            request_hash = NULL, fingerprint_sha256 = NULL, claimed_at = NULL
        WHERE session_id = ?`,
     ).bind(sessionId).run()).rejects.toBeDefined();
+    await expect(db.prepare(
+      "UPDATE device_pairing_sessions SET code_hash = ? WHERE session_id = ?",
+    ).bind("f".repeat(64), sessionId).run()).rejects.toBeDefined();
+    await expect(db.prepare(
+      "UPDATE devices SET signing_key_id = ? WHERE id = ?",
+    ).bind(crypto.randomUUID(), pair.device.deviceId).run()).rejects.toBeDefined();
   });
 
   it("allows only one concurrent bootstrap request to consume the one-time token", async () => {
