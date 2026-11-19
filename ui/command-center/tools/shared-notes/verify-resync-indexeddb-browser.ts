@@ -493,8 +493,9 @@ async function main(): Promise<void> {
           restartedRepository.close();
         }
 
-        // Conflict persistence: candidates are kept separately; local image Blobs remain on the note.
+        // Conflict persistence and explicit resolution: preserve local image Blobs and supersede old drafts without mutating them.
         const conflictRepository = new SharedNotesConflictRepository({ databaseName, indexedDBFactory: indexedDB });
+        await localRepository.addImages(linkedNote.id, [new File(["conflict-image"], "conflict.png", { type: "image/png" })]);
         const conflictNote = (await localRepository.list()).find(note => note.id === linkedNote.id);
         const conflictAssociation = await localRepository.getNoteSyncMetadata(linkedNote.id);
         if (!conflictNote || !conflictAssociation) throw new Error("Conflict test note association is missing.");
@@ -515,7 +516,7 @@ async function main(): Promise<void> {
           association: conflictAssociation,
           remoteCandidate: conflictRemote,
           reason: "LOCAL_DIVERGED" as const,
-          blockingOperationIds: []
+          blockingOperationIds: (await localRepository.listOutbox(linkedNote.id)).map(item => item.operationId)
         };
         const firstConflict = await conflictRepository.createConflict(conflictInput);
         const replayedConflict = await conflictRepository.createConflict(conflictInput);
@@ -538,6 +539,89 @@ async function main(): Promise<void> {
             !listedConflicts.some(item => item.conflictId === firstConflict.conflict.conflictId)) {
           throw new Error("Unresolved conflict marker, immutable evidence or workspace listing is inconsistent.");
         }
+        const unresolvedTextEditRejected = await localRepository.update(linkedNote.id, {
+          title: "Must remain blocked", content: "Conflict is unresolved"
+        }).then(() => false, () => true);
+        if (!unresolvedTextEditRejected || (await localRepository.list()).find(note => note.id === linkedNote.id)?.title !== conflictNote.title ||
+            (await localRepository.listSendableOutbox(linkedNote.id)).length !== 0) {
+          throw new Error("An unresolved conflict did not block local text mutation and future-send eligibility.");
+        }
+        const localResolution = await conflictRepository.resolveConflict({
+          conflictId: firstConflict.conflict.conflictId,
+          choice: "KEEP_LOCAL"
+        });
+        const localResolvedMetadata = await localRepository.getNoteSyncMetadata(linkedNote.id);
+        const localResolvedRawOutbox = await localRepository.listOutbox(linkedNote.id);
+        const localResolvedSendable = await localRepository.listSendableOutbox(linkedNote.id);
+        if (localResolution.conflict.state !== "resolved" ||
+            localResolution.conflict.resolution?.choice !== "KEEP_LOCAL" ||
+            localResolution.generatedOperations.length !== 1 ||
+            localResolution.generatedOperations[0].operation !== "UPDATE" ||
+            localResolution.generatedOperations[0].baseVersion !== conflictRemote.version ||
+            localResolution.generatedOperations[0].localSequence !== 5 ||
+            localResolution.note.title !== conflictNote.title ||
+            localResolution.note.images.length !== 1 ||
+            localResolvedMetadata?.unresolvedConflictId !== null ||
+            localResolvedMetadata.serverVersion !== conflictRemote.version ||
+            localResolvedRawOutbox.length !== 5 || localResolvedSendable.length !== 1 ||
+            localResolvedSendable[0].operationId !== localResolution.generatedOperations[0].operationId) {
+          throw new Error("KEEP_LOCAL did not atomically preserve local data, rebase a fresh operation and supersede old drafts.");
+        }
+        const duplicateResolutionRejected = await conflictRepository.resolveConflict({
+          conflictId: firstConflict.conflict.conflictId, choice: "KEEP_LOCAL"
+        }).then(() => false, () => true);
+        if (!duplicateResolutionRejected) throw new Error("A resolved conflict was resolved a second time.");
+
+        const remoteChoiceNote = await localRepository.create();
+        await localRepository.associateWithWorkspace(remoteChoiceNote.id, conflictAssociation.workspaceId);
+        await localRepository.addImages(remoteChoiceNote.id, [new File(["remote-choice-image"], "remote-choice.png", { type: "image/png" })]);
+        const remoteChoiceAssociation = await localRepository.getNoteSyncMetadata(remoteChoiceNote.id);
+        const remoteChoiceOutbox = await localRepository.listOutbox(remoteChoiceNote.id);
+        const remoteChoice = await conflictRepository.createConflict({
+          workspaceId: conflictAssociation.workspaceId,
+          localNote: (await localRepository.list()).find(note => note.id === remoteChoiceNote.id)!,
+          association: remoteChoiceAssociation!,
+          remoteCandidate: { ...conflictRemote, id: remoteChoiceNote.id, title: "Authoritative remote", content: "Remote body", version: 1 },
+          reason: "LOCAL_DIVERGED",
+          blockingOperationIds: remoteChoiceOutbox.map(item => item.operationId)
+        });
+        const acceptedRemote = await conflictRepository.resolveConflict({
+          conflictId: remoteChoice.conflict.conflictId, choice: "ACCEPT_REMOTE"
+        });
+        if (acceptedRemote.generatedOperations.length !== 0 ||
+            acceptedRemote.note.title !== "Authoritative remote" ||
+            acceptedRemote.note.images.length !== 1 ||
+            (await localRepository.listSendableOutbox(remoteChoiceNote.id)).length !== 0) {
+          throw new Error("ACCEPT_REMOTE did not adopt the remote baseline while preserving local images and suppressing old drafts.");
+        }
+
+        const mergeNote = await localRepository.create();
+        await localRepository.associateWithWorkspace(mergeNote.id, conflictAssociation.workspaceId);
+        const mergeAssociation = await localRepository.getNoteSyncMetadata(mergeNote.id);
+        const mergeOutbox = await localRepository.listOutbox(mergeNote.id);
+        const mergeConflict = await conflictRepository.createConflict({
+          workspaceId: conflictAssociation.workspaceId,
+          localNote: (await localRepository.list()).find(note => note.id === mergeNote.id)!,
+          association: mergeAssociation!,
+          remoteCandidate: {
+            ...conflictRemote, id: mergeNote.id, title: "Remote tombstone", content: "Remote deleted body",
+            version: 4, deletedAt: "2026-11-19T06:30:00.000Z"
+          },
+          reason: "REMOTE_TOMBSTONE_WITH_LOCAL_CHANGES",
+          blockingOperationIds: mergeOutbox.map(item => item.operationId)
+        });
+        const manualResolution = await conflictRepository.resolveConflict({
+          conflictId: mergeConflict.conflict.conflictId,
+          choice: "MANUAL_MERGE",
+          manualCandidate: { title: "Merged title", content: "Merged content" }
+        });
+        if (manualResolution.generatedOperations.map(item => item.operation).join(",") !== "RESTORE,UPDATE" ||
+            manualResolution.generatedOperations.map(item => item.baseVersion).join(",") !== "4,5" ||
+            manualResolution.generatedOperations.map(item => item.localSequence).join(",") !== "2,3" ||
+            manualResolution.note.deletedAt !== null ||
+            (await localRepository.listSendableOutbox(mergeNote.id)).length !== 2) {
+          throw new Error("MANUAL_MERGE did not produce an ordered RESTORE/UPDATE chain from the remote tombstone.");
+        }
         conflictRepository.close();
 
         const database = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -547,8 +631,8 @@ async function main(): Promise<void> {
         });
         try {
           const stores = Array.from(database.objectStoreNames);
-          if (!["notes", "syncMetadata", "resyncSessions", "resyncStaging", "resyncPageReceipts", "remoteProjectionOverrides", "inboxPageReceipts", "noteSyncMetadata", "syncOutbox", "syncConflicts"].every(name => stores.includes(name))) {
-            throw new Error("The v6 database is missing one or more required stores.");
+          if (!["notes", "syncMetadata", "resyncSessions", "resyncStaging", "resyncPageReceipts", "remoteProjectionOverrides", "inboxPageReceipts", "noteSyncMetadata", "syncOutbox", "syncConflicts", "syncOutboxSupersessions"].every(name => stores.includes(name))) {
+            throw new Error("The v7 database is missing one or more required stores.");
           }
           if (!database.transaction("syncOutbox", "readonly").objectStore("syncOutbox").indexNames.contains("byNoteSequence")) {
             throw new Error("The Outbox per-note sequence uniqueness index is missing.");
@@ -558,7 +642,12 @@ async function main(): Promise<void> {
         }
 
         return {
-          migrationV2ToV6: true,
+          migrationV2ToV7: true,
+          unresolvedConflictBlocksTextEditsAndSend: true,
+          keepLocalResolutionRebasesFreshOperation: true,
+          acceptRemoteResolutionPreservesImages: true,
+          manualMergeFromTombstoneRestoresThenUpdates: true,
+          resolvedConflictCannotBeReplayed: true,
           conflictCandidatesStoredSeparately: true,
           conflictImagesExcluded: true,
           identicalConflictRetryIdempotent: true,
@@ -599,7 +688,7 @@ async function main(): Promise<void> {
       }
     }, { databaseName });
 
-    assert.equal(result.migrationV2ToV6, true);
+    assert.equal(result.migrationV2ToV7, true);
     console.log("SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS");
     console.log(JSON.stringify(result, null, 2));
   } finally {
