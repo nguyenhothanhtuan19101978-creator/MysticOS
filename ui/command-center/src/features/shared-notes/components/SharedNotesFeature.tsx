@@ -41,6 +41,12 @@ export function SharedNotesFeature() {
   const selectedNote = notes.find(note => note.id === selectedId && (filter === "deleted" ? Boolean(note.deletedAt) : !note.deletedAt));
   const activeConflict = conflicts.find(conflict => conflict.conflictId === activeConflictId) ?? null;
 
+  useEffect(() => {
+    if (activeConflictId && !conflicts.some(item => item.conflictId === activeConflictId)) {
+      setActiveConflictId(null);
+    }
+  }, [activeConflictId, conflicts]);
+
   const refresh = useCallback(async (preferredId?: string | null, filterOverride?: NoteFilter) => {
     try {
       const [next, nextConflicts] = await Promise.all([
@@ -48,7 +54,6 @@ export function SharedNotesFeature() {
         sharedNotesConflictRepository.listAllUnresolved(),
       ]);
       setConflicts(nextConflicts);
-      if (activeConflictId && !nextConflicts.some(item => item.conflictId === activeConflictId)) setActiveConflictId(null);
       const activeFilter = filterOverride ?? filter;
       setNotes(next);
       const candidate = preferredId === undefined ? selectedId : preferredId;
@@ -62,7 +67,7 @@ export function SharedNotesFeature() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không thể tải ghi chú.");
     }
-  }, [activeConflictId, filter, selectedId]);
+  }, [filter, selectedId]);
 
   useEffect(() => {
     if (!open) {
