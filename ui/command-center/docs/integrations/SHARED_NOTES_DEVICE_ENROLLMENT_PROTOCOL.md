@@ -43,21 +43,17 @@ The Hub must reject identical signing and ECDH public key material. It must also
 
 ### 2.3 Fingerprint
 
-The joining device computes a fingerprint over both public keys using this canonical UTF-8 input, with no trailing newline:
+The joining device computes the fingerprint over the two public keys using the canonical UTF-8 input below, with LF separators and no trailing newline:
 
 ```text
 MYSTICOS-SHARED-NOTES-DEVICE-FINGERPRINT-V1
-<signingKeyId>
-EC-P256-ECDSA
-<signing-x-base64url>
-<signing-y-base64url>
-<ecdhKeyId>
-EC-P256-ECDH
-<ecdh-x-base64url>
-<ecdh-y-base64url>
+{"kty":"EC","crv":"P-256","x":"<signing-public-x>","y":"<signing-public-y>"}
+{"kty":"EC","crv":"P-256","x":"<ecdh-public-x>","y":"<ecdh-public-y>"}
 ```
 
-The fingerprint is SHA-256 of those bytes, displayed as lowercase hexadecimal grouped into human-readable blocks. The exact full digest remains available for comparison; a shortened display must not be the only value available. The Hub independently recomputes it from the submitted public keys and returns the same digest to the administrator's pending-device view.
+Each JWK is reconstructed with exactly the four members shown and in the order `kty, crv, x, y`; private members and optional metadata are excluded. SHA-256 is rendered as lowercase hexadecimal. Key IDs are bound separately by the enrollment proof and signed receipt and are not included in fingerprint v1. This definition is identical to §11.4 and the client implementation.
+
+The exact full digest remains available for comparison; a shortened display must not be the only value available. The Hub independently recomputes it from the submitted public keys and returns the same digest to the administrator's pending-device view.
 
 The approval UI must require an explicit confirmation that the fingerprint on the joining machine matches the fingerprint displayed on the approving machine. Approval requests include the full expected fingerprint; the Hub compares it to its stored pending-device fingerprint. This server comparison prevents stale/changed records but does not replace the user's cross-device comparison.
 
