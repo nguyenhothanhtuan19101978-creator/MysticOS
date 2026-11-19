@@ -2033,7 +2033,7 @@ User-provided evidence after fast-forward to `885e75bf5`:
 40.14 is verified for the local IndexedDB repository and browser-tested state transitions only. This slice does not activate enrollment endpoints, create bootstrap/pairing secrets, add network calls, provision production trust, deploy, or enable real-data synchronization. Hub status authenticity must be supplied by a future authenticated adapter before terminal reconciliation is called.
 
 
-## 40.15 Enrollment HTTPS Transport Client — implemented; Machine 2 verification pending
+## 40.15 Enrollment HTTPS Transport Client — verified on Machine 1
 
 Implemented directly on `main`:
 
@@ -2054,6 +2054,47 @@ Files:
 - `sync/security/enrollmentTransportClient.ts`
 - `sync/security/enrollmentTransportClient.test.ts`
 
-Machine 2 verification pending. Expected focused tests: enrollment proof 6/6, transport response 5/5, transport client 9/9 (20/20 total), plus browser IndexedDB harness and production build.
+### Machine 1 verification — PASS (2026-11-19)
+
+The owner supplied Machine 1 results from `D:\\MysticOs-Máy 1\\ui\\command-center` after pulling the latest `main`:
+
+- Focused enrollment proof, signed response and HTTPS transport suites: **20/20 tests passed** across 3 files.
+- Native Chromium IndexedDB browser harness: `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`; all reported assertions passed.
+- Production TypeScript/Vite build: passed.
+- The Worker enrollment routes remain unimplemented and disabled. This verification covers only the client transport adapter and existing local persistence.
+
+40.15 is verified on Machine 1. This does not constitute Machine 2 verification or Hub interoperability certification.
+
+
 
 **Important deployment gate:** This is a client adapter only. It is not wired to the UI and does not make requests unless explicitly invoked by a caller. No production Hub origin or trust pin exists; `BUNDLED_HUB_TRUST_ANCHOR` remains null. No Worker enrollment route, D1 migration/handler, bootstrap secret, pairing code, edge/IP abuse control, deployment, E2EE/DEK, Sync Agent or real-data sync is enabled. The Hub must implement and pass interoperability tests for the canonical proof digest and signed response envelope before any live request is attempted.
+
+
+## 40.16 Hub-side Enrollment Proof Verification Foundation — implemented; Machine 1 verification pending
+
+Implemented directly on `main` as a pure Worker security layer:
+
+- Added `cloud/shared-notes-sync/src/security/enrollmentProof.ts` with strict UUIDv4, 32-byte canonical base64url capability/nonce, NFC device-label and public P-256 JWK validation.
+- Added bootstrap and pair canonical proof builders matching the client field order, capability SHA-256 digest and LF/no-trailing-newline rules.
+- Added signature-independent canonical request hashing and ECDSA P-256/SHA-256 verification for 64-byte IEEE P1363 signatures.
+- Added Hub-side device fingerprint v1 computation using the canonical public-JWK JSON lines defined in protocol §11.4.
+- Added fixed bootstrap/pair canonicalization and SHA-256 vectors, client/Worker parity tests, fingerprint parity and generated-key signature verification in `enrollmentProof.test.ts`.
+- Reconciled protocol §2.3 with §11.4. Fingerprint v1 hashes exactly two canonical public JWK lines; key IDs are separately bound by the enrollment proof and signed receipt, not included in the fingerprint.
+
+Verification on Machine 1 is pending. From `cloud/shared-notes-sync`, run:
+
+```powershell
+npm run test:unit -- --run src/security/enrollmentProof.test.ts src/security/deviceRequestSignature.test.ts
+npm run test:d1
+```
+
+Also run the command-center production build:
+
+```powershell
+cd ..\\ui\\command-center
+npm run build
+```
+
+Do not mark 40.16 verified until the Worker unit tests, existing Worker regression tests, D1 suite and production build pass on Machine 1.
+
+Security boundary: this slice adds no HTTP route, D1 migration or write, bootstrap/pairing secret, endpoint flag, network request, deployment, E2EE/DEK, Sync Agent or real-data path. Enrollment remains unreachable from the Worker and all current endpoint gates remain unchanged.
