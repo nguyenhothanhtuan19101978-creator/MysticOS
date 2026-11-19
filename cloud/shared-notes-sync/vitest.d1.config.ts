@@ -18,6 +18,14 @@ export default defineConfig({
     }),
   ],
   test: {
+    deps: {
+      optimizer: {
+        ssr: {
+          enabled: true,
+          include: ["expect-type"],
+        },
+      },
+    },
     include: ["src/**/*.d1.test.ts"],
     setupFiles: ["./test/apply-migrations.ts"],
     testTimeout: 30_000,
