@@ -110,13 +110,21 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+/** Hashes the decoded 32-byte capability value, not its base64url text form. */
+export async function enrollmentCapabilitySha256(
+  value: string,
+  description = "Enrollment capability",
+): Promise<string> {
+  return sha256Hex(decodeBase64Url(value, 32, description));
+}
+
 export async function canonicalizeBootstrapEnrollmentProof(
   input: BootstrapEnrollmentProofInput,
 ): Promise<string> {
   if (!UUID_V4.test(input.requestId)) throw new Error("Bootstrap request ID must be UUIDv4.");
   await validateEnrollmentPublicKeys(input);
   const label = normalizeDeviceLabel(input.deviceLabel);
-  const capabilityHash = await sha256Hex(decodeBase64Url(input.bootstrapCode, 32, "Bootstrap capability"));
+  const capabilityHash = await enrollmentCapabilitySha256(input.bootstrapCode, "Bootstrap capability");
   return [
     "MYSTICOS-SHARED-NOTES-BOOTSTRAP-V1",
     input.requestId,
@@ -142,7 +150,7 @@ export async function canonicalizePairEnrollmentProof(
   decodeBase64Url(input.pairingNonce, 32, "Pairing nonce");
   await validateEnrollmentPublicKeys(input);
   const label = normalizeDeviceLabel(input.deviceLabel);
-  const capabilityHash = await sha256Hex(decodeBase64Url(input.pairingCode, 32, "Pairing capability"));
+  const capabilityHash = await enrollmentCapabilitySha256(input.pairingCode, "Pairing capability");
   return [
     "MYSTICOS-SHARED-NOTES-PAIR-V1",
     input.pairingSessionId,
