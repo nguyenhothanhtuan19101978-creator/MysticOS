@@ -90,6 +90,51 @@ async function main(): Promise<void> {
       ).then(() => false, () => true);
       if (!duplicateAssociationRejected) throw new Error("A note was associated more than once.");
 
+      const dbForMutationRollback = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open(databaseName);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      await new Promise<void>((resolve, reject) => {
+        const transaction = dbForMutationRollback.transaction("syncOutbox", "readwrite");
+        transaction.objectStore("syncOutbox").put({
+          operationId: "seeded-update-collision",
+          entityId: linkedNote.id,
+          localSequence: 2,
+          workspaceId: "123e4567-e89b-42d3-a456-426614174010",
+          state: "pending"
+        });
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
+      });
+      dbForMutationRollback.close();
+      const mutationRollbackVerified = await localRepository.update(
+        linkedNote.id,
+        { title: "Must roll back", content: "Must not persist" }
+      ).then(() => false, () => true);
+      const afterFailedMutation = (await localRepository.list()).find(note => note.id === linkedNote.id);
+      const metadataAfterFailedMutation = await localRepository.getNoteSyncMetadata(linkedNote.id);
+      if (!mutationRollbackVerified || !afterFailedMutation ||
+          afterFailedMutation.title !== linkedNote.title || afterFailedMutation.content !== linkedNote.content ||
+          metadataAfterFailedMutation?.nextLocalSequence !== 2 ||
+          (await localRepository.listOutbox(linkedNote.id)).length !== 1) {
+        throw new Error("A failed Outbox append did not roll back the local note mutation and sequence metadata.");
+      }
+      const dbForCollisionCleanup = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open(databaseName);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      await new Promise<void>((resolve, reject) => {
+        const transaction = dbForCollisionCleanup.transaction("syncOutbox", "readwrite");
+        transaction.objectStore("syncOutbox").delete("seeded-update-collision");
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
+      });
+      dbForCollisionCleanup.close();
+
       await localRepository.update(linkedNote.id, { title: "Linked title", content: "Linked content" });
       await localRepository.setDeleted(linkedNote.id, true);
       await localRepository.setDeleted(linkedNote.id, false);
@@ -465,6 +510,7 @@ async function main(): Promise<void> {
           associatedMutationsOrderedWithBaseVersions: true,
           localImageMutationsExcludedFromOutbox: true,
           associationAndOutboxRollbackAtomic: true,
+          noteMutationAndOutboxRollbackAtomic: true,
           outboxSequenceUniquenessIndexPresent: true,
           localNotePreserved: true,
           imageBlobPreserved: true,
