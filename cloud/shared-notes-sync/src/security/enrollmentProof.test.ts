@@ -28,7 +28,7 @@ const signingPublicJwk: JsonWebKey = {
 const ecdhPublicJwk: JsonWebKey = {
   kty: "EC", crv: "P-256",
   x: "fPJ7GI0DT36KUjgDBLUaw8CJaeJ38hs1pgtI_EdmmXg",
-  y: "B3dUUNuO0EApPZrGn3Qw27p9leY86YIpngS3nSJ4cPQ",
+  y: "B3dVENuO0EApPZrGn3Qw27p9reY86YIpngS3nSJ4c9E",
   ext: true, key_ops: [],
 };
 const keys: EnrollmentPublicKeys = { signingKeyId, signingPublicJwk, ecdhKeyId, ecdhPublicJwk };
@@ -84,7 +84,7 @@ describe("Worker enrollment proof primitives", () => {
       "72cd6e8422c407fb6d098690f1130b7ded7ec2f7f5e1d30bd9d521f015363793",
     ].join("\n"));
     await expect(enrollmentRequestHash(canonical)).resolves.toBe(
-      "7619cd409f4525970f47facfc39e100b74ea883f3b26845d48efb2498edaafa7",
+      "d8482a891fe365e5b28be7494788f7451c6fd949954f61c34f800c958deb2020",
     );
   });
 
@@ -110,7 +110,7 @@ describe("Worker enrollment proof primitives", () => {
       "72cd6e8422c407fb6d098690f1130b7ded7ec2f7f5e1d30bd9d521f015363793",
     ].join("\n"));
     await expect(enrollmentRequestHash(canonical)).resolves.toBe(
-      "7630a6b76193911a476cb4ce7b69db2db048782b861701a16abf4a58258474ce",
+      "c5f4ac54c4f631c1f5c9a508833986fb1edaec5cb0a61cd745797ea34fb551a9",
     );
   });
 
@@ -128,7 +128,7 @@ describe("Worker enrollment proof primitives", () => {
 
   it("matches the client fingerprint v1 vector and excludes key IDs", async () => {
     const fingerprint = await enrollmentDeviceFingerprintSha256(signingPublicJwk, ecdhPublicJwk);
-    expect(fingerprint).toBe("2cef26a880bc0f1bf375f6271c1cfcb7309c66d37548caf9b6fae64695e7adc3");
+    expect(fingerprint).toBe("09eec687b1afb9b25a32ac11f8f55fbc3b24608662b1c36d9b098356249461e1");
     await expect(clientFingerprint(signingPublicJwk, ecdhPublicJwk)).resolves.toBe(fingerprint);
   });
 
