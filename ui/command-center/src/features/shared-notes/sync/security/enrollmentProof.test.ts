@@ -17,7 +17,7 @@ const point2Y = "B3dVENuO0EApPZrGn3Qw27p9reY86YIpngS3nSJ4c9E";
 const code = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE";
 const nonce = "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI";
 const signingPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x: signingX, y: signingY, ext: true, key_ops: ["verify"] };
-const ecdhPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x: "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY", y: "T-NC4v4af5uO5-tKfA-eFivOM1drMV4M6Nek9OjmwPk", ext: true, key_ops: [] };
+const ecdhPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x: "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY", y: "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU", ext: true, key_ops: [] };
 const keys = { signingKeyId, signingPublicJwk, ecdhKeyId, ecdhPublicJwk };
 
 function signer(byte: number) {
