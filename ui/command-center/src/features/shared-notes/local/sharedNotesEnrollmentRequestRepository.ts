@@ -74,8 +74,9 @@ function validateRecord(value: unknown): EnrollmentRequestRecord {
       !(item.workspaceId === null || (typeof item.workspaceId === "string" && UUID_V4.test(item.workspaceId))) ||
       typeof item.createdAt !== "string" || Number.isNaN(Date.parse(item.createdAt)) ||
       typeof item.updatedAt !== "string" || Number.isNaN(Date.parse(item.updatedAt)) ||
-      ((item.state === "pending" || item.state === "cancel-requested") && (!item.hubDeviceId || !item.workspaceId)) ||
-      ((item.state === "prepared" || item.state === "outcome-unknown") && (item.hubDeviceId !== null || item.workspaceId !== null))) {
+      ((item.state === "pending") && (!item.hubDeviceId || !item.workspaceId)) ||
+      ((item.state === "prepared" || item.state === "outcome-unknown") && (item.hubDeviceId !== null || item.workspaceId !== null)) ||
+      (item.state === "cancel-requested" && ((item.hubDeviceId === null) !== (item.workspaceId === null)))) {
     throw new EnrollmentRequestRepositoryError("Enrollment request record failed schema validation.");
   }
   return item as EnrollmentRequestRecord;
@@ -202,7 +203,7 @@ export class SharedNotesEnrollmentRequestRepository {
         requestResult(store.get("local-device-identity") as IDBRequest<unknown>)
       ]);
       const record = validateRecord(requestValue);
-      if (record.requestHash !== requestHash || !["prepared", "outcome-unknown", "pending"].includes(record.state)) {
+      if (record.requestHash !== requestHash || !["prepared", "outcome-unknown", "pending", "cancel-requested"].includes(record.state)) {
         throw new EnrollmentRequestRepositoryError("Pending response does not match an active exact enrollment request.");
       }
       if (!identityValue || typeof identityValue !== "object") throw new EnrollmentRequestRepositoryError("Local identity is missing.");
@@ -215,7 +216,7 @@ export class SharedNotesEnrollmentRequestRepository {
         throw new EnrollmentRequestRepositoryError("Hub pending response no longer matches the local identity.");
       }
       const now = new Date().toISOString();
-      const updated: EnrollmentRequestRecord = { ...record, state: "pending", hubDeviceId, workspaceId, updatedAt: now };
+      const updated: EnrollmentRequestRecord = { ...record, state: record.state === "cancel-requested" ? "cancel-requested" : "pending", hubDeviceId, workspaceId, updatedAt: now };
       store.put(updated);
       store.put({ ...identity, enrollmentState: "pending", hubDeviceId, workspaceId, updatedAt: now });
       await done;
