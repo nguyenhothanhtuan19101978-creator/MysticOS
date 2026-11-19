@@ -1398,3 +1398,13 @@ Machine 2 initially reported two verification setup defects:
 The browser harness now additionally verifies separate local/remote candidates, image exclusion, identical retry idempotency, changed-candidate rejection, durable unresolved marker and unresolved workspace query. This is the intended verification path; there is no `sharedNotesConflictRepository.test.ts` Vitest file in this slice.
 
 Machine 2 must pull the latest main and rerun the three remaining focused unit suites (planner, Inbox, Resync), browser harness and build before 38c.2 can be marked verified. No dependency was added.
+
+
+#### 38c.2 Machine 2 verification — PASS
+
+Machine 2 pulled the corrected browser-based verification commit and reported:
+- Focused unit suites: 3 files passed, 27/27 tests (Reconciliation Planner 15, Inbox 6, Resync 6).
+- Native Chromium IndexedDB harness: `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`; all 34 reported assertions were true, including v2→v6 migration, conflict candidate separation, local image exclusion, idempotent identical retry, rejection of changed candidate, durable unresolved marker/query, plus the existing association/Outbox, resync, restart, Inbox and local-data-preservation checks.
+- `npm run build`: TypeScript and Vite build completed successfully. Vite emitted only the existing large-chunk warning (>500 kB); no build error was reported.
+
+38c.2 is verified for local persistence and browser behavior on Machine 2. This does not implement conflict resolution, automatic merge, Push sender/acknowledgment, Sync Agent, network synchronization, production deployment or real-data operation.
