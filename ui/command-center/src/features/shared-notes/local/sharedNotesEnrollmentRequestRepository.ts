@@ -28,7 +28,7 @@ export interface EnrollmentRequestRecord {
 
 export interface PrepareEnrollmentRequestInput {
   readonly requestId: string;
-  /** SHA-256 of the exact canonical HTTP request body. The body and any capability are never persisted. */
+  /** SHA-256 of the canonical proof string; it excludes the randomized ECDSA signature and contains only a hash of the capability. */
   readonly requestHash: string;
   readonly kind: EnrollmentRequestKind;
 }
