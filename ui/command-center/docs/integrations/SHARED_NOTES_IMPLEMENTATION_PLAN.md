@@ -2309,3 +2309,71 @@ Machine 2 first verification attempt (2026-11-20) found a TypeScript parse error
 
 
 Machine 2 rerun after syntax correction (2026-11-20): targeted `strictJson.test.ts` + `enrollmentRequest.test.ts` passed 2 files / 23 tests; full Worker regression passed 12 files / 104 tests. The parser suite and request validator now both load and execute. This closes 40.17.6's test gate only; endpoint, persistence, idempotency and live-service gates remain open.
+
+
+## 40.17.7 Durable D1 enrollment idempotency, one-time claims and race guards — implemented; Machine 2 verification pending
+
+Implemented the persistence foundation for bootstrap and pair enrollment without adding or enabling HTTP routes.
+
+### D1 migration `0002_enrollment_idempotency.sql`
+
+The new additive migration leaves `0001_initial_schema.sql` unchanged and adds:
+- `workspace_bootstrap_tokens`: only the SHA-256 capability hash, expiry, one-time consumed state and associated request ID/hash.
+- `device_pairing_sessions`: workspace/creator binding, pairing-code and nonce hashes, expiry, one-time claimed state, claimed device, request ID/hash and fingerprint.
+- `device_enrollment_requests`: global request-ID uniqueness, request kind/hash binding, a transaction-local claim marker, immutable unsigned response claims and durable workspace/device outcome.
+- Device label and fingerprint columns, globally unique signing/ECDH key IDs, same-role key indexes and cross-role public-key reuse triggers.
+- Database guards for one Pilot workspace, one open pairing session per workspace, at most two approved devices under concurrent updates, and terminal revoked-device status.
+
+Expired unused bootstrap-token rows are allowed to coexist with a replacement token; the workspace singleton and atomic token-consumption conditions ensure only one bootstrap can succeed. An expired open pairing session must be transitioned to `expired` before a new session is created.
+
+### D1 repository
+
+Added `cloud/shared-notes-sync/src/security/enrollmentStore.ts`:
+- Bootstrap commit performs request claim, one-time token consumption, workspace creation, first approved admin insertion and completed result write in one D1 `batch()`.
+- Pair commit performs request claim, pairing-session claim, pending-device insertion and completed result write in one D1 `batch()`.
+- Same request ID + same kind + same canonical hash returns the persisted immutable claims as a replay. Different kind/hash is rejected. A consumed token or claimed/expired session cannot be reused under another request ID.
+- Any SQL constraint failure rolls back the complete D1 batch. A committed `processing` row is treated as an invariant violation.
+- Response persistence rejects signature, proof-signature, raw capability and private-key fields. Only unsigned response claims are stored; proof/receipt signatures and raw codes are not written to these tables.
+
+### Stable signed-receipt replay
+
+ECDSA signatures are randomized. The client now computes the durable enrollment receipt digest from canonical unsigned receipt claims, excluding signature bytes; the signature is still verified on every response. The outer transport receipt binds this stable claims digest. This allows the Hub to re-sign an identical result on retry without persisting signature material or making the local receipt ledger treat a valid retry as a different approval.
+
+Files changed:
+- `cloud/shared-notes-sync/migrations/0002_enrollment_idempotency.sql`
+- `cloud/shared-notes-sync/src/security/enrollmentStore.ts`
+- `cloud/shared-notes-sync/src/security/enrollmentStore.d1.test.ts`
+- `ui/command-center/src/features/shared-notes/sync/security/enrollmentReceipt.ts`
+- `ui/command-center/src/features/shared-notes/sync/security/enrollmentReceipt.test.ts`
+- `ui/command-center/src/features/shared-notes/sync/security/enrollmentTransportResponse.ts`
+- `ui/command-center/src/features/shared-notes/sync/security/enrollmentTransportResponse.test.ts`
+- `ui/command-center/docs/integrations/SHARED_NOTES_DEVICE_ENROLLMENT_PROTOCOL.md`
+
+Commits on `main` include:
+- `b6fbe92a7ae30ed6b8026460fd8db2e1e228873a` — initial numbered D1 enrollment schema
+- `ea77c8de3e7b574e42971b41de59145ae8db2fb4` — atomic bootstrap/pair D1 repository
+- `635077599d86e97a2adc72561857413dfb18acaa` — D1 enrollment idempotency/race tests
+- `1e5811204ecc813eb6772adc0c07a284edf23416` — DB-level identity and approval-limit guards
+- `9c29b3e245fe8c49028a815d58972e3ece3b4c4b` — bootstrap and concurrent approval tests
+- `67b52a73de0cca176bc919b9fcb917c2f6782215` and `4549478a91783a1febf6b65a64121a0c593ad4fa` — signature-independent receipt claims digests
+- `4d3493ab48227940f6b6361ec4ce5a9d9f483626` — normative protocol update
+
+### Machine 2 verification — pending
+
+Run the following from `T:\\MysticOs Máy 2\\ui\\command-center` after fast-forwarding `main`:
+
+```powershell
+npx vitest run src/features/shared-notes/sync/security/enrollmentReceipt.test.ts src/features/shared-notes/sync/security/enrollmentTransportResponse.test.ts
+
+npm run test:shared-notes-hub
+```
+
+Then run the Worker D1 runtime suite from `T:\\MysticOs Máy 2\\cloud\\shared-notes-sync`:
+
+```powershell
+npm run test:d1
+```
+
+The new D1 suite covers same-ID/same-hash replay, changed-hash rejection, one-time bootstrap consumption, pair-session single claim, rollback on failed device insertion, expired-session rejection, raw-secret/signature exclusion, public-key reuse rejection and concurrent enforcement of the two-approved-device ceiling. Do not mark this slice PASS until the Client receipt suites, full Worker unit regression and full D1 runtime suite pass on Machine 2.
+
+No endpoint/route, D1 production database, secret binding, feature flag, edge/IP control, CORS policy or deployment was added. The new migration is repository source only and has not been applied to a real Cloudflare D1 database. The D1 repository is not yet called by an HTTP handler. Audit-event persistence and endpoint/operator review remain future gates.
