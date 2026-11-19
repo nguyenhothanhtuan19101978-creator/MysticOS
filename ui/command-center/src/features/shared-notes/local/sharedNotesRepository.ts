@@ -152,6 +152,7 @@ export class SharedNotesRepository {
       if (noteValue === undefined) throw new Error("Không tìm thấy ghi chú cần liên kết.");
       const note = normalizeNote(noteValue);
       if (!UUID_V4_PATTERN.test(note.id)) throw new Error("Ghi chú cần có ID UUIDv4 hợp lệ trước khi liên kết.");
+      if (note.deletedAt !== null) throw new Error("Hãy khôi phục ghi chú trước khi liên kết với workspace.");
       const metadataStore = transaction.objectStore(NOTE_SYNC_METADATA_STORE);
       const existing = await requestResult(metadataStore.get(noteId) as IDBRequest<LocalNoteSyncMetadata | undefined>);
       if (existing) throw new Error("Ghi chú này đã được liên kết với một workspace.");
