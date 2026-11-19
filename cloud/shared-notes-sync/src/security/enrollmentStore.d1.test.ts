@@ -354,6 +354,53 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
     expect(pending?.status).toBe("pending");
   });
 
+  it("allows only one pending device and rejects another join until it is resolved", async () => {
+    const firstSession = await seedPairingSession();
+    const first = await pairInput(firstSession);
+    await commitPairEnrollment(db, first);
+
+    const secondCodeHash = "d".repeat(64);
+    const secondNonceHash = "e".repeat(64);
+    const secondSession = await seedPairingSession(
+      crypto.randomUUID(),
+      "2026-11-20T06:10:00.000Z",
+      secondCodeHash,
+      secondNonceHash,
+    );
+    const second = await pairInput(secondSession, {
+      pairingCodeHash: secondCodeHash,
+      pairingNonceHash: secondNonceHash,
+    });
+    await expect(commitPairEnrollment(db, second))
+      .rejects.toBeInstanceOf(EnrollmentCapabilityRejectedError);
+
+    const extraPending = await makeDevice();
+    await expect(db.prepare(
+      `INSERT INTO devices (
+        id, workspace_id, status, role, signing_public_jwk, ecdh_public_jwk,
+        signing_key_id, ecdh_key_id, created_at, device_label, fingerprint_sha256
+      ) VALUES (?, ?, 'pending', 'admin', ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(
+      extraPending.deviceId,
+      workspaceId,
+      JSON.stringify(extraPending.signingPublicJwk),
+      JSON.stringify(extraPending.ecdhPublicJwk),
+      extraPending.signingKeyId,
+      extraPending.ecdhKeyId,
+      fixedNow,
+      "Machine 3",
+      extraPending.fingerprintSha256,
+    ).run()).rejects.toBeDefined();
+
+    const count = await db.prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM devices WHERE workspace_id = ? AND status = 'pending') AS pending,
+        (SELECT COUNT(*) FROM device_enrollment_requests WHERE kind = 'pair') AS requests`,
+    ).bind(workspaceId).first<{ pending: number; requests: number }>();
+    expect(Number(count?.pending)).toBe(1);
+    expect(Number(count?.requests)).toBe(1);
+  });
+
   it("permits only one open pairing session for the Pilot workspace", async () => {
     await seedPairingSession();
     await expect(seedPairingSession(
