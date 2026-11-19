@@ -31,6 +31,15 @@ vi.mock("../local/sharedNotesRepository", () => ({
   sharedNotesRepository: repository,
 }));
 
+const conflictRepository = vi.hoisted(() => ({
+  listAllUnresolved: vi.fn(),
+  resolveConflict: vi.fn(),
+}));
+
+vi.mock("../local/sharedNotesConflictRepository", () => ({
+  sharedNotesConflictRepository: conflictRepository,
+}));
+
 function makeNote(id = "note-1") {
   const timestamp = "2026-11-18T00:00:00.000Z";
   const imageBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -60,6 +69,8 @@ describe("SharedNotesFeature", () => {
     repository.update.mockReset();
     repository.addImages.mockReset();
     repository.removeImage.mockReset();
+    conflictRepository.listAllUnresolved.mockReset().mockResolvedValue([]);
+    conflictRepository.resolveConflict.mockReset();
     repository.setDeleted.mockReset().mockImplementation(async (id: string, deleted: boolean) => {
       repository.savedNotes = repository.savedNotes.map(note =>
         note.id === id ? { ...note, deletedAt: deleted ? "2026-11-18T01:00:00.000Z" : null } : note,
@@ -152,5 +163,51 @@ describe("SharedNotesFeature", () => {
 
     await waitFor(() => expect(repository.savedNotes[0].deletedAt).toBeNull());
     expect(repository.savedNotes[0].images).toHaveLength(1);
+  });
+
+  it("shows both conflict candidates and resolves through an explicit local choice", async () => {
+    const note = makeNote();
+    repository.savedNotes = [note];
+    const conflict = {
+      conflictId: "923e4567-e89b-42d3-a456-426614174099",
+      schemaVersion: 1 as const,
+      workspaceId: "123e4567-e89b-42d3-a456-426614174010",
+      noteId: note.id,
+      reason: "LOCAL_DIVERGED" as const,
+      state: "unresolved" as const,
+      detectedAt: "2026-11-19T06:00:00.000Z",
+      localSequence: 2,
+      acknowledgedServerVersion: 1,
+      remoteServerVersion: 2,
+      blockingOperationIds: ["823e4567-e89b-42d3-a456-426614174088"],
+      localCandidate: { title: "Local draft", content: "Local text", deletedAt: null },
+      remoteCandidate: {
+        id: note.id, workspaceId: "123e4567-e89b-42d3-a456-426614174010",
+        title: "Hub draft", content: "Hub text", version: 2,
+        createdAt: note.createdAt, updatedAt: "2026-11-19T06:00:00.000Z", deletedAt: null,
+        lastModifiedByDeviceId: "synthetic-device",
+      },
+      fingerprint: "synthetic-fingerprint",
+    };
+    conflictRepository.listAllUnresolved.mockResolvedValue([conflict]);
+    conflictRepository.resolveConflict.mockImplementation(async () => ({
+      conflict: { ...conflict, state: "resolved" },
+      note: { ...note, title: "Local draft", content: "Local text" },
+      generatedOperations: [],
+    }));
+    render(<SharedNotesFeature />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Mở Ghi Chú Chung" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Local draft.*Hub v2/ }));
+
+    expect(await screen.findByText("Bản trên máy này")).toBeTruthy();
+    expect(screen.getByText("Bản trên Hub")).toBeTruthy();
+    expect(screen.getByText("Hub text")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Giữ bản trên máy" }));
+
+    await waitFor(() => expect(conflictRepository.resolveConflict).toHaveBeenCalledWith({
+      conflictId: conflict.conflictId,
+      choice: "KEEP_LOCAL",
+    }));
   });
 });
