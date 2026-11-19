@@ -668,3 +668,18 @@ The browser client stores its ECDSA P-256 request-signing private `CryptoKey` in
 The local repository is not device enrollment, key recovery, pairing, revocation, or E2EE. It stores one local signing key only; it does not generate or store the separate ECDH key or workspace DEK. Browser structured-clone persistence has to pass on each supported target browser. A lost browser profile/key store cannot reconstruct this private key; device re-enrollment is a separate authenticated workflow. Non-extractability prevents key export through Web Crypto but does not protect against a compromised/unlocked browser process that can invoke the key.
 
 No key is sent anywhere by this repository, and no network request or Sync Agent is started.
+
+## 12. Normative device enrollment and pairing protocol
+
+The detailed v1 two-device enrollment protocol is defined in [SHARED_NOTES_DEVICE_ENROLLMENT_PROTOCOL.md](./SHARED_NOTES_DEVICE_ENROLLMENT_PROTOCOL.md). That document is normative for bootstrap, pairing, public-key proof-of-possession, fingerprint comparison, approval, state transitions, idempotent retries, D1 persistence additions and endpoint contracts.
+
+Key contract points:
+- The first device is initialized through a one-time out-of-band bootstrap capability; the Hub creates the single workspace and first approved administrator atomically.
+- The joining device submits separate ECDSA signing and ECDH public keys, proves possession of the signing private key, and enters `pending`. Pending devices cannot request challenges or use Push/Pull.
+- The approving administrator manually compares the full device fingerprint shown on both machines, then submits an authenticated approval bound to the exact fingerprint. Pair-code possession never auto-approves a device.
+- Pairing codes are 32-byte random values generated locally by the approving admin, sent only over TLS, and stored at the Hub as SHA-256 hashes. A pairing session has a 10-minute lifetime and is single-use. The Hub-generated pairing nonce and request ID bind the proof-of-possession message.
+- The Pilot permits at most two simultaneously approved devices. Both are equal admins after second-device approval; third-device enrollment is blocked until a separate owner policy decision.
+- Enrollment retries reuse the same request ID and exact body. Same ID with changed content is rejected. Revoked device IDs are terminal and are never reactivated.
+- Bootstrap/pairing codes, signatures, private keys and plaintext note content must never enter logs.
+
+The protocol remains design-only until the ECDH key repository, canonical proof test vectors, local identity state migration, numbered D1 migration, D1 concurrency tests, edge/IP abuse controls, fingerprint UI and focused security review are complete. No enrollment endpoint is enabled by this contract. The existing Worker challenge and Push/Pull flags remain disabled; synthetic-only restrictions remain in force.
