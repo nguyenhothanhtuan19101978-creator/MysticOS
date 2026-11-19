@@ -161,3 +161,32 @@ WHEN OLD.status = 'revoked' AND NEW.status <> 'revoked'
 BEGIN
   SELECT RAISE(ABORT, 'revoked device identity is terminal');
 END;
+
+CREATE TRIGGER IF NOT EXISTS trg_bootstrap_token_consumed_immutable
+BEFORE UPDATE ON workspace_bootstrap_tokens
+WHEN OLD.consumed_at IS NOT NULL
+BEGIN
+  SELECT RAISE(ABORT, 'consumed bootstrap token is immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_pairing_session_no_reopen
+BEFORE UPDATE OF status ON device_pairing_sessions
+WHEN OLD.status <> 'open' AND NEW.status = 'open'
+BEGIN
+  SELECT RAISE(ABORT, 'pairing session cannot be reopened');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_pairing_session_terminal
+BEFORE UPDATE OF status ON device_pairing_sessions
+WHEN OLD.status IN ('cancelled', 'expired', 'rejected')
+  AND NEW.status <> OLD.status
+BEGIN
+  SELECT RAISE(ABORT, 'terminal pairing session is immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_enrollment_result_immutable
+BEFORE UPDATE ON device_enrollment_requests
+WHEN OLD.status = 'completed'
+BEGIN
+  SELECT RAISE(ABORT, 'completed enrollment result is immutable');
+END;
