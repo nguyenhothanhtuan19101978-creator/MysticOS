@@ -85,7 +85,7 @@ function responsePayload(
   };
 }
 
-async function seedBase(): Promise<void> {
+async function clearState(): Promise<void> {
   await db.prepare("DELETE FROM device_pairing_sessions").run();
   await db.prepare("DELETE FROM workspace_bootstrap_tokens").run();
   await db.prepare("DELETE FROM device_enrollment_requests").run();
@@ -96,7 +96,14 @@ async function seedBase(): Promise<void> {
   await db.prepare("DELETE FROM notes").run();
   await db.prepare("DELETE FROM devices").run();
   await db.prepare("DELETE FROM workspaces").run();
+}
 
+async function seedEmpty(): Promise<void> {
+  await clearState();
+}
+
+async function seedBase(): Promise<void> {
+  await clearState();
   await db.prepare(
     "INSERT INTO workspaces (id, schema_version, status, data_mode, created_at) VALUES (?, 1, 'active', 'synthetic-plaintext-v1', ?)",
   ).bind(workspaceId, fixedNow).run();
@@ -170,6 +177,7 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
   beforeEach(seedBase);
 
   it("consumes a bootstrap token and creates one approved workspace/device atomically", async () => {
+    await seedEmpty();
     await seedBootstrapToken();
     const input = await bootstrapInput();
     const first = await commitBootstrapEnrollment(db, input);
@@ -204,6 +212,7 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
   });
 
   it("rejects a changed canonical hash for an existing bootstrap request ID", async () => {
+    await seedEmpty();
     await seedBootstrapToken();
     const original = await bootstrapInput();
     await commitBootstrapEnrollment(db, original);
@@ -218,6 +227,7 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
   });
 
   it("does not let a second request consume an already-used bootstrap token", async () => {
+    await seedEmpty();
     await seedBootstrapToken();
     const first = await bootstrapInput();
     await commitBootstrapEnrollment(db, first);
@@ -231,6 +241,7 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
   });
 
   it("rejects an expired bootstrap token without creating enrollment state", async () => {
+    await seedEmpty();
     await seedBootstrapToken("2026-11-20T05:59:59.999Z");
     const input = await bootstrapInput();
     await expect(commitBootstrapEnrollment(db, input))
@@ -243,13 +254,23 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
     ).first<{ consumed: number; requests: number; workspaces: number }>();
     expect(Number(count?.consumed)).toBe(0);
     expect(Number(count?.requests)).toBe(0);
-    expect(Number(count?.workspaces)).toBe(1);
+    expect(Number(count?.workspaces)).toBe(0);
   });
 
   it("rolls back the token claim and request row when device insertion fails", async () => {
+    await seedEmpty();
     await seedBootstrapToken();
-    const input = await bootstrapInput({ device: await makeDevice(adminDeviceId) });
-    await expect(commitBootstrapEnrollment(db, input)).rejects.toBeDefined();
+    const input = await bootstrapInput();
+    await db.prepare(
+      `CREATE TRIGGER test_abort_enrollment_device
+       BEFORE INSERT ON devices WHEN NEW.id = '${input.device.deviceId}'
+       BEGIN SELECT RAISE(ABORT, 'injected test failure'); END`,
+    ).run();
+    try {
+      await expect(commitBootstrapEnrollment(db, input)).rejects.toBeDefined();
+    } finally {
+      await db.prepare("DROP TRIGGER test_abort_enrollment_device").run();
+    }
 
     const state = await db.prepare(
       `SELECT
@@ -264,6 +285,7 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
   });
 
   it("rejects persistence of raw capabilities or signatures in the response payload", async () => {
+    await seedEmpty();
     await seedBootstrapToken();
     const input = await bootstrapInput({
       responsePayload: {
@@ -355,7 +377,8 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
       .rejects.toBeInstanceOf(EnrollmentIdempotencyConflictError);
   });
 
-  it("keeps consumed capabilities, claimed sessions and completed results immutable", async () => {
+  it("keeps consumed bootstrap tokens and completed results immutable", async () => {
+    await seedEmpty();
     await seedBootstrapToken();
     const bootstrap = await bootstrapInput();
     await commitBootstrapEnrollment(db, bootstrap);
@@ -365,7 +388,9 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
     await expect(db.prepare(
       "UPDATE device_enrollment_requests SET request_hash = ? WHERE request_id = ?",
     ).bind("f".repeat(64), bootstrap.requestId).run()).rejects.toBeDefined();
+  });
 
+  it("does not allow a claimed pairing session to be reopened", async () => {
     const sessionId = await seedPairingSession();
     const pair = await pairInput(sessionId);
     await commitPairEnrollment(db, pair);
@@ -378,6 +403,7 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
   });
 
   it("allows only one concurrent bootstrap request to consume the one-time token", async () => {
+    await seedEmpty();
     await seedBootstrapToken();
     const first = await bootstrapInput();
     const second = await bootstrapInput();
@@ -395,7 +421,7 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
         (SELECT COUNT(*) FROM device_enrollment_requests) AS requests`,
     ).first<{ workspaces: number; approved: number; requests: number }>();
     expect(Number(counts?.workspaces)).toBe(1);
-    expect(Number(counts?.approved)).toBe(2);
+    expect(Number(counts?.approved)).toBe(1);
     expect(Number(counts?.requests)).toBe(1);
   });
 
