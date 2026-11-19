@@ -1788,3 +1788,8 @@ Expected: browser harness PASS with all new receipt flags true; all focused test
 ### 40.9.1 Browser harness syntax correction
 
 Machine 2 verification found two TypeScript/esbuild parse errors in the newly extended Chromium harness before any browser assertions ran: a duplicate local identifier `signature` in the enclosing callback and an accidentally literal escaped newline between two result flags. Renamed the receipt signature variable to `receiptSignature` and restored the result object as two ordinary source lines. No production behavior or acceptance rule changed. Focused Vitest tests (48/48) and the TypeScript/Vite build had already passed on Machine 2; the browser harness must be rerun after this correction before 40.9 can be marked verified.
+
+
+### 40.9.2 Exact newline repair
+
+A second Machine 2 run showed the result-object separator was still stored as the two literal characters backslash+n. The previous patch had not matched the exact source representation. Replaced that exact sequence with a real source newline and verified the fetched file now has separate property lines. This is a test-harness-only syntax correction; the browser harness still requires a successful rerun.
