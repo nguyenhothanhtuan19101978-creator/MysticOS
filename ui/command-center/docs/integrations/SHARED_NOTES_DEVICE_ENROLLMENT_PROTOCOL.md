@@ -578,3 +578,40 @@ The repository still validates the exact verifier-produced receipt object using 
 ### 15.3 Explicit non-scope
 
 40.13 is local orchestration only. It does not perform bootstrap, pairing-code creation, pending-device registration, administrator approval requests, receipt retrieval, HTTP transport, or any Hub-side state transition. `BUNDLED_HUB_TRUST_ANCHOR` remains null, so no production enrollment can be accepted. No E2EE key envelope, workspace DEK, Sync Agent, endpoint activation, deployment or real-data synchronization is included.
+
+
+## 16. Durable local enrollment request workflow (40.14)
+
+The client persists retry and pending-state metadata before any future enrollment transport is allowed. `SharedNotesEnrollmentRequestRepository` uses the existing IndexedDB `deviceKeys` object store (database version remains 9); it does not add a Hub endpoint or perform network I/O.
+
+### 16.1 Request record and secret boundary
+
+Each request record binds:
+- UUIDv4 `requestId`;
+- SHA-256 `requestHash` of the exact canonical HTTP body bytes;
+- request kind (`bootstrap` or `pair`);
+- stable local device ID and the signing/ECDH key IDs;
+- local lifecycle state and, after a confirmed pending response, Hub device/workspace IDs;
+- creation and update timestamps.
+
+The exact body, bootstrap capability, pairing code, private keys, signatures and other bearer secrets are never persisted by this repository. A retry caller must reconstruct the body and prove its hash equals the immutable stored `requestHash`; changed content under the same request ID is rejected. The capability itself must be supplied again from the separately controlled ephemeral UI/operator flow if the process was restarted.
+
+Only one nonterminal enrollment request may exist per local installation. Repeating `prepare` with the same request ID, kind and hash is idempotent. A changed hash/kind, mismatched local identity, or concurrent second active request is rejected.
+
+### 16.2 Lifecycle and recovery
+
+Local states are `prepared`, `outcome-unknown`, `pending`, `cancel-requested`, and terminal `cancelled`, `rejected`, `expired`.
+
+- `prepared` is durably written before a future network send.
+- A timeout or lost response moves the same record to `outcome-unknown`; only the exact original request hash can be retried.
+- A confirmed Hub pending response writes request state and local identity (`pending`, Hub device ID, workspace ID) in one IndexedDB transaction.
+- Cancellation is only a local intent until the Hub confirms a terminal result. A late pending response preserves `cancel-requested` and records its Hub IDs so a later authenticated status/cancel workflow can reconcile it.
+- Only a confirmed Hub terminal status can mark the request `cancelled`, `rejected` or `expired`; the same transaction resets the local identity from pending to unpaired while preserving local keys and stable local ID.
+- Terminal requests cannot be retried. A new logical enrollment requires a new request ID.
+- Approval is deliberately excluded: only the 40.13 coordinator and signed receipt ledger may transition pending to approved. Revocation remains a separate terminal security action.
+
+The repository is metadata-only. It does not decide whether a Hub status response is authentic; a future transport/status adapter must authenticate and validate that response before calling the terminal reconciliation method. It cannot enable protected sync from the local cache.
+
+### 16.3 Explicit non-scope
+
+No bootstrap/pairing code is generated or stored here. No request body containing a secret is persisted, no HTTP client is present, no endpoint is activated, and no Hub state is inferred from a timeout. The production trust root remains unprovisioned; no deployment or real-data enrollment is enabled.
