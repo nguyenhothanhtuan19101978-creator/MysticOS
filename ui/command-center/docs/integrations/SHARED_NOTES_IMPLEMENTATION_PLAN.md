@@ -2196,7 +2196,7 @@ The uppercase-UUID tests now use alphabetic hexadecimal UUID segments, so upperc
 
 This verifies the proof hardening and digest-binding test suites on Machine 2. It does not verify a live Hub handler, D1 enrollment idempotency, D1 suite, browser harness or production build for this slice. Do not infer endpoint replay protection from proof-construction tests.
 
-Remaining items: a deterministic published P1363 fixture/cross-runtime vector; strict endpoint JSON/body parsing and server-side recomputation of request hashes; negative tests for changed capability/nonce/session/key/label under a reused request ID; client-side Web Crypto curve validation as defense in depth. No enrollment endpoint, migration, secret binding or deployment was added.
+Remaining items: a deterministic published P1363 fixture/cross-runtime vector; strict endpoint JSON/body parsing and server-side recomputation of request hashes; client-side Web Crypto curve validation as defense in depth. Changed capability, nonce/session, key-ID, public-key and label digest mutations under the same logical request flow are now covered by 40.17.3. No enrollment endpoint, migration, secret binding or deployment was added.
 
 ## 40.17.3 Enrollment proof request-ID field-binding regression tests — verified on Machine 2 (2026-11-20)
 
