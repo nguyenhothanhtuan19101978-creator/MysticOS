@@ -2465,3 +2465,11 @@ Device lifecycle state hardening:
 - Commits: `0cfc1fe0a8b297ed06be257e3652c1095feb557b`, `4dd475fe92e19fa8ae72ddd4978556cba8d999e0`, `67f669c0df604b914c11db744ac913b57a0141f4`.
 
 D1 enrollment persistence coverage remains 19 tests. No Machine 2 test output has yet been supplied.
+
+
+40.17.7 Machine 2 verification findings and corrective commits (verification still pending):
+- Machine 2 Worker unit suite passed: 12 files / 105 tests.
+- Machine 2 D1 enrollment persistence suite passed: 19/19.
+- Client production build initially failed on `expectedKeyOps: string[]` not matching WebCrypto `KeyUsage[]`, plus an unused `canonicalizeEnrollmentReceipt` import. Corrected the parameter type and removed the unused import.
+- Full D1 suite initially had 18 failures limited to Pull and Resync setup: both fixtures inserted the same placeholder `'{}'` signing/ECDH JWK values for two distinct devices. New public-key uniqueness triggers correctly rejected the duplicate fixture material. Updated both fixtures to use distinct per-device/per-role fixture strings and key IDs; production uniqueness triggers remain unchanged.
+- Corrective commits: Client WebCrypto type, unused import, Pull fixture and Resync fixture are on `main`; rerun all checks on Machine 2 before marking PASS.
