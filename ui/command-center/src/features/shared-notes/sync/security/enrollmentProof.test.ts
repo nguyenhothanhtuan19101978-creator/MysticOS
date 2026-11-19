@@ -81,6 +81,24 @@ describe("enrollment proof builders", () => {
     })).rejects.toThrow();
   });
 
+  it("rejects uppercase UUID aliases before canonical proof construction", async () => {
+    await expect(canonicalizeBootstrapProof({
+      ...keys, requestId: requestId.toUpperCase(), deviceLabel: "Machine 1", bootstrapCode: code
+    })).rejects.toThrow(/UUIDv4/);
+    await expect(canonicalizePairProof({
+      ...keys, pairingSessionId: sessionId.toUpperCase(), pairingNonce: nonce,
+      pairingRequestId: requestId, deviceLabel: "Machine 2", pairingCode: code
+    })).rejects.toThrow(/malformed/);
+  });
+
+  it("rejects Unicode bidirectional controls in device labels", async () => {
+    for (const bidi of ["\\u202e", "\\u2066", "\\u200f", "\\u061c"]) {
+      await expect(canonicalizeBootstrapProof({
+        ...keys, requestId, deviceLabel: `Machine ${bidi}1`, bootstrapCode: code
+      })).rejects.toThrow(/safe Unicode/);
+    }
+  });
+
   it("rejects duplicate key IDs or identical signing and ECDH public keys", async () => {
     await expect(canonicalizeBootstrapProof({
       ...keys, ecdhKeyId: signingKeyId, requestId, deviceLabel: "Machine 1", bootstrapCode: code
