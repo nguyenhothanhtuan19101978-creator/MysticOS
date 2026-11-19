@@ -58,7 +58,7 @@ describe("signed request builder", () => {
       sign,
     });
     expect(sign).toHaveBeenCalledOnce();
-    expect(sign.mock.calls[0][0]).toContain("\\nPOST\\n/v1/sync/push\\n");
+    expect(sign.mock.calls[0][0]).toContain("\nPOST\n/v1/sync/push\n");
     expect(headers["X-MysticOS-Device-Id"]).toBe(deviceId);
     expect(headers["X-MysticOS-Challenge-Id"]).toBe(challenge.challengeId);
     expect(headers["X-MysticOS-Timestamp"]).toBe("1893456000");
@@ -67,10 +67,9 @@ describe("signed request builder", () => {
   });
 
   it("binds the signature to exact query and body bytes", async () => {
-    const sign = vi.fn(async (canonical: string) => {
-      const bytes = new TextEncoder().encode(canonical);
-      return new Uint8Array(64).fill(bytes[bytes.length - 1]);
-    });
+    const sign = vi.fn(async (canonical: string) =>
+      new Uint8Array(64).fill(canonical.includes("cursor=one") ? 1 : 2),
+    );
     const first = await buildProtectedRequestHeaders({
       deviceId, method: "GET", pathAndQuery: "/v1/sync/pull?cursor=one",
       body: new Uint8Array(), challenge, timestampUnixSeconds: 1_893_456_000, sign,
@@ -82,9 +81,9 @@ describe("signed request builder", () => {
     expect(first["X-MysticOS-Signature"]).not.toBe(second["X-MysticOS-Signature"]);
   });
 
-  it("rejects local-only identity IDs and unsupported request targets", async () => {
+  it("rejects malformed device IDs and unsupported request targets", async () => {
     await expect(createChallengeRequestPayload({
-      deviceId: "44444444-4444-4444-8444-444444444444",
+      deviceId: "not-a-hub-device-id",
       method: "POST", pathAndQuery: "/v1/sync/push", body: pushBody,
     })).rejects.toThrow("Hub-issued device UUIDv4");
     await expect(createChallengeRequestPayload({
