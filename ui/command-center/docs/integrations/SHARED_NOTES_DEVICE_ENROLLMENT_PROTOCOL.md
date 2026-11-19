@@ -411,3 +411,63 @@ Replay rules:
 - Revocation remains terminal; replay must never reactivate a revoked identity.
 
 This is local durable replay protection, not Hub authorization. The Worker must still validate current approval/revocation state on every protected request.
+
+
+## 12. Hub signing trust anchor and release pinning (40.10)
+
+The Hub receipt verification key is a trust anchor, not ordinary enrollment response data. The client MUST NOT download a public key and then trust a receipt signed by that same key. TLS protects transport but does not by itself establish the application's intended Hub signing identity.
+
+### 12.1 Trust source
+
+- The initial Hub P-256 ECDSA public key and its SHA-256 trust-anchor fingerprint must be distributed through an independently authenticated MysticOS application release (for example, a reviewed source change included in a signed/reproducible release artifact).
+- The expected fingerprint must not be obtained from the same HTTP response, Hub API, pairing code, or receipt being verified.
+- No Trust On First Use, automatic key discovery, silent replacement, or user-confirmed prompt based solely on a key received from the Hub is allowed.
+- The release pin covers the complete canonical trust-anchor manifest, not just the raw JWK coordinates.
+
+### 12.2 Canonical manifest
+
+Schema v1 has exactly these fields:
+
+```json
+{
+  "schemaVersion": 1,
+  "keyId": "<uuid-v4>",
+  "algorithm": "ECDSA-P256-SHA256",
+  "publicJwk": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "<base64url-coordinate>",
+    "y": "<base64url-coordinate>"
+  },
+  "notBefore": "<UTC RFC3339 with milliseconds>",
+  "notAfter": "<UTC RFC3339 with milliseconds>"
+}
+```
+
+The canonical UTF-8 bytes are the following LF-delimited fields, with no trailing newline:
+
+```text
+MYSTICOS-SHARED-NOTES-HUB-TRUST-ANCHOR-V1
+1
+<keyId>
+ECDSA-P256-SHA256
+{"kty":"EC","crv":"P-256","x":"<x>","y":"<y>"}
+<notBefore>
+<notAfter>
+```
+
+The SHA-256 digest is lowercase hexadecimal. Public JWK members are reconstructed in the exact order shown. Private member `d`, unknown JWK members, non-P-256 keys, invalid validity windows, and noncanonical timestamps are rejected.
+
+### 12.3 Runtime acceptance
+
+- `verifyBundledHubTrustAnchor` verifies the manifest against an independently supplied release-bundled SHA-256 pin and current validity window.
+- It returns a frozen, module-branded `VerifiedHubTrustAnchor`. A copied or structurally fabricated object is not accepted by receipt verification.
+- `verifyEnrollmentReceipt` now requires that branded verified anchor; passing a raw JWK is no longer supported.
+- The application must source the manifest and expected digest from the reviewed release configuration. It must never populate either value from Hub network data.
+- The Pilot currently exports `BUNDLED_HUB_TRUST_ANCHOR = null`: no production Hub key or release pin has been provisioned. Consequently, there is intentionally no live enrollment path until a real key is independently approved and bundled.
+
+### 12.4 Rotation and compromise
+
+The first implementation does not perform runtime key rotation. A replacement key requires a separately reviewed release that authenticates the new pin and defines overlap/retirement windows. Silent DB edits, server-provided replacement keys, and automatic fallback to an unrecognized key are prohibited. Emergency compromise response must ship a trusted release update; already-issued receipts do not make a compromised key safe.
+
+This mechanism protects against untrusted Hub responses and accidental key substitution; it does not protect a client whose application release, build pipeline, or same-origin JavaScript execution has been compromised.
