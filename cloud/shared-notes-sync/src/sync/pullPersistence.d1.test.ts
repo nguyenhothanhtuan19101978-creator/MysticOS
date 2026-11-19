@@ -31,12 +31,17 @@ async function seedWorkspace(): Promise<void> {
   ).bind(workspaceId, fixedNow).run();
 
   for (const id of [deviceId, otherDeviceId]) {
+    const signingPublicJwk = JSON.stringify({ fixture: `signing-${id}` });
+    const ecdhPublicJwk = JSON.stringify({ fixture: `ecdh-${id}` });
     await db.prepare(
       `INSERT INTO devices (
         id, workspace_id, status, role, signing_public_jwk, ecdh_public_jwk,
         signing_key_id, ecdh_key_id, created_at, approved_at
-      ) VALUES (?, ?, 'approved', 'admin', '{}', '{}', 'signing-key', 'ecdh-key', ?, ?)`,
-    ).bind(id, workspaceId, fixedNow, fixedNow).run();
+      ) VALUES (?, ?, 'approved', 'admin', ?, ?, ?, ?, ?, ?)`,
+    ).bind(
+      id, workspaceId, signingPublicJwk, ecdhPublicJwk,
+      `signing-key-${id}`, `ecdh-key-${id}`, fixedNow, fixedNow,
+    ).run();
   }
 }
 
