@@ -80,6 +80,12 @@ export class EnrollmentTransportError extends Error {
   }
 }
 
+function ownedArrayBuffer(value: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(value.byteLength);
+  copy.set(value);
+  return copy.buffer;
+}
+
 function validateOrigin(value: string): string {
   let url: URL;
   try { url = new URL(value); } catch { throw new EnrollmentTransportError("Hub origin is invalid."); }
@@ -250,7 +256,7 @@ export class SharedNotesEnrollmentTransportClient {
       response = await this.fetcher(new URL(built.path, this.origin), {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: built.body,
+        body: ownedArrayBuffer(built.body),
         credentials: "omit",
         cache: "no-store",
         redirect: "error",
