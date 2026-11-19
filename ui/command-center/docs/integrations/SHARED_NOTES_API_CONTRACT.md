@@ -556,3 +556,34 @@ An interrupted resync resumes from its last committed page cursor. A failed or a
 Unknown, malformed, cross-device or unusable snapshot cursors fail closed with a non-retryable resync error and an instruction to start a new staged snapshot. The client must preserve all local data and Outbox entries. Do not silently reset the ordinary Pull cursor to sequence zero.
 
 The protocol is synthetic-only in this Pilot. It does not imply E2EE, production retention controls, deployment, or permission to synchronize real data. Endpoint activation remains separately gated. Snapshot sessions and items increase D1 storage; retention/cleanup policy must be reviewed before production.
+
+
+### 5.3 Inbox application boundary and local-note reconciliation
+
+The active remote snapshot and incremental Pull stream are a **remote baseline**, not permission to replace the editable local `notes` store. The client MUST keep remote Inbox application separate from local-note reconciliation.
+
+#### Remote projection
+
+- The completed resync snapshot remains immutable in its `snapshotId` staging namespace. The active pointer selects which snapshot is the current remote baseline.
+- Incremental Pull changes are complete note snapshots. Store them as per-note overrides scoped to the active `snapshotId` (proposed IndexedDB store: `remoteProjectionOverrides`, key `[snapshotId, noteId]`). The effective remote projection is the active snapshot item overlaid by its newest incremental override.
+- A new resync activation switches the active snapshot pointer and watermark cursor atomically. Overrides from older snapshot generations become inactive; they are not mixed into the new generation.
+- Apply one Pull page's validated overrides, an idempotent page receipt, and the next Pull cursor in the **same IndexedDB readwrite transaction**. The receipt is keyed by active snapshot ID + request cursor and fingerprints the complete response. An identical replay is a no-op; a changed replay is an integrity error. A non-replay request cursor must equal the currently committed cursor.
+- Within a page, process changes in server sequence order. For a note, retain the highest server version. A lower version must never regress the remote projection; equal version with different canonical snapshot data is an integrity error. Validate workspace, note ID, version and tombstone fields before writing.
+- A remote tombstone is retained as a versioned remote state; it is not a physical deletion.
+
+#### Local-note protection
+
+- Inbox application MUST NOT write to, clear, or delete from the existing editable `notes` store.
+- Images and their Blob data remain local-only. Any later reconciliation of a remote text snapshot into an existing local note must preserve the existing `images` array exactly.
+- A local note with no durable workspace/server association is local-only. Do not infer association merely because its note ID happens to match a remote ID. Existing v3 notes have no workspace binding or server version, so they remain local-only until the user explicitly associates them through a separately reviewed workflow.
+- A local-only note is never silently uploaded, overwritten or deleted by Pull/resync.
+- A remote note not yet represented locally may be offered for a later import/reconciliation step; Inbox alone does not create or mutate an editable local note.
+- A remote-bound local note may be reconciled from the remote projection only when it has no pending Outbox operation and no unresolved conflict. That reconciliation must atomically update the local text/deletion state and its server-version metadata while preserving local images.
+- If a remote update/tombstone arrives while the local note has a pending Outbox operation or unresolved conflict, preserve the local candidate and remote snapshot separately and create/retain a conflict requiring explicit resolution. Never use Last Write Wins or silently rebase a candidate.
+- Absence from a complete remote snapshot is not authority to delete a local note. Preserve it and surface an integrity/reconciliation issue if it was previously marked remote-bound; the Pilot has no physical Hub purge operation.
+
+#### Prerequisites before editable-note merge
+
+The current v3 local database has only the editable `notes` store and resync staging/metadata stores; the current `SharedNote` model has no workspace binding, local revision, server version or sync status, and no Outbox/Inbox/conflict repositories are implemented. Therefore the current resync implementation is limited to staging and activating a remote baseline. Do not implement automatic local-note merge until durable note association, atomic local mutation + Outbox, per-operation Push acknowledgement, conflict persistence and the remote Inbox transaction have been implemented and tested.
+
+The proposed remote projection override and Inbox receipt stores require a versioned IndexedDB migration. They are client-side synthetic Pilot data only; this contract does not enable a Hub route, deployment, E2EE or real-data synchronization.
