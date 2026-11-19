@@ -366,8 +366,10 @@ export class SharedNotesRepository {
         }
         if (!request.result.objectStoreNames.contains(OUTBOX_STORE)) {
           request.result.createObjectStore(OUTBOX_STORE, { keyPath: "operationId" });
+        }
         const outboxStore = request.transaction!.objectStore(OUTBOX_STORE);
-        if (!outboxStore.indexNames.contains("byNoteSequence")) outboxStore.createIndex("byNoteSequence", ["entityId", "localSequence"], { unique: true });
+        if (!outboxStore.indexNames.contains("byNoteSequence")) {
+          outboxStore.createIndex("byNoteSequence", ["entityId", "localSequence"], { unique: true });
         }
       };
       request.onsuccess = () => {
