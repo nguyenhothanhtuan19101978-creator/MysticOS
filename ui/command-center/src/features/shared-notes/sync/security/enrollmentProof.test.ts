@@ -82,11 +82,13 @@ describe("enrollment proof builders", () => {
   });
 
   it("rejects uppercase UUID aliases before canonical proof construction", async () => {
+    const alphaRequestId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const alphaSessionId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
     await expect(canonicalizeBootstrapProof({
-      ...keys, requestId: requestId.toUpperCase(), deviceLabel: "Machine 1", bootstrapCode: code
+      ...keys, requestId: alphaRequestId.toUpperCase(), deviceLabel: "Machine 1", bootstrapCode: code
     })).rejects.toThrow(/UUIDv4/);
     await expect(canonicalizePairProof({
-      ...keys, pairingSessionId: sessionId.toUpperCase(), pairingNonce: nonce,
+      ...keys, pairingSessionId: alphaSessionId.toUpperCase(), pairingNonce: nonce,
       pairingRequestId: requestId, deviceLabel: "Machine 2", pairingCode: code
     })).rejects.toThrow(/malformed/);
   });
@@ -117,9 +119,9 @@ describe("enrollment proof builders", () => {
       { ...input, deviceLabel: "Machine 2" },
       { ...input, bootstrapCode: "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI" },
       { ...input, signingKeyId: "55555555-5555-4555-8555-555555555555" },
-      { ...input, signingPublicJwk: { ...signingPublicJwk, x: "C".repeat(43) } },
+      { ...input, signingPublicJwk: { ...signingPublicJwk, x: code } },
       { ...input, ecdhKeyId: "66666666-6666-4666-8666-666666666666" },
-      { ...input, ecdhPublicJwk: { ...ecdhPublicJwk, x: "D".repeat(43) } }
+      { ...input, ecdhPublicJwk: { ...ecdhPublicJwk, x: nonce } }
     ];
     for (const variant of variants) {
       const changed = await buildBootstrapEnrollmentRequest({ ...variant, sign: signer(1) });
@@ -141,9 +143,9 @@ describe("enrollment proof builders", () => {
       { ...input, deviceLabel: "Machine 3" },
       { ...input, pairingCode: "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI" },
       { ...input, signingKeyId: "55555555-5555-4555-8555-555555555555" },
-      { ...input, signingPublicJwk: { ...signingPublicJwk, x: "C".repeat(43) } },
+      { ...input, signingPublicJwk: { ...signingPublicJwk, x: code } },
       { ...input, ecdhKeyId: "66666666-6666-4666-8666-666666666666" },
-      { ...input, ecdhPublicJwk: { ...ecdhPublicJwk, x: "D".repeat(43) } }
+      { ...input, ecdhPublicJwk: { ...ecdhPublicJwk, x: nonce } }
     ];
     for (const variant of variants) {
       const changed = await buildPairEnrollmentRequest({ ...variant, sign: signer(1) });
