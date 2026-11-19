@@ -110,7 +110,7 @@ export async function canonicalizeBootstrapProof(input: Omit<BootstrapProofInput
     input.ecdhPublicJwk.x,
     input.ecdhPublicJwk.y,
     capabilityHash
-  ].join("\\n");
+  ].join("\n");
 }
 
 export async function canonicalizePairProof(input: Omit<PairProofInput, "sign">): Promise<string> {
@@ -137,7 +137,7 @@ export async function canonicalizePairProof(input: Omit<PairProofInput, "sign">)
     input.ecdhPublicJwk.x,
     input.ecdhPublicJwk.y,
     capabilityHash
-  ].join("\\n");
+  ].join("\n");
 }
 
 export async function buildBootstrapEnrollmentRequest(input: BootstrapProofInput): Promise<BuiltEnrollmentRequest> {
@@ -154,7 +154,7 @@ export async function buildBootstrapEnrollmentRequest(input: BootstrapProofInput
     ecdhPublicJwk: input.ecdhPublicJwk,
     proofSignature
   }));
-  return { requestId: input.requestId, requestHash: await sha256Hex(body), body, path: "/v1/workspaces/bootstrap" };
+  return { requestId: input.requestId, requestHash: await sha256Hex(canonical), body, path: "/v1/workspaces/bootstrap" };
 }
 
 export async function buildPairEnrollmentRequest(input: PairProofInput): Promise<BuiltEnrollmentRequest> {
@@ -173,5 +173,5 @@ export async function buildPairEnrollmentRequest(input: PairProofInput): Promise
     ecdhPublicJwk: input.ecdhPublicJwk,
     proofSignature
   }));
-  return { requestId: input.pairingRequestId, requestHash: await sha256Hex(body), body, path: "/v1/devices/pair" };
+  return { requestId: input.pairingRequestId, requestHash: await sha256Hex(canonical), body, path: "/v1/devices/pair" };
 }
