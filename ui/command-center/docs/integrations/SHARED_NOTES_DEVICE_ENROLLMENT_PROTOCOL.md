@@ -105,7 +105,7 @@ The request includes `schemaVersion: 1`, a client-generated `requestId`, and a d
 
 The approving admin client generates a random 32-byte pairing code locally using Web Crypto before sending the create request. The code is base64url without padding and is persisted only in short-lived local UI state until it is copied or the session expires. The request includes the code; the Hub stores only its SHA-256 hash and never stores or returns the raw code. The Hub generates a random 32-byte pairing nonce, a UUIDv4 `pairingSessionId`, and an expiry exactly 10 minutes after issuance.
 
-The Hub stores the code hash, nonce hash, workspace ID, creator device ID, creation time, expiry, status and request-idempotency hash. The admin UI shows the locally generated code once with a copy action and expiry countdown. The code is transferred manually to the joining machine over a private channel. It must not be placed in chat history, source control, URLs or telemetry. The pairing nonce is public session data and is not a substitute for the secret code.
+The Hub stores the code hash, nonce hash, workspace ID, creator device ID, creation time, expiry, status and request-idempotency hash. The admin UI shows the locally generated code once with a copy action and expiry countdown. The admin displays a pairing bundle containing `pairingSessionId`, `pairingCode` and `pairingNonce`; the code and session metadata are transferred manually to the joining machine over a private channel (for example, a locally displayed QR code or direct in-person transfer). The code must not be placed in chat history, source control, URLs or telemetry. The pairing nonce is public session data and is not a substitute for the secret code.
 
 The admin client persists the exact create request ID and body until the outcome is known. A retry with the same request ID and identical body returns the same session metadata; because the same body contains the client-generated code, the admin can continue displaying/copying that same code without the Hub ever storing it. Reuse of the request ID with a changed body is rejected. A new request ID creates a new session only after the previous session is explicitly cancelled or expired.
 
@@ -157,6 +157,17 @@ The administrator compares the full fingerprint shown on Machine 2 with the full
 The request is protected by the administrator device's existing challenge/signature mechanism. The Hub recomputes the pending record fingerprint and checks exact equality with `expectedFingerprintSha256`. In one transaction it verifies the caller remains approved/admin, the pending device remains pending, the pairing session has not expired/revoked, the active approved-device count remains below two, and the fingerprint matches; then it marks the new device approved and records approver ID/time.
 
 A pending device is never auto-approved by timeout, code possession, successful signature verification or first successful HTTP request. A mismatched fingerprint must block approval and require cancellation/restart with a new pairing session.
+
+A pending device may poll its own enrollment status using `GET /v1/devices/enrollment-status`. This read-only endpoint is not a protected sync operation and does not issue or consume a challenge. It requires the Hub-issued pending `deviceId`, `pairingSessionId`, `pairingRequestId`, a positive timestamp within ±5 minutes, and a P1363 signature from that pending device's signing key over:
+
+```text
+MYSTICOS-SHARED-NOTES-ENROLLMENT-STATUS-V1
+GET
+<exact-path-and-query>
+<TIMESTAMP_UNIX_SECONDS>
+```
+
+The Hub verifies the signature against the pending device's stored public key, rate-limits polling, and returns only that device's `pending`, `approved`, `rejected`, `expired` or `revoked` state. It grants no workspace permission. This lets the joining machine discover an approval after a lost response without treating a pending device as an approved challenge client.
 
 ### 4.4 Reject, cancel and expire
 
@@ -271,6 +282,7 @@ All state transitions must be transactional and conditional on the expected prio
 | `POST /v1/devices/pairing-codes` | Approved admin signed request | Create one pairing session/code | Session issued |
 | `POST /v1/devices/pair` | Pair code + pairing nonce + new signing-key proof | Register public keys | Device pending |
 | `GET /v1/devices/pending` | Approved admin signed request | List pending devices and fingerprints | No mutation |
+| `GET /v1/devices/enrollment-status` | Pending device proof-of-possession signature; read-only, rate-limited | Read only that device's pairing state after a lost response | No mutation |
 | `POST /v1/devices/{id}/approve` | Approved admin signed request + fingerprint confirmation | Approve pending device | Device approved |
 | `POST /v1/devices/{id}/reject` | Approved admin signed request | Reject pending device | Session rejected |
 | `POST /v1/devices/pairing-sessions/{id}/cancel` | Creator admin signed request | Cancel unused/claimed pending session | Session cancelled |
