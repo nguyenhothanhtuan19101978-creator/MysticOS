@@ -93,14 +93,14 @@ describe("Hub enrollment receipt verification", () => {
   });
 
   it("rejects a receipt for another device or changed key binding", async () => {
-    const { jwk, receipt } = await fixture();
+    const { trustAnchor, receipt } = await fixture();
     await expect(verifyEnrollmentReceipt({ ...receipt, deviceId: uuid(8) }, trustAnchor, pending, now)).rejects.toThrow("does not match");
     await expect(verifyEnrollmentReceipt({ ...receipt, ecdhKeyId: uuid(7) }, trustAnchor, pending, now)).rejects.toThrow("does not match");
     await expect(verifyEnrollmentReceipt({ ...receipt, fingerprintSha256: "b".repeat(64) }, trustAnchor, pending, now)).rejects.toThrow("does not match");
   });
 
   it("rejects expired, future-dated and overlong receipts", async () => {
-    const { jwk, receipt } = await fixture();
+    const { trustAnchor, receipt } = await fixture();
     await expect(verifyEnrollmentReceipt({ ...receipt, expiresAt: "2026-11-19T03:59:59.000Z" }, trustAnchor, pending, now)).rejects.toThrow("validity window");
     await expect(verifyEnrollmentReceipt({ ...receipt, issuedAt: "2026-11-19T05:00:00.000Z" }, trustAnchor, pending, now)).rejects.toThrow("validity window");
     await expect(verifyEnrollmentReceipt({ ...receipt, expiresAt: "2026-11-19T04:30:00.000Z" }, trustAnchor, pending, now)).rejects.toThrow("validity window");
@@ -108,7 +108,7 @@ describe("Hub enrollment receipt verification", () => {
   });
 
   it("rejects unknown fields, malformed JWKs and non-pending identities", async () => {
-    const { jwk, receipt } = await fixture();
+    const { trustAnchor, receipt } = await fixture();
     await expect(verifyEnrollmentReceipt({ ...receipt, extra: true }, trustAnchor, pending, now)).rejects.toThrow("malformed");
     await expect(verifyEnrollmentReceipt(receipt, { ...trustAnchor, publicJwk: { ...trustAnchor.publicJwk, d: "private" } } as never, pending, now)).rejects.toThrow("independently pinned");
     await expect(verifyEnrollmentReceipt(receipt, trustAnchor, { ...pending, enrollmentState: "unpaired" } as unknown as PendingEnrollmentBinding, now)).rejects.toThrow("pending");
