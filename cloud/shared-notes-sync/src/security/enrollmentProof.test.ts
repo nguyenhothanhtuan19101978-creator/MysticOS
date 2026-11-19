@@ -137,8 +137,8 @@ describe("Worker enrollment proof primitives", () => {
     const publicJwk: JsonWebKey = {
       kty: "EC",
       crv: "P-256",
-      x: "YP7UuiVanTHJYct0xjVtaMBJuJLjtB-mzmliLmDyl_Y",
-      y: "eQP-EAi4vJmkGu6VYovGTy8bsswtfp9Rd6PClNRGIpk",
+      x: "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y",
+      y: "eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk",
       ext: true,
       key_ops: ["verify"],
     };
