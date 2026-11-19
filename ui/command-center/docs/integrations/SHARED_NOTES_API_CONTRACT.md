@@ -648,3 +648,14 @@ Resolution is one IndexedDB readwrite transaction spanning the editable note, co
 The transaction fails closed if the local candidate changed after conflict capture, the association/marker differs, or the active Outbox IDs no longer exactly match the conflict's blocking operation IDs. Replaying resolution after the conflict is resolved is rejected. No HTTP request is made by this workflow. A future Push acknowledgement still must durably advance the server baseline and retire only the exact newly acknowledged operation.
 
 This is local Pilot behavior only. It does not enable Sync Agent, network transmission, Hub endpoint flags, deployment, E2EE or real-data synchronization.
+
+
+### 5.8 Client Push acknowledgement transaction
+
+The client accepts only `accepted` and `duplicate` outcomes as durable acknowledgements. `conflict` and `rejected` are not Outbox acknowledgements and must be handled by the conflict/rejection workflow; an unknown or missing result remains pending.
+
+For each note, only its earliest non-superseded Outbox operation may be acknowledged. A client batch may acknowledge at most one operation per note, allowing independent notes to progress concurrently while preserving per-note base-version order. The client verifies the operation/workspace association, absence of an unresolved conflict, expected base version, and expected next server version (CREATE → v1; otherwise baseVersion + 1).
+
+In one IndexedDB readwrite transaction, the client applies the acknowledged operation to the acknowledged text/deleted-state baseline, advances serverVersion, deletes only that exact Outbox operation, and inserts a durable receipt keyed by operationId. The editable local note and image Blobs are not overwritten. An identical response replay is a no-op; a changed response for the same operationId is rejected. Acknowledgement receipts are retained without automatic expiry for the Pilot. If the transaction fails, the Outbox operation remains pending and the same operationId is retried.
+
+This repository is a local persistence boundary only. It does not perform HTTP, signing, retry scheduling, or start a Sync Agent.
