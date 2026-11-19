@@ -319,8 +319,14 @@ export class SharedNotesHubTrustStateRepository {
   }
 
   async getActiveAnchor(now: Date = new Date()): Promise<VerifiedHubTrustAnchor> {
-    const state = await this.getState();
+    let state = await this.getState();
     if (!state) throw new HubTrustStateRepositoryError("Hub trust state is not initialized; fail closed.");
+    if (state.staged && now.getTime() >= Date.parse(state.staged.activateAt)) {
+      state = await this.activateDueRotation(now);
+    }
+    if (state.staged && now.getTime() >= Date.parse(state.staged.retirePreviousAt)) {
+      throw new HubTrustStateRepositoryError("Previous Hub key passed its retirement cutoff before successor activation; trust is blocked.");
+    }
     if (state.active.revokedAt !== null) throw new HubTrustStateRepositoryError("Active Hub trust key is revoked.");
     try {
       return await verifyBundledHubTrustAnchor(state.active.manifest, state.active.fingerprintSha256, now);
@@ -336,11 +342,16 @@ export class SharedNotesHubTrustStateRepository {
     const state = await this.getState();
     if (!state) throw new HubTrustStateRepositoryError("Hub trust state is not initialized; fail closed.");
     const record = [state.active, ...state.history].find(item => item.manifest.keyId === keyId);
+    const stagedRetirementCutoff = state.staged &&
+      state.staged.previousKeyId === keyId
+      ? state.staged.retirePreviousAt
+      : null;
     if (!record || record.revokedAt !== null ||
         Date.parse(issuedAt) < Date.parse(record.activatedAt) ||
         Date.parse(issuedAt) < Date.parse(record.manifest.notBefore) ||
         Date.parse(issuedAt) >= Date.parse(record.manifest.notAfter) ||
-        (record.retiredAt !== null && Date.parse(issuedAt) >= Date.parse(record.retiredAt))) {
+        (record.retiredAt !== null && Date.parse(issuedAt) >= Date.parse(record.retiredAt)) ||
+        (stagedRetirementCutoff !== null && Date.parse(issuedAt) >= Date.parse(stagedRetirementCutoff))) {
       throw new HubTrustStateRepositoryError("No eligible non-revoked historical Hub key exists for this receipt.");
     }
     try {
