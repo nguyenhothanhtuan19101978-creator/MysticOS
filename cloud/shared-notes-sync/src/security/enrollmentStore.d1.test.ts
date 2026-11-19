@@ -230,6 +230,22 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
     expect(Number(count?.count)).toBe(1);
   });
 
+  it("rejects an expired bootstrap token without creating enrollment state", async () => {
+    await seedBootstrapToken("2026-11-20T05:59:59.999Z");
+    const input = await bootstrapInput();
+    await expect(commitBootstrapEnrollment(db, input))
+      .rejects.toBeInstanceOf(EnrollmentCapabilityRejectedError);
+    const count = await db.prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM workspace_bootstrap_tokens WHERE consumed_at IS NOT NULL) AS consumed,
+        (SELECT COUNT(*) FROM device_enrollment_requests) AS requests,
+        (SELECT COUNT(*) FROM workspaces) AS workspaces`,
+    ).first<{ consumed: number; requests: number; workspaces: number }>();
+    expect(Number(count?.consumed)).toBe(0);
+    expect(Number(count?.requests)).toBe(0);
+    expect(Number(count?.workspaces)).toBe(1);
+  });
+
   it("rolls back the token claim and request row when device insertion fails", async () => {
     await seedBootstrapToken();
     const input = await bootstrapInput({ device: await makeDevice(adminDeviceId) });
@@ -294,6 +310,11 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
     expect(pending?.status).toBe("pending");
   });
 
+  it("permits only one open pairing session for the Pilot workspace", async () => {
+    await seedPairingSession();
+    await expect(seedPairingSession()).rejects.toBeDefined();
+  });
+
   it("allows only one of two concurrent request IDs to claim the same pairing session", async () => {
     const sessionId = await seedPairingSession();
     const first = await pairInput(sessionId);
@@ -332,6 +353,28 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
     });
     await expect(commitPairEnrollment(db, changed))
       .rejects.toBeInstanceOf(EnrollmentIdempotencyConflictError);
+  });
+
+  it("keeps consumed capabilities, claimed sessions and completed results immutable", async () => {
+    await seedBootstrapToken();
+    const bootstrap = await bootstrapInput();
+    await commitBootstrapEnrollment(db, bootstrap);
+    await expect(db.prepare(
+      "UPDATE workspace_bootstrap_tokens SET consumed_at = NULL, request_id = NULL, request_hash = NULL WHERE token_hash = ?",
+    ).bind(tokenHash).run()).rejects.toBeDefined();
+    await expect(db.prepare(
+      "UPDATE device_enrollment_requests SET request_hash = ? WHERE request_id = ?",
+    ).bind("f".repeat(64), bootstrap.requestId).run()).rejects.toBeDefined();
+
+    const sessionId = await seedPairingSession();
+    const pair = await pairInput(sessionId);
+    await commitPairEnrollment(db, pair);
+    await expect(db.prepare(
+      `UPDATE device_pairing_sessions
+       SET status = 'open', claimed_device_id = NULL, request_id = NULL,
+           request_hash = NULL, fingerprint_sha256 = NULL, claimed_at = NULL
+       WHERE session_id = ?`,
+    ).bind(sessionId).run()).rejects.toBeDefined();
   });
 
   it("allows only one concurrent bootstrap request to consume the one-time token", async () => {
