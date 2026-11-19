@@ -91,6 +91,7 @@ function applyOperationToBaseline(
   }
   if (baseline === null) throw new PushAcknowledgementError("Operation không có acknowledged baseline để áp dụng.");
   if (operation.operation === "UPDATE" && operation.payload.kind === "UPDATE") {
+    if (baseline.deletedAt !== null) throw new PushAcknowledgementError("UPDATE không thể áp dụng trên baseline đã xóa; cần RESTORE trước.");
     return {
       ...baseline,
       ...(operation.payload.changes.title !== undefined ? { title: operation.payload.changes.title } : {}),
@@ -98,9 +99,11 @@ function applyOperationToBaseline(
     };
   }
   if (operation.operation === "DELETE" && operation.payload.kind === "DELETE") {
+    if (baseline.deletedAt !== null) throw new PushAcknowledgementError("DELETE không thể áp dụng lần nữa trên baseline đã xóa.");
     return { ...baseline, deletedAt: operation.payload.deletedAt };
   }
   if (operation.operation === "RESTORE" && operation.payload.kind === "RESTORE") {
+    if (baseline.deletedAt === null) throw new PushAcknowledgementError("RESTORE chỉ hợp lệ khi baseline Hub đang bị xóa.");
     return { ...baseline, deletedAt: null };
   }
   throw new PushAcknowledgementError("Operation và payload không khớp.");
@@ -294,7 +297,10 @@ export class SharedNotesPushAckRepository {
         this.databasePromise = undefined;
         reject(request.error ?? new Error("Không thể mở Push acknowledgement database."));
       };
-      request.onblocked = () => reject(new Error("Đang có tab khác giữ phiên bản IndexedDB cũ; hãy đóng tab đó rồi thử lại."));
+      request.onblocked = () => {
+        this.databasePromise = undefined;
+        reject(new Error("Đang có tab khác giữ phiên bản IndexedDB cũ; hãy đóng tab đó rồi thử lại."));
+      };
     });
     return this.databasePromise;
   }
