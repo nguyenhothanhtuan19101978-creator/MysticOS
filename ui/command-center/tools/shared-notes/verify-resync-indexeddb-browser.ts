@@ -26,12 +26,13 @@ async function main(): Promise<void> {
     testPage = page;
     await page.goto(`http://${host}:${address.port}/`, { waitUntil: "domcontentloaded" });
     const result = await page.evaluate(async ({ databaseName }) => {
-      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }] = await Promise.all([
+      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }, { SharedNotesDeviceKeyRepository }] = await Promise.all([
         import("/src/features/shared-notes/local/sharedNotesRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesResyncRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesInboxRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesConflictRepository.ts"),
-        import("/src/features/shared-notes/local/sharedNotesPushAckRepository.ts")
+        import("/src/features/shared-notes/local/sharedNotesPushAckRepository.ts"),
+        import("/src/features/shared-notes/local/sharedNotesDeviceKeyRepository.ts")
       ]);
       const localNoteId = "223e4567-e89b-42d3-a456-426614174020";
       const imageBlob = new Blob(["synthetic-image-bytes"], { type: "image/png" });
@@ -726,6 +727,30 @@ async function main(): Promise<void> {
         if (!supersededAckRejected) throw new Error("A late acknowledgement for a superseded draft was accepted.");
         restartedPushAckRepository.close();
 
+        // Device signing key is non-extractable, structured-cloned into IndexedDB,
+        // survives repository restart, and can sign without exporting private bytes.
+        const keyRepository = new SharedNotesDeviceKeyRepository({ databaseName, indexedDBFactory: indexedDB });
+        const signingKey = await keyRepository.getOrCreateSigningKey();
+        const canonicalRequest = "MYSTICOS-SHARED-NOTES-REQUEST-V1\\nPOST\\n/v1/sync/push\\n1794971045\\n123e4567-e89b-42d3-a456-426614174000\\nAAECAwQFBgcICQoLDA0ODw\\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+        const signature = await keyRepository.sign(canonicalRequest);
+        const signatureVerified = await keyRepository.verify(canonicalRequest, signature);
+        const tamperedSignatureRejected = !(await keyRepository.verify(canonicalRequest + "x", signature));
+        if (signingKey.privateKey.extractable !== false || signingKey.privateKey.type !== "private" ||
+            signature.byteLength !== 64 || !signatureVerified || !tamperedSignatureRejected ||
+            !signingKey.publicJwk.x || !signingKey.publicJwk.y) {
+          throw new Error("Device signing key was extractable, malformed, or failed its Web Crypto signature checks.");
+        }
+        keyRepository.close();
+        const reopenedKeyRepository = new SharedNotesDeviceKeyRepository({ databaseName, indexedDBFactory: indexedDB });
+        const reopenedSigningKey = await reopenedKeyRepository.getSigningKey();
+        const reopenedSignature = await reopenedKeyRepository.sign(canonicalRequest);
+        const reopenedSignatureVerified = await reopenedKeyRepository.verify(canonicalRequest, reopenedSignature);
+        if (!reopenedSigningKey || reopenedSigningKey.keyId !== signingKey.keyId ||
+            reopenedSigningKey.privateKey.extractable !== false || !reopenedSignatureVerified) {
+          throw new Error("Persisted non-extractable device signing CryptoKey did not survive IndexedDB repository restart.");
+        }
+        reopenedKeyRepository.close();
+
         const database = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open(databaseName);
           request.onsuccess = () => resolve(request.result);
@@ -733,8 +758,8 @@ async function main(): Promise<void> {
         });
         try {
           const stores = Array.from(database.objectStoreNames);
-          if (!["notes", "syncMetadata", "resyncSessions", "resyncStaging", "resyncPageReceipts", "remoteProjectionOverrides", "inboxPageReceipts", "noteSyncMetadata", "syncOutbox", "syncConflicts", "syncOutboxSupersessions", "syncPushReceipts"].every(name => stores.includes(name))) {
-            throw new Error("The v8 database is missing one or more required stores.");
+          if (!["notes", "syncMetadata", "resyncSessions", "resyncStaging", "resyncPageReceipts", "remoteProjectionOverrides", "inboxPageReceipts", "noteSyncMetadata", "syncOutbox", "syncConflicts", "syncOutboxSupersessions", "syncPushReceipts", "deviceKeys"].every(name => stores.includes(name))) {
+            throw new Error("The v9 database is missing one or more required stores.");
           }
           if (!database.transaction("syncOutbox", "readonly").objectStore("syncOutbox").indexNames.contains("byNoteSequence")) {
             throw new Error("The Outbox per-note sequence uniqueness index is missing.");
@@ -744,7 +769,11 @@ async function main(): Promise<void> {
         }
 
         return {
-          migrationV2ToV8: true,
+          migrationV2ToV9: true,
+          signingPrivateKeyNonExtractable: true,
+          signingKeySignsAndVerifies: true,
+          signingKeyRejectsTamperedRequest: true,
+          signingKeyPersistsAcrossRepositoryRestart: true,
           acceptedPushAckIsAtomic: true,
           duplicatePushAckAdvancesBaseline: true,
           deleteRestorePushAcksTrackTombstones: true,
@@ -799,7 +828,7 @@ async function main(): Promise<void> {
       }
     }, { databaseName });
 
-    assert.equal(result.migrationV2ToV8, true);
+    assert.equal(result.migrationV2ToV9, true);
     console.log("SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS");
     console.log(JSON.stringify(result, null, 2));
   } finally {
