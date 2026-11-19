@@ -146,6 +146,40 @@ describe("Worker enrollment proof primitives", () => {
     await expect(verifyEnrollmentProofSignature(canonical + "\ntampered", signingJwk, signature)).resolves.toBe(false);
   });
 
+  it("verifies a valid pair-proof P-256 signature and rejects tampering", async () => {
+    const signingPair = await makeSigningKeys();
+    const ecdhPair = await makeEcdhKeys();
+    const signingJwk = await crypto.subtle.exportKey("jwk", signingPair.publicKey);
+    const ecdhJwk = await crypto.subtle.exportKey("jwk", ecdhPair.publicKey);
+    const canonical = await canonicalizePairEnrollmentProof({
+      signingKeyId, signingPublicJwk: signingJwk, ecdhKeyId, ecdhPublicJwk: ecdhJwk,
+      pairingSessionId: sessionId, pairingNonce: nonce, pairingRequestId: requestId,
+      deviceLabel: "Machine 2", pairingCode: code,
+    });
+    const signature = await sign(signingPair.privateKey, canonical);
+    expect(signature).toMatch(/^[A-Za-z0-9_-]{86}$/);
+    await expect(verifyEnrollmentProofSignature(canonical, signingJwk, signature)).resolves.toBe(true);
+    await expect(verifyEnrollmentProofSignature(canonical + "\\ntampered", signingJwk, signature)).resolves.toBe(false);
+  });
+
+  it("rejects uppercase UUID aliases before canonical proof construction", async () => {
+    await expect(canonicalizeBootstrapEnrollmentProof({
+      ...keys, requestId: requestId.toUpperCase(), deviceLabel: "Machine 1", bootstrapCode: code,
+    })).rejects.toThrow(/UUIDv4/);
+    await expect(canonicalizePairEnrollmentProof({
+      ...keys, pairingSessionId: sessionId.toUpperCase(), pairingNonce: nonce,
+      pairingRequestId: requestId, deviceLabel: "Machine 2", pairingCode: code,
+    })).rejects.toThrow(/UUIDv4/);
+  });
+
+  it("rejects Unicode bidirectional controls in device labels", async () => {
+    for (const bidi of ["\\u202e", "\\u2066", "\\u200f", "\\u061c"]) {
+      await expect(canonicalizeBootstrapEnrollmentProof({
+        ...keys, requestId, deviceLabel: `Machine ${bidi}1`, bootstrapCode: code,
+      })).rejects.toThrow(/safe Unicode/);
+    }
+  });
+
   it("rejects malformed capability, nonce, key metadata and unsafe labels", async () => {
     await expect(canonicalizeBootstrapEnrollmentProof({
       ...keys, requestId, deviceLabel: "Machine 1", bootstrapCode: "short",
