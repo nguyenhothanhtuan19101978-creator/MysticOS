@@ -989,8 +989,8 @@ async function main(): Promise<void> {
           new TextEncoder().encode(enrollmentReceipt.canonicalizeEnrollmentReceipt(unsignedReceipt))
         );
         const signatureBinary = Array.from(new Uint8Array(signatureBytes), byte => String.fromCharCode(byte)).join("");
-        const signature = btoa(signatureBinary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
-        const rawReceipt = { ...unsignedReceipt, signature };
+        const receiptSignature = btoa(signatureBinary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+        const rawReceipt = { ...unsignedReceipt, signature: receiptSignature };
         const verifiedReceipt = await enrollmentReceipt.verifyEnrollmentReceipt(
           rawReceipt, hubJwk, pendingBinding, receiptNow
         );
