@@ -39,7 +39,9 @@ function decodeBase64Url(value: string): Uint8Array {
   const normalized = value.replaceAll("-", "+").replaceAll("_", "/");
   const decoded = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
   const bytes = Uint8Array.from(decoded, character => character.charCodeAt(0));
-  if (bytes.byteLength !== 32) throw new Error("Enrollment capability must contain exactly 32 bytes.");
+  if (bytes.byteLength !== 32 || base64Url(bytes) !== value) {
+    throw new Error("Enrollment capability must be canonical 32-byte base64url.");
+  }
   return bytes;
 }
 
