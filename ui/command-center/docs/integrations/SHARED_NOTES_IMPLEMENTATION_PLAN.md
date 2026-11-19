@@ -1643,7 +1643,7 @@ Implemented directly on `main`:
 - Allowed transitions: `unpaired → pending → approved → revoked`; `pending → unpaired` supports cancellation/rejection/expiry. Revoked identity is terminal.
 - Direct `unpaired → approved`, arbitrary transitions and reactivation from `revoked` are rejected.
 - Pending/approved/revoked states require valid Hub device and workspace UUIDs; unpaired requires both to be null.
-- Repository methods persist local state only. They do not verify Hub signatures and are not an authorization boundary. A future enrollment coordinator must verify Hub responses before recording approval; the Worker remains authoritative for all protected requests.
+- Repository methods persist local state only. They do not verify Hub signatures and are not an authorization boundary. The local receipt-acceptance orchestration is implemented in 40.13; the Worker remains authoritative for all protected requests and no Hub enrollment transport is enabled.
 
 ### Browser harness additions
 - Seed and migrate a schema v1 identity; verify stable local ID, signing key ID and creation timestamp survive, ECDH key ID is bound, and state remains unpaired.
