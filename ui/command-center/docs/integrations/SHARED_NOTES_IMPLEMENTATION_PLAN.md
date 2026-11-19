@@ -1302,6 +1302,6 @@ Implemented on `main`:
 - `getNoteSyncMetadata` and `listOutbox` expose read-only local inspection. No API to send, acknowledge, delete or mutate Outbox records is added.
 - The UUID fallback now produces RFC 4122 UUIDv4 formatting. Deleted notes must be restored before explicit association.
 
-The Chromium harness now exercises v2→v5 migration, legacy local-only isolation, explicit CREATE association, duplicate association rejection, CREATE/UPDATE/DELETE/RESTORE sequence and base-version progression, image exclusion, and transaction rollback when the Outbox unique index rejects an association write.
+The Chromium harness now exercises v2→v5 migration, legacy local-only isolation, explicit CREATE association, duplicate association rejection, CREATE/UPDATE/DELETE/RESTORE sequence and base-version progression, image exclusion, and transaction rollback when the Outbox unique index rejects both an association write and a local text mutation (verifying the note and sequence metadata remain unchanged).
 
 Machine 2 verification is pending. Run the focused browser harness and production build. Do not enable a sender, Sync Agent, Hub request, endpoint flag, deployment or real-data path.
