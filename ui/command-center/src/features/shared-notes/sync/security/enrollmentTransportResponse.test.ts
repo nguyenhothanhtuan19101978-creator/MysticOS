@@ -23,10 +23,10 @@ const signingKeyId = "44444444-4444-4444-8444-444444444444";
 const ecdhKeyId = "55555555-5555-4555-8555-555555555555";
 const requestHash = "a".repeat(64);
 const signingPublicJwk: JsonWebKey = {
-  kty: "EC", crv: "P-256", x: "A".repeat(43), y: "B".repeat(43), ext: true, key_ops: ["verify"]
+  kty: "EC", crv: "P-256", x: "A".repeat(43), y: "Q".repeat(43), ext: true, key_ops: ["verify"]
 };
 const ecdhPublicJwk: JsonWebKey = {
-  kty: "EC", crv: "P-256", x: "C".repeat(43), y: "D".repeat(43), ext: true, key_ops: []
+  kty: "EC", crv: "P-256", x: "U".repeat(43), y: "Y".repeat(43), ext: true, key_ops: []
 };
 const now = new Date("2026-11-19T05:00:00.000Z");
 
