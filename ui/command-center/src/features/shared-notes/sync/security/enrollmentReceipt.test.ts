@@ -65,7 +65,7 @@ async function fixture() {
 
 describe("Hub enrollment receipt verification", () => {
   it("accepts a valid Hub signature bound to the pending device and both key IDs", async () => {
-    const { trustAnchor, receipt } = await fixture();
+    const { trustAnchor, receipt, pair } = await fixture();
     const verified = await verifyEnrollmentReceipt(receipt, trustAnchor, pending, now);
     expect(verified.schemaVersion).toBe(2);
     expect(verified.hubKeyId).toBe(trustAnchor.keyId);
@@ -84,7 +84,7 @@ describe("Hub enrollment receipt verification", () => {
     // verified claims digest must remain stable so the durable ledger can replay.
     const retrySignature = await crypto.subtle.sign(
       { name: "ECDSA", hash: "SHA-256" },
-      (await fixture()).pair.privateKey,
+      pair.privateKey,
       new TextEncoder().encode(canonicalizeEnrollmentReceipt(unsignedReceipt))
     );
     const retryReceipt = { ...receipt, signature: base64Url(new Uint8Array(retrySignature)) };
