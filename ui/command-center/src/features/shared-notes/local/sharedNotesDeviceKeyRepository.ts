@@ -254,11 +254,16 @@ export class SharedNotesDeviceKeyRepository {
   }
 
   private validatePublicEcdhJwk(value: JsonWebKey): void {
-    if (!value || value.kty !== "EC" || value.crv !== "P-256" ||
+    const allowedMembers = new Set(["kty", "crv", "x", "y", "ext", "key_ops"]);
+    const hasUnknownMember = value && Object.keys(value).some(member => !allowedMembers.has(member));
+    if (!value || hasUnknownMember ||
+        value.kty !== "EC" || value.crv !== "P-256" ||
         typeof value.x !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(value.x) ||
         typeof value.y !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(value.y) ||
-        typeof value.d === "string") {
-      throw new DeviceKeyRepositoryError("Peer ECDH public JWK is invalid or contains private key material.");
+        typeof value.d === "string" ||
+        (value.ext !== undefined && value.ext !== true) ||
+        (value.key_ops !== undefined && (!Array.isArray(value.key_ops) || value.key_ops.length !== 0))) {
+      throw new DeviceKeyRepositoryError("Peer ECDH public JWK is invalid, has unknown members, or contains private key material.");
     }
   }
 
