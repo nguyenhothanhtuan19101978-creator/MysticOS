@@ -90,7 +90,7 @@ function validateOrigin(value: string): string {
   let url: URL;
   try { url = new URL(value); } catch { throw new EnrollmentTransportError("Hub origin is invalid."); }
   if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" ||
-      url.search || url.hash || url.origin !== value.replace(/\\/$/, "")) {
+      url.search || url.hash || url.origin !== value.replace(/\/$/, "")) {
     throw new EnrollmentTransportError("Enrollment transport requires an explicit HTTPS origin without path, credentials or query.");
   }
   return url.origin;
