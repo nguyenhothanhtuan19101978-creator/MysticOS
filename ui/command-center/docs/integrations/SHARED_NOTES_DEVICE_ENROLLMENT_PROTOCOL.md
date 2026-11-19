@@ -321,15 +321,16 @@ Until those gates pass, all enrollment routes remain absent/disabled, challenge 
 
 The Hub approval response is a signed receipt, not an unsigned status field. The client must not persist `approved` merely because an HTTP response says so.
 
-### 11.1 Receipt v1
+### 11.1 Receipt v2
 
 The response contains exactly these fields; unknown fields and unsupported versions are rejected:
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "receiptId": "<uuid-v4>",
   "requestId": "<uuid-v4>",
+  "hubKeyId": "<trusted-hub-key-uuid-v4>",
   "deviceId": "<hub-device-uuid-v4>",
   "workspaceId": "<workspace-uuid-v4>",
   "signingKeyId": "<local-signing-key-uuid-v4>",
@@ -345,10 +346,11 @@ The response contains exactly these fields; unknown fields and unsupported versi
 The signature covers the UTF-8 canonical string below, with LF separators and no trailing newline:
 
 ```text
-MYSTICOS-SHARED-NOTES-ENROLLMENT-RECEIPT-V1
-1
+MYSTICOS-SHARED-NOTES-ENROLLMENT-RECEIPT-V2
+2
 <receiptId>
 <requestId>
+<hubKeyId>
 <deviceId>
 <workspaceId>
 <signingKeyId>
@@ -359,7 +361,7 @@ approved
 <expiresAt>
 ```
 
-The Hub signs with its dedicated ECDSA P-256/SHA-256 enrollment-receipt key. The client verifies with a separately provisioned, pinned Hub public JWK. The trust anchor must not be downloaded from the same response, supplied by the pending device, or inferred from an ordinary TLS response. The key pin/provisioning and rotation policy is a separate operator/security gate; no Hub signing key is provisioned by this implementation slice.
+The signed `hubKeyId` binds the receipt to the exact signing key selected from the durable trust repository; a receipt cannot be silently reinterpreted under another historical key. The Hub signs with its dedicated ECDSA P-256/SHA-256 enrollment-receipt key. The client verifies with a separately provisioned, pinned Hub public JWK. The trust anchor must not be downloaded from the same response, supplied by the pending device, or inferred from an ordinary TLS response. The key pin/provisioning and rotation policy is a separate operator/security gate; no Hub signing key is provisioned by this implementation slice.
 
 ### 11.2 Client acceptance checks
 
@@ -368,8 +370,9 @@ Before a receipt can authorize a local transition, the client must:
 2. Require the local identity to be `pending`; compare Hub device ID, workspace ID, signing key ID and ECDH key ID to the persisted pending enrollment attempt.
 3. Compare the receipt fingerprint to the fingerprint independently computed from the local signing and ECDH public keys and retained as the expected pending fingerprint. A Hub-returned fingerprint is not trusted as its own comparison value.
 4. Validate UTC issue/expiry timestamps: expiry must be in the future, issue time may be at most five minutes ahead of the verifier clock, expiry must follow issue time, and receipt lifetime may not exceed 15 minutes.
-5. Verify ECDSA P-256/SHA-256 using the pinned Hub public key. Reject on any failure.
-6. Only after successful verification may an enrollment coordinator request the local repository transition to `approved`.
+5. Select the active or historical anchor by the signed `hubKeyId` and `issuedAt` using the durable trust repository; retired keys may verify only receipts issued before retirement, and revoked keys are never accepted.
+6. Verify ECDSA P-256/SHA-256 using that selected anchor. Reject on any failure.
+7. Only after successful verification may an enrollment coordinator request the local repository transition to `approved`.
 
 The pure verifier returns a verified receipt value; it does not write IndexedDB, make HTTP requests, establish the trust anchor, or change enrollment state. It is not a substitute for Worker-side authorization.
 
@@ -514,3 +517,39 @@ Historical receipt verification must select the historical anchor by the receipt
 - No Trust On First Use, server-supplied pin, silent replacement, automatic rollback or fallback to an unrecognized key is allowed.
 
 This protocol does not provision a production Hub key. `BUNDLED_HUB_TRUST_ANCHOR` remains null until a key and release pin are independently approved.
+
+## 14. Durable Hub trust state repository (40.12)
+
+### 14.1 Storage model
+
+The client stores one versioned `hub-trust-state` record in the existing IndexedDB `deviceKeys` object store (database version remains 9). The record contains:
+- `stateVersion`: monotonically increasing local compare-and-swap revision;
+- `highestSequence`: highest accepted rotation sequence;
+- `active`: public anchor manifest, verified fingerprint, sequence, activation time, retirement time and revocation marker;
+- `staged`: at most one verified successor and its activation/retirement schedule;
+- `history`: retired public anchors needed for historical receipt verification.
+
+No Hub private key, device private key or secret is stored in this record. The initial root can only be initialized from an exact module-branded, independently release-pinned `VerifiedHubTrustAnchor`. Reinitialization with a different root is rejected.
+
+### 14.2 Rotation persistence and activation
+
+- A rotation can be staged only when its in-memory proof came from `verifyHubTrustAnchorRotation`, its sequence is exactly `highestSequence + 1`, its predecessor matches the active key ID/fingerprint, and the predecessor is not revoked.
+- Identical staging is idempotent. A different rotation while another is staged is rejected.
+- Staging and activation each replace the single state record in one IndexedDB readwrite transaction after a stateVersion/content compare-and-swap. Concurrent stale writers fail and must reload.
+- Staging advances `highestSequence` immediately, so a restart cannot accept a lower or alternate sequence while a successor is pending.
+- Before `activateAt`, the active key remains active. At or after activation, the repository verifies the persisted successor manifest again, atomically moves the former active key to history with its retirement cutoff, promotes the successor, and clears the staged slot.
+- A missed activation can be resumed after restart as long as the successor is still within its validity window. No automatic fallback to the predecessor occurs after promotion.
+
+### 14.3 Historical receipt key selection
+
+Enrollment Receipt schema v2 adds signed `hubKeyId` and uses canonical prefix `MYSTICOS-SHARED-NOTES-ENROLLMENT-RECEIPT-V2`. The verifier requires that ID to match the selected branded anchor. The repository selects a historical anchor only when:
+- key ID exists in the accepted active/history chain;
+- the key was active at `issuedAt` and the timestamp is inside its manifest validity;
+- if retired, `issuedAt` precedes its retirement cutoff;
+- the key is not marked revoked.
+
+A retired key is therefore usable for historical receipt verification only, never for new receipts after retirement. Old receipt v1 is not accepted by the v2 verifier; no live v1 receipt was issued by this unactivated Pilot.
+
+### 14.4 Fail-closed and revocation boundary
+
+Malformed state, digest mismatch, duplicate key IDs/sequences, inconsistent active/staged sequence, missing state, or a conflicting concurrent write blocks trust use. The repository does not silently reconstruct or replace a missing root. Its `revokedAt` field is reserved in the record schema, but this slice deliberately exposes no caller-controlled revocation method. Emergency compromise revocation must be authorized by an independently authenticated application release, not a statement signed only by the key being revoked; that release-authorization mechanism remains a separate implementation gate.
