@@ -631,3 +631,20 @@ The client IndexedDB conflict repository is local-only. Each unresolved conflict
 Conflict creation and the associated `noteSyncMetadata.unresolvedConflictId` marker MUST commit in one IndexedDB transaction. An identical retry is idempotent. A retry with changed candidates MUST fail without overwriting the existing unresolved record. At most one unresolved conflict may exist per workspace/note; resolved historical records may be retained.
 
 While the unresolved marker exists, the planner MUST block fast-forward and future Push for that note. This phase exposes no resolution action, merge writer, Outbox retirement or network transmission. Conflict resolution requires a later explicit workflow and must not be inferred from the presence of a record.
+
+
+### 5.7 Explicit local conflict resolution
+
+Conflict resolution is a user-confirmed local IndexedDB workflow. It supports three choices:
+
+1. **KEEP_LOCAL:** retain the local candidate and create a fresh operation sequence based on the preserved remote server version.
+2. **ACCEPT_REMOTE:** replace only local title/content/deleted state with the remote snapshot, advance the acknowledged baseline/version, and create no new operation.
+3. **MANUAL_MERGE:** use the user-edited title/content while retaining the local candidate's deleted/active state, then create the required operation sequence against the remote version.
+
+The operation planner must account for tombstones. If the remote note is deleted and the selected result is active, enqueue RESTORE before any UPDATE. If the selected result remains deleted but differs in text from a remote tombstone, enqueue RESTORE, UPDATE, then DELETE. If the remote note is active and the selected result is deleted, enqueue UPDATE first when text differs, then DELETE. Each generated operation receives a fresh UUID, monotonically increasing local sequence and base version starting at the remote version; every subsequent operation expects the version produced by its predecessor.
+
+Resolution is one IndexedDB readwrite transaction spanning the editable note, conflict record, note sync metadata, Outbox, and Outbox supersession ledger. It updates the local note while preserving its image Blob array, stores the remote snapshot as the acknowledged baseline, clears the unresolved marker, marks the conflict resolved with an audit record, supersedes exactly the blocking operation IDs, and appends any fresh operations. Existing Outbox records are immutable and are not deleted. The separate syncOutboxSupersessions store records which old drafts are replaced; a future sender must use the eligible-Outbox query and must never send superseded drafts. While a conflict is unresolved, text/delete/restore mutations and future-send eligibility are blocked; local image-only changes remain local.
+
+The transaction fails closed if the local candidate changed after conflict capture, the association/marker differs, or the active Outbox IDs no longer exactly match the conflict's blocking operation IDs. Replaying resolution after the conflict is resolved is rejected. No HTTP request is made by this workflow. A future Push acknowledgement still must durably advance the server baseline and retire only the exact newly acknowledged operation.
+
+This is local Pilot behavior only. It does not enable Sync Agent, network transmission, Hub endpoint flags, deployment, E2EE or real-data synchronization.
