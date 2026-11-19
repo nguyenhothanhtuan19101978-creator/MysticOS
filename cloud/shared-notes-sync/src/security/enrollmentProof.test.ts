@@ -159,7 +159,7 @@ describe("Worker enrollment proof primitives", () => {
     const signature = await sign(signingPair.privateKey, canonical);
     expect(signature).toMatch(/^[A-Za-z0-9_-]{86}$/);
     await expect(verifyEnrollmentProofSignature(canonical, signingJwk, signature)).resolves.toBe(true);
-    await expect(verifyEnrollmentProofSignature(canonical + "\\ntampered", signingJwk, signature)).resolves.toBe(false);
+    await expect(verifyEnrollmentProofSignature(canonical + "\ntampered", signingJwk, signature)).resolves.toBe(false);
   });
 
   it("rejects uppercase UUID aliases before canonical proof construction", async () => {
@@ -173,7 +173,7 @@ describe("Worker enrollment proof primitives", () => {
   });
 
   it("rejects Unicode bidirectional controls in device labels", async () => {
-    for (const bidi of ["\\u202e", "\\u2066", "\\u200f", "\\u061c"]) {
+    for (const bidi of ["\u202e", "\u2066", "\u200f", "\u061c"]) {
       await expect(canonicalizeBootstrapEnrollmentProof({
         ...keys, requestId, deviceLabel: `Machine ${bidi}1`, bootstrapCode: code,
       })).rejects.toThrow(/safe Unicode/);
