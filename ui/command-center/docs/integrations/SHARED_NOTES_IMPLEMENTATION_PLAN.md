@@ -1539,3 +1539,25 @@ User supplied Machine 2 rerun on 2026-11-19 after the cross-realm Uint8Array fix
 - Vite emitted only the existing large-chunk advisory for bundles over 500 kB; no build failure was reported.
 
 The signed challenge/protected-request builder is verified at the unit/build level. It remains a pure request-construction layer: no network request, pairing, enrollment, endpoint activation, deployment, Sync Agent or real-data sync has been enabled.
+
+## 40.6 Device bootstrap, pairing and administrator approval protocol — design completed
+
+Added [SHARED_NOTES_DEVICE_ENROLLMENT_PROTOCOL.md](./SHARED_NOTES_DEVICE_ENROLLMENT_PROTOCOL.md) and linked it from the API contract. The design defines:
+
+- One-time out-of-band bootstrap capability and atomic creation of the sole workspace plus the first approved administrator.
+- Explicit separation of local installation ID and Hub-issued device ID.
+- Separate signing and ECDH public keys, strict P-256 JWK validation, proof-of-possession and a canonical device fingerprint.
+- Client-generated 32-byte pairing code; Hub stores only its SHA-256 hash. Hub-issued pairing nonce, 10-minute expiry, one-time claim and idempotent request retry.
+- Pending device state cannot request a challenge or use Push/Pull. Approval requires an already-approved administrator and manual full-fingerprint comparison across both machines.
+- Both approved Pilot devices become equal administrators. At most two devices may be approved simultaneously; third-device enrollment is blocked pending a separate owner decision.
+- Explicit local/Hub state machines, authorization matrix, reject/cancel/expiry behavior, revocation and replacement-device rules.
+- Proposed D1 persistence additions and endpoint request/response boundaries, without editing the existing initial migration.
+
+Design review findings and implementation gates:
+- The current client persists only a signing key and an `unpaired` local identity. ECDH key persistence and a validated local identity-state migration are prerequisites.
+- The current D1 `devices` schema expects signing and ECDH public JWKs, but has no bootstrap-token or pairing-session tables. A new numbered migration is required; do not rewrite migration 0001.
+- Enrollment endpoints do not exist. Worker challenge and Push/Pull routes remain gated off; no new route or environment flag was added.
+- Bootstrap capability provisioning remains a separately controlled operator prerequisite. No real code, secret or Cloudflare resource was created.
+- Edge/IP rate limiting, body limits, reviewed CORS/origin policy, D1 concurrency proofs, fingerprint UI and security review are required before any endpoint can be enabled.
+
+No source code, database migration, secret, Cloudflare resource, deployment, network request, Sync Agent, E2EE implementation or real-data path was added in this design slice. Next implementation slice should be the isolated ECDH key repository and cross-browser persistence tests, not the enrollment HTTP handlers.
