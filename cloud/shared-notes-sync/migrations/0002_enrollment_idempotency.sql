@@ -106,3 +106,61 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_device_pairing_one_open_per_workspace
   ON device_pairing_sessions(workspace_id) WHERE status = 'open';
 CREATE INDEX IF NOT EXISTS idx_device_pairing_expiry
   ON device_pairing_sessions(status, expires_at);
+
+-- The synthetic Pilot has one workspace and at most two approved devices.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_workspaces_singleton
+  ON workspaces ((1));
+CREATE UNIQUE INDEX IF NOT EXISTS idx_workspace_bootstrap_one_unused
+  ON workspace_bootstrap_tokens ((1)) WHERE consumed_at IS NULL;
+
+CREATE TRIGGER IF NOT EXISTS trg_devices_public_key_unique_insert
+BEFORE INSERT ON devices
+WHEN EXISTS (
+  SELECT 1 FROM devices d
+  WHERE d.signing_public_jwk IN (NEW.signing_public_jwk, NEW.ecdh_public_jwk)
+     OR d.ecdh_public_jwk IN (NEW.signing_public_jwk, NEW.ecdh_public_jwk)
+)
+BEGIN
+  SELECT RAISE(ABORT, 'device public key is already bound');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_devices_public_key_unique_update
+BEFORE UPDATE OF signing_public_jwk, ecdh_public_jwk ON devices
+WHEN EXISTS (
+  SELECT 1 FROM devices d
+  WHERE d.id <> OLD.id
+    AND (
+      d.signing_public_jwk IN (NEW.signing_public_jwk, NEW.ecdh_public_jwk)
+      OR d.ecdh_public_jwk IN (NEW.signing_public_jwk, NEW.ecdh_public_jwk)
+    )
+)
+BEGIN
+  SELECT RAISE(ABORT, 'device public key is already bound');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_devices_approved_limit_insert
+BEFORE INSERT ON devices
+WHEN NEW.status = 'approved'
+  AND (SELECT COUNT(*) FROM devices WHERE workspace_id = NEW.workspace_id AND status = 'approved') >= 2
+BEGIN
+  SELECT RAISE(ABORT, 'workspace approved device limit reached');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_devices_approved_limit_update
+BEFORE UPDATE OF status, workspace_id ON devices
+WHEN NEW.status = 'approved'
+  AND (OLD.status <> 'approved' OR OLD.workspace_id <> NEW.workspace_id)
+  AND (
+    SELECT COUNT(*) FROM devices
+    WHERE workspace_id = NEW.workspace_id AND status = 'approved' AND id <> OLD.id
+  ) >= 2
+BEGIN
+  SELECT RAISE(ABORT, 'workspace approved device limit reached');
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_devices_revoked_terminal
+BEFORE UPDATE OF status ON devices
+WHEN OLD.status = 'revoked' AND NEW.status <> 'revoked'
+BEGIN
+  SELECT RAISE(ABORT, 'revoked device identity is terminal');
+END;
