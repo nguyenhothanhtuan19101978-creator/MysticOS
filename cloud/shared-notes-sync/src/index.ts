@@ -1,4 +1,5 @@
 import { handleProtectedSyncRequest } from "./sync/httpHandlers";
+import { parseStrictJson } from "./security/strictJson";
 import {
   DeviceNotApprovedError,
   ChallengeRateLimitError,
@@ -130,7 +131,7 @@ async function handleChallenge(request: Request, env: Env): Promise<Response> {
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(rawBody));
+    parsed = parseStrictJson(new TextDecoder("utf-8", { fatal: true }).decode(rawBody));
   } catch {
     return errorResponse("INVALID_JSON", "Request body must be valid UTF-8 JSON.", 400);
   }
