@@ -204,7 +204,7 @@ export class SharedNotesDeviceKeyRepository {
     if (Object.prototype.toString.call(salt) !== "[object Uint8Array]" || salt.byteLength !== 32) {
       throw new DeviceKeyRepositoryError("HKDF salt must be exactly 32 random bytes.");
     }
-    if (typeof info !== "string" || info.length === 0 || info.length > 512 || /[\\r\\n]/.test(info)) {
+    if (typeof info !== "string" || info.length === 0 || info.length > 512 || /[\r\n]/.test(info)) {
       throw new DeviceKeyRepositoryError("HKDF context info is invalid.");
     }
 
