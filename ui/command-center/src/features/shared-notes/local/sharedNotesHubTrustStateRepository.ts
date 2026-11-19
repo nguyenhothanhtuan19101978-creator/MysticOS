@@ -193,6 +193,16 @@ export class SharedNotesHubTrustStateRepository {
     if (!isVerifiedHubTrustAnchor(anchor)) {
       throw new HubTrustStateRepositoryError("Initial Hub trust must come from a release-pinned verified anchor.");
     }
+    const existingState = await this.getState();
+    if (existingState) {
+      if (existingState.highestSequence === 1 &&
+          existingState.active.manifest.keyId === anchor.keyId &&
+          existingState.active.fingerprintSha256 === anchor.fingerprintSha256 &&
+          existingState.staged === null && existingState.history.length === 0) {
+        return existingState;
+      }
+      throw new HubTrustStateRepositoryError("Hub trust state is already initialized with a different trust root.");
+    }
     const candidate: HubTrustStateV1 = {
       id: TRUST_STATE_ID,
       recordKind: "hub-trust-state",
@@ -208,18 +218,15 @@ export class SharedNotesHubTrustStateRepository {
     const done = transactionDone(transaction);
     const store = transaction.objectStore(DEVICE_KEYS_STORE);
     const existing = await requestResult(store.get(TRUST_STATE_ID) as IDBRequest<unknown>);
-    if (existing) {
-      const state = await this.verifyState(existing);
-      if (state.highestSequence === 1 &&
-          state.active.manifest.keyId === anchor.keyId &&
-          state.active.fingerprintSha256 === anchor.fingerprintSha256 &&
-          state.staged === null && state.history.length === 0) {
-        await done;
-        return state;
-      }
+    if (existing !== undefined) {
       transaction.abort();
       await done.catch(() => undefined);
-      throw new HubTrustStateRepositoryError("Hub trust state is already initialized with a different trust root.");
+      const raced = await this.getState();
+      if (raced && raced.highestSequence === 1 &&
+          raced.active.manifest.keyId === anchor.keyId &&
+          raced.active.fingerprintSha256 === anchor.fingerprintSha256 &&
+          raced.staged === null && raced.history.length === 0) return raced;
+      throw new HubTrustStateRepositoryError("Hub trust state was initialized concurrently with a different trust root.");
     }
     store.add(candidate);
     await done;
