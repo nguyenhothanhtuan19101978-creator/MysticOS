@@ -149,10 +149,15 @@ function validateDevice(device: EnrollmentDeviceInput): {
   requireUuid(device.ecdhKeyId, "ECDH key ID");
   if (device.signingKeyId === device.ecdhKeyId) throw new Error("Enrollment key IDs must be distinct.");
   requireHash(device.fingerprintSha256, "device fingerprint");
+  const signingJwkJson = publicJwkJson(device.signingPublicJwk, "signing");
+  const ecdhJwkJson = publicJwkJson(device.ecdhPublicJwk, "ECDH");
+  if (signingJwkJson === ecdhJwkJson) {
+    throw new Error("Signing and ECDH public keys must be distinct.");
+  }
   return {
     deviceLabel: normalizeDeviceLabel(device.deviceLabel),
-    signingJwkJson: publicJwkJson(device.signingPublicJwk, "signing"),
-    ecdhJwkJson: publicJwkJson(device.ecdhPublicJwk, "ECDH"),
+    signingJwkJson,
+    ecdhJwkJson,
   };
 }
 
