@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SharedNote, SharedNoteImage } from "../domain/note";
 import { sharedNotesRepository } from "../local/sharedNotesRepository";
+import { sharedNotesConflictRepository, type NoteConflictResolutionChoice } from "../local/sharedNotesConflictRepository";
+import { SharedNotesConflictReview } from "./SharedNotesConflictReview";
 import "./shared-notes.css";
 
 type NoteFilter = "active" | "deleted";
@@ -8,6 +10,9 @@ type NoteFilter = "active" | "deleted";
 export function SharedNotesFeature() {
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState<SharedNote[]>([]);
+  const [conflicts, setConflicts] = useState<Awaited<ReturnType<typeof sharedNotesConflictRepository.listAllUnresolved>>>([]);
+  const [activeConflictId, setActiveConflictId] = useState<string | null>(null);
+  const [resolvingConflict, setResolvingConflict] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<NoteFilter>("active");
   const [search, setSearch] = useState("");
@@ -34,10 +39,16 @@ export function SharedNotesFeature() {
   }, [filter, notes, search]);
 
   const selectedNote = notes.find(note => note.id === selectedId && (filter === "deleted" ? Boolean(note.deletedAt) : !note.deletedAt));
+  const activeConflict = conflicts.find(conflict => conflict.conflictId === activeConflictId) ?? null;
 
   const refresh = useCallback(async (preferredId?: string | null, filterOverride?: NoteFilter) => {
     try {
-      const next = await sharedNotesRepository.list();
+      const [next, nextConflicts] = await Promise.all([
+        sharedNotesRepository.list(),
+        sharedNotesConflictRepository.listAllUnresolved(),
+      ]);
+      setConflicts(nextConflicts);
+      if (activeConflictId && !nextConflicts.some(item => item.conflictId === activeConflictId)) setActiveConflictId(null);
       const activeFilter = filterOverride ?? filter;
       setNotes(next);
       const candidate = preferredId === undefined ? selectedId : preferredId;
@@ -51,7 +62,7 @@ export function SharedNotesFeature() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không thể tải ghi chú.");
     }
-  }, [filter, selectedId]);
+  }, [activeConflictId, filter, selectedId]);
 
   useEffect(() => {
     if (!open) {
@@ -198,6 +209,26 @@ export function SharedNotesFeature() {
     }
   }
 
+  async function resolveActiveConflict(choice: NoteConflictResolutionChoice, manualCandidate?: { title: string; content: string }) {
+    if (!activeConflict) return;
+    setResolvingConflict(true);
+    try {
+      const result = await sharedNotesConflictRepository.resolveConflict({
+        conflictId: activeConflict.conflictId,
+        choice,
+        ...(manualCandidate ? { manualCandidate } : {}),
+      });
+      setStatus(choice === "ACCEPT_REMOTE" ? "Đã chọn bản Hub" : choice === "KEEP_LOCAL" ? "Đã giữ bản trên máy" : "Đã lưu bản hợp nhất");
+      setActiveConflictId(null);
+      await refresh(result.note.id);
+      setError("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không thể giải quyết xung đột.");
+    } finally {
+      setResolvingConflict(false);
+    }
+  }
+
   async function toggleDeleted(note: SharedNote, deleted: boolean) {
     try {
       await sharedNotesRepository.setDeleted(note.id, deleted);
@@ -237,6 +268,18 @@ export function SharedNotesFeature() {
                   <button type="button" aria-pressed={filter === "active"} onClick={() => { setFilter("active"); setSelectedId(null); }}>Đang dùng</button>
                   <button type="button" aria-pressed={filter === "deleted"} onClick={() => { setFilter("deleted"); setSelectedId(null); }}>Đã xóa</button>
                 </div>
+                {conflicts.length > 0 && (
+                  <div className="shared-notes-conflict-list" aria-label="Xung đột cần giải quyết">
+                    <strong>{conflicts.length} xung đột cần xử lý</strong>
+                    {conflicts.map(conflict => (
+                      <button key={conflict.conflictId} type="button" aria-pressed={activeConflictId === conflict.conflictId}
+                        onClick={() => setActiveConflictId(conflict.conflictId)}>
+                        {conflict.localCandidate.title || "Ghi chú không tiêu đề"}
+                        <small>Local · Hub v{conflict.remoteServerVersion}</small>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="shared-notes-items">
                   {visibleNotes.map(note => (
                     <button type="button" key={note.id} className={note.id === selectedId ? "shared-notes-item is-selected" : "shared-notes-item"} onClick={() => setSelectedId(note.id)}>
@@ -250,7 +293,14 @@ export function SharedNotesFeature() {
               </aside>
 
               <main className="shared-notes-editor">
-                {selectedNote ? (
+                {activeConflict ? (
+                  <SharedNotesConflictReview
+                    conflict={activeConflict}
+                    busy={resolvingConflict}
+                    onResolve={(choice, candidate) => void resolveActiveConflict(choice, candidate)}
+                    onCancel={() => setActiveConflictId(null)}
+                  />
+                ) : selectedNote ? (
                   <>
                     <label htmlFor="shared-note-title">Tiêu đề</label>
                     <input ref={titleInputRef} id="shared-note-title" className="shared-notes-title-input" value={title} onChange={event => setTitle(event.target.value)} onBlur={() => void saveSelected()} />
