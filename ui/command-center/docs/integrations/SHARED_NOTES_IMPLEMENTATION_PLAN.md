@@ -2429,3 +2429,13 @@ Capability-hash interoperability hardening:
 - Commits: `627643e31ed3b6fb3f27f6ba7a20baf5a6b9af15`, `25509c21abe6e9027206b2c67f09e7c4291ba835`, `85764ff0433f97c0715cf5aa939ad9bb8a1d8694`, `8535424e4f84ff61125250cbf36469bfc60cb14b`.
 
 The 40.17.7 D1 suite remains 18 cases; Worker proof unit coverage gains one additional capability-hash test. All Machine 2 verification gates remain pending.
+
+
+Pending-device cardinality hardening:
+- The D1 migration now has a partial unique index allowing at most one `pending` device per workspace.
+- Pair commit checks active device count (`approved` + `pending`) below two in both the request-claim and device-insert predicates. This blocks a second pending join while the first is awaiting administrator approval, even if another pairing session is manually created.
+- Added a D1 test that first claims one pending device, then proves a second session cannot create another and direct D1 insertion cannot bypass the partial unique index.
+- The normative pairing-code creation precondition now requires fewer than two active devices, no existing pending device and no other open session.
+- Commits: `b01111fe05ed278757760751eb3f527bae7373b8`, `f75a35d12086b86fddc46751f389695890279ada`, `71b6fd1ea2cf092e65c73f9d4ef7ed1cb37536de`, `3765d35a532e36a76381b2372508132a3c5f647c`, `66d1ad35c64f6a2d5a441eac9cb5b3f514b36393`.
+
+The focused D1 enrollment suite now contains 19 cases. Machine 2 verification remains pending.
