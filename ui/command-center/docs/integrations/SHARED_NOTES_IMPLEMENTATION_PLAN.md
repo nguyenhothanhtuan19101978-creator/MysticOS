@@ -1593,3 +1593,20 @@ npm run build
 Expected browser harness additions: `ecdhPrivateKeyNonExtractable`, `ecdhKeyAgreementWithPeerSucceeds`, `ecdhKeyPersistsAcrossRepositoryRestart`, `ecdhRejectsMalformedPublicKey`, `ecdhRejectsUnknownJwkMembers`, and `ecdhKeySeparateFromSigningKey`, all true. The harness also retains all previously verified IndexedDB, conflict, Outbox, Inbox, resync, signing-key and local identity checks.
 
 Do not proceed to enrollment HTTP handlers until Machine 2 verification passes. Even after this slice passes, there is still no workspace DEK, note encryption, key envelope, device pairing, Sync Agent, endpoint activation, deployment or real-data sync.
+
+#### 40.6.3 Browser harness serialization fix — pending rerun
+
+Machine 2 reported the browser harness failed before executing its IndexedDB assertions with `ReferenceError: __name is not defined` inside the serialized `page.evaluate` callback. The five focused Vitest files passed (42/42), and TypeScript/Vite build completed; neither result proves the browser ECDH checks.
+
+Root cause: tsx/esbuild preserves inferred function names by emitting a `__name(...)` helper around the callback source. Playwright serializes that transformed callback and evaluates it in the Chromium page realm, where the helper was not defined.
+
+Fix committed: the harness now installs a minimal identity implementation for `globalThis.__name` via Playwright's string-form `addInitScript` before navigation. This supports the transformed callback and cleanup callback without changing application code or crypto behavior.
+
+Machine 2 must rerun:
+
+```powershell
+git pull --ff-only origin main
+npm run test:shared-notes-resync:browser
+```
+
+If the browser harness passes, retain the already-observed 42/42 focused Vitest and successful build evidence. If it fails at a later assertion, diagnose that separately; do not mark ECDH persistence verified until all ECDH flags are true.
