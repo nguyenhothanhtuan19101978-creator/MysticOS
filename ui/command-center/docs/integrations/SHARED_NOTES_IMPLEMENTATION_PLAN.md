@@ -1529,3 +1529,13 @@ Machine 2 verification is pending. This is request construction only: no challen
 #### 40.5.1 Cross-realm byte-array validation correction
 
 Machine 2's first focused run reported 2 failures in the new builder tests: the runtime `instanceof Uint8Array` check rejected the `TextEncoder` output in the Vitest environment, while the other 13 tests passed. The production build succeeded. Replaced the realm-sensitive check with the built-in typed-array brand check `Object.prototype.toString.call(body) === "[object Uint8Array]"`; the 256 KiB bound and GET-empty-body rule are unchanged. Fix commit: `90792e11579f87b2b2d18a2ad5cff485ff4b0413`. Machine 2 rerun is pending; 40.5 remains unverified until the focused tests pass.
+
+#### 40.5.2 Machine 2 verification
+
+User supplied Machine 2 rerun on 2026-11-19 after the cross-realm Uint8Array fix:
+
+- Focused Vitest run: 2 files passed, 15/15 tests (signed request builder 6; canonical request 9).
+- TypeScript project build and Vite production build completed successfully.
+- Vite emitted only the existing large-chunk advisory for bundles over 500 kB; no build failure was reported.
+
+The signed challenge/protected-request builder is verified at the unit/build level. It remains a pure request-construction layer: no network request, pairing, enrollment, endpoint activation, deployment, Sync Agent or real-data sync has been enabled.
