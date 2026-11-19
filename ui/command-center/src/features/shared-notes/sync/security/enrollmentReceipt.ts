@@ -32,6 +32,7 @@ export interface PendingEnrollmentBinding {
 }
 
 export interface VerifiedEnrollmentReceipt {
+  readonly schemaVersion: 2;
   readonly receiptDigest: string;
   readonly receiptId: string;
   readonly requestId: string;
@@ -173,6 +174,7 @@ export async function verifyEnrollmentReceipt(
   const digestBytes = await globalThis.crypto.subtle.digest("SHA-256", ownedBuffer(digestInput));
   const receiptDigest = Array.from(new Uint8Array(digestBytes), byte => byte.toString(16).padStart(2, "0")).join("");
   const verified = Object.freeze({
+    schemaVersion: 2,
     receiptDigest,
     receiptId: unsignedReceipt.receiptId,
     requestId: unsignedReceipt.requestId,
