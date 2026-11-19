@@ -207,8 +207,9 @@ export function createEnrollmentTransportResponseVerifier(options: {
   context: EnrollmentResponseVerificationContext
 ) => Promise<VerifiedHubEnrollmentResponse> {
   return async (value, context) => {
+    const now = options.now?.() ?? new Date();
     const [anchor, signing, ecdh] = await Promise.all([
-      options.trust.getActiveAnchor(options.now?.() ?? new Date()),
+      options.trust.getActiveAnchor(now),
       options.deviceKeys.getSigningKey(),
       options.deviceKeys.getEcdhKey()
     ]);
@@ -218,7 +219,7 @@ export function createEnrollmentTransportResponseVerifier(options: {
     return verifyEnrollmentTransportReceipt(
       value, anchor, context,
       { signingPublicJwk: signing.publicJwk, ecdhPublicJwk: ecdh.publicJwk },
-      options.now?.() ?? new Date()
+      now
     );
   };
 }
