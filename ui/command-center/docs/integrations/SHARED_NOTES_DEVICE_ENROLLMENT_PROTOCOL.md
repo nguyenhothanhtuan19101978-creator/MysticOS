@@ -37,7 +37,7 @@ A local installation identity must never be silently converted into a Hub device
 
 ### 2.2 Public-key validation
 
-The Hub accepts only public EC P-256 JWKs with exactly the public members `kty`, `crv`, `x`, and `y`; private member `d` and unknown members are rejected. `kty` must be `EC`, `crv` must be `P-256`, and each coordinate must be valid 32-byte base64url data. The signing key is used only for ECDSA P-256/SHA-256 request authentication. The ECDH key is reserved for the separately gated DEK envelope protocol.
+The Hub accepts only public EC P-256 JWKs with required members `kty`, `crv`, `x`, and `y`. Web Crypto's optional `ext` member may be present only as `true`; optional `key_ops` must be exactly `["verify"]` for the signing public key and an empty array for the ECDH public key. Private member `d` and all unknown members are rejected. `kty` must be `EC`, `crv` must be `P-256`, and each coordinate must be valid 32-byte base64url data. The signing key is used only for ECDSA P-256/SHA-256 request authentication. The ECDH key is reserved for the separately gated DEK envelope protocol.
 
 The Hub must reject identical signing and ECDH public key material. It must also reject duplicate key IDs or a public key already bound to another active device unless a separately reviewed recovery/re-enrollment policy permits it.
 
