@@ -1964,7 +1964,7 @@ Machine 2 pulled commit `84b107fd9` and supplied the following verification evid
 
 40.12 is verified on Machine 2. This is local trust-state persistence and synthetic cryptographic verification only. No production Hub trust root is provisioned, no enrollment transport or sync endpoint is enabled, and no deployment or real-data synchronization has occurred.
 
-## 40.13 Local Enrollment Coordinator — implemented; Machine 2 verification pending
+## 40.13 Local Enrollment Coordinator — VERIFIED on Machine 2 (2026-11-20)
 
 ### Implementation on `main`
 
@@ -1984,18 +1984,15 @@ Machine 2 pulled commit `84b107fd9` and supplied the following verification evid
 - This is still client-side orchestration. The Hub remains authoritative for current device/workspace authorization on every future protected request.
 - `BUNDLED_HUB_TRUST_ANCHOR` remains null. No production trust root, enrollment HTTP route, pairing/bootstrap endpoint, transport, endpoint activation, deployment, E2EE/DEK or real-data sync is enabled.
 
-### Machine 2 verification pending
+### Machine 2 verification — PASS (2026-11-20)
 
-Run:
+Owner-supplied results from Machine 2 at local `main` HEAD `885e75bf5101c99c27789ea3f6ff6fc8acc85167`:
 
-```powershell
-git pull --ff-only origin main
-npx vitest run src/features/shared-notes/sync/security/enrollmentCoordinator.test.ts src/features/shared-notes/sync/security/enrollmentReceipt.test.ts src/features/shared-notes/sync/security/hubTrustAnchorRotation.test.ts src/features/shared-notes/sync/security/hubTrustAnchor.test.ts
-npm run test:shared-notes-resync:browser
-npm run build
-```
+- Focused security tests: **4 files / 22 tests passed** — Enrollment Coordinator 5, Enrollment Receipt 7, Hub Trust Rotation 5, Hub Trust Anchor 5.
+- Native Chromium IndexedDB harness: `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`; all assertions passed, including coordinator receipt replay, stale trust-state rejection, trust-state/receipt persistence and the associated enrollment lifecycle checks.
+- Production build: executed through a robust `Start-Process` invocation; **process exit code 0** and Vite reported a successful build. The existing advisory about chunks larger than 500 kB is non-fatal.
 
-Expected focused unit count: 5 coordinator + 7 receipt + 5 rotation + 5 trust-anchor = **22/22**. The browser harness must report `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`, including `receiptAcceptanceRejectsStaleTrustState: true`, `enrollmentCoordinatorReplaysDurableReceipt: true`, and `expiredEnrollmentReceiptReplayIdempotent: true`. Build must complete; the known large-chunk advisory may remain. Do not mark 40.13 verified until Machine 2 supplies all three results.
+40.13 is verified on Machine 2 for the local coordinator, focused tests, native IndexedDB browser integration and production build at the exact local HEAD above. This does not verify the newer GitHub `main` HEAD, Machine 1, Hub interoperability or production deployment.
 
 
 ## 40.14 Durable Local Enrollment Request Repository and Pending Workflow
@@ -2028,7 +2025,7 @@ Commits:
 User-provided evidence after fast-forward to `885e75bf5`:
 - Chromium IndexedDB harness: `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`; all emitted checks true, including durable prepare, identical replay, changed request-ID reuse rejection, exact retry after unknown outcome, atomic pending identity association, cancellation intent, terminal cancellation reset, terminal retry rejection, unknown-outcome terminal reconciliation, and corrupt-record fail-closed.
 - Focused security tests: 4 files passed, 22/22 tests (Enrollment Coordinator 5, Enrollment Receipt 7, Hub Trust Rotation 5, Hub Trust Anchor 5).
-- `npm run build`: TypeScript project build and Vite production build completed successfully. Vite emitted the existing advisory that some chunks exceed 500 kB; no build failure was reported.
+- Production build: executed through a robust `Start-Process` invocation; **process exit code 0** and Vite reported a successful build. The existing advisory about chunks larger than 500 kB is non-fatal.
 
 40.14 is verified for the local IndexedDB repository and browser-tested state transitions only. This slice does not activate enrollment endpoints, create bootstrap/pairing secrets, add network calls, provision production trust, deploy, or enable real-data synchronization. Hub status authenticity must be supplied by a future authenticated adapter before terminal reconciliation is called.
 
