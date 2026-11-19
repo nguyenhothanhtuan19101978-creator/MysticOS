@@ -12,7 +12,8 @@ const pending: PendingEnrollmentBinding = {
   hubDeviceId: uuid(1),
   workspaceId: uuid(2),
   signingKeyId: uuid(3),
-  ecdhKeyId: uuid(4)
+  ecdhKeyId: uuid(4),
+  expectedFingerprintSha256: "a".repeat(64)
 };
 const now = new Date("2026-11-19T04:00:00.000Z");
 
@@ -75,6 +76,7 @@ describe("Hub enrollment receipt verification", () => {
     const { jwk, receipt } = await fixture();
     await expect(verifyEnrollmentReceipt({ ...receipt, deviceId: uuid(8) }, jwk, pending, now)).rejects.toThrow("does not match");
     await expect(verifyEnrollmentReceipt({ ...receipt, ecdhKeyId: uuid(7) }, jwk, pending, now)).rejects.toThrow("does not match");
+    await expect(verifyEnrollmentReceipt({ ...receipt, fingerprintSha256: "b".repeat(64) }, jwk, pending, now)).rejects.toThrow("does not match");
   });
 
   it("rejects expired, future-dated and overlong receipts", async () => {
