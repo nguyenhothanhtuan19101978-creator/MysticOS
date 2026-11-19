@@ -2139,3 +2139,31 @@ Read-only inspection of cloud/shared-notes-sync/src/index.ts, wrangler.toml, the
 ### 40.17 exit rule
 
 This audit does not close Phase 1. Until every Phase 1 exit criterion and the protocol's enrollment implementation gates are reviewed and approved, do not add enrollment HTTP handlers, D1 migrations, secret bindings, endpoint enablement or deployment changes. The next implementation slice may begin only after the security review, UI review, key lifecycle/rotation review and operator trust-provisioning plan are complete. Existing local tests passing is not a substitute for these gates.
+
+
+## 40.17.1 Cryptographic interoperability review — source audit complete; hardening items open
+
+Reviewed current main at the Client and Worker enrollment proof modules, their tests, the signed transport response/receipt verifiers and protocol §§3–5, 11–12. This was a source audit; no runtime cryptographic test was executed in this review and no source implementation was changed.
+
+### Confirmed parity
+
+- Bootstrap proof canonicalization matches byte-for-byte: domain separator, request ID, NFC/trimmed device label, signing key ID/algorithm/x/y, ECDH key ID/algorithm/x/y and SHA-256 of the decoded 32-byte bootstrap capability; LF separators and no trailing LF.
+- Pair proof canonicalization matches byte-for-byte: domain separator, pairing session ID, 32-byte nonce, pairing request ID, normalized label, both key bindings and SHA-256 of the decoded 32-byte pairing capability.
+- Both sides calculate requestHash as SHA-256 over UTF-8 canonical proof bytes. The proof signature is excluded intentionally, allowing a fresh randomized ECDSA signature for an identical semantic retry while capability and all canonical fields remain bound.
+- Fingerprint v1 matches: canonical JSON for signing public key followed by ECDH public key, each reconstructed in kty/crv/x/y order. Key IDs are excluded from the fingerprint but bound separately by proof and signed receipt.
+- Worker imports submitted signing and ECDH public JWKs with Web Crypto ECDSA/ECDH P-256, which validates curve points; it enforces canonical 64-byte P1363 signature encoding and verifies ECDSA/SHA-256. Client performs strict syntax/metadata checks before building a request; Worker validation remains authoritative.
+- The transport response verifier binds request ID/hash, request kind/status, trusted Hub key ID, both local key IDs and independently recomputed local fingerprint. Bootstrap approval additionally verifies the inner v2 signed approval receipt against the pinned trust anchor before coordinator acceptance.
+
+### Hardening and test gaps before endpoint implementation
+
+1. UUID canonical form: UUID validation is case-insensitive and the original string is included in canonical proof/request IDs. Define one server-side canonical storage representation (prefer lowercase UUID text) or reject non-lowercase input before idempotency lookup. Apply consistently to request/session/key/device/workspace/receipt IDs so case variants cannot create duplicate textual identities in a case-sensitive store.
+2. Device-label display safety: current control-character filtering does not reject Unicode bidirectional formatting/isolate controls. Decide and document a display-safe policy (at minimum reject bidi override/embedding/isolate controls) and add tests so a joining device cannot make its label visually impersonate another device in the admin approval list. Keep labels as untrusted display metadata; fingerprint confirmation remains mandatory.
+3. Signature-path coverage: Worker tests verify a generated bootstrap P-256 signature and tamper rejection, but do not exercise a generated pair proof signature through the same verification path. Add pair-signature positive and tamper-negative cases.
+4. Real cross-runtime signature vector: canonicalization parity and browser-generated Worker verification are covered, but add a deterministic fixture/vector for P1363 encoding and a browser-to-Worker interoperability test that explicitly checks exactly 64 decoded bytes, canonical unpadded base64url and tamper rejection. Do not assert ECDSA signature byte determinism across separate signing operations.
+5. Canonical/body binding: endpoint parsing must reconstruct proof inputs from strictly validated request fields, recompute canonical proof and requestHash on the Worker, and never trust a client-supplied requestHash. Reject unknown JSON members, duplicate/ambiguous fields and oversized bodies before expensive crypto. Ensure stored public JWKs are reconstructed from validated canonical members rather than persisting arbitrary input metadata.
+6. Client curve validation: the browser builder currently checks JWK coordinate encoding and metadata but does not import the keys to prove they are on P-256; the Worker does. Keep Worker validation mandatory. Consider importing the locally persisted public keys in the client verifier as defense in depth and test corrupted/off-curve local key records fail closed.
+7. Add explicit negative tests for changed capability with same request ID, changed nonce/session/key/label with same request ID, uppercase UUID aliases, unknown JWK members, extra body members and receipt/request cross-binding.
+
+### 40.17.1 assessment
+
+Canonical proof, request hash, fingerprint and signature algorithm definitions are aligned across the inspected Client and Worker source. No canonicalization mismatch was found. The above hardening items are implementation gates for a future Hub handler and its tests; they are not evidence of a currently exploitable live endpoint because enrollment routes remain absent. Phase 1 remains open. Do not implement or enable enrollment HTTP routes until the independent security review and the remaining Phase 1 exit criteria are explicitly closed.
