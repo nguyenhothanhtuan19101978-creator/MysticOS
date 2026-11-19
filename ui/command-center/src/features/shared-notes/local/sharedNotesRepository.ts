@@ -346,6 +346,7 @@ export class SharedNotesRepository {
             nextBaseVersion: metadata.nextBaseVersion + 1,
             nextLocalSequence: metadata.nextLocalSequence + 1,
           } satisfies LocalNoteSyncMetadata);
+        }
       }
       await done;
       return updated;
