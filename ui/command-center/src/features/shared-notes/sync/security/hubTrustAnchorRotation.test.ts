@@ -97,7 +97,7 @@ describe("Hub trust-anchor rotation", () => {
   });
 
   it("rejects invalid signatures and modified successor manifests", async () => {
-    const { now, current, rotation, nextPair } = await fixture();
+    const { now, current, rotation, oldPair } = await fixture();
     await expect(verifyHubTrustAnchorRotation({
       ...rotation, signature: base64Url(new Uint8Array(64))
     }, current, 1, now)).rejects.toThrow(/signature/);
