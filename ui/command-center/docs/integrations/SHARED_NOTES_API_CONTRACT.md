@@ -247,6 +247,7 @@ The Hub processes each operation with its own atomic transaction. A batch may co
 ```
 
 - Changes are returned in strictly increasing server sequence order.
+- Each change's `cursor` is an opaque change identifier/cursor value. The page-level `nextCursor` is a separate opaque device/workspace position token used as the next request's `cursor`; clients MUST NOT assume it equals the final change's `cursor`.
 - A note change includes the complete current note snapshot, including deletion state, not a partial patch. This simplifies idempotent local projection.
 - The client applies all changes in the page and stores `nextCursor` in one IndexedDB transaction.
 - Reapplying an already committed page is safe; a change with a version not newer than the local server version must not regress the projection.
