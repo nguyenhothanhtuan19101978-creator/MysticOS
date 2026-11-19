@@ -426,8 +426,9 @@ export async function commitPairEnrollment(
            AND s.nonce_hash = ? AND s.status = 'open' AND s.expires_at > ?
            AND w.status = 'active' AND creator.status = 'approved' AND creator.role = 'admin'
            AND (
-             SELECT COUNT(*) FROM devices approved
-             WHERE approved.workspace_id = s.workspace_id AND approved.status = 'approved'
+             SELECT COUNT(*) FROM devices active
+             WHERE active.workspace_id = s.workspace_id
+               AND active.status IN ('approved', 'pending')
            ) < 2
        )
        ON CONFLICT(request_id) DO NOTHING`,
@@ -452,8 +453,9 @@ export async function commitPairEnrollment(
            AND s.nonce_hash = ? AND s.status = 'open' AND s.expires_at > ?
            AND w.status = 'active' AND creator.status = 'approved' AND creator.role = 'admin'
            AND (
-             SELECT COUNT(*) FROM devices approved
-             WHERE approved.workspace_id = s.workspace_id AND approved.status = 'approved'
+             SELECT COUNT(*) FROM devices active
+             WHERE active.workspace_id = s.workspace_id
+               AND active.status IN ('approved', 'pending')
            ) < 2
            AND r.kind = 'pair' AND r.request_hash = ? AND r.status = 'processing' AND r.claim_id = ?
        )`,
