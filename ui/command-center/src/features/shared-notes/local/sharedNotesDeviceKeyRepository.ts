@@ -39,6 +39,11 @@ export interface StoredEcdhKey {
   readonly schemaVersion: 1;
 }
 
+export interface EnrollmentTrustGuard {
+  readonly expectedStateVersion: number;
+  readonly hubKeyId: string;
+}
+
 interface StoredEnrollmentReceiptRecord extends VerifiedEnrollmentReceipt {
   readonly id: string;
   readonly recordKind: "verified-enrollment-receipt";
@@ -519,11 +524,12 @@ export class SharedNotesDeviceKeyRepository {
     return this.transitionEnrollment("pending", hubDeviceId, workspaceId);
   }
 
-  /** Returns the pending identity plus a fingerprint recomputed from persisted public keys. */
-  async getPendingEnrollmentBinding(): Promise<PendingEnrollmentBinding> {
+  /** Returns a pending or already-approved identity binding for first acceptance or durable replay. */
+  async getEnrollmentReceiptBinding(): Promise<PendingEnrollmentBinding> {
     const identity = await this.getLocalIdentity();
-    if (!identity || identity.enrollmentState !== "pending" || !identity.hubDeviceId || !identity.workspaceId) {
-      throw new DeviceKeyRepositoryError("Only a pending local identity can verify an approval receipt.");
+    if (!identity || (identity.enrollmentState !== "pending" && identity.enrollmentState !== "approved") ||
+        !identity.hubDeviceId || !identity.workspaceId) {
+      throw new DeviceKeyRepositoryError("Only a pending or already-approved local identity can verify an approval receipt.");
     }
     const [signingKey, ecdhKey] = await Promise.all([this.getSigningKey(), this.getEcdhKey()]);
     if (!signingKey || !ecdhKey ||
@@ -531,7 +537,7 @@ export class SharedNotesDeviceKeyRepository {
       throw new DeviceKeyRepositoryError("Pending identity key references are invalid.");
     }
     return {
-      enrollmentState: "pending",
+      enrollmentState: identity.enrollmentState,
       hubDeviceId: identity.hubDeviceId,
       workspaceId: identity.workspaceId,
       signingKeyId: identity.signingKeyId,
@@ -540,11 +546,25 @@ export class SharedNotesDeviceKeyRepository {
     };
   }
 
-  /** Atomically records a verifier-produced receipt and changes pending -> approved. */
-  async acceptVerifiedEnrollmentReceipt(receipt: VerifiedEnrollmentReceipt): Promise<LocalDeviceIdentity> {
+  /** Pending-only compatibility accessor for enrollment initiation flows. */
+  async getPendingEnrollmentBinding(): Promise<PendingEnrollmentBinding> {
+    const binding = await this.getEnrollmentReceiptBinding();
+    if (binding.enrollmentState !== "pending") {
+      throw new DeviceKeyRepositoryError("Only a pending local identity can begin enrollment approval.");
+    }
+    return binding;
+  }
+
+  /** Atomically records a verifier-produced receipt only while the selected Hub key remains trusted. */
+  async acceptVerifiedEnrollmentReceipt(
+    receipt: VerifiedEnrollmentReceipt,
+    trustGuard: EnrollmentTrustGuard
+  ): Promise<LocalDeviceIdentity> {
     if (!isVerifiedEnrollmentReceipt(receipt) ||
         !/^[0-9a-f]{64}$/.test(receipt.receiptDigest) ||
-        !UUID_V4_PATTERN.test(receipt.receiptId) || !UUID_V4_PATTERN.test(receipt.requestId)) {
+        !UUID_V4_PATTERN.test(receipt.receiptId) || !UUID_V4_PATTERN.test(receipt.requestId) ||
+        !Number.isSafeInteger(trustGuard?.expectedStateVersion) || trustGuard.expectedStateVersion < 1 ||
+        trustGuard.hubKeyId !== receipt.hubKeyId) {
       throw new DeviceKeyRepositoryError("Enrollment receipt has no in-memory cryptographic verification proof.");
     }
     const initialIdentity = await this.getLocalIdentity();
@@ -584,6 +604,45 @@ export class SharedNotesDeviceKeyRepository {
           canonicalPublicKeyJwk(signingKey.publicJwk) !== initialSigningJwk ||
           canonicalPublicKeyJwk(ecdhKey.publicJwk) !== initialEcdhJwk) {
         throw new DeviceKeyRepositoryError("Local identity or key material changed during receipt acceptance.");
+      }
+
+      const trustState = allValues.find(item =>
+        Boolean(item && typeof item === "object" &&
+          (item as { id?: unknown }).id === "hub-trust-state")) as Record<string, unknown> | undefined;
+      if (!trustState || trustState.recordKind !== "hub-trust-state" ||
+          trustState.schemaVersion !== 1 ||
+          trustState.stateVersion !== trustGuard.expectedStateVersion ||
+          !Array.isArray(trustState.history) || !trustState.active || typeof trustState.active !== "object") {
+        throw new DeviceKeyRepositoryError("Hub trust state changed or is unavailable; receipt acceptance must be retried.");
+      }
+      const trustRecords = [
+        trustState.active as Record<string, unknown>,
+        ...trustState.history.filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+      ];
+      const trustedRecord = trustRecords.find(item =>
+        Boolean(item.manifest && typeof item.manifest === "object" &&
+          (item.manifest as Record<string, unknown>).keyId === trustGuard.hubKeyId));
+      const staged = trustState.staged && typeof trustState.staged === "object"
+        ? trustState.staged as Record<string, unknown>
+        : null;
+      const stagedRetirement = staged?.previousKeyId === trustGuard.hubKeyId &&
+        typeof staged.retirePreviousAt === "string" ? staged.retirePreviousAt : null;
+      const receiptIssuedAt = Date.parse(receipt.issuedAt);
+      if (!trustedRecord || trustedRecord.revokedAt !== null ||
+          typeof trustedRecord.activatedAt !== "string" ||
+          !trustedRecord.manifest || typeof trustedRecord.manifest !== "object") {
+        throw new DeviceKeyRepositoryError("Receipt signing key is not present in the current trusted Hub history.");
+      }
+      const trustedManifest = trustedRecord.manifest as Record<string, unknown>;
+      const activatedAt = Date.parse(trustedRecord.activatedAt);
+      const notBefore = Date.parse(String(trustedManifest.notBefore));
+      const notAfter = Date.parse(String(trustedManifest.notAfter));
+      const retiredAt = trustedRecord.retiredAt === null ? Number.POSITIVE_INFINITY : Date.parse(String(trustedRecord.retiredAt));
+      const stagedCutoff = stagedRetirement === null ? Number.POSITIVE_INFINITY : Date.parse(stagedRetirement);
+      if (!Number.isFinite(receiptIssuedAt) || receiptIssuedAt < activatedAt ||
+          receiptIssuedAt < notBefore || receiptIssuedAt >= notAfter ||
+          receiptIssuedAt >= retiredAt || receiptIssuedAt >= stagedCutoff) {
+        throw new DeviceKeyRepositoryError("Receipt was not issued while its Hub signing key was trusted.");
       }
 
       const ledger = allValues.filter((item): item is StoredEnrollmentReceiptRecord =>
