@@ -67,12 +67,20 @@ describe("Hub enrollment receipt verification", () => {
   it("accepts a valid Hub signature bound to the pending device and both key IDs", async () => {
     const { trustAnchor, receipt } = await fixture();
     const verified = await verifyEnrollmentReceipt(receipt, trustAnchor, pending, now);
+    expect(verified.schemaVersion).toBe(2);
+    expect(verified.hubKeyId).toBe(trustAnchor.keyId);
     expect(verified.deviceId).toBe(pending.hubDeviceId);
     expect(verified.signingKeyId).toBe(pending.signingKeyId);
     expect(verified.ecdhKeyId).toBe(pending.ecdhKeyId);
     expect(verified.receiptDigest).toMatch(/^[0-9a-f]{64}$/);
     expect(isVerifiedEnrollmentReceipt(verified)).toBe(true);
     expect(isVerifiedEnrollmentReceipt({ ...verified })).toBe(false);
+  });
+
+  it("rejects legacy receipt v1 because it has no signed Hub key identity", async () => {
+    const { trustAnchor, receipt } = await fixture();
+    await expect(verifyEnrollmentReceipt({ ...receipt, schemaVersion: 1 }, trustAnchor, pending, now))
+      .rejects.toThrow("malformed");
   });
 
   it("rejects a changed field or invalid signature", async () => {
