@@ -385,7 +385,7 @@ A valid signature proves that the holder of the pinned Hub signing key signed th
 
 ### 11.4 Device fingerprint v1 and durable acceptance (40.9)
 
-The client computes the expected fingerprint from the two public keys currently persisted beside the local identity. It does not accept a fingerprint supplied by the Hub as its own baseline.
+The client computes the expected fingerprint from the two public keys currently persisted beside the local identity. It does not accept a fingerprint supplied by the Hub as its own baseline. A receipt-verification binding may describe either a pending identity (first acceptance) or an already-approved identity (durable replay); revoked and unpaired identities are never eligible.
 
 Canonical fingerprint input is UTF-8 with LF separators and no trailing newline:
 
@@ -397,7 +397,7 @@ MYSTICOS-SHARED-NOTES-DEVICE-FINGERPRINT-V1
 
 Each JWK is reconstructed with exactly the four members shown and in the order `kty, crv, x, y`; no private member or optional metadata enters the fingerprint. SHA-256 is lowercase hexadecimal. The verifier's pending binding must use this locally computed value.
 
-After `verifyEnrollmentReceipt` succeeds, the caller must pass that exact in-memory verified result to `acceptVerifiedEnrollmentReceipt`. The verifier marks its frozen result with a module-private runtime proof; a structurally copied or fabricated object is rejected by the repository method. This proof is intentionally not serializable: a process restart requires the receipt to be obtained and verified again before a first acceptance. Once accepted, the durable receipt ledger handles retries.
+After `verifyEnrollmentReceipt` succeeds, the caller must pass that exact in-memory verified result and a trust-state guard to `acceptVerifiedEnrollmentReceipt`. The verifier marks its frozen result with a module-private runtime proof; a structurally copied or fabricated object is rejected by the repository method. This proof is intentionally not serializable: a process restart requires the receipt to be obtained and verified again before a first acceptance. Once accepted, the durable receipt ledger handles retries.
 
 The repository uses the existing `deviceKeys` IndexedDB object store (no database-version bump). In one readwrite transaction it:
 - Re-reads the local identity and both key records and verifies the IDs and public-key material have not changed since fingerprint calculation.
@@ -553,3 +553,28 @@ A retired key is therefore usable for historical receipt verification only, neve
 ### 14.4 Fail-closed and revocation boundary
 
 Malformed state, digest mismatch, duplicate key IDs/sequences, inconsistent active/staged sequence, missing state, or a conflicting concurrent write blocks trust use. The repository does not silently reconstruct or replace a missing root. Its `revokedAt` field is reserved in the record schema, but this slice deliberately exposes no caller-controlled revocation method. Emergency compromise revocation must be authorized by an independently authenticated application release, not a statement signed only by the key being revoked; that release-authorization mechanism remains a separate implementation gate.
+
+## 15. Local enrollment coordinator (40.13)
+
+The client-side `SharedNotesEnrollmentCoordinator` is the only supported orchestration path for accepting an approval receipt. It has no HTTP client, no endpoint activation switch, and no ability to create or approve a Hub device.
+
+### 15.1 Approval receipt flow
+
+1. Read the persisted local enrollment binding and both public device keys. The binding must be pending for first approval, or approved only when checking a possible exact replay. Unpaired and revoked identities fail closed.
+2. Read the receipt's signed `hubKeyId` and canonical `issuedAt` solely as key-selection hints. They are not trusted until the receipt signature is verified.
+3. Ask the durable Hub trust repository for the active or historical anchor eligible for that key ID and issuance time. No JWK or fingerprint is accepted from the receipt or network response as a trust source.
+4. Read the current durable trust `stateVersion`.
+5. Verify the full receipt signature and exact local device/workspace/signing-key/ECDH-key/fingerprint binding with the selected branded anchor.
+6. Commit the receipt ledger entry and pending-to-approved identity transition in one IndexedDB readwrite transaction. That transaction also requires the exact trust `stateVersion` selected by the coordinator and rechecks that the receipt's Hub key is non-revoked and was eligible at the signed issuance time, including staged/retired cutoffs.
+7. If trust state changed between key selection and commit, reject without changing identity or ledger. Caller must reload trust state and reprocess the exact receipt.
+8. An already-approved identity may re-verify an expired receipt only to attempt an exact durable-ledger replay. The repository returns idempotent success only if receipt ID, request ID and digest exactly match the existing accepted record; a new expired receipt cannot approve or change an identity.
+
+### 15.2 Atomicity and race boundary
+
+The trust-state guard is checked inside the same IndexedDB transaction that writes the receipt ledger and identity. Since the trust record and identity records share the existing `deviceKeys` object store, a concurrent trust rotation/revocation write serializes against receipt acceptance. A stale state version fails closed. This avoids the time-of-check/time-of-use gap between selecting a Hub signing key and persisting approval.
+
+The repository still validates the exact verifier-produced receipt object using its module-private runtime proof. A copied object, fabricated receipt, changed digest, reused request ID, mismatched key ID, changed local public key, revoked identity, or stale trust version is rejected.
+
+### 15.3 Explicit non-scope
+
+40.13 is local orchestration only. It does not perform bootstrap, pairing-code creation, pending-device registration, administrator approval requests, receipt retrieval, HTTP transport, or any Hub-side state transition. `BUNDLED_HUB_TRUST_ANCHOR` remains null, so no production enrollment can be accepted. No E2EE key envelope, workspace DEK, Sync Agent, endpoint activation, deployment or real-data synchronization is included.
